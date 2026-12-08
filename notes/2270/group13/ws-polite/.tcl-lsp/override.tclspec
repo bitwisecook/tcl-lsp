@@ -1,0 +1,7 @@
+speclib probe 2.2 {
+command lindex  {
+
+arity 7
+hover {summary {AUDIT_OVERRIDE}}
+}
+}

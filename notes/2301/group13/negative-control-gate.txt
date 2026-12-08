@@ -1,0 +1,3 @@
+error: cannot update the lock file /home/user/wt/2301/rust/tcl-spec-studio-wasm/Cargo.lock because --locked was passed to prevent this
+help: to generate the lock file without accessing the network, remove the --locked flag and use --offline instead.
+FAIL: rust/tcl-spec-studio-wasm/Cargo.lock does not match its manifests; run `cargo update --workspace` in rust/tcl-spec-studio-wasm

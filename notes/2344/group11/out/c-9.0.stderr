@@ -1,0 +1,8 @@
+unknown or ambiguous subcommand "bytelength": must be cat, compare, equal, first, index, insert, is, last, length, map, match, range, repeat, replace, reverse, tolower, totitle, toupper, trim, trimleft, trimright, wordend, or wordstart
+    while executing
+"string bytelength $s"
+    invoked from within
+"list bytelength [string bytelength $s] [string bytelength $u]"
+    invoked from within
+"puts [list bytelength [string bytelength $s] [string bytelength $u]]"
+    (file "nul-probe.tcl" line 5)

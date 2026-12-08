@@ -1,0 +1,8 @@
+A:1:can't access "rel::q": parent namespace doesn't exist
+B:1:can't read "rel::q": no such variable
+C:1 0 G
+D:1
+E:nsz
+F:1:can't upvar from variable to itself
+G:1:can't upvar from variable to itself
+H:1:can't upvar from variable to itself

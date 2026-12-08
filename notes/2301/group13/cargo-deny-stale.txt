@@ -1,0 +1,6 @@
+2026-12-08 21:48:45 [ERROR] failed to fetch crates: error: cannot update the lock file /home/user/wt/2301/rust/tcl-spec-studio-wasm/Cargo.lock because --locked was passed to prevent this
+help: to generate the lock file without accessing the network, remove the --locked flag and use --offline instead.
+
+2026-12-08 21:48:45 [ERROR] `cargo metadata` exited with an error: error: cannot update the lock file /home/user/wt/2301/rust/tcl-spec-studio-wasm/Cargo.lock because --locked was passed to prevent this
+help: to generate the lock file without accessing the network, remove the --locked flag and use --offline instead.
+

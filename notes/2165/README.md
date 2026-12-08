@@ -1,0 +1,60 @@
+# #2165 — a prefix operator before an iRules word comparison
+
+Owner: group 15 agent (session claude/determined-dijkstra-altm52).
+
+## Appliance evidence (already answered; not re-asked)
+
+`evidence/bigip/questions/expr-prefix-operator-grouping.md` on `bigip-21-question-answers` (00585c449b), status
+**answered on 21.1** (BIG-IP 21.1.0.1 build 0.0.26, 2026-11-28, TMM `RULE_INIT`, all four TMMs agree), transcript
+`evidence/tcl/bigip-bq-expr-prefix-before-word-comparison.md`:
+
+```text
+BNC12|1 can't use non-numeric string as operand of "!" | 0 1      <- ! "abc" contains "z" | not 1 starts_with ""
+BNC12b|0 1 | 1 can't use non-numeric string as operand of "!"     <- ! ("abc" contains "z") | (! "abc") contains "z"
+```
+
+So `!` and `not` bind tighter: `(! A) contains B`. The compiler's `UNARY_BP` (24, `rust/tcl-syntax/src/expr/parser.rs`)
+already groups that way; `rust/tcl-irule-test/tcl/expr_ops.tcl` does not.
+
+## The product disagreement (rust 0f9271d8)
+
+`expr_ops.tcl::_rewrite_tokens` emits `!` and then rewrites the comparison, so `! $x contains y` becomes
+`! [::tmm::expr_ops::_contains $x y]` — the loose reading. `not $x starts_with y` is refused by
+`_refuse_unmeasured_prefix_grouping` ("unmeasured TMM operator grouping"), which the evidence now makes stale. The
+harness runs in-process on tcl-vm through `LiveSession` (`rust/tcl-irule-test/src/live.rs`), which `f5-cli`'s
+`simulate_irule` also uses.
+
+## Residual not covered by the evidence
+
+`~`, unary `-` and unary `+` before a word comparison are unmeasured. They stay as they are in the harness (loose) and
+are asked in `evidence/bigip/questions/expr-other-prefix-operators-before-word-comparison.md` (pushed to
+`bigip-21-question-answers` as 176b71107c). The compiler groups them tight like `!`.
+
+## Fix (branch claude/group15-2165 from rust 0f9271d8)
+
+The harness groups a run of `!`/`not` with the operand after it when a custom comparison follows:
+`! "abc" contains "z"` → `[::tmm::expr_ops::_contains [::expr {! "abc"}] "z"]`. The refusal is removed. The live-VM
+test `prefix_negation_binds_tighter_than_a_custom_comparison` (inside
+`tmm_word_boolean_operators_are_rewritten_to_their_tcl_equivalents`) replaces `unmeasured_unary_grouping_is_refused`.
+Measurements §4a gains *Prefix operators before a word comparison*.
+
+## Red / green (LiveSession on tcl-vm, `source scripts/dev/agent-build-env.sh`, worktree target)
+
+```
+cargo test -p tcl-irule-test --lib tmm_word_boolean_operators_are_rewritten_to_their_tcl_equivalents
+```
+
+- Red, harness fix stashed (test as committed): panicked at `live.rs:363:60`,
+  `Eval("unmeasured TMM operator grouping in expression {not 1 starts_with \"\"}: …")`;
+  `test result: FAILED. 0 passed; 1 failed; … 32 filtered out`.
+- Red, same with the `!` assertion run first: panicked at `live.rs:363:9`, `left: "0"` `right: "1"` —
+  `expr {! 1 starts_with ""}` gives 0 (loose) where TMM gives 1.
+- Green, fix applied: `test result: ok. 1 passed; 0 failed; … 32 filtered out`. The test also checks
+  `! "abc" contains "z"` and `(! "abc") contains "z"` raise `can't use non-numeric string as operand of "!"`, and that a
+  loaded rule with `if { not 1 starts_with "" }` selects its pool.
+
+## Compiler side (already agrees)
+
+`target/debug/tcl opt --profile full --dialect f5-irules prefix.irul` (wt-2151 build of rust 0f9271d8 + #2151, which
+touches no expr code) folds `expr {! 1 starts_with ""}` and `expr {not 1 starts_with ""}` to `1` (O101) and
+`! ("abc" contains "z")` to `1` — the TMM answers. No compiler change.

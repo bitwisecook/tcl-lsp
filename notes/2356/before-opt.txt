@@ -1,0 +1,26 @@
+=== g1_handler_uplevel_noset.irul
+# -------------
+# optimised: 1 rewrite(s)
+# O101  Fold constant expression
+=== g2_handler_uplevel_set_elsewhere.irul
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+=== g4_proc_uplevel_handler_noset.irul
+# -------------
+# optimised: 1 rewrite(s)
+# O101  Fold constant expression
+=== g3_proc_uplevel_handler_set.irul
+# -------------
+# optimised: 1 rewrite(s)
+# O126  Remove unused variable assignment
+=== c7_handler_no_typed.irul
+# -------------
+# optimised: 2 rewrite(s)
+# O124  Proc 'four' is not called from any event and can be removed
+# O103  Fold pure-proc call to '::four' to its constant return
+=== c8_handler_typed_then.irul
+# -------------
+# optimised: 2 rewrite(s)
+# O124  Proc 'four' is not called from any event and can be removed
+# O126  Remove unused variable assignment

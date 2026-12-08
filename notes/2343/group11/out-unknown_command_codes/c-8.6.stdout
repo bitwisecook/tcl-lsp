@@ -1,0 +1,10 @@
+1 {invalid command name "nosuch"} {TCL LOOKUP COMMAND nosuch}
+1 {TCL LOOKUP COMMAND nosuch}
+1 {invalid command name "missing_command"} {TCL LOOKUP COMMAND missing_command}
+1 {invalid command name "a b"} {TCL LOOKUP COMMAND {a b}}
+1 {invalid command name "a]b"} {TCL LOOKUP COMMAND a\]b}
+1 {invalid command name "a"b"} {TCL LOOKUP COMMAND a\"b}
+1 {invalid command name "a\b"} {TCL LOOKUP COMMAND {a\b}}
+initial ok
+stale 1 {invalid command name "::import_ns::original"} {TCL LOOKUP COMMAND ::import_ns::original}
+1 boom {CUSTOM X}

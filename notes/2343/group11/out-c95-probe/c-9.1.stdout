@@ -1,0 +1,6 @@
+1 {invalid command name "missing_command"} {TCL LOOKUP COMMAND missing_command}
+1 {invalid command name "a b"} {TCL LOOKUP COMMAND {a b}}
+1 {invalid command name "a]b"} {TCL LOOKUP COMMAND a\]b}
+1 {invalid command name "a"b"} {TCL LOOKUP COMMAND a\"b}
+1 {invalid command name "a\b"} {TCL LOOKUP COMMAND {a\b}}
+1 boom {CUSTOM X}

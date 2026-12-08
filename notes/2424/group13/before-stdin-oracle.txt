@@ -1,0 +1,38 @@
+$ tcl opt --profile full --dialect tcl8.6 exact.tcl   (bin-79857da2)
+proc ip::version {a} {return shadowed}
+puts shadowed
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O103  Fold pure-proc call to '::ip::version' to its constant return
+$ tclsh8.4 < exact.tcl
+can't create procedure "ip::version": unknown namespace
+invalid command name "ip::version"
+$ tclsh8.4 < exact-opt.tcl
+can't create procedure "ip::version": unknown namespace
+shadowed
+$ tclsh8.5 < exact.tcl
+can't create procedure "ip::version": unknown namespace
+invalid command name "ip::version"
+$ tclsh8.5 < exact-opt.tcl
+can't create procedure "ip::version": unknown namespace
+shadowed
+$ tclsh8.6 < exact.tcl
+can't create procedure "ip::version": unknown namespace
+invalid command name "ip::version"
+$ tclsh8.6 < exact-opt.tcl
+can't create procedure "ip::version": unknown namespace
+shadowed
+$ tclsh9.0 < exact.tcl
+can't create procedure "ip::version": unknown namespace
+invalid command name "ip::version"
+$ tclsh9.0 < exact-opt.tcl
+can't create procedure "ip::version": unknown namespace
+shadowed
+$ tclsh9.1 < exact.tcl
+can't create procedure "ip::version": unknown namespace
+invalid command name "ip::version"
+$ tclsh9.1 < exact-opt.tcl
+can't create procedure "ip::version": unknown namespace
+shadowed

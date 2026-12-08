@@ -1,0 +1,6 @@
+P:1:can't access "rel::q": parent namespace doesn't exist
+Q:1:can't read "alias": no such variable
+Q2:0 1
+R:0:rootrel
+--- code 0
+

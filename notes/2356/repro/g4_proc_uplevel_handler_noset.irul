@@ -1,0 +1,7 @@
+proc p {} {
+    uplevel 1 [list log local0. hi]
+    log local0. [expr {2 * 3}]
+}
+when HTTP_REQUEST {
+    call p
+}

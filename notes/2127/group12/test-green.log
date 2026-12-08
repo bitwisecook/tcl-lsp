@@ -1,0 +1,23 @@
+   Compiling tcl-syntax v0.1.0 (/home/user/wt/2127/rust/tcl-syntax)
+   Compiling tcl-cmd-core v0.1.0 (/home/user/wt/2127/rust/tcl-cmd-core)
+   Compiling tcl-bytecode v0.1.0 (/home/user/wt/2127/rust/tcl-bytecode)
+   Compiling tcl-regex v0.1.0 (/home/user/wt/2127/rust/tcl-regex)
+   Compiling tcl-registry v0.1.0 (/home/user/wt/2127/rust/tcl-registry)
+   Compiling tcl-vm v0.1.0 (/home/user/wt/2127/rust/tcl-vm)
+   Compiling tcl-compiler v0.1.0 (/home/user/wt/2127/rust/tcl-compiler)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 45.21s
+     Running tests/opcode_c_parity.rs (target/debug/build/tcl-vm/d17aadf4a4c4c0e5/out/opcode_c_parity-d17aadf4a4c4c0e5)
+
+running 1 test
+test str_repeat_runs_string_repeat ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 88 filtered out; finished in 0.10s
+
+     Running tests/release_number_semantics_e2e.rs (target/debug/build/tcl-vm/693ff8f2dd424168/out/release_number_semantics_e2e-693ff8f2dd424168)
+
+running 2 tests
+test string_repeat_refuses_the_products_tclsh_crashes_on ... ok
+test string_repeat_reads_its_count_as_its_release_does ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 14 filtered out; finished in 0.38s
+
