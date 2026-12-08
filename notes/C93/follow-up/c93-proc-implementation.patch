@@ -1,0 +1,374 @@
+--- a/rust/tcl-compiler/src/analyser/commands.rs
++++ b/rust/tcl-compiler/src/analyser/commands.rs
+@@ -585,7 +585,7 @@
+             // so we skip past the consumed orphans.
+             let consumed = self.recover_missing_open_brace(&mut cmd, &body_commands, cmd_idx);
+             let unchanged =
+-                capture_substitutions && !self.original_event_bodies.is_empty() && &cmd == cmd_ref;
++                capture_substitutions && !self.result.irules_runtime_eval_seen && &cmd == cmd_ref;
+             self.process_body_command(
+                 &cmd,
+                 scope_path,
+@@ -597,6 +597,21 @@
+         self.body_depth -= 1;
+     }
+
++    pub(super) fn analyse_body_with_completion_owners(
++        &mut self,
++        text: &str,
++        body: Token,
++        scope_path: &[usize],
++        owners: Option<Arc<[tcl_lexer::Span]>>,
++    ) {
++        let previous = std::mem::replace(
++            &mut self.event_control_body,
++            owners.map(|owners| (body.span, owners)),
++        );
++        self.analyse_body(text, body, scope_path);
++        self.event_control_body = previous;
++    }
++
+     fn is_original_event_body(&self, body: Token) -> bool {
+         self.capture_event_substitutions
+             && self.body_depth == 1
+@@ -644,7 +659,7 @@
+         // Record every `$var` substitution in arg positions so
+         // `VarDef.references` carries the read spans the LSP
+         // providers consume.
+-        let event_region_end = event_region_end.filter(|_| !self.original_event_bodies.is_empty());
++        let event_region_end = event_region_end.filter(|_| !self.result.irules_runtime_eval_seen);
+         self.record_arg_var_reads_with_event_capture(
+             cmd,
+             scope_path,
+@@ -1772,9 +1787,15 @@
+         match hook {
+             // Early-return families: the handler owns the whole command
+             // (including its body walk) when it returns `true`.
+-            Hook::Proc => {
+-                self.handle_proc_command(cmd_name, args, arg_tokens, arg_single, scope_path)
+-            }
++            Hook::Proc => self.handle_proc_command_with_completion_owner(
++                cmd_name,
++                args,
++                arg_tokens,
++                arg_single,
++                scope_path,
++                self.completion_root_head
++                    .filter(|head| *head == cmd_tok.span),
++            ),
+             Hook::OptProc => self.handle_opt_proc_command(args, arg_tokens, arg_single, scope_path),
+             // `interp eval path { … }` — the child interpreter's script is
+             // analysed in an isolated scope; a `{}`/multi-word/dynamic shape
+@@ -2743,10 +2764,7 @@
+                     self.control_flow_body_depth += 1;
+                 }
+                 let is_single_token = arg_single.get(idx).copied().unwrap_or(false);
+-                let capture_body = control_flow
+-                    && is_single_token
+-                    && body_scope.is_none()
+-                    && scope_path.is_empty();
++                let capture_body = control_flow && is_single_token && body_scope.is_none();
+                 let previous_control_body =
+                     self.set_event_control_body(control_owner.filter(|_| capture_body), body_tok);
+                 self.dispatch_one_body_argument(
+--- a/rust/tcl-compiler/src/analyser/handlers.rs
++++ b/rust/tcl-compiler/src/analyser/handlers.rs
+@@ -930,6 +930,7 @@
+     body_text: &'a str,
+     body_tok: Token,
+     ns_prefix: &'a str,
++    completion_owner: Option<Span>,
+ }
+
+ /// One element of a static-variable list.
+@@ -2039,6 +2040,20 @@
+         arg_single: &[bool],
+         scope_path: &[usize],
+     ) -> bool {
++        self.handle_proc_command_with_completion_owner(
++            cmd_name, args, arg_tokens, arg_single, scope_path, None,
++        )
++    }
++
++    pub(super) fn handle_proc_command_with_completion_owner(
++        &mut self,
++        cmd_name: &str,
++        args: &[String],
++        arg_tokens: &[Token],
++        arg_single: &[bool],
++        scope_path: &[usize],
++        completion_owner: Option<Span>,
++    ) -> bool {
+         // iRules procedures are declaration-only, exact three-word forms at
+         // file scope. An invalid declaration is consumed but deliberately
+         // contributes no symbol, binding, scope, or executable body facts.
+@@ -2195,12 +2210,26 @@
+                 body_text: &args[words.body],
+                 body_tok,
+                 ns_prefix: &ns_prefix,
++                completion_owner: completion_owner.filter(|owner| {
++                    path.is_empty()
++                        && ns_prefix == "::"
++                        && self.source.get(owner.as_range()) == Some(cmd_name)
++                        && arg_single.get(words.body) == Some(&true)
++                        && self.is_written_global_proc_body(&qualified, body_tok, body_text)
++                }),
+             });
+         }
+
+         true
+     }
+
++    fn is_written_global_proc_body(&self, qualified: &str, body: Token, text: &str) -> bool {
++        crate::naming::key_segments(qualified).len() == 1
++            && body.content_offset == 1
++            && tcl_lexer::word_closer_offset_at(&self.source, body.span).is_some()
++            && super::scope::inner_of(&self.source, body).is_some_and(|(inner, _)| inner == text)
++    }
++
+     fn is_valid_irules_procedure_declaration(
+         &self,
+         args: &[String],
+@@ -2305,6 +2334,7 @@
+             body_text,
+             body_tok,
+             ns_prefix,
++            completion_owner,
+         } = ctx;
+         // One scope key for both the inline and the deferred path — a
+         // divergence here would make the per-item and whole-file walks
+@@ -2397,6 +2427,7 @@
+                 oo_global_resolution: false,
+                 namespace: ns_prefix.to_string(),
+                 scope_name: scope_name.to_string(),
++                completion_owner,
+                 params: params.to_vec(),
+                 seeded_variables: static_names,
+                 // Attached later by `fill_deferred_bodies` for bodies with a
+@@ -2408,7 +2439,12 @@
+                 safe_interp_ctx,
+             });
+         } else {
+-            self.analyse_body(&body_text, body_tok, &child_path);
++            self.analyse_body_with_completion_owners(
++                &body_text,
++                body_tok,
++                &child_path,
++                completion_owner.map(|owner| std::sync::Arc::from([owner])),
++            );
+         }
+
+         (self.last_comment, self.current_event) = (saved_comment, saved_event);
+@@ -2567,6 +2603,7 @@
+                     namespace: ns_prefix.clone(),
+                     scope_name,
+                     params: combined_params,
++                    completion_owner: None,
+                     seeded_variables: Vec::new(),
+                     // Attached later by `fill_deferred_bodies` for bodies
+                     // with a fold candidate.
+@@ -2968,6 +3005,7 @@
+                 namespace: body_ns,
+                 scope_name,
+                 params,
++                completion_owner: None,
+                 seeded_variables: Vec::new(),
+                 // Attached later by `fill_deferred_bodies` for bodies with a
+                 // fold candidate.
+--- a/rust/tcl-compiler/src/analyser/oo.rs
++++ b/rust/tcl-compiler/src/analyser/oo.rs
+@@ -1846,6 +1846,7 @@
+                 namespace,
+                 scope_name: method_qn,
+                 params: mb.params.clone(),
++                completion_owner: None,
+                 // The shell walk above already seeded these with their real
+                 // declaration spans; the graft keeps the shell's span, so
+                 // the deferred body pass only needs the names.
+--- a/rust/tcl-compiler/src/analyser/per_item.rs
++++ b/rust/tcl-compiler/src/analyser/per_item.rs
+@@ -181,6 +181,8 @@
+     pub body_text: std::sync::Arc<str>,
+     /// The body's `Str` token (absolute span) — drives offset arithmetic.
+     pub body_tok: Token,
++    /// Written definition head, present only for opted-in original Tcl proc bodies.
++    pub completion_owner: Option<tcl_lexer::Span>,
+     /// Path to the already-created (empty) proc / method scope to fill.
+     pub scope_path: Vec<usize>,
+     /// `true` for an OO method/constructor/destructor body (analysed in an
+@@ -923,6 +925,13 @@
+         let delta = db.body_tok.span.start() + u32::from(db.body_tok.content_offset);
+         let line_delta = i32::try_from(self.cached_line_index.line_at(delta)).unwrap_or(i32::MAX);
+         rebase_fragment(&mut frag, delta, line_delta);
++        if let Some(owner) = db.completion_owner {
++            self.graft_proc_substitutions(
++                std::mem::take(&mut frag.result.event_substitution_commands),
++                owner,
++                delta,
++            );
++        }
+
+         let proc_scope = std::mem::replace(
+             &mut frag.proc_scope,
+@@ -944,6 +953,34 @@
+         self.graft_fragment_pending(db, frag, delta);
+     }
+
++    fn graft_proc_substitutions(
++        &mut self,
++        sites: Vec<super::types::EventSubstitutionCommand>,
++        owner: tcl_lexer::Span,
++        delta: u32,
++    ) {
++        let mut owners = std::collections::HashMap::new();
++        self.result
++            .event_substitution_commands
++            .extend(sites.into_iter().map(|mut site| {
++                site.head = shift(site.head, delta);
++                site.first_argument = site.first_argument.map(|span| shift(span, delta));
++                site.insertion_end += delta;
++                let relative = site.control_body_owners.take().unwrap_or_default();
++                site.control_body_owners = Some(
++                    owners
++                        .entry(relative)
++                        .or_insert_with_key(|relative| {
++                            std::iter::once(owner)
++                                .chain(relative.iter().map(|span| shift(*span, delta)))
++                                .collect::<std::sync::Arc<[_]>>()
++                        })
++                        .clone(),
++                );
++                site
++            }));
++    }
++
+     /// The [`Self::graft_proc_body`] half that merges a rebased fragment's
+     /// `AnalysisResult` collections into the shell's.  Split out only to
+     /// keep each function within the line budget.
+@@ -1511,7 +1548,12 @@
+             exposed: exposed.iter().cloned().collect(),
+         });
+     }
+-    a.analyse_body(&db.body_text, body_tok, &proc_path);
++    a.analyse_body_with_completion_owners(
++        &db.body_text,
++        body_tok,
++        &proc_path,
++        db.completion_owner.map(|_| std::sync::Arc::from([])),
++    );
+     // A nested lambda can be rooted in its own namespace. A path outside
+     // this procedure's scope cannot be rebased into the procedure graft.
+     let proven_scopes_attached = a
+--- a/rust/tcl-compiler/src/analyser/state.rs
++++ b/rust/tcl-compiler/src/analyser/state.rs
+@@ -408,6 +408,7 @@
+ pub struct Analyser {
+     pub(super) capture_event_substitutions: bool,
+     pub(super) original_event_bodies: Vec<tcl_lexer::Span>,
++    pub(super) completion_root_head: Option<tcl_lexer::Span>,
+     pub(super) event_control_owner: Option<tcl_lexer::Span>,
+     pub(super) event_control_body: Option<(tcl_lexer::Span, Arc<[tcl_lexer::Span]>)>,
+     /// Public accumulator returned by [`Analyser::analyse`].
+@@ -1712,6 +1713,7 @@
+             result: AnalysisResult::default(),
+             capture_event_substitutions: false,
+             original_event_bodies: Vec::new(),
++            completion_root_head: None,
+             event_control_owner: None,
+             event_control_body: None,
+             current_scope_path: Vec::new(),
+@@ -2529,6 +2531,13 @@
+             // clears it on the next command.
+             self.last_comment = cmd.preceding_comment.clone().unwrap_or_default();
+             let base_path = self.seed_scope_path.clone();
++            // Scan-to-next recovery marks the original tail partial and
++            // appends new segments. Only the unchanged prefix is eligible.
++            let written_root =
++                capture_root_substitutions && cmd_idx < original_command_count && &cmd == cmd_ref;
++            self.completion_root_head = written_root
++                .then(|| super::scope::written_control_head(&self.source, &cmd))
++                .flatten();
+             self.process_command(
+                 &cmd.texts,
+                 &cmd.argv,
+@@ -2536,11 +2545,8 @@
+                 cmd.expand_word.as_deref().unwrap_or(&[]),
+                 &base_path,
+             );
++            self.completion_root_head = None;
+             self.emit_w216_brace_then_paren(&cmd);
+-            // Scan-to-next recovery marks the original tail partial and
+-            // appends new segments. Only the unchanged prefix is eligible.
+-            let written_root =
+-                capture_root_substitutions && cmd_idx < original_command_count && &cmd == cmd_ref;
+             self.record_arg_var_reads_with_event_capture(
+                 &cmd,
+                 &base_path,
+--- a/rust/tcl-lsp-db/src/lib.rs
++++ b/rust/tcl-lsp-db/src/lib.rs
+@@ -1961,7 +1961,8 @@
+     ///   body that moves in or out of a tracked safe interpreter between
+     ///   edits gets re-analysed rather than serving a stale cached `W129`
+     ///   verdict.
+-    /// - `.2` — the workspace **class factory** oracle
++    /// - `.2.1` — whether the original proc requests relative completion spans.
++    /// - `.2.0` — the workspace **class factory** oracle
+     ///   ([`SourceFile::workspace_class_factories`]). A
+     ///   `Meta create …` inside a proc body is classified by the whole-file
+     ///   walk from this index, so the isolated body pass must see the same
+@@ -1982,7 +1983,7 @@
+             Vec<String>,
+         ),
+         Option<(bool, Vec<String>, Vec<String>)>,
+-        Option<Arc<tcl_compiler::analyser::ClassFactoryIndex>>,
++        (Option<Arc<tcl_compiler::analyser::ClassFactoryIndex>>, bool),
+     ),
+     #[returns(ref)]
+     pub dialect: String,
+@@ -2010,6 +2011,7 @@
+         body_text: Arc::clone(key.body_text(db)),
+         body_tok: tcl_lexer::Token::new(tcl_lexer::TokenType::Str, tcl_lexer::Span::new(0, 0)),
+         scope_path: Vec::new(),
++        completion_owner: key.body_env(db).2.1.then_some(tcl_lexer::Span::empty(0)),
+         is_method: key.is_method(db),
+         oo_global_resolution: key.oo_global_resolution(db),
+         namespace: key.namespace(db).clone(),
+@@ -2032,7 +2034,7 @@
+         &disabled,
+         key.non_ascii(db),
+         Some(no_declarations),
+-        key.body_env(db).2.clone(),
++        key.body_env(db).2.0.clone(),
+     ))
+ }
+
+@@ -4008,7 +4010,10 @@
+                     body.prefixless_ensembles.clone(),
+                 ),
+                 body.safe_interp_ctx.clone(),
+-                workspace_class_factories.clone(),
++                (
++                    workspace_class_factories.clone(),
++                    body.completion_owner.is_some(),
++                ),
+             ),
+             dialect.clone(),
+             disabled_vec.clone(),
+@@ -4895,7 +4900,7 @@
+                 false,
+                 Vec::new(),
+                 None,
+-                ((Vec::new(), Vec::new()), None, None),
++                ((Vec::new(), Vec::new()), None, (None, false)),
+                 "tcl8.6".to_owned(),
+                 Vec::new(),
+                 NonAsciiMode::Default,
+@@ -4918,7 +4923,7 @@
+             false,
+             Vec::new(),
+             None,
+-            ((Vec::new(), Vec::new()), None, None),
++            ((Vec::new(), Vec::new()), None, (None, false)),
+             "tcl8.6".to_owned(),
+             Vec::new(),
+             NonAsciiMode::Default,

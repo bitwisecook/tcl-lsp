@@ -1,0 +1,41 @@
+{
+  "tool": "tcl-probe lsp completion",
+  "binary": {
+    "path": "/workspace/tcl-lsp/target/x86_64-unknown-linux-gnu/debug/tcl-lsp-server",
+    "mtime": "2026-12-08T02:40:33Z",
+    "stale": false,
+    "newest_source": "rust/tcl-compiler/src/analyser/scope.rs",
+    "newest_source_mtime": "2026-12-08T02:31:28Z"
+  },
+  "warnings": [],
+  "server_dir": "/tmp/tcl-since-225/2733/screenshot-multiline",
+  "file": "test.irule",
+  "position_encoding": "utf-16",
+  "position": {
+    "line0": 8,
+    "col0": 15,
+    "needle": "clock s",
+    "nth": 1,
+    "offset": 7,
+    "occurrences": 1,
+    "word": "s"
+  },
+  "result": {
+    "count": 2,
+    "is_incomplete": false,
+    "items": [
+      {
+        "label": "scan",
+        "kind": "Function",
+        "detail": "Parse a date/time string.",
+        "insert_text": "scan"
+      },
+      {
+        "label": "seconds",
+        "kind": "Function",
+        "detail": "Return current time in seconds.",
+        "insert_text": "seconds"
+      }
+    ]
+  }
+}
