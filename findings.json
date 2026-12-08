@@ -1078,5 +1078,11 @@
     "status": "reproduced",
     "title": "Standalone package prefer is missing",
     "evidence": "Found while fixing C101. Pinned Tcl 8.5 through 9.1 answer package prefer and validate its preference word (9.0.5: package pref x gives bad preference \"x\": must be latest or stable with errorCode TCL LOOKUP INDEX preference x). The standalone runtime has no preference latch and selects stable providers. C101 keeps prefer in the release option table so abbreviations match C, and answers it with an explicit unsupported error. TclVM implements the latch. Share the preference with selection in standalone. C82 tracks the separate TclVM environment source."
+  },
+  {
+    "key": "P66",
+    "status": "fixing",
+    "title": "O103 candidate invalidates unrelated LSP procedure analysis",
+    "evidence": "Six existing reuse assertions failed in PR #2775 CI. The local body-shift witness also recomputed two function lattices instead of one. Candidate binding baseline keys carried raw procedure bodies. Current replay borrows the definitions and keeps source-order proof on the CFG. This regression is confined to the unmerged candidate. See [memo reuse](notes/2398/session/memo-reuse.md)."
   }
 ]

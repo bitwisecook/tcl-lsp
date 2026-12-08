@@ -1,0 +1,21 @@
+# Procedure analysis reuse
+
+[PR #2775 shard 4](https://github.com/bitwisecook/tcl-lsp/actions/runs/48073132537/job/147501164955) passed 2,779 tests at candidate head `bc73e1513` and failed six existing LSP database reuse assertions.
+
+| Assertion | Observed | Expected |
+|---|---:|---:|
+| `check_diagnostics_rerun_whole_file_on_body_edit` | 4 | 1 |
+| `function_lattice_memoises_param_constant_procs` | 3 | 1 |
+| `function_lattice_reused_on_body_shift` | 2 | 1 |
+| `function_optimisations_reused_on_unrelated_edit` | 3 | 1 |
+| `proc_summary_cascade_reused_on_unrelated_edit` | 3 | 1 |
+| `taint_cascade_reused_on_unrelated_edit` | 3 | 1 |
+
+The third assertion also failed locally at rebased head `0861f4a73`. The length-changing procedure body edit reran `function_lattice(Id(402))` and `function_lattice(Id(403))`. The test expects the unchanged procedure's result to be reused.
+
+```sh
+source /workspace/tcl-lsp-audit-tools/session-env.sh
+cargo test -p tcl-lsp-db --lib tests::function_lattice_reused_on_body_shift -- --exact
+```
+
+The candidate put raw formals and bodies in the module-wide binding baseline shared by the database's per-procedure memo keys. The revision borrows the existing definitions during replay, records the identity check in the existing binding target and attaches the current calling proof to each reused CFG. The database suite is rerunning.
