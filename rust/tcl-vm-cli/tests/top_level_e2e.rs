@@ -147,6 +147,12 @@ fn assert_releases(releases: &[&str], script: &str, stdin: bool, expected: (&str
     }
 }
 
+#[test]
+fn tclvm_tcl84_accepts_an_unconstrained_ifneeded_version_mismatch() {
+    let script = "package unknown {}; set marker no; set errorCode NONE; package ifneeded witness 3.0 {set ::marker yes; package provide witness 2.0}; set rc [catch {package require witness} result]; puts [list $rc $result [package provide witness] $marker $errorCode]";
+    assert_releases(&["8.4"], script, false, ("0 2.0 2.0 yes NONE\n", "", 0));
+}
+
 /// An error leaving the script `tclsh` is given reports its errorInfo, with
 /// the file frame, and exits 1.
 #[test]

@@ -362,6 +362,180 @@ list [catch {package require t} msg] $msg $::errorInfo
 }
 
 #[test]
+fn package_require_validates_selected_loader_version_per_release() {
+    const ORDINARY: &str = "package unknown {}; set marker no; set errorCode NONE; package ifneeded witness 3.0 {set ::marker yes; package provide witness 2.0}; set rc [catch {package require witness} result]; list $rc $result [package provide witness] $marker $errorCode";
+    const REQUIREMENT_COMPATIBLE: &str = "package unknown {}; set marker no; set errorCode NONE; package ifneeded witness 2.1 {set ::marker yes; package provide witness 2.0}; set rc [catch {package require witness 2.0} result]; list $rc $result [package provide witness] $marker $errorCode";
+    const REQUIREMENT_INCOMPATIBLE: &str = "package unknown {}; set marker no; set errorCode NONE; package ifneeded witness 3.1 {set ::marker yes; package provide witness 2.0}; set rc [catch {package require witness 3.0} result]; list $rc $result [package provide witness] $marker $errorCode";
+    const EXACT_SELECTED: &str = "package unknown {}; set marker no; set errorCode NONE; package ifneeded witness 3.0 {set ::marker yes; package provide witness 2.0}; set rc [catch {package require -exact witness 3.0} result]; list $rc $result [package provide witness] $marker $errorCode";
+    const EXACT_MATCH: &str = "package unknown {}; set marker no; set errorCode NONE; package ifneeded witness 3.0 {set ::marker yes; package provide witness 3.0}; set rc [catch {package require -exact witness 3.0} result]; list $rc $result [package provide witness] $marker $errorCode";
+    const EXACT_UNSELECTED: &str = "package unknown {}; set marker no; set errorCode NONE; package ifneeded witness 3.0 {set ::marker yes; package provide witness 3.0}; set rc [catch {package require -exact witness 2.0} result]; list $rc $result [package provide witness] $marker $errorCode";
+    const NO_PROVIDE: &str = "package unknown {}; set marker no; set errorCode NONE; package ifneeded witness 3.0 {set ::marker yes}; set rc [catch {package require witness} result]; list $rc $result [package provide witness] $marker $errorCode";
+    for release in TclVersion::ALL {
+        let modern = !matches!(release, TclVersion::V8_4 | TclVersion::V8_5);
+        let mismatch_code = if modern {
+            "{TCL PACKAGE WRONGPROVIDE}"
+        } else {
+            "NONE"
+        };
+        let unfound_code = if modern {
+            "{TCL PACKAGE UNFOUND}"
+        } else {
+            "NONE"
+        };
+        let unprovided_code = if modern {
+            "{TCL PACKAGE UNPROVIDED}"
+        } else {
+            "NONE"
+        };
+        let check = |script: &str, expected: String, label: &str| {
+            assert_eq!(
+                run_for_version(script, release),
+                expected,
+                "{release:?}: {label}"
+            );
+        };
+
+        if release == TclVersion::V8_4 {
+            check(
+                ORDINARY,
+                "0 2.0 2.0 yes NONE".to_owned(),
+                "ordinary unconstrained legacy accept",
+            );
+            check(
+                REQUIREMENT_COMPATIBLE,
+                "0 2.0 2.0 yes NONE".to_owned(),
+                "compatible legacy accept",
+            );
+        } else {
+            check(
+                ORDINARY,
+                format!(
+                    "1 {{attempt to provide package witness 3.0 failed: package witness 2.0 provided instead}} {{}} yes {mismatch_code}"
+                ),
+                "ordinary",
+            );
+            check(
+                REQUIREMENT_COMPATIBLE,
+                format!(
+                    "1 {{attempt to provide package witness 2.1 failed: package witness 2.0 provided instead}} {{}} yes {mismatch_code}"
+                ),
+                "compatible",
+            );
+        }
+        check(
+            REQUIREMENT_INCOMPATIBLE,
+            format!(
+                "1 {{attempt to provide package witness 3.1 failed: package witness 2.0 provided instead}} {{}} yes {mismatch_code}"
+            ),
+            "incompatible",
+        );
+        check(
+            EXACT_SELECTED,
+            format!(
+                "1 {{attempt to provide package witness 3.0 failed: package witness 2.0 provided instead}} {{}} yes {mismatch_code}"
+            ),
+            "selected exact",
+        );
+        check(
+            EXACT_MATCH,
+            "0 3.0 3.0 yes NONE".to_owned(),
+            "exact success",
+        );
+        let exact_unfound = if release == TclVersion::V8_4 {
+            format!("1 {{can't find package witness 2.0}} {{}} no {unfound_code}")
+        } else {
+            format!("1 {{can't find package witness exactly 2.0}} {{}} no {unfound_code}")
+        };
+        check(EXACT_UNSELECTED, exact_unfound, "unselected exact");
+        check(
+            NO_PROVIDE,
+            format!(
+                "1 {{attempt to provide package witness 3.0 failed: no version of package witness provided}} {{}} yes {unprovided_code}"
+            ),
+            "no provide",
+        );
+    }
+}
+
+#[test]
+fn package_require_validates_callback_registered_loader_without_direct_provide() {
+    const WRONG: &str = "proc discover {name args} {package ifneeded $name 3.0 {set ::marker yes; package provide witness 2.0}}; package unknown discover; set marker no; set errorCode NONE; set rc [catch {package require witness} result]; list $rc $result [package provide witness] $marker $errorCode";
+    const MATCH: &str = "proc discover {name args} {package ifneeded $name 3.0 {set ::marker yes; package provide witness 3.0}}; package unknown discover; set marker no; set errorCode NONE; set rc [catch {package require witness} result]; list $rc $result [package provide witness] $marker $errorCode";
+    const NO_PROVIDE: &str = "proc discover {name args} {package ifneeded $name 3.0 {set ::marker yes}}; package unknown discover; set marker no; set errorCode NONE; set rc [catch {package require witness} result]; list $rc $result [package provide witness] $marker $errorCode";
+    for release in TclVersion::ALL {
+        let modern = !matches!(release, TclVersion::V8_4 | TclVersion::V8_5);
+        let wrong = if release == TclVersion::V8_4 {
+            "0 2.0 2.0 yes NONE".to_owned()
+        } else if modern {
+            "1 {attempt to provide package witness 3.0 failed: package witness 2.0 provided instead} {} yes {TCL PACKAGE WRONGPROVIDE}".to_owned()
+        } else {
+            "1 {attempt to provide package witness 3.0 failed: package witness 2.0 provided instead} {} yes NONE".to_owned()
+        };
+        let no_provide = if modern {
+            "1 {attempt to provide package witness 3.0 failed: no version of package witness provided} {} yes {TCL PACKAGE UNPROVIDED}".to_owned()
+        } else {
+            "1 {attempt to provide package witness 3.0 failed: no version of package witness provided} {} yes NONE".to_owned()
+        };
+        for (label, script, expected) in [
+            ("wrong", WRONG, wrong),
+            ("match", MATCH, "0 3.0 3.0 yes NONE".to_owned()),
+            ("no provide", NO_PROVIDE, no_provide),
+        ] {
+            assert_eq!(
+                run_for_version(script, release),
+                expected,
+                "{release:?}: {label}"
+            );
+        }
+    }
+}
+
+fn retry_row(message: &str, error_code: &str, unnamed: &str, named: &str) -> String {
+    tcl_syntax::list::join_list([
+        "1", message, "", "1", error_code, "1", unnamed, named, "1", message, "", "1", error_code,
+        "1", unnamed, named, "2",
+    ])
+}
+
+#[test]
+fn package_require_failure_keeps_loader_for_retry_and_records_frame() {
+    const SCRIPT: &str = include_str!("../../../runtime/rust/tests/fixtures/c88_loader_retry.tcl");
+
+    for release in TclVersion::ALL {
+        let structured = release >= TclVersion::V8_6;
+        let code = if structured {
+            "TCL PACKAGE WRONGPROVIDE"
+        } else {
+            "NONE"
+        };
+        let unprovided = if structured {
+            "TCL PACKAGE UNPROVIDED"
+        } else {
+            "NONE"
+        };
+        let (unnamed, named) = if release == TclVersion::V8_4 {
+            ("1", "0")
+        } else {
+            ("0", "1")
+        };
+        let wrong = retry_row(
+            "attempt to provide package witness 3.0 failed: package witness 2.0 provided instead",
+            code,
+            unnamed,
+            named,
+        );
+        let absent = retry_row(
+            "attempt to provide package absent 3.0 failed: no version of package absent provided",
+            unprovided,
+            unnamed,
+            named,
+        );
+        let expected = tcl_syntax::list::join_list([wrong, absent]);
+        assert_eq!(run_for_version(SCRIPT, release), expected, "{release:?}");
+    }
+}
+
+#[test]
 fn tcl84_package_require_rejects_malformed_arity_before_callback() {
     let expected = tcl_syntax::list::join_list([
         "1",
