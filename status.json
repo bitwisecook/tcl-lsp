@@ -892,8 +892,8 @@
     "note": "Exact nested bracket failure reproduces. Pinned Tcl includes the malformed command through the nested quote while TclVM emits only the error message. Nested array substitutions also need exact ranges. Shared lexer work under #2172 is carrying the existing term and narrowing the remaining scanner gap. 2026-12-08: carved off to a separate agent (notes/handoff/2026-12-08-parallel-groups.md group 2, TclVM)."
   },
   "2268": {
-    "status": "fixing",
-    "note": "Fresh CLI and settled LSP both emit false W211 for a(x) at 1:18 even though computed-key info exists prints yes on Tcl 8.6 and 9.0. Known-different-key control prints no and still warns, as intended. Reopened bug/compiler. Evidence in /tmp/tcl-agent-lsp/2268. Test-first CLI and settled LSP patches plus a narrow shared word-reference candidate are ready for compilation. The candidate reuses original spans for dynamic array subscripts and existing array-read fanout."
+    "status": "other chat",
+    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c), claimed 2026-12-08; prior status fixing. Fresh CLI and settled LSP both emit false W211 for a(x) at 1:18 even though computed-key info exists prints yes on Tcl 8.6 and 9.0. Known-different-key control prints no and still warns, as intended. Reopened bug/compiler. Evidence in /tmp/tcl-agent-lsp/2268. Test-first CLI and settled LSP patches plus a narrow shared word-reference candidate are ready for compilation. The candidate reuses original spans for dynamic array subscripts and existing array-read fanout."
   },
   "2269": {
     "status": "fixing",
@@ -920,8 +920,8 @@
     "note": "Reopened bug/compiler. TclVM runtime output matches all five C releases, including assigned and conditional forms and real errors. Exact Tcl 9.0.4 disassembly still misses required local q for assignment/conditional catch and beginCatch4 for conditional catch. Standalone catch and info exists cases reach expected local slots and core opcodes after #2208/b89e4fa4f."
   },
   "2305": {
-    "status": "fixing",
-    "note": "Reopened bug/compiler. Later fresh CLI and LSP still emit I230 for a condition affected by qualified top-level set ::go. Full CLI optimiser rewrites to puts a, but Tcl 8.6 and 9.0 print b for q. Plain-name conditional-write control abstains. Inspect shared SSA identity and SCCP value propagation. Exact Rust CLI regression added in an isolated branch. The candidate is being constrained to the compiler root scope so local or namespace-qualified uses stay distinct."
+    "status": "other chat",
+    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c), claimed 2026-12-08; prior status fixing. Reopened bug/compiler. Later fresh CLI and LSP still emit I230 for a condition affected by qualified top-level set ::go. Full CLI optimiser rewrites to puts a, but Tcl 8.6 and 9.0 print b for q. Plain-name conditional-write control abstains. Inspect shared SSA identity and SCCP value propagation. Exact Rust CLI regression added in an isolated branch. The candidate is being constrained to the compiler root scope so local or namespace-qualified uses stay distinct."
   },
   "2335": {
     "status": "fixing",
@@ -944,20 +944,20 @@
     "note": "Exact shadowed builtin stays unchanged and builtin control still emits O103 and prints 9. Fresh CLI round-trips agree with C Tcl 8.6 and 9.0. Shared optimiser propagation reads rebinding facts before static folds. Merged 171fb40cb via #2567, closed completed, bug/compiler."
   },
   "2216": {
-    "status": "fixing",
-    "note": "Reopened bug/compiler. Exact O109 leaves seven spaces on a line; even flush control leaves four. Same output on both pinned Tcl releases. Shared dead-store emitter bypasses existing full-line deletion helper, and draft extends only an otherwise empty line after delimiter widening. Red tests and candidate await Cargo."
+    "status": "other chat",
+    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c), claimed 2026-12-08; prior status fixing. Reopened bug/compiler. Exact O109 leaves seven spaces on a line; even flush control leaves four. Same output on both pinned Tcl releases. Shared dead-store emitter bypasses existing full-line deletion helper, and draft extends only an otherwise empty line after delimiter widening. Red tests and candidate await Cargo."
   },
   "2218": {
     "status": "reproduced",
     "note": "Reopened bug/compiler. Fresh CLI still emits O115 for reported dynamic command head. A Tcl harness calls the proc with a command that rebinds expr, then exercises the rewrite. Output changes on both pinned releases. Explicit rename and proc-install controls suppress O115. Shared module boundary must account for potentially invoked rebindings."
   },
   "2262": {
-    "status": "fixing",
-    "note": "Reopened bug/compiler. Exact unset and literal-list cases preserve output, but exact increment prints 2 before and 1 after full optimisation on all five C Tcl releases. Shared CFG foreach-family lowering already computes the list-word effects and drops defs/reads. Ordered effect emission draft in progress. The separate local commit de1af080a and baseline are archived in notes/2262. It still needs a fresh replay and gates on current rust."
+    "status": "other chat",
+    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c), claimed 2026-12-08; prior status fixing. Reopened bug/compiler. Exact unset and literal-list cases preserve output, but exact increment prints 2 before and 1 after full optimisation on all five C Tcl releases. Shared CFG foreach-family lowering already computes the list-word effects and drops defs/reads. Ordered effect emission draft in progress. The separate local commit de1af080a and baseline are archived in notes/2262. It still needs a fresh replay and gates on current rust."
   },
   "2263": {
-    "status": "reproduced",
-    "note": "Reopened bug/compiler. Exact nested unset originally produces a missing-variable error and blank line, but fresh optimisation prints 1 and succeeds on all five C Tcl releases. A caught-error control changes from code 1 to 0; statement-form unset works. The shared ordered substitution effect must carry a true variable kill through SSA before optimiser and diagnostics can agree. The shared owner review and test-first worktree diff are archived in notes/2263."
+    "status": "other chat",
+    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c), claimed 2026-12-08; prior status reproduced. Reopened bug/compiler. Exact nested unset originally produces a missing-variable error and blank line, but fresh optimisation prints 1 and succeeds on all five C Tcl releases. A caught-error control changes from code 1 to 0; statement-form unset works. The shared ordered substitution effect must carry a true variable kill through SSA before optimiser and diagnostics can agree. The shared owner review and test-first worktree diff are archived in notes/2263."
   },
   "2231": {
     "status": "verified complete",
@@ -1008,8 +1008,8 @@
     "note": "Owner: group 5 agent. The test-only, spelling-based format/scan/clock/binary/regsub/regexp/glob hover helpers are deleted, with their three allow(dead_code). All were #[cfg(test)], so none was in a product build. Settled-LSP hover on fresh binaries gives identical results before and after on 10 cases, including ::-qualified spellings and a continuation line, all served by the registry path. tcl-lsp-core 3709 passed. rust-check and prep-pr exit 0; the registry-axes ledger only renumbered two waivers. Exact-head CI: 32 passed, 17 skipped. Codex found nothing. Commit 8358870ae0 merged via PR #2786 as 4f103c7dc2 and is an ancestor of rust. Closed completed with compiler, lsp and tech-debt. See notes/2254."
   },
   "2259": {
-    "status": "partly fixed",
-    "note": "Existing alias-index safety correctly refuses unsafe rename with a runtime-computed namespace upvar target. The registry still has no role for otherVar, so role-driven consumers cannot recognise this cell-name operand. Original rename and hover checked through the product."
+    "status": "other chat",
+    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c), claimed 2026-12-08; prior status partly fixed. Existing alias-index safety correctly refuses unsafe rename with a runtime-computed namespace upvar target. The registry still has no role for otherVar, so role-driven consumers cannot recognise this cell-name operand. Original rename and hover checked through the product."
   },
   "2266": {
     "status": "verified complete",
@@ -1128,8 +1128,8 @@
     "note": "Exact bare, quoted, interpolated and dynamic empty-name reads preserve output on all five pinned Tcl releases and emit no fresh CLI/LSP unused warning. Merged #2567 stores-observed fallback intentionally keeps empty-name stores without extending SSA. O108 cascade control also preserves the live store. Closed completed and labeled bug/compiler."
   },
   "2264": {
-    "status": "fixing",
-    "note": "O126 removes the final named read’s store on all five explicit Tcl profiles. Original prints 5; rewritten raises. Final ordinary value, incr and append controls preserve output. Investigating existing registry role to SSA use routing. Local draft routes a static one-argument set through ordinary lowering, so its existing registry VarRead reaches SSA and all consumers. CLI, LSP and IR test-first patches ready."
+    "status": "other chat",
+    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c), claimed 2026-12-08; prior status fixing. O126 removes the final named read’s store on all five explicit Tcl profiles. Original prints 5; rewritten raises. Final ordinary value, incr and append controls preserve output. Investigating existing registry role to SSA use routing. Local draft routes a static one-argument set through ordinary lowering, so its existing registry VarRead reaches SSA and all consumers. CLI, LSP and IR test-first patches ready."
   },
   "2233": {
     "status": "verified complete",
@@ -1144,8 +1144,8 @@
     "note": "The rewritten false loop now preserves all four words. Invoking the exact procedure gives 1 under all five pinned Tcl releases, while O109 deletes the trailing incr and returns empty. Effectful init still runs before the changed result. Auditing the shared result-use owner and controls. The existing syntax patch is 171fb40cb. An isolated conservative change protects final-command spans from both DSE and ADCE. A shared implicit-result owner is needed for finer branch precision; no candidate build yet."
   },
   "2327": {
-    "status": "fixing",
-    "note": "Exact switch rewrites output from two to one on all five pinned Tcl releases. Unseen and computed command controls change 2 to 1. Shared code-sinking safety review and red tests underway. Red test and candidate reuse existing SSA may-write/barrier facts in one lazy per-function span index. No new per-variable walk through branch bodies. Candidate Cargo pending."
+    "status": "other chat",
+    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c), claimed 2026-12-08; prior status fixing. Exact switch rewrites output from two to one on all five pinned Tcl releases. Unseen and computed command controls change 2 to 1. Shared code-sinking safety review and red tests underway. Red test and candidate reuse existing SSA may-write/barrier facts in one lazy per-function span index. No new per-variable walk through branch bodies. Candidate Cargo pending."
   },
   "2308": {
     "status": "verified complete",
@@ -1260,8 +1260,8 @@
     "note": "Exact misplaced stub directive only generates W123 at its use in settled LSP. Registry parser still ignores an outside-block stanza without a line-level finding. Comparing the block control and CLI. Both products agree. Valid block and ordinary comment controls remain distinct. The known-name pass retains recovery and the full stub parser owns the missing diagnostic. Candidate reports W153 through the existing full syntax scan also used by incremental compilation. Codegen and Cargo still pending."
   },
   "2370": {
-    "status": "reproduced",
-    "note": "Original root-frame relative/absolute write alias example still prints c in C Tcl and a after optimisation. Merged 9c47ec58d documents this gap. It shares the candidate for #2305, with additional namespace controls pending. Exact paired replay fails on all five releases. Predicate also fails on 9.0/9.1. Named/disjoint namespace and local proc controls agree. Validate under the #2305 shared root-frame candidate."
+    "status": "other chat",
+    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c), claimed 2026-12-08; prior status reproduced. Original root-frame relative/absolute write alias example still prints c in C Tcl and a after optimisation. Merged 9c47ec58d documents this gap. It shares the candidate for #2305, with additional namespace controls pending. Exact paired replay fails on all five releases. Predicate also fails on 9.0/9.1. Named/disjoint namespace and local proc controls agree. Validate under the #2305 shared root-frame candidate."
   },
   "2378": {
     "status": "verified complete",
@@ -1328,8 +1328,8 @@
     "note": "Exact after-switch if produces I230 and real switch arm still I231. Inside-switch nested if also correctly produces I230 in CLI and settled LSP. Pinned Tcl 8.6/9.0 print A. Shared classification fix merged 171fb40cb (#2567), closed completed and labeled bug/compiler."
   },
   "2415": {
-    "status": "fixing",
-    "note": "Original top-level, procedure, two-call and forwarded alias forms retain false W220 in fresh CLI and settled LSP. Existing CFG condition processing already computes the upvar writes but omits their alias-observed fact used on the ordinary path. Isolated test-first and local candidate underway. Candidate and test-first ready. It reuses projected write names and does not add a synthetic W210 read. Exact paired Tcl still miscompiles where diagnostics agree. Nested catch is a related protected-body gap and the ordinary-condition candidate cannot cover it."
+    "status": "other chat",
+    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c), claimed 2026-12-08; prior status fixing. Original top-level, procedure, two-call and forwarded alias forms retain false W220 in fresh CLI and settled LSP. Existing CFG condition processing already computes the upvar writes but omits their alias-observed fact used on the ordinary path. Isolated test-first and local candidate underway. Candidate and test-first ready. It reuses projected write names and does not add a synthetic W210 read. Exact paired Tcl still miscompiles where diagnostics agree. Nested catch is a related protected-body gap and the ordinary-condition candidate cannot cover it."
   },
   "2407": {
     "status": "reproduced",
@@ -1344,8 +1344,8 @@
     "note": "Qualified replacement call O103 correctly folds to 7, but calling the ensemble still folds to original 1. Pinned Tcl 8.6/9.0 both print 7 for the exact redefinition and 1 for untouched control. Shared registry binding identity needs to reach constant folding. Complete named-profile matrix reproduces on Tcl 8.5–9.1, while Tcl 8.4 rejects the namespace on both forms."
   },
   "2410": {
-    "status": "reproduced",
-    "note": "Exact alias writer prints 2/2 on all five pinned Tcl releases. Frozen full optimiser forwards the last global read from the stale definition, giving 2/1. Shared interprocedural alias-to-global effect owner. Statement, transitive and upvar #0 variants fail as well. A global link or named namespace control agrees. The callee summary already records the global write so the gap is outer embedded CFG consumption."
+    "status": "other chat",
+    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c), claimed 2026-12-08; prior status reproduced. Exact alias writer prints 2/2 on all five pinned Tcl releases. Frozen full optimiser forwards the last global read from the stale definition, giving 2/1. Shared interprocedural alias-to-global effect owner. Statement, transitive and upvar #0 variants fail as well. A global link or named namespace control agrees. The callee summary already records the global write so the gap is outer embedded CFG consumption."
   },
   "2424": {
     "status": "reproduced",
