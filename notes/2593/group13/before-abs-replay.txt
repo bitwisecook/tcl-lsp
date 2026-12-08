@@ -1,0 +1,11 @@
+--- /tmp/claude-0/s/176655956270/scratchpad/c2593/before/abs-report.md
++++ replay
+@@ -183,7 +183,7 @@
+           "line": 1,
+           "path": "main.tcl"
+         },
+-        "target": "../../../../../outside/external.tcl",
++        "target": "../../claude-0/s/176655956270/scratchpad/c2593/before/outside/external.tcl",
+         "to": null,
+         "written": "/tmp/claude-0/s/176655956270/scratchpad/c2593/before/outside/external.tcl"
+       }

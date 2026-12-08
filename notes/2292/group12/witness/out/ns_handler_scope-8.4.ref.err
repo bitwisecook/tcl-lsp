@@ -1,0 +1,10 @@
+bad option "unknown": must be children, code, current, delete, eval, exists, export, forget, import, inscope, origin, parent, qualifiers, tail, or which
+    while executing
+"namespace unknown {apply {args {return "nsh:$args"}}}"
+    (in namespace eval "::ns" script line 2)
+    invoked from within
+"namespace eval ns {
+    namespace unknown {apply {args {return "nsh:$args"}}}
+    proc call {} { nosuch 1 }
+}"
+    (file "ns_handler_scope.tcl" line 2)

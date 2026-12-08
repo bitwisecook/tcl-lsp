@@ -1,0 +1,13 @@
+# before: bin-base tcl (rust ad097fb3 + #2303, efecd7a4)
+$ ./repro.sh /tmp/claude-0/s/176655956270/scratchpad/bin-base/tcl $PWD/before
+== autoload: report exit 0
+   replay exit 1
+   -        "target": "../../../../../outside/external.tcl",
+   +        "target": "../../claude-0/s/176655956270/scratchpad/c2593/before/outside/external.tcl",
+== abs: report exit 0
+   replay exit 1
+   -        "target": "../../../../../outside/external.tcl",
+   +        "target": "../../claude-0/s/176655956270/scratchpad/c2593/before/outside/external.tcl",
+== local: report exit 0
+   replay exit 0
+   no differences
