@@ -1,0 +1,8 @@
+default from {0 c281}
+default to {0 3f}
+strict from {1 {wrong # args: should be "encoding convertfrom ?encoding? data"} {TCL WRONGARGS}}
+strict to {1 {wrong # args: should be "encoding convertto ?encoding? data"} {TCL WRONGARGS}}
+replace from {1 {wrong # args: should be "encoding convertfrom ?encoding? data"} {TCL WRONGARGS}}
+replace to {1 {wrong # args: should be "encoding convertto ?encoding? data"} {TCL WRONGARGS}}
+tcl8 from {1 {wrong # args: should be "encoding convertfrom ?encoding? data"} {TCL WRONGARGS}}
+tcl8 to {1 {wrong # args: should be "encoding convertto ?encoding? data"} {TCL WRONGARGS}}

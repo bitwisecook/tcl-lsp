@@ -1,0 +1,8 @@
+default from {1 {unexpected byte sequence starting at index 0: '\x81'} {TCL ENCODING ILLEGALSEQUENCE 0}}
+default to {1 {unexpected character at index 0: 'U+004E2D'} {TCL ENCODING ILLEGALSEQUENCE 0}}
+strict from {1 {unexpected byte sequence starting at index 0: '\x81'} {TCL ENCODING ILLEGALSEQUENCE 0}}
+strict to {1 {unexpected character at index 0: 'U+004E2D'} {TCL ENCODING ILLEGALSEQUENCE 0}}
+replace from {0 efbfbd}
+replace to {0 3f}
+tcl8 from {0 c281}
+tcl8 to {0 3f}
