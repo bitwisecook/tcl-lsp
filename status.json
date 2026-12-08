@@ -588,8 +588,8 @@
     "note": "Both cross-file command instances and fully qualified alias forms produce two method references, agreeing with lens and rename. Explicitly exported variants preserve runtime after applying rename on Tcl 8.6/9.0. Shared LSP workspace receiver facts merged in #2591. Closed completed and labels checked."
   },
   "2589": {
-    "status": "other chat",
-    "note": "Owner: group 14 agent (session claude/admiring-planck-pnf3j2), claimed 2026-12-08; prior status partly fixed. Fresh LSP exact Tcl8.6 and Tcl9.0 drafts count only the two previously working sites. The [list [self] ...] callback positions and Tcl9 helper positions still missing. Reopened. Shared command-prefix method reference evidence remains incomplete."
+    "status": "reproduced",
+    "note": "Owner: group 14 agent (session claude/admiring-planck-pnf3j2), claimed 2026-12-08; prior status partly fixed. Fresh LSP exact Tcl8.6 and Tcl9.0 drafts count only the two previously working sites. The [list [self] ...] callback positions and Tcl9 helper positions still missing. Reopened. Shared command-prefix method reference evidence remains incomplete. Group 14: fresh 8.6/9.0 LSP; uppercase list-built forms fail in tclsh 8.6.18/9.0.5/9.1.0 (unexported), exported control counts them. Remaining: 9.0 callback/mymethod value stored or returned without a slot is missed in references and definition. See notes/2589/group14."
   },
   "2590": {
     "status": "verified complete",
@@ -836,8 +836,8 @@
     "note": "Exact cross-file export was verified. All 12 spread/block member cases have agreeing resolved lenses and correct references and edits, with identical stdout, stderr and status after rename on Tcl 8.6 and 9.0. Same-name Other is untouched. Shared LSP-core class-body matching and registry method roles in a74c44117 are merged. GitHub completed with bug,lsp."
   },
   "2596": {
-    "status": "other chat",
-    "note": "Owner: group 14 agent (session claude/admiring-planck-pnf3j2), claimed 2026-12-08; prior status partly fixed. Fresh LSP credits same-file next and nextto to Base, preserves constructor chaining, and passes the exact cross-file Shape repro. Renaming either override misses a direct [Kid new] greet dispatch, and Tcl 8.6 and 9.0 both raise after the edit. The issue stays open while shared receiver resolution and the cross-file extended case are checked."
+    "status": "blocked",
+    "note": "Owner: group 14 agent (session claude/admiring-planck-pnf3j2), claimed 2026-12-08; prior status partly fixed. Fresh LSP credits same-file next and nextto to Base, preserves constructor chaining, and passes the exact cross-file Shape repro. Renaming either override misses a direct [Kid new] greet dispatch, and Tcl 8.6 and 9.0 both raise after the edit. The issue stays open while shared receiver resolution and the cross-file extended case are checked. Group 14: the remaining miss is the constructor-substitution receiver ([Kid new] greet, also without next). Same Cmd-receiver branch as group 4's #2599; waiting for that merge. See notes/2596/group14."
   },
   "2597": {
     "status": "verified complete",
@@ -856,16 +856,16 @@
     "note": "Fresh LSP returns six references and rename edits for the class arguments and three matching lens/reference sites in the cross-file control. Original and renamed class introspection print 1 m 1 on Tcl 8.6 and 9.0. Shared registry argument roles and compiler substitution indexing in 74c432ea7 are merged. GitHub completed with bug,lsp,registry."
   },
   "2608": {
-    "status": "other chat",
-    "note": "Owner: group 14 agent (session claude/admiring-planck-pnf3j2), claimed 2026-12-08; prior status partly fixed. Exact unknown option produces W127 in fresh CLI and LSP and errors in Tcl 9.0. Inherited, mixed-in, per-object and cross-file controls checked. Real Tcl keeps the generated accessor ahead of a same-class configure declaration, so the current method-target abstention hides an invalid property error. A mixin override really does replace the generated accessor. See C7."
+    "status": "reproduced",
+    "note": "Owner: group 14 agent (session claude/admiring-planck-pnf3j2), claimed 2026-12-08; prior status partly fixed. Exact unknown option produces W127 in fresh CLI and LSP and errors in Tcl 9.0. Inherited, mixed-in, per-object and cross-file controls checked. Real Tcl keeps the generated accessor ahead of a same-class configure declaration, so the current method-target abstention hides an invalid property error. A mixin override really does replace the generated accessor. See C7. Group 14: tclsh 9.0.5/9.1.0 raise bad property for same-class, configurable-subclass and plain-subclass configure overrides; fresh tcl diag gives no W127 for all three. Mixin, replaced-slot and cleared-slot controls run and stay silent. See notes/2608/group14."
   },
   "2610": {
     "status": "verified complete",
     "note": "Fresh LSP verified the original rows, chan event, namespace context, loopback socket and Tk button callback. All rename comparisons preserved stdout, stderr and status on Tcl 8.6.18 and 9.0.4, with Tk 8.6.16 and 9.0.1 for the button. The shared compiler records registry-declared script callbacks in e14e27f44 on rust. GitHub confirms completed with bug,compiler,lsp."
   },
   "2611": {
-    "status": "other chat",
-    "note": "Owner: group 14 agent (session claude/admiring-planck-pnf3j2), claimed 2026-12-08; prior status partly fixed. Shared analyser table 26a5f59d0 is merged. Fresh LSP references, lens, definition and differential rename pass for literal export, *, -command, -subcommands and unique prefix. Renaming work to job with namespace export wo* still produces a program that fails on Tcl 8.6 and 9.0. See C6."
+    "status": "reproduced",
+    "note": "Owner: group 14 agent (session claude/admiring-planck-pnf3j2), claimed 2026-12-08; prior status partly fixed. Shared analyser table 26a5f59d0 is merged. Fresh LSP references, lens, definition and differential rename pass for literal export, *, -command, -subcommands and unique prefix. Renaming work to job with namespace export wo* still produces a program that fails on Tcl 8.6 and 9.0. See C6. Group 14: fresh LSP rename work->job with namespace export wo* still edits only proc and dispatch (C6). See notes/2611/group14."
   },
   "2188": {
     "status": "verified complete",
