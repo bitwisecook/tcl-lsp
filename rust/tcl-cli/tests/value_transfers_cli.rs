@@ -599,7 +599,11 @@ fn run_tclsh_file(tclsh: &Path, script: &str) -> Option<tcl_test_support::Script
         NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
     ));
     std::fs::write(&path, script).ok()?;
-    let output = Command::new(tclsh).arg(&path).output();
+    // Tcl reads a script in the system encoding, which follows the locale.
+    let output = Command::new(tclsh)
+        .arg(&path)
+        .env("LC_ALL", "C.UTF-8")
+        .output();
     let _ = std::fs::remove_file(&path);
     let output = output.ok()?;
     Some(tcl_test_support::ScriptOutcome {
@@ -1473,6 +1477,10 @@ puts {z[string length abc]w}
         (
             "puts pre[string length {a]b}]post\nputs [string length abc][string length xyz]\nputs x[string length abc]\n",
             Some("pre3post\n33\nx3\n"),
+        ),
+        (
+            "set x 1\nputs \"[string range {a]} $x 1]\"\nputs \"p[string range {a]} $x 1]q$x\"\n",
+            Some("]\np]q1\n"),
         ),
         ("puts a\"x[string length abc]y\n", Some("a\"x3y\n")),
         ("puts a[string length abc]\\", Some("a3\\\n")),

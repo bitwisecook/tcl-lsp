@@ -2567,44 +2567,26 @@ fn visit_call_tokens(
         // `"..."` interpolation substitution — works on both
         // single-token (quoted strings) and composite (mixed
         // text + var) words.
-        let word_span = tokens
-            .word_exprs
-            .get(i)
-            .map_or(*span, |word| word.source().span);
-        visit_string_interpolation(ctx, word_span, text, constants);
+        let Some(word) = tokens.word_exprs.get(i) else {
+            continue;
+        };
+        visit_string_interpolation(ctx, word, text, constants);
         // Fold a pure-builtin `[cmd …]` substitution
         // embedded *inside* an interpolation string.
-        if let Some(word) = tokens.word_exprs.get(i) {
-            visit_string_interpolation_cmd_subs(ctx, word, text, constants);
-        }
+        visit_string_interpolation_cmd_subs(ctx, word, text, constants);
     }
 }
 
-/// True when `inside` is exactly one bracket-balanced `[…]` covering the
-/// whole word (a free-standing command substitution), as opposed to a
-/// sub embedded in surrounding interpolation text.
-fn is_whole_word_cmd_subst(inside: &str) -> bool {
-    let b = inside.as_bytes();
-    if b.first() != Some(&b'[') {
-        return false;
-    }
-    let mut depth = 0u32;
-    let mut i = 0;
-    while i < b.len() {
-        match b[i] {
-            b'\\' => i += 1,
-            b'[' => depth += 1,
-            b']' => {
-                depth -= 1;
-                if depth == 0 {
-                    return i == b.len() - 1;
-                }
-            }
-            _ => {}
+/// Whether the lexer reads `word` as one command substitution, quoted or
+/// not, rather than one embedded in surrounding interpolation text.
+fn is_whole_word_cmd_subst(word: &WordExpr) -> bool {
+    match word {
+        WordExpr::CommandSubstitution { .. } => true,
+        WordExpr::Template { parts, .. } => {
+            matches!(parts.as_slice(), [WordPart::CommandSubstitution { .. }])
         }
-        i += 1;
+        _ => false,
     }
-    false
 }
 
 /// Whether splicing `result` directly after `prefix` would let a backslash
@@ -2925,7 +2907,7 @@ fn visit_simple_var_word(
 /// with the fully-substituted string text.
 fn visit_string_interpolation(
     ctx: &mut PassContext<'_>,
-    span: tcl_lexer::Span,
+    word: &WordExpr,
     text: &str,
     constants: &std::collections::HashMap<String, String>,
 ) {
@@ -2948,9 +2930,10 @@ fn visit_string_interpolation(
     // span to a non-existent close-quote both corrupt the output (e.g.
     // `puts [expr {$a + $b}]` → `puts "[expr {3 + 4}]"]`). Whole-word subs
     // are folded by `visit_call_cmd_subst_folds`; leave them alone here.
-    if is_whole_word_cmd_subst(inside) {
+    if word.source().provenance != Provenance::Source || is_whole_word_cmd_subst(word) {
         return;
     }
+    let span = word.source().span;
     let Some(rewritten) = substitute_dollar_refs(
         inside,
         constants,
