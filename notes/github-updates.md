@@ -97,7 +97,7 @@ Each assigned issue with an open report or incomplete validation has a current e
 | #2410 | reproduced | [Comment](https://github.com/bitwisecook/tcl-lsp/issues/2410#issuecomment-7516562984) |
 | #2413 | reproduced | [Comment](https://github.com/bitwisecook/tcl-lsp/issues/2413#issuecomment-7516558023) |
 | #2415 | fixing | [Comment](https://github.com/bitwisecook/tcl-lsp/issues/2415#issuecomment-7516554900) |
-| #2417 | fixing (PR [#2780](https://github.com/bitwisecook/tcl-lsp/pull/2780)) | [Comment](https://github.com/bitwisecook/tcl-lsp/issues/2417#issuecomment-7515702571) |
+| #2417 | verified complete (PR [#2780](https://github.com/bitwisecook/tcl-lsp/pull/2780)) | [Comment](https://github.com/bitwisecook/tcl-lsp/issues/2417#issuecomment-7515702571) |
 | #2423 | partly fixed | [Comment](https://github.com/bitwisecook/tcl-lsp/issues/2423#issuecomment-7516553111) |
 | #2424 | reproduced | [Comment](https://github.com/bitwisecook/tcl-lsp/issues/2424#issuecomment-7516556466) |
 | #2425 | other chat | [Comment](https://github.com/bitwisecook/tcl-lsp/issues/2425#issuecomment-7515694946) |

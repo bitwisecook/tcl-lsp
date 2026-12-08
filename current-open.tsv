@@ -77,7 +77,6 @@
 2425	O129's interpolation fold cuts a command substitution at a `]` inside a braced argument, splicing the answer over a truncated span (miscompile)
 2424	A `proc` whose namespace does not exist is taken as defined, where every tclsh raises `unknown namespace`
 2423	A `proc` replacing an ensemble implementation (`::tcl::dict::size`) does not stop the O129 fold of `dict size` or its qualified spelling (miscompile)
-2417	`tcl explore` and `tcl diag` panic (index out of bounds in `ssa.rs`) on a module with a procedure named `top`
 2415	O109 deletes the store feeding a procedure call's `upvar` name argument inside an `if` or `elseif` condition, and W220 reports it never read (miscompile)
 2413	iRules: a `sharedvar` variable's writes are deleted as unused or dead stores, with false W211 and W220 (miscompile)
 2410	A callee's write through a `::`-qualified `upvar` name argument, or a caller's `upvar #0` alias passed as one, is not a global write: the top level forwards and deletes the stale store (miscompile)

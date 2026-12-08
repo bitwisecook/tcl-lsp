@@ -1051,21 +1051,21 @@
   },
   {
     "key": "P65",
-    "status": "fixing",
+    "status": "verified complete",
     "title": "User procedure named top loses catch bytecode specialisation",
-    "evidence": "The CFG and SSA checks that compared the display name gave a procedure named top top-level semantics. The structural top-level role removes them. Fresh `tcl dis` shows beginCatch4 twice in `proc ::top`, where the pre-fix baseline invokes catch generically. Fixed in [PR #2780](https://github.com/bitwisecook/tcl-lsp/pull/2780). See [the design record](notes/2417/final/design.md)."
+    "evidence": "The CFG and SSA checks that compared the display name gave a procedure named top top-level semantics. The structural top-level role removes them. Fresh `tcl dis` shows beginCatch4 twice in `proc ::top`, where the pre-fix baseline invokes catch generically. Merged bd30dcbd1 via [PR #2780](https://github.com/bitwisecook/tcl-lsp/pull/2780) with every CI job green and no Codex review findings. See [the design record](notes/2417/final/design.md)."
   },
   {
     "key": "C115",
-    "status": "fixing",
+    "status": "verified complete",
     "title": "Procedure named top overwrites script dispatch facts",
-    "evidence": "`unit_scope` keys caller facts by a typed `CallerScope` (Script, Procedure or Extra), from the archived implementation draft. Fresh explorer JSON for top.tcl records the script calls to ::helper and ::other with uniform A and B, matching top2.tcl. The CLI test `explore_keeps_script_dispatch_facts_separate_from_a_proc_named_top` and the unit test `a_script_and_a_proc_named_top_have_distinct_cross_file_dispatch_facts` cover it. Fixed in [PR #2780](https://github.com/bitwisecook/tcl-lsp/pull/2780)."
+    "evidence": "`unit_scope` keys caller facts by a typed `CallerScope` (Script, Procedure or Extra), from the archived implementation draft. Fresh explorer JSON for top.tcl records the script calls to ::helper and ::other with uniform A and B, matching top2.tcl. The CLI test `explore_keeps_script_dispatch_facts_separate_from_a_proc_named_top` and the unit test `a_script_and_a_proc_named_top_have_distinct_cross_file_dispatch_facts` cover it. Merged bd30dcbd1 via [PR #2780](https://github.com/bitwisecook/tcl-lsp/pull/2780) with every CI job green and no Codex review findings."
   },
   {
     "key": "C116",
-    "status": "fixing",
+    "status": "verified complete",
     "title": "Procedure named top overwrites script escape and slot facts",
-    "evidence": "Variable escape keys the script by `TOP_LEVEL_KEY`. The AOT plan identifies functions by a typed `AotFunction`, so the hosted script rule no longer applies to a procedure named top. The product consequence was a WASM module with two `::top` exports, which wasmtime rejects. The entry now owns the export and the procedure is reached through the funcref table. The CLI test `compwasm_exports_each_name_once_with_a_proc_named_top` covers it. Fixed in [PR #2780](https://github.com/bitwisecook/tcl-lsp/pull/2780)."
+    "evidence": "Variable escape keys the script by `TOP_LEVEL_KEY`. The AOT plan identifies functions by a typed `AotFunction`, so the hosted script rule no longer applies to a procedure named top. The product consequence was a WASM module with two `::top` exports, which wasmtime rejects. The entry now owns the export and the procedure is reached through the funcref table. The CLI test `compwasm_exports_each_name_once_with_a_proc_named_top` covers it. Merged bd30dcbd1 via [PR #2780](https://github.com/bitwisecook/tcl-lsp/pull/2780) with every CI job green and no Codex review findings."
   },
   {
     "key": "C117",
