@@ -94,7 +94,8 @@ fn declared_class_object(
     class_object_command(analysis, key, record.objdefine_offset)
 }
 
-/// Resolve a written class command in its own lexical namespace.
+/// Resolve a written class command in its own lexical namespace, following
+/// an explicit `namespace import` of the class.
 pub(crate) fn class_object_command(
     analysis: &AnalysisResult,
     name: &str,
@@ -111,9 +112,13 @@ pub(crate) fn class_object_command(
         offset,
         &analysis.namespace_overrides,
     );
+    let aliases = super::explicit_import_aliases(analysis);
     crate::definition::resolved_command_name(analysis, &ns, name, &|candidate| {
-        analysis.all_classes.contains_key(candidate) || analysis.all_procs.contains_key(candidate)
+        analysis.all_classes.contains_key(candidate)
+            || analysis.all_procs.contains_key(candidate)
+            || aliases.contains_key(candidate)
     })
+    .map(|found| aliases.get(&found).cloned().unwrap_or(found))
     .filter(|found| analysis.all_classes.contains_key(found))
 }
 
@@ -418,6 +423,7 @@ fn external_call_sites(
     };
     let mut receivers = CommandReceivers::default();
     if let Some(class_q) = declared_class_object(analysis, source, key, record) {
+        receivers.import_aliases = super::explicit_import_aliases(analysis);
         receivers.add_class_target(&class_q);
     } else if !is_variable {
         receivers.object_commands.insert(key.to_owned());

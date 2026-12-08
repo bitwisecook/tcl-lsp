@@ -196,3 +196,20 @@ fn class_object_methods_from_a_braced_objdefine_are_not_inherited_2599() {
     assert_eq!(sites(&lsp.definition(&uri, 9, 30)), at(&uri, &[(4, 11)]));
     assert!(sites(&lsp.definition(&uri, 12, 37)).is_empty());
 }
+
+#[test]
+fn class_object_methods_follow_an_explicit_class_import_2599() {
+    // Tcl 8.6.18, 9.0.5 and 9.1.0 print `lib`: the imported `C` is ::lib::C.
+    let src = "namespace eval lib {\n    namespace export C\n    oo::class create C {}\n    oo::objdefine C method make {} { return lib }\n}\nnamespace eval user {\n    namespace import ::lib::C\n    puts [C make]\n}\n";
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("tcl");
+    lsp.open_ready(&uri, src);
+    let expected = at(&uri, &[(7, 12)]);
+    assert_eq!(sites(&lsp.references(&uri, 3, 27, false)), expected);
+    let (title, lens_sites) = lens_title_and_sites(&resolve_lens_on_line(&mut lsp, &uri, 3));
+    assert_eq!(title, "1 reference");
+    assert_eq!(lens_sites, expected);
+    assert_eq!(sites(&lsp.definition(&uri, 7, 13)), at(&uri, &[(3, 27)]));
+    let edits = rename_edits(&lsp.rename(&uri, 3, 27, "build"));
+    assert_eq!(apply_edits(src, &edits, &uri), src.replace("make", "build"));
+}
