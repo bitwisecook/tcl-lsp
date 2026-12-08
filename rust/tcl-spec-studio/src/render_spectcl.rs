@@ -2218,7 +2218,7 @@ fn arity_window_rows(out: &mut Out, ctx: &Ctx<'_>, draft: &Draft) {
     }
 }
 
-/// The per-argument rows: six schema keys, one statement per index.
+/// The per-argument rows: seven schema keys, one statement per index.
 ///
 /// Indices are visited in the order the tables themselves list them — roles
 /// first, then the tables that only ever accompany them — so a spec that
@@ -2231,10 +2231,14 @@ fn arg_row_statements(out: &mut Out, ctx: &mut Ctx<'_>, draft: &Draft) {
     let values = table("arg_values");
     let presentation = table("arg_presentation");
     let prefixes = table("command_prefixes");
-    let closed: Vec<u64> = as_array(draft.get("closed_value_args").unwrap_or(&Value::Null))
-        .iter()
-        .filter_map(Value::as_u64)
-        .collect();
+    let indices = |key: &str| -> Vec<u64> {
+        as_array(draft.get(key).unwrap_or(&Value::Null))
+            .iter()
+            .filter_map(Value::as_u64)
+            .collect()
+    };
+    let closed = indices("closed_value_args");
+    let plus_appends = indices("plus_append_args");
 
     let mut order: Vec<u64> = Vec::new();
     let note = |index: Option<u64>, order: &mut Vec<u64>| {
@@ -2253,7 +2257,7 @@ fn arg_row_statements(out: &mut Out, ctx: &mut Ctx<'_>, draft: &Draft) {
     {
         note(entry["index"].as_u64(), &mut order);
     }
-    for index in &closed {
+    for index in closed.iter().chain(&plus_appends) {
         note(Some(*index), &mut order);
     }
 
@@ -2308,6 +2312,9 @@ fn arg_row_statements(out: &mut Out, ctx: &mut Ctx<'_>, draft: &Draft) {
         if let Some(entry) = at(&prefixes, index) {
             row.push("-appends".to_owned());
             row.push(appended_arity_word(&entry["arity"]));
+        }
+        if plus_appends.contains(&index) {
+            row.push("-plus-appends".to_owned());
         }
         emit_row(out, "arg_values", &row, lost, "-detail");
     }
@@ -4868,6 +4875,44 @@ mod tests {
             "{text}"
         );
         assert_eq!(after.get("options"), before.get("options"), "{text}");
+    }
+
+    #[test]
+    fn plus_append_args_survive_command_and_subcommand_round_trip() {
+        static SUBS: &[tcl_registry::spec::SubCommand] = &[tcl_registry::spec::SubCommand {
+            name: "bind",
+            arity: tcl_registry::Arity::new(1, 3),
+            arg_roles: &[(2, tcl_registry::ArgRole::Body)],
+            plus_append_args: &[2],
+            ..tcl_registry::spec::SubCommand::DEFAULT
+        }];
+        let spec = tcl_registry::spec::CommandSpec {
+            name: "probe::bind",
+            arity: tcl_registry::Arity::new(1, 3),
+            arg_roles: &[(2, tcl_registry::ArgRole::Body)],
+            plus_append_args: &[2],
+            subcommands: SUBS,
+            ..tcl_registry::spec::CommandSpec::DEFAULT
+        };
+
+        let before = draft::from_command_spec(&spec);
+        let text = render_pack(std::slice::from_ref(&before), "probe");
+        assert!(text.contains("arg 2 -role Body -plus-appends"), "{text}");
+        let pack = crate::spectcl::evaluate_pack(&text);
+        assert!(pack.notices.is_empty(), "{:?}\n{text}", pack.notices);
+        let reloaded = pack.command("probe::bind").expect("the command reloads");
+        assert_eq!(reloaded.spec.plus_append_args, &[2]);
+        assert_eq!(reloaded.spec.subcommands[0].plus_append_args, &[2]);
+        let after = draft::from_command_spec(reloaded.spec);
+        assert_eq!(
+            after.get("plus_append_args"),
+            before.get("plus_append_args")
+        );
+        assert_eq!(
+            after.get("subcommands"),
+            before.get("subcommands"),
+            "{text}"
+        );
     }
 
     #[test]
