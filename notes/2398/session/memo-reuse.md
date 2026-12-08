@@ -21,3 +21,5 @@ cargo test -p tcl-lsp-db --lib tests::function_lattice_reused_on_body_shift -- -
 The candidate put raw formals and bodies in the module-wide binding baseline shared by the database's per-procedure memo keys. The revision borrows the existing definitions during replay, records the identity check in the existing binding target and attaches the current calling proof to each reused CFG. The full `cargo test -p tcl-lsp-db` suite passed 146 tests with five existing ignores, including all six former failures and the edit-session memory growth assertion.
 
 The revised compiler suite passed 10,506 tests in 69 harness sections, with six existing ignores. It ran `cargo test -p tcl-compiler --lib`, all 67 integration targets in sequential groups of up to 12 `--test` selectors, and `cargo test -p tcl-compiler --doc`. This kept disk use bounded while including the runtime and real WASM link witnesses.
+
+The revised `cargo test -p tcl-cli` suite passed all 255 tests. The 43-case value transfer harness passed the exact #2398 product regression, C117, and the #2425 interpolation controls together.
