@@ -82,6 +82,8 @@ The 2026-12-08 comparisons used probe-owned names, collision checks, teardown at
 | PERF-3 | Not run | [Results](bigip-21-follow-up-results.md#perf-3-vm-instruction-profiling-2026-12-08) · [Transcript](../../../scripts/dev/bigip-probes/results/bigip-21-follow-up/PERF-3-vm-profile-20261208T103406Z.txt) |
 | SCOPE-1 | [Results](bigip-21-follow-up-results.md#scope-1-second-build--gtm-vocabulary) | — |
 
+The iControl REST access an editor integration needs (rule attach, legacy timing counters, profiler lifecycle and retrieval, and flow data) was measured per role on 2026-12-08. [REST minimum privilege](bigip-21-rest-api-roles.md)
+
 ## Rule loading
 
 ### LOAD-1 · Measure the rule-source limit
