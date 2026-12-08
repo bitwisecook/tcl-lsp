@@ -2,9 +2,9 @@
 
 The release was published on 10 September 2026 at 19:16:09 UTC. The initial inventory has 412 issues, 49 open and 363 closed. Initial `rust` head is `5d64999c9`.
 
-**282 of 323 issues assigned here verified complete.** 127 issues are assigned to another chat, and 1 issue is excluded by request. 2 security issues are deferred. 0 issue has been handed off. The audit has added 203 findings.
+**282 of 324 issues assigned here verified complete.** 126 issues are assigned to another chat, and 1 issue is excluded by request. 2 security issues are deferred. 0 issue has been handed off. The audit has added 203 findings.
 
-0 issues have no individual review yet. 42 issues assigned here were open at the latest GitHub check.
+0 issues have no individual review yet. 43 issues assigned here were open at the latest GitHub check.
 
 `[ ]` means the individual review has not started. `[verified complete]` requires evidence the reported behaviour and its relevant controls pass through the affected product, the fix sits in the shared owning layer, and the fix is merged on `rust`. GitHub closure and labels must also be confirmed. Merge ancestry on its own keeps an issue `[investigating]`. `[behaviour verified]` records passing product and interpreter checks pending proof of the equivalent shared implementation on rust. The linked report is the source for issue scope.
 
@@ -21,10 +21,10 @@ Correctness fixes take priority. Standalone performance changes are queued for t
 | Status | Issues |
 | --- | ---: |
 | verified complete | 282 |
-| other chat | 127 |
+| other chat | 126 |
 | fixing | 10 |
+| reproduced | 8 |
 | partly fixed | 7 |
-| reproduced | 7 |
 | PR open | 3 |
 | investigating | 3 |
 | fixed | 2 |
@@ -576,7 +576,7 @@ Correctness fixes take priority. Standalone performance changes are queued for t
 - [other chat] [#2427](https://github.com/bitwisecook/tcl-lsp/issues/2427) T100 is lost for a procedure called both before (caught) and after its Tk receiver's constructor: one early invocation withdraws the receiver from every later call — Fresh CLI and LSP omit T100 for the mixed calls, emit it for the late-only control and stay quiet for early-only. Pinned Tcl/Tk exercises both paths. Shared interprocedural receiver lookup chooses one state at the earliest call. Reopened. 2026-12-08: claimed for group 10 (notes/handoff/2026-12-08-parallel-groups-2.md, loops, CFG and value/type diagnostics). Owner: group 10 agent (session_017u5g3Jg3KYPEPDptkwNyZs). Group 10: claimed; queued.
 - [verified complete] [#2428](https://github.com/bitwisecook/tcl-lsp/issues/2428) W231 takes an `lset` index equal to the list's length as an append under every release, where tclsh 8.4 and 8.5 raise `list index out of range` — Exact CLI and settled LSP W231 at 2:8 on Tcl 8.4/8.5 only, agreeing with pinned Tcl. end+1 emits W231 only on 8.5 because 8.4 rejects the syntax. Shared release lset append policy 1890e99cf (#2465) merged. Closed completed and labeled bug/compiler.
 - [verified complete] [#2429](https://github.com/bitwisecook/tcl-lsp/issues/2429) tclvm under 8.6 emulation reads an `end+N` offset past INT_MAX the 9.0 way, where tclsh 8.6 wraps a run-time index and encodes only a compiled literal as "after the end" — Exact compiled/runtime index distinction matches native VM and all five pinned Tcl releases. Merged #2465 owns both index kinds in shared release policy. Closed completed and labels checked.
-- [other chat] [#2430](https://github.com/bitwisecook/tcl-lsp/issues/2430) O129 folds a `string` subcommand the named release lacks: `string cat` under tcl8.4 and tcl8.5, `string reverse` under tcl8.4 (miscompile) — Owner: group 9 agent (session claude/zen-pasteur-duohan), claimed 2026-12-08; prior status fixing. Exact source cutoff passes, but TclVM 8.5 folds static cat and prints abc where Tcl errors. Shared SCCP also propagates an impossible downstream value in the rejected-release case. Draft forwards existing typed availability into bytecode, SCCP and analyser paths, retaining available-release folds. Reopened, test-first prepared.
+- [reproduced] [#2430](https://github.com/bitwisecook/tcl-lsp/issues/2430) O129 folds a `string` subcommand the named release lacks: `string cat` under tcl8.4 and tcl8.5, `string reverse` under tcl8.4 (miscompile) — Owner: group 9 agent (session claude/zen-pasteur-duohan), claimed 2026-12-08. Fresh tcl opt agrees with pinned Tcl on all five releases for exact, reverse and SCCP witnesses (the raising set survives, so the propagated value is unreachable). Fresh TclVM still folds string cat under 8.4/8.5 in bytecode: sccp2 prints 3 where tclsh prints 6, and exact 8.5 prints abc where tclsh errors. Codegen, SCCP and analyser folds pass no availability. See notes/2430/group9-repro.md.
 - [other chat] [#2431](https://github.com/bitwisecook/tcl-lsp/issues/2431) Under the release-less `tcl` profile the optimiser folds where the releases disagree: numerals, operators and subcommands take one release's answer instead of declining — Owner: group 9 agent (session claude/zen-pasteur-duohan), claimed 2026-12-08; prior status rearchitecting. Explicit tcl profile still rewrites the mixed numeral to 1015. Pinned Tcl 8.4–8.6 error before rewrite and succeed afterward. Reproduced on the other release-dependent operators, commands and escapes. Registry owns release-axis unanimity, but multiple optimiser routes use modern defaults. Fifteen disagreement witnesses and compatible unanimous/explicit controls checked. Shared unanimity needs to govern expression grammar, command paths and interprocedural spelling. No single-release substitution is safe.
 - [verified complete] [#2432](https://github.com/bitwisecook/tcl-lsp/issues/2432) A folded double is not spelled as Tcl spells it: `expr {1e15 + 0.3}` folds to `1000000000000000.3` where every tclsh prints `…0.2` — Exact O101 output and positive/negative tie controls match all five pinned Tcl releases. Merged #2463 puts double spelling in the shared numeric formatter. Closed completed and labels checked.
 - [verified complete] [#2433](https://github.com/bitwisecook/tcl-lsp/issues/2433) O129 folds a command substitution inside a braced word: `puts {[string length abc]}` becomes `puts 3` (miscompile) — Exact braced substitution stays literal and quoted positive control folds with identical runtime results on all five. Merged #2567 uses word substitution provenance for O129. Closed completed and labels checked.
