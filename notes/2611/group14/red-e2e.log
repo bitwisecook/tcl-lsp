@@ -1,0 +1,7 @@
+test rename_safety::tp_rename_rewrites_a_literal_ensemble_export_with_the_proc_2611 ... ok
+test rename_safety::tp_rename_keeps_a_name_the_ensemble_export_glob_still_admits_2611 ... ok
+test issue1281_ensemble_rename::exported_ensemble_subcommand_navigates_and_renames_end_to_end_2611 ... ok
+test rename_safety::fp_rename_refuses_a_name_the_ensemble_export_glob_no_longer_admits_2611 ... FAILED
+thread 'rename_safety::fp_rename_refuses_a_name_the_ensemble_export_glob_no_longer_admits_2611' (23020) panicked at rust/tcl-lsp-server/tests/e2e/rename_safety.rs:1085:5:
+the refusal must name the pattern and the new name, got null
+test result: FAILED. 3 passed; 1 failed; 0 ignored; 0 measured; 1775 filtered out; finished in 0.91s
