@@ -1,0 +1,21 @@
+nested: 0 {a x2}
+nested-slaves: 0 x2
+top-slaves: 0 a
+nested-exists: 0 1
+nested-eval: 0 5
+parent-sees: 0 5
+space-name: 0 {{a b}}
+space-exists: 0 0
+space-slaves: 0 {a {{a b}}}
+dup: 1 {interpreter named "x2" already exists, cannot create}
+missing-parent: 1 {could not find interpreter "q"}
+deep: 0 {a x2 y}
+deep-exists: 0 1
+safe-nested: 0 {a s}
+safe-nested-issafe: 0 1
+under-safe: 0 {sp k}
+under-safe-issafe: 0 1
+delete-nested: 0 {}
+after-delete: 0 s
+one-elem-list: 0 {{a}}
+badlist: 1 {unmatched open brace in list}

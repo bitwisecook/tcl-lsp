@@ -1,0 +1,41 @@
+== 8.4 DIFF  (C exit 0, VM exit 0)
+   12,14c12,14
+   < out: children-nested: 1 {bad option "children": must be alias, aliases, create, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, marktrusted, recursionlimit, slaves, share, target, or transfer}
+   < out: children-a: 1 {bad option "children": must be alias, aliases, create, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, marktrusted, recursionlimit, slaves, share, target, or transfer}
+   < out: children-missing: 1 {bad option "children": must be alias, aliases, create, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, marktrusted, recursionlimit, slaves, share, target, or transfer}
+   ---
+   > out: children-nested: 0 {}
+   > out: children-a: 0 {b c}
+   > out: children-missing: 1 {could not find interpreter "a z"}
+   23c23
+   < out: hidden-nested: 0 {cd encoding exec exit fconfigure file glob load open pwd socket source}
+   ---
+   > out: hidden-nested: 0 {cd encoding exec exit fconfigure file glob open pwd source}
+== 8.5 DIFF  (C exit 0, VM exit 0)
+   12,14c12,14
+   < out: children-nested: 1 {bad option "children": must be alias, aliases, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, share, target, or transfer}
+   < out: children-a: 1 {bad option "children": must be alias, aliases, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, share, target, or transfer}
+   < out: children-missing: 1 {bad option "children": must be alias, aliases, bgerror, create, debug, delete, eval, exists, expose, hide, hidden, issafe, invokehidden, limit, marktrusted, recursionlimit, slaves, share, target, or transfer}
+   ---
+   > out: children-nested: 0 {}
+   > out: children-a: 0 {b c}
+   > out: children-missing: 1 {could not find interpreter "a z"}
+   23c23
+   < out: hidden-nested: 0 {cd encoding exec exit fconfigure file glob load open pwd socket source unload}
+   ---
+   > out: hidden-nested: 0 {cd encoding exec exit fconfigure file glob open pwd source}
+== 8.6 DIFF  (C exit 0, VM exit 0)
+   23c23
+   < out: hidden-nested: 0 {cd encoding exec exit fconfigure file glob load open pwd socket source tcl:encoding:dirs tcl:file:atime tcl:file:attributes tcl:file:copy tcl:file:delete tcl:file:dirname tcl:file:executable tcl:file:exists tcl:file:extension tcl:file:isdirectory tcl:file:isfile tcl:file:link tcl:file:lstat tcl:file:mkdir tcl:file:mtime tcl:file:nativename tcl:file:normalize tcl:file:owned tcl:file:readable tcl:file:readlink tcl:file:rename tcl:file:rootname tcl:file:size tcl:file:stat tcl:file:tail tcl:file:tempfile tcl:file:type tcl:file:volumes tcl:file:writable unload}
+   ---
+   > out: hidden-nested: 0 {cd encoding exec exit fconfigure file glob open pwd source}
+== 9.0 DIFF  (C exit 0, VM exit 0)
+   23c23
+   < out: hidden-nested: 0 {cd encoding exec exit fconfigure file glob load open pwd socket source tcl:encoding:dirs tcl:encoding:system tcl:file:atime tcl:file:attributes tcl:file:copy tcl:file:delete tcl:file:dirname tcl:file:executable tcl:file:exists tcl:file:extension tcl:file:home tcl:file:isdirectory tcl:file:isfile tcl:file:link tcl:file:lstat tcl:file:mkdir tcl:file:mtime tcl:file:nativename tcl:file:normalize tcl:file:owned tcl:file:readable tcl:file:readlink tcl:file:rename tcl:file:rootname tcl:file:size tcl:file:stat tcl:file:tail tcl:file:tempdir tcl:file:tempfile tcl:file:tildeexpand tcl:file:type tcl:file:volumes tcl:file:writable tcl:info:cmdtype tcl:info:nameofexecutable tcl:process:autopurge tcl:process:list tcl:process:purge tcl:process:status tcl:unsupported:assemble tcl:unsupported:corotype tcl:unsupported:disassemble tcl:unsupported:getbytecode tcl:unsupported:loadIcu tcl:unsupported:representation tcl:zipfs:canonical tcl:zipfs:exists tcl:zipfs:info tcl:zipfs:list tcl:zipfs:lmkimg tcl:zipfs:lmkzip tcl:zipfs:mkimg tcl:zipfs:mkkey tcl:zipfs:mkzip tcl:zipfs:mount tcl:zipfs:mountdata tcl:zipfs:root tcl:zipfs:unmount unload zipfs}
+   ---
+   > out: hidden-nested: 0 {cd encoding exec exit fconfigure file glob open pwd source}
+== 9.1 DIFF  (C exit 0, VM exit 0)
+   23c23
+   < out: hidden-nested: 0 {cd clock encoding exec exit fconfigure file glob load open pwd socket source tcl:clock:add tcl:clock:format tcl:clock:scan tcl:encoding:dirs tcl:encoding:system tcl:file:atime tcl:file:attributes tcl:file:copy tcl:file:delete tcl:file:dirname tcl:file:executable tcl:file:exists tcl:file:extension tcl:file:home tcl:file:isdirectory tcl:file:isfile tcl:file:link tcl:file:lstat tcl:file:mkdir tcl:file:mtime tcl:file:nativename tcl:file:normalize tcl:file:owned tcl:file:readable tcl:file:readlink tcl:file:rename tcl:file:rootname tcl:file:size tcl:file:stat tcl:file:tail tcl:file:tempdir tcl:file:tempfile tcl:file:tildeexpand tcl:file:type tcl:file:volumes tcl:file:writable tcl:info:cmdtype tcl:info:nameofexecutable tcl:process:autopurge tcl:process:list tcl:process:purge tcl:process:status tcl:unsupported:assemble tcl:unsupported:corotype tcl:unsupported:disassemble tcl:unsupported:getbytecode tcl:unsupported:loadIcu tcl:unsupported:representation tcl:zipfs:canonical tcl:zipfs:exists tcl:zipfs:info tcl:zipfs:list tcl:zipfs:lmkimg tcl:zipfs:lmkzip tcl:zipfs:mkimg tcl:zipfs:mkkey tcl:zipfs:mkzip tcl:zipfs:mount tcl:zipfs:mountdata tcl:zipfs:root tcl:zipfs:unmount unload zipfs}
+   ---
+   > out: hidden-nested: 0 {cd encoding exec exit fconfigure file glob open pwd source}
