@@ -1,0 +1,130 @@
+==== 8.4 file ====
+world
+{world seen} global {names seen}
+global globe {world seen} {names seen}
+local seen
+0 root
+world seen
+caller-qualified
+1 0
+nsy
+world seen
+0 root
+1 0
+==== 8.4 stdin ====
+world
+{world seen} global {names seen}
+global globe {world seen} {names seen}
+local seen
+0 root
+world seen
+caller-qualified
+1 0
+nsy
+world seen
+0 root
+1 0
+==== 8.5 file ====
+world
+{world seen} global {names seen}
+global globe {world seen} {names seen}
+local seen
+0 root
+world seen
+caller-qualified
+1 0
+nsy
+world seen
+0 root
+1 0
+==== 8.5 stdin ====
+world
+{world seen} global {names seen}
+global globe {world seen} {names seen}
+local seen
+0 root
+world seen
+caller-qualified
+1 0
+nsy
+world seen
+0 root
+1 0
+==== 8.6 file ====
+world
+{world seen} global {names seen}
+global globe {world seen} {names seen}
+local seen
+0 root
+world seen
+caller-qualified
+1 0
+nsy
+world seen
+0 root
+1 0
+==== 8.6 stdin ====
+world
+{world seen} global {names seen}
+global globe {world seen} {names seen}
+local seen
+0 root
+world seen
+caller-qualified
+1 0
+nsy
+world seen
+0 root
+1 0
+==== 9.0 file ====
+world
+{world seen} global {names seen}
+global globe {world seen} {names seen}
+local seen
+1 {can't read "v": no such variable}
+world seen
+caller-qualified
+1 0
+nsy
+world seen
+1 {can't read "r": no such variable}
+1 0
+==== 9.0 stdin ====
+world
+{world seen} global {names seen}
+global globe {world seen} {names seen}
+local seen
+1 {can't read "v": no such variable}
+world seen
+caller-qualified
+1 0
+nsy
+world seen
+1 {can't read "r": no such variable}
+1 0
+==== 9.1 file ====
+world
+{world seen} global {names seen}
+global globe {world seen} {names seen}
+local seen
+1 {can't read "v": no such variable}
+world seen
+caller-qualified
+1 0
+nsy
+world seen
+1 {can't read "r": no such variable}
+1 0
+==== 9.1 stdin ====
+world
+{world seen} global {names seen}
+global globe {world seen} {names seen}
+local seen
+1 {can't read "v": no such variable}
+world seen
+caller-qualified
+1 0
+nsy
+world seen
+1 {can't read "r": no such variable}
+1 0

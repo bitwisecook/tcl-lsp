@@ -1234,5 +1234,11 @@
     "status": "reproduced",
     "title": "W105 is not reported for an unbraced body inside a command substitution",
     "evidence": "Found under #2288 (group 1). `tcl diag` on `set s [eval \"puts $x\"]` and `set r [eval +$x]` reports W101 only; the same words at top level draw W105. Not investigated or fixed here (outside C13)."
+  },
+  {
+    "key": "C141",
+    "status": "reproduced",
+    "title": "Standalone interp invokehidden accepts -namespace under Tcl 8.4",
+    "evidence": "Found by group 11 during #2311. Pinned Tcl 8.4.20 rejects `$child invokehidden -namespace ::ns upvar 0 v link` with `bad option \"-namespace\": must be -global or --`; 8.5.19 through 9.1.0 accept it and print scoped. The fresh standalone build at rust 79857da2 accepts the option under --tcl-version 8.4 and prints scoped. Release-gate the option in the runtime's invokehidden option parser from the existing option registry. See notes/C141."
   }
 ]
