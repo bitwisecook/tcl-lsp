@@ -1,0 +1,51 @@
+--- a/rust/tcl-lsp-server/tests/e2e/completion.rs
++++ b/rust/tcl-lsp-server/tests/e2e/completion.rs
+@@ -904,6 +904,48 @@
+ }
+
+ #[test]
++fn tcl_string_completes_in_array_indices() {
++    let mut lsp = irule_completion_server_2733();
++    for (source, column) in [
++        ("set c $a([string le])\n", 19),
++        ("set c \"$a([string le])\"\n", 20),
++        ("set c $a($b([string le]))\n", 22),
++    ] {
++        let uri = unique_uri("tcl");
++        lsp.open_ready(&uri, source);
++        let items = by_label(&mut lsp, &uri, 0, column);
++        assert_eq!(
++            items.keys().map(String::as_str).collect::<Vec<_>>(),
++            ["length"],
++            "{source:?}: {items:?}"
++        );
++    }
++}
++
++#[test]
++fn irule_clock_completes_in_array_index() {
++    let source = "when CLIENT_DATA {\n    set c $a([clock s])\n}\n";
++    assert_irule_clock_subcommands(source, 1, 21);
++}
++
++#[test]
++fn irule_array_index_inert_brackets_keep_ordinary_completion() {
++    let mut lsp = irule_completion_server_2733();
++    for line in [r"    set c $a(\[clock s])", "    set c {$a([clock s])}"] {
++        let uri = unique_uri("irule");
++        let source = format!("when CLIENT_DATA {{\n{line}\n}}\n");
++        lsp.open_ready_lang(&uri, &source, "tcl-irule");
++        let items = by_label(&mut lsp, &uri, 1, 22);
++        assert!(!items.contains_key("seconds"), "{line:?}: {items:?}");
++        assert_ne!(
++            items.get("scan").and_then(|item| item["detail"].as_str()),
++            Some("Parse a date/time string."),
++            "{line:?}: {items:?}"
++        );
++    }
++}
++
++#[test]
+ fn tcl_string_completes_after_a_grouped_literal_head_in_substitution() {
+     let mut lsp = irule_completion_server_2733();
+     for source in ["set c [\"string\" le]\n", "set c [{string} le]\n"] {

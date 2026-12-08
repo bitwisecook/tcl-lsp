@@ -1,0 +1,29 @@
+--- a/rust/tcl-compiler/src/ssa.rs
++++ b/rust/tcl-compiler/src/ssa.rs
+@@ -4735,6 +4735,26 @@
+             .map(|(_, class)| class)
+     }
+
++    #[test]
++    fn dict_with_reads_its_defined_dictionary_by_name() {
++        let reg = default_registry();
++        for (head, args) in [
++            ("dict", &["with", "d", "puts $a"][..]),
++            ("::tcl::dict::with", &["d", "puts $a"][..]),
++        ] {
++            let stmt = Statement::Barrier {
++                span: Span::new(0, 25),
++                reason: "dict with".into(),
++                command: head.into(),
++                canonical_command: None,
++                args: args.iter().map(|arg| (*arg).to_owned()).collect(),
++                tokens: None,
++            };
++            assert_eq!(defs_of_with_registry(&stmt, Some(&reg)), ["d"], "{head}");
++            assert_eq!(classify(&stmt, &reg, "d"), Some(UseClass::Name), "{head}");
++        }
++    }
++
+     /// A braced word at a role the callee does **not** evaluate in this frame
+     /// is a `Quoted` use: still recorded (liveness must assume it may be
+     /// evaluated later) but not a read here.

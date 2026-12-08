@@ -1,0 +1,70 @@
+--- a/rust/tcl-cli/tests/cli.rs
++++ b/rust/tcl-cli/tests/cli.rs
+@@ -1330,6 +1330,28 @@
+             )
+         })
+         .collect()
++}
++
++#[test]
++fn diag_dict_with_counts_its_dictionary_as_used() {
++    for (head, private_call) in [("::tcl::dict::with", true), ("dict with", false)] {
++        let source = format!(
++            "proc show {{}} {{\n    set d {{a 1}}\n    {head} d {{puts $a}}\n}}\n\
++             proc unused_control {{}} {{\n    set unused 1\n    return ok\n}}\n"
++        );
++        let rows = tcl_diag_rows("dict-with-unused", &source);
++        let lines = |code: &str| {
++            rows.iter()
++                .filter_map(|(found, line)| (found == code).then_some(*line))
++                .collect::<Vec<_>>()
++        };
++        assert_eq!(lines("W211"), [6], "{head}: {rows:?}");
++        if private_call {
++            assert_eq!(lines("W143"), [3], "{head}: {rows:?}");
++        } else {
++            assert!(lines("W143").is_empty(), "{head}: {rows:?}");
++        }
++    }
+ }
+
+ /// Run `tcl diag --json` over one `.sslictcl` document written to a scratch
+--- a/rust/tcl-lsp-server/tests/e2e/diagnostics.rs
++++ b/rust/tcl-lsp-server/tests/e2e/diagnostics.rs
+@@ -4731,6 +4731,36 @@
+     );
+ }
+
++#[test]
++fn dict_with_counts_its_dictionary_as_used() {
++    for (head, private_call) in [("::tcl::dict::with", true), ("dict with", false)] {
++        let mut lsp = Lsp::tcl();
++        let uri = unique_uri("tcl");
++        let source = format!(
++            "proc show {{}} {{\n    set d {{a 1}}\n    {head} d {{puts $a}}\n}}\n\
++             proc unused_control {{}} {{\n    set unused 1\n    return ok\n}}\n"
++        );
++        let diags = lsp.open_ready(&uri, &source);
++        assert_eq!(
++            on_line(&diags, "W211"),
++            BTreeSet::from([5]),
++            "{head}: {diags:?}"
++        );
++        let hits = with_code(&diags, "W143");
++        if private_call {
++            assert_eq!(
++                on_line(&diags, "W143"),
++                BTreeSet::from([2]),
++                "{head}: {diags:?}"
++            );
++            assert_eq!(hits.len(), 1, "{head}: {diags:?}");
++            assert!(message(&hits[0]).contains("dict with"), "{head}: {diags:?}");
++        } else {
++            assert!(hits.is_empty(), "{head}: {diags:?}");
++        }
++    }
++}
++
+ /// A direct call into a private `::tcl::` implementation
+ /// namespace is flagged W143 with a concrete public-command suggestion.
+ #[test]

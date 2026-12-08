@@ -1,0 +1,7 @@
+# C99 notes
+
+The `Var` lexer token contains the complete array reference. `scan_array_index` already finds command substitutions while scanning index boundaries. An opt-in observer on that owner can expose complete, source-exact bracket spans through original lexing and the CST/segmenter analysis path, with publication only after index validity is known. Retain the resulting completion projection per revision. No request-time parsing or second array scanner. Incomplete indices need separate tolerant terminal evidence; do not infer it from a rejected scan. Preserve existing variable-read capture and owner/trust checks.
+
+`test-first.patch` is an off-tree test-first patch; `git apply --check` passed. It covers direct, quoted and nested Tcl array indices, iRules index, escaped bracket and braced-data negatives. The direct Tcl and iRules positives were freshly probed and failed on the current candidate; quoted/nested and negatives are proposed tests, not executed here. No Cargo was run.
+
+`oracle.tcl` was run using `/tmp/tcl-since-225/2189/review/ref-bin-9.0.5/tclsh8.6` and `tclsh9.0`, both with the same inherited environment. The 8.6 wrapper unsets TCL_LIBRARY and execs the repo 8.6.18 interpreter; the 9.0 wrapper sets TCL_LIBRARY to its 9.0.5 library and execs its 9.0.5 interpreter. Both return exit 0 and empty stderr; stdout matches byte-for-byte: direct=yes, quoted=yes, nested=yes, escaped=escaped, order=command command command. Receipts: `/tmp/c99-wrapper-{8.6,9.0}.{stdout,stderr,exit}`.
