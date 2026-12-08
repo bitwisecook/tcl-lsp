@@ -47,9 +47,21 @@ compare `tclsh` output before and after. The regression test
 `opt_preserves_command_substitution_boundaries_in_interpolation` in
 `rust/tcl-cli/tests/value_transfers_cli.rs` does this for Tcl 8.4 to 9.1.
 
-The raw evidence for the fix is in `notes/2425` on the
-`codex/audit-checkpoint-166b8926` branch. It includes the red and green
-runs, and 72 original-versus-optimised runs on six Tcl builds.
+The evidence for the fix is kept at a fixed commit:
+
+- [Owner notes](https://github.com/bitwisecook/tcl-lsp/blob/8b11f5b5c02363e5faa5365b3b3b58a417d6892e/notes/2425/owner-notes.md): the diagnosis and the approach.
+- [Boundary review](https://github.com/bitwisecook/tcl-lsp/blob/8b11f5b5c02363e5faa5365b3b3b58a417d6892e/notes/2425/current-review/verification.md): the reproduction
+  under Tcl 8.6.18 and 9.0.5.
+- [Handoff](https://github.com/bitwisecook/tcl-lsp/blob/8b11f5b5c02363e5faa5365b3b3b58a417d6892e/notes/2425/session/pr-2773-handoff.md): the validation summary for
+  [#2773](https://github.com/bitwisecook/tcl-lsp/pull/2773).
+- [Before the fix](https://github.com/bitwisecook/tcl-lsp/blob/8b11f5b5c02363e5faa5365b3b3b58a417d6892e/notes/2425/session/red-product.tsv),
+  [after the fix](https://github.com/bitwisecook/tcl-lsp/blob/8b11f5b5c02363e5faa5365b3b3b58a417d6892e/notes/2425/session/green-product.tsv), and
+  [final runs](https://github.com/bitwisecook/tcl-lsp/blob/8b11f5b5c02363e5faa5365b3b3b58a417d6892e/notes/2425/session/final-product.tsv): the 72
+  original-versus-optimised runs on six Tcl builds, with the
+  [replay script](https://github.com/bitwisecook/tcl-lsp/blob/8b11f5b5c02363e5faa5365b3b3b58a417d6892e/notes/2425/session/replay.py).
+- [All notes for #2425](https://github.com/bitwisecook/tcl-lsp/tree/8b11f5b5c02363e5faa5365b3b3b58a417d6892e/notes/2425).
+
+The fix merged in [#2774](https://github.com/bitwisecook/tcl-lsp/pull/2774).
 
 ## Related
 
