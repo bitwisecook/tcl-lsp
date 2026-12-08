@@ -1,0 +1,4 @@
+vm 8.6: 16 exact cases match Tcl, exit 0
+standalone 8.6: 16 exact cases match Tcl, exit 0
+vm 9.0: 16 exact cases match Tcl, exit 0
+standalone 9.0: 16 exact cases match Tcl, exit 0

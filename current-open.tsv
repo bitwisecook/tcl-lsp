@@ -142,7 +142,6 @@
 2234	O100/O103 render a double under a tcl8.4 target as `10000000000000002.0` where tclsh 8.4 prints `1e+16`
 2218	A dynamic command head inside a proc body does not switch the module-wide `expr`-trust gate off
 2216	`line_delete_span` leaves a whitespace-only line when the deleted statement had trailing spaces
-2213	runtime package commands retain a second version grammar instead of release-aware shared helpers
 2207	`catch` and `info exists` are inlined only in assignment position, so our LVT is smaller than C's
 2202	Record Tcl 9.0.4 reference crash for exact package versions containing plus and dash
 2189	tclvm: portable package command validation and discovery differ from Tcl 9
