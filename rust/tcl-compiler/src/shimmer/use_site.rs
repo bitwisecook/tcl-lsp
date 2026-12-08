@@ -910,7 +910,7 @@ mod tests {
                    lindex $n 0\n}\nproc counted {} {\n    set i 0\n    incr i\n    \
                    lindex $i 0\n}\nproc literal {} {\n    set n 3\n    lindex $n 0\n}\n";
         let cu = CompilationUnit::build_for(src, &r, false);
-        let shimmers = |name: &str| use_site_shimmers(cu.function(name).unwrap(), &r);
+        let shimmers = |name: &str| use_site_shimmers(cu.unit_labelled(name).unwrap(), &r);
         for (name, var) in [("::computed", "n"), ("::counted", "i")] {
             let found = shimmers(name);
             assert!(
@@ -932,7 +932,7 @@ mod tests {
     #[test]
     fn shimmer_detected_for_string_used_with_incr() {
         let cu = CompilationUnit::build_for("set x \"hello\"\nincr x", &registry(), false);
-        let fu = cu.function("::top").unwrap();
+        let fu = &cu.top_level;
         let warnings = use_site_shimmers(fu, &registry());
         let w = warnings
             .iter()
@@ -949,7 +949,7 @@ mod tests {
     #[test]
     fn no_shimmer_for_hex_literal_string_used_with_incr() {
         let cu = CompilationUnit::build_for("set n 0x80\nincr n", &registry(), false);
-        let fu = cu.function("::top").unwrap();
+        let fu = &cu.top_level;
         let warnings = use_site_shimmers(fu, &registry());
         let incr_shimmers: Vec<_> = warnings.iter().filter(|w| w.command == "incr").collect();
         assert!(
@@ -962,7 +962,7 @@ mod tests {
     #[test]
     fn no_shimmer_for_int_used_with_incr() {
         let cu = CompilationUnit::build_for("set x 5\nincr x", &registry(), false);
-        let fu = cu.function("::top").unwrap();
+        let fu = &cu.top_level;
         let warnings = use_site_shimmers(fu, &registry());
         let incr_shimmers: Vec<_> = warnings.iter().filter(|w| w.command == "incr").collect();
         assert!(
@@ -1007,7 +1007,7 @@ mod tests {
             "set p 3.14\nlindex $p 0",
         ] {
             let cu = CompilationUnit::build_for(src, &registry(), false);
-            let fu = cu.function("::top").unwrap();
+            let fu = &cu.top_level;
             let warnings = use_site_shimmers(fu, &registry());
             assert!(
                 warnings.is_empty(),
@@ -1023,7 +1023,7 @@ mod tests {
     fn shimmer_span_is_tight_around_call_argument() {
         let src = "set x [dict create a 1 b 2]\nlindex $x 0";
         let cu = CompilationUnit::build_for(src, &registry(), false);
-        let fu = cu.function("::top").unwrap();
+        let fu = &cu.top_level;
         let warnings = use_site_shimmers(fu, &registry());
         let w = warnings
             .iter()
@@ -1259,7 +1259,7 @@ mod tests {
     fn shimmer_span_is_tight_around_assign_value_substitution_argument() {
         let src = "set x [dict create a 1 b 2]\nset b [lindex $x 0]";
         let cu = CompilationUnit::build_for(src, &registry(), false);
-        let fu = cu.function("::top").unwrap();
+        let fu = &cu.top_level;
         let warnings = use_site_shimmers(fu, &registry());
         let w = warnings
             .iter()
@@ -1283,7 +1283,7 @@ mod tests {
                     set index_var world\n\
                     linsert $list_var $index_var x";
         let cu = CompilationUnit::build_for(src, &registry(), false);
-        let fu = cu.function("::top").unwrap();
+        let fu = &cu.top_level;
         let warnings = use_site_shimmers(fu, &registry());
         let list_w = warnings
             .iter()
@@ -1535,7 +1535,7 @@ mod tests {
             &registry(),
             false,
         );
-        let fu = cu.function("::top").unwrap();
+        let fu = &cu.top_level;
         let warnings = use_site_shimmers(fu, &registry());
         let w = warnings
             .iter()
@@ -1579,7 +1579,7 @@ mod tests {
         // TP: a List-typed subject is coerced to the string intrep.
         let cu =
             CompilationUnit::build_for("set l [list 1 2 3]\nstring length $l", &registry(), false);
-        let fu = cu.function("::top").unwrap();
+        let fu = &cu.top_level;
         let warnings = use_site_shimmers(fu, &registry());
         assert!(
             warnings
@@ -1594,7 +1594,7 @@ mod tests {
             &registry(),
             false,
         );
-        let fu2 = cu2.function("::top").unwrap();
+        let fu2 = &cu2.top_level;
         let warnings2 = use_site_shimmers(fu2, &registry());
         assert!(
             !warnings2.iter().any(|w| w.variable == "ba"),
@@ -1621,7 +1621,7 @@ mod tests {
     fn no_shimmer_for_unknown_type() {
         // `set x $other` — type of x is Unknown (other has no known type).
         let cu = CompilationUnit::build_for("set x $other\nlindex $x 0", &registry(), false);
-        let fu = cu.function("::top").unwrap();
+        let fu = &cu.top_level;
         let warnings = use_site_shimmers(fu, &registry());
         // x has Unknown type; should not produce a shimmer.
         let lindex_shimmers: Vec<_> = warnings.iter().filter(|w| w.command == "lindex").collect();
@@ -1643,7 +1643,7 @@ mod tests {
             &registry(),
             false,
         );
-        let fu = cu.function("::top").unwrap();
+        let fu = &cu.top_level;
         let warnings = use_site_shimmers(fu, &registry());
         let w = warnings.iter().find(|w| w.variable == "x");
         assert!(
@@ -1662,7 +1662,7 @@ mod tests {
     /// warnings for `src`'s `::top`.
     fn warnings_for(src: &str) -> Vec<ShimmerWarning> {
         let cu = CompilationUnit::build_for(src, &registry(), false);
-        let fu = cu.function("::top").unwrap();
+        let fu = &cu.top_level;
         use_site_shimmers(fu, &registry())
     }
 
@@ -1851,7 +1851,7 @@ mod tests {
             &registry(),
             false,
         );
-        let fu = cu.function("::top").unwrap();
+        let fu = &cu.top_level;
         let warnings = use_site_shimmers(fu, &registry());
         assert!(
             warnings.iter().all(|w| w.variable != "x"),

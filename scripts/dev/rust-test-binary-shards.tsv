@@ -323,6 +323,7 @@
 5	tcl-cli::report	test	tcl-cli	report
 5	tcl-cli::sarif	test	tcl-cli	sarif
 5	tcl-cli::spec_verbs	test	tcl-cli	spec_verbs
+5	tcl-cli::top_level_identity_cli	test	tcl-cli	top_level_identity_cli
 5	tcl-cli::uri_accessors	test	tcl-cli	uri_accessors
 5	tcl-compiler::cfg	test	tcl-compiler	cfg
 5	tcl-compiler::checks	test	tcl-compiler	checks

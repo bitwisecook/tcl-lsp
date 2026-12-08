@@ -300,7 +300,7 @@ struct CallSiteScanCtx<'a, S> {
     /// Per-scope literal-value facts for local variables, from
     /// [`collect_module_scope_var_facts`] — what a dispatch word `$cmd` may
     /// evaluate to.
-    var_facts: &'a ModuleVarFacts,
+    var_facts: &'a ModuleVarFacts<'a>,
     /// The previous fixpoint round's evidence, consulted (never written)
     /// when resolving a parameter's value set.
     previous: &'a CallSiteEvidence,
@@ -332,16 +332,25 @@ impl<'a, S> CallSiteScanCtx<'a, S> {
 struct CallerFrame<'a> {
     /// Qualified-name context bare command words resolve against.
     resolve_as: &'a str,
-    /// Variable-scope identity — the key into `var_facts`, and the callee
-    /// key whose recorded arguments a `$param` dispatch word may take.
-    scope: &'a str,
-    /// The body's declared parameters, in order.
+    scope: CallerScope<'a>,
+    /// The procedure's declared parameters, in order.
     params: &'a [String],
-    /// Whether this evidence map attributes calls *to* this body. True for
-    /// the top level and ordinary procedures; false for a `TclOO` method or
-    /// an `apply` lambda, whose invocations are not call sites this scan
-    /// resolves — so their parameters can hold values it never saw.
-    callers_tracked: bool,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+enum CallerScope<'a> {
+    Script,
+    Procedure(&'a str),
+    Extra(&'a str),
+}
+
+impl<'a> CallerScope<'a> {
+    fn procedure(self) -> Option<&'a str> {
+        match self {
+            Self::Procedure(qname) => Some(qname),
+            Self::Script | Self::Extra(_) => None,
+        }
+    }
 }
 
 /// The set of literal strings a word may evaluate to.
@@ -381,8 +390,8 @@ struct ScopeVars {
 /// Per-scope literal-value facts for the whole module, plus the
 /// module-wide "a script wrote a frame this scan does not own" fact.
 #[derive(Default)]
-struct ModuleVarFacts {
-    scopes: HashMap<String, ScopeVars>,
+struct ModuleVarFacts<'a> {
+    scopes: HashMap<CallerScope<'a>, ScopeVars>,
     cross_frame_write: bool,
 }
 
@@ -555,7 +564,7 @@ fn word_values(
     if ctx.var_facts.cross_frame_write {
         return WordValues::Unknown;
     }
-    let Some(scope_vars) = ctx.var_facts.scopes.get(caller.scope) else {
+    let Some(scope_vars) = ctx.var_facts.scopes.get(&caller.scope) else {
         return WordValues::Unknown;
     };
     if scope_vars.dynamic_name_write {
@@ -581,23 +590,22 @@ fn word_values(
 ///
 /// A parameter with no recorded caller contributes nothing: within a
 /// compilation unit already gated on having no `package provide`, an
-/// uncalled procedure's body never runs. A parameter of a body whose
-/// callers this scan does not attribute at all (a method, an `apply`
-/// lambda) can hold anything.
+/// uncalled procedure's body never runs.
 fn parameter_values(
     ctx: &CallSiteScanCtx<'_, impl std::hash::BuildHasher>,
     caller: &CallerFrame<'_>,
     var: &str,
 ) -> Option<WordValues> {
+    let qname = caller.scope.procedure()?;
     let index = caller.params.iter().position(|p| p == var)?;
     // `args` slurps every remaining argument into a *list*, so its value is
     // not any one caller's word.
-    if var == "args" || !caller.callers_tracked {
+    if var == "args" {
         return Some(WordValues::Unknown);
     }
     match ctx
         .previous
-        .get(caller.scope)
+        .get(qname)
         .and_then(|evidence| evidence.slots.get(&index))
     {
         Some(slot) if slot.unknown => Some(WordValues::Unknown),
@@ -883,7 +891,7 @@ fn record_invocation(
             // callers pass: when it is the only call in the file, the real
             // callers are elsewhere and its literals would seed the body with
             // values no outside call gives (#2522).
-            IndirectArgs::Words(_) if target == caller.scope => {
+            IndirectArgs::Words(_) if caller.scope.procedure() == Some(target.as_str()) => {
                 out.record_opaque_caller(&target);
             }
             IndirectArgs::Words(words) => out.record_call(target, words),
@@ -1392,11 +1400,6 @@ pub(crate) fn collect_call_site_constants(
     // so it merges and slices correctly across files.
     let reach = unenumerable_reach(procedures, Traits::empty(), &known);
     let unresolved_handler = unresolved_command_handler(registry, &known);
-    // The top level has no qualified name of its own; `"::top"` (the same
-    // pseudo-qname `FunctionUnit::build_full` uses for it) resolves to the
-    // global namespace via `resolve_internal_call`'s "drop the last
-    // segment" rule, matching a bare top-level call's real resolution
-    // scope.
     let round = |previous: &CallSiteEvidence| {
         let ctx = CallSiteScanCtx {
             known: &known,
@@ -1410,16 +1413,9 @@ pub(crate) fn collect_call_site_constants(
             unenumerable_reach: &reach,
             unresolved_handler,
         };
-        let funcs = std::iter::once(("::top", &cfg_module.top_level))
-            .chain(cfg_module.procedures.iter().map(|(q, f)| (q.as_str(), f)))
-            .chain(
-                extra_callers
-                    .iter()
-                    .map(|caller| (caller.resolve_as.as_str(), &caller.cfg)),
-            );
         let mut out = CallSiteEvidence::default();
         record_runtime_selected_extra_callers(&mut out, &ctx, extra_callers);
-        scan_cfg_callers(&mut out, &ctx, funcs);
+        scan_cfg_callers(&mut out, &ctx, cfg_callers(cfg_module, extra_callers));
         out
     };
     run_to_fixpoint(&reach, round)
@@ -1488,21 +1484,40 @@ fn unenumerable_reach(
     reach
 }
 
+/// Supply the global namespace to script command resolution through its
+/// qualified-name context. Variable facts use the script's own scope.
+fn cfg_callers<'a>(
+    cfg_module: &'a CfgModule,
+    extra_callers: &'a [ExtraCallSiteScanContext],
+) -> impl Iterator<Item = (CallerScope<'a>, &'a str, &'a CfgFunction)> {
+    std::iter::once((CallerScope::Script, "::top", &cfg_module.top_level))
+        .chain(
+            cfg_module
+                .procedures
+                .iter()
+                .map(|(qname, cfg)| (CallerScope::Procedure(qname), qname.as_str(), cfg)),
+        )
+        .chain(extra_callers.iter().map(|caller| {
+            (
+                CallerScope::Extra(&caller.cfg.name),
+                caller.resolve_as.as_str(),
+                &caller.cfg,
+            )
+        }))
+}
+
 /// Collect per-scope variable literal facts for every body the scan walks as
 /// a caller — the input a dispatch word's value set is read from.
-fn collect_module_scope_var_facts(
-    cfg_module: &CfgModule,
-    extra_callers: &[ExtraCallSiteScanContext],
+fn collect_module_scope_var_facts<'a>(
+    cfg_module: &'a CfgModule,
+    extra_callers: &'a [ExtraCallSiteScanContext],
     surface: &tcl_registry::model::DocumentCommandSurface<'_>,
-) -> ModuleVarFacts {
+) -> ModuleVarFacts<'a> {
     let mut out = ModuleVarFacts::default();
-    let funcs = std::iter::once(&cfg_module.top_level)
-        .chain(cfg_module.procedures.values())
-        .chain(extra_callers.iter().map(|caller| &caller.cfg));
-    for func in funcs {
-        let facts = collect_scope_var_facts(func, surface);
+    for (scope, _, cfg) in cfg_callers(cfg_module, extra_callers) {
+        let facts = collect_scope_var_facts(cfg, surface);
         out.cross_frame_write |= facts.cross_frame_write;
-        out.scopes.insert(func.name.clone(), facts);
+        out.scopes.insert(scope, facts);
     }
     out
 }
@@ -1531,13 +1546,13 @@ fn record_runtime_selected_extra_callers(
     }
 }
 
-/// Walk each `(caller qname, CFG)` pair's flattened statements, recording
+/// Walk each caller's flattened statements, recording
 /// every `Call`/`Barrier` as a call site.  Shared by the in-unit scan and
 /// [`scan_source_call_sites`] so the two can never diverge on what counts.
 fn scan_cfg_callers<'a>(
     out: &mut CallSiteEvidence,
     ctx: &CallSiteScanCtx<'_, impl std::hash::BuildHasher>,
-    funcs: impl Iterator<Item = (&'a str, &'a CfgFunction)>,
+    funcs: impl Iterator<Item = (CallerScope<'a>, &'a str, &'a CfgFunction)>,
 ) {
     // The unresolved-command handler's caller set is *never* enumerable, so
     // it is poisoned before a single statement is read.
@@ -1554,18 +1569,14 @@ fn scan_cfg_callers<'a>(
     if let Some(handler) = ctx.unresolved_handler {
         out.record_opaque_caller(handler);
     }
-    for (resolve_as, func) in funcs {
-        // The CFG function's own name is the *variable-scope* identity, which
-        // differs from `resolve_as` for a `TclOO` method (lexical fallback
-        // resolution, own frame).  A body the unit declares as a procedure is
-        // one this evidence map attributes calls *to*; a method or `apply`
-        // lambda is not, so its parameters may hold values never seen here.
-        let declared = ctx.procedures.get(func.name.as_str());
+    for (scope, resolve_as, func) in funcs {
+        let declared = scope
+            .procedure()
+            .and_then(|qname| ctx.procedures.get(qname));
         let caller = CallerFrame {
             resolve_as,
-            scope: func.name.as_str(),
+            scope,
             params: declared.map_or(&[][..], |p| p.params.as_slice()),
-            callers_tracked: declared.is_some() || func.name == "::top",
         };
         let config = tcl_lexer::LexerConfig::from_grammar(ctx.dialect.grammar);
         for block in func.blocks.values() {
@@ -1843,16 +1854,9 @@ pub fn scan_source_call_sites<S: std::hash::BuildHasher>(
             unenumerable_reach: reach,
             unresolved_handler,
         };
-        let funcs = std::iter::once(("::top", &cfg_module.top_level))
-            .chain(cfg_module.procedures.iter().map(|(q, f)| (q.as_str(), f)))
-            .chain(
-                extra
-                    .iter()
-                    .map(|caller| (caller.resolve_as.as_str(), &caller.cfg)),
-            );
         let mut round = CallSiteEvidence::default();
         record_runtime_selected_extra_callers(&mut round, &ctx, &extra);
-        scan_cfg_callers(&mut round, &ctx, funcs);
+        scan_cfg_callers(&mut round, &ctx, cfg_callers(&cfg_module, &extra));
         round
     });
     // A `namespace import` in the scanned file binds one of `known`'s
@@ -2237,6 +2241,30 @@ mod tests {
                 proc_binding_trust: &proc_binding_trust,
             },
         )
+    }
+
+    #[test]
+    fn a_script_and_a_proc_named_top_have_distinct_cross_file_dispatch_facts() {
+        let reg = registry();
+        let evidence = scan_source_call_sites(
+            "proc top {value} {set cmd other; $cmd B}\nset cmd helper\n$cmd A\ntop from-script\n",
+            &reg,
+            None,
+            tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
+            &known(&["::helper", "::other", "::top"]),
+            &[],
+        );
+        for (callee, argument) in [
+            ("::helper", "A"),
+            ("::other", "B"),
+            ("::top", "from-script"),
+        ] {
+            assert_eq!(
+                evidence.get(callee).and_then(|e| e.uniform_literal_at(0)),
+                Some(argument),
+                "{callee}"
+            );
+        }
     }
 
     /// A call that omits a defaulted parameter binds it to its **default**, an

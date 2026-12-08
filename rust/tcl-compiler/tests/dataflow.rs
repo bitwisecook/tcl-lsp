@@ -124,6 +124,7 @@ fn build_graph(cu: &CompilationUnit) -> DataFlowGraph {
         .functions()
         .map(|fu| FunctionInputs {
             name: &fu.name,
+            top_level: fu.cfg.top_level,
             ssa: &fu.ssa,
             du: &fu.def_use,
             sccp: Some(&fu.sccp),

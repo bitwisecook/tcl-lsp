@@ -358,15 +358,18 @@ function showDisassembly(record, route, view) {
   const pane = node('div');
   compiledSources.set(pane, source);
   const funcs = record.disassembly;
-  const selected = funcs.find(fn => fn.name === route.fn) || funcs[0];
+  // Chosen by position: the top-level script and a procedure called `::top`
+  // share a name (#2417). A name in an older link still selects.
+  const selected = (/^\d+$/.test(route.fn ?? '') ? funcs[Number(route.fn)] : undefined)
+    || funcs.find(fn => fn.name === route.fn) || funcs[0];
   const chooser = node('select');
   chooser.setAttribute('aria-label', 'Disassembled function');
-  for (const fn of funcs) {
-    const option = node('option', fn.name);
-    option.value = fn.name;
+  funcs.forEach((fn, index) => {
+    const option = node('option', fn.kind === 'top' ? `${fn.name} (script)` : fn.name);
+    option.value = String(index);
     option.selected = fn === selected;
     chooser.append(option);
-  }
+  });
   chooser.onchange = () => { location.hash = href({...route, fn: chooser.value}); };
   nav.append(chooser);
   renderedSource = record.source;

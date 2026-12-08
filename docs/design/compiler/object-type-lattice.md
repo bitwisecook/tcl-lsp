@@ -112,7 +112,8 @@ compiler consumers still read.
 `classes_in_scope(offset, var)` implements the consumer-side lookup: the
 owning unit's key first, the enclosing class's key second.
 `owner_spans` carries one entry per proc and method plus a whole-file entry
-for `::top`, so a top-level handle has an owner too. Synthetic **body
+for the top-level script, keyed `cfg::TOP_LEVEL_KEY` so that a procedure named
+`::top` keeps its own bindings, so a top-level handle has an owner too. Synthetic **body
 units** (`apply` lambdas, `namespace eval` blocks) deliberately get no
 entry: the harvest does not visit them at all, so a byte inside one
 resolves to its enclosing owner rather than to a scope the lattice knows

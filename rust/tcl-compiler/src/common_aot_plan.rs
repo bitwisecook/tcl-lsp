@@ -35,8 +35,8 @@ use crate::var_escape::{EscapeTag, ProcEscapeSummary, analyse_var_escape_cu_with
 /// substitution nested in one argument of the enclosing statement.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct DirectCallSiteId {
-    /// Qualified caller function.
-    pub function: String,
+    /// Caller function.
+    pub function: AotFunction,
     /// CFG block identity.
     pub block: BlockId,
     /// Statement position in the block.
@@ -57,11 +57,60 @@ pub struct ProcedureIdentity {
     pub definition_end: u32,
 }
 
+/// The function of a compilation unit a proof identity belongs to.
+///
+/// The top-level script has no procedure (C Tcl compiles it with
+/// `procPtr == NULL`), so it never shares an identity with a procedure, even
+/// one named `::top`.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum AotFunction {
+    /// The document's top-level script.
+    TopLevel,
+    /// The procedure with this qualified name.
+    Procedure(String),
+}
+
+impl AotFunction {
+    /// The identity of `function`, by its structural role.
+    #[must_use]
+    pub fn of(function: &FunctionUnit) -> Self {
+        if function.cfg.top_level {
+            Self::TopLevel
+        } else {
+            Self::Procedure(function.name.clone())
+        }
+    }
+
+    /// The unit's function this identity names.
+    #[must_use]
+    pub fn unit<'a>(&self, unit: &'a CompilationUnit) -> Option<&'a FunctionUnit> {
+        match self {
+            Self::TopLevel => Some(&unit.top_level),
+            Self::Procedure(qname) => unit.function(qname),
+        }
+    }
+
+    /// The procedure's qualified name; `None` for the top-level script.
+    #[must_use]
+    pub fn procedure(&self) -> Option<&str> {
+        match self {
+            Self::TopLevel => None,
+            Self::Procedure(qname) => Some(qname),
+        }
+    }
+}
+
+impl std::fmt::Display for AotFunction {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.procedure().unwrap_or(crate::cfg::TOP_LEVEL_NAME))
+    }
+}
+
 /// Stable identity of one SSA value in one procedure.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct SsaValueIdentity {
-    /// Qualified procedure name.
-    pub function: String,
+    /// Owning function.
+    pub function: AotFunction,
     /// Function-local interned variable symbol.
     pub symbol: Symbol,
     /// SSA version.
@@ -475,8 +524,8 @@ impl CommonAotCoverageDecline {
 /// Stable identity of one top-level CFG statement.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct CfgStatementId {
-    /// Qualified function name.
-    pub function: String,
+    /// Owning function.
+    pub function: AotFunction,
     /// CFG block containing the statement.
     pub block: BlockId,
     /// Statement ordinal within the block.
@@ -871,16 +920,16 @@ struct CallCandidate<'a> {
     ssa_statement: &'a crate::ssa::SsaStatement,
 }
 
-fn function_units(unit: &CompilationUnit) -> impl Iterator<Item = (&str, &FunctionUnit)> {
-    std::iter::once((unit.top_level.name.as_str(), &unit.top_level)).chain(
+fn function_units(unit: &CompilationUnit) -> impl Iterator<Item = (AotFunction, &FunctionUnit)> {
+    std::iter::once((AotFunction::TopLevel, &unit.top_level)).chain(
         unit.procedures
             .iter()
-            .map(|(name, unit)| (name.as_str(), unit)),
+            .map(|(name, unit)| (AotFunction::Procedure(name.clone()), unit)),
     )
 }
 
 fn call_sites<'a>(
-    caller: &str,
+    caller: &AotFunction,
     function: &'a FunctionUnit,
     lexer_config: tcl_lexer::LexerConfig,
 ) -> Vec<CallCandidate<'a>> {
@@ -905,7 +954,7 @@ fn call_sites<'a>(
             let statement_index = u32::try_from(index).unwrap_or(u32::MAX);
             out.push(CallCandidate {
                 id: DirectCallSiteId {
-                    function: caller.to_owned(),
+                    function: caller.clone(),
                     block: *block,
                     statement_index,
                     nested_argument: None,
@@ -926,7 +975,7 @@ fn call_sites<'a>(
                 {
                     out.push(CallCandidate {
                         id: DirectCallSiteId {
-                            function: caller.to_owned(),
+                            function: caller.clone(),
                             block: *block,
                             statement_index,
                             nested_argument: Some(
@@ -977,20 +1026,23 @@ fn collect_direct_calls(
     for (caller_name, function) in function_units(unit) {
         let bindings = analyse_command_binding(&function.cfg, registry, &[]);
         for site in call_sites(
-            caller_name,
+            &caller_name,
             function,
             tcl_lexer::LexerConfig::for_profile(registry.profile()),
         ) {
             let binding =
                 bindings.binding_at(site.block, site.statement_index as usize, &site.command);
-            let resolved =
-                crate::interprocedural::resolve_internal_call(&site.command, caller_name, &known)
-                    .or_else(|| {
-                        binding
-                            .target
-                            .clone()
-                            .filter(|target| known.contains(target))
-                    });
+            let resolved = crate::interprocedural::resolve_internal_call(
+                &site.command,
+                &function.name,
+                &known,
+            )
+            .or_else(|| {
+                binding
+                    .target
+                    .clone()
+                    .filter(|target| known.contains(target))
+            });
             let Some(callee_name) = resolved else {
                 continue;
             };
@@ -1074,7 +1126,7 @@ fn collect_semantic_calls(
     for (caller, function) in function_units(unit) {
         let bindings = analyse_command_binding(&function.cfg, registry, &[]);
         for site in call_sites(
-            caller,
+            &caller,
             function,
             tcl_lexer::LexerConfig::for_profile(registry.profile()),
         ) {
@@ -1252,7 +1304,7 @@ fn cover_closed_statement(
 ) -> Option<ClosedProgramStatementEvidence> {
     let statement_index = u32::try_from(index).unwrap_or(u32::MAX);
     let statement_id = CfgStatementId {
-        function: input.function.name.clone(),
+        function: AotFunction::of(input.function),
         block: input.function.cfg.entry,
         statement_index,
     };
@@ -1281,7 +1333,7 @@ fn cover_closed_statement(
         }
         let (symbol, version) = ssa.defs.iter().find_map(|(symbol, version)| {
             let value = SsaValueIdentity {
-                function: input.function.name.clone(),
+                function: AotFunction::of(input.function),
                 symbol: *symbol,
                 version: *version,
             };
@@ -1294,7 +1346,7 @@ fn cover_closed_statement(
         return Some(ClosedProgramStatementEvidence::DirectActualConstant {
             statement: statement_id,
             value: SsaValueIdentity {
-                function: input.function.name.clone(),
+                function: AotFunction::of(input.function),
                 symbol,
                 version,
             },
@@ -1306,7 +1358,7 @@ fn cover_closed_statement(
         return None;
     };
     let site = DirectCallSiteId {
-        function: input.function.name.clone(),
+        function: AotFunction::of(input.function),
         block: input.function.cfg.entry,
         statement_index,
         nested_argument: None,
@@ -1625,7 +1677,7 @@ fn actual_fact(
         return (
             ty,
             DirectActualValue::Ssa(SsaValueIdentity {
-                function: function.name.clone(),
+                function: AotFunction::of(function),
                 symbol,
                 version: *version,
             }),
@@ -1679,11 +1731,14 @@ fn collect_materialisable_slots(
     closed_program_coverage: &ClosedProgramCoverageDecision,
 ) -> BTreeMap<SsaValueIdentity, MaterialisableSlotDecision> {
     let mut slots = BTreeMap::new();
-    for (qname, function) in
-        std::iter::once((&unit.top_level.name, &unit.top_level)).chain(unit.procedures.iter())
-    {
-        let summary = escape.get(qname);
-        let local_slots = if qname == "::top" && environment == CommonAotEnvironment::SealedProgram
+    for (qname, function) in function_units(unit) {
+        let summary = escape.get(
+            qname
+                .procedure()
+                .unwrap_or(crate::var_escape::TOP_LEVEL_KEY),
+        );
+        let local_slots = if qname == AotFunction::TopLevel
+            && environment == CommonAotEnvironment::SealedProgram
         {
             let names: BTreeSet<String> = match closed_program_coverage {
                 ClosedProgramCoverageDecision::Selected(coverage) => coverage
@@ -1719,7 +1774,10 @@ fn collect_materialisable_slots(
                 crate::environment_ingress::resolve_environment(name).analyser_profile()
             })),
         );
-        for key in ssa_value_keys(function, unit.ir_module.procedures.get(qname)) {
+        let procedure = qname
+            .procedure()
+            .and_then(|name| unit.ir_module.procedures.get(name));
+        for key in ssa_value_keys(function, procedure) {
             let identity = SsaValueIdentity {
                 function: qname.clone(),
                 symbol: key.0,
@@ -1727,7 +1785,7 @@ fn collect_materialisable_slots(
             };
             let decision = materialisable_decision(&MaterialisableInputs {
                 unit,
-                qname,
+                qname: &qname,
                 function,
                 key,
                 summary,
@@ -1745,7 +1803,7 @@ fn collect_materialisable_slots(
 
 struct MaterialisableInputs<'a> {
     unit: &'a CompilationUnit,
-    qname: &'a str,
+    qname: &'a AotFunction,
     function: &'a FunctionUnit,
     key: ValueKey,
     summary: Option<&'a ProcEscapeSummary>,
@@ -1761,7 +1819,7 @@ fn materialisable_decision(input: &MaterialisableInputs<'_>) -> MaterialisableSl
     if !input.enabled {
         return decline(MaterialisableSlotDecline::PassDisabled);
     }
-    if input.qname == "::top" && input.environment == CommonAotEnvironment::Hosted {
+    if *input.qname == AotFunction::TopLevel && input.environment == CommonAotEnvironment::Hosted {
         return decline(MaterialisableSlotDecline::HostedTopLevelObservable);
     }
     if !input.function.cfg.exception_edges.is_empty() {
@@ -1789,11 +1847,12 @@ fn materialisable_decision(input: &MaterialisableInputs<'_>) -> MaterialisableSl
         .cloned()
         .unwrap_or_else(TypeLattice::unknown);
     if input.key.1 == 0
-        && let Some(proc_def) = input.unit.ir_module.procedures.get(input.qname)
+        && let Some(qname) = input.qname.procedure()
+        && let Some(proc_def) = input.unit.ir_module.procedures.get(qname)
         && let Some(index) = proc_def.params.iter().position(|name| name == &variable)
         && let Some(propagated) = input
             .propagated
-            .get(&(input.qname.to_owned(), index))
+            .get(&(qname.to_owned(), index))
             .and_then(Option::as_ref)
     {
         ty = type_join(&ty, propagated);
@@ -1877,7 +1936,8 @@ mod tests {
         assert!(plan.has_declined_direct_call_to("::p"));
         for (id, decision) in plan.materialisable_slots() {
             assert!(
-                id.function != "::p" || matches!(decision, MaterialisableSlotDecision::Declined(_)),
+                id.function != AotFunction::Procedure("::p".to_owned())
+                    || matches!(decision, MaterialisableSlotDecision::Declined(_)),
                 "an unselected caller must leave `::p`'s parameter unproved: {decision:?}"
             );
         }
@@ -1945,7 +2005,7 @@ mod tests {
         assert_eq!(direct.actual_values.len(), 2);
         assert!(direct.actual_values.iter().all(|actual| matches!(
             actual,
-            DirectActualValue::Ssa(SsaValueIdentity { function, .. }) if function == "::top"
+            DirectActualValue::Ssa(SsaValueIdentity { function, .. }) if *function == AotFunction::TopLevel
         )));
 
         let outer = plan
@@ -2021,7 +2081,7 @@ mod tests {
         assert_eq!(plan.environment(), CommonAotEnvironment::Hosted);
         assert!(!plan.environment().permits_native_only());
         assert!(plan.materialisable_slots().any(|(identity, decision)| {
-            identity.function == "::top"
+            identity.function == AotFunction::TopLevel
                 && matches!(
                     decision,
                     MaterialisableSlotDecision::Declined(
@@ -2061,7 +2121,7 @@ mod tests {
         for (variable, expected) in [("d", 2), ("e", 4)] {
             assert!(
                 plan.materialisable_slots().any(|(identity, decision)| {
-                    identity.function == "::top"
+                    identity.function == AotFunction::TopLevel
                         && matches!(
                             decision,
                             MaterialisableSlotDecision::Selected(MaterialisableSlotEvidence {
@@ -2237,7 +2297,7 @@ mod tests {
         );
         assert!(
             plan.materialisable_slots().any(|(identity, decision)| {
-                identity.function == "::add"
+                identity.function == AotFunction::Procedure("::add".to_owned())
                     && matches!(
                         decision,
                         MaterialisableSlotDecision::Declined(

@@ -73,7 +73,7 @@ use tcl_compiler::lowering::lower_to_ir;
 use tcl_compiler::ssa::{Version, build_ssa};
 use tcl_compiler::var_escape::cfg_propagation::state::CfgEscapeResult;
 use tcl_compiler::var_escape::{
-    BarrierKind, EscapeReasonKind, EscapeTag, ProcEscapeSummary, TOP_LEVEL_QNAME,
+    BarrierKind, EscapeReasonKind, EscapeTag, ProcEscapeSummary, TOP_LEVEL_KEY,
     analyse_cfg_function, analyse_var_escape, analyse_var_escape_cu,
 };
 use tcl_registry::CommandRegistry;
@@ -1025,14 +1025,14 @@ fn cu_eval_body_global_tags_concrete_ssa_version() {
 
 #[test]
 fn cu_top_level_eval_body_escapes_via_cu_map() {
-    // The whole-CU map keys the top-level eval body under TOP_LEVEL_QNAME and the
+    // The whole-CU map keys the top-level eval body under TOP_LEVEL_KEY and the
     // proc under its qname; both eval bodies escape independently.
     let s = escape_cu(
         "eval {if 1 {global tg\n incr tg}}\nproc ::p {} { eval {if 1 {global pg\n incr pg}} }",
     );
-    assert!(s.contains_key(TOP_LEVEL_QNAME), "top-level key present");
+    assert!(s.contains_key(TOP_LEVEL_KEY), "top-level key present");
     assert!(
-        summary(&s, TOP_LEVEL_QNAME).is_frame("tg"),
+        summary(&s, TOP_LEVEL_KEY).is_frame("tg"),
         "top-level eval global escapes"
     );
     assert!(

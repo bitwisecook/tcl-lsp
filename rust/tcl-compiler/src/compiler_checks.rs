@@ -509,12 +509,12 @@ pub fn push_taint_and_module_checks_with_version(
         has_dynamic_variable_trace: cu.ir_module.has_dynamic_variable_trace,
         deferred_writes: &cu.ir_module.deferred_writes,
     };
-    // `analysable_body_function_units` (not `analysable_functions`) so a sink
+    // Include methods and synthetic bodies in addition to procedures so a sink
     // inside a TclOO method body — or an `apply` lambda / `namespace eval`
     // body — is still checked; see its doc comment.
-    for fu in cu.analysable_body_function_units() {
+    for (identity, fu) in cu.analysable_body_units_with_identity() {
         let taints = crate::taint::apply_module_variable_traces(
-            solved.taints_for(&fu.name, &fu.taints).clone(),
+            solved.taints_for(identity, &fu.taints).clone(),
             &fu.ssa,
             module_traces,
         );

@@ -796,8 +796,10 @@ impl FunctionUnit {
         command_trust: &crate::command_binding::ModuleCommandMutations,
         procedures: Option<&crate::interprocedural::ModuleProcedures<'_>>,
     ) -> Self {
+        let mut cfg = cfg;
+        cfg.top_level = true;
         Self::build_full(
-            "::top".to_owned(),
+            crate::cfg::TOP_LEVEL_NAME.to_owned(),
             cfg,
             FunctionBuildInputs {
                 config,
@@ -1258,6 +1260,17 @@ impl FunctionUnit {
 }
 
 // Module-level compilation unit
+
+/// A function unit's role in its containing compilation unit.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FunctionUnitIdentity<'a> {
+    /// The document's top-level script, independently of any procedure name.
+    TopLevel,
+    /// A named procedure in the interprocedural solve.
+    Procedure(&'a str),
+    /// A method or synthetic body outside the procedure solve.
+    Other,
+}
 
 /// Complete compilation artefacts for a source document.
 ///
@@ -2525,14 +2538,22 @@ impl CompilationUnit {
         self
     }
 
-    /// Return the function unit for a qualified name, searching
-    /// top-level + procedures.
+    /// The procedure unit for a qualified procedure name. The top-level
+    /// script has no procedure name ([`Self::top_level`]), so a procedure
+    /// named `::top` is found here like any other.
     #[must_use]
     pub fn function(&self, name: &str) -> Option<&FunctionUnit> {
-        if name == "::top" {
+        self.procedures.get(name)
+    }
+
+    /// Test lookup by display label: `"::top"` is the top-level script.
+    /// Only for fixtures that define no procedure named `top`.
+    #[cfg(test)]
+    pub(crate) fn unit_labelled(&self, label: &str) -> Option<&FunctionUnit> {
+        if label == crate::cfg::TOP_LEVEL_NAME {
             return Some(&self.top_level);
         }
-        self.procedures.get(name)
+        self.function(label)
     }
 
     /// Iterate over every function unit in the module: the top-level unit
@@ -2543,9 +2564,13 @@ impl CompilationUnit {
     /// (taint/gvn/shimmer/callouts/stats…) a deterministic function order,
     /// so the per-function diagnostics they emit are reproducible.
     pub fn functions(&self) -> impl Iterator<Item = &FunctionUnit> {
+        std::iter::once(&self.top_level).chain(self.sorted_procedures())
+    }
+
+    fn sorted_procedures(&self) -> impl Iterator<Item = &FunctionUnit> {
         let mut procs: Vec<&FunctionUnit> = self.procedures.values().collect();
         procs.sort_by(|a, b| a.name.cmp(&b.name));
-        std::iter::once(&self.top_level).chain(procs)
+        procs.into_iter()
     }
 
     /// The **narrowest** function unit whose source range covers `offset`
@@ -2620,13 +2645,17 @@ impl CompilationUnit {
     /// top-level, procedures (name-sorted), then methods and body units
     /// (name-sorted) for reproducibility.
     pub fn all_body_function_units(&self) -> impl Iterator<Item = &FunctionUnit> {
+        self.functions().chain(self.sorted_methods_and_body_units())
+    }
+
+    fn sorted_methods_and_body_units(&self) -> impl Iterator<Item = &FunctionUnit> {
         let mut extra: Vec<&FunctionUnit> = self
             .methods
             .values()
             .chain(self.body_units.values())
             .collect();
         extra.sort_by(|a, b| a.name.cmp(&b.name));
-        self.functions().chain(extra)
+        extra.into_iter()
     }
 
     /// Like [`Self::all_body_function_units`] but skips complexity-guarded
@@ -2648,6 +2677,23 @@ impl CompilationUnit {
     pub fn analysable_body_function_units(&self) -> impl Iterator<Item = &FunctionUnit> {
         self.all_body_function_units()
             .filter(|fu| !fu.complexity_guarded)
+    }
+
+    /// Like [`Self::analysable_body_function_units`], with each unit's role
+    /// supplied by its owning collection.
+    pub(crate) fn analysable_body_units_with_identity(
+        &self,
+    ) -> impl Iterator<Item = (FunctionUnitIdentity<'_>, &FunctionUnit)> {
+        let procedures = self
+            .sorted_procedures()
+            .map(|unit| (FunctionUnitIdentity::Procedure(unit.name.as_str()), unit));
+        let extra = self
+            .sorted_methods_and_body_units()
+            .map(|unit| (FunctionUnitIdentity::Other, unit));
+        std::iter::once((FunctionUnitIdentity::TopLevel, &self.top_level))
+            .chain(procedures)
+            .chain(extra)
+            .filter(|(_, unit)| !unit.complexity_guarded)
     }
 
     /// The synthetic body units (`apply` / `namespace eval`) alone, name-sorted.
@@ -3086,7 +3132,10 @@ mod tests {
         let cu = CompilationUnit::build_for("proc greet {name} {puts $name}", &registry(), false);
         assert!(!cu.procedures.is_empty());
         assert!(cu.function("::greet").is_some());
-        assert!(cu.function("::top").is_some());
+        assert!(
+            cu.function("::top").is_none(),
+            "the script has no procedure name"
+        );
         // No OO methods in a plain proc source.
         assert!(cu.methods.is_empty());
     }

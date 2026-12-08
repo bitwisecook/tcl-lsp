@@ -2469,7 +2469,7 @@ fn registry_handler_widens_collection_classes_before_later_updates() {
             "oo::class create A {{}}; oo::class create B {{}}; set d [dict create k [A new]]; {middle}; dict set d k2 [A new]; set x [dict get $d k]"
         );
         let cu = CompilationUnit::build_for(&source, &reg(), false);
-        let fu = cu.function("::top").unwrap();
+        let fu = &cu.top_level;
         let x = fu.ssa.var_symbol("x").unwrap();
         assert!(
             fu.types
@@ -2490,7 +2490,7 @@ fn constructor_effects_and_redefinitions_withdraw_collection_type_precision() {
         "oo::class create A {}; set acc [list]; missing_command; lappend acc [A new]; set x [lindex $acc 0]",
     ] {
         let cu = CompilationUnit::build_for(source, &reg(), false);
-        let fu = cu.function("::top").unwrap();
+        let fu = &cu.top_level;
         let x = fu.ssa.var_symbol("x").unwrap();
         let inferred: Vec<_> = fu
             .types

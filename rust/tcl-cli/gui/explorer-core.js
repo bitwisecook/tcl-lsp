@@ -2015,25 +2015,34 @@ function clearOrthogonalEndpointHighlights(container) {
 // (comparing by label name instead).  Changes to named targets
 // (labels, call targets, literals, locals) surface as red/green rows.
 
+// The identity of a disassembly entry: its role (the top-level script, or a
+// procedure body however it was lowered) with its name.
+function disasmEntryKey(e) {
+  var role = e.kind === 'top' || e.kind === 'native-top' ? 'top' : 'body';
+  return role + '\u0000' + e.name;
+}
+
 function openOptDiffView(paneId, kind) {
   var pane = $('#' + paneId);
   if (!pane) return;
   var orig = kind === 'asm' ? data.asm : data.wasm;
   var opt = kind === 'asm' ? data.asmOptimised : data.wasmOptimised;
   if (!orig || !opt) return;
-  // Match entries by name; render one diff block per function that
-  // appears in either side.
-  var byName = {};
-  for (var e of orig) { if (e.kind !== 'module') byName[e.name] = { orig: e }; }
+  // Match entries by role and name; render one diff block per function that
+  // appears in either side. The top-level script and a procedure called
+  // `::top` share a name but not a role (#2417).
+  var byKey = {};
+  for (var e of orig) { if (e.kind !== 'module') byKey[disasmEntryKey(e)] = { name: e.name, orig: e }; }
   for (var e of opt) {
     if (e.kind === 'module') continue;
-    if (!byName[e.name]) byName[e.name] = {};
-    byName[e.name].opt = e;
+    var key = disasmEntryKey(e);
+    if (!byKey[key]) byKey[key] = { name: e.name };
+    byKey[key].opt = e;
   }
   var ordered = [];
-  for (var e of orig) { if (e.kind !== 'module') ordered.push(e.name); }
+  for (var e of orig) { if (e.kind !== 'module') ordered.push(disasmEntryKey(e)); }
   for (var e of opt) {
-    if (e.kind !== 'module' && ordered.indexOf(e.name) < 0) ordered.push(e.name);
+    if (e.kind !== 'module' && ordered.indexOf(disasmEntryKey(e)) < 0) ordered.push(disasmEntryKey(e));
   }
   var html = renderDisasmToolbar(paneId, kind, true, wasmOptState[paneId] === true);
   html += '<div class="disasm-diff-header">';
@@ -2046,9 +2055,9 @@ function openOptDiffView(paneId, kind) {
   html += '<button class="disasm-diff-close" data-disasm-diff-close>Close diff</button>';
   html += '</div><div class="disasm-body disasm-diff-body">';
   var anyDiff = false;
-  for (var name of ordered) {
-    var pair = byName[name];
-    var block = buildOptDiffBlockHtml(name, pair.orig, pair.opt, kind);
+  for (var key of ordered) {
+    var pair = byKey[key];
+    var block = buildOptDiffBlockHtml(pair.name, pair.orig, pair.opt, kind);
     if (block.changed) anyDiff = true;
     html += block.html;
   }

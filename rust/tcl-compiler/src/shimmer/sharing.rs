@@ -465,7 +465,7 @@ mod tests {
         registry: &CommandRegistry,
     ) -> Vec<SharingWarning> {
         let cu = CompilationUnit::build_for(src, registry, false);
-        let fu = cu.function(name).unwrap();
+        let fu = cu.unit_labelled(name).unwrap();
         find_sharing_warnings(
             &fu.cfg,
             &fu.ssa,

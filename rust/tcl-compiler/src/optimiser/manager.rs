@@ -492,7 +492,7 @@ fn couple_const_dead_store_chain(
         || module
             .traced_variables
             .contains(var.trim_start_matches("::"))
-        || fu.name == "::top"
+        || fu.cfg.top_level
             && module
                 .top_level_deferred_reads()
                 .is_some_and(|reads| reads.may_read(var))

@@ -520,7 +520,7 @@ fn selected_integer_slot(
     value: crate::ssa::ValueKey,
 ) -> bool {
     common.materialisable_slots().any(|(identity, decision)| {
-        identity.function == function
+        identity.function.procedure() == Some(function)
             && (identity.symbol, identity.version) == value
             && matches!(
                 decision,
@@ -728,7 +728,7 @@ mod tests {
             ]
         );
         let site = DirectCallSiteId {
-            function: "::top".to_owned(),
+            function: crate::common_aot_plan::AotFunction::TopLevel,
             block: crate::cfg::BlockId(0),
             statement_index: 3,
             nested_argument: Some(0),

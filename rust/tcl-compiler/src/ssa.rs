@@ -2880,7 +2880,7 @@ pub(crate) fn enrich_instance_option_defs_with_initial(
     registry: &CommandRegistry,
     initial: &crate::taint::InstanceClassState,
 ) -> HashSet<String> {
-    let is_top_level = func.name == "::top";
+    let is_top_level = func.top_level;
     let classes = crate::taint::local_instance_classes_with_initial(func, registry, initial);
     let mut instance_defs = HashSet::new();
     for block in func.blocks.values_mut() {
@@ -3408,7 +3408,7 @@ pub(crate) fn build_ssa_for_entry(
 
     let config = config.nested().normalized();
     let mut enriched = enrich_instance_option_defs(func, registry);
-    if func.name == "::top" {
+    if func.top_level {
         let target = enriched.get_or_insert_with(|| func.clone());
         let _ = mirror_top_level_global_option_defs(target, registry);
     }
@@ -5017,7 +5017,7 @@ mod tests {
     #[test]
     fn build_ssa_top_level_global_widget_option_defs_both_spellings() {
         let reg = default_registry();
-        let mut func = Function::new("::top", "entry");
+        let mut func = Function::new_top_level("entry");
         let entry = func.entry;
         func.blocks.get_mut(&entry).unwrap().statements.push(call(
             Span::new(0, 34),
@@ -5033,12 +5033,25 @@ mod tests {
         let statement = &ssa.blocks[&entry].statements[0];
         assert_eq!(statement.defs.get(&absolute), Some(&1));
         assert_eq!(statement.defs.get(&bare), Some(&1));
+
+        // A procedure named `::top` is a procedure frame: the global is not
+        // its local `value` (#2417).
+        func.name = "::top".to_owned();
+        func.top_level = false;
+        let ssa = build_ssa(&func, &reg);
+        let statement = &ssa.blocks[&entry].statements[0];
+        assert!(ssa.var_symbol("::value").is_some());
+        assert!(
+            ssa.var_symbol("value")
+                .is_none_or(|bare| !statement.defs.contains_key(&bare)),
+            "a procedure frame has no top-level alias"
+        );
     }
 
     #[test]
     fn build_ssa_top_level_instance_option_defs_both_spellings() {
         let reg = default_registry();
-        let mut func = Function::new("::top", "entry");
+        let mut func = Function::new_top_level("entry");
         let entry = func.entry;
         func.blocks.get_mut(&entry).unwrap().statements = vec![
             call(Span::new(0, 8), "entry", &[".e"], &[]),
@@ -5629,7 +5642,10 @@ mod tests {
     fn ssa_of_function(source: &str, name: &str) -> SsaFunction {
         let reg = CommandRegistry::build_default();
         let cu = crate::compilation_unit::CompilationUnit::build_for(source, &reg, false);
-        cu.function(name).expect("function analysed").ssa.clone()
+        cu.unit_labelled(name)
+            .expect("function analysed")
+            .ssa
+            .clone()
     }
 
     /// The SSA statements of `ssa` whose statement satisfies `wanted`.
