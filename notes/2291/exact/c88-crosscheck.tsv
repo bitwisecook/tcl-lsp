@@ -1,0 +1,10 @@
+8.4	exact.tcl	standalone matches	native stdout differs	all stderr empty and statuses 0
+8.4	shape-cases.tcl	standalone matches	native stdout differs	all stderr empty and statuses 0
+8.5	exact.tcl	standalone matches	native stdout differs	all stderr empty and statuses 0
+8.5	shape-cases.tcl	standalone matches	native stdout differs	all stderr empty and statuses 0
+8.6	exact.tcl	standalone matches	native stdout differs	all stderr empty and statuses 0
+8.6	shape-cases.tcl	standalone matches	native stdout differs	all stderr empty and statuses 0
+9.0	exact.tcl	standalone matches	native stdout differs	all stderr empty and statuses 0
+9.0	shape-cases.tcl	standalone matches	native stdout differs	all stderr empty and statuses 0
+9.1	exact.tcl	standalone matches	native stdout differs	all stderr empty and statuses 0
+9.1	shape-cases.tcl	standalone matches	native stdout differs	all stderr empty and statuses 0

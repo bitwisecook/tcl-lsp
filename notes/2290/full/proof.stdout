@@ -1,0 +1,7 @@
+versions 9.0.5 0.61 0.9
+reached {::tclmeasure::FindDerivWhen {0 1 2 3} findwhen {0 1 2 3} {0 1 2 3} 1.5 {} cross 1 0.0 0 3}
+find 0 1.5
+reached {::tclmeasure::MinMaxPPMinAtMaxAt {0 1 2 3} {0 1 2 3} 0 3 min}
+min 0 0.0
+reached {::tclmeasure::MinMaxPPMinAtMaxAt {0 1 2 3} {0 1 2 3} 0 3 max}
+max 0 3.0

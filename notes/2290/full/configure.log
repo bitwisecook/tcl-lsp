@@ -1,0 +1,56 @@
+checking TEA configuration... ok (TEA 3.13)
+configure: configuring tclmeasure 0.9
+checking system version... Linux-6.18.64
+checking for Tcl configuration... found /tmp/tcl-since-225/new-intake/2763/oracle-9.0.5/build/tclConfig.sh
+checking for gcc... gcc
+checking whether the C compiler works... yes
+checking for C compiler default output file name... a.out
+checking for suffix of executables...
+checking whether we are cross compiling... no
+checking for suffix of object files... o
+checking whether the compiler supports GNU C... yes
+checking whether gcc accepts -g... yes
+checking for gcc option to enable C11 features... none needed
+checking for existence of /tmp/tcl-since-225/new-intake/2763/oracle-9.0.5/build/tclConfig.sh... loading
+checking platform... unix
+configure: --exec-prefix defaulting to TCL_EXEC_PREFIX /usr/local
+checking for gcc... (cached) gcc
+checking whether the compiler supports GNU C... (cached) yes
+checking whether gcc accepts -g... (cached) yes
+checking for gcc option to enable C11 features... (cached) none needed
+checking how to run the C preprocessor... gcc -E
+checking whether make sets $(MAKE)... yes
+checking for ranlib... ranlib
+checking for stdio.h... yes
+checking for stdlib.h... yes
+checking for string.h... yes
+checking for inttypes.h... yes
+checking for stdint.h... yes
+checking for strings.h... yes
+checking for sys/stat.h... yes
+checking for sys/types.h... yes
+checking for unistd.h... yes
+checking if the compiler understands -pipe... yes
+checking whether byte ordering is bigendian... no
+checking for Tcl public headers... /tmp/tcl-since-225/new-intake/2763/oracle-9.0.5/tmp/tcl9.0.5/generic
+checking for pthread_mutex_init in -lpthread... yes
+checking for building with threads... yes (default)
+checking how to build libraries... shared
+checking for ranlib... (cached) ranlib
+checking if 64bit support is requested... no
+checking if 64bit Sparc VIS support is requested... no
+checking if compiler supports visibility "hidden"... yes
+checking if rpath support is requested... yes
+checking system version... (cached) Linux-6.18.64
+checking for ar... ar
+checking for cast to union support... yes
+checking for stdbool.h... yes
+checking for required early compiler flags... none
+checking for 64-bit integer type... yes
+checking for build with symbols... no
+checking for grep that handles long lines and -e... /usr/bin/grep
+checking for egrep... /usr/bin/grep -E
+checking for tclsh... /tmp/tcl-since-225/new-intake/2763/oracle-9.0.5/build/tclsh
+configure: creating ./config.status
+config.status: creating Makefile
+config.status: creating pkgIndex.tcl

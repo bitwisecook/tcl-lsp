@@ -57,7 +57,7 @@
     "key": "C5",
     "status": "reproduced",
     "title": "The full #2290 source still reports both undefined reads",
-    "evidence": "Exact historical source at d1b9c601 shows W210 for data and type at lines 364 and 501. The previously merged simplified existence-guard control does not cover the full report. A focused five-release interpreter fixture confirms both logical patterns and four unsafe mutations. Use existing shared CFG/SCCP facts for reaching Boolean predicates and branch coverage. The full-source CLI and LSP must still be replayed. See notes/2290/relational."
+    "evidence": "Exact historical source at d1b9c601 shows W210 for data and type at lines 364 and 501. The previously merged simplified existence-guard control does not cover the full report. A focused five-release interpreter fixture confirms both logical patterns and four unsafe mutations. Use existing shared CFG/SCCP facts for reaching Boolean predicates and branch coverage. The full-source CLI and LSP must still be replayed. See notes/2290/relational. Tcl 9.0.5 executes both sites cleanly in the unchanged historical source with built Tclmeasure 0.9, real argparse 0.61 and Tcllib 2.0. The trace confirms all three selected C commands. Tcl 8.6 cannot compile that revision's Tcl 9 C APIs. See notes/2290/full."
   },
   {
     "key": "P6",

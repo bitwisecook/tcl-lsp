@@ -1,0 +1,6 @@
+/tmp/c5-tclmeasure-source/generic/tclmeasure.c:56:5: error: implicit declaration of function ‘Tcl_CreateObjCommand2’; did you mean ‘Tcl_CreateObjCommand’? [-Wimplicit-function-declaration]
+   56 |     Tcl_CreateObjCommand2(interp, "::tclmeasure::VectorSupport", MeasureVectorSupportCmd, NULL, NULL);
+      |     ^~~~~~~~~~~~~~~~~~~~~
+      |     Tcl_CreateObjCommand
+/tmp/c5-tclmeasure-source/generic/tclmeasure.c:57:62: error: ‘Tcl_ObjCmdProc2’ undeclared (first use in this function); did you mean ‘Tcl_ObjCmdProc’?
+   57 |     Tcl_CreateObjCommand2(interp, "::tclmeasure::TrigTarg", (Tcl_ObjCmdProc2 *)TrigTargCmdProc2, NULL, NULL);
