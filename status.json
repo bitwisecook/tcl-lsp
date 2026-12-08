@@ -1036,8 +1036,8 @@
     "note": "Exact boolean word comparison and numeric guards agree through CLI and settled LSP and pinned C Tcl. Shared expression ordering and numeral facts used by compiler, merged f608abe71 via #2457. Closed completed and labeled bug/compiler."
   },
   "2371": {
-    "status": "other chat",
-    "note": "Original and no-unset control verified through fresh CLI and settled LSP. The original omits W210 despite Tcl 8.6/9.0 raising after unset. Exploring a narrow killed-version guard policy fix in the shared compiler. Candidate uses the existing point fact for a definitely unbound read, with re-guard and reassignment tests. Cargo pending. 2026-12-08: claimed for group 6 (notes/handoff/2026-12-08-parallel-groups-2.md, W210 read-before-set and variable existence). Owner: group 6 agent (session_017u5g3GywJDUaEDxWdHBEJT)."
+    "status": "fixing",
+    "note": "Original and no-unset control verified through fresh CLI and settled LSP. The original omits W210 despite Tcl 8.6/9.0 raising after unset. Exploring a narrow killed-version guard policy fix in the shared compiler. Candidate uses the existing point fact for a definitely unbound read, with re-guard and reassignment tests. Cargo pending. 2026-12-08: claimed for group 6 (notes/handoff/2026-12-08-parallel-groups-2.md, W210 read-before-set and variable existence). Owner: group 6 agent (session_017u5g3GywJDUaEDxWdHBEJT). Group 6: still reproduces on rust 79857da2 (fresh CLI 8.6/9.0, c0–c2 silent; five pinned releases raise). Archived draft hunks apply cleanly to rust 0f9271d8; re-validating with unset -nocomplain and guarded-return cases on claude/group6-2371. See notes/2371/group6."
   },
   "2374": {
     "status": "other chat",
