@@ -1,0 +1,16 @@
+test after_and_vwait_remain_callable_in_a_safe_interp ... ok
+test children_of_a_safe_interp_inherit_safety ... ok
+test child_and_safe_platform_schemas_come_from_the_shared_owner ... ok
+test hidden_command_via_ensemble_map_redirect_raises_invalid_command_name ... ok
+test hidden_command_direct_call_raises_invalid_command_name ... ok
+test hidden_command_via_eval_of_built_string_raises_invalid_command_name ... ok
+test hidden_command_via_expand_list_quoting_raises_invalid_command_name ... ok
+test marktrusted_preserves_a_visible_command_colliding_with_hidden_token ... ok
+test measured_hidden_sets_match_real_tclsh_when_available ... ok
+test rename_cannot_resurrect_a_hidden_command ... ok
+test clock_remains_callable_in_a_safe_child ... ok
+test safe_child_alias_keeps_error_code_and_discards_trusted_traceback ... ok
+test the_unhidden_residue_is_genuinely_unimplemented ... ok
+test safe_interp_hidden_set_matches_the_measured_tclsh_sets ... ok
+test interp_path_subcommands_resolve_nested_paths ... ok
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.72s

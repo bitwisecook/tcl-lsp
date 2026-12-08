@@ -1,0 +1,55 @@
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-08T17:39:09Z  fresh (newest source rust/zed-query-check/vendor/scanner.c 2026-12-08T17:33:48Z)
+root     /tmp/claude-0/s/664368240635/scratchpad/2599/a
+file     a.tcl  (positionEncoding utf-16)
+position line0:col0 4:27 (0-based, given; 1-based 5:28) on 'make'
+status   OK
+declaration included: None
+2 location(s)
+FILE   START0  END0  DECL  TEXT
+a.tcl  4:27    4:31        'make'
+a.tcl  8:27    8:31        'make'
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-08T17:39:09Z  fresh (newest source rust/zed-query-check/vendor/scanner.c 2026-12-08T17:33:48Z)
+root     /tmp/claude-0/s/664368240635/scratchpad/2599/a
+file     a.tcl  (positionEncoding utf-16)
+status   OK
+5 lens(es); titles only count after codeLens/resolve
+FILE   START0  END0  TEXT    UNRESOLVED  RESOLVED        COUNT  REFS(excl decl)  AGREE
+a.tcl  1:21    1:22  'C'     None        '2 references'  2      2                yes
+a.tcl  2:15    2:17  'go'    None        '1 reference'   1      1                yes
+a.tcl  4:27    4:31  'make'  None        '0 references'  0      0                yes
+a.tcl  7:21    7:22  'C'     None        '2 references'  2      2                yes
+a.tcl  8:27    8:31  'make'  None        '0 references'  0      0                yes
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-08T17:39:09Z  fresh (newest source rust/zed-query-check/vendor/scanner.c 2026-12-08T17:33:48Z)
+root     /tmp/claude-0/s/664368240635/scratchpad/2599/a
+file     a.tcl  (positionEncoding utf-16)
+position line0:col0 11:30 (0-based, given; 1-based 12:31) on 'make'
+0 location(s)
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-08T17:39:09Z  fresh (newest source rust/zed-query-check/vendor/scanner.c 2026-12-08T17:33:48Z)
+root     /tmp/claude-0/s/664368240635/scratchpad/2599/a
+file     a.tcl  (positionEncoding utf-16)
+position line0:col0 2:37 (0-based, given; 1-based 3:38) on 'make'
+0 location(s)
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-08T17:39:09Z  fresh (newest source rust/zed-query-check/vendor/scanner.c 2026-12-08T17:33:48Z)
+root     /tmp/claude-0/s/664368240635/scratchpad/2599/a
+file     a.tcl  (positionEncoding utf-16)
+position line0:col0 4:27 (0-based, given; 1-based 5:28) on 'make'
+status   OK
+prepareRename: {"file": "a.tcl", "line0": 4, "col0": 27, "end_line0": 4, "end_col0": 31, "text": "make"}
+2 location(s)
+FILE   START0  END0  DECL  TEXT
+a.tcl  4:27    4:31        'make' -> 'build'
+a.tcl  8:27    8:31        'make' -> 'build'
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-08T17:39:09Z  fresh (newest source rust/zed-query-check/vendor/scanner.c 2026-12-08T17:33:48Z)
+root     /tmp/claude-0/s/664368240635/scratchpad/2599/b
+file     b.tcl  (positionEncoding utf-16)
+position line0:col0 4:11 (0-based, given; 1-based 5:12) on 'make'
+status   OK
+declaration included: None
+1 location(s)
+FILE   START0  END0  DECL  TEXT
+b.tcl  4:11    4:15        'make'
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-08T17:39:09Z  fresh (newest source rust/zed-query-check/vendor/scanner.c 2026-12-08T17:33:48Z)
+root     /tmp/claude-0/s/664368240635/scratchpad/2599/b
+file     b.tcl  (positionEncoding utf-16)
+position line0:col0 9:30 (0-based, given; 1-based 10:31) on 'make'
+0 location(s)
