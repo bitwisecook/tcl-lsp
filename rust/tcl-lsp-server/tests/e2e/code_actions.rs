@@ -27,7 +27,7 @@
 //! dialect-general — not an iRules-specific check — so its `--`-insertion
 //! fix is exercised here against the plain `tcl` dialect.
 
-use crate::common::helpers::assert_fix_applies;
+use crate::common::helpers::{action_edits, apply_edit, assert_fix_applies};
 use crate::common::{Lsp, unique_uri};
 
 use serde_json::{Value, json};
@@ -516,6 +516,52 @@ fn test_extract_proc_snippets() {
             .any(|s| s.contains("proc extracted_proc {value}"))
     );
     assert!(snippets.iter().any(|s| s.contains("extracted_proc $value")));
+}
+
+/// Every edit of the one action whose title starts with `prefix`, applied to
+/// `source` from the last edit backwards so earlier ranges stay valid.
+fn apply_single_action(actions: &Value, source: &str, prefix: &str) -> String {
+    let matching: Vec<&Value> = actions
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|a| action_title(a).starts_with(prefix))
+        .collect();
+    assert_eq!(matching.len(), 1, "one {prefix:?} action: {actions:?}");
+    let mut edits = action_edits(&json!(matching), |_| true);
+    let key = |rng: &Value| {
+        (
+            rng["start"]["line"].as_u64(),
+            rng["start"]["character"].as_u64(),
+        )
+    };
+    edits.sort_by_key(|(rng, _)| std::cmp::Reverse(key(rng)));
+    edits
+        .iter()
+        .fold(source.to_owned(), |text, (rng, new_text)| {
+            apply_edit(&text, rng, new_text)
+        })
+}
+
+#[test]
+fn test_extract_variable_keeps_an_existing_result_variable_2635() {
+    // C Tcl 8.4.20, 8.5.19, 8.6.18, 9.0.5 and 9.1.0 print `3` then `old`.
+    // Assigning the extracted word to the existing `result` prints `3` twice.
+    let source = "set result old\nputs [string length abc]\nputs $result\n";
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("tcl");
+    lsp.open_ready(&uri, source);
+    let actions = code_actions_only(
+        &mut lsp,
+        &uri,
+        range((1, 5), (1, 24)),
+        json!([]),
+        &["refactor.extract"],
+    );
+    assert_eq!(
+        apply_single_action(&actions, source, "Extract into variable"),
+        "set result old\nset result_2 [string length abc]\nputs $result_2\nputs $result\n",
+    );
 }
 
 /// The `refactor.extract` actions named "Extract selection into proc" for a
