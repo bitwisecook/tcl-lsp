@@ -700,8 +700,8 @@
     "note": "Fresh editor declines the exact motion across an input write. The safe inline control remains available and preserves stdout, stderr and status under all five C Tcl and nine Jim releases. Shared LSP-core evaluation-timing guard 41a3ba228 is merged and GitHub confirms completed with bug,lsp."
   },
   "2635": {
-    "status": "fixing",
-    "note": "The exact multiword selection is declined on all six profiles and single-word extraction still works. Extracting a word when result already exists overwrites it and changes stdout on all 14 runtimes. Reopened with bug,lsp. The shared transformer needs a safe generated name. A session draft adds the regression and selects a collision-free suffix in one source scan for editor and MCP callers."
+    "status": "other chat",
+    "note": "The exact multiword selection is declined on all six profiles and single-word extraction still works. Extracting a word when result already exists overwrites it and changes stdout on all 14 runtimes. Reopened with bug,lsp. The shared transformer needs a safe generated name. A session draft adds the regression and selects a collision-free suffix in one source scan for editor and MCP callers. 2026-12-08: handed to a separate agent (notes/handoff/2026-12-08-parallel-groups.md group 4)."
   },
   "2636": {
     "status": "verified complete",
@@ -732,8 +732,8 @@
     "note": "Emoji, combining, variation, modifier and ZWJ suffixes pass in the matched releases and modes. The exact emoji witness alone matches in 42 comparisons on five C Tcl and nine Jim releases. Shared LSP-core minifier uses the dialect’s bare-name rule in 1524a97fc. GitHub completed with bug,lsp."
   },
   "2667": {
-    "status": "fixing",
-    "note": "The merged shared formatter fixes literal dollar tokens in the original Japanese case. A nearby Arabic case still breaks compact output on C Tcl 8.4. The original prints prefixتغير; the minifier renames م and leaves its actual bare read, which errors. C Tcl 8.5, 8.6 and 9.0 read the same spelling as literal. Reopened, bug/lsp. A dialect/lexer patch is drafted with a compact-mode regression. It still needs the lexer, runtime, CLI and cross-release checks. Sol staged shared name scanner, bounded legacy UTF-8 decoding and runtime/minifier controls. The draft preserves F5’s existing profile choice. Expression, code generation and recovery still need review. See notes/2667. No Cargo run yet."
+    "status": "other chat",
+    "note": "The merged shared formatter fixes literal dollar tokens in the original Japanese case. A nearby Arabic case still breaks compact output on C Tcl 8.4. The original prints prefixتغير; the minifier renames م and leaves its actual bare read, which errors. C Tcl 8.5, 8.6 and 9.0 read the same spelling as literal. Reopened, bug/lsp. A dialect/lexer patch is drafted with a compact-mode regression. It still needs the lexer, runtime, CLI and cross-release checks. Sol staged shared name scanner, bounded legacy UTF-8 decoding and runtime/minifier controls. The draft preserves F5’s existing profile choice. Expression, code generation and recovery still need review. See notes/2667. No Cargo run yet. 2026-12-08: handed to a separate agent (notes/handoff/2026-12-08-parallel-groups.md group 4)."
   },
   "2668": {
     "status": "verified complete",
@@ -820,8 +820,8 @@
     "note": "Fresh Tk CLI resolves invalid method for both `$e bogus` and nested `puts [$e bogus]`; valid pinned Tcl/Tk calls succeed. Compiler CFG still inserts an unseen-call marker and opaque frame before exact nested computed receiver. Shared positioned receiver effect is missing."
   },
   "2545": {
-    "status": "reproduced",
-    "note": "Named-body comparison with offsets gives 20/56/57/0 exact matches out of 72 on Tcl 8.5/8.6/9.0/9.1. Tcl 9.1 displays wide encodings while the CLI prints narrow syntax. Strict TclVM stdout, stderr and status match 67/70/70/71/71 of 72 across Tcl 8.4–9.1. Captured all 72 Tcl 8.4 compile-debug traces too. Separate confirmed gaps are tracked as C24–C26. The bytecode gate and remaining differences are open."
+    "status": "other chat",
+    "note": "Named-body comparison with offsets gives 20/56/57/0 exact matches out of 72 on Tcl 8.5/8.6/9.0/9.1. Tcl 9.1 displays wide encodings while the CLI prints narrow syntax. Strict TclVM stdout, stderr and status match 67/70/70/71/71 of 72 across Tcl 8.4–9.1. Captured all 72 Tcl 8.4 compile-debug traces too. Separate confirmed gaps are tracked as C24–C26. The bytecode gate and remaining differences are open. 2026-12-08: handed to a separate agent (notes/handoff/2026-12-08-parallel-groups.md group 3)."
   },
   "2551": {
     "status": "reproduced",
@@ -848,8 +848,8 @@
     "note": "All six original callback forms agree across fresh LSP references, lenses and definition. Each rename preserves stdout, stderr and status on Tcl 8.6 and 9.0. The private method and unknown receiver are uncredited. The shared LSP-core resolver uses registered argument roles and compiler object facts in 3597bf4ee, merged on rust. GitHub confirms completed with bug,lsp."
   },
   "2599": {
-    "status": "fixing",
-    "note": "Both original self method forms pass, and Tcl 9 inherited classmethods pass. Both required oo::objdefine C method variants still have zero references, no definition and a rename that breaks dispatch on Tcl 8.6 and 9.0. Keep open. The registry-backed class-object receiver and the shared per-object resolver need to meet at the same dispatch lookup. A session draft connects the existing resolvers and adds a two-namespace guard."
+    "status": "other chat",
+    "note": "Both original self method forms pass, and Tcl 9 inherited classmethods pass. Both required oo::objdefine C method variants still have zero references, no definition and a rename that breaks dispatch on Tcl 8.6 and 9.0. Keep open. The registry-backed class-object receiver and the shared per-object resolver need to meet at the same dispatch lookup. A session draft connects the existing resolvers and adds a two-namespace guard. 2026-12-08: handed to a separate agent (notes/handoff/2026-12-08-parallel-groups.md group 4)."
   },
   "2600": {
     "status": "verified complete",
@@ -904,8 +904,8 @@
     "note": "Overlaps #2547 test cache isolation. Isolated child test already wrote into the user cache, but the report’s concurrent tier-count and directory-removal races still need exact repros."
   },
   "2542": {
-    "status": "reproduced",
-    "note": "Exact fresh tcl dis Tcl 9.1 uses push1, storeScalar1 and incrScalar1Imm, and is byte-identical to the Tcl 9.0 listing. Shared bytecode layout and display ownership tracked with #2545/C26. Full acceptance covers short opcodes, wide jump offsets, increment forms and six-nop empty for, with 8.4–9.0 unchanged."
+    "status": "other chat",
+    "note": "Exact fresh tcl dis Tcl 9.1 uses push1, storeScalar1 and incrScalar1Imm, and is byte-identical to the Tcl 9.0 listing. Shared bytecode layout and display ownership tracked with #2545/C26. Full acceptance covers short opcodes, wide jump offsets, increment forms and six-nop empty for, with 8.4–9.0 unchanged. 2026-12-08: handed to a separate agent (notes/handoff/2026-12-08-parallel-groups.md group 3)."
   },
   "2294": {
     "status": "verified complete",
@@ -1004,16 +1004,16 @@
     "note": "The Make reachability regression and exact Jim and Tcl Inline Proc regressions failed first and passed with shared grammar-aware handling. The restored rust-check gate reports zero drift. Pinned Jim 0.81/0.84 confirm the old edit leaked a binding. Pinned Tcl 8.6.18/9.0.5 confirm the old edit removed a procedure error frame. Fresh server replay refuses all unsafe edits; the valid edit matches stdout, stderr and exit on all four interpreters. Full suites passed with 587 syntax, 10,503 compiler, 3,714 LSP core and 2,404 LSP server tests. Rust-check and all 30 prep-pr smoke tests pass. Exact-head CI ran 32 successful jobs, including required pr-gate and rust-tests, plus the performance graph check. Commit 8f61a3761 merged on rust via [PR #2767](https://github.com/bitwisecook/tcl-lsp/pull/2767) as bfcf56008. GitHub closed the issue completed with bug and ci."
   },
   "2254": {
-    "status": "fixing",
-    "note": "Dead spelling-based format/scan/regexp/clock hover helpers and their dead-code allowances are still in tcl-lsp-core. The reported work commits b101c4d54/5effb7ceb were not merged to rust. Preparing a minimal cleanup preserving product-level coverage. Ten product hover controls pass on frozen rust. Isolated draft replaces internal-only tests and removes dead paths, awaiting Cargo."
+    "status": "other chat",
+    "note": "Dead spelling-based format/scan/regexp/clock hover helpers and their dead-code allowances are still in tcl-lsp-core. The reported work commits b101c4d54/5effb7ceb were not merged to rust. Preparing a minimal cleanup preserving product-level coverage. Ten product hover controls pass on frozen rust. Isolated draft replaces internal-only tests and removes dead paths, awaiting Cargo. 2026-12-08: handed to a separate agent (notes/handoff/2026-12-08-parallel-groups.md group 5)."
   },
   "2259": {
     "status": "partly fixed",
     "note": "Existing alias-index safety correctly refuses unsafe rename with a runtime-computed namespace upvar target. The registry still has no role for otherVar, so role-driven consumers cannot recognise this cell-name operand. Original rename and hover checked through the product."
   },
   "2266": {
-    "status": "fixing",
-    "note": "MCP catalogue lists spectcl_check and spectcl_expand but the KCS tool table omits both and has no parity guard. The reported work commit d764f7b497 was not merged to rust. Candidate derives drift verification from the existing 49-tool live catalogue and updates each argument row. Test-first and candidate awaiting Cargo."
+    "status": "other chat",
+    "note": "MCP catalogue lists spectcl_check and spectcl_expand but the KCS tool table omits both and has no parity guard. The reported work commit d764f7b497 was not merged to rust. Candidate derives drift verification from the existing 49-tool live catalogue and updates each argument row. Test-first and candidate awaiting Cargo. 2026-12-08: handed to a separate agent (notes/handoff/2026-12-08-parallel-groups.md group 5)."
   },
   "2272": {
     "status": "partly fixed",
@@ -1068,8 +1068,8 @@
     "note": "Exact dynamic body and for init-return plus provably infinite controls agree on both products and pinned Tcl. Shared loop candidate logic in 171fb40cb (#2567) merged. Closed completed and labeled bug/compiler."
   },
   "2426": {
-    "status": "reproduced",
-    "note": "Shared diagnostic w123_command still parses rendered apostrophes from its message. The broad structured payload/gate commits cited at closure were on work and are absent from rust."
+    "status": "other chat",
+    "note": "Shared diagnostic w123_command still parses rendered apostrophes from its message. The broad structured payload/gate commits cited at closure were on work and are absent from rust. 2026-12-08: handed to a separate agent (notes/handoff/2026-12-08-parallel-groups.md group 4)."
   },
   "2437": {
     "status": "fixing",
@@ -1296,8 +1296,8 @@
     "note": "Pinned Tcl reports line 4 on the identical second command and line 5 for the third. Frozen TclVM repeatedly reports the first occurrence line 3. First occurrence and successful controls match all five. Merged context stamping still leaves VM EVAL_STK using first-match text search when the exact token is absent. 2026-12-08: carved off to a separate agent (notes/handoff/2026-12-08-parallel-groups.md group 2, TclVM)."
   },
   "2490": {
-    "status": "reproduced",
-    "note": "Frozen disassembly still invokes the generic argument expr, while pinned Tcl 8.5–9.1 compile it inline. Fold-error errorInfo frame also differs. Assignment and dynamic controls distinguish the owner routes."
+    "status": "other chat",
+    "note": "Frozen disassembly still invokes the generic argument expr, while pinned Tcl 8.5–9.1 compile it inline. Fold-error errorInfo frame also differs. Assignment and dynamic controls distinguish the owner routes. 2026-12-08: handed to a separate agent (notes/handoff/2026-12-08-parallel-groups.md group 3)."
   },
   "2529": {
     "status": "verified complete",
@@ -1512,8 +1512,8 @@
     "note": "Merged to `rust` as `0081f82bc`, PR #2760, after all 32 executed PR checks passed. The runner seeds Tcl argv and argc from the requested filters before child library initialization. Pinned Tcl 8.6.18 and 9.0.4 each select the same 16 original upstream tests with zero failures. Native TclVM and Tcl 9.0.4 match stdout, stderr and process exit on that exact suite and six fixture invocations. The product test failed before the patch and passed eight cases after it. Full TclVM 1,716, strict Clippy and prep-pr passed. GitHub is closed/completed with bug, tcltest, tclvm and tests labels."
   },
   "2287": {
-    "status": "reproduced",
-    "note": "Reporter test with the namespace import moved changes 22 -body and 22 -result decorators to string tokens in fresh LSP. Set function tokens fall from 8 to 2. Qualifying the test command restores counts. Shared realm binding excludes nested imports. Reopened. Screenshot evidence is transcribed in [the issue comment](https://github.com/bitwisecook/tcl-lsp/issues/2287#issuecomment-7481414985). The settled LSP test is staged for absolute import in the same and a reopened namespace, `namespace forget`, exact reimport and a local-command collision. Tcl 8.6 and 9.0 confirm the namespace, relative import and collision behaviour. The realm walker needs typed source-ordered import and forget facts in its existing traversal, with an export index reused across blocks. Sol and Terra traced the screenshot regression to the existing ordered compiler realm pass. The staged scope plan records only export-candidate collisions and reuses canonical namespace identity. See notes/2287/owner.md and P61. No new Cargo run."
+    "status": "other chat",
+    "note": "Reporter test with the namespace import moved changes 22 -body and 22 -result decorators to string tokens in fresh LSP. Set function tokens fall from 8 to 2. Qualifying the test command restores counts. Shared realm binding excludes nested imports. Reopened. Screenshot evidence is transcribed in [the issue comment](https://github.com/bitwisecook/tcl-lsp/issues/2287#issuecomment-7481414985). The settled LSP test is staged for absolute import in the same and a reopened namespace, `namespace forget`, exact reimport and a local-command collision. Tcl 8.6 and 9.0 confirm the namespace, relative import and collision behaviour. The realm walker needs typed source-ordered import and forget facts in its existing traversal, with an export index reused across blocks. Sol and Terra traced the screenshot regression to the existing ordered compiler realm pass. The staged scope plan records only export-candidate collisions and reuses canonical namespace identity. See notes/2287/owner.md and P61. No new Cargo run. 2026-12-08: handed to a separate agent (notes/handoff/2026-12-08-parallel-groups.md group 4)."
   },
   "2330": {
     "status": "partly fixed",
@@ -1608,8 +1608,8 @@
     "note": "The exact post-loop script emits only the expected W230 in CLI and settled LSP and retains the command world in the compiler graph. The in-range guard is clean and pinned Tcl returns the empty result. Merged f82eaefbd uses shared SSA/SCCP and interval lookup for nested list bounds, with the shared taint owner unchanged. Closed completed and labelled bug/compiler. Recorded in equivalent-compiler-closures/verdict.md."
   },
   "2544": {
-    "status": "reproduced",
-    "note": "Pinned 9.1 emits jumpTableNum, 9.0 emits comparison chain. Fresh native disassembler actually emits generic try invoke for both, even with optimisation. Tcl and native VM agree on handler and finally runtime controls. Reopened. Release-owned compiler facts need implementation."
+    "status": "other chat",
+    "note": "Pinned 9.1 emits jumpTableNum, 9.0 emits comparison chain. Fresh native disassembler actually emits generic try invoke for both, even with optimisation. Tcl and native VM agree on handler and finally runtime controls. Reopened. Release-owned compiler facts need implementation. 2026-12-08: handed to a separate agent (notes/handoff/2026-12-08-parallel-groups.md group 3)."
   },
   "2299": {
     "status": "security deferred",
