@@ -14,7 +14,7 @@ Control-body rows carry the original owner spans. Eligibility is checked against
 
 The first baseline completion run failed the six new positive tests, with 86 passing. A second red run confirmed grouped command heads and same-frame bodies inside an outer bracket, with 94 passing. The fresh candidate preserves the screenshot and minimal results from PR #2768. It also returns `length` in the Tcl file-scope case and `scan` with `Parse a date/time string.` and `seconds` with `Return current time in seconds.` in the new nested iRules cases.
 
-The first full server run caught the existing pure-procedure control switching from global suggestions to the correct pair across two consecutive requests. The test now waits for the server's existing final startup folding request, after workspace scan and diagnostic rescheduling. The assertions still require two identical, correct responses. The broader transient editor effect is tracked as C98. Ordinary Tcl procedure bodies, Tcl root control bodies and array indices are also confirmed gaps. The issue stays open.
+Two full server runs caught a first response returning global suggestions and an immediate second response returning the correct pair. The test harness waits for the final startup folding request, after the workspace scan and diagnostic reschedule. A deterministic test also cancels the first cold completion read with actual Salsa PendingWrite. That test fails on the 19 global items before the fix and passes after retrying a pending write once for the same current document. Its next warm request returns the same pair without executing file analysis again. Ordinary Tcl procedure bodies, Tcl root control bodies and array indices are confirmed gaps. The issue stays open.
 
 ## Commands
 
@@ -26,6 +26,7 @@ cargo test -q -p tcl-lsp-core
 cargo test -q -p tcl-lsp-db
 cargo test -q -p tcl-lsp-server
 cargo test -q -p tcl-lsp-server --test e2e completion::
+cargo test -q -p tcl-lsp-server --lib substitution_completion_retries_a_pending_salsa_write
 cargo build -q -p tcl-lsp-server
 make NPROC=1 rust-check
 make NPROC=1 prep-pr
