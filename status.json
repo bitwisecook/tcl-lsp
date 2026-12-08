@@ -69,7 +69,7 @@
   },
   "2547": {
     "status": "other chat",
-    "note": "Owner: group 13 agent (session claude/sleepy-edison-ggux2g), claimed 2026-12-08; prior status reproduced. The old PID-named cache fallback is gone. A prebuilt tcl-spectcl unit test run in a clean child with isolated XDG_CACHE_HOME and TMPDIR wrote nine .pack files (about 7.7 MB) to the emulated user cache. It did not create an old cache directory. Cache ownership and cleanup still need a fix. Terra staged an isolated fallback subprocess regression and a narrow RAII scratch/default disk-cache fix for the SpecTcl unit-test build. Explicit redirect tests remain active. The integration and dependent-crate process lifetimes remain open. See notes/2547. No new Cargo result yet."
+    "note": "Owner: group 13 agent (session claude/sleepy-edison-ggux2g), claimed 2026-12-08; prior status reproduced. The old PID-named cache fallback is gone. A prebuilt tcl-spectcl unit test run in a clean child with isolated XDG_CACHE_HOME and TMPDIR wrote nine .pack files (about 7.7 MB) to the emulated user cache. It did not create an old cache directory. Cache ownership and cleanup still need a fix. Terra staged an isolated fallback subprocess regression and a narrow RAII scratch/default disk-cache fix for the SpecTcl unit-test build. Explicit redirect tests remain active. The integration and dependent-crate process lifetimes remain open. See notes/2547. No new Cargo result yet. Group 13 scoping (notes/2547/group13/README.md): on rust the fallback is the real user cache in every build (no PID dir); one `tcl diag` writes 7.2 MB there, so unpinned CLI tests write the developer's cache. Planned with #2302: unit-build default-off + cargo [env] checkout-local cache dir, with child-process and CLI proofs."
   },
   "2555": {
     "status": "fixing",
@@ -901,7 +901,7 @@
   },
   "2302": {
     "status": "other chat",
-    "note": "Owner: group 13 agent (session claude/sleepy-edison-ggux2g), claimed 2026-12-08; prior status investigating. Overlaps #2547 test cache isolation. Isolated child test already wrote into the user cache, but the report’s concurrent tier-count and directory-removal races still need exact repros."
+    "note": "Owner: group 13 agent (session claude/sleepy-edison-ggux2g), claimed 2026-12-08; prior status investigating. Overlaps #2547 test cache isolation. Isolated child test already wrote into the user cache, but the report’s concurrent tier-count and directory-removal races still need exact repros. Group 13: closed as fixed on work (e6cd02dbe2, per-process temp fallback, the cause of #2547's leak); that change is not on rust, where an unredirected tcl-spectcl unit test still writes the shared user cache. Fixing on rust together with #2547 (notes/2547/group13/README.md)."
   },
   "2542": {
     "status": "verified complete",
