@@ -2,9 +2,9 @@
 
 The release was published on 10 September 2026 at 19:16:09 UTC. The initial inventory has 412 issues, 49 open and 363 closed. Initial `rust` head is `5d64999c9`.
 
-**282 of 309 issues assigned here verified complete.** 141 issues are assigned to another chat, and 1 issue is excluded by request. 2 security issues are deferred. 0 issue has been handed off. The audit has added 207 findings.
+**282 of 310 issues assigned here verified complete.** 140 issues are assigned to another chat, and 1 issue is excluded by request. 2 security issues are deferred. 0 issue has been handed off. The audit has added 207 findings.
 
-0 issues have no individual review yet. 30 issues assigned here were open at the latest GitHub check.
+0 issues have no individual review yet. 31 issues assigned here were open at the latest GitHub check.
 
 `[ ]` means the individual review has not started. `[verified complete]` requires evidence the reported behaviour and its relevant controls pass through the affected product, the fix sits in the shared owning layer, and the fix is merged on `rust`. GitHub closure and labels must also be confirmed. Merge ancestry on its own keeps an issue `[investigating]`. `[behaviour verified]` records passing product and interpreter checks pending proof of the equivalent shared implementation on rust. The linked report is the source for issue scope.
 
@@ -21,8 +21,8 @@ Correctness fixes take priority. Standalone performance changes are queued for t
 | Status | Issues |
 | --- | ---: |
 | verified complete | 282 |
-| other chat | 141 |
-| fixing | 9 |
+| other chat | 140 |
+| fixing | 10 |
 | PR open | 4 |
 | reproduced | 3 |
 | fixed | 2 |
@@ -353,7 +353,7 @@ Correctness fixes take priority. Standalone performance changes are queued for t
 - [verified complete] [#2122](https://github.com/bitwisecook/tcl-lsp/issues/2122) `source_decode::should_abstain` has no production caller; the server and the CLI each decide encoding abstention with their own predicate — Merged b0d38a4af removes the duplicate predicate. Both current CLI and LSP acceptance paths use DecodeReport::requires_abstention, the existing owner for byte evidence. Closed completed and labels checked.
 - [verified complete] [#2123](https://github.com/bitwisecook/tcl-lsp/issues/2123) `diagnostics-calculation.md` § Grouped optimisations describes a `group` field in diagnostic `data` that no publish path carries — Merged 6985a9b56 corrects the contract to put edit grouping in the workspace payload. Current published O-code data has replacement offsets, while optimisation workspace results carry group edits. Closed completed and labels checked.
 - [verified complete] [#2124](https://github.com/bitwisecook/tcl-lsp/issues/2124) `tcl_cmd_core::regex` refuses `regexp -about` on every release and `regsub -command` from Tcl 9.0, both of which C Tcl serves — Exact regexp -about and regsub -command plus malformed pattern, captures, callback arguments and empty-prefix controls match all five C releases byte-for-byte in fresh TclVM. Standalone regex tests and release-aware registry differential pass. Shared regex command serves both runtimes and direct analysis appropriately declines callbacks. Merged cf781046e through #2146, closed completed, bug/runtime/tclvm.
-- [other chat] [#2125](https://github.com/bitwisecook/tcl-lsp/issues/2125) `switch -nocase`, `lsearch -nocase` and `lsort -nocase` fold ASCII only in tcl-cmd-core; C Tcl folds the full range on every release — Owner: group 9 agent (session claude/zen-pasteur-duohan), claimed 2026-12-08; prior status partly fixed. Shared Unicode folds from merged 874bcc9c4 match Tcl 8.5–9.1 for exact and glob/sorted/search controls. Fresh VM Tcl8.4 still accepts -nocase for lsort and lsearch whereas pinned Tcl rejects. Switch and string comparison 8.4 controls agree. Reopened.
+- [fixing] [#2125](https://github.com/bitwisecook/tcl-lsp/issues/2125) `switch -nocase`, `lsearch -nocase` and `lsort -nocase` fold ASCII only in tcl-cmd-core; C Tcl folds the full range on every release — Owner: group 9 agent (session claude/zen-pasteur-duohan), claimed 2026-12-08. Fresh TclVM 8.4 sorted with -nocase where tclsh 8.4.20 rejects it. The shared lsort/lsearch cores had one 9.x option table for every release, so 8.4–8.6 also took later options and enumerated them. Per-release C option tables now match pinned Tcl on 20 tclvm comparisons across all five releases, including the escaped non-ASCII -nocase witnesses. tclvm and standalone tests failed first. See notes/2125/group9.md.
 - [verified complete] [#2126](https://github.com/bitwisecook/tcl-lsp/issues/2126) `index::resolve` reads an index numeral under the process-wide `runtime_syntax()`, so the string cores cannot be called under a stated profile — Fresh Explorer under all five pinned Tcl profiles agrees on legacy octal and later decimal indices. Merged #2465 passes explicit number policy through shared index/range/word bounds. Closed completed and labels checked.
 - [other chat] [#2127](https://github.com/bitwisecook/tcl-lsp/issues/2127) `string::repeat` has no allocation bound; C Tcl refuses `string repeat ab 100000000000` before allocating — Under a 2 GiB process limit exact repeat and small successful control match pinned Tcl9.x, avoiding host overcommit. Frozen VM Tcl8.4–8.6 now returns size-overflow instead of rejecting the count with release-specific integer-width error. Shared core reserve is merged, entry count policy remains. Reopened. 2026-12-08: claimed for group 12 (notes/handoff/2026-12-08-parallel-groups-2.md, TclVM remainder). Owner: group 12 agent (session_017u5g3JiNiy722UM1euC4mk). Group 12: claimed; prior audit status partly fixed.
 - [verified complete] [#2128](https://github.com/bitwisecook/tcl-lsp/issues/2128) `StringCharacterModel` is two-valued, but Tcl 8.4 and 8.5 count a supplementary character as four — Pinned Tcl gives 4/4/2/1/1 for supplementary input. Shared model merged in a17a5133b owns all three length semantics. Fresh older-release compiler conservatively declines disputed folds and 9.x folds to 1. Closed completed and labels checked.

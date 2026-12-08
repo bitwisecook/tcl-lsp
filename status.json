@@ -236,8 +236,8 @@
     "note": "Exact regexp -about and regsub -command plus malformed pattern, captures, callback arguments and empty-prefix controls match all five C releases byte-for-byte in fresh TclVM. Standalone regex tests and release-aware registry differential pass. Shared regex command serves both runtimes and direct analysis appropriately declines callbacks. Merged cf781046e through #2146, closed completed, bug/runtime/tclvm."
   },
   "2125": {
-    "status": "other chat",
-    "note": "Owner: group 9 agent (session claude/zen-pasteur-duohan), claimed 2026-12-08; prior status partly fixed. Shared Unicode folds from merged 874bcc9c4 match Tcl 8.5–9.1 for exact and glob/sorted/search controls. Fresh VM Tcl8.4 still accepts -nocase for lsort and lsearch whereas pinned Tcl rejects. Switch and string comparison 8.4 controls agree. Reopened."
+    "status": "fixing",
+    "note": "Owner: group 9 agent (session claude/zen-pasteur-duohan), claimed 2026-12-08. Fresh TclVM 8.4 sorted with -nocase where tclsh 8.4.20 rejects it. The shared lsort/lsearch cores had one 9.x option table for every release, so 8.4–8.6 also took later options and enumerated them. Per-release C option tables now match pinned Tcl on 20 tclvm comparisons across all five releases, including the escaped non-ASCII -nocase witnesses. tclvm and standalone tests failed first. See notes/2125/group9.md."
   },
   "2126": {
     "status": "verified complete",
