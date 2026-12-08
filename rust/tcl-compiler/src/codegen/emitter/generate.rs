@@ -316,7 +316,10 @@ fn emit_block_prologue(
             _ => None,
         };
         if let Some(t) = &target {
-            if t.starts_with("exit_") {
+            // A loop that ends an `if`/`switch` arm hands its `""` to the
+            // join as the arm's value; only before a popping statement does
+            // the push/pop pair fold to nops.
+            if t.starts_with("exit_") || starts_with_any(t, VALUE_JOIN_PREFIXES) {
                 ctx.push_lit("");
             } else {
                 ctx.emit_blanked_push_pop();
@@ -701,6 +704,7 @@ fn emit_block_terminator(
 fn preserve_value_join_result(
     ctx: &mut CodegenCtx,
     cfg: &CfgFunction,
+    state: &GenerateState,
     blk: &crate::cfg::Block,
     is_loop_end: bool,
 ) {
@@ -717,9 +721,37 @@ fn preserve_value_join_result(
     if has_executable_statement && ctx.instructions.last().is_some_and(|i| i.op == Op::POP) {
         ctx.instructions.pop();
     } else if !has_executable_statement && !is_loop_end {
-        // Else-less if: false path needs an empty-string result.
-        ctx.push_lit("");
+        if continues_command_value(cfg, state, blk) {
+            // The arm ends in a nested structured command (`if`, `switch`,
+            // `catch`, an inlined `eval` body): its value, just popped as a
+            // statement value, is the arm's value.
+            ctx.take_back_trailing_pop();
+        } else {
+            // Else-less if: false path needs an empty-string result.
+            ctx.push_lit("");
+        }
     }
+}
+
+/// Whether `blk` is the continuation of a structured command lowered inline
+/// — a nested `if`/`switch` join, a `catch` end, or an inline-block
+/// continuation — so the command's own value was the last thing pushed (and
+/// popped) before it.
+fn continues_command_value(
+    cfg: &CfgFunction,
+    state: &GenerateState,
+    blk: &crate::cfg::Block,
+) -> bool {
+    starts_with_any(&blk.name, VALUE_JOIN_PREFIXES)
+        || state
+            .catch_region_info
+            .values()
+            .any(|info| info.catch_end == blk.name)
+        || cfg.block_id(&blk.name).is_some_and(|id| {
+            cfg.command_boundary_continuations
+                .values()
+                .any(|c| *c == id)
+        })
 }
 
 /// Emit one CFG block (the body of the main block-order loop). Skips
@@ -799,7 +831,7 @@ fn emit_block(
     emit_inline_block_command_boundary(ctx, cfg, state, bname);
 
     // If/switch arms preserve their final executable value for the join.
-    preserve_value_join_result(ctx, cfg, blk, is_loop_end);
+    preserve_value_join_result(ctx, cfg, state, blk, is_loop_end);
 
     // Complex foreach: suppress back-edge Gotos from body blocks
     // to the foreach header. Fall through to foreach_step/foreach_end
