@@ -1,0 +1,58 @@
+[
+  {
+    "case": "ascii",
+    "runtime": "vm",
+    "loads_per_sample": 20,
+    "bytes_per_file": 1048586,
+    "old_cpu_seconds": [
+      3.0647229999999994
+    ],
+    "new_cpu_seconds": [
+      3.0936450000000013
+    ],
+    "old_median": 3.0647229999999994,
+    "new_median": 3.0936450000000013
+  },
+  {
+    "case": "ascii",
+    "runtime": "standalone",
+    "loads_per_sample": 20,
+    "bytes_per_file": 1048586,
+    "old_cpu_seconds": [
+      1.300106000000001
+    ],
+    "new_cpu_seconds": [
+      1.7039400000000011
+    ],
+    "old_median": 1.300106000000001,
+    "new_median": 1.7039400000000011
+  },
+  {
+    "case": "utf8",
+    "runtime": "vm",
+    "loads_per_sample": 20,
+    "bytes_per_file": 1048586,
+    "old_cpu_seconds": [
+      2.526765999999999
+    ],
+    "new_cpu_seconds": [
+      2.645958000000001
+    ],
+    "old_median": 2.526765999999999,
+    "new_median": 2.645958000000001
+  },
+  {
+    "case": "utf8",
+    "runtime": "standalone",
+    "loads_per_sample": 20,
+    "bytes_per_file": 1048586,
+    "old_cpu_seconds": [
+      1.1539659999999965
+    ],
+    "new_cpu_seconds": [
+      1.3660909999999988
+    ],
+    "old_median": 1.1539659999999965,
+    "new_median": 1.3660909999999988
+  }
+]

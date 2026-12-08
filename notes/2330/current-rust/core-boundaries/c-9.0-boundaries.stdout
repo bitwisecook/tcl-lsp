@@ -1,0 +1,4 @@
+utf8-bom-crlf-eof.tcl 0 first-middle-last first-middle-last {}
+odd-utf16.tcl 1 {couldn't read file "odd-utf16.tcl": invalid or incomplete multibyte or wide character} untouched {POSIX EILSEQ {invalid or incomplete multibyte or wide character}}
+utf16-eof.tcl 0 wide wide {}
+bad-utf8.tcl 1 {couldn't read file "bad-utf8.tcl": invalid or incomplete multibyte or wide character} untouched {POSIX EILSEQ {invalid or incomplete multibyte or wide character}}

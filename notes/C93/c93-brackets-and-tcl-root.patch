@@ -1,0 +1,265 @@
+--- a/rust/tcl-compiler/src/analyser/state.rs
++++ b/rust/tcl-compiler/src/analyser/state.rs
+@@ -2317,6 +2317,7 @@
+         // iteration in ``process_command``) reuse it.
+         self.registry = Some(self.profile_registry());
+         let commands = self.prepare_document_commands(source);
++        let original_command_count = commands.len();
+         // Precompute the iRules file-profile stack (no-op off f5-irules) so
+         // the per-command IRULE1001 hint can consult it without recomputing.
+         self.compute_irules_file_profiles();
+@@ -2367,7 +2368,11 @@
+             self.seed_scope_path = base;
+         }
+         let file_env_pushed = self.seed_file_scope_env(source);
+-        self.walk_commands_top_level(&commands, ghost_recovery_applied);
++        self.walk_commands_top_level(
++            &commands,
++            ghost_recovery_applied,
++            original_command_count,
++        );
+         if file_env_pushed {
+             self.body_scope_stack.pop();
+         }
+@@ -2445,7 +2450,7 @@
+         segments
+     }
+ 
+-    /// Opt in to collecting written substitution geometry in iRules event bodies.
++    /// Opt in to collecting written substitution geometry for completion.
+     #[must_use]
+     pub fn with_event_substitution_commands(mut self) -> Self {
+         self.capture_event_substitutions = true;
+@@ -2461,7 +2466,13 @@
+         &mut self,
+         commands: &[crate::segmenter::SegmentedCommand],
+         ghost_recovery_applied: bool,
++        original_command_count: usize,
+     ) {
++        let capture_root_substitutions = self.capture_event_substitutions
++            && !self.profile.is_irules()
++            && !ghost_recovery_applied
++            && self.seed_scope_path.is_empty()
++            && self.body_scope_stack.is_empty();
+         self.record_path_constant_candidates(commands);
+         let total = commands.len();
+         let mut cmd_idx: usize = 0;
+@@ -2526,7 +2537,16 @@
+                 &base_path,
+             );
+             self.emit_w216_brace_then_paren(&cmd);
+-            self.record_arg_var_reads(&cmd, &base_path);
++            // Scan-to-next recovery marks the original tail partial and
++            // appends new segments. Only the unchanged prefix is eligible.
++            let written_root = capture_root_substitutions
++                && cmd_idx < original_command_count
++                && &cmd == cmd_ref;
++            self.record_arg_var_reads_with_event_capture(
++                &cmd,
++                &base_path,
++                written_root.then_some(self.source.len()),
++            );
+             cmd_idx += 1 + consumed;
+         }
+     }
+--- a/rust/tcl-compiler/src/analyser/per_item.rs
++++ b/rust/tcl-compiler/src/analyser/per_item.rs
+@@ -364,7 +364,7 @@
+ 
+         // Setup, mirroring `analyse` (gated by the corpus `per_item ==
+         // analyse` test).
+-        let mut commands = self.per_item_setup(source, dialect);
++        let (mut commands, original_command_count) = self.per_item_setup(source, dialect);
+ 
+         // Error recovery → fall back to full `analyse` (its ghost-recovery /
+         // partial-command handling is not reproduced on the per-item path).
+@@ -393,7 +393,7 @@
+         self.pending_bareword_dispatch_sites = Some(Vec::new());
+         self.defer_proc_bodies = true;
+         self.pack_definer_seen = false;
+-        self.walk_commands_top_level(&commands, false);
++        self.walk_commands_top_level(&commands, false, original_command_count);
+         self.defer_proc_bodies = false;
+         if file_env_pushed {
+             self.body_scope_stack.pop();
+@@ -487,7 +487,7 @@
+         &mut self,
+         source: &str,
+         dialect: &str,
+-    ) -> Vec<crate::segmenter::SegmentedCommand> {
++    ) -> (Vec<crate::segmenter::SegmentedCommand>, usize) {
+         use std::collections::HashSet;
+ 
+         self.source = source.to_string();
+@@ -568,7 +568,11 @@
+             );
+             self.original_event_bodies = self.event_body_spans(&commands, &realm);
+         }
+-        crate::segmenter::recover_segmented_commands(source, commands, &known, config)
++        let original_command_count = commands.len();
++        (
++            crate::segmenter::recover_segmented_commands(source, commands, &known, config),
++            original_command_count,
++        )
+     }
+ 
+     /// Pass 2 of per-item analysis: analyse each deferred proc/method body in
+--- a/rust/tcl-compiler/src/analyser/scope.rs
++++ b/rust/tcl-compiler/src/analyser/scope.rs
+@@ -2286,18 +2286,27 @@
+     let Some((inner, base)) = inner_of(source, cmd_tok) else {
+         return;
+     };
+-    let commands = if let Some((_, event_sites)) = event_sites.filter(|(region_end, _)| {
+-        let end = cmd_tok.span.end() as usize;
++    let end = cmd_tok.span.end() as usize;
++    let mut event_sites = event_sites.filter(|(region_end, _)| {
+         cmd_tok.content_offset == 1
+             && source.as_bytes().get(cmd_tok.span.start() as usize) == Some(&b'[')
+             && (end == *region_end || source.as_bytes().get(end) == Some(&b']'))
+-    }) {
+-        segment_event_substitution(inner, base, lexer_config, event_sites)
++    });
++    let commands = if let Some((_, sites)) = &mut event_sites {
++        segment_event_substitution(inner, base, lexer_config, sites)
+     } else {
+         crate::segmenter::segment_commands_with_offset_and_config(inner, base, lexer_config)
+     };
+     for cmd in commands {
+-        collect_script_command_reads(source, &cmd, registry, lexer_config, out, runtime_eval);
++        collect_script_command_reads(
++            source,
++            &cmd,
++            registry,
++            lexer_config,
++            out,
++            event_sites.as_mut().map(|(_, sites)| (end, &mut **sites)),
++            runtime_eval,
++        );
+     }
+ }
+ 
+@@ -2372,6 +2381,7 @@
+     registry: &tcl_registry::CommandRegistry,
+     lexer_config: tcl_lexer::LexerConfig,
+     out: &mut Vec<VarReadSite>,
++    mut event_sites: Option<(usize, &mut Vec<super::types::EventSubstitutionCommand>)>,
+     runtime_eval: &mut Option<bool>,
+ ) {
+     if *runtime_eval == Some(false) && super::commands::is_irules_runtime_eval(registry, cmd.name())
+@@ -2391,7 +2401,9 @@
+                 registry,
+                 lexer_config,
+                 out,
+-                None,
++                event_sites
++                    .as_mut()
++                    .map(|(end, sites)| (*end, &mut **sites)),
+                 runtime_eval,
+             );
+         }
+@@ -2434,6 +2446,7 @@
+                         registry,
+                         lexer_config,
+                         out,
++                        None,
+                         runtime_eval,
+                     );
+                 }
+@@ -2954,7 +2967,7 @@
+         );
+         let registry = tcl_registry::model::ingress::static_context_for("f5-irules").commands();
+         let mut reads = Vec::new();
+-        collect_script_command_reads(source, &cmd, registry, config, &mut reads, &mut None);
++        collect_script_command_reads(source, &cmd, registry, config, &mut reads, None, &mut None);
+         assert!(reads.iter().any(|r| r.name == "x"));
+         assert!(reads.iter().any(|r| r.name == "y"));
+ 
+--- a/rust/tcl-lsp-db/src/lib.rs
++++ b/rust/tcl-lsp-db/src/lib.rs
+@@ -3961,8 +3961,8 @@
+         .with_workspace_class_defs(file.workspace_class_defs(db).clone());
+ 
+     let overlay = config.spec_pack_key(db);
+-    let event_registry = tcl_lsp_core::profile_for_dialect(&dialect)
+-        .is_irules()
++    let profile = tcl_lsp_core::profile_for_dialect(&dialect);
++    let event_registry = tcl_lsp_core::completion::supports_indexed_substitution_completion(profile)
+         .then(|| unit_registry(db, &dialect, overlay).ok())
+         .flatten()
+         .filter(|registry| !registry.has_overlay_rows());
+@@ -4023,7 +4023,14 @@
+     if let (Some(unit), Some(registry)) = (&unit, event_registry)
+         && !result.irules_runtime_eval_seen
+     {
+-        accumulate_event_substitutions(db, &text, unit, registry.generation(), sites);
++        accumulate_event_substitutions(
++            db,
++            &text,
++            unit,
++            registry.generation(),
++            profile.is_irules(),
++            sites,
++        );
+     }
+     Arc::new(result)
+ }
+@@ -4033,11 +4040,17 @@
+     text: &str,
+     unit: &CompilationUnit,
+     registry_generation: u64,
++    is_irules: bool,
+     mut sites: Vec<tcl_compiler::analyser::EventSubstitutionCommand>,
+ ) {
+     sites.retain(|site| {
+-        text.get(site.head.as_range())
+-            .is_some_and(|head| unit.command_mutations.observed_binding_is_the_builtin(head))
++        text.get(site.head.as_range()).is_some_and(|head| {
++            if is_irules {
++                unit.command_mutations.observed_binding_is_the_builtin(head)
++            } else {
++                unit.command_mutations.trusts(head)
++            }
++        })
+     });
+     if !sites.is_empty() {
+         use salsa::Accumulator as _;
+--- a/rust/tcl-lsp-server/src/lib.rs
++++ b/rust/tcl-lsp-server/src/lib.rs
+@@ -26628,7 +26628,7 @@
+         // registry's command set.
+         let profile = tcl_lsp_core::profile_for_dialect(&doc.dialect);
+         let registry = self.registry_for_dialect(&doc.dialect).await;
+-        let event_analysis = if profile.is_irules()
++        let event_analysis = if core_completion::supports_indexed_substitution_completion(profile)
+             && doc.version.is_some()
+             && !doc.outside_index()
+             && !registry.has_overlay_rows()
+--- a/rust/tcl-lsp-core/src/completion.rs
++++ b/rust/tcl-lsp-core/src/completion.rs
+@@ -1975,7 +1975,13 @@
+     items
+ }
+ 
+-/// Complete the first argument in an indexed, source-exact event substitution.
++/// Profiles eligible for first-argument completion from indexed substitution spans.
++#[must_use]
++pub fn supports_indexed_substitution_completion(profile: &tcl_dialect::DialectProfile) -> bool {
++    profile.is_irules() || profile.is_fallback() || profile.is_tcl_release()
++}
++
++/// Complete the first argument in an indexed, source-exact substitution.
+ #[must_use]
+ pub fn event_substitution_completions(
+     source: &str,
+@@ -1997,8 +2003,8 @@
+         Some(argument) => source.get(argument.start().min(offset) as usize..offset as usize)?,
+         None => "",
+     };
+-    // This narrow path is for built-in ensembles in the ordinary event
+-    // namespace. Keep the existing route when the document can rebind them.
++    // These spans describe built-in ensembles in the global namespace.
++    // Keep the existing route when the document can rebind them.
+     if analysis.has_dynamic_providers
+         || !analysis.command_aliases.is_empty()
+         || !analysis.rename_offsets.is_empty()

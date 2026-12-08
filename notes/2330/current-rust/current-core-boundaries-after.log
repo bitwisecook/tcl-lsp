@@ -1,0 +1,5 @@
+8.6 default matched stdout, stderr and exit status in both runtimes
+8.6 boundaries matched stdout, stderr and exit status in both runtimes
+9.0 default matched stdout, stderr and exit status in both runtimes
+9.0 boundaries matched stdout, stderr and exit status in both runtimes
+Receipts /tmp/tcl-since-225/2330/shared-boundary-replay.bMnfnR

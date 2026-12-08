@@ -1,0 +1,4 @@
+utf8-bom-crlf-eof.tcl 0 first-middle-last first-middle-last {}
+odd-utf16.tcl 0 wide� wide� {}
+utf16-eof.tcl 0 wide wide {}
+bad-utf8.tcl 0 café café {}
