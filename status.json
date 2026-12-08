@@ -1405,7 +1405,7 @@
   },
   "2398": {
     "status": "fixing",
-    "note": "Fresh rust c4a93f80b changes foo/SHADOW to SHADOW/SHADOW on five pinned Tcl releases. The pre-fix regression failed. The final source patch preserves stdout, stderr, result and exit status in 60 fresh comparisons, including C117. The full compiler suite passed 10,510 tests. The full CLI suite and push gates are pending. See [session receipts](notes/2398/session/baseline.md)."
+    "note": "Fresh rust c4a93f80b changes foo/SHADOW to SHADOW/SHADOW on five pinned Tcl releases. The pre-fix regression failed. The final source patch preserves stdout, stderr, result and exit status in 60 fresh comparisons, including C117. The full compiler suite passed 10,510 tests. The full CLI suite passed 254 tests. Final product build and push gates are running. See [session receipts](notes/2398/session/baseline.md)."
   },
   "2413": {
     "status": "reproduced",
