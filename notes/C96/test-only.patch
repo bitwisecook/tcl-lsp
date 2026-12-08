@@ -1,0 +1,32 @@
+--- a/runtime/rust/src/cmd_fs.rs
++++ b/runtime/rust/src/cmd_fs.rs
+@@ -1808,6 +1808,10 @@
+                     )
+                     .as_bytes()
+                 );
++                assert_eq!(
++                    ok(&mut interp, b"set errorCode"),
++                    b"POSIX ENOENT {no such file or directory}"
++                );
+             }
+             let default = format!("source {utf8}");
+             let expected = if release < TclVersion::V9_0 {
+--- a/rust/tcl-vm/tests/capability.rs
++++ b/rust/tcl-vm/tests/capability.rs
+@@ -305,6 +305,16 @@
+         "unknown encoding \"klingon\""
+     );
+
++    let missing = eval(
++        &mut vm,
++        "catch {source -encoding bogus /virtual/absent.tcl}; list $errorCode",
++    );
++    assert_eq!(missing.code, tcl_runtime_api::Code::Ok);
++    assert_eq!(
++        missing.result.to_str().as_ref(),
++        "{POSIX ENOENT {no such file or directory}}"
++    );
++
+     let bare = eval(&mut vm, "source -encoding utf-8");
+     assert_eq!(bare.code, tcl_runtime_api::Code::Error);
+     assert_eq!(

@@ -1,0 +1,78 @@
+--- a/rust/tcl-cmd-core/src/platform.rs
++++ b/rust/tcl-cmd-core/src/platform.rs
+@@ -244,15 +244,23 @@
+ fn couldnt_execute(name: &str, error: &HostError) -> CmdError {
+     let reason = error.reason();
+     let message = format!("couldn't execute \"{name}\": {reason}");
++    if let Some(code) = host_posix_error_code(error, &reason) {
++        CmdError::with_error_code(message, code)
++    } else {
++        CmdError::new(message)
++    }
++}
++
++/// Return the structured POSIX code when the host provides a known identity.
++/// The caller supplies the reason already used in its error message.
++#[must_use]
++pub fn host_posix_error_code(error: &HostError, reason: &str) -> Option<String> {
+     let errno = match error {
+         HostError::NotFound => "ENOENT",
+         HostError::Permission => "EACCES",
+-        _ => return CmdError::new(message),
++        _ => return None,
+     };
+-    CmdError::with_error_code(
+-        message,
+-        tcl_syntax::list::join_list(["POSIX", errno, &reason]),
+-    )
++    Some(tcl_syntax::list::join_list(["POSIX", errno, reason]))
+ }
+
+ /// `pwd` — the current working directory. The working directory is a *mandatory*
+--- a/runtime/rust/src/cmd_fs.rs
++++ b/runtime/rust/src/cmd_fs.rs
+@@ -94,12 +94,17 @@
+                 Err(error) => interp.report_cmd_error(error),
+             }
+         }
+-        Err(e) => {
+-            let mut m = b"couldn't read file \"".to_vec();
+-            m.extend_from_slice(&path);
+-            m.extend_from_slice(b"\": ");
+-            m.extend_from_slice(e.reason().as_bytes());
+-            interp.set_error(&m)
++        Err(error) => {
++            let reason = error.reason();
++            let mut message = b"couldn't read file \"".to_vec();
++            message.extend_from_slice(&path);
++            message.extend_from_slice(b"\": ");
++            message.extend_from_slice(reason.as_bytes());
++            if let Some(code) = tcl_cmd_core::platform::host_posix_error_code(&error, &reason) {
++                interp.error_with_code(&message, code.as_bytes())
++            } else {
++                interp.set_error(&message)
++            }
+         }
+     }
+ }
+--- a/rust/tcl-vm/src/command.rs
++++ b/rust/tcl-vm/src/command.rs
+@@ -323,7 +323,17 @@
+         .map_or(Err(tcl_platform::HostError::NotFound), |fs| fs.read(&path));
+     let bytes = match read {
+         Ok(bytes) => bytes,
+-        Err(error) => return err(format!("couldn't read file \"{path}\": {}", error.reason())),
++        Err(error) => {
++            let reason = error.reason();
++            let message = format!("couldn't read file \"{path}\": {reason}");
++            return if let Some(code) =
++                tcl_cmd_core::platform::host_posix_error_code(&error, &reason)
++            {
++                err_with_code(message, &code)
++            } else {
++                err(message)
++            };
++        }
+     };
+     let encoding = parsed.encoding.map(|at| args[at].to_str());
+     let contents = match tcl_cmd_core::channel::decode_source_text(

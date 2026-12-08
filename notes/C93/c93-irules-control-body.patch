@@ -1,0 +1,390 @@
+--- a/rust/tcl-compiler/src/analyser/commands.rs
++++ b/rust/tcl-compiler/src/analyser/commands.rs
+@@ -504,12 +504,9 @@
+         // `self.source`, but a runaway `"` / `{` only swallows to the body's
+         // own end.
+         let region_end = base_offset as usize + body_text.len();
+-        let capture_substitutions = self.capture_event_substitutions
+-            && self.body_depth == 1
+-            && self
+-                .original_event_bodies
+-                .binary_search_by_key(&body_tok.span.start(), |span| span.start())
+-                .is_ok_and(|idx| self.original_event_bodies[idx] == body_tok.span)
++        let original_event_body = self.is_original_event_body(body_tok);
++        let control_body_owner = self.event_control_body_owner(body_tok);
++        let capture_substitutions = (original_event_body || control_body_owner.is_some())
+             && self.source.get(base_offset as usize..region_end) == Some(body_text);
+         let body_commands = crate::segmenter::segment_commands_with_offset_and_config(
+             body_text,
+@@ -587,24 +584,51 @@
+             // forgotten.  The returned count is added to ``cmd_idx``
+             // so we skip past the consumed orphans.
+             let consumed = self.recover_missing_open_brace(&mut cmd, &body_commands, cmd_idx);
+-            let unchanged = capture_substitutions
+-                && !self.original_event_bodies.is_empty()
+-                && cmd_ref
+-                    .all_tokens
+-                    .iter()
+-                    .any(|token| token.kind == TokenType::Cmd)
+-                && &cmd == cmd_ref;
+-            self.process_body_command(&cmd, scope_path, unchanged.then_some(region_end));
++            let unchanged =
++                capture_substitutions && !self.original_event_bodies.is_empty() && &cmd == cmd_ref;
++            self.process_body_command(
++                &cmd,
++                scope_path,
++                unchanged.then_some(region_end),
++                control_body_owner,
++            );
+             cmd_idx += 1 + consumed;
+         }
+         self.body_depth -= 1;
+     }
+
++    fn is_original_event_body(&self, body: Token) -> bool {
++        self.capture_event_substitutions
++            && self.body_depth == 1
++            && self
++                .original_event_bodies
++                .binary_search_by_key(&body.span.start(), |span| span.start())
++                .is_ok_and(|idx| self.original_event_bodies[idx] == body.span)
++    }
++
++    fn event_control_body_owner(&self, body: Token) -> Option<tcl_lexer::Span> {
++        let (body_span, owner) = self.event_control_body?;
++        (self.body_depth == 2 && body.span == body_span).then_some(owner)
++    }
++
++    fn written_control_head(
++        &self,
++        command: &crate::segmenter::SegmentedCommand,
++    ) -> Option<tcl_lexer::Span> {
++        let head = command.argv.first()?;
++        (head.kind == TokenType::Esc
++            && command.single_token_word.first() == Some(&true)
++            && command.expand_word.is_none()
++            && self.source.get(head.span.as_range()) == Some(command.name()))
++        .then_some(head.span)
++    }
++
+     fn process_body_command(
+         &mut self,
+         cmd: &crate::segmenter::SegmentedCommand,
+         scope_path: &[usize],
+         event_region_end: Option<usize>,
++        control_body_owner: Option<tcl_lexer::Span>,
+     ) {
+         // ``# noqa`` directives in the preceding-comment
+         // attribute to this command's line range — same
+@@ -616,6 +640,10 @@
+                 &mut self.result.suppressed_lines,
+             );
+         }
++        let previous_owner = self.event_control_owner.take();
++        if event_region_end.is_some() && self.body_depth == 1 {
++            self.event_control_owner = self.written_control_head(cmd);
++        }
+         self.process_command(
+             &cmd.texts,
+             &cmd.argv,
+@@ -623,12 +651,24 @@
+             cmd.expand_word.as_deref().unwrap_or(&[]),
+             scope_path,
+         );
++        self.event_control_owner = previous_owner;
+         self.emit_w216_brace_then_paren(cmd);
+         // Record every `$var` substitution in arg positions so
+         // `VarDef.references` carries the read spans the LSP
+         // providers consume.
+         let event_region_end = event_region_end.filter(|_| !self.original_event_bodies.is_empty());
++        let first_site = self.result.event_substitution_commands.len();
+         self.record_arg_var_reads_with_event_capture(cmd, scope_path, event_region_end);
++        if let Some(owner) = control_body_owner
++            && let Some(sites) = self
++                .result
++                .event_substitution_commands
++                .get_mut(first_site..)
++        {
++            for site in sites {
++                site.control_body_owner = Some(owner);
++            }
++        }
+     }
+
+     /// Analyse one registry-declared control-flow body while recording that
+@@ -1501,7 +1541,14 @@
+         // For `when EVENT { body }` the iRules dialect spec
+         // marks arg 1 as BODY; set `current_event` for the body
+         // walk so race-detection diagnostics see the event name.
+-        self.dispatch_body_arguments(&descriptor_name, args, arg_tokens, arg_single, scope_path);
++        self.dispatch_body_arguments(
++            &descriptor_name,
++            args,
++            arg_tokens,
++            arg_single,
++            cmd_tok,
++            scope_path,
++        );
+     }
+
+     /// Resolve the [`AnalyserHookId`] for a command head through the shared
+@@ -2595,6 +2642,7 @@
+         args: &[String],
+         arg_tokens: &[Token],
+         arg_single: &[bool],
++        cmd_tok: Token,
+         scope_path: &[usize],
+     ) {
+         // Current namespace for the imported-command fallback below: the
+@@ -2700,28 +2748,8 @@
+         // and body per iteration, an `if` body only when selected — and from
+         // the command's traits for every other body (`when`, `eval`, …).
+         let plan = self.clause_plan_in_context(registry, body_cmd, &body_args);
+-        // Every `LoopVarList` operand a clause fills binds per clause, not
+-        // through the flat role table `handle_var_binding_command` reads —
+-        // `clause_grammar.rs`'s own module doc: a repeating clause's var-list
+-        // is "bound per clause …, which the flat `LoopVarList` role … cannot
+-        // say" (D2.22 keeps the slot out of the flat projection). For `try`'s
+-        // `on` / `trap` handler variables, and a pack grammar with no `arg`
+-        // rows, this is the only binding; a command whose static table states
+-        // the same list a second time (`dict for`, `dict map`, `array for`)
+-        // was bound by the binder already, and binding it again here is
+-        // idempotent (`define_var`'s same-span re-definition). Bound before
+-        // any body below walks, matching the retired `handle_try_command`.
+-        if let Some(plan) = plan.as_ref() {
+-            for clause in &plan.clauses {
+-                for list_idx in clause.operands(tcl_registry::arg_role::ArgRole::LoopVarList) {
+-                    if let (Some(text), Some(tok)) =
+-                        (args.get(list_idx), arg_tokens.get(list_idx).copied())
+-                    {
+-                        self.define_vars_from_list(text, tok, scope_path);
+-                    }
+-                }
+-            }
+-        }
++        let control_owner = self.written_control_owner(cmd_tok, body_cmd, spec_traits);
++        self.bind_clause_loop_variables(plan.as_ref(), args, arg_tokens, scope_path);
+         for idx in body_indices.into_iter().filter(|_| valid_irules_event) {
+             if let (Some(body_text), Some(body_tok)) = (args.get(idx), arg_tokens.get(idx).copied())
+             {
+@@ -2733,6 +2761,12 @@
+                     self.control_flow_body_depth += 1;
+                 }
+                 let is_single_token = arg_single.get(idx).copied().unwrap_or(false);
++                let capture_body = control_flow
++                    && is_single_token
++                    && body_scope.is_none()
++                    && scope_path.is_empty();
++                let previous_control_body =
++                    self.set_event_control_body(control_owner.filter(|_| capture_body), body_tok);
+                 self.dispatch_one_body_argument(
+                     cmd_name,
+                     body_text,
+@@ -2741,6 +2775,7 @@
+                     scope_path,
+                     body_scope,
+                 );
++                self.event_control_body = previous_control_body;
+                 if conditional {
+                     self.conditional_depth -= 1;
+                 }
+@@ -2754,6 +2789,65 @@
+         }
+     }
+
++    fn bind_clause_loop_variables(
++        &mut self,
++        plan: Option<&tcl_registry::ClausePlan>,
++        args: &[String],
++        arg_tokens: &[Token],
++        scope_path: &[usize],
++    ) {
++        // Every `LoopVarList` operand a clause fills binds per clause, not
++        // through the flat role table `handle_var_binding_command` reads —
++        // `clause_grammar.rs`'s own module doc: a repeating clause's var-list
++        // is "bound per clause …, which the flat `LoopVarList` role … cannot
++        // say" (D2.22 keeps the slot out of the flat projection). For `try`'s
++        // `on` / `trap` handler variables, and a pack grammar with no `arg`
++        // rows, this is the only binding; a command whose static table states
++        // the same list a second time (`dict for`, `dict map`, `array for`)
++        // was bound by the binder already, and binding it again here is
++        // idempotent (`define_var`'s same-span re-definition). Bound before
++        // any body below walks, matching the retired `handle_try_command`.
++        if let Some(plan) = plan {
++            for clause in &plan.clauses {
++                for list_idx in clause.operands(tcl_registry::arg_role::ArgRole::LoopVarList) {
++                    if let (Some(text), Some(tok)) =
++                        (args.get(list_idx), arg_tokens.get(list_idx).copied())
++                    {
++                        self.define_vars_from_list(text, tok, scope_path);
++                    }
++                }
++            }
++        }
++    }
++
++    fn written_control_owner(
++        &self,
++        cmd_tok: Token,
++        body_cmd: &str,
++        traits: tcl_registry::Traits,
++    ) -> Option<tcl_lexer::Span> {
++        self.event_control_owner.filter(|owner| {
++            *owner == cmd_tok.span
++                && self.source.get(owner.as_range()) == Some(body_cmd)
++                && traits.contains(tcl_registry::Traits::CONTROL_FLOW)
++        })
++    }
++
++    fn set_event_control_body(
++        &mut self,
++        owner: Option<tcl_lexer::Span>,
++        body: Token,
++    ) -> Option<(tcl_lexer::Span, tcl_lexer::Span)> {
++        let body_owner = owner
++            .filter(|_| {
++                body.kind == TokenType::Str
++                    && body.content_offset == 1
++                    && self.source.as_bytes().get(body.span.end() as usize) == Some(&b'}')
++            })
++            .map(|owner| (body.span, owner));
++        std::mem::replace(&mut self.event_control_body, body_owner)
++    }
++
+     /// The scoped command environment `body_cmd`'s spec declares for its
+     /// body arguments, if any — plus the sibling-definition recording that
+     /// rides it: a definer that makes its own instances callable inside
+--- a/rust/tcl-compiler/src/analyser/state.rs
++++ b/rust/tcl-compiler/src/analyser/state.rs
+@@ -408,6 +408,8 @@
+ pub struct Analyser {
+     pub(super) capture_event_substitutions: bool,
+     pub(super) original_event_bodies: Vec<tcl_lexer::Span>,
++    pub(super) event_control_owner: Option<tcl_lexer::Span>,
++    pub(super) event_control_body: Option<(tcl_lexer::Span, tcl_lexer::Span)>,
+     /// Public accumulator returned by [`Analyser::analyse`].
+     pub result: AnalysisResult,
+     /// Path through ``result.global_scope`` to the currently-active
+@@ -1710,6 +1712,8 @@
+             result: AnalysisResult::default(),
+             capture_event_substitutions: false,
+             original_event_bodies: Vec::new(),
++            event_control_owner: None,
++            event_control_body: None,
+             current_scope_path: Vec::new(),
+             source: String::new(),
+             profile: tcl_dialect::DialectProfile::plain_tcl(),
+@@ -2368,11 +2372,7 @@
+             self.seed_scope_path = base;
+         }
+         let file_env_pushed = self.seed_file_scope_env(source);
+-        self.walk_commands_top_level(
+-            &commands,
+-            ghost_recovery_applied,
+-            original_command_count,
+-        );
++        self.walk_commands_top_level(&commands, ghost_recovery_applied, original_command_count);
+         if file_env_pushed {
+             self.body_scope_stack.pop();
+         }
+@@ -2539,9 +2539,8 @@
+             self.emit_w216_brace_then_paren(&cmd);
+             // Scan-to-next recovery marks the original tail partial and
+             // appends new segments. Only the unchanged prefix is eligible.
+-            let written_root = capture_root_substitutions
+-                && cmd_idx < original_command_count
+-                && &cmd == cmd_ref;
++            let written_root =
++                capture_root_substitutions && cmd_idx < original_command_count && &cmd == cmd_ref;
+             self.record_arg_var_reads_with_event_capture(
+                 &cmd,
+                 &base_path,
+--- a/rust/tcl-compiler/src/analyser/scope.rs
++++ b/rust/tcl-compiler/src/analyser/scope.rs
+@@ -2369,6 +2369,7 @@
+         head,
+         first_argument,
+         insertion_end: command.command_insertion_end()? + base,
++        control_body_owner: None,
+     })
+ }
+
+--- a/rust/tcl-compiler/src/analyser/types.rs
++++ b/rust/tcl-compiler/src/analyser/types.rs
+@@ -2177,6 +2177,8 @@
+     pub first_argument: Option<Span>,
+     /// The final cursor position assigned to this command.
+     pub insertion_end: u32,
++    /// The written control-flow command whose braced argument contains this substitution.
++    pub control_body_owner: Option<Span>,
+ }
+
+ /// Complete analysis result for a single document.
+--- a/rust/tcl-lsp-db/src/lib.rs
++++ b/rust/tcl-lsp-db/src/lib.rs
+@@ -3962,10 +3962,11 @@
+
+     let overlay = config.spec_pack_key(db);
+     let profile = tcl_lsp_core::profile_for_dialect(&dialect);
+-    let event_registry = tcl_lsp_core::completion::supports_indexed_substitution_completion(profile)
+-        .then(|| unit_registry(db, &dialect, overlay).ok())
+-        .flatten()
+-        .filter(|registry| !registry.has_overlay_rows());
++    let event_registry =
++        tcl_lsp_core::completion::supports_indexed_substitution_completion(profile)
++            .then(|| unit_registry(db, &dialect, overlay).ok())
++            .flatten()
++            .filter(|registry| !registry.has_overlay_rows());
+     if event_registry.is_some() {
+         analyser = analyser.with_event_substitution_commands();
+     }
+@@ -4044,13 +4045,18 @@
+     mut sites: Vec<tcl_compiler::analyser::EventSubstitutionCommand>,
+ ) {
+     sites.retain(|site| {
+-        text.get(site.head.as_range()).is_some_and(|head| {
+-            if is_irules {
+-                unit.command_mutations.observed_binding_is_the_builtin(head)
+-            } else {
+-                unit.command_mutations.trusts(head)
+-            }
+-        })
++        let owner_is_builtin = site.control_body_owner.is_none_or(|span| {
++            text.get(span.as_range())
++                .is_some_and(|head| unit.command_mutations.trusts(head))
++        });
++        owner_is_builtin
++            && text.get(site.head.as_range()).is_some_and(|head| {
++                if is_irules {
++                    unit.command_mutations.observed_binding_is_the_builtin(head)
++                } else {
++                    unit.command_mutations.trusts(head)
++                }
++            })
+     });
+     if !sites.is_empty() {
+         use salsa::Accumulator as _;
+--- a/rust/tcl-lsp-core/src/completion.rs
++++ b/rust/tcl-lsp-core/src/completion.rs
+@@ -2017,12 +2017,15 @@
+         return None;
+     }
+     let head = source.get(site.head.as_range())?;
+-    let qualified_head = tcl_compiler::naming::qualify("::", head);
+-    // Event execution can occur after later declarations have loaded or
+-    // after other handlers have run. A source-order test against this
+-    // deferred call would be too strong for excluding a takeover.
+-    if analysis.all_procs.contains_key(&qualified_head)
+-        || analysis.destroyed_commands.contains_key(&qualified_head)
++    let has_takeover = |head: &str| {
++        let name = tcl_compiler::naming::qualify("::", head);
++        analysis.all_procs.contains_key(&name) || analysis.destroyed_commands.contains_key(&name)
++    };
++    // Event execution can follow later declarations or other handlers.
++    if has_takeover(head)
++        || site
++            .control_body_owner
++            .is_some_and(|span| source.get(span.as_range()).is_none_or(has_takeover))
+     {
+         return None;
+     }
