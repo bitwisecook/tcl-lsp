@@ -1,0 +1,14 @@
+1643b79f11 Merge origin/rust (2b1a071c0) into g7-2259
+tcl-registry exit=0 passed=1477 failed=0
+tcl-compiler exit=0 passed=10543 failed=0
+tcl-lsp-core exit=0 passed=3716 failed=0
+tcl-lsp-server exit=0 passed=2493 failed=0
+tcl-cli exit=0 passed=373 failed=0
+tcl-spectcl exit=0 passed=490 failed=0
+tcl-spec-studio exit=0 passed=342 failed=0
+rust-check exit=2
+prep-pr exit=2
+rerun after disk cleanup: 1643b79f11 Merge origin/rust (2b1a071c0) into g7-2259
+rust-check(rerun) exit=0
+prep-pr(rerun) exit=0
+/dev/vda        252G   65G  3.9G  95% /

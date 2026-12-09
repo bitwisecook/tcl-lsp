@@ -1,0 +1,2 @@
+rustcheck-2259m.log:38:error: failed to write to `/home/user/wt-2259/target/debug/build/tcl-registry/05f4d8512409d186/out/rmetata0OSB/full.rmeta`: No space left on device (os error 28)
+preppr-2259m.log:228:error: failed to build archive at `/home/user/wt-2259/target/debug/build/tcl-compiler/ccfb5f8166f7b9e0/out/libtcl_compiler-ccfb5f8166f7b9e0.rlib`: No space left on device (os error 28)
