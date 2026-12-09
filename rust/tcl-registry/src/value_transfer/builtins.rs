@@ -27,6 +27,8 @@
 //! here ([`ExpressionRoute::assemble`]) and is evaluated by the driver's
 //! engine adapter, which feeds the shared engine the analysis services.
 
+use tcl_syntax::value::ValueOps;
+
 use crate::arg_role::ArgRole;
 use crate::frame_effect::FrameLevel;
 use crate::types::TclType;
@@ -557,6 +559,401 @@ impl CommandSemantics for StringLengthSemantics {
                 TclType::Int,
                 DependencyEvidence {
                     characters: target.character_model,
+                    release: target.release,
+                    ..DependencyEvidence::default()
+                },
+            ),
+            Err(answer) => answer,
+        }
+    }
+}
+
+/// `lrange list first last` over the shared list core and the admitted index
+/// grammar.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ListRangeSemantics;
+
+/// `lrange list first last`.
+pub static LIST_RANGE: ListRangeSemantics = ListRangeSemantics;
+
+impl ListRangeSemantics {
+    const NEEDS: Needs = Needs::LIST_RENDERING
+        .union(Needs::INDEX_GRAMMAR)
+        .union(Needs::SOURCE_ENCODING);
+    const REVISION: u64 = 1;
+}
+
+impl CommandSemantics for ListRangeSemantics {
+    fn identity(&self) -> &'static str {
+        NativeEvalId::ListRange.as_str()
+    }
+
+    fn route(&self) -> EvalRoute {
+        EvalRoute::Direct {
+            id: NativeEvalId::ListRange,
+        }
+    }
+
+    fn transfer(
+        &self,
+        domain: FactDomain,
+        _input: &dyn AnalysisInputs,
+        _budget: &mut Budget,
+    ) -> TransferAnswer {
+        result_type_transfer(domain, TclType::List)
+    }
+
+    fn evaluate(&self, input: &dyn AnalysisInputs, budget: &mut Budget) -> EvalAnswer {
+        let start = input.invocation().argument_offset;
+        let end = input.invocation().operands.len();
+        if end.saturating_sub(start) != 3 {
+            return EvalAnswer::Declined(DeclineReason::Unsupported);
+        }
+        let args = match exact_operands(input, start..end) {
+            Ok(args) => args,
+            Err(answer) => return answer,
+        };
+        let [container, first, last] = args.as_slice() else {
+            return EvalAnswer::Declined(DeclineReason::Unsupported);
+        };
+        let id = NativeEvalId::ListRange;
+        match run_core(input, budget, (id, Self::REVISION), Self::NEEDS, |ops| {
+            for arg in &args {
+                ops.admissible_text(arg)?;
+            }
+            let elems = ops
+                .list_elements(container)
+                .map_err(|error| ops.decline_value(&error))?;
+            let first = ops.resolved_index(first, elems.len())?;
+            let last = ops.resolved_index(last, elems.len())?;
+            Ok(tcl_cmd_core::list::lrange_from_elements(
+                ops, &elems, first, last,
+            ))
+        }) {
+            Ok((value, target)) => pure_outcome(
+                id,
+                Self::REVISION,
+                value,
+                TclType::List,
+                DependencyEvidence {
+                    release: target.release,
+                    ..DependencyEvidence::default()
+                },
+            ),
+            Err(answer) => answer,
+        }
+    }
+}
+
+/// `lreverse list` over the shared list core.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ListReverseSemantics;
+
+/// `lreverse list`.
+pub static LIST_REVERSE: ListReverseSemantics = ListReverseSemantics;
+
+impl ListReverseSemantics {
+    const NEEDS: Needs = Needs::LIST_RENDERING.union(Needs::SOURCE_ENCODING);
+    const REVISION: u64 = 1;
+}
+
+impl CommandSemantics for ListReverseSemantics {
+    fn identity(&self) -> &'static str {
+        NativeEvalId::ListReverse.as_str()
+    }
+
+    fn route(&self) -> EvalRoute {
+        EvalRoute::Direct {
+            id: NativeEvalId::ListReverse,
+        }
+    }
+
+    fn transfer(
+        &self,
+        domain: FactDomain,
+        _input: &dyn AnalysisInputs,
+        _budget: &mut Budget,
+    ) -> TransferAnswer {
+        result_type_transfer(domain, TclType::List)
+    }
+
+    fn evaluate(&self, input: &dyn AnalysisInputs, budget: &mut Budget) -> EvalAnswer {
+        let first = input.invocation().argument_offset;
+        if input.invocation().operands.len() != first + 1 {
+            return EvalAnswer::Declined(DeclineReason::Unsupported);
+        }
+        let list = match exact_operands(input, first..first + 1) {
+            Ok(mut args) => args.remove(0),
+            Err(answer) => return answer,
+        };
+        let id = NativeEvalId::ListReverse;
+        match run_core(input, budget, (id, Self::REVISION), Self::NEEDS, |ops| {
+            ops.admissible_text(&list)?;
+            tcl_cmd_core::list::lreverse(ops, &list).map_err(|error| ops.decline(&error))
+        }) {
+            Ok((value, target)) => pure_outcome(
+                id,
+                Self::REVISION,
+                value,
+                TclType::List,
+                DependencyEvidence {
+                    release: target.release,
+                    ..DependencyEvidence::default()
+                },
+            ),
+            Err(answer) => answer,
+        }
+    }
+}
+
+/// `lrepeat count ?element ...?` over the shared list core. 8.5 raises on a
+/// count below 1 and on no element, where 8.6 on returns the empty list, so
+/// those answer only under a release from 8.6; a negative count, whose error
+/// each release words apart, declines.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ListRepeatSemantics;
+
+/// `lrepeat count ?element ...?`.
+pub static LIST_REPEAT: ListRepeatSemantics = ListRepeatSemantics;
+
+impl ListRepeatSemantics {
+    const NEEDS: Needs = Needs::LIST_RENDERING
+        .union(Needs::NUMERAL_GRAMMAR)
+        .union(Needs::SOURCE_ENCODING);
+    const REVISION: u64 = 1;
+}
+
+impl CommandSemantics for ListRepeatSemantics {
+    fn identity(&self) -> &'static str {
+        NativeEvalId::ListRepeat.as_str()
+    }
+
+    fn route(&self) -> EvalRoute {
+        EvalRoute::Direct {
+            id: NativeEvalId::ListRepeat,
+        }
+    }
+
+    fn transfer(
+        &self,
+        domain: FactDomain,
+        _input: &dyn AnalysisInputs,
+        _budget: &mut Budget,
+    ) -> TransferAnswer {
+        result_type_transfer(domain, TclType::List)
+    }
+
+    fn evaluate(&self, input: &dyn AnalysisInputs, budget: &mut Budget) -> EvalAnswer {
+        let view = input.invocation();
+        if view.operands.len() <= view.argument_offset {
+            return EvalAnswer::Declined(DeclineReason::Unsupported);
+        }
+        let args = match exact_operands(input, view.argument_offset..view.operands.len()) {
+            Ok(args) => args,
+            Err(answer) => return answer,
+        };
+        let Some((count, values)) = args.split_first() else {
+            return EvalAnswer::Declined(DeclineReason::Unsupported);
+        };
+        let id = NativeEvalId::ListRepeat;
+        match run_core(input, budget, (id, Self::REVISION), Self::NEEDS, |ops| {
+            for arg in &args {
+                ops.admissible_text(arg)?;
+            }
+            let n = ops
+                .as_int(count)
+                .map_err(|error| ops.decline_value(&error))?;
+            let release = ops.target().release;
+            let from_8_6 = release.is_some_and(|release| release >= tcl_dialect::TclVersion::V8_6);
+            // Before 9.0 the count is a C `int`: 2147483648 wraps to a bad
+            // count and 4294967296 is too large to represent.
+            let wide_count =
+                release.is_some_and(|release| release >= tcl_dialect::TclVersion::V9_0);
+            if n < 0
+                || ((n == 0 || values.is_empty()) && !from_8_6)
+                || (n > i64::from(i32::MAX) && !wide_count)
+            {
+                return Err(DeclineReason::Unsupported);
+            }
+            // Charged before the core builds anything: it measures only under
+            // an embedder's value-size limit, which `ConstOps` does not set.
+            let times = u64::try_from(n).unwrap_or(u64::MAX);
+            let width = |len: usize| u64::try_from(len).unwrap_or(u64::MAX);
+            let once = values
+                .iter()
+                .map(|value| width(ops.as_str(value).len()).saturating_add(1))
+                .fold(0u64, u64::saturating_add);
+            ops.charge(times.saturating_mul(width(values.len())))?;
+            ops.charge_bytes(times.saturating_mul(once))?;
+            tcl_cmd_core::list::lrepeat(ops, count, values).map_err(|error| ops.decline(&error))
+        }) {
+            Ok((value, target)) => pure_outcome(
+                id,
+                Self::REVISION,
+                value,
+                TclType::List,
+                DependencyEvidence {
+                    release: target.release,
+                    ..DependencyEvidence::default()
+                },
+            ),
+            Err(answer) => answer,
+        }
+    }
+}
+
+/// `concat ?arg ...?` over the shared list core: each argument trimmed, the
+/// empty ones dropped, the rest joined by single spaces. Where 8.5 may join
+/// the words as lists, and so render differently, it declines.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ConcatSemantics;
+
+/// `concat ?arg ...?`.
+pub static CONCAT: ConcatSemantics = ConcatSemantics;
+
+impl ConcatSemantics {
+    const NEEDS: Needs = Needs::SOURCE_ENCODING;
+    const REVISION: u64 = 1;
+}
+
+impl CommandSemantics for ConcatSemantics {
+    fn identity(&self) -> &'static str {
+        NativeEvalId::Concat.as_str()
+    }
+
+    fn route(&self) -> EvalRoute {
+        EvalRoute::Direct {
+            id: NativeEvalId::Concat,
+        }
+    }
+
+    fn transfer(
+        &self,
+        domain: FactDomain,
+        _input: &dyn AnalysisInputs,
+        _budget: &mut Budget,
+    ) -> TransferAnswer {
+        result_type_transfer(domain, TclType::String)
+    }
+
+    fn evaluate(&self, input: &dyn AnalysisInputs, budget: &mut Budget) -> EvalAnswer {
+        let view = input.invocation();
+        let args = match exact_operands(input, view.argument_offset..view.operands.len()) {
+            Ok(args) => args,
+            Err(answer) => return answer,
+        };
+        let id = NativeEvalId::Concat;
+        match run_core(input, budget, (id, Self::REVISION), Self::NEEDS, |ops| {
+            for arg in &args {
+                ops.admissible_text(arg)?;
+            }
+            // 8.5 joins canonical lists as one list, leaving a later list's
+            // `#`-led first element unquoted (`concat [list foo] [list #]` is
+            // `foo #` there, `foo {#}` from 8.6); the text cannot say whether
+            // a word was such a list.
+            let release = ops.target().release;
+            let hash_led = args.iter().skip(1).any(|arg| {
+                let text = ops.as_str(arg);
+                text.starts_with("{#") || text.starts_with("\\#")
+            });
+            if hash_led {
+                match release {
+                    None => return Err(DeclineReason::ReleaseAmbiguous(Axis::ListRendering)),
+                    Some(release)
+                        if (tcl_dialect::TclVersion::V8_5..tcl_dialect::TclVersion::V8_6)
+                            .contains(&release) =>
+                    {
+                        return Err(DeclineReason::Unsupported);
+                    }
+                    Some(_) => {}
+                }
+            }
+            tcl_cmd_core::list::concat(ops, &args).map_err(|error| ops.decline(&error))
+        }) {
+            Ok((value, target)) => pure_outcome(
+                id,
+                Self::REVISION,
+                value,
+                TclType::String,
+                DependencyEvidence {
+                    release: target.release,
+                    ..DependencyEvidence::default()
+                },
+            ),
+            Err(answer) => answer,
+        }
+    }
+}
+
+/// `join list ?joinString?` over the shared list core.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ListJoinSemantics;
+
+/// `join list ?joinString?`.
+pub static LIST_JOIN: ListJoinSemantics = ListJoinSemantics;
+
+impl ListJoinSemantics {
+    const NEEDS: Needs = Needs::LIST_RENDERING.union(Needs::SOURCE_ENCODING);
+    const REVISION: u64 = 1;
+}
+
+impl CommandSemantics for ListJoinSemantics {
+    fn identity(&self) -> &'static str {
+        NativeEvalId::ListJoin.as_str()
+    }
+
+    fn route(&self) -> EvalRoute {
+        EvalRoute::Direct {
+            id: NativeEvalId::ListJoin,
+        }
+    }
+
+    fn transfer(
+        &self,
+        domain: FactDomain,
+        _input: &dyn AnalysisInputs,
+        _budget: &mut Budget,
+    ) -> TransferAnswer {
+        result_type_transfer(domain, TclType::String)
+    }
+
+    fn evaluate(&self, input: &dyn AnalysisInputs, budget: &mut Budget) -> EvalAnswer {
+        let first = input.invocation().argument_offset;
+        let count = input.invocation().operands.len();
+        if !(1..=2).contains(&count.saturating_sub(first)) {
+            return EvalAnswer::Declined(DeclineReason::Unsupported);
+        }
+        let args = match exact_operands(input, first..count) {
+            Ok(args) => args,
+            Err(answer) => return answer,
+        };
+        let id = NativeEvalId::ListJoin;
+        match run_core(input, budget, (id, Self::REVISION), Self::NEEDS, |ops| {
+            for arg in &args {
+                ops.admissible_text(arg)?;
+            }
+            // Charged before the core joins, as `lrepeat` is; a list that
+            // does not parse is left to the core, which raises.
+            if let Ok(elements) = ops.list_elements(&args[0]) {
+                let separator = args.get(1).map_or(1, |sep| ops.as_str(sep).len());
+                let text = elements
+                    .iter()
+                    .map(|element| ops.as_str(element).len())
+                    .fold(0usize, usize::saturating_add);
+                let bytes = separator
+                    .saturating_mul(elements.len().saturating_sub(1))
+                    .saturating_add(text);
+                ops.charge_bytes(u64::try_from(bytes).unwrap_or(u64::MAX))?;
+            }
+            tcl_cmd_core::list::join(ops, &args[0], args.get(1))
+                .map_err(|error| ops.decline(&error))
+        }) {
+            Ok((value, target)) => pure_outcome(
+                id,
+                Self::REVISION,
+                value,
+                TclType::String,
+                DependencyEvidence {
                     release: target.release,
                     ..DependencyEvidence::default()
                 },

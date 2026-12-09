@@ -691,6 +691,15 @@ impl<'ctx> ConstOps<'ctx> {
     /// decides; `WrongRepresentation` for a malformed index, which the program
     /// raises `bad index` on.
     pub fn index(&mut self, spec: &ConstValue, len: usize) -> Result<ConstValue, DeclineReason> {
+        self.resolved_index(spec, len).map(ConstValue::int)
+    }
+
+    /// The admitted index before its canonical spelling is constructed.
+    pub(super) fn resolved_index(
+        &mut self,
+        spec: &ConstValue,
+        len: usize,
+    ) -> Result<i64, DeclineReason> {
         use tcl_cmd_core::index::{IndexReading, compiles_apart, read_under, read_with};
         self.require(Needs::INDEX_GRAMMAR);
         self.charge(1)?;
@@ -716,7 +725,7 @@ impl<'ctx> ConstOps<'ctx> {
         };
         if let IndexReading::At(index) = reading {
             let past = i64::try_from(len).unwrap_or(i64::MAX).saturating_add(1);
-            Ok(ConstValue::int(index.clamp(-1, past)))
+            Ok(index.clamp(-1, past))
         } else if matches!(reading, IndexReading::HostLong(_) | IndexReading::Unsure) {
             let reason = DeclineReason::ReleaseAmbiguous(Axis::Platform);
             self.poison(reason);
