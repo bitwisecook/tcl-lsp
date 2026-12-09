@@ -770,7 +770,7 @@ pub(crate) fn summary_steps(
     module: &crate::interprocedural::ModuleProcedures<'_>,
     function: &str,
     statement: &Statement,
-    config: &LexerConfig,
+    (config, profile): (&LexerConfig, Option<&tcl_dialect::DialectProfile>),
 ) -> Vec<(String, ExistenceStep)> {
     let Statement::Call {
         command,
@@ -788,7 +788,7 @@ pub(crate) fn summary_steps(
     let Some(callee) = module.resolve(command, function, FoldTrust::ObservedBindings) else {
         return Vec::new();
     };
-    let Some(words) = call_literal_words(args, tokens.as_ref(), config, None) else {
+    let Some(words) = call_literal_words(args, tokens.as_ref(), config, profile) else {
         return Vec::new();
     };
     let words: Vec<Option<&str>> = words.iter().map(Option::as_deref).collect();
@@ -4779,13 +4779,14 @@ pub struct StatementId {
 /// and the statement holds the one use version from before
 /// (`set i 9; lindex $l [set i 0] $i` reads `$i` as 0).
 /// `config` is the document's grammar, which the literal runs are decoded
-/// under: the unit does not keep one.
+/// under, and `profile` its dialect, under whose releases an escape may read
+/// apart ([`escapes_read_apart`]): the unit keeps neither.
 #[must_use]
 pub fn proven_word_value(
     fu: &crate::compilation_unit::FunctionUnit,
     statement: StatementId,
     word: usize,
-    config: LexerConfig,
+    (config, profile): (LexerConfig, Option<&tcl_dialect::DialectProfile>),
 ) -> Option<(ExactValue, Option<FoldedType>)> {
     if !fu.sccp.executable_blocks.contains(&statement.block) {
         return None;
@@ -4805,7 +4806,7 @@ pub fn proven_word_value(
     let Statement::Call { args, tokens, .. } = call else {
         return None;
     };
-    let arguments = call_arguments(args, tokens.as_ref(), &config, None);
+    let arguments = call_arguments(args, tokens.as_ref(), &config, profile);
     let argument = arguments.get(word.checked_sub(1)?)?;
     let written = if at.defs.is_empty() {
         HashSet::new()
@@ -4820,7 +4821,7 @@ pub fn proven_word_value(
             &crate::word_subst::lifted_calls(tokens.as_ref(), config),
         )
     };
-    proven_argument(argument, &at.uses, &written, fu, config)
+    proven_argument(argument, &at.uses, &written, fu, (config, profile))
 }
 
 /// Where a command substitution runs: in a statement's words, or in a
@@ -4930,7 +4931,7 @@ pub fn proven_return_word_value(
     block: crate::cfg::BlockId,
     tokens: &crate::ir::CommandTokens,
     word: usize,
-    config: LexerConfig,
+    (config, profile): (LexerConfig, Option<&tcl_dialect::DialectProfile>),
 ) -> Option<(ExactValue, Option<FoldedType>)> {
     if !fu.sccp.executable_blocks.contains(&block)
         || !crate::word_subst::lifted_calls(Some(tokens), config).is_empty()
@@ -4938,13 +4939,13 @@ pub fn proven_return_word_value(
         return None;
     }
     let versions = &fu.ssa.blocks.get(&block)?.exit_versions;
-    let arguments = call_arguments(tokens.argv_texts.get(1..)?, Some(tokens), &config, None);
+    let arguments = call_arguments(tokens.argv_texts.get(1..)?, Some(tokens), &config, profile);
     proven_argument(
         arguments.get(word.checked_sub(1)?)?,
         versions,
         &HashSet::new(),
         fu,
-        config,
+        (config, profile),
     )
 }
 
@@ -4961,7 +4962,7 @@ pub fn proven_substituted_word_value(
     host: SubstitutionHost,
     calls: &[crate::word_subst::LiftedCall],
     (call, word): (usize, usize),
-    config: LexerConfig,
+    (config, profile): (LexerConfig, Option<&tcl_dialect::DialectProfile>),
 ) -> Option<(ExactValue, Option<FoldedType>)> {
     let tokens = calls.get(call)?.words.as_ref()?;
     let start = tokens.argv.get(word)?.start();
@@ -4980,13 +4981,13 @@ pub fn proven_substituted_word_value(
             (&fu.ssa.blocks.get(&block)?.exit_versions, HashSet::new())
         }
     };
-    let arguments = call_arguments(tokens.argv_texts.get(1..)?, Some(tokens), &config, None);
+    let arguments = call_arguments(tokens.argv_texts.get(1..)?, Some(tokens), &config, profile);
     proven_argument(
         arguments.get(word.checked_sub(1)?)?,
         versions,
         &written,
         fu,
-        config,
+        (config, profile),
     )
 }
 
@@ -5007,18 +5008,20 @@ fn written_before(
 }
 
 /// One argument's proven value: a literal is its text, a substituted word
-/// [`proven_substitution`] at `versions`, never reading a name in `written`.
+/// [`proven_substitution`] at `versions`, never reading a name in `written`,
+/// unless its escapes read apart under `profile`'s releases.
 fn proven_argument(
     argument: &ArgWord<'_>,
     versions: &HashMap<Symbol, Version>,
     written: &HashSet<Symbol>,
     fu: &crate::compilation_unit::FunctionUnit,
-    config: LexerConfig,
+    (config, profile): (LexerConfig, Option<&tcl_dialect::DialectProfile>),
 ) -> Option<(ExactValue, Option<FoldedType>)> {
     match argument.source {
         OperandSource::BracedLiteral | OperandSource::Literal | OperandSource::QuotedLiteral => {
             Some((ExactValue::from_literal(&argument.text), None))
         }
+        OperandSource::Substituted if escapes_read_apart(&argument.text, profile) => None,
         OperandSource::Substituted => {
             proven_substitution(&argument.text, versions, written, fu, config)
         }
@@ -8490,6 +8493,41 @@ mod tests {
         assert_eq!(last("m"), text("before"), "the no-match preserves `m`");
     }
 
+    /// `\x41424344` is `D` to 8.4 and 8.5 and `A424344` from 8.6, so the
+    /// release-less profile proves no value for a word spelling it, literal
+    /// or substituted, where 8.6 proves its own reading (#2431).
+    #[test]
+    fn proven_word_value_refuses_escapes_the_releases_read_apart() {
+        let source = "proc p {} {\n    set n 1\n    format \"\\x41424344\" \"\\x41424344$n\"\n}\n";
+        for (environment, literal, substituted) in [
+            ("tcl", None, None),
+            ("tcl8.6", Some("A424344"), Some("A4243441")),
+        ] {
+            let registry = tcl_registry::model::ingress::static_context_for(environment).commands();
+            let config = LexerConfig::for_profile(registry.profile());
+            let unit = crate::compilation_unit::CompilationUnit::build_for_dialect(
+                source,
+                registry,
+                false,
+                environment,
+            );
+            let function = unit.procedures.get("::p").expect("the procedure");
+            let start = source.find("format").expect("the call");
+            let (statement, _) = function
+                .word_at(Span::new(
+                    u32::try_from(start).expect("offset"),
+                    u32::try_from(start + "format".len()).expect("offset"),
+                ))
+                .expect("a word of a reached call");
+            let value = |word| {
+                proven_word_value(function, statement, word, (config, registry.profile()))
+                    .map(|(value, _)| String::from_utf8(value.bytes).expect("text"))
+            };
+            assert_eq!(value(1).as_deref(), literal, "{environment}");
+            assert_eq!(value(2).as_deref(), substituted, "{environment}");
+        }
+    }
+
     /// `proven_word_value` reads the lattice at the statement: a
     /// word reading a variable a `set` gave a literal is that literal, one
     /// reading a route's result carries the folded type the route states, a
@@ -8521,7 +8559,7 @@ mod tests {
         let (first, word) = word_at("format $f $n", "$f");
         assert_eq!(word, 1);
         let value = |statement: StatementId, word: usize| {
-            proven_word_value(function, statement, word, config)
+            proven_word_value(function, statement, word, (config, registry.profile()))
                 .map(|(value, folded)| (String::from_utf8(value.bytes).expect("text"), folded))
         };
         assert_eq!(value(first, 1), Some(("%d".to_owned(), None)));
