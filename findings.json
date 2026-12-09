@@ -211,9 +211,9 @@
   },
   {
     "key": "C18",
-    "status": "reproduced",
+    "status": "PR open",
     "title": "O122 ignores a non-tail call when its bracket opens on the previous line",
-    "evidence": "The #2118 exact shape emits O121. Putting a newline immediately after the opening bracket of the non-tail expr substitution produces O122. The CLI rewrite still prints 13 and 5 on Tcl 8.6 and 9.0. O122 has an independent byte scanner that ignores this whitespace; the existing shared call-site walk recognises the call."
+    "evidence": "The #2118 exact shape emits O121. Putting a newline immediately after the opening bracket of the non-tail expr substitution produces O122. The CLI rewrite still prints 13 and 5 on Tcl 8.6 and 9.0. O122 has an independent byte scanner that ignores this whitespace; the existing shared call-site walk recognises the call. 2026-12-09 group 8: fixed by PR #2866 (#2118)."
   },
   {
     "key": "P19",
@@ -229,9 +229,9 @@
   },
   {
     "key": "C19",
-    "status": "reproduced",
+    "status": "PR open",
     "title": "O122 changes multiline string values when indenting a new loop",
-    "evidence": "The #2118 pure tail-recursion control appends a braced multiline value. The CLI rewrite adds spaces before second inside that value, changing stdout on Tcl 8.6 and 9.0. Preserve literal payload bytes in the shared optimiser and verify the applied transformation."
+    "evidence": "The #2118 pure tail-recursion control appends a braced multiline value. The CLI rewrite adds spaces before second inside that value, changing stdout on Tcl 8.6 and 9.0. Preserve literal payload bytes in the shared optimiser and verify the applied transformation. 2026-12-09 group 8: fixed by PR #2866 (#2118)."
   },
   {
     "key": "C20",
@@ -445,9 +445,9 @@
   },
   {
     "key": "C43",
-    "status": "reproduced",
+    "status": "PR open",
     "title": "Dynamic dispatch in a procedure can invalidate expression fusion in another",
-    "evidence": "On #2218, fresh optimiser fuses expressions despite a dynamic command that may rename expr. The real Tcl harness changes from a nested expression argument to a flattened one after optimisation. The shared binding proof must preserve the absence of rebindings before fusing."
+    "evidence": "On #2218, fresh optimiser fuses expressions despite a dynamic command that may rename expr. The real Tcl harness changes from a nested expression argument to a flattened one after optimisation. The shared binding proof must preserve the absence of rebindings before fusing. 2026-12-09 group 8: fixed by PR #2864 (#2218)."
   },
   {
     "key": "P33",
@@ -1516,5 +1516,11 @@
     "status": "reproduced",
     "title": "A rebound unknown reached through a library proc (parray) is folded past by O100",
     "evidence": "Found during #2408 triage (group 8, notes/2408/group8/repro/unk2408.tcl). The rewrite prints 1 where pinned tclsh prints 99: parray's autoload goes through the module's own unknown, which writes the caller frame. Independent of transfer summaries; not filed yet."
+  },
+  {
+    "key": "C189",
+    "status": "reproduced",
+    "title": "The VS Code extension tests write the developer's real global config.ini, which then changes tcl opt's default profile",
+    "evidence": "Found by group 13 (2026-12-09). editors/vscode/src/test/commandExecution.test.ts 'tcl-lsp.exportConfig returns configuration object' runs the real server with no XDG_CONFIG_HOME isolation (the Rust e2e harness sets it in tests/e2e/common/mod.rs), so export_config_command writes ~/.config/tcl-lsp/config.ini with the editor's settings, including [optimiser] profile = readability. Afterwards `tcl opt` without --profile on any file reads that global profile and drops O103: `proc f {a} {return shadowed}; puts [f 1]` stays unfolded until the file is removed, then folds (documented default full). Seen after a test-ext partition run at 01:15Z; the stray file is kept at the group 13 scratchpad. Not filed yet."
   }
 ]

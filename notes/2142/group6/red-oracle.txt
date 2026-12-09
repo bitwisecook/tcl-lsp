@@ -1,0 +1,122 @@
+== t0.tcl
+    3,4c3,4
+    <     set f 0
+    <     try {error boom} finally {set f 1}
+    ---
+    >     
+    >     try {error boom} finally {}
+    7a8,13
+    > 
+    > 
+    > # -------------
+    > # optimised: 2 rewrite(s)
+    > # O126  Remove unused variable assignment
+    > # O126  Remove unused variable assignment
+   8.5 MISMATCH orig=[0|invalid command name "try"|exit=0|] opt=[invalid command name "try"|exit=0|]
+   8.6 MISMATCH orig=[0|1|boom|exit=0|] opt=[boom|exit=0|]
+   9.0 MISMATCH orig=[0|1|boom|exit=0|] opt=[boom|exit=0|]
+   9.1 MISMATCH orig=[0|1|boom|exit=0|] opt=[boom|exit=0|]
+== t1.tcl
+    3,4c3,4
+    <     set f 0
+    <     try {error boom} finally {set f 1}
+    ---
+    >     
+    >     try {error boom} finally {}
+    7a8,13
+    > 
+    > 
+    > # -------------
+    > # optimised: 2 rewrite(s)
+    > # O126  Remove unused variable assignment
+    > # O126  Remove unused variable assignment
+   8.5 MISMATCH orig=[0|invalid command name "try"|exit=0|] opt=[invalid command name "try"|exit=0|]
+   8.6 MISMATCH orig=[0|1|boom|exit=0|] opt=[boom|exit=0|]
+   9.0 MISMATCH orig=[0|1|boom|exit=0|] opt=[boom|exit=0|]
+   9.1 MISMATCH orig=[0|1|boom|exit=0|] opt=[boom|exit=0|]
+== t2.tcl
+   8.5 same: 0|1|done|exit=0|
+   8.6 same: 0|1|done|exit=0|
+   9.0 same: 0|1|done|exit=0|
+   9.1 same: 0|1|done|exit=0|
+== t3.tcl
+    3,4c3,4
+    <     set f 0
+    <     set f 1
+    ---
+    >     
+    >     
+    6a7,12
+    > 
+    > 
+    > # -------------
+    > # optimised: 2 rewrite(s)
+    > # O126  Remove unused variable assignment
+    > # O126  Remove unused variable assignment
+   8.5 MISMATCH orig=[invalid command name "foo"|    while executing|"foo"|    (procedure "p" line 2)|    invoked from within|"p"|    (file "t3.tcl" line 6)|exit=1|] opt=[invalid command name "foo"|    while executing|"foo"|    (procedure "p" line 2)|    invoked from within|"p"|    (file "t3.opt.tcl" line 6)|exit=1|]
+   8.6 MISMATCH orig=[invalid command name "foo"|    while executing|"foo"|    (procedure "p" line 2)|    invoked from within|"p"|    (file "t3.tcl" line 6)|exit=1|] opt=[invalid command name "foo"|    while executing|"foo"|    (procedure "p" line 2)|    invoked from within|"p"|    (file "t3.opt.tcl" line 6)|exit=1|]
+   9.0 MISMATCH orig=[invalid command name "foo"|    while executing|"foo"|    (procedure "p" line 2)|    invoked from within|"p"|    (file "t3.tcl" line 6)|exit=1|] opt=[invalid command name "foo"|    while executing|"foo"|    (procedure "p" line 2)|    invoked from within|"p"|    (file "t3.opt.tcl" line 6)|exit=1|]
+   9.1 MISMATCH orig=[invalid command name "foo"|    while executing|"foo"|    (procedure "p" line 2)|    invoked from within|"p"|    (file "t3.tcl" line 6)|exit=1|] opt=[invalid command name "foo"|    while executing|"foo"|    (procedure "p" line 2)|    invoked from within|"p"|    (file "t3.opt.tcl" line 6)|exit=1|]
+== t4.tcl
+   8.5 same: 0|invalid command name "try"|exit=0|
+   8.6 same: 0|1|boom|exit=0|
+   9.0 same: 0|1|boom|exit=0|
+   9.1 same: 0|1|boom|exit=0|
+== t5.tcl
+   8.5 MISMATCH orig=[invalid command name "foo"|    while executing|"foo"|    (file "t5.tcl" line 1)|exit=1|] opt=[invalid command name "foo"|    while executing|"foo"|    (file "t5.opt.tcl" line 1)|exit=1|]
+   8.6 MISMATCH orig=[invalid command name "foo"|    while executing|"foo"|    (file "t5.tcl" line 1)|exit=1|] opt=[invalid command name "foo"|    while executing|"foo"|    (file "t5.opt.tcl" line 1)|exit=1|]
+   9.0 MISMATCH orig=[invalid command name "foo"|    while executing|"foo"|    (file "t5.tcl" line 1)|exit=1|] opt=[invalid command name "foo"|    while executing|"foo"|    (file "t5.opt.tcl" line 1)|exit=1|]
+   9.1 MISMATCH orig=[invalid command name "foo"|    while executing|"foo"|    (file "t5.tcl" line 1)|exit=1|] opt=[invalid command name "foo"|    while executing|"foo"|    (file "t5.opt.tcl" line 1)|exit=1|]
+== t6.tcl
+   8.5 same: done|exit=0|
+   8.6 same: done|exit=0|
+   9.0 same: done|exit=0|
+   9.1 same: done|exit=0|
+== t7.tcl
+    3,4c3,4
+    <     set f 0
+    <     set f 1
+    ---
+    >     
+    >     
+    6a7,12
+    > 
+    > 
+    > # -------------
+    > # optimised: 2 rewrite(s)
+    > # O126  Remove unused variable assignment
+    > # O126  Remove unused variable assignment
+   8.5 MISMATCH orig=[0|1|exit=0|] opt=[exit=0|]
+   8.6 MISMATCH orig=[0|1|exit=0|] opt=[exit=0|]
+   9.0 MISMATCH orig=[0|1|exit=0|] opt=[exit=0|]
+   9.1 MISMATCH orig=[0|1|exit=0|] opt=[exit=0|]
+== t8.tcl
+    4c4
+    <     set f 1
+    ---
+    >     
+    6a7,11
+    > 
+    > 
+    > # -------------
+    > # optimised: 1 rewrite(s)
+    > # O126  Remove unused variable assignment
+   8.5 MISMATCH orig=[1|exit=0|] opt=[exit=0|]
+   8.6 MISMATCH orig=[1|exit=0|] opt=[exit=0|]
+   9.0 MISMATCH orig=[1|exit=0|] opt=[exit=0|]
+   9.1 MISMATCH orig=[1|exit=0|] opt=[exit=0|]
+== t9.tcl
+    2c2
+    <     set f 0
+    ---
+    >     
+    6a7,11
+    > 
+    > 
+    > # -------------
+    > # optimised: 1 rewrite(s)
+    > # O126  Remove unused variable assignment
+   8.5 same: exit=0|
+   8.6 same: exit=0|
+   9.0 same: exit=0|
+   9.1 same: exit=0|

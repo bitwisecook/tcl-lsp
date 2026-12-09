@@ -43,3 +43,5 @@ Gates on 2e0462ab: `make rust-check` exit 0 (5m29s), `make prep-pr` exit 0 (3m14
 
 PR [bitwisecook/tcl-lsp#2854](https://github.com/bitwisecook/tcl-lsp/pull/2854) from `claude/group10-2384` head
 2e0462ab (on rust 14ab98ca).
+
+2026-12-09 03:1x: #2821 (serde off the yanked 1.0.229) merged into rust at 03:08Z; merged rust c15ee09e into the PR branch (no rebase), PR #2854 head f4c5b0ed.

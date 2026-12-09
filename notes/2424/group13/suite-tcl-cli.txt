@@ -1,0 +1,552 @@
+   Compiling serde_derive v1.0.230
+   Compiling tcl-lexer v0.1.0 (/home/user/tcl-lsp/rust/tcl-lexer)
+   Compiling serde_json v1.0.157
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling serde_spanned v1.1.3
+   Compiling tcl-version v0.1.0 (/home/user/tcl-lsp/rust/tcl-version)
+   Compiling toml v1.2.3+spec-1.1.0
+   Compiling tcl-syntax v0.1.0 (/home/user/tcl-lsp/rust/tcl-syntax)
+   Compiling tcl-pkg-model v0.1.0 (/home/user/tcl-lsp/rust/tcl-pkg-model)
+   Compiling serde v1.0.230
+   Compiling tcl-runtime-api v0.1.0 (/home/user/tcl-lsp/rust/tcl-runtime-api)
+   Compiling postcard v1.2.0
+   Compiling cyclonedx-bom v0.9.0
+   Compiling serde-reflection v0.7.0
+   Compiling tcl-cache v0.1.0 (/home/user/tcl-lsp/rust/tcl-cache)
+   Compiling tcl-cmd-core v0.1.0 (/home/user/tcl-lsp/rust/tcl-cmd-core)
+   Compiling tcl-bytecode v0.1.0 (/home/user/tcl-lsp/rust/tcl-bytecode)
+   Compiling tcl-sandbox v0.1.0 (/home/user/tcl-lsp/rust/tcl-sandbox)
+   Compiling ls-types v0.0.6
+   Compiling tcl-pkg v0.1.0 (/home/user/tcl-lsp/rust/tcl-pkg)
+   Compiling tcl-regex v0.1.0 (/home/user/tcl-lsp/rust/tcl-regex)
+   Compiling tcl-registry v0.1.0 (/home/user/tcl-lsp/rust/tcl-registry)
+   Compiling tower-lsp-server v0.23.0
+   Compiling tcl-compiler v0.1.0 (/home/user/tcl-lsp/rust/tcl-compiler)
+   Compiling tcl-vm v0.1.0 (/home/user/tcl-lsp/rust/tcl-vm)
+   Compiling tcl-irules v0.1.0 (/home/user/tcl-lsp/rust/tcl-irules)
+   Compiling tcl-sslictcl v0.1.0 (/home/user/tcl-lsp/rust/tcl-sslictcl)
+   Compiling tcl-engine-tclvm v0.1.0 (/home/user/tcl-lsp/rust/tcl-engine-tclvm)
+   Compiling tcl-spec-hooks v0.1.0 (/home/user/tcl-lsp/rust/tcl-spec-hooks)
+   Compiling tcl-diagram v0.1.0 (/home/user/tcl-lsp/rust/tcl-diagram)
+   Compiling tcl-bigip v0.1.0 (/home/user/tcl-lsp/rust/tcl-bigip)
+   Compiling tcl-lsp-core v0.1.0 (/home/user/tcl-lsp/rust/tcl-lsp-core)
+   Compiling tcl-bigip-query v0.1.0 (/home/user/tcl-lsp/rust/tcl-bigip-query)
+   Compiling tcl-spectcl v0.1.0 (/home/user/tcl-lsp/rust/tcl-spectcl)
+   Compiling f5-xc v0.1.0 (/home/user/tcl-lsp/rust/f5-xc)
+   Compiling tcl-lsp-db v0.1.0 (/home/user/tcl-lsp/rust/tcl-lsp-db)
+   Compiling tcl-spec-studio v0.1.0 (/home/user/tcl-lsp/rust/tcl-spec-studio)
+   Compiling tcl-explorer v0.1.0 (/home/user/tcl-lsp/rust/tcl-explorer)
+   Compiling tcl-cli-support v0.1.0 (/home/user/tcl-lsp/rust/tcl-cli-support)
+   Compiling tcl-lsp-server v0.1.0 (/home/user/tcl-lsp/rust/tcl-lsp-server)
+   Compiling tcl-cli v0.1.0 (/home/user/tcl-lsp/rust/tcl-cli)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 17s
+     Running unittests src/lib.rs (target/debug/build/tcl-cli/62f73bb2af30c4df/out/tcl_cli-62f73bb2af30c4df)
+
+running 42 tests
+test cli::tests::every_runtime_enumeration_is_the_registry ... ok
+test cli::tests::every_dialect_argument_advertises_the_registry ... ok
+test cli::tests::the_rendered_help_names_the_ids_and_the_defaults ... ok
+test cli::tests::no_dialect_argument_gates_its_value ... ok
+test commands::graphs::tests::event_symbols_use_top_level_rooted_normalised_owner ... ok
+test commands::graphs::tests::event_symbols_ignore_inert_braced_and_quoted_when_text ... ok
+test commands::pkg::why_tests::requires_package_matches_name_not_substring ... ok
+test commands::index::browse::tests::saved_source_and_dependency_hashes_keep_all_128_bits ... ok
+test commands::pkg_discover::tests::unsafe_manifest_atoms_are_rejected ... ok
+test commands::policy::tests::a_features_toggle_does_not_silence_the_cli ... ok
+test commands::policy::tests::a_pathless_document_has_no_project_layer ... ok
+test commands::policy::tests::the_flags_are_one_layer_with_enable_winning_last ... ok
+test commands::registry::tests::all_dialects_is_the_tcl_releases_and_not_a_measured_fork ... ok
+test commands::report::tests::a_target_splits_into_file_and_position ... ok
+test commands::spec::tests::a_limit_keeps_the_newest_releases ... ok
+test commands::spec::tests::a_repository_name_is_validated_before_it_reaches_a_url ... ok
+the shell exited with status 0 before it had asked every command (2 of 2 asked; not asked: ): 
+the shell exited with status 0 before it had asked every command (2 of 2 asked; not asked: ): 
+the shell exited with status 0 before it had asked every command (1 of 2 asked; not asked: demo::b): 
+the shell exited with status 3 after it had reported
+the shell exited with status 0 before it had asked every command (0 of 0 asked; not asked: demo::a, demo::b): 
+test commands::spec::tests::a_shell_is_finished_when_it_says_done_for_every_command_it_was_to_ask ... ok
+test commands::spec::tests::a_tag_maps_to_the_version_it_names ... ok
+test commands::spec::tests::a_tag_pattern_anchors_to_the_whole_tag ... ok
+test commands::spec::tests::a_tag_that_could_escape_a_url_is_dropped ... ok
+test commands::spec::tests::an_unknown_import_dialect_is_rejected_rather_than_defaulted ... ok
+test commands::spec::tests::prerelease_tags_order_below_the_release_they_lead_up_to ... ok
+test commands::spec::tests::tags_are_selected_newest_last_and_deduplicated ... ok
+test commands::pkg_discover::tests::additions_choose_the_highest_minimum ... ok
+test commands::spec::tests::the_codeload_url_is_the_tag_tarball ... ok
+test commands::spec_probe::tests::a_name_with_whitespace_or_a_control_character_is_not_a_command_name ... ok
+test commands::spec_probe::tests::a_package_name_is_never_tcl_syntax ... ok
+test commands::spec::tests::two_tags_for_one_version_import_once ... ok
+test commands::spec_probe::tests::a_package_that_cannot_be_required_reports_why ... ok
+test commands::spec_probe::tests::the_probe_escapes_are_undone ... ok
+test commands::spec_probe::tests::a_shell_that_stopped_before_it_said_done_has_not_finished ... ok
+test commands::spec_probe::tests::the_report_is_the_lines_the_probe_printed ... ok
+test commands::spec_probe::tests::the_script_requires_the_package_between_two_listings ... ok
+test commands::spec_test::tests::a_report_is_the_probes_own_lines_and_nothing_the_package_printed ... ok
+test commands::spec_test::tests::a_report_without_its_done_line_is_one_the_shell_did_not_finish ... ok
+test commands::spec_test::tests::the_script_asks_each_command_only_what_the_pack_declares ... ok
+{
+  "equal": false,
+  "dialect": "tcl8.6",
+  "layers": {
+    "ast": {
+      "equal": false,
+      "diff": [
+        "--- ast:<left-source>",
+        "+++ ast:<right-source>",
+        "@@ -3,7 +3,7 @@",
+        "     {",
+        "       \"args\": [",
+        "         \"x\",",
+        "-        \"1\"",
+        "+        \"2\"",
+        "       ],",
+        "       \"expandWord\": [],",
+        "       \"isPartial\": false,"
+      ],
+      "diffLineCount": 11
+    }
+  },
+  "leftInput": "<left-source>",
+  "rightInput": "<right-source>",
+  "leftDocuments": [
+    "<inline:1>"
+  ],
+  "rightDocuments": [
+    "<inline:1>"
+  ]
+}
+test commands::diff::tests::inline_sources_are_usable_without_paths ... ok
+test commands::spec_test::tests::the_package_is_the_one_every_command_that_names_one_agrees_on ... ok
+test commands::transform::tests::the_style_overrides_apply_on_top_of_the_profile ... ok
+test commands::spec_test::tests::what_the_pack_declares_reaches_the_probe ... ok
+test commands::transform::tests::the_resolved_dialect_reaches_the_formatter ... ok
+test commands::diag_workspace::tests::pathless_inputs_have_no_source_edges ... ok
+
+test result: ok. 42 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.54s
+
+     Running unittests src/main.rs (target/debug/build/tcl-cli/ce966ec910f6532d/out/tcl-ce966ec910f6532d)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/baseline.rs (target/debug/build/tcl-cli/b3a9dc6f85ae6d65/out/baseline-b3a9dc6f85ae6d65)
+
+running 1 test
+test saved_reports_gate_only_changes_and_reject_invalid_input ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.03s
+
+     Running tests/cli.rs (target/debug/build/tcl-cli/e3d2d9c86c85c57d/out/cli-e3d2d9c86c85c57d)
+
+running 98 tests
+test callgraph_reads_a_cr_terminated_tcl_document_the_way_the_editor_does ... ok
+test cli_publishes_project_pack_hooks ... ok
+test aggressive_minify_preserves_braced_unicode_expression_variable ... ok
+test command_info_discovers_the_current_projects_spec_pack ... ok
+test compwasm_compiles_a_cr_terminated_document_the_way_the_editor_does ... ok
+test analyser_only_verbs_install_the_current_projects_spec_pack_overlay ... ok
+test diag_a_project_file_turns_a_code_back_on ... ok
+test diag_accepts_the_jim_program_under_the_jim_dialect ... ok
+test diag_accepts_the_vivado_alias ... ok
+test diag_analyses_a_jimsh_shebang_document_as_jim ... ok
+test diag_accepts_an_environment_a_workspace_pack_declares ... ok
+test diag_checks_instances_of_a_class_another_file_creates ... ok
+test diag_analysis_changes_when_the_current_projects_spec_pack_is_present ... ok
+test diag_anchors_puts_arity_at_the_first_invalid_argument ... ok
+test diag_detects_the_dialect_of_a_cr_terminated_document ... ok
+test diag_does_not_follow_a_source_path_assigned_later ... ok
+test diag_dict_with_counts_its_dictionary_as_used ... ok
+test diag_does_not_follow_ambiguous_source_paths ... ok
+test diag_follows_computed_source_paths_from_sourced_files ... ok
+test diag_failure_threshold_keeps_printing_findings ... ok
+test diag_honours_a_file_directive_across_every_pass ... ok
+test diag_dict_body_binds_the_keys_its_dictionary_holds_when_it_runs ... ok
+test diag_follows_computed_source_paths ... ok
+test diag_ipv4_regex_marks_each_written_separator_once_under_fixed_repetition ... ok
+test diag_honours_a_file_directive_on_an_abstaining_document ... ok
+test diag_ipv4_regex_marks_grouped_octet_wildcard_separators ... ok
+test diag_honours_noqa_directives_the_way_the_editor_does ... ok
+test diag_irule_source_size_marks_the_first_excess_character ... ok
+test diag_irules_regex_checks_share_parsed_facts ... ok
+test diag_keeps_unknown_foreach_element_representations_open ... ok
+test diag_irules_regex_operator_and_switch_style ... ok
+test diag_keeps_a_bidi_control_on_an_abstaining_document ... ok
+test diag_lists_exactly_the_selectable_ids_for_an_unknown_dialect ... ok
+test diag_reads_a_cr_terminated_sslictcl_document_the_way_the_editor_does ... ok
+test diag_reads_a_cr_terminated_tcl_document_the_way_the_editor_does ... ok
+test diag_refuses_a_pack_environment_no_pack_declares ... ok
+test diag_regex_cost_follows_the_parsed_pattern ... ok
+test diag_regex_replacement_checks_only_resolved_templates ... ok
+test diag_rejects_the_jim_program_under_tcl86 ... ok
+test diag_keeps_every_abstention_for_a_foreign_class ... ok
+test diag_resolves_literal_regex_arguments_and_flags ... ok
+test diag_reports_the_source_style_findings_the_editor_publishes ... ok
+test diag_routes_bigip_configuration_in_mixed_inputs ... ok
+test diag_scopes_source_suppressions_to_each_embedded_irule ... ok
+test diag_scans_custom_extensions_in_order_across_inputs ... ok
+test diag_seeds_the_default_off_codes_like_the_editor ... ok
+test diag_reports_an_lset_at_the_length_only_before_8_6 ... ok
+test diag_resolves_the_project_and_global_layers_per_input_file ... ok
+test diag_shares_call_sites_across_cr_terminated_inputs ... ok
+test diag_show_suppressed_declares_what_an_abstaining_document_did_not_run ... ok
+test diag_shares_call_sites_across_inputs ... ok
+test diag_show_suppressed_collapses_the_optimiser_into_one_row ... ok
+test diag_show_suppressed_lists_a_disabled_analyser_code_as_a_gap ... ok
+test diag_shares_procs_across_inputs_and_sourced_files ... ok
+test diag_show_suppressed_lists_every_hidden_finding_with_its_reason ... ok
+test diag_show_suppressed_text_rows_keep_the_exit_status ... ok
+test diff_treats_a_lone_cr_document_as_identical_to_its_lf_twin ... ok
+test diag_show_suppressed_lists_o111_as_optimiser_off ... ok
+test explore_json_emits_the_contract_keys ... ok
+test explore_irules_flow_reports_getter_and_repeated_decode_sites ... ok
+test explore_sccp_and_interprocedural_spell_a_constant_alike ... ok
+test explore_summary_lists_views ... ok
+test explore_text_renders_box_drawing_trees ... ok
+test find_legacy_reads_a_cr_terminated_tcl_document_the_way_the_editor_does ... ok
+test explore_uses_the_current_projects_active_spec_pack_registry ... ok
+test index_overview_and_inspection_show_one_saved_database_at_a_time ... ok
+test highlight_uses_the_current_projects_spec_pack_registry ... ok
+test minify_symbol_map_written_for_plain_minify ... ok
+test minimize_missing_code_errors ... ok
+test every_dialect_flag_reaches_the_one_resolver ... ok
+test highlight_writes_a_tab_as_a_tab_under_a_redirected_stdout ... ok
+test lint_can_bypass_source_suppressions_without_bypassing_flags ... ok
+test minimize_reduced_output_still_fires ... ok
+test minimize_reduces_a_cr_terminated_document_the_way_the_editor_does ... ok
+test opt_a_named_profile_overrules_the_project_file ... ok
+test opt_detects_the_irules_dialect_without_the_flag ... ok
+test opt_applies_only_the_rewrites_the_policy_shows ... ok
+test opt_does_not_fold_a_store_across_a_file_boundary ... ok
+test opt_keeps_a_call_to_a_proc_whose_namespace_is_missing ... ok
+test opt_keeps_a_store_a_noqa_o109_marks ... ok
+test opt_keeps_in_range_doubles_and_declines_an_8_4_range_error_literal ... ok
+test opt_folds_the_wide_edges_only_where_the_release_computes_them ... ok
+test opt_leaves_a_word_operator_alone_in_plain_tcl ... ok
+test opt_over_several_inputs_keeps_the_first_shebang_at_byte_zero ... ok
+test opt_and_diag_decline_abs_of_the_most_negative_wide_in_every_dialect ... ok
+test opt_keeps_the_dictionary_a_dict_with_reads ... ok
+test opt_writes_a_tab_as_a_tab_under_a_redirected_stdout ... ok
+test opt_runs_the_passes_of_the_profile_in_force ... ok
+test pkg_discover_reads_a_cr_terminated_tcl_document_the_way_the_editor_does ... ok
+test opt_folds_string_is_double_range_errors_per_release ... ok
+test the_completion_scripts_offer_the_canonical_ids ... ok
+test smoke_explore_reports_summary_for_tiny_snippet ... ok
+test the_dialect_help_lists_the_canonical_ids ... ok
+test opt_reads_the_document_stub_declarations_diag_reads ... ok
+test samples_optimiser_profiles_are_regenerated ... ok
+test truth_table_rewrite_rows_render_through_tcl_opt ... ok
+test the_dialect_flag_takes_the_registry_names_and_rejects_the_rest ... ok
+test truth_table_rows_render_through_tcl_diag ... ok
+
+test result: ok. 98 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 154.89s
+
+     Running tests/compile_verbs.rs (target/debug/build/tcl-cli/2fc4a2bdd7e7b195/out/compile_verbs-2fc4a2bdd7e7b195)
+
+running 13 tests
+test compwasm_dash_o_writes_stdout ... ok
+test compwasm_defaults_to_out_wasm_file ... ok
+test compwasm_rejects_removed_backend_selection ... ok
+test compwasm_emits_valid_module_header ... ok
+test dis_keeps_plain_tcl_free_of_irules_opcodes ... ok
+test compwasm_literal_uses_canonical_semantic_argv_plan ... ok
+test compwasm_codegen_passes_natively_lower_a_hot_loop ... ok
+test dis_blanks_an_empty_for_start_one_nop_per_byte ... ok
+test dis_optimise_folds_constants ... ok
+test dis_renders_bytecode_for_inline_source ... ok
+test dis_lays_out_each_release_operand_width_as_tclsh_does ... ok
+test dis_lowers_word_operators_for_the_detected_dialect ... ok
+test explore_rejects_codegen_passes_with_serve ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.39s
+
+     Running tests/explorer_gui.rs (target/debug/build/tcl-cli/fc7ed93f61abd6b5/out/explorer_gui-fc7ed93f61abd6b5)
+
+running 3 tests
+test native_serve_requires_the_complete_monaco_bundle ... ok
+test gui_renders_the_wasm_tab_and_settles_the_spinner ... ok
+test post_ssa_card_words_selected_facts_and_lists_selections ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.54s
+
+     Running tests/hostname_regex.rs (target/debug/build/tcl-cli/1599df424d530e64/out/hostname_regex-1599df424d530e64)
+
+running 19 tests
+test authority_optional_trailing_wildcard_marks_only_the_written_dot ... ok
+test authority_bracket_diagnostic_uses_decoded_literal_members ... ok
+test authority_regex_highlights_only_the_trailing_hostname_wildcard ... ok
+test authority_regex_requires_an_http_request_authority_and_a_bounded_port ... ok
+test authority_trailing_hostname_wildcard_requires_a_whole_request_authority ... ok
+test compound_hostname_regexps_use_the_subject_at_each_read ... ok
+test compound_hostname_ternary_reads_use_each_reaching_path ... ok
+test hostname_regex_uses_proven_host_getters_and_transforms ... ok
+test compound_hostname_regexps_abstain_on_observable_writes_and_unreachable_reads ... ok
+test genuine_substitutions_and_dynamic_writes_still_limit_authority_alias_proof ... ok
+test hostname_regexp_captures_preserve_untouched_subjects ... ok
+test hostname_regexp_compound_conditions_require_stable_operands ... ok
+test hostname_regexp_capture_effect_requires_plain_local_unobserved_names ... ok
+test compound_hostname_regexp_reads_before_a_known_later_assignment ... ok
+test hostname_regexp_reads_the_subject_before_overwriting_it ... ok
+test hostname_regexp_conditions_prove_read_only_subjects_and_exact_ranges ... ok
+test raw_http_authority_regex_marks_only_host_punctuation_before_an_anchored_port ... ok
+test hostname_regexp_conditions_abstain_when_commands_or_scalars_are_observable ... ok
+test hostname_regexp_compound_conditions_abstain_for_observable_operands ... ok
+
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 18.79s
+
+     Running tests/irules_parser_recovery.rs (target/debug/build/tcl-cli/cd4b800d79062ffc/out/irules_parser_recovery-cd4b800d79062ffc)
+
+running 6 tests
+test i_rules_keeps_text_inside_unclosed_braces_out_of_the_top_level ... ok
+test i_rules_keeps_known_braced_names_and_recognises_required_script_arguments ... ok
+test i_rules_continues_after_a_missing_substitution_closer ... ok
+test i_rules_continues_after_a_truncated_command ... ok
+test i_rules_reports_a_detached_body_and_accepts_a_braced_head ... ok
+test i_rules_reports_literal_expression_syntax_in_substitutions ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.91s
+
+     Running tests/irules_regexp_about.rs (target/debug/build/tcl-cli/35783780e134c8e3/out/irules_regexp_about-35783780e134c8e3)
+
+running 1 test
+test regexp_about_subject_requirement_is_f5_only ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.95s
+
+     Running tests/pkg_build.rs (target/debug/build/tcl-cli/6d16b3b632ea4559/out/pkg_build-6d16b3b632ea4559)
+
+running 1 test
+test a_build_script_builds_in_the_project_without_an_undeclared_network ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/pkg_verbs.rs (target/debug/build/tcl-cli/0ee95d06c5f027bb/out/pkg_verbs-0ee95d06c5f027bb)
+
+running 16 tests
+test docker_create_installs_the_native_cli ... ok
+test docker_create_writes_dockerfile ... ok
+test docker_create_rejects_the_cli_on_musl ... ok
+test docker_recipe_alpine_86 ... ok
+test docker_info_lists_families ... ok
+test docker_recipe_cli_fetches_a_verified_release_asset ... ok
+test a_changed_pack_changes_the_lockfile ... ok
+test docker_create_lists_a_host_native_commands_extension ... ok
+test pkg_init_install_materialise_roundtrip ... ok
+test pkg_install_resolves_transitive_dependencies ... ok
+test pkg_search_offline_without_cache_errors ... ok
+test pkg_sync_materialises_from_lockfile ... ok
+test pkg_verify_detects_tampered_content ... ok
+test pkg_discover_uses_analysis_and_optimisation ... ok
+test pkg_discover_add_is_idempotent_and_skips_dependency_trees ... ok
+test pkg_discover_validates_its_dialect_after_the_packs_are_published ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.38s
+
+     Running tests/regex_correctness.rs (target/debug/build/tcl-cli/2b033a9da555e68e/out/regex_correctness-2b033a9da555e68e)
+
+running 4 tests
+test diag_checks_ordered_switch_patterns_with_nested_regex_choices ... ok
+test diag_projects_a_unique_reaching_regex_literal ... ok
+test diag_places_regex_correctness_findings_on_the_responsible_tokens ... ok
+test diag_places_invalid_collating_names_on_the_name ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.62s
+
+     Running tests/report.rs (target/debug/build/tcl-cli/9faa4b9a82263876/out/report-9faa4b9a82263876)
+
+running 12 tests
+test a_manifest_entry_that_climbs_out_of_the_workspace_is_not_read ... ok
+test a_dialect_directive_is_recorded_as_the_tier_that_chose ... ok
+test a_file_nothing_names_a_dialect_for_takes_the_default ... ok
+test a_position_adds_what_the_server_answers_there ... ok
+test a_project_ini_dialect_is_recorded_and_carried ... ok
+test a_symlink_out_of_the_workspace_is_not_read ... ok
+test a_report_that_no_longer_matches_shows_the_difference ... ok
+test the_help_says_what_a_report_carries ... ok
+test a_user_config_is_carried_without_its_credentials ... ok
+test every_edge_of_the_load_tree_is_recorded_and_replays ... ok
+test without_a_file_the_report_covers_the_workspace ... ok
+test minimise_reports_the_reduced_file_instead ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.89s
+
+     Running tests/sarif.rs (target/debug/build/tcl-cli/ab6f7fa14c0134cb/out/sarif-ab6f7fa14c0134cb)
+
+running 8 tests
+test sarif_exports_distinct_safe_regex_edits_inside_bigip_rules ... ok
+test sarif_marks_the_original_saved_member_read ... ok
+test sarif_reports_a_member_read_before_queued_reselection_takes_effect ... ok
+test sarif_proves_reselection_with_known_guards_and_local_setup ... ok
+test sarif_follows_successful_caught_reselection_before_reading_the_member ... ok
+test sarif_reports_typed_selected_member_fields_only_when_the_field_changed ... ok
+test stdin_sarif_preserves_real_suppression_and_named_artifact ... ok
+test sarif_reports_the_bare_reselection_of_a_known_pinned_member ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.44s
+
+     Running tests/spec_verbs.rs (target/debug/build/tcl-cli/b50108a461f48ae6/out/spec_verbs-b50108a461f48ae6)
+
+running 48 tests
+test a_malformed_snapshot_argument_is_refused ... ok
+test a_snapshot_that_is_not_there_names_its_release ... ok
+test a_retired_command_carries_its_exclusive_bound ... ok
+test a_complete_history_pins_the_oldest_release_as_the_introduction ... ok
+test a_command_added_in_the_second_release_is_introduced_there ... ok
+test no_source_at_all_says_what_to_pass ... ok
+test a_zip_snapshot_is_read_like_a_directory_one ... ok
+test spec_export_reports_a_pack_whose_evaluation_failed ... ok
+test spec_export_expands_a_programmed_pack_into_canonical_source ... ok
+test spec_export_json_reports_the_expansion_and_its_notices ... ok
+test json_mode_reports_the_pack_and_the_per_command_ranges ... ok
+test spec_import_describes_a_c_extension_from_its_source ... ok
+test spec_import_c_source_refuses_what_it_cannot_scan ... ok
+test spec_import_marks_a_computed_registration_dynamic ... ok
+test spec_import_names_each_file_by_its_directory_when_several_are_given ... ok
+test spec_import_describes_one_extension_per_entry_point ... ok
+test spec_import_names_the_pack_by_the_package_flag ... ok
+test spec_import_merges_the_scan_and_the_probe_by_command ... ok
+test spec_import_probe_is_not_finished_by_a_package_that_exits_the_shell ... ok
+test spec_import_probe_reports_the_version_the_package_provided ... ok
+test spec_import_probe_says_when_the_package_cannot_be_required ... ok
+test spec_import_probe_lists_the_commands_a_package_adds ... ok
+test spec_import_probe_skips_a_command_whose_name_is_not_plain_text ... ok
+test spec_test_compares_a_reference_body_the_pack_takes_from_a_package_file ... ok
+test spec_test_does_not_pass_a_package_that_exits_the_shell_with_status_0 ... ok
+test spec_test_from_inside_a_vendored_dependency_takes_the_projects_policy ... ok
+test spec_test_ignores_the_policy_of_the_tree_the_pack_was_found_in ... ok
+test spec_test_detects_temporary_namespace_variables_without_rejecting_locals ... ok
+test spec_test_reads_the_policy_of_the_project_it_is_run_in ... ok
+test spec_test_reports_a_command_the_package_does_not_define ... ok
+test spec_export_round_trips_a_canonical_pack_through_the_shared_formatter ... ok
+test spec_test_rejects_failed_pack_loads_before_starting_a_shell ... ok
+test spec_test_runs_only_a_package_the_policy_opts_in ... ok
+test spec_test_reports_an_arity_divergence ... ok
+test spec_test_reports_what_the_examples_the_purity_and_the_reference_body_disagree_on ... ok
+test spec_test_says_when_the_shell_stops_before_it_has_asked_every_command ... ok
+test spec_test_says_when_there_is_nothing_to_test ... ok
+test spec_test_says_when_the_package_cannot_be_required ... ok
+test spec_test_takes_the_package_from_the_flag ... ok
+test spec_upgrade_defers_environment_membership_tokens ... ok
+test spec_import_probe_stops_a_package_that_does_not_finish_in_time ... ok
+test spec_upgrade_translates_dialects_rows_and_moves_the_version_word ... ok
+test spec_test_uses_the_shell_of_the_active_venv_when_none_is_named ... ok
+test the_github_flags_require_github ... ok
+test spec_upgrade_restyle_emits_canonical_form ... ok
+test the_pack_can_be_written_to_a_file ... ok
+test spec_upgrade_verifies_and_refuses_downgrades ... ok
+test spec_test_stops_a_package_that_does_not_finish_in_time ... ok
+
+test result: ok. 48 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.41s
+
+     Running tests/top_level_identity_cli.rs (target/debug/build/tcl-cli/8a04ffdfa829180a/out/top_level_identity_cli-8a04ffdfa829180a)
+
+running 7 tests
+test compwasm_exports_each_name_once_with_a_proc_named_top ... ok
+test dataflow_keeps_a_proc_named_top_separate_from_the_script ... ok
+test dis_compiles_a_proc_named_top_as_a_procedure ... ok
+test a_proc_named_top_reports_exactly_like_a_renamed_one ... ok
+test explore_keeps_script_dispatch_facts_separate_from_a_proc_named_top ... ok
+test a_library_proc_named_top_beside_scripts_in_other_files ... ok
+test diag_explore_and_dataflow_survive_a_proc_named_top has been running for over 60 seconds
+test diag_explore_and_dataflow_survive_a_proc_named_top ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 116.38s
+
+     Running tests/uri_accessors.rs (target/debug/build/tcl-cli/4955681c83c86ceb/out/uri_accessors-4955681c83c86ceb)
+
+running 29 tests
+test diag_preserves_direct_raw_logging_and_warns_on_other_uses ... ok
+test diag_explains_why_path_cannot_supply_the_request_query ... ok
+test diag_preserves_raw_logging_through_proven_scalar_copies ... ok
+test diag_proves_raw_logging_in_a_fresh_procedure_frame ... ok
+test diag_refines_normalization_advice_at_proven_decoded_path_comparisons ... ok
+test diag_requires_switch_arms_to_agree_on_the_uri_component ... ok
+test irule3103_condition_advice_marks_the_operand_and_skips_dead_queries ... ok
+test diag_uses_parsed_http_components_and_keeps_saved_uri_semantics ... ok
+test inline_path_queries_in_expressions_follow_proven_unbound_reads ... ok
+test irule3103_expression_assignments_mark_the_uri_operand ... ok
+test irule3103_skips_operands_after_a_literal_float_remainder_error ... ok
+test irule3103_marks_each_inline_path_inside_nested_query_substitutions ... ok
+test diag_keeps_generic_normalization_advice_for_unproven_decode_bindings ... ok
+test irule3103_skips_operands_after_a_proven_expression_error ... ok
+test normalized_path_is_not_the_request_query_and_reports_the_subject_range ... ok
+test saved_path_copies_and_agreeing_joins_retain_snapshot_ranges ... ok
+test normalized_path_query_advice_requires_original_command_bindings ... ok
+test saved_path_expression_assignments_preserve_effect_and_binding_guards ... ok
+test saved_path_queries_in_expression_assignments_use_the_incoming_local_state ... ok
+test saved_path_copies_and_joins_abstain_for_mixed_or_observable_inputs ... ok
+test saved_path_queries_in_literal_lists_preserve_snapshot_ranges ... ok
+test saved_path_queries_in_lists_require_builtin_bindings ... ok
+test saved_path_queries_in_read_only_conditions_mark_each_operand ... ok
+test saved_path_queries_respect_proven_unbound_proc_locals ... ok
+test saved_path_queries_use_reaching_values_inside_read_only_strings ... ok
+test saved_path_query_advice_preserves_snapshot_time_and_subject_range ... ok
+test uri_glob_advice_requires_literal_component_delimiters ... ok
+test saved_path_queries_in_conditions_abstain_on_effects_and_dead_operands ... ok
+test saved_path_query_abstains_on_unstable_or_unproven_values ... ok
+
+test result: ok. 29 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 34.34s
+
+     Running tests/value_transfers_cli.rs (target/debug/build/tcl-cli/742eb3476cacb2f9/out/value_transfers_cli-742eb3476cacb2f9)
+
+running 46 tests
+test explore_interproc_prints_the_global_a_name_argument_writes ... ok
+test diag_reports_an_operator_the_release_lacks_and_decides_nothing_with_it ... ok
+test explore_sccp_folds_the_irules_cores_and_the_list_cell_updates ... ok
+test diag_reads_the_decided_loop_header_and_the_dead_respond ... ok
+test explore_sccp_prints_the_ordered_state ... ok
+test explore_sccp_prints_the_existence_branch_decided ... ok
+test explore_sccp_prints_the_route_tally ... ok
+test explore_sccp_prints_folded_types ... ok
+test explore_sccp_prints_what_a_call_leaves_in_its_name_argument ... ok
+test explore_sccp_prints_what_a_catch_completed_with ... ok
+test explore_sccp_prints_the_route_of_each_statement ... ok
+test explore_sccp_prints_what_an_unset_stores_before_its_error ... ok
+test explore_sccp_prints_what_a_flattened_catch_returned ... ok
+test explore_sccp_prints_x_exact_on_the_error_path ... ok
+test explore_sccp_prints_what_each_completion_path_stores ... ok
+test opt_does_not_propagate_the_result_of_an_unavailable_subcommand ... ok
+test opt_folds_no_integer_pow_under_jim ... ok
+test explore_sccp_prints_the_selection ... ok
+test o103_summary_path_folds_a_computed_return ... ok
+test opt_forwards_program_three ... ok
+test opt_keeps_a_global_a_nested_increment_writes ... ok
+test opt_folds_format_g_whatever_tcl_precision_holds ... ok
+test opt_forwards_what_a_nested_catch_completed_with ... ok
+test opt_keeps_the_store_a_flattened_catch_returns ... ok
+test opt_keeps_the_store_behind_a_nested_increment ... ok
+test opt_keeps_the_condition_of_a_for_that_runs_once ... ok
+test opt_preserves_local_registry_command_over_global_procedure ... ok
+test opt_folds_no_operator_or_function_the_release_lacks has been running for over 60 seconds
+test opt_keeps_what_the_issue_2141_programs_read ... ok
+test opt_preserves_string_replace_bounds_and_release_sensitive_indices ... ok
+test opt_preserves_command_substitution_boundaries_in_interpolation has been running for over 60 seconds
+test opt_preserves_procedure_binding_at_each_call has been running for over 60 seconds
+test opt_preserves_variable_effects_of_foreach_list_words ... ok
+test opt_preserves_command_substitution_boundaries_in_interpolation ... ok
+test opt_preserves_procedure_binding_at_each_call ... ok
+test opt_spells_doubles_as_tcl_8_4_and_jim_do ... ok
+test opt_spells_no_double_where_the_script_sets_tcl_precision ... ok
+test opt_prints_what_tclsh_prints_for_the_seven_ordered_state_programs ... ok
+test opt_under_8_4_keeps_what_its_double_range_decides ... ok
+test opt_prints_what_tclsh_prints_for_the_prefix_programs has been running for over 60 seconds
+test opt_writes_no_literal_for_a_double_whose_spelling_does_not_read_back ... ok
+test opt_prints_what_tclsh_prints_for_the_prefix_programs ... ok
+test opt_writes_no_literal_for_int64_min_where_the_release_prints_minus_eight ... ok
+test the_completion_test_reaches_every_surface ... ok
+test program_four_reaches_diag_and_opt_in_every_form ... ok
+test the_nested_equality_decides_through_diag_and_opt ... ok
+test opt_folds_no_operator_or_function_the_release_lacks ... ok
+test two_callers_share_one_summary ... ok
+test the_eleven_loop_witnesses has been running for over 60 seconds
+test the_seven_summary_witnesses ... ok
+test the_eleven_loop_witnesses ... ok
+
+test result: ok. 46 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 401.89s
+
+   Doc-tests tcl_cli
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
