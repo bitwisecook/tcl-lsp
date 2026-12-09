@@ -1,0 +1,10 @@
+unexpected character at index 1: 'U+01F600'
+    while executing
+"encoding convertto $enc $t"
+    ("foreach" body line 2)
+    invoked from within
+"foreach enc {cp1252 ebcdic} {
+    binary scan [encoding convertto $enc $t] H* h
+    puts "$enc mixed $h"
+}"
+    (file "/home/user/tracker/notes/2330/group11/review-supp/supp.tcl" line 8)
