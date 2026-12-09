@@ -206,30 +206,34 @@ pub fn code_lenses(
         if unresolved_name(qname) {
             continue;
         }
-        let mut count = count_class_references(qname, class_def, analysis, resolution);
-        if let Some(index) = workspace {
-            count += index
-                .invocations_of(&class_def.qualified_name, current_uri)
-                .len();
-        }
-        let title = reference_count_title(count);
-        let start = line_index.position_at_utf16(class_def.name_span.start(), source);
-        let end = line_index.position_at_utf16(class_def.name_span.end(), source);
-        lenses.push((
-            CodeLens {
-                range: LspRange {
-                    start_line: start.line,
-                    start_character: start.character.get(),
-                    end_line: end.line,
-                    end_character: end.character.get(),
+        // `oo::class create $n` inside `foreach n {A B C}`: the anchor word is
+        // a read of `n`, so a class lens there would count classes the cursor
+        // does not name (#2584). The literal member words keep theirs.
+        if !dynamic_anchor(source, class_def.name_span) {
+            let mut count = count_class_references(qname, class_def, analysis, resolution);
+            if let Some(index) = workspace {
+                count += index
+                    .invocations_of(&class_def.qualified_name, current_uri)
+                    .len();
+            }
+            let start = line_index.position_at_utf16(class_def.name_span.start(), source);
+            let end = line_index.position_at_utf16(class_def.name_span.end(), source);
+            lenses.push((
+                CodeLens {
+                    range: LspRange {
+                        start_line: start.line,
+                        start_character: start.character.get(),
+                        end_line: end.line,
+                        end_character: end.character.get(),
+                    },
+                    command_title: reference_count_title(count),
+                    command: String::new(),
+                    qname: class_def.qualified_name.clone(),
+                    fixed_title: false,
                 },
-                command_title: title,
-                command: String::new(),
-                qname: class_def.qualified_name.clone(),
-                fixed_title: dynamic_anchor(source, class_def.name_span),
-            },
-            count,
-        ));
+                count,
+            ));
+        }
         // Per-method / classmethod lenses inside the class body.  The count
         // is derived from the *same* resolver the peek (Find All References)
         // uses — `references::method_references_for_class` — so the lens
@@ -1974,22 +1978,17 @@ mod tests {
     #[test]
     fn class_created_per_literal_foreach_element_is_one_lens_per_anchor() {
         // #2584: every element names a class; none is called `$n`, and the
-        // loop variable is not a reference to any of them.
+        // loop variable is not a reference to any of them. The `$n` word is
+        // a read of the loop variable, so it anchors no class lens.
         let src = "foreach n {A B C} {\n    oo::class create $n {\n        method start {} {}\n    }\n}\n";
         let analysis = Analyser::new().analyse(src, "tcl8.6").clone();
         let mut classes: Vec<&String> = analysis.all_classes.keys().collect();
         classes.sort();
         assert_eq!(classes, ["::A", "::B", "::C"]);
         let lenses = lenses_for(src, "tcl8.6");
-        assert_eq!(
-            lenses.len(),
-            2,
-            "one class lens and one method lens: {lenses:?}"
-        );
-        assert!(
-            lenses.iter().all(|l| l.command_title == "0 references"),
-            "{lenses:?}"
-        );
+        assert_eq!(lenses.len(), 1, "only the method word: {lenses:?}");
+        assert_eq!(lenses[0].command_title, "0 references");
+        assert_eq!(lenses[0].range.start_line, 2);
     }
 
     #[test]

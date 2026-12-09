@@ -336,6 +336,7 @@ impl CfgBuilder<'_> {
                 crate::cfg::ConditionOwner {
                     command: *span,
                     skips_constant_dead_script: true,
+                    true_at_entry: false,
                 },
             );
             self.block_mut(&dispatch).terminator = Some(Terminator::Branch {
@@ -442,13 +443,6 @@ impl CfgBuilder<'_> {
 
         let body_id = self.bid(&body_block);
         let end_id = self.bid(&end_block);
-        self.condition_owners.insert(
-            *condition_span,
-            crate::cfg::ConditionOwner {
-                command: stmt.span(),
-                skips_constant_dead_script: matches!(stmt, Statement::While { .. }),
-            },
-        );
         self.block_mut(&header).terminator = Some(Terminator::Branch {
             condition: condition.clone(),
             true_target: body_id,
@@ -473,16 +467,25 @@ impl CfgBuilder<'_> {
         // Analysis builds rotate a `for` whose condition is statically true on
         // entry: the step re-checks the condition
         // (back-edge) instead of looping to the header, and the header is demoted
-        // to a synthetic always-true entry guard (span `None`, so the optimiser's
-        // constant-branch source rewriter never folds the loop's source
-        // condition). SCCP then prunes the zero-iteration header→end edge, and
-        // the dead-edge phi filter ignores the version-0 operand it carried,
-        // so a body-assigned variable read after the loop is no longer a false
-        // read-before-set. `break`/`continue` stay real edges (partial-def exits
-        // remain sound); `loop_nodes` + the init exit versions are unchanged, so
-        // the solver enumerates the loop from the same state.
+        // to a synthetic always-true entry guard with no span. The condition's
+        // owner records the proof, since the branch bearing its span is then
+        // the back-edge test alone. SCCP prunes the zero-iteration header→end
+        // edge, and the dead-edge phi filter ignores the version-0 operand it
+        // carried, so a body-assigned variable read after the loop is no longer
+        // a false read-before-set. `break`/`continue` stay real edges (partial-def
+        // exits remain sound); `loop_nodes` + the init exit versions are
+        // unchanged, so the solver enumerates the loop from the same state.
         let rotate = self.faithful_exceptions && self.for_runs_at_least_once(stmt);
         let step_tail = self.lower_body(owner.as_ref(), next, &step_block);
+        let rotated = rotate && step_tail.is_some();
+        self.condition_owners.insert(
+            *condition_span,
+            crate::cfg::ConditionOwner {
+                command: stmt.span(),
+                skips_constant_dead_script: false,
+                true_at_entry: rotated,
+            },
+        );
         if let Some(step_tail) = step_tail {
             if rotate {
                 self.block_mut(&header).terminator = Some(Terminator::Branch {
@@ -575,6 +578,7 @@ impl CfgBuilder<'_> {
             crate::cfg::ConditionOwner {
                 command: stmt.span(),
                 skips_constant_dead_script: matches!(stmt, Statement::While { .. }),
+                true_at_entry: false,
             },
         );
         self.block_mut(&header).terminator = Some(Terminator::Branch {
