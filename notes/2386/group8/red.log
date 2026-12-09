@@ -1,0 +1,63 @@
+   Compiling tcl-compiler v0.1.0 (/home/user/tcl-lsp/rust/tcl-compiler)
+   Compiling ring v0.17.14
+   Compiling tcl-version v0.1.0 (/home/user/tcl-lsp/rust/tcl-version)
+   Compiling x509-parser v0.18.1
+   Compiling tcl-irules v0.1.0 (/home/user/tcl-lsp/rust/tcl-irules)
+   Compiling tcl-sslictcl v0.1.0 (/home/user/tcl-lsp/rust/tcl-sslictcl)
+   Compiling tcl-engine-tclvm v0.1.0 (/home/user/tcl-lsp/rust/tcl-engine-tclvm)
+   Compiling tcl-spec-hooks v0.1.0 (/home/user/tcl-lsp/rust/tcl-spec-hooks)
+   Compiling tcl-diagram v0.1.0 (/home/user/tcl-lsp/rust/tcl-diagram)
+   Compiling tcl-bigip v0.1.0 (/home/user/tcl-lsp/rust/tcl-bigip)
+   Compiling tcl-lsp-core v0.1.0 (/home/user/tcl-lsp/rust/tcl-lsp-core)
+   Compiling tcl-bigip-query v0.1.0 (/home/user/tcl-lsp/rust/tcl-bigip-query)
+   Compiling tcl-spectcl v0.1.0 (/home/user/tcl-lsp/rust/tcl-spectcl)
+   Compiling tcl-lsp-db v0.1.0 (/home/user/tcl-lsp/rust/tcl-lsp-db)
+   Compiling f5-xc v0.1.0 (/home/user/tcl-lsp/rust/f5-xc)
+   Compiling tcl-spec-studio v0.1.0 (/home/user/tcl-lsp/rust/tcl-spec-studio)
+   Compiling tcl-explorer v0.1.0 (/home/user/tcl-lsp/rust/tcl-explorer)
+   Compiling tcl-cli-support v0.1.0 (/home/user/tcl-lsp/rust/tcl-cli-support)
+   Compiling tcl-lsp-server v0.1.0 (/home/user/tcl-lsp/rust/tcl-lsp-server)
+   Compiling tcl-cli v0.1.0 (/home/user/tcl-lsp/rust/tcl-cli)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 58.80s
+     Running tests/value_transfers_cli.rs (/home/user/tcl-lsp/target/debug/build/tcl-cli/9dbc1ffd7ee32751/out/value_transfers_cli-9dbc1ffd7ee32751)
+
+running 1 test
+test opt_seeds_parameters_with_what_the_callee_receives ... FAILED
+
+failures:
+
+---- opt_seeds_parameters_with_what_the_callee_receives stdout ----
+
+thread 'opt_seeds_parameters_with_what_the_callee_receives' (10522) panicked at rust/tcl-cli/tests/value_transfers_cli.rs:2301:13:
+tcl8.4: the loop reads the seed
+proc p {l} {while {[llength $l]} {set l [lrange $l 1 end]}; return $l}
+puts [p {1 2 3}]
+
+---
+proc p {l} {while {[llength $l]} {set l {2 3}}; return {1 2 3}}
+puts [p {1 2 3}]
+
+
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std/src/panicking.rs:676:5
+   1: core::panicking::panic_fmt
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/panicking.rs:80:14
+   2: opt_seeds_parameters_with_what_the_callee_receives
+             at ./tests/value_transfers_cli.rs:2301:13
+   3: value_transfers_cli::opt_seeds_parameters_with_what_the_callee_receives::{closure#0}
+             at ./tests/value_transfers_cli.rs:2280:56
+   4: <value_transfers_cli::opt_seeds_parameters_with_what_the_callee_receives::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/ops/function.rs:250:5
+   5: <fn() -> core::result::Result<(), alloc::string::String> as core::ops::function::FnOnce<()>>::call_once
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/ops/function.rs:250:5
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+
+failures:
+    opt_seeds_parameters_with_what_the_callee_receives
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 45 filtered out; finished in 1.64s
+
+error: test failed, to rerun pass `-p tcl-cli --test value_transfers_cli`
+EXIT 101

@@ -58,3 +58,22 @@ cargo test -p tcl-irule-test --lib tmm_word_boolean_operators_are_rewritten_to_t
 `target/debug/tcl opt --profile full --dialect f5-irules prefix.irul` (wt-2151 build of rust 0f9271d8 + #2151, which
 touches no expr code) folds `expr {! 1 starts_with ""}` and `expr {not 1 starts_with ""}` to `1` (O101) and
 `! ("abc" contains "z")` to `1` — the TMM answers. No compiler change.
+
+## Gates (worktree fast-forwarded to rust b91eb08575, `scripts/dev/agent-build-env.sh`)
+
+- `cargo fmt --all` exit 0, no diff.
+- `cargo test -p tcl-irule-test` exit 0: 10 result lines, 56 passed, 0 failed.
+- `make rust-check` exit 0 (`dialect-drift: OK`; `ok: every xtask gate is reachable from xtask-check`).
+- `make prep-pr` first run exit 2 in `typecheck-ts`: `Cannot find name 'zlib'`, `vscode-languageclient/browser` has no
+  `BrowserMessageReader`. Cause: the worktree's `editors/vscode/node_modules` was half-installed (34 of 66 `@types/node`
+  files, 10643 of 12063 files; no `vscode-languageclient/browser.d.ts`). `make typecheck-ts` alone repeated it. Fixed by
+  `rm -rf node_modules && npm ci` (12063 files, matches the main worktree); `make prep-pr` re-run.
+- `make prep-pr` re-run after `npm ci`: exit 0, tree unchanged (only the three changed files).
+
+## PR https://github.com/bitwisecook/tcl-lsp/pull/2848 (commit 5aa04f3fbd on rust b91eb08575)
+
+One product commit: `rust/tcl-irule-test/tcl/expr_ops.tcl`, `rust/tcl-irule-test/src/live.rs`,
+`docs/design/f5/bigip-irule-parser-measurements.md` §4a. `cargo test -p f5-cli` (same `LiveSession`): 196 passed / 0
+failed on the earlier base 0f9271d8 + the same change.
+
+Exact-head review: Codex summary comment 7537038008 on 5aa04f3 — "Completed", `has_any_findings: false` (2026-12-09T01:27Z).
