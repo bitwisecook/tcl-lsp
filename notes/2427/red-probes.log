@@ -1,0 +1,79 @@
+== red probe /home/user/tracker/notes/2427/i2427_issue.tcl
+binary   /home/user/tcl-lsp/target/debug/tcl  mtime 2026-12-09T02:01:54Z  fresh (newest source rust/tcl-compiler/src/taint.rs 2026-12-09T01:59:58Z)
+run      /home/user/tcl-lsp/target/debug/tcl diag --json --dialect tcl8.6 --show-suppressed /home/user/tracker/notes/2427/i2427_issue.tcl  -> exit 1
+positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units
+FILE                                           DIALECT  LINE1:COL1  LINE0:COL0  SEVERITY  CODE           MESSAGE
+/home/user/tracker/notes/2427/i2427_issue.tcl  tcl8.6   3:10        2:9         warning   W101           eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries.
+/home/user/tracker/notes/2427/i2427_issue.tcl  tcl8.6   5:1         4:0         hint      W302           catch without a result variable silently swallows errors. Consider capturing the result: catch {…} result
+/home/user/tracker/notes/2427/i2427_issue.tcl  tcl8.6   6:1         5:0         warning   W120           "entry" requires `package require Tk`
+/home/user/tracker/notes/2427/i2427_issue.tcl  tcl8.6   -           -           -         optimiser(27)  [suppressed: optimiser-off] optimiser not run on this surface
+FILE                                           DIALECT  RUN_EXIT  DIAGNOSTICS  SUPPRESSED  SHOWN
+/home/user/tracker/notes/2427/i2427_issue.tcl  tcl8.6   1         3            1           4
+(each count is from parsed JSON with the input present in the output; 0 is a real zero)
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-09T02:01:54Z  fresh (newest source rust/tcl-compiler/src/taint.rs 2026-12-09T01:59:58Z)
+root     /home/user/tracker/notes/2427
+file     i2427_issue.tcl  (positionEncoding utf-16)
+3 diagnostic(s) (settled publishDiagnostics)
+FILE             LINE1:COL1  LINE0:COL0  SEVERITY  CODE  MESSAGE
+i2427_issue.tcl  3:10        2:9         warning   W101  eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries.
+i2427_issue.tcl  5:1         4:0         hint      W302  catch without a result variable silently swallows errors. Consider capturing the result: catch {…} result
+i2427_issue.tcl  6:1         5:0         warning   W120  "entry" requires `package require Tk`
+== red probe /home/user/tracker/notes/2427/i2427_mixed.tcl
+binary   /home/user/tcl-lsp/target/debug/tcl  mtime 2026-12-09T02:01:54Z  fresh (newest source rust/tcl-compiler/src/taint.rs 2026-12-09T01:59:58Z)
+run      /home/user/tcl-lsp/target/debug/tcl diag --json --dialect tcl8.6 --show-suppressed /home/user/tracker/notes/2427/i2427_mixed.tcl  -> exit 1
+positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units
+FILE                                           DIALECT  LINE1:COL1  LINE0:COL0  SEVERITY  CODE           MESSAGE
+/home/user/tracker/notes/2427/i2427_mixed.tcl  tcl8.6   4:10        3:9         warning   W101           eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries.
+/home/user/tracker/notes/2427/i2427_mixed.tcl  tcl8.6   6:1         5:0         hint      W302           catch without a result variable silently swallows errors. Consider capturing the result: catch {…} result
+/home/user/tracker/notes/2427/i2427_mixed.tcl  tcl8.6   -           -           -         optimiser(27)  [suppressed: optimiser-off] optimiser not run on this surface
+FILE                                           DIALECT  RUN_EXIT  DIAGNOSTICS  SUPPRESSED  SHOWN
+/home/user/tracker/notes/2427/i2427_mixed.tcl  tcl8.6   1         2            1           3
+(each count is from parsed JSON with the input present in the output; 0 is a real zero)
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-09T02:01:54Z  fresh (newest source rust/tcl-compiler/src/taint.rs 2026-12-09T01:59:58Z)
+root     /home/user/tracker/notes/2427
+file     i2427_mixed.tcl  (positionEncoding utf-16)
+2 diagnostic(s) (settled publishDiagnostics)
+FILE             LINE1:COL1  LINE0:COL0  SEVERITY  CODE  MESSAGE
+i2427_mixed.tcl  4:10        3:9         warning   W101  eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries.
+i2427_mixed.tcl  6:1         5:0         hint      W302  catch without a result variable silently swallows errors. Consider capturing the result: catch {…} result
+== red probe /home/user/tracker/notes/2427/i2427_late.tcl
+binary   /home/user/tcl-lsp/target/debug/tcl  mtime 2026-12-09T02:01:54Z  fresh (newest source rust/tcl-compiler/src/taint.rs 2026-12-09T01:59:58Z)
+run      /home/user/tcl-lsp/target/debug/tcl diag --json --dialect tcl8.6 --show-suppressed /home/user/tracker/notes/2427/i2427_late.tcl  -> exit 1
+positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units
+FILE                                          DIALECT  LINE1:COL1  LINE0:COL0  SEVERITY  CODE           MESSAGE
+/home/user/tracker/notes/2427/i2427_late.tcl  tcl8.6   3:10        2:9         warning   T100           Tainted variable $value flows into eval; possible code injection
+/home/user/tracker/notes/2427/i2427_late.tcl  tcl8.6   3:10        2:9         warning   W101           eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries.
+/home/user/tracker/notes/2427/i2427_late.tcl  tcl8.6   5:1         4:0         warning   W120           "entry" requires `package require Tk`
+/home/user/tracker/notes/2427/i2427_late.tcl  tcl8.6   -           -           -         optimiser(27)  [suppressed: optimiser-off] optimiser not run on this surface
+FILE                                          DIALECT  RUN_EXIT  DIAGNOSTICS  SUPPRESSED  SHOWN
+/home/user/tracker/notes/2427/i2427_late.tcl  tcl8.6   1         3            1           4
+(each count is from parsed JSON with the input present in the output; 0 is a real zero)
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-09T02:01:54Z  fresh (newest source rust/tcl-compiler/src/taint.rs 2026-12-09T01:59:58Z)
+root     /home/user/tracker/notes/2427
+file     i2427_late.tcl  (positionEncoding utf-16)
+3 diagnostic(s) (settled publishDiagnostics)
+FILE            LINE1:COL1  LINE0:COL0  SEVERITY  CODE  MESSAGE
+i2427_late.tcl  3:10        2:9         warning   T100  Tainted variable $value flows into eval; possible code injection
+i2427_late.tcl  3:10        2:9         warning   W101  eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries.
+i2427_late.tcl  5:1         4:0         warning   W120  "entry" requires `package require Tk`
+== red probe /home/user/tracker/notes/2427/i2427_early.tcl
+binary   /home/user/tcl-lsp/target/debug/tcl  mtime 2026-12-09T02:01:54Z  fresh (newest source rust/tcl-compiler/src/taint.rs 2026-12-09T01:59:58Z)
+run      /home/user/tcl-lsp/target/debug/tcl diag --json --dialect tcl8.6 --show-suppressed /home/user/tracker/notes/2427/i2427_early.tcl  -> exit 1
+positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units
+FILE                                           DIALECT  LINE1:COL1  LINE0:COL0  SEVERITY  CODE           MESSAGE
+/home/user/tracker/notes/2427/i2427_early.tcl  tcl8.6   2:16        1:15        hint      W123           Unknown command '.user'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub .user {…} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set.
+/home/user/tracker/notes/2427/i2427_early.tcl  tcl8.6   3:10        2:9         warning   W101           eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries.
+/home/user/tracker/notes/2427/i2427_early.tcl  tcl8.6   5:1         4:0         hint      W302           catch without a result variable silently swallows errors. Consider capturing the result: catch {…} result
+/home/user/tracker/notes/2427/i2427_early.tcl  tcl8.6   -           -           -         optimiser(27)  [suppressed: optimiser-off] optimiser not run on this surface
+FILE                                           DIALECT  RUN_EXIT  DIAGNOSTICS  SUPPRESSED  SHOWN
+/home/user/tracker/notes/2427/i2427_early.tcl  tcl8.6   1         3            1           4
+(each count is from parsed JSON with the input present in the output; 0 is a real zero)
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-09T02:01:54Z  fresh (newest source rust/tcl-compiler/src/taint.rs 2026-12-09T01:59:58Z)
+root     /home/user/tracker/notes/2427
+file     i2427_early.tcl  (positionEncoding utf-16)
+2 diagnostic(s) (settled publishDiagnostics)
+FILE             LINE1:COL1  LINE0:COL0  SEVERITY  CODE  MESSAGE
+i2427_early.tcl  3:10        2:9         warning   W101  eval with substituted arguments risks code injection. Prefer direct invocation or {*}$cmdList to preserve argument boundaries.
+i2427_early.tcl  5:1         4:0         hint      W302  catch without a result variable silently swallows errors. Consider capturing the result: catch {…} result
+Updated 3 paths from the index
+restored: 0 changed
