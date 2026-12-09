@@ -7951,6 +7951,46 @@ mod event_substitution_capture_tests {
         );
     }
 
+    /// Tcl 8.4 reads `$مk(…)` as a variable (its name test takes the low
+    /// byte of U+0645, `E`), so the `[clock s]` sits in an array index there
+    /// and in plain word text from 8.5 on. Both walks must find it: the index
+    /// walk locates the `(` with the release's own name rule.
+    #[test]
+    fn a_tcl84_non_ascii_array_index_substitution_is_captured() {
+        const SOURCE: &str = "foreach x {1} {set v $\u{645}k([clock s])}\n";
+        for dialect in ["tcl8.4", "tcl8.6"] {
+            let mut full = Analyser::new()
+                .with_event_substitution_commands()
+                .analyse(SOURCE, dialect);
+            let mut incremental = Analyser::new()
+                .with_event_substitution_commands()
+                .analyse_per_item(SOURCE, dialect);
+            let rows = sorted_rows(&mut full);
+            assert_eq!(sorted_rows(&mut incremental), rows, "{dialect}");
+            let written = |span: tcl_lexer::Span| &SOURCE[span.as_range()];
+            let summary: Vec<_> = rows
+                .iter()
+                .map(|row| {
+                    (
+                        written(row.head),
+                        row.first_argument.map(written),
+                        row.control_body_owners
+                            .as_deref()
+                            .unwrap_or_default()
+                            .iter()
+                            .map(|owner| written(*owner))
+                            .collect::<Vec<_>>(),
+                    )
+                })
+                .collect();
+            assert_eq!(
+                summary,
+                [("clock", Some("s"), vec!["foreach"])],
+                "{dialect}"
+            );
+        }
+    }
+
     #[test]
     fn completed_event_shell_retains_the_same_positions() {
         let plain = Analyser::new()
