@@ -1004,6 +1004,65 @@ pub fn parse_whole_with(s: &str, flags: ParseFlags) -> Option<Number> {
     (i == b.len()).then_some(p.number)
 }
 
+/// What C's `strtol(text, &stop, 0)` reads from the start of `text`, as 8.4
+/// reads `string is integer`'s `-failindex` (`Tcl_StringObjCmd`), before
+/// [`parse`]'s `TclParseNumber` took that over in 8.5.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CLongPrefix {
+    /// The byte offset `strtol` stops at: past the last digit read, or 0 when
+    /// it read none.
+    pub stop: usize,
+    /// The value read, saturating at the `i128` bounds; `None` when no digit
+    /// was read.
+    pub value: Option<i128>,
+}
+
+/// [`CLongPrefix`] of `text`: leading whitespace, a sign, then a `0x` prefix
+/// and hexadecimal when a hex digit follows it, octal after any other leading
+/// `0`, otherwise decimal, up to the first digit outside that radix. So `08`
+/// reads 0 and stops at 1, and `0xg` reads 0 and stops at 1.
+#[must_use]
+pub fn scan_c_long_prefix(text: &str) -> CLongPrefix {
+    let b = text.as_bytes();
+    let mut i = 0;
+    while b.get(i).copied().is_some_and(is_ws) {
+        i += 1;
+    }
+    let negative = b.get(i) == Some(&b'-');
+    if matches!(b.get(i), Some(b'+' | b'-')) {
+        i += 1;
+    }
+    let radix: u32 = if matches!(b.get(i..i + 2), Some(b"0x" | b"0X"))
+        && b.get(i + 2).is_some_and(u8::is_ascii_hexdigit)
+    {
+        i += 2;
+        16
+    } else if b.get(i) == Some(&b'0') {
+        8
+    } else {
+        10
+    };
+    let start = i;
+    let mut magnitude: u128 = 0;
+    while let Some(digit) = b.get(i).and_then(|&c| char::from(c).to_digit(radix)) {
+        magnitude = magnitude
+            .saturating_mul(u128::from(radix))
+            .saturating_add(u128::from(digit));
+        i += 1;
+    }
+    if i == start {
+        return CLongPrefix {
+            stop: 0,
+            value: None,
+        };
+    }
+    let magnitude = i128::try_from(magnitude).unwrap_or(i128::MAX);
+    CLongPrefix {
+        stop: i,
+        value: Some(if negative { -magnitude } else { magnitude }),
+    }
+}
+
 struct IntScan<'s> {
     end: usize,
     /// Accumulated magnitude (valid only when `!overflow`).
@@ -1218,6 +1277,23 @@ mod tests {
 
     fn n(s: &str) -> Option<Number> {
         parse_whole(s)
+    }
+
+    #[test]
+    fn c_long_prefix_stops_where_strtol_stops() {
+        let scan = |s: &str| {
+            let CLongPrefix { stop, value } = scan_c_long_prefix(s);
+            (stop, value)
+        };
+        assert_eq!(scan(" 12x"), (3, Some(12)));
+        assert_eq!(scan("-0x1fg"), (5, Some(-31)));
+        assert_eq!(scan("017 "), (3, Some(15)));
+        assert_eq!(scan("08"), (1, Some(0)));
+        assert_eq!(scan("0xg"), (1, Some(0)));
+        assert_eq!(scan("4294967296x"), (10, Some(4_294_967_296)));
+        assert_eq!(scan("+"), (0, None));
+        assert_eq!(scan(" x"), (0, None));
+        assert_eq!(scan(""), (0, None));
     }
 
     #[test]

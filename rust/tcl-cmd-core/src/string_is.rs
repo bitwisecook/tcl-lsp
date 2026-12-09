@@ -325,48 +325,12 @@ fn scan_integer(chars: &[char], width: Width, release: TclVersion) -> (bool, i64
 /// any whitespace after it. So `4294967296x` and `2147483648x` fail at -1,
 /// where 8.5 reports 10.
 fn c_int_failindex_8_4(s: &str) -> i64 {
-    let b = s.as_bytes();
-    let mut i = 0;
-    while b
-        .get(i)
-        .is_some_and(|c| matches!(c, b' ' | b'\t' | b'\n' | b'\r' | 0x0b | 0x0c))
-    {
-        i += 1;
+    let number::CLongPrefix { stop, value } = number::scan_c_long_prefix(s);
+    match value {
+        None => 0,
+        Some(value) if i32::try_from(value).is_err() => -1,
+        Some(_) => char_index_of(s, skip_trailing_ws(s, stop)),
     }
-    let negative = b.get(i) == Some(&b'-');
-    if matches!(b.get(i), Some(b'+' | b'-')) {
-        i += 1;
-    }
-    let radix: u32 = if matches!(b.get(i..i + 2), Some(b"0x" | b"0X"))
-        && b.get(i + 2).is_some_and(u8::is_ascii_hexdigit)
-    {
-        i += 2;
-        16
-    } else if b.get(i) == Some(&b'0') {
-        8
-    } else {
-        10
-    };
-    let start = i;
-    let mut magnitude: u128 = 0;
-    while let Some(digit) = b.get(i).and_then(|&c| char::from(c).to_digit(radix)) {
-        magnitude = magnitude
-            .saturating_mul(u128::from(radix))
-            .saturating_add(u128::from(digit));
-        i += 1;
-    }
-    if i == start {
-        return 0;
-    }
-    let limit = if negative {
-        u128::from(i32::MIN.unsigned_abs())
-    } else {
-        u128::from(i32::MAX.unsigned_abs())
-    };
-    if magnitude > limit {
-        return -1;
-    }
-    char_index_of(s, skip_trailing_ws(s, i))
 }
 
 /// Scan a Tcl double (which also accepts every integer spelling), returning
