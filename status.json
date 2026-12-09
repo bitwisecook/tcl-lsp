@@ -13,7 +13,7 @@
   },
   "2408": {
     "status": "other chat",
-    "note": "Fresh Explorer JSON exposes known transfer and const(1) from the unshadowed companion, and no transfer after named or computed builtin mutation. Shared ModuleTransfers still excludes the whole module. Tcl outputs agree, so precision limit remains. 2026-12-08: handed to a separate agent (notes/handoff/2026-12-08-parallel-groups-2.md group 8). Owner: group 8 agent (claimed 2026-12-08, session_017u5g3HJ9ATqUKVm2wX2mTo). Group 8: claimed; queued."
+    "note": "Fresh Explorer JSON exposes known transfer and const(1) from the unshadowed companion, and no transfer after named or computed builtin mutation. Shared ModuleTransfers still excludes the whole module. Tcl outputs agree, so precision limit remains. 2026-12-08: handed to a separate agent (notes/handoff/2026-12-08-parallel-groups-2.md group 8). Owner: group 8 agent (claimed 2026-12-08, session_017u5g3HJ9ATqUKVm2wX2mTo). Group 8: claimed; queued. 2026-12-09 group 8: precision only (outputs match 8.4-9.1): rebinds_builtins() is a module-wide gate in transfer.rs summarise/return_elements and value_transfer may_name_a_summary. Draft: per-procedure gate on the rebound builtins a procedure names. Side findings (not #2408): a user ::tcl::mathfunc that writes the caller frame (repro/mf2408.tcl) and a rebound unknown reached through parray (repro/unk2408.tcl) both print 99 vs 1 after O100/O103 (notes/2408/group8)."
   },
   "2497": {
     "status": "verified complete",
@@ -1185,7 +1185,7 @@
   },
   "2332": {
     "status": "other chat",
-    "note": "Fresh compiler Explorer reports pure true for the exact procedure returning $::seen. The cited work fix 4b3a771ee6 is not merged into rust. Comparing direct-name and local/namespace controls at the shared interprocedural summary owner. Late FunctionUnit facts cannot reach the early CFG-only and method/IR summary entry points. Test-first and owner notes prepared for a shared lowering read fact without repeated token scans. 2026-12-08: handed to a separate agent (notes/handoff/2026-12-08-parallel-groups-2.md group 8). Owner: group 8 agent (claimed 2026-12-08, session_017u5g3HJ9ATqUKVm2wX2mTo). Group 8: claimed; queued."
+    "note": "Fresh compiler Explorer reports pure true for the exact procedure returning $::seen. The cited work fix 4b3a771ee6 is not merged into rust. Comparing direct-name and local/namespace controls at the shared interprocedural summary owner. Late FunctionUnit facts cannot reach the early CFG-only and method/IR summary entry points. Test-first and owner notes prepared for a shared lowering read fact without repeated token scans. 2026-12-08: handed to a separate agent (notes/handoff/2026-12-08-parallel-groups-2.md group 8). Owner: group 8 agent (claimed 2026-12-08, session_017u5g3HJ9ATqUKVm2wX2mTo). Group 8: claimed; queued. 2026-12-09 group 8: correctness bug reproduced on rust 709c27f2+#2339: explore reports pure for return $::seen and $::ns::v (the [set ::seen]/global forms are impure). With a read trace, tclsh 8.5-9.1 print traced/ok, the O103 rewrite prints ok. Cause: interprocedural scan_statement records no substitution read of a qualified/global-aliased name. Draft: note_outer_reads through ssa::uses_of_classified (notes/2332/group8)."
   },
   "2337": {
     "status": "fixed",
@@ -1333,7 +1333,7 @@
   },
   "2407": {
     "status": "other chat",
-    "note": "Exact frozen Explorer shows no twice transfer summary and two unseen-call markers despite the later defined bump summary. Current binding timeline represents earlier snapshots too. Closed work-only candidate absent from rust. 2026-12-08: handed to a separate agent (notes/handoff/2026-12-08-parallel-groups-2.md group 8). Owner: group 8 agent (claimed 2026-12-08, session_017u5g3HJ9ATqUKVm2wX2mTo). Group 8: claimed; queued."
+    "note": "Exact frozen Explorer shows no twice transfer summary and two unseen-call markers despite the later defined bump summary. Current binding timeline represents earlier snapshots too. Closed work-only candidate absent from rust. 2026-12-08: handed to a separate agent (notes/handoff/2026-12-08-parallel-groups-2.md group 8). Owner: group 8 agent (claimed 2026-12-08, session_017u5g3HJ9ATqUKVm2wX2mTo). Group 8: claimed; queued. 2026-12-09 group 8: precision only (outputs match 8.4-9.1; puts [c] not folded): a body's entry bindings come from its definition point, so a call to a later-defined proc is unseen and gets no summary. Draft: DefinitionReach::body_runs_after via eager may_run_from; soundness of eager-run (update/vwait callbacks) unverified (notes/2407/group8)."
   },
   "2417": {
     "status": "verified complete",

@@ -1,0 +1,304 @@
+diff --git a/docs/design/compiler/precision-limitations.md b/docs/design/compiler/precision-limitations.md
+index 5233364b3d..fdd5864a56 100644
+--- a/docs/design/compiler/precision-limitations.md
++++ b/docs/design/compiler/precision-limitations.md
+@@ -359,19 +359,32 @@ Why it has not been done: evaluating a statement's writes where its result
+ is not known is a change to the pair's evaluation for every nested command,
+ the registry's routes included, not the summary's.
+ 
+-## Open — a module that rebinds any builtin summarises no procedure
+-
+-A module that rebinds a builtin — a `proc` named like one, a `rename` or an
+-alias onto one, or a rebinding whose subject the scan cannot name — has no
+-transfer summaries at all (`ModuleCommandMutations::rebinds_builtins`). The
+-flow graph lowers a builtin to a typed statement (`set`, `incr`, `expr`) with
+-no call in it, so a call to the module's replacement there is invisible to
+-the summary's call walk, which could then miss a frame the replacement
+-reaches. Every call to a procedure of such a module keeps the widening.
+-
+-Why it has not been done: telling which typed statements a rebinding moves
+-is the lowering's question, answered per command; the conservative rule
+-holds until a rebinding module motivates the precise one.
++## Open — a rebinding no command word names summarises no procedure
++
++A procedure that names a builtin the module rebinds — a `proc` named like
++one, a `rename` or an alias onto one — has no transfer summary, and neither
++has a caller of it. The flow graph lowers a builtin to a typed statement
++(`set`, `incr`, `expr`) with no call in it, so the summary reads the
++procedure's typed-lowering inventory (`cfg::Function::command_binding_sites`
++and the `expr` an `AssignExpr` fused) beside its calls, and a procedure that
++names no rebound builtin keeps its summary (#2408):
++
++```tcl
++proc incr {args} {puts shadowed; return 0}
++proc bump {name} {upvar 1 $name v; set v [expr {$v + 1}]}
++proc c {} {set x 0; bump x; return $x}
++proc user {} {set y 0; incr y; return $y}
++```
++
++`bump` and `c` are summarised and `puts [c]` folds to `puts 1`; `user` is
++not. A module whose rebinding no command word names — one whose subject the
++scan cannot spell (`rename $old {}`), or a math function, which `expr`
++reaches through its function-call production alone — still has no transfer
++summaries at all (`ModuleCommandMutations::rebinds_an_unnamed_builtin`).
++
++Why it has not been done: a math function's call is an `expr` operand, not
++a command the summary's call walk visits, and a subject the scan cannot
++spell may be any name.
+ 
+ ## Open — a procedure that hands on a local linked to a place it cannot name has no transfer summary
+ 
+diff --git a/rust/tcl-cli/tests/value_transfers_cli.rs b/rust/tcl-cli/tests/value_transfers_cli.rs
+index 49c3257219..df8f84380b 100644
+--- a/rust/tcl-cli/tests/value_transfers_cli.rs
++++ b/rust/tcl-cli/tests/value_transfers_cli.rs
+@@ -2265,3 +2265,32 @@ fn opt_folds_format_g_whatever_tcl_precision_holds() {
+         rewrite_behaves_alike(source, series, &tclsh);
+     }
+ }
++
++/// A module that shadows `incr` keeps the transfer summaries of the
++/// procedures that do not name it, so `tcl opt` folds `puts [c]` to the
++/// `puts 1` it gives with no shadow, and keeps the call to `user`, whose
++/// `incr y` runs the module's `proc` (#2408). The original and the
++/// optimised program print `1`, `shadowed` and `0` under every release.
++#[test]
++fn opt_folds_a_caller_where_the_module_shadows_a_builtin_it_does_not_name() {
++    let source = "proc incr {args} {puts shadowed; return 0}\n\
++        proc bump {name} {upvar 1 $name v; set v [expr {$v + 1}]}\n\
++        proc c {} {set x 0; bump x; return $x}\n\
++        proc user {} {set y 0; incr y; return $y}\n\
++        puts [c]\nputs [user]\n";
++    let tclshs = tclshs_from("8.4");
++    for series in RELEASES {
++        let optimised = statements_of(&opt_under(source, series));
++        assert!(optimised.contains("puts 1\n"), "tcl{series}: {optimised}");
++        assert!(optimised.contains("puts [user]"), "tcl{series}: {optimised}");
++        for (_, tclsh) in tclshs.iter().filter(|(found, _)| *found == series) {
++            for text in [source, optimised.as_str()] {
++                assert_eq!(
++                    run_tclsh(tclsh, text),
++                    Some((true, "1\nshadowed\n0\n".to_owned())),
++                    "tclsh{series}:\n{text}"
++                );
++            }
++        }
++    }
++}
+diff --git a/rust/tcl-compiler/src/command_binding.rs b/rust/tcl-compiler/src/command_binding.rs
+index e5b4715d1f..8805a56d3c 100644
+--- a/rust/tcl-compiler/src/command_binding.rs
++++ b/rust/tcl-compiler/src/command_binding.rs
+@@ -4775,6 +4775,32 @@ impl ModuleCommandMutations {
+         !self.names.is_empty() || self.rebinding_subjects != RebindingSubjects::AllNameable
+     }
+ 
++    /// [`Self::rebinds_builtins`] for the one builtin `command_name`: a
++    /// shadowing `proc`, a `rename` or alias onto it, or a rebinding whose
++    /// subject this scan could not name. The module rebinds some builtin
++    /// exactly when it rebinds one this answers for.
++    #[must_use]
++    pub(crate) fn rebinds_builtin(&self, command_name: &str) -> bool {
++        self.rebinding_subjects != RebindingSubjects::AllNameable
++            || (!self.names.is_empty() && self.names.contains(&nqn(command_name)))
++    }
++
++    /// Whether the module may rebind a builtin that no command word of the
++    /// code running it names: a rebinding whose subject this scan could not
++    /// name, or a math function, which `expr` reaches through its
++    /// function-call production alone
++    /// ([`tcl_registry::mathfunc::is_in_mathfunc_namespace`]). A consumer
++    /// that bars only the code naming a rebound builtin
++    /// ([`Self::rebinds_builtin`]) bars all code while this holds.
++    #[must_use]
++    pub(crate) fn rebinds_an_unnamed_builtin(&self) -> bool {
++        self.rebinding_subjects != RebindingSubjects::AllNameable
++            || self
++                .names
++                .iter()
++                .any(|name| tcl_registry::mathfunc::is_in_mathfunc_namespace(name))
++    }
++
+     /// The **named-subject** half of [`Self::trusts_proc_binding`], as
+     /// [`Self::observed_binding_is_the_builtin`] is of [`Self::trusts`]: no
+     /// `rename` or alias in the module names `proc_name`, and it sits in no
+diff --git a/rust/tcl-compiler/src/interprocedural/transfer.rs b/rust/tcl-compiler/src/interprocedural/transfer.rs
+index 34a6f58d85..c7638ab65f 100644
+--- a/rust/tcl-compiler/src/interprocedural/transfer.rs
++++ b/rust/tcl-compiler/src/interprocedural/transfer.rs
+@@ -467,7 +467,10 @@ impl<'a> ModuleProcedures<'a> {
+         function: &str,
+     ) -> Option<tcl_registry::TclType> {
+         let qname = self.resolve(head, function, FoldTrust::ObservedBindings)?;
+-        if self.mutations.rebinds_builtins() {
++        // Where the module rebinds a builtin, only a procedure the summary
++        // walk cleared — it names no rebound builtin, nor does a callee —
++        // keeps its typed statements' meaning.
++        if self.mutations.rebinds_builtins() && !self.summaries.borrow().contains_key(&qname) {
+             return None;
+         }
+         if let Some(summary) = self.return_elements.borrow().get(&qname) {
+@@ -865,9 +868,11 @@ impl<'a> ModuleProcedures<'a> {
+ 
+     /// Compute every procedure's summary, callees before callers.
+     fn summarise(&self, inputs: &ModuleInputs<'_>, rounds: RecursionLimit) {
+-        // A module that may rebind a builtin may turn a typed statement into
+-        // a call this scan cannot see.
+-        if inputs.mutations.rebinds_builtins() {
++        // A rebinding no command word names may have moved any statement's
++        // command. A rebinding the module names bars only the procedures
++        // naming it ([`typed_heads_stand`], [`Self::callee`]) and, through
++        // the barrier loop, their callers (#2408).
++        if inputs.mutations.rebinds_an_unnamed_builtin() {
+             return;
+         }
+         let mut names: Vec<&str> = inputs.cfg.procedures.keys().map(String::as_str).collect();
+@@ -909,6 +914,7 @@ impl<'a> ModuleProcedures<'a> {
+         let body_bytes = declared.span.end().saturating_sub(declared.span.start()) as usize;
+         if body_bytes > crate::ssa::DEEP_ANALYSIS_BODY_BYTES
+             || crate::ssa::is_complexity_guarded(cfg)
++            || !typed_heads_stand(cfg, inputs.mutations)
+             || inputs
+                 .frames
+                 .get(qname)
+@@ -1169,11 +1175,12 @@ impl<'a> ModuleProcedures<'a> {
+ 
+     /// Classify one command head `function` runs: a procedure of the module
+     /// whose binding stands is a callee, a command the registry knows is no
+-    /// callee, and anything else is a barrier. A registry command can still
+-    /// run a script of the module's — `eval`, `uplevel`, `apply`, `after`,
+-    /// `namespace eval` — and the summary stays right for it by other facts:
+-    /// a script that reaches the caller's frame leaves the frame open
+-    /// ([`frame_is_closed`]), a script word the scan cannot read is opaque
++    /// callee, and anything else — a builtin the module rebinds among them —
++    /// is a barrier. A registry command can still run a script of the
++    /// module's — `eval`, `uplevel`, `apply`, `after`, `namespace eval` — and
++    /// the summary stays right for it by other facts: a script that reaches
++    /// the caller's frame leaves the frame open ([`frame_is_closed`]), a
++    /// script word the scan cannot read is opaque
+     /// (`evaluated_command_substitutions(...).opaque`), and a local such a
+     /// script writes is one the lattice takes as written by unseen code.
+     fn callee(
+@@ -1183,7 +1190,10 @@ impl<'a> ModuleProcedures<'a> {
+         inputs: &ModuleInputs<'_>,
+         callees: &mut BTreeSet<String>,
+     ) -> Option<()> {
+-        if head.is_empty() || head.contains(['$', '[']) {
++        if head.is_empty()
++            || head.contains(['$', '['])
++            || inputs.mutations.rebinds_builtin(head)
++        {
+             return None;
+         }
+         if self.resolve_any(head, function).is_some() {
+@@ -1817,6 +1827,36 @@ fn reaching_versions(
+     versions
+ }
+ 
++/// Whether every command `cfg` lowered to a typed statement still denotes
++/// the builtin its lowering assumed. Typed lowering leaves no call for such
++/// a command — `incr y` is an `Incr`, `set v [expr {…}]` an `AssignExpr` —
++/// so a `proc incr` the module defines would run code no call of the summary
++/// shows. The heads are the flow graph's own typed-lowering inventory
++/// ([`CfgFunction::command_binding_sites`]) and the `expr` an `AssignExpr`
++/// fused, the one binding a statement keeps outside it; each is asked by
++/// its source spelling and by the builtin it was lowered as, which differ
++/// for an alias.
++fn typed_heads_stand(cfg: &CfgFunction, mutations: &ModuleCommandMutations) -> bool {
++    let fused = cfg
++        .blocks
++        .values()
++        .flat_map(|block| &block.statements)
++        .filter_map(|statement| match statement {
++            Statement::AssignExpr {
++                command_binding, ..
++            } => command_binding.as_ref(),
++            _ => None,
++        });
++    cfg.command_binding_sites
++        .iter()
++        .map(|site| &site.binding)
++        .chain(fused)
++        .all(|binding| {
++            !mutations.rebinds_builtin(&binding.name)
++                && !mutations.rebinds_builtin(&binding.identity)
++        })
++}
++
+ /// Whether a procedure's caller-frame effects are all `Name` links its
+ /// summary can follow: each a level-1 `upvar` of one parameter's value onto
+ /// one local of its own, with no other frame reached.
+@@ -2432,6 +2472,47 @@ mod tests {
+         );
+     }
+ 
++    /// A builtin the module rebinds bars the procedures that name it — as a
++    /// typed statement (`incr y`, the `expr` of `set v [expr {…}]`) or as a
++    /// call — and their callers, and no other procedure (#2408): tclsh 8.4
++    /// to 9.1 print `1 shadowed 0` for `puts [c]; puts [user]` here. A
++    /// rebinding whose subject the scan cannot name, or of a math function
++    /// `expr` reaches with no command word, still bars every procedure.
++    #[test]
++    fn a_rebound_builtin_bars_only_the_procedures_naming_it() {
++        let bump = "proc bump {name} {upvar 1 $name v; set v [expr {$v + 1}]}\n\
++            proc c {} {set x 0; bump x; return $x}\n";
++        let source = format!(
++            "proc incr {{args}} {{puts shadowed; return 0}}\n{bump}\
++             proc user {{}} {{set y 0; incr y; return $y}}\n\
++             proc nested {{}} {{set y 0; set z [incr y]; return $y}}\n\
++             proc via {{}} {{set y 0; user; return $y}}\n"
++        );
++        let found = summaries(&source, "tcl8.6");
++        for summarised in ["::bump", "::c"] {
++            assert!(found.contains_key(summarised), "{summarised}: {found:?}");
++        }
++        for barred in ["::user", "::nested", "::via"] {
++            assert!(!found.contains_key(barred), "{barred}: {found:?}");
++        }
++        let source = format!(
++            "proc expr {{args}} {{return 0}}\n{bump}\
++             proc keep {{name}} {{upvar 1 $name v; set v 1}}\n"
++        );
++        let found = summaries(&source, "tcl8.6");
++        assert!(found.contains_key("::keep"), "{found:?}");
++        for barred in ["::bump", "::c"] {
++            assert!(!found.contains_key(barred), "{barred}: {found:?}");
++        }
++        for rebinding in [
++            "set old incr\nrename $old {}\n",
++            "proc ::tcl::mathfunc::abs {x} {return 0}\n",
++        ] {
++            let found = summaries(&format!("{rebinding}{bump}"), "tcl8.6");
++            assert!(found.is_empty(), "{rebinding}: {found:?}");
++        }
++    }
++
+     /// A call that omits a `Name` parameter names the place the parameter's
+     /// default spells, as Tcl binds the default; a word count the callee's
+     /// parameters reject is a call that never completes; and a default that
+diff --git a/rust/tcl-compiler/src/value_transfer.rs b/rust/tcl-compiler/src/value_transfer.rs
+index f8112267cc..17028238ac 100644
+--- a/rust/tcl-compiler/src/value_transfer.rs
++++ b/rust/tcl-compiler/src/value_transfer.rs
+@@ -1390,15 +1390,17 @@ impl<'a> LatticeDriver<'a> {
+ 
+     /// Whether `head` may name a procedure of the module a transfer summary
+     /// answers for, as a run that holds no module can tell: the module has
+-    /// summaries only at the deep tier and where it rebinds no builtin,
+-    /// and a registry command whose binding the module leaves
+-    /// standing names none.
++    /// summaries only at the deep tier and where it rebinds no builtin that
++    /// no command word names
++    /// ([`crate::command_binding::ModuleCommandMutations::rebinds_an_unnamed_builtin`]),
++    /// and a registry command whose binding the module leaves standing names
++    /// none.
+     fn may_name_a_summary(&self, head: &str) -> bool {
+         let Some(folds) = self.folds else {
+             return true;
+         };
+         self.context.tier == AnalysisTier::Deep
+-            && !folds.mutations.rebinds_builtins()
++            && !folds.mutations.rebinds_an_unnamed_builtin()
+             && (!self.trusted(head)
+                 || self
+                     .registry
