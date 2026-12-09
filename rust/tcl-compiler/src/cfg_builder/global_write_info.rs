@@ -179,10 +179,8 @@ pub(crate) fn detect_global_write_procs_with_bindings(
     let mut entries: Vec<(&String, &crate::ir::Procedure)> = module.procedures.iter().collect();
     entries.sort_by(|a, b| a.0.cmp(b.0));
     for (qname, proc) in &entries {
-        let (holder, _) = tcl_syntax::naming::key_holder_and_tail(qname);
-        let namespace = if holder.is_empty() { "::" } else { holder };
         let (mut info, calls, calls_opaque) =
-            body_global_writes_and_calls(&proc.body, registry, aliases, namespace);
+            body_global_writes_and_calls(&proc.body, registry, aliases, &proc.execution_namespace);
         info.opaque_global_frame |= calls_opaque;
         for key in registered_keys(qname) {
             own.entry(key.clone()).or_default().union_from(&info);

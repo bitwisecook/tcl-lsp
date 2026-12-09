@@ -22,8 +22,12 @@
 //! pointer.  A **pack**-declared one is a Tcl body running on a sandboxed VM,
 //! which the registry must not know about — the hook host owns that
 //! (`docs/design/registry/spec-packs.md`, "Two layers, deliberately").  This module is
-//! the seam between them, and it holds exactly three things:
+//! the seam between them, and it holds these things:
 //!
+//! - **The native index.** `FIELD -native ID` names a *shipped* hook instead
+//!   of supplying a body. [`native_id`] is the one id grammar, and
+//!   [`shipped_native`] answers an id from the compiled-in specs themselves,
+//!   so no hand table can fall out of step with the registry.
 //! - **Slots and thunks.** A pack hook is allocated a [`HookSlot`] and the
 //!   spec is built with the matching thunk from [`const_fold_fn`] and friends.
 //!   The thunk is an ordinary function pointer of the family's shipped type,
@@ -62,13 +66,14 @@ use tcl_dialect::TclVersion;
 use crate::arg_role::{AppendedArity, ArgRole};
 use crate::clause_shape::{ClauseShapeChecker, ClauseShapeError};
 use crate::hooks::{ConstFoldFn, VersionedConstFoldFn};
-use crate::hover::{OptionValueHook, OptionValueOutcome, ScriptTiming};
+use crate::hover::{OptionSpec, OptionValueHook, OptionValueOutcome, ScriptTiming};
 use crate::invocation_words::{
     CommandPrefixArguments, InvocationArguments, InvocationWord, InvocationWordKind,
 };
 use crate::literal_validation::{LiteralArgumentValidation, LiteralArgumentValidator};
 use crate::spec::{
-    ArgRoleResolver, CommandPrefixResolver, ConstraintsHook, ContextGate, ScriptTimingResolver,
+    ArgRoleResolver, CommandPrefixResolver, CommandSpec, ConstraintsHook, ContextGate,
+    ScriptTimingResolver, SubCommand,
 };
 use crate::state_transition::{
     AliasWords, CallerFrameSelection, StateTransition, StateTransitionResolver, StateTransitions,
@@ -265,240 +270,244 @@ impl HookFamily {
     }
 }
 
-/// A native implementation, named `SCOPE::FIELD`
-/// (`docs/design/compiler/value-evaluation.md` § *`-native ID`, and the
-/// per-family catalogues*). `SCOPE` is the command name, `command::subcommand`
-/// for a subcommand-scoped field, or `command::subcommand::-option` for an
-/// option-scoped one; `FIELD` is the field's own DSL keyword
-/// ([`HookFamily::field`], or `semantics` / `evaluate` / `facts`, the two
-/// statements no family owns and the one that is also `HookFamily::Evaluate`
-/// itself).
+/// The `-native ID` that names a `family` field hanging off `scope`:
+/// `SCOPE::FIELD` (`docs/design/compiler/value-evaluation.md` § *`-native ID`,
+/// and the per-family catalogues*). `SCOPE` is the command name,
+/// `command::subcommand` for a subcommand-scoped field,
+/// `command::CLASS::method` for an instance method's, and the owning scope
+/// followed by `::-option` for an option row's; `FIELD` is
+/// [`HookFamily::field`], so `string`'s `is` subcommand's versioned folder is
+/// `string::is::const_fold_versioned` and `return`'s `-errorstack` arity hook
+/// is `return::-errorstack::options.arity_hook`.
 ///
-/// Every family and those two extra fields gets one of these tables below,
-/// each keyed by the full id, holding the shipped Rust value the id names.
-/// An empty table means nothing this build ships is reachable by id yet —
-/// not that the field cannot be declared natively — and every `-native ID`
-/// still keeps loading; it only ever fails to resolve.
-/// `rust/tcl-spectcl/src/loader.rs`'s `native_hook_tables_cover_their_catalogues`
-/// holds each table's id set level with `tcl_spectcl::catalogue`'s picker
-/// list of the same name, so a table that gains a shipped entry and a
-/// catalogue that does not name it fail the same assertion, from either
-/// side.
-pub const ARG_ROLE_RESOLVER_NATIVE: &[(&str, ArgRoleResolver)] = &[(
-    "string::is::arg_role_resolver",
-    crate::commands::tcl::string_is_arg_roles,
-)];
+/// The one grammar: the loader checks a pack's id against it, the `SpecTcl`
+/// renderer writes it, and [`shipped_native`] is keyed by it.
+#[must_use]
+pub fn native_id(scope: &str, family: HookFamily) -> String {
+    native_field_id(scope, family.field())
+}
 
-/// See [`ARG_ROLE_RESOLVER_NATIVE`].
-pub const COMMAND_PREFIX_RESOLVER_NATIVE: &[(&str, CommandPrefixResolver)] = &[];
+/// [`native_id`] for a field no family owns — `semantics` and `facts` — by
+/// the same rule.
+#[must_use]
+pub fn native_field_id(scope: &str, field: &str) -> String {
+    format!("{scope}::{field}")
+}
 
-/// See [`ARG_ROLE_RESOLVER_NATIVE`].
-pub const SCRIPT_TIMING_RESOLVER_NATIVE: &[(&str, ScriptTimingResolver)] = &[];
-
-/// See [`ARG_ROLE_RESOLVER_NATIVE`]. The shipped folders' unversioned
-/// constant folders, keyed by the command or subcommand each folds
-/// (`docs/design/compiler/value-evaluation.md`'s worked example).
-pub const CONST_FOLD_NATIVE: &[(&str, ConstFoldFn)] = &[
-    // `fold_range` itself is `VersionedConstFoldFn`-shaped (it reads the
-    // release); the unversioned slot `string range` actually ships is the
-    // unanimous-answer wrapper around it.
-    (
-        "string::range::const_fold",
-        crate::commands::tcl::fold_range_unanimous,
-    ),
-    (
-        "string::replace::const_fold",
-        crate::commands::tcl::fold_replace,
-    ),
-    ("regsub::const_fold", crate::commands::tcl::fold_regsub),
-    ("scan::const_fold", crate::commands::tcl::fold_scan),
-    ("list::const_fold", crate::const_fold::fold_list),
-    ("lindex::const_fold", crate::const_fold::fold_lindex),
-    ("concat::const_fold", crate::const_fold::fold_concat),
-    ("llength::const_fold", crate::const_fold::fold_llength),
-    ("lreverse::const_fold", crate::const_fold::fold_lreverse),
-    ("join::const_fold", crate::const_fold::fold_join),
-    ("split::const_fold", crate::const_fold::fold_split),
-    ("lrepeat::const_fold", crate::const_fold::fold_lrepeat),
-    ("lrange::const_fold", crate::const_fold::fold_lrange),
-    ("dict::get::const_fold", crate::const_fold::fold_dict_get),
-    (
-        "dict::exists::const_fold",
-        crate::const_fold::fold_dict_exists,
-    ),
-    ("dict::size::const_fold", crate::const_fold::fold_dict_size),
-    ("dict::keys::const_fold", crate::const_fold::fold_dict_keys),
-    (
-        "dict::values::const_fold",
-        crate::const_fold::fold_dict_values,
-    ),
-    (
-        "dict::create::const_fold",
-        crate::const_fold::fold_dict_create,
-    ),
-    (
-        "dict::merge::const_fold",
-        crate::const_fold::fold_dict_merge,
-    ),
-    // The `::tcl::dict::` spellings are commands of their own
-    // (`qualified_specs()`), each carrying its subcommand's folder.
-    (
-        "::tcl::dict::get::const_fold",
-        crate::const_fold::fold_dict_get,
-    ),
-    (
-        "::tcl::dict::exists::const_fold",
-        crate::const_fold::fold_dict_exists,
-    ),
-    (
-        "::tcl::dict::size::const_fold",
-        crate::const_fold::fold_dict_size,
-    ),
-    (
-        "::tcl::dict::keys::const_fold",
-        crate::const_fold::fold_dict_keys,
-    ),
-    (
-        "::tcl::dict::values::const_fold",
-        crate::const_fold::fold_dict_values,
-    ),
-    (
-        "::tcl::dict::create::const_fold",
-        crate::const_fold::fold_dict_create,
-    ),
-    (
-        "::tcl::dict::merge::const_fold",
-        crate::const_fold::fold_dict_merge,
-    ),
-    ("string::cat::const_fold", crate::commands::tcl::fold_cat),
-    (
-        "string::compare::const_fold",
-        crate::commands::tcl::fold_compare,
-    ),
-    (
-        "string::equal::const_fold",
-        crate::commands::tcl::fold_equal,
-    ),
-    (
-        "string::first::const_fold",
-        crate::commands::tcl::fold_first,
-    ),
-    (
-        "string::index::const_fold",
-        crate::commands::tcl::fold_index,
-    ),
-    ("string::last::const_fold", crate::commands::tcl::fold_last),
-    (
-        "string::length::const_fold",
-        crate::commands::tcl::fold_length,
-    ),
-    (
-        "string::map::const_fold",
-        crate::commands::tcl::fold_string_map,
-    ),
-    (
-        "string::match::const_fold",
-        crate::commands::tcl::fold_match,
-    ),
-    (
-        "string::repeat::const_fold",
-        crate::commands::tcl::fold_repeat,
-    ),
-    (
-        "string::reverse::const_fold",
-        crate::commands::tcl::fold_reverse,
-    ),
-    (
-        "string::tolower::const_fold",
-        crate::commands::tcl::fold_tolower,
-    ),
-    (
-        "string::totitle::const_fold",
-        crate::commands::tcl::fold_totitle,
-    ),
-    (
-        "string::toupper::const_fold",
-        crate::commands::tcl::fold_toupper,
-    ),
-    ("string::trim::const_fold", crate::commands::tcl::fold_trim),
-    (
-        "string::trimleft::const_fold",
-        crate::commands::tcl::fold_trimleft,
-    ),
-    (
-        "string::trimright::const_fold",
-        crate::commands::tcl::fold_trimright,
-    ),
-    (
-        "namespace::qualifiers::const_fold",
-        crate::commands::tcl::fold_qualifiers,
-    ),
-    (
-        "namespace::tail::const_fold",
-        crate::commands::tcl::fold_tail,
-    ),
-    ("subst::const_fold", crate::commands::tcl::fold_subst),
-];
-
-/// See [`ARG_ROLE_RESOLVER_NATIVE`]. The shipped folders' release-aware
-/// constant folders.
-pub const CONST_FOLD_VERSIONED_NATIVE: &[(&str, VersionedConstFoldFn)] = &[
-    (
-        "string::is::const_fold_versioned",
-        crate::commands::tcl::fold_is,
-    ),
-    (
-        "string::range::const_fold_versioned",
-        crate::commands::tcl::fold_range,
-    ),
-    (
-        "format::const_fold_versioned",
-        crate::commands::tcl::fold_format,
-    ),
-    (
-        "regsub::const_fold_versioned",
-        crate::commands::tcl::fold_regsub_versioned,
-    ),
-];
-
-/// [`crate::spec::CommandSpec::taint_sink_gate`]'s function-pointer shape,
-/// named so [`TAINT_SINK_GATE_NATIVE`]'s element type stays under clippy's
-/// `type_complexity` threshold.
+/// [`crate::spec::CommandSpec::taint_sink_gate`]'s function-pointer shape.
 pub type TaintSinkGateFn = fn(&[&str]) -> bool;
 
-/// See [`ARG_ROLE_RESOLVER_NATIVE`].
-pub const TAINT_SINK_GATE_NATIVE: &[(&str, TaintSinkGateFn)] = &[];
+/// A shipped hook: what `FIELD -native ID` installs, one variant per family a
+/// spec field holds as a function pointer.
+#[derive(Debug, Clone, Copy)]
+pub enum NativeHook {
+    /// An `arg_role_resolver`.
+    ArgRoleResolver(ArgRoleResolver),
+    /// A `command_prefix_resolver`.
+    CommandPrefixResolver(CommandPrefixResolver),
+    /// A `script_timing_resolver`.
+    ScriptTimingResolver(ScriptTimingResolver),
+    /// A `const_fold`.
+    ConstFold(ConstFoldFn),
+    /// A `const_fold_versioned`.
+    ConstFoldVersioned(VersionedConstFoldFn),
+    /// A `taint_sink_gate`.
+    TaintSinkGate(TaintSinkGateFn),
+    /// A `context_gate`.
+    ContextGate(ContextGate),
+    /// A `literal_argument_validator`.
+    LiteralArgumentValidator(LiteralArgumentValidator),
+    /// A `clause_shape_check`.
+    ClauseShapeCheck(ClauseShapeChecker),
+    /// An option row's `-arity-hook`.
+    OptionArity(OptionValueHook),
+    /// A `constraints` hook.
+    Constraints(ConstraintsHook),
+}
 
-/// See [`ARG_ROLE_RESOLVER_NATIVE`].
-pub const CONTEXT_GATE_NATIVE: &[(&str, ContextGate)] = &[];
+impl NativeHook {
+    /// The family whose field this hook fills.
+    #[must_use]
+    pub fn family(self) -> HookFamily {
+        match self {
+            Self::ArgRoleResolver(_) => HookFamily::ArgRoleResolver,
+            Self::CommandPrefixResolver(_) => HookFamily::CommandPrefixResolver,
+            Self::ScriptTimingResolver(_) => HookFamily::ScriptTimingResolver,
+            Self::ConstFold(_) => HookFamily::ConstFold,
+            Self::ConstFoldVersioned(_) => HookFamily::ConstFoldVersioned,
+            Self::TaintSinkGate(_) => HookFamily::TaintSinkGate,
+            Self::ContextGate(_) => HookFamily::ContextGate,
+            Self::LiteralArgumentValidator(_) => HookFamily::LiteralArgumentValidator,
+            Self::ClauseShapeCheck(_) => HookFamily::ClauseShapeCheck,
+            Self::OptionArity(_) => HookFamily::OptionArity,
+            Self::Constraints(_) => HookFamily::Constraints,
+        }
+    }
 
-/// See [`ARG_ROLE_RESOLVER_NATIVE`].
-pub const LITERAL_ARGUMENT_VALIDATOR_NATIVE: &[(&str, LiteralArgumentValidator)] = &[];
+    /// Whether both are the same function.
+    fn same(self, other: Self) -> bool {
+        use std::ptr::fn_addr_eq;
+        match (self, other) {
+            (Self::ArgRoleResolver(a), Self::ArgRoleResolver(b)) => fn_addr_eq(a, b),
+            (Self::CommandPrefixResolver(a), Self::CommandPrefixResolver(b)) => fn_addr_eq(a, b),
+            (Self::ScriptTimingResolver(a), Self::ScriptTimingResolver(b)) => fn_addr_eq(a, b),
+            (Self::ConstFold(a), Self::ConstFold(b)) => fn_addr_eq(a, b),
+            (Self::ConstFoldVersioned(a), Self::ConstFoldVersioned(b)) => fn_addr_eq(a, b),
+            (Self::TaintSinkGate(a), Self::TaintSinkGate(b)) => fn_addr_eq(a, b),
+            (Self::ContextGate(a), Self::ContextGate(b)) => fn_addr_eq(a, b),
+            (Self::LiteralArgumentValidator(a), Self::LiteralArgumentValidator(b)) => {
+                fn_addr_eq(a, b)
+            }
+            (Self::ClauseShapeCheck(a), Self::ClauseShapeCheck(b)) => fn_addr_eq(a, b),
+            (Self::OptionArity(a), Self::OptionArity(b)) => fn_addr_eq(a, b),
+            (Self::Constraints(a), Self::Constraints(b)) => fn_addr_eq(a, b),
+            _ => false,
+        }
+    }
+}
 
-/// See [`ARG_ROLE_RESOLVER_NATIVE`].
-pub const CLAUSE_SHAPE_CHECK_NATIVE: &[(&str, ClauseShapeChecker)] = &[];
+/// What a `-native ID` names among the compiled-in hooks.
+#[derive(Debug, Clone, Copy)]
+pub enum NativeLookup {
+    /// The one function every shipped spec at that id carries.
+    Shipped(NativeHook),
+    /// Two shipped specs carry different functions under the same id —
+    /// `regexp`'s Tcl 9.0 resolver is not its 8.x one, and iRules' `after`
+    /// is not Tcl's — so the id alone cannot say which is meant.
+    Ambiguous,
+    /// No shipped spec carries a hook of that family at that id.
+    Unknown,
+}
 
-/// See [`ARG_ROLE_RESOLVER_NATIVE`].
-pub const OPTION_ARITY_NATIVE: &[(&str, OptionValueHook)] = &[];
+/// What `FIELD -native ID` names among the compiled-in hooks of `family`.
+///
+/// Answered from the shipped specs themselves, walked once: every command,
+/// subcommand, instance method and option row of the authored groups the
+/// registry inserts, keyed by [`native_id`]. Only compiled-in Rust: a loaded
+/// pack's hook is a thunk over its own body, which no id names, and the walk
+/// never reaches an environment or a pack, so a loader may ask while it loads
+/// one.
+#[must_use]
+pub fn shipped_native(family: HookFamily, id: &str) -> NativeLookup {
+    native_index()
+        .get(&(family, id.to_owned()))
+        .copied()
+        .unwrap_or(NativeLookup::Unknown)
+}
 
-/// See [`ARG_ROLE_RESOLVER_NATIVE`].
-pub const CONSTRAINTS_NATIVE: &[(&str, ConstraintsHook)] = &[];
+type NativeIndex = HashMap<(HookFamily, String), NativeLookup>;
 
-/// See [`ARG_ROLE_RESOLVER_NATIVE`]. `semantics -native ID`: the shipped
-/// structural plan, by name.
+fn native_index() -> &'static NativeIndex {
+    static INDEX: OnceLock<NativeIndex> = OnceLock::new();
+    INDEX.get_or_init(|| {
+        let mut index = NativeIndex::new();
+        for (_, specs) in crate::registry::authored_groups() {
+            for spec in specs {
+                index_command(&mut index, spec);
+            }
+        }
+        index
+    })
+}
+
+fn index_command(index: &mut NativeIndex, spec: &CommandSpec) {
+    let hooks = [
+        spec.arg_role_resolver.map(NativeHook::ArgRoleResolver),
+        spec.command_prefix_resolver
+            .map(NativeHook::CommandPrefixResolver),
+        spec.script_timing_resolver
+            .map(NativeHook::ScriptTimingResolver),
+        spec.const_fold.map(NativeHook::ConstFold),
+        spec.const_fold_versioned
+            .map(NativeHook::ConstFoldVersioned),
+        spec.taint_sink_gate.map(NativeHook::TaintSinkGate),
+        spec.context_gate.map(NativeHook::ContextGate),
+        spec.literal_argument_validator
+            .map(NativeHook::LiteralArgumentValidator),
+        spec.clause_shape_check.map(NativeHook::ClauseShapeCheck),
+        spec.constraints.map(NativeHook::Constraints),
+    ];
+    for hook in hooks.into_iter().flatten() {
+        record_native(index, spec.name, hook);
+    }
+    index_options(index, spec.name, spec.options);
+    for sub in spec.subcommands {
+        index_subcommand(index, &format!("{}::{}", spec.name, sub.name), sub);
+    }
+    if let Some(class) = spec.object_class {
+        for method in class.instance_methods {
+            let scope = format!("{}::{}::{}", spec.name, class.class_name, method.name);
+            index_subcommand(index, &scope, method);
+        }
+    }
+}
+
+fn index_subcommand(index: &mut NativeIndex, scope: &str, sub: &SubCommand) {
+    let hooks = [
+        sub.arg_role_resolver.map(NativeHook::ArgRoleResolver),
+        sub.command_prefix_resolver
+            .map(NativeHook::CommandPrefixResolver),
+        sub.script_timing_resolver
+            .map(NativeHook::ScriptTimingResolver),
+        sub.const_fold.map(NativeHook::ConstFold),
+        sub.const_fold_versioned.map(NativeHook::ConstFoldVersioned),
+        sub.literal_argument_validator
+            .map(NativeHook::LiteralArgumentValidator),
+        sub.constraints.map(NativeHook::Constraints),
+    ];
+    for hook in hooks.into_iter().flatten() {
+        record_native(index, scope, hook);
+    }
+    index_options(index, scope, sub.options);
+}
+
+fn index_options(index: &mut NativeIndex, scope: &str, options: &[OptionSpec]) {
+    for option in options {
+        if let Some(hook) = option.value_arity_hook() {
+            let scope = format!("{scope}::{}", option.name);
+            record_native(index, &scope, NativeHook::OptionArity(hook));
+        }
+    }
+}
+
+/// Spec copies and the `::tcl::dict::` spellings name an id more than once
+/// with the same function, which stays shipped; a different function makes
+/// the id ambiguous for good.
+fn record_native(index: &mut NativeIndex, scope: &str, hook: NativeHook) {
+    let family = hook.family();
+    index
+        .entry((family, native_id(scope, family)))
+        .and_modify(|held| {
+            if let NativeLookup::Shipped(other) = *held
+                && !other.same(hook)
+            {
+                *held = NativeLookup::Ambiguous;
+            }
+        })
+        .or_insert(NativeLookup::Shipped(hook));
+}
+
+/// The fields the native index does not cover keep a table each, keyed by
+/// the full [`native_field_id`]; an empty one means nothing this build ships
+/// is reachable by id there yet, so every `-native ID` of the field keeps
+/// loading and is a notice that it names nothing.
+/// `rust/tcl-spectcl/src/loader.rs`'s `native_hook_tables_cover_their_catalogues`
+/// holds each id set level with `tcl_spectcl::catalogue`'s picker list of
+/// the same name. `semantics -native ID`: the shipped structural plan, by
+/// name.
 pub const SEMANTICS_NATIVE: &[(&str, DeclaredStructure)] = &[];
 
-/// See [`ARG_ROLE_RESOLVER_NATIVE`]. `evaluate -native ID`: a shipped
+/// See [`SEMANTICS_NATIVE`]. `evaluate -native ID`: a shipped
 /// evaluator whose route the catalogue entry itself names. `-direct` and
 /// `-expression` are different, already-closed catalogues of their own
 /// (`NativeEvalId::ALL`, `LanguageProfileId::ALL`), not `SCOPE::FIELD` ids.
 pub const EVALUATE_NATIVE: &[(&str, EvalRoute)] = &[];
 
-/// See [`ARG_ROLE_RESOLVER_NATIVE`]. `state_transitions { resolver -native
+/// See [`SEMANTICS_NATIVE`]. `state_transitions { resolver -native
 /// ID }`.
 pub const STATE_TRANSITION_RESOLVER_NATIVE: &[(&str, StateTransitionResolver)] = &[];
 
-/// See [`ARG_ROLE_RESOLVER_NATIVE`]. `facts -native ID`: checked, not
+/// See [`SEMANTICS_NATIVE`]. `facts -native ID`: checked, not
 /// stored — nothing reads a pack's facts yet — so the table records only
 /// which ids are shipped.
 pub const FACTS_NATIVE: &[(&str, ())] = &[];
@@ -2143,6 +2152,203 @@ mod tests {
         fn invoke(&self, _slot: HookSlot, _call: &HookCall<'_>) -> HookAnswer {
             self.calls.set(self.calls.get() + 1);
             HookAnswer::Roles(vec![(0, ArgRole::VarWrite)])
+        }
+    }
+
+    /// The derived index answers exactly the folder ids the hand tables it
+    /// replaced held, each with the same function, so a `const_fold -native
+    /// ID` loads as it did before the tables went.
+    #[test]
+    fn the_native_index_holds_the_folders_the_hand_tables_held() {
+        use crate::commands::tcl as t;
+        use crate::const_fold as c;
+        const CONST_FOLD: &[(&str, ConstFoldFn)] = &[
+            ("string::range::const_fold", t::fold_range_unanimous),
+            ("string::replace::const_fold", t::fold_replace),
+            ("regsub::const_fold", t::fold_regsub),
+            ("scan::const_fold", t::fold_scan),
+            ("list::const_fold", c::fold_list),
+            ("lindex::const_fold", c::fold_lindex),
+            ("concat::const_fold", c::fold_concat),
+            ("llength::const_fold", c::fold_llength),
+            ("lreverse::const_fold", c::fold_lreverse),
+            ("join::const_fold", c::fold_join),
+            ("split::const_fold", c::fold_split),
+            ("lrepeat::const_fold", c::fold_lrepeat),
+            ("lrange::const_fold", c::fold_lrange),
+            ("dict::get::const_fold", c::fold_dict_get),
+            ("dict::exists::const_fold", c::fold_dict_exists),
+            ("dict::size::const_fold", c::fold_dict_size),
+            ("dict::keys::const_fold", c::fold_dict_keys),
+            ("dict::values::const_fold", c::fold_dict_values),
+            ("dict::create::const_fold", c::fold_dict_create),
+            ("dict::merge::const_fold", c::fold_dict_merge),
+            ("::tcl::dict::get::const_fold", c::fold_dict_get),
+            ("::tcl::dict::exists::const_fold", c::fold_dict_exists),
+            ("::tcl::dict::size::const_fold", c::fold_dict_size),
+            ("::tcl::dict::keys::const_fold", c::fold_dict_keys),
+            ("::tcl::dict::values::const_fold", c::fold_dict_values),
+            ("::tcl::dict::create::const_fold", c::fold_dict_create),
+            ("::tcl::dict::merge::const_fold", c::fold_dict_merge),
+            ("string::cat::const_fold", t::fold_cat),
+            ("string::compare::const_fold", t::fold_compare),
+            ("string::equal::const_fold", t::fold_equal),
+            ("string::first::const_fold", t::fold_first),
+            ("string::index::const_fold", t::fold_index),
+            ("string::last::const_fold", t::fold_last),
+            ("string::length::const_fold", t::fold_length),
+            ("string::map::const_fold", t::fold_string_map),
+            ("string::match::const_fold", t::fold_match),
+            ("string::repeat::const_fold", t::fold_repeat),
+            ("string::reverse::const_fold", t::fold_reverse),
+            ("string::tolower::const_fold", t::fold_tolower),
+            ("string::totitle::const_fold", t::fold_totitle),
+            ("string::toupper::const_fold", t::fold_toupper),
+            ("string::trim::const_fold", t::fold_trim),
+            ("string::trimleft::const_fold", t::fold_trimleft),
+            ("string::trimright::const_fold", t::fold_trimright),
+            ("namespace::qualifiers::const_fold", t::fold_qualifiers),
+            ("namespace::tail::const_fold", t::fold_tail),
+            ("subst::const_fold", t::fold_subst),
+        ];
+        const CONST_FOLD_VERSIONED: &[(&str, VersionedConstFoldFn)] = &[
+            ("string::is::const_fold_versioned", t::fold_is),
+            ("string::range::const_fold_versioned", t::fold_range),
+            ("format::const_fold_versioned", t::fold_format),
+            ("regsub::const_fold_versioned", t::fold_regsub_versioned),
+        ];
+        fn pinned<T>(table: &[(&'static str, T)]) -> Vec<&'static str> {
+            let mut ids: Vec<&str> = table.iter().map(|(id, _)| *id).collect();
+            ids.sort_unstable();
+            ids
+        }
+        let derived = |family: HookFamily| {
+            let mut ids: Vec<&str> = native_index()
+                .iter()
+                .filter(|((of, _), _)| *of == family)
+                .map(|((_, id), _)| id.as_str())
+                .collect();
+            ids.sort_unstable();
+            ids
+        };
+        assert_eq!(derived(HookFamily::ConstFold), pinned(CONST_FOLD));
+        assert_eq!(
+            derived(HookFamily::ConstFoldVersioned),
+            pinned(CONST_FOLD_VERSIONED)
+        );
+        for &(id, fold) in CONST_FOLD {
+            assert!(
+                matches!(
+                    shipped_native(HookFamily::ConstFold, id),
+                    NativeLookup::Shipped(NativeHook::ConstFold(found))
+                        if std::ptr::fn_addr_eq(found, fold)
+                ),
+                "{id}"
+            );
+        }
+        for &(id, fold) in CONST_FOLD_VERSIONED {
+            assert!(
+                matches!(
+                    shipped_native(HookFamily::ConstFoldVersioned, id),
+                    NativeLookup::Shipped(NativeHook::ConstFoldVersioned(found))
+                        if std::ptr::fn_addr_eq(found, fold)
+                ),
+                "{id}"
+            );
+        }
+    }
+
+    /// An id two shipped specs give different functions is ambiguous rather
+    /// than resolved to whichever was walked last, and these are all of them.
+    #[test]
+    fn an_id_shipped_with_two_functions_is_ambiguous() {
+        let mut ambiguous: Vec<&str> = native_index()
+            .iter()
+            .filter(|(_, lookup)| matches!(lookup, NativeLookup::Ambiguous))
+            .map(|((_, id), _)| id.as_str())
+            .collect();
+        ambiguous.sort_unstable();
+        assert_eq!(
+            ambiguous,
+            ["after::arg_role_resolver", "regexp::arg_role_resolver"]
+        );
+    }
+
+    /// Each scope's id names the function its shipped spec carries: a
+    /// command's, a subcommand's, an instance method's and an option row's.
+    /// The family is part of the key, and a bundled pack's Tcl-body hook is
+    /// never shipped.
+    #[test]
+    fn a_shipped_id_names_its_spec_hook_at_every_scope() {
+        let registry = crate::default_registry();
+        let spec = |name: &str| registry.get(name).expect("shipped");
+        let sub = |name: &str, word: &str| {
+            spec(name)
+                .subcommands
+                .iter()
+                .find(|sub| sub.name == word)
+                .expect("shipped")
+        };
+        let named = |family: HookFamily, id: &str| match shipped_native(family, id) {
+            NativeLookup::Shipped(hook) => hook,
+            other => panic!("{id}: {other:?}"),
+        };
+
+        let NativeHook::ScriptTimingResolver(timing) = named(
+            HookFamily::ScriptTimingResolver,
+            "bind::script_timing_resolver",
+        ) else {
+            panic!("a script-timing resolver");
+        };
+        let shipped = spec("bind").script_timing_resolver.expect("a resolver");
+        assert!(std::ptr::fn_addr_eq(timing, shipped));
+
+        let NativeHook::LiteralArgumentValidator(validator) = named(
+            HookFamily::LiteralArgumentValidator,
+            "trace::add::literal_argument_validator",
+        ) else {
+            panic!("a literal-argument validator");
+        };
+        let shipped = sub("trace", "add")
+            .literal_argument_validator
+            .expect("a validator");
+        assert!(std::ptr::fn_addr_eq(validator, shipped));
+
+        let NativeHook::ArgRoleResolver(roles) = named(
+            HookFamily::ArgRoleResolver,
+            "canvas::canvas::bind::arg_role_resolver",
+        ) else {
+            panic!("an argument-role resolver");
+        };
+        let shipped = sub("canvas", "bind").arg_role_resolver.expect("a resolver");
+        assert!(std::ptr::fn_addr_eq(roles, shipped));
+
+        let NativeHook::OptionArity(arity) = named(
+            HookFamily::OptionArity,
+            native_id("return::-errorstack", HookFamily::OptionArity).as_str(),
+        ) else {
+            panic!("an option-arity hook");
+        };
+        let shipped = spec("return")
+            .options
+            .iter()
+            .find(|option| option.name == "-errorstack")
+            .and_then(OptionSpec::value_arity_hook)
+            .expect("an arity hook");
+        assert!(std::ptr::fn_addr_eq(arity, shipped));
+
+        for (family, id) in [
+            (HookFamily::ConstFold, "bind::script_timing_resolver"),
+            (
+                HookFamily::ArgRoleResolver,
+                "define_power_model::arg_role_resolver",
+            ),
+            (HookFamily::ContextGate, "probe::context_gate"),
+        ] {
+            assert!(
+                matches!(shipped_native(family, id), NativeLookup::Unknown),
+                "{id}"
+            );
         }
     }
 

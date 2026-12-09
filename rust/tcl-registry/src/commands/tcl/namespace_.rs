@@ -769,16 +769,13 @@ fn namespace_forget_state_transitions(arguments: InvocationArguments<'_>) -> Sta
 
 fn namespace_import_state_transitions(arguments: InvocationArguments<'_>) -> StateTransitions {
     let mut transitions = StateTransitions::default();
-    let first_pattern = if is_leading_option(arguments, "-force") {
-        2
-    } else {
-        1
-    };
-    let patterns = subjects_from(arguments, first_pattern);
+    let force = is_leading_option(arguments, "-force");
+    let patterns = subjects_from(arguments, if force { 2 } else { 1 });
     if !patterns.is_empty() {
         transitions.push(StateTransition::Namespace(NamespaceTransition::Import {
             namespace: current_namespace(),
             patterns,
+            force,
         }));
     }
     transitions
