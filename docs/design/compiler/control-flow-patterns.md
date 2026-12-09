@@ -60,7 +60,14 @@ iteration.
 A `while` whose condition is a bare command substitution (`while [cond]
 {…}`) is not lowered into a loop at all: `lower_while_or_frozen` pushes a
 frozen `Statement::Barrier` carrying the source words, so the runtime
-`while` builtin re-evaluates condition and body itself.
+`while` builtin re-evaluates condition and body itself. A frozen `for` is
+the same. Ahead of the condition and the barrier,
+`push_frozen_loop_script_effects` states what the body (and a `for`'s start
+and step scripts) may write, as may-definitions of a marker, as an opaque
+`catch` does. Every read in the condition, the body and after the loop then
+sees a version that joins what the frame held with what a pass wrote, never
+the version the loop was entered with. A caller's seed for a parameter the
+body rewrites is no constant there (#2386).
 
 ### `for` loop
 

@@ -94,6 +94,8 @@ unknown after them, and nothing is inlined.
 - A parameter takes its callers' value only where a host enumerated every file that can call the procedure: the editor's project, or several files named on one `tcl diag` command line. `tcl opt` and a file on its own seed nothing from callers, because any script that sources the file can call its procedures afterwards with other values (#2134).
   - This is a deliberate limit, and it costs folds on files that really are the whole program (`tclsh main.tcl`). `tcl opt`, `tcl minify`, the explorer and MCP have no way to say a file is the whole program, so they never seed: the optimiser samples keep `passthrough`'s `return $x`, which they used to fold to `return 42` from its one call.
 
+- A parameter is a constant only where every caller passes the same value, read as Tcl passes it: `p "a\tb"` passes three characters, the quotes of a nested `[p "ab"]` are no part of the value, and a call with an expanded `{*}` argument passes nothing known. A loop that may rewrite the parameter, including a `while` or `for` whose condition is a command substitution, leaves it no constant inside the loop or after it (#2386).
+
 ## How to disable
 
 Toggle the optimiser profile in your editor settings. See the [optimiser feature](../features/kcs-feature-optimiser.md) for profile options.
