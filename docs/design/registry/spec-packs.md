@@ -578,6 +578,15 @@ message. See [W139](../../kcs/codes/kcs-diagnostic-w139-retired-at-resolved-vers
   read each leave it transitive, the least a package gets. The tier is part
   of the pack set's key, so a package moving in the lockfile's graph reloads
   what its packs may declare.
+  The manifest hunt follows no symbolic link but one: a link directly inside
+  a `lib` directory beside a `tclpkg.lock`, which is how `tcl pkg install`
+  installs a package on Unix (a link into the shared package store). It is
+  followed once, never from inside another link, and each directory is read
+  once, so a link back up the tree or a second link to the same package adds
+  nothing. Its packs are reported under the canonical `lib` directory joined
+  with the link's name, the path a copied install has, so they keep their
+  project and their tier. A `tclLsp.specPacks` entry naming one of those
+  files reaches the same file, and it is reported once, under that path.
 - **A package names its packs with a `spec` directive.** A manifest that says
   `spec { packs {rules.tclspec vendor/more.tclspec} tier direct }` names the
   `.tclspec` files it ships, as paths relative to the manifest and inside the
