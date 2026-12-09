@@ -371,6 +371,28 @@ word-form `expr` operators are **not** an iRules-only extension — they are
 present in the tmsh and iApp interpreters too. Numeral handling is 8.4
 throughout (`0b101` fails everywhere except host 8.5).
 
+### Prefix operators before a word comparison
+
+`!` and `not` bind tighter than a word comparison in TMM on BIG-IP 21.1.0.1
+([#2165](https://github.com/bitwisecook/tcl-lsp/issues/2165); question
+[expr-prefix-operator-grouping](https://github.com/bitwisecook/tcl-lsp/blob/00585c449b48354fc03600baac058e773a6150c8/evidence/bigip/questions/expr-prefix-operator-grouping.md),
+[transcript](https://github.com/bitwisecook/tcl-lsp/blob/00585c449b48354fc03600baac058e773a6150c8/evidence/tcl/bigip-bq-expr-prefix-before-word-comparison.md)), on every
+TMM:
+
+| `RULE_INIT` expression | TMM |
+| --- | --- |
+| `! "abc" contains "z"` | error `can't use non-numeric string as operand of "!"` |
+| `not 1 starts_with ""` | `1` |
+| `! ("abc" contains "z")` | `1` |
+| `(! "abc") contains "z"` | error `can't use non-numeric string as operand of "!"` |
+
+So `! A contains B` is `(! A) contains B`, the compiler's `UNARY_BP` grouping,
+and `tcl-irule-test`'s `expr_ops.tcl` groups `!` and `not` the same way. `~`
+and unary `-` and `+` are not measured against a word comparison; the harness
+leaves them to plain Tcl until they are (question
+`expr-other-prefix-operators-before-word-comparison` on the
+`bigip-21-question-answers` branch).
+
 ### Where the contexts genuinely differ
 
 Not in the parser — in identity, environment, and command surface:
