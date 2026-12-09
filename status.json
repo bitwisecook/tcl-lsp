@@ -1197,7 +1197,7 @@
   },
   "2292": {
     "status": "other chat",
-    "note": "Shared VM namespace unknown mutation still omits lookup epoch invalidation. Existing guard controls pass in both adapters. Exact event-matrix product replay remains pending. 2026-12-08: claimed for group 12 (notes/handoff/2026-12-08-parallel-groups-2.md, TclVM remainder). Owner: group 12 agent (session_017u5g3JiNiy722UM1euC4mk). Group 12: claimed; prior audit status investigating."
+    "note": "Shared VM namespace unknown mutation still omits lookup epoch invalidation. Existing guard controls pass in both adapters. Exact event-matrix product replay remains pending. 2026-12-08: claimed for group 12 (notes/handoff/2026-12-08-parallel-groups-2.md, TclVM remainder). Owner: group 12 agent (session_017u5g3JiNiy722UM1euC4mk). Group 12: PR #2851 open (dec65348bc on rust 19214ec986). Both runtimes move CommandEnvironment/Namespace/UnknownHandling on namespace path/export/unknown/delete, import/forget, and namespace creation; GuardManager::observe_unknown_binding moves UnknownHandling when ::unknown is defined, renamed or deleted. Red 21 (VM) / 9 (runtime) entries, green and gates in notes/2292/group12."
   },
   "2300": {
     "status": "verified complete",
