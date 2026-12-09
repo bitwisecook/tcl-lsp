@@ -945,7 +945,7 @@
   },
   "2216": {
     "status": "other chat",
-    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c). PR #2860 open (head 9baa7fa42 on 6ece234d3, branch claude/group7-2216). line_delete_span takes the line only when the statement owns it; emit_dse_entries reports it for O109 and O126; samples/optimiser regenerated (full/aggressive lose the leftover lines). Red/green through tcl-cli test (notes/2216/g7). Suites one at a time: tcl-compiler 10528 exit=0, tcl-cli 352 exit=0 (first run failed only on samples_optimiser_profiles_are_regenerated, fixed by regenerating), tcl-lsp-core 3712 exit=0; make rust-check exit=0, make prep-pr exit=0. Pairs 20/20 agree 8.4.20-9.1.0. Default LSP publishes no O109/O126 hint/action (probe). Corpus with whitespace-only-diff check running. 2026-12-09: merged origin/rust c15ee09e0 (serde yank fix #2821) into the PR branch as 6fc057a2b; CI re-queued on that head."
+    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c). PR #2860 open (head 6fc057a2b = 9baa7fa42 + rust c15ee09e0 merge, branch claude/group7-2216). Corpus done: diag 0 differ; opt 63 differ, 61 whitespace-only removals, 2 span-driven (shared-line blank kept; O119 group now wins over O126 in textutil/patch.tcl), both behaviour-identical (comment 7540675902). Codex review on 9baa7fa42: no findings. CI queued."
   },
   "2218": {
     "status": "PR open",
