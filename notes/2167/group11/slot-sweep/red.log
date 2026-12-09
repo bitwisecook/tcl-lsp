@@ -1,0 +1,24 @@
+19214ec986 Merge pull request #2805 from bitwisecook/claude/group11-2343
+$ cargo test --locked -p tcl-compiler --test zz_red  (base 19214ec986, 3-argument assign_local_slots)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 45.63s
+
+running 1 test
+test slot_resolution_answers_from_the_registry_it_is_given ... FAILED
+
+failures:
+
+---- slot_resolution_answers_from_the_registry_it_is_given stdout ----
+
+thread 'slot_resolution_answers_from_the_registry_it_is_given' (32703) panicked at rust/tcl-compiler/tests/zz_red.rs:16:5:
+assertion `left == right` failed: Expect's send names no local
+  left: None
+ right: Some(0)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    slot_resolution_answers_from_the_registry_it_is_given
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+error: test failed, to rerun pass `-p tcl-compiler --test zz_red`
