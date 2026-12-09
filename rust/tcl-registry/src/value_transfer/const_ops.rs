@@ -343,9 +343,9 @@ impl TargetSemantics {
     /// runtime base the catalogue records — iRules, iApps and tmsh on their
     /// 8.4-derived engine, `expect` on 8.6, the EDA shells on theirs. Each
     /// axis then answers as that release does, except an axis on which the
-    /// profile declares an answer of its own that differs from the release's
-    /// (the F5 dialects' unmeasured character model): the declared divergence
-    /// blocks the release's answer, and the axis answers by unanimity. A
+    /// profile declares an answer of its own that differs from the release's:
+    /// the declared divergence blocks the release's answer, and the axis
+    /// answers by unanimity. A
     /// profile that declares no release — the lenient `tcl` sink, `tk`,
     /// `f5-bigip` — answers every axis by unanimity.
     #[must_use]
@@ -1496,32 +1496,26 @@ mod tests {
             ops.take(ConstValue::int(1)),
             Err(DeclineReason::ReleaseAmbiguous(Axis::CharacterModel))
         );
-        for (dialect, want) in [("tcl8.6", 2), ("tcl9.0", 1), ("expect", 2)] {
-            let mut budget = Budget::evaluation();
-            let mut ops = admit(Some(dialect), &mut budget, Needs::CHAR_MODEL);
-            assert_eq!(ops.char_len(&astral), want, "{dialect}");
-            assert!(ops.take(ConstValue::int(1)).is_ok());
-        }
-        // The F5 dialects declare a character model of their own
-        // (`DialectProfile::character_model`) that their 8.4 base does not
-        // share, so the declared divergence blocks the base's answer and the
-        // axis is unanimous: the basic plane counts, an astral character
-        // declines.
-        for dialect in ["f5-irules", "f5-iapps"] {
+        // The F5 dialects count as their 8.4 base does: BIG-IP 21.1 counts
+        // `😀` as 4 characters (docs/design/f5/bigip-irule-parser-measurements.md
+        // § *String character counts*).
+        for (dialect, want) in [
+            ("tcl8.6", 2),
+            ("tcl9.0", 1),
+            ("expect", 2),
+            ("f5-irules", 4),
+            ("f5-iapps", 4),
+        ] {
             let mut budget = Budget::evaluation();
             let mut ops = admit(Some(dialect), &mut budget, Needs::CHAR_MODEL);
             assert_eq!(ops.char_len(&plain), 5, "{dialect}");
-            let _ = ops.char_len(&astral);
-            assert_eq!(
-                ops.take(ConstValue::int(1)),
-                Err(DeclineReason::ReleaseAmbiguous(Axis::CharacterModel)),
-                "{dialect}"
-            );
+            assert_eq!(ops.char_len(&astral), want, "{dialect}");
+            assert!(ops.take(ConstValue::int(1)).is_ok(), "{dialect}");
         }
     }
 
     /// Ruling 8 in one table: the release each profile evaluates under, and
-    /// the axes a declared divergence leaves unanimous.
+    /// the axes that release answers.
     #[test]
     fn a_declared_base_release_is_the_release() {
         for (dialect, release) in [
@@ -1553,8 +1547,9 @@ mod tests {
         assert_eq!(lenient.numerals, None);
         let irules = TargetSemantics::of(DialectProfile::find("f5-irules"));
         assert_eq!(
-            irules.character_model, None,
-            "the F5 character model is declared, and not 8.4's"
+            irules.character_model,
+            Some(StringCharacterModel::BmpCharsElseUtf8Bytes),
+            "the measured F5 character model is its 8.4 base's"
         );
         let expect = TargetSemantics::of(DialectProfile::find("expect"));
         assert_eq!(
