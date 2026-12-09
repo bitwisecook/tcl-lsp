@@ -19,3 +19,9 @@ The shared build tree came from wt-2268, and the draft's files (mtime 04:00:59) 
 ## Finding
 
 C193: the server-path dominating-constant narrowing flaps (repros/narrowing-flap).
+
+## per_item graft (2026-12-09)
+
+The first suite run failed `analyser::per_item::tests::a_caller_frame_upvar_defines_no_global_cell` (per_item != analyse). The whole-file walk records the VarCell site `$d` of `upvar 1 $d dst` in `dynamic_variable_names`, but the per-item graft never merged `dynamic_variable_names` from isolated body passes. That gap predates #2259 (any proc-body `set $n` was dropped too) and is the cause of C193. The fix: `per_item.rs` merges, shifts and name-fixes `dynamic_variable_names` like `qualified_var_refs`, with the new test `a_body_computed_variable_name_survives_the_graft`. Per_item: 60 passed.
+
+Through the server (fix + graft, 6 runs each): var-u4 (doc example `set n other; set $n 2` in ::ns) allows 6/6, where base refused 15/16; decl-proven (`set n other; upvar #0 $n local`) allows 6/6; var-u1 allows 6/6. decl-upvar0 (parameter-fed `upvar #0 $v`) refused 35/36. The one allowed run is the pre-existing index race (C194; on base one run in six edits only b.tcl). `--settle` is diagnostics-only, so rename probes cannot wait for the index.

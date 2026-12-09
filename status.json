@@ -1009,7 +1009,7 @@
   },
   "2259": {
     "status": "other chat",
-    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c). wt-2259 on c15ee09e0: ArgRole::VarCell (names_variable false) on upvar / namespace upvar otherVar. Red/green through LSP: computed upvar #0/1 $v in the declaring doc now refuses a namespace-variable rename (base goes ahead); literal otherVar painted variable (base string/namespace). Goldens regenerated (upvar.snap), reference_doc unchanged, registry-axes OK. Suites + rust-check + prep-pr running. Finding C193 (server-path rename narrowing flaps) recorded. notes/2259/g7."
+    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c). wt-2259 on c15ee09e0: ArgRole::VarCell on upvar / namespace upvar otherVar, plus the per_item graft now merges dynamic_variable_names (the first suite run failed per_item != analyse; same gap is C193's cause). Red/green through LSP: computed upvar #0/1 $v in the declaring doc now refuses a namespace-variable rename (base goes ahead); literal otherVar painted variable (base string/namespace); constant-proven sites now narrow deterministically. Goldens regenerated, registry-axes OK. Suites (--no-fail-fast) + rust-check + prep-pr running. Findings C193 (fixing here), C194 (rename index race, pre-existing)."
   },
   "2266": {
     "status": "verified complete",
