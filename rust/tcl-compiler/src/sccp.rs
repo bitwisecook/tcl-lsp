@@ -4781,13 +4781,20 @@ fn settled_statements(
             continue;
         }
         let narrowed = narrowing.narrow(values, block_id);
-        plans.extend(driver.template_plans_in(ssa, block, values));
+        plans.extend(driver.template_plans_in(ssa, (cfg.blocks.get(&block_id), block), values));
         let (records, arms) = driver.selection_facts_in(cfg, ssa, (block_id, block), values);
         selections.extend(records);
         unreached.extend(arms);
         restore_values(values, narrowed);
     }
     plans.sort_by_key(|record: &TemplatePlanRecord| (record.span.start(), record.span.end()));
+    // A word two blocks evaluate, as a rotated `for` condition is, keeps its
+    // plan only when every block reads it alike.
+    let plans = plans
+        .chunk_by(|a, b| a.span == b.span)
+        .filter(|group| group.iter().all(|record| record == &group[0]))
+        .map(|group| group[0].clone())
+        .collect();
     selections.sort_by_key(|record: &SelectionRecord| (record.span.start(), record.span.end()));
     unreached.sort_by_key(|fact: &ConstantBranch| fact.span.map(|span| (span.start(), span.end())));
     (plans, selections, unreached)
