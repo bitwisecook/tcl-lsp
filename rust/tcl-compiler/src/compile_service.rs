@@ -36,7 +36,7 @@ use crate::lowering::{
 };
 use rustc_hash::FxHashMap;
 use std::sync::{Arc, Mutex};
-use tcl_dialect::DialectProfile;
+use tcl_dialect::{DialectProfile, TclVersion};
 use tcl_lexer::LexerConfig;
 use tcl_registry::CommandRegistry;
 use tcl_registry::model::{KeyedVersions, OverlayMiss};
@@ -553,7 +553,13 @@ impl CompileService for BytecodeCompileService {
                 // count — zero when the *first* command is the malformed one,
                 // however much leading whitespace or comment `start` spans.
                 complete_prefix_commands: segmented.commands.len(),
-                fatal_tail: Some(fatal_tail_frame(source, start, message, delimiter_offset)),
+                fatal_tail: Some(fatal_tail_frame(
+                    source,
+                    start,
+                    message,
+                    delimiter_offset,
+                    profile.vm_runtime_version,
+                )),
             },
             None => ScriptCommandPlan::complete(source.len()),
         }
@@ -600,28 +606,25 @@ impl CompileService for BytecodeCompileService {
 /// Build the malformed tail's error with the context C's `while executing`
 /// frame quotes.
 ///
-/// C reports a parse failure through
-/// `Tcl_LogCommandInfo(interp, script, parsePtr->commandStart,
-/// parsePtr->term + 1 - parsePtr->commandStart)`, so the quoted text runs from
-/// the command's first byte **through the character that opened the
-/// unterminated construct**, inclusive — not to the end of the source. The two
-/// differ whenever anything follows that character:
+/// C reports a parse failure through `Tcl_LogCommandInfo`, quoting from the
+/// command's first byte to where the release ends it
+/// ([`TclVersion::parse_error_frame_end`]). 8.6 and later quote through
+/// `parsePtr->term`, the construct that failed, however deeply it is nested:
 ///
-/// | source | C quotes |
+/// | source | C quotes from 8.6 |
 /// |---|---|
 /// | `set x "` | `set x "` |
 /// | `set x "abc\ndef` | `set x "` |
 /// | `set x [foo bar` | `set x [` |
+/// | `set x [list "oops]` | `set x [list "` |
+///
+/// 8.4 and 8.5 quote the rest of the source instead, less a last byte that is
+/// the construct itself.
 ///
 /// The term is checked against the message before it is trusted: the byte it
-/// points at must be the one that opens the construct the message names. Where
-/// a failure sits inside a `[…]` the cut owner reports it at the bracket,
-/// because the word-part decomposition carries no extent for the inner
-/// construct — so `set x [list "oops]` yields `missing "` with the term on the
-/// `[`. That pair cannot be C's, and rather than quote `set x [` where C
-/// quotes `set x [list "`, this drops the text and the caller logs the bare
-/// message, which is what it did before the frame existed. A wrong frame that
-/// looks right is worse than none.
+/// points at must be the one that opens the construct the message names. A
+/// term that fails the check gets no frame and the caller logs the bare
+/// message, because a wrong frame that looks right is worse than none.
 /// Whether the byte at `term` opens the construct `message` names.
 ///
 /// C's term for an unterminated construct is the character that opened it, so
@@ -630,8 +633,9 @@ impl CompileService for BytecodeCompileService {
 fn term_opens_the_named_construct(source: &str, term: usize, message: &str) -> bool {
     let opener = match message {
         tcl_lexer::word_parts::MISSING_QUOTE => b'"',
-        tcl_lexer::word_parts::MISSING_CLOSE_BRACE => b'{',
+        tcl_lexer::word_parts::MISSING_CLOSE_BRACE | tcl_lexer::MISSING_CLOSE_BRACE_FOR_VAR => b'{',
         tcl_lexer::word_parts::MISSING_CLOSE_BRACKET => b'[',
+        tcl_lexer::word_parts::MISSING_PAREN | tcl_lexer::INVALID_CHARACTER_IN_ARRAY_INDEX => b'(',
         _ => return true,
     };
     source.as_bytes().get(term) == Some(&opener)
@@ -642,24 +646,23 @@ fn fatal_tail_frame(
     start: usize,
     message: String,
     delimiter_offset: Option<u32>,
+    release: TclVersion,
 ) -> FatalTail {
     let end = delimiter_offset
         .map(|offset| offset as usize)
         .filter(|offset| *offset >= start)
         .filter(|offset| term_opens_the_named_construct(source, *offset, &message))
-        // Through the delimiter, not up to it; a multi-byte character there
-        // would otherwise be cut mid-sequence.
+        // A multi-byte character at the end would otherwise be cut
+        // mid-sequence.
         .map(|offset| {
-            let mut end = (offset + 1).min(source.len());
+            let mut end = release.parse_error_frame_end(offset, source.len());
             while end < source.len() && !source.is_char_boundary(end) {
                 end += 1;
             }
             end
         });
-    // No trustworthy term, so no frame: the end of the source is a guess that
-    // is only ever *coincidentally* right (when the construct opens on the
-    // last byte). The caller then logs the bare message, which is what it did
-    // before the frame existed.
+    // No trustworthy term, so no frame. The caller then logs the bare
+    // message, which is what it did before the frame existed.
     let Some(end) = end else {
         return FatalTail::message_only(message);
     };

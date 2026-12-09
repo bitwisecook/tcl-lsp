@@ -2067,6 +2067,7 @@ pub(crate) fn propagate_types_in_module<S: std::hash::BuildHasher>(
     if !extra_global_escaping.is_empty() {
         escaping.extend(extra_global_escaping.iter().cloned());
     }
+    escaping.extend(ssa.root_frame_peers.iter().cloned());
     escaping.extend(trace_facts.traced_variables.iter().cloned());
     escaping.extend(trace_facts.deferred_writes.names.iter().cloned());
     // Constructor heads written `[Foo new]` inside this function resolve

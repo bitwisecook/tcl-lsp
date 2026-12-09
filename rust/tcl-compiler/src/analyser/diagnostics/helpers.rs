@@ -868,6 +868,11 @@ pub(super) struct UndefSuppression {
     /// the IR as barrier arguments with no def attached, so a later
     /// `puts $l2` would look read-before-set.  Name-level, suppress-only.
     script_concat_writes: FxHashSet<String>,
+    /// Root-frame names also written through their other spelling
+    /// ([`crate::ssa::SsaFunction::root_frame_peers`]): `set ::g 5` binds the
+    /// `g` a later `$g` reads, under an SSA name the read does not carry.
+    /// Name-level, suppress-only.
+    root_frame_peers: HashSet<String>,
     /// `(name, version)` pairs killed by an `unset` — undef at their reads,
     /// so a direct read of one is read-before-set just like a version-0
     /// origin.
@@ -1018,6 +1023,9 @@ impl UndefSuppression {
         if self.alias_tails.contains(name)
             || self.dict_vars.contains(name)
             || self.script_concat_writes.contains(name)
+            || self
+                .root_frame_peers
+                .contains(crate::naming::normalise_var_name(name))
         {
             return true;
         }
@@ -1557,6 +1565,7 @@ pub(super) fn build_undef_suppression(
         cmd_sub_writes: collect_expr_cmd_sub_writes(fu, considered, commands),
         unseen_call_sites: collect_unseen_call_sites(fu, considered, initial_global, commands),
         script_concat_writes: collect_script_concat_writes(fu, considered, commands),
+        root_frame_peers: fu.ssa.root_frame_peers.clone(),
         killed,
         call_steps,
         can_undef,

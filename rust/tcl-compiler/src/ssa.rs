@@ -271,6 +271,14 @@ pub struct SsaFunction {
     /// reaches may read it, so a store to it is observed. What the code writes
     /// is the fresh version after the marker ([`Self::value_clobbers`]).
     unseen_call_versions: HashSet<(Symbol, Version)>,
+    /// In the root frame ([`cfg::Function::root_frame`]), the relative
+    /// spellings (and their array bases) of every variable the body also
+    /// names absolutely: `go` where `::go` occurs too. The two spellings are
+    /// one cell but two SSA names, so a write through one is invisible to a
+    /// read through the other (#2305, #2370). Value reasoning abstains on
+    /// these names, as on any alias; the absolute spelling is already
+    /// treated as a namespace variable.
+    pub(crate) root_frame_peers: HashSet<String>,
 }
 
 /// Analysis value transitions: prior and fresh versions at each marker.
@@ -327,6 +335,7 @@ impl SsaFunction {
             var_names: Vec::new(),
             var_to_symbol: FxHashMap::default(),
             unseen_call_versions: HashSet::new(),
+            root_frame_peers: HashSet::new(),
         }
     }
 
@@ -401,6 +410,17 @@ impl SsaFunction {
             .find(|b| b.name == block_name)
             .and_then(|b| b.statements.get(idx))
             .is_some_and(|st| st.may_defs.contains(&sym))
+    }
+
+    /// Whether `name`, or the array it is an element of, is a root-frame
+    /// spelling another spelling of the same cell also reaches
+    /// ([`Self::root_frame_peers`]).
+    #[must_use]
+    pub(crate) fn has_root_frame_peer(&self, name: &str) -> bool {
+        !self.root_frame_peers.is_empty()
+            && self
+                .root_frame_peers
+                .contains(crate::naming::normalise_var_name(name))
     }
 
     /// The [`Symbol`] a variable name resolves to, if it was interned during
@@ -3462,7 +3482,34 @@ pub(crate) fn build_ssa_for_entry(
         })
         .collect();
     result.dominator_tree = tree;
+    if func.root_frame {
+        result.root_frame_peers = root_frame_peers(result.var_names());
+    }
     result
+}
+
+/// The relative spellings in `names` the root frame also reaches absolutely
+/// ([`SsaFunction::root_frame_peers`]). Bases are compared, so an element
+/// write through one spelling reaches the array through the other.
+fn root_frame_peers(names: &[String]) -> HashSet<String> {
+    let absolute: FxHashSet<String> = names
+        .iter()
+        .filter(|name| name.starts_with("::"))
+        .map(|name| crate::naming::split_array_name_braced(name, true).0)
+        .map(crate::naming::normalise_qualified_name)
+        .collect();
+    if absolute.is_empty() {
+        return HashSet::new();
+    }
+    let mut peers = HashSet::new();
+    for name in names.iter().filter(|name| !name.starts_with("::")) {
+        let base = crate::naming::split_array_name_braced(name, true).0;
+        if absolute.contains(&crate::naming::normalise_qualified_name(base)) {
+            peers.insert(base.to_owned());
+            peers.insert(name.clone());
+        }
+    }
+    peers
 }
 
 fn unseen_call_clobbers(
@@ -3626,6 +3673,7 @@ fn build_ssa_inner(
         var_names: walk.interner.names,
         var_to_symbol: walk.interner.to_symbol,
         unseen_call_versions,
+        root_frame_peers: HashSet::new(),
     }
 }
 
@@ -3904,6 +3952,7 @@ mod tests {
             var_names: Vec::new(),
             var_to_symbol: rustc_hash::FxHashMap::default(),
             unseen_call_versions: HashSet::new(),
+            root_frame_peers: HashSet::new(),
         };
         assert_eq!(func.name, "::test");
     }

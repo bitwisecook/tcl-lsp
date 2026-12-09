@@ -206,6 +206,11 @@ Dialect is re-evaluated when:
   shebang and comment directive changes).
 - The `tclLsp.dialect` setting changes.
 - A per-document override is installed or released (that one document only).
+- A spec-pack reload changes the loaded pack set, so a pack's `environment`
+  or `file_extension` claim goes live or retires. Every open document is
+  routed again, so a buffer restored before the startup reload loaded keeps
+  no stale dialect. An open that resolved against the old pack set but
+  landed after that pass routes itself again.
 
 ## Editor language ID mapping
 
