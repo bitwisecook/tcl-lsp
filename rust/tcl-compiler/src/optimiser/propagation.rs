@@ -272,6 +272,7 @@ fn run_load_forwarding(
     let mut escaping = crate::var_observability::analyse_var_observability(&fu.cfg, trace.registry)
         .escaping_var_names();
     escaping.extend(extra_escaping.iter().cloned());
+    escaping.extend(fu.ssa.root_frame_peers.iter().cloned());
     trace.extend_module_escaping(&mut escaping);
 
     for chain in fu.def_use.chains.values() {

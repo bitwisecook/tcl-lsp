@@ -374,6 +374,54 @@ fn opt_keeps_a_global_a_nested_increment_writes() {
     assert!(out.contains("puts $hits"), "{out}");
 }
 
+/// #2305, #2370: at the top level of the root namespace `go`, `::go` and
+/// `::::go` name one variable, so a write through one spelling is seen by a
+/// read through another, by the constant and by a test's narrowing alike.
+/// `argv` is empty when tclsh runs the file, so each conditional write runs.
+#[test]
+fn root_frame_spellings_of_one_variable_see_each_others_writes() {
+    let programs = [
+        "set go 1\nif {[llength $argv] == 0} { set ::go 0 }\nif {$go} {puts a} else {puts b}\n",
+        "set go 1\nif {[llength $argv] == 0} { set ::::go 0 }\nif {$go} {puts a} else {puts b}\n",
+        "set go 1\nif {[llength $argv] == 0} { set go 0 }\nif {$::go} {puts a} else {puts b}\n",
+        "set z a\nset ::z c\nset w $z\nputs $w\n",
+        "set ::z a\nset z c\nset w $::z\nputs $w\n",
+        "set a(k) a\nset ::a(k) c\nputs $a(k)\n",
+        "proc foo {} {}\nset ::g 5\nfoo\nif {$g} {puts yes}\n",
+        "proc foo {} {}\nset g 5\nfoo\nputs $::g\n",
+        "set z [lindex $argv 0]\nif {$z eq \"\"} {\n    set ::z c\n    if {$z eq \"c\"} {puts changed} else {puts same}\n}\n",
+    ];
+    for (series, tclsh) in tclshs_from("8.4") {
+        for program in programs {
+            rewrite_behaves_alike(program, series, &tclsh);
+        }
+    }
+    for program in programs {
+        let found = diagnostics_at(program, "tcl8.6", &[]);
+        assert!(
+            !found
+                .iter()
+                .any(|(_, _, code)| ["I230", "W210", "W211"].contains(&code.as_str())),
+            "{program}\n{found:?}"
+        );
+    }
+
+    // Another namespace's variable and a procedure's local stay distinct.
+    let distinct = "set go 1\nif {[llength $argv] == 0} { set ::tcl::go 0 }\nif {$go} {puts a} else {puts b}\n";
+    let found = diagnostics_at(distinct, "tcl8.6", &[]);
+    assert!(
+        found
+            .iter()
+            .any(|(line, _, code)| *line == 3 && code == "I230"),
+        "{found:?}"
+    );
+    let local = "proc p {} {\n    set z a\n    set ::z c\n    set w $z\n    puts $w\n}\np\n";
+    assert!(
+        statements_of(&opt_under(local, "8.6")).contains("puts a"),
+        "{local}"
+    );
+}
+
 /// The value-transfer design's executable example, whose one home is
 /// the compiler's test fixtures.
 const TENANT_PACK: &str =
