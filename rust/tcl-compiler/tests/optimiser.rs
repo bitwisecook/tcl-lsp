@@ -3315,6 +3315,40 @@ fn a_store_after_a_sourced_file_may_fire_its_trace() {
     }
 }
 
+/// A command the module cannot see reaches its caller's frame through
+/// `uplevel 1`, so a write trace it adds there fires on every store after it,
+/// however it is named: tclsh 8.4.20 to 9.1.0 print `trace 0` and `trace 1`
+/// for `proc p {} {foo; set f 0; set f 1}` where `foo` runs `uplevel 1
+/// {trace add variable f write tr}`, and the rewritten procedure printed
+/// nothing (#2881). A store in a loop runs after the command the previous
+/// pass ran, and a store on a branch after it. A store overwritten before any
+/// such command runs is still dead.
+#[test]
+fn a_store_after_an_unseen_command_may_fire_its_trace() {
+    for src in [
+        "proc p {} {\n    foo\n    set f 0\n    set f 1\n}\n",
+        "proc p {c} {\n    $c\n    set f 0\n    set f 1\n}\n",
+        "proc p {} {\n    set x [foo]\n    set f 0\n    set f 1\n    return $x\n}\n",
+        "proc p {x} {\n    if {$x} {foo}\n    set f 0\n    set f 1\n}\n",
+        "proc p {} {\n    foreach i {1 2} {\n        set f 0\n        set f 1\n        foo\n    }\n}\n",
+    ] {
+        let out = optimised(src, TCL);
+        for store in ["set f 0", "set f 1"] {
+            assert!(
+                out.contains(store),
+                "{store} may fire a trace: {:?}\n{out}",
+                opt_rewrites(src, TCL)
+            );
+        }
+    }
+    let src = "proc p {} {\n    set f 0\n    set f 1\n    foo\n}\n";
+    assert!(
+        !optimised(src, TCL).contains("set f 0"),
+        "nothing can have traced the first store: {:?}",
+        opt_rewrites(src, TCL)
+    );
+}
+
 /// A handler that itself leaves — `return`, `error`, or a `break` out of an
 /// enclosing loop — reaches the `finally` too. The handler's own exit
 /// blocks were never wired to it, so with any handler present a `finally`
