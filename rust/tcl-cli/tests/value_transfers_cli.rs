@@ -374,6 +374,54 @@ fn opt_keeps_a_global_a_nested_increment_writes() {
     assert!(out.contains("puts $hits"), "{out}");
 }
 
+/// #2305, #2370: at the top level of the root namespace `go`, `::go` and
+/// `::::go` name one variable, so a write through one spelling is seen by a
+/// read through another, by the constant and by a test's narrowing alike.
+/// `argv` is empty when tclsh runs the file, so each conditional write runs.
+#[test]
+fn root_frame_spellings_of_one_variable_see_each_others_writes() {
+    let programs = [
+        "set go 1\nif {[llength $argv] == 0} { set ::go 0 }\nif {$go} {puts a} else {puts b}\n",
+        "set go 1\nif {[llength $argv] == 0} { set ::::go 0 }\nif {$go} {puts a} else {puts b}\n",
+        "set go 1\nif {[llength $argv] == 0} { set go 0 }\nif {$::go} {puts a} else {puts b}\n",
+        "set z a\nset ::z c\nset w $z\nputs $w\n",
+        "set ::z a\nset z c\nset w $::z\nputs $w\n",
+        "set a(k) a\nset ::a(k) c\nputs $a(k)\n",
+        "proc foo {} {}\nset ::g 5\nfoo\nif {$g} {puts yes}\n",
+        "proc foo {} {}\nset g 5\nfoo\nputs $::g\n",
+        "set z [lindex $argv 0]\nif {$z eq \"\"} {\n    set ::z c\n    if {$z eq \"c\"} {puts changed} else {puts same}\n}\n",
+    ];
+    for (series, tclsh) in tclshs_from("8.4") {
+        for program in programs {
+            rewrite_behaves_alike(program, series, &tclsh);
+        }
+    }
+    for program in programs {
+        let found = diagnostics_at(program, "tcl8.6", &[]);
+        assert!(
+            !found
+                .iter()
+                .any(|(_, _, code)| ["I230", "W210", "W211"].contains(&code.as_str())),
+            "{program}\n{found:?}"
+        );
+    }
+
+    // Another namespace's variable and a procedure's local stay distinct.
+    let distinct = "set go 1\nif {[llength $argv] == 0} { set ::tcl::go 0 }\nif {$go} {puts a} else {puts b}\n";
+    let found = diagnostics_at(distinct, "tcl8.6", &[]);
+    assert!(
+        found
+            .iter()
+            .any(|(line, _, code)| *line == 3 && code == "I230"),
+        "{found:?}"
+    );
+    let local = "proc p {} {\n    set z a\n    set ::z c\n    set w $z\n    puts $w\n}\np\n";
+    assert!(
+        statements_of(&opt_under(local, "8.6")).contains("puts a"),
+        "{local}"
+    );
+}
+
 /// The value-transfer design's executable example, whose one home is
 /// the compiler's test fixtures.
 const TENANT_PACK: &str =
@@ -890,6 +938,44 @@ fn diag_reads_the_decided_loop_header_and_the_dead_respond() {
     };
     assert_eq!(irules(dead), 0);
     assert_eq!(irules(live), 1);
+}
+
+/// A loop bound `$n` or step `$s` that nothing in the loop writes is read
+/// as the integer the unit proves it holds where the loop starts, as a
+/// literal is: each counter here moves away from its bound, so the loop
+/// never ends. A guard stops each pass after 1000 under tclsh.
+#[test]
+fn diag_reads_a_proven_loop_bound_and_step() {
+    let source = r"proc p {} { set i 0; while {$i < 10} {incr i -1} }
+proc q {} { set i 0; set n 10; while {$i < $n} {incr i -1} }
+proc r {} { set i 0; set s -1; while {$i < 10} {incr i $s} }
+proc t {} { set n 10; set s -1; for {set i 0} {$n > $i} {incr i $s} {} }
+proc u {n} { set i 0; while {$i < $n} {incr i -1} }
+";
+    for series in RELEASES {
+        let found = diagnostics_at(source, &format!("tcl{series}"), &["W242"]);
+        let loops: Vec<_> = found
+            .iter()
+            .filter(|(_, _, code)| matches!(code.as_str(), "W240" | "W241" | "W242"))
+            .map(|(line, _, code)| (*line, code.as_str()))
+            .collect();
+        assert_eq!(
+            loops,
+            [(1, "W241"), (2, "W241"), (3, "W241"), (4, "W241")],
+            "tcl{series}: {found:?}"
+        );
+    }
+    let guarded = r"proc q {} { set i 0; set n 10; while {$i < $n} {incr i -1; if {$i < -1000} {return away}} }
+proc r {} { set i 0; set s -1; while {$i < 10} {incr i $s; if {$i < -1000} {return away}} }
+puts [list [q] [r]]
+";
+    for (series, tclsh) in tclshs_from("8.4") {
+        assert_eq!(
+            run_tclsh(&tclsh, guarded),
+            Some((true, "away away\n".to_owned())),
+            "tclsh{series}"
+        );
+    }
 }
 
 /// `tcl opt --profile full` over `source` under `series`' dialect: the
@@ -2405,4 +2491,58 @@ fn a_computed_key_existence_check_is_no_read_before_set() {
             .any(|(_, _, code)| code == "W210"),
         "{read}"
     );
+}
+
+/// #2413: `sharedvar` links a local to the cell both sides of the
+/// connection share, so neither write is unused or dead however the events
+/// are ordered or read. `tcl diag` reports no W211 or W220 for `mode`, and
+/// `tcl opt --profile full` keeps both `set mode` lines, in the issue's
+/// order, the reversed order and with a third event reading the cell. The
+/// handler's ordinary `set scratch 1`, which nothing reads, still draws W211
+/// and is still removed.
+#[test]
+fn sharedvar_writes_survive_diag_and_opt() {
+    const ACCEPTED: &str = "when CLIENT_ACCEPTED {\n    sharedvar mode\n    set mode 1\n    \
+                            set scratch 1\n}\n";
+    const CONNECTED: &str = "when SERVER_CONNECTED {\n    sharedvar mode\n    \
+                             if {$mode == 1} { log local0. \"one\" }\n    set mode 2\n}\n";
+    const REQUEST: &str =
+        "when HTTP_REQUEST {\n    sharedvar mode\n    log local0. \"mode $mode\"\n}\n";
+    for (label, source) in [
+        ("issue order", format!("{ACCEPTED}{CONNECTED}")),
+        ("reversed", format!("{CONNECTED}{ACCEPTED}")),
+        ("third event", format!("{ACCEPTED}{CONNECTED}{REQUEST}")),
+    ] {
+        let scratch_line = 1 + u64::try_from(
+            source[..source.find("set scratch").expect("scratch")]
+                .matches('\n')
+                .count(),
+        )
+        .expect("a line number");
+        let found = diagnostics_at(&source, "f5-irules", &[]);
+        let liveness: Vec<&(u64, u64, String)> = found
+            .iter()
+            .filter(|(_, _, code)| code == "W211" || code == "W220")
+            .collect();
+        assert_eq!(
+            liveness,
+            [&(scratch_line, 9, "W211".to_owned())],
+            "{label}: only the unread local is unused\n{source}"
+        );
+
+        let optimised = run_tcl(&[
+            "opt",
+            "--source",
+            &source,
+            "--profile",
+            "full",
+            "--dialect",
+            "f5-irules",
+        ]);
+        let statements = statements_of(&optimised);
+        assert!(statements.contains("set mode 1"), "{label}: {optimised}");
+        assert!(statements.contains("set mode 2"), "{label}: {optimised}");
+        assert!(!statements.contains("set scratch"), "{label}: {optimised}");
+        assert!(!optimised.contains("O109"), "{label}: {optimised}");
+    }
 }
