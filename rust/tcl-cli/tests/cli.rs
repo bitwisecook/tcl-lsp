@@ -1208,6 +1208,68 @@ fn diag_anchors_puts_arity_at_the_first_invalid_argument() {
     }
 }
 
+/// Regression for #2365: a `# tcl-lsp: stub` line outside a stubs block
+/// declares nothing, and `W153` marks that line beside the call's `W123`. A
+/// bare `# stub` comment is prose, a declaration inside a block is silent, and
+/// the same text inside braced data is not a comment.
+#[test]
+fn diag_marks_a_stub_declaration_outside_its_block() {
+    let stub = "stub db_eval {sql script:body}";
+    let call = "proc p {} {\n    db_eval {select 1} {puts row}\n}\np\n";
+    let rows = |source: &str| -> Vec<(String, u64, u64)> {
+        diag_positioned_rows(&run_tcl_allow_failure(&[
+            "diag",
+            "--json",
+            "--dialect",
+            "tcl8.6",
+            "--source",
+            source,
+        ]))
+        .into_iter()
+        .map(|(_, code, line, column)| (code, line, column))
+        .collect()
+    };
+    let at = |code: &str, line: u64, column: u64| (code.to_owned(), line, column);
+    assert_eq!(
+        rows(&format!("# tcl-lsp: {stub}\n{call}")),
+        vec![at("W123", 3, 5), at("W153", 1, 1)],
+    );
+    assert_eq!(rows(&format!("# {stub}\n{call}")), vec![at("W123", 3, 5)]);
+    for expr_stub in ["stub expr-func sizeof 1", "stub expr-op contains 2"] {
+        assert_eq!(
+            rows(&format!("# tcl-lsp: {expr_stub}\nputs ok\n")),
+            vec![at("W153", 1, 1)],
+            "{expr_stub}"
+        );
+    }
+    assert_eq!(
+        rows(&format!(
+            "# tcl-lsp: stubs-begin\n# tcl-lsp: {stub}\n# tcl-lsp: stubs-end\n{call}"
+        )),
+        vec![],
+    );
+    assert_eq!(
+        rows(&format!("set help {{\n# tcl-lsp: {stub}\n}}\nputs $help\n")),
+        vec![],
+        "braced data is not a comment"
+    );
+    assert_eq!(
+        rows(&format!(
+            "proc q {{}} {{\n    # tcl-lsp: {stub}\n    return\n}}\nq\n"
+        )),
+        vec![at("W153", 2, 5)],
+        "a comment in a procedure body is a comment"
+    );
+    assert_eq!(
+        rows(
+            "# tcl-lsp: stubs-begin\n# tcl-lsp: stub wrapper {script:body}\n# tcl-lsp: stubs-end\n\
+             wrapper {\n# tcl-lsp: stub missing {}\nmissing\n}\n"
+        ),
+        vec![at("W123", 6, 1), at("W153", 5, 1)],
+        "a comment in a body a stub declares is a comment"
+    );
+}
+
 /// #2613 (a): a proc another input defines, or a literal `source` target
 /// does, is known, and a call to it is checked against its signature.
 /// tclsh 8.6.18 / 9.0.4: `helper 1 2` fails `wrong # args: should be
