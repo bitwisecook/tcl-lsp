@@ -1437,7 +1437,8 @@ document's initial global frame a registry special variable enters
 (`scan_module_global_names`) enters `MayBound`, and the rest enter
 `Unbound`; a `::when::*` handler in iRules enters every cross-event
 variable (`ConnectionScope::cross_event_defs`) as `MayBound`. A `Barrier` or `UpFrame` statement sets every place to
-`MayBound`, as it sets every value to `Overdefined`. A call to a command the
+`MayBound`, as it sets every value to `Overdefined` save the earlier versions
+of a name it defines itself, which no later read reaches. A call to a command the
 module cannot see (`SyntheticMarker::UnseenCall`) sets every place `MayBound`
 from there on, and gives each name live past it a fresh `Overdefined` version,
 because a plain top-level name is the global `::name` and a procedure's local

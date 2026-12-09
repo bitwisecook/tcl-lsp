@@ -1516,6 +1516,86 @@ fn opt_does_not_fold_a_store_across_a_file_boundary() {
     );
 }
 
+/// Regression for #2366: `tcl opt` builds each pass's unit from the stub
+/// declarations `tcl diag` reads — the inline block and, for a file input, the
+/// nearest `<dialect>.tcl.stubs` sidecar — so a `-frame own` stub keeps the
+/// local a later branch folds on.
+#[test]
+fn opt_reads_the_document_stub_declarations_diag_reads() {
+    let body = "proc p {} {\n    set g 5\n    db_query {select 1}\n    \
+                if {$g == 5} {puts five} else {puts other}\n}\np\n";
+    let block = |flags: &str| {
+        format!(
+            "# tcl-lsp: stubs-begin\n# tcl-lsp: stub db_query {{sql}}{flags}\n\
+             # tcl-lsp: stubs-end\n{body}"
+        )
+    };
+    let folds = |text: &str| text.contains("puts five") && !text.contains("puts other");
+    for dialect in ["tcl8.6", "tcl9.0"] {
+        let exact = block(" -frame own");
+        let diag = String::from_utf8(run_tcl_allow_failure(&[
+            "diag",
+            "--source",
+            &exact,
+            "--dialect",
+            dialect,
+        ]))
+        .expect("utf-8 output");
+        assert!(diag.contains("I230"), "{diag}");
+        let opt = |source: &str| {
+            String::from_utf8(run_tcl(&[
+                "opt",
+                "--source",
+                source,
+                "--dialect",
+                dialect,
+                "--profile",
+                "full",
+            ]))
+            .expect("utf-8 output")
+        };
+        let out = opt(&exact);
+        assert!(folds(&out), "{out}");
+        let out = opt(&block(""));
+        assert!(
+            !folds(&out),
+            "a stub that states no frame still widens: {out}"
+        );
+    }
+
+    let scratch = Scratch::new("opt-stub-sidecar");
+    scratch.write("tcl9.0.tcl.stubs", "stub db_query {sql} -frame caller\n");
+    scratch.write(
+        "nested/tcl9.0.tcl.stubs",
+        "stub db_query {sql} -frame own\n",
+    );
+    scratch.write("nested/case.tcl", body);
+    let args = [
+        "opt",
+        "--dialect",
+        "tcl9.0",
+        "--profile",
+        "full",
+        "nested/case.tcl",
+    ];
+    let run = |args: &[&str]| {
+        let output = run_tcl_in(&scratch.0, args);
+        assert!(output.status.success(), "{output:?}");
+        String::from_utf8(output.stdout).expect("utf-8 output")
+    };
+    let out = run(&args);
+    assert!(
+        folds(&out),
+        "the nearest sidecar states its own frame: {out}"
+    );
+    scratch.write("nested/case.tcl", &block(" -frame caller"));
+    let out = run(&args);
+    assert!(
+        !folds(&out),
+        "the inline declaration wins over the sidecar: {out}"
+    );
+}
+
 /// Like [`run_tcl`] but tolerates a non-zero exit — `diag` returns 1 whenever
 /// it reports a problem-severity finding, which is not a harness failure.
 fn run_tcl_allow_failure(args: &[&str]) -> Vec<u8> {
@@ -1934,6 +2014,41 @@ fn diag_dict_with_counts_its_dictionary_as_used() {
         } else {
             assert!(lines("W143").is_empty(), "{head}: {rows:?}");
         }
+    }
+}
+
+/// A dictionary body binds the keys its dictionary holds when it runs, after
+/// any `dict unset` or `dict set` before it. Pinned Tcl 8.5–9.1 raise `can't
+/// read` for each W210 case and run the others (#2246).
+#[test]
+fn diag_dict_body_binds_the_keys_its_dictionary_holds_when_it_runs() {
+    let w210_lines = |source: &str| -> Vec<u64> {
+        tcl_diag_rows("dict-body-keys", source)
+            .into_iter()
+            .filter_map(|(code, line)| (code == "W210").then_some(line))
+            .collect()
+    };
+    let top_level = "set d {a 1}\ndict unset d a\ndict with d {puts $a}\n";
+    assert_eq!(w210_lines(top_level), [3], "{top_level}");
+    for (update, body, warns) in [
+        ("dict unset d a", "dict with d {puts $a}", true),
+        (
+            "::tcl::dict::unset d a",
+            "::tcl::dict::with d {puts $a}",
+            true,
+        ),
+        ("dict unset d a", "dict update d a v {puts $v}", true),
+        ("dict set d b 2", "dict with d {puts \"$a $b\"}", false),
+        (
+            "dict set d b 2",
+            "::tcl::dict::update d b v {puts $v}",
+            false,
+        ),
+    ] {
+        let source =
+            format!("proc p {{}} {{\n    set d {{a 1}}\n    {update}\n    {body}\n}}\np\n");
+        let expected: &[u64] = if warns { &[4] } else { &[] };
+        assert_eq!(w210_lines(&source), expected, "{source}");
     }
 }
 

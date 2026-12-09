@@ -281,6 +281,10 @@ impl Log {
         self.since(line, word, "2.1");
     }
 
+    fn v23(&mut self, line: u32, word: &str) {
+        self.since(line, word, "2.3");
+    }
+
     fn say(&mut self, line: u32, message: impl Into<String>) {
         self.notices.push(Notice {
             context: self.context.clone(),
@@ -1457,10 +1461,10 @@ fn finish_pack_cores(pack: &mut Pack, log: &mut Log) {
 /// does not know. Only an unsupported major fails closed (see
 /// [`check_vocabulary_version`]).
 pub const KNOWN_VOCABULARY_VERSIONS: &[&str] =
-    &["1", "1.0", "1.1", "1.2", "2", "2.0", "2.1", "2.2"];
+    &["1", "1.0", "1.1", "1.2", "2", "2.0", "2.1", "2.2", "2.3"];
 
 /// The newest vocabulary this loader speaks, for the notice below.
-pub const NEWEST_VOCABULARY_VERSION: &str = "2.2";
+pub const NEWEST_VOCABULARY_VERSION: &str = "2.3";
 
 /// The newest `speclib` **major** this loader supports.
 ///
@@ -3548,7 +3552,7 @@ fn object_class_row(
     })
 }
 
-// Per-argument rows — six schema keys, one statement
+// Per-argument rows — seven schema keys, one statement
 
 /// The `u8` argument tables cap the index; an index above 255 is dropped with
 /// a notice rather than wrapping.
@@ -3556,8 +3560,8 @@ const MAX_ARG_INDEX: usize = 255;
 
 /// One `arg` row as authored.
 ///
-/// A record per row rather than six parallel vectors, so a column added here
-/// has one place to be projected from ([`ArgRows::seal`]) rather than six
+/// A record per row rather than seven parallel vectors, so a column added here
+/// has one place to be projected from ([`ArgRows::seal`]) rather than seven
 /// accumulator sites to keep in step.
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 struct ArgRow {
@@ -3568,9 +3572,10 @@ struct ArgRow {
     closed: bool,
     presentation: Option<ArgPresentation>,
     appends: Option<tcl_registry::arg_role::AppendedArity>,
+    plus_appends: bool,
 }
 
-/// The six parallel per-argument slices a command or subcommand stores.
+/// The seven parallel per-argument slices a command or subcommand stores.
 #[derive(Debug, Default)]
 struct ArgSlices {
     roles: Vec<(u8, ArgRole)>,
@@ -3579,6 +3584,7 @@ struct ArgSlices {
     closed: Vec<u8>,
     presentation: Vec<(u8, ArgPresentation)>,
     prefixes: Vec<(u8, tcl_registry::arg_role::AppendedArity)>,
+    plus_appends: Vec<u8>,
 }
 
 /// The `arg` rows a command or subcommand body declared, in source order.
@@ -3614,11 +3620,14 @@ impl ArgRows {
             if let Some(appends) = row.appends {
                 out.prefixes.push((row.index, appends));
             }
+            if row.plus_appends {
+                out.plus_appends.push(row.index);
+            }
         }
         out
     }
 
-    // One flag per `arg` row column, and there are eleven of them; splitting
+    // One flag per `arg` row column, and there are twelve of them; splitting
     // the match would put each column further from the others it constrains.
     #[allow(clippy::too_many_lines)]
     fn apply(&mut self, stmt: &Stmt, tables: &PackTables, log: &mut Log) {
@@ -3710,6 +3719,10 @@ impl ArgRows {
                     }
                 }
                 "-closed" => row.closed = true,
+                "-plus-appends" => {
+                    log.v23(stmt.line, "-plus-appends");
+                    row.plus_appends = true;
+                }
                 "-layout" => {
                     let name = next_text(words, &mut i);
                     if let Some(layout) =
@@ -6083,6 +6096,7 @@ fn command_from_parts(
         spec.arg_types = leak_slice(args.types);
         spec.arg_values = leak_slice(args.values);
         spec.closed_value_args = leak_slice(args.closed);
+        spec.plus_append_args = leak_slice(args.plus_appends);
         spec.arg_presentation = leak_slice(args.presentation);
         spec.command_prefixes = leak_slice(args.prefixes);
         spec.callback_taint_inputs = leak_slice(callback_taint_inputs);
@@ -7935,6 +7949,7 @@ fn load_refinement(
             || !args.closed.is_empty()
             || !args.presentation.is_empty()
             || !args.prefixes.is_empty()
+            || !args.plus_appends.is_empty()
         {
             log.say(
                 line,
@@ -8198,6 +8213,7 @@ fn subcommand_from_parts(
         sub.arg_types = leak_slice(args.types);
         sub.arg_values = leak_slice(args.values);
         sub.closed_value_args = leak_slice(args.closed);
+        sub.plus_append_args = leak_slice(args.plus_appends);
         sub.arg_presentation = leak_slice(args.presentation);
         sub.command_prefixes = leak_slice(args.prefixes);
         sub.callback_taint_inputs = leak_slice(callback_taint_inputs);
@@ -9854,7 +9870,7 @@ mod tests {
         );
     }
 
-    /// `1`, `1.0`, `1.1`, `1.2`, `2.0`, `2.1` and `2.2` are all known; an
+    /// `1`, `1.0`, `1.1`, `1.2`, `2.0`, `2.1`, `2.2` and `2.3` are all known; an
     /// unknown *minor* loads with a notice rather than being refused.
     #[test]
     fn the_speclib_version_word_names_a_vocabulary_this_loader_knows() {
@@ -9877,7 +9893,7 @@ mod tests {
                 .map(|notice| notice.message.as_str())
                 .collect::<Vec<_>>(),
             vec![
-                "pack declares SpecTcl vocabulary 2.9; this loader knows 2.2 — \
+                "pack declares SpecTcl vocabulary 2.9; this loader knows 2.3 — \
                  newer words may be dropped"
             ]
         );
@@ -9894,7 +9910,7 @@ mod tests {
                 .collect::<Vec<_>>(),
             vec![
                 "`0.15` is not a SpecTcl vocabulary version (this loader knows \
-                 2.2); if it is the library's own version, it belongs in \
+                 2.3); if it is the library's own version, it belongs in \
                  `introduced_version`, not the `speclib` slot"
             ]
         );
@@ -11955,6 +11971,7 @@ mod tests {
                 closed: true,
                 presentation: Some(ArgPresentation::InlineScript),
                 appends: Some(AppendedArity::Exactly(2)),
+                plus_appends: true,
             }],
         };
 
@@ -11979,5 +11996,35 @@ mod tests {
             vec![(3, ArgPresentation::InlineScript)]
         );
         assert_eq!(sealed.prefixes, vec![(3, AppendedArity::Exactly(2))]);
+        assert_eq!(sealed.plus_appends, vec![3]);
+    }
+
+    /// `arg N -plus-appends` fills `plus_append_args` at command and
+    /// subcommand scope, and is 2.3 vocabulary noticed under an older
+    /// declaration.
+    #[test]
+    fn plus_appends_loads_at_both_scopes_and_is_2_3_vocabulary() {
+        let body = "command demo {\n arity 3\n arg 2 -role Body -plus-appends\n \
+                    subcommand tag { arity 4\n arg 3 -role Body -plus-appends }\n }";
+        let pack = evaluate_pack(&format!("speclib probe 2.3 {{\n {body}\n}}"));
+        assert!(pack.notices.is_empty(), "{:?}", pack.notices);
+        let spec = pack.command("demo").expect("demo loads").spec;
+        assert_eq!(spec.plus_append_args, &[2]);
+        let sub = spec
+            .subcommands
+            .iter()
+            .find(|sub| sub.name == "tag")
+            .expect("tag loads");
+        assert_eq!(sub.plus_append_args, &[3]);
+
+        let pack = evaluate_pack(&format!("speclib probe 2.2 {{\n {body}\n}}"));
+        assert!(
+            pack.notices
+                .iter()
+                .any(|n| n.message.contains("is SpecTcl 2.3 vocabulary")
+                    && n.message.contains("-plus-appends")),
+            "{:?}",
+            pack.notices
+        );
     }
 }
