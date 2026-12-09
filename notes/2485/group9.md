@@ -153,3 +153,52 @@ Witness `dr.tcl`: tclvm and run_script SAME on 8.4.20–9.1.0. On the old code, 
 - CI's `runtime-rust-tests` runs `make runtime-rust-test-no-tommath`, which has no `expr`.
   - #2483's `out_of_range_strings.rs` failed there, so it is now gated on `have_tommath` (4ba00ff40c on #2818).
   - The `expr` test in `wide_min_spelling.rs` is gated the same way.
+
+## Second Codex round on #2882 (e0d32e99c6 → 2b8b80182e)
+
+Codex raised two P2s.
+
+**1. Binary integer fields read the `-8` spelling.** Both engines packed a held `INT64_MIN` as `-8`. tclsh 8.4.20 and 8.5.19 pack the held integer for every integer field:
+- `w $n` → `0000000000000080`
+- `W1 [list $n]` → `8000000000000000`
+- `i $n` → `00000000`
+- `c1 [list $n]` → `00`
+
+A counted field given a held scalar reads the list element that C parses from the spelling: `binary format w1 $n` packs `f8ffffffffffffff` on 8.4/8.5 and `0000000000000080` on 8.6. The engines match.
+
+**2. 8.4 must read the object's actual spelling.** Substituting `-8` was wrong for a literal `INT64_MIN` that an integer read had cached. Measured on 8.4.20 after `set n -9223372036854775808; lsort -integer [list $n]`:
+- `format %.0f $n` → `-9223372036854775808`
+- `binary format d` → `000000000000e0c3`
+- `lsort -real [list $n -9]` → `-9223372036854775808 -9`
+
+The computed value gives `-8`, `00000000000020c0` and `-9 -8`.
+
+**Fix:**
+- `number::double_read_widens_held_int` (false under 8.4) replaces `wide_for_double_read` and gates the held-integer shortcut. On 8.4 the read parses the object's string rep.
+- `binary::Held { double, wide }` is the held-value callback's return. Integer fields use `wide`.
+
+**Verification:**
+- Witness `dr2.tcl` (computed and literal, all fields and sorts): tclvm and run_script SAME on 8.4.20–9.1.0.
+- Both witness tests FAILED on e0d32e99c6.
+- Suites:
+
+  | suite | passed |
+  |---|---|
+  | tcl-syntax | 595 |
+  | tcl-dialect | 207 |
+  | tcl-cmd-core | 204 |
+  | tcl-registry | 1470 |
+  | tcl-vm | 1752 |
+  | tcl-vm-cli | 47 |
+  | tcl-cli | 354 |
+  | runtime (engine) | 1034 |
+  | runtime (no-tommath) | 845 |
+
+- `make rust-check` and `make prep-pr` passed.
+- The 8.4 `o2` opt rewrite is SAME under the same file name.
+
+### More pre-existing (8.4, not #2485)
+
+- `binary scan d` reads its double back through the 12-digit spelling in both engines. `binary scan [binary format d 0.12345678901234567] d b; format %.17g $b` gives `0.123456789012`; tclsh 8.4.20 gives `0.12345678901234566`. Not INT64_MIN-specific; possibly #2484's read-back applied to a scan result.
+- `format %.0f 0777` gives `511` in both engines, where tclsh 8.4.20 gives `777` (its `strtod` reads decimal).
+- `binary format n`/`m` are accepted on 8.4, where tclsh 8.4.20 says `bad field specifier "n"`.
