@@ -116,7 +116,18 @@ struct Shared {
     rwmutexes: Mutex<HashMap<String, Arc<TclRwMutex>>>,
     /// `tpool` handles.
     pools: Mutex<HashMap<String, Arc<Pool>>>,
+    /// What each worker stood on when it was built, so a test that spawns
+    /// workers through the commands can read it back.
+    #[cfg(test)]
+    built: Mutex<Vec<BuiltWorker>>,
 }
+
+/// The context a worker states and the identity it holds.
+#[cfg(test)]
+type BuiltWorker = (
+    tcl_runtime_api::RuntimeContext,
+    tcl_runtime_api::ArtefactIdentityManifest,
+);
 
 impl Shared {
     /// Mint the next opaque handle with the given prefix (`mutex7`, `tpool2`, …).
@@ -181,6 +192,8 @@ impl Vm {
             conds: Mutex::new(HashMap::new()),
             rwmutexes: Mutex::new(HashMap::new()),
             pools: Mutex::new(HashMap::new()),
+            #[cfg(test)]
+            built: Mutex::default(),
         });
         self.thread = ThreadSystem {
             shared: Some(shared),
@@ -292,6 +305,12 @@ fn worker_vm(shared: &Arc<Shared>, pin: tcl_registry::model::PinnedContext) -> V
         "worker command surface must remain compatible with its dialect"
     );
     let _ = vm.write_array_raw("tcl_platform", "threaded", Value::string("1"));
+    #[cfg(test)]
+    shared
+        .built
+        .lock()
+        .expect("built workers")
+        .push((vm.runtime_context().clone(), vm.held_identity().clone()));
     vm
 }
 
@@ -1388,17 +1407,22 @@ mod tests {
         }
     }
 
+    /// A tcl8.6 context with a package floor and its own overlay, installed.
+    fn floored_context(overlay: u64) -> tcl_runtime_api::RuntimeContext {
+        let profile =
+            tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile();
+        tcl_registry::registry_for_profile_with_overlay(profile, overlay, |_| {});
+        let mut context = tcl_registry::model::runtime_context_for_profile(profile);
+        context.overlay_generation = overlay;
+        context.packages = vec![("vendor".to_owned(), "2.1".to_owned())];
+        context
+    }
+
     /// A worker states its parent's whole context, package floors and overlay
     /// included, as a child interpreter does (#2316).
     #[test]
     fn a_worker_stands_on_its_parents_context() {
-        const OVERLAY: u64 = 0x7_2316;
-        let profile =
-            tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile();
-        tcl_registry::registry_for_profile_with_overlay(profile, OVERLAY, |_| {});
-        let mut context = tcl_registry::model::runtime_context_for_profile(profile);
-        context.overlay_generation = OVERLAY;
-        context.packages = vec![("vendor".to_owned(), "2.1".to_owned())];
+        let context = floored_context(0x7_2316);
         let mut parent = Vm::new();
         parent.pin_context(&context).expect("installed, so it pins");
         parent.enable_threads(
@@ -1410,5 +1434,38 @@ mod tests {
         let worker = worker_vm(&shared, parent.pinned_context());
         assert_eq!(worker.runtime_context(), &context);
         assert_eq!(worker.held_identity(), parent.held_identity());
+    }
+
+    /// The workers a script spawns with `thread::create` and `tpool::create`
+    /// stand on the context the spawning interpreter is pinned to (#2316).
+    #[test]
+    fn workers_the_commands_spawn_stand_on_their_parents_context() {
+        let compiler = || -> Box<dyn CompileService<Module = ModuleAsm>> {
+            Box::new(tcl_compiler::compile_service::BytecodeCompileService::default())
+        };
+        let context = floored_context(0x7_2317);
+        let mut parent = Vm::new();
+        parent.pin_context(&context).expect("installed, so it pins");
+        parent.set_compiler(compiler());
+        parent.enable_threads(
+            Arc::new(compiler),
+            Arc::new(Mutex::new(Box::new(std::io::sink()))),
+        );
+
+        let done = parent
+            .eval_source(
+                "set t [thread::create]; thread::send $t {}; thread::release $t
+                 tpool::release [tpool::create -maxworkers 2]",
+            )
+            .unwrap_or_else(|e| panic!("the script compiles: {e:?}"));
+        assert!(done.code.is_ok(), "{}", done.result.to_str());
+
+        let shared = shared(&parent).unwrap_or_else(|_| panic!("threads are enabled"));
+        let built = shared.built.lock().expect("built workers");
+        assert_eq!(built.len(), 3, "one thread and two pool workers");
+        for (stated, held) in built.iter() {
+            assert_eq!(stated, &context);
+            assert_eq!(held, parent.held_identity());
+        }
     }
 }
