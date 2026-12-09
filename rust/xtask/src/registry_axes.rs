@@ -202,7 +202,7 @@ const RATCHET: &[(&str, usize)] = &[
     ("rust/tcl-compiler/src/optimiser/end_offset.rs", 7),
     ("rust/tcl-compiler/src/optimiser/profiles.rs", 1),
     ("rust/tcl-compiler/src/optimiser/propagation.rs", 5),
-    ("rust/tcl-compiler/src/place_bridge.rs", 3),
+    ("rust/tcl-compiler/src/place_bridge.rs", 2),
     ("rust/tcl-compiler/src/regex_source.rs", 2),
     ("rust/tcl-compiler/src/scan_predicate.rs", 2),
     ("rust/tcl-compiler/src/segmenter.rs", 2),
