@@ -1,0 +1,150 @@
+   Compiling tcl-engine-tclvm v0.1.0 (/home/user/wt-2342/rust/tcl-engine-tclvm)
+   Compiling tcl-cshim v0.1.0 (/home/user/wt-2342/rust/tcl-cshim)
+   Compiling tcl-spec-hooks v0.1.0 (/home/user/wt-2342/rust/tcl-spec-hooks)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.65s
+     Running unittests src/lib.rs (target/debug/build/tcl-cshim/6cdf181898571be2/out/tcl_cshim-6cdf181898571be2)
+
+running 77 tests
+test doors::tests::a_budget_a_package_call_meets_is_fatal ... ok
+test doors::tests::a_budget_or_a_crash_is_fatal_and_later_calls_fail_without_reaching_the_door ... ok
+test doors::tests::a_door_opened_inside_another_is_closed_to_the_outer_until_it_ends ... ok
+test doors::tests::a_flag_the_call_does_not_honour_is_refused_before_the_door_is_asked ... ok
+test doors::tests::a_miss_is_left_in_the_result_only_when_the_call_asks ... ok
+test doors::tests::a_command_the_c_code_created_is_published_before_the_script_that_calls_it ... ok
+test doors::tests::a_name_the_call_rooted_is_reported_as_the_c_code_gave_it ... ok
+test doors::tests::a_package_at_another_version_is_the_shims_conflict_when_the_engine_has_none ... ok
+test doors::tests::a_package_call_after_a_fatal_error_is_refused_without_reaching_the_engine ... ok
+test doors::tests::a_package_reaches_the_engine_before_the_shim_records_it ... ok
+test doors::tests::a_package_the_engine_refuses_is_its_error_and_is_not_recorded ... ok
+test doors::tests::a_package_with_no_door_to_say_it_to_is_the_shims_own_record ... ok
+test doors::tests::a_script_error_or_an_unsupported_door_is_not_fatal ... ok
+test doors::tests::a_value_passed_in_is_stored_typed_and_held_for_the_command ... ok
+test doors::tests::a_value_a_failed_store_cannot_keep_is_let_go_at_once ... ok
+test doors::tests::a_value_read_is_a_new_object_that_outlives_later_calls ... ok
+test doors::tests::an_array_name_with_a_parenthesis_is_refused ... ok
+test doors::tests::an_element_given_an_index_is_tcl_s_error_in_the_verb_of_the_call ... ok
+test doors::tests::an_evaluation_answers_its_code_and_leaves_its_value_or_its_error_as_the_result ... ok
+test doors::tests::an_evaluation_keeps_the_options_of_the_return_it_ended_in_until_the_next_one ... ok
+test doors::tests::an_evaluation_that_is_not_a_return_or_that_fails_clears_the_options ... ok
+test doors::tests::names_are_composed_as_set_spells_them ... ok
+test doors::tests::the_door_is_closed_while_a_call_through_it_runs ... ok
+test doors::tests::the_first_fatal_error_is_the_one_kept ... ok
+test doors::tests::with_no_door_open_each_call_is_an_error_and_never_an_empty_answer ... ok
+test ffi::tests::int_range_is_int_min_through_uint_max ... ok
+test ffi::tests::int_truncation_follows_tcl_9 ... ok
+test ffi::tests::malformed_bytes_are_compared_as_c_tcl_compares_them ... ok
+test ffi::tests::malformed_bytes_are_counted_as_c_tcl_counts_them ... ok
+test ffi::tests::modified_utf8_nul_round_trips_through_every_door ... ok
+test ffi::tests::utf_ncmp_compares_characters ... ok
+test load::tests::a_failing_entry_point_is_the_error_load_reports_and_can_be_tried_again ... ok
+test load::tests::a_failed_load_tells_the_engine_no_library ... ok
+test load::tests::a_library_the_host_did_not_link_is_not_loaded ... ok
+test load::tests::a_file_name_stands_for_the_prefix_tcl_guesses_from_it ... ok
+test load::tests::a_package_the_engine_refuses_fails_the_entry_point_and_the_load ... ok
+test load::tests::a_load_tells_the_engine_the_library_under_the_file_it_was_loaded_from ... ok
+test load::tests::a_prefix_loads_its_extension_through_the_door ... ok
+test load::tests::a_prefix_the_table_holds_twice_loads_its_first_entry ... ok
+test load::tests::an_engine_that_cannot_record_the_library_fails_the_load_with_its_error ... ok
+test load::tests::a_second_load_of_a_prefix_runs_nothing ... ok
+test load::tests::an_engine_that_refuses_a_command_fails_the_load_with_its_error ... ok
+test load::tests::an_explicit_prefix_wins_over_the_file_name ... ok
+test load::tests::load_needs_the_registration_door ... ok
+test load::tests::the_bundled_extension_is_the_test_extension_where_a_compiler_built_it ... ok
+test load::tests::the_guess_is_the_one_tcl_makes ... ok
+test load::tests::the_packages_an_entry_point_provides_reach_the_engine_as_it_provides_them ... ok
+test obj::tests::a_parsed_string_keeps_its_spelling ... ok
+test load::tests::the_options_and_arguments_are_the_ones_load_has ... ok
+test obj::tests::a_rust_reference_and_a_c_macro_free_once_between_them ... ok
+test obj::tests::a_rust_release_of_a_fresh_object_frees_it_as_in_c_tcl ... ok
+test obj::tests::a_single_release_of_a_fresh_object_through_the_macro_frees_it ... ok
+test obj::tests::an_int_crosses_typed_and_renders_lazily ... ok
+test obj::tests::conversions_report_c_tcl_messages ... ok
+test obj::tests::interior_nul_round_trips_through_modified_utf8 ... ok
+test obj::tests::reference_counts_follow_ownership ... ok
+test obj::tests::lists_are_structural_until_text_is_authoritative ... ok
+test obj::tests::the_declared_prefix_is_the_layout_the_header_declares ... ok
+test obj::tests::the_fields_c_reads_follow_the_string_rep ... ok
+test obj::tests::the_header_macros_move_the_count_rust_reads_and_the_last_release_frees ... ok
+test tests::a_budget_an_entry_point_swallows_fails_the_load ... ok
+test tests::a_c_command_returning_break_is_a_break_completion ... ok
+test tests::a_code_that_is_not_a_return_carries_no_options_whatever_the_evaluation_left ... ok
+test tests::a_command_an_engine_runs_without_a_door_reaches_no_variable ... ok
+test tests::a_failing_init_reports_its_result ... ok
+test tests::a_load_that_registered_nothing_declares_nothing ... ok
+test tests::a_loaded_report_declares_every_command_at_the_default_fact ... ok
+test tests::a_tcl_return_carries_the_options_of_the_return_the_last_evaluation_ended_in ... ok
+test tests::an_evaluation_that_did_not_end_in_a_return_leaves_no_options_for_a_later_one ... ok
+test tests::deleting_a_command_reaches_the_engine_and_runs_the_delete_proc ... ok
+test tests::errors_cross_with_their_message_and_code ... ok
+test tests::smoke_registration_marshals_words_and_results ... ok
+test tests::the_door_of_an_engine_in_hand_forwards_each_method_to_its_twin ... ok
+test tests::the_host_load_registers_with_the_engine_and_shares_the_interpreters_state ... ok
+test ffi::tests::a_panic_at_the_boundary_is_parked_not_propagated ... ok
+test load::tests::a_panic_inside_the_shim_during_a_load_is_a_contained_crash ... ok
+test tests::a_panic_inside_the_shim_is_a_contained_crash ... ok
+
+test result: ok. 77 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+
+     Running tests/completion.rs (target/debug/build/tcl-cshim/dd042395a6a28aaf/out/completion-dd042395a6a28aaf)
+
+running 6 tests
+test a_tcl_continue_goes_on_to_the_next_iteration ... ok
+test a_break_or_a_continue_outside_a_loop_is_what_tcl_says_of_it ... ok
+test a_tcl_break_ends_the_loop_the_command_is_in ... ok
+test a_tcl_ok_leaves_the_loop_alone ... ok
+test a_tcl_return_returns_from_the_procedure_that_called_it ... ok
+test a_code_of_the_commands_own_reaches_the_catch_that_reports_it ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.14s
+
+     Running tests/doors_e2e.rs (target/debug/build/tcl-cshim/042087c6ef676409/out/doors_e2e-042087c6ef676409)
+
+running 4 tests
+test where_the_error_code_differs_from_c_tcl_the_difference_is_the_recorded_one ... ok
+test a_budget_a_command_swallows_still_fails_the_invocation ... ok
+test the_entry_point_reaches_the_frame_that_loaded_it_through_the_hosts_load ... ok
+test every_call_answers_what_c_tcl_answers ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.20s
+
+     Running tests/factory.rs (target/debug/build/tcl-cshim/3acfb69e47897789/out/factory-3acfb69e47897789)
+
+running 3 tests
+test a_command_may_delete_itself ... ok
+test smoke_a_command_created_mid_script_is_callable_by_the_next_statement ... ok
+test a_command_deleted_mid_script_is_gone_for_the_next_statement ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+
+     Running tests/pkga_e2e.rs (target/debug/build/tcl-cshim/d951a7053f0f29bd/out/pkga_e2e-d951a7053f0f29bd)
+
+running 11 tests
+test client_data_and_delete_procs_work_across_calls ... ok
+test an_ifneeded_script_whose_load_the_table_refuses_leaves_the_require_an_error ... ok
+test a_package_provided_at_another_version_fails_the_entry_point_before_it_registers_anything ... ok
+test provided_packages_are_recorded_shim_side ... ok
+test load_through_the_host_bridge_defines_the_commands ... ok
+test the_bundled_extension_loads_through_a_command_a_host_registers_itself ... ok
+test smoke_pkga_round_trips_through_the_vm ... ok
+test the_loaded_report_bridges_to_the_default_fact ... ok
+test a_package_whose_ifneeded_script_is_a_plain_load_is_required_twice ... ok
+test results_and_errors_match_c_tcl_byte_for_byte ... ok
+test the_same_vectors_run_through_the_host_load_bridge ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.56s
+
+     Running tests/sandbox_isolation.rs (target/debug/build/tcl-cshim/cfeb9c73bce57d03/out/sandbox_isolation-cfeb9c73bce57d03)
+
+running 3 tests
+test only_the_interpreter_that_loaded_the_extension_has_it ... ok
+test a_hook_body_cannot_reach_a_shimmed_command_either ... ok
+test smoke_a_pack_program_cannot_load_or_reach_a_shimmed_command ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s
+
+   Doc-tests tcl_cshim
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

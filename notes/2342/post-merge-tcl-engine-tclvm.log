@@ -1,0 +1,58 @@
+   Compiling tcl-engine-tclvm v0.1.0 (/home/user/wt-2342/rust/tcl-engine-tclvm)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.97s
+     Running unittests src/lib.rs (target/debug/build/tcl-engine-tclvm/9565dc3d496b0cf5/out/tcl_engine_tclvm-9565dc3d496b0cf5)
+
+running 23 tests
+test tests::a_dict_crosses_as_a_dict ... ok
+test tests::a_command_nobody_registered_on_the_vm_is_not_there ... ok
+test tests::a_host_command_receives_what_the_body_emits ... ok
+test tests::a_host_command_registers_on_a_bare_vm_with_the_door_open ... ok
+test tests::a_caught_budget_failure_is_still_the_invocations_failure ... ok
+test tests::a_confined_engine_reads_no_host_environment ... ok
+test tests::a_unit_compiles_once_and_invokes_with_structured_values ... ok
+test tests::a_script_error_spelling_a_limit_message_is_a_script_error ... ok
+test tests::a_restricted_engine_has_only_the_whitelist_and_the_host_commands ... ok
+test tests::a_value_within_the_size_budget_is_built_normally ... ok
+test tests::an_error_in_the_body_is_reported_not_propagated ... ok
+test tests::an_owned_registry_hook_survives_vm_profile_compilation ... ok
+test tests::a_whitelisted_ensembles_subcommands_run_wherever_they_are_called ... ok
+test tests::each_invocation_gets_its_own_locals ... ok
+test tests::every_value_builder_answers_to_the_value_size_budget ... ok
+test tests::return_is_an_ordinary_early_exit ... ok
+test tests::confine_stores_refuses_creation_and_unset_outside_the_activation ... ok
+test tests::the_command_budget_is_enforced_and_distinguishable ... ok
+test tests::the_value_size_budget_stops_an_allocation_the_other_two_cannot_see ... ok
+test tests::a_restricted_engine_keeps_the_math_functions_but_the_generator ... ok
+test tests::set_release_pins_the_numeral_grammar ... ok
+test tests::the_wall_clock_budget_stops_a_loop_the_command_budget_cannot_see ... ok
+test tests::confine_stores_refuses_every_store_outside_the_activation ... ok
+
+test result: ok. 23 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.06s
+
+     Running tests/doors.rs (target/debug/build/tcl-engine-tclvm/73ac4bff0d3bdd84/out/doors-73ac4bff0d3bdd84)
+
+running 15 tests
+test a_break_outside_a_loop_is_what_tcl_says_of_it ... ok
+test a_host_command_completes_with_the_code_it_answers ... ok
+test a_command_whose_script_outruns_the_budget_is_told_it_was_the_budget ... ok
+test a_host_command_evaluates_a_script_in_the_calling_frame ... ok
+test a_host_command_reads_writes_and_unsets_in_the_frame_that_called_it ... ok
+test a_script_a_host_command_evaluates_is_charged_to_the_invocations_budget ... ok
+test a_host_command_names_a_loaded_library_info_loaded_lists ... ok
+test a_host_command_provides_a_package_a_later_require_finds ... ok
+test a_script_that_completes_with_a_code_of_its_own_gives_the_command_that_code ... ok
+test an_embedder_provides_a_package_and_a_library_through_the_engine_itself ... ok
+test a_host_command_returns_with_the_options_it_answers ... ok
+test an_embedder_reads_writes_and_evaluates_through_the_engine_itself ... ok
+test a_script_that_returns_with_options_gives_the_command_a_return_with_them ... ok
+test an_error_in_an_evaluated_script_keeps_its_message_and_its_code ... ok
+test options_a_code_other_than_return_has_no_use_for_are_not_passed_on ... ok
+
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.28s
+
+   Doc-tests tcl_engine_tclvm
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
