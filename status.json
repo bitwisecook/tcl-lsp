@@ -945,7 +945,7 @@
   },
   "2216": {
     "status": "other chat",
-    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c). g7-2216 rebased on origin/rust 6ece234d3: line_delete_span takes the line only when the statement owns it (else the exact span, so shared lines keep their text as on base), and emit_dse_entries reports line_delete_span(full_rewrite_span(..)) for O109 and O126. Red first: cargo test -p tcl-cli --test cli opt_removes_the_whole_line_of_a_store_that_owns_it fails without the product change ('       ' / '    ' / '    \\t ' lines left; exit=101), passes with it (notes/2216/g7/red-2216.log, green-2216.log). Full tcl-compiler and tcl-cli suites running; then settled-LSP range probe, rust-check, prep-pr, ci pair + corpus (opt diffs expected: whitespace-only lines gone)."
+    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c). PR #2860 open (head 9baa7fa42 on 6ece234d3, branch claude/group7-2216). line_delete_span takes the line only when the statement owns it; emit_dse_entries reports it for O109 and O126; samples/optimiser regenerated (full/aggressive lose the leftover lines). Red/green through tcl-cli test (notes/2216/g7). Suites one at a time: tcl-compiler 10528 exit=0, tcl-cli 352 exit=0 (first run failed only on samples_optimiser_profiles_are_regenerated, fixed by regenerating), tcl-lsp-core 3712 exit=0; make rust-check exit=0, make prep-pr exit=0. Pairs 20/20 agree 8.4.20-9.1.0. Default LSP publishes no O109/O126 hint/action (probe). Corpus with whitespace-only-diff check running."
   },
   "2218": {
     "status": "other chat",
