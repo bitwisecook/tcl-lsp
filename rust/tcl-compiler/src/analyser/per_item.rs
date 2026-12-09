@@ -517,10 +517,10 @@ impl Analyser {
             &mut self.result.suppressed_lines,
             super::utils::parse_noqa_line_suppressions_for_dialect(source, self.profile),
         );
-        let (stub_cmds, stub_exprs) = super::utils::scan_source_for_stubs(source);
-        self.declared_commands = Some(super::types::build_declared_surface(&stub_cmds));
-        self.result.stub_commands = stub_cmds;
-        self.result.stub_expr_defs = stub_exprs;
+        self.ingest_stubs(super::utils::scan_document_stubs(
+            source,
+            (Vec::new(), Vec::new()),
+        ));
 
         // The per-item walk deliberately reads the **un-overlaid**
         // generation's store here, as it always has

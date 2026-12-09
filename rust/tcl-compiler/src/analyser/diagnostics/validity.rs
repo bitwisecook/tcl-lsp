@@ -4166,6 +4166,43 @@ options. To unset a variable whose name begins with `-`, put `--` before it \
         }
     }
 
+    /// **W153.** A `# tcl-lsp:` stub declaration written outside every stubs
+    /// block (#2365): the stub grammar accepts the line and the block rule
+    /// discards it, so a call it names stays unknown (`W123`) with nothing
+    /// on the line that caused it. Only a lexer-confirmed comment
+    /// ([`script_comment_facts`](crate::analyser::utils::script_comment_facts),
+    /// the walk `# noqa` reads) is reported, so the same text inside braced
+    /// data stays silent. The walk runs only when the stub scan found a
+    /// candidate.
+    pub(in crate::analyser) fn emit_w153_stubs_outside_block(&mut self, source: &str) {
+        if self.stubs_outside_block.is_empty() {
+            return;
+        }
+        let generation = crate::environment_ingress::context_for_profile(self.profile);
+        let comments = crate::analyser::utils::script_comment_facts(
+            source,
+            tcl_lexer::LexerConfig::for_file_grammar(self.profile.grammar),
+            generation.commands(),
+        );
+        for line in std::mem::take(&mut self.stubs_outside_block) {
+            let Some(comment) = comments
+                .iter()
+                .find(|fact| (line.start()..line.end()).contains(&fact.span.start()))
+            else {
+                continue;
+            };
+            self.result
+                .diagnostics
+                .push(crate::analyser::types::Diagnostic::new(
+                    DiagCode::W153,
+                    tcl_lexer::Span::new(comment.span.start(), line.end()),
+                    "Stub declaration is outside a stubs block, so it declares nothing; \
+                     wrap it in `# tcl-lsp: stubs-begin` and `# tcl-lsp: stubs-end`.",
+                    Severity::Warning,
+                ));
+        }
+    }
+
     /// **W116 / W117.** Stub command / expression definition shadows a
     /// built-in.  Post-walk check.  W116 fires when a `# tcl-lsp:
     /// stub` command name (with leading `::` stripped) collides with a
