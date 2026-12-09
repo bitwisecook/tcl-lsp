@@ -1,0 +1,82 @@
+== product reverted (git diff --stat src):
+   Compiling tcl-compiler v0.1.0 (/home/user/wt-2268/rust/tcl-compiler)
+   Compiling ring v0.17.14
+   Compiling tcl-version v0.1.0 (/home/user/wt-2268/rust/tcl-version)
+   Compiling x509-parser v0.18.1
+   Compiling tcl-sslictcl v0.1.0 (/home/user/wt-2268/rust/tcl-sslictcl)
+   Compiling tcl-irules v0.1.0 (/home/user/wt-2268/rust/tcl-irules)
+   Compiling tcl-engine-tclvm v0.1.0 (/home/user/wt-2268/rust/tcl-engine-tclvm)
+   Compiling tcl-spec-hooks v0.1.0 (/home/user/wt-2268/rust/tcl-spec-hooks)
+   Compiling tcl-diagram v0.1.0 (/home/user/wt-2268/rust/tcl-diagram)
+   Compiling tcl-bigip v0.1.0 (/home/user/wt-2268/rust/tcl-bigip)
+   Compiling tcl-lsp-core v0.1.0 (/home/user/wt-2268/rust/tcl-lsp-core)
+   Compiling tcl-bigip-query v0.1.0 (/home/user/wt-2268/rust/tcl-bigip-query)
+   Compiling tcl-spectcl v0.1.0 (/home/user/wt-2268/rust/tcl-spectcl)
+   Compiling tcl-lsp-db v0.1.0 (/home/user/wt-2268/rust/tcl-lsp-db)
+   Compiling f5-xc v0.1.0 (/home/user/wt-2268/rust/f5-xc)
+   Compiling tcl-spec-studio v0.1.0 (/home/user/wt-2268/rust/tcl-spec-studio)
+   Compiling tcl-explorer v0.1.0 (/home/user/wt-2268/rust/tcl-explorer)
+   Compiling tcl-lsp-server v0.1.0 (/home/user/wt-2268/rust/tcl-lsp-server)
+   Compiling tcl-cli-support v0.1.0 (/home/user/wt-2268/rust/tcl-cli-support)
+   Compiling tcl-cli v0.1.0 (/home/user/wt-2268/rust/tcl-cli)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 10s
+     Running tests/value_transfers_cli.rs (target/debug/build/tcl-cli/742eb3476cacb2f9/out/value_transfers_cli-742eb3476cacb2f9)
+
+running 2 tests
+test a_computed_key_existence_check_is_no_read_before_set ... FAILED
+test a_computed_key_or_whole_array_read_uses_every_element has been running for over 60 seconds
+test a_computed_key_or_whole_array_read_uses_every_element ... FAILED
+
+failures:
+
+---- a_computed_key_existence_check_is_no_read_before_set stdout ----
+
+thread 'a_computed_key_existence_check_is_no_read_before_set' (28153) panicked at rust/tcl-cli/tests/value_transfers_cli.rs:2578:9:
+the key reads `a`: proc p {} { if {[info exists a($a)]} {puts yes} }
+p
+
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std/src/panicking.rs:676:5
+   1: core::panicking::panic_fmt
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/panicking.rs:80:14
+   2: a_computed_key_existence_check_is_no_read_before_set
+             at ./tests/value_transfers_cli.rs:2578:9
+   3: value_transfers_cli::a_computed_key_existence_check_is_no_read_before_set::{closure#0}
+             at ./tests/value_transfers_cli.rs:2540:58
+   4: <value_transfers_cli::a_computed_key_existence_check_is_no_read_before_set::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/ops/function.rs:250:5
+   5: <fn() -> core::result::Result<(), alloc::string::String> as core::ops::function::FnOnce<()>>::call_once
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/ops/function.rs:250:5
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+---- a_computed_key_or_whole_array_read_uses_every_element stdout ----
+
+thread 'a_computed_key_or_whole_array_read_uses_every_element' (28154) panicked at rust/tcl-cli/tests/value_transfers_cli.rs:2520:9:
+proc p {} { set a(x) 1; if {[info exists {a($k)}]} {puts yes} else {puts no} }
+p
+
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std/src/panicking.rs:676:5
+   1: core::panicking::panic_fmt
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/panicking.rs:80:14
+   2: a_computed_key_or_whole_array_read_uses_every_element
+             at ./tests/value_transfers_cli.rs:2520:9
+   3: value_transfers_cli::a_computed_key_or_whole_array_read_uses_every_element::{closure#0}
+             at ./tests/value_transfers_cli.rs:2468:59
+   4: <value_transfers_cli::a_computed_key_or_whole_array_read_uses_every_element::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/ops/function.rs:250:5
+   5: <fn() -> core::result::Result<(), alloc::string::String> as core::ops::function::FnOnce<()>>::call_once
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/ops/function.rs:250:5
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+
+failures:
+    a_computed_key_existence_check_is_no_read_before_set
+    a_computed_key_or_whole_array_read_uses_every_element
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 50 filtered out; finished in 165.15s
+
+error: test failed, to rerun pass `-p tcl-cli --test value_transfers_cli`
+red exit=101

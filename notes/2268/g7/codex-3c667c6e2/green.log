@@ -1,0 +1,29 @@
+   Compiling tcl-compiler v0.1.0 (/home/user/wt-2268/rust/tcl-compiler)
+   Compiling tcl-version v0.1.0 (/home/user/wt-2268/rust/tcl-version)
+   Compiling tcl-irules v0.1.0 (/home/user/wt-2268/rust/tcl-irules)
+   Compiling tcl-sslictcl v0.1.0 (/home/user/wt-2268/rust/tcl-sslictcl)
+   Compiling tcl-engine-tclvm v0.1.0 (/home/user/wt-2268/rust/tcl-engine-tclvm)
+   Compiling tcl-spec-hooks v0.1.0 (/home/user/wt-2268/rust/tcl-spec-hooks)
+   Compiling tcl-diagram v0.1.0 (/home/user/wt-2268/rust/tcl-diagram)
+   Compiling tcl-bigip v0.1.0 (/home/user/wt-2268/rust/tcl-bigip)
+   Compiling tcl-lsp-core v0.1.0 (/home/user/wt-2268/rust/tcl-lsp-core)
+   Compiling tcl-bigip-query v0.1.0 (/home/user/wt-2268/rust/tcl-bigip-query)
+   Compiling tcl-spectcl v0.1.0 (/home/user/wt-2268/rust/tcl-spectcl)
+   Compiling f5-xc v0.1.0 (/home/user/wt-2268/rust/f5-xc)
+   Compiling tcl-lsp-db v0.1.0 (/home/user/wt-2268/rust/tcl-lsp-db)
+   Compiling tcl-spec-studio v0.1.0 (/home/user/wt-2268/rust/tcl-spec-studio)
+   Compiling tcl-explorer v0.1.0 (/home/user/wt-2268/rust/tcl-explorer)
+   Compiling tcl-cli-support v0.1.0 (/home/user/wt-2268/rust/tcl-cli-support)
+   Compiling tcl-lsp-server v0.1.0 (/home/user/wt-2268/rust/tcl-lsp-server)
+   Compiling tcl-cli v0.1.0 (/home/user/wt-2268/rust/tcl-cli)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 09s
+     Running tests/value_transfers_cli.rs (target/debug/build/tcl-cli/742eb3476cacb2f9/out/value_transfers_cli-742eb3476cacb2f9)
+
+running 2 tests
+test a_computed_key_existence_check_is_no_read_before_set ... ok
+test a_computed_key_or_whole_array_read_uses_every_element has been running for over 60 seconds
+test a_computed_key_or_whole_array_read_uses_every_element ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 50 filtered out; finished in 183.32s
+
+green exit=0

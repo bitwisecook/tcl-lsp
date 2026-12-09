@@ -1,0 +1,7 @@
+tcl-registry: passed=1477 failed=0
+tcl-compiler: passed=10543 failed=0
+tcl-lsp-core: passed=3716 failed=0
+tcl-lsp-server: passed=2493 failed=0
+tcl-cli: passed=373 failed=0
+tcl-spectcl: passed=490 failed=0
+tcl-spec-studio: passed=342 failed=0

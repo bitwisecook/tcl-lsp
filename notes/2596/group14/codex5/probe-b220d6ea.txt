@@ -1,0 +1,16 @@
+=== mixin (server b220d6eaeb)
+2 location(s)
+FILE   START0  END0  DECL  TEXT
+a.tcl  4:11    4:16  decl  'greet'
+b.tcl  0:16    0:21        'greet'
+FILE   START0  END0  DECL  TEXT
+a.tcl  4:11    4:16        'greet' -> 'hello'
+b.tcl  0:16    0:21        'greet' -> 'hello'
+=== filter (server b220d6eaeb)
+2 location(s)
+FILE   START0  END0  DECL  TEXT
+a.tcl  6:11    6:16  decl  'greet'
+b.tcl  0:16    0:21        'greet'
+FILE   START0  END0  DECL  TEXT
+a.tcl  6:11    6:16        'greet' -> 'hello'
+b.tcl  0:16    0:21        'greet' -> 'hello'
