@@ -5146,18 +5146,21 @@ impl Analyser {
     /// dict came from a const literal.
     ///
     /// Dispatched via [`tcl_registry::hooks::AnalyserHookId::DictWith`]
-    /// (stamped on `dict`'s `with` subcommand).
+    /// over operands after the resolved command and any subcommand word.
     pub fn handle_dict_with_command(
         &mut self,
-        args: &[String],
-        arg_tokens: &[Token],
+        operands: &[String],
+        operand_tokens: &[Token],
         scope_path: &[usize],
     ) {
-        if args.len() != 3 || arg_tokens.len() < 2 {
+        let ([dict, _body], Some(&dict_token)) = (operands, operand_tokens.first()) else {
+            return;
+        };
+        if word_substitutes(dict, dict_token) {
             return;
         }
         let Some(const_val) = self
-            .lookup_const_string(&args[1], scope_path)
+            .lookup_const_string(dict, scope_path)
             .map(str::to_owned)
         else {
             return;
@@ -5166,7 +5169,7 @@ impl Analyser {
         let mut i = 0;
         while i < elements.len() {
             if !elements[i].is_empty() {
-                self.define_var(&elements[i], arg_tokens[1], scope_path, false, None);
+                self.define_var(&elements[i], dict_token, scope_path, false, None);
             }
             i += 2;
         }
@@ -10837,7 +10840,7 @@ mod tests {
         let toks: Vec<Token> = words.iter().map(|&(_, tok, _)| tok).collect();
         let single: Vec<bool> = words.iter().map(|&(_, _, single)| single).collect();
         let expanded = vec![false; owned.len()];
-        a.process_command(&owned, &toks, &single, &expanded, &[]);
+        a.process_command(&owned, &toks, &single, &expanded, &[], &[]);
     }
 
     #[test]
@@ -10977,7 +10980,7 @@ mod tests {
             .collect();
         let single = vec![true; owned.len()];
         let expanded = vec![false; owned.len()];
-        a.process_command(&owned, &toks, &single, &expanded, &[]);
+        a.process_command(&owned, &toks, &single, &expanded, &[], &[]);
     }
 
     #[test]

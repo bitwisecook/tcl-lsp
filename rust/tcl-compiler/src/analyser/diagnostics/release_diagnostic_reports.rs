@@ -241,6 +241,45 @@ bind $frameName <Destroy> +[list [self] destroy]
 }
 
 #[test]
+fn plus_prefix_is_ordinary_script_text_for_eval_2288() {
+    let result = Analyser::new().analyse(
+        "proc build {} { return {puts $secret} }\neval +[build]\n",
+        "tcl8.6",
+    );
+    assert!(
+        result.diagnostics.iter().any(|d| d.code == DiagCode::W105),
+        "{:?}",
+        result.diagnostics
+    );
+}
+
+fn w105_fixed(source: &str) -> String {
+    let result = Analyser::new().analyse(source, "tcl8.6");
+    let fix = result
+        .diagnostics
+        .iter()
+        .find(|d| d.code == DiagCode::W105)
+        .and_then(|d| d.fixes.first())
+        .unwrap_or_else(|| panic!("no W105 fix: {:?}", result.diagnostics));
+    let mut fixed = source.to_owned();
+    fixed.replace_range(fix.span.as_range(), &fix.new_text);
+    fixed
+}
+
+#[test]
+fn w105_fix_wraps_the_whole_written_word_2288() {
+    for (source, want) in [
+        ("eval +[build]\n", "eval {+[build]}\n"),
+        ("eval +$x[list puts hi]\n", "eval {+$x[list puts hi]}\n"),
+        ("eval a[list puts hi]\n", "eval {a[list puts hi]}\n"),
+        ("eval $x[build]\n", "eval {$x[build]}\n"),
+        ("eval \"puts [list $x]\"\n", "eval {puts [list $x]}\n"),
+    ] {
+        assert_eq!(w105_fixed(source), want, "{source:?}");
+    }
+}
+
+#[test]
 fn created_child_interpreter_2289() {
     assert_absent(
         r"proc New {} {

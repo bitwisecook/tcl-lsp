@@ -233,6 +233,33 @@ fn an_opted_in_exact_cross_file_arity_is_reported_once_on_push_and_pull() {
     }
 }
 
+/// #2426: the opted-in project tier reads the parsed command name, not the
+/// message. A workspace `it` must not silence the unknown `it's`, which C Tcl
+/// 8.4.20, 8.5.19, 8.6.18, 9.0.5 and 9.1.0 reject with
+/// `invalid command name "it's"`; `{it's ok}` runs.
+#[test]
+fn an_opted_in_project_tier_keeps_w123_for_a_name_with_an_apostrophe() {
+    let mut lsp = Lsp::with_config(json!({ "features": { "crossFileResolution": true } }));
+    let lib = unique_uri("tcl");
+    lsp.open_ready(
+        &lib,
+        "proc it {} { return 1 }\nproc {it's ok} {} { return 2 }\n",
+    );
+    let caller = unique_uri("tcl");
+    lsp.open_ready(&caller, "it's\n{it's ok}\nneverDefinedAnywhereAtAll\n");
+
+    let pushed = settled(&lsp, &caller, |d| has(d, "W123"));
+    let pulled = final_diagnostics(&mut lsp, &caller);
+    for (surface, diags) in [("push", &pushed), ("pull", &pulled)] {
+        let lines: Vec<u64> = diags
+            .iter()
+            .filter(|diag| diag["code"] == "W123")
+            .filter_map(|diag| diag["range"]["start"]["line"].as_u64())
+            .collect();
+        assert_eq!(lines, [0, 2], "[{surface}] {diags:?}");
+    }
+}
+
 /// An open definition edit changes another open document's diagnostics without
 /// touching the caller. This pins add, arity-change, and removal invalidation,
 /// including the push result and the revision-keyed pull cache.

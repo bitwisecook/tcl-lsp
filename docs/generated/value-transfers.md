@@ -1190,9 +1190,9 @@ Every reviewed site the source lint found, with the waiver that names the axis i
 | arg_roles | `rust/tcl-compiler/src/analyser/bounds_checks.rs:1652` | site | the W230–W232 index positions await an index-argument role on the registry |
 | arg_roles | `rust/tcl-compiler/src/analyser/bounds_checks.rs:1667` | site | the W230–W232 index positions await an index-argument role on the registry |
 | arg_roles | `rust/tcl-compiler/src/analyser/bounds_checks.rs:1745` | site | the W230–W232 index positions await an index-argument role on the registry |
-| dataflow | `rust/tcl-compiler/src/analyser/diagnostics/var_command.rs:2958` | site | needs each value's token span, which no outcome carries |
-| dataflow | `rust/tcl-compiler/src/analyser/diagnostics/var_command.rs:2967` | site | needs each value's token span, which no outcome carries |
-| dataflow | `rust/tcl-compiler/src/analyser/diagnostics/var_command.rs:2991` | site | needs each value's token span, which no outcome carries |
+| dataflow | `rust/tcl-compiler/src/analyser/diagnostics/var_command.rs:2962` | site | needs each value's token span, which no outcome carries |
+| dataflow | `rust/tcl-compiler/src/analyser/diagnostics/var_command.rs:2971` | site | needs each value's token span, which no outcome carries |
+| dataflow | `rust/tcl-compiler/src/analyser/diagnostics/var_command.rs:2995` | site | needs each value's token span, which no outcome carries |
 | dataflow | `rust/tcl-compiler/src/uri_split.rs:1718` | site | locate the extracted URI operand through the resolved evaluation route. |
 | dataflow | `rust/tcl-compiler/src/uri_split.rs:1724` | site | read the pattern and subject roles of the resolved regex route. |
 | definition_body | `rust/tcl-compiler/src/specialise_factories.rs:233` | site | the factory's one statement is a |
@@ -1204,8 +1204,8 @@ Every reviewed site the source lint found, with the waiver that names the axis i
 | irreducible | `rust/tcl-compiler/src/uri_split.rs:879` | site | choose the message for the URI extractor and getter already resolved by the analysis. |
 | irreducible | `rust/tcl-lsp-core/src/document_links.rs:362` | site | the pack grammar's own statements |
 | irreducible | `rust/tcl-lsp-core/src/document_links.rs:377` | site | the pack grammar's own statements |
-| options | `rust/tcl-compiler/src/analyser/diagnostics/usage.rs:356` | site | W311 reads the encoding option's position, which `option_placement` on the registry will carry |
-| options | `rust/tcl-compiler/src/analyser/diagnostics/usage.rs:359` | site | W311 reads the encoding option's position, which `option_placement` on the registry will carry |
+| options | `rust/tcl-compiler/src/analyser/diagnostics/usage.rs:412` | site | W311 reads the encoding option's position, which `option_placement` on the registry will carry |
+| options | `rust/tcl-compiler/src/analyser/diagnostics/usage.rs:415` | site | W311 reads the encoding option's position, which `option_placement` on the registry will carry |
 
 ## The ratchet
 

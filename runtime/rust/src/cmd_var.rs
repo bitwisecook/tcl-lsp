@@ -172,7 +172,10 @@ fn incr_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         return c;
     }
 
-    let cur = interp.read_for_update(&base, elem.as_deref());
+    let cur = match interp.read_for_incr(&base, elem.as_deref()) {
+        Ok(cur) => cur,
+        Err(code) => return code,
+    };
     // `TclIncrObj` checks the current value, then the increment.
     for operand in cur.iter().chain(argv.get(2)) {
         if let Err(error) = crate::typed_value::incr_operand(*operand) {

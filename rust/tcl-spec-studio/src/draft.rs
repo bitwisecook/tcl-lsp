@@ -1390,6 +1390,7 @@ fn subcommand_identity(d: &mut Draft, sub: &SubCommand, lost: &mut Unrecovered) 
         "callback_taint_inputs".into(),
         callback_taint_map(sub.callback_taint_inputs),
     );
+    d.insert("plus_append_args".into(), index_list(sub.plus_append_args));
     d.insert(
         "command_prefix_resolver".into(),
         lost.expr(
@@ -1933,6 +1934,7 @@ fn command_identity(d: &mut Draft, spec: &CommandSpec, lost: &mut Unrecovered) {
         "callback_taint_inputs".into(),
         callback_taint_map(spec.callback_taint_inputs),
     );
+    d.insert("plus_append_args".into(), index_list(spec.plus_append_args));
     d.insert(
         "command_prefix_resolver".into(),
         lost.expr(

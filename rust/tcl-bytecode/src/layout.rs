@@ -24,18 +24,23 @@
 use std::collections::HashMap;
 use std::hash::BuildHasher;
 
-use crate::{Instruction, Op, Operand};
+use crate::{Instruction, Op, Operand, OperandEncoding};
 
 /// Replace 4-byte jumps with 1-byte jumps when relative offset fits.
 ///
 /// Iterates up to `max_iters` times until no more replacements are
 /// possible (each replacement may change offsets enough to enable
-/// further replacements).
+/// further replacements). A [`OperandEncoding::Wide`] release has no
+/// 1-byte jumps, so its jumps stay as they are.
 pub fn optimise_jumps<S: BuildHasher>(
     instrs: &mut [Instruction],
     labels: &HashMap<String, usize, S>,
     max_iters: u32,
+    encoding: OperandEncoding,
 ) {
+    if encoding == OperandEncoding::Wide {
+        return;
+    }
     let jump4_to_jump1: &[(Op, Op)] = &[
         (Op::JUMP4, Op::JUMP1),
         (Op::JUMP_TRUE4, Op::JUMP_TRUE1),
@@ -104,15 +109,17 @@ pub fn optimise_jumps<S: BuildHasher>(
     }
 }
 
-/// Assign final byte offsets and return label→offset mapping.
+/// Assign final byte offsets, each instruction sized under `encoding`, and
+/// return label→offset mapping.
 pub fn resolve_layout<S: BuildHasher>(
     instrs: &mut [Instruction],
     labels: &HashMap<String, usize, S>,
+    encoding: OperandEncoding,
 ) -> HashMap<String, usize> {
     let mut offset: i32 = 0;
     for instr in instrs.iter_mut() {
         instr.offset = offset;
-        offset += i32::from(instr.op.size());
+        offset += i32::from(instr.op.encoded_size(encoding));
     }
 
     let mut label_offsets = HashMap::new();
@@ -133,7 +140,7 @@ pub fn resolve_layout<S: BuildHasher>(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{Instruction, Op, Operand};
+    use crate::{Instruction, Op, Operand, OperandEncoding};
 
     #[test]
     fn resolve_layout_basic() {
@@ -146,7 +153,7 @@ mod tests {
         let mut labels = HashMap::new();
         labels.insert("end".to_string(), 3usize);
 
-        let offsets = resolve_layout(&mut instrs, &labels);
+        let offsets = resolve_layout(&mut instrs, &labels, OperandEncoding::Narrow);
         assert_eq!(instrs[0].offset, 0);
         assert_eq!(instrs[1].offset, 2);
         assert_eq!(instrs[2].offset, 4);
@@ -162,7 +169,7 @@ mod tests {
         let mut labels = HashMap::new();
         labels.insert("after_end".to_string(), 1usize); // past last instruction
 
-        let offsets = resolve_layout(&mut instrs, &labels);
+        let offsets = resolve_layout(&mut instrs, &labels, OperandEncoding::Narrow);
         assert_eq!(offsets["after_end"], 1);
     }
 
@@ -177,7 +184,7 @@ mod tests {
         let mut labels = HashMap::new();
         labels.insert("L".to_string(), 3usize);
 
-        optimise_jumps(&mut instrs, &labels, 10);
+        optimise_jumps(&mut instrs, &labels, 10, OperandEncoding::Narrow);
         // Relative offset is small enough for jump1
         assert_eq!(instrs[1].op, Op::JUMP_FALSE1);
     }
@@ -192,8 +199,27 @@ mod tests {
         let mut labels = HashMap::new();
         labels.insert("switch_arm".to_string(), 2usize);
 
-        optimise_jumps(&mut instrs, &labels, 10);
+        optimise_jumps(&mut instrs, &labels, 10, OperandEncoding::Narrow);
         // switch_ labels should NOT be shortened
         assert_eq!(instrs[1].op, Op::JUMP4);
+    }
+
+    #[test]
+    fn wide_layout_sizes_by_tcl_9_1_forms_and_keeps_long_jumps() {
+        let mut instrs = vec![
+            Instruction::new(Op::PUSH1, vec![Operand::Imm(0)]),
+            Instruction::new(Op::JUMP_FALSE4, vec![Operand::Label("L".into())]),
+            Instruction::new(Op::INCR_SCALAR1_IMM, vec![Operand::Imm(0), Operand::Imm(1)]),
+            Instruction::new(Op::DONE, vec![]),
+        ];
+        let mut labels = HashMap::new();
+        labels.insert("L".to_string(), 3usize);
+
+        optimise_jumps(&mut instrs, &labels, 10, OperandEncoding::Wide);
+        let offsets = resolve_layout(&mut instrs, &labels, OperandEncoding::Wide);
+        assert_eq!(instrs[1].op, Op::JUMP_FALSE4);
+        let pcs: Vec<i32> = instrs.iter().map(|i| i.offset).collect();
+        assert_eq!(pcs, [0, 5, 10, 16]);
+        assert_eq!(offsets["L"], 16);
     }
 }

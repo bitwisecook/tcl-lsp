@@ -24,7 +24,9 @@ use std::collections::HashMap;
 use std::fmt::Write;
 use std::hash::BuildHasher;
 
-use crate::{FunctionAsm, INDEX_END, Instruction, ModuleAsm, Op, Operand, str_class_name};
+use crate::{
+    FunctionAsm, INDEX_END, Instruction, ModuleAsm, Op, Operand, OperandEncoding, str_class_name,
+};
 
 /// Escape a literal value for disassembly comments.
 ///
@@ -84,7 +86,14 @@ fn format_operand<S: BuildHasher>(
     instr: &Instruction,
     j: usize,
     labels: &HashMap<String, usize, S>,
+    encoding: OperandEncoding,
 ) -> (String, String) {
+    if encoding == OperandEncoding::Wide
+        && let Operand::Imm(val) = operand
+        && let Some(name) = wide_operand_name(instr.op, j, *val)
+    {
+        return (name.to_owned(), String::new());
+    }
     match operand {
         Operand::Label(label) if instr.op.is_jump() => {
             let target = labels.get(label.as_str()).copied().unwrap_or(0);
@@ -179,7 +188,33 @@ fn format_operand<S: BuildHasher>(
     }
 }
 
-/// Render a [`FunctionAsm`] to its disassembly string form.
+/// The name Tcl 9.1's disassembler gives operand `j` of `op` with value
+/// `val`, where 9.0's prints the number: `unset*`'s complain flag
+/// (`OPERAND_UNSF1`), `clockRead`'s unit (`OPERAND_CLK1`) and `lreplace`'s
+/// flags (`OPERAND_LRPL1`), as `tclDisassemble.c` prints them.
+const fn wide_operand_name(op: Op, j: usize, val: i32) -> Option<&'static str> {
+    match (op, j) {
+        (Op::UNSET_SCALAR | Op::UNSET_ARRAY | Op::UNSET_STK | Op::UNSET_ARRAY_STK, 0) => {
+            Some(if val == 0 { "silent=yes" } else { "silent=no" })
+        }
+        (Op::CLOCK_READ, 0) => match val {
+            0 => Some("clicks"),
+            1 => Some("micros"),
+            2 => Some("millis"),
+            3 => Some("secs"),
+            _ => None,
+        },
+        (Op::LREPLACE4, 1) => Some(match val {
+            0 => "0",
+            1 => "endLast",
+            2 => "singleIdx",
+            5 => "endLast,indexTest",
+            _ => "endLast,singleIdx",
+        }),
+        _ => None,
+    }
+}
+
 /// Decode an instruction's operands to their display text, the way the
 /// flat disassembler does — reused by the compiler explorer's structured
 /// `asm` view so it does not re-implement the per-`Op` operand decoding.
@@ -187,12 +222,13 @@ fn format_operand<S: BuildHasher>(
 pub fn instruction_operand_text<S: BuildHasher>(
     instr: &Instruction,
     labels: &HashMap<String, usize, S>,
+    encoding: OperandEncoding,
 ) -> String {
     instr
         .operands
         .iter()
         .enumerate()
-        .map(|(j, operand)| format_operand(operand, instr, j, labels).0)
+        .map(|(j, operand)| format_operand(operand, instr, j, labels, encoding).0)
         .collect::<Vec<_>>()
         .join(" ")
 }
@@ -210,7 +246,7 @@ pub fn format_function_asm(asm: &FunctionAsm) -> String {
     let total_bytes: u32 = asm
         .instructions
         .iter()
-        .map(|i| u32::from(i.op.size()))
+        .map(|i| u32::from(i.op.encoded_size(asm.encoding)))
         .sum();
     lines.push(format!(
         "ByteCode {}, {} instructions, {} bytes, {} literals, {} variables",
@@ -258,7 +294,7 @@ pub fn format_function_asm(asm: &FunctionAsm) -> String {
         let mut jump_comment = String::new();
 
         for (j, operand) in instr.operands.iter().enumerate() {
-            let (part, comment) = format_operand(operand, instr, j, &asm.labels);
+            let (part, comment) = format_operand(operand, instr, j, &asm.labels, asm.encoding);
             parts.push(part);
             if !comment.is_empty() {
                 jump_comment = comment;
@@ -277,7 +313,7 @@ pub fn format_function_asm(asm: &FunctionAsm) -> String {
         lines.push(format!(
             "    ({}) {}{spacer}{ops_str}{comment}",
             instr.offset,
-            instr.op.mnemonic()
+            instr.op.encoded_mnemonic(asm.encoding)
         ));
 
         if instr.op == Op::JUMP_TABLE
@@ -399,6 +435,7 @@ mod tests {
             command_bindings: Vec::new(),
             procedure_bindings: Vec::new(),
             site_claims: Vec::new(),
+            encoding: crate::OperandEncoding::Narrow,
         };
 
         let output = format_function_asm(&asm);
@@ -420,7 +457,11 @@ mod tests {
 
         let labels: HashMap<String, usize> = HashMap::new();
         let text = |op: Op, operands: Vec<Operand>| {
-            instruction_operand_text(&Instruction::new(op, operands), &labels)
+            instruction_operand_text(
+                &Instruction::new(op, operands),
+                &labels,
+                OperandEncoding::Narrow,
+            )
         };
         assert_eq!(text(Op::LOAD_ARRAY4, vec![Operand::Imm(3)]), "%v3");
         assert_eq!(text(Op::ARRAY_MAKE_IMM, vec![Operand::Imm(0)]), "%v0");
@@ -435,6 +476,44 @@ mod tests {
         assert_eq!(text(Op::CLOCK_READ, vec![Operand::Imm(2)]), "2");
         assert_eq!(text(Op::DICT_GET_DEF, vec![Operand::Imm(2)]), "2");
         assert_eq!(text(Op::EXPAND_DROP, vec![]), "");
+    }
+
+    /// Tcl 9.1's disassembler names the operands 9.0's prints as numbers
+    /// (`tclDisassemble.c` `OPERAND_UNSF1`, `OPERAND_CLK1`, `OPERAND_LRPL1`).
+    #[test]
+    fn wide_encoding_names_flag_operands_as_tcl_9_1_does() {
+        use crate::{Instruction, Op, Operand};
+        use std::collections::HashMap;
+
+        let labels: HashMap<String, usize> = HashMap::new();
+        let text = |op: Op, operands: Vec<Operand>, encoding| {
+            instruction_operand_text(&Instruction::new(op, operands), &labels, encoding)
+        };
+        let unset = || vec![Operand::Imm(1), Operand::Imm(0)];
+        assert_eq!(
+            text(Op::UNSET_SCALAR, unset(), OperandEncoding::Narrow),
+            "1 %v0"
+        );
+        assert_eq!(
+            text(Op::UNSET_SCALAR, unset(), OperandEncoding::Wide),
+            "silent=no %v0"
+        );
+        assert_eq!(
+            text(Op::UNSET_STK, vec![Operand::Imm(0)], OperandEncoding::Wide),
+            "silent=yes"
+        );
+        assert_eq!(
+            text(Op::CLOCK_READ, vec![Operand::Imm(2)], OperandEncoding::Wide),
+            "millis"
+        );
+        assert_eq!(
+            text(
+                Op::LREPLACE4,
+                vec![Operand::Imm(3), Operand::Imm(2)],
+                OperandEncoding::Wide
+            ),
+            "3 singleIdx"
+        );
     }
 
     #[test]

@@ -237,7 +237,7 @@ type Expectation = (&'static [&'static str], &'static str);
 
 /// Scripts whose error passes through nested commands, each with what every
 /// release reports: tclsh 8.4.20 through 9.1.0's, the path written `PATH`.
-const NESTED_CASES: [(&str, &str, &[Expectation]); 9] = [
+const NESTED_CASES: [(&str, &str, &[Expectation]); 13] = [
     (
         "expr.tcl",
         "proc p {} {error boom}\nset w [expr {[p]}]\n",
@@ -384,6 +384,54 @@ const NESTED_CASES: [(&str, &str, &[Expectation]); 9] = [
         )],
     ),
     (
+        "dupword.tcl",
+        "proc p {} {global n; if {[incr n] == 2} {error boom}}\nset n 0\n\
+         proc s {} {\n  list [set z 1\np] [set z 1\np]\n}\ns\n",
+        &[(
+            &["8.4", "8.5", "8.6", "9.0", "9.1"],
+            "boom\n    while executing\n\"error boom\"\n    \
+                 (procedure \"p\" line 1)\n    invoked from within\n\"p\"\n    \
+                 (procedure \"s\" line 4)\n    invoked from within\n\"s\"\n    \
+                 (file \"PATH\" line 8)\n",
+        )],
+    ),
+    (
+        "dupscript.tcl",
+        "proc p {} {global n; if {[incr n] == 2} {error boom}}\nset n 0\n\
+         proc s {} {\n  set y [list [set z 1\np] [set z 1\np]]\n}\ns\n",
+        &[(
+            &["8.4", "8.5", "8.6", "9.0", "9.1"],
+            "boom\n    while executing\n\"error boom\"\n    \
+                 (procedure \"p\" line 1)\n    invoked from within\n\"p\"\n    \
+                 (procedure \"s\" line 4)\n    invoked from within\n\"s\"\n    \
+                 (file \"PATH\" line 8)\n",
+        )],
+    ),
+    (
+        "dupcommand.tcl",
+        "proc p {args} {global n; if {[incr n] == 2} {error boom}}\nset n 0\n\
+         proc s {} {\n  set y [list [p {\n}] [p {\n}]]\n}\ns\n",
+        &[(
+            &["8.4", "8.5", "8.6", "9.0", "9.1"],
+            "boom\n    while executing\n\"error boom\"\n    \
+                 (procedure \"p\" line 1)\n    invoked from within\n\"p {\n}\"\n    \
+                 (procedure \"s\" line 3)\n    invoked from within\n\"s\"\n    \
+                 (file \"PATH\" line 8)\n",
+        )],
+    ),
+    (
+        "duptop.tcl",
+        "proc p {} {global n; if {[incr n] == 2} {error boom}}\nset n 0\n\
+         list [set z 1\np] [set z 1\np]\n",
+        &[(
+            &["8.4", "8.5", "8.6", "9.0", "9.1"],
+            "boom\n    while executing\n\"error boom\"\n    \
+                 (procedure \"p\" line 1)\n    invoked from within\n\"p\"\n    \
+                 invoked from within\n\"list [set z 1\np] [set z 1\np]\"\n    \
+                 (file \"PATH\" line 3)\n",
+        )],
+    ),
+    (
         "fold.tcl",
         "set y [list y [expr {1/0}]]\n",
         &[(
@@ -424,6 +472,42 @@ fn a_nested_error_logs_each_level_the_release_evaluates() {
                 );
             }
         }
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// #2430: `string cat` arrives in 8.6 and `string reverse` in 8.5. Before
+/// then the subcommand raises, so bytecode leaves the call to run rather
+/// than folding it to the later release's value.
+#[test]
+fn a_string_subcommand_the_release_lacks_raises_rather_than_folds() {
+    let dir = scratch("subcommand-surface");
+    let path = write(
+        &dir,
+        "surface.tcl",
+        concat!(
+            "proc p {} {\n",
+            "    if {[catch {set x [string cat a b c]}]} {set x abcdef}\n",
+            "    return [string length $x]\n",
+            "}\n",
+            "puts [p]\n",
+            "puts [catch {puts [string cat a b c]}]\n",
+            "puts [catch {puts [list [string cat a b c]]}]\n",
+            "puts [catch {puts [string reverse abc]}]\n",
+        ),
+    );
+    for (release, stdout) in [
+        ("8.4", "6\n1\n1\n1\n"),
+        ("8.5", "6\n1\n1\ncba\n0\n"),
+        ("8.6", "3\nabc\n0\nabc\n0\ncba\n0\n"),
+        ("9.0", "3\nabc\n0\nabc\n0\ncba\n0\n"),
+        ("9.1", "3\nabc\n0\nabc\n0\ncba\n0\n"),
+    ] {
+        assert_eq!(
+            run(&path, release),
+            (stdout.to_owned(), String::new(), false),
+            "{release}"
+        );
     }
     let _ = std::fs::remove_dir_all(&dir);
 }

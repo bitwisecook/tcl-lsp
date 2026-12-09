@@ -595,6 +595,13 @@ pub const COMMAND_FIELDS: &[FieldSchema] = &[
         "User-controlled substitutions injected into deferred positional callback arguments.",
     ),
     f(
+        "plus_append_args",
+        "`+script` append arguments",
+        ARGS,
+        FieldKind::IndexList,
+        "Argument indices whose script may begin with `+` to append to the existing script (Tk `bind`; W105).",
+    ),
+    f(
         "return_type",
         "Return type",
         TYPES,
@@ -1685,6 +1692,13 @@ pub const SUBCOMMAND_FIELDS: &[FieldSchema] = &[
         TAINT,
         FieldKind::CallbackTaintMap,
         "User-controlled substitutions injected into deferred positional callback arguments.",
+    ),
+    f(
+        "plus_append_args",
+        "`+script` append arguments",
+        ARGS,
+        FieldKind::IndexList,
+        "Indices after the subcommand word whose script may begin with `+` to append (Tk `bind`; W105).",
     ),
     f(
         "return_type",

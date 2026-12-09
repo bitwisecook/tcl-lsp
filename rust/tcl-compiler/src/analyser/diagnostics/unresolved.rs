@@ -1238,7 +1238,10 @@ impl Analyser {
                     message,
                     Severity::Hint,
                 )
-                .with_fixes(fixes),
+                .with_fixes(fixes)
+                .with_subject(super::types::DiagnosticSubject::UnresolvedCommand(
+                    name.as_str().into(),
+                )),
             );
         }
         self.result.command_invocations = invocations;
@@ -1288,7 +1291,9 @@ impl Analyser {
                     .push_str(" In the follow-up, caught calls loaded and failed at evaluation.");
             }
         }
-        super::types::Diagnostic::new(DiagCode::W123, range, message, Severity::Hint)
+        super::types::Diagnostic::new(DiagCode::W123, range, message, Severity::Hint).with_subject(
+            super::types::DiagnosticSubject::UnresolvedMathFunction(name.into()),
+        )
     }
 
     /// Whether the bare command head `name`, invoked at `range`, resolves

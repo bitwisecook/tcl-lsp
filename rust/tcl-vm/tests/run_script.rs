@@ -1219,8 +1219,11 @@ fn run_asm(literals: &[&str], instrs: Vec<tcl_bytecode::Instruction>) -> String 
         lits.intern(l);
     }
     let mut instrs = instrs;
-    let labels =
-        tcl_bytecode::layout::resolve_layout(&mut instrs, &std::collections::HashMap::new());
+    let labels = tcl_bytecode::layout::resolve_layout(
+        &mut instrs,
+        &std::collections::HashMap::new(),
+        tcl_bytecode::OperandEncoding::Narrow,
+    );
     let top = FunctionAsm {
         name: "::top".to_string(),
         literals: lits,
@@ -1235,6 +1238,7 @@ fn run_asm(literals: &[&str], instrs: Vec<tcl_bytecode::Instruction>) -> String 
         command_bindings: Vec::new(),
         procedure_bindings: Vec::new(),
         site_claims: Vec::new(),
+        encoding: tcl_bytecode::OperandEncoding::Narrow,
     };
     let module = ModuleAsm {
         profile: tcl_dialect::DialectProfile::plain_tcl(),
@@ -2177,8 +2181,11 @@ fn vm_with_cached_body(qname: &str, body_src: &str, marker: &str) -> Vm {
     let mut literals = LiteralTable::new();
     literals.intern(marker);
     let mut instructions = vec![pushv(0), Instruction::new(Op::DONE, vec![])];
-    let labels =
-        tcl_bytecode::layout::resolve_layout(&mut instructions, &std::collections::HashMap::new());
+    let labels = tcl_bytecode::layout::resolve_layout(
+        &mut instructions,
+        &std::collections::HashMap::new(),
+        tcl_bytecode::OperandEncoding::Narrow,
+    );
     let cached = FunctionAsm {
         name: qname.to_owned(),
         literals,
