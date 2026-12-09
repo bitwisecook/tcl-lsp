@@ -45,6 +45,20 @@ pub struct WordFragment {
     pub text: String,
 }
 
+/// The whole written span of one word from its fragments: the first
+/// fragment's start through the last fragment's written word, its closer
+/// included. A word's representative token stops at its last fragment's
+/// inner end (`+[build` for `+[build]`), so an edit that replaces the word
+/// reads this instead. `None` for a word without fragments.
+#[must_use]
+pub fn written_word_span(fragments: &[WordFragment], source: &str) -> Option<Span> {
+    let (first, last) = (fragments.first()?, fragments.last()?);
+    Some(Span::new(
+        first.token.span.start(),
+        tcl_lexer::word_span_at(source, last.token.span).end(),
+    ))
+}
+
 impl WordFragment {
     /// Create a fragment from a lexer token and its source-surface spelling.
     #[must_use]
@@ -1632,6 +1646,22 @@ mod tests {
         let cmds = segment_commands("# this is a comment\nputs hello");
         assert_eq!(cmds.len(), 1);
         assert_eq!(cmds[0].name(), "puts");
+    }
+
+    #[test]
+    fn written_word_span_includes_the_last_fragments_closer() {
+        for (src, word) in [
+            ("eval +[build]", "+[build]"),
+            ("puts a[b]", "a[b]"),
+            ("puts $x[y]", "$x[y]"),
+            ("puts {a}{b}", "{a}{b}"),
+            ("puts ${x}", "${x}"),
+            ("puts plain", "plain"),
+        ] {
+            let cmds = segment_commands(src);
+            let span = written_word_span(&cmds[0].word_fragments[1], src).expect("fragments");
+            assert_eq!(&src[span.as_range()], word, "{src}");
+        }
     }
 
     #[test]

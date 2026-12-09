@@ -112,6 +112,10 @@ mod issue2021_exit_watchdog;
 mod issue2021_workspace_scan_cap;
 #[path = "e2e/issue2559_index_persistence.rs"]
 mod issue2559_index_persistence;
+/// Issue #2589 — `callback m` / `mymethod m` name the method wherever the
+/// built prefix goes.
+#[path = "e2e/issue2589_callback_builders.rs"]
+mod issue2589_callback_builders;
 #[path = "e2e/issue2597_object_methods.rs"]
 mod issue2597_object_methods;
 #[path = "e2e/issue2602_my_completion.rs"]

@@ -73,6 +73,8 @@ pub fn spec() -> CommandSpec {
         arg_role_resolver_roles: &[ArgRole::Body],
         script_timing_resolver: Some(bind_script_timing),
         callback_taint_inputs: &[(2, USER_EVENT_INPUTS)],
+        // `bind tag sequence +script` appends to the existing binding.
+        plus_append_args: &[2],
         body_kind: BodyKind::Structural,
         // `DEFERS_BODY` — the "deferred event-handler body" above, said where
         // a consumer asking "can this body stop control reaching my next

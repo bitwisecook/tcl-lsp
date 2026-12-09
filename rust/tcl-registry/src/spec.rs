@@ -1567,6 +1567,12 @@ pub struct CommandSpec {
     /// scripts such as `bind tag sequence script`.
     pub callback_taint_inputs: &'static [(u8, &'static [CallbackTaintInput])],
 
+    /// 0-based argument indices whose script may begin with `+` to append to
+    /// the script already stored there rather than replace it, as Tk's
+    /// `bind tag sequence +script` does. Elsewhere a leading `+` is ordinary
+    /// script text (`eval +[build]` substitutes the built script again).
+    pub plus_append_args: &'static [u8],
+
     /// Return type of the command.
     ///
     /// One fact per command — the result of the shape the command is usually
@@ -2628,6 +2634,7 @@ impl CommandSpec {
         command_prefix_resolver: None,
         script_timing_resolver: None,
         callback_taint_inputs: &[],
+        plus_append_args: &[],
         return_type: None,
         return_type_hook: None,
         var_write_typing: VarWriteTyping::ReturnValue,
@@ -3870,6 +3877,12 @@ pub struct SubCommand {
     /// positional callback scripts such as `bind tag sequence script`.
     pub callback_taint_inputs: &'static [(u8, &'static [CallbackTaintInput])],
 
+    /// Subcommand-relative argument indices (0-based, *after* the subcommand
+    /// word) whose script may begin with `+` to append — the subcommand-level
+    /// twin of [`CommandSpec::plus_append_args`] (`canvas bind`, `text tag
+    /// bind`).
+    pub plus_append_args: &'static [u8],
+
     /// Return type.
     pub return_type: Option<TclType>,
 
@@ -4414,6 +4427,7 @@ impl SubCommand {
         command_prefix_resolver: None,
         script_timing_resolver: None,
         callback_taint_inputs: &[],
+        plus_append_args: &[],
         return_type: None,
         var_write_typing: VarWriteTyping::ReturnValue,
         return_elements: None,
