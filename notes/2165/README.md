@@ -77,3 +77,9 @@ One product commit: `rust/tcl-irule-test/tcl/expr_ops.tcl`, `rust/tcl-irule-test
 failed on the earlier base 0f9271d8 + the same change.
 
 Exact-head review: Codex summary comment 7537038008 on 5aa04f3 — "Completed", `has_any_findings: false` (2026-12-09T01:27Z).
+
+## Base merge 2607a3dafd (rust c15ee09e0a, includes #2821 serde fix)
+
+`git merge origin/rust` (no conflicts), `cargo fmt --all --check` clean, `cargo check -p tcl-irule-test --all-targets` exit 0; pushed so the required cargo-deny re-runs.
+
+User instruction (2026-12-09 ~10:04Z): when all group 15 PRs are ready, pause; do not merge and do not enable auto-merge. auto_merge is null on #2816, #2826, #2840, #2848.

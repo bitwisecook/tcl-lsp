@@ -1,0 +1,185 @@
+### exact (a.tcl): references at Kid method greet (5:11)
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-09T08:04:55Z  fresh (newest source rust/tcl-lsp-core/src/references.rs 2026-12-09T07:54:36Z)
+root     /tmp/claude-0/s/262437842216/scratchpad/r2596/g/a
+file     t.tcl  (positionEncoding utf-16)
+position line0:col0 5:11 (0-based, given; 1-based 6:12) on 'greet'
+status   OK
+declaration included: True
+2 location(s)
+FILE   START0  END0  DECL  TEXT
+t.tcl  5:11    5:16  decl  'greet'
+t.tcl  7:16    7:21        'greet'
+### exact: references at Base method greet (1:11)
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-09T08:04:55Z  fresh (newest source rust/tcl-lsp-core/src/references.rs 2026-12-09T07:54:36Z)
+root     /tmp/claude-0/s/262437842216/scratchpad/r2596/g/a
+file     t.tcl  (positionEncoding utf-16)
+position line0:col0 1:11 (0-based, given; 1-based 2:12) on 'greet'
+status   OK
+declaration included: True
+3 location(s)
+FILE   START0  END0  DECL  TEXT
+t.tcl  1:11    1:16  decl  'greet'
+t.tcl  5:35    5:39        'next'
+t.tcl  7:16    7:21        'greet'
+### exact: definition at [Kid new] greet (7:17)
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-09T08:04:55Z  fresh (newest source rust/tcl-lsp-core/src/references.rs 2026-12-09T07:54:36Z)
+root     /tmp/claude-0/s/262437842216/scratchpad/r2596/g/a
+file     t.tcl  (positionEncoding utf-16)
+position line0:col0 7:17 (0-based, given; 1-based 8:18) on 'greet'
+1 location(s)
+FILE   START0  END0  DECL  TEXT
+t.tcl  5:11    5:16        'greet'
+### exact: hover at [Kid new] greet (7:17)
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-09T08:04:55Z  fresh (newest source rust/tcl-lsp-core/src/references.rs 2026-12-09T07:54:36Z)
+root     /tmp/claude-0/s/262437842216/scratchpad/r2596/g/a
+file     t.tcl  (positionEncoding utf-16)
+position line0:col0 7:17 (0-based, given; 1-based 8:18) on 'greet'
+status   OK
+**method** `::Kid::greet` (0 param(s))
+### exact: code lens
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-09T08:04:55Z  fresh (newest source rust/tcl-lsp-core/src/references.rs 2026-12-09T07:54:36Z)
+root     /tmp/claude-0/s/262437842216/scratchpad/r2596/g/a
+file     t.tcl  (positionEncoding utf-16)
+status   OK
+4 lens(es); titles only count after codeLens/resolve
+FILE   START0  END0  TEXT     UNRESOLVED  RESOLVED        COUNT  REFS(excl decl)  AGREE
+t.tcl  0:17    0:21  'Base'   None        '1 reference'   1      1                yes
+t.tcl  1:11    1:16  'greet'  None        '2 references'  2      2                yes
+t.tcl  3:17    3:20  'Kid'    None        '1 reference'   1      1                yes
+t.tcl  5:11    5:16  'greet'  None        '1 reference'   1      1                yes
+### exact: rename Kid greet -> hello (5:11)
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-09T08:04:55Z  fresh (newest source rust/tcl-lsp-core/src/references.rs 2026-12-09T07:54:36Z)
+root     /tmp/claude-0/s/262437842216/scratchpad/r2596/g/a
+file     t.tcl  (positionEncoding utf-16)
+position line0:col0 5:11 (0-based, given; 1-based 6:12) on 'greet'
+status   OK
+prepareRename: {"file": "t.tcl", "line0": 5, "col0": 11, "end_line0": 5, "end_col0": 16, "text": "greet"}
+3 location(s)
+FILE   START0  END0  DECL  TEXT
+t.tcl  1:11    1:16        'greet' -> 'hello'
+t.tcl  5:11    5:16        'greet' -> 'hello'
+t.tcl  7:16    7:21        'greet' -> 'hello'
+### exact: rename from call site (7:17)
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-09T08:04:55Z  fresh (newest source rust/tcl-lsp-core/src/references.rs 2026-12-09T07:54:36Z)
+root     /tmp/claude-0/s/262437842216/scratchpad/r2596/g/a
+file     t.tcl  (positionEncoding utf-16)
+position line0:col0 7:17 (0-based, given; 1-based 8:18) on 'greet'
+status   OK
+prepareRename: {"file": "t.tcl", "line0": 7, "col0": 16, "end_line0": 7, "end_col0": 21, "text": "greet"}
+3 location(s)
+FILE   START0  END0  DECL  TEXT
+t.tcl  1:11    1:16        'greet' -> 'hello'
+t.tcl  5:11    5:16        'greet' -> 'hello'
+t.tcl  7:16    7:21        'greet' -> 'hello'
+### controls (b.tcl): references at Base greet (1:11)
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-09T08:04:55Z  fresh (newest source rust/tcl-lsp-core/src/references.rs 2026-12-09T07:54:36Z)
+root     /tmp/claude-0/s/262437842216/scratchpad/r2596/g/b
+file     t.tcl  (positionEncoding utf-16)
+position line0:col0 1:11 (0-based, given; 1-based 2:12) on 'greet'
+status   OK
+declaration included: True
+3 location(s)
+FILE   START0  END0   DECL  TEXT
+t.tcl  1:11    1:16   decl  'greet'
+t.tcl  16:38   16:43        'greet'
+t.tcl  17:16   17:21        'greet'
+### controls: references at other::Kid greet (12:15)
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-09T08:04:55Z  fresh (newest source rust/tcl-lsp-core/src/references.rs 2026-12-09T07:54:36Z)
+root     /tmp/claude-0/s/262437842216/scratchpad/r2596/g/b
+file     t.tcl  (positionEncoding utf-16)
+position line0:col0 12:15 (0-based, given; 1-based 13:16) on 'greet'
+status   OK
+declaration included: True
+3 location(s)
+FILE   START0  END0   DECL  TEXT
+t.tcl  12:15   12:20  decl  'greet'
+t.tcl  14:20   14:25        'greet'
+t.tcl  19:23   19:28        'greet'
+### controls: references at Sealed greet (8:11)
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-09T08:04:55Z  fresh (newest source rust/tcl-lsp-core/src/references.rs 2026-12-09T07:54:36Z)
+root     /tmp/claude-0/s/262437842216/scratchpad/r2596/g/b
+file     t.tcl  (positionEncoding utf-16)
+position line0:col0 8:11 (0-based, given; 1-based 9:12) on 'greet'
+status   OK
+declaration included: True
+1 location(s)
+FILE   START0  END0  DECL  TEXT
+t.tcl  8:11    8:16  decl  'greet'
+### controls: definition [Sealed new] greet (20:27) and [Kid make] greet (21:25)
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-09T08:04:55Z  fresh (newest source rust/tcl-lsp-core/src/references.rs 2026-12-09T07:54:36Z)
+root     /tmp/claude-0/s/262437842216/scratchpad/r2596/g/b
+file     t.tcl  (positionEncoding utf-16)
+position line0:col0 20:27 (0-based, given; 1-based 21:28) on 'greet'
+0 location(s)
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-09T08:04:55Z  fresh (newest source rust/tcl-lsp-core/src/references.rs 2026-12-09T07:54:36Z)
+root     /tmp/claude-0/s/262437842216/scratchpad/r2596/g/b
+file     t.tcl  (positionEncoding utf-16)
+position line0:col0 21:25 (0-based, given; 1-based 22:26) on 'greet'
+0 location(s)
+### controls: code lens
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-09T08:04:55Z  fresh (newest source rust/tcl-lsp-core/src/references.rs 2026-12-09T07:54:36Z)
+root     /tmp/claude-0/s/262437842216/scratchpad/r2596/g/b
+file     t.tcl  (positionEncoding utf-16)
+status   OK
+8 lens(es); titles only count after codeLens/resolve
+FILE   START0  END0   TEXT      UNRESOLVED  RESOLVED        COUNT  REFS(excl decl)  AGREE
+t.tcl  0:17    0:21   'Base'    None        '1 reference'   1      1                yes
+t.tcl  1:11    1:16   'greet'   None        '2 references'  2      2                yes
+t.tcl  3:17    3:20   'Kid'     None        '3 references'  3      3                yes
+t.tcl  6:17    6:23   'Sealed'  None        '1 reference'   1      1                yes
+t.tcl  8:11    8:16   'greet'   None        '0 references'  0      0                yes
+t.tcl  11:21   11:24  'Kid'     None        '2 references'  2      2                yes
+t.tcl  12:15   12:20  'greet'   None        '2 references'  2      2                yes
+t.tcl  16:5    16:8   'run'     None        '1 reference'   1      1                yes
+### cross-file: references at a.tcl Base greet (1:11)
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-09T08:04:55Z  fresh (newest source rust/tcl-lsp-core/src/references.rs 2026-12-09T07:54:36Z)
+root     /tmp/claude-0/s/262437842216/scratchpad/r2596/g/xf
+file     a.tcl  (positionEncoding utf-16)
+position line0:col0 1:11 (0-based, given; 1-based 2:12) on 'greet'
+status   OK
+declaration included: True
+4 location(s)
+FILE   START0  END0  DECL  TEXT
+a.tcl  1:11    1:16  decl  'greet'
+b.tcl  1:9     1:14        'greet'
+b.tcl  2:16    2:21        'greet'
+b.tcl  3:38    3:43        'greet'
+### cross-file: definition at b.tcl [Kid new] greet (2:17)
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-09T08:04:55Z  fresh (newest source rust/tcl-lsp-core/src/references.rs 2026-12-09T07:54:36Z)
+root     /tmp/claude-0/s/262437842216/scratchpad/r2596/g/xf
+file     b.tcl  (positionEncoding utf-16)
+position line0:col0 2:17 (0-based, given; 1-based 3:18) on 'greet'
+1 location(s)
+FILE   START0  END0  DECL  TEXT
+a.tcl  1:11    1:16        'greet'
+### cross-file: definition at b.tcl other [Kid new] greet (9:21)
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-09T08:04:55Z  fresh (newest source rust/tcl-lsp-core/src/references.rs 2026-12-09T07:54:36Z)
+root     /tmp/claude-0/s/262437842216/scratchpad/r2596/g/xf
+file     b.tcl  (positionEncoding utf-16)
+position line0:col0 9:21 (0-based, given; 1-based 10:22) on 'greet'
+1 location(s)
+FILE   START0  END0  DECL  TEXT
+b.tcl  7:15    7:20        'greet'
+### cross-file: rename from b.tcl call site (2:17)
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-09T08:04:55Z  fresh (newest source rust/tcl-lsp-core/src/references.rs 2026-12-09T07:54:36Z)
+root     /tmp/claude-0/s/262437842216/scratchpad/r2596/g/xf
+file     b.tcl  (positionEncoding utf-16)
+position line0:col0 2:17 (0-based, given; 1-based 3:18) on 'greet'
+status   OK
+prepareRename: null
+4 location(s)
+FILE   START0  END0  DECL  TEXT
+a.tcl  1:11    1:16        'greet' -> 'hello'
+b.tcl  1:9     1:14        'greet' -> 'hello'
+b.tcl  2:16    2:21        'greet' -> 'hello'
+b.tcl  3:38    3:43        'greet' -> 'hello'
+### cross-file: code lens a.tcl
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-09T08:04:55Z  fresh (newest source rust/tcl-lsp-core/src/references.rs 2026-12-09T07:54:36Z)
+root     /tmp/claude-0/s/262437842216/scratchpad/r2596/g/xf
+file     a.tcl  (positionEncoding utf-16)
+status   OK
+3 lens(es); titles only count after codeLens/resolve
+FILE   START0  END0  TEXT     UNRESOLVED  RESOLVED        COUNT  REFS(excl decl)  AGREE
+a.tcl  0:17    0:21  'Base'   None        '1 reference'   1      1                yes
+a.tcl  1:11    1:16  'greet'  None        '3 references'  3      3                yes
+a.tcl  3:17    3:20  'Kid'    None        '3 references'  3      3                yes

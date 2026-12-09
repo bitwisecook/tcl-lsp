@@ -1,0 +1,6 @@
+head b50c37a3b3 base c15ee09e
+clean(+5m): 25G free
+build ok 2026-12-09 11:39:25.002828526 +0000
+suite tcl-compiler exit 0: 10529 passed, 0 failed, 6 ignored
+rust-check exit 0
+== DONE 2423-helper 11:54:50

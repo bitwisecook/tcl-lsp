@@ -1,0 +1,584 @@
+==> Formatting TypeScript code with Prettier
+cd /home/user/tcl-lsp/editors/vscode && npm run format
+npm notice run tcl-lsp@0.0.0-dev format
+npm notice run prettier --write "src/**/*.ts"
+src/chat/agenticLoop.ts 93ms (unchanged)
+src/chat/canonical.d.ts 3ms (unchanged)
+src/chat/canonicalDiagnostics.ts 11ms (unchanged)
+src/chat/codeUtils.ts 20ms (unchanged)
+src/chat/commands/create.ts 12ms (unchanged)
+src/chat/commands/datagroup.ts 9ms (unchanged)
+src/chat/commands/diagram.ts 14ms (unchanged)
+src/chat/commands/diff.ts 6ms (unchanged)
+src/chat/commands/event.ts 22ms (unchanged)
+src/chat/commands/explain.ts 4ms (unchanged)
+src/chat/commands/find-legacy.ts 11ms (unchanged)
+src/chat/commands/fix.ts 5ms (unchanged)
+src/chat/commands/help.ts 23ms (unchanged)
+src/chat/commands/migrate.ts 12ms (unchanged)
+src/chat/commands/optimise.ts 19ms (unchanged)
+src/chat/commands/review.ts 7ms (unchanged)
+src/chat/commands/scaffold.ts 6ms (unchanged)
+src/chat/commands/test.ts 4ms (unchanged)
+src/chat/commands/validate.ts 7ms (unchanged)
+src/chat/commands/xc.ts 19ms (unchanged)
+src/chat/contextPack.ts 32ms (unchanged)
+src/chat/diagnosticAccess.ts 11ms (unchanged)
+src/chat/dialectCatalog.ts 7ms (unchanged)
+src/chat/iruleParticipant.ts 11ms (unchanged)
+src/chat/promptLoader.ts 4ms (unchanged)
+src/chat/systemPrompt.ts 2ms (unchanged)
+src/chat/tclParticipant.ts 17ms (unchanged)
+src/chat/tclSystemPrompt.ts 2ms (unchanged)
+src/chat/tkParticipant.ts 9ms (unchanged)
+src/chat/types.ts 3ms (unchanged)
+src/clientCore.ts 42ms (unchanged)
+src/compilerExplorer.ts 39ms (unchanged)
+src/compilerExplorerHtml.ts 11ms (unchanged)
+src/diagramPanel.ts 5ms (unchanged)
+src/diagramPanelHtml.ts 2ms (unchanged)
+src/dialectChoices.ts 8ms (unchanged)
+src/dialectPicker.ts 4ms (unchanged)
+src/diffAnalysis.ts 9ms (unchanged)
+src/extension.ts 105ms (unchanged)
+src/extensionBrowser.ts 58ms (unchanged)
+src/globals.d.ts 1ms (unchanged)
+src/highlightingHealth.ts 18ms (unchanged)
+src/ilxReferences.ts 8ms (unchanged)
+src/iruleSkeleton.ts 8ms (unchanged)
+src/issueReport.ts 4ms (unchanged)
+src/languageIds.ts 5ms (unchanged)
+src/packAssociations.ts 10ms (unchanged)
+src/runtimeValidation.ts 3ms (unchanged)
+src/scaffold.ts 6ms (unchanged)
+src/screenshotDemo.ts 103ms (unchanged)
+src/selectionTransforms.ts 5ms (unchanged)
+src/serverResolution.ts 11ms (unchanged)
+src/showReferences.ts 3ms (unchanged)
+src/specStudio.ts 18ms (unchanged)
+src/stickyScrollHealth.ts 14ms (unchanged)
+src/templateSnippets.ts 1ms (unchanged)
+src/templateSnippetsCatalog.ts 2ms (unchanged)
+src/test/aliasTracking.test.ts 3ms (unchanged)
+src/test/arityLoopPrecision.test.ts 4ms (unchanged)
+src/test/callerFrameCluster.test.ts 8ms (unchanged)
+src/test/callHierarchy.test.ts 6ms (unchanged)
+src/test/chatUtilities.test.ts 2ms (unchanged)
+src/test/closedFileRetention.test.ts 3ms (unchanged)
+src/test/codeActions.test.ts 22ms (unchanged)
+src/test/codeLens.test.ts 15ms (unchanged)
+src/test/commandAliasTracking.test.ts 9ms (unchanged)
+src/test/commandExecution.test.ts 28ms (unchanged)
+src/test/commands.test.ts 5ms (unchanged)
+src/test/compilerExplorerWebview.test.ts 5ms (unchanged)
+src/test/completion.test.ts 7ms (unchanged)
+src/test/configSettings.test.ts 61ms (unchanged)
+src/test/crossFileDiagnostics.test.ts 7ms (unchanged)
+src/test/declaration.test.ts 2ms (unchanged)
+src/test/definition.test.ts 2ms (unchanged)
+src/test/diagnostics.test.ts 48ms (unchanged)
+src/test/diagnosticTags.test.ts 5ms (unchanged)
+src/test/diagramPrompt.test.ts 2ms (unchanged)
+src/test/dialectChoices.test.ts 4ms (unchanged)
+src/test/dialectDetection.test.ts 5ms (unchanged)
+src/test/diffAnalysis.test.ts 7ms (unchanged)
+src/test/documentHighlight.test.ts 2ms (unchanged)
+src/test/documentLinks.test.ts 2ms (unchanged)
+src/test/documentSymbols.test.ts 9ms (unchanged)
+src/test/errorRecovery.test.ts 17ms (unchanged)
+src/test/exprMathFunc.test.ts 4ms (unchanged)
+src/test/extensionActivation.test.ts 5ms (unchanged)
+src/test/foldingRanges.test.ts 4ms (unchanged)
+src/test/formatting.test.ts 3ms (unchanged)
+src/test/grammar.test.ts 24ms (unchanged)
+src/test/helper.ts 36ms (unchanged)
+src/test/highlightingHealth.test.ts 10ms (unchanged)
+src/test/hover.test.ts 4ms (unchanged)
+src/test/i230WordOperator.test.ts 4ms (unchanged)
+src/test/ilxReferences.test.ts 7ms (unchanged)
+src/test/implementation.test.ts 3ms (unchanged)
+src/test/index.ts 14ms (unchanged)
+src/test/inlayHints.test.ts 10ms (unchanged)
+src/test/iruleSkeleton.test.ts 3ms (unchanged)
+src/test/issue1019ProcArgs.test.ts 8ms (unchanged)
+src/test/issue1138ListBuiltScript.test.ts 7ms (unchanged)
+src/test/issue1281EnsembleRename.test.ts 4ms (unchanged)
+src/test/issue1296MetaclassChain.test.ts 4ms (unchanged)
+src/test/issue1302ImportShadow.test.ts 3ms (unchanged)
+src/test/issue1303FactoryInference.test.ts 3ms (unchanged)
+src/test/issue1305RenamedMetaclass.test.ts 2ms (unchanged)
+src/test/issue1312NamedObject.test.ts 4ms (unchanged)
+src/test/issue1329SelfDispatch.test.ts 5ms (unchanged)
+src/test/issue923Callbacks.test.ts 5ms (unchanged)
+src/test/issue923NsPkgAudit.test.ts 16ms (unchanged)
+src/test/issue945.test.ts 7ms (unchanged)
+src/test/issue954Followup.test.ts 7ms (unchanged)
+src/test/issue968.test.ts 3ms (unchanged)
+src/test/issue969.test.ts 2ms (unchanged)
+src/test/issue976.test.ts 2ms (unchanged)
+src/test/issue977.test.ts 2ms (unchanged)
+src/test/issue996.test.ts 3ms (unchanged)
+src/test/languageRegistration.test.ts 9ms (unchanged)
+src/test/linkedEditingRange.test.ts 3ms (unchanged)
+src/test/multiFolder/index.ts 5ms (unchanged)
+src/test/multiFolder/multiFolderConfig.test.ts 23ms (unchanged)
+src/test/nameResolution.test.ts 8ms (unchanged)
+src/test/nestedSelfRedefinition.test.ts 4ms (unchanged)
+src/test/packFileAssociations.test.ts 11ms (unchanged)
+src/test/precisionFalsePositives.test.ts 11ms (unchanged)
+src/test/precisionReview.test.ts 5ms (unchanged)
+src/test/precisionReview2.test.ts 3ms (unchanged)
+src/test/previewTickets.test.ts 5ms (unchanged)
+src/test/progress.test.ts 1ms (unchanged)
+src/test/progressiveDiagnostics.test.ts 4ms (unchanged)
+src/test/pullDiagnostics.test.ts 2ms (unchanged)
+src/test/refactorActions.test.ts 10ms (unchanged)
+src/test/references.test.ts 5ms (unchanged)
+src/test/renameSymbol.test.ts 10ms (unchanged)
+src/test/reportStyle.test.ts 3ms (unchanged)
+src/test/runMultiFolderTest.ts 3ms (unchanged)
+src/test/runnerWatchdog.test.ts 10ms (unchanged)
+src/test/runnerWatchdog.ts 20ms (unchanged)
+src/test/runScreenshots.ts 5ms (unchanged)
+src/test/runTest.ts 2ms (unchanged)
+src/test/runtimeValidation.test.ts 2ms (unchanged)
+src/test/scaffold.test.ts 3ms (unchanged)
+src/test/screenshotIndex.ts 2ms (unchanged)
+src/test/selectionRange.test.ts 3ms (unchanged)
+src/test/selectionTransforms.test.ts 3ms (unchanged)
+src/test/semanticTokens.test.ts 35ms (unchanged)
+src/test/serverHealth.test.ts 3ms (unchanged)
+src/test/serverProbe.ts 2ms (unchanged)
+src/test/serverResolution.test.ts 13ms (unchanged)
+src/test/shimmerPrecision.test.ts 5ms (unchanged)
+src/test/showReferences.test.ts 4ms (unchanged)
+src/test/signal.ts 14ms (unchanged)
+src/test/signatureHelp.test.ts 3ms (unchanged)
+src/test/snippets.test.ts 5ms (unchanged)
+src/test/sourceIntegrity.test.ts 4ms (unchanged)
+src/test/specPacks.test.ts 7ms (unchanged)
+src/test/specPackTorture.test.ts 20ms (unchanged)
+src/test/sslictclAuthoring.test.ts 4ms (unchanged)
+src/test/stickyScroll.test.ts 15ms (unchanged)
+src/test/stickyScrollHealth.test.ts 13ms (unchanged)
+src/test/templateSnippets.test.ts 2ms (unchanged)
+src/test/testUserDataDir.ts 2ms (unchanged)
+src/test/tkChildInterp.test.ts 4ms (unchanged)
+src/test/tkPreviewHtml.test.ts 4ms (unchanged)
+src/test/typeDefinition.test.ts 2ms (unchanged)
+src/test/unicodePositions.test.ts 3ms (unchanged)
+src/test/unusedParamPrecision.test.ts 3ms (unchanged)
+src/test/uplevelIndirectSet.test.ts 3ms (unchanged)
+src/test/variableCompletion.test.ts 8ms (unchanged)
+src/test/variableContexts.test.ts 22ms (unchanged)
+src/test/w003.test.ts 5ms (unchanged)
+src/test/w120WorkspaceReschedule.test.ts 3ms (unchanged)
+src/test/waitDiscipline.test.ts 16ms (unchanged)
+src/test/web/index.ts 7ms (unchanged)
+src/test/webWorkspaceSync.test.ts 14ms (unchanged)
+src/test/willSaveWaitUntil.test.ts 2ms (unchanged)
+src/test/workspaceFileOps.test.ts 3ms (unchanged)
+src/test/workspaceSymbols.test.ts 3ms (unchanged)
+src/tkPreviewPanel.ts 7ms (unchanged)
+src/tkPreviewPanelHtml.ts 2ms (unchanged)
+src/wasiServer.ts 7ms (unchanged)
+src/webLspTransport.ts 3ms (unchanged)
+src/webWorkspaceSync.ts 22ms (unchanged)
+==> Formatting Python with ruff
+warning: The `UV_NATIVE_TLS` environment variable is deprecated and will be removed in a future release. Use `UV_SYSTEM_CERTS` instead.
+40 files left unchanged
+==> Generating editor catalogs (cargo xtask)
+cd /home/user/tcl-lsp/ && cargo xtask gen-editor-catalogs
+   Compiling tcl-dialect v0.1.0 (/home/user/tcl-lsp/rust/tcl-dialect)
+   Compiling tcl-core-types v0.1.0 (/home/user/tcl-lsp/rust/tcl-core-types)
+   Compiling tcl-platform v0.1.0 (/home/user/tcl-lsp/rust/tcl-platform)
+   Compiling tcl-userdirs v0.1.0 (/home/user/tcl-lsp/rust/tcl-userdirs)
+   Compiling tcl-engine-api v0.1.0 (/home/user/tcl-lsp/rust/tcl-engine-api)
+   Compiling tcl-host-native v0.1.0 (/home/user/tcl-lsp/rust/tcl-host-native)
+   Compiling tcl-cache v0.1.0 (/home/user/tcl-lsp/rust/tcl-cache)
+   Compiling tcl-sandbox v0.1.0 (/home/user/tcl-lsp/rust/tcl-sandbox)
+   Compiling tcl-lexer v0.1.0 (/home/user/tcl-lsp/rust/tcl-lexer)
+   Compiling tcl-runtime-api v0.1.0 (/home/user/tcl-lsp/rust/tcl-runtime-api)
+   Compiling tcl-test-support v0.1.0 (/home/user/tcl-lsp/rust/tcl-test-support)
+   Compiling tcl-syntax v0.1.0 (/home/user/tcl-lsp/rust/tcl-syntax)
+   Compiling tcl-cmd-core v0.1.0 (/home/user/tcl-lsp/rust/tcl-cmd-core)
+   Compiling tcl-bytecode v0.1.0 (/home/user/tcl-lsp/rust/tcl-bytecode)
+   Compiling tcl-pkg-model v0.1.0 (/home/user/tcl-lsp/rust/tcl-pkg-model)
+   Compiling tcl-pkg v0.1.0 (/home/user/tcl-lsp/rust/tcl-pkg)
+   Compiling tcl-regex v0.1.0 (/home/user/tcl-lsp/rust/tcl-regex)
+   Compiling tcl-registry v0.1.0 (/home/user/tcl-lsp/rust/tcl-registry)
+   Compiling tcl-compiler v0.1.0 (/home/user/tcl-lsp/rust/tcl-compiler)
+   Compiling tcl-vm v0.1.0 (/home/user/tcl-lsp/rust/tcl-vm)
+   Compiling tcl-runtime v0.1.0 (/home/user/tcl-lsp/runtime/rust)
+   Compiling tcl-sslictcl v0.1.0 (/home/user/tcl-lsp/rust/tcl-sslictcl)
+   Compiling tcl-irules v0.1.0 (/home/user/tcl-lsp/rust/tcl-irules)
+   Compiling tcl-engine-tclvm v0.1.0 (/home/user/tcl-lsp/rust/tcl-engine-tclvm)
+   Compiling tcl-spec-hooks v0.1.0 (/home/user/tcl-lsp/rust/tcl-spec-hooks)
+   Compiling tcl-bigip v0.1.0 (/home/user/tcl-lsp/rust/tcl-bigip)
+   Compiling tcl-lsp-core v0.1.0 (/home/user/tcl-lsp/rust/tcl-lsp-core)
+   Compiling tcl-bigip-query v0.1.0 (/home/user/tcl-lsp/rust/tcl-bigip-query)
+   Compiling tcl-spectcl v0.1.0 (/home/user/tcl-lsp/rust/tcl-spectcl)
+   Compiling tcl-spec-studio v0.1.0 (/home/user/tcl-lsp/rust/tcl-spec-studio)
+   Compiling tcl-cli-support v0.1.0 (/home/user/tcl-lsp/rust/tcl-cli-support)
+   Compiling xtask v0.1.0 (/home/user/tcl-lsp/rust/xtask)
+    Finished `dev` profile [unoptimized] target(s) in 1m 00s
+     Running `target/debug/xtask gen-editor-catalogs`
+==> Generating Zed tree-sitter highlight queries (cargo xtask)
+cd /home/user/tcl-lsp/ && cargo xtask gen-zed-queries
+    Finished `dev` profile [unoptimized] target(s) in 0.16s
+     Running `target/debug/xtask gen-zed-queries`
+  tcl      169 commands (5 control, 42 keyword, 122 builtin)
+  expect   202 commands (5 control, 42 keyword, 155 builtin)
+  iapps    210 commands (5 control, 42 keyword, 163 builtin)
+  irules  1021 commands (1 control, 10 keyword, 1010 builtin)
+==> Generating iRule-test data (cargo xtask)
+cd /home/user/tcl-lsp/ && cargo xtask gen-irule-test-data
+    Finished `dev` profile [unoptimized] target(s) in 0.15s
+     Running `target/debug/xtask gen-irule-test-data`
+==> Generating the bundled-pack environment seed (cargo xtask)
+cd /home/user/tcl-lsp/ && cargo xtask gen-bundled-environments
+    Finished `dev` profile [unoptimized] target(s) in 0.15s
+     Running `target/debug/xtask gen-bundled-environments`
+  6 bundled environment block(s) across 8 pack(s)
+==> Generating editor dialect projections (cargo xtask)
+cd /home/user/tcl-lsp/ && cargo xtask gen-editor-dialects
+    Finished `dev` profile [unoptimized] target(s) in 0.16s
+     Running `target/debug/xtask gen-editor-dialects`
+  21 selectable environments
+==> Generating editor language and extension lists (cargo xtask)
+cd /home/user/tcl-lsp/ && cargo xtask gen-editor-extensions
+    Finished `dev` profile [unoptimized] target(s) in 0.14s
+     Running `target/debug/xtask gen-editor-extensions`
+gen-editor-extensions: 21 languages, 26 extensions
+==> Generating editor configuration regions (cargo xtask)
+cd /home/user/tcl-lsp/ && cargo xtask gen-editor-configs
+    Finished `dev` profile [unoptimized] target(s) in 0.17s
+     Running `target/debug/xtask gen-editor-configs`
+==> Generating environment documentation and the prompt manifest (cargo xtask)
+cd /home/user/tcl-lsp/ && cargo xtask gen-environment-docs
+    Finished `dev` profile [unoptimized] target(s) in 0.14s
+     Running `target/debug/xtask gen-environment-docs`
+==> Generating TextMate keyword grammars (cargo xtask)
+cd /home/user/tcl-lsp/ && cargo xtask gen-tmlanguage-keywords
+    Finished `dev` profile [unoptimized] target(s) in 0.14s
+     Running `target/debug/xtask gen-tmlanguage-keywords`
+  tcl-family   181 commands (24 control, 32 other-keyword, 125 builtin)
+==> Generating editor settings + AI files (cargo xtask, from the Rust registries)
+cd /home/user/tcl-lsp/ && cargo xtask gen-editor-settings
+    Finished `dev` profile [unoptimized] target(s) in 0.14s
+     Running `target/debug/xtask gen-editor-settings`
+cd /home/user/tcl-lsp/ && cargo xtask gen-vscode-package
+    Finished `dev` profile [unoptimized] target(s) in 0.14s
+     Running `target/debug/xtask gen-vscode-package`
+cd /home/user/tcl-lsp/ && cargo xtask gen-jetbrains-catalog
+    Finished `dev` profile [unoptimized] target(s) in 0.14s
+     Running `target/debug/xtask gen-jetbrains-catalog`
+cd /home/user/tcl-lsp/ && cargo xtask gen-ai-diagnostics
+    Finished `dev` profile [unoptimized] target(s) in 0.14s
+     Running `target/debug/xtask gen-ai-diagnostics`
+make[1]: Entering directory '/home/user/tcl-lsp'
+==> Format-checking TypeScript code (Prettier)
+cd /home/user/tcl-lsp/editors/vscode && npm run lint
+==> Type-checking TypeScript code with tsc
+cd /home/user/tcl-lsp/editors/vscode && npm run compile
+==> Checking editor settings + AI files are up to date
+cd /home/user/tcl-lsp/ && cargo xtask gen-editor-settings --check
+==> Type-checking shared report front-end with tsc
+cd /home/user/tcl-lsp/rust/bigip-report-gen/frontend && npm run typecheck
+warning: failed to connect to jobserver from environment variable `MAKEFLAGS="w -j4 --jobserver-auth=3,4"`: cannot open file descriptor 3 from the jobserver environment variable value: Bad file descriptor (os error 9)
+npm notice run @bigip-report-gen/frontend@0.0.0 typecheck
+npm notice run tsc --noEmit -p tsconfig.json
+npm notice run tcl-lsp@0.0.0-dev lint
+npm notice run npm run format:check
+npm notice run tcl-lsp@0.0.0-dev precompile
+npm notice run make -C ../.. copy-canonical
+make[2]: Entering directory '/home/user/tcl-lsp/editors/vscode'
+make[2]: warning: jobserver unavailable: using -j1.  Add '+' to parent make rule.
+    Finished `dev` profile [unoptimized] target(s) in 0.16s
+     Running `target/debug/xtask gen-editor-settings --check`
+npm notice run tcl-lsp@0.0.0-dev format:check
+npm notice run prettier --check "src/**/*.ts"
+OK: editors/vscode/src/generated/diagnosticCatalog.ts is in sync with the DiagCode catalogue.
+cd /home/user/tcl-lsp/ && cargo xtask gen-vscode-package --check
+make[2]: Nothing to be done for 'copy-canonical'.
+make[2]: Leaving directory '/home/user/tcl-lsp'
+npm notice run tcl-lsp@0.0.0-dev compile
+npm notice run tsc -p ./ && npm run copy-canonical && npm run copy-core-js && npm run copy-wasm && npm run copy-web-assets && npm run bundle && npm run bundle:browser
+warning: failed to connect to jobserver from environment variable `MAKEFLAGS="w -j4 --jobserver-auth=3,4"`: cannot open file descriptor 3 from the jobserver environment variable value: Bad file descriptor (os error 9)
+Checking formatting...
+==> Format-checking shared report front-end (Prettier)
+cd /home/user/tcl-lsp/rust/bigip-report-gen/frontend && npm run lint
+    Finished `dev` profile [unoptimized] target(s) in 0.15s
+     Running `target/debug/xtask gen-vscode-package --check`
+OK: editors/vscode/package.json and editors/vscode/src/generated/featureDefaults.ts are in sync with the registries.
+cd /home/user/tcl-lsp/ && cargo xtask gen-jetbrains-catalog --check
+warning: failed to connect to jobserver from environment variable `MAKEFLAGS="w -j4 --jobserver-auth=3,4"`: cannot open file descriptor 3 from the jobserver environment variable value: Bad file descriptor (os error 9)
+npm notice run @bigip-report-gen/frontend@0.0.0 lint
+npm notice run prettier --check "src/search/**/*.ts"
+Checking formatting...
+    Finished `dev` profile [unoptimized] target(s) in 0.26s
+     Running `target/debug/xtask gen-jetbrains-catalog --check`
+OK: JetBrains generated files are in sync with the DiagCode catalogue.
+cd /home/user/tcl-lsp/ && cargo xtask gen-ai-diagnostics --check
+warning: failed to connect to jobserver from environment variable `MAKEFLAGS="w -j4 --jobserver-auth=3,4"`: cannot open file descriptor 3 from the jobserver environment variable value: Bad file descriptor (os error 9)
+All matched files use Prettier code style!
+==> Building shared BIG-IP report front-end (esbuild)
+cd /home/user/tcl-lsp/rust/bigip-report-gen/frontend && npm run build
+    Finished `dev` profile [unoptimized] target(s) in 0.20s
+     Running `target/debug/xtask gen-ai-diagnostics --check`
+npm notice run tcl-lsp@0.0.0-dev copy-canonical
+npm notice run node -e "const fs=require('fs'),p=require('path');const s=p.join('src','chat','canonical'),d=p.join('out','chat','canonical');if(fs.existsSync(s)){fs.mkdirSync(d,{recursive:true});fs.readdirSync(s).forEach(f=>fs.copyFileSync(p.join(s,f),p.join(d,f)))}"
+npm notice run @bigip-report-gen/frontend@0.0.0 build
+npm notice run node build.mjs
+OK: MCP/AI diagnostic catalogues, prompt files and the MCP KCS tool table are in sync.
+==> Type-checking spec studio front-end with tsc
+cd /home/user/tcl-lsp/rust/tcl-spec-studio/web && npm run typecheck
+
+  dist/input.js  23.6kb
+
+⚡ Done in 20ms
+
+  dist/report.js  36.9kb
+
+⚡ Done in 6ms
+npm notice run tcl-lsp@0.0.0-dev copy-core-js
+npm notice run node -e "const fs=require('fs'),p=require('path');const s=p.join('..','..','rust','tcl-cli','gui','explorer-core.js'),d=p.join('out','explorer-core.js');if(fs.existsSync(s)){fs.mkdirSync('out',{recursive:true});fs.copyFileSync(s,d)}"
+
+  dist/topology.js  100.6kb
+
+⚡ Done in 23ms
+
+  dist/console.js  4.3kb
+
+⚡ Done in 1ms
+
+  dist/certs.js  4.1kb
+
+⚡ Done in 0ms
+npm notice run @tcl-spec-studio/web@0.0.0 typecheck
+npm notice run tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.test.json
+
+  dist/secrets.js  2.2kb
+
+⚡ Done in 3ms
+
+  dist/forensics.js  3.9kb
+
+⚡ Done in 4ms
+
+  dist/irule-flow.js  1.4kb
+
+⚡ Done in 2ms
+
+  dist/irule-format.js  6.4kb
+
+⚡ Done in 1ms
+
+  dist/print.js  16.7kb
+
+⚡ Done in 4ms
+
+  dist/apm.js  1.4kb
+
+⚡ Done in 1ms
+
+  dist/elk-graph.js  7.4kb
+
+⚡ Done in 1ms
+shared report front-end: built dist/ and synced into py/f5report
+==> Format-checking spec studio front-end (Prettier)
+cd /home/user/tcl-lsp/rust/tcl-spec-studio/web && npm run lint
+npm notice run tcl-lsp@0.0.0-dev copy-wasm
+npm notice run node -e "const fs=require('fs'),p=require('path');const dir=p.join('..','..','rust','tcl-cli','gui');['tcl_explorer_wasm.js','tcl_explorer_wasm_bg.wasm'].forEach(f=>{const s=p.join(dir,f);if(fs.existsSync(s)){fs.mkdirSync('out',{recursive:true});fs.copyFileSync(s,p.join('out',f))}})"
+npm notice run @tcl-spec-studio/web@0.0.0 lint
+npm notice run prettier --check "src/**/*.ts" "test/**/*.ts"
+npm notice run tcl-lsp@0.0.0-dev copy-web-assets
+npm notice run node scripts/copy-web-assets.cjs
+Checking formatting...
+copy-web-assets: /home/user/tcl-lsp/rust/tcl-lsp-server-wasm/dist is missing worker.js, tcl_lsp_server_wasm.js, tcl_lsp_server_wasm_bg.wasm — skipping (run 'make lsp-server-wasm')
+npm notice run tcl-lsp@0.0.0-dev bundle
+npm notice run esbuild ./src/extension.ts --bundle --platform=node --target=node18 --format=cjs --external:vscode --outfile=out/extension.js --sourcemap --minify --tree-shaking=true --define:__SCREENSHOT_MODE__=false --loader:.md=text
+
+  out/extension.js      765.9kb
+  out/extension.js.map    2.5mb
+
+⚡ Done in 162ms
+ok 1 - published and unsupported platform mappings
+ok 2 - release-stamped version selection
+ok 3 - unsupported platform fails with source-build guidance
+ok 4 - optional installer UI selection
+ok 5 - legacy ownership recognition
+==> removed retired Python-era tcl-lsp artefact /tmp/tcl-lsp-installer-test.nxzdR2/deferred-cleanup/bin/tcl
+ok 6 - legacy deletion waits for successful native installation
+==> removed retired Python-era tcl-lsp artefact /tmp/tcl-lsp-installer-test.nxzdR2/path-old/tcl
+==> removed retired Python-era tcl-lsp artefact /tmp/tcl-lsp-installer-test.nxzdR2/path-old/tcl-explorer
+==> removed retired Python-era tcl-lsp artefact /tmp/tcl-lsp-installer-test.nxzdR2/path-old/tcl-explorer-gui
+==> removed retired Python-era tcl-lsp artefact /tmp/tcl-lsp-installer-test.nxzdR2/path-old/tcl-lsp-mcp-server.pyz
+==> removed retired Python-era tcl-lsp artefact /tmp/tcl-lsp-installer-test.nxzdR2/path-old/f5
+==> removed retired Python-era tcl-lsp artefact /tmp/tcl-lsp-installer-test.nxzdR2/custom-prefix/tcl-lsp
+==> removed retired Python-era tcl-lsp artefact /tmp/tcl-lsp-installer-test.nxzdR2/custom-prefix/f5-custom
+npm notice run tcl-lsp@0.0.0-dev bundle:browser
+npm notice run esbuild ./src/extensionBrowser.ts --bundle --platform=browser --target=es2020 --format=cjs --external:vscode --outfile=out/extension.browser.js --sourcemap --minify --tree-shaking=true --loader:.md=text
+==> removed retired Python-era tcl-lsp artefact /tmp/tcl-lsp-installer-test.nxzdR2/mcp-custom/tcl-lsp-mcp-server.pyz
+==> removed retired Python MCP registration from Claude Code (local scope)
+==> removed retired Python MCP registration from Codex (backup: /tmp/tcl-lsp-installer-test.nxzdR2/home/.codex/config.toml.bak.20261209043517.python-migration)
+==> removed retired Python shell completion /tmp/tcl-lsp-installer-test.nxzdR2/home/.local/share/bash-completion/completions/tcl
+
+  out/extension.browser.js      487.4kb
+  out/extension.browser.js.map    1.8mb
+
+⚡ Done in 101ms
+==> retired the Python Claude bundle (backup: /tmp/tcl-lsp-installer-test.nxzdR2/home/.claude/.tcl-lsp-python-backup-20261209043517)
+==> removed stale installer PATH entry from /tmp/tcl-lsp-installer-test.nxzdR2/home/.bashrc (backup: /tmp/tcl-lsp-installer-test.nxzdR2/home/.bashrc.bak.20261209043517.python-migration)
+ok 7 - complete safe main-installer migration cleanup
+==> cargo-nextest not found; running the targeted Cargo smoke manifest
+    (install: cargo install cargo-nextest --locked)
+ok 8 - Claude prompt cleanup requires a legacy bundle marker
+warning: failed to connect to jobserver from environment variable `MAKEFLAGS="w -j4 --jobserver-auth=3,4"`: cannot open file descriptor 3 from the jobserver environment variable value: Bad file descriptor (os error 9)
+==> registered native MCP server with Codex in /tmp/tcl-lsp-installer-test.nxzdR2/home/.codex/config.toml
+ok 9 - Codex MCP migration without CLI
+==> registered native MCP server with Codex (tcl_lsp, user scope)
+ok 10 - Codex MCP migration through CLI
+==> detected AI client(s): Claude Code Codex Gemini CLI GitHub Copilot CLI OpenCode Hermes Goose Bobbit 
+ok 11 - supported harness detection
+ask: [ask-optout] Register tcl-mcp with Claude Code? [Y/n] -> yes (TCL_LSP_ASSUME_YES)
+ask: [mcp-scope] Claude Code registration scope -> project
+==> Claude Code MCP registration selected (project scope)
+ask: [ask-optout] Register tcl-mcp with Codex? [Y/n] -> yes (TCL_LSP_ASSUME_YES)
+==> Codex MCP registration selected (user scope)
+ask: [ask-optout] Register tcl-mcp with Bobbit? [Y/n] -> yes (TCL_LSP_ASSUME_YES)
+ask: [mcp-scope] Bobbit registration scope -> project (only supported scope)
+==> Bobbit MCP registration selected (project scope)
+ask: [ask-optout] Install the tcl-lsp skills for Claude Code? [Y/n] -> yes (TCL_LSP_ASSUME_YES)
+==> AI: mcp=1 skills=1
+ok 12 - per-harness registration and project-aware scope planning
+==> registered MCP server with Claude Code (tcl-lsp, user scope)
+ok 13 - Claude delete/add migration uses an explicit scope
+ok 14 - config-only Claude registration is nonfatal
+==> registered MCP server with Gemini CLI (tcl-lsp, project scope)
+ok 15 - Gemini delete/add migration uses an explicit scope
+==> registered native MCP server in /tmp/tcl-lsp-installer-test.nxzdR2/config/new/.mcp.json
+==> registered native MCP server in /tmp/tcl-lsp-installer-test.nxzdR2/config/hermes/config.yaml
+ok 16 - native-only JSON and YAML MCP config bootstrap
+    Finished `dev` profile [unoptimized] target(s) in 0.26s
+==> registered native MCP server in /tmp/tcl-lsp-installer-test.nxzdR2/config/hermes/config.yaml
+ok 17 - Hermes YAML migration preserves unrelated configuration
+ok 18 - native-only installer path
+1..18
+     Running `target/debug/xtask smoke-targets run`
+ok - release installer smoke selects MCP/skills in an isolated environment
+All matched files use Prettier code style!
+==> Checking shared report assets are in sync
+All matched files use Prettier code style!
+==> cargo test --workspace selected smoke targets --no-run
+
+running 1 test
+test smoke_explore_reports_summary_for_tiny_snippet ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 97 filtered out; finished in 1.63s
+
+
+running 1 test
+test compilation_unit::smoke::smoke_compile_canonical_snippet ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7002 filtered out; finished in 0.02s
+
+
+running 1 test
+test tests::smoke_registration_marshals_words_and_results ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 76 filtered out; finished in 0.00s
+
+
+running 1 test
+test embedded::tests::smoke_bundled_tcl_has_balanced_top_level_commands ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 32 filtered out; finished in 0.02s
+
+
+running 1 test
+test lexer::tests::smoke_lex_canonical_snippet ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 483 filtered out; finished in 0.00s
+
+
+running 2 tests
+test hover::tests::smoke_find_var_at_position_recognises_dollar_ref ... ok
+test hover::tests::smoke_find_word_span_extracts_word_under_cursor ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 2374 filtered out; finished in 0.00s
+
+
+running 1 test
+test registry::tests::smoke_lookup_set_command ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1078 filtered out; finished in 0.01s
+
+
+running 1 test
+test guard::tests::smoke_identity_is_checked_at_issue_and_validation ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 48 filtered out; finished in 0.00s
+
+
+running 1 test
+test expr::parser::tests::smoke_cst_round_trip ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 416 filtered out; finished in 0.00s
+
+
+running 1 test
+test interp::family_b_tests::smoke_eval_canonical_snippet ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 116 filtered out; finished in 0.06s
+
+
+running 1 test
+test smoke_recovery_known_commands ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s
+
+
+running 1 test
+test smoke_a_command_created_mid_script_is_callable_by_the_next_statement ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.08s
+
+
+running 1 test
+test smoke_pkga_round_trips_through_the_vm ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 10 filtered out; finished in 0.12s
+
+
+running 1 test
+test smoke_a_pack_program_cannot_load_or_reach_a_shimmed_command ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.12s
+
+
+running 1 test
+test smoke_completion_binary_exists ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 36 filtered out; finished in 0.09s
+
+
+running 14 tests
+test diagnostics_delivery_smoke::catch_body_diagnostics_are_delivered ... ok
+test definition_smoke::definition_smoke ... ok
+test completion_smoke::completion_smoke ... ok
+test diagnostics_delivery_smoke::code_lens_resolve_returns_show_references_command ... ok
+test document_symbols_smoke::document_symbol_includes_append_lappend_vars ... ok
+test document_symbols_smoke::document_symbol_smoke ... ok
+test diagnostics_delivery_smoke::pull_capable_client_still_gets_push_by_default ... ok
+test folding_smoke::folding_smoke ... ok
+test diagnostics_delivery_smoke::push_only_client_still_receives_one_push ... ok
+test hover_smoke::hover_smoke ... ok
+test inlay_hint_smoke::inlay_hints_default_off_returns_empty_list ... ok
+test hover_smoke::hover_on_a_tk_document_resolves_a_tk_command ... ok
+test signature_help_smoke::signature_help_smoke ... ok
+test diagnostics_delivery_smoke::rapid_edits_deliver_diagnostics_in_version_order_without_loss ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.02s
+
+make[1]: Leaving directory '/home/user/tcl-lsp'

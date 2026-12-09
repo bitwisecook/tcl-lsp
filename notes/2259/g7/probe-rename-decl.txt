@@ -1,0 +1,8 @@
+# tcl_probe.py lsp rename, workspace = repros/<case>/{a.tcl,b.tcl}; rename `::mypkg::version` from b.tcl (`puts $::mypkg::version`), a.tcl also open
+# base = tcl-lsp-server built from rust c15ee09e0; fix = wt-2259 (c15ee09e0 + draft), clean rebuild after touching every differing file; fix runs 3x each, deterministic
+decl-upvar0     (upvar #0 $v local)                 base: OK 2 locations (rename goes ahead)   fix: refuses, "names a variable through a value computed at run time (`$v`)"
+decl-upvar1     (upvar 1 $v local)                  base: OK 2 locations (rename goes ahead)   fix: refuses, same reason
+decl-nsupvar    (namespace upvar ::mypkg $v local)  base: refuses (alias index)                fix: refuses (alias index, unchanged)
+decl-literal    (namespace upvar ::mypkg version local) base: OK 3 locations                  fix: OK 3 locations
+decl-proven     (set n other; upvar #0 $n local)    base: OK 2 (upvar unseen)                  fix: refuses (`$n`): the server-path narrowing gap, finding C193; `set $n` in decl-proven-set refuses on base too
+decl-proven-set (set n other; set $n 7)             base: refuses                              fix: refuses

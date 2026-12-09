@@ -1,0 +1,7 @@
+head 67420030 base c15ee09e
+clean(+5m): 27G free
+build ok 2026-12-09 10:39:59.302701006 +0000
+rust-check exit 0
+clean(+3m): 27G free
+prep-pr exit 0
+== DONE 2593-gates 10:53:35

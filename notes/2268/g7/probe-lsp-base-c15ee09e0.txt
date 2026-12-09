@@ -1,0 +1,42 @@
+server   /tmp/claude-0/s/428506627600/scratchpad/bin/tcl-lsp-server-base-2268  mtime 2026-12-09T05:40:29Z  STALE (newest source rust/tcl-registry/src/registry.rs 2026-12-09T05:40:29Z)
+WARNING: /tmp/claude-0/s/428506627600/scratchpad/bin/tcl-lsp-server-base-2268 (mtime 2026-12-09T05:40:29Z) is older than rust/tcl-registry/src/registry.rs (2026-12-09T05:40:29Z) — rebuild before trusting its answers
+file     ie-if.tcl  (positionEncoding utf-16)
+1 diagnostic(s) (settled publishDiagnostics)
+FILE       LINE1:COL1  LINE0:COL0  SEVERITY  CODE  MESSAGE
+ie-if.tcl  1:18        0:17        hint      W211  Variable 'a(x)' is set but never used
+server   /tmp/claude-0/s/428506627600/scratchpad/bin/tcl-lsp-server-base-2268  mtime 2026-12-09T05:40:29Z  STALE (newest source rust/tcl-registry/src/registry.rs 2026-12-09T05:40:29Z)
+WARNING: /tmp/claude-0/s/428506627600/scratchpad/bin/tcl-lsp-server-base-2268 (mtime 2026-12-09T05:40:29Z) is older than rust/tcl-registry/src/registry.rs (2026-12-09T05:40:29Z) — rebuild before trusting its answers
+file     ie-return.tcl  (positionEncoding utf-16)
+1 diagnostic(s) (settled publishDiagnostics)
+FILE           LINE1:COL1  LINE0:COL0  SEVERITY  CODE  MESSAGE
+ie-return.tcl  1:18        0:17        hint      W211  Variable 'a(x)' is set but never used
+server   /tmp/claude-0/s/428506627600/scratchpad/bin/tcl-lsp-server-base-2268  mtime 2026-12-09T05:40:29Z  STALE (newest source rust/tcl-registry/src/registry.rs 2026-12-09T05:40:29Z)
+WARNING: /tmp/claude-0/s/428506627600/scratchpad/bin/tcl-lsp-server-base-2268 (mtime 2026-12-09T05:40:29Z) is older than rust/tcl-registry/src/registry.rs (2026-12-09T05:40:29Z) — rebuild before trusting its answers
+file     return-set.tcl  (positionEncoding utf-16)
+1 diagnostic(s) (settled publishDiagnostics)
+FILE            LINE1:COL1  LINE0:COL0  SEVERITY  CODE  MESSAGE
+return-set.tcl  1:18        0:17        hint      W211  Variable 'a(x)' is set but never used
+server   /tmp/claude-0/s/428506627600/scratchpad/bin/tcl-lsp-server-base-2268  mtime 2026-12-09T05:40:29Z  STALE (newest source rust/tcl-registry/src/registry.rs 2026-12-09T05:40:29Z)
+WARNING: /tmp/claude-0/s/428506627600/scratchpad/bin/tcl-lsp-server-base-2268 (mtime 2026-12-09T05:40:29Z) is older than rust/tcl-registry/src/registry.rs (2026-12-09T05:40:29Z) — rebuild before trusting its answers
+file     foreach-list.tcl  (positionEncoding utf-16)
+1 diagnostic(s) (settled publishDiagnostics)
+FILE              LINE1:COL1  LINE0:COL0  SEVERITY  CODE  MESSAGE
+foreach-list.tcl  1:18        0:17        hint      W211  Variable 'a(x)' is set but never used
+server   /tmp/claude-0/s/428506627600/scratchpad/bin/tcl-lsp-server-base-2268  mtime 2026-12-09T05:40:29Z  STALE (newest source rust/tcl-registry/src/registry.rs 2026-12-09T05:40:29Z)
+WARNING: /tmp/claude-0/s/428506627600/scratchpad/bin/tcl-lsp-server-base-2268 (mtime 2026-12-09T05:40:29Z) is older than rust/tcl-registry/src/registry.rs (2026-12-09T05:40:29Z) — rebuild before trusting its answers
+file     switch-str.tcl  (positionEncoding utf-16)
+1 diagnostic(s) (settled publishDiagnostics)
+FILE            LINE1:COL1  LINE0:COL0  SEVERITY  CODE  MESSAGE
+switch-str.tcl  1:18        0:17        hint      W211  Variable 'a(x)' is set but never used
+server   /tmp/claude-0/s/428506627600/scratchpad/bin/tcl-lsp-server-base-2268  mtime 2026-12-09T05:40:29Z  STALE (newest source rust/tcl-registry/src/registry.rs 2026-12-09T05:40:29Z)
+WARNING: /tmp/claude-0/s/428506627600/scratchpad/bin/tcl-lsp-server-base-2268 (mtime 2026-12-09T05:40:29Z) is older than rust/tcl-registry/src/registry.rs (2026-12-09T05:40:29Z) — rebuild before trusting its answers
+file     set-read.tcl  (positionEncoding utf-16)
+1 diagnostic(s) (settled publishDiagnostics)
+FILE          LINE1:COL1  LINE0:COL0  SEVERITY  CODE  MESSAGE
+set-read.tcl  1:18        0:17        hint      W211  Variable 'a(x)' is set but never used
+server   /tmp/claude-0/s/428506627600/scratchpad/bin/tcl-lsp-server-base-2268  mtime 2026-12-09T05:40:29Z  STALE (newest source rust/tcl-registry/src/registry.rs 2026-12-09T05:40:29Z)
+WARNING: /tmp/claude-0/s/428506627600/scratchpad/bin/tcl-lsp-server-base-2268 (mtime 2026-12-09T05:40:29Z) is older than rust/tcl-registry/src/registry.rs (2026-12-09T05:40:29Z) — rebuild before trusting its answers
+file     ctl-literal-y.tcl  (positionEncoding utf-16)
+1 diagnostic(s) (settled publishDiagnostics)
+FILE               LINE1:COL1  LINE0:COL0  SEVERITY  CODE  MESSAGE
+ctl-literal-y.tcl  1:17        0:16        hint      W211  Variable 'a(x)' is set but never used

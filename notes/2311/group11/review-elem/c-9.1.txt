@@ -1,0 +1,12 @@
+elem-read: 1 {can't read "a(k)": no such variable}
+elem-which: 0 {}
+elem-exists: 0 0
+elemonly-read: 1 {can't read "b(k)": no such element in array}
+elemonly-which: 0 ::x::b
+scalar-read: 1 {can't read "c": no such variable}
+scalar-which: 0 ::x::c
+fresh-read: 1 {can't read "d(k)": no such element in array}
+fresh-which: 0 ::x::d
+rewrite-set: 1 {can't set "elink": upvar refers to element in deleted array}
+rewrite-read: 1 {can't read "e(k)": no such variable}
+rewrite-global: 0 global

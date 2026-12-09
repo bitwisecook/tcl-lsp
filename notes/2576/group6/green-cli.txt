@@ -1,0 +1,17 @@
+a0.tcl                 tcl8.6  -                        tclsh=ok 
+a0.tcl                 tcl9.0  -                        tclsh=ok 
+a1.tcl                 tcl8.6  -                        tclsh=ok 
+a1.tcl                 tcl9.0  -                        tclsh=ok 
+a2.tcl                 tcl8.6  -                        tclsh=ok 
+a2.tcl                 tcl9.0  -                        tclsh=ok 
+a3.tcl                 tcl8.6  -                        tclsh=error can't read "msg": no such variable
+a3.tcl                 tcl9.0  -                        tclsh=error can't read "msg": no such variable
+a4.tcl                 tcl8.6  -                        tclsh=ok 
+a4.tcl                 tcl9.0  -                        tclsh=ok 
+a5.tcl                 tcl8.6  -                        tclsh=ok 
+a5.tcl                 tcl9.0  -                        tclsh=ok 
+a6.tcl                 tcl8.6  -                        tclsh=ok 
+a6.tcl                 tcl9.0  -                        tclsh=ok 
+c0.tcl                 tcl8.6  W210@5:12                tclsh=error can't read "msg": no such variable
+c0.tcl                 tcl9.0  W210@5:12                tclsh=error can't read "msg": no such variable
+binary /home/user/wt/g6-2576/target/debug/tcl

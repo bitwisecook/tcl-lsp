@@ -49,3 +49,16 @@ ours = `tcl dis --dialect tcl<v>`; "base" = origin/rust d7c1f7b7, "new" = with
   interpreter compacts invoke-free bodies (no `startCommand`), ours does not
   (finding C131).
 - 9.1: 0 -> 48 needs #2542.
+
+## 2026-12-09: PR #2875 (head 5f3e8967)
+
+Stacked on #2814. Gates, each with `source scripts/dev/agent-build-env.sh` and `LANG=C.UTF-8`, one at a time:
+
+- `cargo test -p tcl-dialect --no-fail-fast`, `-p tcl-bytecode`, `-p tcl-compiler` (70 binaries), `-p tcl-vm` (70), `-p tcl-cli`, `-p tcl-explorer`: all ok.
+- `make rust-check`: rc 0 after lowering the `bytecoded.rs` ratchets (value-transfers 4 to 2, registry-axes 13 to 12).
+- `make prep-pr`: rc 0.
+- `cargo test -p tcl-compiler --test codegen_tclsh_parity`: ok. Pins: 8.5 44, 8.6 5, 9.0 4, 9.1 4 of 72.
+
+Array ensemble checked with `tcl::unsupported::disassemble` on 8.6.18, 9.0.5, 9.1.0: top-level `array set`, `array for`, `array na`, `array n`, `array $s`, `array size a b c`, `array names $arr` match. Inside a procedure, `array set`/`array unset` are still invoked where tclsh compiles them inline (pinned).
+
+Findings: C184 (VM lacks six `::tcl::array::*` implementations), C185 (VM resolves the ambiguous `array n`).

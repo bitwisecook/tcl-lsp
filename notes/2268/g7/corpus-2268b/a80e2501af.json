@@ -1,0 +1,14 @@
+{
+ "file": "tmp/tcllib-2.0/modules/tool/tool.tcl",
+ "diag": false,
+ "diag_diff": "--- base\n+++ fix\n@@ -515,11 +515,4 @@\n       },\n       {\n-        \"line\": 1704,\n-        \"column\": 3,\n-        \"severity\": \"warning\",\n-        \"code\": \"W210\",\n-        \"message\": \"Variable 'coro_queue(coroname)' is read before it is set\"\n-      },\n-      {\n         \"line\": 1716,\n         \"column\": 1,\n",
+ "diag_codes": [
+  1,
+  1
+ ],
+ "diag_stderr": [
+  "diagnostics=80 across 1 input(s)\n",
+  "diagnostics=79 across 1 input(s)\n"
+ ],
+ "opt": true
+}

@@ -1,0 +1,14 @@
+{
+ "file": "tmp/tcllib-2.0/modules/simulation/random.tcl",
+ "diag": true,
+ "opt": false,
+ "opt_diff": "--- base\n+++ fix\n@@ -525,9 +525,5 @@\n     \n \n-    if { [info exists count($v)] } {\n-        \n-    } else {\n-        \n-    }\n+    \n }\n \n@@ -580,9 +576,5 @@\n for {  } { $i < $samples } {  } {\n     \n-    if { [info exists count($number)] } {\n-        \n-    } else {\n-        \n-    }\n+    \n }\n \n@@ -590,15 +582,5 @@\n     \n     \n-    if { [info exists count($i)] } {\n-        if { $expected-$exp_error < $count($i) &&\n-             $expected+$exp_error > $count($i) } {\n-            \n-        } else {\n-            \n-        }\n-        \n-    } else {\n-        \n-    }\n+    \n }\n }\n@@ -638,5 +620,5 @@\n \n # -------------\n-# optimised: 77 rewrite(s)\n+# optimised: 72 rewrite(s)\n # O101  Fold constant expression\n # O107  Eliminate unreachable dead code\n@@ -692,9 +674,4 @@\n # O107  Eliminate unreachable dead code\n # O107  Eliminate unreachable dead code\n-# O107  Eliminate unreachable dead code\n-# O107  Eliminate unreachable dead code\n-# O107  Eliminate unreachable dead code\n-# O107  Eliminate unreachable dead code\n-# O107  Eliminate unreachable dead code\n # O101  Fold constant expression\n # O107  Eliminate unreachable dead code\n",
+ "opt_codes": [
+  0,
+  0
+ ],
+ "opt_stderr": [
+  "",
+  ""
+ ]
+}

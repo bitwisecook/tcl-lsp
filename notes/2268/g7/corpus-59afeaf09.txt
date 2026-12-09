@@ -1,0 +1,385 @@
+# #2268 corpus, head 59afeaf09 (ci builds of c15ee09e0 without/with the change), 2118 files; resumed at 400 after a time-limit stop
+# NOTE: diag/opt true = SAME
+## tmp/tcllib-2.0/modules/tool/build/coroutine.tcl diag-differs 
+--- base
++++ fix
+@@ -46,11 +46,4 @@
+       },
+       {
+-        "line": 34,
+-        "column": 3,
+-        "severity": "warning",
+-        "code": "W210",
+-        "message": "Variable 'coro_queue(coroname)' is read before it is set"
+-      },
+-      {
+         "line": 46,
+         "column": 1,
+
+## tmp/tcllib-2.0/modules/struct/sets_tcl.tcl diag-differs 
+--- base
++++ fix
+@@ -3,11 +3,4 @@
+     "file": "/home/user/tcl-lsp/tmp/tcllib-2.0/modules/struct/sets_tcl.tcl",
+     "diagnostics": [
+-      {
+-        "line": 152,
+-        "column": 5,
+-        "severity": "warning",
+-        "code": "W210",
+-        "message": "Variable '(x)' is read before it is set"
+-      },
+       {
+         "line": 182,
+
+## tmp/tcllib-2.0/modules/textutil/expander.tcl diag-differs 
+--- base
++++ fix
+@@ -162,5 +162,5 @@
+         "severity": "warning",
+         "code": "W210",
+-        "message": "Variable 'Var data-[Get level]-$varname' is read before it is set"
++        "message": "Variable '[Var data-[Get level]-$varname]' is read before it is set"
+       },
+       {
+@@ -176,5 +176,5 @@
+         "severity": "warning",
+         "code": "W210",
+-        "message": "Variable 'Var data-[Get level]-$varname' is read before it is set"
++        "message": "Variable '[Var data-[Get level]-$varname]' is read before it is set"
+       },
+       {
+
+## tmp/tcllib-2.0/modules/doctools2toc/structure.tcl diag-differs 
+--- base
++++ fix
+@@ -30,11 +30,4 @@
+         "code": "W210",
+         "message": "Variable 'toc(items)' is read before it is set"
+-      },
+-      {
+-        "line": 165,
+-        "column": 7,
+-        "severity": "warning",
+-        "code": "W210",
+-        "message": "Variable 'toc(k)' is read before it is set"
+       },
+       {
+
+## tmp/tcllib-2.0/modules/pt/pt_peg_from_peg.tcl diag-differs 
+--- base
++++ fix
+@@ -281,5 +281,5 @@
+         "severity": "warning",
+         "code": "W210",
+-        "message": "Variable 'symbol(sym)' is read before it is set"
++        "message": "Variable 'symbol' is read before it is set; did you mean 'symbols'?"
+       },
+       {
+
+## tmp/tcllib-2.0/modules/yaml/rb.test diag-differs 
+--- base
++++ fix
+@@ -18,6 +18,6 @@
+       },
+       {
+-        "line": 56,
+-        "column": 27,
++        "line": 55,
++        "column": 16,
+         "severity": "warning",
+         "code": "W210",
+
+## tmp/tcllib-2.0/modules/yaml/yaml.test diag-differs 
+--- base
++++ fix
+@@ -11,6 +11,6 @@
+       },
+       {
+-        "line": 46,
+-        "column": 27,
++        "line": 45,
++        "column": 16,
+         "severity": "warning",
+         "code": "W210",
+
+## tmp/tcl9.1.0/tests/winFCmd.test diag-differs 
+--- base
++++ fix
+@@ -79,11 +79,4 @@
+         "code": "W304",
+         "message": "'regexp' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+-      },
+-      {
+-        "line": 130,
+-        "column": 5,
+-        "severity": "warning",
+-        "code": "W210",
+-        "message": "Variable 'fieldTag' is read before it is set"
+       },
+       {
+
+## tmp/tcllib-2.0/modules/simulation/random.tcl  opt-differs
+--- base
++++ fix
+@@ -525,9 +525,5 @@
+     
+ 
+-    if { [info exists count($v)] } {
+-        
+-    } else {
+-        
+-    }
++    
+ }
+ 
+@@ -580,9 +576,5 @@
+ for {  } { $i < $samples } {  } {
+     
+-    if { [info exists count($number)] } {
+-        
+-    } else {
+-        
+-    }
++    
+ }
+ 
+@@ -590,15 +582,5 @@
+     
+     
+-    if { [info exists count($i)] } {
+-        if { $expected-$exp_error < $count($i) &&
+-             $expected+$exp_error > $count($i) } {
+-            
+-        } else {
+-            
+-        }
+-        
+-    } else {
+-        
+-    }
++    
+ }
+ }
+@@ -638,5 +620,5 @@
+ 
+ # -------------
+-# optimised: 77 rewrite(s)
++# optimised: 72 rewrite(s)
+ # O101  Fold constant expression
+ # O107  Eliminate unreachable dead code
+@@ -692,9 +674,4 @@
+ # O107  Eliminate unreachable dead code
+ # O107  Eliminate unreachable dead code
+-# O107  Eliminate unreachable dead code
+-# O107  Eliminate unreachable dead code
+-# O107  Eliminate unreachable dead code
+-# O107  Eliminate unreachable dead code
+-# O107  Eliminate unreachable dead code
+ # O101  Fold constant expression
+ # O107  Eliminate unreachable dead code
+
+## tmp/tcllib-2.0/examples/sasl/saslclient.tcl diag-differs 
+--- base
++++ fix
+@@ -50,4 +50,11 @@
+         "severity": "warning",
+         "code": "W210",
++        "message": "Variable '[subst $ctx](mech)' is read before it is set"
++      },
++      {
++        "line": 86,
++        "column": 5,
++        "severity": "warning",
++        "code": "W210",
+         "message": "Variable 'err' is read before it is set"
+       },
+@@ -58,11 +65,4 @@
+         "code": "W210",
+         "message": "Variable 'r' is read before it is set"
+-      },
+-      {
+-        "line": 86,
+-        "column": 5,
+-        "severity": "warning",
+-        "code": "W210",
+-        "message": "Variable 'subst $ctx(mech)' is read before it is set"
+       },
+       {
+
+## tmp/tcllib-2.0/examples/mime/mbot/mbox.tcl diag-differs 
+--- base
++++ fix
+@@ -37,18 +37,4 @@
+         "code": "W212",
+         "message": "'variable' expects a variable name, got substitution ($token). Did you mean 'token'?"
+-      },
+-      {
+-        "line": 102,
+-        "column": 21,
+-        "severity": "hint",
+-        "code": "W211",
+-        "message": "Variable 'state(directory)' is set but never used"
+-      },
+-      {
+-        "line": 106,
+-        "column": 21,
+-        "severity": "hint",
+-        "code": "W211",
+-        "message": "Variable 'state(file)' is set but never used"
+       },
+       {
+
+## tmp/tcllib-2.0/modules/tool/tool.tcl diag-differs 
+--- base
++++ fix
+@@ -515,11 +515,4 @@
+       },
+       {
+-        "line": 1704,
+-        "column": 3,
+-        "severity": "warning",
+-        "code": "W210",
+-        "message": "Variable 'coro_queue(coroname)' is read before it is set"
+-      },
+-      {
+         "line": 1716,
+         "column": 1,
+
+## tmp/tcllib-2.0/modules/md5/md5.tcl diag-differs 
+--- base
++++ fix
+@@ -120,5 +120,5 @@
+         "severity": "warning",
+         "code": "W210",
+-        "message": "Variable 'Ri' is read before it is set"
++        "message": "Variable 'R${i}' is read before it is set"
+       },
+       {
+@@ -127,5 +127,5 @@
+         "severity": "warning",
+         "code": "W210",
+-        "message": "Variable 'Si' is read before it is set"
++        "message": "Variable 'S${i}' is read before it is set"
+       },
+       {
+
+## tmp/tcllib-2.0/modules/yaml/yaml.tcl diag-differs 
+--- base
++++ fix
+@@ -106,11 +106,4 @@
+         "severity": "warning",
+         "code": "W210",
+-        "message": "Variable 'prefix(handle)' is read before it is set"
+-      },
+-      {
+-        "line": 895,
+-        "column": 15,
+-        "severity": "warning",
+-        "code": "W210",
+         "message": "Variable 'prefix' is read before it is set"
+       },
+
+## tmp/tcllib-2.0/modules/docstrip/docstrip_util.tcl diag-differs 
+--- base
++++ fix
+@@ -291,4 +291,11 @@
+       },
+       {
++        "line": 421,
++        "column": 13,
++        "severity": "warning",
++        "code": "W210",
++        "message": "Variable 'T' is read before it is set"
++      },
++      {
+         "line": 442,
+         "column": 24,
+
+## tmp/tcllib-2.0/sak.tcl diag-differs 
+--- base
++++ fix
+@@ -463,5 +463,5 @@
+         "severity": "warning",
+         "code": "W210",
+-        "message": "Variable 'names(name)' is read before it is set"
++        "message": "Variable 'names' is read before it is set; did you mean 'name'?"
+       },
+       {
+
+## tmp/tcllib-2.0/modules/cmdline/cmdline.tcl diag-differs 
+--- base
++++ fix
+@@ -130,4 +130,11 @@
+       },
+       {
++        "line": 800,
++        "column": 5,
++        "severity": "warning",
++        "code": "W210",
++        "message": "Variable 'multi' is read before it is set"
++      },
++      {
+         "line": 806,
+         "column": 26,
+@@ -135,4 +142,11 @@
+         "code": "W110",
+         "message": "Use 'eq' instead of '==' for string comparison in expressions to avoid ambiguous numeric/string coercion."
++      },
++      {
++        "line": 824,
++        "column": 12,
++        "severity": "warning",
++        "code": "W210",
++        "message": "Variable 'result' is read before it is set"
+       },
+       {
+
+## tmp/tcl9.0.5/tests/winFCmd.test diag-differs 
+--- base
++++ fix
+@@ -79,11 +79,4 @@
+         "code": "W304",
+         "message": "'regexp' parses leading '-' as options. Insert '--' before substituted input to reduce option-injection risk."
+-      },
+-      {
+-        "line": 125,
+-        "column": 12,
+-        "severity": "warning",
+-        "code": "W210",
+-        "message": "Variable 'fieldTag' is read before it is set"
+       },
+       {
+
+## tmp/tcllib-2.0/modules/grammar_me/me_cpucore.tcl diag-differs 
+--- base
++++ fix
+@@ -149,4 +149,11 @@
+         "code": "W210",
+         "message": "Variable 'c' is read before it is set"
++      },
++      {
++        "line": 611,
++        "column": 9,
++        "severity": "warning",
++        "code": "W210",
++        "message": "Variable 'ncc' is read before it is set; did you mean 'nc'?"
+       },
+       {
+
+## tmp/tcllib-2.0/modules/practcl/build/class/metaclass.tcl diag-differs 
+--- base
++++ fix
+@@ -37,11 +37,4 @@
+         "code": "W210",
+         "message": "Variable 'define' is read before it is set"
+-      },
+-      {
+-        "line": 4,
+-        "column": 1,
+-        "severity": "warning",
+-        "code": "W210",
+-        "message": "Variable 'define(field)' is read before it is set"
+       },
+       {
+

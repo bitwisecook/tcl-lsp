@@ -1,0 +1,5 @@
+tcl8.5.19__tests__clock.test
+tcl8.6.18__tests__clock.test
+tcl9.0.5__tests__clock.test
+tcl9.1.0__tests__clock.test
+tcllib-2.0__modules__fumagic__filetypes.tcl

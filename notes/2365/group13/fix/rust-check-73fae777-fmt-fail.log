@@ -1,0 +1,34 @@
+==> SKIP_TCLSH=1 — skipping tclsh
+==> SKIP_TCLLIB=1 — skipping tcllib source
+==> SKIP_PYTHON_TK=1 — skipping python tk
+==> SKIP_NODE=1 — skipping node
+==> SKIP_KOTLINC=1 — skipping kotlinc
+==> rustup + Rust 1.100.1 (>= 1.100.1) + wasm32-wasip2/unknown targets already present
+==> SKIP_WASMTIME=1 — skipping wasmtime
+==> SKIP_BINARYEN=1 — skipping Binaryen
+==> SKIP_WASI_SDK=1 — skipping wasi-sdk
+==> SKIP_TSHARK=1 — skipping tshark
+==> SKIP_EMACS=1 — skipping emacs
+==> SKIP_XVFB=1 — skipping xvfb
+==> SKIP_OPENSSL=1 — skipping openssl
+==> SKIP_PING=1 — skipping ping
+==> SKIP_RGXG=1 — skipping rgxg
+==> SKIP_UV=1 — skipping uv
+==> ensure-test-deps: all dependencies satisfied
+==> Ensuring wasm32-unknown-unknown target (compiler-explorer WASM)
+    note: wasm-pack not found — 'cargo install wasm-pack' for 'make explorer-wasm'
+==> Checking top-level Rust workspace (fmt + clippy)
+Diff in /home/user/tcl-lsp/rust/tcl-compiler/src/analyser/utils.rs:489:
+             );
+             let member = definition_grammar.and_then(|grammar| grammar.member(&name));
+             let body_indices = member.map_or_else(
+[31m-                || self.surface.arg_indices_for_role(&name, &args, ArgRole::Body),
+[m[32m+                || {
+[m[32m+                    self.surface
+[m[32m+                        .arg_indices_for_role(&name, &args, ArgRole::Body)
+[m[32m+                },
+[m                 |_| {
+                     definition_grammar
+                         .expect("member has grammar")
+make[1]: *** [Makefile:1471: _check-rust-pr] Error 1
+make: *** [Makefile:1453: check-rust-pr] Error 2

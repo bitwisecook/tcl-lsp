@@ -1,0 +1,28 @@
+## c01.tcl: none: proc ip::version without namespace (expect kept)
+   opt kept    exit 0; file tclcmp(8.4..9.1) SAME; stdin(8.4..9.1) SAME
+## c02.tcl: conditional namespace eval (expect kept)
+   opt kept    exit 0; file tclcmp(8.4..9.1) SAME; stdin(8.4..9.1) SAME
+## c03.tcl: while loop namespace eval may not run (expect kept)
+   opt kept    exit 0; file tclcmp(8.4..9.1) SAME; stdin(8.4..9.1) SAME
+## c04.tcl: rename from a missing command (expect kept)
+   opt kept    exit 0; file tclcmp(8.4..9.1) SAME; stdin(8.4..9.1) SAME
+## c05.tcl: qualified after eval then delete (expect kept)
+   opt kept    exit 0; file tclcmp(8.4..9.1) SAME; stdin(8.4..9.1) SAME
+## c06.tcl: proc deletes namespace, called first (expect kept)
+   opt kept    exit 0; file tclcmp(8.4..9.1) SAME; stdin(8.4..9.1) SAME
+## c07.tcl: regex::quote is not a shipped namespace (expect kept)
+   opt kept    exit 0; file tclcmp(8.4..9.1) SAME; stdin(8.4..9.1) SAME
+## c08.tcl: relative proc inside namespace eval (expect kept)
+   opt kept    exit 0; file tclcmp(8.4..9.1) SAME; stdin(8.4..9.1) SAME
+## c09.tcl: eval creates (expect fold)
+   opt REWROTE exit 0; file tclcmp(8.4..9.1) SAME; stdin(8.4..9.1) SAME
+## c10.tcl: call after eval keeps namespace (expect fold)
+   opt REWROTE exit 0; file tclcmp(8.4..9.1) SAME; stdin(8.4..9.1) SAME
+## c11.tcl: child interp creates namespace there (expect fold)
+   opt REWROTE exit 0; file tclcmp(8.4..9.1) SAME; stdin(8.4..9.1) SAME
+## c12.tcl: foreach creates namespace (expect fold)
+   opt REWROTE exit 0; file tclcmp(8.4..9.1) SAME; stdin(8.4..9.1) SAME
+## c13.tcl: uplevel creates namespace (expect fold)
+   opt REWROTE exit 0; file tclcmp(8.4..9.1) SAME; stdin(8.4..9.1) SAME
+## c14.tcl: rename existing into new namespace (expect fold)
+   opt REWROTE exit 0; file tclcmp(8.4..9.1) SAME; stdin(8.4..9.1) SAME

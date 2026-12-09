@@ -121,3 +121,28 @@ PR #2861 (head ec1f004f78): d8391f9f07 on 7e6d4e5a1d (#2127), with rust
 cbf5aa4a2c merged in. Merge after #2813. Post-merge gates, one Cargo command at
 a time: tcl-cmd-core 206, tcl-dialect 207, tcl-vm 1758, tcl-compiler 10527,
 runtime 1033, all passing; command-backing OK; rust-check and prep-pr exit 0.
+
+### Review follow-up
+
+Codex P1 (thread on `string_is.rs`, reply 4851284906): the 8.4 `-failindex` strtol prefix scan sat outside the number owner. ce7e5b4932 moves
+it to `tcl_syntax::number::scan_c_long_prefix` (`CLongPrefix { stop, value }`),
+pins it with `number::tests::c_long_prefix_stops_where_strtol_stops`, and lists
+it in `shared-utility-contracts-rust.md`. Behaviour unchanged:
+`cross_version_integer_reads_e2e` passes. Suites: tcl-syntax 593, tcl-cmd-core
+206, tcl-vm 1758, tcl-compiler 10527, runtime 1033, all passing; rust-check
+(owner-resolution, number-drift) and prep-pr exit 0. Thread resolved.
+
+606d1018c3 merges rust c15ee09e0a (#2821 serde 1.0.230 for cargo-deny).
+Codex review of 606d1018c3: no findings.
+
+### After #2813 merged
+
+The user merged #2813 at 11:14Z (51f75ee909, with #2810 and #2819). GitHub
+then reported #2861 dirty; `git merge-tree` showed a clean merge, and
+6ce4cb53ed merges rust 51f75ee909 into the branch with no conflicts. The diff
+against rust is now only #2333's change. Gates on 6ce4cb53ed, one Cargo
+command at a time: tcl-syntax 593, tcl-cmd-core 206, tcl-dialect 207, tcl-vm
+1758, tcl-compiler 10528, all passing; `make runtime-rust-test` 1033 (plain
+`cargo test` in runtime/rust gives 1010 because engine.rs needs
+`--features engine`); command-backing OK; rust-check and prep-pr exit 0.
+Pushed; Codex re-review requested; superseded CI run 48222589744 cancelled.

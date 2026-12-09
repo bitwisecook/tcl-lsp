@@ -1,0 +1,12 @@
+elem-read: 0 global
+elem-which: 0 {}
+elem-exists: 0 0
+elemonly-read: 1 {can't read "b(k)": no such element in array}
+elemonly-which: 0 ::x::b
+scalar-read: 0 global
+scalar-which: 0 {}
+fresh-read: 0 global
+fresh-which: 0 {}
+rewrite-set: 0 again
+rewrite-read: 0 again
+rewrite-global: 0 global

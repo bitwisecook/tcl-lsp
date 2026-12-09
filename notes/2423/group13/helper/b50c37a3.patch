@@ -1,0 +1,91 @@
+commit b50c37a3b36285436e994bbfe50a344b6ee0894c
+Author: Claude <noreply@anthropic.com>
+Date:   Wed Dec 9 10:41:44 2026 +0000
+
+    Share one untrusted-names projection for both binding walks (#2423)
+    
+    mutation_projection and collect_tampered_builtins each added the ensemble
+    an implementation command backs, then the name or the builtin it shadows.
+    untrusted_names_for now owns that projection for both.
+    
+    Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+    Claude-Session: https://claude.ai/code/session_017u5g3KeFCgvEqwbxBsh2iz
+
+diff --git a/rust/tcl-compiler/src/command_binding.rs b/rust/tcl-compiler/src/command_binding.rs
+index a1517b32e6..c9a0044a31 100644
+--- a/rust/tcl-compiler/src/command_binding.rs
++++ b/rust/tcl-compiler/src/command_binding.rs
+@@ -1193,21 +1193,18 @@ impl ModuleCommandBindings {
+             if *observed == original {
+                 continue;
+             }
+-            names.extend(registry.ensemble_implemented_by(name));
+-            if default_binding(name, registry).kind == BindingKind::Builtin {
+-                names.insert(name.clone());
+-            } else if let Some(shadowed) = builtin_shadowed_by_qualified_definition(name, registry)
+-            {
+-                // The same tail projection the source scan applies, so a
+-                // qualified shadow installed through a recovered binding is
+-                // distrusted too. An alias carrying the prepended name —
+-                // `interp alias {} make {} proc ::n::expr` then
+-                // `make {s} {return "SHADOW:$s"}` — defines `::n::expr`
+-                // without the source scan ever seeing that spelling, and
+-                // O110 would still rewrite an unqualified `expr` inside
+-                // `::n` (#2159).
+-                names.insert(shadowed);
+-            }
++            // The same projection the source scan applies, so a qualified
++            // shadow installed through a recovered binding is distrusted too.
++            // An alias carrying the prepended name — `interp alias {} make {}
++            // proc ::n::expr` then `make {s} {return "SHADOW:$s"}` — defines
++            // `::n::expr` without the source scan ever seeing that spelling,
++            // and O110 would still rewrite an unqualified `expr` inside `::n`
++            // (#2159).
++            names.extend(untrusted_names_for(
++                name,
++                default_binding(name, registry).kind,
++                registry,
++            ));
+         }
+         ModuleCommandMutations {
+             names,
+@@ -4881,17 +4878,31 @@ fn collect_tampered_builtins(
+         if *binding == default {
+             continue;
+         }
+-        names.extend(registry.ensemble_implemented_by(name));
+-        if default.kind == BindingKind::Builtin {
+-            names.insert(name.clone());
+-            continue;
+-        }
+-        if let Some(shadowed) = builtin_shadowed_by_qualified_definition(name, registry) {
+-            names.insert(shadowed);
+-        }
++        names.extend(untrusted_names_for(name, default.kind, registry));
+     }
+ }
+ 
++/// The builtins a changed binding of `name` stops vouching for: `name` itself
++/// when its default is a core builtin, otherwise the builtin a qualified
++/// definition shadows by its tail, and in either case the ensemble whose
++/// implementation command `name` is (`proc ::tcl::string::length` changes
++/// what `string length` runs, #2423).
++fn untrusted_names_for(
++    name: &str,
++    default: BindingKind,
++    registry: &CommandRegistry,
++) -> impl Iterator<Item = String> {
++    let own = if default == BindingKind::Builtin {
++        Some(name.to_owned())
++    } else {
++        builtin_shadowed_by_qualified_definition(name, registry)
++    };
++    registry
++        .ensemble_implemented_by(name)
++        .into_iter()
++        .chain(own)
++}
++
+ /// The builtin a *qualified* definition shadows for bodies that resolve in its
+ /// namespace, if any.
+ ///

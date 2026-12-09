@@ -51,3 +51,9 @@ Gates on the final tree (945259d5): `cargo test -p tcl-compiler` exit 0, `cargo 
 `cargo xtask registry-axes`), `make prep-pr` exit 0 (smoke 14/14). Contract doc
 docs/design/contracts/tcloo-implementation.md `Relation` row records `mixin_slot`.
 PR #2838: https://github.com/bitwisecook/tcl-lsp/pull/2838
+
+## 2026-12-09 11:35Z — merge-train review (10:15Z): MERGE; nit recorded as C201
+
+The `mixin -append` nit reproduces on tclsh 9.0.5/9.1.0 (train/oracle.txt): `-append` keeps the configurable support
+mixin, so W127 should still fire, but apply_relation_member marks the slot written (conservative FN). Recorded as
+C201 rather than pushed to #2838, so its CI and exact-head Codex review stay valid.

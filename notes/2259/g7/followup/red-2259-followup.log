@@ -1,0 +1,44 @@
+   Compiling tcl-registry v0.1.0 (/home/user/wt-2259/rust/tcl-registry)
+   Compiling tcl-compiler v0.1.0 (/home/user/wt-2259/rust/tcl-compiler)
+   Compiling tcl-sslictcl v0.1.0 (/home/user/wt-2259/rust/tcl-sslictcl)
+   Compiling tcl-irules v0.1.0 (/home/user/wt-2259/rust/tcl-irules)
+   Compiling tcl-bigip v0.1.0 (/home/user/wt-2259/rust/tcl-bigip)
+   Compiling tcl-lsp-core v0.1.0 (/home/user/wt-2259/rust/tcl-lsp-core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 24s
+     Running unittests src/lib.rs (target/debug/build/tcl-lsp-core/1b2c32d4494c94c8/out/tcl_lsp_core-1b2c32d4494c94c8)
+
+running 1 test
+test rename_safety::tests::tp_a_constant_a_later_write_replaced_still_refuses ... FAILED
+
+failures:
+
+---- rename_safety::tests::tp_a_constant_a_later_write_replaced_still_refuses stdout ----
+
+thread 'rename_safety::tests::tp_a_constant_a_later_write_replaced_still_refuses' (13778) panicked at rust/tcl-lsp-core/src/rename_safety.rs:1345:36:
+`$n` can name the cell after `set n ::ns:: ; append n v ; set $n 2`
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std/src/panicking.rs:676:5
+   1: core::panicking::panic_fmt
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/panicking.rs:80:14
+   2: tcl_lsp_core::rename_safety::tests::tp_a_constant_a_later_write_replaced_still_refuses::{closure#0}
+             at ./src/rename_safety.rs:1345:36
+   3: <core::option::Option<alloc::string::String>>::unwrap_or_else::<tcl_lsp_core::rename_safety::tests::tp_a_constant_a_later_write_replaced_still_refuses::{closure#0}>
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/option.rs:1067:21
+   4: tp_a_constant_a_later_write_replaced_still_refuses
+             at ./src/rename_safety.rs:1345:18
+   5: tcl_lsp_core::rename_safety::tests::tp_a_constant_a_later_write_replaced_still_refuses::{closure#0}
+             at ./src/rename_safety.rs:1336:60
+   6: <tcl_lsp_core::rename_safety::tests::tp_a_constant_a_later_write_replaced_still_refuses::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/ops/function.rs:250:5
+   7: <fn() -> core::result::Result<(), alloc::string::String> as core::ops::function::FnOnce<()>>::call_once
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/ops/function.rs:250:5
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+
+failures:
+    rename_safety::tests::tp_a_constant_a_later_write_replaced_still_refuses
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2378 filtered out; finished in 0.20s
+
+error: test failed, to rerun pass `-p tcl-lsp-core --lib`

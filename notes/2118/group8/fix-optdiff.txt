@@ -1,0 +1,15 @@
+c18.tcl 8.4 dialect=tcl8.4 MATCH orig=('0\n1\n', '', 0) opt=('0\n1\n', '', 0) codes=[] optexit=0
+c18.tcl 8.5 dialect=tcl8.5 MATCH orig=('0\n1\n', '', 0) opt=('0\n1\n', '', 0) codes=[] optexit=0
+c18.tcl 8.6 dialect=tcl8.6 MATCH orig=('0\n1\n', '', 0) opt=('0\n1\n', '', 0) codes=['O121'] optexit=0
+c18.tcl 9.0 dialect=tcl9.0 MATCH orig=('0\n1\n', '', 0) opt=('0\n1\n', '', 0) codes=['O121'] optexit=0
+c18.tcl 9.1 dialect=tcl9.1 MATCH orig=('0\n1\n', '', 0) opt=('0\n1\n', '', 0) codes=['O121'] optexit=0
+c19.tcl 8.4 dialect=tcl8.4 MATCH orig=('x{first\nsecond}{first\nsecond}\n', '', 0) opt=('x{first\nsecond}{first\nsecond}\n', '', 0) codes=[] optexit=0
+c19.tcl 8.5 dialect=tcl8.5 MATCH orig=('x{first\nsecond}{first\nsecond}\n', '', 0) opt=('x{first\nsecond}{first\nsecond}\n', '', 0) codes=['O122'] optexit=0
+c19.tcl 8.6 dialect=tcl8.6 MATCH orig=('x{first\nsecond}{first\nsecond}\n', '', 0) opt=('x{first\nsecond}{first\nsecond}\n', '', 0) codes=['O122'] optexit=0
+c19.tcl 9.0 dialect=tcl9.0 MATCH orig=('x{first\nsecond}{first\nsecond}\n', '', 0) opt=('x{first\nsecond}{first\nsecond}\n', '', 0) codes=['O122'] optexit=0
+c19.tcl 9.1 dialect=tcl9.1 MATCH orig=('x{first\nsecond}{first\nsecond}\n', '', 0) opt=('x{first\nsecond}{first\nsecond}\n', '', 0) codes=['O122'] optexit=0
+c19b.tcl 8.4 dialect=tcl8.4 MATCH orig=('17\n', '', 0) opt=('17\n', '', 0) codes=[] optexit=0
+c19b.tcl 8.5 dialect=tcl8.5 MATCH orig=('17\n', '', 0) opt=('17\n', '', 0) codes=['O122'] optexit=0
+c19b.tcl 8.6 dialect=tcl8.6 MATCH orig=('17\n', '', 0) opt=('17\n', '', 0) codes=['O122'] optexit=0
+c19b.tcl 9.0 dialect=tcl9.0 MATCH orig=('17\n', '', 0) opt=('17\n', '', 0) codes=['O122'] optexit=0
+c19b.tcl 9.1 dialect=tcl9.1 MATCH orig=('17\n', '', 0) opt=('17\n', '', 0) codes=['O122'] optexit=0

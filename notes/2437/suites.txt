@@ -1,0 +1,7 @@
+tcl-cmd-core passed 204 failed 0
+tcl-registry passed 1470 failed 0
+tcl-compiler passed 10529 failed 0
+tcl-vm passed 1752 failed 0
+tcl-cli passed 355 failed 0
+tcl-lsp-core passed 3712 failed 0
+tcl-spectcl passed 482 failed 1

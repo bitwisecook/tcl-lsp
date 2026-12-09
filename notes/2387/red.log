@@ -1,1 +1,76 @@
 == red on a505204be0 with HEAD~1: rust/tcl-compiler/src/analyser/bounds_checks.rs rust/tcl-compiler/src/value_transfer.rs
+red test exit 101
+test analyser::diagnostics::tests::a_loop_exit_index_is_read_wherever_the_word_sits ... FAILED
+thread 'analyser::diagnostics::tests::a_loop_exit_index_is_read_wherever_the_word_sits' (8035) panicked at rust/tcl-compiler/src/analyser/diagnostics/tests.rs:2130:9:
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 7002 filtered out; finished in 0.29s
+== red probe /home/user/tracker/notes/2387/w2387_repro.tcl
+binary   /home/user/tcl-lsp/target/debug/tcl  mtime 2026-12-09T03:14:10Z  fresh (newest source rust/tcl-compiler/src/value_transfer.rs 2026-12-09T03:11:07Z)
+run      /home/user/tcl-lsp/target/debug/tcl diag --json --dialect tcl8.6 --show-suppressed /home/user/tracker/notes/2387/w2387_repro.tcl  -> exit 1
+positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units
+FILE                                           DIALECT  LINE1:COL1  LINE0:COL0  SEVERITY  CODE           MESSAGE
+/home/user/tracker/notes/2387/w2387_repro.tcl  tcl8.6   4:1         3:0         warning   W230           lindex: index $i is 5, past the end (3) — silently returns the empty string.
+/home/user/tracker/notes/2387/w2387_repro.tcl  tcl8.6   4:5         3:4         hint      W211           Variable 'r' is set but never used
+/home/user/tracker/notes/2387/w2387_repro.tcl  tcl8.6   -           -           -         optimiser(27)  [suppressed: optimiser-off] optimiser not run on this surface
+/home/user/tracker/notes/2387/w2387_repro.tcl  tcl8.6   1:1         0:0         hint      O100           [suppressed: optimiser-off] condition in block for_header_2 is a constant true — take target `for_body_3`
+FILE                                           DIALECT  RUN_EXIT  DIAGNOSTICS  SUPPRESSED  SHOWN
+/home/user/tracker/notes/2387/w2387_repro.tcl  tcl8.6   1         2            2           4
+(each count is from parsed JSON with the input present in the output; 0 is a real zero)
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-09T03:14:10Z  fresh (newest source rust/tcl-compiler/src/value_transfer.rs 2026-12-09T03:11:07Z)
+root     /home/user/tracker/notes/2387
+file     w2387_repro.tcl  (positionEncoding utf-16)
+2 diagnostic(s) (settled publishDiagnostics)
+FILE             LINE1:COL1  LINE0:COL0  SEVERITY  CODE  MESSAGE
+w2387_repro.tcl  4:1         3:0         warning   W230  lindex: index $i is 5, past the end (3) — silently returns the empty string.
+w2387_repro.tcl  4:5         3:4         hint      W211  Variable 'r' is set but never used
+== red probe /home/user/tracker/notes/2387/w2387_lrange_loop.tcl
+binary   /home/user/tcl-lsp/target/debug/tcl  mtime 2026-12-09T03:14:10Z  fresh (newest source rust/tcl-compiler/src/value_transfer.rs 2026-12-09T03:11:07Z)
+run      /home/user/tcl-lsp/target/debug/tcl diag --json --dialect tcl8.6 --show-suppressed /home/user/tracker/notes/2387/w2387_lrange_loop.tcl  -> exit 0
+positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units
+FILE                                                 DIALECT  LINE1:COL1  LINE0:COL0  SEVERITY  CODE           MESSAGE
+/home/user/tracker/notes/2387/w2387_lrange_loop.tcl  tcl8.6   -           -           -         optimiser(27)  [suppressed: optimiser-off] optimiser not run on this surface
+/home/user/tracker/notes/2387/w2387_lrange_loop.tcl  tcl8.6   1:1         0:0         hint      O100           [suppressed: optimiser-off] condition in block for_header_2 is a constant true — take target `for_body_3`
+FILE                                                 DIALECT  RUN_EXIT  DIAGNOSTICS  SUPPRESSED  SHOWN
+/home/user/tracker/notes/2387/w2387_lrange_loop.tcl  tcl8.6   0         0            2           2
+(each count is from parsed JSON with the input present in the output; 0 is a real zero)
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-09T03:14:10Z  fresh (newest source rust/tcl-compiler/src/value_transfer.rs 2026-12-09T03:11:07Z)
+root     /home/user/tracker/notes/2387
+file     w2387_lrange_loop.tcl  (positionEncoding utf-16)
+0 diagnostic(s) (settled publishDiagnostics)
+== red probe /home/user/tracker/notes/2387/w2387_lrange.tcl
+binary   /home/user/tcl-lsp/target/debug/tcl  mtime 2026-12-09T03:14:10Z  fresh (newest source rust/tcl-compiler/src/value_transfer.rs 2026-12-09T03:11:07Z)
+run      /home/user/tcl-lsp/target/debug/tcl diag --json --dialect tcl8.6 --show-suppressed /home/user/tracker/notes/2387/w2387_lrange.tcl  -> exit 0
+positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units
+FILE                                            DIALECT  LINE1:COL1  LINE0:COL0  SEVERITY  CODE           MESSAGE
+/home/user/tracker/notes/2387/w2387_lrange.tcl  tcl8.6   3:5         2:4         hint      W211           Variable 'r' is set but never used
+/home/user/tracker/notes/2387/w2387_lrange.tcl  tcl8.6   5:5         4:4         hint      W211           Variable 's' is set but never used
+/home/user/tracker/notes/2387/w2387_lrange.tcl  tcl8.6   -           -           -         optimiser(27)  [suppressed: optimiser-off] optimiser not run on this surface
+FILE                                            DIALECT  RUN_EXIT  DIAGNOSTICS  SUPPRESSED  SHOWN
+/home/user/tracker/notes/2387/w2387_lrange.tcl  tcl8.6   0         2            1           3
+(each count is from parsed JSON with the input present in the output; 0 is a real zero)
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-09T03:14:10Z  fresh (newest source rust/tcl-compiler/src/value_transfer.rs 2026-12-09T03:11:07Z)
+root     /home/user/tracker/notes/2387
+file     w2387_lrange.tcl  (positionEncoding utf-16)
+2 diagnostic(s) (settled publishDiagnostics)
+FILE              LINE1:COL1  LINE0:COL0  SEVERITY  CODE  MESSAGE
+w2387_lrange.tcl  3:5         2:4         hint      W211  Variable 'r' is set but never used
+w2387_lrange.tcl  5:5         4:4         hint      W211  Variable 's' is set but never used
+== red probe /home/user/tracker/notes/2387/w2387_pairs.tcl
+binary   /home/user/tcl-lsp/target/debug/tcl  mtime 2026-12-09T03:14:10Z  fresh (newest source rust/tcl-compiler/src/value_transfer.rs 2026-12-09T03:11:07Z)
+run      /home/user/tcl-lsp/target/debug/tcl diag --json --dialect tcl8.6 --show-suppressed /home/user/tracker/notes/2387/w2387_pairs.tcl  -> exit 1
+positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units
+FILE                                           DIALECT  LINE1:COL1  LINE0:COL0  SEVERITY  CODE           MESSAGE
+/home/user/tracker/notes/2387/w2387_pairs.tcl  tcl8.6   3:22        2:21        warning   W230           lrange slice is empty: first='5' resolves to 5, last='1' resolves to 1 (list has 3 elements).
+/home/user/tracker/notes/2387/w2387_pairs.tcl  tcl8.6   8:22        7:21        warning   W230           lrange slice is empty: first='1' resolves to 1, last='0' resolves to 0 (list has 3 elements).
+/home/user/tracker/notes/2387/w2387_pairs.tcl  tcl8.6   -           -           -         optimiser(27)  [suppressed: optimiser-off] optimiser not run on this surface
+FILE                                           DIALECT  RUN_EXIT  DIAGNOSTICS  SUPPRESSED  SHOWN
+/home/user/tracker/notes/2387/w2387_pairs.tcl  tcl8.6   1         2            1           3
+(each count is from parsed JSON with the input present in the output; 0 is a real zero)
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-09T03:14:10Z  fresh (newest source rust/tcl-compiler/src/value_transfer.rs 2026-12-09T03:11:07Z)
+root     /home/user/tracker/notes/2387
+file     w2387_pairs.tcl  (positionEncoding utf-16)
+2 diagnostic(s) (settled publishDiagnostics)
+FILE             LINE1:COL1  LINE0:COL0  SEVERITY  CODE  MESSAGE
+w2387_pairs.tcl  3:22        2:21        warning   W230  lrange slice is empty: first='5' resolves to 5, last='1' resolves to 1 (list has 3 elements).
+w2387_pairs.tcl  8:22        7:21        warning   W230  lrange slice is empty: first='1' resolves to 1, last='0' resolves to 0 (list has 3 elements).
+Updated 2 paths from the index
+restored: 0 changed

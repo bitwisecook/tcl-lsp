@@ -1,0 +1,6 @@
+tcl-compiler exit=0 passed=10530 failed=0
+tcl-lsp-core exit=0 passed=3716 failed=0
+tcl-lsp-server exit=0 passed=2483 failed=0
+tcl-cli exit=0 passed=354 failed=0
+rust-check exit=0
+prep-pr exit=0

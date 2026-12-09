@@ -1,0 +1,5 @@
+VS Code test partitions: exact-once proof passed (107 files, 979 passed + 1 pending single-root identities, 14 multi-folder tests, 3 partitions)
+VS Code workflow lifecycle contract passed
+VS Code partition gate call-chain contract passed
+VS Code fresh source inventory contract passed
+VS Code aggregate metadata contract passed

@@ -1,0 +1,7 @@
+a {b\ } c        -> |a b\  c| len=7 llength=3
+a {b\   } c      -> |a b\  c| len=7 llength=3
+a {b\\   } c     -> |a b\\  c| len=8 llength=3
+a {b\\ } c       -> |a b\\  c| len=8 llength=3
+a {b\\\ } c      -> |a b\\\  c| len=9 llength=3
+{b\ }            -> |b\ | len=3 llength=1
+a {b\		} c       -> |a b\	 c| len=7 llength=3

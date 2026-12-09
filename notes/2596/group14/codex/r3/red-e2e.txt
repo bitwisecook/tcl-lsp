@@ -1,0 +1,125 @@
+   Compiling tcl-compiler v0.1.0 (/home/user/tcl-lsp/rust/tcl-compiler)
+   Compiling tcl-version v0.1.0 (/home/user/tcl-lsp/rust/tcl-version)
+   Compiling tcl-irules v0.1.0 (/home/user/tcl-lsp/rust/tcl-irules)
+   Compiling tcl-sslictcl v0.1.0 (/home/user/tcl-lsp/rust/tcl-sslictcl)
+   Compiling tcl-engine-tclvm v0.1.0 (/home/user/tcl-lsp/rust/tcl-engine-tclvm)
+   Compiling tcl-spec-hooks v0.1.0 (/home/user/tcl-lsp/rust/tcl-spec-hooks)
+   Compiling tcl-diagram v0.1.0 (/home/user/tcl-lsp/rust/tcl-diagram)
+   Compiling tcl-bigip v0.1.0 (/home/user/tcl-lsp/rust/tcl-bigip)
+   Compiling tcl-lsp-core v0.1.0 (/home/user/tcl-lsp/rust/tcl-lsp-core)
+   Compiling tcl-bigip-query v0.1.0 (/home/user/tcl-lsp/rust/tcl-bigip-query)
+   Compiling tcl-spectcl v0.1.0 (/home/user/tcl-lsp/rust/tcl-spectcl)
+   Compiling f5-xc v0.1.0 (/home/user/tcl-lsp/rust/f5-xc)
+   Compiling tcl-lsp-db v0.1.0 (/home/user/tcl-lsp/rust/tcl-lsp-db)
+   Compiling tcl-explorer v0.1.0 (/home/user/tcl-lsp/rust/tcl-explorer)
+   Compiling tcl-lsp-server v0.1.0 (/home/user/tcl-lsp/rust/tcl-lsp-server)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 06s
+     Running tests/e2e.rs (target/debug/build/tcl-lsp-server/ac78e8cf925955de/out/e2e-ac78e8cf925955de)
+
+running 13 tests
+test tcloo_dispatch_references::constructor_substitution_receiver_across_a_line_continuation_2596 ... ok
+test tcloo_dispatch_references::class_side_manufacturer_overrides_construct_nothing_2596 ... FAILED
+test tcloo_dispatch_references::constructor_substitution_receiver_is_a_method_reference_2596 ... ok
+test tcloo_dispatch_references::class_side_manufacturer_override_controls_2596 ... FAILED
+test tcloo_dispatch_references::consumer_class_side_manufacturer_override_constructs_nothing_2596 ... FAILED
+test tcloo_dispatch_references::constructor_substitution_receivers_follow_class_resolution_2596 ... ok
+test tcloo_dispatch_references::consumer_constructor_substitution_resolves_against_workspace_classes_2596 ... ok
+test tcloo_dispatch_references::consumer_constructor_substitution_respects_workspace_procs_2596 ... ok
+test tcloo_dispatch_references::cross_file_constructor_substitution_receivers_2596 ... ok
+test tcloo_dispatch_references::cross_file_next_credits_only_the_next_provider_2596 ... ok
+test tcloo_dispatch_references::cross_file_next_is_a_reference_to_the_overridden_method_2596 ... ok
+test tcloo_dispatch_references::cross_file_nextto_is_a_reference_to_the_named_class_method_2596 ... ok
+test tcloo_dispatch_references::mixed_document_constructor_substitution_follows_the_program_2596 ... ok
+
+failures:
+
+---- tcloo_dispatch_references::class_side_manufacturer_overrides_construct_nothing_2596 stdout ----
+
+thread 'tcloo_dispatch_references::class_side_manufacturer_overrides_construct_nothing_2596' (22687) panicked at rust/tcl-lsp-server/tests/e2e/tcloo_dispatch_references.rs:479:9:
+assertion `left == right` failed: oo::class create Actual { method greet {} { return a } }
+oo::class create Kid {
+    self method new {} { return [Actual new] }
+    method greet {} { return k }
+}
+puts [[Kid new] greet]
+
+  left: {("file:///e2e/22685_6.tcl", 5, 16)}
+ right: {}
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std/src/panicking.rs:676:5
+   1: core::panicking::panic_fmt
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/panicking.rs:80:14
+   2: core::panicking::assert_failed_inner
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/panicking.rs:447:23
+   3: core::panicking::assert_failed::<alloc::collections::btree::set::BTreeSet<(alloc::string::String, i64, i64)>, alloc::collections::btree::set::BTreeSet<(alloc::string::String, i64, i64)>>
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/panicking.rs:407:5
+   4: class_side_manufacturer_overrides_construct_nothing_2596
+             at ./tests/e2e/tcloo_dispatch_references.rs:479:9
+   5: e2e::tcloo_dispatch_references::class_side_manufacturer_overrides_construct_nothing_2596::{closure#0}
+             at ./tests/e2e/tcloo_dispatch_references.rs:468:62
+   6: <e2e::tcloo_dispatch_references::class_side_manufacturer_overrides_construct_nothing_2596::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/ops/function.rs:250:5
+   7: <fn() -> core::result::Result<(), alloc::string::String> as core::ops::function::FnOnce<()>>::call_once
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/ops/function.rs:250:5
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+---- tcloo_dispatch_references::class_side_manufacturer_override_controls_2596 stdout ----
+
+thread 'tcloo_dispatch_references::class_side_manufacturer_override_controls_2596' (22686) panicked at rust/tcl-lsp-server/tests/e2e/tcloo_dispatch_references.rs:506:5:
+assertion `left == right` failed
+  left: {("file:///e2e/22685_9.tcl", 5, 21), ("file:///e2e/22685_9.tcl", 6, 16)}
+ right: {("file:///e2e/22685_9.tcl", 6, 16)}
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std/src/panicking.rs:676:5
+   1: core::panicking::panic_fmt
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/panicking.rs:80:14
+   2: core::panicking::assert_failed_inner
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/panicking.rs:452:17
+   3: core::panicking::assert_failed::<alloc::collections::btree::set::BTreeSet<(alloc::string::String, i64, i64)>, alloc::collections::btree::set::BTreeSet<(alloc::string::String, i64, i64)>>
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/panicking.rs:407:5
+   4: e2e::tcloo_dispatch_references::class_side_manufacturer_override_controls_2596
+             at ./tests/e2e/tcloo_dispatch_references.rs:506:5
+   5: e2e::tcloo_dispatch_references::class_side_manufacturer_override_controls_2596::{closure#0}
+             at ./tests/e2e/tcloo_dispatch_references.rs:495:52
+   6: <e2e::tcloo_dispatch_references::class_side_manufacturer_override_controls_2596::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/ops/function.rs:250:5
+   7: <fn() -> core::result::Result<(), alloc::string::String> as core::ops::function::FnOnce<()>>::call_once
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/ops/function.rs:250:5
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+---- tcloo_dispatch_references::consumer_class_side_manufacturer_override_constructs_nothing_2596 stdout ----
+
+thread 'tcloo_dispatch_references::consumer_class_side_manufacturer_override_constructs_nothing_2596' (22769) panicked at rust/tcl-lsp-server/tests/e2e/tcloo_dispatch_references.rs:524:5:
+assertion `left == right` failed
+  left: {("file:///e2e/22685_14.tcl", 0, 16)}
+ right: {}
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std/src/panicking.rs:676:5
+   1: core::panicking::panic_fmt
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/panicking.rs:80:14
+   2: core::panicking::assert_failed_inner
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/panicking.rs:452:17
+   3: core::panicking::assert_failed::<alloc::collections::btree::set::BTreeSet<(alloc::string::String, i64, i64)>, alloc::collections::btree::set::BTreeSet<(alloc::string::String, i64, i64)>>
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/panicking.rs:407:5
+   4: e2e::tcloo_dispatch_references::consumer_class_side_manufacturer_override_constructs_nothing_2596
+             at ./tests/e2e/tcloo_dispatch_references.rs:524:5
+   5: e2e::tcloo_dispatch_references::consumer_class_side_manufacturer_override_constructs_nothing_2596::{closure#0}
+             at ./tests/e2e/tcloo_dispatch_references.rs:518:71
+   6: <e2e::tcloo_dispatch_references::consumer_class_side_manufacturer_override_constructs_nothing_2596::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/ops/function.rs:250:5
+   7: <fn() -> core::result::Result<(), alloc::string::String> as core::ops::function::FnOnce<()>>::call_once
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/ops/function.rs:250:5
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+
+failures:
+    tcloo_dispatch_references::class_side_manufacturer_override_controls_2596
+    tcloo_dispatch_references::class_side_manufacturer_overrides_construct_nothing_2596
+    tcloo_dispatch_references::consumer_class_side_manufacturer_override_constructs_nothing_2596
+
+test result: FAILED. 10 passed; 3 failed; 0 ignored; 0 measured; 1783 filtered out; finished in 13.93s
+
+error: test failed, to rerun pass `-p tcl-lsp-server --test e2e`

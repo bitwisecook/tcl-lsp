@@ -1,0 +1,14 @@
+{
+ "file": "tmp/tcllib-2.0/modules/yaml/yaml.tcl",
+ "diag": false,
+ "diag_diff": "--- base\n+++ fix\n@@ -102,11 +102,4 @@\n       },\n       {\n-        \"line\": 887,\n-        \"column\": 12,\n-        \"severity\": \"warning\",\n-        \"code\": \"W210\",\n-        \"message\": \"Variable 'prefix(handle)' is read before it is set\"\n-      },\n-      {\n         \"line\": 895,\n         \"column\": 15,\n",
+ "diag_codes": [
+  1,
+  1
+ ],
+ "diag_stderr": [
+  "diagnostics=22 across 1 input(s)\n",
+  "diagnostics=21 across 1 input(s)\n"
+ ],
+ "opt": true
+}
