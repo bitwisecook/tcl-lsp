@@ -36,6 +36,19 @@ set emoji [encoding convertfrom utf-8 [binary format H* f09f9880]]
 foreach enc {cp1252 ebcdic ascii iso8859-1} {
     puts [probe {bytes [encoding convertto $enc "a${emoji}b"]}]
 }
+# A channel replaces the same characters. Only output that is UTF-8 on every
+# release is written: cp1252's 8.4/8.5 bytes are not.
+set original [fconfigure stdout -encoding]
+foreach enc {ascii iso8859-1 cp1252} {
+    if {$enc eq "cp1252" && [info tclversion] < 8.6} continue
+    flush stdout
+    fconfigure stdout -encoding $enc
+    if {[info tclversion] >= 9.0} {fconfigure stdout -profile tcl8}
+    puts "$enc a${emoji}b"
+    flush stdout
+    fconfigure stdout -encoding $original
+}
+if {[info tclversion] >= 9.0} {fconfigure stdout -profile strict}
 
 if {[info tclversion] >= 9.0} {
     foreach profile {strict replace tcl8} {

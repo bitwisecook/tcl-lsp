@@ -16,6 +16,8 @@ ok 61f03f3f3f62
 ok 818c5f382082
 ok 613f3f3f3f62
 ok 61f09f988062
+ascii a????b
+iso8859-1 a😀b
 ==== 8.4 stdin ====
 ok e282acc5a0c3a9
 ok c281
@@ -34,6 +36,8 @@ ok 61f03f3f3f62
 ok 818c5f382082
 ok 613f3f3f3f62
 ok 61f09f988062
+ascii a????b
+iso8859-1 a😀b
 ==== 8.5 file ====
 ok e282acc5a0c3a9
 ok c281
@@ -52,6 +56,8 @@ ok 61f03f3f3f62
 ok 818c5f382082
 ok 613f3f3f3f62
 ok 61f09f988062
+ascii a????b
+iso8859-1 a😀b
 ==== 8.5 stdin ====
 ok e282acc5a0c3a9
 ok c281
@@ -70,6 +76,8 @@ ok 61f03f3f3f62
 ok 818c5f382082
 ok 613f3f3f3f62
 ok 61f09f988062
+ascii a????b
+iso8859-1 a😀b
 ==== 8.6 file ====
 ok e282acc5a0c3a9
 ok c281
@@ -88,6 +96,9 @@ ok 613f3f62
 ok 816f6f82
 ok 613f3f62
 ok 613f3f62
+ascii a??b
+iso8859-1 a??b
+cp1252 a??b
 ==== 8.6 stdin ====
 ok e282acc5a0c3a9
 ok c281
@@ -106,6 +117,9 @@ ok 613f3f62
 ok 816f6f82
 ok 613f3f62
 ok 613f3f62
+ascii a??b
+iso8859-1 a??b
+cp1252 a??b
 ==== 9.0 file ====
 ok e282acc5a0c3a9
 error {unexpected byte sequence starting at index 0: '\x81'} {TCL ENCODING ILLEGALSEQUENCE 0}
@@ -124,6 +138,9 @@ error {unexpected character at index 1: 'U+01F600'} {TCL ENCODING ILLEGALSEQUENC
 error {unexpected character at index 1: 'U+01F600'} {TCL ENCODING ILLEGALSEQUENCE 1}
 error {unexpected character at index 1: 'U+01F600'} {TCL ENCODING ILLEGALSEQUENCE 1}
 error {unexpected character at index 1: 'U+01F600'} {TCL ENCODING ILLEGALSEQUENCE 1}
+ascii a?b
+iso8859-1 a?b
+cp1252 a?b
 error {unexpected byte sequence starting at index 1: '\x81'} {TCL ENCODING ILLEGALSEQUENCE 1}
 error {unexpected byte sequence starting at index 0: '\x8A'} {TCL ENCODING ILLEGALSEQUENCE 0}
 error {unexpected character at index 1: 'U+004E2D'} {TCL ENCODING ILLEGALSEQUENCE 1}
@@ -154,6 +171,9 @@ error {unexpected character at index 1: 'U+01F600'} {TCL ENCODING ILLEGALSEQUENC
 error {unexpected character at index 1: 'U+01F600'} {TCL ENCODING ILLEGALSEQUENCE 1}
 error {unexpected character at index 1: 'U+01F600'} {TCL ENCODING ILLEGALSEQUENCE 1}
 error {unexpected character at index 1: 'U+01F600'} {TCL ENCODING ILLEGALSEQUENCE 1}
+ascii a?b
+iso8859-1 a?b
+cp1252 a?b
 error {unexpected byte sequence starting at index 1: '\x81'} {TCL ENCODING ILLEGALSEQUENCE 1}
 error {unexpected byte sequence starting at index 0: '\x8A'} {TCL ENCODING ILLEGALSEQUENCE 0}
 error {unexpected character at index 1: 'U+004E2D'} {TCL ENCODING ILLEGALSEQUENCE 1}
@@ -184,6 +204,9 @@ error {unexpected character at index 1: 'U+01F600'} {TCL ENCODING ILLEGALSEQUENC
 error {unexpected character at index 1: 'U+01F600'} {TCL ENCODING ILLEGALSEQUENCE 1}
 error {unexpected character at index 1: 'U+01F600'} {TCL ENCODING ILLEGALSEQUENCE 1}
 error {unexpected character at index 1: 'U+01F600'} {TCL ENCODING ILLEGALSEQUENCE 1}
+ascii a?b
+iso8859-1 a?b
+cp1252 a?b
 error {unexpected byte sequence starting at index 1: '\x81'} {TCL ENCODING ILLEGALSEQUENCE 1}
 error {unexpected byte sequence starting at index 0: '\x8A'} {TCL ENCODING ILLEGALSEQUENCE 0}
 error {unexpected character at index 1: 'U+004E2D'} {TCL ENCODING ILLEGALSEQUENCE 1}
@@ -214,6 +237,9 @@ error {unexpected character at index 1: 'U+01F600'} {TCL ENCODING ILLEGALSEQUENC
 error {unexpected character at index 1: 'U+01F600'} {TCL ENCODING ILLEGALSEQUENCE 1}
 error {unexpected character at index 1: 'U+01F600'} {TCL ENCODING ILLEGALSEQUENCE 1}
 error {unexpected character at index 1: 'U+01F600'} {TCL ENCODING ILLEGALSEQUENCE 1}
+ascii a?b
+iso8859-1 a?b
+cp1252 a?b
 error {unexpected byte sequence starting at index 1: '\x81'} {TCL ENCODING ILLEGALSEQUENCE 1}
 error {unexpected byte sequence starting at index 0: '\x8A'} {TCL ENCODING ILLEGALSEQUENCE 0}
 error {unexpected character at index 1: 'U+004E2D'} {TCL ENCODING ILLEGALSEQUENCE 1}

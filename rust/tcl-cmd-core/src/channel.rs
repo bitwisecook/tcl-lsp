@@ -24,7 +24,7 @@
 //! the mutable configuration beside their handles and supply only the raw byte
 //! sink.
 
-use tcl_dialect::TclVersion;
+use tcl_dialect::{StringCharacterModel, TclVersion};
 use tcl_platform::SystemEncoding;
 use tcl_syntax::text::TclText;
 
@@ -538,6 +538,9 @@ pub struct ChannelConfig {
     pub input_translation: OutputTranslation,
     /// The output direction consumed by [`encode_output`].
     pub translation: OutputTranslation,
+    /// How the release addresses characters: a single-byte encoding replaces
+    /// each one, so an 8.6 supplementary character takes two fallbacks.
+    pub characters: StringCharacterModel,
 }
 
 impl ChannelConfig {
@@ -567,6 +570,7 @@ impl ChannelConfig {
             } else {
                 platform_translation()
             },
+            characters: version.string_character_model(),
         }
     }
 
@@ -583,6 +587,7 @@ impl ChannelConfig {
             direction,
             input_translation: OutputTranslation::Auto,
             translation: platform_translation(),
+            characters: version.string_character_model(),
         }
     }
 
@@ -990,6 +995,10 @@ fn encode_points(
 ) -> EncodedOutput {
     let mut ending = config.translation.line_ending().bytes().map(u32::from);
     let line = [ending.next(), ending.next()];
+    let single_byte = !matches!(
+        config.encoding,
+        ChannelEncoding::Utf8 | ChannelEncoding::Unicode
+    );
     let translated = points
         .into_iter()
         .chain(newline.then_some(u32::from('\n')))
@@ -1000,7 +1009,16 @@ fn encode_points(
                 [Some(point), None]
             }
         })
-        .flatten();
+        .flatten()
+        .flat_map(|point| {
+            let mut units = [point, 0, 0, 0];
+            let count = if single_byte {
+                config.characters.address_codepoint(point, &mut units)
+            } else {
+                1
+            };
+            units.into_iter().take(count)
+        });
     let mut bytes = Vec::new();
     for point in translated {
         match config.encoding {
@@ -1249,6 +1267,7 @@ mod tests {
             direction: ChannelDirection::Output,
             input_translation: OutputTranslation::Auto,
             translation: OutputTranslation::Lf,
+            characters: StringCharacterModel::UnicodeScalars,
         };
         let output = encode_output("A\u{178}B", true, config);
         assert_eq!(output.bytes, b"A");
@@ -1372,6 +1391,7 @@ mod tests {
             direction: ChannelDirection::Output,
             input_translation: OutputTranslation::Auto,
             translation: OutputTranslation::CrLf,
+            characters: StringCharacterModel::UnicodeScalars,
         };
         assert_eq!(
             encode_output("A\u{178}\nB", true, config).bytes,
@@ -1404,6 +1424,25 @@ mod tests {
         assert!(strict.error.is_some());
     }
 
+    /// tclsh 8.4.20 / 8.6.18 / 9.0.5 writing `a\U0001F600b`.
+    #[test]
+    fn a_single_byte_channel_replaces_each_character_the_release_addresses() {
+        let write = |version, encoding| {
+            let mut config =
+                ChannelConfig::file(version, SystemEncoding::Utf8, ChannelDirection::Output);
+            config.set_encoding(version, encoding).unwrap();
+            config.profile = EncodingProfile::Tcl8;
+            encode_output("a\u{1F600}b", false, config).bytes
+        };
+        assert_eq!(write(TclVersion::V8_4, "iso8859-1"), b"a\xF0\x9F\x98\x80b");
+        assert_eq!(write(TclVersion::V8_4, "cp1252"), b"a\xF0???b");
+        assert_eq!(write(TclVersion::V8_6, "cp1252"), b"a??b");
+        assert_eq!(write(TclVersion::V8_6, "ebcdic"), [0x81, 0x6F, 0x6F, 0x82]);
+        assert_eq!(write(TclVersion::V8_6, "binary"), b"a\x3D\x00b");
+        assert_eq!(write(TclVersion::V9_0, "cp1252"), b"a?b");
+        assert_eq!(write(TclVersion::V8_6, "utf-8"), "a\u{1F600}b".as_bytes());
+    }
+
     #[test]
     fn unicode_uses_native_endian_utf16() {
         let config = ChannelConfig {
@@ -1412,6 +1451,7 @@ mod tests {
             direction: ChannelDirection::Output,
             input_translation: OutputTranslation::Auto,
             translation: OutputTranslation::Lf,
+            characters: StringCharacterModel::UnicodeScalars,
         };
         let mut expected = Vec::new();
         expected.extend_from_slice(&u16::from(b'A').to_ne_bytes());
