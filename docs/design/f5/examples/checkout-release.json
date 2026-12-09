@@ -64,7 +64,7 @@
           "name": "/Common/checkout"
         },
         "desired": {
-          "destination": "192.0.2.10:443"
+          "destination": "/Common/2026/App/192.0.2.10%0:443"
         },
         "requires": [
           {
@@ -147,7 +147,11 @@
         },
         "desired": {
           "members": [
-            "192.0.2.21:8443"
+            "192.0.2.21",
+            {
+              "name": "/Common/2026/App/checkout-green-v6",
+              "address": "/Common/2026/App/[2001:db8::21%7]:8443"
+            }
           ]
         }
       }

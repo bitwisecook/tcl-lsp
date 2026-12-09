@@ -70,8 +70,10 @@ journal for coordinator recovery on Unix.
 
 Run `f5-query application-plan path/to/release.json` to preview a blue/green
 or canary rollout. The output shows the traffic weights before and after
-each stage and the estate dependencies. The command operates on the local
-manifest and needs no appliance connection.
+each stage and the estate dependencies. Pool members and virtual
+destinations accept IPv4 and IPv6, with optional route domains, ports and
+qualified folders. The command operates on the local manifest and needs
+no appliance connection.
 [Application rollout example](../../design/f5/bigip-application-rollouts.md#preview-an-offline-rollout)
 
 ### Observe iRule performance

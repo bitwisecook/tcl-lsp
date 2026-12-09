@@ -305,7 +305,7 @@ impl<'a, B: Backend, S: JournalStore> Coordinator<'a, B, S> {
                     "serving allocation differs from the stage baseline",
                 ));
             }
-            if !observed.usable() || !observed.matches(&step.object.desired) {
+            if !observed.usable() || !self.plan.matches(step, &observed) {
                 self.qualify(step, &observed)?;
             }
             self.record(journal, index, StepState::Ready { before: observed })?;
@@ -321,13 +321,13 @@ impl<'a, B: Backend, S: JournalStore> Coordinator<'a, B, S> {
         let observed = self.read(step)?;
         match journal.steps[index].clone() {
             StepState::Ready { before } if journal.mode == Mode::Apply && observed == before => {
-                if observed.matches(&step.object.desired) {
+                if self.plan.matches(step, &observed) {
                     self.record(journal, index, StepState::Satisfied)?;
                 } else {
                     return self.submit(journal, index, observed);
                 }
             }
-            StepState::Satisfied if observed.matches(&step.object.desired) => {}
+            StepState::Satisfied if self.plan.matches(step, &observed) => {}
             StepState::Applied { after, .. } if observed == after => {}
             StepState::Submitting { before } if self.owned_result(step, &observed) => {
                 self.record(
@@ -355,7 +355,7 @@ impl<'a, B: Backend, S: JournalStore> Coordinator<'a, B, S> {
         for (index, step) in self.plan.steps[..publication].iter().enumerate() {
             let observed = self.read(step)?;
             let verified = match &journal.steps[index] {
-                StepState::Satisfied => observed.matches(&step.object.desired),
+                StepState::Satisfied => self.plan.matches(step, &observed),
                 StepState::Applied { after, .. } => &observed == after,
                 _ => false,
             };
@@ -521,7 +521,7 @@ impl<'a, B: Backend, S: JournalStore> Coordinator<'a, B, S> {
 
     fn owned_result(&self, step: &PlanStep, observed: &Observation) -> bool {
         !step.object.borrowed
-            && observed.matches(&step.object.desired)
+            && self.plan.matches(step, observed)
             && observed.owned_by(&self.plan.manifest.application)
     }
 

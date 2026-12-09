@@ -143,7 +143,7 @@ impl Plan {
                         Some("serving allocation differs from the stage baseline"),
                     ),
                     Some(observation)
-                        if observation.usable() && observation.matches(&step.object.desired) =>
+                        if observation.usable() && self.matches(step, observation) =>
                     {
                         (PreviewAction::AlreadySatisfied, None)
                     }

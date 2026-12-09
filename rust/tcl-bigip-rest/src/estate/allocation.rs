@@ -20,6 +20,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
+use tcl_bigip::value::{Endpoint, ObjectPath, PoolMember};
 
 use crate::lifecycle::{Kind, ObjectId, Observation};
 
@@ -92,6 +93,14 @@ impl Plan {
             requests.contains_key(&object.id) || dependencies.contains(&object.id)
         });
         for object in &mut manifest.objects {
+            if matches!(object.id.kind, Kind::Pool | Kind::Virtual) {
+                let path = ObjectPath::parse_qualified(&object.id.name)
+                    .map_err(|error| invalid(&format!("{}: {error}", object.id.name)))?;
+                if path.partition().short_name() != object.id.partition {
+                    return Err(invalid("managed object partition does not match its path"));
+                }
+                object.desired = project(&object.id, &object.desired)?;
+            }
             let Some(allocation) = requests.remove(&object.id) else {
                 object.borrowed = true;
                 continue;
@@ -136,9 +145,56 @@ impl Plan {
             .iter()
             .find(|baseline| baseline.ingress == step.object.id)
             .is_none_or(|baseline| {
-                observed.matches(&baseline.value) || observed.matches(&step.object.desired)
+                projected_match(step, observed, &baseline.value)
+                    || projected_match(step, observed, &step.object.desired)
             })
     }
+    pub(super) fn matches(&self, step: &PlanStep, observed: &Observation) -> bool {
+        if self.baselines.is_empty() {
+            observed.matches(&step.object.desired)
+        } else {
+            projected_match(step, observed, &step.object.desired)
+        }
+    }
+}
+
+fn projected_match(step: &PlanStep, observed: &Observation, expected: &Value) -> bool {
+    matches!(observed, Observation::Present { value, .. }
+        if project(&step.object.id, value).is_ok_and(|projected| projected == *expected))
+}
+
+fn project(id: &ObjectId, value: &Value) -> Result<Value, PlanError> {
+    let mut value = value.clone();
+    let error = |field: &str, reason: &str| invalid(&format!("{}.{}: {reason}", id.name, field));
+    match id.kind {
+        Kind::Pool => {
+            let fields = value
+                .as_object_mut()
+                .ok_or_else(|| error("members", "expected a pool object"))?;
+            let members: Vec<PoolMember> = serde_json::from_value(
+                fields
+                    .remove("members")
+                    .ok_or_else(|| error("members", "missing member list"))?,
+            )
+            .map_err(|cause| error("members", &cause.to_string()))?;
+            fields.insert(
+                "members".into(),
+                serde_json::to_value(members)
+                    .map_err(|cause| error("members", &cause.to_string()))?,
+            );
+        }
+        Kind::Virtual => {
+            let destination = value["destination"]
+                .as_str()
+                .ok_or_else(|| error("destination", "expected an endpoint string"))?;
+            value["destination"] = Endpoint::parse(destination)
+                .map_err(|cause| error("destination", &cause.to_string()))?
+                .to_string()
+                .into();
+        }
+        _ => {}
+    }
+    Ok(value)
 }
 
 fn weights<'a>(

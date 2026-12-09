@@ -72,7 +72,7 @@ impl Destination {
             return Err(ValueError("Destination: empty input".to_owned()));
         }
 
-        let (folder, rest) = split_folder_prefix(text);
+        let (folder, rest) = split_folder_prefix(text)?;
 
         // IPv6 in brackets: ``[ADDR]`` followed by ``:port`` or ``.port``.
         if let Some(after_open) = rest.strip_prefix('[') {
@@ -80,7 +80,7 @@ impl Destination {
         }
 
         // No brackets — split address from port.
-        let (addr_part, route_domain, _) = split_route_domain(&rest)?;
+        let (addr_part, route_domain) = split_route_domain(rest)?;
         if count_char(&addr_part, ':') >= 2 {
             // IPv6 without brackets: port separator is the last ``.``.
             return Self::parse_unbracketed_ipv6(&addr_part, folder, route_domain);
@@ -102,13 +102,15 @@ impl Destination {
         })?;
         let addr_text = &after_open[..close];
         let port_part = &after_open[close + 1..];
-        let (addr_clean, route_domain, _) = split_route_domain(addr_text)?;
-        let ip = IPAddress::try_parse(&addr_clean).ok_or_else(|| {
-            ValueError(format!(
-                "Destination: bracketed value isn't a valid IP ({})",
-                py_repr(addr_text)
-            ))
-        })?;
+        let (addr_clean, route_domain) = split_route_domain(addr_text)?;
+        let ip = IPAddress::try_parse(&addr_clean)
+            .filter(IPAddress::is_ipv6)
+            .ok_or_else(|| {
+                ValueError(format!(
+                    "Destination: bracketed value isn't a valid IP ({})",
+                    py_repr(addr_text)
+                ))
+            })?;
         if port_part.is_empty() {
             return Ok(Self {
                 address: Address::Ip(ip),
@@ -145,42 +147,29 @@ impl Destination {
         folder: Option<Folder>,
         route_domain: Option<RouteDomain>,
     ) -> Result<Self, ValueError> {
-        match addr_part.rfind('.') {
-            None => {
-                let ip = IPAddress::try_parse(addr_part).ok_or_else(|| {
-                    ValueError(format!(
-                        "Destination: invalid IPv6 ({})",
-                        py_repr(addr_part)
-                    ))
-                })?;
-                Ok(Self {
-                    address: Address::Ip(ip),
-                    port: Port::new(0, ""),
-                    folder,
-                    route_domain,
-                    ipv6_brackets: false,
-                    port_separator: ".".to_owned(),
-                })
-            }
-            Some(sep) => {
-                let addr_text = &addr_part[..sep];
-                let port_text = &addr_part[sep + 1..];
-                let ip = IPAddress::try_parse(addr_text).ok_or_else(|| {
-                    ValueError(format!(
-                        "Destination: invalid IPv6 ({})",
-                        py_repr(addr_text)
-                    ))
-                })?;
-                Ok(Self {
-                    address: Address::Ip(ip),
-                    port: Port::parse(port_text)?,
-                    folder,
-                    route_domain,
-                    ipv6_brackets: false,
-                    port_separator: ".".to_owned(),
-                })
-            }
-        }
+        let (ip, port) = if let Some(ip) = IPAddress::try_parse(addr_part) {
+            (ip, Port::new(0, ""))
+        } else {
+            let invalid = || {
+                ValueError(format!(
+                    "Destination: invalid IPv6 ({})",
+                    py_repr(addr_part)
+                ))
+            };
+            let (address, port) = addr_part.rsplit_once('.').ok_or_else(invalid)?;
+            (
+                IPAddress::try_parse(address).ok_or_else(invalid)?,
+                Port::parse(port)?,
+            )
+        };
+        Ok(Self {
+            address: Address::Ip(ip),
+            port,
+            folder,
+            route_domain,
+            ipv6_brackets: false,
+            port_separator: ".".to_owned(),
+        })
     }
 
     /// Parse an IPv4 / FQDN destination, where the port separator (if any) is
@@ -254,68 +243,113 @@ impl fmt::Display for Destination {
     }
 }
 
-/// `true` when `segment` looks like a host rather than a folder name.
-fn looks_like_address(segment: &str) -> bool {
-    if segment.contains(':') {
-        return true;
-    }
-    matches!(segment.chars().next(), Some(c) if c.is_ascii_digit())
+/// A managed host endpoint with explicit route-domain and port presence.
+#[derive(Clone, Debug, Eq, PartialEq, serde::Deserialize, serde::Serialize)]
+#[serde(try_from = "String", into = "String")]
+pub struct Endpoint {
+    /// IP or DNS host.
+    pub address: Address,
+    /// Explicit object folder, including its partition.
+    pub folder: Option<Folder>,
+    /// Explicit route-domain suffix, including zero.
+    pub route_domain: Option<RouteDomain>,
+    /// An explicit zero is the BIG-IP wildcard, while None means omitted.
+    pub port: Option<u16>,
 }
 
-/// Split a leading folder path off `text`, returning `(folder, remainder)`
-/// where `remainder` starts at the host segment. A bare destination with no
-/// leading `/` returns `(None, text)`.
-fn split_folder_prefix(text: &str) -> (Option<Folder>, String) {
+impl Endpoint {
+    /// Parse a BIG-IP host endpoint, preserving explicit zero values.
+    ///
+    /// # Errors
+    /// Rejects malformed host, folder, route-domain or port syntax.
+    pub fn parse(text: &str) -> Result<Self, ValueError> {
+        if let Some((folder, _)) = text
+            .trim()
+            .strip_prefix('/')
+            .and_then(|path| path.rsplit_once('/'))
+            && folder
+                .split('/')
+                .any(|segment| matches!(segment, "" | "." | ".."))
+        {
+            return Err(ValueError(
+                "Endpoint: invalid partition or folder path".into(),
+            ));
+        }
+        let value = Destination::parse(text)?;
+        let port = (!value.port.spelling.is_empty()).then_some(value.port.port);
+        Ok(Self {
+            address: value.address,
+            folder: value.folder,
+            route_domain: value.route_domain,
+            port,
+        })
+    }
+}
+
+impl TryFrom<String> for Endpoint {
+    type Error = ValueError;
+
+    fn try_from(value: String) -> Result<Self, Self::Error> {
+        Self::parse(&value)
+    }
+}
+
+impl From<Endpoint> for String {
+    fn from(value: Endpoint) -> Self {
+        value.to_string()
+    }
+}
+
+impl fmt::Display for Endpoint {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        if let Some(folder) = &self.folder {
+            write!(f, "{folder}/")?;
+        }
+        let brackets =
+            self.port.is_some() && matches!(&self.address, Address::Ip(ip) if ip.is_ipv6());
+        if brackets {
+            f.write_str("[")?;
+        }
+        write!(f, "{}", self.address)?;
+        if let Some(domain) = &self.route_domain {
+            write!(f, "{domain}")?;
+        }
+        if brackets {
+            f.write_str("]")?;
+        }
+        if let Some(port) = self.port {
+            write!(f, ":{port}")?;
+        }
+        Ok(())
+    }
+}
+
+fn split_folder_prefix(text: &str) -> Result<(Option<Folder>, &str), ValueError> {
     if !text.starts_with('/') {
-        return (None, text.to_owned());
+        return Ok((None, text));
     }
-    let parts: Vec<&str> = text.trim_start_matches('/').split('/').collect();
-    if parts.len() < 2 {
-        // ``/Common`` alone — no host segment.
-        return (None, text.to_owned());
-    }
-    let mut folder_segments: Vec<&str> = vec![parts[0]];
-    let mut host_index = None;
-    for (i, seg) in parts.iter().enumerate().skip(1) {
-        if seg.starts_with('[') || looks_like_address(seg) {
-            host_index = Some(i);
-            break;
-        }
-        folder_segments.push(seg);
-    }
-    let host_index = if let Some(i) = host_index {
-        i
-    } else {
-        // Every segment was folder-shaped — treat the last as host.
-        let hi = parts.len() - 1;
-        folder_segments = parts[..hi].to_vec();
-        hi
+    let Some((folder, host)) = text.rsplit_once('/') else {
+        return Err(ValueError("Destination: missing host".into()));
     };
-    let folder_text = format!("/{}", folder_segments.join("/"));
-    match Folder::try_parse(&folder_text) {
-        None => (None, text.to_owned()),
-        Some(folder) => {
-            let remainder = parts[host_index..].join("/");
-            (Some(folder), remainder)
-        }
-    }
+    let folder = Folder::parse(folder)?;
+    Ok((Some(folder), host))
 }
 
-/// Strip a trailing `%N` route-domain off `text`, returning
-/// `(addr-without-rd, route-domain, original-rd-text)`.
-fn split_route_domain(text: &str) -> Result<(String, Option<RouteDomain>, String), ValueError> {
-    if !text.contains('%') {
-        return Ok((text.to_owned(), None, String::new()));
+fn split_route_domain(text: &str) -> Result<(String, Option<RouteDomain>), ValueError> {
+    let Some((addr, tail)) = text.split_once('%') else {
+        return Ok((text.to_owned(), None));
+    };
+    let split = tail.bytes().take_while(u8::is_ascii_digit).count();
+    let (digits, remainder) = tail.split_at(split);
+    let domain = RouteDomain::parse(digits)?;
+    let separator = if addr.contains(':') { '.' } else { ':' };
+    if parse_address(addr).is_err() || !(remainder.is_empty() || remainder.starts_with(separator)) {
+        return Err(ValueError(format!(
+            "Destination: invalid route-domain placement ({})",
+            py_repr(text)
+        )));
     }
-    // Split on the FIRST '%'.
-    let (addr, rd_text) = text.split_once('%').unwrap_or((text, ""));
-    let rd_digits: String = rd_text.chars().take_while(char::is_ascii_digit).collect();
-    let remainder = &rd_text[rd_digits.len()..];
-    if rd_digits.is_empty() {
-        return Ok((text.to_owned(), None, String::new()));
-    }
-    let rd = RouteDomain::parse(&rd_digits)?;
-    Ok((format!("{addr}{remainder}"), Some(rd), rd_digits))
+    Ok((format!("{addr}{remainder}"), Some(domain)))
 }
 
 fn count_char(s: &str, c: char) -> usize {
@@ -325,6 +359,61 @@ fn count_char(s: &str, c: char) -> usize {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn managed_endpoint_round_trips_explicit_defaults_and_folder() {
+        for (input, canonical, route_domain, port) in [
+            ("192.0.2.1", "192.0.2.1", None, None),
+            ("192.0.2.1%0:any", "192.0.2.1%0:0", Some(0), Some(0)),
+            (
+                "/Tenant/2026/App/192.0.2.1%7:443",
+                "/Tenant/2026/App/192.0.2.1%7:443",
+                Some(7),
+                Some(443),
+            ),
+            ("2001:db8::1%0", "2001:db8::1%0", Some(0), None),
+            (
+                "2001:db8::1%7.8443",
+                "[2001:db8::1%7]:8443",
+                Some(7),
+                Some(8443),
+            ),
+            (
+                "[::ffff:192.0.2.1]:0",
+                "[::ffff:192.0.2.1]:0",
+                None,
+                Some(0),
+            ),
+            ("::ffff:192.0.2.1", "::ffff:192.0.2.1", None, None),
+        ] {
+            let endpoint = Endpoint::parse(input).unwrap();
+            assert_eq!(endpoint.route_domain.as_ref().map(|rd| rd.id), route_domain);
+            assert_eq!(endpoint.port, port);
+            assert_eq!(endpoint.to_string(), canonical);
+            let encoded = serde_json::to_value(&endpoint).unwrap();
+            assert_eq!(encoded, canonical);
+            assert_eq!(
+                serde_json::from_value::<Endpoint>(encoded).unwrap(),
+                endpoint
+            );
+        }
+    }
+
+    #[test]
+    fn managed_endpoint_refuses_bad_scope_and_ambiguous_ports() {
+        for input in [
+            "/Common/../192.0.2.1",
+            "/Common//192.0.2.1",
+            "192.0.2.1%4294967296",
+            "192.0%3.2.1",
+            "2001:db8::1%3:80",
+            "[2001:db8::1]:65536",
+            "[192.0.2.1%2]:80",
+            "192.0.2.1:",
+        ] {
+            assert!(Endpoint::parse(input).is_err(), "{input}");
+        }
+    }
 
     fn roundtrip(s: &str) -> String {
         Destination::parse(s).unwrap().to_string()

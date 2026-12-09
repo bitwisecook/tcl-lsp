@@ -29,12 +29,14 @@ fn release(rollout: Strategy) -> Release {
             .find(|object| object.id == site.listener)
             .unwrap();
         let blue = listener.requires.first().unwrap().clone();
-        let green = object(
+        let mut green = object(
             &blue.authority,
             Kind::Pool,
             &format!("/Common/{}-green", site.name),
             &[],
         );
+        listener.desired = json!({"destination":"/Common/2026-west/[2001:db8::1%0].443"});
+        green.desired = json!({"members":["/Common/Service/2001:db8::2%3.8443"]});
         listener.requires.insert(green.id.clone());
         ingress.insert(
             site.name.clone(),
@@ -45,6 +47,14 @@ fn release(rollout: Strategy) -> Release {
             },
         );
         topology.objects.push(green);
+    }
+    for ingress in ingress.values() {
+        let blue = topology
+            .objects
+            .iter_mut()
+            .find(|object| object.id == ingress.blue)
+            .unwrap();
+        blue.desired = json!({"members":["/Common/Service/192.0.2.21"]});
     }
     Release {
         topology,
@@ -214,4 +224,62 @@ fn rejects_incomplete_canary_and_non_distinct_deployments() {
     let east = repeated.ingress.get_mut("east").unwrap();
     east.green = east.blue.clone();
     assert!(repeated.plan().is_err());
+}
+
+#[test]
+fn equivalent_endpoint_spellings_use_typed_readback_and_bad_values_block() {
+    let release = release(Strategy::BlueGreen);
+    let ingress = release.ingress["east"].clone();
+    let stage = release.plan().unwrap().pop().unwrap();
+    let mut backend = Fixture::default();
+    initialise(&stage, &mut backend);
+    let Observation::Present { value, .. } = backend.values.get_mut(&ingress.listener).unwrap()
+    else {
+        panic!("expected a serving listener");
+    };
+    assert_eq!(
+        value["destination"],
+        "/Common/2026-west/[2001:db8::1%0]:443"
+    );
+    value["destination"] = "/Common/2026-west/2001:0db8::1%0.443".into();
+    let Observation::Present { value, .. } = backend.values.get_mut(&ingress.green).unwrap() else {
+        panic!("expected a prepared pool");
+    };
+    value["members"] = json!(["/Common/Service/2001:0db8::2%3.8443"]);
+    let mut journal = Journal::new(&stage.estate);
+    let mut store = Store::default();
+    Coordinator::new(&stage.estate, &mut backend, &mut store)
+        .apply(&mut journal)
+        .unwrap();
+    assert_eq!(green(&backend, &ingress), 10_000);
+    assert_eq!(backend.writes.len(), 2);
+
+    initialise(&stage, &mut backend);
+    let Observation::Present { value, .. } = backend.values.get_mut(&ingress.listener).unwrap()
+    else {
+        panic!("expected a serving listener");
+    };
+    value["destination"] = "/Common/2026-west/[2001:db8::1]:443".into();
+    let mut journal = Journal::new(&stage.estate);
+    backend.writes.clear();
+    assert!(
+        Coordinator::new(&stage.estate, &mut backend, &mut store)
+            .apply(&mut journal)
+            .is_err()
+    );
+    assert!(backend.writes.is_empty());
+}
+
+#[test]
+fn malformed_pool_member_prevents_rollout_planning() {
+    let mut release = release(Strategy::BlueGreen);
+    let green = &release.ingress["east"].green;
+    let pool = release
+        .topology
+        .objects
+        .iter_mut()
+        .find(|object| &object.id == green)
+        .unwrap();
+    pool.desired = json!({"members":["2001:db8::2%3:8443"]});
+    assert!(release.plan().unwrap_err().to_string().contains(".members"));
 }

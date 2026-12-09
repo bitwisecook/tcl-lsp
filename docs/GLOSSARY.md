@@ -2001,6 +2001,12 @@ The client-side and server-side tuples of a BIG-IP connection. Each leg
 reports cumulative bytes and packets in both directions.
 [Connection evidence](design/f5/bigip-21-rest-api-roles.md#step-4-network-observations)
 
+### BIG-IP endpoint
+
+An IP or DNS host with an optional partition and folder prefix,
+route domain and port. An omitted route domain or port is distinct
+from explicit zero. [Managed object projections](design/f5/bigip-registry-architecture.md#managed-object-projections)
+
 ### Application traffic allocation
 
 The planned split of traffic at a named ingress across downstream

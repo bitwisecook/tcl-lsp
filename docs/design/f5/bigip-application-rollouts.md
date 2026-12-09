@@ -18,6 +18,17 @@ final stage sends all selected traffic to green. The blue/green strategy
 plans one promotion from an all-blue baseline.
 [Example input](examples/checkout-release.json)
 
+Virtual destinations and pool members use typed BIG-IP endpoints. A member
+can be an endpoint string or an object with a qualified `name` and an
+`address` endpoint. For example, `192.0.2.21` omits both port and route
+domain, while `/Common/2026/App/[2001:db8::21%7]:8443` supplies both under
+a nested folder. IPv6 accepts the BIG-IP dot-port spelling as well as the
+bracketed spelling. Explicit `%0` and port `0` remain distinct from
+omission. Malformed names and endpoints block preview. The planner
+compares canonical values while the fixture coordinator journals the
+original observation for rollback.
+[Managed object types](bigip-registry-architecture.md#managed-object-projections)
+
 The output shows each stage's scope, expected and desired weights,
 ordered estate steps, and promotion status. Each stage borrows its
 downstream dependencies and changes only its selected listeners. The

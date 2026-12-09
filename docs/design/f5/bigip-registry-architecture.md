@@ -160,11 +160,11 @@ existing model and keeps property semantics in one owner.
 | URLs | Introduce a URL value for URL-valued properties. Specify whether relative forms and particular schemes are permitted. Preserve the supplied text and apply normalisation only for a field that defines it. Management self-links remain driver input and are verified against the enrolled origin before use. |
 | Scripts | Preserve exact source, context and digest for iRules, iApp implementation and presentation fields, and tmsh scripts. Keep Tcl, APL and tmsh script dialects explicit. Reuse their parser and analyser entry points for validation and source diagnostics. Preserve source ranges after decoding the containing property. |
 
-The current tcl-bigip value types cover most primitives. Network currently
-drops route-domain spelling and Destination represents an omitted port
-through its port spelling. Qualify lossless scoped prefixes and an
-explicit port-presence representation before using those values for
-managed equality. Generated object projections also still carry textual
+The offline rollout projection uses Endpoint and PoolMember for virtual
+destinations and pool members. Endpoint preserves explicit route-domain
+and port presence and uses the same address parser as Destination.
+Network currently drops the route-domain suffix, so scoped prefixes
+still need qualification for managed equality. Generated object projections also still carry textual
 fields such as virtual destinations. Migrate the property descriptors,
 generated readers and writers together. Preserve compatible SCF and query
 behaviour as each managed projection is adopted.
@@ -177,8 +177,9 @@ the remaining script-bearing and URL-valued properties. Exercise tmsh and
 REST round trips for the same objects, including nested folders, IPv6,
 explicit and omitted route domains and ports, exact large numbers, script
 digests and absent fields. Keep retention and compensation dependent on
-field completeness. The offline rollout fixture currently carries desired
-object values as JSON.
+field completeness. Offline rollout manifests carry other desired object
+fields as JSON. The planner leaves those fields available for exact
+comparison and rollback.
 [Offline rollout model](bigip-application-rollouts.md#preview-an-offline-rollout)
 
 ## Registry-first reference dispatch
