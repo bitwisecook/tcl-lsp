@@ -1,0 +1,4 @@
+error {unknown encoding "cp1252"} {TCL LOOKUP ENCODING cp1252}
+error {unknown encoding "cp1252"} {TCL LOOKUP ENCODING cp1252}
+error {unknown encoding "koi8-r"} {TCL LOOKUP ENCODING koi8-r}
+error {unknown encoding "nosuch"} {TCL LOOKUP ENCODING nosuch}
