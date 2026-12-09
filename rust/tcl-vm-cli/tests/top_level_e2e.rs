@@ -243,6 +243,75 @@ fn int64_min_is_spelled_as_each_release_spells_it() {
     }
 }
 
+/// The witness for #2485's double reads and sorts: a held `INT64_MIN` read as
+/// a double and as a sort key.
+const WIDE_MIN_READS_SCRIPT: &str = r"proc wmin {} {set n -9223372036854775807; incr n -1; return $n}
+set out {}
+lappend out [format %.0f [wmin]]
+binary scan [binary format d [wmin]] d back
+lappend out [format %.0f $back]
+binary scan [binary format d1 [list [wmin]]] d back
+lappend out [format %.0f $back]
+lappend out [lsort -integer [list [wmin] -9]]
+lappend out [lsort -integer -decreasing -unique [list -9 [wmin] -8]]
+lappend out [lsort -real [list [wmin] -9]]
+lappend out [lsort -real -unique [list -8 [wmin]]]
+lappend out [lsort -real {0x10 1}]
+lappend out [lsort -integer {1 3000000000 -5}]
+puts [join $out \n]
+";
+
+/// A double read of a held `INT64_MIN` parses its `-8` spelling on 8.4 and
+/// widens the held integer from 8.5; an integer sort key is the held integer
+/// on every release (#2485). Measured on tclsh 8.4.20, 8.5.19, 8.6.18, 9.0.5
+/// and 9.1.0.
+#[test]
+fn int64_min_reads_as_each_release_reads_it() {
+    for (releases, expected) in [
+        (
+            &["8.4"][..],
+            r"-8
+-8
+-8
+-8 -9
+-8 -9 -8
+-9 -8
+-8
+1 0x10
+-5 1 3000000000
+",
+        ),
+        (
+            &["8.5"][..],
+            r"-9223372036854775808
+-9223372036854775808
+-9223372036854775808
+-8 -9
+-8 -9 -8
+-8 -9
+-8 -8
+1 0x10
+-5 1 3000000000
+",
+        ),
+        (
+            &["8.6", "9.0", "9.1"][..],
+            r"-9223372036854775808
+-9223372036854775808
+-9223372036854775808
+-9223372036854775808 -9
+-8 -9 -9223372036854775808
+-9223372036854775808 -9
+-9223372036854775808 -8
+1 0x10
+-5 1 3000000000
+",
+        ),
+    ] {
+        assert_releases(releases, WIDE_MIN_READS_SCRIPT, false, (expected, "", 0));
+    }
+}
+
 /// An error leaving the script `tclsh` is given reports its errorInfo, with
 /// the file frame, and exits 1.
 #[test]

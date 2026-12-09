@@ -256,7 +256,7 @@ fn binary_format(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             None => obj,
             Some(index) => crate::list::with_list_rep(obj, |elems| elems.get(index).copied())??,
         };
-        (obj::obj_type_ptr(obj) == &obj::TCL_DOUBLE_TYPE).then(|| obj::double_of(obj))
+        crate::typed_value::held_number_double(obj)
     };
     match tcl_cmd_core::binary::format_with(&fmt, &refs, &mut held) {
         Ok(out) => {

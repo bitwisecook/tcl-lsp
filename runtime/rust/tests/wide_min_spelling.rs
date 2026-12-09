@@ -17,13 +17,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 //! 8.4 and 8.5 spell a computed `INT64_MIN` `-8`, 8.4 reads a literal past
-//! the wide range modulo 2^64, and 8.5's `format %d` takes its digits from the
-//! same spelling (#2485). Measured on tclsh 8.4.20, 8.5.19, 8.6.18, 9.0.5 and
+//! the wide range modulo 2^64, 8.5's `format %d` takes its digits from the
+//! same spelling, and 8.4's double read parses it (#2485). Measured on tclsh 8.4.20, 8.5.19, 8.6.18, 9.0.5 and
 //! 9.1.0.
 
 use tcl_dialect::TclVersion;
 use tcl_runtime::interp::{Code, Interp};
 
+#[cfg(have_tommath)]
 const SCRIPT: &str = r#"proc p {} {set a [expr {-9223372036854775807-1}]; return "$a [expr {$a + 0}] [format %d $a]"}
 set n [expr {-9223372036854775807-1}]
 set out [list [expr {-9223372036854775807-1}] [expr {-9223372036854775808}] \
@@ -36,6 +37,7 @@ set out [list [expr {-9223372036854775807-1}] [expr {-9223372036854775808}] \
 join $out \n
 "#;
 
+#[cfg(have_tommath)]
 fn run(version: TclVersion) -> String {
     let mut interp = Interp::new();
     interp.set_runtime_version(version);
@@ -43,6 +45,8 @@ fn run(version: TclVersion) -> String {
     String::from_utf8_lossy(&interp.result_bytes()).into_owned()
 }
 
+/// Its script needs `expr`, so the numeric tower.
+#[cfg(have_tommath)]
 #[test]
 fn int64_min_is_spelled_as_each_release_spells_it() {
     for (releases, expected) in [
@@ -109,6 +113,79 @@ fn int64_min_is_spelled_as_each_release_spells_it() {
     ] {
         for &release in releases {
             assert_eq!(run(release), expected, "{release:?}");
+        }
+    }
+}
+
+const READS_SCRIPT: &str = r"proc wmin {} {set n -9223372036854775807; incr n -1; return $n}
+set out {}
+lappend out [format %.0f [wmin]]
+binary scan [binary format d [wmin]] d back
+lappend out [format %.0f $back]
+binary scan [binary format d1 [list [wmin]]] d back
+lappend out [format %.0f $back]
+lappend out [lsort -integer [list [wmin] -9]]
+lappend out [lsort -integer -decreasing -unique [list -9 [wmin] -8]]
+lappend out [lsort -real [list [wmin] -9]]
+lappend out [lsort -real -unique [list -8 [wmin]]]
+lappend out [lsort -real {0x10 1}]
+lappend out [lsort -integer {1 3000000000 -5}]
+join $out \n
+";
+
+/// A double read of a held `INT64_MIN` parses its `-8` spelling on 8.4 and
+/// widens the held integer from 8.5; an integer sort key is the held integer
+/// on every release.
+#[test]
+fn int64_min_reads_as_each_release_reads_it() {
+    for (releases, expected) in [
+        (
+            &[TclVersion::V8_4][..],
+            r"-8
+-8
+-8
+-8 -9
+-8 -9 -8
+-9 -8
+-8
+1 0x10
+-5 1 3000000000",
+        ),
+        (
+            &[TclVersion::V8_5][..],
+            r"-9223372036854775808
+-9223372036854775808
+-9223372036854775808
+-8 -9
+-8 -9 -8
+-8 -9
+-8 -8
+1 0x10
+-5 1 3000000000",
+        ),
+        (
+            &[TclVersion::V8_6, TclVersion::V9_0, TclVersion::V9_1][..],
+            r"-9223372036854775808
+-9223372036854775808
+-9223372036854775808
+-9223372036854775808 -9
+-8 -9 -9223372036854775808
+-9223372036854775808 -9
+-9223372036854775808 -8
+1 0x10
+-5 1 3000000000",
+        ),
+    ] {
+        for &release in releases {
+            let mut interp = Interp::new();
+            interp.set_runtime_version(release);
+            assert_eq!(
+                interp.eval_str(READS_SCRIPT.as_bytes()),
+                Code::Ok,
+                "{release:?}"
+            );
+            let result = String::from_utf8_lossy(&interp.result_bytes()).into_owned();
+            assert_eq!(result, expected, "{release:?}");
         }
     }
 }

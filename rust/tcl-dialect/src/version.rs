@@ -701,6 +701,18 @@ impl TclVersion {
         matches!(self, Self::V8_5)
     }
 
+    /// Whether a double read (`Tcl_GetDoubleFromObj`) of a held integer parses
+    /// its string rep, so a held `INT64_MIN` reads as the `-8` it is spelled
+    /// ([`Self::garbles_wide_min`]): 8.4's `SetDoubleFromAny` takes the
+    /// string, 8.5 widens the held integer. Measured on a computed `INT64_MIN`:
+    /// `format %.0f` and `binary format d` give `-8`, and `lsort -real [list
+    /// $n -9]` gives `-9 -8`, on tclsh 8.4.20; the digits and `-8 -9` on
+    /// 8.5.19.
+    #[must_use]
+    pub const fn double_reads_int_spelling(self) -> bool {
+        matches!(self, Self::V8_4)
+    }
+
     /// Whether the core implements `namespace path` (introduced in Tcl 8.5).
     #[must_use]
     pub const fn has_namespace_path(self) -> bool {

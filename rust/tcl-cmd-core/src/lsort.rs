@@ -37,6 +37,8 @@
 //!
 //! Semantics follow tclsh 9.0.
 
+use std::cmp::Ordering;
+
 use tcl_dialect::TclVersion;
 use tcl_syntax::list::split_list;
 use tcl_syntax::value::{ValueError, ValueOps};
@@ -282,57 +284,47 @@ pub fn prepare<O: ValueOps>(
         }));
     }
 
-    // Non-command: extract the key *bytes*, validate, sort, unique, build.
-    let mut items: Vec<(usize, Vec<u8>)> = Vec::with_capacity(logical);
-    // A `-real` key's range refusal is its typed read's: 8.4 refuses the
-    // spelling `1e-320`, not the double a computation holds.
-    let mut range_errors = Vec::new();
+    // Non-command: extract the keys, read each as its mode's type, sort,
+    // unique, build. A numeric key sorts by its typed read, which widens a
+    // held integer rather than reading its spelling (8.4 and 8.5 spell a
+    // held `INT64_MIN` `-8`).
+    let mut keys: Vec<(usize, O::Value)> = Vec::with_capacity(logical);
+    let mut ints: Vec<i64> = Vec::new();
     for l in 0..logical {
         let base = l * group;
         let key = index::drill(ops, &elems[base + group_offset], key_path, release)?;
         // An `-integer` key is a wide read: a beyond-wide one is C's overflow.
         if mode == SortMode::Integer {
-            ops.as_int(&key)?;
+            ints.push(ops.as_int(&key)?);
         }
-        if mode == SortMode::Real {
-            range_errors.push(sort::real_range_error(ops, &key));
-        }
-        items.push((base, ops.as_bytes(&key).to_vec()));
+        keys.push((base, key));
     }
-    // Validate real keys up front (Tcl errors on the first non-number); the
-    // integer ones were read as they were extracted.
-    if mode == SortMode::Real {
-        for ((_, k), range_error) in items.iter().zip(range_errors) {
-            if let Some(error) = range_error {
-                return Err(error.into());
-            }
-            if sort::parse_real(k).is_none() {
-                return Err(not_real(k));
-            }
+    let bases = match mode {
+        SortMode::Integer => {
+            let items = keys.iter().map(|(base, _)| *base).zip(ints).collect();
+            sorted_bases(items, increasing, unique, i64::cmp)
         }
-    }
-    items.sort_by(|a, b| {
-        let ord = sort::key_compare(mode, nocase, &a.1, &b.1);
-        if increasing { ord } else { ord.reverse() }
-    });
-    if unique {
-        // Keep the *last* of each equal run (C's `MergeLists` keeps the right
-        // element), so two inputs that compare equal but render differently
-        // yield the later one — `lsort -nocase -unique {A a}` → `a`,
-        // `lsort -integer -unique {01 1}` → `1`. `Vec::dedup_by` keeps the
-        // first, which is the wrong end.
-        let mut deduped: Vec<(usize, Vec<u8>)> = Vec::with_capacity(items.len());
-        for it in items.drain(..) {
-            if let Some(prev) = deduped.last()
-                && sort::key_compare(mode, nocase, &prev.1, &it.1).is_eq()
-            {
-                deduped.pop();
+        SortMode::Real => {
+            // Validated up front (Tcl errors on the first non-number), after
+            // every key is extracted.
+            let mut items = Vec::with_capacity(keys.len());
+            for (base, key) in &keys {
+                items.push((*base, real_key(ops, key)?));
             }
-            deduped.push(it);
+            sorted_bases(items, increasing, unique, |a: &f64, b: &f64| {
+                a.partial_cmp(b).unwrap_or(Ordering::Equal)
+            })
         }
-        items = deduped;
-    }
-    let bases: Vec<usize> = items.iter().map(|(b, _)| *b).collect();
+        SortMode::Ascii | SortMode::Dictionary => {
+            let items = keys
+                .iter()
+                .map(|(base, key)| (*base, ops.as_bytes(key).to_vec()))
+                .collect();
+            sorted_bases(items, increasing, unique, |a: &Vec<u8>, b: &Vec<u8>| {
+                sort::key_compare(mode, nocase, a, b)
+            })
+        }
+    };
     Ok(Lsort::Done(build_result(
         ops,
         &bases,
@@ -340,6 +332,51 @@ pub fn prepare<O: ValueOps>(
         group,
         indices_out,
     )))
+}
+
+/// A `-real` key's double: its typed read (`Tcl_GetDoubleFromObj`), whose
+/// range refusal stands (8.4 refuses the spelling `1e-320`, not the double a
+/// computation holds). A spelling the read refuses otherwise sorts as the
+/// float it parses as, or is the not-a-number error.
+fn real_key<O: ValueOps>(ops: &mut O, key: &O::Value) -> Result<f64, LsortError> {
+    match ops.as_double(key) {
+        Ok(f) => Ok(f),
+        Err(error @ ValueError::FloatRange(..)) => Err(error.into()),
+        Err(_) => {
+            let spelling = ops.as_bytes(key);
+            sort::parse_real(&spelling).ok_or_else(|| not_real(&spelling))
+        }
+    }
+}
+
+/// Sort `items` by `cmp` (stable), then `-unique` keeping the *last* of each
+/// equal run (C's `MergeLists` keeps the right element), so two inputs that
+/// compare equal but render differently yield the later one — `lsort -nocase
+/// -unique {A a}` → `a`, `lsort -integer -unique {01 1}` → `1`. Returns each
+/// survivor's base index.
+fn sorted_bases<K>(
+    mut items: Vec<(usize, K)>,
+    increasing: bool,
+    unique: bool,
+    cmp: impl Fn(&K, &K) -> Ordering,
+) -> Vec<usize> {
+    items.sort_by(|a, b| {
+        let ord = cmp(&a.1, &b.1);
+        if increasing { ord } else { ord.reverse() }
+    });
+    if !unique {
+        return items.into_iter().map(|(base, _)| base).collect();
+    }
+    let mut deduped: Vec<(usize, K)> = Vec::with_capacity(items.len());
+    for it in items {
+        if let Some(prev) = deduped.last()
+            && cmp(&prev.1, &it.1).is_eq()
+        {
+            deduped.pop();
+        }
+        deduped.push(it);
+    }
+    deduped.into_iter().map(|(base, _)| base).collect()
 }
 
 /// Run the `-command` stable merge sort over `cmp` (which returns the comparison

@@ -617,12 +617,13 @@ pub fn format(fmt: &[u8], args: &[&[u8]]) -> Result<Vec<u8>, CmdError> {
     format_with(fmt, args, &mut |_, _| None)
 }
 
-/// [`format`], a float field reading first the double its argument already
-/// holds, as `Tcl_GetDoubleFromObj` does before any spelling: `held(arg,
-/// None)` for an uncounted field's whole argument, `held(arg, Some(i))` for
-/// the `i`th element of a counted one. 8.4 refuses the spelling of a double
-/// it would hold (`1e-320`) and prints it in twelve digits, so the spelling
-/// alone does not give the value.
+/// [`format`], a float field reading first the double its argument's held
+/// number gives, as `Tcl_GetDoubleFromObj` does before any spelling:
+/// `held(arg, None)` for an uncounted field's whole argument, `held(arg,
+/// Some(i))` for the `i`th element of a counted one. 8.4 refuses the spelling
+/// of a double it would hold (`1e-320`) and prints it in twelve digits, and
+/// 8.5 spells a held `INT64_MIN` `-8`, so the spelling alone does not give
+/// the value.
 #[allow(clippy::too_many_lines)] // one match arm per Tcl field type — a flat dispatch reads best
 pub fn format_with(
     fmt: &[u8],
