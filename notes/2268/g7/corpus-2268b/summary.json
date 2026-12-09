@@ -1,0 +1,19 @@
+{
+ "base": "/tmp/claude-0/s/428506627600/scratchpad/bin/tcl-ci-base-2268",
+ "fix": "/tmp/claude-0/s/428506627600/scratchpad/bin/tcl-ci-fix-2268b",
+ "files": 2118,
+ "diag_differs": [
+  "tmp/tcllib-2.0/modules/tool/build/coroutine.tcl",
+  "tmp/tcllib-2.0/modules/doctools2toc/structure.tcl",
+  "tmp/tcllib-2.0/modules/pt/pt_peg_from_peg.tcl",
+  "tmp/tcllib-2.0/examples/mime/mbot/mbox.tcl",
+  "tmp/tcllib-2.0/modules/tool/tool.tcl",
+  "tmp/tcllib-2.0/modules/yaml/yaml.tcl",
+  "tmp/tcllib-2.0/sak.tcl",
+  "tmp/tcllib-2.0/modules/cmdline/cmdline.tcl",
+  "tmp/tcllib-2.0/modules/practcl/build/class/metaclass.tcl"
+ ],
+ "opt_differs": [
+  "tmp/tcllib-2.0/modules/simulation/random.tcl"
+ ]
+}

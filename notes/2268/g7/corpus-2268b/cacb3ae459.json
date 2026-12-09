@@ -1,0 +1,14 @@
+{
+ "file": "tmp/tcllib-2.0/sak.tcl",
+ "diag": false,
+ "diag_diff": "--- base\n+++ fix\n@@ -457,11 +457,4 @@\n         \"code\": \"W303\",\n         \"message\": \"Adjacent unbounded repetitions can divide the same input in multiple ways. Review matching cost on the target engine, especially for untrusted input.\"\n-      },\n-      {\n-        \"line\": 836,\n-        \"column\": 16,\n-        \"severity\": \"warning\",\n-        \"code\": \"W210\",\n-        \"message\": \"Variable 'names(name)' is read before it is set\"\n       },\n       {\n",
+ "diag_codes": [
+  1,
+  1
+ ],
+ "diag_stderr": [
+  "diagnostics=127 across 1 input(s)\n",
+  "diagnostics=126 across 1 input(s)\n"
+ ],
+ "opt": true
+}

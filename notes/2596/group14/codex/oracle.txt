@@ -19,3 +19,18 @@
 8.6.18 selfm: k o 
 9.0.5 selfm: k o 
 9.1.0 selfm: k o 
+8.6.18 [procshadow/a.tcl procshadow/d.tcl procshadow/b.tcl]: b a 
+8.6.18 [procshadow/a-renamed.tcl procshadow/d.tcl procshadow/b-renamed.tcl]: b a 
+8.6.18 [mixed/c.tcl mixed/a.tcl]: k o 
+8.6.18 [mixed/c.tcl mixed/a-renamed-kid.tcl]: k o 
+8.6.18 [mixed/c-renamed.tcl mixed/a-renamed-other.tcl]: k o 
+9.0.5 [procshadow/a.tcl procshadow/d.tcl procshadow/b.tcl]: b a 
+9.0.5 [procshadow/a-renamed.tcl procshadow/d.tcl procshadow/b-renamed.tcl]: b a 
+9.0.5 [mixed/c.tcl mixed/a.tcl]: k o 
+9.0.5 [mixed/c.tcl mixed/a-renamed-kid.tcl]: k o 
+9.0.5 [mixed/c-renamed.tcl mixed/a-renamed-other.tcl]: k o 
+9.1.0 [procshadow/a.tcl procshadow/d.tcl procshadow/b.tcl]: b a 
+9.1.0 [procshadow/a-renamed.tcl procshadow/d.tcl procshadow/b-renamed.tcl]: b a 
+9.1.0 [mixed/c.tcl mixed/a.tcl]: k o 
+9.1.0 [mixed/c.tcl mixed/a-renamed-kid.tcl]: k o 
+9.1.0 [mixed/c-renamed.tcl mixed/a-renamed-other.tcl]: k o 

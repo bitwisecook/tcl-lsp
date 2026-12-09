@@ -1,0 +1,14 @@
+{
+ "file": "tmp/tcllib-2.0/modules/cmdline/cmdline.tcl",
+ "diag": false,
+ "diag_diff": "--- base\n+++ fix\n@@ -130,4 +130,11 @@\n       },\n       {\n+        \"line\": 800,\n+        \"column\": 5,\n+        \"severity\": \"warning\",\n+        \"code\": \"W210\",\n+        \"message\": \"Variable 'multi' is read before it is set\"\n+      },\n+      {\n         \"line\": 806,\n         \"column\": 26,\n",
+ "diag_codes": [
+  1,
+  1
+ ],
+ "diag_stderr": [
+  "diagnostics=25 across 1 input(s)\n",
+  "diagnostics=26 across 1 input(s)\n"
+ ],
+ "opt": true
+}

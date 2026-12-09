@@ -1,0 +1,14 @@
+{
+ "file": "tmp/tcllib-2.0/examples/mime/mbot/mbox.tcl",
+ "diag": false,
+ "diag_diff": "--- base\n+++ fix\n@@ -37,18 +37,4 @@\n         \"code\": \"W212\",\n         \"message\": \"'variable' expects a variable name, got substitution ($token). Did you mean 'token'?\"\n-      },\n-      {\n-        \"line\": 102,\n-        \"column\": 21,\n-        \"severity\": \"hint\",\n-        \"code\": \"W211\",\n-        \"message\": \"Variable 'state(directory)' is set but never used\"\n-      },\n-      {\n-        \"line\": 106,\n-        \"column\": 21,\n-        \"severity\": \"hint\",\n-        \"code\": \"W211\",\n-        \"message\": \"Variable 'state(file)' is set but never used\"\n       },\n       {\n",
+ "diag_codes": [
+  1,
+  1
+ ],
+ "diag_stderr": [
+  "diagnostics=30 across 1 input(s)\n",
+  "diagnostics=28 across 1 input(s)\n"
+ ],
+ "opt": true
+}
