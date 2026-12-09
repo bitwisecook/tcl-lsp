@@ -1,0 +1,12 @@
+head 73fae777 base c15ee09e
+clean(+5m): 39G free
+build ok 2026-12-09 06:44:19.635434734 +0000
+after exit 0
+red [-p tcl-cli --test cli diag_marks_a_stub_declaration_outside_its_block] exit 101
+red hook exit 0
+green [-p tcl-cli --test cli diag_marks_a_stub_declaration_outside_its_block] exit 0
+suite tcl-compiler exit 0: 10530 passed, 0 failed, 6 ignored
+suite tcl-cli exit 0: 354 passed, 0 failed, 0 ignored
+suite tcl-lsp-core exit 0: 3712 passed, 0 failed, 0 ignored
+rust-check exit 2
+clean(+3m): 34G free

@@ -1,0 +1,98 @@
+==> SKIP_TCLSH=1 — skipping tclsh
+==> SKIP_TCLLIB=1 — skipping tcllib source
+==> SKIP_PYTHON_TK=1 — skipping python tk
+==> SKIP_NODE=1 — skipping node
+==> SKIP_KOTLINC=1 — skipping kotlinc
+==> rustup + Rust 1.100.1 (>= 1.100.1) + wasm32-wasip2/unknown targets already present
+==> SKIP_WASMTIME=1 — skipping wasmtime
+==> SKIP_BINARYEN=1 — skipping Binaryen
+==> SKIP_WASI_SDK=1 — skipping wasi-sdk
+==> SKIP_TSHARK=1 — skipping tshark
+==> SKIP_EMACS=1 — skipping emacs
+==> SKIP_XVFB=1 — skipping xvfb
+==> SKIP_OPENSSL=1 — skipping openssl
+==> SKIP_PING=1 — skipping ping
+==> SKIP_RGXG=1 — skipping rgxg
+==> SKIP_UV=1 — skipping uv
+==> ensure-test-deps: all dependencies satisfied
+==> Ensuring wasm32-unknown-unknown target (compiler-explorer WASM)
+    note: wasm-pack not found — 'cargo install wasm-pack' for 'make explorer-wasm'
+==> Checking top-level Rust workspace (fmt + clippy)
+   Compiling tcl-dialect v0.1.0 (/home/user/tcl-lsp/rust/tcl-dialect)
+    Checking tcl-core-types v0.1.0 (/home/user/tcl-lsp/rust/tcl-core-types)
+    Checking tcl-platform v0.1.0 (/home/user/tcl-lsp/rust/tcl-platform)
+    Checking tcl-userdirs v0.1.0 (/home/user/tcl-lsp/rust/tcl-userdirs)
+    Checking tcl-cache v0.1.0 (/home/user/tcl-lsp/rust/tcl-cache)
+    Checking tcl-host-native v0.1.0 (/home/user/tcl-lsp/rust/tcl-host-native)
+    Checking tcl-engine-api v0.1.0 (/home/user/tcl-lsp/rust/tcl-engine-api)
+   Compiling tcl-version v0.1.0 (/home/user/tcl-lsp/rust/tcl-version)
+    Checking tcl-sandbox v0.1.0 (/home/user/tcl-lsp/rust/tcl-sandbox)
+    Checking tcl-f5mku v0.1.0 (/home/user/tcl-lsp/rust/tcl-f5mku)
+   Compiling tcl-cli v0.1.0 (/home/user/tcl-lsp/rust/tcl-cli)
+   Compiling bigip-report-gen-rust v0.1.0 (/home/user/tcl-lsp/rust/bigip-report-gen/rust)
+   Compiling tcl-cshim v0.1.0 (/home/user/tcl-lsp/rust/tcl-cshim)
+    Checking tcl-lexer v0.1.0 (/home/user/tcl-lsp/rust/tcl-lexer)
+    Checking tcl-runtime-api v0.1.0 (/home/user/tcl-lsp/rust/tcl-runtime-api)
+    Checking tcl-test-support v0.1.0 (/home/user/tcl-lsp/rust/tcl-test-support)
+    Checking tcl-syntax v0.1.0 (/home/user/tcl-lsp/rust/tcl-syntax)
+    Checking tcl-cmd-core v0.1.0 (/home/user/tcl-lsp/rust/tcl-cmd-core)
+    Checking tcl-bytecode v0.1.0 (/home/user/tcl-lsp/rust/tcl-bytecode)
+    Checking tcl-pkg-model v0.1.0 (/home/user/tcl-lsp/rust/tcl-pkg-model)
+    Checking tcl-pkg v0.1.0 (/home/user/tcl-lsp/rust/tcl-pkg)
+    Checking tcl-regex v0.1.0 (/home/user/tcl-lsp/rust/tcl-regex)
+    Checking tcl-registry v0.1.0 (/home/user/tcl-lsp/rust/tcl-registry)
+    Checking tcl-compiler v0.1.0 (/home/user/tcl-lsp/rust/tcl-compiler)
+    Checking tcl-vm v0.1.0 (/home/user/tcl-lsp/rust/tcl-vm)
+    Checking tcl-runtime v0.1.0 (/home/user/tcl-lsp/runtime/rust)
+    Checking tcl-engine-wasm v0.1.0 (/home/user/tcl-lsp/rust/tcl-engine-wasm)
+    Checking tcl-irules v0.1.0 (/home/user/tcl-lsp/rust/tcl-irules)
+    Checking tcl-sslictcl v0.1.0 (/home/user/tcl-lsp/rust/tcl-sslictcl)
+    Checking tcl-engine-tclvm v0.1.0 (/home/user/tcl-lsp/rust/tcl-engine-tclvm)
+    Checking tcl-diagram v0.1.0 (/home/user/tcl-lsp/rust/tcl-diagram)
+    Checking tcl-spec-hooks v0.1.0 (/home/user/tcl-lsp/rust/tcl-spec-hooks)
+    Checking bpf-tcl-ir v0.1.0 (/home/user/tcl-lsp/rust/bpf-tcl-ir)
+    Checking tcl-debugger v0.1.0 (/home/user/tcl-lsp/rust/tcl-debugger)
+    Checking bpf-tcl-codegen v0.1.0 (/home/user/tcl-lsp/rust/bpf-tcl-codegen)
+    Checking bpf-tcl v0.1.0 (/home/user/tcl-lsp/rust/bpf-tcl)
+    Checking tcl-fuzz v0.1.0 (/home/user/tcl-lsp/rust/tcl-fuzz)
+    Checking tcl-bigip v0.1.0 (/home/user/tcl-lsp/rust/tcl-bigip)
+    Checking tcl-lsp-core v0.1.0 (/home/user/tcl-lsp/rust/tcl-lsp-core)
+    Checking tcl-bigip-query v0.1.0 (/home/user/tcl-lsp/rust/tcl-bigip-query)
+    Checking tcl-bigip-io v0.1.0 (/home/user/tcl-lsp/rust/tcl-bigip-io)
+    Checking tcl-irule-test v0.1.0 (/home/user/tcl-lsp/rust/tcl-irule-test)
+    Checking tcl-vm-cli v0.1.0 (/home/user/tcl-lsp/rust/tcl-vm-cli)
+    Checking tcl-spectcl v0.1.0 (/home/user/tcl-lsp/rust/tcl-spectcl)
+    Checking tcl-lsp-db v0.1.0 (/home/user/tcl-lsp/rust/tcl-lsp-db)
+    Checking f5-xc v0.1.0 (/home/user/tcl-lsp/rust/f5-xc)
+    Checking tcl-spec-studio v0.1.0 (/home/user/tcl-lsp/rust/tcl-spec-studio)
+    Checking tcl-explorer v0.1.0 (/home/user/tcl-lsp/rust/tcl-explorer)
+    Checking tcl-lsp-server v0.1.0 (/home/user/tcl-lsp/rust/tcl-lsp-server)
+    Checking tcl-cli-support v0.1.0 (/home/user/tcl-lsp/rust/tcl-cli-support)
+    Checking f5-cli v0.1.0 (/home/user/tcl-lsp/rust/f5-cli)
+    Checking xtask v0.1.0 (/home/user/tcl-lsp/rust/xtask)
+    Checking tcl-mcp v0.1.0 (/home/user/tcl-lsp/rust/tcl-mcp)
+error: use of `format!` to build up a string from an iterator
+    --> rust/tcl-cli/tests/cli.rs:1591:32
+     |
+1591 |         let indented: String = body.lines().map(|line| format!("    {line}\n")).collect();
+     |                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+help: call `fold` instead
+    --> rust/tcl-cli/tests/cli.rs:1591:45
+     |
+1591 |         let indented: String = body.lines().map(|line| format!("    {line}\n")).collect();
+     |                                             ^^^
+help: ... and use the `write!` macro here
+    --> rust/tcl-cli/tests/cli.rs:1591:56
+     |
+1591 |         let indented: String = body.lines().map(|line| format!("    {line}\n")).collect();
+     |                                                        ^^^^^^^^^^^^^^^^^^^^^^^
+     = note: this can be written more efficiently by appending to a `String` directly
+     = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#format_collect
+     = note: `-D clippy::format-collect` implied by `-D warnings`
+     = help: to override `-D warnings` add `#[allow(clippy::format_collect)]`
+
+error: could not compile `tcl-cli` (test "cli") due to 1 previous error
+warning: build failed, waiting for other jobs to finish...
+make[1]: *** [Makefile:1471: _check-rust-pr] Error 101
+make: *** [Makefile:1453: check-rust-pr] Error 2

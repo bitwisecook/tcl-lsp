@@ -98,3 +98,6 @@ under `ulimit -v 4000000` (`codex-p1-red.log`: `memory allocation of 24000000000
 Suites in wt-2437: tcl-cmd-core 204, tcl-registry 1471, tcl-vm 1750 (+2 needing the pinned 9.0.5 source tree under
 `tmp/`, absent from that worktree; they pass in the main worktree). Disk filled during prep-pr there; reran gates in
 the main worktree.
+Main worktree, `p1-suites-gates.txt` (--no-fail-fast, C.UTF-8): tcl-vm 1752 (all, the 9.0.5 tree present),
+tcl-compiler 10529, tcl-cli 355; vt check OK; rust-check and prep-pr pass on 7e34fc9c. Pushed 7e34fc9c to PR #2877;
+replied on Codex thread 4852154652 (reply 4852917487) and resolved it; PR body updated.

@@ -1,0 +1,197 @@
+diff --git a/docs/design/contracts/dialect-stubs.md b/docs/design/contracts/dialect-stubs.md
+index 753dfdd9..07b46631 100644
+--- a/docs/design/contracts/dialect-stubs.md
++++ b/docs/design/contracts/dialect-stubs.md
+@@ -37,8 +37,9 @@ Stub blocks are bracketed by `# tcl-lsp: stubs-begin` and
+ A `# tcl-lsp: stub` declaration outside a block declares nothing and draws
+ `W153` on its line (#2365): the one stub scan (`scan_document_stubs`) records
+ each prefixed line the grammar accepts outside a block, and the analyser
+-reports the ones the lexer confirms as comments (`script_comment_facts`, the
+-walk `# noqa` reads), so the same text inside braced data stays silent.
++reports the ones the lexer confirms as comments (`document_script_comment_facts`,
++the walk `# noqa` reads, which also walks a body a stub declares), so the same
++text inside braced data stays silent.
+ 
+ ```tcl
+ # tcl-lsp: stubs-begin
+diff --git a/docs/kcs/codes/kcs-diagnostic-w153-stub-outside-block.md b/docs/kcs/codes/kcs-diagnostic-w153-stub-outside-block.md
+index 9937bd86..d1c9c625 100644
+--- a/docs/kcs/codes/kcs-diagnostic-w153-stub-outside-block.md
++++ b/docs/kcs/codes/kcs-diagnostic-w153-stub-outside-block.md
+@@ -54,7 +54,9 @@ Put the declaration inside a stubs block:
+ 
+ A comment without the `tcl-lsp:` prefix, such as `# stub db_eval {sql}`, is an
+ ordinary comment. A line that is not a declaration the stub grammar accepts,
+-and text inside a braced value such as `set help {…}`, are not checked.
++and text inside a braced value such as `set help {…}`, are not checked. A
++script argument is checked whether a built-in command or one of the document's
++own stubs (`script:body`) declares it.
+ 
+ ## How to suppress
+ 
+diff --git a/rust/tcl-cli/tests/cli.rs b/rust/tcl-cli/tests/cli.rs
+index eacf14a9..a1bc2c77 100644
+--- a/rust/tcl-cli/tests/cli.rs
++++ b/rust/tcl-cli/tests/cli.rs
+@@ -1209,6 +1209,14 @@ fn diag_marks_a_stub_declaration_outside_its_block() {
+         vec![at("W153", 2, 5)],
+         "a comment in a procedure body is a comment"
+     );
++    assert_eq!(
++        rows(
++            "# tcl-lsp: stubs-begin\n# tcl-lsp: stub wrapper {script:body}\n# tcl-lsp: stubs-end\n\
++             wrapper {\n# tcl-lsp: stub missing {}\nmissing\n}\n"
++        ),
++        vec![at("W123", 6, 1), at("W153", 5, 1)],
++        "a comment in a body a stub declares is a comment"
++    );
+ }
+ 
+ /// #2613 (a): a proc another input defines, or a literal `source` target
+diff --git a/rust/tcl-compiler/src/analyser/diagnostics/validity.rs b/rust/tcl-compiler/src/analyser/diagnostics/validity.rs
+index 2307c056..335b9bd0 100644
+--- a/rust/tcl-compiler/src/analyser/diagnostics/validity.rs
++++ b/rust/tcl-compiler/src/analyser/diagnostics/validity.rs
+@@ -4170,19 +4170,23 @@ options. To unset a variable whose name begins with `-`, put `--` before it \
+     /// block (#2365): the stub grammar accepts the line and the block rule
+     /// discards it, so a call it names stays unknown (`W123`) with nothing
+     /// on the line that caused it. Only a lexer-confirmed comment
+-    /// ([`script_comment_facts`](crate::analyser::utils::script_comment_facts),
+-    /// the walk `# noqa` reads) is reported, so the same text inside braced
+-    /// data stays silent. The walk runs only when the stub scan found a
++    /// ([`document_script_comment_facts`](crate::analyser::utils::document_script_comment_facts),
++    /// the walk `# noqa` reads, over the document's stub declarations too) is
++    /// reported, so the same text inside braced data stays silent and a body a
++    /// stub declares is walked. The walk runs only when the stub scan found a
+     /// candidate.
+     pub(in crate::analyser) fn emit_w153_stubs_outside_block(&mut self, source: &str) {
+         if self.stubs_outside_block.is_empty() {
+             return;
+         }
+         let generation = crate::environment_ingress::context_for_profile(self.profile);
+-        let comments = crate::analyser::utils::script_comment_facts(
++        let comments = crate::analyser::utils::document_script_comment_facts(
+             source,
+             tcl_lexer::LexerConfig::for_file_grammar(self.profile.grammar),
+-            generation.commands(),
++            tcl_registry::model::DocumentCommandSurface::new(
++                generation.commands(),
++                self.declared_commands.as_ref(),
++            ),
+         );
+         for line in std::mem::take(&mut self.stubs_outside_block) {
+             let Some(comment) = comments
+diff --git a/rust/tcl-compiler/src/analyser/utils.rs b/rust/tcl-compiler/src/analyser/utils.rs
+index 1efc8f29..a2add99a 100644
+--- a/rust/tcl-compiler/src/analyser/utils.rs
++++ b/rust/tcl-compiler/src/analyser/utils.rs
+@@ -367,7 +367,23 @@ pub fn script_comment_facts(
+     config: tcl_lexer::LexerConfig,
+     registry: &tcl_registry::CommandRegistry,
+ ) -> Vec<ScriptCommentFact> {
+-    CommentLineWalker::new(source, config, registry).collect()
++    document_script_comment_facts(
++        source,
++        config,
++        tcl_registry::model::DocumentCommandSurface::new(registry, None),
++    )
++}
++
++/// [`script_comment_facts`] over a document's whole command surface: a body
++/// or lambda role the document's own stub declarations state is walked like a
++/// catalogued one, nearest wins.
++#[must_use]
++pub fn document_script_comment_facts(
++    source: &str,
++    config: tcl_lexer::LexerConfig,
++    surface: tcl_registry::model::DocumentCommandSurface<'_>,
++) -> Vec<ScriptCommentFact> {
++    CommentLineWalker::new(source, config, surface).collect()
+ }
+ 
+ /// Lexer-fact walk over every registry-declared script shape.  This is shared
+@@ -377,6 +393,7 @@ struct CommentLineWalker<'a> {
+     whole: &'a str,
+     config: tcl_lexer::LexerConfig,
+     registry: &'a CommandRegistry,
++    surface: tcl_registry::model::DocumentCommandSurface<'a>,
+     identities: crate::realm::CommandBindingRealm,
+     line_index: tcl_lexer::LineIndex,
+     availability: Option<SurfaceQuery<'static>>,
+@@ -385,11 +402,17 @@ struct CommentLineWalker<'a> {
+ }
+ 
+ impl<'a> CommentLineWalker<'a> {
+-    fn new(whole: &'a str, config: tcl_lexer::LexerConfig, registry: &'a CommandRegistry) -> Self {
++    fn new(
++        whole: &'a str,
++        config: tcl_lexer::LexerConfig,
++        surface: tcl_registry::model::DocumentCommandSurface<'a>,
++    ) -> Self {
++        let registry = surface.commands();
+         Self {
+             whole,
+             config,
+             registry,
++            surface,
+             identities: crate::realm::document_realm_bindings_with_config(whole, config, registry),
+             line_index: tcl_lexer::LineIndex::new(whole),
+             availability: registry
+@@ -466,10 +489,7 @@ impl<'a> CommentLineWalker<'a> {
+             );
+             let member = definition_grammar.and_then(|grammar| grammar.member(&name));
+             let body_indices = member.map_or_else(
+-                || {
+-                    self.registry
+-                        .arg_indices_for_role(&name, &args, ArgRole::Body)
+-                },
++                || self.surface.arg_indices_for_role(&name, &args, ArgRole::Body),
+                 |_| {
+                     definition_grammar
+                         .expect("member has grammar")
+@@ -580,7 +600,7 @@ impl<'a> CommentLineWalker<'a> {
+         depth: u32,
+     ) {
+         for index in self
+-            .registry
++            .surface
+             .arg_indices_for_role(name, args, ArgRole::LambdaLiteral)
+         {
+             let Some(&token) = command.arg_tokens().get(index) else {
+@@ -2430,6 +2450,36 @@ mod tests {
+         );
+     }
+ 
++    /// A body a document's stub declares is walked like a catalogued one
++    /// (#2365): the comment in `wrapper`'s script is a fact only when the
++    /// walk reads the declaration.
++    #[test]
++    fn document_script_comment_facts_reads_stub_declared_body_roles() {
++        let src = "# tcl-lsp: stubs-begin\n# tcl-lsp: stub wrapper {script:body}\n\
++                   # tcl-lsp: stubs-end\nwrapper {\n    # inside\n    puts ok\n}\n";
++        let profile =
++            tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile();
++        let context = tcl_registry::model::ingress::static_context_for_profile(profile);
++        let config = tcl_lexer::LexerConfig::for_file_dialect("tcl8.6");
++        let declared = super::super::types::build_declared_surface(&scan_source_for_stubs(src).0);
++        let inside = |facts: &[ScriptCommentFact]| facts.iter().any(|fact| fact.line == 4);
++        assert!(
++            inside(&document_script_comment_facts(
++                src,
++                config,
++                tcl_registry::model::DocumentCommandSurface::new(
++                    context.commands(),
++                    Some(&declared)
++                ),
++            )),
++            "the declared body's comment is a fact"
++        );
++        assert!(
++            !inside(&script_comment_facts(src, config, context.commands())),
++            "without the declaration the word is data"
++        );
++    }
++
+     #[test]
+     fn alias_to_user_proc_named_method_keeps_final_braced_data_inert() {
+         // Tclsh executes the user proc through the alias; `# inert data` is
