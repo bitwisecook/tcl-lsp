@@ -1103,6 +1103,7 @@ impl Analyser {
                             super::state::InterpState {
                                 safe,
                                 load_time: body_site.is_none(),
+                                path: key.clone(),
                                 ..Default::default()
                             },
                         );
@@ -3291,8 +3292,8 @@ impl Analyser {
         if (literal_path || resolved_dynamic.is_some())
             && !self
                 .interpreters
-                .get(&key)
-                .is_some_and(|state| in_body || state.load_time)
+                .values()
+                .any(|state| state.path == key && (in_body || state.load_time))
             && let Some(tok) = arg_tokens.get(1)
         {
             self.pending_w140.push(super::state::PendingInterpEval {
@@ -3616,10 +3617,11 @@ impl Analyser {
         };
         self.created_interp_keys.insert(key.clone());
         self.interpreters.insert(
-            key,
+            key.clone(),
             super::state::InterpState {
                 safe,
                 load_time,
+                path: key,
                 ..Default::default()
             },
         );
@@ -3637,7 +3639,11 @@ impl Analyser {
                 continue;
             }
             let key = self.qualified_interp_key(word);
-            if self.interpreters.remove(&key).is_some() {
+            // The path names the interpreter wherever a `rename` moved the
+            // command that handles it (`InterpState::path`).
+            let known = self.interpreters.len();
+            self.interpreters.retain(|_, state| state.path != key);
+            if self.interpreters.len() != known {
                 *self.interp_epochs.entry(key).or_insert(0) += 1;
             }
         }
@@ -5550,7 +5556,9 @@ impl Analyser {
                         .entry(new_interp_key.clone())
                         .or_insert(0) += 1;
                 }
-                self.created_interp_keys.insert(new_interp_key.clone());
+                // The handle moves; the interpreter's path, which `interp
+                // eval` names, does not, so the rename creates no child
+                // (`InterpState::path`).
                 self.interpreters.insert(new_interp_key, state);
             }
         }

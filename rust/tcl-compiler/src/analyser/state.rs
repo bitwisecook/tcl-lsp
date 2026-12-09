@@ -157,6 +157,12 @@ pub(super) struct InterpState {
     /// a procedure or method body runs only when called, so a load-time
     /// `interp eval` cannot count on it (W140).
     pub load_time: bool,
+    /// The path `interp eval` names this interpreter by. The map holds the
+    /// state under the command that handles it, which `rename c d` moves to
+    /// `d` while the path stays `c`: tclsh 8.4.20 to 9.1.0 then run `d eval`
+    /// and `interp eval c`, and fail `interp eval d` with `could not find
+    /// interpreter "d"` (W140).
+    pub path: String,
 }
 
 /// One child-interpreter evaluation context on the walk stack — the
@@ -3421,7 +3427,6 @@ impl Analyser {
         self.flush_disabled_command_diagnostics();
         self.flush_w143_diagnostics();
         self.flush_w304_diagnostics();
-        self.flush_w140_diagnostics();
         self.flush_var_literal_checks();
         // Decide every version-gated option relationship *before* the arity
         // flush: a conflict the resolved floor has is promoted onto
@@ -3442,6 +3447,9 @@ impl Analyser {
         self.emit_package_require_ordering_hints(&diag_registry);
         self.emit_variable_usage_diagnostics();
         self.emit_cfg_ssa_diagnostics_inner(source, reuse_bindings);
+        // The CFG pass decides W140 over the module's load order; this decides
+        // whatever it left, when the unit could not be built.
+        self.flush_w140_diagnostics(None);
         self.flush_loop_terminations();
         self.flush_objdefine_abort_diagnostics();
         self.emit_lexer_warning_diagnostics();
