@@ -1,0 +1,13 @@
+== gates/test-tcl-lsp-core.log
+passed 3712 failed 0
+== gates/test-tcl-lsp-server.log
+passed 2489 failed 0
+== rust-check: rc=0
+     Running `target/debug/xtask dialect-drift`
+dialect-drift: OK (no default-grammar re-lex, name-resolved grammar or bare document list split outside the owners; document text reads under the ingress-resolved grammar)
+ok: every xtask gate is reachable from xtask-check
+== prep-pr: rc=0
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.11s
+
+make[1]: Leaving directory '/home/user/wt-2611'
