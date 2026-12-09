@@ -1469,11 +1469,6 @@ mod tests {
         assert_trait(&traits, "var", ProcArgTrait::VarWrite);
     }
 
-    /// The frame level the trait map cannot record.  Pinned against tclsh
-    /// 9.0.4 and 8.6.14 (byte-identical): with `proc q {n} {upvar L $n a; set
-    /// a 1}` called as `q y` from a proc, the caller's `y` exists afterwards
-    /// only for `L` = `1` (or an omitted level).  `0` aliases the callee's
-    /// own frame, `#0` the global one, `2` the caller's caller.
     /// A parameter runs as a script in the caller's frame only from a
     /// top-level `uplevel` at level 1 whose script is that one word, and only
     /// while no word of the body spells it bare (#2551).
@@ -1510,6 +1505,11 @@ mod tests {
         assert!(variadic.is_empty());
     }
 
+    /// The frame level the trait map cannot record.  Pinned against tclsh
+    /// 9.0.4 and 8.6.14 (byte-identical): with `proc q {n} {upvar L $n a; set
+    /// a 1}` called as `q y` from a proc, the caller's `y` exists afterwards
+    /// only for `L` = `1` (or an omitted level).  `0` aliases the callee's
+    /// own frame, `#0` the global one, `2` the caller's caller.
     #[test]
     fn caller_frame_upvar_params_accepts_only_the_caller_frame_level() {
         let registry = CommandRegistry::build_default();
