@@ -1,0 +1,177 @@
+== red on 3606419ca7 with HEAD~1: rust/tcl-compiler/src/command_binding.rs rust/tcl-compiler/src/compilation_unit.rs rust/tcl-compiler/src/analyser/state.rs rust/tcl-compiler/src/value_transfer.rs
+red test exit 101
+test optimiser::propagation::tests::o129_leaves_a_builtin_the_document_declares ... FAILED
+test analyser::diagnostics::tests::a_substituted_container_is_read_as_its_route_evaluates_it ... FAILED
+thread 'optimiser::propagation::tests::o129_leaves_a_builtin_the_document_declares' (8736) panicked at rust/tcl-compiler/src/optimiser/propagation.rs:4809:9:
+thread 'analyser::diagnostics::tests::a_substituted_container_is_read_as_its_route_evaluates_it' (8735) panicked at rust/tcl-compiler/src/analyser/diagnostics/tests.rs:2236:9:
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 7003 filtered out; finished in 0.29s
+== red probe /home/user/tracker/notes/2438/w2438_stub.tcl
+binary   /home/user/tcl-lsp/target/debug/tcl  mtime 2026-12-09T12:02:07Z  fresh (newest source rust/tcl-compiler/src/value_transfer.rs 2026-12-09T11:58:56Z)
+run      /home/user/tcl-lsp/target/debug/tcl diag --json --show-suppressed --enable W242 /home/user/tracker/notes/2438/w2438_stub.tcl  -> exit 1
+positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units
+FILE                                          DIALECT  LINE1:COL1  LINE0:COL0  SEVERITY  CODE           MESSAGE
+/home/user/tracker/notes/2438/w2438_stub.tcl  auto     2:1         1:0         warning   W116           Stub command 'split' shadows built-in command.
+/home/user/tracker/notes/2438/w2438_stub.tcl  auto     7:11        6:10        warning   W230           Index '9' resolves to 9 (list has 3 elements); lindex silently returns empty string.
+/home/user/tracker/notes/2438/w2438_stub.tcl  auto     -           -           -         optimiser(27)  [suppressed: optimiser-off] optimiser not run on this surface
+FILE                                          DIALECT  RUN_EXIT  DIAGNOSTICS  SUPPRESSED  SHOWN
+/home/user/tracker/notes/2438/w2438_stub.tcl  auto     1         2            1           3
+(each count is from parsed JSON with the input present in the output; 0 is a real zero)
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-09T12:02:07Z  fresh (newest source rust/tcl-compiler/src/value_transfer.rs 2026-12-09T11:58:56Z)
+root     /home/user/tracker/notes/2438
+file     w2438_stub.tcl  (positionEncoding utf-16)
+2 diagnostic(s) (settled publishDiagnostics)
+FILE            LINE1:COL1  LINE0:COL0  SEVERITY  CODE  MESSAGE
+w2438_stub.tcl  2:1         1:0         warning   W116  Stub command 'split' shadows built-in command.
+w2438_stub.tcl  7:11        6:10        warning   W230  Index '9' resolves to 9 (list has 3 elements); lindex silently returns empty string.
+== red probe /home/user/tracker/notes/2438/w2438_lattice_stub.tcl
+binary   /home/user/tcl-lsp/target/debug/tcl  mtime 2026-12-09T12:02:07Z  fresh (newest source rust/tcl-compiler/src/value_transfer.rs 2026-12-09T11:58:56Z)
+run      /home/user/tcl-lsp/target/debug/tcl diag --json --show-suppressed --enable W242 /home/user/tracker/notes/2438/w2438_lattice_stub.tcl  -> exit 1
+positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units
+FILE                                                  DIALECT  LINE1:COL1  LINE0:COL0  SEVERITY  CODE           MESSAGE
+/home/user/tracker/notes/2438/w2438_lattice_stub.tcl  auto     2:1         1:0         warning   W116           Stub command 'split' shadows built-in command.
+/home/user/tracker/notes/2438/w2438_lattice_stub.tcl  auto     6:17        5:16        warning   W230           Index '9' resolves to 9 (list has 3 elements); lindex silently returns empty string.
+/home/user/tracker/notes/2438/w2438_lattice_stub.tcl  auto     -           -           -         optimiser(27)  [suppressed: optimiser-off] optimiser not run on this surface
+FILE                                                  DIALECT  RUN_EXIT  DIAGNOSTICS  SUPPRESSED  SHOWN
+/home/user/tracker/notes/2438/w2438_lattice_stub.tcl  auto     1         2            1           3
+(each count is from parsed JSON with the input present in the output; 0 is a real zero)
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-09T12:02:07Z  fresh (newest source rust/tcl-compiler/src/value_transfer.rs 2026-12-09T11:58:56Z)
+root     /home/user/tracker/notes/2438
+file     w2438_lattice_stub.tcl  (positionEncoding utf-16)
+2 diagnostic(s) (settled publishDiagnostics)
+FILE                    LINE1:COL1  LINE0:COL0  SEVERITY  CODE  MESSAGE
+w2438_lattice_stub.tcl  2:1         1:0         warning   W116  Stub command 'split' shadows built-in command.
+w2438_lattice_stub.tcl  6:17        5:16        warning   W230  Index '9' resolves to 9 (list has 3 elements); lindex silently returns empty string.
+Updated 4 paths from the index
+restored: 0 changed
+== red opt /home/user/tracker/notes/2438/w2438_lattice_plain.tcl
+puts {a b c}
+set l {a b c}
+puts {}
+
+
+# -------------
+# optimised: 3 rewrite(s)
+# O129  Fold constant builtin command substitution
+# O129  Fold constant builtin command substitution
+# O118  Fold constant lindex command
+== red opt /home/user/tracker/notes/2438/w2438_lattice_stub.tcl
+# tcl-lsp: stubs-begin
+# tcl-lsp: stub split {args}
+# tcl-lsp: stubs-end
+puts {a b c}
+set l {a b c}
+puts {}
+
+
+# -------------
+# optimised: 3 rewrite(s)
+# O129  Fold constant builtin command substitution
+# O129  Fold constant builtin command substitution
+prune: removed 554 units; 29G free
+== green
+green exit 0
+test optimiser::propagation::tests::o129_leaves_a_builtin_the_document_declares ... ok
+test analyser::diagnostics::tests::a_substituted_container_is_read_as_its_route_evaluates_it ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 7003 filtered out; finished in 0.34s
+== probe /home/user/tracker/notes/2438/w2438_stub.tcl
+binary   /home/user/tcl-lsp/target/debug/tcl  mtime 2026-12-09T12:05:24Z  fresh (newest source rust/tcl-compiler/src/value_transfer.rs 2026-12-09T12:02:17Z)
+run      /home/user/tcl-lsp/target/debug/tcl diag --json --show-suppressed --enable W242 /home/user/tracker/notes/2438/w2438_stub.tcl  -> exit 1
+positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units
+FILE                                          DIALECT  LINE1:COL1  LINE0:COL0  SEVERITY  CODE           MESSAGE
+/home/user/tracker/notes/2438/w2438_stub.tcl  auto     2:1         1:0         warning   W116           Stub command 'split' shadows built-in command.
+/home/user/tracker/notes/2438/w2438_stub.tcl  auto     -           -           -         optimiser(27)  [suppressed: optimiser-off] optimiser not run on this surface
+FILE                                          DIALECT  RUN_EXIT  DIAGNOSTICS  SUPPRESSED  SHOWN
+/home/user/tracker/notes/2438/w2438_stub.tcl  auto     1         1            1           2
+(each count is from parsed JSON with the input present in the output; 0 is a real zero)
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-09T12:05:24Z  fresh (newest source rust/tcl-compiler/src/value_transfer.rs 2026-12-09T12:02:17Z)
+root     /home/user/tracker/notes/2438
+file     w2438_stub.tcl  (positionEncoding utf-16)
+1 diagnostic(s) (settled publishDiagnostics)
+FILE            LINE1:COL1  LINE0:COL0  SEVERITY  CODE  MESSAGE
+w2438_stub.tcl  2:1         1:0         warning   W116  Stub command 'split' shadows built-in command.
+== probe /home/user/tracker/notes/2438/w2438_lattice_stub.tcl
+binary   /home/user/tcl-lsp/target/debug/tcl  mtime 2026-12-09T12:05:24Z  fresh (newest source rust/tcl-compiler/src/value_transfer.rs 2026-12-09T12:02:17Z)
+run      /home/user/tcl-lsp/target/debug/tcl diag --json --show-suppressed --enable W242 /home/user/tracker/notes/2438/w2438_lattice_stub.tcl  -> exit 1
+positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units
+FILE                                                  DIALECT  LINE1:COL1  LINE0:COL0  SEVERITY  CODE           MESSAGE
+/home/user/tracker/notes/2438/w2438_lattice_stub.tcl  auto     2:1         1:0         warning   W116           Stub command 'split' shadows built-in command.
+/home/user/tracker/notes/2438/w2438_lattice_stub.tcl  auto     -           -           -         optimiser(27)  [suppressed: optimiser-off] optimiser not run on this surface
+FILE                                                  DIALECT  RUN_EXIT  DIAGNOSTICS  SUPPRESSED  SHOWN
+/home/user/tracker/notes/2438/w2438_lattice_stub.tcl  auto     1         1            1           2
+(each count is from parsed JSON with the input present in the output; 0 is a real zero)
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-09T12:05:24Z  fresh (newest source rust/tcl-compiler/src/value_transfer.rs 2026-12-09T12:02:17Z)
+root     /home/user/tracker/notes/2438
+file     w2438_lattice_stub.tcl  (positionEncoding utf-16)
+1 diagnostic(s) (settled publishDiagnostics)
+FILE                    LINE1:COL1  LINE0:COL0  SEVERITY  CODE  MESSAGE
+w2438_lattice_stub.tcl  2:1         1:0         warning   W116  Stub command 'split' shadows built-in command.
+== probe /home/user/tracker/notes/2438/w2438_lattice_plain.tcl
+binary   /home/user/tcl-lsp/target/debug/tcl  mtime 2026-12-09T12:05:24Z  fresh (newest source rust/tcl-compiler/src/value_transfer.rs 2026-12-09T12:02:17Z)
+run      /home/user/tcl-lsp/target/debug/tcl diag --json --show-suppressed --enable W242 /home/user/tracker/notes/2438/w2438_lattice_plain.tcl  -> exit 1
+positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units
+FILE                                                   DIALECT  LINE1:COL1  LINE0:COL0  SEVERITY  CODE           MESSAGE
+/home/user/tracker/notes/2438/w2438_lattice_plain.tcl  auto     3:17        2:16        warning   W230           Index '9' resolves to 9 (list has 3 elements); lindex silently returns empty string.
+/home/user/tracker/notes/2438/w2438_lattice_plain.tcl  auto     -           -           -         optimiser(27)  [suppressed: optimiser-off] optimiser not run on this surface
+FILE                                                   DIALECT  RUN_EXIT  DIAGNOSTICS  SUPPRESSED  SHOWN
+/home/user/tracker/notes/2438/w2438_lattice_plain.tcl  auto     1         1            1           2
+(each count is from parsed JSON with the input present in the output; 0 is a real zero)
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-09T12:05:24Z  fresh (newest source rust/tcl-compiler/src/value_transfer.rs 2026-12-09T12:02:17Z)
+root     /home/user/tracker/notes/2438
+file     w2438_lattice_plain.tcl  (positionEncoding utf-16)
+1 diagnostic(s) (settled publishDiagnostics)
+FILE                     LINE1:COL1  LINE0:COL0  SEVERITY  CODE  MESSAGE
+w2438_lattice_plain.tcl  3:17        2:16        warning   W230  Index '9' resolves to 9 (list has 3 elements); lindex silently returns empty string.
+== probe /home/user/tracker/notes/2438/w2438_nested.tcl
+binary   /home/user/tcl-lsp/target/debug/tcl  mtime 2026-12-09T12:05:24Z  fresh (newest source rust/tcl-compiler/src/value_transfer.rs 2026-12-09T12:02:17Z)
+run      /home/user/tcl-lsp/target/debug/tcl diag --json --show-suppressed --enable W242 /home/user/tracker/notes/2438/w2438_nested.tcl  -> exit 1
+positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units
+FILE                                            DIALECT  LINE1:COL1  LINE0:COL0  SEVERITY  CODE           MESSAGE
+/home/user/tracker/notes/2438/w2438_nested.tcl  auto     1:40        0:39        warning   W232           string index: '9' resolves to 9 (string has 3 characters); returns empty string.
+/home/user/tracker/notes/2438/w2438_nested.tcl  auto     -           -           -         optimiser(27)  [suppressed: optimiser-off] optimiser not run on this surface
+FILE                                            DIALECT  RUN_EXIT  DIAGNOSTICS  SUPPRESSED  SHOWN
+/home/user/tracker/notes/2438/w2438_nested.tcl  auto     1         1            1           2
+(each count is from parsed JSON with the input present in the output; 0 is a real zero)
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-09T12:05:24Z  fresh (newest source rust/tcl-compiler/src/value_transfer.rs 2026-12-09T12:02:17Z)
+root     /home/user/tracker/notes/2438
+file     w2438_nested.tcl  (positionEncoding utf-16)
+1 diagnostic(s) (settled publishDiagnostics)
+FILE              LINE1:COL1  LINE0:COL0  SEVERITY  CODE  MESSAGE
+w2438_nested.tcl  1:40        0:39        warning   W232  string index: '9' resolves to 9 (string has 3 characters); returns empty string.
+tcl-compiler exit 0
+  passed 10531 failed 0
+real	5m46.640s
+tcl-lsp-core exit 0
+  passed 3712 failed 0
+real	2m7.023s
+tcl-lsp-db exit 0
+  passed 148 failed 0
+real	4m13.346s
+tcl-cli exit 0
+  passed 353 failed 0
+real	16m2.171s
+PIPE DONE
+== green opt /home/user/tracker/notes/2438/w2438_lattice_plain.tcl
+puts {a b c}
+set l {a b c}
+puts {}
+
+
+# -------------
+# optimised: 3 rewrite(s)
+# O129  Fold constant builtin command substitution
+# O129  Fold constant builtin command substitution
+# O118  Fold constant lindex command
+== green opt /home/user/tracker/notes/2438/w2438_lattice_stub.tcl
+# tcl-lsp: stubs-begin
+# tcl-lsp: stub split {args}
+# tcl-lsp: stubs-end
+puts [split a,b,c ,]
+set l [split a,b,c ,]
+puts [lindex $l 9]
+prune: removed 88 units; 18G free
+== rust-check on 3606419ca7
+rust-check exit 2
+real	0m14.225s
+21:Diff in /home/user/tcl-lsp/rust/tcl-compiler/src/compilation_unit.rs:2022:
+39:Diff in /home/user/tcl-lsp/rust/tcl-compiler/src/optimiser/propagation.rs:4804:
+GATES DONE

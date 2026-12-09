@@ -1,0 +1,10 @@
+len 2
+cp1252 3f
+ebcdic 6f
+iso8859-2 3f
+koi8-r 3f
+ascii 3f
+iso8859-1 3f
+identity err unknown encoding "identity"
+cp1252 mixed 613f62
+ebcdic mixed 816f82

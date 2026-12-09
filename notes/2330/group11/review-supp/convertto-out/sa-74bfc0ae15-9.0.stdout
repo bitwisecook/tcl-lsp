@@ -1,0 +1,8 @@
+len 1
+cp1252 err unexpected character at index 0: 'U+01F600'
+ebcdic err unexpected character at index 0: 'U+01F600'
+iso8859-2 err unexpected character at index 0: 'U+01F600'
+koi8-r err unexpected character at index 0: 'U+01F600'
+ascii err unexpected character at index 0: 'U+01F600'
+iso8859-1 err unexpected character at index 0: 'U+01F600'
+identity err unknown encoding "identity"

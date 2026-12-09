@@ -1,0 +1,7 @@
+{
+ "base": "/tmp/claude-0/s/428506627600/scratchpad/bin/tcl-ci-base-2268",
+ "fix": "/tmp/claude-0/s/428506627600/scratchpad/bin/tcl-ci-fix-2259c",
+ "files": 2118,
+ "diag_differs": [],
+ "opt_differs": []
+}

@@ -1,0 +1,70 @@
+f1.tcl 8.4 dialect=tcl8.4 MATCH orig=('2\n', '', 0) opt=('2\n', '', 0) codes=['O100', 'O103'] optexit=0
+f1.tcl 8.5 dialect=tcl8.5 MATCH orig=('2\n', '', 0) opt=('2\n', '', 0) codes=['O100', 'O103'] optexit=0
+f1.tcl 8.6 dialect=tcl8.6 MATCH orig=('2\n', '', 0) opt=('2\n', '', 0) codes=['O100', 'O103'] optexit=0
+f1.tcl 9.0 dialect=tcl9.0 MATCH orig=('2\n', '', 0) opt=('2\n', '', 0) codes=['O100', 'O103'] optexit=0
+f1.tcl 9.1 dialect=tcl9.1 MATCH orig=('2\n', '', 0) opt=('2\n', '', 0) codes=['O100', 'O103'] optexit=0
+f10.tcl 8.4 dialect=tcl8.4 MATCH orig=('11\n', '', 0) opt=('11\n', '', 0) codes=[] optexit=0
+f10.tcl 8.5 dialect=tcl8.5 MATCH orig=('11\n', '', 0) opt=('11\n', '', 0) codes=[] optexit=0
+f10.tcl 8.6 dialect=tcl8.6 MATCH orig=('11\n', '', 0) opt=('11\n', '', 0) codes=[] optexit=0
+f10.tcl 9.0 dialect=tcl9.0 MATCH orig=('11\n', '', 0) opt=('11\n', '', 0) codes=[] optexit=0
+f10.tcl 9.1 dialect=tcl9.1 MATCH orig=('11\n', '', 0) opt=('11\n', '', 0) codes=[] optexit=0
+f11.tcl 8.4 dialect=tcl8.4 MATCH orig=('31\n', '', 0) opt=('31\n', '', 0) codes=['O100'] optexit=0
+f11.tcl 8.5 dialect=tcl8.5 MATCH orig=('31\n', '', 0) opt=('31\n', '', 0) codes=['O100'] optexit=0
+f11.tcl 8.6 dialect=tcl8.6 MATCH orig=('31\n', '', 0) opt=('31\n', '', 0) codes=['O100'] optexit=0
+f11.tcl 9.0 dialect=tcl9.0 MATCH orig=('31\n', '', 0) opt=('31\n', '', 0) codes=['O100'] optexit=0
+f11.tcl 9.1 dialect=tcl9.1 MATCH orig=('31\n', '', 0) opt=('31\n', '', 0) codes=['O100'] optexit=0
+f12.tcl 8.4 dialect=tcl8.4 MATCH orig=('unknown:b y\n0\n3\n', '', 0) opt=('unknown:b y\n0\n3\n', '', 0) codes=['O100'] optexit=0
+f12.tcl 8.5 dialect=tcl8.5 MATCH orig=('unknown:b y\n0\n3\n', '', 0) opt=('unknown:b y\n0\n3\n', '', 0) codes=['O100'] optexit=0
+f12.tcl 8.6 dialect=tcl8.6 MATCH orig=('unknown:b y\n0\n3\n', '', 0) opt=('unknown:b y\n0\n3\n', '', 0) codes=['O100'] optexit=0
+f12.tcl 9.0 dialect=tcl9.0 MATCH orig=('unknown:b y\n0\n3\n', '', 0) opt=('unknown:b y\n0\n3\n', '', 0) codes=['O100'] optexit=0
+f12.tcl 9.1 dialect=tcl9.1 MATCH orig=('unknown:b y\n0\n3\n', '', 0) opt=('unknown:b y\n0\n3\n', '', 0) codes=['O100'] optexit=0
+f2.tcl 8.4 dialect=tcl8.4 MATCH orig=('0\n2\n', '', 0) opt=('0\n2\n', '', 0) codes=['O100'] optexit=0
+f2.tcl 8.5 dialect=tcl8.5 MATCH orig=('0\n2\n', '', 0) opt=('0\n2\n', '', 0) codes=['O100'] optexit=0
+f2.tcl 8.6 dialect=tcl8.6 MATCH orig=('0\n2\n', '', 0) opt=('0\n2\n', '', 0) codes=['O100'] optexit=0
+f2.tcl 9.0 dialect=tcl9.0 MATCH orig=('0\n2\n', '', 0) opt=('0\n2\n', '', 0) codes=['O100'] optexit=0
+f2.tcl 9.1 dialect=tcl9.1 MATCH orig=('0\n2\n', '', 0) opt=('0\n2\n', '', 0) codes=['O100'] optexit=0
+f3.tcl 8.4 dialect=tcl8.4 MATCH orig=('first\nsecond\n', '', 0) opt=('first\nsecond\n', '', 0) codes=[] optexit=0
+f3.tcl 8.5 dialect=tcl8.5 MATCH orig=('first\nsecond\n', '', 0) opt=('first\nsecond\n', '', 0) codes=[] optexit=0
+f3.tcl 8.6 dialect=tcl8.6 MATCH orig=('first\nsecond\n', '', 0) opt=('first\nsecond\n', '', 0) codes=[] optexit=0
+f3.tcl 9.0 dialect=tcl9.0 MATCH orig=('first\nsecond\n', '', 0) opt=('first\nsecond\n', '', 0) codes=[] optexit=0
+f3.tcl 9.1 dialect=tcl9.1 MATCH orig=('first\nsecond\n', '', 0) opt=('first\nsecond\n', '', 0) codes=[] optexit=0
+f4.tcl 8.4 dialect=tcl8.4 MATCH orig=('7\n', '', 0) opt=('7\n', '', 0) codes=['O100', 'O103'] optexit=0
+f4.tcl 8.5 dialect=tcl8.5 MATCH orig=('7\n', '', 0) opt=('7\n', '', 0) codes=['O100', 'O103'] optexit=0
+f4.tcl 8.6 dialect=tcl8.6 MATCH orig=('7\n', '', 0) opt=('7\n', '', 0) codes=['O100', 'O103'] optexit=0
+f4.tcl 9.0 dialect=tcl9.0 MATCH orig=('7\n', '', 0) opt=('7\n', '', 0) codes=['O100', 'O103'] optexit=0
+f4.tcl 9.1 dialect=tcl9.1 MATCH orig=('7\n', '', 0) opt=('7\n', '', 0) codes=['O100', 'O103'] optexit=0
+f5.tcl 8.4 dialect=tcl8.4 MATCH orig=('1\n', '', 0) opt=('1\n', '', 0) codes=[] optexit=0
+f5.tcl 8.5 dialect=tcl8.5 MATCH orig=('1\n', '', 0) opt=('1\n', '', 0) codes=[] optexit=0
+f5.tcl 8.6 dialect=tcl8.6 MATCH orig=('1\n', '', 0) opt=('1\n', '', 0) codes=[] optexit=0
+f5.tcl 9.0 dialect=tcl9.0 MATCH orig=('1\n', '', 0) opt=('1\n', '', 0) codes=[] optexit=0
+f5.tcl 9.1 dialect=tcl9.1 MATCH orig=('1\n', '', 0) opt=('1\n', '', 0) codes=[] optexit=0
+f6.tcl 8.4 dialect=tcl8.4 MATCH orig=('5\n', '', 0) opt=('5\n', '', 0) codes=[] optexit=0
+f6.tcl 8.5 dialect=tcl8.5 MATCH orig=('5\n', '', 0) opt=('5\n', '', 0) codes=[] optexit=0
+f6.tcl 8.6 dialect=tcl8.6 MATCH orig=('5\n', '', 0) opt=('5\n', '', 0) codes=[] optexit=0
+f6.tcl 9.0 dialect=tcl9.0 MATCH orig=('5\n', '', 0) opt=('5\n', '', 0) codes=[] optexit=0
+f6.tcl 9.1 dialect=tcl9.1 MATCH orig=('5\n', '', 0) opt=('5\n', '', 0) codes=[] optexit=0
+f7.tcl 8.4 dialect=tcl8.4 MATCH orig=('idle:3\n3\n', '', 0) opt=('idle:3\n3\n', '', 0) codes=['O100'] optexit=0
+f7.tcl 8.5 dialect=tcl8.5 MATCH orig=('idle:3\n3\n', '', 0) opt=('idle:3\n3\n', '', 0) codes=['O100'] optexit=0
+f7.tcl 8.6 dialect=tcl8.6 MATCH orig=('idle:3\n3\n', '', 0) opt=('idle:3\n3\n', '', 0) codes=['O100'] optexit=0
+f7.tcl 9.0 dialect=tcl9.0 MATCH orig=('idle:3\n3\n', '', 0) opt=('idle:3\n3\n', '', 0) codes=['O100'] optexit=0
+f7.tcl 9.1 dialect=tcl9.1 MATCH orig=('idle:3\n3\n', '', 0) opt=('idle:3\n3\n', '', 0) codes=['O100'] optexit=0
+f8.tcl 8.4 dialect=tcl8.4 MATCH orig=('1\n4\n', '', 0) opt=('1\n4\n', '', 0) codes=[] optexit=0
+f8.tcl 8.5 dialect=tcl8.5 MATCH orig=('1\n4\n', '', 0) opt=('1\n4\n', '', 0) codes=[] optexit=0
+f8.tcl 8.6 dialect=tcl8.6 MATCH orig=('1\n4\n', '', 0) opt=('1\n4\n', '', 0) codes=[] optexit=0
+f8.tcl 9.0 dialect=tcl9.0 MATCH orig=('1\n4\n', '', 0) opt=('1\n4\n', '', 0) codes=[] optexit=0
+f8.tcl 9.1 dialect=tcl9.1 MATCH orig=('1\n4\n', '', 0) opt=('1\n4\n', '', 0) codes=[] optexit=0
+f9.tcl 8.4 dialect=tcl8.4 MATCH orig=('21\n', '', 0) opt=('21\n', '', 0) codes=[] optexit=0
+f9.tcl 8.5 dialect=tcl8.5 MATCH orig=('21\n', '', 0) opt=('21\n', '', 0) codes=[] optexit=0
+f9.tcl 8.6 dialect=tcl8.6 MATCH orig=('21\n', '', 0) opt=('21\n', '', 0) codes=[] optexit=0
+f9.tcl 9.0 dialect=tcl9.0 MATCH orig=('21\n', '', 0) opt=('21\n', '', 0) codes=[] optexit=0
+f9.tcl 9.1 dialect=tcl9.1 MATCH orig=('21\n', '', 0) opt=('21\n', '', 0) codes=[] optexit=0
+r1.tcl 8.4 dialect=tcl8.4 MATCH orig=('2\n', '', 0) opt=('2\n', '', 0) codes=['O100'] optexit=0
+r1.tcl 8.5 dialect=tcl8.5 MATCH orig=('2\n', '', 0) opt=('2\n', '', 0) codes=['O100'] optexit=0
+r1.tcl 8.6 dialect=tcl8.6 MATCH orig=('2\n', '', 0) opt=('2\n', '', 0) codes=['O100'] optexit=0
+r1.tcl 9.0 dialect=tcl9.0 MATCH orig=('2\n', '', 0) opt=('2\n', '', 0) codes=['O100'] optexit=0
+r1.tcl 9.1 dialect=tcl9.1 MATCH orig=('2\n', '', 0) opt=('2\n', '', 0) codes=['O100'] optexit=0
+r2.tcl 8.4 dialect=tcl8.4 MATCH orig=('1\ninvalid command name "label"\n1\n', '', 0) opt=('1\ninvalid command name "label"\n1\n', '', 0) codes=[] optexit=0
+r2.tcl 8.5 dialect=tcl8.5 MATCH orig=('1\ninvalid command name "label"\n1\n', '', 0) opt=('1\ninvalid command name "label"\n1\n', '', 0) codes=[] optexit=0
+r2.tcl 8.6 dialect=tcl8.6 MATCH orig=('1\ninvalid command name "label"\n1\n', '', 0) opt=('1\ninvalid command name "label"\n1\n', '', 0) codes=[] optexit=0
+r2.tcl 9.0 dialect=tcl9.0 MATCH orig=('1\ninvalid command name "label"\n1\n', '', 0) opt=('1\ninvalid command name "label"\n1\n', '', 0) codes=[] optexit=0
+r2.tcl 9.1 dialect=tcl9.1 MATCH orig=('1\ninvalid command name "label"\n1\n', '', 0) opt=('1\ninvalid command name "label"\n1\n', '', 0) codes=[] optexit=0

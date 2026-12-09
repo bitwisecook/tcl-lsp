@@ -1,0 +1,10 @@
+unknown encoding "binary": No longer supported.
+	please use either "-translation binary" or "-encoding iso8859-1"
+    while executing
+"fconfigure $f -encoding $enc"
+    ("foreach" body line 2)
+    invoked from within
+"foreach enc {binary iso8859-1 cp1252 unicode} {
+    set f [open $path w]; fconfigure $f -encoding $enc; puts -nonewline $f "a${emoji}b"; close $f
+    ..."
+    (file "/home/user/tracker/notes/2330/group11/review-supp/bin86.tcl" line 3)
