@@ -1,0 +1,3 @@
+thread 'a_failed_match_variable_store_reports_the_release_error' (11414) panicked at tests/regex_store_release.rs:62:9:
+  left: "issue: 1 {couldn't set match variable}\ncapture-array: 1 {couldn't set match variable}\nelem-of-scalar: 1 {couldn't set match variable}\nindices-array: 1 {couldn't set match variable}\nnomatch-array: 0 0\nmatch-ok: 0 {1 a a}\ntrace-store: 1 {couldn't set match variable}\nregsub-array: 1 {can't set \"m\": variable is array}\nregsub-elem-scalar: 1 {can't set \"s(k)\": variable isn't array}"
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.24s

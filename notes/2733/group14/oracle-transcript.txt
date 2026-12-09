@@ -1,0 +1,40 @@
+### /root/.local/bin/tclsh8.6
+tcl=8.6.18
+string length abc = 3
+clock seconds integer = 1
+clock scan = 946684800
+string le -> 3
+clock s -> unknown or ambiguous subcommand "s": must be add, clicks, format, microseconds, milliseconds, scan, or seconds
+proc body = 3
+if body = 4
+foreach body integer = 1
+while body = 2
+direct = direct
+quoted = "direct"
+nested var = direct
+nested cmd = len
+order = cmd cmd cmd
+escaped = escaped
+braced = $a([key])
+order after negatives = {}
+exit=0
+### /root/.local/bin/tclsh9.0
+tcl=9.0.5
+string length abc = 3
+clock seconds integer = 1
+clock scan = 946684800
+string le -> 3
+clock s -> unknown or ambiguous subcommand "s": must be add, clicks, format, microseconds, milliseconds, scan, or seconds
+proc body = 3
+if body = 4
+foreach body integer = 1
+while body = 2
+direct = direct
+quoted = "direct"
+nested var = direct
+nested cmd = len
+order = cmd cmd cmd
+escaped = escaped
+braced = $a([key])
+order after negatives = {}
+exit=0
