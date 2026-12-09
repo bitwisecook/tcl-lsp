@@ -581,7 +581,10 @@ pub fn convert_to(
     convert_text_to(&TclText::from(text), encoding, version, profile)
 }
 
-/// Encode a Tcl value without first projecting it to a Rust string.
+/// Encode a Tcl value without first projecting it to a Rust string. A
+/// single-byte encoding sees the characters the release addresses, so an 8.6
+/// supplementary character is two surrogates and an 8.4/8.5 one its four
+/// UTF-8 bytes, each encoded or replaced on its own.
 #[must_use]
 pub fn convert_text_to(
     text: &TclText,
@@ -598,16 +601,31 @@ pub fn convert_text_to(
             failure: None,
         };
     }
+    let model = version.string_character_model();
+    let single_byte = !matches!(
+        encoding,
+        Encoding::System(SystemEncoding::Utf8 | SystemEncoding::Unicode)
+    );
     let mut value = Vec::with_capacity(text.as_bytes().len());
     let mut offset = 0;
-    for (index, point) in text.codepoints().enumerate() {
-        if !encode_point(&mut value, point, encoding, version, profile) {
-            return Converted {
-                value,
-                failure: Some(ConversionFailure::character(offset, index, point)),
-            };
+    let mut index = 0;
+    for point in text.codepoints() {
+        let mut units = [point, 0, 0, 0];
+        let count = if single_byte {
+            model.address_codepoint(point, &mut units)
+        } else {
+            1
+        };
+        for &unit in &units[..count] {
+            if !encode_point(&mut value, unit, encoding, version, profile) {
+                return Converted {
+                    value,
+                    failure: Some(ConversionFailure::character(offset, index, unit)),
+                };
+            }
+            offset += TclText::tcl_byte_width(unit, model);
+            index += 1;
         }
-        offset += TclText::tcl_byte_width(point, version.string_character_model());
     }
     Converted {
         value,
@@ -788,6 +806,25 @@ mod tests {
         assert_eq!(encoded.value, b"?A\x7F");
         let latin = convert_to("\u{E9}\u{20AC}", SystemEncoding::Iso88591, V86, tcl8);
         assert_eq!(latin.value, [0xE9, b'?']);
+    }
+
+    /// tclsh 8.4.20 / 8.6.18 / 9.0.5 on `a\U0001F600b`.
+    #[test]
+    fn a_single_byte_encoding_replaces_each_character_the_release_addresses() {
+        let tcl8 = EncodingProfile::Tcl8;
+        let cp1252 = |version| Encoding::Table(TableEncoding::lookup(version, "cp1252").unwrap());
+        let ebcdic = |version| Encoding::Table(TableEncoding::lookup(version, "ebcdic").unwrap());
+        let to = |encoding, version| convert_to("a\u{1F600}b", encoding, version, tcl8).value;
+        assert_eq!(to(cp1252(V84), V84), b"a\xF0???b");
+        assert_eq!(to(cp1252(V86), V86), b"a??b");
+        assert_eq!(to(ebcdic(V86), V86), [0x81, 0x6F, 0x6F, 0x82]);
+        assert_eq!(to(SystemEncoding::Ascii.into(), V86), b"a??b");
+        assert_eq!(to(SystemEncoding::Iso88591.into(), V86), b"a??b");
+        assert_eq!(to(cp1252(V90), V90), b"a?b");
+        assert_eq!(
+            to(SystemEncoding::Utf8.into(), V86),
+            "a\u{1F600}b".as_bytes()
+        );
     }
 
     #[test]
