@@ -1,0 +1,6 @@
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 46 filtered out; finished in 140.46s
+exit=0
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7002 filtered out; finished in 0.01s
+exit=0
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1077 filtered out; finished in 0.08s
+exit=101

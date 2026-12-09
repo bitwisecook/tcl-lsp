@@ -1,0 +1,685 @@
+   Compiling tcl-spectcl v0.1.0 (/home/user/tcl-lsp/rust/tcl-spectcl)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 12.24s
+     Running unittests src/lib.rs (target/debug/build/tcl-spectcl/44254ac10a9afcd8/out/tcl_spectcl-44254ac10a9afcd8)
+
+running 250 tests
+test backing::tests::each_variant_reads_from_its_statement ... ok
+test backing::tests::the_evaluate_flag_stands_before_the_source_or_after_it ... ok
+test backing::tests::a_spelling_reads_back_as_itself ... ok
+test backing::tests::a_spec_s_backing_round_trips_through_the_spelling ... ok
+test backing::tests::what_does_not_read_is_refused_with_the_shapes_it_could_have_been ... ok
+test bundled::tests::a_discovered_bundled_tier_suppresses_the_embedded_fallback ... ok
+test bundled::tests::a_discovered_load_with_no_bundled_tier_falls_back_to_the_embedded_packs ... ok
+test bundled::tests::a_host_that_mounts_the_shipped_packs_does_not_load_them_twice ... ok
+test bundled::tests::a_missing_bundled_directory_is_an_empty_set_not_an_error ... ok
+test bundled::tests::a_mounted_shipped_name_replaces_only_its_own_embedded_file ... ok
+test bundled::tests::a_standalone_install_with_no_specs_directory_resolves_an_eda_command ... ok
+test bundled::tests::an_on_disk_bundled_dir_wins_over_the_embedded_fallback ... ok
+test bundled::tests::no_bundled_dir_falls_back_to_the_embedded_packs ... ok
+test bundled::tests::the_embedded_packs_are_command_for_command_identical_to_the_on_disk_copy ... ok
+test bundled::tests::the_embedded_packs_carry_the_same_eight_eda_vendor_libraries ... ok
+test bundled::tests::the_shipped_loadables_carry_the_eda_vendor_libraries ... ok
+test cache::tests::a_cold_load_writes_an_entry_and_a_warm_load_matches_it ... ok
+test cache::tests::a_corrupt_entry_falls_back_to_a_fresh_parse ... ok
+test cache::tests::a_write_failure_is_not_an_error ... ok
+test cache::tests::an_edit_writes_a_second_entry_and_leaves_the_first ... ok
+test cache::tests::clearing_an_absent_cache_is_not_an_error ... ok
+test cache::tests::the_key_covers_the_build_and_the_tier_not_just_the_source ... ok
+test cache::tests::the_temp_name_tag_is_a_usable_filename_component ... ok
+test cache::tests::disabling_the_cache_changes_nothing_but_speed ... ok
+test catalogue::tests::catalogue_keys_are_unique ... ok
+test catalogue::tests::dialect_catalogue_round_trips_through_its_names ... ok
+test catalogue::tests::enum_witnesses_compile_and_hold ... ok
+test catalogue::tests::every_runtime_enumeration_is_the_registry ... ok
+test catalogue::tests::every_trait_has_its_own_bit ... ok
+test catalogue::tests::taint_catalogue_matches_bits ... ok
+test catalogue::tests::traits_catalogue_matches_the_registry_flags ... ok
+test catalogue::tests::variant_name_matches_the_catalogue_spelling ... ok
+test cache::tests::evaluated_rows_replay_templated_packs_and_respect_trust ... FAILED
+test cache::tests::the_cache_directory_is_under_the_os_cache_dir ... ok
+test core_surfaces::tests::jim_proc_records_its_command_binding ... ok
+test core_surfaces::tests::registering_the_compiled_in_commands_is_idempotent ... ok
+test core_surfaces::tests::the_compiled_in_packs_load_clean_and_declare_no_hook_bodies ... ok
+test core_surfaces::tests::the_compiled_in_jim_roster_loads_and_is_not_empty ... ok
+test core_surfaces::tests::the_roster_carries_what_jimsh_has_and_not_what_it_lacks ... ok
+test core_surfaces::tests::the_two_mid_ladder_names_keep_their_windows ... ok
+test dialect_conversion::tests::a_dialect_block_converts_to_a_namespaced_family_and_its_core ... ok
+test dialect_conversion::tests::a_core_row_naming_no_declared_dialect_rejects_the_environment ... ok
+test dialect_conversion::tests::a_ladderless_dialect_does_not_convert ... ok
+test discovery::tests::a_dependency_shipping_its_own_lockfile_does_not_become_a_root ... ok
+test discovery::tests::a_dependency_may_ask_for_a_further_tier_and_never_a_nearer_one ... ok
+test cache::tests::the_two_tiers_share_one_identity ... ok
+test discovery::tests::a_file_reached_twice_is_returned_once_at_its_best_tier ... ok
+test discovery::tests::a_directive_that_does_not_read_leaves_the_scan_in_place ... ok
+test discovery::tests::a_folder_scoped_setting_loads_that_folders_packs ... ok
+test discovery::tests::a_dependencys_directive_decides_its_packs_whatever_the_manifest_above_scans ... ok
+test discovery::tests::a_host_filled_store_supplies_the_bundled_tier_at_the_virtual_mount ... ok
+test discovery::tests::a_host_filled_store_places_its_packs_too ... ok
+test discovery::tests::a_listed_pack_that_is_missing_is_reported_by_the_load ... ok
+test discovery::tests::a_packs_package_is_placed_by_the_lockfiles_graph ... ok
+test discovery::tests::a_manifest_that_names_its_packs_loads_those_and_no_others ... ok
+test discovery::tests::a_session_scoped_relative_setting_still_applies_to_every_root ... ok
+test discovery::tests::an_on_disk_bundled_directory_still_wins_over_the_virtual_mount ... ok
+test discovery::tests::configured_paths_take_files_and_directories ... ok
+test discovery::tests::discovery_of_nothing_is_empty_not_an_error ... ok
+test discovery::tests::an_unreadable_manifest_or_lockfile_is_transitive ... ok
+test discovery::tests::nested_workspace_roots_take_the_outermost_in_either_order ... ok
+test discovery::tests::only_a_pack_beside_a_manifest_has_a_tier ... ok
+test discovery::tests::no_lockfile_means_no_tier_and_an_unlisted_package_is_transitive ... ok
+test discovery::tests::the_virtual_mount_cannot_name_a_real_file ... ok
+test discovery::tests::vendor_directories_are_not_scanned ... ok
+test discovery::tests::tiers_sort_studio_workspace_user_then_bundled ... ok
+test environment::tests::the_name_ingress_reproduces_the_retired_validators ... ok
+test discovery::tests::workspace_tier_finds_dot_dir_and_manifest_siblings ... ok
+test export::tests::a_multi_line_braced_word_keeps_every_byte_between_its_braces ... ok
+test export::tests::a_word_takes_the_narrowest_verbatim_spelling_that_carries_it ... ok
+test golden::tests::a_multi_line_notice_stays_one_golden_line ... ok
+test export::tests::a_row_and_a_block_render_at_the_ports_margins ... ok
+test golden::tests::pointers_normalise_and_ordinary_hex_survives ... ok
+test golden::tests::a_rendered_snapshot_is_stable_and_names_its_commands ... ok
+test golden::tests::shipped_inventory_owns_location_and_dialect_metadata ... ok
+test hooks::tests::a_declared_body_replaces_the_abstaining_placeholder ... ok
+test hooks::tests::a_pack_with_no_bodies_is_not_respecified ... ok
+test golden::tests::shipped_inventory_fails_closed_when_a_manifest_directory_is_missing ... ok
+test hooks::tests::the_same_pack_content_keeps_the_same_slots ... ok
+test install::tests::a_pack_command_becomes_a_registry_command ... ok
+test install::tests::a_pack_of_nothing_but_ambient_rows_still_reaches_the_registry ... ok
+test install::tests::an_ambient_package_row_reaches_the_overlaid_registry ... ok
+test install::tests::an_empty_pack_set_is_the_plain_profile_registry ... ok
+test install::tests::installing_packs_does_not_disturb_the_plain_registry ... ok
+test install::tests::packs_layer_per_profile_not_globally ... ok
+test install::tests::shipped_wins_a_collision_unless_the_pack_says_override ... ok
+test install::tests::the_install_assertion_holds_the_capability_gate_too ... ok
+test install::tests::the_same_pack_set_resolves_to_the_same_registry ... ok
+test loader::dialect_block::tests::axes_lists_every_axis_to_grammar_reads_issue_2070 ... ok
+test loader::dialect_block::tests::a_pack_declaring_jims_grammar_is_classified_as_jim_issue_2070 ... ok
+test loader::dialect_block::tests::every_axis_value_reaches_a_distinct_grammar_issue_2070 ... ok
+test loader::dialect_block::tests::the_registry_spec_documents_every_axis_issue_2070 ... ok
+test loader::reference::tests::a_body_nobody_asked_to_have_evaluated_derives_nothing_and_says_nothing ... ok
+test loader::dialect_block::tests::every_axis_is_in_the_closed_vocabulary_issue_2070 ... ok
+test loader::reference::tests::a_body_the_sandbox_runs_is_the_commands_declared_implementation ... ok
+test loader::reference::tests::a_command_with_subcommands_is_not_derived ... ok
+test loader::reference::tests::a_derivation_is_one_clone_per_spec_and_declaration ... ok
+test loader::reference::tests::a_body_the_sandbox_cannot_run_is_a_warning_on_the_commands_row_and_derives_nothing ... ok
+test loader::reference::tests::an_asserted_text_that_is_not_one_proc_says_so ... ok
+test loader::reference::tests::the_scans_whitelist_is_the_hosts ... ok
+test loader::reference::tests::what_the_author_states_about_evaluation_is_left_as_written_and_the_assertion_is_a_contradiction ... ok
+test loader::reference::tests::the_declared_arity_must_be_the_bodys_parameters ... ok
+test loader::semantics::tests::a_direct_evaluator_a_pack_cannot_bind_is_a_load_notice ... ok
+test loader::semantics::tests::a_native_id_a_table_holds_installs_its_value ... ok
+test loader::semantics::tests::a_short_native_id_is_a_load_notice ... ok
+test loader::semantics::tests::a_wasm_extension_implementation_names_its_artefact ... ok
+test loader::semantics::tests::a_stores_row_an_iterate_block_and_the_option_flags_load ... ok
+test loader::semantics::tests::semantics_statements_load_at_every_scope ... ok
+test loader::semantics::tests::the_statements_are_vocabulary_2_2 ... ok
+test loader::semantics::tests::what_cannot_be_used_is_reported_and_dropped ... ok
+test loader::surface_roster::tests::a_well_formed_row_carries_both_ends_and_its_names ... ok
+test loader::surface_roster::tests::a_window_rides_every_name_in_its_row ... ok
+test loader::surface_roster::tests::the_two_include_forms_are_told_apart_by_from ... ok
+test loader::surface_roster::tests::every_malformed_row_is_dropped_whole_with_a_notice ... ok
+test loader::tests::a_body_scope_resolves_a_shipped_name_and_a_descriptor ... ok
+test loader::tests::a_child_reaching_outside_its_parent_is_a_notice_not_a_drop ... ok
+test loader::tests::a_dialect_block_loads_its_ladder_and_axes ... ok
+test loader::tests::a_dialect_block_duplicating_a_compiled_release_is_rejected ... ok
+test loader::tests::a_gated_arity_row_becomes_a_window_and_leaves_the_plain_arity_alone ... ok
+test loader::tests::a_jim_only_window_names_the_jim_family ... ok
+test loader::tests::a_malformed_object_class_degrades_with_a_notice ... ok
+test loader::tests::a_malformed_ratified_row_is_dropped_with_a_notice ... ok
+test loader::tests::a_pack_declares_defers_body_and_omitting_it_stays_abstaining ... ok
+test loader::tests::a_native_fold_id_installs_the_shipped_folder ... ok
+test loader::tests::a_pack_with_no_speclib_wrapper_loads_nothing_and_says_so ... ok
+test loader::tests::a_refine_block_refuses_a_fact_the_form_cannot_hold ... ok
+test loader::tests::a_refine_block_states_one_invocation_form ... ok
+test loader::tests::a_retired_case_list_switch_row_is_dropped_with_a_notice ... ok
+test loader::tests::a_package_only_available_row_leaves_the_surface_open ... ok
+test loader::tests::a_stamp_on_a_form_takes_no_window ... ok
+test loader::tests::a_stamp_window_with_an_impossible_lifecycle_is_dropped_and_not_widened ... ok
+test loader::tests::a_subcommand_refines_its_own_forms ... ok
+test loader::tests::a_window_reaching_outside_the_command_lifecycle_is_noticed ... ok
+test loader::tests::ambient_package_rows_load_and_an_incomplete_one_is_dropped ... ok
+test loader::tests::a_version_ceiling_off_the_ladder_rejects_the_block ... ok
+test loader::tests::an_ambient_package_row_scoped_with_dialects_fails_closed ... ok
+test loader::tests::an_argument_index_above_the_table_width_drops ... ok
+test loader::tests::an_ambient_package_row_whose_version_is_not_a_version_is_dropped ... ok
+test loader::tests::an_arity_window_with_an_impossible_lifecycle_falls_back_to_the_plain_arity ... ok
+test loader::tests::an_environment_block_claiming_a_compiled_name_is_rejected ... ok
+test loader::tests::an_environment_block_loads_and_converts_to_a_definition ... ok
+test loader::tests::an_environment_extend_block_is_additive ... ok
+test loader::tests::an_extend_block_cannot_restate_kind_or_short_name ... ok
+test loader::tests::an_impossible_lifecycle_is_dropped_with_a_notice ... ok
+test discovery::tests::a_host_mount_pack_does_not_displace_the_shipped_loadables ... ok
+test loader::tests::an_object_class_may_be_a_bare_name ... ok
+test loader::tests::an_object_class_carries_its_name_flags_and_method_table ... ok
+test loader::tests::an_unknown_case_list_reading_keeps_the_default ... ok
+test loader::tests::an_option_row_reads_a_deprecation_fix_block ... ok
+test loader::tests::an_unknown_axis_or_value_rejects_the_dialect_block ... ok
+test loader::tests::an_unknown_flag_on_a_stamp_statement_is_noticed ... ok
+test loader::tests::an_unknown_environment_row_rejects_the_block ... ok
+test loader::tests::an_unknown_editor_identity_drops_only_the_routing ... ok
+test loader::tests::an_unknown_kind_word_is_ignored_with_a_notice ... ok
+test loader::tests::available_carries_a_package_requirement_at_command_scope ... ok
+test loader::tests::available_refuses_f5_bigip_and_unknown_providers ... ok
+test loader::tests::available_lands_at_every_dialects_scope ... ok
+test loader::tests::callback_taint_inputs_are_authorable_but_reject_bookkeeping_markers ... ok
+test loader::tests::callback_and_timing_vocabulary_reports_every_pre_12_site ... ok
+test loader::tests::case_list_loader_preserves_the_clause_shape_flags ... ok
+test loader::tests::case_list_rows_author_every_descriptor_field_issue_2140 ... ok
+test loader::tests::co_provides_carries_the_predicated_relation ... ok
+test loader::tests::compiler_hook_catalogues_cover_their_tables ... ok
+test loader::tests::dialect_shorthands_close_over_the_right_versions ... ok
+test loader::tests::display_name_and_file_extension_rows_load ... ok
+test loader::tests::contradictory_option_and_callback_properties_are_not_installed ... ok
+test loader::tests::dynamic_surface_opens_a_commands_member_set ... ok
+test loader::tests::available_and_dialects_load_byte_equal_specs ... ok
+test loader::tests::every_gateable_row_reads_the_three_lifecycle_flags ... ok
+test loader::tests::help_terms_and_version_ceiling_rows_load_and_convert ... ok
+test loader::tests::include_splices_a_fragment_under_the_determinism_contract ... ok
+test loader::tests::every_known_vocabulary_loads_the_same_command_surface ... ok
+test loader::tests::native_hook_tables_cover_their_catalogues ... ok
+test loader::tests::option_external_input_link_round_trips_as_taint_metadata ... ok
+test loader::tests::option_script_timing_is_loaded_independently_of_body_scope ... ok
+test loader::tests::overlapping_arity_windows_draw_a_notice_and_the_later_one_is_dropped ... ok
+test loader::tests::kind_and_short_name_rows_load_and_convert ... ok
+test loader::tests::overlapping_stamp_windows_draw_a_notice_and_the_later_one_is_dropped ... ok
+test loader::tests::projection_carries_every_row_column ... ok
+test loader::tests::provides_defaults_the_command_provider ... ok
+test loader::tests::resolver_role_capabilities_fail_closed_for_assistance ... ok
+test loader::tests::resolver_role_capabilities_load_at_both_registry_scopes ... ok
+test loader::tests::resolver_role_capabilities_require_the_2_1_declaration ... ok
+test loader::tests::plus_appends_loads_at_both_scopes_and_is_2_3_vocabulary ... ok
+test loader::tests::stamp_window_flags_under_an_older_declaration_draw_a_per_site_notice ... ok
+test loader::tests::special_var_rows_build_registry_rows_and_an_incomplete_one_is_dropped ... ok
+test loader::tests::selecting_identity_rows_carry_contributed_language_ids ... ok
+test loader::tests::statement_separation_is_ordinary_tcl ... ok
+test loader::tests::stamp_windows_load_beside_the_plain_stamp ... ok
+test loader::tests::state_transition_blocks_read_every_row_world_effects_only_composition_issue_2140 ... ok
+test loader::tests::tk_geometry_form_and_release_metadata_loads ... ok
+test loader::tests::the_ratified_words_reach_their_model_fields ... ok
+test loader::tests::the_speclib_version_word_names_a_vocabulary_this_loader_knows ... ok
+test loader::tests::unknown_words_in_a_known_vocabulary_stay_presentation_class ... ok
+test loader::tests::unknown_words_classify_by_compatibility_effect ... ok
+test loader::tests::v20_words_under_an_older_declaration_draw_a_per_site_notice ... ok
+test loader::tests::value_tables_cover_their_catalogues ... ok
+test loader::tests::v11_words_under_a_10_declaration_draw_a_per_site_notice ... ok
+test loader::vocabulary_class::tests::prose_words_classify_presentation ... ok
+test loader::tests::value_transfer_tables_cover_their_catalogues ... ok
+test loader::vocabulary_class::tests::scoping_words_classify_semantic ... ok
+test loader::tests::v12_words_under_an_older_declaration_draw_a_per_site_notice ... ok
+test loader::vocabulary_class::tests::security_and_control_flow_words_classify_semantic ... ok
+test loader::vocabulary_class::tests::shape_and_value_words_classify_assistance ... ok
+test loader::vocabulary_class::tests::the_two_point_oh_words_classify_semantic ... ok
+test pack::tests::a_nearer_tier_shadows_the_whole_pack_and_says_so ... ok
+test pack::tests::an_unreadable_file_is_a_notice_not_a_panic ... ok
+test pack::tests::a_command_defined_twice_in_one_pack_is_a_notice_and_the_first_wins ... ok
+test pack::tests::distinct_speclib_names_stay_distinct_packs ... ok
+test pack::tests::files_naming_one_speclib_merge_into_one_pack ... ok
+test pack::tests::loader_notices_carry_their_file_and_line ... ok
+test stamps::tests::a_dropped_declaration_costs_no_other_fact ... ok
+test stamps::tests::a_form_stamp_and_an_unknown_target ... ok
+test stamps::tests::a_refusal_names_the_declaration_the_command_and_the_tier ... ok
+test stamps::tests::a_repeated_declaration_refusal_reuses_its_stripped_spec ... ok
+test stamps::tests::a_repeated_refusal_reuses_its_stripped_spec ... ok
+test stamps::tests::a_stamp_must_pass_both_gates ... ok
+test stamps::tests::a_subcommand_stamp_is_the_same_named_subcommand_s_own ... ok
+test stamps::tests::a_windowed_stamp_is_refused_and_dropped_as_the_plain_one_is ... ok
+test stamps::tests::a_windowed_subcommand_stamp_is_dropped_at_its_own_site_only ... ok
+test stamps::tests::only_the_compiled_catalogue_and_a_bundled_pack_may_stamp ... ok
+test stamps::tests::only_the_workspaces_own_package_may_supply_a_reference_body ... ok
+test stamps::tests::the_capability_gate_refuses_a_stamp_the_provenance_gate_admits ... ok
+test stamps::tests::the_matrix_decides_which_declarations_a_command_may_keep ... ok
+test stamps::tests::the_remedy_names_the_tiers_the_matrix_permits ... ok
+test surface_roster_conversion::tests::a_row_naming_an_unknown_family_is_dropped ... ok
+test surface_roster_conversion::tests::rows_for_one_pair_merge_into_one_roster ... ok
+test upgrade::tests::a_downgrade_is_refused ... ok
+test upgrade::tests::a_file_extension_dialect_row_moves_into_the_environment_block ... ok
+test upgrade::tests::a_file_with_no_speclib_line_is_skipped ... ok
+test upgrade::tests::a_hook_body_is_not_descended_into ... ok
+test upgrade::tests::a_membership_token_translates_to_its_environments_ambient_package ... ok
+test upgrade::tests::a_non_vocabulary_word_refuses_the_file ... ok
+test upgrade::tests::an_already_current_pack_is_left_alone ... ok
+test upgrade::tests::an_ambient_package_row_rehomes_into_the_owning_environment ... ok
+test upgrade::tests::an_ambient_package_row_with_no_owner_is_deferred ... ok
+test upgrade::tests::an_environment_membership_token_is_deferred_not_guessed ... ok
+test pack::tests::merged_sets_retain_load_failures_even_before_a_pack_names_itself ... ok
+test upgrade::tests::f5_bigip_refuses_the_file ... ok
+test upgrade::tests::dialects_rows_translate_and_nothing_else_moves ... ok
+test upgrade::tests::infer_provides_hoists_the_pack_level_default ... ok
+test upgrade::tests::infer_provides_hoists_uniform_per_command_rows ... ok
+test upgrade::tests::restyle_is_skipped_on_a_partial_upgrade ... ok
+test upgrade::tests::restyle_of_a_current_pack_reports_restyled ... ok
+test pack::tests::the_set_key_tracks_content_and_never_collides_with_empty ... ok
+test upgrade::tests::restyle_emits_canonical_form_that_loads_to_the_same_snapshot ... ok
+test upgrade::tests::the_rewritten_pack_loads_to_the_same_specs ... ok
+test upgrade::tests::restyle_refuses_a_programmed_pack ... ok
+test core_surfaces::tests::jim_namespace_proc_shadows_a_builtin_in_the_binding_realm ... ok
+test upgrade::tests::restyle_refuses_a_computed_word_at_any_depth ... ok
+
+failures:
+
+---- cache::tests::evaluated_rows_replay_templated_packs_and_respect_trust stdout ----
+
+thread 'cache::tests::evaluated_rows_replay_templated_packs_and_respect_trust' (26847) panicked at rust/tcl-spectcl/src/cache.rs:1200:9:
+assertion failed: cache_dir.entries().is_empty()
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std/src/panicking.rs:676:5
+   1: core::panicking::panic_fmt
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/panicking.rs:80:14
+   2: core::panicking::panic
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/panicking.rs:150:5
+   3: evaluated_rows_replay_templated_packs_and_respect_trust
+             at ./src/cache.rs:1200:9
+   4: tcl_spectcl::cache::tests::evaluated_rows_replay_templated_packs_and_respect_trust::{closure#0}
+             at ./src/cache.rs:1169:65
+   5: <tcl_spectcl::cache::tests::evaluated_rows_replay_templated_packs_and_respect_trust::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/ops/function.rs:250:5
+   6: <fn() -> core::result::Result<(), alloc::string::String> as core::ops::function::FnOnce<()>>::call_once
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/ops/function.rs:250:5
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+
+failures:
+    cache::tests::evaluated_rows_replay_templated_packs_and_respect_trust
+
+test result: FAILED. 249 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.10s
+
+error: test failed, to rerun pass `-p tcl-spectcl --lib`
+     Running tests/ambient_environment_floor.rs (target/debug/build/tcl-spectcl/ca10b8e06bb6bda5/out/ambient_environment_floor-ca10b8e06bb6bda5)
+
+running 1 test
+test an_environment_scoped_ambient_version_floors_only_its_own_environment ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.29s
+
+     Running tests/codegen_stamps.rs (target/debug/build/tcl-spectcl/8a75d53ab052f1a3/out/codegen_stamps-8a75d53ab052f1a3)
+
+running 29 tests
+test a_body_that_reads_through_an_operand_kept_as_text_stays_a_call ... ok
+test a_body_with_a_return_before_its_end_answers_through_the_splice ... ok
+test a_braced_literal_stays_literal_through_the_wrap ... ok
+test a_changed_pack_invalidates_the_site ... ok
+test a_body_that_substitutes_a_command_is_not_given_the_callers_namespace_to_resolve_it_in ... ok
+test a_braced_word_in_an_inlined_body_stays_literal ... ok
+test a_call_whose_body_is_a_branch_is_not_given_the_value_of_an_arm ... ok
+test a_function_claims_a_splice_only_where_it_emits_it ... ok
+test a_direct_dependencys_reference_body_is_dropped_at_load ... ok
+test a_pack_fold_is_admitted_only_under_its_pack_s_facts ... ok
+test a_package_source_body_is_a_declared_implementation_too ... ok
+test a_definition_in_a_namespace_resolves_its_commands_as_it_did ... ok
+test a_host_native_backing_never_defines_a_proc ... ok
+test a_pack_text_body_that_diverges_turns_the_site_plain ... ok
+test a_proc_at_the_pack_name_recompiles_plain ... ok
+test a_package_source_body_is_read_at_load_through_the_store ... ok
+test a_site_compiled_through_the_service_stamps_the_bases_overlay_generation ... ok
+test a_tcl_body_backed_command_is_inlined_and_admitted ... ok
+test a_service_for_the_packs_overlay_compiles_against_the_generation_they_installed ... ok
+test an_admitted_alias_stamp_records_the_targets_identity ... ok
+test a_workspace_stamp_is_refused_and_specialises_nothing ... ok
+test a_package_source_that_cannot_be_read_is_said_and_not_inlined ... ok
+test an_inlined_body_inside_a_static_eval_keeps_its_value ... ok
+test a_variable_a_substituted_command_names_is_the_definitions_own ... ok
+test an_inlined_body_reads_only_what_its_definition_binds ... ok
+test the_vm_admits_it_through_the_alias_hop ... ok
+test an_inlined_body_resolves_the_commands_it_calls_as_its_definition_did ... ok
+test an_inlined_body_in_an_lmap_body_gives_the_list_each_iterations_value ... ok
+test every_shape_of_inlined_body_answers_as_its_definition_does_at_every_site has been running for over 60 seconds
+test every_shape_of_inlined_body_answers_as_its_definition_does_at_every_site ... ok
+
+test result: ok. 29 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 222.84s
+
+     Running tests/disabled_command_wording.rs (target/debug/build/tcl-spectcl/754db01aa4708e22/out/disabled_command_wording-754db01aa4708e22)
+
+running 5 tests
+test a_tcl_document_using_an_expect_command_keeps_the_disabled_wording ... ok
+test an_older_tcl_document_using_a_newer_tcl_command_is_disabled ... ok
+test a_jim_document_using_a_tcl_command_jim_omits_is_disabled ... ok
+test a_jim_document_using_an_expect_command_finds_it_unknown ... ok
+test a_tcl_document_using_a_jim_only_command_is_disabled_and_names_jim ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.18s
+
+     Running tests/eda_environment_packs.rs (target/debug/build/tcl-spectcl/10a11d4457175c4d/out/eda_environment_packs-10a11d4457175c4d)
+
+running 5 tests
+test an_alias_never_spells_another_bundled_packs_package ... ok
+test the_packs_declare_exactly_what_the_compiled_shells_declared ... ok
+test a_workspace_pack_cannot_hijack_a_bundled_environment_name ... ok
+test each_shell_is_named_for_the_tool_a_user_runs ... ok
+test the_compiled_seed_is_the_packs_projection ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.00s
+
+     Running tests/eda_loadables.rs (target/debug/build/tcl-spectcl/f26dcd2f1c7b9922/out/eda_loadables-f26dcd2f1c7b9922)
+
+running 8 tests
+test pack_declared_extensions_route_dialect_detection ... ok
+test every_bundled_pack_variable_writer_says_how_it_writes ... ok
+test the_compiled_registry_has_no_eda_commands_left ... ok
+test the_eight_packs_load_clean_and_carry_every_command ... ok
+test the_loaded_specs_carry_their_analysis_facts ... ok
+test plain_tcl_sees_no_eda_commands ... ok
+test every_eda_profile_resolves_its_own_vendor_library ... ok
+test a_profile_never_sees_a_rival_vendors_library ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.44s
+
+     Running tests/environment_registration.rs (target/debug/build/tcl-spectcl/c0a9c08219b82c28/out/environment_registration-c0a9c08219b82c28)
+
+running 5 tests
+test a_trusted_extension_of_a_compiled_environment_is_additive ... ok
+test reserved_and_untrusted_claims_fail_with_the_provenance_error ... ok
+test a_pack_declared_environment_becomes_resolvable_with_its_facts ... ok
+test a_profiles_runtime_context_follows_an_environment_extension ... ok
+test a_published_pack_set_registers_its_environments_and_dialects_and_retires_them ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+
+     Running tests/eval_loader.rs (target/debug/build/tcl-spectcl/74f27889d1861745/out/eval_loader-74f27889d1861745)
+
+running 27 tests
+test a_clause_grammar_row_with_an_unknown_timing_is_dropped_with_a_notice ... ok
+test a_command_body_may_template_its_own_rows ... ok
+test a_block_body_is_located_by_position_not_by_whitespace ... ok
+test a_pack_calling_clock_fails_closed_with_the_determinism_notice ... ok
+test a_budget_blowing_loop_fails_closed_naming_the_axis ... ok
+test a_braced_block_name_is_rejected_on_both_paths ... ok
+test a_state_transitions_block_loads_its_rows_and_its_resolver_body ... ok
+test a_variable_substitutes_into_rows_at_every_scope ... ok
+test a_workspace_pack_may_still_override_a_shipped_command ... ok
+test an_effect_naming_an_undeclared_family_is_a_notice ... ok
+test a_templated_pack_equals_its_hand_unrolled_twin ... ok
+test a_content_hash_is_the_snapshot_keys_and_follows_an_included_fragment ... ok
+test an_environment_body_runs_as_a_program ... ok
+test an_untrusted_pack_declaring_dialect_axes_fails_with_the_provenance_error ... ok
+test an_untrusted_pack_touching_a_reserved_name_fails_with_the_provenance_error ... ok
+test an_unknown_registration_word_classifies_instead_of_erroring ... ok
+test an_included_fragment_loads_identically_on_both_routes ... ok
+test available_query_answers_against_the_declared_union ... ok
+test from_frame_effect_derives_the_alias_pairs_resolver ... ok
+test available_query_marks_the_pack_target_dependent_and_uncacheable ... ok
+test a_wall_clock_blowing_loop_names_its_own_axis ... ok
+test the_block_readers_still_report_from_the_evaluated_path ... ok
+test runtime_backing_reads_each_shape_through_both_paths ... ok
+test the_new_two_point_oh_words_load_identically_on_both_routes ... ok
+test the_ratified_words_load_identically_on_both_routes ... ok
+test semantic_operation_round_trips_through_the_renderer ... ok
+test every_shipped_pack_loads_identically_with_and_without_the_static_fast_path ... ok
+
+test result: ok. 27 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.27s
+
+     Running tests/export.rs (target/debug/build/tcl-spectcl/aee584f30d54719b/out/export-aee584f30d54719b)
+
+running 10 tests
+test an_included_fragment_exports_as_its_expansion ... ok
+test a_canonical_environment_block_round_trips_byte_identically ... ok
+test an_environment_block_with_kind_and_short_name_round_trips_byte_identically ... ok
+test a_shared_environment_version_expands_to_the_version ... ok
+test the_new_two_point_oh_words_round_trip_through_gate_a ... ok
+test the_ratified_words_round_trip_through_gate_a ... ok
+test the_value_transfer_statements_round_trip_through_gate_a ... ok
+test the_expansion_names_every_registration_the_loop_made ... ok
+test round_trip_gate_b_a_templated_pack_exports_as_its_expansion ... ok
+test round_trip_gate_a_every_shipped_pack_exports_and_reloads_to_the_same_snapshot ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.75s
+
+     Running tests/golden_packs.rs (target/debug/build/tcl-spectcl/b1e5c8adf8537167/out/golden_packs-b1e5c8adf8537167)
+
+running 3 tests
+test no_golden_snapshot_is_orphaned ... ok
+test every_shipped_pack_still_loads_to_its_golden_snapshot ... ok
+test every_shipped_pack_upgrades_to_2_0_and_loads_identically ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.73s
+
+     Running tests/i6_security_floor.rs (target/debug/build/tcl-spectcl/6078b5363214da8f/out/i6_security_floor-6078b5363214da8f)
+
+running 10 tests
+test a_workspace_override_cannot_strip_exec_taint ... ok
+test a_new_command_keeps_the_backing_it_declares ... ok
+test a_workspace_override_cannot_drop_the_native_lowering ... ok
+test a_workspace_override_cannot_swap_the_lowering_hook ... ok
+test a_workspace_override_cannot_swap_the_analyser_hook ... ok
+test a_workspace_override_cannot_swap_the_semantic_operation ... ok
+test the_floor_does_not_invent_facts_for_a_new_command ... ok
+test a_workspace_override_cannot_swap_the_state_transitions ... ok
+test a_workspace_override_cannot_swap_the_runtime_backing ... ok
+test a_workspace_override_cannot_drop_the_bpf_op ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s
+
+     Running tests/jim_document.rs (target/debug/build/tcl-spectcl/d584660b1ef86a44/out/jim_document-d584660b1ef86a44)
+
+running 26 tests
+test a_class_without_its_variable_dictionary_is_an_arity_error ... ok
+test a_derived_class_inherits_its_bases_variables ... ok
+test a_class_records_the_variables_its_dictionary_names ... ok
+test a_jim_program_draws_no_findings ... ok
+test a_method_body_can_construct_its_own_class ... ok
+test a_raw_two_word_proc_is_a_method_without_the_class_variables ... ok
+test a_method_body_sees_the_instance_variables_and_self ... ok
+test a_static_is_a_local_of_the_body_and_no_argument ... ok
+test a_static_adds_nothing_to_the_arity ... ok
+test a_three_word_proc_is_the_plain_form ... ok
+test a_tcl_document_has_no_jim_class ... ok
+test a_two_word_proc_written_before_its_class_is_a_method ... ok
+test a_tcl_document_still_rejects_the_four_word_proc ... ok
+test an_odd_variable_dictionary_is_an_argument_shape_error ... ok
+test an_object_is_typed_by_its_class_and_its_member_set_is_open ... ok
+test every_static_spelling_declares_its_name ... ok
+test loop_is_flagged_under_tcl_and_accepted_under_jim ... ok
+test a_two_element_proc_name_defines_a_two_word_command_in_every_dialect ... ok
+test only_a_computed_base_list_leaves_the_inheritance_unknown ... ok
+test the_body_of_a_proc_with_statics_is_walked ... ok
+test the_signature_scan_reads_the_four_word_definition ... ok
+test the_signature_scan_reads_the_three_word_definition_under_tcl ... ok
+test the_signature_scan_records_a_jim_class_with_or_without_bases ... ok
+test only_a_bare_or_ampersand_static_reads_the_enclosing_variable ... ok
+test the_edges_of_a_static_list ... ok
+test the_same_program_under_tcl_is_rejected ... ok
+
+test result: ok. 26 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.55s
+
+     Running tests/jim_generation_zero.rs (target/debug/build/tcl-spectcl/d9f16a2dd527b44d/out/jim_generation_zero-d9f16a2dd527b44d)
+
+running 3 tests
+test installing_no_packs_seeds_the_jim_surface ... ok
+test loading_the_bundled_packs_seeds_the_jim_surface ... ok
+test asking_for_a_registry_by_dialect_seeds_the_jim_surface ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.25s
+
+     Running tests/jim_own_surface.rs (target/debug/build/tcl-spectcl/834739867d935ab4/out/jim_own_surface-834739867d935ab4)
+
+running 10 tests
+test a_jim_document_resolves_every_declared_command ... ok
+test class_carries_the_jim_class_grammar_and_no_body_word ... ok
+test every_command_carries_exactly_its_measured_window ... ok
+test a_loop_body_is_declared_at_each_arity ... ok
+test both_resolution_paths_apply_the_roster ... ok
+test the_bare_limit_loop_form_starts_at_0_81 ... ok
+test the_pack_declares_the_measured_names_and_no_others ... ok
+test arithmetic_command_forms_are_visible_to_jim ... ok
+test shared_names_resolve_to_each_documents_own_family ... ok
+test no_other_environment_sees_jims_own_rows ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.39s
+
+     Running tests/jim_seed_after_publish.rs (target/debug/build/tcl-spectcl/7d355df562948d19/out/jim_seed_after_publish-7d355df562948d19)
+
+running 1 test
+test seeding_after_a_publication_keeps_the_published_rosters ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/jim_surface_roster.rs (target/debug/build/tcl-spectcl/153c1341a9dbd2a2/out/jim_surface_roster-153c1341a9dbd2a2)
+
+running 4 tests
+test a_roster_row_survives_export_and_reload ... ok
+test a_jim_document_is_not_offered_what_jim_does_not_have ... ok
+test a_jim_document_keeps_the_surface_jim_does_have ... ok
+test the_roster_does_not_narrow_the_ancestor_it_enumerates ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+     Running tests/pack_formatting.rs (target/debug/build/tcl-spectcl/5aa20fb64e65eb50/out/pack_formatting-5aa20fb64e65eb50)
+
+running 2 tests
+test formatting_leaves_a_packs_prose_byte_for_byte ... ok
+test formatting_a_pack_does_not_change_the_pack_it_loads ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s
+
+     Running tests/pack_is_real_tcl.rs (target/debug/build/tcl-spectcl/28108e61c26b6d31/out/pack_is_real_tcl-28108e61c26b6d31)
+
+running 1 test
+test every_shipped_pack_is_a_tcl_script_a_real_tclsh_accepts ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+     Running tests/pack_source_e2e.rs (target/debug/build/tcl-spectcl/138780a065d6a8d7/out/pack_source_e2e-138780a065d6a8d7)
+
+running 6 tests
+test a_pack_timing_hook_controls_a_live_command_prefix_position ... ok
+test the_loader_carries_the_declared_inputs ... ok
+test without_a_host_the_installed_pack_simply_does_not_fold ... ok
+test a_pack_file_folds_a_call_site_in_the_optimiser ... ok
+test a_reference_body_answers_through_the_host_as_the_procedure_does ... ok
+test a_derived_body_runs_under_the_release_the_call_is_analysed_under ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.34s
+
+     Running tests/pack_torture.rs (target/debug/build/tcl-spectcl/2194606e3ad13a2b/out/pack_torture-2194606e3ad13a2b)
+
+running 40 tests
+test a_bom_inside_a_block_is_content_not_a_prologue ... ok
+test a_command_with_no_body_is_named_in_a_notice ... ok
+test a_bom_prefixed_pack_loads_like_any_other ... ok
+test a_long_unknown_property_is_elided_rather_than_quoted_whole ... ok
+test a_non_utf8_pack_file_is_a_notice_and_its_neighbour_still_loads ... ok
+test a_bom_prefixed_pack_survives_the_cache_round_trip ... ok
+test a_cross_pack_override_reports_on_the_declaration_it_replaces ... ok
+test a_pack_redefining_a_builtin_reports_and_does_not_silently_win ... ok
+test a_second_speclib_block_is_reported_with_its_command_count ... ok
+test a_retired_trait_name_is_dropped_with_its_replacement_named ... ok
+test a_speclib_without_a_version_does_not_become_a_pack_name ... ok
+test a_whitespace_bearing_command_name_loads_and_is_installable ... ok
+test adversarial_pack_names_do_not_confuse_notice_routing ... ok
+test an_extension_collision_names_the_file_that_declared_the_row ... ok
+test an_invalid_lifecycle_ordering_is_a_notice_and_the_command_survives ... ok
+test an_orphaned_block_notice_is_one_readable_line ... ok
+test an_unknown_vocabulary_version_loads_what_it_can ... ok
+test an_unsupported_speclib_major_fails_the_pack_closed ... ok
+test bogus_dialect_names_degrade_to_a_notice ... ok
+test deep_brace_nesting_does_not_overflow_the_stack ... ok
+test degenerate_byte_sequences_never_panic ... ok
+test a_pack_with_thousands_of_commands_loads_and_installs ... ok
+test duplicate_command_declarations_are_reported_and_the_first_wins ... ok
+test a_collision_behind_a_vendor_disjoint_claim_is_still_reported ... ok
+test every_prefix_of_a_valid_pack_loads ... ignored, permuted-input sweep over every truncation offset; fuzz-shaped, so manual tier only — run explicitly with `cargo test -p tcl-spectcl --test pack_torture -- --ignored`, or via `make test-exhaustive`. The representative fixed cases run in CI as truncation_at_each_parse_state_loads
+test injection_shapes_in_spec_strings_stay_literal ... ok
+test lifecycle_ordering_and_containment_are_checked_at_every_level ... ok
+test editing_a_lifecycle_stamp_changes_the_verdict_on_reload ... ok
+test different_vendor_packages_declaring_one_name_is_not_a_collision ... ok
+test one_owner_per_file_extension_across_packs ... ok
+test one_broken_pack_does_not_cost_the_others ... ok
+test path_traversal_in_a_path_field_is_not_resolved ... ok
+test the_version_span_skips_a_leading_bom_like_the_loader ... ok
+test many_packs_at_once_load_together ... ok
+test truncation_at_each_parse_state_loads ... ok
+test two_packs_claiming_one_command_install_deterministically ... ok
+test unbalanced_braces_degrade_rather_than_crash ... ok
+test unknown_words_at_every_level_are_dropped_with_a_notice ... ok
+test absurd_sizes_load_in_bounded_time ... ok
+test pack_lifecycle_stamps_drive_the_version_gate ... ok
+
+test result: ok. 39 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.87s
+
+     Running tests/package_specs.rs (target/debug/build/tcl-spectcl/d8fb2a144c0ad52c/out/package_specs-d8fb2a144c0ad52c)
+
+running 4 tests
+test a_pack_that_cannot_be_read_is_named ... ok
+test discovery_finds_the_packs_the_hash_covers ... ok
+test the_hashes_follow_the_order_the_manifest_names_the_packs ... ok
+test the_lockfile_hash_and_the_artefact_stamp_are_one_value ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+     Running tests/roster_reload_static_view.rs (target/debug/build/tcl-spectcl/da7d85b9e60e0ee6/out/roster_reload_static_view-da7d85b9e60e0ee6)
+
+running 2 tests
+test a_roster_reload_reaches_the_promoted_static_view ... ok
+test a_roster_reload_leaves_the_environments_it_cannot_reach_alone ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.24s
+
+     Running tests/spec_corpus.rs (target/debug/build/tcl-spectcl/ea099345f565dd61/out/spec_corpus-ea099345f565dd61)
+
+running 5 tests
+test corpus_watchdog_scales_with_work_requested ... ok
+test shared_analysis_fallbacks_are_never_silent ... ok
+test a_hostile_pack_degrades_to_abstention_and_never_hangs ... ok
+test shared_unit_matches_legacy_for_representative_profiles ... ok
+test every_shipped_tclspec_loads_installs_and_analyses_against_corpus ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.78s
+
+     Running tests/spectcl_dialect_analysis.rs (target/debug/build/tcl-spectcl/46f38421daf0fafd/out/spectcl_dialect_analysis-46f38421daf0fafd)
+
+running 3 tests
+test the_hover_grammar_and_its_command_environment_list_the_same_keys ... ok
+test a_hover_block_draws_no_unknown_command_diagnostics ... ok
+test a_hover_key_written_outside_the_block_is_still_unknown ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+     Running tests/surface_roster_trust.rs (target/debug/build/tcl-spectcl/53982dd5a7686206/out/surface_roster_trust-53982dd5a7686206)
+
+running 2 tests
+test a_tier_decides_trust_only_through_its_provenance_issue_2139 ... ok
+test a_workspace_roster_cannot_narrow_a_compiled_family ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/workspace_packs.rs (target/debug/build/tcl-spectcl/a8271c49138c1eda/out/workspace_packs-a8271c49138c1eda)
+
+running 15 tests
+test a_pack_no_package_ships_is_not_narrowed ... ok
+test a_pack_text_backing_is_reported_at_load ... ok
+test a_manifest_that_places_nothing_does_not_lift_its_pack ... ok
+test a_package_moving_in_the_graph_changes_what_its_pack_loads ... ok
+test a_direct_dependency_keeps_alias_of_but_not_a_stamp ... ok
+test a_bundled_stamp_on_an_alias_of_target_is_admitted ... ok
+test a_refused_stamp_costs_no_analysis_fact ... ok
+test a_transitive_dependencys_alias_of_is_dropped ... ok
+test a_workspace_stamp_without_alias_of_is_refused_and_names_the_target ... ok
+test a_workspace_stamp_with_alias_of_is_refused_by_the_tier_gate ... ok
+test a_workspace_pack_shadows_the_user_tier_copy_of_the_same_name ... ok
+test a_warm_cache_produces_the_identical_load ... ok
+test the_ported_corpus_loads_and_merges_by_speclib_name ... ok
+test commands_the_registry_does_not_ship_are_installed ... ok
+test installing_the_corpus_leaves_every_shipped_command_alone ... ok
+
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.30s
+
+     Running tests/workspace_trust.rs (target/debug/build/tcl-spectcl/63dc6da54da60969/out/workspace_trust-63dc6da54da60969)
+
+running 7 tests
+test an_untrusted_workspace_pack_is_workspace_untrusted_provenance ... ok
+test an_untrusted_workspace_pack_cannot_override_a_compiled_name ... ok
+test only_an_untrusted_workspace_holds_its_bodies_dormant ... ok
+test the_snapshot_key_distinguishes_trust ... ok
+test an_untrusted_workspace_pack_still_declares_its_facts ... ok
+test an_untrusted_pack_installs_no_hook_body_and_reports_each_as_dormant ... ok
+test a_client_that_reports_nothing_is_trusted ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.08s
+
+   Doc-tests tcl_spectcl
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: 1 target failed:
+    `-p tcl-spectcl --lib`
