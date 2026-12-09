@@ -902,7 +902,9 @@ fn descend_into_namespace_body(
     if body.kind != tcl_lexer::TokenType::Str {
         return;
     }
-    let name = qualified_namespace(walk.enclosing, &seg.texts[2]);
+    let Some(name) = qualify_namespace(walk.enclosing, &seg.texts[2]) else {
+        return;
+    };
     // The braced body's inner text starts past the `{`, and is carried
     // literally, so its length gives the end of the region the facts inside
     // it govern.
@@ -924,26 +926,28 @@ fn descend_into_namespace_body(
     );
 }
 
-/// The fully-qualified name of the namespace `word` opens inside `enclosing`.
+/// The fully-qualified name of the namespace `word` names inside `enclosing`
+/// (a rooted, constructed key), or `None` for an empty word: the one
+/// namespace-qualification rule for the realm scan and the binding lattice.
 ///
 /// An absolute word names itself; a relative one hangs off the enclosing
 /// namespace, which is how C Tcl reads it (`namespace eval a {namespace eval b
-/// {namespace current}}` answers `::a::b` on tclsh 8.6.18 / 9.0.4).
-fn qualified_namespace(enclosing: &str, word: &str) -> String {
-    let absolute = if word.starts_with("::") {
-        word.to_string()
-    } else if enclosing == "::" {
-        format!("::{word}")
+/// {namespace current}}` answers `::a::b` on tclsh 8.6.18 / 9.0.4). The word's
+/// colon runs collapse as Tcl's do: `a::::b` is `::a::b`, `b:::` and `b::`
+/// are `::b`, while a lone trailing colon is part of the name (`a:` is `::a:`)
+/// on tclsh 8.4.20 to 9.1.0.
+pub(crate) fn qualify_namespace(enclosing: &str, word: &str) -> Option<String> {
+    if word.is_empty() {
+        return None;
+    }
+    let canonical = tcl_syntax::naming::normalise_qualified_name(word);
+    if word.starts_with("::") {
+        Some(canonical)
     } else {
-        format!("{enclosing}::{word}")
-    };
-    // A trailing separator is not part of the name — `namespace eval ::snit::`
-    // and `namespace eval ::snit` open the same namespace.
-    let trimmed = absolute.trim_end_matches(':');
-    if trimmed.is_empty() {
-        "::".to_string()
-    } else {
-        trimmed.to_string()
+        Some(tcl_syntax::naming::qualify(
+            enclosing,
+            canonical.strip_prefix("::").unwrap_or(&canonical),
+        ))
     }
 }
 
@@ -2047,5 +2051,31 @@ namespace forget test\ntest post\n";
                 &identities,
             );
         assert!(!inferred.contains(&"HTTP".to_owned()));
+    }
+}
+
+#[cfg(test)]
+mod qualification_tests {
+    use super::qualify_namespace;
+
+    /// `namespace eval WORD {namespace current}` inside `ENCLOSING`, as tclsh
+    /// 8.4.20, 8.5.19, 8.6.18, 9.0.5 and 9.1.0 answer it.
+    #[test]
+    fn qualification_follows_tclsh_colon_runs() {
+        for (enclosing, word, current) in [
+            ("::", "a::::b", "::a::b"),
+            ("::x", "y::", "::x::y"),
+            ("::", "a:", "::a:"),
+            ("::", "b:::", "::b"),
+            ("::a", "b", "::a::b"),
+            ("::a", "::c", "::c"),
+        ] {
+            assert_eq!(
+                qualify_namespace(enclosing, word).as_deref(),
+                Some(current),
+                "{word} in {enclosing}"
+            );
+        }
+        assert_eq!(qualify_namespace("::", ""), None);
     }
 }

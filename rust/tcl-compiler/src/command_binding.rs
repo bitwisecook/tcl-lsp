@@ -911,7 +911,7 @@ impl ModuleCommandBindings {
                 .and_then(|name| match namespace {
                     _ if name.starts_with("::") => Some(nqn(name)),
                     crate::ir_helpers::ExecutionNamespace::Exact(current) => {
-                        qualified_namespace(current, name)
+                        crate::realm::qualify_namespace(current, name)
                     }
                     crate::ir_helpers::ExecutionNamespace::RuntimeSelected => None,
                 }),
@@ -3497,7 +3497,7 @@ fn apply_readable_evaluated_body(
             }
             let body_namespace = match elements.get(2) {
                 Some(name) if name.is_empty() => Some("::".to_owned()),
-                Some(name) => qualified_namespace("::", name),
+                Some(name) => crate::realm::qualify_namespace("::", name),
                 None => Some("::".to_owned()),
             };
             let Some(body_namespace) = body_namespace else {
@@ -3825,24 +3825,6 @@ pub(crate) fn qualify_execution_name(
         namespace,
         canonical.strip_prefix("::").unwrap_or(&canonical),
     ))
-}
-
-fn qualified_namespace(parent: &str, child: &str) -> Option<String> {
-    if child.is_empty() {
-        return None;
-    }
-    // A namespace name does not have the empty-command-tail meaning of a
-    // trailing separator. Normalise the written namespace through the shared
-    // syntax owner before joining its relative suffix to the constructed key.
-    let canonical = nqn(child);
-    if child.starts_with("::") {
-        Some(canonical)
-    } else {
-        Some(tcl_syntax::naming::qualify(
-            parent,
-            canonical.strip_prefix("::").unwrap_or(&canonical),
-        ))
-    }
 }
 
 /// Project the exact command words returned by one source-proven list
