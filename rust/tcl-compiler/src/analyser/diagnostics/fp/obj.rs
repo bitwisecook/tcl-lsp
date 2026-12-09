@@ -18,7 +18,7 @@
 
 //! OBJ family — object dispatch (W307/W308) + snit / `TclOO` modelling.
 
-use super::{D, codes, fires};
+use super::{D, codes, fires, whole_program_codes, whole_program_fires};
 
 // W250 — instantiating an `oo::abstract` class (new / create is a runtime
 // error; abstract classes must be subclassed).
@@ -699,6 +699,9 @@ fn fp_obj_17_callback_array_holds_known_command_silent() {
 }
 
 // FP-OBJ-18 — dict with key-value pair harvester for interproc callback
+//
+// Each reproducer is the whole program: a file on its own seeds no parameter
+// from its callers (#2134).
 
 const FP_OBJ_18_REPRO: &str = "proc f {d} { dict with d { $cmd hi } }\nf {cmd notACommand}\n";
 
@@ -708,9 +711,9 @@ fn fp_obj_18_interproc_dict_with_noncommand_fires() {
     // dict in d at v0; dict-with-key harvester registers cmd -> notACommand as CONSTSET;
     // the W307 SCCP-evidence override fires.
     assert!(
-        fires(FP_OBJ_18_REPRO, D, "W307"),
+        whole_program_fires(FP_OBJ_18_REPRO, D, "W307"),
         "FP-OBJ-18 TP: interproc-propagated callback non-command must fire W307; emitted: {:?}",
-        codes(FP_OBJ_18_REPRO, D)
+        whole_program_codes(FP_OBJ_18_REPRO, D)
     );
 }
 
@@ -719,9 +722,9 @@ fn fp_obj_18_interproc_dict_with_known_command_silent() {
     // TN control: same shape but the unpacked value IS a known command (`puts`). W307 must NOT fire.
     let src = "proc f {d} { dict with d { $cmd hi } }\nf {cmd puts}\n";
     assert!(
-        !fires(src, D, "W307"),
+        !whole_program_fires(src, D, "W307"),
         "FP-OBJ-18: interproc dict-with known command must NOT fire W307; emitted: {:?}",
-        codes(src, D)
+        whole_program_codes(src, D)
     );
 }
 
@@ -845,16 +848,17 @@ fn fp_var_as_cmd_literal_non_command_fires() {
     );
 }
 
-// Pair 2: interprocedural param flow (interproc seeding)
+// Pair 2: interprocedural param flow (interproc seeding), each source the
+// whole program: a file on its own seeds no parameter (#2134).
 
 #[test]
 fn fp_var_as_cmd_param_flow_single_caller_silent() {
     // TN: every caller passes the literal command name `parse` for the dispatched param.
     let src = "proc parse {a} { return $a }\nproc run {cmd} { $cmd 5 }\nproc d {} { run parse }\n";
     assert!(
-        !fires(src, D, "W307"),
+        !whole_program_fires(src, D, "W307"),
         "VAR-as-cmd: interproc param flow with known command must NOT fire W307; emitted: {:?}",
-        codes(src, D)
+        whole_program_codes(src, D)
     );
 }
 
@@ -863,9 +867,9 @@ fn fp_var_as_cmd_param_flow_non_command_fires() {
     // TP: the only caller passes `notacommand` for the dispatched param.
     let src = "proc run {cmd} { $cmd 5 }\nproc d {} { run notacommand }\n";
     assert!(
-        fires(src, D, "W307"),
+        whole_program_fires(src, D, "W307"),
         "VAR-as-cmd TP: interproc non-command param must fire W307; emitted: {:?}",
-        codes(src, D)
+        whole_program_codes(src, D)
     );
 }
 

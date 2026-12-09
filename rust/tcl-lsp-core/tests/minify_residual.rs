@@ -376,8 +376,23 @@ fn aggressive_constant_interpolation_in_bare_arg_folds_to_literal() {
 
 #[test]
 fn aggressive_folds_braced_return_reference_without_leaving_its_closer() {
+    // A parameter is not the file's one caller's literal: any script that
+    // sources the file can call `p` with another value (#2134). Its braced
+    // read is renamed, not folded, and still leaves no closer behind.
+    // tclsh-proof: original and minified both print `value` on tclsh 8.6 + 9.0.
     let output = agg(
         "proc p {longname} {return ${longname}}\nputs [p value]",
+        false,
+    );
+    assert!(
+        output.source.contains("return $a};puts value"),
+        "{}",
+        output.source
+    );
+    // A local constant does fold.
+    // tclsh-proof: original and minified both print `value` on tclsh 8.6 + 9.0.
+    let output = agg(
+        "proc p {} {set longname value; return ${longname}}\nputs [p]",
         false,
     );
     assert!(

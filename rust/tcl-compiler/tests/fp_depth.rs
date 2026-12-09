@@ -64,12 +64,16 @@
 //!     because O107 (unreachable dead code) is an *optimiser* suggestion
 //!     (copied from `fp/rch.rs`).
 
+use std::sync::Arc;
+
 use tcl_compiler::analyser::Analyser;
 use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_compiler::compiler_checks::run_all_checks;
 use tcl_compiler::optimiser::manager::optimise_with_dialect;
 use tcl_core_types::DiagCode;
 use tcl_registry::model::ingress::static_context_for;
+
+mod common;
 
 /// Default dialect for reproducers that are not dialect-sensitive.
 const D: &str = "tcl8.6";
@@ -103,6 +107,39 @@ fn codes(src: &str, dialect: &str) -> Vec<String> {
 /// True if `code` appears anywhere in the `tcl diag` surface for `src`.
 fn fires(src: &str, dialect: &str, code: &str) -> bool {
     codes(src, dialect).iter().any(|c| c == code)
+}
+
+/// [`codes`] with `src` as the whole program, as `tcl diag` builds a file
+/// named beside every file that calls it: the analyser and the checks read
+/// one closed-world unit. A verdict that rests on the value a caller passes
+/// needs it, since a file on its own seeds no parameter (#2134).
+fn whole_program_codes(src: &str, dialect: &str) -> Vec<String> {
+    let registry = static_context_for(dialect).commands();
+    let environment = tcl_registry::model::ingress::resolve_environment(dialect);
+    let unit = Arc::new(common::closed_world_unit(
+        src,
+        registry,
+        environment.unit_profile(),
+    ));
+    let mut analyser = Analyser::new();
+    analyser.set_cu_override(Arc::clone(&unit));
+    let mut out: Vec<String> = analyser
+        .analyse(src, dialect)
+        .diagnostics
+        .iter()
+        .map(|d| d.code.to_string())
+        .collect();
+    for d in run_all_checks(&unit, registry, Some(environment.analyser_profile())) {
+        if !d.code.is_optimisation() {
+            out.push(d.code.to_string());
+        }
+    }
+    out
+}
+
+/// [`fires`] over [`whole_program_codes`].
+fn whole_program_fires(src: &str, dialect: &str, code: &str) -> bool {
+    whole_program_codes(src, dialect).iter().any(|c| c == code)
 }
 
 /// Full diagnostic codes INCLUDING the optimiser's suggestions — needed for
@@ -1280,22 +1317,23 @@ dead; emitted {:?}",
         // `dict update` statement reads, falling back to a same-block literal
         // `set`. Every test above exercises the fallback (a literal `set` in
         // the same block); these two pin the SCCP branch, where the only
-        // truth source is an interprocedurally propagated caller argument.
+        // truth source is an interprocedurally propagated caller argument,
+        // so each source is the whole program (#2134).
         // tclsh: `proc f {d} {dict update d k v {info exists v}}`
         //        → `f {k 5}` = 1, `f {}` = 0.
         let present = "proc f {d} { dict update d k v { puts $v } }\nproc g {} { f {k 5} }\n";
         assert!(
-            !fires(present, D, "W210"),
+            !whole_program_fires(present, D, "W210"),
             "an interprocedurally-propagated key-present literal binds the value-var; \
 emitted {:?}",
-            codes(present, D)
+            whole_program_codes(present, D)
         );
         let absent = "proc f {d} { dict update d k v { puts $v } }\nproc g {} { f {} }\n";
         assert!(
-            fires(absent, D, "W210"),
+            whole_program_fires(absent, D, "W210"),
             "an interprocedurally-propagated empty literal leaves the value-var unset; \
 must fire W210; emitted {:?}",
-            codes(absent, D)
+            whole_program_codes(absent, D)
         );
     }
 }

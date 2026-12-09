@@ -22,6 +22,10 @@
 //! gate, the reserved-runtime build, and the scratch paths — shared by
 //! `wasm_real_link.rs` and `wasm_tiers.rs`.
 //!
+//! [`closed_world_unit`] builds a file as the whole program, and
+//! [`whole_program_optimisations`] optimises it, for a test whose subject is
+//! a value the file's own callers pass.
+//!
 //! [`Progress`] gives long corpus sweeps **durable, flushed progress**: one line
 //! per completed file (a "chunk") and one per finding, written *and flushed* to a
 //! log file as they happen and mirrored to stderr. So a sweep can be watched live
@@ -41,10 +45,14 @@ use std::io::Write;
 use std::path::PathBuf;
 use std::time::Instant;
 
+use tcl_compiler::compilation_unit::{CompilationUnit, UnitBuildOptions};
 use tcl_compiler::ir::CommandTokens;
+use tcl_compiler::optimiser::{Optimisation, optimise_unit};
 use tcl_compiler::segmenter::segment_commands_with_offset_and_config;
+use tcl_compiler::unit_scope::CallSiteEvidence;
 use tcl_lexer::{LexerConfig, SourceMap};
 use tcl_registry::CommandRegistry;
+use tcl_registry::model::ingress::{resolve_environment, static_context_for};
 
 /// Build the canonical token snapshot for one default-profile command.
 pub fn command_tokens(source: &str) -> CommandTokens {
@@ -55,6 +63,39 @@ pub fn command_tokens(source: &str) -> CommandTokens {
         panic!("expected one command in `{source}`");
     };
     CommandTokens::from_segmented(&SourceMap::new(source), config, segment)
+}
+
+/// `source` as the whole program under `profile`: the unit carries an empty
+/// cross-file view, a host's claim that it enumerated every file and none
+/// calls in, so the file's own calls seed its parameters, which a unit on its
+/// own never does (#2134).
+pub fn closed_world_unit(
+    source: &str,
+    registry: &CommandRegistry,
+    profile: &'static tcl_dialect::DialectProfile,
+) -> CompilationUnit {
+    CompilationUnit::build_with_options(
+        source,
+        UnitBuildOptions {
+            registry,
+            defer_top_level: false,
+            config: LexerConfig::from_grammar(profile.grammar),
+            dialect: Some(profile),
+            external_call_sites: Some(&CallSiteEvidence::default()),
+            declared_commands: None,
+        },
+    )
+}
+
+/// The optimiser's suggestions with `source` as the whole program under
+/// `dialect` ([`closed_world_unit`]), for a rewrite that rests on the value a
+/// caller passes.
+pub fn whole_program_optimisations(source: &str, dialect: &str) -> Vec<Optimisation> {
+    let registry = static_context_for(dialect).commands();
+    let profile = resolve_environment(dialect).analyser_profile();
+    let unit =
+        closed_world_unit(source, registry, profile).with_interprocedural(registry, Some(profile));
+    optimise_unit(&unit, registry, Some(profile))
 }
 
 /// Durable, flushed progress log for one corpus sweep.

@@ -690,24 +690,35 @@ fn aggressive_minify_preserves_braced_unicode_expression_variable() {
 
 /// `tcl diag` over several inputs is a multi-file compilation, so a call in
 /// one file must be visible to another file's interprocedural constant seed.
-/// On its own, the library's two agreeing callers make `$mode eq "prod"`
-/// fold (I230); adding the file that calls it with `dev` must retract that.
+/// The library's two callers agree, but on its own it cannot claim they are
+/// all its callers: a script that sources it can call the helper with anything
+/// (#2134). Named beside a file that calls it with `prod` too, the fold on
+/// `$mode eq "prod"` is expected (I230); beside one that passes `dev`, not.
 #[test]
 fn diag_shares_call_sites_across_inputs() {
     let lib = fixtures_dir().join("issue977Lib.tcl");
     let main = fixtures_dir().join("issue977Main.tcl");
-    let alone = String::from_utf8(run_tcl_allow_failure(&["diag", lib.to_str().unwrap()]))
-        .expect("utf-8 output");
+    let diag = |inputs: &[&std::path::Path]| {
+        let mut args = vec!["diag"];
+        args.extend(inputs.iter().map(|p| p.to_str().expect("utf-8 path")));
+        String::from_utf8(run_tcl_allow_failure(&args)).expect("utf-8 output")
+    };
+    let alone = diag(&[&lib]);
     assert!(
-        alone.contains("I230"),
-        "the library alone has only agreeing callers, so the fold is expected: {alone}"
+        !alone.contains("I230"),
+        "a file on its own does not hold every caller of its procedures: {alone}"
     );
-    let together = String::from_utf8(run_tcl_allow_failure(&[
-        "diag",
-        lib.to_str().unwrap(),
-        main.to_str().unwrap(),
-    ]))
-    .expect("utf-8 output");
+    let scratch = Scratch::new("issue977-agreeing");
+    let agreeing = scratch.write(
+        "agreeing.tcl",
+        "source issue977Lib.tcl\nissue977_helper prod\n",
+    );
+    let agreed = diag(&[&lib, &agreeing]);
+    assert!(
+        agreed.contains("I230"),
+        "every caller the two inputs hold passes \"prod\": {agreed}"
+    );
+    let together = diag(&[&lib, &main]);
     assert!(
         !together.contains("I230"),
         "issue977Main.tcl calls the helper with \"dev\": {together}"
@@ -2133,7 +2144,10 @@ fn diag_detects_the_dialect_of_a_cr_terminated_document() {
 /// second file is invisible and the fold the pair should retract survives.
 ///
 /// This is `diag_shares_call_sites_across_inputs` over the same fixtures with
-/// every `\n` rewritten to `\r`.
+/// every `\n` rewritten to `\r`. The library alone folds nothing, as no file
+/// on its own holds every caller (#2134); beside a file that also passes
+/// `prod`, its own agreeing calls fold only if its declarations and calls were
+/// read from the analysis form.
 #[test]
 fn diag_shares_call_sites_across_cr_terminated_inputs() {
     let lib = std::fs::read_to_string(fixtures_dir().join("issue977Lib.tcl")).expect("lib fixture");
@@ -2142,8 +2156,22 @@ fn diag_shares_call_sites_across_cr_terminated_inputs() {
 
     let alone = multi_file_diag_text("cr-alone", &[("issue977Lib.tcl", &lib.replace('\n', "\r"))]);
     assert!(
-        alone.contains("I230"),
-        "the library alone still has only agreeing callers: {alone}"
+        !alone.contains("I230"),
+        "a file on its own does not hold every caller of its procedures: {alone}"
+    );
+    let agreed = multi_file_diag_text(
+        "cr-agreeing",
+        &[
+            ("issue977Lib.tcl", &lib.replace('\n', "\r")),
+            (
+                "agreeing.tcl",
+                "source issue977Lib.tcl\rissue977_helper prod\r",
+            ),
+        ],
+    );
+    assert!(
+        agreed.contains("I230"),
+        "every caller the two CR-terminated inputs hold passes \"prod\": {agreed}"
     );
     let together = multi_file_diag_text(
         "cr-together",
