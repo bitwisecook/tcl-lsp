@@ -28,15 +28,16 @@
 //! - A load-time eval has already seen every load-time creation before it.
 //!   A creation inside a procedure body counts only when the file's own
 //!   execution may reach that procedure before the eval, directly or through
-//!   the procedures that call it ([`earliest_runs`]), or when the
-//!   procedure's name appears somewhere a dynamic call could take it from.
+//!   the procedures that call it ([`CallGraph`]), or when the name of that
+//!   procedure, or of any procedure that reaches it, appears somewhere a
+//!   dynamic call could take it from.
 //!
 //! Tcl 8.6.18 and 9.0.5 both fail `proc New {} {interp create c}` followed
 //! by a load-time `interp eval c {}`: a creator nobody calls creates nothing.
 //! Every interp operation with an unresolvable path makes existence
 //! unknowable, and the pass then abstains for the whole document.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use tcl_core_types::DiagCode;
 
@@ -51,10 +52,10 @@ impl Analyser {
             return;
         }
         let missing: Vec<PendingInterpEval> = {
-            let earliest = earliest_runs(&self.result);
+            let graph = CallGraph::of(&self.result);
             pending
                 .into_iter()
-                .filter(|site| !self.child_may_exist_at(site, &earliest))
+                .filter(|site| !self.child_may_exist_at(site, &graph))
                 .collect()
         };
         for site in missing {
@@ -71,7 +72,7 @@ impl Analyser {
         }
     }
 
-    fn child_may_exist_at(&self, site: &PendingInterpEval, earliest: &HashMap<&str, u32>) -> bool {
+    fn child_may_exist_at(&self, site: &PendingInterpEval, graph: &CallGraph<'_>) -> bool {
         if site.in_body {
             return self.created_interp_keys.contains(&site.key);
         }
@@ -80,18 +81,13 @@ impl Analyser {
             .is_some_and(|offsets| {
                 offsets
                     .iter()
-                    .any(|&off| self.creator_may_run_before(off, site.span.start(), earliest))
+                    .any(|&off| self.creator_may_run_before(off, site.span.start(), graph))
             })
     }
 
     /// Whether the body holding the creation at `create_off` may have run
     /// before the load-time offset `site`.
-    fn creator_may_run_before(
-        &self,
-        create_off: u32,
-        site: u32,
-        earliest: &HashMap<&str, u32>,
-    ) -> bool {
+    fn creator_may_run_before(&self, create_off: u32, site: u32, graph: &CallGraph<'_>) -> bool {
         let Some(definition) = self.result.enclosing_definition_qualified_name(create_off) else {
             return true;
         };
@@ -99,10 +95,30 @@ impl Analyser {
         if !self.result.all_procs.contains_key(definition) {
             return true;
         }
-        earliest
+        graph
+            .earliest
             .get(definition)
             .is_some_and(|&reached| reached < site)
-            || self.proc_named_beyond_its_calls(definition)
+            || self.reached_unseen(definition, graph)
+    }
+
+    /// Whether `qualified`, or a procedure that calls it directly or through
+    /// others, may be invoked by a call the walk did not resolve.
+    fn reached_unseen(&self, qualified: &str, graph: &CallGraph<'_>) -> bool {
+        let mut seen = HashSet::new();
+        let mut stack = vec![qualified];
+        while let Some(name) = stack.pop() {
+            if !seen.insert(name) {
+                continue;
+            }
+            if self.proc_named_beyond_its_calls(name) {
+                return true;
+            }
+            if let Some(callers) = graph.callers.get(name) {
+                stack.extend(callers.iter().copied());
+            }
+        }
+        false
     }
 
     /// Whether `qualified`'s name appears anywhere besides its declarations
@@ -124,47 +140,59 @@ impl Analyser {
     }
 }
 
-/// The earliest offset at which each procedure may start running: its first
-/// load-time call, or the earliest any procedure that calls it may start.
-///
-/// Unlike [`Analyser::reachable_call_offsets`], a call through another
-/// procedure lowers a later direct call's offset. `Setup; ...; New` runs `New`
-/// at `Setup` when `Setup` calls it. A call from a body other than a
-/// procedure's, such as a method's, may run whenever that body does, so its
-/// callee counts as reachable from the start.
-fn earliest_runs(result: &crate::analyser::types::AnalysisResult) -> HashMap<&str, u32> {
-    let mut callees: HashMap<&str, Vec<&str>> = HashMap::new();
-    let mut roots: Vec<(u32, &str)> = Vec::new();
-    for inv in &result.command_invocations {
-        let Some(target) = inv.resolved_qualified_name.as_deref() else {
-            continue;
-        };
-        let at = inv.range.start();
-        match result.enclosing_definition_qualified_name(at) {
-            Some(caller) if result.all_procs.contains_key(caller) => {
-                callees.entry(caller).or_default().push(target);
-            }
-            Some(_) => roots.push((0, target)),
-            None => roots.push((at, target)),
-        }
-    }
-    // Visiting the roots in offset order makes each procedure's first visit
-    // its earliest.
-    roots.sort_unstable();
-    let mut earliest: HashMap<&str, u32> = HashMap::new();
-    for (at, root) in roots {
-        let mut stack = vec![root];
-        while let Some(name) = stack.pop() {
-            if earliest.contains_key(name) {
+/// The resolved calls between procedures, and the earliest offset at which
+/// each procedure may start running.
+struct CallGraph<'r> {
+    /// Each procedure's first load-time call, or the earliest any procedure
+    /// that calls it may start.
+    ///
+    /// Unlike [`Analyser::reachable_call_offsets`], a call through another
+    /// procedure lowers a later direct call's offset. `Setup; ...; New` runs
+    /// `New` at `Setup` when `Setup` calls it. A call from a body other than a
+    /// procedure's, such as a method's, may run whenever that body does, so
+    /// its callee counts as reachable from the start.
+    earliest: HashMap<&'r str, u32>,
+    /// The procedures whose bodies call each procedure.
+    callers: HashMap<&'r str, Vec<&'r str>>,
+}
+
+impl<'r> CallGraph<'r> {
+    fn of(result: &'r crate::analyser::types::AnalysisResult) -> Self {
+        let mut calls: HashMap<&str, Vec<&str>> = HashMap::new();
+        let mut callers: HashMap<&str, Vec<&str>> = HashMap::new();
+        let mut roots: Vec<(u32, &str)> = Vec::new();
+        for inv in &result.command_invocations {
+            let Some(target) = inv.resolved_qualified_name.as_deref() else {
                 continue;
-            }
-            earliest.insert(name, at);
-            if let Some(next) = callees.get(name) {
-                stack.extend(next.iter().copied());
+            };
+            let at = inv.range.start();
+            match result.enclosing_definition_qualified_name(at) {
+                Some(caller) if result.all_procs.contains_key(caller) => {
+                    calls.entry(caller).or_default().push(target);
+                    callers.entry(target).or_default().push(caller);
+                }
+                Some(_) => roots.push((0, target)),
+                None => roots.push((at, target)),
             }
         }
+        // Visiting the roots in offset order makes each procedure's first
+        // visit its earliest.
+        roots.sort_unstable();
+        let mut earliest: HashMap<&str, u32> = HashMap::new();
+        for (at, root) in roots {
+            let mut stack = vec![root];
+            while let Some(name) = stack.pop() {
+                if earliest.contains_key(name) {
+                    continue;
+                }
+                earliest.insert(name, at);
+                if let Some(next) = calls.get(name) {
+                    stack.extend(next.iter().copied());
+                }
+            }
+        }
+        Self { earliest, callers }
     }
-    earliest
 }
 
 fn word_occurrences(source: &str, word: &str) -> usize {

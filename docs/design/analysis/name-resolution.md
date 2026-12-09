@@ -726,7 +726,8 @@ hooks (`InterpCreate` / `InterpDelete` / `InterpHide` / `InterpExpose` /
   the file, and a load-time eval counts a procedure's creation only when a
   load-time call may run the procedure before the eval, directly or through
   its callers (a call from a method body counts from the start), or when its
-  name appears beyond its resolved calls. `interp create` and `set VAR [interp
+  name, or the name of any procedure that reaches it, appears beyond its
+  resolved calls. `interp create` and `set VAR [interp
   create …]` record a creation alike, and a load-time creation still stands
   when an uncalled body re-creates the same path.
 - **Safe visibility.** `Traits::SAFE_INTERP_HIDDEN` marks the registry specs

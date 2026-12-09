@@ -426,6 +426,20 @@ set cmd New
 eval $cmd
 interp eval vectorCoreChild {set x VALUE}
 ",
+        // A caller reached through a value reaches the creator too.
+        r"proc New {} {interp create vectorCoreChild}
+proc Setup {} {New}
+set cmd Setup
+eval $cmd
+interp eval vectorCoreChild {set x VALUE}
+",
+        r"proc New {} {interp create vectorCoreChild}
+proc Mid {} {New}
+proc Top {} {Mid}
+set cmd Top
+$cmd
+interp eval vectorCoreChild {set x VALUE}
+",
     ] {
         assert_eq!(w140_lines(source), [] as [usize; 0], "{source}");
     }

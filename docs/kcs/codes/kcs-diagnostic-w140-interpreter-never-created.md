@@ -58,7 +58,9 @@ A creation inside a procedure happens only when the procedure runs.
   only when the file calls that procedure (directly, or through procedures it
   calls) before the eval. A procedure whose name appears anywhere else, as a
   callback, an alias target or a value such as `set cmd New`, also counts,
-  since a dynamic call may run it.
+  since a dynamic call may run it. So does one whose caller, or any procedure
+  further up the chain of calls, is named that way: `set cmd Setup; eval $cmd`
+  runs `New` when `Setup` calls it.
 
 Tcl 8.4 to 9.1 all fail this file, and W140 flags it:
 
