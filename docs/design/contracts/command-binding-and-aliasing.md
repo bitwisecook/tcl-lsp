@@ -182,7 +182,13 @@ redefinition.
     demotes it. A rebinding of an ensemble's implementation command, such as
     `proc ::tcl::dict::size` or `proc ::tcl::string::length`, untrusts the
     ensemble too (`CommandRegistry::ensemble_implemented_by`), because the
-    core ensembles run that command for the subcommand (#2423). A dynamic
+    core ensembles run that command for the subcommand (#2423). A nested
+    ensemble maps to its top-level command: `proc
+    ::tcl::binary::encode::base64` untrusts `binary`, and
+    `proc ::oo::InfoObject::isa` untrusts `info`. The registry seeds these
+    implementation namespaces and `interpreter_namespaces` from one
+    namespace topology, so every namespace an ensemble dispatches into also
+    exists before a script runs (on the releases where tclsh has it). A dynamic
     (statically unknown target) rebinding anywhere sets
     `dynamic`, which makes both queries answer `false` for every name.
     `distrust_all()` is the sound stand-in for a consumer with no
