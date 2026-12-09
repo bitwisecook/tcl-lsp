@@ -1,0 +1,75 @@
+   Compiling tcl-lsp-core v0.1.0 (/home/user/wt-2611/rust/tcl-lsp-core)
+   Compiling tcl-version v0.1.0 (/home/user/wt-2611/rust/tcl-version)
+   Compiling tcl-spectcl v0.1.0 (/home/user/wt-2611/rust/tcl-spectcl)
+   Compiling tcl-lsp-db v0.1.0 (/home/user/wt-2611/rust/tcl-lsp-db)
+   Compiling f5-xc v0.1.0 (/home/user/wt-2611/rust/f5-xc)
+   Compiling tcl-explorer v0.1.0 (/home/user/wt-2611/rust/tcl-explorer)
+   Compiling tcl-lsp-server v0.1.0 (/home/user/wt-2611/rust/tcl-lsp-server)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 40.90s
+     Running tests/e2e.rs (target/debug/build/tcl-lsp-server/ac78e8cf925955de/out/e2e-ac78e8cf925955de)
+
+running 9 tests
+test rename_safety::fp_rename_refuses_a_name_the_ensemble_export_glob_no_longer_admits_2611 ... ok
+test rename_safety::fp_rename_refuses_after_a_later_clear_leaves_only_the_glob_2611 ... ok
+test issue1281_ensemble_rename::exported_ensemble_subcommand_navigates_and_renames_end_to_end_2611 ... ok
+test rename_safety::fp_rename_refuses_without_the_body_export_2611 ... FAILED
+test rename_safety::tp_rename_rewrites_a_literal_ensemble_export_with_the_proc_2611 ... ok
+test rename_safety::tn_a_call_that_runs_before_the_clear_still_renames_2611 ... ok
+test rename_safety::tp_rename_keeps_a_name_the_ensemble_export_glob_still_admits_2611 ... ok
+test rename_safety::tn_a_body_export_outlives_a_later_top_level_clear_2611 ... FAILED
+test rename_safety::tp_rename_the_glob_admits_after_a_later_clear_2611 ... ok
+
+failures:
+
+---- rename_safety::fp_rename_refuses_without_the_body_export_2611 stdout ----
+
+thread 'rename_safety::fp_rename_refuses_without_the_body_export_2611' (26987) panicked at rust/tcl-lsp-server/tests/e2e/rename_safety.rs:1204:5:
+the refusal must name the pattern and the new name, got null
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std/src/panicking.rs:676:5
+   1: core::panicking::panic_fmt
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/panicking.rs:80:14
+   2: e2e::rename_safety::fp_rename_refuses_without_the_body_export_2611
+             at ./tests/e2e/rename_safety.rs:1204:5
+   3: e2e::rename_safety::fp_rename_refuses_without_the_body_export_2611::{closure#0}
+             at ./tests/e2e/rename_safety.rs:1195:52
+   4: <e2e::rename_safety::fp_rename_refuses_without_the_body_export_2611::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/ops/function.rs:250:5
+   5: <fn() -> core::result::Result<(), alloc::string::String> as core::ops::function::FnOnce<()>>::call_once
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/ops/function.rs:250:5
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+---- rename_safety::tn_a_body_export_outlives_a_later_top_level_clear_2611 stdout ----
+
+thread 'rename_safety::tn_a_body_export_outlives_a_later_top_level_clear_2611' (27047) panicked at rust/tcl-lsp-server/tests/e2e/rename_safety.rs:1187:5:
+assertion `left == right` failed: Object {"changes": Object {"file:///e2e/26983_9.tcl": Array [Object {"range": Object {"start": Object {"line": Number(1), "character": Number(9)}, "end": Object {"line": Number(1), "character": Number(13)}}, "newText": String("job")}]}}
+  left: {(1, 9)}
+ right: {(1, 9), (5, 46)}
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std/src/panicking.rs:676:5
+   1: core::panicking::panic_fmt
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/panicking.rs:80:14
+   2: core::panicking::assert_failed_inner
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/panicking.rs:447:23
+   3: core::panicking::assert_failed::<alloc::collections::btree::set::BTreeSet<(i64, i64)>, alloc::collections::btree::set::BTreeSet<(i64, i64)>>
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/panicking.rs:407:5
+   4: e2e::rename_safety::tn_a_body_export_outlives_a_later_top_level_clear_2611
+             at ./tests/e2e/rename_safety.rs:1187:5
+   5: e2e::rename_safety::tn_a_body_export_outlives_a_later_top_level_clear_2611::{closure#0}
+             at ./tests/e2e/rename_safety.rs:1182:60
+   6: <e2e::rename_safety::tn_a_body_export_outlives_a_later_top_level_clear_2611::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/ops/function.rs:250:5
+   7: <fn() -> core::result::Result<(), alloc::string::String> as core::ops::function::FnOnce<()>>::call_once
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/ops/function.rs:250:5
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+
+failures:
+    rename_safety::fp_rename_refuses_without_the_body_export_2611
+    rename_safety::tn_a_body_export_outlives_a_later_top_level_clear_2611
+
+test result: FAILED. 7 passed; 2 failed; 0 ignored; 0 measured; 1782 filtered out; finished in 2.62s
+
+error: test failed, to rerun pass `-p tcl-lsp-server --test e2e`

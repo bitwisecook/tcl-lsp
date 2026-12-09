@@ -1,0 +1,2 @@
+error: unknown encoding "binary": No longer supported.
+	please use either "-translation binary" or "-encoding iso8859-1"

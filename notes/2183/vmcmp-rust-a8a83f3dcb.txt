@@ -1,0 +1,49 @@
+== 8.4 MATCH (exit 1)
+== 8.5 MATCH (exit 0)
+   missing "
+       while executing
+   "set x [list "oops]"
+   ---
+   missing "
+       while executing
+   "set y $arr([list "oops])"
+   ---
+   missing "
+       while executing
+   "set z [list [string length "q]]"
+== 8.6 MATCH (exit 0)
+   missing "
+       while executing
+   "set x [list ""
+   ---
+   missing "
+       while executing
+   "set y $arr([list ""
+   ---
+   missing "
+       while executing
+   "set z [list [string length ""
+== 9.0 MATCH (exit 0)
+   missing "
+       while executing
+   "set x [list ""
+   ---
+   missing "
+       while executing
+   "set y $arr([list ""
+   ---
+   missing "
+       while executing
+   "set z [list [string length ""
+== 9.1 MATCH (exit 0)
+   missing "
+       while executing
+   "set x [list ""
+   ---
+   missing "
+       while executing
+   "set y $arr([list ""
+   ---
+   missing "
+       while executing
+   "set z [list [string length ""

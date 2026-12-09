@@ -51,3 +51,9 @@ analyser's `whole_file_command_trust` (walk-time folds). The `LatticeDriver::sur
 Tests: diagnostics rows `set l [split …]; lindex $l 9` (control W230 / stubbed none) and
 `optimiser::propagation::o129_leaves_a_builtin_the_document_declares`. Run log: `fix2438b-run.txt`.
 Conflicts with rust (#2824's generated doc) are left to the train, which merges rust in at each PR's turn.
+
+Amended before push to 2b06f1e6: `cargo fmt`; `build_with` was 103 lines (clippy `too_many_lines`), so
+`prepared_command_trust` takes `options`; retired-api-gate flagged `DeclaredSurface` in command_binding.rs, so
+`with_document_declarations` takes a `DocumentCommandSurface`. Gates on 2b06f1e6 (`gates-s16.txt`): vt OK,
+tcl-compiler 10531 passed / 0 failed, rust-check and prep-pr exit 0. Pushed 2b06f1e6; replied on #2883
+(7551900587); PR body updated (Summary S16 bullet, Validation red/green row, checklist). C195 -> PR open.
