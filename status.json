@@ -889,7 +889,7 @@
   },
   "2183": {
     "status": "other chat",
-    "note": "Exact nested bracket failure reproduces. Pinned Tcl includes the malformed command through the nested quote while TclVM emits only the error message. Nested array substitutions also need exact ranges. Shared lexer work under #2172 is carrying the existing term and narrowing the remaining scanner gap. 2026-12-08: carved off to a separate agent (notes/handoff/2026-12-08-parallel-groups.md group 2, TclVM). Owner: group 2 agent."
+    "note": "Exact nested bracket failure reproduces. Pinned Tcl includes the malformed command through the nested quote while TclVM emits only the error message. Nested array substitutions also need exact ranges. Shared lexer work under #2172 is carrying the existing term and narrowing the remaining scanner gap. 2026-12-08: carved off to a separate agent (notes/handoff/2026-12-08-parallel-groups.md group 2, TclVM). Owner: group 2 agent. 2026-12-09 group 2: the fix #2183 asks for (an inner term on the word-part parse fault) is in group 11's PR #2817 for #2172 (ParseFault term for nested [...] bodies and array indices; cmd_control_e2e nested-failure frame now expected). Not duplicating it; will verify #2183's exact repro against rust once #2817 merges."
   },
   "2268": {
     "status": "other chat",
@@ -1537,7 +1537,7 @@
   },
   "2349": {
     "status": "fixing",
-    "note": "Frozen VM and supplemental standalone regexp both replace failed whole-match/capture variable stores with the wrong error. Pinned Tcl 8.4/8.5 names the variable, later releases preserve variable code. Match/no-match controls agree. Reopened. 2026-12-08: carved off to a separate agent (notes/handoff/2026-12-08-parallel-groups.md group 2, TclVM). Owner: group 2 agent. 2026-12-08: fresh tclvm misses the 8.4/8.5 wrap couldn't set variable \"NAME\" for regexp and regsub stores and carries NONE on 8.6+ (the #2342 builder); runtime/rust regexp still says couldn't set match variable on every release and regsub lacks the 8.4/8.5 wrap (notes/2349/probe.tcl, c-*.txt, vm-before.txt, runtime-before.txt). Follows #2342."
+    "note": "Frozen VM and supplemental standalone regexp both replace failed whole-match/capture variable stores with the wrong error. Pinned Tcl 8.4/8.5 names the variable, later releases preserve variable code. Match/no-match controls agree. Reopened. 2026-12-08: carved off to a separate agent (notes/handoff/2026-12-08-parallel-groups.md group 2, TclVM). Owner: group 2 agent. 2026-12-08: fresh tclvm misses the 8.4/8.5 wrap couldn't set variable \"NAME\" for regexp and regsub stores and carries NONE on 8.6+ (the #2342 builder); runtime/rust regexp still says couldn't set match variable on every release and regsub lacks the 8.4/8.5 wrap (notes/2349/probe.tcl, c-*.txt, vm-before.txt, runtime-before.txt). Follows #2342. 2026-12-09: fix committed locally d40cd5b397 on claude/regexp-store-error-2349 (stacked on #2815); tcl-dialect 207, tcl-cmd-core 206, tcl-vm 1751, runtime/rust 1030 passed; make rust-check and prep-pr pass. PR opens once #2815 merges (notes/2349/README.md)."
   },
   "2160": {
     "status": "other chat",
