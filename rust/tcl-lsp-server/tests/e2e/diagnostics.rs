@@ -3007,6 +3007,27 @@ fn foreach_empty_literal_still_fires() {
     assert!(has_code(&lsp.open_ready(&uri, src), "W210"));
 }
 
+/// An empty literal never binds the loop variable either (#2441); one bound
+/// before the loop keeps its value.
+#[test]
+fn foreach_empty_literal_leaves_its_variable_unset() {
+    for (source, expected) in [
+        (
+            "proc f {} {\n    foreach x {} {}\n    if {[info exists x]} { puts yes }\n    puts $x\n}\n\
+             foreach y {} {}\nputs $y\n",
+            BTreeSet::from([3, 6]),
+        ),
+        (
+            "proc f {} {\n    set x 1\n    foreach x {} {}\n    puts $x\n}\n",
+            BTreeSet::new(),
+        ),
+    ] {
+        let mut lsp = Lsp::tcl();
+        let diags = lsp.open_ready(&unique_uri("tcl"), source);
+        assert_eq!(on_line(&diags, "W210"), expected, "{source}: {diags:?}");
+    }
+}
+
 // A for whose condition is true on entry runs its body (FP-RBS-18).
 
 #[test]

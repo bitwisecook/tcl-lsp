@@ -725,13 +725,15 @@ pub(super) struct UndefIndexMaps {
 /// index, and the set of `unset`-killed versions for [`phi_can_undef`],
 /// restricted to `considered` (executable) blocks.
 pub(super) fn build_phi_undef_index(
-    ssa: &crate::ssa::SsaFunction,
+    fu: &crate::compilation_unit::FunctionUnit,
     considered: &HashSet<BlockId>,
     registry: Option<&tcl_registry::CommandRegistry>,
     steps: &CallStepMap,
 ) -> UndefIndexMaps {
+    use crate::compilation_unit::ExistencePoint;
     use crate::ir::Statement;
-    use tcl_registry::value_transfer::{BindingKind, Existence};
+    use tcl_registry::value_transfer::{BindingKind, DomainFact, Existence, FactView};
+    let ssa = &fu.ssa;
     let mut phi_def: PhiDefMap = FxHashMap::default();
     let mut phi_block: PhiBlockMap = FxHashMap::default();
     let mut killed: FxHashSet<(String, crate::ssa::Version)> = FxHashSet::default();
@@ -746,6 +748,17 @@ pub(super) fn build_phi_undef_index(
             phi_block.insert((phi_name, phi.version), bn);
         }
         for s in &sblock.statements {
+            // A definition the existence rung holds unbound where it is
+            // established — the variable of a `foreach` or `lmap` over a list
+            // it proved empty — binds nothing: it kills like an `unset`
+            // (#2441).
+            for (&symbol, &version) in &s.defs {
+                if fu.existence(symbol, ExistencePoint::Version(version))
+                    == FactView::Domain(DomainFact::Existence(Existence::Unbound))
+                {
+                    killed.insert((ssa.var_name(symbol).to_owned(), version));
+                }
+            }
             if crate::ssa::has_arm_may_defs(&s.statement) {
                 // A base the statement refreshes only for an element it may
                 // write reads its prior version for liveness alone: it stays
@@ -1504,7 +1517,7 @@ pub(super) fn build_undef_suppression(
         phi_block,
         killed,
         may_defs,
-    } = build_phi_undef_index(&fu.ssa, considered, registry, &call_steps);
+    } = build_phi_undef_index(fu, considered, registry, &call_steps);
     // Phi versions that can reach an undef origin on some executable path —
     // a statement read of one is read-before-set. The per-use existence
     // guard + suppression set still apply in the emitter loop.
