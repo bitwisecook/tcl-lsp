@@ -1,0 +1,34 @@
+   Compiling tcl-runtime v0.1.0 (/home/user/tcl-lsp/runtime/rust)
+    Finished `test` profile [unoptimized] target(s) in 4.41s
+     Running tests/qualified_var_release.rs (/home/user/tcl-lsp/target/debug/build/tcl-runtime/872eb32052e50dea/out/qualified_var_release-872eb32052e50dea)
+
+running 2 tests
+test an_alias_holds_its_undefined_target_in_the_search_path ... FAILED
+test relative_qualified_names_follow_the_release_search_path ... ok
+
+failures:
+
+---- an_alias_holds_its_undefined_target_in_the_search_path stdout ----
+
+thread 'an_alias_holds_its_undefined_target_in_the_search_path' (3890) panicked at tests/qualified_var_release.rs:247:9:
+assertion `left == right` failed: runtime V8_4
+  left: "review: 0 {local global 1}\ninfo-vars-undefined: 0 {{} 0 0}\nread-through-fallback: 1 {can't read \"rel::q\": no such variable}\nproc-link: 0 {{} {} global}\nlocal-qualified: 0 {fromw global}\nunqualified-fallback: 1 {can't read \"gx\": no such variable}\nwhich-held: 0 {::q::u {} 0}\nwhich-released: 0 {::q::r {}}\nunset-link: 0 {::q::s 0 {}}\nredirect: 0 global\nglobal-held: 0 {viaq 0}\nelement-array-unset: 0 {::e::ea 0}\nelement-array-fallback: 1 {can't read \"ea(k)\": no such variable}\nelement-unset: 0 {::e::eb 1 0}\nelement-whole-held: 0 {::e::ec 0}\nelement-fresh: 0 ::e::ed"
+ right: "review: 0 {local global 1}\ninfo-vars-undefined: 0 {{} 0 0}\nread-through-fallback: 1 {can't read \"rel::q\": no such variable}\nproc-link: 0 {{} {} global}\nlocal-qualified: 0 {fromw global}\nunqualified-fallback: 1 {can't read \"gx\": no such variable}\nwhich-held: 0 {::q::u {} 0}\nwhich-released: 0 {::q::r {}}\nunset-link: 0 {::q::s 0 {}}\nredirect: 0 global\nglobal-held: 0 {viaq 0}\nelement-array-unset: 0 {{} 0}\nelement-array-fallback: 0 global\nelement-unset: 0 {::e::eb 1 0}\nelement-whole-held: 0 {::e::ec 0}\nelement-fresh: 0 ::e::ed"
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: core::panicking::assert_failed_inner
+   3: core::panicking::assert_failed::<alloc::string::String, &str>
+   4: qualified_var_release::assert_rows
+   5: qualified_var_release::an_alias_holds_its_undefined_target_in_the_search_path
+   6: qualified_var_release::an_alias_holds_its_undefined_target_in_the_search_path::{closure#0}
+   7: <qualified_var_release::an_alias_holds_its_undefined_target_in_the_search_path::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+
+failures:
+    an_alias_holds_its_undefined_target_in_the_search_path
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.42s
+
+error: test failed, to rerun pass `--test qualified_var_release`

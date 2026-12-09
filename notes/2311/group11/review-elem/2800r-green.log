@@ -1,0 +1,10 @@
+   Compiling tcl-runtime v0.1.0 (/home/user/tcl-lsp/runtime/rust)
+    Finished `test` profile [unoptimized] target(s) in 4.86s
+     Running tests/qualified_var_release.rs (/home/user/tcl-lsp/target/debug/build/tcl-runtime/872eb32052e50dea/out/qualified_var_release-872eb32052e50dea)
+
+running 2 tests
+test relative_qualified_names_follow_the_release_search_path ... ok
+test an_alias_holds_its_undefined_target_in_the_search_path ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.41s
+

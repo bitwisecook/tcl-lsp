@@ -32,4 +32,17 @@ Owner: group 10 agent (session_017u5g3Jg3KYPEPDptkwNyZs). Research on rust 79857
 - Tests: `diagnostics/tests.rs::a_loop_exit_index_is_read_wherever_the_word_sits`, slice rows in
   `bounds_checks.rs`; W230/W232 KCS.
 
-Pending: red-first, suites, gates, PR. #2438 builds on this branch.
+## Validation (branch head ac09fd2a on rust c15ee09e)
+
+- Red first (rust's `bounds_checks.rs` + `value_transfer.rs` on the head): `cargo test -p tcl-compiler --lib
+  a_loop_exit_index_is_read_wherever_the_word_sits` exit 101 (`left: ["set r [lindex $l $i]"]`) (`red-test.log`);
+  fresh CLI (`--dialect tcl8.6`) and settled LSP: repro only 4:1 W230; `w2387_lrange_loop.tcl` nothing;
+  `w2387_lrange.tcl` nothing; `w2387_pairs.tcl` only 3:22 and 8:22 (`red-probes.log`).
+- Green: test passes; both surfaces report 3:19 + 4:1 (repro), 3:19 + 4:18 (loop), 3:18 4:22 5:18 6:11 (lrange),
+  1:22 2:22 3:22 4:24 (W232) 5:26 (W232) 8:22 (pairs); `2 end` lines clean (`green-probes.log`).
+- `cargo test -p tcl-compiler` exit 0 (10529 passed, 6m30s); `cargo test -p tcl-cli` exit 0 (353 passed, 14m21s).
+  A container restart lost the first run; rerun from green.
+- `docs/generated/value-transfers.md` regenerated (line shift), amended; `make rust-check` exit 0 (7m24s),
+  `make prep-pr` exit 0 (4m20s), clean tree.
+
+PR [bitwisecook/tcl-lsp#2868](https://github.com/bitwisecook/tcl-lsp/pull/2868). #2438 builds on this branch.

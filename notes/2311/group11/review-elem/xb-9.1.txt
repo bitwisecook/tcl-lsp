@@ -1,0 +1,7 @@
+array-unset: 0 {{} 0}
+array-unset-read: 1 {can't read "f(k)": no such variable}
+unset-through-alias: 0 {::x::g 1 {}}
+recreate-unset: 0 {{}}
+array-unset-pattern: 0 {::x::i 1}
+proc-alias: 0 {}
+proc-alias-after: 0 {}

@@ -94,3 +94,7 @@ in full.)
 
 Exact-head review: Codex summary comment 7536312149 on 750d5c4 — "Completed", `has_any_findings: false`
 (2026-12-09T00:52Z). CI at that point: cargo-deny pending; the base-wide yanked-serde failure (fix in #2821) applies here too.
+
+## Base merge 81832872a2 (rust c15ee09e0a, includes #2821 serde fix)
+
+`git merge origin/rust` (no conflicts), `cargo fmt --all --check` clean, `cargo check -p tcl-compiler -p tcl-lsp-db -p tcl-cli --all-targets` exit 0; pushed so the required cargo-deny re-runs.
