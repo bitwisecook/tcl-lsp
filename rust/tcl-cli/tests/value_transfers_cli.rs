@@ -2461,7 +2461,9 @@ fn opt_folds_format_g_whatever_tcl_precision_holds() {
 /// `tcl diag` reports no W211 and `tcl opt` keeps the store, so every
 /// rewrite prints what tclsh prints. A literal key the program never stores,
 /// `a(y)`, observes no other element: W211 still reports `a(x)`, and
-/// `tcl opt` agrees and drops the store.
+/// `tcl opt` agrees and drops the store. Neither does a brace-quoted name,
+/// `{a($k)}`, whose key is the two characters `$k`: W211 reports `a(x)` there
+/// too, and every rewrite prints what tclsh prints.
 #[test]
 fn a_computed_key_or_whole_array_read_uses_every_element() {
     let reads = [
@@ -2511,6 +2513,18 @@ fn a_computed_key_or_whole_array_read_uses_every_element() {
             "tcl{series}:\n{optimised}"
         );
     }
+    for braced in [
+        "proc p {} { set a(x) 1; if {[info exists {a($k)}]} {puts yes} else {puts no} }\np\n",
+        "proc p {} { set a(x) 1; puts [info exists {a($k)}] }\np\n",
+    ] {
+        assert!(
+            diagnostics_at(braced, "tcl8.6", &[]).contains(&(1, 17, "W211".to_owned())),
+            "{braced}"
+        );
+        for (series, tclsh) in &tclshs {
+            rewrite_behaves_alike(braced, series, tclsh);
+        }
+    }
 }
 
 /// #2268: an existence check under a computed key never raises, so the read
@@ -2519,7 +2533,9 @@ fn a_computed_key_or_whole_array_read_uses_every_element() {
 /// condition inside or outside a loop, a statement word or a substitution
 /// (the tcllib `docstrip_util.tcl` and `me_cpucore.tcl` shapes), and tclsh
 /// runs each program cleanly. A value read under a computed key still reads
-/// the array, and its W210 stays when the array is unset.
+/// the array, and its W210 stays when the array is unset; so does a key that
+/// itself reads the array's name (`a($a)`, `a([set a])`), which raises before
+/// the check runs.
 #[test]
 fn a_computed_key_existence_check_is_no_read_before_set() {
     let checks = [
@@ -2554,6 +2570,24 @@ fn a_computed_key_existence_check_is_no_read_before_set() {
             .any(|(_, _, code)| code == "W210"),
         "{read}"
     );
+    for read in [
+        "proc p {} { if {[info exists a($a)]} {puts yes} }\np\n",
+        "proc p {} { puts [info exists a(${a})] }\np\n",
+        "proc p {} { set r [info exists a([set a])]; puts $r }\np\n",
+    ] {
+        assert!(
+            diagnostics_at(read, "tcl8.6", &[])
+                .iter()
+                .any(|(_, _, code)| code == "W210"),
+            "the key reads `a`: {read}"
+        );
+        for (series, tclsh) in &tclshs {
+            assert!(
+                run_tclsh(tclsh, read).is_some_and(|(ok, _)| !ok),
+                "tcl{series} raises:\n{read}"
+            );
+        }
+    }
 }
 
 /// #2413: `sharedvar` links a local to the cell both sides of the

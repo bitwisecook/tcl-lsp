@@ -1089,6 +1089,24 @@ pub(crate) fn computed_key_array(name: &str) -> Option<&str> {
         .then_some(array)
 }
 
+/// The array an existence query under a computed key observes without
+/// raising: `a` for `info exists a($k)`. A key that itself reads that name
+/// (`a($a)`, `a([set a])`) raises as any read does before the query runs, so
+/// the query then tolerates nothing about it.
+pub(crate) fn existence_query_key_array<'q>(
+    query: &'q str,
+    registry: &tcl_registry::CommandRegistry,
+) -> Option<&'q str> {
+    let array = computed_key_array(query)?;
+    let (_, key) = crate::naming::split_element_ref(query)?;
+    let key_reads_array = crate::var_refs::vars_in_word(key, registry)
+        .iter()
+        .any(|read| {
+            crate::naming::split_element_ref(read).map_or(read.as_str(), |(base, _)| base) == array
+        });
+    (!key_reads_array).then_some(array)
+}
+
 /// The variables a recovered command destroys — the targets of a
 /// [`Traits::DESTROYS_VARIABLE`] invocation (`unset x`), which
 /// [`variable_read_effects_from_commands`] records as reads of what they
@@ -1954,6 +1972,25 @@ mod tests {
     fn defs_from_empty_script() {
         let script = Script::new();
         assert!(defs_from_ir_script(&script).is_empty());
+    }
+
+    /// #2268: an existence query under a computed key observes its array
+    /// unless the key reads the array's own name, which raises first.
+    #[test]
+    fn an_existence_key_that_reads_its_array_observes_nothing() {
+        let registry = tcl_registry::default_registry();
+        for (query, array) in [
+            ("a($k)", Some("a")),
+            ("a(${k},$k)", Some("a")),
+            ("a([lindex $l 0])", Some("a")),
+            ("a($a)", None),
+            ("a(${a})", None),
+            ("a([set a])", None),
+            ("a($a(x))", None),
+            ("a(k)", None),
+        ] {
+            assert_eq!(existence_query_key_array(query, registry), array, "{query}");
+        }
     }
 
     /// `expr_has_command` and

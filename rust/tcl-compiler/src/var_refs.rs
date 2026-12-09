@@ -465,7 +465,7 @@ fn query_observes_name(operand: &ExprNode, name: &str, reading: ConditionReading
     // array, which is the name a read under that key reads (#2268).
     trusted_existence_query(text, reading).is_some_and(|(query, _)| {
         (query == name && !query.contains(['$', '[']))
-            || crate::ir_helpers::computed_key_array(&query) == Some(name)
+            || crate::ir_helpers::existence_query_key_array(&query, reading.registry) == Some(name)
     })
 }
 
@@ -953,7 +953,12 @@ fn scan_var_read_role_names(
                 // its array, not the element the token text spells (`a($k)`
                 // is not `a(k)`), so it reads the array, which the SSA fans
                 // over its known elements as it does for `$a($k)` (#2268).
-                if let Some(array) = crate::ir_helpers::computed_key_array(&words[idx + 1].spelt) {
+                // A brace-quoted word substitutes nothing: `{a($k)}` is the
+                // element whose key is the two characters `$k`.
+                if !words[idx + 1].braced
+                    && let Some(array) =
+                        crate::ir_helpers::computed_key_array(&words[idx + 1].spelt)
+                {
                     result.insert(array.to_owned());
                     continue;
                 }
@@ -1288,6 +1293,9 @@ mod tests {
         }
         let literal = scanner.scan_word("[info exists a(y)]", &reg);
         assert!(literal.contains("a(y)"), "{literal:?}");
+        // A brace-quoted name substitutes nothing: its key is `$k` itself.
+        let braced = scanner.scan_word("[info exists {a($k)}]", &reg);
+        assert!(!braced.contains("a"), "{braced:?}");
     }
 
     // A value-body word (a `set` value, a `foreach` list arg, …) may carry an
