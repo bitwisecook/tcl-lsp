@@ -132,9 +132,7 @@ pub fn spec() -> CommandSpec {
                 },
             ),
         ],
-        semantics: SemanticsDeclaration::Declared(
-            &crate::value_transfer::builtins::ROUTE_UNAUTHORED,
-        ),
+        semantics: SemanticsDeclaration::Declared(&crate::value_transfer::builtins::LIST_RANGE),
         ..CommandSpec::CLOSED_REFERENTIALLY_TRANSPARENT
     }
 }

@@ -367,7 +367,23 @@ pub fn script_comment_facts(
     config: tcl_lexer::LexerConfig,
     registry: &tcl_registry::CommandRegistry,
 ) -> Vec<ScriptCommentFact> {
-    CommentLineWalker::new(source, config, registry).collect()
+    document_script_comment_facts(
+        source,
+        config,
+        tcl_registry::model::DocumentCommandSurface::new(registry, None),
+    )
+}
+
+/// [`script_comment_facts`] over a document's whole command surface: a body
+/// or lambda role the document's own stub declarations state is walked like a
+/// catalogued one, nearest wins.
+#[must_use]
+pub fn document_script_comment_facts(
+    source: &str,
+    config: tcl_lexer::LexerConfig,
+    surface: tcl_registry::model::DocumentCommandSurface<'_>,
+) -> Vec<ScriptCommentFact> {
+    CommentLineWalker::new(source, config, surface).collect()
 }
 
 /// Lexer-fact walk over every registry-declared script shape.  This is shared
@@ -377,6 +393,7 @@ struct CommentLineWalker<'a> {
     whole: &'a str,
     config: tcl_lexer::LexerConfig,
     registry: &'a CommandRegistry,
+    surface: tcl_registry::model::DocumentCommandSurface<'a>,
     identities: crate::realm::CommandBindingRealm,
     line_index: tcl_lexer::LineIndex,
     availability: Option<SurfaceQuery<'static>>,
@@ -385,11 +402,17 @@ struct CommentLineWalker<'a> {
 }
 
 impl<'a> CommentLineWalker<'a> {
-    fn new(whole: &'a str, config: tcl_lexer::LexerConfig, registry: &'a CommandRegistry) -> Self {
+    fn new(
+        whole: &'a str,
+        config: tcl_lexer::LexerConfig,
+        surface: tcl_registry::model::DocumentCommandSurface<'a>,
+    ) -> Self {
+        let registry = surface.commands();
         Self {
             whole,
             config,
             registry,
+            surface,
             identities: crate::realm::document_realm_bindings_with_config(whole, config, registry),
             line_index: tcl_lexer::LineIndex::new(whole),
             availability: registry
@@ -467,7 +490,7 @@ impl<'a> CommentLineWalker<'a> {
             let member = definition_grammar.and_then(|grammar| grammar.member(&name));
             let body_indices = member.map_or_else(
                 || {
-                    self.registry
+                    self.surface
                         .arg_indices_for_role(&name, &args, ArgRole::Body)
                 },
                 |_| {
@@ -580,7 +603,7 @@ impl<'a> CommentLineWalker<'a> {
         depth: u32,
     ) {
         for index in self
-            .registry
+            .surface
             .arg_indices_for_role(name, args, ArgRole::LambdaLiteral)
         {
             let Some(&token) = command.arg_tokens().get(index) else {
@@ -1056,8 +1079,37 @@ pub fn scan_source_for_stubs(
     Vec<super::types::StubCommandDef>,
     Vec<super::types::StubExprDef>,
 ) {
-    let mut cmds = Vec::new();
-    let mut exprs = Vec::new();
+    let stubs = scan_document_stubs(source, (Vec::new(), Vec::new()));
+    (stubs.commands, stubs.expressions)
+}
+
+/// A document's stub declarations in force, from one pass of the stub grammar
+/// over its text: `sidecar`'s declarations, then the inline block's, which win
+/// over a sidecar declaration of the same name.
+#[derive(Debug, Default)]
+pub struct DocumentStubs {
+    /// Command declarations, sidecar first.
+    pub commands: Vec<super::types::StubCommandDef>,
+    /// `expr-func` / `expr-op` declarations, sidecar first.
+    pub expressions: Vec<super::types::StubExprDef>,
+    /// Lines written as a `# tcl-lsp:` stub declaration outside every stubs
+    /// block. The grammar accepts them and the block rule discards them; the
+    /// analyser reports the ones that are real comments as `W153` (#2365).
+    pub outside_block: Vec<tcl_lexer::Span>,
+}
+
+/// [`scan_source_for_stubs`] over `source`, declared after `sidecar` and
+/// recording the declarations written outside a block.
+#[must_use]
+pub fn scan_document_stubs(
+    source: &str,
+    sidecar: (
+        Vec<super::types::StubCommandDef>,
+        Vec<super::types::StubExprDef>,
+    ),
+) -> DocumentStubs {
+    let (mut cmds, mut exprs) = sidecar;
+    let mut outside_block = Vec::new();
     let mut in_block = false;
     let mut offset: u32 = 0;
     for line in source.split_inclusive('\n') {
@@ -1081,12 +1133,20 @@ pub fn scan_source_for_stubs(
             in_block = false;
             continue;
         }
-        if !in_block {
-            continue;
-        }
         // ``# tcl-lsp:`` prefix is optional inside a stubs block —
         // strip it once if present.
         let after_prefix = strip_tcl_lsp_prefix(body);
+        if !in_block {
+            // Outside a block only the prefixed spelling is a directive; a
+            // bare `# stub …` is prose.
+            if after_prefix.len() != body.len()
+                && (parse_expr_stub(after_prefix).is_some()
+                    || parse_command_stub(after_prefix, span).is_some())
+            {
+                outside_block.push(span);
+            }
+            continue;
+        }
         // Try the expr-func / expr-op shape first because ``stub
         // expr-func NAME`` would otherwise match the command shape
         // with NAME == "expr-func".
@@ -1104,7 +1164,11 @@ pub fn scan_source_for_stubs(
             cmds.push(stub);
         }
     }
-    (cmds, exprs)
+    DocumentStubs {
+        commands: cmds,
+        expressions: exprs,
+        outside_block,
+    }
 }
 
 /// Load the nearest workspace sidecar named `<dialect>.tcl.stubs` and parse
@@ -1873,14 +1937,11 @@ pub fn document_stub_declarations(
     Vec<super::types::StubCommandDef>,
     Vec<super::types::StubExprDef>,
 ) {
-    let (inline_cmds, inline_exprs) = scan_source_for_stubs(source);
-    let (mut cmds, mut exprs) = scan_sidecar_stubs(file_path, dialect);
     // The document-local declaration is nearest in scope and wins over a
     // workspace sidecar with the same name — `DeclaredSurface::declare`
     // keeps the last ingested one.
-    cmds.extend(inline_cmds);
-    exprs.extend(inline_exprs);
-    (cmds, exprs)
+    let stubs = scan_document_stubs(source, scan_sidecar_stubs(file_path, dialect));
+    (stubs.commands, stubs.expressions)
 }
 
 /// The document's [`DeclaredSurface`](tcl_registry::model::DeclaredSurface) —
@@ -2392,6 +2453,36 @@ mod tests {
         );
     }
 
+    /// A body a document's stub declares is walked like a catalogued one
+    /// (#2365): the comment in `wrapper`'s script is a fact only when the
+    /// walk reads the declaration.
+    #[test]
+    fn document_script_comment_facts_reads_stub_declared_body_roles() {
+        let src = "# tcl-lsp: stubs-begin\n# tcl-lsp: stub wrapper {script:body}\n\
+                   # tcl-lsp: stubs-end\nwrapper {\n    # inside\n    puts ok\n}\n";
+        let profile =
+            tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile();
+        let context = tcl_registry::model::ingress::static_context_for_profile(profile);
+        let config = tcl_lexer::LexerConfig::for_file_dialect("tcl8.6");
+        let declared = super::super::types::build_declared_surface(&scan_source_for_stubs(src).0);
+        let inside = |facts: &[ScriptCommentFact]| facts.iter().any(|fact| fact.line == 4);
+        assert!(
+            inside(&document_script_comment_facts(
+                src,
+                config,
+                tcl_registry::model::DocumentCommandSurface::new(
+                    context.commands(),
+                    Some(&declared)
+                ),
+            )),
+            "the declared body's comment is a fact"
+        );
+        assert!(
+            !inside(&script_comment_facts(src, config, context.commands())),
+            "without the declaration the word is data"
+        );
+    }
+
     #[test]
     fn alias_to_user_proc_named_method_keeps_final_braced_data_inert() {
         // Tclsh executes the user proc through the alias; `# inert data` is
@@ -2857,6 +2948,28 @@ proc foo {} {}
                 .contains(super::super::types::StubFlags::BARRIER)
         );
         assert!(!myeval.flags.contains(super::super::types::StubFlags::LOOP));
+    }
+
+    /// #2365: the scan records a prefixed declaration outside every block,
+    /// and only that: a bare `# stub` comment, a malformed line and a
+    /// declaration inside a block are not candidates.
+    #[test]
+    fn scan_document_stubs_records_declarations_outside_a_block() {
+        let src = "# tcl-lsp: stub a {x}\n# stub b {x}\n# tcl-lsp: stub c\n\
+                   # tcl-lsp: stub expr-func f 1\n# tcl-lsp: stubs-begin\n\
+                   # tcl-lsp: stub d {x}\n# tcl-lsp: stubs-end\n";
+        let stubs = scan_document_stubs(src, (Vec::new(), Vec::new()));
+        let lines: Vec<&str> = stubs
+            .outside_block
+            .iter()
+            .map(|span| &src[span.as_range()])
+            .collect();
+        assert_eq!(
+            lines,
+            ["# tcl-lsp: stub a {x}", "# tcl-lsp: stub expr-func f 1"]
+        );
+        let names: Vec<&str> = stubs.commands.iter().map(|c| c.name.as_str()).collect();
+        assert_eq!(names, ["d"]);
     }
 
     #[test]

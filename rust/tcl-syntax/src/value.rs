@@ -107,9 +107,22 @@ pub enum ValueError {
     /// never raises this from [`ValueOps::int_add`] (it widens); the fixed-`i64`
     /// VM does.
     IntegerOverflow,
+    /// 8.4 refuses a double C `strtod` reads only with `ERANGE`
+    /// ([`crate::number::refused_range_double`]): the message and
+    /// `-errorcode` [`crate::expr::errors::float_range_error`] gives
+    /// (`floating-point value too large to represent`).
+    FloatRange(&'static str, &'static str),
 }
 
 impl ValueError {
+    /// The [`ValueError::FloatRange`] for `value`, the double `strtod`
+    /// rounded an out-of-range spelling to.
+    #[must_use]
+    pub fn float_range(value: f64) -> Self {
+        let (message, code) = crate::expr::errors::float_range_error(value);
+        Self::FloatRange(message, code)
+    }
+
     /// The canonical Tcl error message for this coercion failure.
     #[must_use]
     pub fn message(&self) -> String {
@@ -133,6 +146,7 @@ impl ValueError {
             }
             ValueError::BadList(msg) => msg.clone(),
             ValueError::IntegerOverflow => crate::expr::errors::IOVERFLOW_MESSAGE.to_string(),
+            ValueError::FloatRange(message, _) => (*message).to_string(),
         }
     }
 
@@ -149,6 +163,7 @@ impl ValueError {
             }
             ValueError::DoubleNotInteger(_) => Some("TCL VALUE INTEGER"),
             ValueError::IntegerOverflow => Some(crate::expr::errors::IOVERFLOW_CODE),
+            ValueError::FloatRange(_, code) => Some(*code),
             ValueError::BadList(_) => None,
         }
     }
@@ -812,6 +827,19 @@ mod tests {
         assert_eq!(
             ValueError::IntegerOverflow.message(),
             "integer value too large to represent"
+        );
+        let underflow = ValueError::float_range(0.0);
+        assert_eq!(
+            underflow.message(),
+            "floating-point value too small to represent"
+        );
+        assert_eq!(
+            underflow.error_code(),
+            Some("ARITH UNDERFLOW {floating-point value too small to represent}")
+        );
+        assert_eq!(
+            ValueError::float_range(5e-324).message(),
+            "floating-point value too large to represent"
         );
         // Display routes through message().
         assert_eq!(

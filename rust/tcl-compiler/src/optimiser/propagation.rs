@@ -4989,18 +4989,11 @@ mod tests {
     }
 
     #[test]
-    fn o129_concat_trailing_backslash_space_word_is_not_folded() {
-        // `Tcl_ConcatObj`'s trailing-whitespace trim in the VM, when it lands
-        // on a backslash, re-exposes one byte (`concat a {b\ } c` -> `a b\  c`,
-        // two spaces; the exact util-4.3 shape `concat a {b\\   } c` ->
-        // `a b\\  c`).  The registry `fold_concat` uses a simple
-        // `" ".join(a.strip() …)` model and so does NOT replicate that
-        // re-expose rule — it is unsound *in isolation* for a
-        // trailing-backslash-whitespace word.  Soundness is upheld by the
-        // optimiser's input gate: `literal_words` bails on ANY backslash-bearing
-        // word (it does not decode escapes), so `fold_concat` never receives one.
-        // Drop the `literal_words` backslash bail and this test
-        // fails — the cmd-sub would fold to a wrong literal.
+    fn o129_concat_folds_a_trailing_backslash_word_as_tclsh_does() {
+        // `Tcl_ConcatObj` never lets its trim expose a final backslash: one
+        // trimmed byte comes back whatever the backslash run before it
+        // (util.test util-4.1 to 4.3). The `concat` route runs the shared
+        // `tcl_cmd_core` concat, so the folded word reads as tclsh's result.
         let fold = |src: &str| -> Vec<String> {
             crate::optimiser::optimise_raw(src, &registry(), None)
                 .into_iter()
@@ -5008,16 +5001,44 @@ mod tests {
                 .map(|o| o.replacement)
                 .collect()
         };
-        // Sanity: a backslash-free concat still folds (the path is live).
         assert_eq!(fold("puts [concat a b c]"), vec!["{a b c}".to_string()]);
-        // A braced word carrying a backslash escape is left unfolded.
-        assert!(
-            fold("puts [concat a {b\\ } c]").is_empty(),
-            "trailing backslash-space word must not fold (re-expose rule unmodelled)",
+        assert_eq!(
+            fold("puts [concat a {b\\ } c]"),
+            vec!["{a b\\  c}".to_string()]
         );
-        assert!(fold("puts [concat {b\\ }]").is_empty());
-        // The exact util-4.3 shape (double backslash, trailing spaces).
-        assert!(fold("puts [concat a {b\\\\   } c]").is_empty());
+        assert_eq!(
+            fold("puts [concat a {b\\   } c]"),
+            vec!["{a b\\  c}".to_string()]
+        );
+        assert_eq!(fold("puts [concat {b\\ }]"), vec!["{b\\ }".to_string()]);
+        assert_eq!(
+            fold("puts [concat a {b\\\\   } c]"),
+            vec!["{a b\\\\  c}".to_string()]
+        );
+    }
+
+    #[test]
+    fn o129_concat_of_lists_folds_only_where_the_release_joins_them_as_text() {
+        // 8.5's `Tcl_ConcatObj` joins canonical lists as one list, leaving a
+        // later list's `#`-led first element unquoted: `foo #` there, as on
+        // 8.4, which never quotes it, and `foo {#}` from 8.6, which takes the
+        // string path for that case. The text cannot say whether a word was
+        // such a list, so 8.5 does not fold it.
+        let fold = |dialect: &str| -> Vec<String> {
+            crate::optimiser::optimise_raw(
+                "puts [concat [list foo] [list #]]",
+                &registry(),
+                Some(dialect),
+            )
+            .into_iter()
+            .filter(|o| o.code == DiagCode::O129)
+            .map(|o| o.replacement)
+            .collect()
+        };
+        assert_eq!(fold("tcl8.4"), vec!["{foo #}".to_string()]);
+        assert!(fold("tcl8.5").is_empty(), "{:?}", fold("tcl8.5"));
+        assert_eq!(fold("tcl8.6"), vec!["{foo {#}}".to_string()]);
+        assert_eq!(fold("tcl9.1"), vec!["{foo {#}}".to_string()]);
     }
 
     #[test]

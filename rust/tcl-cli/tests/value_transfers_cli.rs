@@ -460,6 +460,29 @@ fn root_frame_spellings_of_one_variable_see_each_others_writes() {
     );
 }
 
+/// A command substitution in an assignment's target word runs before the
+/// store, so its writes reach every later read (#2339). The braced target is
+/// the control: its `[incr i]` is literal text and never runs.
+#[test]
+fn opt_keeps_what_an_assignment_target_word_writes() {
+    let programs = [
+        "proc p {} {\n set i 0\n set a([incr i]) 5\n if {$i == 0} {return zero} else {return nonzero}\n}\nputs [p]\n",
+        "proc p {} {set i 0; set a([incr i]) 5; return $i}\nputs [p]\n",
+        "proc p {} {set i 0; set a([incr i]) [expr {1+1}]; return $i}\nputs [p]\n",
+        "proc p {} {set i 0; set \"a([incr i])\" 5; return $i}\nputs [p]\n",
+        "proc p {} {set i 0; set a([string length [incr i]]) 5; return $i}\nputs [p]\n",
+        "proc p {} {set i 0; set a([incr i]) 5; set a(x) 1; return $i}\nputs [p]\n",
+        "proc p {} {set i 0; set a(1) 0; incr a([incr i]); return $i/$a(1)}\nputs [p]\n",
+        "set i 0\nset a([incr i]) 5\nputs $i\n",
+        "proc p {} {set i 0; set {a([incr i])} 5; return $i}\nputs [p]\n",
+    ];
+    for (series, tclsh) in tclshs_from("8.4") {
+        for source in programs {
+            rewrite_behaves_alike(source, series, &tclsh);
+        }
+    }
+}
+
 /// The value-transfer design's executable example, whose one home is
 /// the compiler's test fixtures.
 const TENANT_PACK: &str =
@@ -943,6 +966,90 @@ fn explore_sccp_prints_the_selection() {
     }
 }
 
+/// A list a builder returns is a container W230 counts: `lrange`, `lreverse`,
+/// `lrepeat`, `concat` and `join` each answer on their value route, as each
+/// release computes them, and a procedure that shadows the builder is not
+/// read as it.
+#[test]
+fn diag_counts_the_list_a_builder_returns() {
+    let reads = "lindex $l 9\nputs [lindex $l 9]\n";
+    // (builder, first series that has it)
+    let builders = [
+        ("lrange {a b c d e} 0 2", "8.4"),
+        ("lreverse {c b a}", "8.5"),
+        ("lrepeat 3 a", "8.5"),
+        ("concat a { b c }", "8.4"),
+        ("join {{a b} c}", "8.4"),
+    ];
+    // (program, first series, past the end where `010` is octal): `010` is 8
+    // up to 8.6 and 10 from 9.0, so the `lrange` read is past the end, and
+    // W230 reports it, from 9.0 only, and the `lrepeat` read before 9.0 only.
+    let release = [
+        (
+            "set l [lrange {a b c d e f g h i j k l} 010 end]\nputs [lindex $l 3]\n",
+            "8.4",
+            false,
+        ),
+        ("set l [lrepeat 010 a]\nputs [lindex $l 9]\n", "8.5", true),
+    ];
+    let shadowed = "namespace eval shadow {\n    proc lrange {args} { return {a b c d e f g h i j} }\n    proc run {} {\n        set l [lrange {a b c d e} 0 2]\n        puts [lindex $l 9]\n    }\n}\nshadow::run\n";
+    let bounds = |program: &str, dialect: &str| {
+        diagnostics_at(program, dialect, &[])
+            .into_iter()
+            .filter(|(_, _, code)| code == "W230")
+            .map(|(line, _, _)| line)
+            .collect::<Vec<_>>()
+    };
+    for (series, tclsh) in tclshs_from("8.4") {
+        let dialect = format!("tcl{series}");
+        for (builder, first) in builders {
+            if series < first {
+                continue;
+            }
+            let program = format!("set l [{builder}]\n{reads}");
+            assert_eq!(
+                run_tclsh(&tclsh, &program),
+                Some((true, "\n".to_owned())),
+                "{series}: {program}"
+            );
+            assert_eq!(bounds(&program, &dialect), [2, 3], "{dialect}: {program}");
+        }
+        for (program, first, past_when_octal) in release {
+            if series < first {
+                continue;
+            }
+            let past = (series < "9.0") == past_when_octal;
+            let printed = run_tclsh(&tclsh, program).expect("tclsh runs");
+            assert!(printed.0, "{series}: {program}");
+            assert_eq!(printed.1 == "\n", past, "{series}: {program}");
+            assert_eq!(
+                bounds(program, &dialect),
+                if past { vec![2] } else { vec![] },
+                "{dialect}: {program}"
+            );
+        }
+        assert_eq!(run_tclsh(&tclsh, shadowed), Some((true, "j\n".to_owned())));
+        assert!(bounds(shadowed, &dialect).is_empty(), "{dialect}");
+    }
+}
+
+/// `lrepeat` with a count of 0 raises on 8.5 and is the empty list from 8.6,
+/// so its route answers only under a release that decides it.
+#[test]
+fn diag_reads_an_empty_lrepeat_only_where_the_release_returns_it() {
+    let program = "set l [lrepeat 0 a]\nputs <[lindex $l 0]>\n";
+    for (series, tclsh) in tclshs_from("8.5") {
+        let returns = series >= "8.6";
+        let ran = run_tclsh(&tclsh, program).expect("tclsh runs");
+        assert_eq!(ran.0, returns, "{series}: {ran:?}");
+        let dialect = format!("tcl{series}");
+        let reported = diagnostics_at(program, &dialect, &[])
+            .into_iter()
+            .any(|(line, _, code)| code == "W230" && line == 2);
+        assert_eq!(reported, returns, "{dialect}");
+    }
+}
+
 /// The two applied-reachability consumers through `tcl diag`: a loop whose
 /// header the solver decides is W240 or W241 where W242 hinted at its
 /// counter, and an iRule's `HTTP::header` after a `HTTP::respond` in an arm
@@ -976,6 +1083,131 @@ fn diag_reads_the_decided_loop_header_and_the_dead_respond() {
     };
     assert_eq!(irules(dead), 0);
     assert_eq!(irules(live), 1);
+}
+
+/// The reporter's follow-up in #2576: `ldset`'s `upvar` target is a loop
+/// variable over the list it is handed, so the call may write any variable of
+/// `infoErrorProc`, and W210 is silent for the whole procedure — at
+/// `return $msg` as at a statement read. On 8.4 to 9.1 both calls run.
+#[test]
+fn diag_reads_no_return_after_a_computed_upvar_target() {
+    let source = "proc ldset {varList to default} {\n    foreach var $varList {\n        \
+                  upvar $var variable\n        set variable $default\n    }\n}\n\
+                  proc infoErrorProc {body} {\n    ldset {opts msg} -to {}\n    \
+                  foreach line [split $body \"\\n\"] {\n        \
+                  lappend opts [string trim $line]\n    }\n    if {[llength $opts]} {\n        \
+                  append msg \"some text\"\n    }\n    return $msg\n}\n\
+                  puts [infoErrorProc \"a\\nb\"]\nputs [infoErrorProc {}]\n";
+    let control = "proc p {c} {\n    if {$c} {\n        set msg x\n    }\n    return $msg\n}\n";
+    for dialect in ["tcl8.6", "tcl9.0"] {
+        let w210 = |source: &str| {
+            diagnostics_at(source, dialect, &[])
+                .into_iter()
+                .filter(|(_, _, code)| code == "W210")
+                .map(|(line, column, _)| (line, column))
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(w210(source), [], "{dialect}");
+        assert_eq!(w210(control), [(5, 12)], "{dialect}");
+    }
+}
+
+/// A loop or `if` merge whose entry operand is a top-level name nothing has
+/// set, reached only after code the module cannot see (#2335): the code may
+/// have set the name, so a read of the merge draws no W210, as a read of the
+/// name straight after the code draws none. On 8.4 to 9.1, with `foo` a
+/// `proc foo {} { set ::g 7 }` the file does not hold, the loop prints 7 then
+/// 1 and the `if` prints 7; without that `foo`, each control below raises
+/// `can't read "g"` where it is reported.
+#[test]
+fn diag_reads_a_merge_after_code_the_module_cannot_see() {
+    let body = "while {1} {\n    puts $g\n    if {$g == 1} break\n    set g 1\n}\n";
+    let w210 = |source: &str, dialect: &str| {
+        diagnostics_at(source, dialect, &[])
+            .into_iter()
+            .filter(|(_, _, code)| code == "W210")
+            .map(|(line, column, _)| (line, column))
+            .collect::<Vec<_>>()
+    };
+    for dialect in ["tcl8.6", "tcl9.0"] {
+        for source in [
+            format!("foo\n{body}"),
+            "foo\nforeach i {1 2} {\n    puts $g\n    set g $i\n}\n".to_owned(),
+            "foo\nif {[llength $argv]} { set g 1 }\nputs $g\n".to_owned(),
+        ] {
+            assert_eq!(w210(&source, dialect), [], "{dialect}: {source}");
+        }
+        for (source, line) in [
+            (body.to_owned(), 2),
+            (
+                "while {1} {\n    puts $g\n    foo\n    if {$g == 1} break\n    set g 1\n}\n"
+                    .to_owned(),
+                2,
+            ),
+            (format!("foo\nunset -nocomplain g\n{body}"), 4),
+            (format!("if {{[llength $argv]}} foo\n{body}"), 3),
+            (
+                "foo\nif {[llength $argv]} { unset g }\nputs $g\n".to_owned(),
+                3,
+            ),
+        ] {
+            assert_eq!(
+                w210(&source, dialect).first().map(|&(at, _)| at),
+                Some(line),
+                "{dialect}: {source}"
+            );
+        }
+    }
+}
+
+/// A `for` proven true at entry runs at least once, whatever its test
+/// after the step decides: a body that moves the counter past its bound
+/// runs once (no W240, no W242), and only the loop false at entry is W240.
+#[test]
+fn diag_reads_the_entry_test_of_a_rotated_for() {
+    let source = r"for {set i 0} {$i < 3} {incr i} {set i 5}
+puts $i
+for {set j 3} {$j < 3} {incr j} {error unexpected}
+puts $j
+for {set a 0} {$a < 3} {incr a} {set a 100}
+for {set b 0} {$b < 3} {incr b} {incr b 50}
+for {set c 0} {$c < 3} {incr c} {set d [incr c 5]}
+for {set e 0} {$e < 3} {incr e} {foreach e {100} {}}
+proc q {} { uplevel 1 {set f 100} }
+for {set f 0} {$f < 3} {incr f} {q}
+puts [list $a $b $c $d $e $f]
+proc maybe_break {stop} {
+    for {set count 0} {$count < 3} {incr count} {
+        if {$stop} break
+        set count 5
+    }
+    return $count
+}
+proc maybe_continue {skip} {
+    for {set count 0} {$count < 3} {incr count} {
+        set count 5
+        if {$skip} continue
+    }
+    return $count
+}
+puts [list [maybe_break 0] [maybe_break 1] [maybe_continue 0] [maybe_continue 1]]
+";
+    for (series, tclsh) in tclshs_from("8.4") {
+        assert_eq!(
+            run_tclsh(&tclsh, source),
+            Some((true, "6\n3\n101 51 6 5 101 101\n6 0 6 6\n".to_owned())),
+            "tclsh{series}"
+        );
+    }
+    for series in RELEASES {
+        let found = diagnostics_at(source, &format!("tcl{series}"), &["W242"]);
+        let loops: Vec<_> = found
+            .iter()
+            .filter(|(_, _, code)| matches!(code.as_str(), "W240" | "W241" | "W242"))
+            .map(|(line, column, code)| (*line, *column, code.as_str()))
+            .collect();
+        assert_eq!(loops, [(3, 15, "W240")], "tcl{series}: {found:?}");
+    }
 }
 
 /// A loop bound `$n` or step `$s` that nothing in the loop writes is read
@@ -1037,6 +1269,37 @@ fn statements_of(optimised: &str) -> String {
         .filter(|line| !line.starts_with('#'))
         .collect::<Vec<_>>()
         .join("\n")
+}
+
+/// O122 turns a procedure into a loop only when every self-call is a tail
+/// call, wherever a non-tail one sits in its bracket script, and the loop
+/// keeps the body's bytes: a line break inside a braced or quoted word is
+/// part of its value (#2118).
+#[test]
+fn opt_loops_only_a_tail_recursive_body_and_keeps_its_literals() {
+    let non_tail = [
+        "proc walk {n acc} {\n  if {$n <= 0} { return $acc }\n  set acc [expr {$acc + [\nwalk [expr {$n - 2}] 0]}]\n  return [walk [expr {$n - 1}] $acc]\n}\nputs [walk 6 0]\nputs [walk 4 1]\n",
+        "proc walk {n acc} {\n  if {$n <= 0} { return $acc }\n  set acc [expr {$acc + [set y 0; walk [expr {$n - 2}] 0]}]\n  return [walk [expr {$n - 1}] $acc]\n}\nputs [walk 6 0]\n",
+        "proc f {n} {append marker .; if {$n <= 0} {return $marker}; set ignored \"{[f 0]}\"; return [f [expr {$n - 1}]]}\nputs [f 2]\n",
+        "proc f {n} {append marker .; if {$n <= 0} {return $marker}; set ignored [if {$n > 0} {list [f 0]}]; return [f [expr {$n - 1}]]}\nputs [f 2]\n",
+    ];
+    let looped = [
+        "proc build {n acc} {\n  if {$n <= 0} { return $acc }\n  return [build [expr {$n - 1}] \"$acc{first\nsecond}\"]\n}\nputs [build 2 x]\n",
+        "proc count {n acc} {\n  if {$n <= 0} { return $acc }\n  set note {line one\nline two}\n  return [count [expr {$n - 1}] [string length $note]]\n}\nputs [count 3 0]\n",
+    ];
+    for (series, tclsh) in tclshs_from("8.5") {
+        for source in non_tail {
+            let optimised = rewrite_behaves_alike(source, series, &tclsh);
+            assert!(
+                !optimised.contains("while {1}"),
+                "tcl{series}:\n{optimised}"
+            );
+        }
+        for source in looped {
+            let optimised = rewrite_behaves_alike(source, series, &tclsh);
+            assert!(optimised.contains("while {1}"), "tcl{series}:\n{optimised}");
+        }
+    }
 }
 
 /// The ordered evaluation state's exit evidence: `tcl explore --show sccp`
@@ -2137,6 +2400,33 @@ fn opt_writes_no_literal_for_int64_min_where_the_release_prints_minus_eight() {
                 "tclsh{series}:\n{program}"
             );
         }
+    }
+}
+
+/// 8.5's `format %d` takes its digits from that same spelling, so the folder
+/// writes `-8` for a literal `INT64_MIN` there and the digits elsewhere
+/// (#2485).
+#[test]
+fn opt_formats_int64_min_as_the_release_formats_it() {
+    let source = "puts [format %d -9223372036854775808]\n\
+                  puts [format \"%05d %x\" -9223372036854775808 -9223372036854775808]\n";
+    let digits = "puts -9223372036854775808\nputs {-9223372036854775808 8000000000000000}";
+    for (series, folded) in [
+        ("8.4", digits),
+        ("8.5", "puts -8\nputs {-0008 8000000000000000}"),
+        ("8.6", digits),
+        ("9.0", "puts 0\nputs {00000 0}"),
+    ] {
+        let optimised = statements_of(&opt_under(source, series));
+        assert!(optimised.contains(folded), "tcl{series}:\n{optimised}");
+    }
+    for (series, tclsh) in tclshs_from("8.4") {
+        let optimised = statements_of(&opt_under(source, series));
+        assert_eq!(
+            run_tclsh(&tclsh, &optimised),
+            run_tclsh(&tclsh, source),
+            "tclsh{series}:\n{optimised}"
+        );
     }
 }
 

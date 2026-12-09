@@ -2762,6 +2762,7 @@ const CODEGEN_HOOKS: &[CodegenHookId] = &[
     CodegenHookId::Upvar,
     CodegenHookId::Set,
     CodegenHookId::ArraySet,
+    CodegenHookId::ArrayExists,
     CodegenHookId::ArrayUnset,
     CodegenHookId::Variable,
     CodegenHookId::NamespaceUpvar,
