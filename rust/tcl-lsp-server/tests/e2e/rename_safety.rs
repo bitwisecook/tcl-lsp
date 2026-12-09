@@ -1170,13 +1170,13 @@ fn tn_a_call_that_runs_before_the_clear_still_renames_2611() {
     );
 }
 
-// The `-clear wo*` at load level runs before `tool::main`'s body, so the
-// body's `namespace export *` is still in force at `tool work`. tclsh 8.5.19,
+// The `-clear wo*` at load level runs before `main`'s body, so the body's
+// `namespace export *` is still in force at `tool work`. tclsh 8.5.19,
 // 8.6.18, 9.0.5 and 9.1.0 print `1` before and after `work` -> `job`; without
 // the body's export the renamed call fails with `unknown subcommand "job"`.
-const BODY_EXPORT_AFTER_CLEAR_SRC: &str = "namespace eval tool {\n    proc work {} { return 1 }\n    namespace export wo*\n    namespace ensemble create\n}\nproc tool::main {} { namespace export *; tool work }\nnamespace eval tool { namespace export -clear wo* }\nputs [tool::main]\n";
+const BODY_EXPORT_AFTER_CLEAR_SRC: &str = "namespace eval tool {\n    proc work {} { return 1 }\n    namespace export wo*\n    namespace ensemble create\n}\nproc main {} { namespace eval tool { namespace export * }; tool work }\nnamespace eval tool { namespace export -clear wo* }\nputs [main]\n";
 
-const NO_BODY_EXPORT_AFTER_CLEAR_SRC: &str = "namespace eval tool {\n    proc work {} { return 1 }\n    namespace export wo*\n    namespace ensemble create\n}\nproc tool::main {} { tool work }\nnamespace eval tool { namespace export -clear wo* }\nputs [tool::main]\n";
+const NO_BODY_EXPORT_AFTER_CLEAR_SRC: &str = "namespace eval tool {\n    proc work {} { return 1 }\n    namespace export wo*\n    namespace ensemble create\n}\nproc main {} { tool work }\nnamespace eval tool { namespace export -clear wo* }\nputs [main]\n";
 
 #[test]
 fn tn_a_body_export_outlives_a_later_top_level_clear_2611() {
@@ -1186,7 +1186,7 @@ fn tn_a_body_export_outlives_a_later_top_level_clear_2611() {
     let result = lsp.rename(&uri, 1, 9, "job");
     assert_eq!(
         edit_starts(&result, &uri),
-        std::collections::BTreeSet::from([(1, 9), (5, 46)]),
+        std::collections::BTreeSet::from([(1, 9), (5, 64)]),
         "{result:?}"
     );
 }
