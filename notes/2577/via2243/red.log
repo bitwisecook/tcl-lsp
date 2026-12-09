@@ -1,0 +1,28 @@
+red v1.tcl lsp run 1: 0 T100 
+red v1.tcl lsp run 2: 0 T100 
+red v1.tcl lsp run 3: 0 T100 
+red v1.tcl cli: 0 T100
+red v2.tcl lsp run 1: 0 T100 
+red v2.tcl lsp run 2: 0 T100 
+red v2.tcl lsp run 3: 0 T100 
+red v2.tcl cli: 0 T100
+red v3.tcl lsp run 1: 0 T100 
+red v3.tcl lsp run 2: 0 T100 
+red v3.tcl lsp run 3: 0 T100 
+red v3.tcl cli: 0 T100
+red v4.tcl lsp run 1: 0 T100 
+red v4.tcl lsp run 2: 0 T100 
+red v4.tcl lsp run 3: 0 T100 
+red v4.tcl cli: 0 T100
+red(stale-by-checkout) v5 run 1: 0 T100 
+red(stale-by-checkout) v5 run 2: 0 T100 
+red(stale-by-checkout) v5 run 3: 0 T100 
+red(stale-by-checkout) v5 run 4: 0 T100 
+red(stale-by-checkout) v5 run 5: 0 T100 
+red(stale-by-checkout) v5 run 6: 0 T100 
+red(stale-by-checkout) v6 run 1: 0 T100 
+red(stale-by-checkout) v6 run 2: 0 T100 
+red(stale-by-checkout) v6 run 3: 0 T100 
+red(stale-by-checkout) v6 run 4: 0 T100 
+red(stale-by-checkout) v6 run 5: 0 T100 
+red(stale-by-checkout) v6 run 6: 0 T100 
