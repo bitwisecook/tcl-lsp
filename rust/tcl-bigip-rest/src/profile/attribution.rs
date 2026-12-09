@@ -22,6 +22,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
+use tcl_compiler::cfg_layout::assign_lanes;
 
 use super::{Counter, Frame, Replay};
 
@@ -125,6 +126,37 @@ pub struct Disassembly {
     pub handler_source_sha256: String,
     literal_hex: Option<Vec<String>>,
     instructions: Vec<InstructionRow>,
+    control_flow: ControlFlow,
+}
+
+#[derive(Serialize)]
+struct ControlFlow {
+    blocks: Vec<BasicBlock>,
+    edges: Vec<FlowEdge>,
+}
+
+#[derive(Serialize)]
+struct BasicBlock {
+    #[serde(rename = "start_pc")]
+    start: usize,
+    #[serde(rename = "end_pc")]
+    end: usize,
+}
+
+#[derive(Clone, Copy, Serialize)]
+#[serde(rename_all = "snake_case")]
+enum EdgeKind {
+    Taken,
+    Fallthrough,
+    Goto,
+}
+
+#[derive(Serialize)]
+struct FlowEdge {
+    from_pc: usize,
+    to_pc: usize,
+    kind: EdgeKind,
+    lane: usize,
 }
 
 #[derive(Serialize)]
@@ -207,6 +239,7 @@ fn load(bytecode: &str) -> Result<(Disassembly, BTreeMap<usize, Instruction>), B
         handler_source,
         literal_hex: record.literal_hex,
         instructions: Vec::new(),
+        control_flow: control_flow(&instructions),
     };
     Ok((output, instructions))
 }
@@ -315,6 +348,71 @@ fn count_paths(
         })
         .collect();
     Ok(executions)
+}
+
+fn control_flow(map: &BTreeMap<usize, Instruction>) -> ControlFlow {
+    let mut starts = BTreeSet::from([0]);
+    for inst in map.values() {
+        match inst.control {
+            Control::Jump(to) | Control::Branch(to) => {
+                starts.insert(to);
+            }
+            _ => {}
+        }
+        if !matches!(inst.control, Control::Next) && map.contains_key(&inst.next) {
+            starts.insert(inst.next);
+        }
+    }
+    let starts: Vec<_> = starts.into_iter().collect();
+    let mut blocks = Vec::new();
+    let mut edges = Vec::new();
+    for (index, &start_pc) in starts.iter().enumerate() {
+        let next_block = starts.get(index + 1).copied();
+        let (&end_pc, last) = map
+            .range(start_pc..next_block.unwrap_or(usize::MAX))
+            .next_back()
+            .expect("block starts at a decoded instruction");
+        blocks.push(BasicBlock {
+            start: start_pc,
+            end: end_pc,
+        });
+        let mut edge = |to_pc, kind| {
+            edges.push(FlowEdge {
+                from_pc: start_pc,
+                to_pc,
+                kind,
+                lane: 0,
+            });
+        };
+        match last.control {
+            Control::Branch(to) => {
+                edge(to, EdgeKind::Taken);
+                if let Some(next) = next_block {
+                    edge(next, EdgeKind::Fallthrough);
+                }
+            }
+            Control::Jump(to) => edge(to, EdgeKind::Goto),
+            Control::Next => {
+                if let Some(next) = next_block {
+                    edge(next, EdgeKind::Goto);
+                }
+            }
+            Control::Done | Control::Unsupported => {}
+        }
+    }
+    let spans: Vec<_> = edges
+        .iter()
+        .map(|edge| {
+            (
+                starts.binary_search(&edge.from_pc).unwrap(),
+                starts.binary_search(&edge.to_pc).unwrap(),
+            )
+        })
+        .collect();
+    for (edge, lane) in edges.iter_mut().zip(assign_lanes(&spans)) {
+        edge.lane = lane;
+    }
+    ControlFlow { blocks, edges }
 }
 
 fn instruction_rows(

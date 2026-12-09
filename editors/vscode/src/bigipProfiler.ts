@@ -21,7 +21,11 @@ import { randomBytes } from "node:crypto";
 import { createInterface } from "node:readline";
 import * as vscode from "vscode";
 import { profilerHtml, type CapturedSourceRange } from "./bigipProfilerHtml";
-import { rebaseSourceRange, type SourceOffsets } from "./bigipProfilerSource";
+import {
+  rebaseSourceRange,
+  selectedProgramCounters,
+  type SourceOffsets,
+} from "./bigipProfilerSource";
 
 type Action = "timing" | "connections" | "replay" | "disassemble";
 
@@ -139,6 +143,8 @@ interface CapturedHandler {
 interface LinkedHandler {
   document: vscode.TextDocument;
   eol: vscode.EndOfLine;
+  originalText: string;
+  originalRanges: Map<number, SourceOffsets>;
   ranges: Map<number, SourceOffsets>;
 }
 
@@ -149,7 +155,6 @@ function withDocumentEol(value: string, eol: vscode.EndOfLine): string {
 function sourceOffsets(
   document: vscode.TextDocument,
   handler: CapturedHandler,
-  base: number,
 ): Map<number, SourceOffsets> {
   const bytes = Buffer.from(handler.handler_source);
   const boundaries = new Set<number>();
@@ -159,7 +164,7 @@ function sourceOffsets(
   }
   const offsets = new Map<number, number>();
   let previous = 0;
-  let offset = base;
+  let offset = 0;
   for (const byte of [...boundaries].sort((left, right) => left - right)) {
     const segment = bytes.subarray(previous, byte).toString("utf8");
     offset += withDocumentEol(segment, document.eol).length;
@@ -230,7 +235,13 @@ export function openBigipProfiler(): void {
   const decoration = vscode.window.createTextEditorDecorationType({
     after: { color: new vscode.ThemeColor("editorCodeLens.foreground"), margin: "0 0 0 12px" },
   });
-  let captured: { uri: vscode.Uri; handler: CapturedHandler } | undefined;
+  let captured:
+    | {
+        uri: vscode.Uri;
+        handler: CapturedHandler;
+        offsets?: Map<number, SourceOffsets>;
+      }
+    | undefined;
   let linked: LinkedHandler | undefined;
   const sourceScheme = `bigip-profiler-${randomBytes(12).toString("hex")}`;
   const provider = vscode.workspace.registerTextDocumentContentProvider(sourceScheme, {
@@ -239,31 +250,90 @@ export function openBigipProfiler(): void {
     },
   });
   const clearSource = () => sourceEditor?.setDecorations(decoration, []);
+  function publishSelection(editor: vscode.TextEditor): void {
+    if (!captured) {
+      return;
+    }
+    const document = editor.document;
+    let ranges: ReadonlyMap<number, SourceOffsets> | undefined;
+    if (document === linked?.document) {
+      ranges = linked.ranges;
+    } else if (document.uri.toString() === captured.uri.toString()) {
+      if (document.getText() === withDocumentEol(captured.handler.handler_source, document.eol)) {
+        captured.offsets ??= sourceOffsets(document, captured.handler);
+        ranges = captured.offsets;
+      }
+    }
+    const sourceSelection = ranges
+      ? selectedProgramCounters(
+          ranges,
+          editor.selections.map(({ start, end }) => ({
+            start: document.offsetAt(start),
+            end: document.offsetAt(end),
+          })),
+        )
+      : [];
+    void panel.webview.postMessage({ sourceSelection });
+  }
+  function publishSourceChanges(): void {
+    const editedSource: number[] = [];
+    const lostSource: number[] = [];
+    if (linked) {
+      const text = linked.document.getText();
+      for (const [pc, original] of linked.originalRanges) {
+        const range = linked.ranges.get(pc);
+        if (!range) {
+          lostSource.push(pc);
+        } else if (
+          text.slice(range.start, range.end) !==
+          linked.originalText.slice(original.start, original.end)
+        ) {
+          editedSource.push(pc);
+        }
+      }
+    }
+    void panel.webview.postMessage({ editedSource, lostSource });
+  }
   const edits = vscode.workspace.onDidChangeTextDocument(({ document, contentChanges }) => {
     if (document === sourceEditor?.document) {
       clearSource();
     }
     if (document === linked?.document) {
       if (document.eol !== linked.eol) {
-        linked = undefined;
-        return;
-      }
-      const changes = [...contentChanges].sort(
-        (left, right) => right.rangeOffset - left.rangeOffset,
-      );
-      for (const [pc, range] of linked.ranges) {
-        const updated = rebaseSourceRange(range, changes);
-        if (updated) {
-          linked.ranges.set(pc, updated);
-        } else {
-          linked.ranges.delete(pc);
+        linked.ranges.clear();
+      } else {
+        const changes = [...contentChanges].sort(
+          (left, right) => right.rangeOffset - left.rangeOffset,
+        );
+        for (const [pc, range] of linked.ranges) {
+          const updated = rebaseSourceRange(range, changes);
+          if (updated) {
+            linked.ranges.set(pc, updated);
+          } else {
+            linked.ranges.delete(pc);
+          }
         }
+      }
+      publishSourceChanges();
+      const editor = vscode.window.activeTextEditor;
+      if (editor?.document === document) {
+        publishSelection(editor);
       }
     }
   });
   const closed = vscode.workspace.onDidCloseTextDocument((document) => {
     if (document === linked?.document) {
       linked = undefined;
+      publishSourceChanges();
+      void panel.webview.postMessage({ sourceSelection: [] });
+    }
+  });
+  const selections = vscode.window.onDidChangeTextEditorSelection(({ textEditor }) => {
+    publishSelection(textEditor);
+  });
+  const activeEditor = vscode.window.onDidChangeActiveTextEditor((editor) => {
+    if (editor) {
+      publishSelection(editor);
     }
   });
   const panel = vscode.window.createWebviewPanel(
@@ -296,6 +366,8 @@ export function openBigipProfiler(): void {
     provider.dispose();
     edits.dispose();
     closed.dispose();
+    selections.dispose();
+    activeEditor.dispose();
     decoration.dispose();
   });
   panel.webview.onDidReceiveMessage(async (message: { action?: string; pc?: number }) => {
@@ -325,17 +397,22 @@ export function openBigipProfiler(): void {
           });
           return;
         }
-        linked = {
-          document,
-          eol: document.eol,
-          ranges: sourceOffsets(document, current.handler, offset),
-        };
-        await vscode.window.showTextDocument(document, {
+        const originalRanges = sourceOffsets(document, current.handler);
+        const ranges = new Map(
+          Array.from(originalRanges, ([pc, range]) => [
+            pc,
+            { start: range.start + offset, end: range.end + offset },
+          ]),
+        );
+        linked = { document, eol: document.eol, originalText: handler, originalRanges, ranges };
+        publishSourceChanges();
+        const editor = await vscode.window.showTextDocument(document, {
           viewColumn: sourceEditor?.viewColumn ?? vscode.ViewColumn.One,
           preview: false,
           preserveFocus: true,
         });
         if (current === captured && linked?.document === document) {
+          publishSelection(editor);
           void panel.webview.postMessage({
             status: `Tracking source edits in ${file.path.split("/").at(-1)}.`,
           });
@@ -365,10 +442,14 @@ export function openBigipProfiler(): void {
         if (captured?.uri !== uri) {
           return;
         }
-        const range =
-          span && document.getText() === withDocumentEol(handler.handler_source, document.eol)
-            ? sourceOffsets(document, handler, 0).get(message.pc!)
-            : undefined;
+        let range: SourceOffsets | undefined;
+        if (
+          message.pc !== undefined &&
+          document.getText() === withDocumentEol(handler.handler_source, document.eol)
+        ) {
+          captured.offsets ??= sourceOffsets(document, handler);
+          range = captured.offsets.get(message.pc);
+        }
         const selection = range && sourceSelection(document, range);
         if (span && !selection) {
           void panel.webview.postMessage({ status: "The captured source range is unavailable." });

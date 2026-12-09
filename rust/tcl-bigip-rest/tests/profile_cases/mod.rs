@@ -259,6 +259,21 @@ fn disassembly_links_identical_opcodes_to_distinct_command_ranges() {
     assert_eq!(instruction(22)["source"]["end_line"], 7);
     assert_eq!(instruction(67)["operands"][0]["value"], -18);
     assert_eq!(instruction(67)["target_pc"], 49);
+    let control = &data["control_flow"];
+    let blocks = control["blocks"].as_array().unwrap();
+    assert_eq!(blocks[0], serde_json::json!({"start_pc":0, "end_pc":22}));
+    let edges = control["edges"].as_array().unwrap();
+    assert_eq!(edges[0]["from_pc"], 0);
+    assert_eq!(edges[0]["to_pc"], 33);
+    assert_eq!(edges[0]["kind"], "taken");
+    assert_eq!(edges[1]["to_pc"], 24);
+    assert_eq!(edges[1]["kind"], "fallthrough");
+    assert_ne!(edges[0]["lane"], edges[1]["lane"]);
+    assert!(
+        edges
+            .iter()
+            .any(|edge| edge["from_pc"] == 61 && edge["to_pc"] == 49)
+    );
     assert!(instruction(71)["source"].is_null());
     assert!(instruction(24)["executions"].is_null());
 }

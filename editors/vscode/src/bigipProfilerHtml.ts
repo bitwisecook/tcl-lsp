@@ -16,6 +16,47 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { explorerCoreScript } from "./compilerExplorerHtml";
+
+interface CfgEdge {
+  from_pc: number;
+  to_pc: number;
+  kind: "taken" | "fallthrough" | "goto";
+  lane: number;
+}
+
+declare function drawOrthogonalEdges(
+  container: HTMLElement,
+  edges: {
+    from: HTMLElement;
+    to: HTMLElement;
+    fromId: string;
+    toId: string;
+    kind: string;
+    lane: number;
+  }[],
+  options: {
+    svgClass: string;
+    edgeClass: string;
+    edgeKindClass: string;
+    arrowheadClass: string;
+    arrowheadIdPrefix: string;
+    markerKinds: string[];
+    markerForEdge: (edge: { kind: string }) => string;
+    gutter: {
+      innerX: number;
+      laneWidth: number;
+      minX: number;
+      anchorFromX: string;
+      anchorToX: string;
+      anchorFromY: string;
+      anchorToY: string;
+    };
+    endpointSelector: string;
+    endpointIdAttr: string;
+  },
+): void;
+
 declare function acquireVsCodeApi(): {
   postMessage(message: { action: string; pc?: number }): void;
 };
@@ -64,6 +105,7 @@ export interface CapturedSourceRange {
 interface Disassembly {
   source_available?: boolean;
   literal_hex: string[] | null;
+  control_flow?: { blocks: { start_pc: number; end_pc: number }[]; edges: CfgEdge[] };
   instructions: {
     pc: number;
     opcode: number;
@@ -139,6 +181,12 @@ function runProfiler(): void {
   let eventIndex = 0;
   let stepIndex = 0;
   const rates = new Map<string, number[]>();
+  let selectedPcs = new Set<number>();
+  let editedPcs = new Set<number>();
+  let lostPcs = new Set<number>();
+  let redrawCfg: (() => void) | undefined;
+  let updateCfgSource: (() => void) | undefined;
+  let updateSourceRows: ((reveal: boolean) => void) | undefined;
   const show = (value: string | number | null) => (value === null ? "—" : String(value));
 
   function table(headers: string[], rows: string[][]): HTMLTableElement {
@@ -311,6 +359,7 @@ function runProfiler(): void {
       if (data.attribution.instructions) {
         renderDisassembly(data.attribution, false);
       }
+      renderCfg(data.attribution, data.attribution.branches);
     }
     renderSequence(data);
   }
@@ -341,8 +390,7 @@ function runProfiler(): void {
           data.branches.map((branch) => {
             const taken = BigInt(branch.taken);
             const total = taken + BigInt(branch.fallthrough);
-            const share =
-              total > 0n ? (Number((taken * 1000n) / total) / 10).toFixed(1) + "%" : "—";
+            const share = branchShare(taken, total);
             return [
               show(branch.line),
               show(branch.pc),
@@ -364,9 +412,149 @@ function runProfiler(): void {
     }
   }
 
+  function branchShare(count: bigint, total: bigint): string {
+    return total === 0n
+      ? "—"
+      : `${(Number((count * 1000n + total / 2n) / total) / 10).toFixed(1)}%`;
+  }
+
+  function renderCfg(data: Disassembly, branches: Attribution["branches"] = []): void {
+    const flow = data.control_flow;
+    if (!flow) return;
+    const details = document.createElement("details");
+    const summary = document.createElement("summary");
+    summary.textContent = "Control-flow graph";
+    details.append(summary);
+    content.append(details);
+
+    details.addEventListener("toggle", () => {
+      if (!details.open) return;
+      if (redrawCfg) {
+        redrawCfg();
+        return;
+      }
+      const graph = document.createElement("div");
+      graph.className = "profile-cfg";
+      if (branches.length) {
+        const note = document.createElement("p");
+        note.textContent = "Percentages use branch evaluations from exact replay paths.";
+        details.append(note);
+      }
+      details.append(graph);
+      const edgeGroups = new Map<number, CfgEdge[]>();
+      let lanes = 0;
+      for (const edge of flow.edges) {
+        const outgoing = edgeGroups.get(edge.from_pc) ?? [];
+        outgoing.push(edge);
+        edgeGroups.set(edge.from_pc, outgoing);
+        lanes = Math.max(lanes, edge.lane + 1);
+      }
+      const gutter = 18 + 8 * lanes;
+      graph.style.paddingInlineStart = `${gutter + 12}px`;
+      const counters = new Map(branches.map((branch) => [branch.pc, branch]));
+      const instructions = new Map(data.instructions.map((inst) => [inst.pc, inst]));
+      const nodes = new Map<number, HTMLElement>();
+      const branchBadges = new Map<number, HTMLElement>();
+      for (const block of flow.blocks) {
+        const node = document.createElement("div");
+        node.className = "profile-cfg-block";
+        node.dataset.pc = String(block.start_pc);
+        node.tabIndex = -1;
+        nodes.set(block.start_pc, node);
+        const title = document.createElement("strong");
+        title.textContent =
+          block.start_pc === block.end_pc
+            ? `PC ${block.start_pc}`
+            : `PC ${block.start_pc}–${block.end_pc}`;
+        node.append(title);
+        const last = instructions.get(block.end_pc);
+        const terminator = document.createElement("span");
+        terminator.className = "profile-cfg-terminator";
+        terminator.textContent = last?.mnemonic ?? "";
+        node.append(terminator);
+        const branch = counters.get(block.end_pc);
+        if (branch) {
+          const badge = document.createElement("span");
+          badge.className = "source-change";
+          badge.hidden = true;
+          badge.title = "The displayed percentages apply to the captured source.";
+          node.append(badge);
+          branchBadges.set(block.end_pc, badge);
+        }
+        for (const edge of edgeGroups.get(block.start_pc) ?? []) {
+          let label = `PC ${edge.to_pc}`;
+          if (edge.kind !== "goto") {
+            const name = edge.kind === "taken" ? "Taken" : "Fall-through";
+            label = `${name} → ${label}`;
+            if (branch) {
+              const taken = BigInt(branch.taken);
+              const fallthrough = BigInt(branch.fallthrough);
+              label = `${name} ${branchShare(edge.kind === "taken" ? taken : fallthrough, taken + fallthrough)} → PC ${edge.to_pc}`;
+            }
+          }
+          const target = button(label, () => {
+            const destination = nodes.get(edge.to_pc);
+            destination?.focus();
+            destination?.scrollIntoView({ block: "nearest" });
+          });
+          target.classList.add(`cfg-target-${edge.kind}`);
+          node.append(target);
+        }
+        graph.append(node);
+      }
+      const edges = flow.edges.flatMap((edge) => {
+        const from = nodes.get(edge.from_pc);
+        const to = nodes.get(edge.to_pc);
+        return from && to
+          ? [
+              {
+                from,
+                to,
+                fromId: String(edge.from_pc),
+                toId: String(edge.to_pc),
+                kind: edge.kind,
+                lane: edge.lane,
+              },
+            ]
+          : [];
+      });
+      updateCfgSource = () => {
+        for (const [pc, badge] of branchBadges) {
+          badge.textContent = lostPcs.has(pc) ? "Range lost" : editedPcs.has(pc) ? "Edited" : "";
+          badge.hidden = !badge.textContent;
+        }
+      };
+      updateCfgSource();
+      redrawCfg = () => {
+        if (!details.open || typeof drawOrthogonalEdges !== "function") return;
+        drawOrthogonalEdges(graph, edges, {
+          svgClass: "profile-cfg-edges",
+          edgeClass: "profile-cfg-edge",
+          edgeKindClass: "profile-cfg-edge-",
+          arrowheadClass: "profile-cfg-arrow",
+          arrowheadIdPrefix: "profile-cfg-ah",
+          markerKinds: ["taken", "fallthrough", "goto"],
+          markerForEdge: (edge) => edge.kind,
+          gutter: {
+            innerX: gutter,
+            laneWidth: 8,
+            minX: 4,
+            anchorFromX: "left-of",
+            anchorToX: "left-of",
+            anchorFromY: "bottom",
+            anchorToY: "top",
+          },
+          endpointSelector: ".profile-cfg-block[data-pc]",
+          endpointIdAttr: "pc",
+        });
+      };
+      redrawCfg();
+    });
+  }
+
   function renderDisassembly(data: Disassembly, expanded: boolean): void {
     const listing = document.createElement("details");
-    listing.open = expanded;
+    listing.open = expanded || selectedPcs.size > 0;
     const summary = document.createElement("summary");
     summary.textContent = `Disassembly · ${data.instructions.length} instructions`;
     listing.append(summary);
@@ -376,6 +564,44 @@ function runProfiler(): void {
       );
     }
     content.append(listing);
+    const rows = new Map<number, { row: HTMLTableRowElement; badge: HTMLSpanElement }>();
+    const selectionStatus = document.createElement("p");
+    selectionStatus.setAttribute("role", "status");
+    selectionStatus.hidden = true;
+    listing.append(selectionStatus);
+
+    updateSourceRows = (reveal) => {
+      if (selectedPcs.size && reveal) {
+        listing.open = true;
+        populate();
+      }
+      selectionStatus.hidden = !selectedPcs.size && !editedPcs.size && !lostPcs.size;
+      const labels = [];
+      if (selectedPcs.size) labels.push(`${selectedPcs.size} matching opcodes`);
+      if (editedPcs.size) labels.push(`${editedPcs.size} with edited source`);
+      if (lostPcs.size) labels.push(`${lostPcs.size} with lost ranges`);
+      selectionStatus.textContent = labels.join(" · ");
+      let first: HTMLTableRowElement | undefined;
+      for (const [pc, { row, badge }] of rows) {
+        const selected = selectedPcs.has(pc);
+        row.classList.toggle("source-selected", selected);
+        if (selected) first ??= row;
+        const label = lostPcs.has(pc) ? "Range lost" : editedPcs.has(pc) ? "Edited" : "";
+        if (badge.textContent !== label) {
+          badge.textContent = label;
+          badge.hidden = !label;
+          badge.title = lostPcs.has(pc)
+            ? "Opens the original range in captured source."
+            : "This opcode and its counts describe the captured source before edits.";
+        }
+      }
+      if (reveal && first) {
+        const rect = first.getBoundingClientRect();
+        if (rect.top < 0 || rect.bottom > window.innerHeight) {
+          first.scrollIntoView({ block: "nearest" });
+        }
+      }
+    };
 
     function populate(): void {
       if (!listing.open || listing.querySelector("table")) {
@@ -384,9 +610,8 @@ function runProfiler(): void {
       const columns = ["PC", "Opcode", "Operands", "Successors", "Source", "Executions"];
       const grid = table(columns, []);
       grid.className = "disassembly";
-      const rows = new Map<number, HTMLTableRowElement>();
       function jump(pc: number): void {
-        const target = rows.get(pc);
+        const target = rows.get(pc)?.row;
         target?.focus();
         target?.scrollIntoView({ block: "center" });
       }
@@ -394,7 +619,6 @@ function runProfiler(): void {
         const row = grid.tBodies[0].insertRow();
         row.tabIndex = -1;
         row.setAttribute("aria-label", `PC ${inst.pc} ${inst.mnemonic}`);
-        rows.set(inst.pc, row);
         row.insertCell().textContent = String(inst.pc);
         const opcode = row.insertCell();
         opcode.title = `Opcode byte 0x${inst.opcode.toString(16).padStart(2, "0")}`;
@@ -443,12 +667,19 @@ function runProfiler(): void {
         } else {
           source.textContent = "—";
         }
+        const badge = document.createElement("span");
+        badge.className = "source-change";
+        badge.hidden = true;
+        source.append(badge);
+        rows.set(inst.pc, { row, badge });
         row.insertCell().textContent = show(inst.executions);
       }
       listing.append(grid);
+      updateSourceRows?.(false);
     }
     listing.addEventListener("toggle", populate);
     populate();
+    updateSourceRows(false);
   }
 
   function renderSequence(data: ReplayObservation): void {
@@ -676,6 +907,9 @@ function runProfiler(): void {
   }
 
   function render(): void {
+    updateSourceRows = undefined;
+    redrawCfg = undefined;
+    updateCfgSource = undefined;
     content.replaceChildren();
     if (latest?.kind === "timing") {
       renderTiming(latest.data);
@@ -683,24 +917,60 @@ function runProfiler(): void {
       renderReplay(latest.data);
     } else if (latest?.kind === "disassemble") {
       renderDisassembly(latest.data, true);
+      renderCfg(latest.data);
     } else if (latest?.kind === "connections") {
       renderConnections(latest.data);
     }
   }
 
+  window.addEventListener("resize", () => redrawCfg?.());
   for (const control of document.querySelectorAll<HTMLButtonElement>("[data-action]")) {
     control.onclick = () => vscode.postMessage({ action: control.dataset.action ?? "" });
   }
   window.addEventListener(
     "message",
-    (event: MessageEvent<{ reset?: boolean; status?: string; observation?: Observation }>) => {
-      const { reset, status: state, observation } = event.data;
+    (
+      event: MessageEvent<{
+        reset?: boolean;
+        status?: string;
+        observation?: Observation;
+        sourceSelection?: number[];
+        editedSource?: number[];
+        lostSource?: number[];
+      }>,
+    ) => {
+      const {
+        reset,
+        status: state,
+        observation,
+        sourceSelection,
+        editedSource,
+        lostSource,
+      } = event.data;
       if (reset) {
         latest = undefined;
+        selectedPcs.clear();
+        editedPcs.clear();
+        lostPcs.clear();
         eventIndex = 0;
         stepIndex = 0;
         rates.clear();
         render();
+      }
+      if (sourceSelection) {
+        const changed =
+          sourceSelection.length !== selectedPcs.size ||
+          sourceSelection.some((pc) => !selectedPcs.has(pc));
+        if (changed) {
+          selectedPcs = new Set(sourceSelection);
+          updateSourceRows?.(true);
+        }
+      }
+      if (editedSource && lostSource) {
+        editedPcs = new Set(editedSource);
+        lostPcs = new Set(lostSource);
+        updateSourceRows?.(false);
+        updateCfgSource?.();
       }
       if (state) {
         status.textContent = state;
@@ -759,6 +1029,22 @@ export function profilerHtml(nonce: string): string {
   details { margin: 16px 0; }
   summary { cursor: pointer; }
   .disassembly { font-family: var(--vscode-editor-font-family, monospace); }
+  .disassembly th { position: sticky; top: 0; z-index: 1; background: var(--vscode-editor-background); }
+  .disassembly .source-selected { background: var(--vscode-editor-selectionBackground, #315377); }
+  .profile-cfg { position: relative; display: grid; gap: 12px; margin: 12px 0; }
+  .profile-cfg-block { position: relative; padding: 8px; border: 1px solid var(--vscode-panel-border); background: var(--vscode-editor-background); }
+  .profile-cfg-terminator { margin: 0 12px; font-family: var(--vscode-editor-font-family, monospace); }
+  .profile-cfg-block:focus, .profile-cfg-block.oe-endpoint-highlight { outline: 1px solid var(--vscode-focusBorder); }
+  .profile-cfg .profile-cfg-edges { position: absolute; inset: 0; width: auto; height: auto; padding: 0; overflow: visible; pointer-events: none; }
+  .profile-cfg-edge { fill: none; stroke: var(--vscode-descriptionForeground); stroke-width: 1.5; pointer-events: stroke; }
+  .profile-cfg-edge.highlighted { stroke-width: 3; }
+  .profile-cfg-edge-taken { stroke: var(--vscode-charts-green, #7bc783); }
+  .profile-cfg-edge-fallthrough { stroke: var(--vscode-charts-blue, #79baff); }
+  .profile-cfg-arrow { fill: var(--vscode-descriptionForeground); }
+  .profile-cfg-arrow-taken { fill: var(--vscode-charts-green, #7bc783); }
+  .profile-cfg-arrow-fallthrough { fill: var(--vscode-charts-blue, #79baff); }
+  .profile-cfg-block .source-change { margin-inline-end: .65em; }
+  .source-change { margin-inline-start: .65em; color: var(--vscode-editorWarning-foreground, #efb85c); }
   .disassembly tr:focus { outline: 1px solid var(--vscode-focusBorder); outline-offset: -1px; }
   .replay-sequence h2 { font-size: 1.15em; margin: 22px 0 10px; }
   .replay-sequence ol { padding-left: 34px; }
@@ -777,5 +1063,6 @@ export function profilerHtml(nonce: string): string {
 <button data-action="disassemble">Open bytecode</button>
 <button data-action="stop">Stop</button>
 </nav><p id="status" role="status">Choose an observation or open a captured trace.</p><main id="content"></main>
+${explorerCoreScript(nonce)}
 <script nonce="${nonce}">(${runProfiler.toString()})();</script></body></html>`;
 }

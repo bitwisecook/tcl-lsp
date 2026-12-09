@@ -2006,7 +2006,9 @@ bytecode and reports branch shares for uniquely resolved event paths.
 
 An offset-ordered listing of a captured handler's VM
 instructions and operands. The compiled command map links instructions to
-half-open UTF-8 byte ranges in the captured Tcl handler.
+half-open UTF-8 byte ranges in the captured Tcl handler. Linked ranges in a
+local editor are tracked as text moves. An edited range still identifies
+captured opcodes, whose metrics describe the captured revision.
 [Profiler design](design/f5/bigip-irule-profiler-v1.md#disassemble-bytecode-and-navigate-to-source)
 
 ### BIG-IP connection legs

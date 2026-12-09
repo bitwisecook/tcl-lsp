@@ -49,3 +49,22 @@ export function rebaseSourceRange(
   }
   return { start, end };
 }
+
+export function selectedProgramCounters(
+  ranges: ReadonlyMap<number, SourceOffsets>,
+  selections: readonly SourceOffsets[],
+): number[] {
+  const pcs = [];
+  for (const [pc, range] of ranges) {
+    if (
+      range.start < range.end &&
+      selections.some(
+        ({ start, end }) =>
+          start < range.end && (start === end ? start >= range.start : end > range.start),
+      )
+    ) {
+      pcs.push(pc);
+    }
+  }
+  return pcs;
+}

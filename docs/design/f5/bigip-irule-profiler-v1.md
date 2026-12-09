@@ -103,12 +103,29 @@ is deleted, replaced wholesale, or crossed by a larger replacement, its
 opcode link opens the original capture. The disassembly and counts describe
 the captured revision throughout the session.
 
+Select text in the captured handler or linked file to highlight all opcode
+rows whose mapped ranges overlap the selection. A caret highlights the
+ranges that contain it. Linked ranges that still map to edited text show
+**Edited**. Deleted or invalidated ranges show **Range lost** and are
+excluded from selection in the linked file.
+
+Open **Control-flow graph** for basic blocks and explicit edges recovered
+from the deployed bytecode. This uses the Compiler Explorer's routing and
+arrow renderer. Replay labels each observed branch arm with its percentage
+of exact-path evaluations, including zero when the other arm was observed.
+Missing branch observations have no percentage. Edits in a mapped branch
+range are marked against the captured percentages.
+
 Use `f5-query profile disassemble HANDLER.jsonl` for the same listing as a
 schema-versioned JSON message. The listing includes instructions from untaken
 paths and instructions with known encodings that replay cannot follow. Counts
 in a replay come from uniquely reconstructed paths. Unknown instruction
 encodings make a listing fail because the next bytecode offset cannot be
 established.
+
+![Source selection highlights mapped opcodes and labels edited or lost ranges](images/bigip-profiler-source-selection.png)
+
+![Control-flow graph with observed branch percentages](images/bigip-profiler-control-flow.png)
 
 ![Disassembly with typed operands, branch targets and source links](images/bigip-profiler-disassembly.png)
 

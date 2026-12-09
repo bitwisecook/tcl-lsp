@@ -17,7 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import * as assert from "assert";
-import { rebaseSourceRange } from "../bigipProfilerSource";
+import { rebaseSourceRange, selectedProgramCounters } from "../bigipProfilerSource";
 
 suite("BIG-IP profiler source navigation", () => {
   test("tracks UTF-16 edits in descending prior-document order", () => {
@@ -41,5 +41,35 @@ suite("BIG-IP profiler source navigation", () => {
     ]) {
       assert.strictEqual(rebaseSourceRange(range, [edit]), undefined);
     }
+  });
+  test("returns all selected opcodes and follows only surviving ranges after edits", () => {
+    const ranges = new Map([
+      [0, { start: 10, end: 20 }],
+      [2, { start: 10, end: 20 }],
+      [4, { start: 20, end: 25 }],
+      [6, { start: 29, end: 34 }],
+    ]);
+    assert.deepStrictEqual(selectedProgramCounters(ranges, [{ start: 18, end: 20 }]), [0, 2]);
+    assert.deepStrictEqual(selectedProgramCounters(ranges, [{ start: 20, end: 20 }]), [4]);
+    assert.deepStrictEqual(
+      selectedProgramCounters(ranges, [
+        { start: 17, end: 22 },
+        { start: 29, end: 30 },
+      ]),
+      [0, 2, 4, 6],
+    );
+
+    const edits = [
+      { rangeOffset: 29, rangeLength: 5, text: "" },
+      { rangeOffset: 15, rangeLength: 1, text: "new" },
+      { rangeOffset: 0, rangeLength: 0, text: "prefix" },
+    ];
+    for (const [pc, range] of ranges) {
+      const shifted = rebaseSourceRange(range, edits);
+      if (shifted) ranges.set(pc, shifted);
+      else ranges.delete(pc);
+    }
+    assert.deepStrictEqual(selectedProgramCounters(ranges, [{ start: 21, end: 27 }]), [0, 2]);
+    assert.deepStrictEqual(selectedProgramCounters(ranges, [{ start: 37, end: 38 }]), []);
   });
 });
