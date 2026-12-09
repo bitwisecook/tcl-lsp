@@ -1,0 +1,14 @@
+{
+ "file": "tmp/tcllib-2.0/modules/uuid/uuid.tcl",
+ "diag": false,
+ "diag_diff": "--- base\n+++ fix\n@@ -3,11 +3,4 @@\n     \"file\": \"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/uuid/uuid.tcl\",\n     \"diagnostics\": [\n-      {\n-        \"line\": 27,\n-        \"column\": 13,\n-        \"severity\": \"hint\",\n-        \"code\": \"W214\",\n-        \"message\": \"Parameter 'a' of proc '::uuid::K' is unused\"\n-      },\n       {\n         \"line\": 27,\n",
+ "diag_codes": [
+  0,
+  0
+ ],
+ "diag_stderr": [
+  "diagnostics=7 across 1 input(s)\n",
+  "diagnostics=6 across 1 input(s)\n"
+ ],
+ "opt": true
+}

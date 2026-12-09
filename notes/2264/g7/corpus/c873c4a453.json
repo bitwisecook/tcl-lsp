@@ -1,0 +1,14 @@
+{
+ "file": "tmp/tcllib-2.0/modules/struct/tree_tcl.tcl",
+ "diag": false,
+ "diag_diff": "--- base\n+++ fix\n@@ -656,11 +656,4 @@\n       {\n         \"line\": 2419,\n-        \"column\": 26,\n-        \"severity\": \"hint\",\n-        \"code\": \"W214\",\n-        \"message\": \"Parameter 'x' of proc '::struct::tree::K' is unused\"\n-      },\n-      {\n-        \"line\": 2419,\n         \"column\": 28,\n         \"severity\": \"hint\",\n",
+ "diag_codes": [
+  1,
+  1
+ ],
+ "diag_stderr": [
+  "diagnostics=96 across 1 input(s)\n",
+  "diagnostics=95 across 1 input(s)\n"
+ ],
+ "opt": true
+}

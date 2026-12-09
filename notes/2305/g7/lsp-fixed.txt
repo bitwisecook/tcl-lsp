@@ -1,0 +1,16 @@
+server   /home/user/wt-2305/target/debug/tcl-lsp-server  mtime 2026-12-09T00:53:09Z  fresh (newest source rust/bigip-report-gen/python/python/f5report/templates/input.html 2026-12-08T22:21:47Z)
+root     /tmp/claude-0/s/428506627600/scratchpad/r2305
+file     i230.tcl  (positionEncoding utf-16)
+0 diagnostic(s) (settled publishDiagnostics)
+server   /home/user/wt-2305/target/debug/tcl-lsp-server  mtime 2026-12-09T00:53:09Z  fresh (newest source rust/bigip-report-gen/python/python/f5report/templates/input.html 2026-12-08T22:21:47Z)
+root     /tmp/claude-0/s/428506627600/scratchpad/r2305
+file     w210.tcl  (positionEncoding utf-16)
+0 diagnostic(s) (settled publishDiagnostics)
+server   /home/user/wt-2305/target/debug/tcl-lsp-server  mtime 2026-12-09T00:53:09Z  fresh (newest source rust/bigip-report-gen/python/python/f5report/templates/input.html 2026-12-08T22:21:47Z)
+root     /tmp/claude-0/s/428506627600/scratchpad/r2305
+file     w211.tcl  (positionEncoding utf-16)
+0 diagnostic(s) (settled publishDiagnostics)
+server   /home/user/wt-2305/target/debug/tcl-lsp-server  mtime 2026-12-09T00:53:09Z  fresh (newest source rust/bigip-report-gen/python/python/f5report/templates/input.html 2026-12-08T22:21:47Z)
+root     /tmp/claude-0/s/428506627600/scratchpad/r2305
+file     c2370.tcl  (positionEncoding utf-16)
+0 diagnostic(s) (settled publishDiagnostics)

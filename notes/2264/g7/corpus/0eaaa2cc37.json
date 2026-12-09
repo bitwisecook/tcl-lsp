@@ -1,0 +1,14 @@
+{
+ "file": "tmp/tcllib-2.0/modules/struct/sets_tcl.tcl",
+ "diag": false,
+ "diag_diff": "--- base\n+++ fix\n@@ -26,11 +26,4 @@\n       {\n         \"line\": 411,\n-        \"column\": 24,\n-        \"severity\": \"hint\",\n-        \"code\": \"W214\",\n-        \"message\": \"Parameter 'x' of proc '::struct::set::K' is unused\"\n-      },\n-      {\n-        \"line\": 411,\n         \"column\": 26,\n         \"severity\": \"hint\",\n",
+ "diag_codes": [
+  1,
+  1
+ ],
+ "diag_stderr": [
+  "diagnostics=6 across 1 input(s)\n",
+  "diagnostics=5 across 1 input(s)\n"
+ ],
+ "opt": true
+}
