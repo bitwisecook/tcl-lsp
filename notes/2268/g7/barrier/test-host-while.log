@@ -1,0 +1,13 @@
+## test host: while {[string length $k]} {if {[info exists a($k)]} {puts yes}; break}
+== base-2268 (c15ee09e0)
+/tmp/claude-0/s/428506627600/scratchpad/rnd/w.tcl:1:18: hint    W211     Variable 'a(x)' is set but never used
+diagnostics=1 across 1 input(s)
+# O126  Remove unused variable assignment
+== fix-2268b (6d853fe94)
+diagnostics=0 across 1 input(s)
+tclsh: orig / base-opt / fix-opt
+8.4 orig=yes,, base=, fix=yes,,
+8.5 orig=yes,, base=, fix=yes,,
+8.6 orig=yes,, base=, fix=yes,,
+9.0 orig=yes,, base=, fix=yes,,
+9.1 orig=yes,, base=, fix=yes,,

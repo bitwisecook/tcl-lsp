@@ -1,0 +1,14 @@
+{
+ "file": "tmp/tcllib-2.0/modules/pt/pt_peg_from_peg.tcl",
+ "diag": false,
+ "diag_diff": "--- base\n+++ fix\n@@ -277,11 +277,4 @@\n       },\n       {\n-        \"line\": 242,\n-        \"column\": 5,\n-        \"severity\": \"warning\",\n-        \"code\": \"W210\",\n-        \"message\": \"Variable 'symbol(sym)' is read before it is set\"\n-      },\n-      {\n         \"line\": 245,\n         \"column\": 6,\n",
+ "diag_codes": [
+  1,
+  1
+ ],
+ "diag_stderr": [
+  "diagnostics=91 across 1 input(s)\n",
+  "diagnostics=90 across 1 input(s)\n"
+ ],
+ "opt": true
+}

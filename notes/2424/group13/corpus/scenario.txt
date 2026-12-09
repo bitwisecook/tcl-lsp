@@ -1,0 +1,55 @@
+files defining a qualified proc in a namespace the file never names in `namespace eval`: 54 (517 procs)
+  tcl8.6.18/tests/httpPipeline.test http
+  tcl8.6.18/tests/oo.test oo::define
+  tcl9.0.5/tests/httpPipeline.test http
+  tcl9.0.5/tests/oo.test oo::define oo::objdefine
+  tcl9.1.0/tests/httpPipeline.test http
+  tcl9.1.0/tests/oo.test oo::define oo::objdefine
+  tcllib-2.0/examples/ftp/hpupdate.tcl ftp
+  tcllib-2.0/modules/base64/yencode.test yencode
+  tcllib-2.0/modules/clay/build/dict.tcl clay::tree
+  tcllib-2.0/modules/clay/build/metaclass.tcl clay clay::define
+  tcllib-2.0/modules/clay/build/singleton.tcl clay
+  tcllib-2.0/modules/clay/build/test.tcl alpha::define bravo::define charlie::define delta::define
+  tcllib-2.0/modules/clay/clay.test alpha::define bravo::define charlie::define delta::define
+  tcllib-2.0/modules/crc/cksum.test crc
+  tcllib-2.0/modules/crc/crc16.test crc
+  tcllib-2.0/modules/crc/crc32.test crc
+  tcllib-2.0/modules/crc/sum.test crc
+  tcllib-2.0/modules/dns/spf.test spf
+  tcllib-2.0/modules/doctools/checker.tcl msgcat
+  tcllib-2.0/modules/doctools/checker_idx.tcl msgcat
+  tcllib-2.0/modules/doctools/checker_toc.tcl msgcat
+  tcllib-2.0/modules/doctools2base/msgcat.tcl msgcat
+  tcllib-2.0/modules/doctools2idx/import_docidx.tcl doctools::idx::parse
+  tcllib-2.0/modules/doctools2toc/import_doctoc.tcl doctools::toc::parse
+  tcllib-2.0/modules/fileutil/traverse.tcl fileutil::traverse
+  tcllib-2.0/modules/grammar_aycock/aycock-debug.tcl grammar::aycock
+  tcllib-2.0/modules/http/autoproxytls.test tls
+  tcllib-2.0/modules/json/json_tcl.tcl json
+  tcllib-2.0/modules/math/exact.tcl math::exact::function
+  tcllib-2.0/modules/math/stat_kernel.tcl math::statistics
+  tcllib-2.0/modules/math/stat_wasserstein.tcl math::statistics
+  tcllib-2.0/modules/math/symdiff.tcl math::calculus::symdiff::differentiate
+  tcllib-2.0/modules/math/wilcoxon.tcl math::statistics
+  tcllib-2.0/modules/namespacex/namespacex.tcl namespacex::hook namespacex::info namespacex::state
+  tcllib-2.0/modules/nettool/build/platform_unix.tcl nettool
+  tcllib-2.0/modules/nettool/build/platform_unix_linux.tcl nettool
+  tcllib-2.0/modules/nettool/build/platform_unix_macosx.tcl nettool
+  tcllib-2.0/modules/nettool/build/platform_windows.tcl nettool
+  tcllib-2.0/modules/oodialect/oodialect.test alpha::define bravo::define charlie::define delta::define
+  tcllib-2.0/modules/oometa/oometa.tcl oo::define
+  tcllib-2.0/modules/oometa/oooption.tcl oo::define
+  tcllib-2.0/modules/ooutil/ooutil.tcl oo::Helpers oo::define
+  tcllib-2.0/modules/practcl/build/fileutil.tcl practcl
+  tcllib-2.0/modules/practcl/build/installutil.tcl practcl
+  tcllib-2.0/modules/practcl/build/makeutil.tcl practcl
+  tcllib-2.0/modules/rc4/rc4.test rc4
+  tcllib-2.0/modules/sasl/gtoken.tcl SASL::XGoogleToken
+  tcllib-2.0/modules/sasl/ntlm.tcl SASL::NTLM
+  tcllib-2.0/modules/stooop/stooop.test A C a::a a::b b::c b::c::c b::d c::b c::d c::e d::a d::e d::f d::g e::a z::a z::b z::c z::d z::e z::f
+  tcllib-2.0/modules/textutil/expander.tcl textutil::expander
+  tcllib-2.0/modules/tool/build/coroutine.tcl tool::define
+  tcllib-2.0/modules/tool/build/ensemble.tcl oo::meta
+  tcllib-2.0/modules/tool/build/option.tcl tool::define
+  tcllib-2.0/modules/tool/tool.tcl oo::meta
