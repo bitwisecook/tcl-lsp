@@ -53,6 +53,7 @@ In addition to basic minification:
 - **Array member names are data, never symbols.**  `arr(member)` keys are observable through `array get`/`array names`, traces, and serialisation, so no tier ever renames them.
 - **Scopes containing a dynamic-barrier command** (`global`, `upvar`, `uplevel`, `eval`, `variable`, `trace`, `vwait`, `tkwait`, …) or a variable-name introspection (`info locals`, `info vars`, `info exists`, …) are never renamed.
 - **`upvar` / `uplevel` block every scope**: they reach a caller frame chosen at runtime, so any proc's locals may be observed by name while one exists.
+- **Code the analyser cannot see blocks every scope too**: a command defined in another file, a computed `$cmd`, a sourced file, or a stubbed command that does not state `-frame own` or `-frame none` ([stubs](../kcs-howto-annotate-commands-with-stubs.md)) may run `uplevel 1 {set v …}` itself, or add an execution trace that does. With `foo` defined elsewhere as `uplevel 1 {set longname 2}`, `proc p {} {set longname 1; foo; return $longname}` returns 2 on Tcl 8.4 to 9.1, and returned 1 once `longname` was renamed, so no variable is renamed while such a command appears anywhere in the script.
 - A variable whose name is the bare target of a read-modify-write (`incr`/`append`/`lappend`/`lset`) or destroy (`unset`) command keeps its name everywhere.
 - Re-definition sites (`set x 2` after `set x 1`) and other bare-name reference sites are renamed in lock-step with the declaration and `$x` reads.
 - Namespace-qualified variables (`::var`, `ns::var`) and locals aliasing a global/namespace cell (`global v`, `variable v`) are never renamed.
@@ -183,7 +184,7 @@ proc unsafe {} {global myvar;set myvar 42}
 - **Array member keys**: `set config(timeout) 30` — `timeout` is data `array get config` returns.
 - **Package names**: `package require http` — `http` is an external identifier.
 - **Namespace-qualified names**: `::ns::var` — kept to preserve cross-namespace references.
-- **Variables in barrier scopes** and **all variables when `upvar`/`uplevel` is present** (see the fences above).
+- **Variables in barrier scopes** and **all variables when `upvar`/`uplevel`, or a command the analyser cannot see, is present** (see the fences above).
 - **Procedure names**, except under `--isolated` with no reflection present.
 
 ## Limits

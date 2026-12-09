@@ -746,7 +746,12 @@ fn local_around(command: &str) -> String {
 
 /// `-barrier` is `Traits::CREATES_DYNAMIC_BARRIER`: the scope the command runs
 /// in may be observed by name, so the minifier leaves its locals' names
-/// alone, as it does around `vwait`.
+/// alone, as it does around `vwait`. A stub that states no frame effect is
+/// code the analyser cannot see, which may reach the caller's frame: with
+/// `spy` defined elsewhere as `uplevel 1 {set local 2}`, tclsh 8.4.20, 8.5.19,
+/// 8.6.18, 9.0.5 and 9.1.0 return 2 from `main`, and returned 1 once `local`
+/// was renamed. One that states its own frame and no `-barrier` fences
+/// nothing.
 #[test]
 fn a_barrier_stub_fences_its_scope_from_renaming() {
     let registry = compacted(&local_around("vwait ::done"));
@@ -761,8 +766,13 @@ fn a_barrier_stub_fences_its_scope_from_renaming() {
     );
     let flagless = compacted(&stubbed("spy {}", &local_around("spy")));
     assert!(
-        !flagless.contains("$local"),
-        "without `-barrier` the local is compacted; got {flagless:?}"
+        flagless.contains("$local"),
+        "a stub that states no frame effect fences the scope; got {flagless:?}"
+    );
+    let own = compacted(&stubbed("spy {} -frame own", &local_around("spy")));
+    assert!(
+        !own.contains("$local"),
+        "without `-barrier` the local is compacted; got {own:?}"
     );
 }
 
@@ -882,8 +892,8 @@ fn an_unsafe_stub_is_hidden_in_a_safe_interpreter() {
 
 /// The default's evaluation axis: any argument may be run as a script or name
 /// a variable, so a call is a dynamic barrier and the minifier leaves the
-/// locals around it alone — where the same stub without `-extension` states no
-/// behaviour and its local is compacted.
+/// locals around it alone — where the same stub without `-extension`, stating
+/// its own frame, states no other behaviour and its local is compacted.
 #[test]
 fn an_extension_stub_fences_its_scope_from_renaming() {
     let flagged = compacted(&stubbed("ext_spy {} -extension", &local_around("ext_spy")));
@@ -891,10 +901,10 @@ fn an_extension_stub_fences_its_scope_from_renaming() {
         flagged.contains("$local"),
         "an extension command may observe the scope it runs in; got {flagged:?}"
     );
-    let flagless = compacted(&stubbed("ext_spy {}", &local_around("ext_spy")));
+    let flagless = compacted(&stubbed("ext_spy {} -frame own", &local_around("ext_spy")));
     assert!(
         !flagless.contains("$local"),
-        "a stub that says nothing of the command fences nothing; got {flagless:?}"
+        "a stub that states only its own frame fences nothing; got {flagless:?}"
     );
 }
 
@@ -921,8 +931,11 @@ fn an_extension_stub_is_hidden_in_a_safe_interpreter() {
 /// not pure either; `-pure` narrows that axis, and only the effect axes with
 /// it: the summary takes the wrapper as pure, though its unused result still
 /// stays, since the stub states no completion; the same stub is still
-/// hidden in a safe interpreter, and no longer a barrier, because the
-/// declaration said what the command does.
+/// hidden in a safe interpreter. Native code stays code the analyser cannot
+/// see whatever else its stub states (the CFG builder's contract,
+/// `a_declared_plain_call_brings_the_frame_effect_it_states`), so the
+/// minifier, which reads such code as every rewrite does, still fences the
+/// scope it runs in.
 #[test]
 fn a_stated_purity_narrows_an_extension_stub_and_leaves_its_safety() {
     let unstated = stubbed("ext_label {x} -extension", &pure_wrapper("ext_label"));
@@ -958,23 +971,25 @@ fn a_stated_purity_narrows_an_extension_stub_and_leaves_its_safety() {
         &local_around("ext_spy"),
     ));
     assert!(
-        !fenced.contains("$local"),
-        "a pure command evaluates no code, so it fences no scope; got {fenced:?}"
+        fenced.contains("$local"),
+        "an extension command stays code the analyser cannot see; got {fenced:?}"
     );
 }
 
 /// A stated effect replaces the default's unknown one: `-mutator` reads and
-/// writes its target and nothing else, so the scope is not fenced; `-barrier`
-/// beside it says the command evaluates code after all, and the scope is.
+/// writes its target and nothing else; `-barrier` beside it says the command
+/// evaluates code after all. Native code stays code the analyser cannot see
+/// whatever its stub states (the CFG builder's contract), so the minifier
+/// fences the scope either way, and a stated barrier still does.
 #[test]
 fn a_stated_mutation_narrows_an_extension_stub_and_a_stated_barrier_survives_it() {
-    let mutator = compacted(&stubbed(
+    let extension = compacted(&stubbed(
         "ext_mut {} -extension -mutator",
         &local_around("ext_mut"),
     ));
     assert!(
-        !mutator.contains("$local"),
-        "a command that only rewrites its target fences nothing; got {mutator:?}"
+        extension.contains("$local"),
+        "an extension command stays code the analyser cannot see; got {extension:?}"
     );
     let barrier = compacted(&stubbed(
         "ext_mut {} -extension -mutator -barrier",
