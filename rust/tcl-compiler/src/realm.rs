@@ -521,6 +521,178 @@ impl tcl_registry::events::CommandHeadResolver for CommandBindingRealm {
     }
 }
 
+/// How a command word spells its head, before any binding is consulted.
+///
+/// The one syntactic answer every head classifier starts from: the statement
+/// walk, the embedded-script walk and the unseen-effects policy all read it
+/// here rather than testing a word's shape themselves.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum HeadSpelling<'a> {
+    /// A literal head, as written (`expr`, `::ns::cmd`).
+    Literal(&'a str),
+    /// A substituted head that ends in a literal `::name` (`${ns}::setdef`):
+    /// it names only a command whose last component is `name`, in a
+    /// namespace chosen at run time.
+    QualifiedTail(&'a str),
+    /// A head whose value is computed (`$cmd`, `[pick]`, `{*}$prefix`): it
+    /// may name any command, `rename` included.
+    Computed,
+}
+
+impl<'a> HeadSpelling<'a> {
+    /// The spelling of a statement's command word. A head with a literal
+    /// tail is [`Self::QualifiedTail`] unless the command of that tail,
+    /// called with the statement's arguments, may change a command binding:
+    /// `${ns}::rename ::expr ::realexpr` is `::rename` where `ns` is empty,
+    /// so it is [`Self::Computed`]. A synthetic statement or one without
+    /// tokens spells its head literally; a statement that is not a call
+    /// was lowered from a literal head and names none here.
+    #[must_use]
+    pub fn of_statement(stmt: &'a crate::ir::Statement, registry: &CommandRegistry) -> Self {
+        use crate::ir::Statement;
+        let (Statement::Call {
+            command,
+            args,
+            tokens,
+            ..
+        }
+        | Statement::Barrier {
+            command,
+            args,
+            tokens,
+            ..
+        }) = stmt
+        else {
+            return Self::Literal("");
+        };
+        let Some(tokens) = tokens.as_ref().filter(|tokens| tokens.synthetic.is_none()) else {
+            return Self::Literal(command);
+        };
+        let Some(head) = tokens.words().first() else {
+            return Self::Literal(command);
+        };
+        if let Some(literal) = crate::registry_invocation::invocation_word(head).literal() {
+            return Self::Literal(literal);
+        }
+        match literal_command_tail(head) {
+            Some(tail)
+                if !crate::alias::command_table_transitions(
+                    registry,
+                    &format!("::{tail}"),
+                    args,
+                )
+                .touches_command_bindings() =>
+            {
+                Self::QualifiedTail(tail)
+            }
+            _ => Self::Computed,
+        }
+    }
+
+    /// Whether the head may name any command at all.
+    #[must_use]
+    pub const fn is_computed(self) -> bool {
+        matches!(self, Self::Computed)
+    }
+}
+
+/// The `name` a word ending in a literal `::name` names.
+fn literal_command_tail(word: &crate::ir::WordExpr) -> Option<&str> {
+    let crate::ir::WordExpr::Template { parts, .. } = word else {
+        return None;
+    };
+    let Some(crate::ir::WordPart::Text { text, .. }) = parts.last() else {
+        return None;
+    };
+    let tail = tcl_syntax::naming::written_command_tail(text.as_bytes());
+    (tcl_syntax::naming::is_qualified(text.as_bytes())
+        && !tail.is_empty()
+        && !tail.contains(&b'\\'))
+    .then(|| std::str::from_utf8(tail).ok())
+    .flatten()
+}
+
+/// Who a command head is at one execution point: the one verdict every
+/// driver reads ([`crate::command_binding::ModuleCommandBindings::resolve_head`]).
+///
+/// Each variant has a single answer to the two questions consumers ask:
+/// [`Self::trusted`] (may a fold apply the registry builtin's semantics?)
+/// and [`Self::is_unseen`] (may the call run code nobody can see?).
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub enum HeadVerdict {
+    /// The registry builtin `key`, unperturbed.
+    Builtin(String),
+    /// The command `key` that implements a builtin ensemble's subcommand
+    /// (`::tcl::string::length` for `string length`), unperturbed.
+    EnsembleImplementation {
+        /// The canonical implementation command.
+        key: String,
+        /// The canonical top-level ensemble (`::string`, `::binary`).
+        ensemble: String,
+        /// The implementation command's last component (`length`).
+        tail: String,
+    },
+    /// Exactly one procedure of the module, whose body is retained.
+    UserProc(String),
+    /// A command the document declares for itself (`# tcl-lsp: stub`): its
+    /// effects are stated, its semantics are the document's, not the
+    /// registry's.
+    Stubbed(String),
+    /// The binding of `key` may have been moved, replaced or aliased.
+    /// `resolvable` says whether every implementation it may reach can be
+    /// named.
+    Rebound {
+        /// The canonical name looked up.
+        key: String,
+        /// Every possible target is nameable.
+        resolvable: bool,
+    },
+    /// A literal head whose implementation cannot be named: it resolves in a
+    /// namespace chosen at run time, or no command of the module or the
+    /// registry binds it, so the unresolved-command handler runs.
+    Unknown,
+    /// A computed head ([`HeadSpelling::Computed`]): it may be any command.
+    Computed,
+}
+
+impl HeadVerdict {
+    /// Whether a fold may apply the registry builtin's semantics to a call
+    /// through this head.
+    #[must_use]
+    pub const fn trusted(&self) -> bool {
+        matches!(self, Self::Builtin(_) | Self::EnsembleImplementation { .. })
+    }
+
+    /// Whether a call through this head may run code nobody can see: a
+    /// computed head, an unknown one, or a rebinding whose target cannot be
+    /// named.
+    #[must_use]
+    pub const fn is_unseen(&self) -> bool {
+        matches!(
+            self,
+            Self::Computed
+                | Self::Unknown
+                | Self::Rebound {
+                    resolvable: false,
+                    ..
+                }
+        )
+    }
+
+    /// The canonical name the head was resolved as, when one is known.
+    #[must_use]
+    pub fn key(&self) -> Option<&str> {
+        match self {
+            Self::Builtin(key)
+            | Self::UserProc(key)
+            | Self::Stubbed(key)
+            | Self::EnsembleImplementation { key, .. }
+            | Self::Rebound { key, .. } => Some(key),
+            Self::Unknown | Self::Computed => None,
+        }
+    }
+}
+
 /// Whether `word` is a name this scan may treat as a static command spelling.
 fn is_static_name(word: &str) -> bool {
     !word.is_empty() && !is_dynamic_word(word) && !word.contains(char::is_whitespace)

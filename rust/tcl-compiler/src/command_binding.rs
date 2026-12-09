@@ -408,6 +408,107 @@ impl ModuleCommandBindings {
         })
     }
 
+    /// Who `head` is when invoked from `namespace` in this state: the one
+    /// head-identity classifier ([`HeadVerdict`]) every driver reads.
+    ///
+    /// Two strengths of uncertainty are kept apart. A binding this exact
+    /// spelling may reach and nobody can name, or any spelling once a
+    /// transition moved a name the lattice cannot name, is
+    /// [`HeadVerdict::Rebound`] with `resolvable: false`: unseen. Opacity
+    /// elsewhere in the module (a computed head, a namespace-lookup change)
+    /// only withdraws trust: a head that still resolves is `Rebound` with
+    /// `resolvable: true`. One registry-backed target reached with no
+    /// prepended argument is that command, whatever spelling reached it.
+    /// The builtins that depend on a rebound implementation command (an
+    /// ensemble) are a projection's concern ([`untrusted_names_for`]), not
+    /// this head's.
+    ///
+    /// [`HeadVerdict`]: crate::realm::HeadVerdict
+    /// [`HeadVerdict::Rebound`]: crate::realm::HeadVerdict::Rebound
+    #[must_use]
+    pub fn resolve_head(
+        &self,
+        head: crate::realm::HeadSpelling<'_>,
+        namespace: &crate::ir::ExecutionNamespace,
+        registry: &CommandRegistry,
+    ) -> crate::realm::HeadVerdict {
+        use crate::realm::{HeadSpelling, HeadVerdict};
+        let name = match head {
+            HeadSpelling::Computed => return HeadVerdict::Computed,
+            HeadSpelling::QualifiedTail(_) => return HeadVerdict::Unknown,
+            HeadSpelling::Literal(name) => name,
+        };
+        let Some(lookup_namespace) = namespace.for_head(name) else {
+            return HeadVerdict::Unknown;
+        };
+        let key = self
+            .source_keys(name, lookup_namespace)
+            .into_iter()
+            .next()
+            .unwrap_or_else(|| nqn(name));
+        if self.unnameable_rebinding_subject
+            || self.target_resolution_may_be_unknown(name, lookup_namespace)
+        {
+            return HeadVerdict::Rebound {
+                key,
+                resolvable: false,
+            };
+        }
+        let rebound = |key: String| HeadVerdict::Rebound {
+            key,
+            resolvable: true,
+        };
+        if self.lookup_key(name, lookup_namespace).is_none()
+            && let Some(ensemble) = registry.ensemble_implemented_by(&key)
+        {
+            if self.has_opaque_domain() {
+                return rebound(key);
+            }
+            let tail = tcl_syntax::naming::key_holder_and_tail(&key).1.to_owned();
+            return HeadVerdict::EnsembleImplementation {
+                key,
+                ensemble,
+                tail,
+            };
+        }
+        if self.may_dispatch_unresolved(name, lookup_namespace) {
+            return HeadVerdict::Unknown;
+        }
+        let targets = self.targets(name, lookup_namespace);
+        let mut found = targets.iter();
+        let (Some(target), None) = (found.next(), found.next()) else {
+            return if targets.is_empty() {
+                HeadVerdict::Unknown
+            } else {
+                rebound(key)
+            };
+        };
+        if self.has_opaque_domain() {
+            return rebound(key);
+        }
+        let command = nqn(&target.command);
+        if !target.registry_backed {
+            return HeadVerdict::UserProc(command);
+        }
+        if !target.prepended.is_empty() {
+            return rebound(key);
+        }
+        if self.baseline.declared.contains_key(&command) {
+            return HeadVerdict::Stubbed(command);
+        }
+        if let Some(ensemble) = registry.ensemble_implemented_by(&command) {
+            let tail = tcl_syntax::naming::key_holder_and_tail(&command)
+                .1
+                .to_owned();
+            return HeadVerdict::EnsembleImplementation {
+                key: command,
+                ensemble,
+                tail,
+            };
+        }
+        HeadVerdict::Builtin(command)
+    }
+
     /// Closed root-boundary effects do not include pre-definition missing
     /// candidates from historical observations. A completed retained call can
     /// publish those effects without inventing arbitrary binding mutation.
@@ -7690,5 +7791,236 @@ Dog create d",
             "a plain proc sharing a name with an (incorrectly bare-registered) \
              tcl::mathop-lookalike must not be distrusted"
         );
+    }
+}
+
+#[cfg(test)]
+mod head_verdict_tests {
+    use super::*;
+    use crate::realm::{HeadSpelling, HeadVerdict};
+
+    fn lower(source: &str, registry: &CommandRegistry) -> Module {
+        let declared = crate::analyser::utils::document_declared_surface(source, None, "tcl8.6");
+        crate::lowering::lower_to_ir_with(
+            crate::lowering::Lowerer::with_config(
+                registry,
+                tcl_lexer::LexerConfig::for_profile(registry.profile()),
+            )
+            .with_dialect(registry.profile())
+            .with_declared_commands(Some(&declared)),
+            source,
+        )
+    }
+
+    /// Who `head` is after `source` runs at the top level, read off the
+    /// source-order timeline at a trailing statement, and off the
+    /// module-wide union of every state.
+    fn identity_after(source: &str, head: &str) -> (HeadVerdict, HeadVerdict) {
+        let registry = CommandRegistry::build_default();
+        let source = format!("{source}set zz 1\n");
+        let module = lower(&source, &registry);
+        let root = crate::ir::ExecutionNamespace::exact("::");
+        let bindings = ModuleCommandBindings::analyse(&module, &registry);
+        let timeline = bindings.source_binding_timeline(
+            &module.top_level,
+            &registry,
+            &root,
+            true,
+            &HashMap::new(),
+        );
+        let last = module
+            .top_level
+            .statements
+            .last()
+            .expect("trailing statement");
+        let at = timeline
+            .before_direct_call(last.span())
+            .expect("state before the trailing statement");
+        (
+            at.resolve_head(HeadSpelling::Literal(head), &root, &registry),
+            bindings.resolve_head(HeadSpelling::Literal(head), &root, &registry),
+        )
+    }
+
+    fn at_point(source: &str, head: &str) -> HeadVerdict {
+        identity_after(source, head).0
+    }
+
+    fn rebound(key: &str, resolvable: bool) -> HeadVerdict {
+        HeadVerdict::Rebound {
+            key: key.to_owned(),
+            resolvable,
+        }
+    }
+
+    fn ensemble(key: &str, ensemble: &str, tail: &str) -> HeadVerdict {
+        HeadVerdict::EnsembleImplementation {
+            key: key.to_owned(),
+            ensemble: ensemble.to_owned(),
+            tail: tail.to_owned(),
+        }
+    }
+
+    #[test]
+    fn an_untouched_builtin_is_builtin_and_trusted() {
+        let identity = at_point("set x 1\n", "expr");
+        assert_eq!(identity, HeadVerdict::Builtin("::expr".into()));
+        assert!(identity.trusted() && !identity.is_unseen());
+    }
+
+    /// The core ensembles keep their implementations in `::tcl::<name>`, and
+    /// a nested one in its own namespace: tclsh 8.6 runs a
+    /// `proc ::tcl::binary::encode::base64` for `binary encode base64`.
+    #[test]
+    fn implementation_commands_name_their_ensemble_even_when_nested() {
+        assert_eq!(
+            at_point("set x 1\n", "::tcl::string::length"),
+            ensemble("::tcl::string::length", "::string", "length")
+        );
+        let nested = at_point("set x 1\n", "::tcl::binary::encode::base64");
+        assert_eq!(
+            nested,
+            ensemble("::tcl::binary::encode::base64", "::binary", "base64")
+        );
+        assert!(nested.trusted() && !nested.is_unseen());
+        assert_eq!(
+            at_point(
+                "proc ::tcl::binary::encode::base64 {s} {return HIJACK}\n",
+                "::tcl::binary::encode::base64"
+            ),
+            HeadVerdict::UserProc("::tcl::binary::encode::base64".into())
+        );
+    }
+
+    #[test]
+    fn a_procedure_is_a_user_proc_once_defined_and_rebound_where_it_may_not_be() {
+        let (point, module) = identity_after("proc f {} {}\n", "f");
+        assert_eq!(point, HeadVerdict::UserProc("::f".into()));
+        assert!(!point.trusted() && !point.is_unseen());
+        // The module-wide union still holds the pre-definition `Missing`.
+        assert_eq!(module, rebound("::f", true));
+        assert_eq!(
+            at_point("if {$c} {proc g {} {}}\n", "g"),
+            rebound("::g", true)
+        );
+    }
+
+    #[test]
+    fn a_rename_moves_the_builtin_and_leaves_the_old_name_unknown() {
+        assert_eq!(
+            at_point("rename expr realexpr\n", "realexpr"),
+            HeadVerdict::Builtin("::expr".into())
+        );
+        let gone = at_point("rename expr realexpr\n", "expr");
+        assert_eq!(gone, HeadVerdict::Unknown);
+        assert!(!gone.trusted() && gone.is_unseen());
+    }
+
+    #[test]
+    fn an_alias_with_prepended_arguments_is_resolvable_but_untrusted() {
+        let alias = at_point("interp alias {} e {} expr 1+\n", "e");
+        assert_eq!(alias, rebound("::e", true));
+        assert!(!alias.trusted() && !alias.is_unseen());
+    }
+
+    #[test]
+    fn an_unnameable_rebinding_makes_every_head_unseen() {
+        let identity = at_point("rename $a $b\n", "expr");
+        assert_eq!(identity, rebound("::expr", false));
+        assert!(!identity.trusted() && identity.is_unseen());
+    }
+
+    #[test]
+    fn an_unbound_spelling_is_unknown() {
+        assert_eq!(at_point("set x 1\n", "nosuchcommand"), HeadVerdict::Unknown);
+    }
+
+    /// `namespace import` changes lookup, which the lattice records as
+    /// resolution opacity rather than a binding: the imported spelling is
+    /// one it cannot name.
+    #[test]
+    fn an_imported_spelling_is_unknown_with_or_without_a_glob() {
+        for import in ["::lib::f", "::lib::*"] {
+            let source = format!(
+                "namespace eval ::lib {{proc f {{}} {{}}; namespace export f}}\n\
+                 namespace import {import}\n"
+            );
+            assert_eq!(at_point(&source, "f"), HeadVerdict::Unknown, "{import}");
+        }
+        assert_eq!(
+            at_point(
+                "namespace eval ::lib {proc f {} {}; namespace export f}\n\
+                 namespace import ::lib::f\n",
+                "expr"
+            ),
+            rebound("::expr", true),
+            "lookup opacity withdraws trust from a head it does not hide"
+        );
+    }
+
+    /// A builtin the document declares for itself is the document's: no
+    /// driver may hold it to be the registry builtin (#2883).
+    #[test]
+    fn a_declared_stub_is_stubbed_and_untrusted() {
+        let identity = at_point(
+            "# tcl-lsp: stubs-begin\n# tcl-lsp: stub db_bind {spec} -frame own\n\
+             # tcl-lsp: stubs-end\n",
+            "db_bind",
+        );
+        assert_eq!(identity, HeadVerdict::Stubbed("::db_bind".into()));
+        assert!(!identity.trusted() && !identity.is_unseen());
+    }
+
+    #[test]
+    fn a_relative_head_in_a_runtime_selected_frame_is_unknown() {
+        let registry = CommandRegistry::build_default();
+        let bindings = ModuleCommandBindings::analyse(&lower("set x 1\n", &registry), &registry);
+        let frame = crate::ir::ExecutionNamespace::RuntimeSelected;
+        assert_eq!(
+            bindings.resolve_head(HeadSpelling::Literal("expr"), &frame, &registry),
+            HeadVerdict::Unknown
+        );
+        assert_eq!(
+            bindings.resolve_head(HeadSpelling::Literal("::expr"), &frame, &registry),
+            HeadVerdict::Builtin("::expr".into())
+        );
+    }
+
+    fn statement_spelling(source: &str) -> String {
+        let registry = CommandRegistry::build_default();
+        let module = lower(source, &registry);
+        let stmt = module.top_level.statements.last().expect("one statement");
+        format!("{:?}", HeadSpelling::of_statement(stmt, &registry))
+    }
+
+    /// A head ending in a literal `::name` names only that tail, unless the
+    /// tail's command may change a binding: `${ns}::rename` is `::rename`
+    /// where `ns` is empty (#2864).
+    #[test]
+    fn a_literal_tail_is_qualified_unless_it_may_rebind() {
+        assert_eq!(statement_spelling("puts hi\n"), "Literal(\"puts\")");
+        assert_eq!(
+            statement_spelling("${ns}::setdef a b\n"),
+            "QualifiedTail(\"setdef\")"
+        );
+        assert_eq!(
+            statement_spelling("${ns}::rename ::expr ::realexpr\n"),
+            "Computed"
+        );
+        assert_eq!(statement_spelling("$cmd a\n"), "Computed");
+        assert_eq!(statement_spelling("{*}$cmd a\n"), "Computed");
+        assert_eq!(statement_spelling("[pick] a\n"), "Computed");
+    }
+
+    #[test]
+    fn computed_and_qualified_tail_heads_are_unseen() {
+        let registry = CommandRegistry::build_default();
+        let bindings = ModuleCommandBindings::analyse(&lower("set x 1\n", &registry), &registry);
+        let root = crate::ir::ExecutionNamespace::exact("::");
+        let computed = bindings.resolve_head(HeadSpelling::Computed, &root, &registry);
+        assert_eq!(computed, HeadVerdict::Computed);
+        assert!(computed.is_unseen() && !computed.trusted());
+        let tail = bindings.resolve_head(HeadSpelling::QualifiedTail("setdef"), &root, &registry);
+        assert_eq!(tail, HeadVerdict::Unknown);
     }
 }

@@ -232,6 +232,58 @@ redefinition.
   builtin — the same discipline the qualified-`foreach` fallback needs (see
   [compiled-scope-and-name-lowering.md](compiled-scope-and-name-lowering.md)).
 
+### Who a command head is: one resolver
+
+Every driver asks one question of a command head: who is it here? The answer
+is `crate::realm::HeadVerdict`, produced by
+`ModuleCommandBindings::resolve_head` from a `HeadSpelling` (literal, a
+substituted word ending in a literal `::name`, or computed). Each variant has
+one answer to the two questions consumers ask: `trusted()` (may a fold apply
+the registry builtin's semantics?) and `is_unseen()` (may the call run code
+nobody can see?).
+
+| Variant | Meaning | `trusted()` | `is_unseen()` |
+|---|---|---|---|
+| `Builtin(key)` | one registry target, no prepended argument, unperturbed | yes | no |
+| `EnsembleImplementation { key, ensemble, tail }` | the command a builtin ensemble runs for a subcommand (`::tcl::string::length`, nested `::tcl::binary::encode::base64`) | yes | no |
+| `UserProc(key)` | exactly one procedure of the module | no | no |
+| `Stubbed(key)` | a command the document declares (`# tcl-lsp: stub`) | no | no |
+| `Rebound { key, resolvable: true }` | every target is nameable but the binding may have moved, or opacity elsewhere withdraws trust | no | no |
+| `Rebound { key, resolvable: false }` | a target nobody can name, or any head once a rebinding moved an unnameable subject | no | yes |
+| `Unknown` | a relative head in a runtime-selected frame, or a spelling nothing binds (the unknown handler runs) | no | yes |
+| `Computed` | a substituted head that may name any command, `rename` included | no | yes |
+
+The builtins that depend on a rebound implementation command (the ensemble
+of `proc ::tcl::dict::size`) are a projection's concern, `untrusted_names_for`,
+not the head's own identity.
+
+#### Inventory: every site that classified a head or decided trust
+
+The sites below were found when the resolver was introduced (S16). The last
+column says which variant or query each one maps to; a site is migrated when
+it reads the resolver instead of its own test.
+
+| Site | Input | Verdict | Maps to |
+|---|---|---|---|
+| `command_binding::statement_head_is_computed`, `literal_command_tail` (#2864) | statement's head `WordExpr`, args | computed bool; a literal `::name` tail is exempt unless that command may rebind | `HeadSpelling::of_statement` |
+| `collect_binding_states` statement walk | `ExecutionNamespace::for_head(command)` | `None` widens resolution only | `Unknown` |
+| `apply_embedded_command_transition` | `CommandWord` head | not literal: computed; namespace unknown: opaque binding mutation | `Computed` / `Unknown` |
+| `ModuleCommandBindings::advance_source_order_for_command` | `CommandWord` head | the same rule, a third copy | `Computed` / `Unknown` |
+| `command_binding_site_target` | typed-lowering `CommandBindingSite` | `TheBuiltin` / `UserProcedure` / `Unknown` | `Builtin`/`Stubbed`/`EnsembleImplementation` matching the site's identity, `UserProc`, the rest |
+| `ModuleCommandBindings::resolved_embedded_head` | head, namespace | one registry target with its prepended words | `trusted()` heads, or `Rebound { resolvable: true }` through an alias |
+| `mutation_projection`, `collect_tampered_builtins`, `untrusted_names_for` (#2870) | changed key, its default kind | untrusted builtin names: itself, a qualified shadow's tail, the ensemble it implements | projection over `Builtin` / `EnsembleImplementation` |
+| `ModuleCommandMutations::with_document_declarations` (#2883) | `DocumentCommandSurface` | a declared builtin is untrusted | `Stubbed` |
+| `irules_checks` copy-propagation gate | `trusts(name) && !surface.declares(name)` | a second stub rule | `Stubbed` |
+| `ModuleCommandMutations::trusts` / `observed_binding_is_the_builtin` | builtin name | bool | `trusted()` under the whole-module / observed-bindings stance |
+| `value_transfer::LatticeDriver::trusted` (#2883) | head, `FoldTrust` | bool | the same, one stance each |
+| `taint::NestedHeads::resolve`, `CommandHeadContext::identities_of` (#2812, #2858) | head, offset, shadowed-proc test, `CommandBindingRealm` | registry name or none | `Builtin` or `Rebound` / `UserProc` |
+| `realm::CommandBindingRealm::resolve` / `binding_at` / `knowledge_at` | head, byte offset | `Command(name)` / `Rebound`; `Must` / `Absent` / `Unknown` | `Builtin`, `Rebound`, `Unknown` (deleted) |
+| `cfg_builder::call_is_unseen`, `head_is_unseen`, `command_reaches_unseen`, `statement_has_literal_head` | head, bindings before the call, args | unseen bool | `is_unseen()`, plus the argument-dependent alias-to-code and sourced-file tests |
+| `unwritten_instance_vars::statement_head_is_computed` (#2607) | first argv token kind `Var`/`Cmd` | computed bool | `HeadSpelling::Computed` |
+| `interprocedural::transfer` `callee` | `head.contains(['$', '['])` | computed by text | `HeadSpelling::Computed` |
+| `tcl-registry` `NamespaceTopology`, `ensemble_implemented_by`, `interpreter_namespaces` (#2867, #2870) | registry specs, `PRIVATE_TCL_NAMESPACES`, `NESTED_CORE_ENSEMBLES` | existing namespaces; implementation namespace to ensemble | the seed `EnsembleImplementation` reads |
+| `realm::qualified_namespace`, `command_binding::qualified_namespace`, `qualify_execution_name`, `join_ns` | enclosing namespace, written word | a qualified name | one qualification owner |
+
 ### Running bytecode across a rebinding, per release
 
 From 8.5 every compiled command starts with `INST_START_CMD`, so a rebinding
