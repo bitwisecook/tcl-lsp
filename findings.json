@@ -1474,5 +1474,17 @@
     "status": "open",
     "title": "info locals lists procedure arguments after other locals",
     "evidence": "Found during #2545. `proc k {y} {set x 1; return [info locals]}; k 4`: tclsh 8.5.19-9.1.0 print `y x` (compiled-local slot order, arguments first); tclvm --tcl-version 9.0 prints `x y`, also on origin/rust 14ab98ca. VM runtime (info locals ordering), outside group 3."
+  },
+  {
+    "key": "C182",
+    "status": "open",
+    "title": "The VM lacks the ::tcl::array implementations of anymore, default, donesearch, nextelement, startsearch and statistics",
+    "evidence": "Found during #2545. From 8.6 tclsh compiles `array <sub>` to an invoke of `::tcl::array::<sub>` (TclCompileEnsemble, tclEnsemble.c; arrayImplMap, tclVar.c), so the bytecode now names those commands. `array set a {x 1}; catch {array a} m; set m` (prefix `a` resolves to `anymore`): tclsh 8.6.18, 9.0.5 and 9.1.0 give `wrong # args: should be \"array anymore arrayName searchId\"`; the VM through `BytecodeCompileService` gives `invalid command name \"::tcl::array::anymore\"`. tclsh 8.5.19 has no `::tcl::array` namespace. VM runtime (command table), outside group 3."
+  },
+  {
+    "key": "C183",
+    "status": "open",
+    "title": "The VM's array ensemble resolves an ambiguous subcommand prefix",
+    "evidence": "Found during #2545. `array set a {x 1}; catch {array n a} m; set m`: tclsh 8.6.18, 9.0.5 and 9.1.0 return 1 with `unknown or ambiguous subcommand \"n\": must be anymore, ...` (`n` prefixes both `names` and `nextelement`); the VM returns 0 with `x`, treating `n` as `names`. The bytecode invokes `::array` through `invokeReplace` as tclsh's does, so the dispatch is the runtime's. VM runtime (ensemble prefix matching), outside group 3."
   }
 ]
