@@ -60,6 +60,28 @@ retrieval of completed captures on the same build. [V1 design and REST evidence]
 
 [PERF-3 results](https://github.com/bitwisecook/tcl-lsp/blob/00aaafcb923875e4f3b0f4f05a5215282e40271a/docs/design/f5/bigip-21-follow-up-results.md#perf-3-vm-instruction-profiling-2026-12-08)
 
+## Evidence answers for the blocked work
+
+Draft PR #2787 is blocked on three areas. This table records the lab evidence
+held as of 9 December 2026 against each one. All of it comes from BIG-IP
+21.1.0.1 build 0.0.26. Each row is open until every evidence item it requires
+is `verified`.
+
+| Area and question | Status | Evidence |
+| --- | --- | --- |
+| Estate writes: does a queued transaction reject a stale write? | verified: no | A stale `generation` or nonmatching `If-Match` on a queued iRule PATCH still reached `COMPLETED` and overwrote the competing write. Objects carry no `ETag`. A separate fence is therefore required. [REST transactions](https://github.com/bitwisecook/tcl-lsp/blob/059e6dd3ce770cdd8bbcc0c9daf285d44e52dd64/docs/design/f5/bigip-21-rest-transactions.md) · [Transcript](https://github.com/bitwisecook/tcl-lsp/blob/059e6dd3ce770cdd8bbcc0c9daf285d44e52dd64/scripts/dev/bigip-probes/results/bigip-21-follow-up/REST-transactions-20261208T180552Z.md) |
+| Estate writes: duplicate fence creation is rejected | not-run | No capture. See [cooperative transaction fencing](#qualify-cooperative-transaction-fencing). |
+| Estate writes: a later failing command rolls back the fence and earlier changes | not-run | No capture. The transaction runs above cover only successful commits. |
+| Estate writes: verified absence and a monotonic epoch across delete and recreate | not-run | No capture. Absence was proven only at the end of probe cleanup, not as a fence baseline. |
+| Managed profiling: lifecycle and least role over REST | verified | `manager` creates and deletes a profiler. `irule-manager` starts and stops one. Records reach the log only after stop. Teardown ended with absence proofs. [REST minimum privilege](https://github.com/bitwisecook/tcl-lsp/blob/059e6dd3ce770cdd8bbcc0c9daf285d44e52dd64/docs/design/f5/bigip-21-rest-api-roles.md) |
+| Managed profiling: timer expiry | not-run | The build rejected a zero period and reported a 100 ms minimum. No run let a period expire unattended. [PERF-3](https://github.com/bitwisecook/tcl-lsp/blob/00aaafcb923875e4f3b0f4f05a5215282e40271a/docs/design/f5/bigip-21-follow-up-results.md#perf-3-vm-instruction-profiling-2026-12-08) |
+| Managed profiling: disconnect recovery and cleanup on reconnect | not-run | No capture. |
+| Source costs: deployed-revision instruction map | verified for the synthetic probe | Resident TMM bytecode was captured with source bytes, literals and a command map from each command's PC range to its source range. The validator passes. The 45-rule lab corpus is held locally until it has been reviewed for redistribution. [TMM bytecode](https://github.com/bitwisecook/tcl-lsp/blob/059e6dd3ce770cdd8bbcc0c9daf285d44e52dd64/docs/design/f5/bigip-21-tmm-bytecode.md) · [Artefacts](https://github.com/bitwisecook/tcl-lsp/blob/059e6dd3ce770cdd8bbcc0c9daf285d44e52dd64/scripts/dev/bigip-probes/results/bigip-21-follow-up/tmm-bytecode/) |
+| Source costs: profiler records mapped to that instruction map | unsupported on the observed interface | Records carry a mnemonic or subject without a PC, so repeated instructions cannot be attributed. [PERF-3](https://github.com/bitwisecook/tcl-lsp/blob/00aaafcb923875e4f3b0f4f05a5215282e40271a/docs/design/f5/bigip-21-follow-up-results.md#perf-3-vm-instruction-profiling-2026-12-08) |
+| Source costs: verified cost counters | inconclusive | Legacy `timing` cycles are aggregated across all four TMMs. Their unit is unreported, and `Minimum` was always 0. Profiler timestamps supply no measured cost. [PERF-1](https://github.com/bitwisecook/tcl-lsp/blob/00aaafcb923875e4f3b0f4f05a5215282e40271a/docs/design/f5/bigip-21-follow-up-results.md#perf-1--tmm-regex-event-timing-slot-4) |
+| Branch percentages: verified branch targets | not-run | Static branch targets validate in the captured bytecode. No live branch-outcome counts exist. |
+| Request latency: correlated timestamps across connection legs | not-run | `sys/connection` has no timestamps or sequence numbers. Packet timing needs `admin` through `util/bash`, which does not qualify as an API capability. [REST minimum privilege](https://github.com/bitwisecook/tcl-lsp/blob/059e6dd3ce770cdd8bbcc0c9daf285d44e52dd64/docs/design/f5/bigip-21-rest-api-roles.md) |
+
 ## Lab setup
 
 Use an isolated BIG-IP with an explicitly selected lab virtual server, an HTTP
