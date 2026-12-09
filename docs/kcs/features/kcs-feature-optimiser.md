@@ -47,6 +47,16 @@ O105 propagates values that [constant propagation](../../GLOSSARY.md#sccp) has r
 
 O126 removes `set` statements for variables that are never read anywhere in the function. Unlike O109 (dead stores — overwritten before read), O126 targets entirely unused variables. Skipped at top-level to avoid changing observable script results. See [Unused Variable Detection](kcs-feature-unused-variables.md).
 
+### Non-ASCII values and the script encoding
+
+Tcl 8.4 to 8.6 read a script file in the system encoding, which follows the
+locale; Tcl 9 reads it as UTF-8. Under `iso8859-1`,
+`set s [format %c 233]; puts $s` prints the byte E9, while `puts é` written
+in the file prints C3 A9. A constant-folding rewrite that would write a
+non-ASCII character is therefore dropped, with the rewrites grouped with it,
+under an 8.x release and in a file that names no release. Under 9.0 and 9.1
+it is kept.
+
 ## Failure modes
 
 - Optimisation produces semantically different code.

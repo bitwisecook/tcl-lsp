@@ -579,6 +579,17 @@ impl TclVersion {
         }
     }
 
+    /// Whether this release reads a script file as UTF-8. 9.0 does; 8.4–8.6
+    /// read it in `encoding system`, which follows the locale, so the bytes
+    /// of `é` are two characters under `iso8859-1` (#2129). The front end
+    /// decodes every file as UTF-8: a non-ASCII literal holds the value it
+    /// analyses, and a non-ASCII value written into the source reads back as
+    /// itself, only where this holds.
+    #[must_use]
+    pub const fn reads_source_as_utf8(self) -> bool {
+        matches!(self, Self::V9_0 | Self::V9_1)
+    }
+
     /// Whether this release accepts a `+` suffix on package versions.
     ///
     /// Tcl 9 stops package-version conversion at the first `+`, while Tcl 8
@@ -887,6 +898,24 @@ impl TclVersion {
         matches!(self, Self::V9_1)
     }
 
+    /// Does a compiled `tailcall` push the current namespace (`nsCurrent`)
+    /// in the command word's place? 9.1's `TclCompileTailcallCmd` does
+    /// (`OP(NS_CURRENT)`, `generic/tclCompCmdsSZ.c`); earlier releases push
+    /// the `tailcall` word itself.
+    #[must_use]
+    pub const fn tailcall_pushes_namespace(self) -> bool {
+        matches!(self, Self::V9_1)
+    }
+
+    /// Is `array` an ensemble of `::tcl::array::*` commands? From 8.6
+    /// (`TclInitArrayCmd`, `generic/tclVar.c`), so a subcommand the compiler
+    /// does not compile invokes its implementation command
+    /// (`TclCompileEnsemble`); 8.5's `array` is one command.
+    #[must_use]
+    pub const fn has_array_ensemble(self) -> bool {
+        !matches!(self, Self::V8_4 | Self::V8_5)
+    }
+
     /// Whether an error's `(file "…" line N)` frame marks a path cut at 150
     /// bytes with `...`. 8.4 cuts it silently (`%.150s`, `tclIOUtil.c`).
     #[must_use]
@@ -1068,6 +1097,18 @@ impl TclVersion {
     #[must_use]
     pub fn revalidates_running_bytecode(self) -> bool {
         !matches!(self, Self::V8_4)
+    }
+
+    /// Does this release compile hazard-free bytecode without
+    /// `INST_START_CMD`? From 8.6, `TclSetByteCodeFromAny` recompiles a
+    /// script or procedure body with the markers disabled (`atCmdStart = 2`)
+    /// when `IsCompactibleCompileEnv` finds no invoke, run-time eval, yield
+    /// or upvar-family instruction in it, or the body is a procedure of the
+    /// `::tcl` namespace (`generic/tclCompile.c`). 8.4 and 8.5 have no such
+    /// pass.
+    #[must_use]
+    pub const fn compacts_hazard_free_bytecode(self) -> bool {
+        !matches!(self, Self::V8_4 | Self::V8_5)
     }
 
     /// Does this release **definitely** satisfy any of `requirements` — the

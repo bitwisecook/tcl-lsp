@@ -427,7 +427,19 @@ is the 9.x answer, so an operand whose source spelling carries a non-ASCII
 byte is admissible only when the target names 9.0 or newer, or the
 workspace declares the source encoding; otherwise the releases disagree on
 that operand and the operation declines with
-`ReleaseAmbiguous(SourceEncoding)`.
+`ReleaseAmbiguous(SourceEncoding)`. `TclVersion::reads_source_as_utf8`
+owns the release answer, and `TargetSemantics::source_utf8` reads it.
+The axis binds what a rewrite writes as well as what it reads: under
+`iso8859-1`, `set s [format %c 233]; puts $s` prints the byte E9 on 8.x,
+while `puts é` in the source prints C3 A9. A value is written without its
+provenance, so `run_passes` drops every constant-folding rewrite that
+writes a non-ASCII character under a target that does not read source as
+UTF-8, with its group (#2248). It is the third guard on what a target reads
+from source, beside `const_subst::route_literal`'s ASCII rule and
+`ConstOps::admissible_text`'s refusal of a non-ASCII operand. Every
+optimiser entry point reaches it through `run_passes`. One `TargetSemantics`
+query that the literal writer asks before writing a value back is to replace
+all three; that query is a follow-up.
 
 `PLATFORM` and `WALL_CLOCK` are never satisfiable on the direct route,
 under any profile. That is how a clock-reading or host-reading core is

@@ -87,6 +87,27 @@ fn unbraced_expr_is_w100() {
     assert!(has_code(&lsp.open_ready(&uri, "if $a {puts x}\n"), "W100"));
 }
 
+/// A call to the procedure a `subst -nocommands` factory call materialises is
+/// no unknown command once that call has run (#2143); tclsh 8.4 to 9.1 print
+/// `8080`. A call before it, and a command nothing defines, keep W123.
+#[test]
+fn a_factory_materialised_proc_is_a_known_command_after_its_factory_call() {
+    let factory = "proc Configure {name default d} {\n  proc $name {x} [subst -nocommands {return $default}]\n}\n";
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("tcl");
+    let diags = lsp.open_ready(
+        &uri,
+        &format!("{factory}Configure port 8080 {{the port}}\nputs [port ignored]\n"),
+    );
+    assert!(!has_code(&diags, "W123"), "{diags:?}");
+    let uri = unique_uri("tcl");
+    let diags = lsp.open_ready(
+        &uri,
+        &format!("{factory}puts [port 1]\nConfigure port 8080 {{the port}}\nputs [nosuch 1]\n"),
+    );
+    assert_eq!(on_line(&diags, "W123"), BTreeSet::from([3, 5]), "{diags:?}");
+}
+
 #[test]
 fn tk_diagnostics_do_not_offer_tailcall() {
     // The memoised diagnostics path receives Tk as a set-only dialect. It must
@@ -6253,6 +6274,37 @@ fn argparse_injected_locals_draw_no_false_read_before_set_end_to_end() {
     assert!(
         !has_code(&diags, "W210"),
         "argparse's DSL creates a/b/c in this very frame: {:?}",
+        codes(&diags)
+    );
+}
+
+/// A helper whose `upvar` target is a loop variable over a list it is handed
+/// may write any of its caller's variables, so `W210` is silent for the whole
+/// caller: a `return` of a name only one branch sets, as a statement read of
+/// it (#2576). tclsh 8.6.18 / 9.0.5: `infoErrorProc "a\nb"` returns
+/// `some text`, `infoErrorProc ""` the empty string.
+#[test]
+fn a_computed_upvar_target_silences_a_return_read_end_to_end() {
+    let helper = "proc ldset {varList to default} {\n    foreach var $varList {\n        \
+                  upvar $var variable\n        set variable $default\n    }\n}\n";
+    let body = "    ldset {opts msg} -to {}\n    foreach line [split $body \"\\n\"] {\n        \
+                lappend opts [string trim $line]\n    }\n    if {[llength $opts]} {\n        \
+                append msg \"some text\"\n    }\n";
+    let mut lsp = Lsp::tcl();
+    for tail in ["    return $msg\n", "    puts $msg\n"] {
+        let uri = unique_uri("tcl");
+        let src = format!("{helper}proc infoErrorProc {{body}} {{\n{body}{tail}}}\n");
+        let diags = lsp.open_ready(&uri, &src);
+        assert!(!has_code(&diags, "W210"), "{src}: {:?}", codes(&diags));
+    }
+    // With no such helper, a `return` of a name only one branch sets is one.
+    let uri = unique_uri("tcl");
+    let src = "proc p {c} {\n    if {$c} {\n        set msg x\n    }\n    return $msg\n}\n";
+    let diags = lsp.open_ready(&uri, src);
+    assert_eq!(
+        on_line(&diags, "W210"),
+        BTreeSet::from([4]),
+        "{:?}",
         codes(&diags)
     );
 }
