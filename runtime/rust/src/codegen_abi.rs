@@ -3041,7 +3041,10 @@ mod tests {
             assert!(obj_bytes(completion.result).starts_with(b"invalid command name"));
             assert_eq!(option(&completion, b"-code"), b"1");
             assert_eq!(option(&completion, b"-level"), b"0");
-            assert_eq!(option(&completion, b"-errorcode"), b"NONE");
+            assert_eq!(
+                option(&completion, b"-errorcode"),
+                b"TCL LOOKUP COMMAND definitely_missing_command"
+            );
             assert!(option(&completion, b"-errorinfo").starts_with(b"invalid command name"));
 
             tcl_completion_release(&mut completion);
