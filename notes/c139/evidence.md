@@ -26,3 +26,11 @@ One `#[cfg(test)] pub(crate) fn cache_guard()` beside `REDIRECT_LOCK` in cache.r
 
 Same probe: 0 unguarded uses. Five consecutive parallel `cargo test -q -p tcl-spectcl --lib` runs: `250 passed; 0 failed` each.
 `cargo test -p tcl-spectcl` (all targets): exit 0 ([suite-after.txt](suite-after.txt)).
+
+## 2026-12-09: merge of rust (a000d432)
+
+`rust` conflicted in `rust/tcl-spectcl/src/bundled.rs` (rust added `ScratchDir`;
+this branch moved `cache_guard` into `cache.rs`). Kept rust's `ScratchDir` body
+and called `crate::cache::cache_guard()`. `cargo test -p tcl-spectcl` all ok and
+`make rust-check` exit 0. CI at a000d432 was cancelled at 12:48Z in a repo-wide
+sweep; a coordinator is handling CI, so there is no re-run from here.
