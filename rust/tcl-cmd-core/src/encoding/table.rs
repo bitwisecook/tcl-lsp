@@ -126,6 +126,16 @@ impl Table {
         self.fallback
     }
 
+    /// The byte this table reads as U+001A, Tcl's text-mode EOF character.
+    /// It is `0x1a` in every table but `ebcdic`, which reads `0x1a` as U+009C.
+    #[must_use]
+    pub fn eof_byte(&self) -> Option<u8> {
+        self.to_unicode
+            .iter()
+            .position(|&ch| ch == 0x1a)
+            .and_then(|byte| u8::try_from(byte).ok())
+    }
+
     /// Whether every ASCII byte reads as itself, so ASCII text needs no
     /// conversion.
     #[must_use]

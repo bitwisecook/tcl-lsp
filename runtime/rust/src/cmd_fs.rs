@@ -1841,6 +1841,12 @@ mod tests {
         let word = |name: &str| tcl_syntax::list::join_list([root.join(name).to_str().unwrap()]);
         std::fs::write(root.join("cp1252.tcl"), b"set s \"\x80\x8a\xe9\"\n").unwrap();
         std::fs::write(root.join("undefined.tcl"), b"set s \"\x81\"\n").unwrap();
+        // `set s "a\u009cb"`, then EBCDIC's EOF byte 0x3f, then `error`.
+        std::fs::write(
+            root.join("ebcdic.tcl"),
+            b"\xa2\x85\xa3\x40\xa2\x40\x7f\x81\x1a\x82\x7f\x3f\x85\x99\x99\x96\x99",
+        )
+        .unwrap();
         for release in TclVersion::ALL {
             let mut interp = Interp::new();
             interp.set_runtime_version(release);
@@ -1860,6 +1866,8 @@ mod tests {
                 ok(&mut interp, script.as_bytes()),
                 "\u{20ac}\u{160}\u{e9}".as_bytes()
             );
+            let script = format!("source -encoding ebcdic {}", word("ebcdic.tcl"));
+            assert_eq!(ok(&mut interp, script.as_bytes()), "a\u{9c}b".as_bytes());
             let script = format!("source -encoding cp1252 {}", word("undefined.tcl"));
             if release < TclVersion::V9_0 {
                 assert_eq!(ok(&mut interp, script.as_bytes()), "\u{81}".as_bytes());

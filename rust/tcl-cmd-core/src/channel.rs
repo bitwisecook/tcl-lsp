@@ -236,15 +236,22 @@ fn scan_source(bytes: &[u8], encoding: Encoding, version: TclVersion) -> SourceS
         };
     }
 
+    // The EOF character is U+001A after decoding, not the raw byte 0x1a.
+    let eof = match encoding {
+        Encoding::Table(table) => table.table().eof_byte(),
+        Encoding::System(_) => Some(0x1a),
+    };
     let mut end = bytes.len();
     let mut has_cr = false;
     // Check nearby chunks so EOF and CR searches share the same cache lines.
     // The byte membership checks can scan multiple bytes per instruction.
     for (index, chunk) in bytes.chunks(CHUNK_BYTES).enumerate() {
-        if chunk.contains(&0x1a) {
+        if let Some(eof) = eof
+            && chunk.contains(&eof)
+        {
             let local_end = chunk
                 .iter()
-                .position(|&byte| byte == 0x1a)
+                .position(|&byte| byte == eof)
                 .unwrap_or(chunk.len());
             end = index * CHUNK_BYTES + local_end;
             has_cr |= chunk[..local_end].contains(&b'\r');
@@ -1129,6 +1136,23 @@ mod tests {
             };
             assert_eq!(value.as_ptr(), source.as_ptr());
             assert_eq!(value.len(), source.len());
+        }
+    }
+
+    #[test]
+    fn a_table_source_stops_at_the_byte_it_reads_as_eof() {
+        // `ebcdic` reads 0x3f as U+001A and 0x1a as U+009C.
+        let bytes = [0x81, 0x1a, 0x82, 0x3f, 0x83];
+        for version in [TclVersion::V8_5, TclVersion::V8_6, TclVersion::V9_0] {
+            let text = decode_source_text(
+                &bytes,
+                "source.tcl",
+                version,
+                SystemEncoding::Utf8,
+                Some("ebcdic"),
+            )
+            .unwrap();
+            assert_eq!(text.as_bytes(), "a\u{9c}b".as_bytes());
         }
     }
 
