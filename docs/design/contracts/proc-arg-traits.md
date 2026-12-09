@@ -73,6 +73,28 @@ common patterns; the deep pass is intended for asynchronous use behind the
 call-graph / symbol-graph / dataflow-graph / semantic-graph builders. Either
 way the resulting map is stored on `ProcDef::param_traits`.
 
+## Scripts a procedure runs in its caller's frame
+
+`Eval` says a parameter is run as a script, not in which frame. The narrower
+fact `ProcDef::caller_frame_script_params`, from
+`param_traits::caller_frame_script_params`, names the parameters a body runs
+in its **caller's** frame. It reads a top-level statement whose registry
+frame effect is `ScriptInSelectedFrame`, resolved to level 1 (`uplevel 1 $p`,
+`uplevel $p`), with the script the single word `$p`. It abstains where:
+
+* a body word spells the parameter bare, so the value may be rewritten;
+* the statement is nested in another body;
+* the level is another frame or dynamic, or the script is several words;
+* the parameter is the variadic `args`.
+
+The call site is the consumer. A braced argument a call passes at such a
+parameter is the script the call runs, in the frame the call is written in.
+The analyser's body walk (`dispatch_caller_frame_script_arguments`) checks
+it as a conditional body in the caller's scope. It does so only for a
+procedure defined once whose modelled parameter list fits the call (#2551).
+Scripts a procedure runs in its own frame (`eval $p`) or the global one
+(`uplevel #0 $p`) are not walked yet.
+
 ## The interprocedural sibling
 
 `tcl_compiler::interprocedural` declares its **own** `ProcArgTrait` enum for a
@@ -96,6 +118,7 @@ observation fired at all, so a parameter's trait set is never empty.
 |---|---|
 | `Analyser` proc handling | shallow pass (plus the deep pass when `deep_param_traits` is set), stored on `ProcDef::param_traits` |
 | `tcl-lsp-core`'s `caller_frame.rs` | shallow pass, to resolve caller-frame `upvar` targets |
+| Analyser call sites | `caller_frame_script_params`: a braced argument at such a parameter is walked as a script in the caller's scope |
 | `interprocedural.rs` | its **own** dataflow trait enum over lowered `ir::Procedure` bodies, stored on `ProcSummary::param_traits` — not this module's traits |
 | LSP hover / semantic tokens | annotate parameters; `Command`-trait arguments highlight as commands |
 | Optimiser | whether a proc can be inlined or constant-folded |

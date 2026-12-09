@@ -219,6 +219,7 @@ mod tests {
             param_traits: std::collections::HashMap::new(),
             caller_frame_params: std::collections::HashSet::new(),
             caller_frame_literals: std::collections::HashMap::new(),
+            caller_frame_script_params: std::collections::HashSet::new(),
         }
     }
 

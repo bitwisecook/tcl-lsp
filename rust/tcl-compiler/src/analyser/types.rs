@@ -526,6 +526,11 @@ pub struct ProcDef {
     /// [`super::param_traits::caller_frame_literal_targets`]; empty when
     /// the body binds none.
     pub caller_frame_literals: std::collections::HashMap<String, bool>,
+    /// Parameters the body runs as a script in its immediate caller's frame
+    /// (`uplevel 1 $script`), so a braced argument a call passes there is the
+    /// script that runs where the call is written (#2551). Populated by
+    /// [`super::param_traits::caller_frame_script_params`].
+    pub caller_frame_script_params: std::collections::HashSet<String>,
 }
 
 impl ProcDef {

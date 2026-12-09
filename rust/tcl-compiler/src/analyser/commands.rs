@@ -2864,6 +2864,7 @@ impl Analyser {
             body_cmd_owned = Some(candidate);
         }
         if body_indices.is_empty() {
+            self.dispatch_caller_frame_script_arguments(cmd_name, args, arg_tokens, scope_path);
             return;
         }
         self.widen_irules_dynamic_eval_bindings(
@@ -2963,6 +2964,64 @@ impl Analyser {
         }
         if entered_event {
             self.current_event = prev_event;
+        }
+    }
+
+    /// Walk each braced argument a call passes where the called procedure runs
+    /// its parameter as a script in the caller's frame
+    /// ([`super::types::ProcDef::caller_frame_script_params`], `uplevel 1
+    /// $script`). That text is the script the call runs, in the frame the call
+    /// is written in, so its commands get the checks any script gets (#2551).
+    /// Only a procedure the document defines once, with a modelled parameter
+    /// list the call's argument count fits, is read; the walk counts as
+    /// conditional, as the procedure may return before it runs the script.
+    fn dispatch_caller_frame_script_arguments(
+        &mut self,
+        cmd_name: &str,
+        args: &[String],
+        arg_tokens: &[Token],
+        scope_path: &[usize],
+    ) {
+        let ns = self.command_resolution_namespace(scope_path);
+        let indices: Vec<usize> = {
+            let Some(proc_def) = [
+                crate::naming::qualify(&ns, cmd_name),
+                crate::naming::qualify("", cmd_name),
+            ]
+            .iter()
+            .find_map(|qname| self.result.all_procs.get(qname)) else {
+                return;
+            };
+            let fits = u16::try_from(args.len()).is_ok_and(|count| proc_def.arity().accepts(count));
+            if proc_def.caller_frame_script_params.is_empty()
+                || proc_def.params_computed
+                || !fits
+                || self
+                    .result
+                    .superseded_procs
+                    .contains_key(&proc_def.qualified_name)
+            {
+                return;
+            }
+            proc_def
+                .params
+                .iter()
+                .enumerate()
+                .filter(|(_, param)| proc_def.caller_frame_script_params.contains(&param.name))
+                .map(|(index, _)| index)
+                .filter(|&index| {
+                    arg_tokens
+                        .get(index)
+                        .is_some_and(|token| token.kind == TokenType::Str)
+                })
+                .collect()
+        };
+        for index in indices {
+            if let (Some(script), Some(token)) = (args.get(index), arg_tokens.get(index).copied()) {
+                self.conditional_depth += 1;
+                self.analyse_body(script, token, scope_path);
+                self.conditional_depth -= 1;
+            }
         }
     }
 

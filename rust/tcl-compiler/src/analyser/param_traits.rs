@@ -1059,6 +1059,64 @@ pub fn caller_frame_upvar_params(
     out
 }
 
+/// The parameters a procedure body runs **as a script in its caller's frame**:
+/// a top-level statement the registry's frame effect reads as a script in a
+/// selected frame (`uplevel`), resolved to the caller (`uplevel 1 $script`,
+/// `uplevel $script`), whose script is the one word `$param`.
+///
+/// What a caller passes there is the script that runs where the call is
+/// written, so a braced argument at the call site can be analysed as one
+/// (#2551). Abstains, for each parameter, where the body could change what
+/// runs or never surely runs it:
+///
+/// * a word of the body spells the parameter bare (`set script …`,
+///   `append script …`, `upvar 1 x script`), so the value may be rewritten;
+/// * the statement sits inside another command's body (only top-level
+///   statements are read), so it may not run;
+/// * any other frame (`uplevel #0`, `uplevel 2`, `eval`'s own frame), a
+///   dynamic level, or a script of several words;
+/// * the variadic `args`, a list rather than one script.
+pub fn caller_frame_script_params(
+    params: &[&str],
+    body_source: &str,
+    env: TraitScanEnv<'_>,
+) -> HashSet<String> {
+    let registry = env.surface.commands();
+    let mut out = HashSet::new();
+    if params.is_empty() || body_source.trim().is_empty() {
+        return out;
+    }
+    let segments = segment_commands_with_offset_and_config(body_source, 0, env.config);
+    for seg in &segments {
+        let Some(head) = seg.texts.first() else {
+            continue;
+        };
+        let resolved = env.identities.resolve_unpositioned(head).spec_name();
+        let Some(effect) = registry.frame_effect(resolved).filter(|spec| {
+            spec.layout == tcl_registry::frame_effect::FrameArgLayout::ScriptInSelectedFrame
+        }) else {
+            continue;
+        };
+        let (level, script) = effect.resolve_in(&seg.texts[1..], registry);
+        if !level.is_caller_frame() {
+            continue;
+        }
+        if let [word] = script
+            && let Some(name) = extract_var_name(word)
+            && name != "args"
+            && params.contains(&name)
+        {
+            out.insert(name.to_owned());
+        }
+    }
+    out.retain(|param| {
+        !segments
+            .iter()
+            .any(|seg| seg.texts.iter().any(|word| word == param))
+    });
+    out
+}
+
 /// The **literal caller-frame targets** a proc body binds through `upvar` —
 /// caller-frame names the callee spells in its *own* text, with no call-site
 /// argument word to key on (`upvar 1 name name`).  Returns
@@ -1416,6 +1474,42 @@ mod tests {
     /// a 1}` called as `q y` from a proc, the caller's `y` exists afterwards
     /// only for `L` = `1` (or an omitted level).  `0` aliases the callee's
     /// own frame, `#0` the global one, `2` the caller's caller.
+    /// A parameter runs as a script in the caller's frame only from a
+    /// top-level `uplevel` at level 1 whose script is that one word, and only
+    /// while no word of the body spells it bare (#2551).
+    #[test]
+    fn caller_frame_script_params_reads_only_a_caller_frame_uplevel_of_the_parameter() {
+        let registry = CommandRegistry::build_default();
+        let params = ["label", "script"];
+        for (body, expected) in [
+            ("puts $label; uplevel 1 $script", true),
+            ("uplevel $script", true),
+            ("uplevel #0 $script", false),
+            ("uplevel 2 $script", false),
+            ("uplevel $lvl $script", false),
+            ("eval $script", false),
+            ("uplevel 1 $script $label", false),
+            ("uplevel 1 [list $script]", false),
+            ("if {$label ne {}} {uplevel 1 $script}", false),
+            ("set script [list puts $label]; uplevel 1 $script", false),
+            ("append script x; uplevel 1 $script", false),
+        ] {
+            let got = caller_frame_script_params(
+                &params,
+                body,
+                env_for(&registry, LexerConfig::default()),
+            );
+            assert_eq!(got.contains("script"), expected, "{body}");
+            assert!(!got.contains("label"), "{body}");
+        }
+        let variadic = caller_frame_script_params(
+            &["args"],
+            "uplevel 1 $args",
+            env_for(&registry, LexerConfig::default()),
+        );
+        assert!(variadic.is_empty());
+    }
+
     #[test]
     fn caller_frame_upvar_params_accepts_only_the_caller_frame_level() {
         let registry = CommandRegistry::build_default();

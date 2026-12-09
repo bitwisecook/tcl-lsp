@@ -65,6 +65,21 @@ The analyser reports **`W123`** on `helper` inside `caller`. Defining a
 fresh `helper` (or `rename`-ing a different command to that name) after
 the deletion re-establishes it and clears the warning.
 
+A braced argument a procedure runs in its caller's frame is that call's
+script, and its commands are checked like any other script's (#2551):
+
+```tcl
+proc t {label script} {puts $label; uplevel 1 $script}
+t second {
+    nosuchcmd 1
+}
+```
+
+The analyser reports **`W123`** on `nosuchcmd`. tclsh 8.4 to 9.1 stop at
+`invalid command name "nosuchcmd"`. A wrapper that runs the script with
+`eval` or `uplevel #0`, rewrites it first, or is defined twice adds nothing.
+Neither does a script the call substitutes.
+
 ## What does not trigger it
 
 A call the file demonstrably makes *before* the deletion is fine, even when it

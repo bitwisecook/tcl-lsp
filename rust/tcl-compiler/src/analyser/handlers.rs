@@ -69,6 +69,7 @@ type ProcParamFacts = (
     std::collections::HashMap<String, std::collections::HashSet<super::types::ProcArgTrait>>,
     std::collections::HashSet<String>,
     std::collections::HashMap<String, bool>,
+    std::collections::HashSet<String>,
 );
 
 /// Tcl *library* procedures (defined in init.tcl / auto.tcl / history.tcl /
@@ -1729,10 +1730,11 @@ impl Analyser {
                 std::collections::HashMap::new(),
                 std::collections::HashSet::new(),
                 std::collections::HashMap::new(),
+                std::collections::HashSet::new(),
             );
         };
         let param_names: Vec<&str> = params.iter().map(|p| p.name.as_str()).collect();
-        // One environment for all four scans, so the traits, the caller-frame
+        // One environment for all five scans, so the traits, the caller-frame
         // params, and the caller-frame literals can never be derived from
         // different views of the proc *or* of the document's command bindings.
         let env = super::param_traits::TraitScanEnv {
@@ -1747,6 +1749,8 @@ impl Analyser {
             super::param_traits::caller_frame_upvar_params(&param_names, body_text, env);
         let caller_frame_literals =
             super::param_traits::caller_frame_literal_targets(body_text, env);
+        let caller_frame_script_params =
+            super::param_traits::caller_frame_script_params(&param_names, body_text, env);
         let shallow = super::param_traits::infer_param_traits(&param_names, body_text, env);
         let traits = if self.deep_param_traits {
             let deep = super::param_traits::infer_param_traits_deep(&param_names, body_text, env);
@@ -1754,7 +1758,12 @@ impl Analyser {
         } else {
             shallow
         };
-        (traits, caller_frame_params, caller_frame_literals)
+        (
+            traits,
+            caller_frame_params,
+            caller_frame_literals,
+            caller_frame_script_params,
+        )
     }
 
     /// **W113** — a `proc` name shadows a built-in command.
@@ -2142,7 +2151,7 @@ impl Analyser {
         }
 
         let body_text = &args[words.body];
-        let (param_traits, caller_frame_params, caller_frame_literals) =
+        let (param_traits, caller_frame_params, caller_frame_literals, caller_frame_script_params) =
             self.infer_proc_param_traits(&params, body_text);
 
         let proc = ProcDef {
@@ -2156,6 +2165,7 @@ impl Analyser {
             param_traits,
             caller_frame_params,
             caller_frame_literals,
+            caller_frame_script_params,
         };
 
         // Register globally and in the current scope. ``scope.procs``
@@ -2480,7 +2490,7 @@ impl Analyser {
         combined_params.extend(opt_locals.iter().cloned());
 
         let body_text = &args[2];
-        let (param_traits, caller_frame_params, caller_frame_literals) =
+        let (param_traits, caller_frame_params, caller_frame_literals, caller_frame_script_params) =
             self.infer_proc_param_traits(&combined_params, body_text);
 
         let proc = ProcDef {
@@ -2497,6 +2507,7 @@ impl Analyser {
             param_traits,
             caller_frame_params,
             caller_frame_literals,
+            caller_frame_script_params,
         };
 
         self.register_proc_definition(&qualified, &proc, name_span);
@@ -14745,6 +14756,7 @@ mod tests {
                 param_traits: std::collections::HashMap::new(),
                 caller_frame_params: std::collections::HashSet::new(),
                 caller_frame_literals: std::collections::HashMap::new(),
+                caller_frame_script_params: std::collections::HashSet::new(),
             },
         );
         let resolved = a.resolve_proc_call("a::b", &[]);
@@ -14774,6 +14786,7 @@ mod tests {
                     param_traits: std::collections::HashMap::new(),
                     caller_frame_params: std::collections::HashSet::new(),
                     caller_frame_literals: std::collections::HashMap::new(),
+                    caller_frame_script_params: std::collections::HashSet::new(),
                 },
             );
         }

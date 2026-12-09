@@ -3914,3 +3914,64 @@ fn opt_keeps_in_range_doubles_and_declines_an_8_4_range_error_literal() {
     let on_85 = run_on_source_without_panic(&["opt", "--profile", "full"], Some("tcl8.5"), program);
     assert!(on_85.contains("puts 5e-324\n"), "{on_85}");
 }
+
+/// A braced argument a procedure runs in its caller's frame (`uplevel 1
+/// $script`) is the script the call runs, so its commands get the checks any
+/// script gets (#2551): tclsh 8.4.20 to 9.1.0 print `first`, `2` and `second`,
+/// then stop at `invalid command name "nosuchcmd"`; `string frob x` stops at
+/// 8.4's `bad option "frob"` or 8.5 on's `unknown or ambiguous subcommand
+/// "frob"`. A call inside a procedure
+/// body written before the wrapper's definition is read too. A wrapper that
+/// runs the script in its own frame (`eval`) or the global one (`uplevel
+/// #0`), rewrites it first, or is defined twice, and a script the call
+/// substitutes, add nothing.
+#[test]
+fn diag_checks_the_script_a_wrapper_runs_in_its_callers_frame() {
+    let scratch = Scratch::new("wrapper-script-arguments");
+    scratch.write(
+        "wrapped.tcl",
+        "proc go {} {\n    t inner {nosuchbody 1}\n}\n\
+         proc t {label script} {puts $label; uplevel 1 $script}\n\
+         t first {\n    set y 2\n}\nputs $y\nt second {\n    nosuchcmd $y\n}\n",
+    );
+    let unknown = |name: &str| -> Vec<(u64, u64)> {
+        diag_rows_in(&scratch, &[name])
+            .into_iter()
+            .filter(|(_, code, ..)| code == "W123")
+            .map(|(_, _, line, column)| (line, column))
+            .collect()
+    };
+    assert_eq!(unknown("wrapped.tcl"), [(2, 14), (10, 5)]);
+    scratch.write(
+        "option.tcl",
+        "proc t {label script} {puts $label; uplevel 1 $script}\nt first {string frob x}\n",
+    );
+    let subcommand: Vec<_> = diag_rows_in(&scratch, &["option.tcl"])
+        .into_iter()
+        .filter(|(_, code, ..)| code == "W001")
+        .map(|(_, _, line, column)| (line, column))
+        .collect();
+    assert_eq!(subcommand, [(2, 17)]);
+    for (name, wrapper, call) in [
+        ("own.tcl", "proc t {label script} {puts $label; eval $script}\n", "t first {nosuchcmd 1}\n"),
+        ("global.tcl", "proc t {label script} {puts $label; uplevel #0 $script}\n", "t first {nosuchcmd 1}\n"),
+        (
+            "rewritten.tcl",
+            "proc t {label script} {set script [list puts $label]; uplevel 1 $script}\n",
+            "t first {nosuchcmd 1}\n",
+        ),
+        (
+            "twice.tcl",
+            "proc t {label script} {uplevel 1 $script}\nproc t {label script} {puts $label}\n",
+            "t first {nosuchcmd 1}\n",
+        ),
+        (
+            "substituted.tcl",
+            "proc t {label script} {puts $label; uplevel 1 $script}\n",
+            "set s {nosuchcmd 1}\nt first $s\n",
+        ),
+    ] {
+        scratch.write(name, &format!("{wrapper}{call}"));
+        assert_eq!(unknown(name), [], "{name}");
+    }
+}
