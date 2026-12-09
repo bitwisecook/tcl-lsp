@@ -23,7 +23,7 @@ Correctness fixes take priority. Standalone performance changes are queued for t
 | verified complete | 288 |
 | other chat | 94 |
 | fixing | 28 |
-| PR open | 19 |
+| PR open | 20 |
 | fixed | 5 |
 | blocked | 4 |
 | partly fixed | 2 |
@@ -32,7 +32,6 @@ Correctness fixes take priority. Standalone performance changes are queued for t
 | security deferred | 2 |
 | blocked on #2269 | 1 |
 | closed not planned | 1 |
-| fix committed | 1 |
 | fix written; build queued | 1 |
 | red confirmed | 1 |
 | reproduced | 1 |
@@ -581,7 +580,7 @@ Correctness fixes take priority. Standalone performance changes are queued for t
 - [verified complete] [#2391](https://github.com/bitwisecook/tcl-lsp/issues/2391) O100 rewrites a braced `return {$x}` to the variable's value, as if the braces substituted — Braced literal and plain variable both preserve runtime behaviour across all five Tcl releases. Merged #2567 uses literal-vs-variable provenance in the shared return rewrite. Closed completed and labels checked.
 - [verified complete] [#2392](https://github.com/bitwisecook/tcl-lsp/issues/2392) The optimiser's word renderer emits a whitespace-padded integer as a bare word, so O100, O102 and O103 drop the padding — Exact padded braced/quoted cases preserve bytes under original and optimised Tcl 8.6. Merged 3076a049a retains typed source word shape. Closed completed and labels checked.
 - [verified complete] [#2393](https://github.com/bitwisecook/tcl-lsp/issues/2393) O103's argument-sensitive re-run folds a call to the final `return` past a `return` inside a `switch` arm the CFG keeps whole (miscompile) — Both reported opaque switch cases and protected catch control preserve runtime results across all five Tcl releases. Merged d4ca2bcbd (#2457) shares a conservative CFG completion proof in O103. Closed completed and labels checked.
-- [fix committed] [#2394](https://github.com/bitwisecook/tcl-lsp/issues/2394) O103 folds a call past a `return` inside a command substitution: `set x [expr {[return 7] + 1}]; return 2` folds to 2 (miscompile) — Merged #2567 fixes exact on all five. Qualified ::return or a prior command in the nested substitution still change 7→2 on Tcl 9.0. Shared evaluated substitution completion should replace the prefix heuristic. Reopened. 2026-12-08: handed to a separate agent (notes/handoff/2026-12-08-parallel-groups-2.md group 8). Owner: group 8 agent (claimed 2026-12-08, session_017u5g3HJ9ATqUKVm2wX2mTo). Group 8: claimed; queued. Group 8: reproduced on rust f427bca5 (9 of 11 programs differ on 8.4–9.1); fix 3f682f21 on claude/adoring-planck-olsw6e-2394 (route_literal and fold_cmd_subst_routes take only a normal completion); tcl-compiler suite EXIT 0; notes/2394/group8.
+- [PR open] [#2394](https://github.com/bitwisecook/tcl-lsp/issues/2394) O103 folds a call past a `return` inside a command substitution: `set x [expr {[return 7] + 1}]; return 2` folds to 2 (miscompile) — Merged #2567 fixes exact on all five. Qualified ::return or a prior command in the nested substitution still change 7→2 on Tcl 9.0. Shared evaluated substitution completion should replace the prefix heuristic. Reopened. 2026-12-08: handed to a separate agent (notes/handoff/2026-12-08-parallel-groups-2.md group 8). Owner: group 8 agent (claimed 2026-12-08, session_017u5g3HJ9ATqUKVm2wX2mTo). Group 8: claimed; queued. Group 8: reproduced on rust f427bca5 (9 of 11 programs differ on 8.4–9.1); fix 3f682f21 on claude/adoring-planck-olsw6e-2394 (route_literal and fold_cmd_subst_routes take only a normal completion); tcl-compiler suite EXIT 0; notes/2394/group8. 2026-12-09: restacked on #2390 (replaces the [return prefix heuristic); gates green on 85ad0e0e; PR #2839.
 - [verified complete] [#2395](https://github.com/bitwisecook/tcl-lsp/issues/2395) Under `--dialect tcl8.4` a computed non-integral double is folded in the 8.5+ shortest spelling, where tclsh 8.4 prints `tcl_precision` 12 digits — Exact 1/3 and tcl_precision 5 control agree on pinned Tcl 8.4/8.5/9.0. Shared #2472 release formatting may conservatively abstain for Tcl 8.4. Closed completed and labels checked.
 - [verified complete] [#2396](https://github.com/bitwisecook/tcl-lsp/issues/2396) `string length` over a word holding two command substitutions reads the text between them as its argument (miscompile) — Quoted, bare and interleaved adjacent substitutions agree before/after on all five Tcl releases. Merged #2565 reuses lexer completion to verify a direct fold consumes the whole word. Closed completed and labels checked.
 - [verified complete] [#2397](https://github.com/bitwisecook/tcl-lsp/issues/2397) `array for` (9.0+) is lowered as a `foreach` over the array's name (miscompile) — Exact and procedure controls preserve array iteration on pinned Tcl 9.0.4/9.1.0, including native VM. Merged #2567 routes array iteration from shared registry into CFG foreach lowering. Closed completed and labels checked.
