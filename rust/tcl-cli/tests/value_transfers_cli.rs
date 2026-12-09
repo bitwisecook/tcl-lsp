@@ -2265,3 +2265,50 @@ fn opt_folds_format_g_whatever_tcl_precision_holds() {
         rewrite_behaves_alike(source, series, &tclsh);
     }
 }
+
+/// A caller's seed reaches a parameter only as the value Tcl passes and only
+/// where the callee has not rewritten it (#2386). A frozen loop (`while` or
+/// `for` whose condition is a command substitution) that rewrites a parameter
+/// reads, in its condition, its body and after it, what an earlier pass
+/// wrote; a quoted or backslashed argument seeds its decoded value, a nested
+/// call's quotes are no part of the value, and an expanded argument leaves
+/// the positions unknown. The loop's rewrite is read before it runs: one
+/// that reads the stale seed never ends. tclsh 8.4 to 9.1 print and exit
+/// alike before and after; a loop that leaves the parameter alone still
+/// folds it.
+#[test]
+fn opt_seeds_parameters_with_what_the_callee_receives() {
+    let frozen = [
+        "while {[llength $l]} {set l [lrange $l 1 end]}",
+        "for {} {[llength $l]} {set l [lrange $l 1 end]} {}",
+        "for {set l {}} {[llength $l]} {} {}",
+    ];
+    let seeded = [
+        "proc p {a} {puts [string length $a]}\np \"\\{\"\n",
+        "proc p {a} {puts [string length $a]}\np a\\tb\n",
+        "proc p {a} {puts [string length $a]}\np {a\\\nb}\n",
+        "proc p {a} {puts [string length $a]}\nset z [p \"ab\"]\n",
+        "proc p {a} {puts [string length $a]}\nset z [p \"a\\tb\"]\n",
+        "proc p {a} {puts [string length $a]}\nset z [p {a\\\nb}]\n",
+        "proc p {a} {puts [string length $a]}\ncatch {p a\\tb}\n",
+        "proc p {a {b x}} {puts [string length $a]}\np {*}{1 2}\n",
+        "proc p {a {b x}} {puts [string length $a]}\nset z [p {*}{1 2}]\n",
+    ];
+    for (series, tclsh) in tclshs_from("8.4") {
+        for body in frozen {
+            let source = format!("proc p {{l}} {{{body}; return $l}}\nputs [p {{1 2 3}}]\n");
+            let optimised = statements_of(&opt_under(&source, series));
+            assert!(
+                optimised.contains(body) && optimised.contains("return $l"),
+                "tcl{series}: the loop reads the seed\n{source}\n---\n{optimised}"
+            );
+            rewrite_behaves_alike(&source, series, &tclsh);
+        }
+        for source in seeded {
+            rewrite_behaves_alike(source, series, &tclsh);
+        }
+    }
+    let kept = "proc p {l} {while {[llength $l]} {set k 9; break}; return $l}\nputs [p kept]\n";
+    let optimised = statements_of(&opt_under(kept, "9.0"));
+    assert!(optimised.contains("return kept"), "{optimised}");
+}

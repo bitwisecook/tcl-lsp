@@ -58,6 +58,22 @@ handle (issue #978).
    prefix, a user-proc invoker, or a script the command receives as a
    *value* (`eval $script`, `apply $fn`).
 
+## What a caller passes
+
+The evidence records the **value** each argument position receives, never
+the word's spelling (`unit_scope.rs::received_arguments`). Each word is read
+from the call's source words by `registry_invocation::effective_invocation_word`,
+the decoder every invocation query shares. A braced word is its content
+with backslash-newlines collapsed. A bare or quoted word with nothing to
+substitute is its text with its escapes decoded: `p "a\tb"` passes three
+characters, not five. A word that substitutes is an unknown value at its
+position. A call with an expanded word (`p {*}$xs`, `p {*}{1 2}`) has no
+known positions or count, so it is recorded like a callback prefix, as a
+caller whose arguments are unknown. A nested call (`set z [p "ab"]`) keeps
+the quotes and braces in its spelling that a statement's own arguments
+drop. Read as spelled, those words seeded the callee with the wrong
+constant (#2386).
+
 ## How an indirection is resolved
 
 A dispatch word is resolved **by value**, never by consulting the SCCP

@@ -85,6 +85,7 @@ unknown after them, and nothing is inlined.
 - Skipped when the variable is aliased (`global`, `variable`, `upvar`) or traced anywhere in its own procedure, or — for a top-level variable specifically — when *any* procedure in the file reassigns it via `global`. A top-level name already lives in the global frame, so a procedure elsewhere can rewrite it between the assignment and a later top-level use even though the top-level code itself never mentions `global`.
 - Skipped when the constant value contains metacharacters that would change meaning in the target context.
 - Skipped when the read has more than one reaching definition, or a barrier sits between the definition and the read.
+- A parameter is a constant only where every caller passes the same value, read as Tcl passes it: `p "a\tb"` passes three characters, the quotes of a nested `[p "ab"]` are no part of the value, and a call with an expanded `{*}` argument passes nothing known. A loop that may rewrite the parameter, including a `while` or `for` whose condition is a command substitution, leaves it no constant inside the loop or after it (#2386).
 
 ## How to disable
 
