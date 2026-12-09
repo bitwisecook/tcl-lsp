@@ -1,0 +1,7 @@
+proc a {x} {; return no}
+proc b {} {a 0}
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O112  Eliminate dead if (all conditions are always false)

@@ -257,7 +257,7 @@
   },
   "2134": {
     "status": "other chat",
-    "note": "Merged #2211 fixes a second caller hidden in a substitution. Fresh O100 still specialises a callable procedure to the single visible call. Pinned Tcl 9.0 original/rewrite later caller gives 2 9 versus 3 8. Reopened. Shared evidence needs an external-call closure proof. 2026-12-08: handed to a separate agent (notes/handoff/2026-12-08-parallel-groups-2.md group 8). Owner: group 8 agent (claimed 2026-12-08, session_017u5g3HJ9ATqUKVm2wX2mTo). Group 8: claimed; queued. 2026-12-08 group 8: second hidden-caller shape: a substitution inside a catch body script (notes/2134/group8)."
+    "note": "Merged #2211 fixes a second caller hidden in a substitution. Fresh O100 still specialises a callable procedure to the single visible call. Pinned Tcl 9.0 original/rewrite later caller gives 2 9 versus 3 8. Reopened. Shared evidence needs an external-call closure proof. 2026-12-08: handed to a separate agent (notes/handoff/2026-12-08-parallel-groups-2.md group 8). Owner: group 8 agent (claimed 2026-12-08, session_017u5g3HJ9ATqUKVm2wX2mTo). Group 8: claimed; queued. 2026-12-08 group 8: second hidden-caller shape: a substitution inside a catch body script (notes/2134/group8). 2026-12-09 group 8: hunt of hidden-caller shapes on the #2390+#2394 build: 14 DIFF (catch/eval body nested substitutions, if-condition catch, after/after idle scripts, {*}$l, namespace inscope, apply, trace scripts); controls in notes/2134/group8/hunt/SUMMARY.md."
   },
   "2135": {
     "status": "verified complete",
@@ -1597,7 +1597,7 @@
   },
   "2522": {
     "status": "other chat",
-    "note": "Merged #2567 excludes direct self calls and exact direct recursion plus external-entry control preserve behaviour. Mutual up/relay library is still seeded internally, changing Tcl 8.6/9.0 output from 1 to 0 when called externally. Shared caller trust must handle recursive components. Reopened. 2026-12-08: handed to a separate agent (notes/handoff/2026-12-08-parallel-groups-2.md group 8). Owner: group 8 agent (claimed 2026-12-08, session_017u5g3HJ9ATqUKVm2wX2mTo). Group 8: claimed; queued."
+    "note": "Merged #2567 excludes direct self calls and exact direct recursion plus external-entry control preserve behaviour. Mutual up/relay library is still seeded internally, changing Tcl 8.6/9.0 output from 1 to 0 when called externally. Shared caller trust must handle recursive components. Reopened. 2026-12-08: handed to a separate agent (notes/handoff/2026-12-08-parallel-groups-2.md group 8). Owner: group 8 agent (claimed 2026-12-08, session_017u5g3HJ9ATqUKVm2wX2mTo). Group 8: claimed; queued. 2026-12-09 group 8: reproduced mutual (up/relay), 3-cycle and called-only-by-uncalled-proc library shapes (O100/O112 seeds from in-file calls; tclsh 8.6/9.0 differ); notes/2134/group8/hunt l0*.tcl."
   },
   "2528": {
     "status": "verified complete",
