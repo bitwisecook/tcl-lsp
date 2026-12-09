@@ -108,7 +108,7 @@ Until #2797 merges, its three commits also show in #2890's diff. Merge #2797 fir
 - C200 narrowed: constructor receivers now follow the first-candidate rule; still open for class-object
   (`Kid make` on a `self method`) and classmethod receivers in a declaring document.
 
-## 2026-12-09 12:20Z — Codex review of 28e6e67f: one P2, fixed in 1dca886a; rust merged in (29c8cf04)
+## 2026-12-09 11:35Z — Codex review of 28e6e67f: one P2, fixed in 1dca886a; rust merged in (29c8cf04)
 
 - P2 (definition.rs:1727, thread 4855616961): a class whose own object answers the manufacturer (`self method new {}
   { return [Actual new] }`) still had `[Kid new] greet` credited to `Kid::greet`. Oracle (codex/r3/oracle.txt):

@@ -34,7 +34,7 @@ honoured). The gate abstains if no in-force pattern matches the old name, and re
 job, so this ensemble call would fail after the rename`. `worker`: edits 1:9, 5:11. Literal control: 1:9, 2:21,
 5:11. late-call.tcl (an earlier proc body also calls `tool work`): refused, via the later top-level call.
 
-## 2026-12-09 12:20Z — merge-train review (10:14Z): S22 owner + load order, fixed in e2f11666
+## 2026-12-09 11:35Z — merge-train review (10:14Z): S22 owner + load order, fixed in e2f11666
 
 - S22: the gate re-derived the export fold and the literal test. Now `definition::exports_in_effect_at` (the
   same-document binding of `namespace_import::exports_in_effect`, which `exported_at_import` also uses via
