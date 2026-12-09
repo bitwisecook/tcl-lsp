@@ -915,6 +915,8 @@ fn diag_reads_an_element_no_write_made() {
             ("if {[info exists a(j)]} { puts $a(j) }", &[]),
             ("lappend a(j) x; puts $a(j)", &[]),
             ("foreach a(j) {1} {}; puts $a(j)", &[]),
+            ("puts \"[eval {set a(j) 1}] $a(j)\"", &[]),
+            ("puts [list [uplevel 0 {set a(j) 1}] $a(j)]", &[]),
         ] {
             let source = in_proc(body);
             assert_eq!(

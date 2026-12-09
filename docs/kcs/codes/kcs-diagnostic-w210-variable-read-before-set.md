@@ -232,7 +232,9 @@ proc p {} {
 An element a whole-array write (`array set a $pairs`), a computed one
 (`set a($n) 1`), a linked array (`upvar`, `global`), an `array default` or a
 call the analyser cannot see may have made is not flagged, nor is a read
-whose element is itself computed (`$a($n)`).
+whose element is itself computed (`$a($n)`), nor a read in a command whose words
+substitute another command, which may set the element first
+(`puts "[eval {set a(j) 1}] $a(j)"`).
 
 ## A procedure you call can set your variables
 

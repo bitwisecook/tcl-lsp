@@ -752,6 +752,23 @@ file; this call falls through to the 'unknown' handler."
         }
     }
 
+    /// Whether the statement at `stmt_span` substitutes a command in its
+    /// words. The place fact before the statement does not hold what that
+    /// command does first: `puts "[eval {set a(j) 1}] $a(j)"` reads the element
+    /// the substitution sets. A statement that does not lex counts as one.
+    fn substitutes_a_command(&self, stmt_span: tcl_lexer::Span) -> bool {
+        let Some(slice) = source_slice(&self.source, stmt_span) else {
+            return true;
+        };
+        tcl_lexer::Lexer::with_source_map(tcl_lexer::SourceMap::new(&slice), self.lexer_config())
+            .tokenise_all()
+            .map_or(true, |tokens| {
+                tokens
+                    .iter()
+                    .any(|token| token.kind == tcl_lexer::TokenType::Cmd)
+            })
+    }
+
     /// Narrow a whole-command span to its assignment-target token (the
     /// second word, `argv[1]`), returning that token's absolute span — or
     /// `None` when it can't be located, so callers fall back to the command
@@ -1682,6 +1699,7 @@ file; this call falls through to the 'unknown' handler."
             }
             if ctx.element_point
                 && (may_define_at(fu, use_site, var)
+                    || self.substitutes_a_command(span)
                     || reportable_link_or_place(fu, use_site, var, linked)
                         != Some(Existence::Unbound))
             {
