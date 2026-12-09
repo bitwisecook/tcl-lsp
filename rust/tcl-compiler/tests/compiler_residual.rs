@@ -111,6 +111,13 @@ fn proc_ctx<'r>(reg: &'r CommandRegistry, params: &[&str]) -> CodegenCtx<'r> {
     CodegenCtx::new(true, params, reg)
 }
 
+/// [`proc_ctx`] compiling for 8.6, the release `registry_at_8_6` projects.
+fn proc_ctx_at_8_6<'r>(reg: &'r CommandRegistry, params: &[&str]) -> CodegenCtx<'r> {
+    let mut ctx = proc_ctx(reg, params);
+    ctx.dialect = tcl_dialect::DialectProfile::find("tcl8.6");
+    ctx
+}
+
 fn ctx_ops(ctx: &CodegenCtx) -> Vec<Op> {
     ctx.instructions.iter().map(|i| i.op).collect()
 }
@@ -254,18 +261,23 @@ fn string_compare_nocase_uses_invoke_replace() {
 #[test]
 fn string_is_integer_non_strict_lowers_to_numeric_type_chain() {
     // `string is integer $v` (no -strict): the non-strict integer arm emits the
-    // numericType/empty-string/LE(3) chain (treats "" as a member). This is the
+    // numericType/empty-string chain (treats "" as a member). This is the
     // longest of the `emit_inline_string_is` arms and is not exercised elsewhere.
+    // 8.6 ends it `push 1; eq` (a C `int`), 9.x `push 3; le`, as their
+    // disassembly shows.
     // tclsh: string is integer 42  →  1 ;  string is integer ""  →  1   (8.6 + 9.0)
     let reg = registry_at_8_6();
-    let mut ctx = proc_ctx(&reg, &["v"]);
+    let mut ctx = proc_ctx_at_8_6(&reg, &["v"]);
     ctx.emit_inline_cmd_subst("[string is integer $v]");
     let ops = ctx_ops(&ctx);
     assert!(
         ops.contains(&Op::NUMERIC_TYPE),
         "integer test uses NUMERIC_TYPE: {ops:?}"
     );
-    assert!(ops.contains(&Op::LE), "the <=3 type-class check: {ops:?}");
+    assert!(
+        ops.contains(&Op::EQ) && !ops.contains(&Op::LE),
+        "8.6's ==1 C-int check: {ops:?}"
+    );
     assert!(
         !ops.contains(&Op::STR_CLASS),
         "integer is not a STR_CLASS class"
@@ -276,14 +288,15 @@ fn string_is_integer_non_strict_lowers_to_numeric_type_chain() {
 #[test]
 fn string_is_integer_strict_uses_shorter_chain() {
     // `-strict` integer: the empty string is NOT a member, so the strict arm
-    // emits a shorter numericType + LE chain (no empty-string STR_EQ branch).
+    // emits a shorter numericType + EQ chain (no empty-string STR_EQ branch),
+    // 8.6 testing its C-`int` code 1.
     // tclsh: string is integer -strict ""  →  0   (8.6 + 9.0)
     let reg = registry_at_8_6();
-    let mut ctx = proc_ctx(&reg, &["v"]);
+    let mut ctx = proc_ctx_at_8_6(&reg, &["v"]);
     ctx.emit_inline_cmd_subst("[string is integer -strict $v]");
     let ops = ctx_ops(&ctx);
     assert!(ops.contains(&Op::NUMERIC_TYPE));
-    assert!(ops.contains(&Op::LE));
+    assert!(ops.contains(&Op::EQ) && !ops.contains(&Op::LE), "{ops:?}");
     // Strict form does not need the empty-string STR_EQ that the non-strict
     // form carries.
     assert!(

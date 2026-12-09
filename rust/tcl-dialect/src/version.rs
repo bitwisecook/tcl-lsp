@@ -682,6 +682,44 @@ impl TclVersion {
         answers.all(|answer| answer == first).then_some(first)
     }
 
+    /// Whether `lreplace` refuses a `first` past the end of a non-empty list
+    /// with `list doesn't contain element FIRST`, the word as given and no
+    /// error code (`Tcl_LreplaceObjCmd`, 8.4.20 and 8.5.19: `first >= listLen
+    /// && listLen > 0`, after both indices are read); from 8.6 such a `first`
+    /// appends. Measured on tclsh 8.4.20, 8.5.19, 8.6.18, 9.0.5 and 9.1.0:
+    /// `lreplace {a b c} 3 3 x` raises on the first two and gives `a b c x` on
+    /// the rest, and `lreplace {} 1 1 x` gives `x` on all five.
+    #[must_use]
+    pub const fn lreplace_refuses_first_past_end(self) -> bool {
+        matches!(self, Self::V8_4 | Self::V8_5)
+    }
+
+    /// Whether `incr` reads its increment before its variable. 8.4 converts
+    /// the increment first on every path (`Tcl_IncrObjCmd`'s
+    /// `Tcl_GetLongFromObj`, `INST_INCR_*`'s conversion of the popped operand)
+    /// and only then reads the variable (`TclPtrIncrVar`); from 8.5
+    /// `TclPtrIncrObjVar` reads the variable first and `TclIncrObj` refuses
+    /// the stored value before the increment. Measured on tclsh 8.4.20,
+    /// 8.5.19, 8.6.18, 9.0.5 and 9.1.0: `set v x; incr v abc` refuses `abc` on
+    /// the first and `x` on the rest, at top level, through a dynamic command
+    /// name and in a procedure.
+    #[must_use]
+    pub const fn incr_reads_increment_first(self) -> bool {
+        matches!(self, Self::V8_4)
+    }
+
+    /// Whether `INST_NUM_TYPE` tells an integer a C `int` holds from a wider
+    /// one, as 8.6's does: `TCL_NUMBER_LONG` (1) only for a value
+    /// `Tcl_GetIntFromObj` reads, `TCL_NUMBER_WIDE` (2) for any other integer
+    /// `Tcl_GetWideIntFromObj` reads and `TCL_NUMBER_BIG` (3) past that, so
+    /// `TclCompileStringIsCmd` compiles `string is integer` to `push 1; eq`.
+    /// From 9.0 the codes are 2 for any 64-bit integer and 3 past it, and
+    /// `string is integer` compiles to `push 3; le`.
+    #[must_use]
+    pub const fn numeric_type_tells_c_int(self) -> bool {
+        matches!(self, Self::V8_6)
+    }
+
     /// Whether the string rep this release generates for a computed
     /// `INT64_MIN` is `-8` rather than `-9223372036854775808`.
     ///

@@ -1218,6 +1218,10 @@ fn pushv(idx: i32) -> tcl_bytecode::Instruction {
 /// opcode dispatch directly — unlike [`run`], it does not go through the codegen,
 /// so it exercises an opcode even when no codegen path emits it yet.
 fn run_asm(literals: &[&str], instrs: Vec<tcl_bytecode::Instruction>) -> String {
+    run_asm_in(&mut Vm::new(), literals, instrs)
+}
+
+fn run_asm_in(vm: &mut Vm, literals: &[&str], instrs: Vec<tcl_bytecode::Instruction>) -> String {
     use tcl_bytecode::{FunctionAsm, LiteralTable, LocalVarTable, ModuleAsm};
     let mut lits = LiteralTable::new();
     for l in literals {
@@ -1246,7 +1250,7 @@ fn run_asm(literals: &[&str], instrs: Vec<tcl_bytecode::Instruction>) -> String 
         encoding: tcl_bytecode::OperandEncoding::Narrow,
     };
     let module = ModuleAsm {
-        profile: tcl_dialect::DialectProfile::plain_tcl(),
+        profile: vm.dialect_profile(),
         source: String::new(),
         source_namespace: String::new(),
         plain_command_dispatch: false,
@@ -1256,7 +1260,6 @@ fn run_asm(literals: &[&str], instrs: Vec<tcl_bytecode::Instruction>) -> String 
         procedure_provenance: std::collections::HashMap::new(),
         manifest: None,
     };
-    let mut vm = Vm::new();
     vm.run_module(&module).result.to_str().to_string()
 }
 
@@ -1283,6 +1286,45 @@ fn opcode_numeric_type() {
     assert_eq!(asm(""), "0");
     assert_eq!(asm("99999999999999999999999999"), "3"); // bignum
     assert_eq!(asm("NaN"), "5");
+}
+
+/// 8.6's `INST_NUM_TYPE` splits integers by width: 1 for one
+/// `Tcl_GetIntFromObj` reads, 2 for one `Tcl_GetWideIntFromObj` reads and 3
+/// past that. tclsh 8.6.18's compiled `string is integer` (`numericType; push
+/// 1; eq`) answers 1 for `4294967295`, ` 12 ` and `0x7fffffff` and 0 for
+/// `4294967296`, `9223372036854775807` and `18446744073709551615`.
+#[test]
+fn opcode_numeric_type_splits_integers_by_width_on_8_6() {
+    use tcl_bytecode::{Instruction, Op};
+    let asm = |lit: &str| {
+        let mut vm = Vm::new();
+        vm.set_runtime_version(tcl_dialect::TclVersion::V8_6);
+        run_asm_in(
+            &mut vm,
+            &[lit],
+            vec![
+                pushv(0),
+                Instruction::new(Op::NUMERIC_TYPE, vec![]),
+                Instruction::new(Op::DONE, vec![]),
+            ],
+        )
+    };
+    for (word, code) in [
+        ("2147483647", "1"),
+        ("4294967295", "1"),
+        ("-4294967295", "1"),
+        ("0x7fffffff", "1"),
+        (" 12 ", "1"),
+        ("4294967296", "2"),
+        ("9223372036854775807", "2"),
+        ("-18446744073709551615", "2"),
+        ("18446744073709551616", "3"),
+        ("3.5", "4"),
+        ("abc", "0"),
+        ("NaN", "5"),
+    ] {
+        assert_eq!(asm(word), code, "{word:?}");
+    }
 }
 
 /// `STR_CLASS` (operand = class id) reports whether every character of the
