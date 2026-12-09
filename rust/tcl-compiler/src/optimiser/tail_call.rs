@@ -386,7 +386,11 @@ fn count_self_calls_in_stmt(
             clauses, else_body, ..
         } => {
             for c in clauses {
-                *count += count_expression_self_calls(&c.condition, self_names);
+                *count += count_expression_self_calls(
+                    &c.condition,
+                    source_slice(source, c.condition_span),
+                    self_names,
+                );
                 count_self_calls_in_script_impl(source, &c.body, self_names, count);
             }
             if let Some(eb) = else_body {
@@ -398,17 +402,29 @@ fn count_self_calls_in_stmt(
             next,
             body,
             condition,
+            condition_span,
             ..
         } => {
-            *count += count_expression_self_calls(condition, self_names);
+            *count += count_expression_self_calls(
+                condition,
+                source_slice(source, *condition_span),
+                self_names,
+            );
             count_self_calls_in_script_impl(source, init, self_names, count);
             count_self_calls_in_script_impl(source, next, self_names, count);
             count_self_calls_in_script_impl(source, body, self_names, count);
         }
         Statement::While {
-            body, condition, ..
+            body,
+            condition,
+            condition_span,
+            ..
         } => {
-            *count += count_expression_self_calls(condition, self_names);
+            *count += count_expression_self_calls(
+                condition,
+                source_slice(source, *condition_span),
+                self_names,
+            );
             count_self_calls_in_script_impl(source, body, self_names, count);
         }
         Statement::Foreach {
@@ -457,8 +473,8 @@ fn count_self_calls_in_stmt(
         Statement::AssignExpr { span, .. } | Statement::Incr { span, .. } => {
             *count += count_self_calls_in_span(source, *span, self_names);
         }
-        Statement::ExprEval { expr, .. } => {
-            *count += count_expression_self_calls(expr, self_names);
+        Statement::ExprEval { expr, span, .. } => {
+            *count += count_expression_self_calls(expr, source_slice(source, *span), self_names);
         }
         // A braced `return {[f …]}` — the unbraced form is counted above —
         // is literal text, and an `AssignConst` value is a constant by
@@ -501,14 +517,19 @@ fn count_self_calls_in_switch(
     }
 }
 
+fn source_slice(source: &str, span: tcl_lexer::Span) -> &str {
+    source.get(span.as_range()).unwrap_or_default()
+}
+
 /// Count the self-calls the command substitutions in `text` run, read by the
 /// shared substitution walk (`ir_helpers`): every command of a bracket
 /// script, wherever a newline or `;` puts it — `[\nwalk …]` runs `walk`
 /// (#2118) — and the commands a braced expression or a protected script of
 /// one runs in this frame. Over-counting only refuses the conversion, so a
-/// text the walk cannot read counts one more.
+/// text the walk cannot read counts one more, and the count is never below
+/// [`command_start_mentions`], which reaches what the walk does not.
 fn count_bracket_self_calls(text: &str, self_names: SelfNames<'_>) -> usize {
-    self_calls_among(
+    let walked = self_calls_among(
         &crate::ir_helpers::command_substitutions_in_surfaces_with_replay(
             &[text],
             false,
@@ -518,13 +539,19 @@ fn count_bracket_self_calls(text: &str, self_names: SelfNames<'_>) -> usize {
             None,
         ),
         self_names,
-    )
+    );
+    walked.max(command_start_mentions(text, self_names))
 }
 
 /// [`count_bracket_self_calls`] over a parsed expression — a condition or a
-/// bare `expr` — whose braced source word the text walk keeps literal.
-fn count_expression_self_calls(expr: &crate::ExprNode, self_names: SelfNames<'_>) -> usize {
-    self_calls_among(
+/// bare `expr` — whose braced source word the text walk keeps literal, bounded
+/// below by the mentions in its source `text`.
+fn count_expression_self_calls(
+    expr: &crate::ExprNode,
+    text: &str,
+    self_names: SelfNames<'_>,
+) -> usize {
+    let walked = self_calls_among(
         &crate::ir_helpers::expression_command_substitutions_with_replay(
             expr,
             self_names.registry,
@@ -532,7 +559,53 @@ fn count_expression_self_calls(expr: &crate::ExprNode, self_names: SelfNames<'_>
             None,
         ),
         self_names,
-    )
+    );
+    walked.max(command_start_mentions(text, self_names))
+}
+
+/// Every self-name in `text` where a command can start — after `[`, `;`,
+/// `{` or a line break, whitespace and backslash-newlines skipped — however
+/// the words around it quote it. A lexical bound with no Tcl parse: it
+/// reaches a call the substitution walk does not, in a body nested in a
+/// substitution (`[if {$n} {list [f 0]}]`) or a value lowering stored
+/// without its quotes (`set v "{[f 0]}"` keeps `{[f 0]}`), and it counts a
+/// mention that runs nothing (`{f}`), which only refuses the conversion.
+fn command_start_mentions(text: &str, self_names: SelfNames<'_>) -> usize {
+    let bytes = text.as_bytes();
+    let mut count = 0;
+    let mut at_start = false;
+    let mut i = 0;
+    while i < bytes.len() {
+        match bytes[i] {
+            b'[' | b';' | b'{' | b'\n' => {
+                at_start = true;
+                i += 1;
+            }
+            b' ' | b'\t' | b'\r' => i += 1,
+            b'\\' if bytes.get(i + 1) == Some(&b'\n') => i += 2,
+            _ => {
+                let start = i;
+                while bytes
+                    .get(i)
+                    .is_some_and(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b':'))
+                {
+                    i += 1;
+                }
+                if at_start
+                    && text
+                        .get(start..i)
+                        .is_some_and(|word| self_names.contains(word))
+                {
+                    count += 1;
+                }
+                if i == start {
+                    i += 1;
+                }
+                at_start = false;
+            }
+        }
+    }
+    count
 }
 
 fn self_calls_among(

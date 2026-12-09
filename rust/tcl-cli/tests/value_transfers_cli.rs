@@ -924,6 +924,8 @@ fn opt_loops_only_a_tail_recursive_body_and_keeps_its_literals() {
     let non_tail = [
         "proc walk {n acc} {\n  if {$n <= 0} { return $acc }\n  set acc [expr {$acc + [\nwalk [expr {$n - 2}] 0]}]\n  return [walk [expr {$n - 1}] $acc]\n}\nputs [walk 6 0]\nputs [walk 4 1]\n",
         "proc walk {n acc} {\n  if {$n <= 0} { return $acc }\n  set acc [expr {$acc + [set y 0; walk [expr {$n - 2}] 0]}]\n  return [walk [expr {$n - 1}] $acc]\n}\nputs [walk 6 0]\n",
+        "proc f {n} {append marker .; if {$n <= 0} {return $marker}; set ignored \"{[f 0]}\"; return [f [expr {$n - 1}]]}\nputs [f 2]\n",
+        "proc f {n} {append marker .; if {$n <= 0} {return $marker}; set ignored [if {$n > 0} {list [f 0]}]; return [f [expr {$n - 1}]]}\nputs [f 2]\n",
     ];
     let looped = [
         "proc build {n acc} {\n  if {$n <= 0} { return $acc }\n  return [build [expr {$n - 1}] \"$acc{first\nsecond}\"]\n}\nputs [build 2 x]\n",

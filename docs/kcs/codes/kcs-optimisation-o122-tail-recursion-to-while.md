@@ -45,7 +45,7 @@ so indenting the line after it would change the value.
 ## Safety conditions
 
 - Skipped when any self-call is **not** in [tail position](../../GLOSSARY.md#tail-position), including one in an `if` / `while` / `for` condition or a `switch` subject — the loop body would still evaluate that call recursively.
-- That holds however the non-tail call is spelled, including in a statement that keeps no argument words of its own: a fused `set acc [expr {$acc + [f $n]}]`, a bare `expr {[f $n]}`, or `incr acc [f $n]`, and wherever the call sits in its bracket script: after a line break (`[` at the end of a line) or after another command (`[set y 0; f $n]`).
+- That holds however the non-tail call is spelled, including in a statement that keeps no argument words of its own: a fused `set acc [expr {$acc + [f $n]}]`, a bare `expr {[f $n]}`, or `incr acc [f $n]`, and wherever the call sits in its bracket script: after a line break (`[` at the end of a line), after another command (`[set y 0; f $n]`), inside a quoted word (`"{[f 0]}"`) or in a body nested in the substitution (`[if {$n} {list [f 0]}]`). A mention of the name where a command could start counts too, which only refuses the conversion.
 - Skipped when a recursive call passes a different number of arguments than the proc declares. A bracketed argument such as `[expr {$n - 1}]` is one argument.
 - Skipped when a recursive call expands its arguments with `{*}`, whose word count is not known until runtime.
 - Skipped on Tcl 8.4 for a proc with more than one parameter, which has no `lassign` to reassign them.
