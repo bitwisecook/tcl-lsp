@@ -44,3 +44,10 @@ tclsh 9.0.5/9.1.0).
 Gate fixes during the run: clippy `struct_excessive_bools` (a 4th bool on ClassDef; no new `#[allow]` per
 AGENTS.md) → `MixinSlot` enum; workspace-index serde reflection needed
 `trace_simple_type::<StoredMixinSlot>()`. Full suites and gates rerunning on d423ef57.
+
+Gates on the final tree (945259d5): `cargo test -p tcl-compiler` exit 0, `cargo test -p tcl-lsp-core` exit 0,
+`cargo test -p tcl-lsp-server` exit 0, `make rust-check` exit 0 (first run failed only on
+`docs/generated/registry-axes.md` stale: three pinned schema.rs lines shifted; regenerated with
+`cargo xtask registry-axes`), `make prep-pr` exit 0 (smoke 14/14). Contract doc
+docs/design/contracts/tcloo-implementation.md `Relation` row records `mixin_slot`.
+PR #2838: https://github.com/bitwisecook/tcl-lsp/pull/2838
