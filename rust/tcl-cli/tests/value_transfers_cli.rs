@@ -2005,8 +2005,9 @@ fn assert_tclsh_output(tclsh: &str, program: &str, expected: &str, context: &str
 }
 
 /// A computed command word may name `rename`, so a statement whose head is
-/// `$cmd` or `{*}$cmd` leaves `expr` untrusted as an embedded `[$cmd]` does,
-/// and O115 keeps the nested `expr` (#2218).
+/// `$cmd`, `{*}$cmd` or `${ns}::rename` (`::rename` where `ns` is empty)
+/// leaves `expr` untrusted as an embedded `[$cmd]` does, and O115 keeps the
+/// nested `expr` (#2218).
 #[test]
 fn opt_keeps_the_nested_expr_a_computed_head_may_rebind() {
     const DOUBLE: &str = "proc double_expr {x} {\n    return [expr {[expr {$x * 2}]}]\n}\n";
@@ -2023,6 +2024,14 @@ fn opt_keeps_the_nested_expr_a_computed_head_may_rebind() {
         (
             "8.5",
             "set c {rename ::expr ::realexpr}\n{*}$c\nset c {rename ::shadow ::expr}\n{*}$c\n",
+        ),
+        (
+            "8.4",
+            "proc g {ns} { ${ns}::rename ::expr ::realexpr; ${ns}::rename ::shadow ::expr }\ng {}\n",
+        ),
+        (
+            "8.4",
+            "set ns {}\n${ns}::rename ::expr ::realexpr\n${ns}::rename ::shadow ::expr\n",
         ),
     ];
     for (first, rebinds) in programs {

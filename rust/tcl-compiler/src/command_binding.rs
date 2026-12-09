@@ -2412,7 +2412,7 @@ fn collect_binding_states(
                 observe_binding_state(observed, current);
             }
             if let Statement::Call { command, .. } | Statement::Barrier { command, .. } = stmt {
-                if statement_head_is_computed(stmt) {
+                if statement_head_is_computed(stmt, context.registry) {
                     current.mark_computed_head_call();
                     observe_binding_state(observed, current);
                 } else if let Some(statement_namespace) = namespace.for_head(command) {
@@ -2627,14 +2627,19 @@ fn apply_embedded_transitions(
 /// Whether a statement's command word is computed and may name any command,
 /// `rename` included (`$cmd …`, `{*}$cmd`, `$a $b $c`), as an embedded
 /// `[$cmd]` may. A word that ends in a literal `::name` (`${ns}::setdef`)
-/// names only a command with that tail and keeps the resolution below.
-fn statement_head_is_computed(stmt: &Statement) -> bool {
+/// names only a command with that tail and keeps the resolution below, unless
+/// that command, called with the statement's arguments, may change a command
+/// binding: `${ns}::rename ::expr ::realexpr` is `::rename` where `ns` is
+/// empty.
+fn statement_head_is_computed(stmt: &Statement, registry: &CommandRegistry) -> bool {
     let (Statement::Call {
         tokens: Some(tokens),
+        args,
         ..
     }
     | Statement::Barrier {
         tokens: Some(tokens),
+        args,
         ..
     }) = stmt
     else {
@@ -2645,20 +2650,25 @@ fn statement_head_is_computed(stmt: &Statement) -> bool {
             crate::registry_invocation::invocation_word(head)
                 .literal()
                 .is_none()
-                && !ends_in_a_literal_command_tail(head)
+                && literal_command_tail(head).is_none_or(|tail| {
+                    crate::alias::command_table_transitions(registry, &format!("::{tail}"), args)
+                        .touches_command_bindings()
+                })
         })
 }
 
-fn ends_in_a_literal_command_tail(word: &crate::ir::WordExpr) -> bool {
+/// The `name` a word ending in a literal `::name` names.
+fn literal_command_tail(word: &crate::ir::WordExpr) -> Option<&str> {
     let crate::ir::WordExpr::Template { parts, .. } = word else {
-        return false;
+        return None;
     };
     let Some(crate::ir::WordPart::Text { text, .. }) = parts.last() else {
-        return false;
+        return None;
     };
-    let text = text.as_bytes();
-    let tail = tcl_syntax::naming::written_command_tail(text);
-    tcl_syntax::naming::is_qualified(text) && !tail.is_empty() && !tail.contains(&b'\\')
+    let tail = tcl_syntax::naming::written_command_tail(text.as_bytes());
+    (tcl_syntax::naming::is_qualified(text.as_bytes()) && !tail.is_empty() && !tail.contains(&b'\\'))
+        .then(|| std::str::from_utf8(tail).ok())
+        .flatten()
 }
 
 fn apply_embedded_command_transition(
