@@ -1,0 +1,14 @@
+{
+ "file": "tmp/tcllib-2.0/modules/struct/stack_tcl.tcl",
+ "diag": false,
+ "diag_diff": "--- base\n+++ fix\n@@ -61,11 +61,4 @@\n       {\n         \"line\": 487,\n-        \"column\": 29,\n-        \"severity\": \"hint\",\n-        \"code\": \"W214\",\n-        \"message\": \"Parameter 'x' of proc '::struct::stack::I::K' is unused\"\n-      },\n-      {\n-        \"line\": 487,\n         \"column\": 31,\n         \"severity\": \"hint\",\n",
+ "diag_codes": [
+  1,
+  1
+ ],
+ "diag_stderr": [
+  "diagnostics=10 across 1 input(s)\n",
+  "diagnostics=9 across 1 input(s)\n"
+ ],
+ "opt": true
+}

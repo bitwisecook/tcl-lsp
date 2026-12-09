@@ -1,0 +1,14 @@
+{
+ "file": "tmp/tcllib-2.0/modules/practcl/practcl.tcl",
+ "diag": false,
+ "diag_diff": "--- base\n+++ fix\n@@ -37,11 +37,4 @@\n         \"code\": \"W104\",\n         \"message\": \"append with space-separated values looks like list construction. Use [lappend] instead to safely handle values containing spaces, braces, or backslashes.\"\n-      },\n-      {\n-        \"line\": 193,\n-        \"column\": 17,\n-        \"severity\": \"hint\",\n-        \"code\": \"W214\",\n-        \"message\": \"Parameter 'a' of proc '::clay::K' is unused\"\n       },\n       {\n",
+ "diag_codes": [
+  1,
+  1
+ ],
+ "diag_stderr": [
+  "diagnostics=170 across 1 input(s)\n",
+  "diagnostics=169 across 1 input(s)\n"
+ ],
+ "opt": true
+}

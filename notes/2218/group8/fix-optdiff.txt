@@ -1,0 +1,55 @@
+r1.tcl 8.4 dialect=tcl8.4 MATCH orig=('', '', 0) opt=('', '', 0) codes=[] optexit=0
+r1.tcl 8.5 dialect=tcl8.5 MATCH orig=('', '', 0) opt=('', '', 0) codes=[] optexit=0
+r1.tcl 8.6 dialect=tcl8.6 MATCH orig=('', '', 0) opt=('', '', 0) codes=[] optexit=0
+r1.tcl 9.0 dialect=tcl9.0 MATCH orig=('', '', 0) opt=('', '', 0) codes=[] optexit=0
+r1.tcl 9.1 dialect=tcl9.1 MATCH orig=('', '', 0) opt=('', '', 0) codes=[] optexit=0
+r2_top.tcl 8.4 dialect=tcl8.4 MATCH orig=('', 'invalid command name "foo"', 1) opt=('', 'invalid command name "foo"', 1) codes=[] optexit=0
+r2_top.tcl 8.5 dialect=tcl8.5 MATCH orig=('', 'invalid command name "foo"', 1) opt=('', 'invalid command name "foo"', 1) codes=[] optexit=0
+r2_top.tcl 8.6 dialect=tcl8.6 MATCH orig=('', 'invalid command name "foo"', 1) opt=('', 'invalid command name "foo"', 1) codes=[] optexit=0
+r2_top.tcl 9.0 dialect=tcl9.0 MATCH orig=('', 'invalid command name "foo"', 1) opt=('', 'invalid command name "foo"', 1) codes=[] optexit=0
+r2_top.tcl 9.1 dialect=tcl9.1 MATCH orig=('', 'invalid command name "foo"', 1) opt=('', 'invalid command name "foo"', 1) codes=[] optexit=0
+r3_expand.tcl 8.4 dialect=tcl8.4 MATCH orig=('', '', 0) opt=('', '', 0) codes=[] optexit=0
+r3_expand.tcl 8.5 dialect=tcl8.5 MATCH orig=('', '', 0) opt=('', '', 0) codes=[] optexit=0
+r3_expand.tcl 8.6 dialect=tcl8.6 MATCH orig=('', '', 0) opt=('', '', 0) codes=[] optexit=0
+r3_expand.tcl 9.0 dialect=tcl9.0 MATCH orig=('', '', 0) opt=('', '', 0) codes=[] optexit=0
+r3_expand.tcl 9.1 dialect=tcl9.1 MATCH orig=('', '', 0) opt=('', '', 0) codes=[] optexit=0
+r4_expand_called.tcl 8.4 dialect=tcl8.4 MATCH orig=('', 'extra characters after close-brace', 1) opt=('', 'extra characters after close-brace', 1) codes=[] optexit=0
+r4_expand_called.tcl 8.5 dialect=tcl8.5 MATCH orig=('<[expr {$x * 2}]>\n', '', 0) opt=('<[expr {$x * 2}]>\n', '', 0) codes=[] optexit=0
+r4_expand_called.tcl 8.6 dialect=tcl8.6 MATCH orig=('<[expr {$x * 2}]>\n', '', 0) opt=('<[expr {$x * 2}]>\n', '', 0) codes=[] optexit=0
+r4_expand_called.tcl 9.0 dialect=tcl9.0 MATCH orig=('<[expr {$x * 2}]>\n', '', 0) opt=('<[expr {$x * 2}]>\n', '', 0) codes=[] optexit=0
+r4_expand_called.tcl 9.1 dialect=tcl9.1 MATCH orig=('<[expr {$x * 2}]>\n', '', 0) opt=('<[expr {$x * 2}]>\n', '', 0) codes=[] optexit=0
+r5_top_expand.tcl 8.4 dialect=tcl8.4 MATCH orig=('', 'extra characters after close-brace', 1) opt=('', 'extra characters after close-brace', 1) codes=[] optexit=0
+r5_top_expand.tcl 8.5 dialect=tcl8.5 MATCH orig=('<[expr {$x * 2}]>\n', '', 0) opt=('<[expr {$x * 2}]>\n', '', 0) codes=[] optexit=0
+r5_top_expand.tcl 8.6 dialect=tcl8.6 MATCH orig=('<[expr {$x * 2}]>\n', '', 0) opt=('<[expr {$x * 2}]>\n', '', 0) codes=[] optexit=0
+r5_top_expand.tcl 9.0 dialect=tcl9.0 MATCH orig=('<[expr {$x * 2}]>\n', '', 0) opt=('<[expr {$x * 2}]>\n', '', 0) codes=[] optexit=0
+r5_top_expand.tcl 9.1 dialect=tcl9.1 MATCH orig=('<[expr {$x * 2}]>\n', '', 0) opt=('<[expr {$x * 2}]>\n', '', 0) codes=[] optexit=0
+r6_param_head.tcl 8.4 dialect=tcl8.4 MATCH orig=('<[expr {$x * 2}]>\n', '', 0) opt=('<[expr {$x * 2}]>\n', '', 0) codes=[] optexit=0
+r6_param_head.tcl 8.5 dialect=tcl8.5 MATCH orig=('<[expr {$x * 2}]>\n', '', 0) opt=('<[expr {$x * 2}]>\n', '', 0) codes=[] optexit=0
+r6_param_head.tcl 8.6 dialect=tcl8.6 MATCH orig=('<[expr {$x * 2}]>\n', '', 0) opt=('<[expr {$x * 2}]>\n', '', 0) codes=[] optexit=0
+r6_param_head.tcl 9.0 dialect=tcl9.0 MATCH orig=('<[expr {$x * 2}]>\n', '', 0) opt=('<[expr {$x * 2}]>\n', '', 0) codes=[] optexit=0
+r6_param_head.tcl 9.1 dialect=tcl9.1 MATCH orig=('<[expr {$x * 2}]>\n', '', 0) opt=('<[expr {$x * 2}]>\n', '', 0) codes=[] optexit=0
+r7_list_head.tcl 8.4 dialect=tcl8.4 MATCH orig=('<[expr {$x * 2}]>\n', '', 0) opt=('<[expr {$x * 2}]>\n', '', 0) codes=[] optexit=0
+r7_list_head.tcl 8.5 dialect=tcl8.5 MATCH orig=('<[expr {$x * 2}]>\n', '', 0) opt=('<[expr {$x * 2}]>\n', '', 0) codes=[] optexit=0
+r7_list_head.tcl 8.6 dialect=tcl8.6 MATCH orig=('<[expr {$x * 2}]>\n', '', 0) opt=('<[expr {$x * 2}]>\n', '', 0) codes=[] optexit=0
+r7_list_head.tcl 9.0 dialect=tcl9.0 MATCH orig=('<[expr {$x * 2}]>\n', '', 0) opt=('<[expr {$x * 2}]>\n', '', 0) codes=[] optexit=0
+r7_list_head.tcl 9.1 dialect=tcl9.1 MATCH orig=('<[expr {$x * 2}]>\n', '', 0) opt=('<[expr {$x * 2}]>\n', '', 0) codes=[] optexit=0
+k1_unknown.tcl 8.4 dialect=tcl8.4 MATCH orig=('', '', 0) opt=('', '', 0) codes=[] optexit=0
+k1_unknown.tcl 8.5 dialect=tcl8.5 MATCH orig=('', '', 0) opt=('', '', 0) codes=[] optexit=0
+k1_unknown.tcl 8.6 dialect=tcl8.6 MATCH orig=('', '', 0) opt=('', '', 0) codes=[] optexit=0
+k1_unknown.tcl 9.0 dialect=tcl9.0 MATCH orig=('', '', 0) opt=('', '', 0) codes=[] optexit=0
+k1_unknown.tcl 9.1 dialect=tcl9.1 MATCH orig=('', '', 0) opt=('', '', 0) codes=[] optexit=0
+k2_embedded.tcl 8.4 dialect=tcl8.4 MATCH orig=('', '', 0) opt=('', '', 0) codes=[] optexit=0
+k2_embedded.tcl 8.5 dialect=tcl8.5 MATCH orig=('', '', 0) opt=('', '', 0) codes=[] optexit=0
+k2_embedded.tcl 8.6 dialect=tcl8.6 MATCH orig=('', '', 0) opt=('', '', 0) codes=[] optexit=0
+k2_embedded.tcl 9.0 dialect=tcl9.0 MATCH orig=('', '', 0) opt=('', '', 0) codes=[] optexit=0
+k2_embedded.tcl 9.1 dialect=tcl9.1 MATCH orig=('', '', 0) opt=('', '', 0) codes=[] optexit=0
+k3_stmt.tcl 8.4 dialect=tcl8.4 MATCH orig=('', '', 0) opt=('', '', 0) codes=[] optexit=0
+k3_stmt.tcl 8.5 dialect=tcl8.5 MATCH orig=('', '', 0) opt=('', '', 0) codes=[] optexit=0
+k3_stmt.tcl 8.6 dialect=tcl8.6 MATCH orig=('', '', 0) opt=('', '', 0) codes=[] optexit=0
+k3_stmt.tcl 9.0 dialect=tcl9.0 MATCH orig=('', '', 0) opt=('', '', 0) codes=[] optexit=0
+k3_stmt.tcl 9.1 dialect=tcl9.1 MATCH orig=('', '', 0) opt=('', '', 0) codes=[] optexit=0
+c1_alone.tcl 8.4 dialect=tcl8.4 MATCH orig=('6\n', '', 0) opt=('6\n', '', 0) codes=['O115'] optexit=0
+c1_alone.tcl 8.5 dialect=tcl8.5 MATCH orig=('6\n', '', 0) opt=('6\n', '', 0) codes=['O115'] optexit=0
+c1_alone.tcl 8.6 dialect=tcl8.6 MATCH orig=('6\n', '', 0) opt=('6\n', '', 0) codes=['O115'] optexit=0
+c1_alone.tcl 9.0 dialect=tcl9.0 MATCH orig=('6\n', '', 0) opt=('6\n', '', 0) codes=['O115'] optexit=0
+c1_alone.tcl 9.1 dialect=tcl9.1 MATCH orig=('6\n', '', 0) opt=('6\n', '', 0) codes=['O115'] optexit=0

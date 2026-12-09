@@ -1,0 +1,14 @@
+{
+ "file": "tmp/tcllib-2.0/modules/nettool/build/build.tcl",
+ "diag": false,
+ "diag_diff": "--- base\n+++ fix\n@@ -60,11 +60,4 @@\n       },\n       {\n-        \"line\": 92,\n-        \"column\": 13,\n-        \"severity\": \"warning\",\n-        \"code\": \"W210\",\n-        \"message\": \"Variable 'available_port' is read before it is set; did you mean '::available_port'?\"\n-      },\n-      {\n         \"line\": 111,\n         \"column\": 16,\n",
+ "diag_codes": [
+  1,
+  1
+ ],
+ "diag_stderr": [
+  "diagnostics=15 across 1 input(s)\n",
+  "diagnostics=14 across 1 input(s)\n"
+ ],
+ "opt": true
+}

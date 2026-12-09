@@ -1,0 +1,55 @@
+   Compiling tcl-compiler v0.1.0 (/home/user/wt-2216/rust/tcl-compiler)
+   Compiling tcl-vm v0.1.0 (/home/user/wt-2216/rust/tcl-vm)
+   Compiling tcl-version v0.1.0 (/home/user/wt-2216/rust/tcl-version)
+   Compiling tcl-cli v0.1.0 (/home/user/wt-2216/rust/tcl-cli)
+   Compiling tcl-irules v0.1.0 (/home/user/wt-2216/rust/tcl-irules)
+   Compiling tcl-sslictcl v0.1.0 (/home/user/wt-2216/rust/tcl-sslictcl)
+   Compiling tcl-engine-tclvm v0.1.0 (/home/user/wt-2216/rust/tcl-engine-tclvm)
+   Compiling tcl-spec-hooks v0.1.0 (/home/user/wt-2216/rust/tcl-spec-hooks)
+   Compiling tcl-diagram v0.1.0 (/home/user/wt-2216/rust/tcl-diagram)
+   Compiling tcl-bigip v0.1.0 (/home/user/wt-2216/rust/tcl-bigip)
+   Compiling tcl-lsp-core v0.1.0 (/home/user/wt-2216/rust/tcl-lsp-core)
+   Compiling tcl-bigip-query v0.1.0 (/home/user/wt-2216/rust/tcl-bigip-query)
+   Compiling tcl-spectcl v0.1.0 (/home/user/wt-2216/rust/tcl-spectcl)
+   Compiling f5-xc v0.1.0 (/home/user/wt-2216/rust/f5-xc)
+   Compiling tcl-lsp-db v0.1.0 (/home/user/wt-2216/rust/tcl-lsp-db)
+   Compiling tcl-spec-studio v0.1.0 (/home/user/wt-2216/rust/tcl-spec-studio)
+   Compiling tcl-explorer v0.1.0 (/home/user/wt-2216/rust/tcl-explorer)
+   Compiling tcl-lsp-server v0.1.0 (/home/user/wt-2216/rust/tcl-lsp-server)
+   Compiling tcl-cli-support v0.1.0 (/home/user/wt-2216/rust/tcl-cli-support)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 20s
+     Running tests/cli.rs (/home/user/wt-2216/target/debug/build/tcl-cli/5b9d87fc2380e700/out/cli-5b9d87fc2380e700)
+
+running 1 test
+test opt_removes_the_whole_line_of_a_store_that_owns_it ... FAILED
+
+failures:
+
+---- opt_removes_the_whole_line_of_a_store_that_owns_it stdout ----
+
+thread 'opt_removes_the_whole_line_of_a_store_that_owns_it' (28983) panicked at rust/tcl-cli/tests/cli.rs:3066:9:
+"proc f {} {\n    set p \"final\"\n" in "proc f {} {\n       \n    set p \"final\"\n    return $p\n}\nproc g {} {\n    \n    return 2\n}\nproc multiline {} {\n    \t \n    set p final\n    return $p\n}\nproc shared_line {} {\n    puts keep; \n    set p final\n    return $p\n}\nproc with_comment {} {\n    ; # keep this comment\n    set p final\n    return $p\n}\n\n\n# -------------\n# optimised: 5 rewrite(s)\n# O109  Eliminate dead store\n# O126  Remove unused variable assignment\n# O109  Eliminate dead store\n# O109  Eliminate dead store\n# O109  Eliminate dead store\n"
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std/src/panicking.rs:676:5
+   1: core::panicking::panic_fmt
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/panicking.rs:80:14
+   2: cli::opt_removes_the_whole_line_of_a_store_that_owns_it
+             at ./tests/cli.rs:3066:9
+   3: cli::opt_removes_the_whole_line_of_a_store_that_owns_it::{closure#0}
+             at ./tests/cli.rs:3018:56
+   4: <cli::opt_removes_the_whole_line_of_a_store_that_owns_it::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/ops/function.rs:250:5
+   5: <fn() -> core::result::Result<(), alloc::string::String> as core::ops::function::FnOnce<()>>::call_once
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/ops/function.rs:250:5
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+
+failures:
+    opt_removes_the_whole_line_of_a_store_that_owns_it
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 96 filtered out; finished in 1.61s
+
+error: test failed, to rerun pass `-p tcl-cli --test cli`
+exit=101
+reapplied
