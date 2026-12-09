@@ -2105,27 +2105,42 @@ fn the_named_command_stops_at_the_unterminated_delimiter() {
     }
 }
 
-/// Where the term cannot be pinned to the construct that failed, no frame is
-/// logged at all — the bare message, as before the frame existed.
-///
-/// A failure inside a `[…]` is reported by the cut owner at the bracket,
-/// because the word-part decomposition carries no extent for the inner
-/// construct. So `set x [list "oops]` yields `missing "` with the term on the
-/// `[`, a pair that cannot be C's: C quotes `set x [list "`. Quoting `set x [`
-/// (the term as given) or `set x [list "oops]` (the rest of the source) would
-/// both be wrong, and wrong in a way that reads as right.
-///
-/// The check is that the byte the term points at opens the construct the
-/// message names. When it does not, the text is dropped.
+/// A failure nested inside a `[…]` or an array index is named through its
+/// own delimiter, as C's `parsePtr->term` is the innermost construct that
+/// failed, not the bracket around it.
 #[test]
-fn an_unpinnable_term_logs_no_frame_rather_than_a_wrong_one() {
-    // tclsh 9.0.4 logs `missing "` + `while executing` + `"set x [list ""`.
-    // Matching that needs an inner extent the decomposition does not carry;
-    // until it does, omitting the frame is the honest answer.
-    assert_eq!(
-        run("set c catch; $c {set a 1; set x [list \"oops]} m o; dict get $o -errorinfo").1,
-        "missing \"",
-    );
+fn a_nested_failure_is_named_through_its_own_delimiter() {
+    // tclsh 8.6.18, 9.0.5 and 9.1.0, identical. Bodies with an unbalanced
+    // `{` are quoted, as no braced word could hold them.
+    for (body, message, named) in [
+        (
+            "{set a 1; set x [list \"oops]}",
+            "missing \"",
+            "set x [list \"",
+        ),
+        (
+            "\"set a 1; set x \\[list \\[list {a\\]\\]\"",
+            "missing close-brace",
+            "set x [list [list {",
+        ),
+        (
+            "{set a 1; set x $a([set q \"x)}",
+            "missing \"",
+            "set x $a([set q \"",
+        ),
+        (
+            "\"set a 1; set x \\[list \\${ab\\]\"",
+            "missing close-brace for variable name",
+            "set x [list ${",
+        ),
+    ] {
+        let script = format!("set c catch; $c {body} m o; dict get $o -errorinfo");
+        assert_eq!(
+            run(&script).1,
+            format!("{message}\n    while executing\n\"{named}\""),
+            "script: {script:?}",
+        );
+    }
 }
 
 /// A straight-line `catch` body compiles into the enclosing procedure rather

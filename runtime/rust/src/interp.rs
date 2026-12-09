@@ -36,7 +36,7 @@
 //! and releasing argv can never free a still-referenced result. Immediate free
 //! + retain-into-result is the whole discipline.
 
-use core::ffi::{c_char, c_int, c_void};
+use core::ffi::{c_int, c_void};
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
 
@@ -2197,6 +2197,7 @@ impl Interp {
         expected: GuardIdentity,
         domains: GuardDomains,
     ) -> Result<GuardToken, GuardError> {
+        self.synchronise_unknown_binding_guards();
         if !domains.covers(tcl_registry::IntrinsicId::required_guard_domains(expected)) {
             return Err(GuardError::DomainsInsufficient);
         }
@@ -2219,9 +2220,21 @@ impl Interp {
             .prepare(expected, observed, domains)
     }
 
+    /// Show the guard manager the `::unknown` command's generation, so that
+    /// defining, renaming or deleting it moves `UnknownHandling`
+    /// ([`GuardManager::observe_unknown_binding`]).
+    fn synchronise_unknown_binding_guards(&self) {
+        let unknown = self
+            .namespaces
+            .borrow()
+            .command_generation(GLOBAL, b"unknown");
+        self.guards.borrow_mut().observe_unknown_binding(unknown);
+    }
+
     /// Re-check a guard against the current resolved implementation identity.
     #[must_use]
     pub fn check_command_guard(&self, token: GuardToken, name: &[u8]) -> bool {
+        self.synchronise_unknown_binding_guards();
         let Some(identities) = self.attested_identities(name) else {
             return false;
         };
@@ -2242,6 +2255,7 @@ impl Interp {
         name: &[u8],
         expected: GuardIdentity,
     ) -> bool {
+        self.synchronise_unknown_binding_guards();
         if !self
             .attested_identities(name)
             .is_some_and(|identities| identities.contains(&expected))
@@ -2299,15 +2313,16 @@ impl Interp {
     }
 
     /// Invalidate the guard domains that depend on the command lookup
-    /// environment: namespace structure and lifecycle, and interpreter topology.
+    /// environment: namespace structure and lifecycle, `namespace import` and
+    /// `forget`, and interpreter topology.
     ///
-    /// A command-table mutation does not come here. What a guard needs of its
-    /// command is decided when it is checked, by resolving the guarded name to
-    /// a token generation and finding an attestation there
+    /// Any other command-table mutation does not come here. What a guard needs
+    /// of its command is decided when it is checked, by resolving the guarded
+    /// name to a token generation and finding an attestation there
     /// ([`Self::attested_identities`]), so replacing, deleting, renaming,
     /// hiding, or aliasing one command invalidates that command's guards and no
     /// other's.
-    fn invalidate_command_environment(&self) {
+    pub(crate) fn invalidate_command_environment(&self) {
         let mut guards = self.guards.borrow_mut();
         guards.invalidate(GuardDomain::CommandEnvironment);
         guards.invalidate(GuardDomain::Namespace);
@@ -3916,6 +3931,14 @@ impl Interp {
             message.extend_from_slice(&dying_name);
             message.extend_from_slice(b"\": already exists");
             return self.set_error(&message);
+        }
+        if self
+            .namespaces
+            .borrow()
+            .find_namespace(self.current_ns.get(), name)
+            .is_none()
+        {
+            self.invalidate_command_environment();
         }
         let target = self
             .namespaces
@@ -6425,6 +6448,25 @@ impl Interp {
         None
     }
 
+    /// The `upvar` target `spelling` names in the variable context of frame
+    /// `level`, or `None` when its qualifier names a missing namespace.
+    pub(crate) fn upvar_target_at(
+        &self,
+        level: usize,
+        relative_here: bool,
+        spelling: &[u8],
+    ) -> Option<Link> {
+        crate::vars::upvar_target_at(
+            &self.frames.borrow(),
+            &self.namespaces.borrow(),
+            spelling,
+            level,
+            // `interp invokehidden -namespace` can set the current namespace
+            // without altering the frame saved at this level.
+            relative_here.then(|| self.current_ns()),
+        )
+    }
+
     /// `upvar` — link `local` in the current frame to the resolved `target`.
     pub(crate) fn make_upvar(&mut self, target: Link, local: &[u8]) {
         self.note_variable_link(local, &target.name);
@@ -8245,15 +8287,6 @@ impl Interp {
             }
             top.cmd = src[cmd.start..cmd.end].to_vec();
         }
-        let code = self.eval_words(src, &cmd.words);
-        if code == Code::Error {
-            self.log_command_info(src, cmd);
-        }
-        code
-    }
-
-    /// Substitute each word of a command (with `{*}` expansion), then dispatch.
-    fn eval_words(&mut self, src: &[u8], words: &[parse::Word]) -> Code {
         // C parses a command WHOLE before it substitutes any of it
         // (`Tcl_EvalEx` → `Tcl_ParseCommand` → `TclEvalObjvInternal`), so a
         // parse failure in a later word — or inside a later word's `[…]` —
@@ -8265,9 +8298,39 @@ impl Interp {
         // the LSP can keep tokenising) matches that: substituting word by word
         // without this check would run `sfx` before the later parse error is
         // seen.
-        if let Some(msg) = parse::first_parse_error(words, self.lexer_config()) {
-            return self.error(msg.as_bytes());
+        if let Some(msg) = parse::first_parse_error(&cmd.words, self.lexer_config()) {
+            let code = self.error(msg.as_bytes());
+            self.log_parse_error_info(src, cmd, msg);
+            return code;
         }
+        let code = self.eval_words(src, &cmd.words);
+        if code == Code::Error {
+            self.log_command_info(src, cmd);
+        }
+        code
+    }
+
+    /// [`log_command_info`](Self::log_command_info) for a command that failed
+    /// to parse with `message`: C quotes it only as far as the release's rule
+    /// for the failed construct reaches
+    /// ([`tcl_dialect::TclVersion::parse_error_frame_end`]),
+    /// or the whole parsed command where that construct cannot be placed.
+    fn log_parse_error_info(&mut self, src: &[u8], cmd: &parse::Command, message: &str) {
+        if self.exc.borrow().already_logged {
+            return;
+        }
+        let end = parse::parse_error_term(src, cmd, message, self.lexer_config()).map_or(
+            cmd.end,
+            |term| {
+                self.runtime_version()
+                    .parse_error_frame_end(term, src.len())
+            },
+        );
+        self.log_command_bytes(line_of(src, cmd.start), &src[cmd.start..end]);
+    }
+
+    /// Substitute each word of a command (with `{*}` expansion), then dispatch.
+    fn eval_words(&mut self, src: &[u8], words: &[parse::Word]) -> Code {
         // The command's reported line + source file (for TIP 280 argument-line
         // tracking and the LABC literal-location table), and the first word's
         // offset (to measure each word's line within the command).
@@ -11673,8 +11736,7 @@ impl Drop for InterpState {
 
 /// A fresh (`rc 0`) string object holding `bytes`.
 pub(crate) fn new_string(bytes: &[u8]) -> *mut TclObj {
-    // SAFETY: `bytes` is a valid readable slice.
-    unsafe { obj::new_string_obj(bytes.as_ptr() as *const c_char, bytes.len() as obj::TclSize) }
+    obj::new_string_bytes(bytes)
 }
 
 /// Collapse every run of two-or-more `:` to a single `::` separator, matching
@@ -11708,18 +11770,9 @@ fn normalize_colons(name: &[u8]) -> Vec<u8> {
     out
 }
 
-/// Copy an object's string rep (shimmering if needed) into owned bytes.
+/// Copy an object's value (shimmering if needed) into owned bytes.
 pub(crate) fn obj_bytes(obj: *mut TclObj) -> Vec<u8> {
-    // SAFETY: `obj` is a live object; `get_string` returns a borrowed pointer
-    // into its (possibly just-generated) string rep, which we copy immediately.
-    unsafe {
-        let mut len: obj::TclSize = 0;
-        let p = obj::get_string(obj, &mut len);
-        if p.is_null() {
-            return Vec::new();
-        }
-        core::slice::from_raw_parts(p as *const u8, len as usize).to_vec()
-    }
+    obj::bytes_of(obj)
 }
 
 /// Build a Tcl error-code value from byte-valued list elements using the
@@ -12224,6 +12277,9 @@ mod tests {
     fn a_shadowing_definition_drops_the_guard_only_for_calls_from_its_namespace() {
         leak_free(|i| {
             i.register_guarded_builtin(b"guarded", guarded_builtin, GUARDED_IDENTITY);
+            // Creating the namespace moves the lookup domains; defining in it
+            // does not.
+            ok(i, b"namespace eval ns {}");
             let domains = GuardDomains::one(GuardDomain::CommandEnvironment);
             let token = i
                 .prepare_command_guard(b"guarded", GUARDED_IDENTITY, domains)
@@ -12292,6 +12348,60 @@ mod tests {
             ok(i, b"set o [C new]");
             assert!(moves(i, b"oo::copy $o"), "oo::copy");
         });
+    }
+
+    /// The three lookup domains move together on each namespace event the VM
+    /// moves them on, and `UnknownHandling` alone when the `::unknown` command
+    /// is defined, renamed or deleted (#2292). The same rows run in `tcl-vm`.
+    #[test]
+    fn lookup_events_move_the_namespace_and_unknown_handling_domains() {
+        const LOOKUP: [GuardDomain; 3] = [
+            GuardDomain::CommandEnvironment,
+            GuardDomain::Namespace,
+            GuardDomain::UnknownHandling,
+        ];
+        const UNKNOWN: &[GuardDomain] = &[GuardDomain::UnknownHandling];
+        const NONE: &[GuardDomain] = &[];
+        let rows: [(&[u8], &[u8], &[GuardDomain]); 11] = [
+            (b"", b"namespace eval created {}", &LOOKUP),
+            (b"", b"namespace eval src {}", NONE),
+            (b"", b"namespace delete src", &LOOKUP),
+            (b"", b"namespace export guarded", &LOOKUP),
+            (b"", b"namespace path ::src", &LOOKUP),
+            (b"", b"namespace import src::p", &LOOKUP),
+            (
+                b"namespace import src::p",
+                b"namespace forget src::p",
+                &LOOKUP,
+            ),
+            (b"", b"namespace unknown handler", &LOOKUP),
+            (b"", b"proc unknown args {return 0}", UNKNOWN),
+            (b"proc unknown args {}", b"rename unknown {}", UNKNOWN),
+            (b"proc unknown args {}", b"rename unknown moved", UNKNOWN),
+        ];
+        let mut wrong = Vec::new();
+        for (prepare, event, moved) in rows {
+            leak_free(|i| {
+                i.register_guarded_builtin(b"guarded", guarded_builtin, GUARDED_IDENTITY);
+                ok(i, b"namespace eval src {proc p {} {}; namespace export p}");
+                ok(i, prepare);
+                let tokens = LOOKUP.map(|domain| {
+                    i.prepare_command_guard(b"guarded", GUARDED_IDENTITY, GuardDomains::one(domain))
+                        .expect("the lookup domains are guardable")
+                });
+                ok(i, event);
+                let event = String::from_utf8_lossy(event);
+                assert!(i.attested_identities(b"guarded").is_some(), "{event}");
+                for (domain, token) in LOOKUP.into_iter().zip(tokens) {
+                    let kept = i.check_command_guard(token, b"guarded");
+                    if kept == moved.contains(&domain) {
+                        let verb = if kept { "kept" } else { "moved" };
+                        wrong.push(format!("{domain:?} {verb} across {event}"));
+                    }
+                }
+            });
+        }
+        assert!(wrong.is_empty(), "{wrong:#?}");
     }
 
     /// The sweep reads the generation the interpreter is pinned to and nothing

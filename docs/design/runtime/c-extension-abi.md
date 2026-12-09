@@ -144,7 +144,11 @@ registered type descriptor, with the four `free`/`dup`/`updateString`/
 `setFromAny` procs typed to match `tcl.h`, so an extension's own `Tcl_ObjType`
 slots in unchanged.
 
-`bytes` is the object's UTF-8 **string representation**. A byte-array object
+`bytes` is the object's UTF-8 **string representation**, in C Tcl's stored form:
+a NUL inside the value is the two bytes `C0 80`, so the representation reads in
+full as a C string. The runtime's own commands read and write values with the
+NUL as one byte; `obj.rs` converts at the representation (#2344), and an object
+from `Tcl_NewStringObj` keeps exactly the bytes it was given. A byte-array object
 instead stores its exact raw payload in an `internalRep` allocation with the
 `bytearray` type pointer. Its `bytes` field stays unset until a string consumer
 needs it. At that point the runtime creates the C Tcl string view: byte `0xNN`
@@ -357,9 +361,8 @@ the compiles are skipped, unless `TCL_REQUIRE_WASM_LINK` is set, as it is in the
 CI job that installs the toolchain. The runtime's own test,
 `runtime/rust/tests/pkga_extension.rs`, compiles `pkga.c` for the host against
 the WASM leg, loads it through the runtime's exports and holds it to the
-conformance vectors; two of them differ, because the runtime keeps a NUL inside
-a value as one byte where C Tcl keeps it as `C0 80`, so C code that reads such a
-value as a C string stops at it.
+conformance vectors, including the two that hand C code a value with a NUL
+inside, which it reads as a C string.
 
 Source of truth for "what the API surface must cover": the 25-extension survey.
 **~85–90% of real extensions are public-`tcl.h`-only.**

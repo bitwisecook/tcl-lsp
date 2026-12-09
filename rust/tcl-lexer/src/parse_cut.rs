@@ -73,7 +73,7 @@
 use crate::script::{CommandSpan, WordKind, group_commands};
 use crate::word_parts::{
     EXTRA_AFTER_CLOSE_BRACE, MISSING_CLOSE_BRACE, SpannedPart, SubstFlags, WordPart,
-    decompose_spanned, quoted_word_close,
+    decompose_spanned, parse_fault_at, quoted_word_close,
 };
 use crate::{Lexer, LexerConfig, SourceMap, Token, word_closer_offset_at, word_span_at};
 
@@ -125,6 +125,9 @@ pub struct ParseCut {
     /// stays with the construct that actually failed. The two coincide for a
     /// failure C reports in place, such as `extra characters after
     /// close-brace`.
+    ///
+    /// Inside a `$arr(index)` it is exact for a failure in a `[…]` body of
+    /// the index, and the reference's `$` for one in the index's own text.
     pub term: u32,
     /// C's exact message for the construct.
     pub message: &'static str,
@@ -232,6 +235,9 @@ enum Frame<'s> {
     /// A decomposed word's components.
     Parts {
         parts: Vec<SpannedPart<'s>>,
+        /// The source they were decomposed from, whose first byte is at
+        /// `base`.
+        content: &'s [u8],
         base: u32,
         next: usize,
         report_at: Option<u32>,
@@ -242,10 +248,15 @@ enum Frame<'s> {
         fallback: Option<(u32, u32, &'static str)>,
     },
     /// A `$arr(index)`'s components, which carry no extents of their own, so
-    /// everything found inside one reports at the reference's `$`.
+    /// everything found inside one reports at the reference's `$`. The `[…]`
+    /// bodies among them borrow from `content`, the word the reference was
+    /// scanned from (first byte at `base`), which is where their terms come
+    /// from.
     Index {
         parts: Vec<WordPart<'s>>,
         at: u32,
+        content: &'s [u8],
+        base: u32,
         next: usize,
     },
 }
@@ -406,6 +417,7 @@ fn drain(stack: &mut Vec<Frame<'_>>, config: LexerConfig) -> Option<(u32, u32, &
                     } => {
                         let pushed = Frame::Parts {
                             parts: decompose_spanned(content, SubstFlags::default(), config),
+                            content,
                             base: *base,
                             next: 0,
                             report_at,
@@ -419,12 +431,13 @@ fn drain(stack: &mut Vec<Frame<'_>>, config: LexerConfig) -> Option<(u32, u32, &
             }
             Frame::Parts {
                 parts,
+                content,
                 base,
                 next,
                 report_at,
                 fallback,
             } => {
-                let (base, report_at) = (*base, *report_at);
+                let (content, base, report_at) = (*content, *base, *report_at);
                 let Some(part) = parts.get(*next) else {
                     let fallback = *fallback;
                     stack.pop();
@@ -438,19 +451,29 @@ fn drain(stack: &mut Vec<Frame<'_>>, config: LexerConfig) -> Option<(u32, u32, &
                 let at = report_at.unwrap_or(here);
                 match &part.part {
                     WordPart::Text(_) => {}
-                    WordPart::ParseError(message) => return Some((at, here, message)),
+                    // The part starts at the outer construct; C's term is the
+                    // innermost one that failed, re-scanned from there.
+                    WordPart::ParseError(message) => {
+                        let term =
+                            parse_fault_at(content, part.start, SubstFlags::default(), config)
+                                .filter(|fault| fault.message == *message)
+                                .map_or(here, |fault| base.saturating_add(offset_of(fault.term)));
+                        return Some((at, term, message));
+                    }
                     WordPart::Variable(var) => {
                         if let Some(index) = var.index.clone() {
                             stack.push(Frame::Index {
                                 parts: index,
                                 at,
+                                content,
+                                base,
                                 next: 0,
                             });
                         }
                     }
                     // The `[` is one byte, so the body begins one past the part.
                     WordPart::Command(body) => {
-                        let pushed = body_frame(body, at.saturating_add(1), report_at, config);
+                        let pushed = body_frame(body, here.saturating_add(1), report_at, config);
                         stack.extend(pushed);
                     }
                 }
@@ -467,13 +490,22 @@ fn drain(stack: &mut Vec<Frame<'_>>, config: LexerConfig) -> Option<(u32, u32, &
 
 /// One step of an [`Frame::Index`] frame: a `$arr(index)`'s components carry
 /// no extents of their own, so everything found inside one reports at the
-/// reference's `$` — term included, there being no nearer position that is
+/// reference's `$`. A `[…]` body is located in the word it borrows from, so
+/// the term of a failure inside it is exact; a failure in the index itself
+/// keeps the `$` as its term, there being no nearer position that is
 /// certainly correct.
 fn index_step(stack: &mut Vec<Frame<'_>>, config: LexerConfig) -> Option<(u32, u32, &'static str)> {
-    let Some(Frame::Index { parts, at, next }) = stack.last_mut() else {
+    let Some(Frame::Index {
+        parts,
+        at,
+        content,
+        base,
+        next,
+    }) = stack.last_mut()
+    else {
         return None;
     };
-    let at = *at;
+    let (at, content, base) = (*at, *content, *base);
     let Some(part) = parts.get(*next) else {
         stack.pop();
         return None;
@@ -487,16 +519,29 @@ fn index_step(stack: &mut Vec<Frame<'_>>, config: LexerConfig) -> Option<(u32, u
                 stack.push(Frame::Index {
                     parts: index,
                     at,
+                    content,
+                    base,
                     next: 0,
                 });
             }
         }
         WordPart::Command(body) => {
-            let pushed = body_frame(body, at, Some(at), config);
+            let body_base = offset_within(content, body)
+                .map_or(at, |offset| base.saturating_add(offset_of(offset)));
+            let pushed = body_frame(body, body_base, Some(at), config);
             stack.extend(pushed);
         }
     }
     None
+}
+
+/// Where `inner` begins in `outer`, when it is a slice of it.
+///
+/// An index's components keep no extents, but a `[…]` body among them borrows
+/// from the word it was scanned out of, so its address places it.
+fn offset_within(outer: &[u8], inner: &[u8]) -> Option<usize> {
+    let start = inner.as_ptr().addr().checked_sub(outer.as_ptr().addr())?;
+    (start + inner.len() <= outer.len()).then_some(start)
 }
 
 /// A complete `[…]` body as a script frame to walk.
@@ -725,6 +770,35 @@ mod tests {
         ] {
             let cut = first_parse_cut(script, LexerConfig::default()).expect("a cut");
             assert_eq!(cut.offset as usize, want, "{script:?}");
+        }
+    }
+
+    /// The term is the innermost construct that failed, as far as tclsh
+    /// 8.6.18, 9.0.5 and 9.1.0 quote each script (`script[..=term]`) in a
+    /// parse error's `while executing` frame (#2172).
+    #[test]
+    fn cut_term_is_the_innermost_failed_construct() {
+        for (script, quoted) in [
+            ("set y \"a\"b; puts hi", "set y \"a\"b"),
+            ("set y ${abc", "set y ${"),
+            ("set y $a(b\nputs hi", "set y $a("),
+            ("set y [list \"a]; puts hi", "set y [list \""),
+            ("set y [list [list \"a]]", "set y [list [list \""),
+            ("set y [list {a]; puts hi", "set y [list {"),
+            ("set y $a([set q \"x)", "set y $a([set q \""),
+            ("set y $a([list {a}b])", "set y $a([list {a}b"),
+            ("list [set y {a}b]", "list [set y {a}b"),
+            ("puts \"[foo\"", "puts \"["),
+            ("puts \"x${abc\"", "puts \"x${"),
+            ("set y [a [b] [c", "set y [a [b] ["),
+            ("set y [a [b] {c", "set y [a [b] {"),
+            ("set y [list $a(b]", "set y [list $a("),
+            ("set y [list \"a[b\"]", "set y [list \""),
+            ("set y [", "set y ["),
+            ("set y {", "set y {"),
+        ] {
+            let cut = first_parse_cut(script, LexerConfig::default()).expect("a cut");
+            assert_eq!(&script[..=cut.term as usize], quoted, "{script:?}");
         }
     }
 

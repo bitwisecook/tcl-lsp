@@ -128,6 +128,7 @@
 3	bpf-tcl::templates	test	bpf-tcl	templates
 3	f5-xc	lib	f5-xc	f5_xc
 3	tcl-cli::compile_verbs	test	tcl-cli	compile_verbs
+3	tcl-cli::expr_word_listing	test	tcl-cli	expr_word_listing
 3	tcl-cli::hostname_regex	test	tcl-cli	hostname_regex
 3	tcl-cli::irules_parser_recovery	test	tcl-cli	irules_parser_recovery
 3	tcl-cmd-core	lib	tcl-cmd-core	tcl_cmd_core
@@ -170,6 +171,7 @@
 3	tcl-lsp-db::interned_gc	test	tcl-lsp-db	interned_gc
 3	tcl-pkg::manifest_env_drift	test	tcl-pkg	manifest_env_drift
 3	tcl-registry::bigip_display_kinds	test	tcl-registry	bigip_display_kinds
+3	tcl-registry::cmd_core_option_tables	test	tcl-registry	cmd_core_option_tables
 3	tcl-registry::detect_dialect	test	tcl-registry	detect_dialect
 3	tcl-registry::registry_commands	test	tcl-registry	registry_commands
 3	tcl-runtime-api	lib	tcl-runtime-api	tcl_runtime_api
