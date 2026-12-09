@@ -1,0 +1,16 @@
+file     ie-if.tcl  (positionEncoding utf-16)
+0 diagnostic(s) (settled publishDiagnostics)
+file     ie-return.tcl  (positionEncoding utf-16)
+0 diagnostic(s) (settled publishDiagnostics)
+file     return-set.tcl  (positionEncoding utf-16)
+0 diagnostic(s) (settled publishDiagnostics)
+file     foreach-list.tcl  (positionEncoding utf-16)
+0 diagnostic(s) (settled publishDiagnostics)
+file     switch-str.tcl  (positionEncoding utf-16)
+0 diagnostic(s) (settled publishDiagnostics)
+file     set-read.tcl  (positionEncoding utf-16)
+0 diagnostic(s) (settled publishDiagnostics)
+file     ctl-literal-y.tcl  (positionEncoding utf-16)
+1 diagnostic(s) (settled publishDiagnostics)
+FILE               LINE1:COL1  LINE0:COL0  SEVERITY  CODE  MESSAGE
+ctl-literal-y.tcl  1:17        0:16        hint      W211  Variable 'a(x)' is set but never used
