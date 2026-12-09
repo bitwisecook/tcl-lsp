@@ -1085,6 +1085,33 @@ fn diag_reads_the_decided_loop_header_and_the_dead_respond() {
     assert_eq!(irules(live), 1);
 }
 
+/// The reporter's follow-up in #2576: `ldset`'s `upvar` target is a loop
+/// variable over the list it is handed, so the call may write any variable of
+/// `infoErrorProc`, and W210 is silent for the whole procedure — at
+/// `return $msg` as at a statement read. On 8.4 to 9.1 both calls run.
+#[test]
+fn diag_reads_no_return_after_a_computed_upvar_target() {
+    let source = "proc ldset {varList to default} {\n    foreach var $varList {\n        \
+                  upvar $var variable\n        set variable $default\n    }\n}\n\
+                  proc infoErrorProc {body} {\n    ldset {opts msg} -to {}\n    \
+                  foreach line [split $body \"\\n\"] {\n        \
+                  lappend opts [string trim $line]\n    }\n    if {[llength $opts]} {\n        \
+                  append msg \"some text\"\n    }\n    return $msg\n}\n\
+                  puts [infoErrorProc \"a\\nb\"]\nputs [infoErrorProc {}]\n";
+    let control = "proc p {c} {\n    if {$c} {\n        set msg x\n    }\n    return $msg\n}\n";
+    for dialect in ["tcl8.6", "tcl9.0"] {
+        let w210 = |source: &str| {
+            diagnostics_at(source, dialect, &[])
+                .into_iter()
+                .filter(|(_, _, code)| code == "W210")
+                .map(|(line, column, _)| (line, column))
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(w210(source), [], "{dialect}");
+        assert_eq!(w210(control), [(5, 12)], "{dialect}");
+    }
+}
+
 /// A loop or `if` merge whose entry operand is a top-level name nothing has
 /// set, reached only after code the module cannot see (#2335): the code may
 /// have set the name, so a read of the merge draws no W210, as a read of the
