@@ -455,6 +455,11 @@ const KEYWORD_HELP: &[(&str, &str, &str)] = &[
         "For a `-role CommandPrefix` option: how many arguments the command appends when it invokes the callback — `{Exactly N}`, `{AtLeast N}`, or `Unknown`.",
     ),
     (
+        "-plus-appends",
+        "-plus-appends — `+script` appends",
+        "On an `arg` row: a script at this index may begin with `+` to append to the existing binding instead of replacing it (Tk `bind tag sequence +script`).",
+    ),
+    (
         "-native",
         "-native — engine-provided hook",
         "Names a hook implementation that already exists in the engine by id, instead of supplying a Tcl-shaped body inline.",

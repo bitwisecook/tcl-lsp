@@ -181,6 +181,50 @@ fn optimise_returns_optimisation_offers() {
     assert!(source(&result).contains("puts 3"), "{}", source(&result));
 }
 
+/// #2366: the command builds its passes from the document's stub
+/// declarations, as the published diagnostics do: an inline `-frame own`
+/// stub, and for a file the nearest `<dialect>.tcl.stubs` sidecar, keep the
+/// local the branch folds on. A stub that states no frame still widens.
+#[test]
+fn optimise_document_reads_the_documents_stub_declarations() {
+    let body = "proc p {} {\n    set g 5\n    db_query {select 1}\n    \
+                if {$g == 5} {puts five} else {puts other}\n}\np\n";
+    let block = |flags: &str| {
+        format!(
+            "# tcl-lsp: stubs-begin\n# tcl-lsp: stub db_query {{sql}}{flags}\n\
+             # tcl-lsp: stubs-end\n{body}"
+        )
+    };
+    let mut lsp = Lsp::tcl();
+    for (flags, folds) in [(" -frame own", true), ("", false)] {
+        let uri = unique_uri("tcl");
+        lsp.open_ready_lang(&uri, &block(flags), "tcl8.6");
+        let result = lsp.execute_command("tcl-lsp.optimiseDocument", json!([uri, "full"]));
+        assert_eq!(!source(&result).contains("puts other"), folds, "{result:?}");
+    }
+
+    let root = std::env::temp_dir().join(format!(
+        "tcl-lsp-e2e-opt-stub-sidecar-{}-{}",
+        std::process::id(),
+        line!()
+    ));
+    std::fs::create_dir_all(&root).expect("workspace root");
+    std::fs::write(
+        root.join("tcl8.6.tcl.stubs"),
+        "stub db_query {sql} -frame own\n",
+    )
+    .expect("sidecar");
+    let path = root.join("case.tcl");
+    std::fs::write(&path, body).expect("document");
+    let mut lsp = Lsp::at_workspace_root(&root);
+    let uri = format!("file://{}", path.to_string_lossy());
+    lsp.open_ready_lang(&uri, body, "tcl8.6");
+    let result = lsp.execute_command("tcl-lsp.optimiseDocument", json!([uri, "full"]));
+    std::fs::remove_dir_all(&root).ok();
+    assert!(source(&result).contains("puts five"), "{result:?}");
+    assert!(!source(&result).contains("puts other"), "{result:?}");
+}
+
 #[test]
 fn optimise_document_preserves_set_only_tk_profile() {
     // Tk is a valid additive dialect surface, but it is intentionally absent

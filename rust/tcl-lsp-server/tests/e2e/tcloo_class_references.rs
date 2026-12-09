@@ -213,3 +213,41 @@ fn class_rename_rewrites_introspection_and_objdefine_class_words_2600() {
         src.replace("Widget", "Gadget")
     );
 }
+
+// #2584 — a class created under a substituted name.
+
+const DYNAMIC_CLASS_SRC: &str = "foreach n {A B C} {\n    oo::class create $n {\n        method start {} { return 0 }\n    }\n}\nset a [A new]\n$a start\n";
+
+/// The #2584 repro with a call. The `$n` word is a read of the loop
+/// variable, so it carries no class lens: References there answers for `n`.
+/// `A new` still resolves to the class the loop creates, and the literal
+/// method word keeps its lens. tclsh 8.6.18 and 9.0.5 run the program.
+#[test]
+fn substituted_class_name_has_no_class_lens_2584() {
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("tcl");
+    lsp.open_ready(&uri, DYNAMIC_CLASS_SRC);
+
+    let lenses = match lsp.code_lens(&uri) {
+        Value::Array(a) => a,
+        other => panic!("expected lenses: {other:?}"),
+    };
+    let lines: Vec<i64> = lenses
+        .iter()
+        .filter_map(|l| l["range"]["start"]["line"].as_i64())
+        .collect();
+    assert_eq!(
+        lines,
+        [2],
+        "only the method word is a lens anchor: {lenses:?}"
+    );
+
+    let variable: std::collections::BTreeSet<(String, i64, i64)> = [(0, 8), (1, 21)]
+        .into_iter()
+        .map(|(l, c)| (uri.clone(), l, c))
+        .collect();
+    assert_eq!(sites(&lsp.references(&uri, 1, 22, true)), variable);
+
+    let class = sites(&lsp.references(&uri, 5, 7, true));
+    assert!(class.contains(&(uri.clone(), 5, 7)), "{class:?}");
+}
