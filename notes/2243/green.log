@@ -1,0 +1,20 @@
+== green on 1c7051f53c 
+lsp-db test exit 0
+test compiler_check_memo_reads_taints_with_their_own_unit ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.47s
+e2e test exit 0
+test diagnostics::startup_argc_stays_clean_beside_tainted_argv_words ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1779 filtered out; finished in 1.63s
+tmp/tcllib-2.0/modules/imap4/imap4.tcl  auto     1375:1      1374:0      hint      W112           Trailing whitespace
+tmp/tcllib-2.0/modules/imap4/imap4.tcl  auto     -           -           -         optimiser(27)  [suppressed: optimiser-off] optimiser not run on this surface
+tmp/tcllib-2.0/modules/imap4/imap4.tcl  auto     215:15      214:14      hint      O100           [suppressed: optimiser-off] condition in block while_header_2 is a constant true — take target `while_body_3`
+tmp/tcllib-2.0/modules/imap4/imap4.tcl  auto     1187:15     1186:14     hint      O100           [suppressed: optimiser-off] condition in block while_header_5 is a constant true — take target `while_body_6`
+FILE                                    DIALECT  RUN_EXIT  DIAGNOSTICS  SUPPRESSED  SHOWN
+tmp/tcllib-2.0/modules/imap4/imap4.tcl  auto     1         36           3           39
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-09T00:31:19Z  fresh (newest source rust/tcl-lsp-db/src/lib.rs 2026-12-09T00:28:47Z)
+lsp run 1: 0 T100; 
+lsp run 2: 0 T100; 
+lsp run 3: 0 T100; 
+lsp run 4: 0 T100; 
+lsp run 5: 0 T100; 
+lsp run 6: 0 T100; 
