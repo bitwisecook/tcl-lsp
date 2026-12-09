@@ -467,6 +467,7 @@ pub const NATIVE_EVAL_IDS: &[Variant] = &[
     v("ListAssign", "lassign"),
     v("ArraySet", "array set"),
     v("BinaryFormat", "binary format"),
+    v("BinaryEncode", "binary encode"),
     v("VariableUnset", "the unbinds behind unset"),
     v("ErrorRaise", "the error completion behind error"),
     v(

@@ -116,6 +116,16 @@ const INCR_TOP_FROM_8_5: &str = "1:expected integer but got \"x\":while executin
 
 const LREPLACE_FROM_8_6: &str = "0:a b c x|0:a b c|0:x|0:a b x c|0:a b c x";
 
+const LREPLACE_INLINE_TO_8_5: &str = "1:list doesn't contain element 5:NONE|\
+     1:list doesn't contain element 5:NONE|1:list doesn't contain element 3:NONE|0:x|\
+     1:list doesn't contain element 5:NONE|0:x a b c";
+
+const LREPLACE_INLINE_FROM_8_6: &str = "0:a b c x|0:a b c x|0:a b c|0:x|0:a b c x|0:x a b c";
+
+const INCR_ARRAY_FROM_8_5: &str = "1:expected integer but got \"x\"|\
+     1:expected integer but got \"abc\"|1:expected integer but got \"abc\"|0:1|\
+     1:expected integer but got \"abc\"|1:can't set \"A\": variable is array";
+
 const VECTORS: &[Vector] = &[
     Vector {
         name: "compiled string is integer",
@@ -205,6 +215,43 @@ const VECTORS: &[Vector] = &[
             "0:a b c x",
             "0:a b c x",
             "0:a b c x",
+        ],
+    },
+    Vector {
+        name: "inline lreplace in a command substitution follows the release",
+        script: "proc sub {first last} {\nset y [lreplace {a b c} $first $last x]\nreturn $y\n}\n\
+                 proc lit {} {\nset y [lreplace {a b c} 5 6 x]\nreturn $y\n}\n\
+                 proc lit3 {} {\nset y [lreplace {a b c} 3 3]\nreturn $y\n}\n\
+                 proc empty {} {\nset y [lreplace {} 1 1 x]\nreturn $y\n}\n\
+                 set r {}\n\
+                 foreach c {{set y [lreplace {a b c} 5 6 x]} lit lit3 empty {sub 5 6} \
+                 {sub -1 -2}} {\n\
+                 set rc [catch $c m]\n\
+                 lappend r [expr {$rc ? \"$rc:$m:$::errorCode\" : \"$rc:$m\"}]\n}\n\
+                 puts [join $r |]\n",
+        want: [
+            LREPLACE_INLINE_TO_8_5,
+            LREPLACE_INLINE_TO_8_5,
+            LREPLACE_INLINE_FROM_8_6,
+            LREPLACE_INLINE_FROM_8_6,
+            LREPLACE_INLINE_FROM_8_6,
+        ],
+    },
+    Vector {
+        name: "incr of an array element or an array reads its operands in the release's order",
+        script: "proc p {} {\narray set A {k x}\nset r {}\n\
+                 foreach c {{incr A(k) abc} {incr A(zz) abc} {incr nope abc} {incr A(zz) 1} \
+                 {incr A abc} {incr A 1}} {\nset rc [catch $c m]\nlappend r $rc:$m\n}\n\
+                 return [join $r |]\n}\nputs [p]\n",
+        want: [
+            "1:expected integer but got \"abc\"|1:expected integer but got \"abc\"|\
+             1:expected integer but got \"abc\"|\
+             1:can't read \"A(zz)\": no such element in array|\
+             1:expected integer but got \"abc\"|1:can't read \"A\": variable is array",
+            INCR_ARRAY_FROM_8_5,
+            INCR_ARRAY_FROM_8_5,
+            INCR_ARRAY_FROM_8_5,
+            INCR_ARRAY_FROM_8_5,
         ],
     },
     Vector {
