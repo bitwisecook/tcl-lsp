@@ -101,22 +101,11 @@ pub(crate) fn class_object_command(
     name: &str,
     offset: u32,
 ) -> Option<String> {
-    class_command_among(analysis, name, offset, &|_| false)
-}
-
-/// [`class_object_command`], also admitting the `extra` qualified classes a
-/// caller already proved exist elsewhere in the workspace — a pure-consumer
-/// document records no `ClassDef` for them.
-pub(crate) fn class_command_among(
-    analysis: &AnalysisResult,
-    name: &str,
-    offset: u32,
-    extra: &dyn Fn(&str) -> bool,
-) -> Option<String> {
-    let is_class =
-        |candidate: &str| analysis.all_classes.contains_key(candidate) || extra(candidate);
     if name.starts_with("::") {
-        return is_class(name).then(|| name.to_owned());
+        return analysis
+            .all_classes
+            .get_key_value(name)
+            .map(|(key, _)| key.clone());
     }
     let ns = crate::definition::namespace_context_at(
         &analysis.global_scope,
@@ -125,12 +114,12 @@ pub(crate) fn class_command_among(
     );
     let aliases = super::explicit_import_aliases(analysis);
     crate::definition::resolved_command_name(analysis, &ns, name, &|candidate| {
-        is_class(candidate)
+        analysis.all_classes.contains_key(candidate)
             || analysis.all_procs.contains_key(candidate)
             || aliases.contains_key(candidate)
     })
     .map(|found| aliases.get(&found).cloned().unwrap_or(found))
-    .filter(|found| is_class(found))
+    .filter(|found| analysis.all_classes.contains_key(found))
 }
 
 /// Find a method installed directly on a known class object. A literal
@@ -457,7 +446,7 @@ fn external_call_sites(
             == DeclaredMemberVisibility::Public.as_str(),
         callbacks_only: false,
         object_overrides: ObjectOverrides::Include,
-        workspace_class: &|_| false,
+        workspace: None,
     };
     let mut out: Vec<Span> = Vec::new();
     let mut seen: FxHashSet<(u32, u32)> = FxHashSet::default();

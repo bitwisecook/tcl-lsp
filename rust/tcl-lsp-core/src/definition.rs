@@ -1628,26 +1628,45 @@ pub(crate) fn receiver_instance_class_at<'a>(
 /// The class whose new instance the constructor substitution `receiver`
 /// evaluates to at `offset` — `[C new …]` / `[C create NAME …]` — so `[C
 /// new] m` dispatches `m` on that instance exactly as `$v m` does after `set
-/// v [C new]` (#2596).  Only a class this document records; see
-/// [`constructed_class_among`].
+/// v [C new]` (#2596).  Only a class this document records, resolved from
+/// the document alone; see [`constructed_class_among`].
 pub(crate) fn constructed_instance_class<'a>(
     analysis: &'a AnalysisResult,
     receiver: &str,
     offset: u32,
 ) -> Option<&'a String> {
-    let class_q = constructed_class_among(analysis, receiver, offset, &|_| false)?;
+    let class_q = constructed_class_among(analysis, receiver, offset, None)?;
     analysis
         .all_classes
         .get_key_value(&class_q)
         .map(|(key, _)| key)
 }
 
-/// The class a constructor substitution `receiver` makes at `offset`, among
-/// this document's classes and the `workspace` ones a caller already proved.
+/// What the rest of the program defines under a qualified command name, so a
+/// written class head resolves as Tcl's own lookup would across files.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum WorkspaceCommand {
+    /// A class.
+    Class,
+    /// Any other command — a proc, or a name an import, alias or rename
+    /// introduces — which shadows a class further down the lookup.
+    Other,
+}
+
+/// The class a constructor substitution `receiver` makes at `offset`.
 ///
-/// `C` resolves as a written class command does at `offset` (namespace and
-/// explicit import aware).  For a class this document records, the word must
-/// be a manufacturer of its definer family that external dispatch reaches
+/// `C` resolves as Tcl looks up a written command at `offset`: the current
+/// namespace, its `namespace path`, then the global namespace, with an
+/// explicit import of the class honoured.  `workspace` says what the other
+/// files define.  Without it only the candidate Tcl tries first is settled —
+/// a later one is reached only when no file defines the earlier ones, which
+/// one document cannot know — so `[Kid new]` inside `namespace eval other`
+/// is the global `::Kid`'s only with the program in view.  With it, the first
+/// candidate this document or `workspace` defines wins, and it must be a
+/// class.
+///
+/// For a class this document records, the word must be a manufacturer of its
+/// definer family that external dispatch reaches
 /// ([`AnalysisResult::class_manufacturer_method`]).  A workspace class's
 /// family is unknown here, so — as the analyser types `set v [C new]` for
 /// one — any registry manufacturer word counts.  Registry data throughout;
@@ -1657,17 +1676,48 @@ pub(crate) fn constructed_class_among(
     analysis: &AnalysisResult,
     receiver: &str,
     offset: u32,
-    workspace: &dyn Fn(&str) -> bool,
+    workspace: Option<&dyn Fn(&str) -> Option<WorkspaceCommand>>,
 ) -> Option<String> {
     let (command, words) = tcl_compiler::value_shapes::parse_command_substitution_with_config(
         receiver,
         dialect_config(analysis),
     )?;
-    let class_q = crate::references::class_command_among(analysis, &command, offset, workspace)?;
+    let ns = namespace_context_at(
+        &analysis.global_scope,
+        offset,
+        &analysis.namespace_overrides,
+    );
+    let path = analysis
+        .namespace_paths
+        .get(&ns)
+        .map_or(&[][..], Vec::as_slice);
+    let aliases = crate::references::explicit_import_aliases(analysis);
+    let is_local_class = |candidate: &str| analysis.all_classes.contains_key(candidate);
+    let is_local_command = |candidate: &str| {
+        is_local_class(candidate)
+            || analysis.all_procs.contains_key(candidate)
+            || aliases.contains_key(candidate)
+    };
+    let mut candidates =
+        tcl_syntax::naming::command_resolution_candidates(&ns, path, &command).into_iter();
+    let found = match workspace {
+        None => candidates
+            .next()
+            .filter(|candidate| is_local_command(candidate))?,
+        Some(other_files) => candidates
+            .find(|candidate| is_local_command(candidate) || other_files(candidate).is_some())?,
+    };
+    let class_q = aliases.get(&found).cloned().unwrap_or(found);
+    let is_class = is_local_class(&class_q)
+        || workspace
+            .is_some_and(|other_files| other_files(&class_q) == Some(WorkspaceCommand::Class));
+    if !is_class {
+        return None;
+    }
     let word = words.first()?;
     let registry =
         crate::registry_for_dialect_profile(crate::profile_for_dialect(&analysis.dialect));
-    let constructs = if analysis.all_classes.contains_key(&class_q) {
+    let constructs = if is_local_class(&class_q) {
         analysis
             .class_manufacturer_method(registry, &class_q, word)
             .is_some()
@@ -1887,24 +1937,12 @@ fn workspace_classmethod_class(
     receiver: &str,
     method: &str,
 ) -> Option<String> {
-    workspace_receiver_class(workspace, receiver, &|index, candidate| {
-        class_side_member_owner(index, candidate, method)
-    })
-}
-
-/// The first written-command candidate for `receiver` that `owner` accepts,
-/// in the two tiers [`workspace_classmethod_class`] documents.
-fn workspace_receiver_class(
-    workspace: &WorkspaceReceiver<'_>,
-    receiver: &str,
-    owner: &dyn Fn(&crate::workspace_index::WorkspaceIndex, &str) -> Option<String>,
-) -> Option<String> {
     let index = workspace.index;
     let candidates =
         tcl_syntax::naming::bareword_resolution_candidates(workspace.namespace, receiver);
     // Tier 1 — lexical, in Tcl's resolution order.
     for cand in &candidates {
-        if let Some(hit) = owner(index, cand) {
+        if let Some(hit) = class_side_member_owner(index, cand, method) {
             return Some(hit);
         }
     }
@@ -1914,54 +1952,13 @@ fn workspace_receiver_class(
     for cand in &candidates {
         let linked = index.resolve_command_target(cand);
         if linked != *cand
-            && let Some(hit) = owner(index, &linked)
+            && let Some(hit) = class_side_member_owner(index, &linked, method)
         {
             return Some(hit);
         }
     }
     let imported = index.resolve_wildcard_import(receiver, &candidates, workspace.call)?;
-    owner(index, &imported)
-}
-
-/// [`receiver_instance_class_at`], then — for a constructor substitution on a
-/// class only the workspace index knows — [`workspace_constructed_class`].
-pub(crate) fn receiver_instance_class_in_workspace(
-    analysis: &AnalysisResult,
-    receiver: &str,
-    is_dollar: bool,
-    offset: u32,
-    workspace: Option<WorkspaceReceiver<'_>>,
-) -> Option<String> {
-    receiver_instance_class_at(analysis, receiver, is_dollar, offset)
-        .cloned()
-        .or_else(|| workspace_constructed_class(&workspace?, analysis, receiver))
-}
-
-/// [`constructed_class_among`] for a class only the workspace index knows:
-/// the constructor substitution's head names no command this document
-/// records, and resolves through the workspace tiers to exactly one indexed
-/// class (#2596).
-pub(crate) fn workspace_constructed_class(
-    workspace: &WorkspaceReceiver<'_>,
-    analysis: &AnalysisResult,
-    receiver: &str,
-) -> Option<String> {
-    let (command, words) = tcl_compiler::value_shapes::parse_command_substitution_with_config(
-        receiver,
-        dialect_config(analysis),
-    )?;
-    let registry =
-        crate::registry_for_dialect_profile(crate::profile_for_dialect(&analysis.dialect));
-    if !registry.is_manufacturer_method(words.first()?) {
-        return None;
-    }
-    let local = |candidate: &str| {
-        analysis.all_classes.contains_key(candidate) || analysis.all_procs.contains_key(candidate)
-    };
-    if resolved_command_name(analysis, workspace.namespace, &command, &local).is_some() {
-        return None;
-    }
-    workspace_receiver_class(workspace, &command, &unique_class_named)
+    class_side_member_owner(index, &imported, method)
 }
 
 /// The qualified name of the class `candidate` names, when the workspace has
@@ -1981,7 +1978,19 @@ fn class_side_member_owner(
     candidate: &str,
     method: &str,
 ) -> Option<String> {
-    let class_q = unique_class_named(index, candidate)?;
+    let mut named = index
+        .classes_named(candidate)
+        .into_iter()
+        .map(|c| c.qualified_name.clone())
+        .collect::<std::collections::BTreeSet<_>>()
+        .into_iter();
+    // Exactly one indexed class may answer: two same-named classes leave the
+    // receiver genuinely ambiguous, and guessing one is a namespace-blind
+    // match.
+    let class_q = named.next()?;
+    if named.next().is_some() {
+        return None;
+    }
     (!index
         .class_method_dispatch_chain(
             &class_q,
@@ -1992,21 +2001,47 @@ fn class_side_member_owner(
     .then_some(class_q)
 }
 
-/// The qualified name of the one indexed class `candidate` names.  Exactly
-/// one may answer: two same-named classes leave the receiver genuinely
-/// ambiguous, and guessing one is a namespace-blind match.
-fn unique_class_named(
-    index: &crate::workspace_index::WorkspaceIndex,
-    candidate: &str,
+/// [`receiver_instance_class_at`], then — for a constructor substitution the
+/// document alone cannot settle — [`workspace_constructed_class`].
+pub(crate) fn receiver_instance_class_in_workspace(
+    analysis: &AnalysisResult,
+    receiver: &str,
+    is_dollar: bool,
+    offset: u32,
+    workspace: Option<WorkspaceReceiver<'_>>,
 ) -> Option<String> {
-    let mut named = index
-        .classes_named(candidate)
-        .into_iter()
-        .map(|c| c.qualified_name.clone())
-        .collect::<std::collections::BTreeSet<_>>()
-        .into_iter();
-    let class_q = named.next()?;
-    named.next().is_none().then_some(class_q)
+    receiver_instance_class_at(analysis, receiver, is_dollar, offset)
+        .cloned()
+        .or_else(|| workspace_constructed_class(&workspace?, analysis, receiver, offset))
+}
+
+/// [`constructed_class_among`] with the workspace index answering for every
+/// other file, for a constructor substitution this document cannot settle
+/// alone (#2596): a class only the workspace knows, or a head whose nearer
+/// candidates another file could define.
+///
+/// A class this document declares is left to the document's own resolution
+/// ([`constructed_instance_class`]), which every single-document scan shares:
+/// answering it here from a fallback those scans abstain on would name a
+/// target whose references leave out the cursor's own call.
+pub(crate) fn workspace_constructed_class(
+    workspace: &WorkspaceReceiver<'_>,
+    analysis: &AnalysisResult,
+    receiver: &str,
+    offset: u32,
+) -> Option<String> {
+    let index = workspace.index;
+    let kind = |candidate: &str| {
+        if index.classes_named(candidate).is_empty() {
+            index
+                .workspace_command_exists(candidate)
+                .then_some(WorkspaceCommand::Other)
+        } else {
+            Some(WorkspaceCommand::Class)
+        }
+    };
+    let class_q = constructed_class_among(analysis, receiver, offset, Some(&kind))?;
+    (!analysis.all_classes.contains_key(&class_q)).then_some(class_q)
 }
 
 /// The command name a word written at `cursor_off` actually reaches once the

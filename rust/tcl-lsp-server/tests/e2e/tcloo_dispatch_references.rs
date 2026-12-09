@@ -373,3 +373,72 @@ fn constructor_substitution_receiver_across_a_line_continuation_2596() {
         src.replace("greet", "hello")
     );
 }
+
+const XF_SHADOW_PROC_SRC: &str = "oo::class create Actual {\n    method greet {} { return a }\n}\nnamespace eval other {\n    proc Kid {args} { return [Actual new] }\n}\n";
+
+/// A workspace proc shadows a class just as a class does: inside `namespace
+/// eval other`, `Kid` is the third file's `::other::Kid` proc.  The files
+/// sourced together print `b a` under tclsh 8.6.18, 9.0.5 and 9.1.0, before
+/// and after the rename.
+#[test]
+fn consumer_constructor_substitution_respects_workspace_procs_2596() {
+    let mut lsp = Lsp::tcl();
+    let a = unique_uri("tcl");
+    let d = unique_uri("tcl");
+    let b = unique_uri("tcl");
+    lsp.open_ready(&a, XF_CLASSES_SRC);
+    lsp.open_ready(&d, XF_SHADOW_PROC_SRC);
+    lsp.open_ready(&b, XF_AMBIGUOUS_CONSUMER_SRC);
+    let base = at(&b, &[(0, 16)]);
+    assert_eq!(sites(&lsp.references(&a, 1, 11, false)), base);
+    let (title, lens_sites) = lens_title_and_sites(&resolve_lens_on_line(&mut lsp, &a, 1));
+    assert_eq!(title, "1 reference");
+    assert_eq!(lens_sites, base);
+    assert_ne!(sites(&lsp.definition(&b, 2, 21)), at(&a, &[(1, 11)]));
+    let edits = rename_edits(&lsp.rename(&a, 1, 11, "hello"));
+    assert_eq!(
+        apply_edits(XF_AMBIGUOUS_CONSUMER_SRC, &edits, &b),
+        XF_AMBIGUOUS_CONSUMER_SRC.replacen("greet", "hello", 1)
+    );
+    assert_eq!(
+        apply_edits(XF_SHADOW_PROC_SRC, &edits, &d),
+        XF_SHADOW_PROC_SRC
+    );
+}
+
+const MIXED_SRC: &str = "oo::class create Kid {\n    method greet {} { return k }\n}\nputs [[Kid new] greet]\nnamespace eval other {\n    puts [[Kid new] greet]\n}\n";
+
+/// A document that declares `::Kid` and also calls `[Kid new] greet` inside
+/// `namespace eval other`, where a second file declares `::other::Kid`: the
+/// files print `k o` under tclsh 8.6.18, 9.0.5 and 9.1.0, before and after
+/// either rename.
+#[test]
+fn mixed_document_constructor_substitution_follows_the_program_2596() {
+    let mut lsp = Lsp::tcl();
+    let a = unique_uri("tcl");
+    let c = unique_uri("tcl");
+    lsp.open_ready(&a, MIXED_SRC);
+    lsp.open_ready(&c, XF_OTHER_KID_SRC);
+    let kid = at(&a, &[(3, 16)]);
+    assert_eq!(sites(&lsp.references(&a, 1, 11, false)), kid);
+    let (title, lens_sites) = lens_title_and_sites(&resolve_lens_on_line(&mut lsp, &a, 1));
+    assert_eq!(title, "1 reference");
+    assert_eq!(lens_sites, kid);
+    let edits = rename_edits(&lsp.rename(&a, 1, 11, "hello"));
+    assert_eq!(
+        apply_edits(MIXED_SRC, &edits, &a),
+        MIXED_SRC.replacen("greet", "hello", 2)
+    );
+    assert_eq!(apply_edits(XF_OTHER_KID_SRC, &edits, &c), XF_OTHER_KID_SRC);
+    assert_eq!(sites(&lsp.definition(&a, 5, 21)), at(&c, &[(2, 15)]));
+    assert_eq!(sites(&lsp.references(&a, 5, 21, false)), at(&a, &[(5, 20)]));
+    let edits = rename_edits(&lsp.rename(&a, 5, 21, "hello"));
+    assert_eq!(
+        apply_edits(MIXED_SRC, &edits, &a),
+        "oo::class create Kid {\n    method greet {} { return k }\n}\nputs [[Kid new] greet]\nnamespace eval other {\n    puts [[Kid new] hello]\n}\n"
+    );
+    assert_eq!(
+        apply_edits(XF_OTHER_KID_SRC, &edits, &c),
+        XF_OTHER_KID_SRC.replace("greet", "hello")
+    );
+}

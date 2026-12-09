@@ -156,9 +156,8 @@ use crate::hover::find_word_span_at_position;
 
 mod object_methods;
 pub(crate) use object_methods::{
-    ObjectMethodSpans, class_command_among, class_object_command, class_object_method,
-    object_method_spans, object_method_spans_checked, object_method_target_at_cursor,
-    object_method_target_for_decl,
+    ObjectMethodSpans, class_object_command, class_object_method, object_method_spans,
+    object_method_spans_checked, object_method_target_at_cursor, object_method_target_for_decl,
 };
 
 /// Byte spans of every call site the namespace-aware proc resolver
@@ -2161,10 +2160,10 @@ pub(crate) fn destructor_next_chain_references(
 /// instead.  Empty when `method` is not a classmethod, or the caller has no
 /// workspace index.
 ///
-/// `target` is `(class_q, method, is_classmethod)`.  `workspace_class` answers
-/// whether a qualified name is a class anywhere in the workspace, so a
-/// constructor receiver (`[Kid new] m`) resolves its class against every
-/// class Tcl could reach, not only the target's family.
+/// `target` is `(class_q, method, is_classmethod)`.  `workspace` says what
+/// each qualified name is in the other workspace files — a class, another
+/// command, or nothing — so a constructor receiver (`[Kid new] m`) resolves
+/// its head as Tcl would across the whole program.
 #[must_use]
 pub fn obj_method_call_sites(
     source: &str,
@@ -2172,7 +2171,7 @@ pub fn obj_method_call_sites(
     analysis: &AnalysisResult,
     target: (&str, &str, bool),
     classmethod_class_names: &[String],
-    workspace_class: &dyn Fn(&str) -> bool,
+    workspace: &dyn Fn(&str) -> Option<crate::definition::WorkspaceCommand>,
 ) -> Vec<tcl_lexer::Span> {
     obj_method_sites(
         source,
@@ -2181,7 +2180,7 @@ pub fn obj_method_call_sites(
         target,
         classmethod_class_names,
         false,
-        workspace_class,
+        Some(workspace),
     )
 }
 
@@ -3685,7 +3684,7 @@ fn find_obj_method_call_sites_with_extra_cmd_names(
         (class_q, method, is_classmethod),
         extra_cmd_names,
         false,
-        &|_| false,
+        None,
     )
 }
 
@@ -3707,7 +3706,7 @@ fn obj_method_callback_sites(
         (class_q, method, is_classmethod),
         &[],
         true,
-        &|_| false,
+        None,
     )
 }
 
@@ -3718,7 +3717,7 @@ fn obj_method_sites(
     target: (&str, &str, bool),
     extra_cmd_names: &[String],
     callbacks_only: bool,
-    workspace_class: &dyn Fn(&str) -> bool,
+    workspace: Option<&dyn Fn(&str) -> Option<crate::definition::WorkspaceCommand>>,
 ) -> Vec<tcl_lexer::Span> {
     let (class_q, method, is_classmethod) = target;
     // [incr Tcl] class-scoped `proc`s land in the same `class_methods`
@@ -3767,7 +3766,7 @@ fn obj_method_sites(
         callback_dispatch_allowed: externally_exported(analysis, class_q, method, is_classmethod),
         callbacks_only,
         object_overrides: ObjectOverrides::Exclude,
-        workspace_class,
+        workspace,
     };
 
     let mut sink = SpanSink {
@@ -3887,7 +3886,7 @@ struct CommandReceivers {
 /// Half-building it here, by treating every exported command as
 /// imported regardless of definition order, would invent aliases the runtime
 /// never created.  A pattern containing any glob metacharacter is skipped.
-fn explicit_import_aliases(analysis: &AnalysisResult) -> FxHashMap<String, String> {
+pub(crate) fn explicit_import_aliases(analysis: &AnalysisResult) -> FxHashMap<String, String> {
     analysis
         .namespace_imports
         .iter()
@@ -4073,10 +4072,10 @@ struct ObjMethodScan<'a> {
     /// `method` counts: the per-object member is layered in front of the class
     /// chain, so such a call reaches it, not the class's definition.
     object_overrides: ObjectOverrides,
-    /// Whether a qualified name is a class another workspace document
-    /// declares, so a constructor head resolves as Tcl would: `Kid` inside
-    /// `namespace eval other` is a cross-file `::other::Kid`, never `::Kid`.
-    workspace_class: &'a dyn Fn(&str) -> bool,
+    /// What the other workspace files define, when the caller knows: a
+    /// constructor head ([`crate::definition::constructed_class_among`])
+    /// resolves past its first lookup candidate only with this in view.
+    workspace: Option<&'a dyn Fn(&str) -> Option<crate::definition::WorkspaceCommand>>,
 }
 
 impl ObjMethodScan<'_> {
@@ -4242,7 +4241,7 @@ fn direct_object_method_span(
                     ctx.analysis,
                     receiver,
                     offset,
-                    &|c| ctx.receivers.constructed_classes.contains(c) || (ctx.workspace_class)(c),
+                    ctx.workspace,
                 )
                 .is_some_and(|class_q| ctx.receivers.constructed_classes.contains(&class_q))
             {

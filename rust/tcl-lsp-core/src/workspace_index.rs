@@ -5217,6 +5217,13 @@ impl WorkspaceIndex {
             .contains(qualified_name.trim_start_matches("::"))
     }
 
+    /// The `::`-stripped names [`Self::workspace_command_exists`] answers for,
+    /// as one shared view a caller can hand to a worker thread.
+    #[must_use]
+    pub fn workspace_command_names(&self) -> Arc<HashSet<String>> {
+        self.defined_command_names(true)
+    }
+
     /// [`Self::workspace_command_exists`], but a proc, or an `interp alias` /
     /// `rename` / `namespace import` link, whose own declaration is nested
     /// inside another proc's or class's body (so it exists only

@@ -9545,9 +9545,11 @@ struct ConsumerScan {
     /// Class names valid as a bare classmethod-dispatch head; empty for an
     /// instance method.  See [`Backend::classmethod_dispatch_names`].
     classmethod_cmd_names: Vec<String>,
-    /// Every workspace class's qualified name, read once per request, so a
-    /// consumer's constructor receiver resolves against all of them.
+    /// Every workspace class's qualified name and every command name, read
+    /// once per request, so a consumer's constructor receiver resolves its
+    /// head against the whole program.
     workspace_classes: Arc<std::collections::HashSet<String>>,
+    workspace_commands: Arc<std::collections::HashSet<String>>,
 }
 
 /// The document-local inputs [`family_spans_in_document`] scans one document
@@ -16570,10 +16572,13 @@ impl Backend {
         };
         consumer_uris.sort();
         consumer_uris.dedup();
-        let workspace_classes = if consumer_uris.is_empty() {
-            std::collections::HashSet::new()
+        let (workspace_classes, workspace_commands) = if consumer_uris.is_empty() {
+            (Arc::default(), Arc::default())
         } else {
-            index.all_class_qnames()
+            (
+                Arc::new(index.all_class_qnames()),
+                index.workspace_command_names(),
+            )
         };
         drop(index);
         Some(ConsumerScan {
@@ -16581,7 +16586,8 @@ impl Backend {
             family_uris,
             consumer_uris,
             classmethod_cmd_names,
-            workspace_classes: Arc::new(workspace_classes),
+            workspace_classes,
+            workspace_commands,
         })
     }
 
@@ -16608,6 +16614,7 @@ impl Backend {
         let method_owned = method.to_owned();
         let classmethod_cmd_names = plan.classmethod_cmd_names.clone();
         let workspace_classes = Arc::clone(&plan.workspace_classes);
+        let workspace_commands = Arc::clone(&plan.workspace_commands);
         let spans: Vec<tcl_lexer::Span> = crate::rt::spawn_blocking(move || {
             // Resolved once for the whole closure rather than per class in the
             // family — the profile is a pure function of `dialect`.
@@ -16620,7 +16627,15 @@ impl Backend {
                     &analysis,
                     (cq, &method_owned, is_classmethod),
                     &classmethod_cmd_names,
-                    &|candidate| workspace_classes.contains(candidate),
+                    &|candidate| {
+                        if workspace_classes.contains(candidate) {
+                            Some(core_definition::WorkspaceCommand::Class)
+                        } else {
+                            workspace_commands
+                                .contains(candidate.trim_start_matches("::"))
+                                .then_some(core_definition::WorkspaceCommand::Other)
+                        }
+                    },
                 ));
             }
             all
