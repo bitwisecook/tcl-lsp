@@ -30,3 +30,13 @@ repeat` and `lindex` containers silent (no route); shadow control W113 only. Sui
 C.UTF-8): tcl-compiler 10530, tcl-lsp-core 3712, tcl-cli 353. vt check OK. First rust-check: `clippy::similar_names`
 (`routes`/`routed` in a value_transfer unit test) -> renamed `count`; then rust-check and prep-pr pass.
 When #2387 (#2868) and #2437 (#2877) merge, merge rust in: the W230 KCS paragraph both rewrite will conflict.
+
+## Codex P2 on PR #2883 (nested declared command)
+
+Real: `SubstitutionRoutes::evaluate` checked only the outer head against the document's declarations; the driver
+resolved nested heads against the registry alone. Fix `b02b4c75`: `LatticeDriver` carries an optional
+`DocumentCommandSurface` (set only by SubstitutionRoutes) and `trusted()` refuses a declared name, so the head guard
+went. `codex-p2-run.txt`: red (HEAD~1 value_transfer.rs) test fails at tests.rs:2232 and both surfaces report W232 at
+5:40 of `w2438_stub.tcl`; green: gone, `w2438_nested.tcl` (no stub) still W232 1:40. W230 7:11 (`set l [split …]`
+under the stub) stays on both, as on rust: finding C195. Suites tcl-compiler 10530, tcl-lsp-core 3712, tcl-cli 353;
+rust-check and prep-pr pass. Pushed; replied 4853322130 on thread 4852591988 and resolved; PR body updated.
