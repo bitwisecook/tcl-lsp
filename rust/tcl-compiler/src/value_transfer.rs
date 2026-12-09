@@ -2723,10 +2723,8 @@ impl<'a> LatticeDriver<'a> {
     /// for itself is one of the module's own bindings
     /// ([`crate::command_binding::ModuleCommandMutations::with_document_declarations`]).
     pub(crate) fn trusted(&self, head: &str) -> bool {
-        self.folds.is_some_and(|f| match f.trust {
-            FoldTrust::WholeModule => f.mutations.trusts(head),
-            FoldTrust::ObservedBindings => f.mutations.observed_binding_is_the_builtin(head),
-        })
+        self.folds
+            .is_some_and(|f| f.mutations.builtin_verdict(head, f.trust).trusted())
     }
 
     /// The first command binding a declared implementation's answer rests on

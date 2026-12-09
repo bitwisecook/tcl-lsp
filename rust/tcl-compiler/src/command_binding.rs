@@ -5007,7 +5007,46 @@ impl ModuleCommandMutations {
     /// semantics.
     #[must_use]
     pub fn trusts(&self, command_name: &str) -> bool {
-        !self.dynamic && self.observed_binding_is_the_builtin(command_name)
+        self.builtin_verdict(command_name, crate::sccp::FoldTrust::WholeModule)
+            .trusted()
+    }
+
+    /// Who the builtin `command_name` is under this whole-module summary,
+    /// asked with `stance`: the summary's projection of
+    /// [`crate::realm::HeadVerdict`]. A rebinding whose subject this scan
+    /// could not name may have moved it ([`crate::realm::HeadVerdict::Rebound`],
+    /// unresolvable); a shadowing `proc`, a `rename` or alias onto it, an
+    /// import into a namespace this scan could not enumerate, or a document
+    /// declaration of it moves it to a nameable binding; under
+    /// [`crate::sccp::FoldTrust::WholeModule`] the unbounded top, which names
+    /// no subject, leaves it [`crate::realm::HeadVerdict::Unknown`].
+    #[must_use]
+    pub fn builtin_verdict(
+        &self,
+        command_name: &str,
+        stance: crate::sccp::FoldTrust,
+    ) -> crate::realm::HeadVerdict {
+        let key = nqn(command_name);
+        // A rebinding whose subject this scan could not name may have moved
+        // *this* name, so nothing is claimable (#2168). Deliberately not the
+        // whole of `dynamic`, which also rises for effects that rebind nothing
+        // and whose folds #2164 measured as worth keeping.
+        if self.rebinding_subjects != RebindingSubjects::AllNameable {
+            return crate::realm::HeadVerdict::Rebound {
+                key,
+                resolvable: false,
+            };
+        }
+        if self.import_shadowed(command_name) || self.names.contains(&key) {
+            return crate::realm::HeadVerdict::Rebound {
+                key,
+                resolvable: true,
+            };
+        }
+        if stance == crate::sccp::FoldTrust::WholeModule && self.dynamic {
+            return crate::realm::HeadVerdict::Unknown;
+        }
+        crate::realm::HeadVerdict::Builtin(key)
     }
 
     /// The **named-subject** half of [`Self::trusts`]: whether the module's
@@ -5026,13 +5065,8 @@ impl ModuleCommandMutations {
     /// every file that mentions a command the registry does not know.
     #[must_use]
     pub fn observed_binding_is_the_builtin(&self, command_name: &str) -> bool {
-        // A rebinding whose subject this scan could not name may have moved
-        // *this* name, so nothing is claimable (#2168). Deliberately not the
-        // whole of `dynamic`, which also rises for effects that rebind nothing
-        // and whose folds #2164 measured as worth keeping.
-        self.rebinding_subjects == RebindingSubjects::AllNameable
-            && !self.import_shadowed(command_name)
-            && !self.names.contains(&nqn(command_name))
+        self.builtin_verdict(command_name, crate::sccp::FoldTrust::ObservedBindings)
+            .trusted()
     }
 
     /// Whether any body runs in a namespace chosen at run time while naming a
