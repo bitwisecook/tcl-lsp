@@ -128,6 +128,22 @@ scan, while a literal seed survives it (`bump n` keeps `name = n`). The
 seeds are withdrawn where a dispatch word such as `$cmd` then cannot be
 enumerated, as an unenumerable dispatch word always withdraws them.
 
+### A procedure the unit never enters
+
+A procedure is seeded only if the unit's own code can enter it
+(`CallSiteEvidence::is_entered`). The evidence records which procedures call
+each callee, and whether code that runs without being called calls it: the
+top level, a body unit or a method. A procedure is entered when a chain of
+recorded calls reaches it from such code. A library file whose procedures
+only call each other has no such chain. Self or mutual recursion, a cycle,
+or a procedure called only by one nothing calls are all entered from
+another file, with arguments no call in this one names (#2522).
+`slice_for` answers the question over the whole project table, where the
+callers' own callers are still present, and the sliced callee carries the
+answer. Body units count as code that runs uncalled. That includes a static
+`uplevel` body inside a procedure, which runs only when its procedure does,
+so this view over-reports entry there.
+
 ## Known residual gaps
 
 - **Cross-file callers** of a plain (non-`package provide`) file that

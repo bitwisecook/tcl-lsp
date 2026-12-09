@@ -2349,3 +2349,46 @@ fn opt_seeds_parameters_with_what_the_callee_receives() {
     let optimised = statements_of(&opt_under(kept, "9.0"));
     assert!(optimised.contains("return kept"), "{optimised}");
 }
+
+/// A library file, whose procedures only each other or nothing in the file
+/// call, is loaded by a program that makes the first call; `tcl opt` sees
+/// only the library, so no call in it bounds a parameter (#2522). Mutual
+/// recursion, a three-procedure cycle and a procedure called only by one
+/// nothing calls each keep their parameters unknown, and the program prints
+/// and exits alike before and after under tclsh 8.4 to 9.1. A library whose
+/// own top level calls in still seeds.
+#[test]
+fn opt_seeds_no_procedure_only_its_own_library_calls() {
+    let libraries = [
+        (
+            "proc up {n} {if {$n} {return nonzero}; relay 0}\nproc relay {n} {up $n}\n",
+            "puts [catch {relay 1} m]; puts $m\n",
+        ),
+        (
+            "proc a {n} {b 0}\nproc b {n} {c 0}\nproc c {n} {if {$n} {return c-nonzero}; a 0}\n",
+            "puts [catch {c 1} m]; puts $m\n",
+        ),
+        (
+            "proc a {x} {if {$x} {return yes}; return no}\nproc b {} {a 0}\n",
+            "puts [catch {a maybe} m]; puts $m\n",
+        ),
+        (
+            "proc up {name k} {upvar 1 $name v; incr v; if {$k > 1} {relay v [expr {$k - 1}]}}\n\
+             proc relay {name k} {up $name $k}\n",
+            "set a 0\nup a 3\nputs $a\n",
+        ),
+    ];
+    for (series, tclsh) in tclshs_from("8.4") {
+        for (library, main) in libraries {
+            let optimised = statements_of(&opt_under(library, series));
+            assert_eq!(
+                run_tclsh(&tclsh, &format!("{library}{main}")),
+                run_tclsh(&tclsh, &format!("{optimised}\n{main}")),
+                "tclsh{series}:\n{library}\n---\n{optimised}"
+            );
+        }
+    }
+    let program = "proc a {x} {if {$x} {return yes}; return no}\nproc b {} {a 0}\nputs [b]\n";
+    let optimised = statements_of(&opt_under(program, "9.0"));
+    assert!(!optimised.contains("if {$x}"), "{optimised}");
+}

@@ -86,6 +86,7 @@ unknown after them, and nothing is inlined.
 - Skipped when the constant value contains metacharacters that would change meaning in the target context.
 - Skipped when the read has more than one reaching definition, or a barrier sits between the definition and the read.
 - A parameter is a constant only where every caller passes the same value, read as Tcl passes it: `p "a\tb"` passes three characters, the quotes of a nested `[p "ab"]` are no part of the value, and a call with an expanded `{*}` argument passes nothing known. A loop that may rewrite the parameter, including a `while` or `for` whose condition is a command substitution, leaves it no constant inside the loop or after it (#2386).
+- A parameter takes no caller's value in a procedure the file's own code never enters: one that only its own recursion (direct or through other procedures) or a procedure nothing calls calls. A library file's procedures are entered from the file that loads it (#2522).
 
 ## How to disable
 
