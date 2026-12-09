@@ -36,7 +36,7 @@
 //! and releasing argv can never free a still-referenced result. Immediate free
 //! + retain-into-result is the whole discipline.
 
-use core::ffi::{c_char, c_int, c_void};
+use core::ffi::{c_int, c_void};
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
 
@@ -11673,8 +11673,7 @@ impl Drop for InterpState {
 
 /// A fresh (`rc 0`) string object holding `bytes`.
 pub(crate) fn new_string(bytes: &[u8]) -> *mut TclObj {
-    // SAFETY: `bytes` is a valid readable slice.
-    unsafe { obj::new_string_obj(bytes.as_ptr() as *const c_char, bytes.len() as obj::TclSize) }
+    obj::new_string_bytes(bytes)
 }
 
 /// Collapse every run of two-or-more `:` to a single `::` separator, matching
@@ -11708,18 +11707,9 @@ fn normalize_colons(name: &[u8]) -> Vec<u8> {
     out
 }
 
-/// Copy an object's string rep (shimmering if needed) into owned bytes.
+/// Copy an object's value (shimmering if needed) into owned bytes.
 pub(crate) fn obj_bytes(obj: *mut TclObj) -> Vec<u8> {
-    // SAFETY: `obj` is a live object; `get_string` returns a borrowed pointer
-    // into its (possibly just-generated) string rep, which we copy immediately.
-    unsafe {
-        let mut len: obj::TclSize = 0;
-        let p = obj::get_string(obj, &mut len);
-        if p.is_null() {
-            return Vec::new();
-        }
-        core::slice::from_raw_parts(p as *const u8, len as usize).to_vec()
-    }
+    obj::bytes_of(obj)
 }
 
 /// Build a Tcl error-code value from byte-valued list elements using the
