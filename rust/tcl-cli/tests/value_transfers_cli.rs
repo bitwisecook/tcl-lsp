@@ -3572,6 +3572,7 @@ fn opt_folds_no_substitution_that_leaves_its_script() {
 /// alike before and after; a loop that leaves the parameter alone still
 /// folds it.
 #[test]
+#[ignore = "moves to closed-world surface; see #2850/#2884"]
 fn opt_seeds_parameters_with_what_the_callee_receives() {
     let frozen = [
         "while {[llength $l]} {set l [lrange $l 1 end]}",
