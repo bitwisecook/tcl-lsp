@@ -259,8 +259,9 @@ fn compiled_string(
             Some(Code::Ok)
         }
         // `INST_STR_EQ` for a literal pattern with no glob character, else
-        // `INST_STR_MATCH`, which reads both by character only where either
-        // already is a string.
+        // `INST_STR_MATCH`, which reads both by character units only where
+        // either already is a string, and otherwise as `Tcl_StringCaseMatch`
+        // reads the UTF-8.
         InlineCodegenHookId::StringMatch => {
             let nocase = match argv.len() {
                 4 => false,
@@ -273,15 +274,20 @@ fn compiled_string(
                 && !obj_bytes(pattern)
                     .iter()
                     .any(|b| matches!(b, b'*' | b'?' | b'[' | b'\\'));
-            if !exact
-                && (crate::list::is_string_typed(pattern) || crate::list::is_string_typed(string))
-            {
+            let string_typed = !exact
+                && (crate::list::is_string_typed(pattern) || crate::list::is_string_typed(string));
+            if string_typed {
                 crate::list::read_as_string(pattern);
                 crate::list::read_as_string(string);
             }
             let pattern = String::from_utf8_lossy(&obj_bytes(pattern)).into_owned();
             let string = String::from_utf8_lossy(&obj_bytes(string)).into_owned();
-            let matched = tcl_syntax::glob::string_case_match_in(
+            let read = if string_typed {
+                tcl_syntax::glob::string_case_match_in
+            } else {
+                tcl_syntax::glob::utf_case_match_in
+            };
+            let matched = read(
                 &pattern,
                 &string,
                 nocase,

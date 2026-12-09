@@ -994,17 +994,22 @@ pub fn string_match<O: ValueOps>(ops: &mut O, args: &[O::Value]) -> Result<O::Va
             ));
         }
     };
-    // `TclStringMatchObj` reads both by character where the string has no
-    // type or is a string, converting the pattern too.
-    let (pattern, text) = if ops.is_untyped_or_string(s) {
+    // `TclStringMatchObj` reads both by character units where the string has
+    // no type or is a string, converting the pattern too, and otherwise as
+    // `Tcl_StringCaseMatch` reads the UTF-8.
+    let by_units = ops.is_untyped_or_string(s);
+    let (pattern, text) = if by_units {
         (ops.as_chars(pat), ops.as_chars(s))
     } else {
         (ops.as_str(pat), ops.as_str(s))
     };
+    let read = if by_units {
+        tcl_syntax::glob::string_case_match_in
+    } else {
+        tcl_syntax::glob::utf_case_match_in
+    };
     let model = ops.string_character_model();
-    Ok(ops.new_bool(tcl_syntax::glob::string_case_match_in(
-        &pattern, &text, nocase, model,
-    )))
+    Ok(ops.new_bool(read(&pattern, &text, nocase, model)))
 }
 
 /// Whether `opt` is `-nocase` or an unambiguous prefix of it (`-n`, `-no`, …).

@@ -4697,21 +4697,25 @@ impl Vm {
                 );
                 f.stack.push(Value::int(index));
             }
-            // `INST_STR_MATCH` reads both by character only where either is
-            // already a string, converting the other.
+            // `INST_STR_MATCH` reads both by character units only where
+            // either is already a string, converting the other; otherwise
+            // `Tcl_StringCaseMatch` reads the UTF-8.
             Op::STR_MATCH => {
                 let (s, pat) = (pop(f), pop(f));
-                let (s, pat) = if s.is_string_typed() || pat.is_string_typed() {
+                let string_typed = s.is_string_typed() || pat.is_string_typed();
+                let (s, pat) = if string_typed {
                     (s.to_char_str(), pat.to_char_str())
                 } else {
                     (s.to_str(), pat.to_str())
                 };
-                let nocase = imm0(instr) != 0;
+                let read = if string_typed {
+                    tcl_syntax::glob::string_case_match_in
+                } else {
+                    tcl_syntax::glob::utf_case_match_in
+                };
                 let model = self.runtime_version().string_character_model();
                 f.stack
-                    .push(Value::bool(tcl_syntax::glob::string_case_match_in(
-                        &pat, &s, nocase, model,
-                    )));
+                    .push(Value::bool(read(&pat, &s, imm0(instr) != 0, model)));
             }
             // C `INST_STR_UPPER`/`INST_STR_LOWER`/`INST_STR_TITLE`
             // (`tclExecute.c:5284-5334`) call `Tcl_UtfToUpper`/`ToLower`/`ToTitle`,

@@ -257,10 +257,10 @@ the alias whose expression words a later sibling evaluates.
   `tcl_dialect::NumberSpelling`.
 - `glob` — `string match` globbing (`string_match`,
   `string_case_match`). `string_case_match_in` reads a release's
-  `StringCharacterModel` units, as `string match` does;
-  `utf_case_match_in` reads them as `Tcl_StringCaseMatch` does for the glob
-  filters (`lsearch`, `switch`, `dict`, `array`): bytes on 8.4 and
-  8.5, scalars from 8.6.
+  `StringCharacterModel` units, as `string match` does where its operands
+  are strings; `utf_case_match_in` reads them as `Tcl_StringCaseMatch`
+  does for other operands and for the glob filters (`lsearch`, `switch`,
+  `dict`, `array`): bytes on 8.4 and 8.5, scalars from 8.6.
 - `switch_body` — the one `switch` pattern/body-pair tokeniser (brace
   levels, comment rule, `-`-fallthrough), shared by the analyser,
   formatter, minifier, and semantic tokens.
