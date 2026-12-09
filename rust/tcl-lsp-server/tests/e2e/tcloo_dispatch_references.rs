@@ -555,3 +555,37 @@ fn constructor_substitution_heads_follow_rename_and_alias_2596() {
         assert_eq!(apply_edits(INDIRECT_HEAD_SRC, &edits, &uri), renamed);
     }
 }
+
+const XF_MIXIN_NEW_CLASS_SRC: &str = "oo::class create Actual { method greet {} { return a } }\noo::class create M { method new {} { return [Actual new] } }\noo::class create Kid {\n    self mixin M\n    method greet {} { return k }\n}\n";
+
+const XF_FILTER_NEW_CLASS_SRC: &str = "oo::class create Actual { method greet {} { return a } }\noo::class create Kid {\n    self {\n        method swap args { return [Actual new] }\n        filter swap\n    }\n    method greet {} { return k }\n}\n";
+
+/// A class-side mixin or filter seen from a pure consumer: with the class
+/// file sourced first, tclsh 8.6.18, 9.0.5 and 9.1.0 print `a` for the
+/// consumer's `[Kid new] greet`, so it is not `Kid::greet`'s.
+#[test]
+fn consumer_class_side_mixin_or_filter_constructs_nothing_2596() {
+    for (class_src, greet_line) in [(XF_MIXIN_NEW_CLASS_SRC, 4), (XF_FILTER_NEW_CLASS_SRC, 6)] {
+        let mut lsp = Lsp::tcl();
+        let a = unique_uri("tcl");
+        let b = unique_uri("tcl");
+        lsp.open_ready(&a, class_src);
+        lsp.open_ready(&b, XF_SELF_NEW_CONSUMER_SRC);
+        assert_eq!(
+            sites(&lsp.references(&a, greet_line, 11, false)),
+            Sites::new(),
+            "{class_src}"
+        );
+        assert_ne!(
+            sites(&lsp.definition(&b, 0, 17)),
+            at(&a, &[(greet_line, 11)]),
+            "{class_src}"
+        );
+        let edits = rename_edits(&lsp.rename(&a, greet_line, 11, "hello"));
+        assert_eq!(
+            apply_edits(XF_SELF_NEW_CONSUMER_SRC, &edits, &b),
+            XF_SELF_NEW_CONSUMER_SRC,
+            "{class_src}"
+        );
+    }
+}

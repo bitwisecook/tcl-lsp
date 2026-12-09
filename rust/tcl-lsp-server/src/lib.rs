@@ -9550,9 +9550,9 @@ struct ConsumerScan {
     /// head against the whole program.
     workspace_classes: Arc<std::collections::HashSet<String>>,
     workspace_commands: Arc<std::collections::HashSet<String>>,
-    /// `(class, word)` where the workspace class's own object answers the
-    /// manufacturer `word`, so `[class word]` makes no instance of it.
-    workspace_answered: Arc<std::collections::HashSet<(String, String)>>,
+    /// The workspace classes whose own object may answer a manufacturer
+    /// word, so `[class word]` makes no instance of them.
+    workspace_answered: Arc<core_workspace_index::AnsweredManufacturers>,
 }
 
 /// The document-local inputs [`family_spans_in_document`] scans one document
@@ -16638,15 +16638,11 @@ impl Backend {
                     &classmethod_cmd_names,
                     &|candidate, word| {
                         if workspace_classes.contains(candidate) {
-                            Some(
-                                if workspace_answered
-                                    .contains(&(candidate.to_owned(), word.to_owned()))
-                                {
-                                    core_definition::WorkspaceCommand::Other
-                                } else {
-                                    core_definition::WorkspaceCommand::Class
-                                },
-                            )
+                            Some(if workspace_answered.contains(candidate, word) {
+                                core_definition::WorkspaceCommand::Other
+                            } else {
+                                core_definition::WorkspaceCommand::Class
+                            })
                         } else {
                             workspace_commands
                                 .contains(candidate.trim_start_matches("::"))
