@@ -114,6 +114,57 @@ fn command_info_discovers_the_current_projects_spec_pack() {
     assert_eq!(missing["found"], false);
 }
 
+/// Regression for #2270: a workspace pack's `command lindex -override` with
+/// no `dialects` row answers for `lindex` under a profile, in `command-info`
+/// and in `tcl diag`, as the same override scoped to the release does. An
+/// override scoped to another release and a pack command without `-override`
+/// leave the shipped `lindex` in place.
+#[test]
+fn an_unscoped_pack_override_answers_under_a_profile() {
+    for (name, override_word, scope, dialect, overrides) in [
+        ("unscoped", "-override", "", "tcl8.6", true),
+        ("scoped", "-override", "dialects tcl8.6", "tcl8.6", true),
+        (
+            "other-release",
+            "-override",
+            "dialects tcl8.6",
+            "tcl9.0",
+            false,
+        ),
+        ("polite", "", "", "tcl8.6", false),
+    ] {
+        let project = Scratch::new(&format!("pack-override-{name}"));
+        project.write(
+            ".tcl-lsp/override.tclspec",
+            &format!(
+                "speclib probe 2.2 {{\ncommand lindex {override_word} {{\n{scope}\n\
+                 arity 7\nhover {{summary {{AUDIT_OVERRIDE}}}}\n}}\n}}\n"
+            ),
+        );
+        project.write("call.tcl", "puts [lindex {a b c} 1]\n");
+        let info = run_tcl_in(
+            &project.0,
+            &["command-info", "lindex", "--dialect", dialect, "--json"],
+        );
+        assert!(info.status.success(), "{name}: {info:?}");
+        let info = String::from_utf8(info.stdout).expect("utf-8 output");
+        assert_eq!(info.contains("AUDIT_OVERRIDE"), overrides, "{name}: {info}");
+        let diag = run_tcl_in(
+            &project.0,
+            &["diag", "--json", "--dialect", dialect, "call.tcl"],
+        );
+        let codes: Vec<String> = diag_positioned_rows(&diag.stdout)
+            .into_iter()
+            .map(|(_, code, _, _)| code)
+            .collect();
+        let expected: &[&str] = if overrides { &["E002"] } else { &[] };
+        assert_eq!(
+            codes, expected,
+            "{name}: the override's arity 7 decides the call"
+        );
+    }
+}
+
 #[test]
 fn diag_analysis_changes_when_the_current_projects_spec_pack_is_present() {
     let project = spec_pack_project();
@@ -1493,6 +1544,46 @@ fn opt_leaves_a_word_operator_alone_in_plain_tcl() {
     );
 }
 
+/// #2356: an iRules `when` body runs in `::`, the namespace it was lowered in,
+/// so a `set` in one handler leaves the command bindings every other body
+/// resolves exact, and the `expr` still folds.
+#[test]
+fn opt_keeps_an_irule_fold_beside_a_set_in_another_handler() {
+    let body = "    uplevel 1 [list log local0. hi]\n    log local0. [expr {2 * 3}]\n";
+    let handler = format!("when HTTP_REQUEST {{\n{body}}}\n");
+    let procedure = format!("proc p {{}} {{\n{body}}}\n");
+    for (label, source) in [
+        ("handler", handler.clone()),
+        (
+            "handler, set in another handler",
+            format!("{handler}when CLIENT_ACCEPTED {{\n    set v 1\n}}\n"),
+        ),
+        (
+            "proc",
+            format!("{procedure}when HTTP_REQUEST {{\n    call p\n}}\n"),
+        ),
+        (
+            "proc, set in the calling handler",
+            format!("{procedure}when HTTP_REQUEST {{\n    set v 1\n    call p\n}}\n"),
+        ),
+    ] {
+        let out = String::from_utf8(run_tcl(&[
+            "opt",
+            "--profile",
+            "full",
+            "--dialect",
+            "f5-irules",
+            "--source",
+            &source,
+        ]))
+        .expect("utf-8 output");
+        assert!(
+            out.contains("log local0. 6") && out.contains("O101"),
+            "{label}: the `expr {{2 * 3}}` must fold: {out}"
+        );
+    }
+}
+
 /// Companion to #2120: fixing the cross-file fold must not change what the
 /// output *is*. README and `kcs-feature-tcl-verb-cli` document
 /// `tcl opt src/ -o build/optimised.tcl` as optimising a tree "into one
@@ -1638,6 +1729,61 @@ fn opt_reads_the_document_stub_declarations_diag_reads() {
         !folds(&out),
         "the inline declaration wins over the sidecar: {out}"
     );
+}
+
+/// A stub that states `-frame own` or `-frame none`, with or without
+/// `-pure`, keeps the caller's variables known after the call, in a
+/// procedure and at the top level: `tcl diag` reports I230 on the branch that
+/// becomes constant and `tcl opt` folds it. `-pure` alone states no frame
+/// effect, so it widens like an unstated stub or `-frame caller` (#2524).
+/// With `proc db_query {sql} {}` defined, tclsh 8.4.20 to 9.1.0 print `five`
+/// for every program below.
+#[test]
+fn a_stubs_stated_frame_keeps_the_callers_variables() {
+    let body = "set g 5\ndb_query {select 1}\nif {$g == 5} {puts five} else {puts other}\n";
+    for (flags, keeps) in [
+        (" -frame own", true),
+        (" -frame none", true),
+        (" -frame own -pure", true),
+        (" -frame none -pure", true),
+        (" -pure", false),
+        ("", false),
+        (" -frame caller", false),
+    ] {
+        let block = format!(
+            "# tcl-lsp: stubs-begin\n# tcl-lsp: stub db_query {{sql}}{flags}\n# tcl-lsp: stubs-end\n"
+        );
+        let indented: String = body.lines().flat_map(|line| ["    ", line, "\n"]).collect();
+        for source in [
+            format!("{block}{body}"),
+            format!("{block}proc p {{}} {{\n{indented}}}\np\n"),
+        ] {
+            let diag = String::from_utf8(run_tcl_allow_failure(&[
+                "diag",
+                "--source",
+                &source,
+                "--dialect",
+                "tcl8.6",
+            ]))
+            .expect("utf-8 output");
+            assert_eq!(diag.contains("I230"), keeps, "{flags:?}\n{source}\n{diag}");
+            let out = String::from_utf8(run_tcl(&[
+                "opt",
+                "--profile",
+                "full",
+                "--dialect",
+                "tcl8.6",
+                "--source",
+                &source,
+            ]))
+            .expect("utf-8 output");
+            assert_eq!(
+                !out.contains("puts other"),
+                keeps,
+                "{flags:?}\n{source}\n{out}"
+            );
+        }
+    }
 }
 
 /// Like [`run_tcl`] but tolerates a non-zero exit — `diag` returns 1 whenever
@@ -2094,6 +2240,47 @@ fn diag_dict_body_binds_the_keys_its_dictionary_holds_when_it_runs() {
         let expected: &[u64] = if warns { &[4] } else { &[] };
         assert_eq!(w210_lines(&source), expected, "{source}");
     }
+}
+
+/// A `proc` whose namespace does not exist raises `unknown namespace`, so a
+/// call after it still runs whatever the name meant before. Fed to tclsh 8.4.20
+/// to 9.1.0 on standard input, which goes on after the error, the program
+/// below prints `invalid command name "ip::version"`; `tcl opt` had folded
+/// the call to `puts shadowed` (O103, #2424). With `namespace eval ip {}`
+/// first, the fold is right and stays.
+#[test]
+fn opt_keeps_a_call_to_a_proc_whose_namespace_is_missing() {
+    let source = "proc ip::version {a} {return shadowed}\nputs [ip::version 1.2.3.4]\n";
+    for dialect in ["tcl8.4", "tcl8.6", "tcl9.0"] {
+        let out = String::from_utf8(run_tcl(&[
+            "opt",
+            "--profile",
+            "full",
+            "--dialect",
+            dialect,
+            "--source",
+            source,
+        ]))
+        .expect("utf-8 output");
+        assert!(
+            out.contains("puts [ip::version 1.2.3.4]"),
+            "{dialect}: {out}"
+        );
+        assert!(!out.contains("O103"), "{dialect}: {out}");
+    }
+
+    let source = format!("namespace eval ip {{}}\n{source}");
+    let out = String::from_utf8(run_tcl(&[
+        "opt",
+        "--profile",
+        "full",
+        "--dialect",
+        "tcl8.6",
+        "--source",
+        &source,
+    ]))
+    .expect("utf-8 output");
+    assert!(out.contains("puts shadowed"), "{out}");
 }
 
 /// The store a `dict with` or `dict update` reads stays live however the
