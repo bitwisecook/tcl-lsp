@@ -206,6 +206,9 @@ pub enum CodegenHookId {
     /// `array set arrayName list` — the command runs, its array a compiled
     /// local (`TclCompileArraySetCmd`; subcommand-keyed).
     ArraySet,
+    /// `array exists arrayName` — the command runs, its array a compiled local
+    /// (`TclCompileArrayExistsCmd`; subcommand-keyed).
+    ArrayExists,
     /// `array unset arrayName` — the command runs, its array a compiled
     /// local; with a pattern `TclCompileArrayUnsetCmd` makes none
     /// (subcommand-keyed).

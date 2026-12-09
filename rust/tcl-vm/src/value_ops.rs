@@ -206,10 +206,14 @@ impl ValueOps for Vm {
         radix: Radix,
         syntax: tcl_dialect::NumberSyntax,
     ) -> Result<IntegerMagnitude, ValueError> {
+        // C reads a held integer rep (`TclGetLongFromObj`) before the string.
         // `parse_whole_with` owns Tcl's ASCII numeric-whitespace rule. Rust's
         // `str::trim` would also accept Unicode whitespace that Tcl rejects.
-        let text = v.to_str();
-        let value = match number::parse_whole_with(&text, number::ParseFlags::for_syntax(syntax)) {
+        let parsed = match v.held_int() {
+            Some(value) => Some(Number::Int(value)),
+            None => number::parse_whole_with(&v.to_str(), number::ParseFlags::for_syntax(syntax)),
+        };
+        let value = match parsed {
             Some(Number::Int(value)) => num_bigint::BigInt::from(value),
             Some(Number::Big {
                 negative,
@@ -241,8 +245,13 @@ impl ValueOps for Vm {
     }
 
     fn as_double(&mut self, v: &Value) -> Result<f64, ValueError> {
-        v.as_double()
-            .map_err(|_| ValueError::NotDouble(v.to_str().to_string()))
+        v.as_double().map_err(|_| {
+            let text = v.to_str();
+            number::refused_range_double(&text, number::runtime_syntax()).map_or_else(
+                || ValueError::NotDouble(text.to_string()),
+                ValueError::float_range,
+            )
+        })
     }
 
     fn as_bool(&mut self, v: &Value) -> Result<bool, ValueError> {

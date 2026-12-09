@@ -553,7 +553,12 @@ message. See [W139](../../kcs/codes/kcs-diagnostic-w139-retired-at-resolved-vers
   EDA loadables in the `specs/` directory beside the running executable
   (`TCL_LSP_SPEC_PACK_DIR` puts a different directory in front of it).
   Name collisions with shipped specs are reported; shipped wins unless the
-  pack says `-override`. A browser worker has no filesystem, so when the
+  pack says `-override`. An admitted override needs no `dialects` row: once
+  the profile can see it, a pack-installed spec outranks every compiled-in
+  spec of its name whatever their scopes, and scope specificity orders only
+  specs of the same provenance (`CommandRegistry::best_visible`, #2270). An
+  override scoped to another release stays invisible to the profile, so the
+  shipped spec answers there. A browser worker has no filesystem, so when the
   bundled directory yields nothing discovery walks the server's
   closed-file store at `discovery::VIRTUAL_PACK_MOUNT`, where the host
   upserts its own packs additively, keyed by file name; the shipped
@@ -629,6 +634,13 @@ message. See [W139](../../kcs/codes/kcs-diagnostic-w139-retired-at-resolved-vers
   one's. The cache is disposable by
   contract: delete it and nothing breaks but first-load time; a corrupt or
   stale entry falls back to a fresh evaluation, never an error.
+  `TCL_LSP_SPEC_CACHE_DIR` moves it and `TCL_LSP_SPEC_CACHE_DISABLE=1` turns
+  it off. Every process cargo starts in a checkout (tests, the binaries they
+  spawn, `cargo run`) uses `target/spectcl-cache` through `.cargo/config.toml`,
+  so a test never fills a developer's cache, and a `tcl-spectcl` unit test
+  writes none unless it redirects the cache to a directory it removes. That
+  redirect holds on the redirecting test's thread only, so another test's load
+  cannot land in the directory it counts.
 - **CLI and MCP.** `tcl spec import` derives version ranges for a
   package's commands from several releases; `tcl spec upgrade` rewrites a
   1.x pack to the newest vocabulary (`--check`, `--verify`, `--restyle`;
@@ -661,6 +673,12 @@ The server *advertises* the pairs. `pack_file_extensions` appears on the
 completed. Each row carries the extension, the claiming pack, the
 dialect, and the **existing** editor language id the extension should
 ride, because no editor can mint a new language id at runtime.
+
+The server routes documents that are already open, too. A reload that
+changes the loaded pack set re-resolves every open document's dialect
+before it sends `tcl-lsp/specPacksReloaded`. A tab the
+editor restored before the startup reload published therefore moves to
+the pack's environment without being edited or reopened.
 
 Registration is a per-editor problem, and reversibility is the hard half:
 reconciliation has to delete as well as add, so "did we write this" must

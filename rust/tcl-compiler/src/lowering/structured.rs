@@ -662,6 +662,11 @@ impl Lowerer<'_> {
         if args.len() < 3 || args.len().is_multiple_of(2) {
             return self.barrier(seg, "malformed foreach");
         }
+        // `TclCompileForeachCmd` and `TclCompileLmapCmd` compile only into a
+        // procedure's local table; a script's top level invokes the command.
+        if self.target.is_bytecode() && self.proc_depth == 0 {
+            return self.barrier(seg, "foreach outside a procedure");
+        }
 
         let body_idx = args.len() - 1;
         let body_tok = arg_tokens.get(body_idx);

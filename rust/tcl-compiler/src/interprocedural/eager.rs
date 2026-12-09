@@ -27,14 +27,14 @@
 //! run procedures of the module by name — its head, the commands its words
 //! substitute, and a script or command prefix its command runs before it
 //! returns (a registry [`ScriptTiming::SameInvocation`] position) — and a
-//! procedure may run from the first statement that names it, or from the
-//! first run of a procedure that names it. A callback a command stores runs
+//! procedure may run at each statement that names it, and at each run of a
+//! procedure that names it. A callback a command stores runs
 //! after the load. A statement may also run a procedure no name shows: a
 //! computed head, a computed script run at once, a word the walk cannot
 //! read, or a sourced file; from the first such statement, or the first run
 //! of a procedure whose body holds one, any procedure may run.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
 
 use tcl_lexer::Span;
 use tcl_registry::{ArgRole, CommandRegistry, ScriptTiming, Traits};
@@ -46,9 +46,9 @@ use crate::ir_helpers::CommandWord;
 /// Where the load may first run each procedure of the module.
 #[derive(Debug, Clone, Default)]
 pub(crate) struct EagerInvocations {
-    /// Each procedure the load may run by name, with the position of the
-    /// first statement that may run it.
-    named: HashMap<String, u32>,
+    /// Each procedure the load may run by name, with the position of every
+    /// statement that may run it.
+    named: HashMap<String, BTreeSet<u32>>,
     /// The first position from which the load may run a procedure no name
     /// shows.
     unnamed_from: Option<u32>,
@@ -117,20 +117,20 @@ impl EagerInvocations {
         while changed {
             changed = false;
             for (caller, reach) in &bodies {
-                let Some(position) = load.named.get(*caller).copied() else {
+                let Some(positions) = load.named.get(*caller).cloned() else {
                     continue;
                 };
                 for callee in &reach.named {
-                    if load.named.get(callee).is_none_or(|old| position < *old) {
-                        load.named.insert(callee.clone(), position);
-                        changed = true;
-                    }
+                    let runs = load.named.entry(callee.clone()).or_default();
+                    let known = runs.len();
+                    runs.extend(&positions);
+                    changed |= runs.len() != known;
                 }
             }
         }
         for (caller, reach) in &bodies {
             if reach.unnamed
-                && let Some(position) = load.named.get(*caller).copied()
+                && let Some(position) = load.named(caller)
             {
                 load.unnamed_from =
                     Some(load.unnamed_from.map_or(position, |old| old.min(position)));
@@ -142,10 +142,7 @@ impl EagerInvocations {
     /// Record what the statement at `position` may run.
     fn note(&mut self, position: u32, reach: Reach) {
         for target in reach.named {
-            self.named
-                .entry(target)
-                .and_modify(|old| *old = (*old).min(position))
-                .or_insert(position);
+            self.named.entry(target).or_default().insert(position);
         }
         if reach.unnamed {
             self.unnamed_from = Some(self.unnamed_from.map_or(position, |old| old.min(position)));
@@ -157,7 +154,13 @@ impl EagerInvocations {
     /// reading.
     #[must_use]
     pub(crate) fn named(&self, qname: &str) -> Option<u32> {
-        self.named.get(qname).copied()
+        self.named.get(qname)?.first().copied()
+    }
+
+    /// The position of every statement from which the load may run `qname`
+    /// by name, first to last; none where only a callback runs it.
+    pub(crate) fn runs(&self, qname: &str) -> impl Iterator<Item = u32> + '_ {
+        self.named.get(qname).into_iter().flatten().copied()
     }
 
     /// The first position at which the load may run `qname` at all: by name,

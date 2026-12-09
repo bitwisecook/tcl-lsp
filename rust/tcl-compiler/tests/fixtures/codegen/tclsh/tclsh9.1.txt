@@ -1,0 +1,920 @@
+# tclsh 9.1 disassembly of tests/fixtures/codegen/matching, normalised.
+# Captured by scripts/capture/bytecode.sh; regenerate with
+# python3 .claude/skills/bytecode-compare/bytecode_compare.py export
+=== append-array
+(0) push 0
+(5) push 1
+(10) push 2
+(15) push 3
+(20) invokeStk 4
+(25) done
+--
+(0) push 0
+(5) push 1
+(10) appendArray %v0
+(15) done
+=== append-multi
+(0) push 0
+(5) push 1
+(10) push 2
+(15) push 3
+(20) invokeStk 4
+(25) done
+--
+(0) push 0
+(5) push 1
+(10) push 2
+(15) reverse 3
+(20) appendScalar %v0
+(25) pop
+(26) appendScalar %v0
+(31) pop
+(32) appendScalar %v0
+(37) done
+=== append-scalar
+(0) push 0
+(5) push 1
+(10) push 2
+(15) push 3
+(20) invokeStk 4
+(25) done
+--
+(0) push 0
+(5) appendScalar %v0
+(10) done
+=== append-stmt
+(0) push 0
+(5) push 1
+(10) push 2
+(15) push 3
+(20) invokeStk 4
+(25) done
+--
+(0) push 0
+(5) appendScalar %v0
+(10) pop
+(11) push 1
+(16) storeScalar %v1
+(21) done
+=== apply-lambda
+(0) push 0
+(5) push 1
+(10) push 2
+(15) invokeStk 3
+(20) done
+=== array-for
+(0) push 0
+(5) push 1
+(10) push 2
+(15) invokeStk 3
+(20) pop
+(21) startCommand +34 1
+(30) push 3
+(35) push 4
+(40) push 1
+(45) push 5
+(50) invokeStk 4
+(55) done
+=== array-names
+(0) push 0
+(5) push 1
+(10) loadStk
+(11) invokeStk 2
+(16) done
+=== concat-empty
+(0) push 0
+(5) push 1
+(10) push 2
+(15) push 3
+(20) invokeStk 4
+(25) done
+--
+(0) push 0
+(5) done
+=== concat-fold
+(0) push 0
+(5) push 1
+(10) push 2
+(15) push 3
+(20) invokeStk 4
+(25) done
+--
+(0) push 0
+(5) done
+=== concat-mixed
+(0) push 0
+(5) push 1
+(10) push 2
+(15) push 3
+(20) invokeStk 4
+(25) done
+--
+(0) push 0
+(5) loadScalar %v0
+(10) push 1
+(15) concatStk 3
+(20) done
+=== concat-vars
+(0) push 0
+(5) push 1
+(10) push 2
+(15) push 3
+(20) invokeStk 4
+(25) done
+--
+(0) loadScalar %v0
+(5) loadScalar %v1
+(10) concatStk 2
+(15) done
+=== dict-create-fold
+(0) push 0
+(5) push 1
+(10) dup
+(11) verifyDict
+(12) storeStk
+(13) done
+=== dict-incr
+(0) push 0
+(5) push 1
+(10) push 2
+(15) push 3
+(20) invokeStk 4
+(25) done
+--
+(0) push 0
+(5) dictIncrImm +1 %v0
+(14) done
+=== dict-set
+(0) push 0
+(5) push 1
+(10) push 2
+(15) push 3
+(20) invokeStk 4
+(25) done
+--
+(0) push 0
+(5) push 1
+(10) dictSet 1 %v0
+(19) done
+=== dict-set-ensemble
+(0) push 0
+(5) push 1
+(10) push 2
+(15) push 3
+(20) push 4
+(25) push 5
+(30) invokeReplace 5 2
+(36) done
+=== dict-unset
+(0) push 0
+(5) push 1
+(10) push 2
+(15) push 3
+(20) invokeStk 4
+(25) done
+--
+(0) push 0
+(5) dictUnset 1 %v0
+(14) done
+=== dict-update
+(0) push 0
+(5) push 1
+(10) push 2
+(15) push 3
+(20) invokeStk 4
+(25) done
+--
+(0) push 0
+(5) storeScalar %v0
+(10) pop
+(11) push 1
+(16) push 2
+(21) list 2
+(26) dictUpdateStart %v0 0
+(35) beginCatch 0
+(40) loadScalar %v1
+(45) loadScalar %v2
+(50) add
+(51) storeScalar %v3
+(56) endCatch
+(57) swap
+(58) dictUpdateEnd %v0 0
+(67) jump +23
+(72) pushResult
+(73) pushReturnOpts
+(74) endCatch
+(75) reverse 3
+(80) dictUpdateEnd %v0 0
+(89) returnStk
+(90) pop
+(91) loadScalar %v0
+(96) done
+=== dict-with
+(0) push 0
+(5) push 1
+(10) push 2
+(15) push 3
+(20) invokeStk 4
+(25) done
+--
+(0) push 0
+(5) storeScalar %v0
+(10) pop
+(11) loadScalar %v0
+(16) push 1
+(21) dictExpand
+(22) storeScalar %v5
+(27) pop
+(28) beginCatch 0
+(33) loadScalar %v3
+(38) loadScalar %v4
+(43) add
+(44) storeScalar %v2
+(49) endCatch
+(50) push 1
+(55) loadScalar %v5
+(60) dictRecombineImm %v0
+(65) jump +24
+(70) pushReturnOpts
+(71) pushResult
+(72) endCatch
+(73) push 1
+(78) loadScalar %v5
+(83) dictRecombineImm %v0
+(88) returnStk
+(89) pop
+(90) loadScalar %v0
+(95) done
+=== empty
+(0) push 0
+(5) done
+=== expr-add
+(0) push 0
+(5) push 1
+(10) loadStk
+(11) push 2
+(16) loadStk
+(17) add
+(18) storeStk
+(19) done
+=== expr-double-cast
+(0) push 0
+(5) startCommand +25 1
+(14) push 1
+(19) push 2
+(24) invokeStk 2
+(29) tryCvtToNumeric
+(30) storeStk
+(31) done
+=== expr-fold-add
+(0) push 0
+(5) push 1
+(10) push 2
+(15) push 3
+(20) invokeStk 4
+(25) done
+--
+(0) push 0
+(5) storeScalar %v0
+(10) done
+=== expr-fold-bit
+(0) push 0
+(5) push 1
+(10) push 2
+(15) push 3
+(20) invokeStk 4
+(25) done
+--
+(0) push 0
+(5) storeScalar %v0
+(10) done
+=== expr-fold-subexpr
+(0) push 0
+(5) push 1
+(10) push 2
+(15) push 3
+(20) invokeStk 4
+(25) done
+--
+(0) loadScalar %v1
+(5) push 0
+(10) add
+(11) storeScalar %v0
+(16) done
+=== expr-fold-tail
+(0) push 0
+(5) push 1
+(10) push 2
+(15) push 3
+(20) invokeStk 4
+(25) done
+--
+(0) push 0
+(5) done
+=== for-body-break
+(0) push 0
+(5) push 1
+(10) storeStk
+(11) pop
+(12) jump +46
+(17) push 0
+(22) loadStk
+(23) push 2
+(28) gt
+(29) jumpFalse +15
+(34) jump +41
+(39) jump +10
+(44) push 3
+(49) pop
+(50) push 0
+(55) incrStkImm +1
+(57) pop
+(58) push 0
+(63) loadStk
+(64) push 4
+(69) lt
+(70) jumpTrue -53
+(75) push 3
+(80) done
+=== for-continue-runs-next
+(0) push 0
+(5) push 1
+(10) storeStk
+(11) pop
+(12) jump +19
+(17) jump +6
+(22) pop
+(23) push 0
+(28) incrStkImm +1
+(30) pop
+(31) push 0
+(36) loadStk
+(37) push 2
+(42) lt
+(43) jumpTrue -20
+(48) push 3
+(53) done
+=== for-loop
+(0) push 0
+(5) push 1
+(10) storeStk
+(11) pop
+(12) jump +39
+(17) push 2
+(22) push 0
+(27) loadStk
+(28) invokeStk 2
+(33) pop
+(34) startCommand +16 1
+(43) push 0
+(48) incrStkImm +1
+(50) pop
+(51) push 0
+(56) loadStk
+(57) push 3
+(62) lt
+(63) jumpTrue -46
+(68) push 4
+(73) done
+=== foreach-after-set
+(0) push 0
+(5) push 1
+(10) storeStk
+(11) pop
+(12) push 2
+(17) push 3
+(22) push 4
+(27) push 5
+(32) invokeStk 4
+(37) done
+=== foreach-multi-stmt
+(0) push 0
+(5) push 1
+(10) push 2
+(15) push 3
+(20) invokeStk 4
+(25) done
+=== foreach-multi-var
+(0) push 0
+(5) push 1
+(10) push 2
+(15) push 3
+(20) invokeStk 4
+(25) done
+=== foreach-simple
+(0) push 0
+(5) push 1
+(10) push 2
+(15) push 3
+(20) invokeStk 4
+(25) done
+=== format-literal
+(0) push 0
+(5) push 1
+(10) storeStk
+(11) done
+=== global-multi
+(0) push 0
+(5) push 1
+(10) push 2
+(15) push 3
+(20) invokeStk 4
+(25) done
+--
+(0) push 0
+(5) push 1
+(10) nsupvar %v0
+(15) push 2
+(20) nsupvar %v1
+(25) pop
+(26) push 3
+(31) done
+=== global-single
+(0) push 0
+(5) push 1
+(10) push 2
+(15) push 3
+(20) invokeStk 4
+(25) done
+--
+(0) push 0
+(5) push 1
+(10) nsupvar %v0
+(15) pop
+(16) nop
+(17) nop
+(18) nop
+(19) nop
+(20) nop
+(21) nop
+(22) startCommand +19 1
+(31) push 3
+(36) storeScalar %v0
+(41) done
+=== if-const-true
+(0) push 0
+(5) push 1
+(10) storeStk
+(11) pop
+(12) startCommand +24 1
+(21) push 2
+(26) push 3
+(31) invokeStk 2
+(36) done
+=== if-else
+(0) push 0
+(5) loadStk
+(6) push 1
+(11) gt
+(12) jumpFalse +21
+(17) push 2
+(22) push 3
+(27) storeStk
+(28) jump +16
+(33) push 2
+(38) push 4
+(43) storeStk
+(44) done
+=== incr
+(0) push 0
+(5) incrStkImm +1
+(7) done
+=== lappend-array
+(0) push 0
+(5) push 1
+(10) push 2
+(15) push 3
+(20) invokeStk 4
+(25) done
+--
+(0) push 0
+(5) push 1
+(10) lappendArray %v0
+(15) done
+=== lappend-multi
+(0) push 0
+(5) push 1
+(10) push 2
+(15) push 3
+(20) invokeStk 4
+(25) done
+--
+(0) push 0
+(5) push 1
+(10) list 2
+(15) lappendList %v0
+(20) done
+=== lappend-scalar
+(0) push 0
+(5) push 1
+(10) push 2
+(15) push 3
+(20) invokeStk 4
+(25) done
+--
+(0) push 0
+(5) lappendScalar %v0
+(10) done
+=== lappend-stmt
+(0) push 0
+(5) push 1
+(10) push 2
+(15) push 3
+(20) invokeStk 4
+(25) done
+--
+(0) push 0
+(5) push 1
+(10) list 2
+(15) lappendList %v0
+(20) pop
+(21) push 2
+(26) storeScalar %v1
+(31) done
+=== lassign
+(0) push 0
+(5) loadStk
+(6) push 1
+(11) over 1
+(16) listIndexImm 0
+(21) storeStk
+(22) pop
+(23) push 2
+(28) over 1
+(33) listIndexImm 1
+(38) storeStk
+(39) pop
+(40) listRangeImm 2 end
+(49) done
+=== linsert
+(0) push 0
+(5) loadStk
+(6) push 1
+(11) push 2
+(16) lreplace 3 singleIdx
+(22) done
+=== list-expand-concat
+(0) push 0
+(5) push 1
+(10) loadStk
+(11) push 2
+(16) loadStk
+(17) listConcat
+(18) storeStk
+(19) done
+=== llength
+(0) push 0
+(5) loadStk
+(6) listLength
+(7) done
+=== lrange
+(0) push 0
+(5) loadStk
+(6) listRangeImm 0 end
+(15) done
+=== lset-proc
+(0) push 0
+(5) push 1
+(10) push 2
+(15) push 3
+(20) invokeStk 4
+(25) done
+--
+(0) push 0
+(5) push 1
+(10) loadScalar %v0
+(15) lsetList
+(16) storeScalar %v0
+(21) done
+=== multi-stmt
+(0) push 0
+(5) push 1
+(10) storeStk
+(11) pop
+(12) push 2
+(17) push 3
+(22) storeStk
+(23) pop
+(24) push 4
+(29) push 5
+(34) storeStk
+(35) done
+=== namespace-eval
+(0) push 0
+(5) push 1
+(10) push 2
+(15) push 3
+(20) push 4
+(25) invokeReplace 4 2
+(31) done
+=== proc-and-top
+(0) push 0
+(5) push 1
+(10) push 2
+(15) push 3
+(20) invokeStk 4
+(25) pop
+(26) push 1
+(31) push 4
+(36) invokeStk 2
+(41) done
+--
+(0) push 0
+(5) loadScalar %v0
+(10) invokeStk 2
+(15) done
+=== proc-param
+(0) push 0
+(5) push 1
+(10) push 2
+(15) push 3
+(20) invokeStk 4
+(25) done
+--
+(0) loadScalar %v0
+(5) done
+=== proc-return-const
+(0) push 0
+(5) push 1
+(10) push 2
+(15) push 3
+(20) invokeStk 4
+(25) done
+--
+(0) push 0
+(5) done
+=== puts
+(0) push 0
+(5) push 1
+(10) invokeStk 2
+(15) done
+=== set-const
+(0) push 0
+(5) push 1
+(10) storeStk
+(11) done
+=== set-inline-expand
+(0) push 0
+(5) push 1
+(10) push 2
+(15) push 3
+(20) invokeStk 4
+(25) done
+--
+(0) expandStart
+(1) push 0
+(6) push 1
+(11) loadScalar %v0
+(16) expandStkTop 3
+(21) push 2
+(26) invokeExpanded
+(27) storeScalar %v1
+(32) done
+=== set-inline-strlen
+(0) push 0
+(5) push 1
+(10) push 2
+(15) push 3
+(20) invokeStk 4
+(25) done
+--
+(0) loadScalar %v0
+(5) strlen
+(6) storeScalar %v1
+(11) done
+=== set-var
+(0) push 0
+(5) push 1
+(10) loadStk
+(11) storeStk
+(12) done
+=== tailcall-stmt
+(0) push 0
+(5) push 1
+(10) push 2
+(15) push 3
+(20) invokeStk 4
+(25) done
+--
+(0) currentNamespace
+(1) push 0
+(6) push 1
+(11) tailcall 3
+(16) pop
+(17) push 2
+(22) storeScalar %v0
+(27) done
+=== tailcall-tail
+(0) push 0
+(5) push 1
+(10) push 2
+(15) push 3
+(20) invokeStk 4
+(25) done
+--
+(0) currentNamespace
+(1) push 0
+(6) push 1
+(11) push 2
+(16) tailcall 4
+(21) done
+=== unset-array
+(0) push 0
+(5) push 1
+(10) push 2
+(15) push 3
+(20) invokeStk 4
+(25) done
+--
+(0) push 0
+(5) unsetArray silent=no %v0
+(11) nop
+(12) nop
+(13) nop
+(14) nop
+(15) nop
+(16) nop
+(17) push 2
+(22) storeScalar %v1
+(27) done
+=== unset-multi
+(0) push 0
+(5) push 1
+(10) push 2
+(15) push 3
+(20) invokeStk 4
+(25) done
+--
+(0) unsetScalar silent=no %v0
+(6) unsetScalar silent=no %v1
+(12) nop
+(13) nop
+(14) nop
+(15) nop
+(16) nop
+(17) nop
+(18) push 1
+(23) storeScalar %v2
+(28) done
+=== unset-nocomplain
+(0) push 0
+(5) push 1
+(10) push 2
+(15) push 3
+(20) invokeStk 4
+(25) done
+--
+(0) unsetScalar silent=yes %v0
+(6) nop
+(7) nop
+(8) nop
+(9) nop
+(10) nop
+(11) nop
+(12) push 1
+(17) storeScalar %v1
+(22) done
+=== unset-qualified
+(0) push 0
+(5) push 1
+(10) push 2
+(15) push 3
+(20) invokeStk 4
+(25) done
+--
+(0) push 0
+(5) unsetStk silent=no
+(7) nop
+(8) nop
+(9) nop
+(10) nop
+(11) nop
+(12) nop
+(13) push 2
+(18) storeScalar %v0
+(23) done
+=== unset-scalar
+(0) push 0
+(5) push 1
+(10) push 2
+(15) push 3
+(20) invokeStk 4
+(25) done
+--
+(0) unsetScalar silent=no %v0
+(6) nop
+(7) nop
+(8) nop
+(9) nop
+(10) nop
+(11) nop
+(12) push 1
+(17) storeScalar %v1
+(22) done
+=== unset-tail
+(0) push 0
+(5) push 1
+(10) push 2
+(15) push 3
+(20) invokeStk 4
+(25) done
+--
+(0) unsetScalar silent=no %v0
+(6) push 0
+(11) done
+=== uplevel-static-body
+(0) push 0
+(5) push 1
+(10) push 2
+(15) invokeStk 3
+(20) done
+=== upvar-hash0
+(0) push 0
+(5) push 1
+(10) push 2
+(15) push 3
+(20) invokeStk 4
+(25) done
+--
+(0) push 0
+(5) push 1
+(10) upvar %v0
+(15) pop
+(16) push 2
+(21) done
+=== upvar-level
+(0) push 0
+(5) push 1
+(10) push 2
+(15) push 3
+(20) invokeStk 4
+(25) done
+--
+(0) push 0
+(5) push 1
+(10) upvar %v0
+(15) pop
+(16) nop
+(17) nop
+(18) nop
+(19) nop
+(20) nop
+(21) nop
+(22) startCommand +19 1
+(31) push 0
+(36) storeScalar %v0
+(41) done
+=== upvar-multi
+(0) push 0
+(5) push 1
+(10) push 2
+(15) push 3
+(20) invokeStk 4
+(25) done
+--
+(0) push 0
+(5) push 1
+(10) upvar %v0
+(15) push 2
+(20) upvar %v1
+(25) pop
+(26) push 3
+(31) done
+=== upvar-nolevel
+(0) push 0
+(5) push 1
+(10) push 2
+(15) push 3
+(20) invokeStk 4
+(25) done
+--
+(0) push 0
+(5) push 1
+(10) upvar %v0
+(15) pop
+(16) nop
+(17) nop
+(18) nop
+(19) nop
+(20) nop
+(21) nop
+(22) startCommand +19 1
+(31) push 0
+(36) storeScalar %v0
+(41) done
+=== while-simple
+(0) push 0
+(5) push 1
+(10) storeStk
+(11) pop
+(12) jump +13
+(17) push 0
+(22) incrStkImm +1
+(24) pop
+(25) push 0
+(30) loadStk
+(31) push 2
+(36) lt
+(37) jumpTrue -20
+(42) push 3
+(47) done

@@ -250,7 +250,22 @@ fn binary_format(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         args.push(bytes);
     }
     let refs: Vec<&[u8]> = args.iter().map(Vec::as_slice).collect();
-    match tcl_cmd_core::binary::format(&fmt, &refs) {
+    let mut held = |arg: usize, element: Option<usize>| {
+        let obj = argv[3 + arg];
+        let obj = match element {
+            None => Some(obj),
+            Some(index) => {
+                crate::list::with_list_rep(obj, |elems| elems.get(index).copied()).flatten()
+            }
+        };
+        obj.map_or_else(tcl_cmd_core::binary::Held::default, |obj| {
+            tcl_cmd_core::binary::Held {
+                double: crate::typed_value::held_number_double(obj),
+                wide: crate::typed_value::held_wide(obj),
+            }
+        })
+    };
+    match tcl_cmd_core::binary::format_with(&fmt, &refs, &mut held) {
         Ok(out) => {
             interp.set_result_byte_array(&out);
             Code::Ok

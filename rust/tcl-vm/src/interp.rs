@@ -1993,6 +1993,16 @@ impl Vm {
         self.pin.identity()
     }
 
+    /// The pin this VM stands on, for an interpreter built to share its world.
+    pub(crate) fn pinned_context(&self) -> tcl_registry::model::PinnedContext {
+        self.pin.clone()
+    }
+
+    /// Stand on `pin`, a pin another interpreter of this build already holds.
+    pub(crate) fn inherit_pin(&mut self, pin: tcl_registry::model::PinnedContext) {
+        self.install_pin(pin);
+    }
+
     fn install_pin(&mut self, mut pin: tcl_registry::model::PinnedContext) {
         let profile = pin.profile;
         let profile_changed = !std::ptr::eq(self.pin.profile, profile);
@@ -3221,6 +3231,7 @@ impl Vm {
         expected: GuardIdentity,
         domains: GuardDomains,
     ) -> Result<GuardToken, GuardError> {
+        self.synchronise_unknown_binding_guards();
         if !domains.covers(tcl_registry::IntrinsicId::required_guard_domains(expected)) {
             return Err(GuardError::DomainsInsufficient);
         }
@@ -3245,9 +3256,20 @@ impl Vm {
             .prepare(expected, observed, domains)
     }
 
+    /// Show the guard manager the `::unknown` command's generation, so that
+    /// defining, renaming or deleting it moves `UnknownHandling`
+    /// ([`GuardManager::observe_unknown_binding`]).
+    fn synchronise_unknown_binding_guards(&self) {
+        let unknown = self
+            .resolve_command_fqn(self.current_ns(), "::unknown")
+            .and_then(|key| self.visible_command_generation(&key).copied());
+        self.guards.borrow_mut().observe_unknown_binding(unknown);
+    }
+
     /// Re-check a command guard against current live identity and epochs.
     #[must_use]
     pub fn check_command_guard(&self, token: GuardToken, name: &str) -> bool {
+        self.synchronise_unknown_binding_guards();
         let Some(identities) = self.attested_identities(name) else {
             return false;
         };
@@ -6280,6 +6302,7 @@ impl Vm {
     /// Set (non-empty) or reset (empty) the current namespace's
     /// `namespace unknown` handler prefix.
     pub(crate) fn ns_unknown_set(&mut self, handler: Vec<Value>) {
+        self.invalidate_lookup_guards();
         let cur = self.current_ns_id();
         let retained = self
             .ns_deferral
@@ -6609,11 +6632,12 @@ impl InterpState {
     }
 
     /// Invalidate the guard domains that depend on the command lookup
-    /// environment: namespace paths and interpreter topology.
+    /// environment: namespace creation and deletion, `namespace path`,
+    /// `export`, `import`, `forget` and `unknown`, and interpreter topology.
     ///
-    /// A command-table mutation does not come here. What a guard needs of its
-    /// command is decided when it is checked, by resolving the guarded name to
-    /// a token generation and finding an attestation there
+    /// Any other command-table mutation does not come here. What a guard needs
+    /// of its command is decided when it is checked, by resolving the guarded
+    /// name to a token generation and finding an attestation there
     /// ([`Vm::attested_identities`]), so replacing, deleting, renaming, hiding,
     /// or aliasing one command invalidates that command's guards and no other's.
     pub(crate) fn invalidate_lookup_guards(&self) {
@@ -7163,8 +7187,10 @@ impl Vm {
     }
 
     /// Insert a newly-created namespace's tail into its parent's retained Tcl
-    /// string-hash table. `ns` is already the canonical, unrooted key.
+    /// string-hash table. `ns` is already the canonical, unrooted key. Every
+    /// creation comes here, so this is where it moves the lookup guards.
     fn note_namespace_created(&mut self, parent: NsId, tail: &str) {
+        self.invalidate_lookup_guards();
         self.ns_child_order
             .entry(parent)
             .or_default()
@@ -7287,6 +7313,7 @@ impl Vm {
     /// set in insertion order — `namespace export a; namespace export a`
     /// still reports `a`.
     pub(crate) fn add_exports(&mut self, patterns: &[String]) {
+        self.invalidate_lookup_guards();
         let ns = self.current_ns_id();
         let retained = self
             .ns_deferral
@@ -7319,6 +7346,7 @@ impl Vm {
     /// Drop the current namespace's export patterns — the state change
     /// `namespace export -clear` makes (`Tcl_Export`'s `resetListFirst`).
     pub(crate) fn clear_exports(&mut self) {
+        self.invalidate_lookup_guards();
         let ns = self.current_ns_id();
         match self.ns_deferral.owners.get(&ns).copied() {
             Some(root) => {
@@ -7530,6 +7558,7 @@ impl Vm {
                 imported.push(tail);
                 continue;
             }
+            self.invalidate_lookup_guards();
             // `register_command` cleared any stale provenance; now stamp this key
             // as an import so `namespace forget` can target it.
             let binding = self
@@ -8101,6 +8130,9 @@ impl Vm {
                 .cloned()
                 .collect()
         };
+        if !victims.is_empty() {
+            self.invalidate_lookup_guards();
+        }
         for key in victims {
             self.retire_import_binding(&CommandSidecarKey::visible(key));
         }
@@ -8305,6 +8337,7 @@ impl Vm {
     /// parent must not bulk-mark descendants dead before their own ensemble
     /// callbacks run.
     fn delete_namespace_token(&mut self, id: NsId, deleting_root: bool) {
+        self.invalidate_lookup_guards();
         let path = self.ns_path(id);
         let canonical = path.join("::");
         // `Tcl_CreateEnsemble` pushes a new config at the live list head. Pop
@@ -15345,6 +15378,63 @@ mod family_b_tests {
         );
     }
 
+    /// The three lookup domains move together on each namespace event the
+    /// WASM runtime moves them on, and `UnknownHandling` alone when the
+    /// `::unknown` command is defined, renamed or deleted (#2292). The same
+    /// rows run in `runtime/rust`.
+    #[test]
+    fn lookup_events_move_the_namespace_and_unknown_handling_domains() {
+        const LOOKUP: [GuardDomain; 3] = [
+            GuardDomain::CommandEnvironment,
+            GuardDomain::Namespace,
+            GuardDomain::UnknownHandling,
+        ];
+        const UNKNOWN: &[GuardDomain] = &[GuardDomain::UnknownHandling];
+        const NONE: &[GuardDomain] = &[];
+        let rows: [(&str, &str, &[GuardDomain]); 11] = [
+            ("", "namespace eval created {}", &LOOKUP),
+            ("", "namespace eval src {}", NONE),
+            ("", "namespace delete src", &LOOKUP),
+            ("", "namespace export guarded", &LOOKUP),
+            ("", "namespace path ::src", &LOOKUP),
+            ("", "namespace import src::p", &LOOKUP),
+            (
+                "namespace import src::p",
+                "namespace forget src::p",
+                &LOOKUP,
+            ),
+            ("", "namespace unknown handler", &LOOKUP),
+            ("", "proc unknown args {return 0}", UNKNOWN),
+            ("proc unknown args {}", "rename unknown {}", UNKNOWN),
+            ("proc unknown args {}", "rename unknown moved", UNKNOWN),
+        ];
+        let mut wrong = Vec::new();
+        for (prepare, event, moved) in rows {
+            let mut vm = Vm::new();
+            vm.set_compiler(Box::new(BytecodeCompileService::default()));
+            vm.register_guarded_builtin("guarded", guarded_builtin, GUARDED_IDENTITY);
+            eval_value(
+                &mut vm,
+                "namespace eval src {proc p {} {}; namespace export p}",
+            );
+            eval_value(&mut vm, prepare);
+            let tokens = LOOKUP.map(|domain| {
+                vm.prepare_command_guard("guarded", GUARDED_IDENTITY, GuardDomains::one(domain))
+                    .expect("the lookup domains are guardable")
+            });
+            eval_value(&mut vm, event);
+            assert!(vm.attested_identities("guarded").is_some(), "{event}");
+            for (domain, token) in LOOKUP.into_iter().zip(tokens) {
+                let kept = vm.check_command_guard(token, "guarded");
+                if kept == moved.contains(&domain) {
+                    let verb = if kept { "kept" } else { "moved" };
+                    wrong.push(format!("{domain:?} {verb} across {event}"));
+                }
+            }
+        }
+        assert!(wrong.is_empty(), "{wrong:#?}");
+    }
+
     thread_local! {
         static PROBED_TOKEN: std::cell::Cell<Option<GuardToken>> =
             const { std::cell::Cell::new(None) };
@@ -15370,6 +15460,8 @@ mod family_b_tests {
         vm.set_compiler(Box::new(BytecodeCompileService::default()));
         vm.register_guarded_builtin("guarded", guarded_builtin, GUARDED_IDENTITY);
         vm.register("probe", probe_guarded);
+        // Creating the namespace moves the lookup domains; defining in it does not.
+        eval_value(&mut vm, "namespace eval ns {}");
         let domains = GuardDomains::one(GuardDomain::CommandEnvironment);
         let token = vm
             .prepare_command_guard("guarded", GUARDED_IDENTITY, domains)
