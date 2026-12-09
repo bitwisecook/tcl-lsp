@@ -4170,19 +4170,23 @@ options. To unset a variable whose name begins with `-`, put `--` before it \
     /// block (#2365): the stub grammar accepts the line and the block rule
     /// discards it, so a call it names stays unknown (`W123`) with nothing
     /// on the line that caused it. Only a lexer-confirmed comment
-    /// ([`script_comment_facts`](crate::analyser::utils::script_comment_facts),
-    /// the walk `# noqa` reads) is reported, so the same text inside braced
-    /// data stays silent. The walk runs only when the stub scan found a
+    /// ([`document_script_comment_facts`](crate::analyser::utils::document_script_comment_facts),
+    /// the walk `# noqa` reads, over the document's stub declarations too) is
+    /// reported, so the same text inside braced data stays silent and a body a
+    /// stub declares is walked. The walk runs only when the stub scan found a
     /// candidate.
     pub(in crate::analyser) fn emit_w153_stubs_outside_block(&mut self, source: &str) {
         if self.stubs_outside_block.is_empty() {
             return;
         }
         let generation = crate::environment_ingress::context_for_profile(self.profile);
-        let comments = crate::analyser::utils::script_comment_facts(
+        let comments = crate::analyser::utils::document_script_comment_facts(
             source,
             tcl_lexer::LexerConfig::for_file_grammar(self.profile.grammar),
-            generation.commands(),
+            tcl_registry::model::DocumentCommandSurface::new(
+                generation.commands(),
+                self.declared_commands.as_ref(),
+            ),
         );
         for line in std::mem::take(&mut self.stubs_outside_block) {
             let Some(comment) = comments

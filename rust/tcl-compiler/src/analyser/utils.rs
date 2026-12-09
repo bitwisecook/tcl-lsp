@@ -367,7 +367,23 @@ pub fn script_comment_facts(
     config: tcl_lexer::LexerConfig,
     registry: &tcl_registry::CommandRegistry,
 ) -> Vec<ScriptCommentFact> {
-    CommentLineWalker::new(source, config, registry).collect()
+    document_script_comment_facts(
+        source,
+        config,
+        tcl_registry::model::DocumentCommandSurface::new(registry, None),
+    )
+}
+
+/// [`script_comment_facts`] over a document's whole command surface: a body
+/// or lambda role the document's own stub declarations state is walked like a
+/// catalogued one, nearest wins.
+#[must_use]
+pub fn document_script_comment_facts(
+    source: &str,
+    config: tcl_lexer::LexerConfig,
+    surface: tcl_registry::model::DocumentCommandSurface<'_>,
+) -> Vec<ScriptCommentFact> {
+    CommentLineWalker::new(source, config, surface).collect()
 }
 
 /// Lexer-fact walk over every registry-declared script shape.  This is shared
@@ -377,6 +393,7 @@ struct CommentLineWalker<'a> {
     whole: &'a str,
     config: tcl_lexer::LexerConfig,
     registry: &'a CommandRegistry,
+    surface: tcl_registry::model::DocumentCommandSurface<'a>,
     identities: crate::realm::CommandBindingRealm,
     line_index: tcl_lexer::LineIndex,
     availability: Option<SurfaceQuery<'static>>,
@@ -385,11 +402,17 @@ struct CommentLineWalker<'a> {
 }
 
 impl<'a> CommentLineWalker<'a> {
-    fn new(whole: &'a str, config: tcl_lexer::LexerConfig, registry: &'a CommandRegistry) -> Self {
+    fn new(
+        whole: &'a str,
+        config: tcl_lexer::LexerConfig,
+        surface: tcl_registry::model::DocumentCommandSurface<'a>,
+    ) -> Self {
+        let registry = surface.commands();
         Self {
             whole,
             config,
             registry,
+            surface,
             identities: crate::realm::document_realm_bindings_with_config(whole, config, registry),
             line_index: tcl_lexer::LineIndex::new(whole),
             availability: registry
@@ -467,7 +490,7 @@ impl<'a> CommentLineWalker<'a> {
             let member = definition_grammar.and_then(|grammar| grammar.member(&name));
             let body_indices = member.map_or_else(
                 || {
-                    self.registry
+                    self.surface
                         .arg_indices_for_role(&name, &args, ArgRole::Body)
                 },
                 |_| {
@@ -580,7 +603,7 @@ impl<'a> CommentLineWalker<'a> {
         depth: u32,
     ) {
         for index in self
-            .registry
+            .surface
             .arg_indices_for_role(name, args, ArgRole::LambdaLiteral)
         {
             let Some(&token) = command.arg_tokens().get(index) else {
@@ -2427,6 +2450,36 @@ mod tests {
         assert!(
             comments.iter().any(|fact| fact.line == 2),
             "alias body comment missing: {comments:?}"
+        );
+    }
+
+    /// A body a document's stub declares is walked like a catalogued one
+    /// (#2365): the comment in `wrapper`'s script is a fact only when the
+    /// walk reads the declaration.
+    #[test]
+    fn document_script_comment_facts_reads_stub_declared_body_roles() {
+        let src = "# tcl-lsp: stubs-begin\n# tcl-lsp: stub wrapper {script:body}\n\
+                   # tcl-lsp: stubs-end\nwrapper {\n    # inside\n    puts ok\n}\n";
+        let profile =
+            tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile();
+        let context = tcl_registry::model::ingress::static_context_for_profile(profile);
+        let config = tcl_lexer::LexerConfig::for_file_dialect("tcl8.6");
+        let declared = super::super::types::build_declared_surface(&scan_source_for_stubs(src).0);
+        let inside = |facts: &[ScriptCommentFact]| facts.iter().any(|fact| fact.line == 4);
+        assert!(
+            inside(&document_script_comment_facts(
+                src,
+                config,
+                tcl_registry::model::DocumentCommandSurface::new(
+                    context.commands(),
+                    Some(&declared)
+                ),
+            )),
+            "the declared body's comment is a fact"
+        );
+        assert!(
+            !inside(&script_comment_facts(src, config, context.commands())),
+            "without the declaration the word is data"
         );
     }
 

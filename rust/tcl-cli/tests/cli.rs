@@ -1209,6 +1209,14 @@ fn diag_marks_a_stub_declaration_outside_its_block() {
         vec![at("W153", 2, 5)],
         "a comment in a procedure body is a comment"
     );
+    assert_eq!(
+        rows(
+            "# tcl-lsp: stubs-begin\n# tcl-lsp: stub wrapper {script:body}\n# tcl-lsp: stubs-end\n\
+             wrapper {\n# tcl-lsp: stub missing {}\nmissing\n}\n"
+        ),
+        vec![at("W123", 6, 1), at("W153", 5, 1)],
+        "a comment in a body a stub declares is a comment"
+    );
 }
 
 /// #2613 (a): a proc another input defines, or a literal `source` target

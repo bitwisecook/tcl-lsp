@@ -37,8 +37,9 @@ Stub blocks are bracketed by `# tcl-lsp: stubs-begin` and
 A `# tcl-lsp: stub` declaration outside a block declares nothing and draws
 `W153` on its line (#2365): the one stub scan (`scan_document_stubs`) records
 each prefixed line the grammar accepts outside a block, and the analyser
-reports the ones the lexer confirms as comments (`script_comment_facts`, the
-walk `# noqa` reads), so the same text inside braced data stays silent.
+reports the ones the lexer confirms as comments (`document_script_comment_facts`,
+the walk `# noqa` reads, which also walks a body a stub declares), so the same
+text inside braced data stays silent.
 
 ```tcl
 # tcl-lsp: stubs-begin

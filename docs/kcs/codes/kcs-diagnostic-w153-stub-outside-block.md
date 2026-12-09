@@ -54,7 +54,9 @@ Put the declaration inside a stubs block:
 
 A comment without the `tcl-lsp:` prefix, such as `# stub db_eval {sql}`, is an
 ordinary comment. A line that is not a declaration the stub grammar accepts,
-and text inside a braced value such as `set help {…}`, are not checked.
+and text inside a braced value such as `set help {…}`, are not checked. A
+script argument is checked whether a built-in command or one of the document's
+own stubs (`script:body`) declares it.
 
 ## How to suppress
 
