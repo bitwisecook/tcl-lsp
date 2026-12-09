@@ -31,3 +31,13 @@ Earlier run with the fix offered for every body (before the same-frame gate): ap
 ## Tests
 
 tcl-compiler: `w105_reaches_bodies_owned_by_hook_handlers`, `w105_brace_fix_only_where_the_body_runs_in_its_own_frame`, updated `w105_reaches_bodies_written_inside_a_command_substitution`. tcl-lsp-server e2e: `w105_reaches_hook_owned_bodies`.
+
+## Codex P2 (#2889 r4853918430): unbalanced literal brace
+
+`proc p {} "return }"` was offered `{return }}`. Fix 126cf784: the fix text is
+checked with `tcl_syntax::list::brace_quotable` (TclScanElement port); text that
+would need backslash quoting gets W105 without an edit. Red first
+(`left: true`), then green: `cargo test -p tcl-syntax --lib brace_quotable`,
+`cargo test -p tcl-compiler --lib w105` (15 passed), full tcl-syntax,
+tcl-compiler and tcl-lsp-server suites, `cargo xtask value-transfers`,
+`make rust-check`: all ok.

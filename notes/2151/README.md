@@ -89,3 +89,5 @@ exit 0; `make prep-pr` exit 0. Lesson: the crate suites run were the touched cra
 ## Base merge 3ff44073af (rust c15ee09e0a, includes #2821 serde fix)
 
 `git merge origin/rust` (no conflicts), `cargo fmt --all --check` clean, `cargo check -p tcl-dialect -p tcl-registry -p tcl-lsp-server --all-targets` exit 0; pushed so the required cargo-deny re-runs.
+
+User instruction (2026-12-09 ~10:04Z): when all group 15 PRs are ready, pause; do not merge and do not enable auto-merge. auto_merge is null on #2816, #2826, #2840, #2848.
