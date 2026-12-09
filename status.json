@@ -893,7 +893,7 @@
   },
   "2268": {
     "status": "other chat",
-    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c). PR #2879 (branch claude/group7-2268), head 2843287f7: 59afeaf09 (computed-key name-role read reads the array), 6d853fe94 (a computed-key existence check covers its array, fixing the first commit's false W210s), 2843287f7 (test host: computed-key check inside a frozen while, a base miscompile). Corpus of 6d853fe94: 8 files lose false W210/W211; cmdline.tcl:800 gains the C198 frozen-while W210 (group 6); random.tcl opt diff unreachable and behaviour-identical. Suites green on each head; rust-check and prep-pr 0. Codex review requested on 2843287f7. Merges paused at user request. notes/2268/g7/README.md."
+    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c). PR #2879 (branch claude/group7-2268), head 2843287f7: 59afeaf09 (computed-key name-role read reads the array), 6d853fe94 (a computed-key existence check covers its array, fixing the first commit's false W210s), 2843287f7 (test host: computed-key check inside a frozen while, a base miscompile). Corpus of 6d853fe94: 8 files lose false W210/W211; cmdline.tcl:800 gains the C198 frozen-while W210 (group 6); random.tcl opt diff unreachable and behaviour-identical. Suites green on each head; rust-check and prep-pr 0. Codex review requested on 2843287f7. Merges paused at user request. notes/2268/g7/README.md. 2026-12-09T12:25Z: #2860 merged and rust's #2413 test conflicted with this branch's tests at the end of value_transfers_cli.rs; merged origin/rust ca1ec9840 locally as ec133881f keeping both; suites to rerun before the push."
   },
   "2269": {
     "status": "fixing",
@@ -944,8 +944,8 @@
     "note": "Exact shadowed builtin stays unchanged and builtin control still emits O103 and prints 9. Fresh CLI round-trips agree with C Tcl 8.6 and 9.0. Shared optimiser propagation reads rebinding facts before static folds. Merged 171fb40cb via #2567, closed completed, bug/compiler."
   },
   "2216": {
-    "status": "other chat",
-    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c). PR #2860 open (head 6fc057a2b = 9baa7fa42 + rust c15ee09e0 merge, branch claude/group7-2216). Corpus done: diag 0 differ; opt 63 differ, 61 whitespace-only removals, 2 span-driven (shared-line blank kept; O119 group now wins over O126 in textutil/patch.tcl), both behaviour-identical (comment 7540675902). Codex review on 9baa7fa42: no findings. CI queued. 2026-12-09T10:10Z: user asked to pause merging; auto-merge is off on every group-7 PR (#2841 #2852 #2860 #2869 #2879 #2887) and nothing is merged until the user says so."
+    "status": "verified complete",
+    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c). PR #2860 (head 6fc057a2b) merged by the repository owner as ca1ec9840 at 2026-12-09T12:23:23Z; 6fc057a2b is an ancestor of origin/rust; issue closed completed 2026-12-09T12:23:24Z. Exact-head CI on 6fc057a2b: 32 success, 17 skipped (1 queued at merge); Codex review: no findings. Corpus: diag 0 differ; opt 63 differ, 61 whitespace-only, 2 span-driven, behaviour-identical. notes/2216/g7."
   },
   "2218": {
     "status": "PR open",
