@@ -700,6 +700,7 @@ fn optimize_with(args: &Value, inputs: &PolicyInputs) -> Value {
     let profile = policy.optimiser.profile;
     let optimised = optimise_under_policy(
         source,
+        &[],
         &registry(&dialect),
         Some(dialect_profile),
         profile.max_iterations(),

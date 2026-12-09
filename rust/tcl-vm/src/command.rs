@@ -675,14 +675,14 @@ fn cmd_rename(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
 const CREATE_OPTIONS: tcl_cmd_core::prefix::OptionTable<'static> =
     tcl_cmd_core::prefix::OptionTable::abbreviating("option", &["-safe", "--"]);
 
-/// `interp create ?-safe? ?--? ?name?` — make a child interpreter.
+/// `interp create ?-safe? ?--? ?path?` — make a child interpreter.
 fn interp_create_cmd(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
     // C's "weird historical rule": `-safe` is accepted anywhere before `--`
     // (`interp create a -safe` is valid), and the path is the lone non-option
     // word — so scan all args rather than stopping at the first non-flag.
     let mut safe = false;
     let mut last = false;
-    let mut name: Option<String> = None;
+    let mut name: Option<Value> = None;
     let mut i = 0;
     while i < rest.len() {
         let a = rest[i].to_str();
@@ -704,17 +704,43 @@ fn interp_create_cmd(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
             return err("wrong # args: should be \"interp create ?-safe? ?--? ?path?\"");
         }
         if let Some(n) = rest.get(i) {
-            name = Some(n.to_str().to_string());
+            name = Some(n.clone());
         }
         i += 1;
     }
-    if let Some(n) = name.as_ref().filter(|n| vm.child_exists(n)) {
-        return err(format!(
-            "interpreter named \"{n}\" already exists, cannot create"
-        ));
-    }
-    match vm.create_child(name, safe) {
-        Ok(name) => ok(Value::string(name)),
+    let Some(path) = name else {
+        return match vm.create_child(None, safe) {
+            Ok(name) => ok(Value::string(name)),
+            Err(completion) => completion,
+        };
+    };
+    // C (`CreateChild`, `tclInterp.c`) creates the last path element beneath
+    // the interpreter its leading elements name, but a one-element path names
+    // the child by the whole word, so `[list {a b}]` creates `{a b}`.
+    let elements = match path.as_list() {
+        Ok(elements) => elements,
+        Err(e) => return completion_from_tcl_error(e),
+    };
+    let (parent, leaf) = match elements.split_last() {
+        Some((leaf, parents)) if !parents.is_empty() => {
+            let parent_path = Value::list(parents.to_vec());
+            match vm.resolve_interp_path(&parent_path.to_str()) {
+                Ok(id) => (id, leaf.to_str().to_string()),
+                Err(completion) => return completion,
+            }
+        }
+        _ => (vm.cur_interp(), path.to_str().to_string()),
+    };
+    let created = vm.in_interp(parent, |vm| {
+        if vm.child_exists(&leaf) {
+            return Err(err(format!(
+                "interpreter named \"{leaf}\" already exists, cannot create"
+            )));
+        }
+        vm.create_child(Some(leaf), safe)
+    });
+    match created {
+        Ok(_) => ok(path),
         Err(completion) => completion,
     }
 }
