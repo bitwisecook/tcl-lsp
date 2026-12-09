@@ -25,3 +25,10 @@ C193: the server-path dominating-constant narrowing flaps (repros/narrowing-flap
 The first suite run failed `analyser::per_item::tests::a_caller_frame_upvar_defines_no_global_cell` (per_item != analyse). The whole-file walk records the VarCell site `$d` of `upvar 1 $d dst` in `dynamic_variable_names`, but the per-item graft never merged `dynamic_variable_names` from isolated body passes. That gap predates #2259 (any proc-body `set $n` was dropped too) and is the cause of C193. The fix: `per_item.rs` merges, shifts and name-fixes `dynamic_variable_names` like `qualified_var_refs`, with the new test `a_body_computed_variable_name_survives_the_graft`. Per_item: 60 passed.
 
 Through the server (fix + graft, 6 runs each): var-u4 (doc example `set n other; set $n 2` in ::ns) allows 6/6, where base refused 15/16; decl-proven (`set n other; upvar #0 $n local`) allows 6/6; var-u1 allows 6/6. decl-upvar0 (parameter-fed `upvar #0 $v`) refused 35/36. The one allowed run is the pre-existing index race (C194; on base one run in six edits only b.tcl). `--settle` is diagnostics-only, so rename probes cannot wait for the index.
+
+## PR (2026-12-09)
+
+- Commit 546067f5e on c15ee09e0. PR #2887 (claude/group7-2259), subscribed.
+- Suites: registry 1471, compiler 10530, lsp-core 3715, lsp-server 2483, cli 354, spec-studio 342, all passing. spectcl: 482 passed and 1 failed (C191). rust-check and prep-pr exit=0 (`gates.txt`).
+- `repros/w211-unchanged.tcl`: a computed `upvar 1 $name v` / `namespace upvar $ns $name w` site does not silence W211 in its proc (same on base and fix).
+- Corpus: ci fix build running; base = tcl-ci-base-2268 (c15ee09e0).

@@ -1009,7 +1009,7 @@
   },
   "2259": {
     "status": "other chat",
-    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c). wt-2259 on c15ee09e0: ArgRole::VarCell on upvar / namespace upvar otherVar, plus the per_item graft now merges dynamic_variable_names (the first suite run failed per_item != analyse; same gap is C193's cause). Red/green through LSP: computed upvar #0/1 $v in the declaring doc now refuses a namespace-variable rename (base goes ahead); literal otherVar painted variable (base string/namespace); constant-proven sites now narrow deterministically. Goldens regenerated, registry-axes OK. Suites (--no-fail-fast) + rust-check + prep-pr running. Findings C193 (fixing here), C194 (rename index race, pre-existing)."
+    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c). PR #2887 open (head 546067f5e on c15ee09e0, branch claude/group7-2259): ArgRole::VarCell on upvar / namespace upvar otherVar + per_item graft of dynamic_variable_names (fixes C193). Red/green through LSP rename + semantic tokens; suites pass (spectcl C191 pre-existing); rust-check + prep-pr exit=0. Corpus running. notes/2259/g7."
   },
   "2266": {
     "status": "verified complete",
