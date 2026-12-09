@@ -524,12 +524,12 @@
     "note": "Exact compiled/runtime index distinction matches native VM and all five pinned Tcl releases. Merged #2465 owns both index kinds in shared release policy. Closed completed and labels checked."
   },
   "2443": {
-    "status": "other chat",
-    "note": "Merged #2464 covers catch/exhausted budgets in exact test source. Current matched product does not expose a general engine-budget harness. Runtime execution still pending. 2026-12-08: claimed for group 12 (notes/handoff/2026-12-08-parallel-groups-2.md, TclVM remainder). Owner: group 12 agent (session_017u5g3JiNiy722UM1euC4mk). Group 12: claimed; prior audit status investigating."
+    "status": "verified complete",
+    "note": "Merged #2464 covers catch/exhausted budgets in exact test source. Current matched product does not expose a general engine-budget harness. Runtime execution still pending. 2026-12-08: claimed for group 12 (notes/handoff/2026-12-08-parallel-groups-2.md, TclVM remainder). Owner: group 12 agent (session_017u5g3JiNiy722UM1euC4mk). Group 12: verified complete. Fixed by #2464 (merge f7aaeb4b14, ancestor of rust 14ab98ca7d; issue closed). The exact bodies replayed through the Engine API on TclVmEngine and RuntimeEngine at 14ab98ca7d: caught Commands and ValueSize breaches surface as BudgetExceeded, below-cap controls return exact, and the next invocation starts clean. See notes/2443/group12."
   },
   "2444": {
-    "status": "other chat",
-    "note": "Merged #2464 enforces typed budget on string cat/lrepeat with below-cap controls in exact source tests. Matching general engine product harness unavailable so runtime replay remains pending. 2026-12-08: claimed for group 12 (notes/handoff/2026-12-08-parallel-groups-2.md, TclVM remainder). Owner: group 12 agent (session_017u5g3JiNiy722UM1euC4mk). Group 12: claimed; prior audit status investigating."
+    "status": "verified complete",
+    "note": "Merged #2464 enforces typed budget on string cat/lrepeat with below-cap controls in exact source tests. Matching general engine product harness unavailable so runtime replay remains pending. 2026-12-08: claimed for group 12 (notes/handoff/2026-12-08-parallel-groups-2.md, TclVM remainder). Owner: group 12 agent (session_017u5g3JiNiy722UM1euC4mk). Group 12: verified complete. Fixed by #2464 (merge f7aaeb4b14, ancestor of rust 14ab98ca7d; issue closed). Under a 64-byte cap at 14ab98ca7d, string cat (72 bytes) and lrepeat 100 refuse with BudgetExceeded(ValueSize) on both engines, and the 64-byte and 62-byte controls succeed. See notes/2443/group12."
   },
   "2456": {
     "status": "performance test",
