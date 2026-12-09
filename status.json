@@ -1128,8 +1128,8 @@
     "note": "Exact bare, quoted, interpolated and dynamic empty-name reads preserve output on all five pinned Tcl releases and emit no fresh CLI/LSP unused warning. Merged #2567 stores-observed fallback intentionally keeps empty-name stores without extending SSA. O108 cascade control also preserves the live store. Closed completed and labeled bug/compiler."
   },
   "2264": {
-    "status": "fixing",
-    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c). Owner is the one-word set getter, not the implicit result: set y 5; set y; return ok loses its store too. lower_set drops the registry VarRead the getter declares. Fresh rust 79857da25: 25 paired runs differ (exact, middle, braced, rooted, nested-if on all five releases) with false W211. Fix lets the static getter take the generic role lowering. Red first through tcl opt, now 55/55 paired runs agree; settled LSP clean, W211 control kept, W210 now on a never-set getter. Gates pending. See notes/2264/g7."
+    "status": "other chat",
+    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c). Fix on g7-2264 (lowering_hooks.rs: a static unexpanded one-word set falls through to the generic lowering, which carries the registry VarRead). Suites one at a time on ad097fb36: cargo test -p tcl-compiler 10523 passed exit=0 (notes/2264/g7/test-compiler.log), -p tcl-cli 349 passed exit=0, -p tcl-lsp-server 2475 passed exit=0. Pairs 55/55 agree on 8.4.20-9.1.0 (baseline 25 differ). Moved onto origin/rust 14ab98ca7; make rust-check first failed on rustfmt only (test literal), reformatted, rust-check re-running, then prep-pr and PR. Corpus (2118 files) resumed at 600 after a container restart: 10 differing files so far, all removed false W211 on the getter's store (fix)."
   },
   "2233": {
     "status": "verified complete",
