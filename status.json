@@ -1329,7 +1329,7 @@
   },
   "2415": {
     "status": "other chat",
-    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c). Fix on wt-2415 (g7-2415 off 6ece234d3): condition_out_vars records the upvar callee defs in alias_observed_vars, and upvar_effects_from_commands walks all_commands() (catch body included). Red then green through tcl opt; pairs 60/60 + 35/35 SAME on 8.4.20–9.1.0; tcl-compiler 10527 passed. tcl-cli suite, gates, corpus and PR next (notes/2415/g7/README.md)."
+    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c). PR #2869 open (head ca5101666 on c15ee09e0, branch claude/group7-2415): condition_out_vars records upvar callee defs in alias_observed_vars; upvar_effects_from_commands walks all_commands(). Red/green through tcl opt; pairs 95/95 SAME on 8.4.20–9.1.0; tcl-compiler 10528, tcl-cli 354 passed; rust-check and prep-pr exit 0. Corpus running (notes/2415/g7/README.md)."
   },
   "2407": {
     "status": "other chat",

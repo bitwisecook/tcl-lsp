@@ -41,3 +41,16 @@ here). Everything was rerun there.
 - Green: `test result: ok. 1 passed`, exit 0 (green.txt).
 - Pairs with the fresh debug build, over this directory's 12 programs plus repros/*.tcl: 95/95 SAME
   (pairs-fixed-c15ee09e0.txt).
+
+### Suites, gates and PR (head ca5101666 on c15ee09e0)
+
+- `cargo test -p tcl-compiler`: 69 test binaries, 10528 passed, 0 failed (exit=0).
+- `cargo test -p tcl-cli`: 19 test binaries, 354 passed, 0 failed (exit=0).
+- `make rust-check`: exit=0. `make prep-pr`: exit=0.
+- The first compiler-suite attempt on c15ee09e0 failed to link: the disk was full (`ld terminated with signal 7`,
+  `No space left on device`). The ff to c15ee09e0 bumped serde from 1.0.229 to 1.0.230, so every serde-dependent
+  crate got new hash dirs beside the old ones. The pre-ff hash dirs of serde dependents (`cargo tree -i
+  serde/serde_core/serde_derive`) were deleted, 38 GB in total, and the suite re-ran from scratch to the result
+  above.
+- Commit ca510166609ec8ed8f29fd0e673292029fd0dc24, pushed as claude/group7-2415.
+- PR https://github.com/bitwisecook/tcl-lsp/pull/2869, subscribed. A corpus with `ci` pair builds is running.
