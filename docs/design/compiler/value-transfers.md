@@ -1524,7 +1524,10 @@ the existence rung computes as it sweeps.
   this one fact: no match is a `Preserve`, so the prior fact stands —
   `SccpResult::preserved` names the version a preserved definition holds
   and the undef trace reads through it, so no private `regexp` / `scan`
-  no-match prover remains. A use
+  no-match prover remains. W210 reads no version-0 binding as undefined
+  after code the module cannot see that may set it, whether it is read
+  directly or as a merge operand whose edge that code precedes
+  (`unseen_call_before`; #2335). A use
   that safely initialises (`use_site_safe_initialises`) is a cell update
   whose `creates_absent` admits the release.
 - **W213** (the `command == "unset"` site in `record_chain_w210_uses`):

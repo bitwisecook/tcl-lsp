@@ -3053,6 +3053,28 @@ fn foreach_empty_literal_after_loop_still_fires() {
     assert!(has_code(&lsp.open_ready(&uri, src), "W210"));
 }
 
+#[test]
+fn loop_merge_after_unseen_call_silent() {
+    // #2335: `foo`, a command the file does not define, may set the global
+    // `g`, so the loop header's entry operand may be bound: a read inside the
+    // loop is no read before set. Without the call it is one.
+    let mut lsp = Lsp::tcl();
+    let body = "while {1} {\n    puts $g\n    if {$g == 1} break\n    set g 1\n}\n";
+    let uri = unique_uri("tcl");
+    assert!(!has_code(
+        &lsp.open_ready(&uri, &format!("foo\n{body}")),
+        "W210"
+    ));
+    let uri = unique_uri("tcl");
+    let diags = lsp.open_ready(&uri, body);
+    assert_eq!(
+        on_line(&diags, "W210"),
+        BTreeSet::from([1]),
+        "{:?}",
+        codes(&diags)
+    );
+}
+
 // An opaque switch whose every arm exits is a terminator (FP-RBS-15).
 
 #[test]

@@ -2213,6 +2213,7 @@ file; this call falls through to the 'unknown' handler."
             dialect: ctx.dialect,
             ssa: &fu.ssa,
             preserved: &fu.sccp.preserved,
+            unseen_calls: &ctx.supp.unseen_call_sites,
         };
         if !phi_can_undef(name, ver, &undef_ctx, memo) {
             return false;

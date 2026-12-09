@@ -892,6 +892,54 @@ fn diag_reads_the_decided_loop_header_and_the_dead_respond() {
     assert_eq!(irules(live), 1);
 }
 
+/// A loop or `if` merge whose entry operand is a top-level name nothing has
+/// set, reached only after code the module cannot see (#2335): the code may
+/// have set the name, so a read of the merge draws no W210, as a read of the
+/// name straight after the code draws none. On 8.4 to 9.1, with `foo` a
+/// `proc foo {} { set ::g 7 }` the file does not hold, the loop prints 7 then
+/// 1 and the `if` prints 7; without that `foo`, each control below raises
+/// `can't read "g"` where it is reported.
+#[test]
+fn diag_reads_a_merge_after_code_the_module_cannot_see() {
+    let body = "while {1} {\n    puts $g\n    if {$g == 1} break\n    set g 1\n}\n";
+    let w210 = |source: &str, dialect: &str| {
+        diagnostics_at(source, dialect, &[])
+            .into_iter()
+            .filter(|(_, _, code)| code == "W210")
+            .map(|(line, column, _)| (line, column))
+            .collect::<Vec<_>>()
+    };
+    for dialect in ["tcl8.6", "tcl9.0"] {
+        for source in [
+            format!("foo\n{body}"),
+            "foo\nforeach i {1 2} {\n    puts $g\n    set g $i\n}\n".to_owned(),
+            "foo\nif {[llength $argv]} { set g 1 }\nputs $g\n".to_owned(),
+        ] {
+            assert_eq!(w210(&source, dialect), [], "{dialect}: {source}");
+        }
+        for (source, line) in [
+            (body.to_owned(), 2),
+            (
+                "while {1} {\n    puts $g\n    foo\n    if {$g == 1} break\n    set g 1\n}\n"
+                    .to_owned(),
+                2,
+            ),
+            (format!("foo\nunset -nocomplain g\n{body}"), 4),
+            (format!("if {{[llength $argv]}} foo\n{body}"), 3),
+            (
+                "foo\nif {[llength $argv]} { unset g }\nputs $g\n".to_owned(),
+                3,
+            ),
+        ] {
+            assert_eq!(
+                w210(&source, dialect).first().map(|&(at, _)| at),
+                Some(line),
+                "{dialect}: {source}"
+            );
+        }
+    }
+}
+
 /// `tcl opt --profile full` over `source` under `series`' dialect: the
 /// rewritten program, with the report the verb appends as comments.
 fn opt_under(source: &str, series: &str) -> String {

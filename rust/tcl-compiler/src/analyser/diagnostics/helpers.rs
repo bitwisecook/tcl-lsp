@@ -285,6 +285,9 @@ pub(super) struct PhiUndefCtx<'a> {
     /// The definitions a route's outcome preserved, each with the version
     /// it read ([`crate::sccp::SccpResult::preserved`]).
     pub preserved: &'a std::collections::HashMap<crate::ssa::ValueKey, crate::ssa::Version>,
+    /// Where code the module cannot see runs that may set any name
+    /// ([`UndefSuppression::unseen_call_before`]).
+    pub unseen_calls: &'a [(BlockId, usize)],
 }
 
 /// The version whose binding a read of `version` reads: through the
@@ -505,6 +508,12 @@ impl PhiUndefIndex {
                 // to code the module cannot see leaves, read the binding of an
                 // earlier version.
                 let incoming = binding_origin(ctx.ssa, ctx.preserved, symbol, incoming);
+                // An entry binding that reaches the edge only after code the
+                // module cannot see may be one that code set, as a version-0
+                // read after it is.
+                if incoming == 0 && unseen_call_before(ctx.unseen_calls, ctx.ssa, pred, -1) {
+                    continue;
+                }
                 walk.take(
                     node,
                     (symbol, incoming),
@@ -861,7 +870,7 @@ pub(super) struct UndefSuppression {
     /// marker for it ([`crate::ssa::is_unseen_call_marker`]). A name nothing in
     /// the function assigns may be one that code set, so a read of it that
     /// follows a marker is no read before it is set. Suppress-only.
-    unseen_call_sites: Vec<(BlockId, usize)>,
+    pub(super) unseen_call_sites: Vec<(BlockId, usize)>,
     /// Names written by a `Traits::SCRIPT_CONCATENATES_ARGS` call whose
     /// script the lowering left as an opaque barrier — `eval set l2 hello`
     /// really does set `l2` in the caller's own frame, but its words reach
@@ -1004,13 +1013,7 @@ impl UndefSuppression {
         block: BlockId,
         index: i32,
     ) -> bool {
-        self.unseen_call_sites.iter().any(|&(site, at)| {
-            if site == block {
-                usize::try_from(index).map_or(true, |index| at < index)
-            } else {
-                crate::loops::dominates(ssa, site, block)
-            }
-        })
+        unseen_call_before(&self.unseen_call_sites, ssa, block, index)
     }
 
     /// The name-level suppressions, none of them a substitution's write.
@@ -1025,6 +1028,23 @@ impl UndefSuppression {
             && !self.explicitly_defined.contains(name)
             && self.dict_with_known_keys.contains_key(name)
     }
+}
+
+/// Whether one of the unseen-call `sites` runs before the read at `index` of
+/// `block` ([`UndefSuppression::unseen_call_before`]).
+fn unseen_call_before(
+    sites: &[(BlockId, usize)],
+    ssa: &crate::ssa::SsaFunction,
+    block: BlockId,
+    index: i32,
+) -> bool {
+    sites.iter().any(|&(site, at)| {
+        if site == block {
+            usize::try_from(index).map_or(true, |index| at < index)
+        } else {
+            crate::loops::dominates(ssa, site, block)
+        }
+    })
 }
 
 /// Each `(block, statement)` in the blocks `considered` where code the module
@@ -1519,6 +1539,7 @@ pub(super) fn build_undef_suppression(
         killed,
         may_defs,
     } = build_phi_undef_index(&fu.ssa, considered, registry, &call_steps);
+    let unseen_call_sites = collect_unseen_call_sites(fu, considered, initial_global, commands);
     // Phi versions that can reach an undef origin on some executable path —
     // a statement read of one is read-before-set. The per-use existence
     // guard + suppression set still apply in the emitter loop.
@@ -1536,6 +1557,7 @@ pub(super) fn build_undef_suppression(
         dialect,
         ssa: &fu.ssa,
         preserved: &fu.sccp.preserved,
+        unseen_calls: &unseen_call_sites,
     };
     let mut can_undef: FxHashSet<(String, crate::ssa::Version)> = FxHashSet::default();
     // One memo for the whole sweep and the loop-entry fixpoint below: both run
@@ -1577,7 +1599,7 @@ pub(super) fn build_undef_suppression(
         build_loop_entry_only_undef(fu, &can_undef, &undef_ctx, rules, &mut memo);
     let mut s = UndefSuppression {
         cmd_sub_writes: collect_expr_cmd_sub_writes(fu, considered, commands),
-        unseen_call_sites: collect_unseen_call_sites(fu, considered, initial_global, commands),
+        unseen_call_sites,
         script_concat_writes: collect_script_concat_writes(fu, considered, commands),
         killed,
         call_steps,
