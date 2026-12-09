@@ -339,6 +339,22 @@ fn place_fact(
     fu.existence(symbol, point)
 }
 
+/// Whether one of the `info exists` tests guarding `block` found `var`
+/// possibly bound ([`crate::sccp::SccpResult::guard_tests`]).
+fn guard_tested_possibly_bound(
+    fu: &crate::compilation_unit::FunctionUnit,
+    var: &str,
+    block: crate::cfg::BlockId,
+) -> bool {
+    fu.sccp
+        .guard_tests(&fu.ssa, var, block)
+        .into_iter()
+        .any(|test| {
+            reportable(&place_fact(fu, fu.cfg.block_name(test), -1, var))
+                != Some(Existence::Unbound)
+        })
+}
+
 /// The existence fact a W210 or W213 read reports on: an unbound or a
 /// may-bound place. A bound one, one the run never reached, and one it
 /// computed nothing for — `Unavailable` below the deep tier or past the
@@ -1724,17 +1740,19 @@ file; this call falls through to the 'unknown' handler."
             }
             // Skip the existence-query word itself and reads in the region
             // an enclosing `[info exists X]` guard proves `X` bound, save a
-            // read the rung holds unbound: the guard proves the version it
-            // tested, not the one an `unset` in its region leaves (#2371).
+            // read the rung holds unbound where the guard's test found it
+            // possibly bound: the guard proves the version it tested, not the
+            // one an `unset` in its region leaves (#2371). A place unbound at
+            // every test leaves the region dead, so nothing in it is reported.
             if is_existence_query_word(stmt_opt, var, self.registry.as_deref(), self.lexer_config())
                 || self.tolerates_absent_read(stmt_opt, var, span)
                 || self.expression_guards_use(stmt_opt, block.terminator.as_ref(), var, span)
-                || (fu
-                    .cfg
-                    .block_id(&use_site.block)
-                    .is_some_and(|block| fu.sccp.guarded(&fu.ssa, var, block))
-                    && reportable_link_or_place(fu, use_site, var, linked)
-                        != Some(Existence::Unbound))
+                || fu.cfg.block_id(&use_site.block).is_some_and(|block| {
+                    fu.sccp.guarded(&fu.ssa, var, block)
+                        && (reportable_link_or_place(fu, use_site, var, linked)
+                            != Some(Existence::Unbound)
+                            || !guard_tested_possibly_bound(fu, var, block))
+                })
             {
                 continue;
             }
@@ -2247,10 +2265,12 @@ file; this call falls through to the 'unknown' handler."
             return false;
         }
         // An existence guard whose region holds the return proves the
-        // variable defined here, unless the rung holds it unbound there.
+        // variable defined here, unless the rung holds it unbound there
+        // after the guard's test found it possibly bound.
         !fu.sccp.guarded(&fu.ssa, name, bn)
-            || reportable(&place_fact(fu, fu.cfg.block_name(bn), -1, name))
+            || (reportable(&place_fact(fu, fu.cfg.block_name(bn), -1, name))
                 == Some(Existence::Unbound)
+                && guard_tested_possibly_bound(fu, name, bn))
     }
 
     /// I230 / I231 — constant branch / switch-arm condition.

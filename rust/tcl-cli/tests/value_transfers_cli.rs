@@ -2336,6 +2336,17 @@ fn existence_guard_does_not_cover_a_later_unset() {
                 "proc p {} {\n    set x 1\n    unset x\n    if {[info exists x]} {\n        puts $x\n    }\n}\np\n",
                 &[],
             ),
+            // A guard whose test finds the place unbound guards a region
+            // that never runs, so nothing in it is read before set: a local
+            // no write made, and an element no write made beside one that is.
+            (
+                "proc p {} {\n    if {[info exists x]} {\n        puts $x\n    }\n}\np\n",
+                &[],
+            ),
+            (
+                "proc p {} {\n    set a(k) 1\n    if {[info exists a(j)]} {\n        puts $a(j)\n    }\n}\np\n",
+                &[],
+            ),
             (
                 "proc p {} {\n    set x 1\n    if {[info exists x]} {\n        unset x\n        set x 2\n        puts $x\n    }\n}\np\n",
                 &[],
