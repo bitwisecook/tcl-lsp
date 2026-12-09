@@ -2388,3 +2388,57 @@ fn opt_folds_format_g_whatever_tcl_precision_holds() {
         rewrite_behaves_alike(source, series, &tclsh);
     }
 }
+
+/// #2413: `sharedvar` links a local to the cell both sides of the
+/// connection share, so neither write is unused or dead however the events
+/// are ordered or read. `tcl diag` reports no W211 or W220 for `mode`, and
+/// `tcl opt --profile full` keeps both `set mode` lines, in the issue's
+/// order, the reversed order and with a third event reading the cell. The
+/// handler's ordinary `set scratch 1`, which nothing reads, still draws W211
+/// and is still removed.
+#[test]
+fn sharedvar_writes_survive_diag_and_opt() {
+    const ACCEPTED: &str = "when CLIENT_ACCEPTED {\n    sharedvar mode\n    set mode 1\n    \
+                            set scratch 1\n}\n";
+    const CONNECTED: &str = "when SERVER_CONNECTED {\n    sharedvar mode\n    \
+                             if {$mode == 1} { log local0. \"one\" }\n    set mode 2\n}\n";
+    const REQUEST: &str =
+        "when HTTP_REQUEST {\n    sharedvar mode\n    log local0. \"mode $mode\"\n}\n";
+    for (label, source) in [
+        ("issue order", format!("{ACCEPTED}{CONNECTED}")),
+        ("reversed", format!("{CONNECTED}{ACCEPTED}")),
+        ("third event", format!("{ACCEPTED}{CONNECTED}{REQUEST}")),
+    ] {
+        let scratch_line = 1 + u64::try_from(
+            source[..source.find("set scratch").expect("scratch")]
+                .matches('\n')
+                .count(),
+        )
+        .expect("a line number");
+        let found = diagnostics_at(&source, "f5-irules", &[]);
+        let liveness: Vec<&(u64, u64, String)> = found
+            .iter()
+            .filter(|(_, _, code)| code == "W211" || code == "W220")
+            .collect();
+        assert_eq!(
+            liveness,
+            [&(scratch_line, 9, "W211".to_owned())],
+            "{label}: only the unread local is unused\n{source}"
+        );
+
+        let optimised = run_tcl(&[
+            "opt",
+            "--source",
+            &source,
+            "--profile",
+            "full",
+            "--dialect",
+            "f5-irules",
+        ]);
+        let statements = statements_of(&optimised);
+        assert!(statements.contains("set mode 1"), "{label}: {optimised}");
+        assert!(statements.contains("set mode 2"), "{label}: {optimised}");
+        assert!(!statements.contains("set scratch"), "{label}: {optimised}");
+        assert!(!optimised.contains("O109"), "{label}: {optimised}");
+    }
+}
