@@ -1,0 +1,25 @@
+u0.tcl                 tcl8.6  -                        tclsh=error invalid command name "foo"
+u0.tcl                 tcl9.0  -                        tclsh=error invalid command name "foo"
+u1.tcl                 tcl8.6  -                        tclsh=error invalid command name "foo"
+u1.tcl                 tcl9.0  -                        tclsh=error invalid command name "foo"
+u2.tcl                 tcl8.6  -                        tclsh=error invalid command name "foo"
+u2.tcl                 tcl9.0  -                        tclsh=error invalid command name "foo"
+u3.tcl                 tcl8.6  -                        tclsh=error invalid command name "foo"
+u3.tcl                 tcl9.0  -                        tclsh=error invalid command name "foo"
+u4.tcl                 tcl8.6  -                        tclsh=error invalid command name "foo"
+u4.tcl                 tcl9.0  -                        tclsh=error invalid command name "foo"
+c0.tcl                 tcl8.6  W210@2:10                tclsh=error can't read "g": no such variable
+c0.tcl                 tcl9.0  W210@2:10                tclsh=error can't read "g": no such variable
+c1.tcl                 tcl8.6  W210@2:10                tclsh=error can't read "g": no such variable
+c1.tcl                 tcl9.0  W210@2:10                tclsh=error can't read "g": no such variable
+c2.tcl                 tcl8.6  W210@4:10                tclsh=error invalid command name "foo"
+c2.tcl                 tcl9.0  W210@4:10                tclsh=error invalid command name "foo"
+c3.tcl                 tcl8.6  W210@3:10                tclsh=error can't read "g": no such variable
+c3.tcl                 tcl9.0  W210@3:10                tclsh=error can't read "g": no such variable
+c4.tcl                 tcl8.6  W210@4:14                tclsh=error invalid command name "foo"
+c4.tcl                 tcl9.0  W210@4:14                tclsh=error invalid command name "foo"
+c5.tcl                 tcl8.6  W210@2:6                 tclsh=error can't read "g": no such variable
+c5.tcl                 tcl9.0  W210@2:6                 tclsh=error can't read "g": no such variable
+c6.tcl                 tcl8.6  W210@3:6                 tclsh=error invalid command name "foo"
+c6.tcl                 tcl9.0  W210@3:6                 tclsh=error invalid command name "foo"
+binary /home/user/wt/g6-2335/target/debug/tcl
