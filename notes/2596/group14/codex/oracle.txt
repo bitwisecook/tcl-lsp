@@ -1,0 +1,21 @@
+8.6.18 [a.tcl c.tcl b.tcl]: b o 
+8.6.18 [a-renamed.tcl c.tcl b-renamed.tcl]: b o 
+8.6.18 [cont.tcl]: k 
+8.6.18 [cont-renamed.tcl]: k 
+9.0.5 [a.tcl c.tcl b.tcl]: b o 
+9.0.5 [a-renamed.tcl c.tcl b-renamed.tcl]: b o 
+9.0.5 [cont.tcl]: k 
+9.0.5 [cont-renamed.tcl]: k 
+9.1.0 [a.tcl c.tcl b.tcl]: b o 
+9.1.0 [a-renamed.tcl c.tcl b-renamed.tcl]: b o 
+9.1.0 [cont.tcl]: k 
+9.1.0 [cont-renamed.tcl]: k 
+8.6.18 [wrong rename]: b unknown method "hello": must be destroy or greet 
+9.0.5 [wrong rename]: b unknown method "hello": must be destroy or greet 
+9.1.0 [wrong rename]: b unknown method "hello": must be destroy or greet 
+8.6.18 definer: k o o 
+9.0.5 definer: k o o 
+9.1.0 definer: k o o 
+8.6.18 selfm: k o 
+9.0.5 selfm: k o 
+9.1.0 selfm: k o 

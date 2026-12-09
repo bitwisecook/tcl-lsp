@@ -1,0 +1,18 @@
+### xf (disk scan): references at a.tcl 1:11
+file     a.tcl  (positionEncoding utf-16)
+position line0:col0 1:11 (0-based, given; 1-based 2:12) on 'greet'
+status   OK
+declaration included: True
+2 location(s)
+FILE   START0  END0  DECL  TEXT
+a.tcl  1:11    1:16  decl  'greet'
+b.tcl  0:16    0:21        'greet'
+### xf (disk scan): references at c.tcl 2:15
+file     c.tcl  (positionEncoding utf-16)
+position line0:col0 2:15 (0-based, given; 1-based 3:16) on 'greet'
+status   OK
+declaration included: True
+2 location(s)
+FILE   START0  END0  DECL  TEXT
+b.tcl  2:20    2:25        'greet'
+c.tcl  2:15    2:20  decl  'greet'

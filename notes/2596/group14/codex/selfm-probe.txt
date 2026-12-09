@@ -1,0 +1,24 @@
+### selfm definer: references at self method make (1:16)
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-09T10:35:19Z  fresh (newest source rust/bigip-report-gen/python/python/f5report/templates/input.html 2026-12-09T10:33:25Z)
+root     /tmp/claude-0/s/262437842216/scratchpad/r2596/codex/selfm
+file     a.tcl  (positionEncoding utf-16)
+position line0:col0 1:16 (0-based, given; 1-based 2:17) on 'make'
+status   OK
+declaration included: True
+3 location(s)
+FILE   START0  END0  DECL  TEXT
+a.tcl  1:16    1:20  decl  'make'
+a.tcl  3:10    3:14        'make'
+a.tcl  5:14    5:18        'make'
+### selfm definer: rename make -> build
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-09T10:35:19Z  fresh (newest source rust/bigip-report-gen/python/python/f5report/templates/input.html 2026-12-09T10:33:25Z)
+root     /tmp/claude-0/s/262437842216/scratchpad/r2596/codex/selfm
+file     a.tcl  (positionEncoding utf-16)
+position line0:col0 1:16 (0-based, given; 1-based 2:17) on 'make'
+status   OK
+prepareRename: {"file": "a.tcl", "line0": 1, "col0": 16, "end_line0": 1, "end_col0": 20, "text": "make"}
+3 location(s)
+FILE   START0  END0  DECL  TEXT
+a.tcl  1:16    1:20        'make' -> 'build'
+a.tcl  3:10    3:14        'make' -> 'build'
+a.tcl  5:14    5:18        'make' -> 'build'

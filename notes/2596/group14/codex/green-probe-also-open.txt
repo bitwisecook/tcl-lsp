@@ -1,0 +1,69 @@
+### xf: references at Base method greet (a.tcl 1:11), workspace a/b/c
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-09T10:18:22Z  fresh (newest source rust/tcl-lsp-core/src/references/object_methods.rs 2026-12-09T10:16:38Z)
+root     /tmp/claude-0/s/262437842216/scratchpad/r2596/codex/xf
+file     a.tcl  (positionEncoding utf-16)
+position line0:col0 1:11 (0-based, given; 1-based 2:12) on 'greet'
+status   OK
+declaration included: True
+1 location(s)
+FILE   START0  END0  DECL  TEXT
+a.tcl  1:11    1:16  decl  'greet'
+### xf: code lens a.tcl
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-09T10:18:22Z  fresh (newest source rust/tcl-lsp-core/src/references/object_methods.rs 2026-12-09T10:16:38Z)
+root     /tmp/claude-0/s/262437842216/scratchpad/r2596/codex/xf
+file     a.tcl  (positionEncoding utf-16)
+status   OK
+3 lens(es); titles only count after codeLens/resolve
+FILE   START0  END0  TEXT     UNRESOLVED  RESOLVED       COUNT  REFS(excl decl)  AGREE
+a.tcl  0:17    0:21  'Base'   None        '1 reference'  1      1                yes
+a.tcl  1:11    1:16  'greet'  None        '1 reference'  1      1                yes
+a.tcl  3:17    3:20  'Kid'    None        '1 reference'  1      1                yes
+### xf: references at other::Kid greet (c.tcl 2:15)
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-09T10:18:22Z  fresh (newest source rust/tcl-lsp-core/src/references/object_methods.rs 2026-12-09T10:16:38Z)
+root     /tmp/claude-0/s/262437842216/scratchpad/r2596/codex/xf
+file     c.tcl  (positionEncoding utf-16)
+position line0:col0 2:15 (0-based, given; 1-based 3:16) on 'greet'
+status   OK
+declaration included: True
+1 location(s)
+FILE   START0  END0  DECL  TEXT
+c.tcl  2:15    2:20  decl  'greet'
+### xf: definition at b.tcl 2:21
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-09T10:18:22Z  fresh (newest source rust/tcl-lsp-core/src/references/object_methods.rs 2026-12-09T10:16:38Z)
+root     /tmp/claude-0/s/262437842216/scratchpad/r2596/codex/xf
+file     b.tcl  (positionEncoding utf-16)
+position line0:col0 2:21 (0-based, given; 1-based 3:22) on 'greet'
+1 location(s)
+FILE   START0  END0  DECL  TEXT
+c.tcl  2:15    2:20        'greet'
+### xf: rename Base greet -> hello (a.tcl 1:11)
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-09T10:18:22Z  fresh (newest source rust/tcl-lsp-core/src/references/object_methods.rs 2026-12-09T10:16:38Z)
+root     /tmp/claude-0/s/262437842216/scratchpad/r2596/codex/xf
+file     a.tcl  (positionEncoding utf-16)
+position line0:col0 1:11 (0-based, given; 1-based 2:12) on 'greet'
+status   OK
+prepareRename: {"file": "a.tcl", "line0": 1, "col0": 11, "end_line0": 1, "end_col0": 16, "text": "greet"}
+2 location(s)
+FILE   START0  END0  DECL  TEXT
+a.tcl  1:11    1:16        'greet' -> 'hello'
+b.tcl  0:16    0:21        'greet' -> 'hello'
+### cont: references at greet (1:11)
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-09T10:18:22Z  fresh (newest source rust/tcl-lsp-core/src/references/object_methods.rs 2026-12-09T10:16:38Z)
+root     /tmp/claude-0/s/262437842216/scratchpad/r2596/codex/cont
+file     cont.tcl  (positionEncoding utf-16)
+position line0:col0 1:11 (0-based, given; 1-based 2:12) on 'greet'
+status   OK
+declaration included: True
+2 location(s)
+FILE      START0  END0  DECL  TEXT
+cont.tcl  1:11    1:16  decl  'greet'
+cont.tcl  4:4     4:9         'greet'
+### cont: code lens
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-09T10:18:22Z  fresh (newest source rust/tcl-lsp-core/src/references/object_methods.rs 2026-12-09T10:16:38Z)
+root     /tmp/claude-0/s/262437842216/scratchpad/r2596/codex/cont
+file     cont.tcl  (positionEncoding utf-16)
+status   OK
+2 lens(es); titles only count after codeLens/resolve
+FILE      START0  END0  TEXT     UNRESOLVED  RESOLVED       COUNT  REFS(excl decl)  AGREE
+cont.tcl  0:17    0:20  'Kid'    None        '1 reference'  1      1                yes
+cont.tcl  1:11    1:16  'greet'  None        '1 reference'  1      1                yes

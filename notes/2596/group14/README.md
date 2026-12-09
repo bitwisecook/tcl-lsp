@@ -61,3 +61,24 @@ https://github.com/bitwisecook/tcl-lsp/pull/2890 into rust at 4a3a986c, stacked 
 on the branch was a no-op: #2797's head 7c562c2f already merged the rust tip c15ee09e, so the gates recorded above
 cover the exact PR head. CI only runs for PRs into rust, so the PR targets rust rather than #2797's branch.
 Until #2797 merges, its three commits also show in #2890's diff. Merge #2797 first. No auto-merge.
+
+## 2026-12-09 10:40Z — Codex review of 4a3a986c: two findings, fixed in 4022de73 (+ fmt 131f0df5)
+
+- P1 (references.rs:4232): a pure-consumer document resolved `[Kid new]` against its own classes plus the target
+  family only, so inside `namespace eval other` a third file's `::other::Kid` was invisible and the call fell back
+  to `::Kid`; rename then rewrote it. Oracle (codex/oracle.txt): a+c+b print `b o` on 8.6.18/9.0.5/9.1.0, before
+  and after the correct rename; renaming the `other` call too fails with `unknown method "hello"`. Fix:
+  `obj_method_call_sites` takes a `workspace_class` predicate (server: index `all_class_qnames`, once per request,
+  only when there are consumer documents), carried on `ObjMethodScan` to `direct_object_method_span`.
+- P2 (references.rs:3610): `follows_a_substitution` trimmed only spaces/tabs, so `[Kid new] \<newline> greet` was
+  never scanned. Now any run of whitespace and backslashes counts (conservative pre-filter).
+- Red (codex/red-e2e.txt): continuation `left: {}`; consumer `left` = {(0,16),(2,20)} vs right {(0,16)}.
+  Green (codex/green-e2e.txt): 8/8 #2596 e2e pass. Fresh probe (codex/green-probe-disk.txt): Base::greet → b 0:16
+  only; ::other::Kid::greet → b 2:20 only; rename edits a 1:11 and b 0:16 only; continuation lens 1 = refs.
+- Gates on 131f0df5: `cargo test -p tcl-lsp-core` 3,712 passed; `cargo test -p tcl-lsp-server` 2,489 passed
+  (0 failed); `make rust-check` exit 0 (first run failed on rustfmt of the new test only, fixed in 131f0df5);
+  `make prep-pr` exit 0. tcl-compiler untouched since 4a3a986c.
+- Threads answered and resolved; `@codex review` requested for 131f0df5.
+- Not fixed here, recorded as C200: a document that declares the class still resolves receivers against its own
+  classes (codex/definer-probe.txt), the same as the existing class-object receiver (codex/selfm-probe.txt).
+  Probe-only quirks with --also-open reproduce with the pre-existing `$k` receiver too (codex/xfk, ao).
