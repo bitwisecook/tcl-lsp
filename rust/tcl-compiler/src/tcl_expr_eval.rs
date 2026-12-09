@@ -2535,7 +2535,11 @@ fn query_facts(name: &str, kind: crate::existence_query::ExistenceKind) -> EdgeF
     let computed = name.contains('$') || name.contains('[');
     let base = crate::sccp::place_base(name);
     match kind {
-        _ if computed => match (kind, crate::existence_query::computed_element_base(name)) {
+        _ if computed => match (
+            kind,
+            crate::existence_query::element_key(name)
+                .map(crate::existence_query::ElementKey::array),
+        ) {
             (ExistenceKind::AnyVariable, Some(base)) => {
                 EdgeFacts::when_true(vec![PlaceFact::existence(
                     base,

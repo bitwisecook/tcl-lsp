@@ -461,8 +461,12 @@ fn query_observes_name(operand: &ExprNode, name: &str, reading: ConditionReading
     let ExprNode::Command { text, .. } = operand else {
         return false;
     };
-    trusted_existence_query(text, reading)
-        .is_some_and(|(query, _)| query == name && !query.contains(['$', '[']))
+    // A query under a computed key (`[info exists a($k)]`) observes its
+    // array, which is the name a read under that key reads (#2268).
+    trusted_existence_query(text, reading).is_some_and(|(query, _)| {
+        (query == name && !query.contains(['$', '[']))
+            || crate::ir_helpers::existence_query_key_array(&query, reading.registry) == Some(name)
+    })
 }
 
 /// Whether an expression uses only builtin operators between its operands.
@@ -917,19 +921,21 @@ fn scan_var_read_role_names(
         return result;
     };
 
-    // Segment into commands by splitting on EOL/EOF.  Each word carries
-    // whether it is a *brace-quoted literal* — a single `Str` token, the one
-    // word form Tcl leaves entirely unsubstituted, so `unset {$n}` names the
-    // variable literally called `$n` rather than reading `n`.
-    let mut words: Vec<(String, bool)> = Vec::new();
+    // Segment into commands by splitting on EOL/EOF.  Each word carries its
+    // token text, its spelling as the segmenter gives it (a substitution keeps
+    // its `$` / `[…]`), and whether it is a *brace-quoted literal* — a single
+    // `Str` token, the one word form Tcl leaves entirely unsubstituted, so
+    // `unset {$n}` names the variable literally called `$n` rather than
+    // reading `n`.
+    let mut words: Vec<ScannedWord> = Vec::new();
     let mut prev_is_sep = true;
 
-    let flush = |words: &mut Vec<(String, bool)>, result: &mut BTreeSet<String>| {
+    let flush = |words: &mut Vec<ScannedWord>, result: &mut BTreeSet<String>| {
         if words.is_empty() {
             return;
         }
-        let cmd_name = &words[0].0;
-        let args: Vec<&str> = words[1..].iter().map(|(w, _)| w.as_str()).collect();
+        let cmd_name = &words[0].text;
+        let args: Vec<&str> = words[1..].iter().map(|w| w.text.as_str()).collect();
         let mut read_idx: Vec<usize> =
             registry.arg_indices_for_role(cmd_name, &args, ArgRole::VarRead);
         // A read-modify-write command (`incr` / `append` / `lappend`) reads
@@ -943,7 +949,20 @@ fn scan_var_read_role_names(
         }
         for idx in read_idx {
             if idx < args.len() {
-                let braced = words[idx + 1].1;
+                // A name whose key alone substitutes reads some element of
+                // its array, not the element the token text spells (`a($k)`
+                // is not `a(k)`), so it reads the array, which the SSA fans
+                // over its known elements as it does for `$a($k)` (#2268).
+                // A brace-quoted word substitutes nothing: `{a($k)}` is the
+                // element whose key is the two characters `$k`.
+                if !words[idx + 1].braced
+                    && let Some(array) = crate::existence_query::element_key(&words[idx + 1].spelt)
+                        .and_then(crate::existence_query::ElementKey::computed_array)
+                {
+                    result.insert(array.to_owned());
+                    continue;
+                }
+                let braced = words[idx + 1].braced;
                 let name = if element_qualified {
                     crate::naming::element_var_name_braced(args[idx], braced)
                 } else {
@@ -968,15 +987,19 @@ fn scan_var_read_role_names(
             }
             _ => {
                 let text = source_map.token_text(*tok);
-                if prev_is_sep {
-                    words.push((text.to_owned(), tok.kind == TokenType::Str));
-                } else if let Some(last) = words.last_mut() {
-                    last.0.push_str(text);
+                let spelt = crate::segmenter::word_piece(&source_map, *tok);
+                if !prev_is_sep && let Some(last) = words.last_mut() {
+                    last.text.push_str(text);
+                    last.spelt.push_str(&spelt);
                     // A second token in the word means it is not a single
                     // brace-quoted literal.
-                    last.1 = false;
+                    last.braced = false;
                 } else {
-                    words.push((text.to_owned(), tok.kind == TokenType::Str));
+                    words.push(ScannedWord {
+                        text: text.to_owned(),
+                        spelt,
+                        braced: tok.kind == TokenType::Str,
+                    });
                 }
                 prev_is_sep = false;
             }
@@ -984,6 +1007,15 @@ fn scan_var_read_role_names(
     }
     flush(&mut words, &mut result);
     result
+}
+
+/// One word of a command [`scan_var_read_role_names`] segments.
+struct ScannedWord {
+    /// The tokens' text run together, which drops a substitution's `$`.
+    text: String,
+    /// The word as the segmenter spells it.
+    spelt: String,
+    braced: bool,
 }
 
 /// Extract variable names from Tcl words without caching.
@@ -1232,6 +1264,46 @@ mod tests {
         let mut scanner = VarReferenceScanner::new(VarScanOptions::default());
         let vars = scanner.scan_word("$arr(idx)", &reg);
         assert!(vars.contains("arr"), "should find array base name");
+    }
+
+    /// #2268: a name-role read under a computed key reads the array, which
+    /// the SSA fans over its known elements, as `$a($k)` does; it never names
+    /// the element whose key is the substitution's own spelling.
+    #[test]
+    fn a_computed_key_name_role_read_reads_the_array() {
+        let reg = default_registry();
+        let mut scanner = VarReferenceScanner::new(VarScanOptions {
+            include_var_read_roles: true,
+            element_qualified: true,
+            ..Default::default()
+        });
+        for word in [
+            "[info exists a($k)]",
+            "[info exists a(${k})]",
+            "[info exists a([lindex x 0])]",
+            "[set a($k)]",
+            "$a($k)",
+        ] {
+            let vars = scanner.scan_word(word, &reg);
+            assert!(vars.contains("a"), "{word}: {vars:?}");
+            assert!(
+                !vars.iter().any(|name| name.starts_with("a(")),
+                "{word}: {vars:?}"
+            );
+        }
+        // A computed key under a qualified base decides no array (S14).
+        for word in ["[info exists ::env($k)]", "[info exists ns::a($k)]"] {
+            let vars = scanner.scan_word(word, &reg);
+            assert!(
+                !vars.contains("::env") && !vars.contains("ns::a"),
+                "{word}: {vars:?}"
+            );
+        }
+        let literal = scanner.scan_word("[info exists a(y)]", &reg);
+        assert!(literal.contains("a(y)"), "{literal:?}");
+        // A brace-quoted name substitutes nothing: its key is `$k` itself.
+        let braced = scanner.scan_word("[info exists {a($k)}]", &reg);
+        assert!(!braced.contains("a"), "{braced:?}");
     }
 
     // A value-body word (a `set` value, a `foreach` list arg, …) may carry an

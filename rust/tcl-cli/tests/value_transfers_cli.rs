@@ -2898,6 +2898,144 @@ fn opt_folds_format_g_whatever_tcl_precision_holds() {
     }
 }
 
+/// #2268: a read under a computed key (`[info exists a($k)]`, `[set
+/// a($k)]`, `$a($k)`) or of the whole array (`array get a`, `parray a`) may
+/// observe every element bound where it runs, so the `set a(x) 1` before it
+/// is used — in a statement's words, a condition, a `return`, `foreach` or
+/// `switch` word, or the body of a `while` whose condition substitutes a
+/// command (the tcllib `cmdline.tcl` shape, kept whole as a barrier):
+/// `tcl diag` reports no W211 and `tcl opt` keeps the store, so every
+/// rewrite prints what tclsh prints. A literal key the program never stores,
+/// `a(y)`, observes no other element: W211 still reports `a(x)`, and
+/// `tcl opt` agrees and drops the store. Neither does a brace-quoted name,
+/// `{a($k)}`, whose key is the two characters `$k`: W211 reports `a(x)` there
+/// too, and every rewrite prints what tclsh prints.
+#[test]
+fn a_computed_key_or_whole_array_read_uses_every_element() {
+    let reads = [
+        "if {[info exists a($k)]} {puts yes} else {puts no}",
+        "puts [info exists a($k)]",
+        "if {[info exists a(${k})]} {puts yes}",
+        "if {[info exists a([lindex x 0])]} {puts yes}",
+        "return [info exists a($k)]",
+        "return [set a($k)]",
+        "foreach v [info exists a($k)] {puts $v}",
+        "switch [info exists a($k)] {1 {puts yes} default {puts no}}",
+        "while {[string length $k]} {if {[info exists a($k)]} {puts yes}; break}",
+        "puts [set a($k)]",
+        "puts $a($k)",
+        "set v $a($k); puts $v",
+        "puts [array get a]",
+        "puts [array names a]",
+        "puts [array size a]",
+        "parray a",
+    ];
+    let tclshs = tclshs_from("8.4");
+    for read in reads {
+        let source = format!("proc p {{k}} {{ set a(x) 1; {read} }}\nputs [p x]\n");
+        let found = diagnostics_at(&source, "tcl8.6", &[]);
+        assert!(
+            !found.iter().any(|(_, _, code)| code == "W211"),
+            "the read uses `a(x)`: {found:?}\n{source}"
+        );
+        for (series, tclsh) in &tclshs {
+            let optimised = rewrite_behaves_alike(&source, series, tclsh);
+            assert!(
+                optimised.contains("set a(x) 1"),
+                "tcl{series}:\n{optimised}"
+            );
+        }
+    }
+    let control =
+        "proc p {} { set a(x) 1; if {[info exists a(y)]} {puts yes} else {puts no} }\np\n";
+    assert!(
+        diagnostics_at(control, "tcl8.6", &[]).contains(&(1, 17, "W211".to_owned())),
+        "{control}"
+    );
+    for (series, tclsh) in &tclshs {
+        let optimised = rewrite_behaves_alike(control, series, tclsh);
+        assert!(
+            !optimised.contains("set a(x) 1"),
+            "tcl{series}:\n{optimised}"
+        );
+    }
+    for braced in [
+        "proc p {} { set a(x) 1; if {[info exists {a($k)}]} {puts yes} else {puts no} }\np\n",
+        "proc p {} { set a(x) 1; puts [info exists {a($k)}] }\np\n",
+    ] {
+        assert!(
+            diagnostics_at(braced, "tcl8.6", &[]).contains(&(1, 17, "W211".to_owned())),
+            "{braced}"
+        );
+        for (series, tclsh) in &tclshs {
+            rewrite_behaves_alike(braced, series, tclsh);
+        }
+    }
+}
+
+/// #2268: an existence check under a computed key never raises, so the read
+/// of the array it makes is no read-before-set, whether the array is set on
+/// some paths or none: `tcl diag` reports no W210 for it in an `if`
+/// condition inside or outside a loop, a statement word or a substitution
+/// (the tcllib `docstrip_util.tcl` and `me_cpucore.tcl` shapes), and tclsh
+/// runs each program cleanly. A value read under a computed key still reads
+/// the array, and its W210 stays when the array is unset; so does a key that
+/// itself reads the array's name (`a($a)`, `a([set a])`), which raises before
+/// the check runs.
+#[test]
+fn a_computed_key_existence_check_is_no_read_before_set() {
+    let checks = [
+        "foreach j {1} {if {[info exists a($k)]} {break}}",
+        "if {![info exists a($k)]} {set a($k) 0}",
+        "if {[info exists a($k)] && [info exists b($k)]} {puts yes}",
+        "puts [info exists a($k)]",
+        "info exists a($k)",
+        "set r [info exists a(${k},$k)]; puts $r",
+    ];
+    let tclshs = tclshs_from("8.4");
+    for setter in ["", "if {$k eq \"m\"} {set a(m) 1}; "] {
+        for check in checks {
+            let source = format!("proc p {{k}} {{ {setter}{check} }}\np m\np n\n");
+            let found = diagnostics_at(&source, "tcl8.6", &[]);
+            assert!(
+                !found.iter().any(|(_, _, code)| code == "W210"),
+                "an existence check reads nothing unset: {found:?}\n{source}"
+            );
+            for (series, tclsh) in &tclshs {
+                assert!(
+                    run_tclsh(tclsh, &source).is_some_and(|(ok, _)| ok),
+                    "tcl{series}:\n{source}"
+                );
+            }
+        }
+    }
+    let read = "proc p {k} { puts $a($k) }\np m\n";
+    assert!(
+        diagnostics_at(read, "tcl8.6", &[])
+            .iter()
+            .any(|(_, _, code)| code == "W210"),
+        "{read}"
+    );
+    for read in [
+        "proc p {} { if {[info exists a($a)]} {puts yes} }\np\n",
+        "proc p {} { puts [info exists a(${a})] }\np\n",
+        "proc p {} { set r [info exists a([set a])]; puts $r }\np\n",
+    ] {
+        assert!(
+            diagnostics_at(read, "tcl8.6", &[])
+                .iter()
+                .any(|(_, _, code)| code == "W210"),
+            "the key reads `a`: {read}"
+        );
+        for (series, tclsh) in &tclshs {
+            assert!(
+                run_tclsh(tclsh, read).is_some_and(|(ok, _)| !ok),
+                "tcl{series} raises:\n{read}"
+            );
+        }
+    }
+}
+
 /// #2413: `sharedvar` links a local to the cell both sides of the
 /// connection share, so neither write is unused or dead however the events
 /// are ordered or read. `tcl diag` reports no W211 or W220 for `mode`, and

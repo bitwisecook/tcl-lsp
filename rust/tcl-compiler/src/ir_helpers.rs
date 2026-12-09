@@ -1074,6 +1074,11 @@ pub(crate) struct VariableReadEffects {
 /// so `proc p {} {set x 1; if {[info exists x]} {puts yes}}` had `set x 1`
 /// removed and stopped printing `yes` (#2132), and one observed only by a
 /// nested `[unset x]` was removed until the unset raised.
+///
+/// A name word whose key alone substitutes (`[info exists a($k)]`) reads the
+/// array `a`, which the SSA fans over every element it knows, as it does for
+/// `$a($k)`; otherwise `return [info exists a($k)]` left `set a(x) 1` unread
+/// (#2268).
 #[must_use]
 pub(crate) fn variable_read_effects_from_commands<'a>(
     commands: impl IntoIterator<Item = &'a Vec<CommandWord>>,
@@ -1092,13 +1097,45 @@ pub(crate) fn variable_read_effects_from_commands<'a>(
         let projection = registry
             .variable_read_projection(InvocationWords::structured(head.invocation_word(), &args));
         out.opaque |= projection.opaque_variable_frame;
-        for name in projection.literal_names {
+        let arrays = projection
+            .unnamed_argument_indices
+            .iter()
+            .filter_map(|&index| words.get(index + 1).and_then(computed_key_word_array))
+            .map(str::to_owned);
+        for name in projection.literal_names.into_iter().chain(arrays) {
             if !out.names.contains(&name) {
                 out.names.push(name);
             }
         }
     }
     out
+}
+
+/// The array a recovered name word that substitutes reads as a whole: the
+/// [`crate::existence_query::ElementKey::Computed`] array of its spelling.
+fn computed_key_word_array(word: &CommandWord) -> Option<&str> {
+    if word.expanded || word.braced_literal {
+        return None;
+    }
+    crate::existence_query::element_key(&word.text)?.computed_array()
+}
+
+/// The array an existence query under a computed key observes without
+/// raising: `a` for `info exists a($k)`. A key that itself reads that name
+/// (`a($a)`, `a([set a])`) raises as any read does before the query runs, so
+/// the query then tolerates nothing about it.
+pub(crate) fn existence_query_key_array<'q>(
+    query: &'q str,
+    registry: &tcl_registry::CommandRegistry,
+) -> Option<&'q str> {
+    let array = crate::existence_query::element_key(query)?.computed_array()?;
+    let (_, key) = crate::naming::split_element_ref(query)?;
+    let key_reads_array = crate::var_refs::vars_in_word(key, registry)
+        .iter()
+        .any(|read| {
+            crate::naming::split_element_ref(read).map_or(read.as_str(), |(base, _)| base) == array
+        });
+    (!key_reads_array).then_some(array)
 }
 
 /// The variables a recovered command destroys — the targets of a
@@ -1966,6 +2003,29 @@ mod tests {
     fn defs_from_empty_script() {
         let script = Script::new();
         assert!(defs_from_ir_script(&script).is_empty());
+    }
+
+    /// #2268: an existence query under a computed key observes its array
+    /// unless the key reads the array's own name, which raises first.
+    #[test]
+    fn an_existence_key_that_reads_its_array_observes_nothing() {
+        let registry = tcl_registry::default_registry();
+        for (query, array) in [
+            ("a($k)", Some("a")),
+            ("a(${k},$k)", Some("a")),
+            ("a([lindex $l 0])", Some("a")),
+            ("a($a)", None),
+            ("a(${a})", None),
+            ("a([set a])", None),
+            ("a($a(x))", None),
+            ("a(k)", None),
+            // A qualified base names an array populated outside the
+            // function's view, so its computed key decides nothing (S14).
+            ("::env($k)", None),
+            ("ns::a($k)", None),
+        ] {
+            assert_eq!(existence_query_key_array(query, registry), array, "{query}");
+        }
     }
 
     /// `expr_has_command` and
