@@ -1468,5 +1468,11 @@
     "status": "reproduced",
     "title": "W105 never fires for an unbraced body of proc, namespace eval, foreach, switch, catch, apply or oo::define",
     "evidence": "Found under C140 (group 1). `tcl diag --code W105` on notes/c140/hooks.tcl (fresh, C140 branch): `proc p {} \"puts $x\"`, `namespace eval ns \"puts $x\"`, `foreach i $x \"puts $i\"`, `switch $x a \"puts $x\"`, `catch \"puts $x\"`, `apply [list {} \"puts $x\"]`, `oo::define C \"...; puts $x\"` draw no W105 at top level or inside `[...]`; `uplevel 1` and `interp eval {}` do. Their analyser hooks own the body walk and never call emit_w105_unbraced_body. C140 keeps nested parity with top level, so it does not change this. Whether a definition-time proc body should warn is a policy question. Not fixed."
+  },
+  {
+    "key": "C181",
+    "status": "open",
+    "title": "info locals lists procedure arguments after other locals",
+    "evidence": "Found during #2545. `proc k {y} {set x 1; return [info locals]}; k 4`: tclsh 8.5.19-9.1.0 print `y x` (compiled-local slot order, arguments first); tclvm --tcl-version 9.0 prints `x y`, also on origin/rust 14ab98ca. VM runtime (info locals ordering), outside group 3."
   }
 ]

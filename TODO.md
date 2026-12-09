@@ -2,7 +2,7 @@
 
 The release was published on 10 September 2026 at 19:16:09 UTC. The initial inventory has 412 issues, 49 open and 363 closed. Initial `rust` head is `5d64999c9`.
 
-**288 of 356 issues assigned here verified complete.** 94 issues are assigned to another chat, and 1 issue is excluded by request. 2 security issues are deferred. 0 issue has been handed off. The audit has added 242 findings.
+**288 of 356 issues assigned here verified complete.** 94 issues are assigned to another chat, and 1 issue is excluded by request. 2 security issues are deferred. 0 issue has been handed off. The audit has added 243 findings.
 
 0 issues have no individual review yet. 72 issues assigned here were open at the latest GitHub check.
 
@@ -285,6 +285,7 @@ Correctness fixes take priority. Standalone performance changes are queued for t
 - [filed] C178 Taint does not follow a same-frame alias (upvar 0, global link, root-frame ::x). Found by group 7 while validating #2305. `set x clean; set ::x [gets stdin]; eval $x` at the top level, `upvar 0 x y; set y [gets stdin]; eval $x` and `global g; set ::g [gets stdin]; eval $g` in a proc draw W101 but no T100, on 79857da25 and with the #2305 fix; `eval $::x` (same spelling) does draw T100. Taint follows SSA names and joins nothing across an alias. Filed as #2823. Owner: unassigned.
 - [reproduced] C179 `! [HTTP::uri] contains "/admin"` is not flagged although TMM negates the URI first and raises. Found by group 15 on #2165. BIG-IP 21.1 TMM groups a prefix `!`/`not` tighter than a word comparison: `! "abc" contains "z"` raises `can't use non-numeric string as operand of "!"` (bigip-21-question-answers `evidence/tcl/bigip-bq-expr-prefix-before-word-comparison.md`). So `if {! [HTTP::uri] contains "/admin"} {...}`, a common shape, errors at run time for every non-numeric URI. Fresh `tcl diag --dialect f5-irules` (wt-2151 build of rust 0f9271d8) on group 15's `notes/2165/prefix.irul` reports only IRULE3102 and IRULE5001 for it; no diagnostic says the `!` applies to the URI string. The compiler's grouping is right (it folds `! 1 starts_with ""` to 1); what is missing is a warning that a boolean prefix operator's operand is a string-valued getter. Owner: unassigned (2026-12-08).
 - [reproduced] C180 W105 never fires for an unbraced body of proc, namespace eval, foreach, switch, catch, apply or oo::define. Found under C140 (group 1). `tcl diag --code W105` on notes/c140/hooks.tcl (fresh, C140 branch): `proc p {} "puts $x"`, `namespace eval ns "puts $x"`, `foreach i $x "puts $i"`, `switch $x a "puts $x"`, `catch "puts $x"`, `apply [list {} "puts $x"]`, `oo::define C "...; puts $x"` draw no W105 at top level or inside `[...]`; `uplevel 1` and `interp eval {}` do. Their analyser hooks own the body walk and never call emit_w105_unbraced_body. C140 keeps nested parity with top level, so it does not change this. Whether a definition-time proc body should warn is a policy question. Not fixed.
+- [open] C181 info locals lists procedure arguments after other locals. Found during #2545. `proc k {y} {set x 1; return [info locals]}; k 4`: tclsh 8.5.19-9.1.0 print `y x` (compiled-local slot order, arguments first); tclvm --tcl-version 9.0 prints `x y`, also on origin/rust 14ab98ca. VM runtime (info locals ordering), outside group 3.
 
 ## Added since the initial inventory (41)
 
