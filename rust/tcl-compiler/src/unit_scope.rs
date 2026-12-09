@@ -840,7 +840,7 @@ fn record_call_site_evidence(
                 continue;
             }
             let tokens = CommandTokens::from_segmented(&map, config, cmd);
-            let received = received_arguments(Some(&tokens), cmd.args(), config);
+            let received = received_arguments(Some(&tokens), cmd.args(), (config, ctx.dialect));
             record_call_site_evidence(
                 out,
                 ctx,
@@ -1625,7 +1625,7 @@ fn scan_cfg_callers<'a>(
                         .as_ref()
                         .is_none_or(|tokens| tokens.synthetic.is_none())
                 {
-                    let received = received_arguments(tokens.as_ref(), args, config);
+                    let received = received_arguments(tokens.as_ref(), args, (config, ctx.dialect));
                     record_call_site_evidence(
                         out,
                         ctx,
@@ -1672,7 +1672,7 @@ fn record_lifted_call(
     lifted: &crate::word_subst::LiftedCall,
 ) {
     let args = lifted_argument_words(lifted);
-    let received = received_arguments(lifted.words.as_ref(), &lifted.args, config);
+    let received = received_arguments(lifted.words.as_ref(), &lifted.args, (config, ctx.dialect));
     record_call_site_evidence(
         out,
         ctx,
@@ -1697,7 +1697,7 @@ fn record_lifted_call(
 fn received_arguments(
     tokens: Option<&CommandTokens>,
     args: &[String],
-    config: tcl_lexer::LexerConfig,
+    (config, dialect): (tcl_lexer::LexerConfig, &tcl_dialect::DialectProfile),
 ) -> Option<Vec<Option<String>>> {
     use crate::registry_invocation::{EffectiveInvocationWord, effective_invocation_word};
     let Some(words) = tokens
@@ -1716,8 +1716,17 @@ fn received_arguments(
     let rules = tcl_syntax::word_rules::WordValueRules::from_config(&config);
     words[1..]
         .iter()
+        .zip(args)
         .map(
-            |word| match effective_invocation_word(word, config.escapes, rules) {
+            |(word, arg)| match effective_invocation_word(word, config.escapes, rules) {
+                // A bare or quoted word whose escapes the dialect's releases
+                // decode apart has no one value to seed (#2431).
+                EffectiveInvocationWord::Literal(_)
+                    if !arg.starts_with('{')
+                        && crate::value_transfer::escapes_read_apart(arg, Some(dialect)) =>
+                {
+                    Some(None)
+                }
                 EffectiveInvocationWord::Literal(value) => Some(Some(value)),
                 EffectiveInvocationWord::Expanded => None,
                 EffectiveInvocationWord::Dynamic | EffectiveInvocationWord::Opaque => Some(None),
