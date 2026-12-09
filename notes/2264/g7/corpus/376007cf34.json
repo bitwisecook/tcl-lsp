@@ -1,0 +1,14 @@
+{
+ "file": "tmp/tcllib-2.0/modules/struct/graph_tcl.tcl",
+ "diag": false,
+ "diag_diff": "--- base\n+++ fix\n@@ -1038,11 +1038,4 @@\n         \"code\": \"W112\",\n         \"message\": \"Trailing whitespace\"\n-      },\n-      {\n-        \"line\": 3244,\n-        \"column\": 27,\n-        \"severity\": \"hint\",\n-        \"code\": \"W214\",\n-        \"message\": \"Parameter 'x' of proc '::struct::graph::K' is unused\"\n       },\n       {\n",
+ "diag_codes": [
+  1,
+  1
+ ],
+ "diag_stderr": [
+  "diagnostics=151 across 1 input(s)\n",
+  "diagnostics=150 across 1 input(s)\n"
+ ],
+ "opt": true
+}

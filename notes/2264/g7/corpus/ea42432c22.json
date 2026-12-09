@@ -1,0 +1,14 @@
+{
+ "file": "tmp/tcllib-2.0/modules/grammar_me/me_cpucore.tcl",
+ "diag": false,
+ "diag_diff": "--- base\n+++ fix\n@@ -166,11 +166,4 @@\n       {\n         \"line\": 944,\n-        \"column\": 35,\n-        \"severity\": \"hint\",\n-        \"code\": \"W214\",\n-        \"message\": \"Parameter 'x' of proc '::grammar::me::cpu::core::K' is unused\"\n-      },\n-      {\n-        \"line\": 944,\n         \"column\": 37,\n         \"severity\": \"hint\",\n",
+ "diag_codes": [
+  1,
+  1
+ ],
+ "diag_stderr": [
+  "diagnostics=28 across 1 input(s)\n",
+  "diagnostics=27 across 1 input(s)\n"
+ ],
+ "opt": true
+}

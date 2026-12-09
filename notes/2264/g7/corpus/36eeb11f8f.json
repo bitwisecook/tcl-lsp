@@ -1,0 +1,14 @@
+{
+ "file": "tmp/tcllib-2.0/modules/clay/build/procs.tcl",
+ "diag": false,
+ "diag_diff": "--- base\n+++ fix\n@@ -40,11 +40,4 @@\n       {\n         \"line\": 194,\n-        \"column\": 17,\n-        \"severity\": \"hint\",\n-        \"code\": \"W214\",\n-        \"message\": \"Parameter 'a' of proc '::clay::K' is unused\"\n-      },\n-      {\n-        \"line\": 194,\n         \"column\": 19,\n         \"severity\": \"hint\",\n",
+ "diag_codes": [
+  1,
+  1
+ ],
+ "diag_stderr": [
+  "diagnostics=10 across 1 input(s)\n",
+  "diagnostics=9 across 1 input(s)\n"
+ ],
+ "opt": true
+}

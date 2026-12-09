@@ -1,0 +1,14 @@
+{
+ "file": "tmp/tcl8.4.20/tests/basic.test",
+ "diag": false,
+ "diag_diff": "--- base\n+++ fix\n@@ -312,11 +312,4 @@\n       },\n       {\n-        \"line\": 679,\n-        \"column\": 1,\n-        \"severity\": \"warning\",\n-        \"code\": \"W210\",\n-        \"message\": \"Variable 'x' is read before it is set\"\n-      },\n-      {\n         \"line\": 685,\n         \"column\": 6,\n",
+ "diag_codes": [
+  1,
+  1
+ ],
+ "diag_stderr": [
+  "diagnostics=48 across 1 input(s)\n",
+  "diagnostics=47 across 1 input(s)\n"
+ ],
+ "opt": true
+}

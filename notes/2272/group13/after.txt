@@ -1,0 +1,16 @@
+## After, claude/group13-2272 7e3897e7
+$ python3 agpl_scan.py 5
+0
+$ cargo xtask licence-headers
+OK: all 4243 checked code file(s) carry a licence header.
+exit 0
+
+## Control: rust/zed-query-check/src/lib.rs cut back to title, copyright and SPDX (not committed)
+// tcl-lsp — a language server and toolchain for Tcl
+// Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
+$ cargo xtask licence-headers
+1 code file(s) lack a licence header, or a Rust file's lacks the whole AGPL notice. Copy the AGPL one from a file of the same kind; a generator writes it with `util::license_banner`. See CONTRIBUTING.md:
+  rust/zed-query-check/src/lib.rs
+exit 1
