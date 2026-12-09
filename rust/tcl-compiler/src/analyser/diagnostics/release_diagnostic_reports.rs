@@ -375,19 +375,58 @@ fn hexadecimal_conversion_has_advice_without_a_brace_edit_2507() {
     assert_eq!(warnings[2].fixes.len(), 1, "{warnings:?}");
 }
 
+/// The whole-file walk and the per-item one the language server runs agree:
+/// an imported `test` runs its `-setup`, `-body` and `-cleanup` scripts in one
+/// frame, a `catch` in the body included (`MpfitClassTest-9`), while a name no
+/// script sets is still read before it is set.
 #[test]
 fn tcltest_setup_body_and_cleanup_share_variables_2286() {
-    let source = "package require tcltest
+    let shared = "package require tcltest
 namespace import ::tcltest::*
         test shared-1 {} -setup {set prepared 1; set result {}} \
         -body {lappend result $prepared} -cleanup {set value $result; unset prepared result}
 ";
+    let caught = "package require tcltest
+namespace import ::tcltest::*
+test caught-1 {} -setup {
+    set pdata [dict create x 1]
+} -body {
+    catch {set optimizer [Mpfit new -pdata $pdata]} errorStr
+    return $errorStr
+} -result {} -cleanup {
+    unset pdata errorStr
+}
+";
+    let missing = caught.replace("-pdata $pdata", "-pdata $missing");
+    let w210 = |source: &str, dialect: &str, per_item: bool| -> Vec<String> {
+        let mut analyser = Analyser::new();
+        let result = if per_item {
+            analyser.analyse_per_item(source, dialect)
+        } else {
+            analyser.analyse(source, dialect)
+        };
+        result
+            .diagnostics
+            .into_iter()
+            .filter(|d| d.code == DiagCode::W210)
+            .map(|d| d.message)
+            .collect()
+    };
     for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
-        let diagnostics = Analyser::new().analyse(source, dialect).diagnostics;
-        assert!(
-            diagnostics.iter().all(|d| d.code != DiagCode::W210),
-            "{dialect}: {diagnostics:?}"
-        );
+        for per_item in [false, true] {
+            for source in [shared, caught] {
+                assert_eq!(
+                    w210(source, dialect, per_item),
+                    Vec::<String>::new(),
+                    "{dialect} per_item={per_item}: {source}"
+                );
+            }
+            assert_eq!(
+                w210(&missing, dialect, per_item),
+                ["Variable 'missing' is read before it is set"],
+                "{dialect} per_item={per_item}"
+            );
+        }
     }
 }
 

@@ -1306,6 +1306,30 @@ fn unbraced_expr_inside_tcltest_body_is_w100() {
     assert!(has_code(&lsp.open_ready(&uri, src), "W100"));
 }
 
+/// An imported `test` runs `-setup` and `-body` in one frame, so the body's
+/// `catch` reads a name the setup set (`MpfitClassTest-9` in #2286; tclsh
+/// 8.6.18 / 9.0.5 pass it). The command line was already clean; the server's
+/// incremental walk did not resolve the bare `test`. A name no script sets
+/// still warns.
+#[test]
+fn imported_tcltest_body_reads_its_setup_end_to_end() {
+    let src = "package require tcltest\nnamespace import ::tcltest::*\n\
+               test caught-1 {} -setup {\n    set pdata [dict create x 1]\n} -body {\n    \
+               catch {set optimizer [Mpfit new -pdata $pdata]} errorStr\n    \
+               return $errorStr\n} -result {} -cleanup {\n    unset pdata errorStr\n}\n";
+    let mut lsp = Lsp::tcl();
+    let diags = lsp.open_ready(&unique_uri("tcl"), src);
+    assert!(!has_code(&diags, "W210"), "{:?}", codes(&diags));
+    let missing = src.replace("-pdata $pdata", "-pdata $missing");
+    let diags = lsp.open_ready(&unique_uri("tcl"), &missing);
+    assert_eq!(
+        on_line(&diags, "W210"),
+        BTreeSet::from([2]),
+        "{:?}",
+        codes(&diags)
+    );
+}
+
 // `file link -symbolic linkName target` is valid Tcl — the optional
 // `-linktype` flag precedes the two positionals — so the arity check must
 // skip declared option flags before counting positionals, or a valid call
