@@ -1074,7 +1074,7 @@ fn emit_dead_stores_and_unused(
     let scan_registry = purity
         .registry
         .unwrap_or_else(|| tcl_registry::model::ingress::static_context_for("tcl8.6").commands());
-    let scope_aliases = scan_scope_aliases(&fu.cfg, scan_registry);
+    let observers = StoreObservers::of(fu, scan_registry);
     let raise_proof = RaiseProof::new(ctx, fu, execution_namespace);
     // Caller-locals this function passes by name to an
     // upvar callee — not dead/unused even when the name-level SSA sees
@@ -1152,7 +1152,7 @@ fn emit_dead_stores_and_unused(
         // observe: writes through global / upvar are visible elsewhere.
         let (var, _) = &chain.key;
         let var_base = crate::naming::normalise_var_name(var);
-        if store_is_seen_elsewhere(fu, chain, &scope_aliases) {
+        if store_is_seen_elsewhere(fu, chain, &observers) {
             continue;
         }
         if raise_proof
@@ -1221,28 +1221,82 @@ pub(crate) fn store_observed_outside_ssa(fu: &FunctionUnit, var: &str) -> bool {
                 .any(|(other, _)| other.split_once('(').is_some_and(|(base, _)| base == var)))
 }
 
+/// What, besides a read the SSA records, may observe a store of one function:
+/// the names its scope aliases make visible in other scopes, and a write trace
+/// code the module cannot see may have added in its frame before the store —
+/// a file a procedure sources runs in the procedure's frame, and at the top
+/// level any such code can trace a global by name
+/// ([`crate::ir_helpers::frame_unseen_call_sites`]; #2142).
+pub(super) struct StoreObservers {
+    scope_aliases: HashSet<String>,
+    unseen_sites: Vec<(crate::cfg::BlockId, usize)>,
+    /// The blocks an unseen site's block reaches over at least one edge.
+    after_unseen: HashSet<crate::cfg::BlockId>,
+}
+
+impl StoreObservers {
+    pub(super) fn of(fu: &FunctionUnit, registry: &CommandRegistry) -> Self {
+        let unseen_sites = crate::ir_helpers::frame_unseen_call_sites(
+            &fu.cfg,
+            fu.cfg.blocks.keys().copied(),
+            fu.cfg.top_level,
+            registry,
+        );
+        let mut after_unseen = HashSet::new();
+        let mut work: Vec<_> = unseen_sites.iter().map(|&(block, _)| block).collect();
+        while let Some(block) = work.pop() {
+            for next in fu.cfg.block_successors(block) {
+                if after_unseen.insert(next) {
+                    work.push(next);
+                }
+            }
+        }
+        Self {
+            scope_aliases: scan_scope_aliases(&fu.cfg, registry),
+            unseen_sites,
+            after_unseen,
+        }
+    }
+
+    /// Whether an unseen site may run before the store at `index` of `block`.
+    fn unseen_code_ran_before(&self, block: crate::cfg::BlockId, index: usize) -> bool {
+        self.after_unseen.contains(&block)
+            || self
+                .unseen_sites
+                .iter()
+                .any(|&(site, at)| site == block && at < index)
+    }
+}
+
 /// Whether the store `chain` defines is one the name-level SSA cannot call
 /// dead: a synthetic may-def (base refresh / element fan) is no write the user
 /// made; a scope alias is visible in other scopes (policy sets hold *base*
-/// names, so an element symbol `a(k)` checks its base too); and a call to a
+/// names, so an element symbol `a(k)` checks its base too); a call to a
 /// command the module cannot see may read the name the store leaves, as it may
-/// read a `::`-qualified one.
+/// read a `::`-qualified one; and a write trace such code added before the
+/// store fires on it.
 pub(super) fn store_is_seen_elsewhere(
     fu: &FunctionUnit,
     chain: &crate::def_use::DefUseChain,
-    scope_aliases: &HashSet<String>,
+    observers: &StoreObservers,
 ) -> bool {
     let (var, version) = &chain.key;
     let var_base = crate::naming::normalise_var_name(var);
+    let traced_after_unseen = fu
+        .cfg
+        .block_id(&chain.definition.block)
+        .zip(usize::try_from(chain.definition.statement_index).ok())
+        .is_none_or(|(block, index)| observers.unseen_code_ran_before(block, index));
     fu.ssa.is_synthetic_def(
         &chain.definition.block,
         chain.definition.statement_index,
         var,
-    ) || scope_aliases.contains(var)
-        || scope_aliases.contains(var_base)
+    ) || observers.scope_aliases.contains(var)
+        || observers.scope_aliases.contains(var_base)
         || fu.cfg.alias_observed_vars.contains(var)
         || fu.cfg.alias_observed_vars.contains(var_base)
         || fu.ssa.name_is_observed_by_unseen_call(var, *version)
+        || traced_after_unseen
 }
 
 /// Whether `chain` has a use that can run. A use is a read of the value, save

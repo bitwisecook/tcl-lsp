@@ -915,6 +915,30 @@ fn statements_of(optimised: &str) -> String {
         .join("\n")
 }
 
+/// `tcl opt` keeps a store that a write trace a sourced file added may
+/// observe: the file runs in the procedure's frame (#2142). With a
+/// `trace.tcl` that traces `f`, tclsh 8.6.18 and 9.0.5 print `0`, `1` and
+/// `boom`; deleting both stores left only `boom`. A store overwritten before
+/// the file is sourced is still removed.
+#[test]
+fn opt_keeps_a_store_a_sourced_trace_observes() {
+    let traced = "proc p {} {\n    source trace.tcl\n    set f 0\n    \
+                  try {error boom} finally {set f 1}\n}\ncatch {p} m\nputs $m\n";
+    let before = "proc p {} {\n    set f 0\n    set f 1\n    source trace.tcl\n}\np\n";
+    for series in ["8.6", "9.0"] {
+        let program = statements_of(&opt_under(traced, series));
+        assert!(
+            program.contains("set f 0") && program.contains("set f 1"),
+            "{series}: {program}"
+        );
+        let program = statements_of(&opt_under(before, series));
+        assert!(
+            !program.contains("set f 0") && program.contains("set f 1"),
+            "{series}: {program}"
+        );
+    }
+}
+
 /// The ordered evaluation state's exit evidence: `tcl explore --show sccp`
 /// over the expression that reads `x`, increments it and reads it again
 /// prints the expression's value, 5, as `r#1` and the last write the

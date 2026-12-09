@@ -1041,117 +1041,12 @@ fn collect_unseen_call_sites(
     initial_global: bool,
     registry: &tcl_registry::CommandRegistry,
 ) -> Vec<(BlockId, usize)> {
-    let mut out = Vec::new();
-    for &bn in considered {
-        let Some(block) = fu.cfg.blocks.get(&bn) else {
-            continue;
-        };
-        for (index, stmt) in block.statements.iter().enumerate() {
-            if crate::ssa::is_unseen_call_marker(stmt)
-                && (initial_global || sources_a_file_beside(block, stmt.span(), registry))
-            {
-                out.push((bn, index));
-            }
-        }
-    }
-    out
-}
-
-/// Whether the code the marker at `span` in `block` stands for sources a file
-/// ([`tcl_registry::Traits::SOURCES_FILE`]): a statement of the block that
-/// shares the marker's span — the call it follows, or the statement it stands
-/// ahead of — or the condition the block's branch reads there, or a command
-/// either of them runs.
-fn sources_a_file_beside(
-    block: &crate::cfg::Block,
-    span: tcl_lexer::Span,
-    registry: &tcl_registry::CommandRegistry,
-) -> bool {
-    block
-        .statements
-        .iter()
-        .filter(|stmt| stmt.span() == span && stmt.synthetic_marker().is_none())
-        .any(|stmt| statement_sources_a_file(stmt, registry))
-        || matches!(
-            &block.terminator,
-            Some(crate::cfg::Terminator::Branch {
-                condition,
-                span: Some(at),
-                ..
-            }) if *at == span
-                && crate::ir_helpers::expression_command_substitutions_with_replay(
-                    condition, registry, None, None,
-                )
-                .all_commands()
-                .any(|words| words_source_a_file(words, registry))
-        )
-}
-
-/// Whether `stmt`, a command one of its `[…]` substitutions runs, or a
-/// statement of a script it keeps inside itself sources a file.
-fn statement_sources_a_file(
-    stmt: &crate::ir::Statement,
-    registry: &tcl_registry::CommandRegistry,
-) -> bool {
-    let itself = |stmt: &crate::ir::Statement| {
-        let direct = match stmt {
-            crate::ir::Statement::Call {
-                command,
-                canonical_command,
-                args,
-                ..
-            }
-            | crate::ir::Statement::Barrier {
-                command,
-                canonical_command,
-                args,
-                ..
-            } => {
-                let words: Vec<&str> = args.iter().map(String::as_str).collect();
-                registry
-                    .invocation_traits(
-                        canonical_command.as_deref().unwrap_or(command),
-                        &words,
-                        registry.own_surface_query(),
-                    )
-                    .contains(tcl_registry::Traits::SOURCES_FILE)
-            }
-            _ => false,
-        };
-        direct
-            || crate::ir_helpers::evaluated_command_substitutions(stmt, registry)
-                .all_commands()
-                .any(|words| words_source_a_file(words, registry))
-    };
-    itself(stmt)
-        || crate::ir_helpers::nested_bodies(stmt)
-            .into_iter()
-            .any(|body| {
-                let mut found = false;
-                crate::ir::for_each_statement(body, &mut |inner| found |= itself(inner));
-                found
-            })
-}
-
-/// Whether the recovered command `words` sources a file.
-fn words_source_a_file(
-    words: &[crate::ir_helpers::CommandWord],
-    registry: &tcl_registry::CommandRegistry,
-) -> bool {
-    let Some(head) = words
-        .first()
-        .and_then(crate::ir_helpers::CommandWord::literal)
-    else {
-        return false;
-    };
-    let spellings: Vec<&str> = words
-        .iter()
-        .skip(1)
-        .map(|word| word.literal().unwrap_or_default())
-        .collect();
-    registry
-        .invocation_traits(head, &spellings, registry.own_surface_query())
-        .contains(tcl_registry::Traits::SOURCES_FILE)
+    crate::ir_helpers::frame_unseen_call_sites(
+        &fu.cfg,
+        considered.iter().copied(),
+        initial_global,
+        registry,
+    )
 }
 
 /// Where a command substitution buried inside an `expr` argument writes: per
