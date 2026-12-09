@@ -397,8 +397,13 @@ pub fn lsearch<O: ValueOps, E: RegexEngine>(
         if o.dtype == SortMode::Integer {
             ops.as_int(&args[n - 1])?;
         }
-        if o.dtype == SortMode::Real && sort::parse_real(&pattern).is_none() {
-            return Err(not_real(&pattern));
+        if o.dtype == SortMode::Real {
+            if let Some(error) = sort::real_range_error(ops, &args[n - 1]) {
+                return Err(error.into());
+            }
+            if sort::parse_real(&pattern).is_none() {
+                return Err(not_real(&pattern));
+            }
         }
     }
     // Pre-compile a -regexp pattern once (over the caller's engine).
@@ -551,6 +556,9 @@ fn elem_cmp<O: ValueOps>(
             sort::parse_wide(pattern).unwrap_or(0).cmp(&o)
         }
         SortMode::Real => {
+            if let Some(error) = sort::real_range_error(ops, obj) {
+                return Err(error.into());
+            }
             let o = sort::parse_real(&ob).ok_or_else(|| not_real(&ob))?;
             sort::parse_real(pattern)
                 .unwrap_or(0.0)

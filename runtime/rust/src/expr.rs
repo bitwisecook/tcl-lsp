@@ -252,6 +252,11 @@ fn operand_desc(o: *mut TclObj, float_operand: bool) -> OperandDesc {
     }
     let bytes = obj::bytes_of(o);
     let text = String::from_utf8_lossy(&bytes);
+    if let Some(value) =
+        tcl_syntax::number::refused_range_double(&text, tcl_syntax::number::runtime_syntax())
+    {
+        return OperandDesc::for_c84_range_error(value);
+    }
     if tcl_syntax::list::max_list_length(&text) > 1 && tcl_syntax::list::split_list(&text).is_ok() {
         return OperandDesc::List;
     }
