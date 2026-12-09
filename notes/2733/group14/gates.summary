@@ -1,0 +1,10 @@
+start 7029bb42 00:39:31
+registry-axes exit=0 00:40:48
+lexer exit=0 00:40:51
+compiler exit=0 00:47:48
+db exit=0 00:50:46
+server exit=0 01:01:00
+rust-check exit=0 01:13:50
+prep-pr exit=2 01:18:44
+DONE
+prep-pr(rerun after disk cleanup, a42485b5) exit=0 01:27:18

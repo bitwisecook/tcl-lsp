@@ -1,0 +1,14 @@
+{
+ "file": "tmp/tcllib-2.0/modules/rc4/rc4.tcl",
+ "diag": false,
+ "diag_diff": "--- base\n+++ fix\n@@ -44,11 +44,4 @@\n         \"code\": \"W112\",\n         \"message\": \"Trailing whitespace\"\n-      },\n-      {\n-        \"line\": 146,\n-        \"column\": 16,\n-        \"severity\": \"hint\",\n-        \"code\": \"W214\",\n-        \"message\": \"Parameter 'x' of proc '::rc4::K' is unused\"\n       },\n       {\n",
+ "diag_codes": [
+  1,
+  1
+ ],
+ "diag_stderr": [
+  "diagnostics=29 across 1 input(s)\n",
+  "diagnostics=28 across 1 input(s)\n"
+ ],
+ "opt": true
+}

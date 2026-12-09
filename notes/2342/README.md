@@ -48,3 +48,14 @@ Owner: group 2 agent.
   Commit df2da91082; replied and resolved thread 4848929646.
 - Side finding while probing: `puts [list ${n}(z)]` misreads in tclvm (new tracker finding, bisected to #888):
   repro `set n a; puts [list ${n}(z)]` and `set n a; puts [list $n\(z)]`.
+
+## CI follow-up (head 10d0b7dfbe)
+
+- rust-tests-shard 2/5: `tcl-engine-tclvm/tests/doors.rs` expected no error code; now C Tcl's codes (checked against 8.6, 9.0, 9.1).
+- rust-tests-shard 5/5: `tcl-cshim/tests/doors_e2e.rs` DIVERGENCES. Eight now match C exactly and move to CASES. `doors_global_set nsnone::q 1` gave `TCL LOOKUP VARNAME ::nsnone::q`; C gives `nsnone::q`. Fixed in `tcl-cshim/src/doors.rs` `unrooted`, which now unroots the code as well as the message.
+- `make rust-check` on 10d0b7dfbe: exit 0 (`rust-check-3.log`).
+- The dependent crates (`dependents-tests.log`): 1122 passed, 1 failed. The failure is `tcl-spectcl cache::tests::evaluated_rows_replay_templated_packs_and_respect_trust`. It fails only under a whole-lib `cargo test` run, also with this branch's uncommitted changes stashed, and passes when filtered to `cache::` (3/3 runs). It passes in CI under nextest (job 147913985760). This branch doesn't touch tcl-spectcl. See finding below.
+
+## Separate finding: tcl-spectcl cache test interaction (not this issue)
+
+Under plain `cargo test -p tcl-spectcl --lib`, `evaluated_rows_replay_templated_packs_and_respect_trust` sees unexpected entries in its redirected cache dir (`cache.rs:1200`, `assert!(cache_dir.entries().is_empty())`). The likely cause is a test elsewhere in the crate that loads a pack through the process-global cache without holding `REDIRECT_LOCK`. nextest isolates each test, so CI doesn't see it.

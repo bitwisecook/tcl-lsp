@@ -1,0 +1,861 @@
+diff --git a/docs/design/compiler/command-registry.md b/docs/design/compiler/command-registry.md
+index f4a145a419..a3a1c493e8 100644
+--- a/docs/design/compiler/command-registry.md
++++ b/docs/design/compiler/command-registry.md
+@@ -619,6 +619,7 @@ counted after the subcommand word.
+ | `Expr` | Expression -- parsed into the expression AST |
+ | `VarWrite` | Variable written by the command (SSA def) |
+ | `VarRead` | Variable read without modification |
++| `VarCell` | Cell an alias links to, in the frame or namespace the command selects, neither read nor defined by the link (`upvar` / `namespace upvar`'s `otherVar`); `names_variable()` excludes it |
+ | `LoopVarList` | Loop variable *list* (`foreach` / `lmap`) -- several names in one word |
+ | `ParamList` | Procedure parameter list |
+ | `StaticVarList` | Procedure static-variable list (Jim's `proc name args statics body`) |
+diff --git a/docs/design/contracts/workspace-indexing.md b/docs/design/contracts/workspace-indexing.md
+index b2951bc134..b11ea86be2 100644
+--- a/docs/design/contracts/workspace-indexing.md
++++ b/docs/design/contracts/workspace-indexing.md
+@@ -307,7 +307,9 @@ Two shapes refuse the rename outright rather than emit an edit set that
+ silently misses something:
+ 
+ - a candidate document that **computes a variable name** (`set $n 1`,
+-  `variable $n`) — `tcl_lsp_core::rename_safety::namespace_variable_rename_hazard`;
++  `variable $n`, or an `upvar` / `namespace upvar` otherVar such as `upvar
++  #0 $n local`, the registry's `VarCell` role) —
++  `tcl_lsp_core::rename_safety::namespace_variable_rename_hazard`;
+ - any document that **aliases a computed cell** (`namespace upvar $ns v
+   local`) which could be this one — `documents_with_ambiguous_alias_of`.
+   A computed cell names no fixed variable, so it can be neither found by a
+diff --git a/docs/design/spec-dsl-examples/upvar.tclspec b/docs/design/spec-dsl-examples/upvar.tclspec
+index ad57f1ddf8..2e5fab2527 100644
+--- a/docs/design/spec-dsl-examples/upvar.tclspec
++++ b/docs/design/spec-dsl-examples/upvar.tclspec
+@@ -38,8 +38,8 @@ command upvar {
+     #  -layout ScriptInSelectedFrame`.)
+     frame_effect -level-word ArityParity -layout AliasPairs
+ 
+-    # The local name in each otherVar/myVar pair is a VarWrite position;
+-    # the optional leading level word is selected by argument-count parity.
++    # Each otherVar names a linked cell, each myVar the local bound to it.
++    repeat VarCell -stride 2 -exclude-trailing 1 -optional-leading
+     repeat VarWrite -from 1 -stride 2 -optional-leading
+ 
+     lowering_hook -native Upvar
+diff --git a/docs/generated/registry-axes.md b/docs/generated/registry-axes.md
+index 0ebb8f2854..e8beb309f7 100644
+--- a/docs/generated/registry-axes.md
++++ b/docs/generated/registry-axes.md
+@@ -95,7 +95,7 @@ Every site outside `tcl-registry` that compares a word the registry declares —
+ 
+ ## The ratchet
+ 
+-The files the gate holds clean, with every site waived or gone: `rust/tcl-compiler/src/analyser/class_hierarchy.rs`, `rust/tcl-compiler/src/analyser/commands.rs`, `rust/tcl-compiler/src/analyser/diagnostics/var_command/properties.rs`, `rust/tcl-compiler/src/analyser/diagnostics/var_command/visibility.rs`, `rust/tcl-compiler/src/analyser/param_traits.rs`, `rust/tcl-compiler/src/analyser/recovery.rs`, `rust/tcl-compiler/src/cfg_builder/cfg_lower.rs`, `rust/tcl-compiler/src/executable_ir.rs`, `rust/tcl-compiler/src/signature_scan/walker.rs`, `rust/tcl-compiler/src/var_escape/slot_resolution.rs`, `rust/tcl-lsp-core/src/definition.rs`, `rust/tcl-lsp-core/src/formatting/config.rs`, `rust/tcl-lsp-core/src/formatting/docstring.rs`, `rust/tcl-lsp-core/src/formatting/engine.rs`, `rust/tcl-lsp-core/src/formatting/keywords.rs`, `rust/tcl-lsp-core/src/minify.rs`, `rust/tcl-lsp-core/src/oo_dispatch.rs`, `rust/tcl-lsp-core/src/refactor/datagroup.rs`, `rust/tcl-lsp-core/src/refactor/if_to_switch.rs`, `rust/tcl-lsp-core/src/semantic_tokens.rs`, `rust/tcl-lsp-core/src/workspace_index.rs`, `rust/tcl-mcp/src/datagroup.rs`.
++The files the gate holds clean, with every site waived or gone: `rust/tcl-compiler/src/analyser/class_hierarchy.rs`, `rust/tcl-compiler/src/analyser/commands.rs`, `rust/tcl-compiler/src/analyser/diagnostics/var_command/properties.rs`, `rust/tcl-compiler/src/analyser/diagnostics/var_command/visibility.rs`, `rust/tcl-compiler/src/analyser/param_traits.rs`, `rust/tcl-compiler/src/analyser/recovery.rs`, `rust/tcl-compiler/src/cfg_builder/cfg_lower.rs`, `rust/tcl-compiler/src/executable_ir.rs`, `rust/tcl-compiler/src/signature_scan/walker.rs`, `rust/tcl-compiler/src/var_escape/slot_resolution.rs`, `rust/tcl-compiler/src/var_scoping.rs`, `rust/tcl-lsp-core/src/definition.rs`, `rust/tcl-lsp-core/src/formatting/config.rs`, `rust/tcl-lsp-core/src/formatting/docstring.rs`, `rust/tcl-lsp-core/src/formatting/engine.rs`, `rust/tcl-lsp-core/src/formatting/keywords.rs`, `rust/tcl-lsp-core/src/minify.rs`, `rust/tcl-lsp-core/src/oo_dispatch.rs`, `rust/tcl-lsp-core/src/refactor/datagroup.rs`, `rust/tcl-lsp-core/src/refactor/if_to_switch.rs`, `rust/tcl-lsp-core/src/semantic_tokens.rs`, `rust/tcl-lsp-core/src/workspace_index.rs`, `rust/tcl-mcp/src/datagroup.rs`.
+ 
+ Every other scanned file with an unwaived site, and its count, which is the pin in `rust/xtask/src/registry_axes.rs`. The count may only fall: the change that removes or waives a file's sites lowers its pin.
+ 
+@@ -198,7 +198,6 @@ Every other scanned file with an unwaived site, and its count, which is the pin
+ | `rust/tcl-compiler/src/var_escape/handlers.rs` | 2 |
+ | `rust/tcl-compiler/src/var_escape/helpers.rs` | 1 |
+ | `rust/tcl-compiler/src/var_escape/info_subcommands.rs` | 29 |
+-| `rust/tcl-compiler/src/var_scoping.rs` | 2 |
+ | `rust/tcl-diagram/src/attach.rs` | 7 |
+ | `rust/tcl-diagram/src/data.rs` | 4 |
+ | `rust/tcl-diagram/src/graph.rs` | 9 |
+diff --git a/docs/kcs/features/kcs-feature-semantic-tokens.md b/docs/kcs/features/kcs-feature-semantic-tokens.md
+index f2344cfe92..3d22f9ba29 100644
+--- a/docs/kcs/features/kcs-feature-semantic-tokens.md
++++ b/docs/kcs/features/kcs-feature-semantic-tokens.md
+@@ -25,8 +25,9 @@ whether it is a bareword or brace-quoted: `set n 1` and `set {$n} 1` are both
+ declarations, and `[set n]` / `[set {$n}]` both references. `{$n}` really does
+ name a variable — tclsh reports `info exists {$n}` as 1 while `info exists n`
+ is 0 — and quoting is the only way to write it. Which argument is a name comes
+-from the registry's `VarWrite` / `VarRead` roles, so a brace-quoted word
+-anywhere else (`puts {$n}`) stays a string.
++from the registry's `VarWrite` / `VarRead` / `VarCell` roles, so a brace-quoted
++word anywhere else (`puts {$n}`) stays a string. The `otherVar` of `upvar` and
++`namespace upvar` (`VarCell`) is a variable reference, never a declaration.
+ 
+ ## Performance and caching
+ 
+diff --git a/docs/references/command-spec/fields.md b/docs/references/command-spec/fields.md
+index 653a8922c8..0eb69d6747 100644
+--- a/docs/references/command-spec/fields.md
++++ b/docs/references/command-spec/fields.md
+@@ -1143,6 +1143,7 @@ What an argument position *is*. Roles are how the tools know `while`'s second wo
+ | `Expr` | expr sub-language expression |
+ | `VarWrite` | names a variable the command writes |
+ | `VarRead` | names a variable the command reads |
++| `VarCell` | names the cell an alias links to (`upvar`'s otherVar) |
+ | `LoopVarList` | loop variable list (foreach / lmap) |
+ | `ParamList` | procedure parameter list |
+ | `StaticVarList` | procedure static-variable list (`proc name args statics body`) |
+diff --git a/rust/tcl-cli/tests/cli.rs b/rust/tcl-cli/tests/cli.rs
+index 031974dd05..3f3a5a84d5 100644
+--- a/rust/tcl-cli/tests/cli.rs
++++ b/rust/tcl-cli/tests/cli.rs
+@@ -1907,6 +1907,29 @@ fn diag_dict_with_counts_its_dictionary_as_used() {
+     }
+ }
+ 
++/// An `upvar` / `namespace upvar` otherVar names a cell another frame owns
++/// (`ArgRole::VarCell`, #2259), so it is neither a local read (W210) nor a
++/// local store (W211); `$v` in a computed one is the parameter's read. Only
++/// the control's dead store fires.
++#[test]
++fn diag_upvar_other_vars_are_not_local_reads_or_stores() {
++    let source = "namespace eval ::mypkg {\n    variable version 1\n}\n\
++                  proc p {v} {\n    namespace upvar ::mypkg $v local\n    return $local\n}\n\
++                  proc q {} {\n    upvar 1 other local\n    return $local\n}\n\
++                  proc r {} {\n    namespace upvar ::mypkg version local\n    return $local\n}\n\
++                  proc s {} {\n    upvar #0 ::mypkg::version a ::mypkg::missing b\n    \
++                  return \"$a $b\"\n}\n\
++                  proc unused_control {} {\n    set unused 1\n    return ok\n}\n";
++    let rows = tcl_diag_rows("upvar-other-var", source);
++    let lines = |code: &str| {
++        rows.iter()
++            .filter_map(|(found, line)| (found == code).then_some(*line))
++            .collect::<Vec<_>>()
++    };
++    assert_eq!(lines("W211"), [21], "{rows:?}");
++    assert!(lines("W210").is_empty(), "{rows:?}");
++}
++
+ /// The store a `dict with` or `dict update` reads stays live however the
+ /// invocation is spelled. Pinned Tcl 8.5–9.1 run every form; deleting the
+ /// store made the optimised script fail with `can't read "d"` (#2247).
+diff --git a/rust/tcl-compiler/src/analyser/commands.rs b/rust/tcl-compiler/src/analyser/commands.rs
+index 709282648e..704632e061 100644
+--- a/rust/tcl-compiler/src/analyser/commands.rs
++++ b/rust/tcl-compiler/src/analyser/commands.rs
+@@ -3821,8 +3821,9 @@ impl Analyser {
+     /// * [`tcl_registry::ArgRole::NamespaceName`] words → `namespace_refs`, so
+     ///   a namespace name is a navigable symbol rather than an inert word;
+     /// * computed [`tcl_registry::ArgRole::VarWrite`] /
+-    ///   [`tcl_registry::ArgRole::VarRead`] words → `dynamic_variable_names`,
+-    ///   with what the constant lattice proves about the value.
++    ///   [`tcl_registry::ArgRole::VarRead`] / [`tcl_registry::ArgRole::VarCell`]
++    ///   words → `dynamic_variable_names`, with what the constant lattice
++    ///   proves about the value.
+     fn record_arg_role_facts(
+         &mut self,
+         cmd_name: &str,
+@@ -3918,7 +3919,8 @@ impl Analyser {
+     ///
+     /// Which argument of which command names a variable is the registry's
+     /// answer ([`tcl_registry::ArgRole::VarWrite`] /
+-    /// [`tcl_registry::ArgRole::VarRead`]); whether the word is computed is
++    /// [`tcl_registry::ArgRole::VarRead`] / [`tcl_registry::ArgRole::VarCell`]);
++    /// whether the word is computed is
+     /// [`crate::dynamic_names::names_a_dynamic_variable`]'s.  No command name
+     /// is matched here.
+     ///
+@@ -3945,7 +3947,11 @@ impl Analyser {
+             return;
+         };
+         let arg_strs: Vec<&str> = args.iter().map(String::as_str).collect();
+-        for (role, writes) in [(ArgRole::VarWrite, true), (ArgRole::VarRead, false)] {
++        for (role, writes) in [
++            (ArgRole::VarWrite, true),
++            (ArgRole::VarRead, false),
++            (ArgRole::VarCell, false),
++        ] {
+             for idx in registry.arg_indices_for_role(cmd_name, &arg_strs, role) {
+                 let (Some(word), Some(tok)) = (args.get(idx), arg_tokens.get(idx)) else {
+                     continue;
+diff --git a/rust/tcl-compiler/src/analyser/types.rs b/rust/tcl-compiler/src/analyser/types.rs
+index 0b818bfb27..d3cad1f631 100644
+--- a/rust/tcl-compiler/src/analyser/types.rs
++++ b/rust/tcl-compiler/src/analyser/types.rs
+@@ -2983,9 +2983,9 @@ pub struct NamespaceRef {
+ 
+ /// One variable-name argument whose word is **computed at run time** — a
+ /// registry [`tcl_registry::ArgRole::VarWrite`] / [`tcl_registry::ArgRole::VarRead`]
+-/// position holding a `$`/`[…]` substitution (`set $n 2`, `variable $n`,
+-/// `namespace upvar ::ns $n local`) — together with what the analyser could
+-/// prove about the value.
++/// / [`tcl_registry::ArgRole::VarCell`] position holding a `$`/`[…]`
++/// substitution (`set $n 2`, `variable $n`, `namespace upvar ::ns $n local`)
++/// — together with what the analyser could prove about the value.
+ ///
+ /// The proof is analyser *state*: `Scope::lookup_dominating_const_string`
+ /// knows, while the walk is in progress, that the `$n` in `set n other; set
+@@ -3018,7 +3018,8 @@ pub struct DynamicVariableNameSite {
+     /// track.  A consumer must treat `None` as "could be anything".
+     pub resolved: Option<String>,
+     /// `true` when the position **writes** the named variable
+-    /// ([`tcl_registry::ArgRole::VarWrite`]), `false` when it reads it.
++    /// ([`tcl_registry::ArgRole::VarWrite`]), `false` when it reads it or
++    /// only links it ([`tcl_registry::ArgRole::VarCell`]).
+     pub writes: bool,
+ }
+ 
+diff --git a/rust/tcl-compiler/src/minimize.rs b/rust/tcl-compiler/src/minimize.rs
+index 799de75b1f..771d0164b2 100644
+--- a/rust/tcl-compiler/src/minimize.rs
++++ b/rust/tcl-compiler/src/minimize.rs
+@@ -194,7 +194,7 @@ fn variable_name_positions(commands: &CommandRegistry, cmd: &SegmentedCommand) -
+         return Vec::new();
+     };
+     let words = segmented_command_arguments(cmd);
+-    [ArgRole::VarWrite, ArgRole::VarRead]
++    [ArgRole::VarWrite, ArgRole::VarRead, ArgRole::VarCell]
+         .into_iter()
+         .filter_map(|role| {
+             commands.arg_indices_for_role_words(name, InvocationArguments::structured(&words), role)
+@@ -438,6 +438,11 @@ mod tests {
+             renamed("lassign {1 2} first second\nputs $second\n"),
+             "lassign {1 2} b a\nputs $a\n"
+         );
++        // An `upvar` otherVar names the cell it links (#2259).
++        assert_eq!(
++            renamed("set total 0\nupvar 0 total t\nincr t\nputs $total\n"),
++            "set a 0\nupvar 0 a b\nincr b\nputs $a\n"
++        );
+     }
+ 
+     #[test]
+diff --git a/rust/tcl-compiler/src/var_scoping.rs b/rust/tcl-compiler/src/var_scoping.rs
+index 016577a6b4..44f7cb71d8 100644
+--- a/rust/tcl-compiler/src/var_scoping.rs
++++ b/rust/tcl-compiler/src/var_scoping.rs
+@@ -33,6 +33,8 @@
+ 
+ use std::sync::OnceLock;
+ 
++use tcl_registry::prelude::ArgRole;
++
+ fn default_registry() -> &'static tcl_registry::CommandRegistry {
+     static REGISTRY: OnceLock<tcl_registry::CommandRegistry> = OnceLock::new();
+     REGISTRY.get_or_init(tcl_registry::CommandRegistry::build_default)
+@@ -42,6 +44,7 @@ fn registry_role_indices(
+     registry: &tcl_registry::CommandRegistry,
+     command: &str,
+     args: &[String],
++    role: ArgRole,
+ ) -> Vec<usize> {
+     if command == "namespace upvar" {
+         let mut lowered = Vec::with_capacity(args.len() + 1);
+@@ -49,17 +52,17 @@ fn registry_role_indices(
+         lowered.extend_from_slice(args);
+         let refs: Vec<&str> = lowered.iter().map(String::as_str).collect();
+         return registry
+-            .arg_indices_for_role("namespace", &refs, tcl_registry::prelude::ArgRole::VarWrite)
++            .arg_indices_for_role("namespace", &refs, role)
+             .into_iter()
+             .filter_map(|i| i.checked_sub(1))
+             .collect();
+     }
+     let refs: Vec<&str> = args.iter().map(String::as_str).collect();
+-    registry.arg_indices_for_role(command, &refs, tcl_registry::prelude::ArgRole::VarWrite)
++    registry.arg_indices_for_role(command, &refs, role)
+ }
+ 
+ fn default_registry_role_indices(command: &str, args: &[String]) -> Vec<usize> {
+-    registry_role_indices(default_registry(), command, args)
++    registry_role_indices(default_registry(), command, args, ArgRole::VarWrite)
+ }
+ 
+ /// Return registry-declared `global` name positions, excluding substitutions.
+@@ -166,7 +169,8 @@ pub fn scope_alias_local_indices(
+     if !is_scope_alias_call(registry, command, args) {
+         return Vec::new();
+     }
+-    registry_role_indices(registry, command.trim_start_matches(':'), args)
++    let canonical = command.trim_start_matches(':');
++    registry_role_indices(registry, canonical, args, ArgRole::VarWrite)
+         .into_iter()
+         .filter(|&i| args.get(i).is_some_and(|a| !a.starts_with('$')))
+         .collect()
+@@ -196,7 +200,7 @@ pub fn global_scope_alias_local_indices(
+     {
+         return Vec::new();
+     }
+-    registry_role_indices(registry, canonical, args)
++    registry_role_indices(registry, canonical, args, ArgRole::VarWrite)
+         .into_iter()
+         .filter(|&i| args.get(i).is_some_and(|a| !a.starts_with('$')))
+         .collect()
+@@ -209,11 +213,11 @@ pub fn global_scope_alias_local_indices(
+ /// navigation-specific source-side filter.
+ ///
+ /// The navigation twin of [`scope_alias_local_indices`]: recognition is the
+-/// same registry-driven [`is_scope_alias_call`], but the `upvar` /
+-/// `namespace upvar` forms use the stricter
+-/// [`upvar_local_declaration_indices`] pair filter — a `$`-substituted
+-/// *source* side means there is nothing to navigate to, while the
+-/// observability flavour still counts the local as a live alias.
++/// same registry-driven [`is_scope_alias_call`], but a local whose preceding
++/// word is the registry's [`ArgRole::VarCell`] (an `upvar` / `namespace
++/// upvar` `otherVar`) is kept only when that cell is static — a
++/// `$`-substituted *source* side means there is nothing to navigate to, while
++/// the observability flavour still counts the local as a live alias.
+ #[must_use]
+ pub fn scope_alias_declaration_indices(
+     registry: &tcl_registry::CommandRegistry,
+@@ -224,19 +228,15 @@ pub fn scope_alias_declaration_indices(
+         return Vec::new();
+     }
+     let canonical = command.trim_start_matches(':');
+-    registry_role_indices(registry, canonical, args)
++    let cells = registry_role_indices(registry, canonical, args, ArgRole::VarCell);
++    let is_static = |i: usize| args.get(i).is_some_and(|a| !a.starts_with('$'));
++    registry_role_indices(registry, canonical, args, ArgRole::VarWrite)
+         .into_iter()
+         .filter(|&i| {
+-            if args.get(i).is_none_or(|a| a.starts_with('$')) {
+-                return false;
+-            }
+-            match canonical {
+-                "upvar" => i > 0 && args.get(i - 1).is_some_and(|a| !a.starts_with('$')),
+-                "namespace" | "namespace upvar" => {
+-                    i > 0 && args.get(i - 1).is_some_and(|a| !a.starts_with('$'))
+-                }
+-                _ => true,
+-            }
++            is_static(i)
++                && i.checked_sub(1)
++                    .filter(|source| cells.contains(source))
++                    .is_none_or(is_static)
+         })
+         .collect()
+ }
+@@ -467,6 +467,28 @@ mod tests {
+         assert!(scope_alias_local_indices(&reg, "puts", &v(&["x"])).is_empty());
+     }
+ 
++    /// A local is navigable only when the `VarCell` it links is static
++    /// (#2259); a local with no cell word before it keeps its own filter.
++    #[test]
++    fn scope_alias_declarations_pair_each_local_with_its_cell() {
++        let reg = registry();
++        for (command, args, expected) in [
++            ("upvar", &["1", "src", "dst"][..], vec![2]),
++            ("upvar", &["1", "$src", "dst"][..], vec![]),
++            ("::upvar", &["a", "la", "$b", "lb"][..], vec![1]),
++            ("namespace", &["upvar", "::ns", "s", "d"][..], vec![3]),
++            ("namespace", &["upvar", "::ns", "$s", "d"][..], vec![]),
++            ("global", &["a", "$dyn", "b"][..], vec![0, 2]),
++            ("variable", &["n", "$v", "m"][..], vec![0, 2]),
++        ] {
++            assert_eq!(
++                scope_alias_declaration_indices(&reg, command, &v(args)),
++                expected,
++                "{command} {args:?}"
++            );
++        }
++    }
++
+     #[test]
+     fn upvar_uses_argument_count_not_level_text() {
+         assert_eq!(
+diff --git a/rust/tcl-lsp-core/src/rename_safety.rs b/rust/tcl-lsp-core/src/rename_safety.rs
+index 208e421745..fd433a52f1 100644
+--- a/rust/tcl-lsp-core/src/rename_safety.rs
++++ b/rust/tcl-lsp-core/src/rename_safety.rs
+@@ -95,7 +95,8 @@
+ //! document.  A document that computes a variable name
+ //! ([`tcl_compiler::dynamic_names::names_a_dynamic_variable`]) in a
+ //! registry-declared variable-name argument position
+-//! ([`tcl_registry::ArgRole::VarWrite`] / [`tcl_registry::ArgRole::VarRead`])
++//! ([`tcl_registry::ArgRole::VarWrite`] / [`tcl_registry::ArgRole::VarRead`],
++//! or the [`tcl_registry::ArgRole::VarCell`] an `upvar` links)
+ //! may be naming the very cell being renamed, with no word to rewrite — so
+ //! a rename that would touch that namespace is refused.
+ //!
+@@ -690,7 +691,8 @@ fn slice(source: &str, span: Span) -> Option<&str> {
+ ///
+ /// Which argument of which command names a variable is the registry's
+ /// answer ([`tcl_registry::ArgRole::VarWrite`] /
+-/// [`tcl_registry::ArgRole::VarRead`]); whether a word is computed is
++/// [`tcl_registry::ArgRole::VarRead`] / [`tcl_registry::ArgRole::VarCell`],
++/// so `upvar #0 $n local` counts too); whether a word is computed is
+ /// [`tcl_compiler::dynamic_names::names_a_dynamic_variable`]'s.  No command
+ /// name is matched here.
+ ///
+@@ -746,6 +748,7 @@ pub fn namespace_variable_rename_hazard(
+         for role in [
+             tcl_registry::ArgRole::VarWrite,
+             tcl_registry::ArgRole::VarRead,
++            tcl_registry::ArgRole::VarCell,
+         ] {
+             for idx in registry.arg_indices_for_role(cmd_name, &args, role) {
+                 let Some(word) = args.get(idx) else {
+@@ -1321,6 +1324,49 @@ mod tests {
+         assert!(reason.contains("computed at run time"), "{reason}");
+     }
+ 
++    /// Issue #2259 TP: a computed `upvar` / `namespace upvar` otherVar can link
++    /// the very cell being renamed, and there is no word to rewrite.
++    ///
++    /// tclsh-proof (8.6.18 / 9.0.5): after `namespace eval ::ns {variable
++    /// version 1}`, `proc p {v} {upvar #0 $v local; return $local}; p
++    /// ::ns::version` -> 1, as do the `upvar 1` spelling and `namespace upvar
++    /// ::ns $v local` with `p version`.
++    #[test]
++    fn tp_a_computed_upvar_other_var_refuses() {
++        for link in [
++            "namespace upvar ::ns $v local",
++            "upvar #0 $v local",
++            "upvar 1 $v local",
++        ] {
++            let src = format!(
++                "namespace eval ::ns {{ variable version 1 }}\n\
++                 proc p {{v}} {{ {link} ; return $local }}\n"
++            );
++            let reason = var_hazard(&src, "::ns::version")
++                .unwrap_or_else(|| panic!("`{link}` can link ::ns::version"));
++            assert!(reason.contains("computed at run time"), "{link}: {reason}");
++        }
++    }
++
++    /// Issue #2259 TN: a literal otherVar is no computed name, and a computed
++    /// one whose dominating constant is another name cannot reach this cell.
++    ///
++    /// tclsh-proof (8.6.18 / 9.0.5): `proc t {} {set n other; upvar #0 $n
++    /// local; set local 7}; t` sets `::other` to 7, never `::ns::version`.
++    #[test]
++    fn tn_a_literal_or_proven_upvar_other_var_does_not_refuse() {
++        for link in [
++            "namespace upvar ::ns version local",
++            "set n other ; upvar #0 $n local",
++        ] {
++            let src = format!(
++                "namespace eval ::ns {{ variable version 1 }}\n\
++                 proc p {{}} {{ {link} ; return $local }}\n"
++            );
++            assert_eq!(var_hazard(&src, "::ns::version"), None, "{link}");
++        }
++    }
++
+     /// The provenance table itself: a resolvable site carries its value, an
+     /// unresolvable one carries `None`, and a **braced** name word — which
+     /// substitutes nothing — is not a dynamic site at all.
+diff --git a/rust/tcl-lsp-core/src/semantic_tokens.rs b/rust/tcl-lsp-core/src/semantic_tokens.rs
+index bebba2f698..534ce62729 100644
+--- a/rust/tcl-lsp-core/src/semantic_tokens.rs
++++ b/rust/tcl-lsp-core/src/semantic_tokens.rs
+@@ -3541,6 +3541,11 @@ fn insert_var_role_overrides(
+             retag(i as usize, ArgOverride::VarRef);
+         }
+     }
++    // An `upvar` / `namespace upvar` `otherVar` names the cell the link
++    // targets: a reference, never a local declaration.
++    for i in registry.arg_indices_for_role(head, &arg_texts, tcl_registry::ArgRole::VarCell) {
++        retag(i, ArgOverride::VarRef);
++    }
+ }
+ 
+ /// A command name passed as an argument — the registry `CommandPrefix` role
+diff --git a/rust/tcl-lsp-core/tests/semantic_tokens.rs b/rust/tcl-lsp-core/tests/semantic_tokens.rs
+index f87108015c..823afb5dc8 100644
+--- a/rust/tcl-lsp-core/tests/semantic_tokens.rs
++++ b/rust/tcl-lsp-core/tests/semantic_tokens.rs
+@@ -1071,8 +1071,9 @@ fn dict_map_loop_vars_are_variables() {
+ }
+ 
+ // By-reference local variable highlighting — `upvar` / `namespace upvar`
+-// locals and `dict update` var names read as declarations; the "other" names,
+-// the level word, and dict keys stay strings.
++// locals and `dict update` var names read as declarations; the "other" names
++// are variable references (issue #2259), and the level word and dict keys stay
++// strings.
+ 
+ #[test]
+ fn upvar_local_names_are_variables() {
+@@ -1085,8 +1086,8 @@ fn upvar_local_names_are_variables() {
+     );
+     assert_eq!(
+         kind_of_word(src, "tcl8.6", "othervar").as_deref(),
+-        Some("string"),
+-        "the other-frame name must stay a string: {:?}",
++        Some("variable"),
++        "the other-frame name is a variable reference: {:?}",
+         decode(src, "tcl8.6"),
+     );
+ }
+@@ -1106,8 +1107,8 @@ fn upvar_without_level_and_multi_pair() {
+     for other in ["aone", "atwo"] {
+         assert_eq!(
+             kind_of_word(src, "tcl8.6", other).as_deref(),
+-            Some("string"),
+-            "`{other}` must stay a string: {:?}",
++            Some("variable"),
++            "`{other}` is a variable reference: {:?}",
+             decode(src, "tcl8.6"),
+         );
+     }
+@@ -1124,6 +1125,38 @@ fn namespace_upvar_locals_are_variables() {
+     );
+ }
+ 
++/// Issue #2259: a `namespace upvar` / `upvar` otherVar paints as a variable
++/// *reference* (no `declaration`), its local as a declaration, and a `$v`
++/// inside a computed otherVar stays an ordinary variable read.
++#[test]
++fn upvar_other_vars_are_variable_references_not_declarations() {
++    let src = "proc p {v} {\n\
++               \x20   namespace upvar ::mypkg $v local version alias\n\
++               \x20   upvar #0 ::mypkg::count total\n\
++               }\n";
++    let toks = decode(src, "tcl8.6");
++    // (type, declaration?) of the token starting at the first `word` on `line`.
++    let shape = |line: u32, word: &str| {
++        let text = src.split('\n').nth(line as usize).expect("line exists");
++        let col = u32::try_from(text.find(word).expect("word on line")).unwrap();
++        let t = toks
++            .iter()
++            .find(|t| t.line == line && t.character == col)
++            .unwrap_or_else(|| panic!("`{word}` on line {line} is tokenised: {toks:?}"));
++        (t.ttype.clone(), t.mods & declaration_bit() != 0)
++    };
++    for (line, word) in [(1, "version"), (2, "::mypkg::count"), (1, "$v")] {
++        assert_eq!(
++            shape(line, word),
++            ("variable".to_owned(), false),
++            "`{word}`"
++        );
++    }
++    for (line, word) in [(1, "local"), (1, "alias"), (2, "total")] {
++        assert_eq!(shape(line, word), ("variable".to_owned(), true), "`{word}`");
++    }
++}
++
+ #[test]
+ fn dict_update_var_names_are_variables() {
+     let src = "dict update mydict keyone varone keytwo vartwo { set varone 1 }\n";
+diff --git a/rust/tcl-lsp-server/tests/e2e/rename_safety.rs b/rust/tcl-lsp-server/tests/e2e/rename_safety.rs
+index e578929ac4..c302bb9923 100644
+--- a/rust/tcl-lsp-server/tests/e2e/rename_safety.rs
++++ b/rust/tcl-lsp-server/tests/e2e/rename_safety.rs
+@@ -381,6 +381,42 @@ fn fp_namespace_variable_rename_refuses_beside_a_computed_variable_name() {
+     );
+ }
+ 
++// FP guard, issue #2259: a computed `upvar` otherVar (a registry
++// `ArgRole::VarCell` word) can link the cell being renamed just as `set $n`
++// can name it, with no word to rewrite.
++//
++// Oracle (8.6.18 / 9.0.5): `namespace eval mypkg {variable version 1}; proc p
++// {v} {upvar #0 $v local; return $local}; p ::mypkg::version` -> 1; after a
++// rename that rewrites only the declaration, the same call fails with
++// `can't read "local": no such variable`.
++#[test]
++fn fp_namespace_variable_rename_refuses_beside_a_computed_upvar_cell() {
++    let mut lsp = Lsp::tcl();
++    let decl = unique_uri("tcl");
++    lsp.open_ready(
++        &decl,
++        "namespace eval mypkg {\n\
++         \x20   variable version 1\n\
++         }\n\
++         proc p {v} {\n\
++         \x20   upvar #0 $v local\n\
++         \x20   return $local\n\
++         }\n",
++    );
++    let user = unique_uri("tcl");
++    lsp.open_ready(&user, "puts $::mypkg::version\n");
++
++    let err = lsp.rename_error(&user, 0, 20, "release");
++    let message = err
++        .get("message")
++        .and_then(Value::as_str)
++        .unwrap_or_default();
++    assert!(
++        message.contains("computed at run time"),
++        "the refusal must say why, got {err}"
++    );
++}
++
+ // TN: the refusal is **per site**.  A dynamic variable name
+ // written under a *different*, statically-spelled namespace cannot name a
+ // cell in `::mypkg`, so it must not block the rename — the gate must not
+diff --git a/rust/tcl-lsp-server/tests/e2e/semantic_tokens.rs b/rust/tcl-lsp-server/tests/e2e/semantic_tokens.rs
+index e3f7d4e92b..7ccaa84bf1 100644
+--- a/rust/tcl-lsp-server/tests/e2e/semantic_tokens.rs
++++ b/rust/tcl-lsp-server/tests/e2e/semantic_tokens.rs
+@@ -1542,7 +1542,8 @@ fn test_proc_and_lambda_parameters_are_parameters() {
+ #[test]
+ fn test_upvar_and_dict_update_locals_are_variables() {
+     // `upvar` / `namespace upvar` locals and `dict update` var names read as
+-    // variable declarations; the other-frame names and dict keys stay strings.
++    // variable declarations, the other-frame names as variables (#2259); dict
++    // keys stay strings.
+     let mut lsp = Lsp::tcl();
+     let lg = legend(&lsp);
+     let src = "upvar 1 othervar localvar\n\
+@@ -1561,10 +1562,46 @@ fn test_upvar_and_dict_update_locals_are_variables() {
+         "{tokens:?}"
+     );
+     assert_eq!(kind_of("thevar").as_deref(), Some("variable"), "{tokens:?}");
+-    assert_eq!(kind_of("othervar").as_deref(), Some("string"), "{tokens:?}");
++    assert_eq!(
++        kind_of("othervar").as_deref(),
++        Some("variable"),
++        "{tokens:?}"
++    );
+     assert_eq!(kind_of("thekey").as_deref(), Some("string"), "{tokens:?}");
+ }
+ 
++/// Issue #2259: a `namespace upvar` otherVar names a cell another namespace
++/// owns, so it reaches the client as a variable *reference* — no
++/// `declaration` modifier, unlike the local the link binds.
++#[test]
++fn test_namespace_upvar_other_var_is_a_variable_reference() {
++    let mut lsp = Lsp::tcl();
++    let lg = legend(&lsp);
++    let mods = modifiers(&lsp);
++    let declaration = modifier_bit(&mods, "declaration");
++    let src = "namespace eval ::mypkg { variable version 1 }
++               proc show {} { namespace upvar ::mypkg version ver; return $ver }
++";
++    let uri = open_doc(&mut lsp, src);
++    let tokens = typed(&mut lsp, &lg, &uri);
++    let on_line_1 = |word: &str| {
++        tokens
++            .iter()
++            .find(|t| t.line == 1 && covered(src, t) == word)
++            .map(|t| (t.ttype.clone(), t.modifiers & declaration != 0))
++    };
++    assert_eq!(
++        on_line_1("version"),
++        Some(("variable".to_owned(), false)),
++        "{tokens:?}"
++    );
++    assert_eq!(
++        on_line_1("ver"),
++        Some(("variable".to_owned(), true)),
++        "{tokens:?}"
++    );
++}
++
+ #[test]
+ fn test_snit_type_body_members_highlight() {
+     // snit definition bodies are registry data (definition_body grammar), so
+diff --git a/rust/tcl-registry/src/arg_role.rs b/rust/tcl-registry/src/arg_role.rs
+index aea5b4a92f..bdb6e3c8f8 100644
+--- a/rust/tcl-registry/src/arg_role.rs
++++ b/rust/tcl-registry/src/arg_role.rs
+@@ -84,6 +84,18 @@ pub enum ArgRole {
+     VarWrite,
+     /// Variable name read without modification (`info exists`, `array get`).
+     VarRead,
++    /// A word naming the variable **cell an alias links to**, in the frame or
++    /// namespace the command selects, without reading or writing its value:
++    /// the `otherVar` of `upvar` and `namespace upvar`.
++    ///
++    /// Distinct from [`Self::VarRead`] because the link reads nothing and
++    /// normally names no local: `namespace upvar ::ns other local` links
++    /// `::ns::other`, and `upvar 1 other local` the caller's `other`, so neither
++    /// reads or defines a local `other` ([`Self::names_variable`] is `false`).
++    /// A `$v` inside the word is still an ordinary read of `v`. A consumer
++    /// asking which words can spell a cell (the rename hazard scan) reads this
++    /// role beside `VarWrite` and `VarRead`.
++    VarCell,
+     /// Loop variable-binding list evaluated once before the body
+     /// (`dict for {k v} …`, `dict map {k v} …`).
+     LoopVarList,
+@@ -283,6 +295,7 @@ impl ArgRole {
+         Self::Expr,
+         Self::VarWrite,
+         Self::VarRead,
++        Self::VarCell,
+         Self::LoopVarList,
+         Self::ParamList,
+         Self::StaticVarList,
+@@ -356,6 +369,7 @@ impl ArgRole {
+             | Self::CommandNameProbe
+             | Self::VarWrite
+             | Self::VarRead
++            | Self::VarCell
+             | Self::LoopVarList
+             | Self::ParamList
+             | Self::StaticVarList
+@@ -401,6 +415,7 @@ impl ArgRole {
+             | Self::CommandNameProbe
+             | Self::VarWrite
+             | Self::VarRead
++            | Self::VarCell
+             | Self::LoopVarList
+             | Self::ParamList
+             | Self::StaticVarList
+@@ -437,13 +452,17 @@ impl ArgRole {
+     ///
+     /// [`Self::LoopVarList`] is deliberately excluded: that word is a *list*
+     /// of names, not one name, so a consumer must split it before it has a
+-    /// variable name at all. The match is exhaustive on purpose — a new role
+-    /// that names a variable fails to compile until someone decides.
++    /// variable name at all. So is [`Self::VarCell`]: the link reads nothing,
++    /// and its cell normally lives in another frame or namespace, so a local
++    /// read there would invent a W210 for a name this frame never uses. The
++    /// match is exhaustive on purpose — a new role that names a variable fails
++    /// to compile until someone decides.
+     #[must_use]
+     pub const fn names_variable(self) -> bool {
+         match self {
+             Self::VarWrite | Self::VarRead => true,
+-            Self::Body
++            Self::VarCell
++            | Self::Body
+             | Self::OpaqueScript
+             | Self::Expr
+             | Self::LambdaLiteral
+@@ -505,6 +524,7 @@ impl ArgRole {
+             | Self::CommandNameProbe
+             | Self::VarWrite
+             | Self::VarRead
++            | Self::VarCell
+             | Self::LoopVarList
+             | Self::ParamList
+             | Self::StaticVarList
+@@ -590,6 +610,13 @@ impl ArgRole {
+                 (1, "token", "is a bare use of that cell, exactly as $token would be, so the write is not a W220 dead store"),
+                 (2, "$present", "observes 1"),
+             ),
++            Self::VarCell => worked_example!(
++                "namespace eval ::pkg { variable version 1 }\nproc show {} { namespace upvar ::pkg version v; puts $v }";
++                carrier (1, "version");
++                (0, "variable version 1", "creates the cell ::pkg::version"),
++                (1, "version", "names that cell without reading it: no local called version is read or created"),
++                (1, "puts $v", "reads ::pkg::version through the local the link binds"),
++            ),
+             Self::LoopVarList => worked_example!(
+                 "set pairs {a 1 b 2}\nforeach {key value} $pairs { puts \"$key=$value\" }";
+                 carrier (1, "{key value}");
+diff --git a/rust/tcl-registry/src/commands/tcl/namespace_.rs b/rust/tcl-registry/src/commands/tcl/namespace_.rs
+index 876953fe37..b2102781ed 100644
+--- a/rust/tcl-registry/src/commands/tcl/namespace_.rs
++++ b/rust/tcl-registry/src/commands/tcl/namespace_.rs
+@@ -1206,9 +1206,13 @@ static SUBCOMMANDS: &[SubCommand] = &[
+         // elsewhere (tclsh 9.0.4 / 8.6.16: inside `namespace eval ::rel`,
+         // `namespace upvar kid v alias` binds `::rel::kid::v`).
+         arg_roles: &[(0, ArgRole::NamespaceName)],
+-        // `namespace upvar NS otherVar myVar ?otherVar myVar ...?` — the
+-        // *local* name of each pair, from index 2 after the subcommand word
+-        repeated_args: &[RepeatedArgLayout::strided(ArgRole::VarWrite, 2, 2)],
++        // `namespace upvar NS otherVar myVar ?otherVar myVar ...?`, indexed
++        // after the subcommand word: each `otherVar` (from 1) names a cell in
++        // NS, each `myVar` (from 2) the local bound to it.
++        repeated_args: &[
++            RepeatedArgLayout::strided(ArgRole::VarCell, 1, 2),
++            RepeatedArgLayout::strided(ArgRole::VarWrite, 2, 2),
++        ],
+         subcommand_forms: NAMESPACE_UPVAR_FORMS,
+         codegen_hook: Some(crate::hooks::CodegenHookId::NamespaceUpvar),
+         creates_scope_alias: true,
+diff --git a/rust/tcl-registry/src/commands/tcl/upvar_.rs b/rust/tcl-registry/src/commands/tcl/upvar_.rs
+index e3dc3fb7ac..219e7ab44c 100644
+--- a/rust/tcl-registry/src/commands/tcl/upvar_.rs
++++ b/rust/tcl-registry/src/commands/tcl/upvar_.rs
+@@ -27,10 +27,20 @@ const UPVAR_FRAME_EFFECT: FrameEffectSpec = FrameEffectSpec {
+     layout: FrameArgLayout::AliasPairs,
+ };
+ 
+-const UPVAR_REPEATED_ARGS: &[RepeatedArgLayout] = &[RepeatedArgLayout {
+-    optional_leading_word: true,
+-    ..RepeatedArgLayout::strided(ArgRole::VarWrite, 1, 2)
+-}];
++// Each `otherVar myVar` pair: `otherVar` names the linked cell in the selected
++// frame and `myVar` the local bound to it. Both anchor on the end of the list,
++// which the optional `level` word shifts.
++const UPVAR_REPEATED_ARGS: &[RepeatedArgLayout] = &[
++    RepeatedArgLayout {
++        optional_leading_word: true,
++        exclude_trailing: 1,
++        ..RepeatedArgLayout::strided(ArgRole::VarCell, 0, 2)
++    },
++    RepeatedArgLayout {
++        optional_leading_word: true,
++        ..RepeatedArgLayout::strided(ArgRole::VarWrite, 1, 2)
++    },
++];
+ 
+ const UPVAR_TRANSITION_DOMAINS: &[StateTransitionDomain] = &[
+     StateTransitionDomain::VariableCells,
+diff --git a/rust/tcl-registry/src/registry.rs b/rust/tcl-registry/src/registry.rs
+index f17d8423df..0d6425d85d 100644
+--- a/rust/tcl-registry/src/registry.rs
++++ b/rust/tcl-registry/src/registry.rs
+@@ -9372,6 +9372,39 @@ mod tests {
+         );
+     }
+ 
++    /// Issue #2259: each `otherVar` of `upvar` and `namespace upvar` answers
++    /// as `VarCell` and each `myVar` as `VarWrite`; `upvar`'s optional level
++    /// word shifts both.
++    #[test]
++    fn upvar_other_vars_carry_the_cell_role() {
++        let reg = CommandRegistry::build_default();
++        let roles = |name: &str, args: &[&str]| {
++            (
++                reg.arg_indices_for_role(name, args, ArgRole::VarCell),
++                reg.arg_indices_for_role(name, args, ArgRole::VarWrite),
++            )
++        };
++        assert_eq!(roles("upvar", &["o", "l"]), (vec![0], vec![1]));
++        assert_eq!(roles("upvar", &["1", "o", "l"]), (vec![1], vec![2]));
++        assert_eq!(
++            roles("upvar", &["o1", "l1", "o2", "l2"]),
++            (vec![0, 2], vec![1, 3])
++        );
++        assert_eq!(
++            roles("upvar", &["#0", "o1", "l1", "o2", "l2"]),
++            (vec![1, 3], vec![2, 4])
++        );
++        assert_eq!(roles("upvar", &["$v", "l"]), (vec![0], vec![1]));
++        // `upvar o` is a wrong-# error: no pair, so no role.
++        assert_eq!(roles("upvar", &["o"]), (vec![], vec![]));
++        assert_eq!(
++            roles("namespace", &["upvar", "::ns", "o1", "l1", "o2", "l2"]),
++            (vec![2, 4], vec![3, 5])
++        );
++        // A linked cell is not one of this frame's variables.
++        assert!(!ArgRole::VarCell.names_variable());
++    }
++
+     #[test]
+     fn option_value_arity_shifts_registry_argument_roles() {
+         let reg = CommandRegistry::build_default();
+diff --git a/rust/tcl-spectcl/src/catalogue.rs b/rust/tcl-spectcl/src/catalogue.rs
+index 4abf37f7e5..7ef8e5c115 100644
+--- a/rust/tcl-spectcl/src/catalogue.rs
++++ b/rust/tcl-spectcl/src/catalogue.rs
+@@ -64,6 +64,10 @@ pub const ARG_ROLES: &[Variant] = &[
+     v("Expr", "expr sub-language expression"),
+     v("VarWrite", "names a variable the command writes"),
+     v("VarRead", "names a variable the command reads"),
++    v(
++        "VarCell",
++        "names the cell an alias links to (`upvar`'s otherVar)",
++    ),
+     v("LoopVarList", "loop variable list (foreach / lmap)"),
+     v("ParamList", "procedure parameter list"),
+     v(
+@@ -873,6 +877,7 @@ mod tests {
+             | ArgRole::Expr
+             | ArgRole::VarWrite
+             | ArgRole::VarRead
++            | ArgRole::VarCell
+             | ArgRole::LoopVarList
+             | ArgRole::ParamList
+             | ArgRole::StaticVarList
+diff --git a/rust/xtask/src/registry_axes.rs b/rust/xtask/src/registry_axes.rs
+index 0bf88110c9..534bdd1ae6 100644
+--- a/rust/xtask/src/registry_axes.rs
++++ b/rust/xtask/src/registry_axes.rs
+@@ -101,6 +101,7 @@ const CLEAN_FILES: &[&str] = &[
+     "rust/tcl-compiler/src/executable_ir.rs",
+     "rust/tcl-compiler/src/signature_scan/walker.rs",
+     "rust/tcl-compiler/src/var_escape/slot_resolution.rs",
++    "rust/tcl-compiler/src/var_scoping.rs",
+     "rust/tcl-lsp-core/src/definition.rs",
+     "rust/tcl-lsp-core/src/formatting/config.rs",
+     "rust/tcl-lsp-core/src/formatting/docstring.rs",
+@@ -222,7 +223,6 @@ const RATCHET: &[(&str, usize)] = &[
+     ("rust/tcl-compiler/src/var_escape/handlers.rs", 2),
+     ("rust/tcl-compiler/src/var_escape/helpers.rs", 1),
+     ("rust/tcl-compiler/src/var_escape/info_subcommands.rs", 29),
+-    ("rust/tcl-compiler/src/var_scoping.rs", 2),
+     ("rust/tcl-diagram/src/attach.rs", 7),
+     ("rust/tcl-diagram/src/data.rs", 4),
+     ("rust/tcl-diagram/src/graph.rs", 9),

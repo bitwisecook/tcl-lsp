@@ -1,0 +1,14 @@
+{
+ "file": "tmp/tcl8.5.19/tests/winFCmd.test",
+ "diag": false,
+ "diag_diff": "--- base\n+++ fix\n@@ -18,11 +18,4 @@\n       },\n       {\n-        \"line\": 36,\n-        \"column\": 9,\n-        \"severity\": \"hint\",\n-        \"code\": \"W211\",\n-        \"message\": \"Variable 'r' is set but never used\"\n-      },\n-      {\n         \"line\": 44,\n         \"column\": 2,\n",
+ "diag_codes": [
+  1,
+  1
+ ],
+ "diag_stderr": [
+  "diagnostics=51 across 1 input(s)\n",
+  "diagnostics=50 across 1 input(s)\n"
+ ],
+ "opt": true
+}

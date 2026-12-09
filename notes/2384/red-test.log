@@ -1,0 +1,5 @@
+test diag_reads_the_entry_test_of_a_rotated_for ... FAILED
+thread 'diag_reads_the_entry_test_of_a_rotated_for' (26768) panicked at rust/tcl-cli/tests/value_transfers_cli.rs:941:9:
+  left: [(1, 15, "W240"), (3, 15, "W240"), (5, 15, "W240"), (6, 15, "W240"), (7, 15, "W240"), (8, 15, "W240"), (10, 15, "W240"), (13, 23, "W240"), (20, 23, "W240")]
+ right: [(3, 15, "W240")]
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 44 filtered out; finished in 3.80s

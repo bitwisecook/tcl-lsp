@@ -1,0 +1,14 @@
+{
+ "file": "tmp/tcllib-2.0/modules/math/misc.tcl",
+ "diag": false,
+ "diag_diff": "--- base\n+++ fix\n@@ -9,11 +9,4 @@\n         \"code\": \"S101\",\n         \"message\": \"variable 'val' has string intrep used in arithmetic expression (operand of '+')\"\n-      },\n-      {\n-        \"line\": 42,\n-        \"column\": 13,\n-        \"severity\": \"hint\",\n-        \"code\": \"W211\",\n-        \"message\": \"Variable 'cov' is set but never used\"\n       },\n       {\n@@ -60,11 +53,4 @@\n       },\n       {\n-        \"line\": 289,\n-        \"column\": 10,\n-        \"severity\": \"hint\",\n-        \"code\": \"W211\",\n-        \"message\": \"Variable 'sigma' is set but never used\"\n-      },\n-      {\n         \"line\": 310,\n         \"column\": 31,\n",
+ "diag_codes": [
+  1,
+  1
+ ],
+ "diag_stderr": [
+  "diagnostics=11 across 1 input(s)\n",
+  "diagnostics=9 across 1 input(s)\n"
+ ],
+ "opt": true
+}

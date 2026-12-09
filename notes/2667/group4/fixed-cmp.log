@@ -1,0 +1,30 @@
+-- orig tcl8.4: proc p {} {set b local;set a prefix;puts ${a}تغير};p
+8.4.20  MATCH orig(exit=0 out=$'prefix\330\252\330\272\331\212\330\261' err='') new(exit=0 out=$'prefix\330\252\330\272\331\212\330\261' err='')
+-- orig tcl8.5: proc p {} {set b local;set a prefix;puts $متغير};p
+8.5.19  MATCH orig(exit=0 out=$'$\331\205\330\252\330\272\331\212\330\261' err='') new(exit=0 out=$'$\331\205\330\252\330\272\331\212\330\261' err='')
+-- orig tcl8.6: proc p {} {set b local;set a prefix;puts $متغير};p
+8.6.18  MATCH orig(exit=0 out=$'$\331\205\330\252\330\272\331\212\330\261' err='') new(exit=0 out=$'$\331\205\330\252\330\272\331\212\330\261' err='')
+-- orig tcl9.0: proc p {} {set b local;set a prefix;puts $متغير};p
+9.0.5   MATCH orig(exit=0 out=$'$\331\205\330\252\330\272\331\212\330\261' err='') new(exit=0 out=$'$\331\205\330\252\330\272\331\212\330\261' err='')
+-- orig tcl9.1: proc p {} {set b local;set a prefix;puts $متغير};p
+9.1.0   MATCH orig(exit=0 out=$'$\331\205\330\252\330\272\331\212\330\261' err='') new(exit=0 out=$'$\331\205\330\252\330\272\331\212\330\261' err='')
+-- ex tcl8.4: proc p {} {set a 2;puts [catch {expr {$a*3}} r]/$r};p
+8.4.20  MATCH orig(exit=0 out=0/6 err='') new(exit=0 out=0/6 err='')
+-- ex tcl8.5: proc p {} {set a 2;puts [catch {expr {$م*3}} r]/$r};p
+8.5.19  MATCH orig(exit=0 out=$'1/invalid character "$"\nin expression "$\331\205*3"' err='') new(exit=0 out=$'1/invalid character "$"\nin expression "$\331\205*3"' err='')
+-- ex tcl8.6: proc p {} {set a 2;puts [catch {expr {$م*3}} r]/$r};p
+8.6.18  MATCH orig(exit=0 out=$'1/invalid character "$"\nin expression "$\331\205*3"' err='') new(exit=0 out=$'1/invalid character "$"\nin expression "$\331\205*3"' err='')
+-- ex tcl9.0: proc p {} {set a 2;puts [catch {expr {$م*3}} r]/$r};p
+9.0.5   MATCH orig(exit=0 out=$'1/invalid character "$"\nin expression "$\331\205*3"' err='') new(exit=0 out=$'1/invalid character "$"\nin expression "$\331\205*3"' err='')
+-- ex tcl9.1: proc p {} {set a 2;puts [catch {expr {$م*3}} r]/$r};p
+9.1.0   MATCH orig(exit=0 out=$'1/invalid character "$"\nin expression "$\331\205*3"' err='') new(exit=0 out=$'1/invalid character "$"\nin expression "$\331\205*3"' err='')
+-- str tcl8.4: proc p {} {set a prefix;puts ${a}تغير};p
+8.4.20  MATCH orig(exit=0 out=$'prefix\330\252\330\272\331\212\330\261' err='') new(exit=0 out=$'prefix\330\252\330\272\331\212\330\261' err='')
+-- str tcl8.5: proc p {} {set a prefix;puts $متغير};p
+8.5.19  MATCH orig(exit=0 out=$'$\331\205\330\252\330\272\331\212\330\261' err='') new(exit=0 out=$'$\331\205\330\252\330\272\331\212\330\261' err='')
+-- str tcl8.6: proc p {} {set a prefix;puts $متغير};p
+8.6.18  MATCH orig(exit=0 out=$'$\331\205\330\252\330\272\331\212\330\261' err='') new(exit=0 out=$'$\331\205\330\252\330\272\331\212\330\261' err='')
+-- str tcl9.0: proc p {} {set a prefix;puts $متغير};p
+9.0.5   MATCH orig(exit=0 out=$'$\331\205\330\252\330\272\331\212\330\261' err='') new(exit=0 out=$'$\331\205\330\252\330\272\331\212\330\261' err='')
+-- str tcl9.1: proc p {} {set a prefix;puts $متغير};p
+9.1.0   MATCH orig(exit=0 out=$'$\331\205\330\252\330\272\331\212\330\261' err='') new(exit=0 out=$'$\331\205\330\252\330\272\331\212\330\261' err='')

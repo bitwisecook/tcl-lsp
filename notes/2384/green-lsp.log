@@ -1,0 +1,12 @@
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-09T01:50:17Z  fresh (newest source rust/tcl-compiler/src/analyser/bounds_checks.rs 2026-12-09T01:26:09Z)
+root     /home/user/tracker/notes/2384
+file     exact.tcl  (positionEncoding utf-16)
+0 diagnostic(s) (settled publishDiagnostics)
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-09T01:50:17Z  fresh (newest source rust/tcl-compiler/src/analyser/bounds_checks.rs 2026-12-09T01:26:09Z)
+root     /home/user/tracker/notes/2384
+file     variants.tcl  (positionEncoding utf-16)
+3 diagnostic(s) (settled publishDiagnostics)
+FILE          LINE1:COL1  LINE0:COL0  SEVERITY  CODE  MESSAGE
+variants.tcl  3:15        2:14        info      I230  Loop condition '$j < 3' is never true; the loop leaves at this test
+variants.tcl  3:15        2:14        warning   W240  for condition is constant false; body never executes.
+variants.tcl  8:34        7:33        warning   S102  'e' oscillates between int and string across loop iterations (thunking)

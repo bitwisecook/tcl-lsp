@@ -60,3 +60,15 @@ captures, result rebuilt from units), 8.5 string reverse.
 - `regexp_indexed_patterns_do_not_reuse_scalar_patterns_from_the_cache` seeded
   its scalar entry from 8.4 `regsub`, which now compiles by units; it seeds
   from 9.0 `regsub` instead (same cache target).
+- Codex P2 on #2842 (glob.rs): the 8.6 unit path stood surrogate halves in
+  for plane-15 private-use chars, so bracket ranges lost unit order. Real:
+  tclsh 8.6.18, string-typed subject `a<U+1D11E>b c`: `a\[퟿-\]*`
+  and `a\[-<U+1D11E>\]*` give `1 1` (8.4.20/8.5.19 `0 1`, 9.0.5/9.1.0
+  `0 1`). Fixed by a generic-unit matcher (scalar or raw u16; ranges by
+  value, case folded through the BMP char). With a fresh concatenation as
+  subject, stdin (compiled `INST_STR_MATCH`, pure string) reads scalars (`0`)
+  where file mode (`TclStringMatchObj`, string-typed) reads units (`1`) —
+  the known type-split residual; the witness uses the string-typed `$s`.
+- Note for scripting probes: a heredoc through the tool turned `Ａ` into
+  the raw character; 8.x then read it as three Latin-1 chars. Generate Tcl
+  probes with escapes from Python (chr(92)).

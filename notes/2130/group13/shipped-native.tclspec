@@ -1,0 +1,29 @@
+speclib shipped2130 2.2 {
+command bind {
+    arity 1..
+    script_timing_resolver -native bind::script_timing_resolver
+}
+command regsub {
+    arity 3..
+    command_prefix_resolver -native regsub::command_prefix_resolver
+}
+command return {
+    arity 0..
+    context_gate -native return::context_gate
+    option -errorstack -takes list -arity-hook -native return::-errorstack::options.arity_hook
+}
+command trace {
+    arity 1..
+    subcommand add {
+        arity 3..
+        literal_argument_validator -native trace::add::literal_argument_validator
+    }
+}
+command string {
+    arity 1..
+    subcommand is {
+        arity 2..
+        const_fold_versioned -native string::is::const_fold_versioned
+    }
+}
+}

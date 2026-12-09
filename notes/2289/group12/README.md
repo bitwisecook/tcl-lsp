@@ -66,7 +66,7 @@ The scripts are in witness/. tclsh 8.4.20, 8.5.19, 8.6.18, 9.0.5 and 9.1.0
 all agree on every row. "Before" is `tcl-before` at 79857da256; "after" is
 the fixed `tcl diag --json --dialect tcl8.6`.
 
-| witness | tclsh, all five releases | W140 before (79857da256) | W140 after |
+| witness | tclsh 8.4.20 / 8.5.19 / 8.6.18 / 9.0.5 / 9.1.0 | W140 before (79857da256) | W140 after |
 | --- | --- | --- | --- |
 | `w1-uncalled.tcl` | raises (line 5) | — | 5 |
 | `w2-called-before.tcl` | runs | — | — |
@@ -84,6 +84,34 @@ the fixed `tcl diag --json --dialect tcl8.6`.
 | `w14-set-create-before-use.tcl` | runs | 2 | — |
 | `w15-set-create-called.tcl` | runs | — | — |
 | `w16-set-create-uncalled.tcl` | raises (line 4) | — | 4 |
+| `w19-transitive-then-direct.tcl` | runs | — | — |
+| `w20-dynamic-body.tcl` | runs | — | — |
+| `w21-method-calls-creator.tcl` | no TclOO / no TclOO / runs / runs / runs | — | — |
 
 w17 and w18 put the eval inside `[...]`. Every release raises, and W140 is
 silent both before and after the fix. That is new finding C186.
+
+## Review follow-up (d3c4d89686)
+
+Codex P2 findings on deb7971e55, both confirmed and fixed. Threads were
+answered and resolved.
+
+1. **Earlier transitive run.** With `Setup` (which calls `New`) run before the
+   eval and a later direct `catch {New}`, W140 fired on line 4 (w19), though
+   every release runs the script cleanly. `reachable_call_offsets` keeps the
+   later direct call's offset. The fix is a new `earliest_runs` in
+   interp_existence.rs: load-time calls are visited in offset order and
+   propagated through the call graph. A call from a method body counts from
+   offset 0 (w21).
+2. **Dynamic ops dropped by the graft.** For w20, whole-file analysis gave
+   W140 `[]` and per-item gave `[1]`. `BodyFragment` now carries
+   `dynamic_interp_ops`, and the graft ORs it into the shell's flag.
+
+w21 was already clean before the fix (New's name occurs beyond its resolved
+calls). It is kept as a guard row.
+
+```
+cargo test -p tcl-compiler --no-fail-fast    10530 passed, 0 failed
+make rust-check                              exit 0 (after renaming callee to target for clippy::similar_names)
+make prep-pr                                 exit 0
+```
