@@ -1,0 +1,4 @@
+unknown encoding "cp1252"
+    while executing
+"fconfigure $f -encoding cp1252"
+    (file "/home/user/tracker/notes/2330/group11/catalogue-product.tcl" line 31)

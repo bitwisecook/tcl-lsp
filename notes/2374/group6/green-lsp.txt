@@ -1,0 +1,16 @@
+e0.tcl     settled [('W210', 'line0:col0=2:35')] server /home/user/wt/g6-2374/target/debug/tcl-lsp-server mtime 2026-12-08T23:46:25Z stale False
+e1.tcl     settled [('W210', 'line0:col0=2:9')] server /home/user/wt/g6-2374/target/debug/tcl-lsp-server mtime 2026-12-08T23:46:25Z stale False
+e2.tcl     settled [] server /home/user/wt/g6-2374/target/debug/tcl-lsp-server mtime 2026-12-08T23:46:25Z stale False
+e3.tcl     settled [] server /home/user/wt/g6-2374/target/debug/tcl-lsp-server mtime 2026-12-08T23:46:25Z stale False
+e4.tcl     settled [] server /home/user/wt/g6-2374/target/debug/tcl-lsp-server mtime 2026-12-08T23:46:25Z stale False
+e5.tcl     settled [] server /home/user/wt/g6-2374/target/debug/tcl-lsp-server mtime 2026-12-08T23:46:25Z stale False
+e6.tcl     settled [] server /home/user/wt/g6-2374/target/debug/tcl-lsp-server mtime 2026-12-08T23:46:25Z stale False
+e7.tcl     settled [] server /home/user/wt/g6-2374/target/debug/tcl-lsp-server mtime 2026-12-08T23:46:25Z stale False
+e8.tcl     settled [('W210', 'line0:col0=1:5')] server /home/user/wt/g6-2374/target/debug/tcl-lsp-server mtime 2026-12-08T23:46:25Z stale False
+e9.tcl     settled [] server /home/user/wt/g6-2374/target/debug/tcl-lsp-server mtime 2026-12-08T23:46:25Z stale False
+e10.tcl    settled [] server /home/user/wt/g6-2374/target/debug/tcl-lsp-server mtime 2026-12-08T23:46:25Z stale False
+e11.tcl    settled [] server /home/user/wt/g6-2374/target/debug/tcl-lsp-server mtime 2026-12-08T23:46:25Z stale False
+e12.tcl    settled [] server /home/user/wt/g6-2374/target/debug/tcl-lsp-server mtime 2026-12-08T23:46:25Z stale False
+e13.tcl    settled [] server /home/user/wt/g6-2374/target/debug/tcl-lsp-server mtime 2026-12-08T23:46:25Z stale False
+e14.tcl    settled [] server /home/user/wt/g6-2374/target/debug/tcl-lsp-server mtime 2026-12-08T23:46:25Z stale False
+e15.tcl    settled [('W210', 'line0:col0=3:9')] server /home/user/wt/g6-2374/target/debug/tcl-lsp-server mtime 2026-12-08T23:46:25Z stale False

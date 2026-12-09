@@ -1,0 +1,234 @@
+   Compiling tcl-dialect v0.1.0 (/home/user/wt-2349/rust/tcl-dialect)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.25s
+     Running unittests src/lib.rs (target/debug/build/tcl-dialect/5b6dddba69c22ebb/out/tcl_dialect-5b6dddba69c22ebb)
+
+running 194 tests
+test build_info::tests::commit_and_feature_words ... ok
+test expr_number::tests::explicit_radix_numerals_split_only_before_available_word_operators ... ok
+test expr_number::tests::digit_separator_boundaries_follow_the_number_syntax ... ok
+test expr_number::tests::jim_special_floats_are_the_measured_subset ... ok
+test expr_number::tests::nan_payload_owner_matches_tcl_parse_number_limits ... ok
+test build_info::tests::version_and_patchlevel_match_the_reference_interpreters ... ok
+test expr_number::tests::number_bareword_junctions_match_tcl_parselexeme ... ok
+test expr_number::tests::special_floats_follow_numeric_junction_rules ... ok
+test expr_number::tests::word_operator_availability_controls_numeric_joining ... ok
+test expr_number::tests::tcl84_getlexeme_keeps_integer_prefixes_separate ... ok
+test grammar::grammar_of_dialect_name_tests::an_environment_without_a_profile_still_resolves ... ok
+test grammar::grammar_of_dialect_name_tests::an_unknown_name_is_the_default ... ok
+test grammar::grammar_of_dialect_name_tests::the_config_dialect_still_answers ... ok
+test grammar::grammar_of_dialect_name_tests::every_axis_constructor_agrees_with_the_central_one ... ok
+test grammar::grammar_of_dialect_name_tests::the_two_catalogues_agree_wherever_both_know_a_name ... ok
+test grammar::tests::array_index_source_mask_is_tcl9_only ... ok
+test grammar::tests::default_grammar_is_modern_tcl ... ok
+test grammar::tests::escape_rules_follow_the_release ... ok
+test grammar::tests::every_escape_grammar_is_listed ... ok
+test grammar::tests::explicit_radix_prefixes_follow_the_number_syntax ... ok
+test grammar::tests::expr_comments_are_tcl9_only ... ok
+test grammar::tests::nesting_rule_is_tcl9_only ... ok
+test grammar::tests::number_spelling_follows_the_release ... ok
+test grammar::tests::only_strtod_readers_reject_a_double_range_error ... ok
+test library::tests::bigip_defaults_to_the_oldest_supported_tmos ... ok
+test library::tests::overrides_win_over_defaults ... ok
+test library::tests::tcl_versions_render_as_package_floors ... ok
+test model::authored_surface::tests::a_jim_row_is_admitted_by_no_tcl_point ... ok
+test model::authored_surface::tests::a_package_floor_does_not_move_a_core_row ... ok
+test model::authored_surface::tests::a_package_the_query_carries_without_a_floor_admits_every_window ... ok
+test model::authored_surface::tests::a_package_row_is_asked_about_the_floor_its_query_carries ... ok
+test model::authored_surface::tests::a_package_the_query_does_not_carry_admits_no_row_whatever_its_windows ... ok
+test model::authored_surface::tests::a_query_with_one_core_point_ranks_every_admitted_row_alike ... ok
+test model::authored_surface::tests::a_row_from_either_core_point_admits ... ok
+test model::authored_surface::tests::a_row_with_no_window_admits_a_carried_package_at_any_floor ... ok
+test model::authored_surface::tests::a_window_on_the_own_family_is_met_only_within_it ... ok
+test model::authored_surface::tests::core_points_keep_their_order_and_drop_the_excess ... ok
+test model::authored_surface::tests::the_floor_a_row_is_asked_about_is_the_one_named_for_its_package ... ok
+test model::authored_surface::tests::nearness_ranks_the_own_family_ahead_of_the_anchor ... ok
+test model::authored_surface::tests::a_query_is_the_same_point_whatever_floors_it_carries ... ok
+test model::authored_surface::tests::availability_memo_matches_exact_open_and_prerelease_windows ... ok
+test model::authored_surface::tests::two_rows_for_one_package_meet_where_their_windows_do ... ok
+test model::dynamic::tests::a_compiled_family_name_is_reserved_and_a_dangling_core_is_refused ... ok
+test model::dynamic::tests::a_registered_family_resolves_by_id_and_bare_name_and_retires ... ok
+test model::environment::tests::a_workspace_is_trusted_until_the_editor_says_otherwise_issue_2139 ... ok
+test model::environment::tests::a_language_describes_itself_by_name ... ok
+test model::environment::tests::a_pack_declared_environment_is_selectable_beside_the_tool_shells ... ok
+test model::environment::tests::a_tool_shell_describes_its_core_and_ambient_packages ... ok
+test model::environment::tests::compiled_names_are_reserved_for_non_builtins ... ok
+test model::environment::tests::an_alias_never_spells_another_environments_package ... ok
+test model::environment::tests::compiled_selectable_is_the_compiled_registrys_selectable_set ... ok
+test model::environment::tests::collisions_are_typed_construction_errors ... ok
+test model::environment::tests::every_bundled_environment_agrees_with_its_catalogue_profile ... ok
+test model::environment::tests::every_old_name_and_alias_resolves ... ok
+test model::environment::tests::every_seeded_editor_identity_is_contributed ... ok
+test model::environment::tests::every_compiled_environment_states_its_kind ... ok
+test model::environment::tests::kind_does_not_change_what_an_environment_resolves_to ... ok
+test model::environment::tests::ladder_targets_are_single_release_lines ... ok
+test model::environment::tests::one_jim_environment_covers_the_whole_ladder ... ok
+test model::environment::tests::provenance_states_a_trust_class_for_every_variant_issue_2139 ... ok
+test model::environment::tests::plain_tcl_environments_host_tk_without_shipping_it ... ok
+test model::environment::tests::provenance_words_name_where_an_environment_came_from ... ok
+test model::environment::tests::resolve_accepts_exactly_the_declared_names ... ok
+test model::environment::tests::overlays_derive_without_mutating_the_base ... ok
+test model::environment::tests::seeded_policies_translate_the_catalogue ... ok
+test model::environment::tests::selecting_language_ids_resolve_to_the_environment_that_lists_them ... ok
+test model::environment::tests::the_default_environment_is_selectable ... ok
+test model::environment::tests::selectable_lists_languages_then_packages_by_id_without_the_sink ... ok
+test model::environment::tests::the_kind_words_round_trip ... ok
+test model::environment::tests::the_compiled_shebang_words_name_their_environments ... ok
+test model::expr_grammar::tests::every_binary_word_operator_has_a_precedence_row ... ok
+test model::expr_grammar::tests::every_modelled_family_interpolates ... ok
+test model::environment::tests::tk_environment_uses_tks_own_axis ... ok
+test model::expr_grammar::tests::f5_trunk_precedence_extends_tcl_with_the_word_forms ... ok
+test model::environment::tests::the_description_is_the_core_label_and_the_ambient_packages ... ok
+test model::expr_grammar::tests::f5_trunk_words_are_the_ten_plus_the_fork_point_core ... ok
+test model::expr_grammar::tests::jim_arity_flips_at_0_81 ... ok
+test model::expr_grammar::tests::jim_moved_exactly_one_precedence_on_its_ladder ... ok
+test model::expr_grammar::tests::jim_string_relationals_arrive_at_0_80 ... ok
+test model::expr_grammar::tests::jim_symbolic_operators_are_release_gated ... ok
+test model::expr_grammar::tests::mathfunc_sets_are_sets_not_floors ... ok
+test model::expr_grammar::tests::tcl_precedence_matches_the_parser_transcription ... ok
+test model::expr_grammar::tests::jim_splits_the_comparison_levels_tcl_merges ... ok
+test model::expr_grammar::tests::the_jim_mathfunc_set_is_measured_not_guessed ... ok
+test model::expr_grammar::tests::the_jim_table_is_the_whole_oprinit_table ... ok
+test model::expr_grammar::tests::tcl_word_operators_match_the_shipping_table ... ok
+test model::family::tests::canonical_builds_resolve_measured_capabilities ... ok
+test model::family::tests::core_profile_id_family_follows_the_release ... ok
+test model::family::tests::f5_grammar_resolution_walks_the_fork_edges ... ok
+test model::family::tests::families_on_one_derivation_line_are_related_in_both_directions ... ok
+test model::family::tests::grammar_values_match_the_old_catalogue ... ok
+test model::family::tests::jim_inherits_the_tcl_surface_it_does_not_override ... ok
+test model::family::tests::ladders_are_ordered_and_complete ... ok
+test model::family::tests::only_a_fork_shares_its_ancestors_packages ... ok
+test model::family::tests::release_spellings_round_trip_and_are_unique ... ok
+test model::family::tests::the_jim_build_axis_is_semantic ... ok
+test model::family::tests::the_jim_grammar_is_measured_and_is_a_ladder ... ok
+test model::family::tests::unknown_builds_answer_unknown ... ok
+test model::inherited_surface::tests::a_roster_is_refused_off_its_edge_or_below_the_trust_floor ... ok
+test model::inherited_surface::tests::a_roster_narrows_the_inherited_surface ... ok
+test model::inherited_surface::tests::a_window_is_read_on_the_descendants_ladder ... ok
+test model::inherited_surface::tests::an_unrostered_pair_inherits_wholesale ... ok
+test model::inherited_surface::tests::registration_is_a_sync_with_a_stable_generation ... ok
+test model::point::tcl_version_tests::every_tcl_release_names_its_version ... ok
+test model::point::tests::a_point_distinguishes_releases_a_name_cannot ... ok
+test model::point::tests::a_points_grammar_matches_the_catalogue ... ok
+test model::point::tests::a_release_from_another_ladder_is_ignored ... ok
+test model::point::tests::every_shipped_dialect_but_the_config_one_has_a_point ... ok
+test model::point::tests::the_tcl_ladder_keeps_its_minor_versions ... ok
+test model::version_set::tests::axis_mismatch_is_a_typed_error_on_every_binary_op ... ok
+test model::version_set::tests::bare_requirement_is_bounded_at_the_next_major ... ok
+test model::version_set::tests::deprecation_only_applies_while_available ... ok
+test model::version_set::tests::exact_requirements_admit_only_the_point ... ok
+test model::version_set::tests::history_validation_rejects_impossible_orderings ... ok
+test model::version_set::tests::introduction_gates_the_lower_bound ... ok
+test model::version_set::tests::malformed_requirements_are_typed_errors ... ok
+test model::version_set::tests::multiple_requirements_union ... ok
+test model::version_set::tests::next_major_increments_digit_strings_exactly ... ok
+test model::version_set::tests::normalisation_is_idempotent ... ok
+test model::version_set::tests::normalisation_merges_and_sorts ... ok
+test model::version_set::tests::open_and_closed_ranges_follow_vsatisfies ... ok
+test model::version_set::tests::retirement_is_exclusive_and_outranks_deprecation ... ok
+test model::environment::tests::bundled_pack_names_are_reserved_below_the_bundled_tier ... ok
+test model::version_set::tests::set_algebra_is_coherent ... ok
+test model::version_set::tests::the_f5_axes_never_compare_with_tcl_or_with_each_other ... ok
+test model::version_set::tests::unspecified_history_is_always_available ... ok
+test model::version_set::tests::version_equality_is_comparator_equality ... ok
+test model::version_set::tests::version_parse_accepts_the_tip_268_grammar_only ... ok
+test profile::tests::a_measured_vendor_profile_has_an_evaluation_point ... ok
+test profile::tests::an_additive_vendor_point_carries_its_base_release_and_its_package ... ok
+test profile::tests::an_evaluation_point_is_the_runtime_base_and_a_release_claims_a_pinned_toolchain ... ok
+test profile::tests::an_unmeasured_profile_has_none ... ok
+test profile::tests::catalog_is_one_profile_per_canonical_name_in_sorted_order ... ok
+test profile::tests::const_fold_version_is_the_evaluation_point_and_the_release_the_name_parses_to ... ok
+test profile::tests::eda_shells_are_packaged_vendors_with_a_plain_release_point ... ok
+test profile::tests::escape_grammar_splits_85_from_86 ... ok
+test profile::tests::expect_and_tmsh_lex_braced_vars_with_the_8x_rule ... ok
+test profile::tests::expr_grammar_base_equals_runtime_base ... ok
+test profile::tests::f5_profiles_do_not_inherit_the_tcl_8_4_character_model ... ok
+test profile::tests::find_resolves_canonical_names_to_themselves ... ok
+test profile::tests::first_class_vendor_masks_are_precise ... ok
+test profile::tests::fixed_ensembles_cover_exactly_the_f5_family ... ok
+test profile::tests::grammar_union_covers_every_provider_the_point_names ... ok
+test profile::tests::help_terms_cover_every_real_dialect ... ok
+test profile::tests::irules_aliases_canonicalise_to_the_same_profile ... ok
+test profile::tests::irules_grammar_union_is_the_shipped_bare_bit_fix ... ok
+test profile::tests::irules_handle_is_the_catalog_entry ... ok
+test profile::tests::lexer_grammar_follows_the_runtime_base ... ok
+test profile::tests::library_floor_resolution_covers_all_pin_kinds ... ok
+test profile::tests::library_pins_follow_the_dialect_shape ... ok
+test profile::tests::octal_policy_is_derived_from_the_runtime_base ... ok
+test profile::tests::operators_are_commands_everywhere_but_irules_bigip_tcl84_and_cadence ... ok
+test profile::tests::owned_filenames_follow_the_catalog_shape ... ok
+test profile::tests::plain_tcl_versions_keep_their_exact_release ... ok
+test profile::tests::presentation_fields_follow_the_catalog_shape ... ok
+test profile::tests::profiles_are_interned_pointer_identities ... ok
+test profile::tests::signature_and_runtime_base_agree_everywhere_today ... ok
+test profile::tests::surface_packages_carry_the_vendor_surface ... ok
+test profile::tests::the_irules_point_names_the_family_and_no_release ... ok
+test profile::tests::tcloo_agrees_with_what_the_point_resolves ... ok
+test profile::tests::the_vendor_surface_composes_the_point ... ok
+test profile::tests::tk_ingress_profile_keeps_the_typed_library_bit ... ok
+test profile::tests::unknown_and_ingress_only_names_are_not_catalogue_entries ... ok
+test profile::tests::version_ceiling_tracks_the_signature_base ... ok
+test profile::tests::vm_runtime_version_tracks_the_profile_runtime_base ... ok
+test version::tests::a_malformed_requirement_is_not_satisfied ... ok
+test version::tests::a_patch_level_requirement_outside_the_line_still_decides ... ok
+test version::tests::a_patch_level_requirement_the_line_disagrees_about_is_undecidable ... ok
+test version::tests::an_exact_requirement_on_the_line_abstains ... ok
+test version::tests::core_package_tracks_the_patch_level ... ok
+test version::tests::from_dialect_maps_every_versioned_tcl ... ok
+test version::tests::each_requirement_form_decides_its_own_way ... ok
+test version::tests::lowercase_core_spellings_are_tcl9_only ... ok
+test version::tests::lset_append_boundary_has_no_answer_without_a_release ... ok
+test version::tests::lset_appends_at_the_length_from_8_6 ... ok
+test version::tests::package_error_codes_follow_the_measured_release_boundaries ... ok
+test version::tests::package_plus_suffix_policy_matches_tcl_release_lines ... ok
+test version::tests::package_provider_selection_uses_the_release_suffix_policy ... ok
+test version::tests::package_validation_reuses_the_version_parser ... ok
+test version::tests::regex_compile_error_prefix_is_reworded_in_9_0 ... ok
+test version::tests::release_profile_names_cover_every_runtime_choice ... ok
+test version::tests::satisfies_any_is_the_multi_requirement_or ... ok
+test version::tests::selection_takes_the_highest_acceptable_preferring_stable ... ok
+test version::tests::string_character_model_changes_at_tcl_nine ... ok
+test version::tests::string_character_model_is_three_valued_issue_2128 ... ok
+test version::tests::structured_error_stacks_begin_at_tcl_eight_six ... ok
+test version::tests::ternary_maps_inert_to_none ... ok
+test version::tests::units_are_the_releases_characters_issue_2170 ... ok
+test version::tests::two_component_requirements_still_decide ... ok
+test version::tests::v9_1_orders_at_or_above_v9_0 ... ok
+test version::tests::version_satisfies_matches_the_interpreter ... ok
+test version::tests::version_string_round_trips_through_from_package_version ... ok
+test model::expr_grammar::tests::expr_rejects_a_release_from_another_ladder - should panic ... ok
+test model::family::tests::grammar_rejects_a_release_from_another_ladder - should panic ... ok
+
+test result: ok. 194 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+
+     Running tests/model_version_set.rs (target/debug/build/tcl-dialect/7c65d8d3f91ef7fe/out/model_version_set-7c65d8d3f91ef7fe)
+
+running 4 tests
+test version_set_membership_matches_the_interpreter_over_the_pinned_corpus ... ok
+test version_set_membership_matches_version_satisfies ... ok
+test normalisation_is_idempotent_over_the_random_grid ... ok
+test contains_intersect_union_subset_cohere ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.23s
+
+     Running tests/package_version_oracle.rs (target/debug/build/tcl-dialect/3eda61a8a825a6b7/out/package_version_oracle-3eda61a8a825a6b7)
+
+running 8 tests
+test exact_requirement_is_the_degenerate_range ... ok
+test numeric_components_compare_exactly_at_any_width ... ok
+test select_package_version_matches_the_interpreter_over_the_pinned_corpus ... ok
+test version_is_stable_splits_release_from_prerelease ... ok
+test malformed_inputs_answer_false_where_the_interpreter_raises ... ok
+test compare_versions_matches_the_interpreter_over_the_pinned_corpus ... ok
+test version_satisfies_matches_the_interpreter_over_the_pinned_corpus ... ok
+test compare_versions_is_a_consistent_ordering ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.24s
+
+   Doc-tests tcl_dialect
+
+running 1 test
+test rust/tcl-dialect/src/lib.rs - VERSION (line 78) ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+all doctests ran in 0.16s; merged doctests compilation took 0.16s
