@@ -2726,6 +2726,27 @@ fn unset_and_vwait_indirect_array_silent() {
     }
 }
 
+/// A literal element no write made is read before it is set although
+/// another element of its array is set; one a whole-array write may have
+/// made is not (#2374).
+#[test]
+fn element_no_write_made_is_read_before_set() {
+    for (source, expected) in [
+        (
+            "proc p {} {\n    set a(k) 1\n    if {[info exists a(k)]} { puts $a(j) }\n}\n",
+            BTreeSet::from([2]),
+        ),
+        (
+            "proc p {} {\n    array set a {j 1}\n    set a(k) 1\n    puts $a(j)\n}\n",
+            BTreeSet::new(),
+        ),
+    ] {
+        let mut lsp = Lsp::tcl();
+        let diags = lsp.open_ready(&unique_uri("tcl"), source);
+        assert_eq!(on_line(&diags, "W210"), expected, "{source}: {diags:?}");
+    }
+}
+
 #[test]
 fn value_position_still_fires_w216() {
     let mut lsp = Lsp::tcl();

@@ -1090,6 +1090,56 @@ fn diag_reads_the_decided_loop_header_and_the_dead_respond() {
     assert_eq!(irules(live), 1);
 }
 
+/// A literal element no write made is read before it is set although
+/// another element of its array is set; an element a whole-array, computed,
+/// linked or creating write may have made is not (#2374).
+#[test]
+fn diag_reads_an_element_no_write_made() {
+    let w210_lines = |source: &str, dialect: &str| -> Vec<u64> {
+        diagnostics_at(source, dialect, &[])
+            .into_iter()
+            .filter_map(|(line, _, code)| (code == "W210").then_some(line))
+            .collect()
+    };
+    let in_proc = |body: &str| format!("proc p {{}} {{\n    set a(k) 1\n    {body}\n}}\np\n");
+    for dialect in ["tcl8.6", "tcl9.0"] {
+        for (body, expected) in [
+            ("if {[info exists a(k)]} { puts $a(j) }", &[3][..]),
+            ("puts $a(j)", &[3]),
+            ("puts $a(k)", &[]),
+            ("array set a {j 1}; puts $a(j)", &[]),
+            ("set n j; set a($n) 1; puts $a(j)", &[]),
+            ("foo; puts $a(j)", &[]),
+            ("if {[info exists a(j)]} { puts $a(j) }", &[]),
+            ("lappend a(j) x; puts $a(j)", &[]),
+            ("foreach a(j) {1} {}; puts $a(j)", &[]),
+            ("puts \"[eval {set a(j) 1}] $a(j)\"", &[]),
+            ("puts [list [uplevel 0 {set a(j) 1}] $a(j)]", &[]),
+        ] {
+            let source = in_proc(body);
+            assert_eq!(
+                w210_lines(&source, dialect),
+                expected,
+                "{dialect}: {source}"
+            );
+        }
+        assert_eq!(
+            w210_lines("set a(k) 1\nputs $a(j)\n", dialect),
+            [2],
+            "{dialect}: top level"
+        );
+        let linked = "proc p {} {\n    upvar 1 arr a\n    set a(k) 1\n    puts $a(j)\n}\n\
+                      set arr(j) 1\np\n";
+        assert_eq!(
+            w210_lines(linked, dialect),
+            [0_u64; 0],
+            "{dialect}: {linked}"
+        );
+    }
+    let default = "proc p {} {\n    array default set a 0\n    set a(k) 1\n    puts $a(j)\n}\np\n";
+    assert_eq!(w210_lines(default, "tcl9.0"), [0_u64; 0], "{default}");
+}
+
 /// The reporter's follow-up in #2576: `ldset`'s `upvar` target is a loop
 /// variable over the list it is handed, so the call may write any variable of
 /// `infoErrorProc`, and W210 is silent for the whole procedure — at
