@@ -45,6 +45,11 @@ baselines remain scoped to the device and revision namespace that issued them.
 | Artefacts | Expose named acquisition and retrieval, completion checks, bounded streaming, provenance and owned cleanup for SCF, UCS, QKView and supported capture formats. Local parsing and archive handling remain with their existing libraries. |
 | Logs and profiling | Expose scoped reads and named capture operations. Manage the per-device queue, expiry, stop, collection and recovery here. [Profiler workflow](bigip-irule-profiler-v1.md) |
 
+Use registry-backed types for managed object projections and validation.
+Preserve wire data at the driver boundary and retain provenance on
+unmodelled observations. Qualified write projections report which fields
+can be restored. [Typed BIG-IP object model](bigip-registry-architecture.md#managed-object-projections)
+
 Record delivery separately from the result. Use common classes for accepted,
 empty, verified absence, denied, unauthenticated, rejected, busy and
 unrecognised. Preserve the original backend diagnostic and provenance.

@@ -139,6 +139,48 @@ reconstructed object compares equal to the parsed one.
   a `security firewall rule-list.rules[]` body.
 - The `ltm policy` rule / condition / action types (`policy.rs`).
 
+## Managed object projections
+
+Use the registry and generated BIG-IP model as the schema for appliance
+observations, desired objects and restorable before-images. Each driver
+decodes its native fields into the same typed projection. The wire reply
+and unmodelled fields remain available with provenance. Unknown and
+unreadable fields stay visible. Reject managed writes and reversible plans
+when the required projection cannot be validated. This extends the
+existing model and keeps property semantics in one owner.
+[Managed adapter](bigip-managed-adapter.md)
+
+| Value | Managed representation and constraints |
+| --- | --- |
+| Strings and numerics | Distinguish exact text, enums, booleans, signed and unsigned integers, and decimals with schema-defined scale or units. Preserve counters above the JSON safe-integer range and keep numeric constraints in the property descriptors. |
+| Address and network | Reuse IPAddress, Network and Cidr for IPv4 and IPv6. Carry route-domain presence on scoped hosts and prefixes. Preserve an omitted route domain and an explicit zero through parsing and readback, and qualify any equivalence against the device's partition context. |
+| Endpoints | Compose a host or prefix and optional route domain with a field-qualified port. Preserve the distinction between omitted, explicit numeric, wildcard and service-name ports. Reuse Destination where its native semantics fit. IPv6 punctuation stays at the codec boundary. |
+| DNS names | Use the existing FQDN type with field-specific validation for absolute, wildcard and internationalised names. Keep the original spelling for display and use the qualified comparison rules for identity. |
+| Object names | Use ObjectPath, Folder and Partition. Resolve relative names with the containing object's context and carry the resolved partition and folder path in identity. Retain native opaque IDs as a separate identity variant for resources that use them. |
+| URLs | Introduce a URL value for URL-valued properties. Specify whether relative forms and particular schemes are permitted. Preserve the supplied text and apply normalisation only for a field that defines it. Management self-links remain driver input and are verified against the enrolled origin before use. |
+| Scripts | Preserve exact source, context and digest for iRules, iApp implementation and presentation fields, and tmsh scripts. Keep Tcl, APL and tmsh script dialects explicit. Reuse their parser and analyser entry points for validation and source diagnostics. Preserve source ranges after decoding the containing property. |
+
+The current tcl-bigip value types cover most primitives. Network currently
+drops route-domain spelling and Destination represents an omitted port
+through its port spelling. Qualify lossless scoped prefixes and an
+explicit port-presence representation before using those values for
+managed equality. Generated object projections also still carry textual
+fields such as virtual destinations. Migrate the property descriptors,
+generated readers and writers together. Preserve compatible SCF and query
+behaviour as each managed projection is adopted.
+[Value types](../../../rust/tcl-bigip/src/value/mod.rs) ·
+[Generated LTM model](../../../rust/tcl-bigip/src/model/gen/ltm.rs)
+
+Start with the objects a rollout uses: pool members, virtual destinations,
+FQDNs, references and traffic weights. Follow with typed iRule source and
+the remaining script-bearing and URL-valued properties. Exercise tmsh and
+REST round trips for the same objects, including nested folders, IPv6,
+explicit and omitted route domains and ports, exact large numbers, script
+digests and absent fields. Keep retention and compensation dependent on
+field completeness. The offline rollout fixture currently carries desired
+object values as JSON.
+[Offline rollout model](bigip-application-rollouts.md#preview-an-offline-rollout)
+
 ## Registry-first reference dispatch
 
 `tcl_bigip::graph::pilot_references(module, object_type, property, raw)` is
