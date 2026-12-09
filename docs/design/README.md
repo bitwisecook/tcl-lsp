@@ -267,6 +267,8 @@ feeds, and the `f5` CLI.
 - [bigip-irule-profiling-probe.md](f5/bigip-irule-profiling-probe.md)
   — lab probes for deployment, timing counters, execution traces, packet
   correlation, and editor profiling across backends.
+- [bigip-application-rollouts.md](f5/bigip-application-rollouts.md)
+  — application releases, traffic allocation policy, promotion and recovery.
 - [bigip-estate-operations.md](f5/bigip-estate-operations.md)
   — cross-appliance topology, desired-state plans and FQDN publication.
 - [bigip-irule-profiler-v1.md](f5/bigip-irule-profiler-v1.md)

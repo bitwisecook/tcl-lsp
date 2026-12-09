@@ -8,11 +8,15 @@ The planner and journal use managed identities, observations, capabilities
 and receipts. Each enrolled target can select a qualified driver. The
 coordinator keeps the plan's chosen backend and device pinned for recovery.
 The CLI, report and editor can consume the same topology, preview and results.
+The specialised application layer uses these operations for blue/green and
+progressive releases. It supplies release policy and decides when to
+advance, pause or restore traffic. [Application rollouts](bigip-application-rollouts.md)
 
 | Estate operation | Coordination |
 | --- | --- |
 | Preview | Resolve topology and authority, choose a writer, expand desired dependencies and show reversibility, capabilities, order and blockers. |
 | Apply and resume | Reconcile the journal, stage backends before exposing client traffic, verify each dependency and gate publication on health and convergence. |
+| Allocate traffic | Prepare and verify a customer-facing split point and change its allocation across ready downstream deployment paths. |
 | Roll forward | Re-plan a corrected revision from reconciled state and preserve the existing serving path through readiness checks. |
 | Rollback | Withdraw or restore client-facing publication first, verify propagation and drain traffic, then compensate in reverse dependency order. |
 | Remove an application | Withdraw FQDN and front doors before dismantling the server path. Respect shared objects, borrowed dependencies and any retained rollback revision. |
@@ -139,6 +143,39 @@ CLI, report and editor. The first implementation slice is an offline
 or read-only preview using the same estate model. The first live slice uses
 one DNS group, two LTM groups and an A Wide IP, with security references
 validated where present.
+
+## Allocate traffic across deployments
+
+Estate offers a verified allocation operation on an existing application
+entry point. Each allocation names the split point and its authority,
+explicit downstream deployment endpoints, scope, traffic unit, selection
+policy, desired weights or cohorts, and a restore allocation. Deployment
+endpoints identify downstream virtual servers, pools or origin sets
+through the estate graph. Multiple serving deployments may share an
+upstream FQDN or listener.
+
+| Split point | Traffic unit and qualification |
+| --- | --- |
+| BIG-IP DNS near the client | Authoritative DNS answer selection across eligible VIPs. TTLs, resolver caching and health filters affect how traffic follows those answers. Verify the native policy and answers by scope. |
+| LTM ingress or gateway | Connection or request allocation to deeper virtual servers or deployment pools. Qualify weighting or cohort selection, persistence, fallback and telemetry on the target before use. |
+| Downstream listener or pool | Allocation among separate origin sets. Resolve each set to its deployment revision and verify the qualified member or pool selection behaviour. |
+
+The plan checks reachability, health, security attachments, capacity and
+restorability for every path that may receive traffic. Prepare and verify
+downstream paths before changing the split point. Require a qualified
+adapter operation for that mechanism and a scope-specific verification
+method. Represent desired weights, acknowledged native configuration,
+effective eligibility and measured traffic share separately. Read back the
+applied allocation, verify peer convergence, and provide propagation and
+traffic observations to the caller.
+
+Journal each scope's last verified and attempted allocation. Independent
+authorities can converge at different times. Bound exposure at intermediate
+states and hold dependent operations while the result is partial or
+uncertain. Restore the previous verified allocation through a checked
+serving change. Keep displaced targets available through cache, persistence
+and connection drain. The release controller decides whether and when to
+request another stage. [Progressive release example](bigip-application-rollouts.md#progressive-rollout)
 
 ## Apply, roll forward and roll back
 

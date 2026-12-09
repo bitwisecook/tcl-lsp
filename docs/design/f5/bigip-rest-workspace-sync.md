@@ -16,6 +16,10 @@ normalised snapshots.
 | 2. Managed appliance adapter | Backend selection and capabilities, consistent objects and errors, CRUD, commands, statistics, transactions, capture, artefacts and checked per-authority lifecycle. [Managed contract](bigip-managed-adapter.md) |
 | 3. Estate coordinator | Topology, plans, authority ownership, readiness and convergence, journal, rollout, compensation and retirement policy. [Estate contract](bigip-estate-operations.md) |
 
+The specialised application layer sits above these infrastructure
+interfaces and uses estate allocation and lifecycle operations to run
+blue/green and progressive releases. [Application rollouts](bigip-application-rollouts.md)
+
 Dependencies run from estate to managed adapter to driver. iControl REST
 is the initial driver. Qualified iControl SOAP or tmsh drivers can sit
 alongside it. Consumers share the managed contract and can restrict
