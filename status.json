@@ -921,7 +921,7 @@
   },
   "2305": {
     "status": "other chat",
-    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c). Reproduced on 79857da25 (notes/2305/g7/baseline-79857da2.txt): false I230 + opt `puts a` (tclsh prints b), false W210 `set ::g 5; $g`, false W211 `set g 5; puts $::g`; proc-local and ::tcl::go controls correct. Decision: abstain (not unify) - a unify in the SSA interner needs ~10 raw-name sets canonicalised and a missed one deletes live stores (consumer audit recorded). Candidate rebased onto a44291bb2 as wt-2305 with structural cfg::Function.root_frame (top_level + root namespace + Script kind), SsaFunction::has_root_frame_peer, peers in store_observed_outside_ssa (O109/W211/W220) and W210 name-level suppression. Shared with #2370; one PR closes both."
+    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c). Fix committed locally on g7-2305 (a01c8b316 on origin/rust b91eb0857): cfg::Function.root_frame (top level of a Script in ::, structural), SsaFunction.root_frame_peers/has_root_frame_peer, peers join the escaping sets (SCCP, propagation, chain_fold, sharing, type_infer), store_is_seen_elsewhere/store_observed_outside_ssa (O109, W211, W220) and W210 name-level suppression. Suites on ad097fb36: tcl-compiler 10522 passed exit=0, tcl-cli 349 passed exit=0. Fresh probes on a01c8b316 (notes/2305/g7): diag 8.6/9.0 --require-fresh --show-suppressed --oracle: i230/w210/w211/c2370/rev2370 0 diagnostics, AGREE_CLEAN; settled LSP 0 diagnostics on i230/w210/w211/c2370. pair.py on 15 programs x 5 releases: fixed 75/75 SAME; base 79857da25 70/75 (c2370 differs on all five; i230 needs stdin q and is covered by the argv-driven test). rust-check, prep-pr, ci pair build running; then corpus and PR (closes #2305 and #2370)."
   },
   "2335": {
     "status": "other chat",
@@ -1261,7 +1261,7 @@
   },
   "2370": {
     "status": "other chat",
-    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c). Same owner as #2305 (root-frame relative/absolute spellings); c2370 prints c on 8.4-9.1, opt prints a on 79857da25. namespace eval foo/:: bodies and proc locals already abstain/fold correctly (notes/2370/g7). Fixed by the #2305 change; one PR closes both with a regression program for each."
+    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c). Same owner as #2305; fixed by the #2305 commit a01c8b316 (root-frame peers). c2370 now SAME on 8.4.20-9.1.0 (base differs on all five); one PR closes both."
   },
   "2378": {
     "status": "verified complete",

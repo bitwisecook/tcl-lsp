@@ -1,0 +1,162 @@
+## i230.tcl
+binary   /home/user/wt-2305/target/debug/tcl  mtime 2026-12-09T00:53:10Z  fresh (newest source rust/bigip-report-gen/python/python/f5report/templates/input.html 2026-12-08T22:21:47Z)
+run      /home/user/wt-2305/target/debug/tcl diag --json --dialect tcl8.6 --show-suppressed /tmp/claude-0/s/428506627600/scratchpad/r2305/i230.tcl  -> exit 0
+run      /home/user/wt-2305/target/debug/tcl diag --json --dialect tcl9.0 --show-suppressed /tmp/claude-0/s/428506627600/scratchpad/r2305/i230.tcl  -> exit 0
+positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units
+
+FILE                                                    DIALECT  LINE1:COL1  LINE0:COL0  SEVERITY  CODE           MESSAGE
+/tmp/claude-0/s/428506627600/scratchpad/r2305/i230.tcl  tcl8.6   -           -           -         optimiser(27)  [suppressed: optimiser-off] optimiser not run on this surface
+/tmp/claude-0/s/428506627600/scratchpad/r2305/i230.tcl  tcl9.0   -           -           -         optimiser(27)  [suppressed: optimiser-off] optimiser not run on this surface
+
+FILE                                                    DIALECT  RUN_EXIT  DIAGNOSTICS  SUPPRESSED  SHOWN
+/tmp/claude-0/s/428506627600/scratchpad/r2305/i230.tcl  tcl8.6   0         0            1           1
+/tmp/claude-0/s/428506627600/scratchpad/r2305/i230.tcl  tcl9.0   0         0            1           1
+(each count is from parsed JSON with the input present in the output; 0 is a real zero)
+
+FILE                                                    DIALECT  TCLSH     STATUS  ERR_LINE1  VERDICT      FIRST_LINE
+/tmp/claude-0/s/428506627600/scratchpad/r2305/i230.tcl  tcl8.6   tclsh8.6  ok      -          AGREE_CLEAN  -
+/tmp/claude-0/s/428506627600/scratchpad/r2305/i230.tcl  tcl9.0   tclsh9.0  ok      -          AGREE_CLEAN  -
+## w210.tcl
+binary   /home/user/wt-2305/target/debug/tcl  mtime 2026-12-09T00:53:10Z  fresh (newest source rust/bigip-report-gen/python/python/f5report/templates/input.html 2026-12-08T22:21:47Z)
+run      /home/user/wt-2305/target/debug/tcl diag --json --dialect tcl8.6 --show-suppressed /tmp/claude-0/s/428506627600/scratchpad/r2305/w210.tcl  -> exit 0
+run      /home/user/wt-2305/target/debug/tcl diag --json --dialect tcl9.0 --show-suppressed /tmp/claude-0/s/428506627600/scratchpad/r2305/w210.tcl  -> exit 0
+positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units
+
+FILE                                                    DIALECT  LINE1:COL1  LINE0:COL0  SEVERITY  CODE           MESSAGE
+/tmp/claude-0/s/428506627600/scratchpad/r2305/w210.tcl  tcl8.6   -           -           -         optimiser(27)  [suppressed: optimiser-off] optimiser not run on this surface
+/tmp/claude-0/s/428506627600/scratchpad/r2305/w210.tcl  tcl9.0   -           -           -         optimiser(27)  [suppressed: optimiser-off] optimiser not run on this surface
+
+FILE                                                    DIALECT  RUN_EXIT  DIAGNOSTICS  SUPPRESSED  SHOWN
+/tmp/claude-0/s/428506627600/scratchpad/r2305/w210.tcl  tcl8.6   0         0            1           1
+/tmp/claude-0/s/428506627600/scratchpad/r2305/w210.tcl  tcl9.0   0         0            1           1
+(each count is from parsed JSON with the input present in the output; 0 is a real zero)
+
+FILE                                                    DIALECT  TCLSH     STATUS  ERR_LINE1  VERDICT      FIRST_LINE
+/tmp/claude-0/s/428506627600/scratchpad/r2305/w210.tcl  tcl8.6   tclsh8.6  ok      -          AGREE_CLEAN  -
+/tmp/claude-0/s/428506627600/scratchpad/r2305/w210.tcl  tcl9.0   tclsh9.0  ok      -          AGREE_CLEAN  -
+## w211.tcl
+binary   /home/user/wt-2305/target/debug/tcl  mtime 2026-12-09T00:53:10Z  fresh (newest source rust/bigip-report-gen/python/python/f5report/templates/input.html 2026-12-08T22:21:47Z)
+run      /home/user/wt-2305/target/debug/tcl diag --json --dialect tcl8.6 --show-suppressed /tmp/claude-0/s/428506627600/scratchpad/r2305/w211.tcl  -> exit 0
+run      /home/user/wt-2305/target/debug/tcl diag --json --dialect tcl9.0 --show-suppressed /tmp/claude-0/s/428506627600/scratchpad/r2305/w211.tcl  -> exit 0
+positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units
+
+FILE                                                    DIALECT  LINE1:COL1  LINE0:COL0  SEVERITY  CODE           MESSAGE
+/tmp/claude-0/s/428506627600/scratchpad/r2305/w211.tcl  tcl8.6   -           -           -         optimiser(27)  [suppressed: optimiser-off] optimiser not run on this surface
+/tmp/claude-0/s/428506627600/scratchpad/r2305/w211.tcl  tcl9.0   -           -           -         optimiser(27)  [suppressed: optimiser-off] optimiser not run on this surface
+
+FILE                                                    DIALECT  RUN_EXIT  DIAGNOSTICS  SUPPRESSED  SHOWN
+/tmp/claude-0/s/428506627600/scratchpad/r2305/w211.tcl  tcl8.6   0         0            1           1
+/tmp/claude-0/s/428506627600/scratchpad/r2305/w211.tcl  tcl9.0   0         0            1           1
+(each count is from parsed JSON with the input present in the output; 0 is a real zero)
+
+FILE                                                    DIALECT  TCLSH     STATUS  ERR_LINE1  VERDICT      FIRST_LINE
+/tmp/claude-0/s/428506627600/scratchpad/r2305/w211.tcl  tcl8.6   tclsh8.6  ok      -          AGREE_CLEAN  -
+/tmp/claude-0/s/428506627600/scratchpad/r2305/w211.tcl  tcl9.0   tclsh9.0  ok      -          AGREE_CLEAN  -
+## c2370.tcl
+binary   /home/user/wt-2305/target/debug/tcl  mtime 2026-12-09T00:53:10Z  fresh (newest source rust/bigip-report-gen/python/python/f5report/templates/input.html 2026-12-08T22:21:47Z)
+run      /home/user/wt-2305/target/debug/tcl diag --json --dialect tcl8.6 --show-suppressed /tmp/claude-0/s/428506627600/scratchpad/r2305/c2370.tcl  -> exit 0
+run      /home/user/wt-2305/target/debug/tcl diag --json --dialect tcl9.0 --show-suppressed /tmp/claude-0/s/428506627600/scratchpad/r2305/c2370.tcl  -> exit 0
+positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units
+
+FILE                                                     DIALECT  LINE1:COL1  LINE0:COL0  SEVERITY  CODE           MESSAGE
+/tmp/claude-0/s/428506627600/scratchpad/r2305/c2370.tcl  tcl8.6   -           -           -         optimiser(27)  [suppressed: optimiser-off] optimiser not run on this surface
+/tmp/claude-0/s/428506627600/scratchpad/r2305/c2370.tcl  tcl9.0   -           -           -         optimiser(27)  [suppressed: optimiser-off] optimiser not run on this surface
+
+FILE                                                     DIALECT  RUN_EXIT  DIAGNOSTICS  SUPPRESSED  SHOWN
+/tmp/claude-0/s/428506627600/scratchpad/r2305/c2370.tcl  tcl8.6   0         0            1           1
+/tmp/claude-0/s/428506627600/scratchpad/r2305/c2370.tcl  tcl9.0   0         0            1           1
+(each count is from parsed JSON with the input present in the output; 0 is a real zero)
+
+FILE                                                     DIALECT  TCLSH     STATUS  ERR_LINE1  VERDICT      FIRST_LINE
+/tmp/claude-0/s/428506627600/scratchpad/r2305/c2370.tcl  tcl8.6   tclsh8.6  ok      -          AGREE_CLEAN  -
+/tmp/claude-0/s/428506627600/scratchpad/r2305/c2370.tcl  tcl9.0   tclsh9.0  ok      -          AGREE_CLEAN  -
+## rev2370.tcl
+binary   /home/user/wt-2305/target/debug/tcl  mtime 2026-12-09T00:53:10Z  fresh (newest source rust/bigip-report-gen/python/python/f5report/templates/input.html 2026-12-08T22:21:47Z)
+run      /home/user/wt-2305/target/debug/tcl diag --json --dialect tcl8.6 --show-suppressed /tmp/claude-0/s/428506627600/scratchpad/r2305/rev2370.tcl  -> exit 0
+run      /home/user/wt-2305/target/debug/tcl diag --json --dialect tcl9.0 --show-suppressed /tmp/claude-0/s/428506627600/scratchpad/r2305/rev2370.tcl  -> exit 0
+positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units
+
+FILE                                                       DIALECT  LINE1:COL1  LINE0:COL0  SEVERITY  CODE           MESSAGE
+/tmp/claude-0/s/428506627600/scratchpad/r2305/rev2370.tcl  tcl8.6   -           -           -         optimiser(27)  [suppressed: optimiser-off] optimiser not run on this surface
+/tmp/claude-0/s/428506627600/scratchpad/r2305/rev2370.tcl  tcl9.0   -           -           -         optimiser(27)  [suppressed: optimiser-off] optimiser not run on this surface
+
+FILE                                                       DIALECT  RUN_EXIT  DIAGNOSTICS  SUPPRESSED  SHOWN
+/tmp/claude-0/s/428506627600/scratchpad/r2305/rev2370.tcl  tcl8.6   0         0            1           1
+/tmp/claude-0/s/428506627600/scratchpad/r2305/rev2370.tcl  tcl9.0   0         0            1           1
+(each count is from parsed JSON with the input present in the output; 0 is a real zero)
+
+FILE                                                       DIALECT  TCLSH     STATUS  ERR_LINE1  VERDICT      FIRST_LINE
+/tmp/claude-0/s/428506627600/scratchpad/r2305/rev2370.tcl  tcl8.6   tclsh8.6  ok      -          AGREE_CLEAN  -
+/tmp/claude-0/s/428506627600/scratchpad/r2305/rev2370.tcl  tcl9.0   tclsh9.0  ok      -          AGREE_CLEAN  -
+## ns-distinct.tcl
+binary   /home/user/wt-2305/target/debug/tcl  mtime 2026-12-09T00:53:10Z  fresh (newest source rust/bigip-report-gen/python/python/f5report/templates/input.html 2026-12-08T22:21:47Z)
+run      /home/user/wt-2305/target/debug/tcl diag --json --dialect tcl8.6 --show-suppressed /tmp/claude-0/s/428506627600/scratchpad/r2305/ns-distinct.tcl  -> exit 0
+run      /home/user/wt-2305/target/debug/tcl diag --json --dialect tcl9.0 --show-suppressed /tmp/claude-0/s/428506627600/scratchpad/r2305/ns-distinct.tcl  -> exit 0
+positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units
+
+FILE                                                           DIALECT  LINE1:COL1  LINE0:COL0  SEVERITY  CODE           MESSAGE
+/tmp/claude-0/s/428506627600/scratchpad/r2305/ns-distinct.tcl  tcl8.6   -           -           -         optimiser(27)  [suppressed: optimiser-off] optimiser not run on this surface
+/tmp/claude-0/s/428506627600/scratchpad/r2305/ns-distinct.tcl  tcl9.0   -           -           -         optimiser(27)  [suppressed: optimiser-off] optimiser not run on this surface
+
+FILE                                                           DIALECT  RUN_EXIT  DIAGNOSTICS  SUPPRESSED  SHOWN
+/tmp/claude-0/s/428506627600/scratchpad/r2305/ns-distinct.tcl  tcl8.6   0         0            1           1
+/tmp/claude-0/s/428506627600/scratchpad/r2305/ns-distinct.tcl  tcl9.0   0         0            1           1
+(each count is from parsed JSON with the input present in the output; 0 is a real zero)
+
+FILE                                                           DIALECT  TCLSH     STATUS  ERR_LINE1  VERDICT      FIRST_LINE
+/tmp/claude-0/s/428506627600/scratchpad/r2305/ns-distinct.tcl  tcl8.6   tclsh8.6  ok      -          AGREE_CLEAN  -
+/tmp/claude-0/s/428506627600/scratchpad/r2305/ns-distinct.tcl  tcl9.0   tclsh9.0  ok      -          AGREE_CLEAN  -
+## proc-local.tcl
+binary   /home/user/wt-2305/target/debug/tcl  mtime 2026-12-09T00:53:10Z  fresh (newest source rust/bigip-report-gen/python/python/f5report/templates/input.html 2026-12-08T22:21:47Z)
+run      /home/user/wt-2305/target/debug/tcl diag --json --dialect tcl8.6 --show-suppressed /tmp/claude-0/s/428506627600/scratchpad/r2305/proc-local.tcl  -> exit 0
+run      /home/user/wt-2305/target/debug/tcl diag --json --dialect tcl9.0 --show-suppressed /tmp/claude-0/s/428506627600/scratchpad/r2305/proc-local.tcl  -> exit 0
+positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units
+
+FILE                                                          DIALECT  LINE1:COL1  LINE0:COL0  SEVERITY  CODE           MESSAGE
+/tmp/claude-0/s/428506627600/scratchpad/r2305/proc-local.tcl  tcl8.6   -           -           -         optimiser(27)  [suppressed: optimiser-off] optimiser not run on this surface
+/tmp/claude-0/s/428506627600/scratchpad/r2305/proc-local.tcl  tcl9.0   -           -           -         optimiser(27)  [suppressed: optimiser-off] optimiser not run on this surface
+
+FILE                                                          DIALECT  RUN_EXIT  DIAGNOSTICS  SUPPRESSED  SHOWN
+/tmp/claude-0/s/428506627600/scratchpad/r2305/proc-local.tcl  tcl8.6   0         0            1           1
+/tmp/claude-0/s/428506627600/scratchpad/r2305/proc-local.tcl  tcl9.0   0         0            1           1
+(each count is from parsed JSON with the input present in the output; 0 is a real zero)
+
+FILE                                                          DIALECT  TCLSH     STATUS  ERR_LINE1  VERDICT      FIRST_LINE
+/tmp/claude-0/s/428506627600/scratchpad/r2305/proc-local.tcl  tcl8.6   tclsh8.6  ok      -          AGREE_CLEAN  -
+/tmp/claude-0/s/428506627600/scratchpad/r2305/proc-local.tcl  tcl9.0   tclsh9.0  ok      -          AGREE_CLEAN  -
+## ns-eval.tcl
+binary   /home/user/wt-2305/target/debug/tcl  mtime 2026-12-09T00:53:10Z  fresh (newest source rust/bigip-report-gen/python/python/f5report/templates/input.html 2026-12-08T22:21:47Z)
+run      /home/user/wt-2305/target/debug/tcl diag --json --dialect tcl8.6 --show-suppressed /tmp/claude-0/s/428506627600/scratchpad/r2305/ns-eval.tcl  -> exit 0
+run      /home/user/wt-2305/target/debug/tcl diag --json --dialect tcl9.0 --show-suppressed /tmp/claude-0/s/428506627600/scratchpad/r2305/ns-eval.tcl  -> exit 0
+positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units
+
+FILE                                                       DIALECT  LINE1:COL1  LINE0:COL0  SEVERITY  CODE           MESSAGE
+/tmp/claude-0/s/428506627600/scratchpad/r2305/ns-eval.tcl  tcl8.6   -           -           -         optimiser(27)  [suppressed: optimiser-off] optimiser not run on this surface
+/tmp/claude-0/s/428506627600/scratchpad/r2305/ns-eval.tcl  tcl9.0   -           -           -         optimiser(27)  [suppressed: optimiser-off] optimiser not run on this surface
+
+FILE                                                       DIALECT  RUN_EXIT  DIAGNOSTICS  SUPPRESSED  SHOWN
+/tmp/claude-0/s/428506627600/scratchpad/r2305/ns-eval.tcl  tcl8.6   0         0            1           1
+/tmp/claude-0/s/428506627600/scratchpad/r2305/ns-eval.tcl  tcl9.0   0         0            1           1
+(each count is from parsed JSON with the input present in the output; 0 is a real zero)
+
+FILE                                                       DIALECT  TCLSH     STATUS  ERR_LINE1  VERDICT      FIRST_LINE
+/tmp/claude-0/s/428506627600/scratchpad/r2305/ns-eval.tcl  tcl8.6   tclsh8.6  ok      -          AGREE_CLEAN  -
+/tmp/claude-0/s/428506627600/scratchpad/r2305/ns-eval.tcl  tcl9.0   tclsh9.0  ok      -          AGREE_CLEAN  -
+## ns-root-eval.tcl
+binary   /home/user/wt-2305/target/debug/tcl  mtime 2026-12-09T00:53:10Z  fresh (newest source rust/bigip-report-gen/python/python/f5report/templates/input.html 2026-12-08T22:21:47Z)
+run      /home/user/wt-2305/target/debug/tcl diag --json --dialect tcl8.6 --show-suppressed /tmp/claude-0/s/428506627600/scratchpad/r2305/ns-root-eval.tcl  -> exit 0
+run      /home/user/wt-2305/target/debug/tcl diag --json --dialect tcl9.0 --show-suppressed /tmp/claude-0/s/428506627600/scratchpad/r2305/ns-root-eval.tcl  -> exit 0
+positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units
+
+FILE                                                            DIALECT  LINE1:COL1  LINE0:COL0  SEVERITY  CODE           MESSAGE
+/tmp/claude-0/s/428506627600/scratchpad/r2305/ns-root-eval.tcl  tcl8.6   -           -           -         optimiser(27)  [suppressed: optimiser-off] optimiser not run on this surface
+/tmp/claude-0/s/428506627600/scratchpad/r2305/ns-root-eval.tcl  tcl9.0   -           -           -         optimiser(27)  [suppressed: optimiser-off] optimiser not run on this surface
+
+FILE                                                            DIALECT  RUN_EXIT  DIAGNOSTICS  SUPPRESSED  SHOWN
+/tmp/claude-0/s/428506627600/scratchpad/r2305/ns-root-eval.tcl  tcl8.6   0         0            1           1
+/tmp/claude-0/s/428506627600/scratchpad/r2305/ns-root-eval.tcl  tcl9.0   0         0            1           1
+(each count is from parsed JSON with the input present in the output; 0 is a real zero)
+
+FILE                                                            DIALECT  TCLSH     STATUS  ERR_LINE1  VERDICT      FIRST_LINE
+/tmp/claude-0/s/428506627600/scratchpad/r2305/ns-root-eval.tcl  tcl8.6   tclsh8.6  ok      -          AGREE_CLEAN  -
+/tmp/claude-0/s/428506627600/scratchpad/r2305/ns-root-eval.tcl  tcl9.0   tclsh9.0  ok      -          AGREE_CLEAN  -
