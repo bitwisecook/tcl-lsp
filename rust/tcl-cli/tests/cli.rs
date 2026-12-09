@@ -114,6 +114,57 @@ fn command_info_discovers_the_current_projects_spec_pack() {
     assert_eq!(missing["found"], false);
 }
 
+/// Regression for #2270: a workspace pack's `command lindex -override` with
+/// no `dialects` row answers for `lindex` under a profile, in `command-info`
+/// and in `tcl diag`, as the same override scoped to the release does. An
+/// override scoped to another release and a pack command without `-override`
+/// leave the shipped `lindex` in place.
+#[test]
+fn an_unscoped_pack_override_answers_under_a_profile() {
+    for (name, override_word, scope, dialect, overrides) in [
+        ("unscoped", "-override", "", "tcl8.6", true),
+        ("scoped", "-override", "dialects tcl8.6", "tcl8.6", true),
+        (
+            "other-release",
+            "-override",
+            "dialects tcl8.6",
+            "tcl9.0",
+            false,
+        ),
+        ("polite", "", "", "tcl8.6", false),
+    ] {
+        let project = Scratch::new(&format!("pack-override-{name}"));
+        project.write(
+            ".tcl-lsp/override.tclspec",
+            &format!(
+                "speclib probe 2.2 {{\ncommand lindex {override_word} {{\n{scope}\n\
+                 arity 7\nhover {{summary {{AUDIT_OVERRIDE}}}}\n}}\n}}\n"
+            ),
+        );
+        project.write("call.tcl", "puts [lindex {a b c} 1]\n");
+        let info = run_tcl_in(
+            &project.0,
+            &["command-info", "lindex", "--dialect", dialect, "--json"],
+        );
+        assert!(info.status.success(), "{name}: {info:?}");
+        let info = String::from_utf8(info.stdout).expect("utf-8 output");
+        assert_eq!(info.contains("AUDIT_OVERRIDE"), overrides, "{name}: {info}");
+        let diag = run_tcl_in(
+            &project.0,
+            &["diag", "--json", "--dialect", dialect, "call.tcl"],
+        );
+        let codes: Vec<String> = diag_positioned_rows(&diag.stdout)
+            .into_iter()
+            .map(|(_, code, _, _)| code)
+            .collect();
+        let expected: &[&str] = if overrides { &["E002"] } else { &[] };
+        assert_eq!(
+            codes, expected,
+            "{name}: the override's arity 7 decides the call"
+        );
+    }
+}
+
 #[test]
 fn diag_analysis_changes_when_the_current_projects_spec_pack_is_present() {
     let project = spec_pack_project();
@@ -1157,6 +1208,68 @@ fn diag_anchors_puts_arity_at_the_first_invalid_argument() {
     }
 }
 
+/// Regression for #2365: a `# tcl-lsp: stub` line outside a stubs block
+/// declares nothing, and `W153` marks that line beside the call's `W123`. A
+/// bare `# stub` comment is prose, a declaration inside a block is silent, and
+/// the same text inside braced data is not a comment.
+#[test]
+fn diag_marks_a_stub_declaration_outside_its_block() {
+    let stub = "stub db_eval {sql script:body}";
+    let call = "proc p {} {\n    db_eval {select 1} {puts row}\n}\np\n";
+    let rows = |source: &str| -> Vec<(String, u64, u64)> {
+        diag_positioned_rows(&run_tcl_allow_failure(&[
+            "diag",
+            "--json",
+            "--dialect",
+            "tcl8.6",
+            "--source",
+            source,
+        ]))
+        .into_iter()
+        .map(|(_, code, line, column)| (code, line, column))
+        .collect()
+    };
+    let at = |code: &str, line: u64, column: u64| (code.to_owned(), line, column);
+    assert_eq!(
+        rows(&format!("# tcl-lsp: {stub}\n{call}")),
+        vec![at("W123", 3, 5), at("W153", 1, 1)],
+    );
+    assert_eq!(rows(&format!("# {stub}\n{call}")), vec![at("W123", 3, 5)]);
+    for expr_stub in ["stub expr-func sizeof 1", "stub expr-op contains 2"] {
+        assert_eq!(
+            rows(&format!("# tcl-lsp: {expr_stub}\nputs ok\n")),
+            vec![at("W153", 1, 1)],
+            "{expr_stub}"
+        );
+    }
+    assert_eq!(
+        rows(&format!(
+            "# tcl-lsp: stubs-begin\n# tcl-lsp: {stub}\n# tcl-lsp: stubs-end\n{call}"
+        )),
+        vec![],
+    );
+    assert_eq!(
+        rows(&format!("set help {{\n# tcl-lsp: {stub}\n}}\nputs $help\n")),
+        vec![],
+        "braced data is not a comment"
+    );
+    assert_eq!(
+        rows(&format!(
+            "proc q {{}} {{\n    # tcl-lsp: {stub}\n    return\n}}\nq\n"
+        )),
+        vec![at("W153", 2, 5)],
+        "a comment in a procedure body is a comment"
+    );
+    assert_eq!(
+        rows(
+            "# tcl-lsp: stubs-begin\n# tcl-lsp: stub wrapper {script:body}\n# tcl-lsp: stubs-end\n\
+             wrapper {\n# tcl-lsp: stub missing {}\nmissing\n}\n"
+        ),
+        vec![at("W123", 6, 1), at("W153", 5, 1)],
+        "a comment in a body a stub declares is a comment"
+    );
+}
+
 /// #2613 (a): a proc another input defines, or a literal `source` target
 /// does, is known, and a call to it is checked against its signature.
 /// tclsh 8.6.18 / 9.0.4: `helper 1 2` fails `wrong # args: should be
@@ -1447,6 +1560,46 @@ fn opt_leaves_a_word_operator_alone_in_plain_tcl() {
         !out.contains("if {1}"),
         "plain Tcl has no `contains` operator, so the condition must not fold: {out}"
     );
+}
+
+/// #2356: an iRules `when` body runs in `::`, the namespace it was lowered in,
+/// so a `set` in one handler leaves the command bindings every other body
+/// resolves exact, and the `expr` still folds.
+#[test]
+fn opt_keeps_an_irule_fold_beside_a_set_in_another_handler() {
+    let body = "    uplevel 1 [list log local0. hi]\n    log local0. [expr {2 * 3}]\n";
+    let handler = format!("when HTTP_REQUEST {{\n{body}}}\n");
+    let procedure = format!("proc p {{}} {{\n{body}}}\n");
+    for (label, source) in [
+        ("handler", handler.clone()),
+        (
+            "handler, set in another handler",
+            format!("{handler}when CLIENT_ACCEPTED {{\n    set v 1\n}}\n"),
+        ),
+        (
+            "proc",
+            format!("{procedure}when HTTP_REQUEST {{\n    call p\n}}\n"),
+        ),
+        (
+            "proc, set in the calling handler",
+            format!("{procedure}when HTTP_REQUEST {{\n    set v 1\n    call p\n}}\n"),
+        ),
+    ] {
+        let out = String::from_utf8(run_tcl(&[
+            "opt",
+            "--profile",
+            "full",
+            "--dialect",
+            "f5-irules",
+            "--source",
+            &source,
+        ]))
+        .expect("utf-8 output");
+        assert!(
+            out.contains("log local0. 6") && out.contains("O101"),
+            "{label}: the `expr {{2 * 3}}` must fold: {out}"
+        );
+    }
 }
 
 /// Companion to #2120: fixing the cross-file fold must not change what the

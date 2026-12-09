@@ -43,9 +43,11 @@ and before promising that two implementations agree.
 > are the cores'. The memo is `pack_hooks::ShapeKey` plus `CallContent`,
 > compared on every hit, never a digest alone; the budget is one `Budget`
 > type at three call sites — `Budget::request()`, `.iteration()`,
-> `.evaluation_within()`; the per-family native tables are fourteen
-> separate `pub const *_NATIVE` tables in `pack_hooks.rs`, two populated;
-> and per-evaluation state is confined by `Engine::confine_stores`. The
+> `.evaluation_within()`; a hook family's `-native ID` resolves through
+> `pack_hooks::shipped_native`, an index derived from the shipped specs,
+> and the four route-shaped fields keep `pub const *_NATIVE` tables in
+> `pack_hooks.rs`; and per-evaluation state is confined by
+> `Engine::confine_stores`. The
 > Rust blocks below are sketches in the contract's names — `EvalMemoKey`,
 > `TargetState`, `TargetDigest`, `CancelToken`, and `CancelPoint` among
 > them — and the text beside each names the tree's type.
@@ -572,8 +574,8 @@ need `LIST_RENDERING`.
 | `regex::regsub_analysis` (`RegsubSemantics`) | as `regexp` | `-command` is `bad switch` up to 8.6 and works from 9.0 | the `-command` form, `NoRoute(Callback)`; every `PrecisionDecline`; a `-start` index as for `regexp` | as `regexp`, the output's bound charged first, plus 1 per output byte |
 | `switch::parse_options`, `switch::select` (`Mode`, `Options`, `Selection`, `extra_pattern_error`, `no_body_error`) | `REGEXP_FEATURES`, `COLLATION` | `-nocase` is `bad option` on 8.4 and exists from 8.5; before 8.5 every leading word that starts with `-` is an option however many words follow, and from 8.5 every one but the last two is, so a subject spelled that way is one unless `--` ended the run — on every release with the arms as pattern and body words, and before 8.5 with one list word too — and the selection declines it; exact `-nocase` matching in the core is `eq_ignore_ascii_case`, which is ASCII-only, while C Tcl folds the full range | a non-ASCII `-nocase` pattern; a pattern compile error | 1 per pattern, plus the regexp row per regexp pattern |
 | `case::select`, `case::splits_as_list` (`CaseSemantics` in `value_transfer/selection.rs`) | `SOURCE_ENCODING`, `LIST_RENDERING` | `case` exists on 8.4 to 8.6, and on the iRules 8.4 base, and not from 9.0; `Tcl_CaseObjCmd` is the same loop in 8.4.20, 8.5.19 and 8.6.18, so every release that has it selects alike | a pattern word that splits as a list and is not one; an odd clause list, which `case` raises on only once its scan reaches the missing body, and an empty one, which selects nothing; a non-ASCII word with no named release | 1 per pattern word per member, plus 1 per list element split |
-| `list::list`, `llength`, `lreverse`, `lrepeat`, `linsert`, `lreplace`, `concat` (with `trim_concat_element`), `join`, `split` | `LIST_RENDERING` | canonical quoting | `ValueError::BadList`; an output past the charge | 1 per element, charged first for `lrepeat` |
-| `list::lindex`, `lindex_flat`, `lrange` | `LIST_RENDERING`, `INDEX_GRAMMAR` | index grammar and quoting | as above, plus a malformed index | 1 per element |
+| `list::list`, `llength`, `lreverse`, `lrepeat`, `linsert`, `lreplace`, `concat` (with `trim_concat_element`), `join`, `split` (the `lreverse`, `lrepeat`, `concat` and `join` routes are `ListReverseSemantics`, `ListRepeatSemantics`, `ConcatSemantics` and `ListJoinSemantics` in `value_transfer/builtins.rs`, with `SOURCE_ENCODING`, and `NUMERAL_GRAMMAR` for `lrepeat`'s count) | `LIST_RENDERING` | canonical quoting; `lrepeat`'s count is read as each release reads it (`010` is 8 up to 8.6 and 10 from 9.0), and 8.5 raises on a count below 1 and on no element, where 8.6 on returns the empty list; `concat` never lets its trim expose a final backslash (`concat a {b\\   } c` is `a b\\  c`), and 8.5 joins canonical lists as one list, leaving a later list's `#`-led first element unquoted | `ValueError::BadList`; an output past the charge; on the `lrepeat` route a negative count, a count of 0 or no element under no release from 8.6, and a count past 2147483647 (a C `int` before 9.0) under no release from 9.0; on the `concat` route a word after the first that starts `{#` or `\#`, under 8.5 or no release | 1 per element; `lrepeat` charges its elements and `lrepeat` and `join` their result's bytes before the core builds them |
+| `list::lindex`, `lindex_flat`, `lrange` (the `lrange` route is `ListRangeSemantics` in `value_transfer/builtins.rs`, with `SOURCE_ENCODING`) | `LIST_RENDERING`, `INDEX_GRAMMAR` | index grammar and quoting | as above, plus a malformed index | 1 per element |
 | `list::split`, `string::first`, `string::string_match` (`SplitSemantics`, `StringFirstSemantics` and `StringMatchSemantics` in `value_transfer/builtins.rs`) | `LIST_RENDERING` (`split`), `INDEX_GRAMMAR` and `CHAR_INDEXING` (`string first`), `COLLATION` (`string match`), `SOURCE_ENCODING` | `split` splits on `" \n\t\r"` by default and brace-quotes a leading `#` element from 8.5; `string first`'s start index is read as each release reads it (`010` is 8 up to 8.6 and 10 from 9.0, `1+1` raises on 8.4); the glob is the same on every release | a non-ASCII operand where the target does not decode source as UTF-8; a start index the grammars read apart with no named release; `string match -nocase` over a non-ASCII operand, each release folding case by its own tables | `split`: its list's rendering; `string first`: the needle's length times the haystack's; `string match`: the pattern's length times the subject's, charged first |
 | `path::join`, `dirname`, `tail`, `extension`, `rootname`, `split` (`PathSemantics` in `value_transfer/path.rs`) | `SOURCE_ENCODING`, `LIST_RENDERING` (`split`) | none over a name every platform reads alike: tclsh 8.4.20 to 9.1.0 agree, and so do the Unix and Windows readings (the test shell's `testsetplatform windows`) | a name with a backslash, a colon, a leading `//` or a `~` (`ReleaseAmbiguous(Platform)`); `file normalize` declares `none (platform)` | 1 per input byte, charged first |
 | `list::lset`, `ledit`, `lpop` (`ListUpdateSemantics` in `value_transfer/list_update.rs`) | `INDEX_GRAMMAR`, `LIST_RENDERING` | the index grammar; an index equal to a level's length appends from 8.6 (`lset x 3 D` over `a {b1 b2} c` raises `list index out of range` on 8.4 and 8.5 and gives `a {b1 b2} c D` from 8.6), the error worded `index "4" out of range` with `TCL VALUE INDEX OUTOFRANGE` from 9.0 and carrying `TCL OPERATION LSET BADINDEX` on 8.6; `ledit` and `lpop` exist from 9.0 | a variable the analysis cannot prove holds a value; a level that is not a list, which is the program's error under a named release; a bad or out-of-range index; disagreement with no named release | 1 per element, charged by each construction |
@@ -1950,7 +1952,7 @@ the innermost declaration wins.
 | `semantics -native ID` | one id | the shipped structural plan, by name | 2.2 |
 | `semantics { … }` | one block | inline plan rows: `effects {…}`, `result -semantic T`, `stores -targets {…} -outcome O`, `iterate {…}` | 2.2 |
 | `semantics none` | — | explicit abstention at this scope; the enclosing scope's plan does not apply | 2.2 |
-| `evaluate -direct ID` | one id | a registry-owned Rust evaluator over the shared cores that reads only the call's arguments, from the selected form's first argument on (`PACK_DIRECT_EVALUATORS`): `ListOfArgs`, `ListLength`, `ListSplit`, `FormatTemplate`, `BinaryFormat`, `Base32Encode`, `Base32Decode`, `Base32HexEncode`, `Base32HexDecode`, `Base64Encode`, `Base64Decode`, `Crc32Checksum`, `Md5Digest`, `Sha1Digest`, `Sha256Digest`, `Sha384Digest`, `Sha512Digest`, `FindString`, `StringField`, `Substring`, `DomainLabels`, `UriBasename`, `UriPath`, `UriQuery`, `UriHost`, `UriPort`, `UriProtocol`, `UriDecode`, `UriEncode`, `UriCompare`, `IpAddrEquals`; any other id in `NativeEvalId::ALL` needs its own command's specialisation and is a load notice that installs no route | 2.2 |
+| `evaluate -direct ID` | one id | a registry-owned Rust evaluator over the shared cores that reads only the call's arguments, from the selected form's first argument on (`PACK_DIRECT_EVALUATORS`): `ListOfArgs`, `ListLength`, `ListSplit`, `ListRange`, `ListReverse`, `ListRepeat`, `Concat`, `ListJoin`, `FormatTemplate`, `BinaryFormat`, `Base32Encode`, `Base32Decode`, `Base32HexEncode`, `Base32HexDecode`, `Base64Encode`, `Base64Decode`, `Crc32Checksum`, `Md5Digest`, `Sha1Digest`, `Sha256Digest`, `Sha384Digest`, `Sha512Digest`, `FindString`, `StringField`, `Substring`, `DomainLabels`, `UriBasename`, `UriPath`, `UriQuery`, `UriHost`, `UriPort`, `UriProtocol`, `UriDecode`, `UriEncode`, `UriCompare`, `IpAddrEquals`; any other id in `NativeEvalId::ALL` needs its own command's specialisation and is a load notice that installs no route | 2.2 |
 | `evaluate -expression ID` | one id | the shared expression engine under the named language profile (`tcl.expr`, `bpf.expr`) | 2.2 |
 | `evaluate -implementation ID -host HOST { … }` | an id, a host word, one block | a declared implementation; the host word is `bounded_tcl` or `wasm_extension` (§ *The extension host*) | 2.2 |
 | `evaluate -native ID` | one id | a shipped evaluator whose route the catalogue entry itself names | 2.2 |
@@ -2026,58 +2028,51 @@ catalogues — `lowering_hook -native Switch` reaches
 in `rust/tcl-spectcl/src/loader.rs` pins the five tables
 (`LOWERING_HOOKS`, `CODEGEN_HOOKS`, `INLINE_CODEGEN_HOOKS`,
 `ANALYSER_HOOKS`, `RETURN_TYPE_HOOKS`) against `catalogue`'s own variant
-lists. For the body families it resolves only where a family's table holds
-shipped entries: `const_fold -native ID` and
-`const_fold_versioned -native ID` install the named folder (the loader's
-`native_fold`, at command and subcommand scope;
-`a_native_fold_id_installs_the_shipped_folder`). The other nine hook
-families' `-native ID` still installs that family's abstention and nothing
-else, with no notice, and a `semantics`, `evaluate` or `facts` statement's
-is a notice that nothing this build ships holds it: their tables are
-empty, so nothing this build ships is reachable by name there.
+lists. For the eleven `HookFamily` families it resolves against the
+shipped specs themselves: `pack_hooks::shipped_native(family, id)` reads
+an index built once from the registry's authored command groups, so every
+hook a shipped spec carries is reachable by its id, and no hand-kept list
+can fall behind the registry. The loader's `install_native` serves every
+family at command, subcommand, instance-method and option scope
+(`a_native_hook_id_installs_the_shipped_hook_at_every_scope`).
 `docs/design/spec-dsl-examples/string.tclspec` spells
-`string::is::const_fold_versioned`, the `<command>::<field>` form the
-renderer synthesises.
+`string::is::const_fold_versioned`, the form the renderer synthesises.
 
 The rule, stated once:
 
-- **An id is `SCOPE::FIELD`.** `SCOPE` is the spec scope the field hangs
-  off — the command name, `command::subcommand` for a subcommand-scoped
-  field, `command::subcommand::-option` for an option-scoped one — and
-  `FIELD` is the field's own DSL keyword. So `string`'s `is` subcommand's
-  versioned folder is `string::is::const_fold_versioned`, and the
-  renderer's `probe::const_fold` is the command-scoped case of the same
-  rule rather than a second convention.
+- **An id is `SCOPE::FIELD`** (`pack_hooks::native_id`). `SCOPE` is the
+  spec scope the field hangs off — the command name, `command::subcommand`
+  for a subcommand-scoped field, `command::CLASS::method` for an
+  `object_class` instance method, and `SCOPE::-option` for an option row —
+  and `FIELD` is `HookFamily::field()`, the field's own DSL keyword (the
+  option arity hook's is `options.arity_hook`). So `string`'s `is`
+  subcommand's versioned folder is `string::is::const_fold_versioned`,
+  `canvas`'s `bind` method's role resolver is
+  `canvas::canvas::bind::arg_role_resolver`, and `return -errorstack`'s
+  arity hook is `return::-errorstack::options.arity_hook`.
 - **A short form is a load notice naming the full spelling**, and the
-  field installs nothing; so is a full id its family's table does not
-  hold ("names nothing this build ships"). Both are checked for the
-  `semantics`, `evaluate` and `facts` statements and for the two
-  `const_fold` families; the other body families' tables are empty and
-  their `-native` statements are not looked up.
-- **Every family has a table — fourteen separate
-  `pub const *_NATIVE: &[(&str, FnPtr)]` constants in
-  `rust/tcl-registry/src/pack_hooks.rs`.** One per family, keyed by the
-  full id: the eleven pre-existing `HookFamily` variants —
-  `ArgRoleResolver`, `CommandPrefixResolver`, `ScriptTimingResolver`,
-  `ConstFold`, `ConstFoldVersioned`, `TaintSinkGate`, `ContextGate`,
-  `LiteralArgumentValidator`, `ClauseShapeCheck`, `OptionArity`,
-  `Constraints` — plus `SEMANTICS_NATIVE`, `EVALUATE_NATIVE`, and
-  `FACTS_NATIVE` for the three route fields. `CONST_FOLD_NATIVE` (47 rows)
-  and `CONST_FOLD_VERSIONED_NATIVE` (4 rows) are real and hold every
-  folder a shipped spec carries, under the scope each hangs off (the
-  `::tcl::dict::` commands included), so a rendered shipped spec reloads
-  with the folder it came from; the other twelve are empty tables —
-  nothing else ships a named native implementation. The empty ones
-  are ARG_ROLE_RESOLVER, COMMAND_PREFIX_RESOLVER, SCRIPT_TIMING_RESOLVER,
-  TAINT_SINK_GATE, CONTEXT_GATE, LITERAL_ARGUMENT_VALIDATOR,
-  CLAUSE_SHAPE_CHECK, OPTION_ARITY, CONSTRAINTS, SEMANTICS, EVALUATE and
-  FACTS.
-  `HOOK_FAMILIES` holds twelve families in total: the eleven above, and
-  `HookFamily::Evaluate` last, whose native table is `EVALUATE_NATIVE`.
-- **`native_hook_tables_cover_their_catalogues` has a row per family**,
-  so a table that omits a shipped implementation fails the test rather
-  than dropping an id at load. An id in the table but absent from the
-  catalogue fails the same assertion from the other side.
+  field installs its family's abstention; so is a full id nothing shipped
+  carries ("names nothing this build ships"). Every hook family checks
+  both, at every scope
+  (`a_misspelt_or_unknown_native_hook_id_is_a_notice_at_every_scope`,
+  `spec_export_json_reports_an_unresolved_native_id_in_every_hook_family`).
+- **An id two shipped functions share is ambiguous.** The index compares
+  function pointers (`std::ptr::fn_addr_eq`); where one id names two
+  different functions across dialects — `after::arg_role_resolver` and
+  `regexp::arg_role_resolver` today — the id installs the abstention with
+  no notice, since the pack named a real shipped hook, just not one this
+  build can pick. `an_id_shipped_with_two_functions_is_ambiguous` pins the
+  set, so a new collision is a decision rather than a silent change.
+- **The index never consults packs.** It walks only the pure-Rust
+  authored groups, so a pack's own `-native` statements cannot feed it and
+  the lookup cannot recurse through the loader.
+- **The route fields keep tables.** `semantics`, `evaluate`, `facts` and
+  the `object_class` `state_transitions.resolver` are not `HookFamily`
+  fields, so they resolve against `SEMANTICS_NATIVE`, `EVALUATE_NATIVE`,
+  `FACTS_NATIVE` and `STATE_TRANSITION_RESOLVER_NATIVE` in
+  `rust/tcl-registry/src/pack_hooks.rs`, with the same two notices;
+  `native_hook_tables_cover_their_catalogues` holds a row for each, so a
+  table and its catalogue cannot drift.
 - **`-direct` and `-native` are two different resolutions, not one.**
   `evaluate -direct ID` resolves against `NativeEvalId::ALL`
   (`enum_by_name`, Rust-spelled), the closed direct-route catalogue, and
@@ -2088,8 +2083,9 @@ The rule, stated once:
   catalogue does not hold, and the catalogue each flag checks is its own,
   so a route flag can never resolve through a sibling flag's vocabulary.
 
-The `const_fold` family's table, as the shipped folders name it, is the
-worked example:
+The `const_fold` family, as the shipped folders name it, is the worked
+example; `the_native_index_holds_the_folders_the_hand_tables_held` pins
+all 47 `const_fold` and 4 `const_fold_versioned` ids to their functions:
 
 | id | function | file |
 |---|---|---|
@@ -2110,17 +2106,16 @@ functions (`fold_concat`, `fold_llength`, `fold_lreverse`, `fold_join`,
 `fold_dict_create`, `fold_dict_merge`, each also under its
 `::tcl::dict::` command), the other `string` subcommands' folders, `string
 range`'s versioned one, `namespace qualifiers` and `tail`, and `subst` —
-take the same `SCOPE::FIELD` spelling under their own scopes, and each is
-one row.
+take the same `SCOPE::FIELD` spelling under their own scopes.
 The `evaluate` table's entries are the direct evaluators, one per resolved
 form, and its catalogue is what
 `evaluate -direct` resolves against.
 
-An unknown name is dropped with a load notice, and the renderer's
-synthesised `FIELD -native <scope>::<field>` spelling is a `GAPS` entry,
-because the draft does not recover the real name — the same `DraftOpaque`
-kind `bpf_op` and `data_collection` carry in
-`rust/tcl-spec-studio/src/render_spectcl.rs`.
+The renderer writes every hook field as `FIELD -native ID` with
+`pack_hooks::native_id`, so a rendered shipped spec reloads with the very
+function it came from, and the round-trip gate
+(`every_command_in_every_dialect_round_trips_through_spectcl`) sees no
+notice and no `GAPS` entry for a hook field.
 
 ### The four surfaces, the parity tests, and `spectcl_check`
 

@@ -68,7 +68,7 @@ The containers around them:
 | Type | Purpose |
 |------|---------|
 | `Script` | Container: `statements: Vec<Statement>` |
-| `Procedure` | A lowered `proc` body |
+| `Procedure` | A lowered `proc` body, or an iRules `when` handler under its synthetic `::when::EVENT` name. `execution_namespace` is the namespace the body runs in and resolves commands against: the `proc` name's qualifier, but the namespace the `when` sits in (`::`) for a handler, whose name spells none — consumers read it rather than derive one from the name |
 | `MethodDef` | A TclOO method body lifted from `oo::class create` / `oo::define`: `class_name`, `method_name`, `params`, `body: Script`, `kind`, `instance_vars` — analysis-only (codegen never reads it) |
 | `Module` | `source`, `top_level: Script`, `procedures: HashMap<String, Procedure>`, `methods: HashMap<String, MethodDef>`, `body_units`, `redefined_procedures`, plus the namespace / trace / TclOO evidence maps |
 

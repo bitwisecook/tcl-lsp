@@ -5708,6 +5708,36 @@ mod tests {
         );
     }
 
+    /// An iRules `when` body runs in the namespace the `when` sits in (BIG-IP
+    /// 21.1: `[namespace current]` in `RULE_INIT` is `::`), not one derived
+    /// from its synthetic `::when::EVENT` name. Its typed-lowering sites were
+    /// recorded there, so they stay exact and one handler's `set` leaves every
+    /// other body's command bindings closed (#2356).
+    #[test]
+    fn an_irules_handler_runs_in_the_namespace_it_was_lowered_in() {
+        let mut reg = CommandRegistry::build_default();
+        reg.load_irules();
+        let profile =
+            tcl_registry::model::ingress::resolve_environment("f5-irules").analyser_profile();
+        let source = "when HTTP_REQUEST { log local0. [expr {2 * 3}] }\n\
+                      when CLIENT_ACCEPTED { set v 1 }\n";
+        let cu = CompilationUnit::build_for_profile(source, &reg, false, profile);
+        let handler = &cu.ir_module.procedures["::when::CLIENT_ACCEPTED"].body;
+        assert!(
+            cu.ir_module
+                .executable_script_roots()
+                .into_iter()
+                .any(|(script, namespace)| std::ptr::eq(script, handler)
+                    && namespace == crate::ir::ExecutionNamespace::exact("::")),
+            "the handler body is a root executing in ::"
+        );
+        let bindings = ModuleCommandBindings::analyse(&cu.ir_module, &reg);
+        assert!(
+            !bindings.has_opaque_domain(),
+            "a handler's typed `set` must not widen the module's bindings"
+        );
+    }
+
     /// A `TclOO` method runs in the receiver's namespace, chosen at run time,
     /// so a command it names relatively may resolve to an object-local
     /// implementation. That uncertainty belongs to the frame: it disqualifies
