@@ -1,0 +1,6 @@
+server   /home/user/wt-c180/target/debug/tcl-lsp-server  mtime 2026-12-09T08:06:31Z  fresh (newest source rust/tcl-compiler/src/analyser/diagnostics/release_diagnostic_reports.rs 2026-12-09T08:04:36Z)
+root     /home/user/tracker/notes/c180/fix
+file     applied.tcl  (positionEncoding utf-16)
+position line0:col0 7:18 (0-based, --at '"set r $x"' #1; 1-based 8:19) on '"'
+status   NOT_OFFERED
+refactor.extract  Extract into variable '$result'

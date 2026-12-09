@@ -46,3 +46,10 @@ $v greet`, greet on Base), and at any pure-consumer call site; the rename itself
 
 Waiting on #2797 (group 4): its head 7c562c2f has no Codex review after the 189e8377 fix. The #2596 commit is
 rebased onto rust and opened as its own PR once #2797 merges.
+
+Gates on commit 4a3a986c (pushed as claude/group14-2596, no PR yet): `cargo test -p tcl-compiler` 10,528 passed;
+`cargo test -p tcl-lsp-core` 3,712 passed; `cargo test -p tcl-lsp-server` 2,487 passed (0 failed, run one at a
+time on the final tree); `make rust-check` exit 0 (two `too_many_lines` hits fixed first: the analyser keeps a
+one-line `metaclass_def` delegate, and the cursor tier's two instance arms became
+`receiver_instance_class_in_workspace`); `make prep-pr` exit 0, no generated-file drift.
+When #2797 merges: merge origin/rust into the branch (no rebase or force), rerun the gates, open the PR.

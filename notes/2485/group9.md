@@ -202,3 +202,26 @@ The computed value gives `-8`, `00000000000020c0` and `-9 -8`.
 - `binary scan d` reads its double back through the 12-digit spelling in both engines. `binary scan [binary format d 0.12345678901234567] d b; format %.17g $b` gives `0.123456789012`; tclsh 8.4.20 gives `0.12345678901234566`. Not INT64_MIN-specific; possibly #2484's read-back applied to a scan result.
 - `format %.0f 0777` gives `511` in both engines, where tclsh 8.4.20 gives `777` (its `strtod` reads decimal).
 - `binary format n`/`m` are accepted on 8.4, where tclsh 8.4.20 says `bad field specifier "n"`.
+
+## Third Codex round on #2882 (2b8b80182e → b237121c4e)
+
+Codex P2: runtime/rust's `return -code $n` with a computed `INT64_MIN` read the `-8` bytes as a valid code, so `catch` gave `2 {}`. tclsh 8.4.20 and 8.5.19 give `1 {bad completion code "-8": ...}`; a literal value quotes the full digits. tclvm already matched.
+
+Fix: `parse_code` takes `typed_value::held_wide`, narrowed as a C `int`, before parsing the spelling. A `-code` taken from an `-options` dict is still read from its spelling. The runtime witness failed without the fix (`wmin 2 {}`).
+
+Sweep `rc2.tcl`: about 50 integer-argument reads of a held computed `INT64_MIN`, compared on 8.4–9.1 between tclsh, tclvm and run_script. After the fix, no row diverges in runtime/rust alone because it reads the spelling.
+
+Remaining rows, shared by both engines or predating #2485 (recorded, not fixed):
+
+| Area | Rows | Releases | Engines vs tclsh |
+|---|---|---|---|
+| Index reads as C `int` | `lindex` nested, `lrange`, `lreplace`, `string index`/`range`/`replace`/`last`/`wordstart`, `regsub -start`, `lsearch`/`lsort -index` | 8.4/8.5 | Engines accept INT64_MIN as a negative index; tclsh says `bad index "-8"` |
+| Count reads | `string repeat`, `lrepeat`, `format %*d`, `format %c`, `interp recursionlimit`, `info level` | 8.4–8.6 | Engines give different errors, or accept |
+| `string is integer` on INT64_MIN | — | 8.4–8.6 | Engines `1`, tclsh `0` |
+| `clock format`/`add` with INT64_MIN | — | 8.4–8.6 | — |
+| `binary scan w` (8.4/8.5) | — | 8.4/8.5 | Engines `-9223372036854775808`, tclsh `-8` (it spells the scanned wide) |
+| `incr` of a held INT64_MIN | — | 8.4 | Engines `-9223372036854775807`, tclsh `1`: it reads `-8` and adds… ⇒ C61 |
+| `return -options [list -code $n]` | — | 8.5 | tclsh `1 x` |
+| `upvar` level | — | 8.6 | tclsh `bad level "1"` |
+| `set ::tcl_precision $n` | — | every release | runtime/rust only; tclvm and tclsh refuse it |
+| `abs($n)` | — | 8.4 | runtime/rust only, part of the C61 8.4 wrapping arithmetic |
