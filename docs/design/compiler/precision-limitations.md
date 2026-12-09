@@ -182,7 +182,10 @@ which declines a nested write that runs: `puts [expr {$x + [incr x] + $x}];
 puts $x` folds nothing and forwards nothing past the statement, though it
 prints `5` and `2`, `if {[catch {error boom} m]} {puts $m}` leaves `m`
 unknown, and `set r [expr {$x + [incr x] + $x}]; puts $r; puts $x` folds both
-reads. That is sound, and short of what the assignment form proves.
+reads. That is sound, and short of what the assignment form proves. An
+assignment whose target word runs a command (`set a([incr i]) [expr {1+1}]`)
+keeps the effect-free policy as well, since the evaluation covers the value
+word only and Tcl runs the target's `incr` first (#2339).
 
 Two shapes are left undecided as well. A nested command that reads a variable
 no statement records as a use (`[string length $y]`, `[incr x $y]`) leaves the

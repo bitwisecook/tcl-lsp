@@ -3145,7 +3145,8 @@ impl<'a> LatticeDriver<'a> {
     /// substituting words and nested commands are the ones evaluated in
     /// order. Every other host — a `Call`, a `Return`, a condition, a value
     /// that is a command without such a route — keeps the effect-free
-    /// policy.
+    /// policy, as does a host whose target word runs a command of its own
+    /// (`set a([incr i]) [expr {…}]`), which this evaluation does not see.
     pub(crate) fn evaluate_embedded<S: std::hash::BuildHasher>(
         &self,
         block: &crate::ssa::SsaBlock,
@@ -3174,6 +3175,9 @@ impl<'a> LatticeDriver<'a> {
         host: &SsaStatement,
         lattice: Lattice<'_, S1, S2>,
     ) -> Option<EmbeddedAnswer> {
+        if crate::ir_helpers::target_word_runs_commands(&host.statement) {
+            return None;
+        }
         let ordered = match &host.statement {
             Statement::AssignExpr {
                 expr,
