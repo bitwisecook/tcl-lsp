@@ -92,3 +92,12 @@ still read by spelling there, as every nested word taint already is; not widened
   in a follow-up commit (the first was already pushed).
 - First compile of the fix failed (`map_or_else(CommandBindingRealm::none, …)` fixed the closure's return to
   `'static`); replaced with a `match` before the push.
+- 3b36db52: `cargo test -p tcl-compiler` 10522 passed (6m17s), `-p tcl-cli` 349 passed (13m34s). `make rust-check` then
+  failed on clippy `too_many_lines` (emit_statement_warnings 106/100, from the realm match and the extra argument).
+  14c042f1 passes `SinkWarningContext` whole to `emit_resolved_statement_warnings` and picks the realm with
+  `CommandHeadContext::identities_of` (no behaviour change); `-p tcl-compiler` 10522 passed (6m26s),
+  `make rust-check` passed (7m55s), `make prep-pr` passed (3m36s), clean tree.
+- Pushed 32ffff92, 3b36db52, 14c042f1 (no amend or force after the first push). Codex re-review at 3b36db52: no
+  major issues. The review thread is answered and resolved; the PR body lists the review fix.
+- The df1e6157 run's lsp-e2e / test-ext / rust-tests / pr-gate failures are cancelled partitions (superseded by the
+  later pushes), not test failures. cargo-deny waits on #2821 (C170).
