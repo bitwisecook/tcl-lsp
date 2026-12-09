@@ -2412,7 +2412,10 @@ fn collect_binding_states(
                 observe_binding_state(observed, current);
             }
             if let Statement::Call { command, .. } | Statement::Barrier { command, .. } = stmt {
-                if let Some(statement_namespace) = namespace.for_head(command) {
+                if statement_head_is_computed(stmt) {
+                    current.mark_computed_head_call();
+                    observe_binding_state(observed, current);
+                } else if let Some(statement_namespace) = namespace.for_head(command) {
                     let mut invocation_context = InvocationBindingContext {
                         retained_roots: context.retained_roots,
                         retained_procedures: context.retained_procedures,
@@ -2619,6 +2622,42 @@ fn apply_embedded_transitions(
         }
     }
     observed
+}
+
+/// Whether a statement's command word is computed and may name any command,
+/// `rename` included (`$cmd …`, `{*}$cmd`, `$a $b $c`), as an embedded
+/// `[$cmd]` may. A word that ends in a literal `::name` (`${ns}::setdef`)
+/// names only a command with that tail and keeps the resolution below.
+fn statement_head_is_computed(stmt: &Statement) -> bool {
+    let (Statement::Call {
+        tokens: Some(tokens),
+        ..
+    }
+    | Statement::Barrier {
+        tokens: Some(tokens),
+        ..
+    }) = stmt
+    else {
+        return false;
+    };
+    tokens.synthetic.is_none()
+        && tokens.words().first().is_some_and(|head| {
+            crate::registry_invocation::invocation_word(head)
+                .literal()
+                .is_none()
+                && !ends_in_a_literal_command_tail(head)
+        })
+}
+
+fn ends_in_a_literal_command_tail(word: &crate::ir::WordExpr) -> bool {
+    let crate::ir::WordExpr::Template { parts, .. } = word else {
+        return false;
+    };
+    matches!(
+        parts.last(),
+        Some(crate::ir::WordPart::Text { text, .. })
+            if text.rsplit_once("::").is_some_and(|(_, tail)| !tail.is_empty() && !tail.contains('\\'))
+    )
 }
 
 fn apply_embedded_command_transition(
