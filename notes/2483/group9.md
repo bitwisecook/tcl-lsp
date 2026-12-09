@@ -126,3 +126,12 @@ fields under 8.4 yields a spelled value; tclsh 8.4 yields a held double
 (`Tcl_NewDoubleObj`), so `binary scan $b d v; expr {$v == $x}` is 0 here and 1
 in tclsh 8.4.20 for x = 0.1 + 0.2, and a scanned subnormal is later refused as
 a spelling.
+
+Follow-up gates (2026-12-09, after a container restart cut the first run):
+`make rust-check` exit 0, `make prep-pr` exit 0 (logs as above). The first
+attempt failed clippy `needless_raw_string_hashes` on the new expected
+literals (no `"` left in them); fixed. Commit c170efbd5b on 7ab7fe467f, pushed;
+reply https://github.com/bitwisecook/tcl-lsp/pull/2818#discussion_r4849634275,
+thread resolved. Suites with the follow-up: tcl-cmd-core 203/0, tcl-vm 1751/0,
+tcl-vm-cli 41/0, tcl-registry 1469/0, runtime 1032/0 (out_of_range_strings 3/0
+rerun after the witness change).
