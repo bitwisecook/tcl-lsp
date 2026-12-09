@@ -30,3 +30,14 @@ CLI diag (`tcl_probe.py diag --require-fresh --show-suppressed --dialect tcl8.6 
 0 diagnostics on the repros (probe-diag-fixed.txt). The defect is a rewrite only.
 
 `cargo test -p tcl-compiler`: 69 test binaries, 10527 passed, 0 failed.
+
+### Moved onto origin/rust c15ee09e0 (2026-12-09)
+
+The worktree was fast-forwarded with `git merge --ff-only --autostash origin/rust` (this brings in #2262's
+`push_embedded_control_effects`, which reaches `record_alias_observed` and `embedded_subst_extras`, both fixed
+here). Everything was rerun there.
+
+- Red (`git apply -R 2415-fix.patch`): exit 101, `left: Some((true, "yes\n2\n")) right: Some((false, ""))` (red.txt).
+- Green: `test result: ok. 1 passed`, exit 0 (green.txt).
+- Pairs with the fresh debug build, over this directory's 12 programs plus repros/*.tcl: 95/95 SAME
+  (pairs-fixed-c15ee09e0.txt).

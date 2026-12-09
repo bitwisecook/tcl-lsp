@@ -921,7 +921,7 @@
   },
   "2305": {
     "status": "other chat",
-    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c). PR #2852 open (head 9eaa026a4 on b91eb0857, branch claude/group7-2305; closes #2305 and #2370). Root-frame peers (structural cfg::Function.root_frame + SsaFunction.root_frame_peers) join escaping sets, O109/W211/W220 observed-outside-SSA and W210 suppression; precision-limitations entry removed, I230 KCS example updated. Suites on ad097fb36: tcl-compiler 10522 exit=0, tcl-cli 349 exit=0; amended test (adds narrowing case) passes; make rust-check exit=0 (re-run on the amended head), make prep-pr exit=0. Pairs 17 programs x 5 releases: base 75/85 (c2370 + narrow differ on all five), fixed 85/85. Fresh CLI and settled LSP probes clean (notes/2305/g7). Corpus done (2118 files): opt 0 differ; diag 3 = 2 removed false W210 (nettool build.tcl ::available_port, basic.test ns x) + fumagic/filetypes.tcl timeout artefact (identical alone, base 209 s / fix 219 s under load); no diagnostic added (notes/2305/g7/corpus). Awaiting CI/review."
+    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c). PR #2852 open (head 9eaa026a4 on b91eb0857, branch claude/group7-2305; closes #2305 and #2370). Root-frame peers (structural cfg::Function.root_frame + SsaFunction.root_frame_peers) join escaping sets, O109/W211/W220 observed-outside-SSA and W210 suppression; precision-limitations entry removed, I230 KCS example updated. Suites on ad097fb36: tcl-compiler 10522 exit=0, tcl-cli 349 exit=0; amended test (adds narrowing case) passes; make rust-check exit=0 (re-run on the amended head), make prep-pr exit=0. Pairs 17 programs x 5 releases: base 75/85 (c2370 + narrow differ on all five), fixed 85/85. Fresh CLI and settled LSP probes clean (notes/2305/g7). Corpus done (2118 files): opt 0 differ; diag 3 = 2 removed false W210 (nettool build.tcl ::available_port, basic.test ns x) + fumagic/filetypes.tcl timeout artefact (identical alone, base 209 s / fix 219 s under load); no diagnostic added (notes/2305/g7/corpus). Awaiting CI/review. 2026-12-09: merged origin/rust c15ee09e0 (serde yank fix #2821) into the PR branch as be3cc52aa; CI re-queued on that head."
   },
   "2335": {
     "status": "fixing",
@@ -945,7 +945,7 @@
   },
   "2216": {
     "status": "other chat",
-    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c). PR #2860 open (head 9baa7fa42 on 6ece234d3, branch claude/group7-2216). line_delete_span takes the line only when the statement owns it; emit_dse_entries reports it for O109 and O126; samples/optimiser regenerated (full/aggressive lose the leftover lines). Red/green through tcl-cli test (notes/2216/g7). Suites one at a time: tcl-compiler 10528 exit=0, tcl-cli 352 exit=0 (first run failed only on samples_optimiser_profiles_are_regenerated, fixed by regenerating), tcl-lsp-core 3712 exit=0; make rust-check exit=0, make prep-pr exit=0. Pairs 20/20 agree 8.4.20-9.1.0. Default LSP publishes no O109/O126 hint/action (probe). Corpus with whitespace-only-diff check running."
+    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c). PR #2860 open (head 9baa7fa42 on 6ece234d3, branch claude/group7-2216). line_delete_span takes the line only when the statement owns it; emit_dse_entries reports it for O109 and O126; samples/optimiser regenerated (full/aggressive lose the leftover lines). Red/green through tcl-cli test (notes/2216/g7). Suites one at a time: tcl-compiler 10528 exit=0, tcl-cli 352 exit=0 (first run failed only on samples_optimiser_profiles_are_regenerated, fixed by regenerating), tcl-lsp-core 3712 exit=0; make rust-check exit=0, make prep-pr exit=0. Pairs 20/20 agree 8.4.20-9.1.0. Default LSP publishes no O109/O126 hint/action (probe). Corpus with whitespace-only-diff check running. 2026-12-09: merged origin/rust c15ee09e0 (serde yank fix #2821) into the PR branch as 6fc057a2b; CI re-queued on that head."
   },
   "2218": {
     "status": "PR open",
@@ -1129,7 +1129,7 @@
   },
   "2264": {
     "status": "other chat",
-    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c). PR #2841 open (head e01d130d0 on 14ab98ca7, branch claude/group7-2264). Suites one at a time: tcl-compiler 10523 passed exit=0, tcl-cli 349 exit=0, tcl-lsp-server 2475 exit=0; make rust-check exit=0, make prep-pr exit=0 (notes/2264/g7). Pairs 55/55 agree 8.4.20-9.1.0 (base 25 differ). Corpus done (2118 files, ci builds on ad097fb36): opt 0 differ; diag 27 differ = 26 removed false positives on one-word set getters (W211 in 12 files/13 sites incl. tcllib math/misc.tcl, W214 in 14 tcllib files on proc K {x y} {set x}) + clock.test timeout artefact (re-run alone identical). No diagnostic added (notes/2264/g7/corpus, PR comment 7536698957). Awaiting CI and review."
+    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c). PR #2841 open (head e01d130d0 on 14ab98ca7, branch claude/group7-2264). Suites one at a time: tcl-compiler 10523 passed exit=0, tcl-cli 349 exit=0, tcl-lsp-server 2475 exit=0; make rust-check exit=0, make prep-pr exit=0 (notes/2264/g7). Pairs 55/55 agree 8.4.20-9.1.0 (base 25 differ). Corpus done (2118 files, ci builds on ad097fb36): opt 0 differ; diag 27 differ = 26 removed false positives on one-word set getters (W211 in 12 files/13 sites incl. tcllib math/misc.tcl, W214 in 14 tcllib files on proc K {x y} {set x}) + clock.test timeout artefact (re-run alone identical). No diagnostic added (notes/2264/g7/corpus, PR comment 7536698957). Awaiting CI and review. 2026-12-09: merged origin/rust c15ee09e0 (serde yank fix #2821) into the PR branch as ff5b8f1e4; CI re-queued on that head."
   },
   "2233": {
     "status": "verified complete",
@@ -1261,7 +1261,7 @@
   },
   "2370": {
     "status": "other chat",
-    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c). Fixed by PR #2852 (with #2305): c2370 SAME on 8.4.20-9.1.0 (base differs on all five); the narrowing variant (I230 KCS example) fixed too; precision-limitations entry removed."
+    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c). Fixed by PR #2852 (with #2305): c2370 SAME on 8.4.20-9.1.0 (base differs on all five); the narrowing variant (I230 KCS example) fixed too; precision-limitations entry removed. 2026-12-09: merged origin/rust c15ee09e0 (serde yank fix #2821) into the PR branch as be3cc52aa; CI re-queued on that head."
   },
   "2378": {
     "status": "verified complete",
