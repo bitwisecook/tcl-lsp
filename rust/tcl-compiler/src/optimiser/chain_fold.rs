@@ -249,6 +249,7 @@ fn protected_vars(
     registry: &CommandRegistry,
 ) -> HashSet<String> {
     let mut set = analyse_var_observability(&fu.cfg, registry).escaping_var_names();
+    set.extend(fu.ssa.root_frame_peers.iter().cloned());
     set.extend(cross_event.iter().cloned());
     set
 }

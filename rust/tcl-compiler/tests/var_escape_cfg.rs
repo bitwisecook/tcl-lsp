@@ -62,7 +62,7 @@ use tcl_compiler::var_escape::cfg_propagation::state::CfgEscapeResult;
 use tcl_compiler::var_escape::{
     EscapeTag, ProcEscapeSummary, TOP_LEVEL_KEY, analyse_cfg_function, analyse_var_escape,
     analyse_var_escape_cu, analyse_var_escape_cu_with_registry, analyse_var_escape_with_registry,
-    cfg_result_to_summary,
+    assign_local_slots, cfg_result_to_summary,
 };
 use tcl_registry::CommandRegistry;
 use tcl_registry::model::ingress::static_context_for;
@@ -1015,4 +1015,26 @@ fn the_ir_entry_point_answers_pure_leaf_from_the_registry_it_is_given() {
             "{src}: passing the registry the blind form uses reproduces it exactly"
         );
     }
+}
+
+/// Slot resolution reads which calls reach a local from the registry it is
+/// given, as the escape walk does. Expect's `send` writes to a spawned
+/// process; Tk's evaluates a script, so only Tk's takes the proc out of slot
+/// resolution. The plain default registry answered Tk's `send` everywhere.
+#[test]
+fn slot_resolution_answers_from_the_registry_it_is_given() {
+    let src = "proc ::p {} { set x 1\n send x\n set x }\n";
+    let eligible = ProcEscapeSummary::default();
+    let slots = |dialect| {
+        let registry = static_context_for(dialect).commands();
+        let module = lower_to_ir(src, registry);
+        let proc = &module.procedures["::p"];
+        assign_local_slots(&proc.body, &eligible, &proc.params, registry)
+    };
+    assert_eq!(
+        slots("expect").get("x"),
+        Some(&0),
+        "Expect's send names no local"
+    );
+    assert!(slots("tk").is_empty(), "Tk's send evaluates a script");
 }

@@ -114,6 +114,57 @@ fn command_info_discovers_the_current_projects_spec_pack() {
     assert_eq!(missing["found"], false);
 }
 
+/// Regression for #2270: a workspace pack's `command lindex -override` with
+/// no `dialects` row answers for `lindex` under a profile, in `command-info`
+/// and in `tcl diag`, as the same override scoped to the release does. An
+/// override scoped to another release and a pack command without `-override`
+/// leave the shipped `lindex` in place.
+#[test]
+fn an_unscoped_pack_override_answers_under_a_profile() {
+    for (name, override_word, scope, dialect, overrides) in [
+        ("unscoped", "-override", "", "tcl8.6", true),
+        ("scoped", "-override", "dialects tcl8.6", "tcl8.6", true),
+        (
+            "other-release",
+            "-override",
+            "dialects tcl8.6",
+            "tcl9.0",
+            false,
+        ),
+        ("polite", "", "", "tcl8.6", false),
+    ] {
+        let project = Scratch::new(&format!("pack-override-{name}"));
+        project.write(
+            ".tcl-lsp/override.tclspec",
+            &format!(
+                "speclib probe 2.2 {{\ncommand lindex {override_word} {{\n{scope}\n\
+                 arity 7\nhover {{summary {{AUDIT_OVERRIDE}}}}\n}}\n}}\n"
+            ),
+        );
+        project.write("call.tcl", "puts [lindex {a b c} 1]\n");
+        let info = run_tcl_in(
+            &project.0,
+            &["command-info", "lindex", "--dialect", dialect, "--json"],
+        );
+        assert!(info.status.success(), "{name}: {info:?}");
+        let info = String::from_utf8(info.stdout).expect("utf-8 output");
+        assert_eq!(info.contains("AUDIT_OVERRIDE"), overrides, "{name}: {info}");
+        let diag = run_tcl_in(
+            &project.0,
+            &["diag", "--json", "--dialect", dialect, "call.tcl"],
+        );
+        let codes: Vec<String> = diag_positioned_rows(&diag.stdout)
+            .into_iter()
+            .map(|(_, code, _, _)| code)
+            .collect();
+        let expected: &[&str] = if overrides { &["E002"] } else { &[] };
+        assert_eq!(
+            codes, expected,
+            "{name}: the override's arity 7 decides the call"
+        );
+    }
+}
+
 #[test]
 fn diag_analysis_changes_when_the_current_projects_spec_pack_is_present() {
     let project = spec_pack_project();
@@ -1157,6 +1208,68 @@ fn diag_anchors_puts_arity_at_the_first_invalid_argument() {
     }
 }
 
+/// Regression for #2365: a `# tcl-lsp: stub` line outside a stubs block
+/// declares nothing, and `W153` marks that line beside the call's `W123`. A
+/// bare `# stub` comment is prose, a declaration inside a block is silent, and
+/// the same text inside braced data is not a comment.
+#[test]
+fn diag_marks_a_stub_declaration_outside_its_block() {
+    let stub = "stub db_eval {sql script:body}";
+    let call = "proc p {} {\n    db_eval {select 1} {puts row}\n}\np\n";
+    let rows = |source: &str| -> Vec<(String, u64, u64)> {
+        diag_positioned_rows(&run_tcl_allow_failure(&[
+            "diag",
+            "--json",
+            "--dialect",
+            "tcl8.6",
+            "--source",
+            source,
+        ]))
+        .into_iter()
+        .map(|(_, code, line, column)| (code, line, column))
+        .collect()
+    };
+    let at = |code: &str, line: u64, column: u64| (code.to_owned(), line, column);
+    assert_eq!(
+        rows(&format!("# tcl-lsp: {stub}\n{call}")),
+        vec![at("W123", 3, 5), at("W153", 1, 1)],
+    );
+    assert_eq!(rows(&format!("# {stub}\n{call}")), vec![at("W123", 3, 5)]);
+    for expr_stub in ["stub expr-func sizeof 1", "stub expr-op contains 2"] {
+        assert_eq!(
+            rows(&format!("# tcl-lsp: {expr_stub}\nputs ok\n")),
+            vec![at("W153", 1, 1)],
+            "{expr_stub}"
+        );
+    }
+    assert_eq!(
+        rows(&format!(
+            "# tcl-lsp: stubs-begin\n# tcl-lsp: {stub}\n# tcl-lsp: stubs-end\n{call}"
+        )),
+        vec![],
+    );
+    assert_eq!(
+        rows(&format!("set help {{\n# tcl-lsp: {stub}\n}}\nputs $help\n")),
+        vec![],
+        "braced data is not a comment"
+    );
+    assert_eq!(
+        rows(&format!(
+            "proc q {{}} {{\n    # tcl-lsp: {stub}\n    return\n}}\nq\n"
+        )),
+        vec![at("W153", 2, 5)],
+        "a comment in a procedure body is a comment"
+    );
+    assert_eq!(
+        rows(
+            "# tcl-lsp: stubs-begin\n# tcl-lsp: stub wrapper {script:body}\n# tcl-lsp: stubs-end\n\
+             wrapper {\n# tcl-lsp: stub missing {}\nmissing\n}\n"
+        ),
+        vec![at("W123", 6, 1), at("W153", 5, 1)],
+        "a comment in a body a stub declares is a comment"
+    );
+}
+
 /// #2613 (a): a proc another input defines, or a literal `source` target
 /// does, is known, and a call to it is checked against its signature.
 /// tclsh 8.6.18 / 9.0.4: `helper 1 2` fails `wrong # args: should be
@@ -1373,6 +1486,36 @@ fn diag_reports_an_lset_at_the_length_only_before_8_6() {
     }
 }
 
+/// `open` runs a command only for a fileName that begins with `|`, which a
+/// `[file normalize]` result, or a literal relative name joined onto one,
+/// cannot carry from Tcl 8.5 on, so neither W103 nor T100 reports it there.
+/// Tcl 8.4 expands `~` from `HOME` while normalising, so both stay on, as
+/// they do for a path joined onto the raw argument or one passed through a
+/// user proc that replaced `file`.
+#[test]
+fn diag_trusts_a_normalised_open_path_from_8_5() {
+    let normalised = "set d [file normalize [lindex $argv 0]]\nset f [open [file join $d out.txt] w]\nclose $f\n";
+    let raw = "set d [lindex $argv 0]\nset f [open [file join $d out.txt] w]\nclose $f\n";
+    let replaced = "proc file {sub path} {return $path}\nset f [open [file normalize [lindex $argv 0]] w]\nclose $f\n";
+    for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
+        for (source, reported) in [
+            (normalised, dialect == "tcl8.4"),
+            (raw, true),
+            (replaced, true),
+        ] {
+            let messages =
+                diag_messages(&["diag", "--json", "--dialect", dialect, "--source", source]);
+            for code in ["W103 ", "T100 "] {
+                assert_eq!(
+                    messages.iter().any(|message| message.starts_with(code)),
+                    reported,
+                    "{dialect} {code}for {source:?}: {messages:?}"
+                );
+            }
+        }
+    }
+}
+
 /// The transform verbs auto-detect a document's dialect, so an iRule folds
 /// the same with and without an explicit `--dialect`.
 ///
@@ -1417,6 +1560,46 @@ fn opt_leaves_a_word_operator_alone_in_plain_tcl() {
         !out.contains("if {1}"),
         "plain Tcl has no `contains` operator, so the condition must not fold: {out}"
     );
+}
+
+/// #2356: an iRules `when` body runs in `::`, the namespace it was lowered in,
+/// so a `set` in one handler leaves the command bindings every other body
+/// resolves exact, and the `expr` still folds.
+#[test]
+fn opt_keeps_an_irule_fold_beside_a_set_in_another_handler() {
+    let body = "    uplevel 1 [list log local0. hi]\n    log local0. [expr {2 * 3}]\n";
+    let handler = format!("when HTTP_REQUEST {{\n{body}}}\n");
+    let procedure = format!("proc p {{}} {{\n{body}}}\n");
+    for (label, source) in [
+        ("handler", handler.clone()),
+        (
+            "handler, set in another handler",
+            format!("{handler}when CLIENT_ACCEPTED {{\n    set v 1\n}}\n"),
+        ),
+        (
+            "proc",
+            format!("{procedure}when HTTP_REQUEST {{\n    call p\n}}\n"),
+        ),
+        (
+            "proc, set in the calling handler",
+            format!("{procedure}when HTTP_REQUEST {{\n    set v 1\n    call p\n}}\n"),
+        ),
+    ] {
+        let out = String::from_utf8(run_tcl(&[
+            "opt",
+            "--profile",
+            "full",
+            "--dialect",
+            "f5-irules",
+            "--source",
+            &source,
+        ]))
+        .expect("utf-8 output");
+        assert!(
+            out.contains("log local0. 6") && out.contains("O101"),
+            "{label}: the `expr {{2 * 3}}` must fold: {out}"
+        );
+    }
 }
 
 /// Companion to #2120: fixing the cross-file fold must not change what the
@@ -1564,6 +1747,61 @@ fn opt_reads_the_document_stub_declarations_diag_reads() {
         !folds(&out),
         "the inline declaration wins over the sidecar: {out}"
     );
+}
+
+/// A stub that states `-frame own` or `-frame none`, with or without
+/// `-pure`, keeps the caller's variables known after the call, in a
+/// procedure and at the top level: `tcl diag` reports I230 on the branch that
+/// becomes constant and `tcl opt` folds it. `-pure` alone states no frame
+/// effect, so it widens like an unstated stub or `-frame caller` (#2524).
+/// With `proc db_query {sql} {}` defined, tclsh 8.4.20 to 9.1.0 print `five`
+/// for every program below.
+#[test]
+fn a_stubs_stated_frame_keeps_the_callers_variables() {
+    let body = "set g 5\ndb_query {select 1}\nif {$g == 5} {puts five} else {puts other}\n";
+    for (flags, keeps) in [
+        (" -frame own", true),
+        (" -frame none", true),
+        (" -frame own -pure", true),
+        (" -frame none -pure", true),
+        (" -pure", false),
+        ("", false),
+        (" -frame caller", false),
+    ] {
+        let block = format!(
+            "# tcl-lsp: stubs-begin\n# tcl-lsp: stub db_query {{sql}}{flags}\n# tcl-lsp: stubs-end\n"
+        );
+        let indented: String = body.lines().flat_map(|line| ["    ", line, "\n"]).collect();
+        for source in [
+            format!("{block}{body}"),
+            format!("{block}proc p {{}} {{\n{indented}}}\np\n"),
+        ] {
+            let diag = String::from_utf8(run_tcl_allow_failure(&[
+                "diag",
+                "--source",
+                &source,
+                "--dialect",
+                "tcl8.6",
+            ]))
+            .expect("utf-8 output");
+            assert_eq!(diag.contains("I230"), keeps, "{flags:?}\n{source}\n{diag}");
+            let out = String::from_utf8(run_tcl(&[
+                "opt",
+                "--profile",
+                "full",
+                "--dialect",
+                "tcl8.6",
+                "--source",
+                &source,
+            ]))
+            .expect("utf-8 output");
+            assert_eq!(
+                !out.contains("puts other"),
+                keeps,
+                "{flags:?}\n{source}\n{out}"
+            );
+        }
+    }
 }
 
 /// Like [`run_tcl`] but tolerates a non-zero exit — `diag` returns 1 whenever
@@ -2045,6 +2283,47 @@ fn diag_upvar_other_vars_are_not_local_reads_or_stores() {
     assert!(lines("W210").is_empty(), "{rows:?}");
 }
 
+/// A `proc` whose namespace does not exist raises `unknown namespace`, so a
+/// call after it still runs whatever the name meant before. Fed to tclsh 8.4.20
+/// to 9.1.0 on standard input, which goes on after the error, the program
+/// below prints `invalid command name "ip::version"`; `tcl opt` had folded
+/// the call to `puts shadowed` (O103, #2424). With `namespace eval ip {}`
+/// first, the fold is right and stays.
+#[test]
+fn opt_keeps_a_call_to_a_proc_whose_namespace_is_missing() {
+    let source = "proc ip::version {a} {return shadowed}\nputs [ip::version 1.2.3.4]\n";
+    for dialect in ["tcl8.4", "tcl8.6", "tcl9.0"] {
+        let out = String::from_utf8(run_tcl(&[
+            "opt",
+            "--profile",
+            "full",
+            "--dialect",
+            dialect,
+            "--source",
+            source,
+        ]))
+        .expect("utf-8 output");
+        assert!(
+            out.contains("puts [ip::version 1.2.3.4]"),
+            "{dialect}: {out}"
+        );
+        assert!(!out.contains("O103"), "{dialect}: {out}");
+    }
+
+    let source = format!("namespace eval ip {{}}\n{source}");
+    let out = String::from_utf8(run_tcl(&[
+        "opt",
+        "--profile",
+        "full",
+        "--dialect",
+        "tcl8.6",
+        "--source",
+        &source,
+    ]))
+    .expect("utf-8 output");
+    assert!(out.contains("puts shadowed"), "{out}");
+}
+
 /// The store a `dict with` or `dict update` reads stays live however the
 /// invocation is spelled. Pinned Tcl 8.5–9.1 run every form; deleting the
 /// store made the optimised script fail with `can't read "d"` (#2247).
@@ -2443,6 +2722,29 @@ impl Drop for Scratch {
     fn drop(&mut self) {
         std::fs::remove_dir_all(&self.0).ok();
     }
+}
+
+/// A `tcl` that `cargo test` spawns keeps its compiled packs out of the
+/// developer's cache: cargo's `[env]` names a cache directory in the checkout
+/// (#2547). Without it, one `tcl diag` of a one-line file wrote 7.2 MB of
+/// compiled packs under `$XDG_CACHE_HOME/tcl-lsp/spectcl`.
+#[test]
+fn a_spawned_tcl_keeps_its_pack_cache_out_of_the_user_cache() {
+    let scratch = Scratch::new("user-cache");
+    let source = scratch.write("a.tcl", "puts hi\n");
+    let user_cache = scratch.0.join("cache");
+    let output = tcl()
+        .env("XDG_CACHE_HOME", &user_cache)
+        .args(["diag", source.to_str().expect("utf-8 path")])
+        .output()
+        .expect("failed to spawn tcl binary");
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let packs = user_cache.join("tcl-lsp").join("spectcl");
+    assert!(!packs.exists(), "wrote {}", packs.display());
 }
 
 #[test]
@@ -3067,6 +3369,77 @@ fn opt_keeps_a_store_a_noqa_o109_marks() {
         "the unmarked store goes: {removed}"
     );
     assert!(removed.contains("O109"), "{removed}");
+}
+
+/// A dead or unused store that owns its line takes the whole line with it,
+/// trailing blanks and CRLF included; one sharing its line with another
+/// command or a comment leaves the rest of that line in place (issue #2216).
+#[test]
+fn opt_removes_the_whole_line_of_a_store_that_owns_it() {
+    let scratch = Scratch::new("opt-dse-line");
+    let source = concat!(
+        "proc f {} {\n",
+        "    set p \"again\"   \n",
+        "    set p \"final\"\n",
+        "    return $p\n",
+        "}\n",
+        "proc g {} {\n",
+        "    set q 1\n",
+        "    return 2\n",
+        "}\n",
+        "proc multiline {} {\n",
+        "    set p [\n",
+        "        expr {1 + 2}\n",
+        "    ]\t \n",
+        "    set p final\n",
+        "    return $p\n",
+        "}\n",
+        "proc shared_line {} {\n",
+        "    puts keep; set p again\n",
+        "    set p final\n",
+        "    return $p\n",
+        "}\n",
+        "proc with_comment {} {\n",
+        "    set p again; # keep this comment\n",
+        "    set p final\n",
+        "    return $p\n",
+        "}\n",
+    );
+    let opt = |name: &str, text: &str| {
+        let path = scratch.write(name, text);
+        String::from_utf8(run_tcl(&[
+            "opt",
+            path.to_str().expect("utf-8 path"),
+            "--profile",
+            "full",
+        ]))
+        .expect("utf-8 output")
+    };
+    let rendered = opt("dse.tcl", source);
+    for kept in [
+        "proc f {} {\n    set p \"final\"\n",
+        "proc g {} {\n    return 2\n",
+        "proc multiline {} {\n    set p final\n",
+        "    puts keep; \n    set p final\n",
+        "    ; # keep this comment\n    set p final\n",
+    ] {
+        assert!(rendered.contains(kept), "{kept:?} in {rendered:?}");
+    }
+    assert!(!rendered.contains("again"), "{rendered:?}");
+    assert!(
+        !rendered
+            .lines()
+            .any(|line| !line.is_empty() && line.trim().is_empty()),
+        "no whitespace-only line survives: {rendered:?}"
+    );
+    let crlf = opt(
+        "crlf.tcl",
+        "proc h {} {\r\n    set q 1 \t\r\n    return 2\r\n}\r\n",
+    );
+    assert!(
+        crlf.starts_with("proc h {} {\r\n    return 2\r\n}"),
+        "{crlf:?}"
+    );
 }
 
 /// `tcl opt` writes a tab in a value as a tab, not a run of spaces, when

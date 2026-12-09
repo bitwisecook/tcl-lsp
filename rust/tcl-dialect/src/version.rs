@@ -939,6 +939,34 @@ impl TclVersion {
         matches!(self, Self::V8_6 | Self::V9_0 | Self::V9_1)
     }
 
+    /// One past the last byte of the failing command the frame of a parse
+    /// error quotes, given C's `parsePtr->term` and the length of the script,
+    /// both offsets in that script.
+    ///
+    /// 8.6 and later quote through the construct that failed
+    /// (`Tcl_LogCommandInfo(…, term + 1 - commandStart)`). 8.4 and 8.5 quote
+    /// `commandSize` bytes, which on a parse error runs to the end of the
+    /// script, less the last byte where that byte is the construct itself
+    /// (`TclEvalEx`, `TclCompileScript`). Measured on tclsh 8.4.20 through
+    /// 9.1.0: `set y "a"b; puts hi` quotes `set y "a"b` from 8.6 and the whole
+    /// script before it, and `set y [` quotes `set y [` from 8.6 and `set y `
+    /// before it.
+    #[must_use]
+    pub const fn parse_error_frame_end(self, term: usize, script_len: usize) -> usize {
+        let through = term.saturating_add(1);
+        if !matches!(self, Self::V8_4 | Self::V8_5) {
+            if through < script_len {
+                through
+            } else {
+                script_len
+            }
+        } else if through == script_len {
+            term
+        } else {
+            script_len
+        }
+    }
+
     /// Whether this release tags a `wrong # args` usage error
     /// (`Tcl_WrongNumArgs`) and a malformed list (`TclFindElement`) with a
     /// `TCL …` error code. 8.4 and 8.5 set none, so `$errorCode` is `NONE`.
@@ -1927,6 +1955,31 @@ mod tests {
         for v in [TclVersion::V8_6, TclVersion::V9_0, TclVersion::V9_1] {
             assert!(v.lset_appends_at_length(), "{v:?}");
             assert_eq!(TclVersion::lset_appends_at_length_for(Some(v)), Some(true));
+        }
+    }
+
+    /// `set p 1; set y "a"b; puts hi` (term 17, the `b`) and `set y [`
+    /// (term 6, the last byte), measured on tclsh 8.4.20 through 9.1.0.
+    #[test]
+    fn a_parse_error_frame_ends_at_the_term_from_8_6() {
+        let extra = "set p 1; set y \"a\"b; puts hi";
+        for (v, want) in [
+            (TclVersion::V8_4, extra.len()),
+            (TclVersion::V8_5, extra.len()),
+            (TclVersion::V8_6, 18),
+            (TclVersion::V9_0, 18),
+            (TclVersion::V9_1, 18),
+        ] {
+            assert_eq!(v.parse_error_frame_end(17, extra.len()), want, "{v:?}");
+        }
+        for (v, want) in [
+            (TclVersion::V8_4, 6),
+            (TclVersion::V8_5, 6),
+            (TclVersion::V8_6, 7),
+            (TclVersion::V9_0, 7),
+            (TclVersion::V9_1, 7),
+        ] {
+            assert_eq!(v.parse_error_frame_end(6, 7), want, "{v:?}");
         }
     }
 
