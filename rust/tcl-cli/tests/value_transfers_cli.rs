@@ -3519,7 +3519,6 @@ fn opt_folds_no_substitution_that_leaves_its_script() {
     }
 }
 
-
 /// A caller's seed reaches a parameter only as the value Tcl passes and only
 /// where the callee has not rewritten it (#2386). A frozen loop (`while` or
 /// `for` whose condition is a command substitution) that rewrites a parameter
@@ -3566,7 +3565,6 @@ fn opt_seeds_parameters_with_what_the_callee_receives() {
     let optimised = statements_of(&opt_under(kept, "9.0"));
     assert!(optimised.contains("return kept"), "{optimised}");
 }
-
 
 /// An `[info exists x]` guard proves the version it tested, not one an
 /// `unset` in its body leaves: pinned Tcl 8.4–9.1 raise `can't read "x"` at
@@ -3630,7 +3628,6 @@ fn existence_guard_does_not_cover_a_later_unset() {
     }
 }
 
-
 /// A module that shadows `incr` keeps the transfer summaries of the
 /// procedures that do not name it, so `tcl opt` folds `puts [c]` to the
 /// `puts 1` it gives with no shadow, and keeps the call to `user`, whose
@@ -3662,7 +3659,6 @@ fn opt_folds_a_caller_where_the_module_shadows_a_builtin_it_does_not_name() {
         }
     }
 }
-
 
 /// A procedure that calls one the file defines later has a transfer summary
 /// where the load cannot run it first, so `tcl opt` folds `puts [c]` to the

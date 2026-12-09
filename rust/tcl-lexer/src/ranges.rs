@@ -132,8 +132,14 @@ pub(crate) fn scan_array_index_with_var_syntax(
     braced_var: BracedVarStyle,
     var_syntax: tcl_dialect::VarSyntax,
 ) -> ArrayIndexScan {
-
-    scan_array_index_observed(source, open_parenthesis, syntax, braced_var, |_, _| {})
+    scan_array_index_observed(
+        source,
+        open_parenthesis,
+        syntax,
+        braced_var,
+        var_syntax,
+        |_, _| {},
+    )
 }
 
 /// Scan an array index while observing complete command substitutions.
@@ -148,6 +154,7 @@ pub fn scan_array_index_observed(
     open_parenthesis: usize,
     syntax: ArrayIndexSyntax,
     braced_var: BracedVarStyle,
+    var_syntax: tcl_dialect::VarSyntax,
     mut observe: impl FnMut(usize, usize),
 ) -> ArrayIndexScan {
     if source.get(open_parenthesis) != Some(&b'(') {
@@ -958,6 +965,7 @@ mod tests {
                 2,
                 ArrayIndexSyntax::Tcl9,
                 BracedVarStyle::Tcl9Nesting,
+                tcl_dialect::VarSyntax::Tcl,
                 |start, end| spans.push(&source[start..end]),
             );
             assert_eq!(result.end, ArrayIndexEnd::Closed(source.len()));
@@ -979,6 +987,7 @@ mod tests {
                 2,
                 ArrayIndexSyntax::Tcl9,
                 BracedVarStyle::Tcl9Nesting,
+                tcl_dialect::VarSyntax::Tcl,
                 |start, end| spans.push((start, end)),
             );
             assert!(

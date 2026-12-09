@@ -2381,6 +2381,7 @@ fn array_index_substitutions(
         open,
         config.array_index,
         config.braced_var,
+        config.var_syntax,
         |start, end| {
             if let (Ok(start), Ok(close)) = (u32::try_from(start), u32::try_from(end - 1)) {
                 substitutions.push(Token::with_content_offset(
