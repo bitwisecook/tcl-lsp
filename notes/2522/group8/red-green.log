@@ -1,0 +1,14 @@
+at 51af8e446c
+test diag_seeds_no_procedure_only_its_own_library_calls ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 54 filtered out; finished in 7.26s
+GREEN tcl-cli:value_transfers_cli:diag_seeds_no_procedure_only_its_own_library_calls: EXIT 0
+reverted to f9e666da89: rust/tcl-compiler/src/unit_scope.rs
+test diag_seeds_no_procedure_only_its_own_library_calls ... FAILED
+thread 'diag_seeds_no_procedure_only_its_own_library_calls' (14605) panicked at rust/tcl-cli/tests/value_transfers_cli.rs:2714:5:
+/tmp/value-transfers-cli-14604-library-0/lib.tcl:1:17: info    I230     Condition '$n' is always false; the consequent branch is unreachable
+/tmp/value-transfers-cli-14604-library-1/lib.tcl:3:16: info    I230     Condition '$n' is always false; the consequent branch is unreachable
+/tmp/value-transfers-cli-14604-library-2/lib.tcl:1:16: info    I230     Condition '$x' is always false; the consequent branch is unreachable
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 54 filtered out; finished in 5.64s
+error: test failed, to rerun pass `-p tcl-cli --test value_transfers_cli`
+RED tcl-cli:value_transfers_cli:diag_seeds_no_procedure_only_its_own_library_calls: EXIT 101
+DONE

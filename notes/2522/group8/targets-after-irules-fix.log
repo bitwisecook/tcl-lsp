@@ -1,0 +1,19 @@
+test result: ok. 38 passed; 0 failed; 0 ignored; 0 measured; 6974 filtered out; finished in 0.27s
+lib EXIT 0
+test bug_dict_update_value_var::dict_update_harvests_keys_through_the_sccp_version ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 70 filtered out; finished in 0.26s
+fp_depth:dict_update_harvests_keys_through_the_sccp_version EXIT 0
+test unused_irule_procs_o124_eval_suppression ... ok
+test unused_irule_procs_o124 ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 116 filtered out; finished in 0.77s
+optimiser:unused_irule_procs_o124 EXIT 0
+test o124_unused_irule_procs ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 100 filtered out; finished in 0.45s
+optimiser_coverage:o124_unused_irule_procs EXIT 0
+test diagnostics::two_callers_with_uniform_literal_still_fires_i230 ... ok
+test diagnostics::unresolved_word_without_an_unknown_handler_still_fires_i230 ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 1791 filtered out; finished in 0.64s
+e2e EXIT 0
+test diag_seeds_no_procedure_only_its_own_library_calls ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 54 filtered out; finished in 6.75s
+cli EXIT 0
