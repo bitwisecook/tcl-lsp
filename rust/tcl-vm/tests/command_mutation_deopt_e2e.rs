@@ -2762,6 +2762,21 @@ fn active_constant_fold_replays_after_an_earlier_argument_mutates_its_binding() 
 }
 
 #[test]
+fn inline_expr_word_replays_after_an_earlier_argument_rebinds_expr() {
+    let (mut vm, _output) = vm();
+    eval_ok(&mut vm, "proc pair {a b} {return <$a><$b>}");
+    eval_ok(
+        &mut vm,
+        "proc p {x} {pair [proc ::expr args {return hijack}] [expr {1+$x}]}",
+    );
+
+    // tclsh 8.5.19-9.1.0: the braced `expr` word compiles inline behind its
+    // own `startCommand`, so the rebinding in the first word is seen there and
+    // only `expr {1+$x}` runs again, as the new command (#2490).
+    assert_eq!(eval_ok(&mut vm, "p 1"), "<><hijack>");
+}
+
+#[test]
 fn top_level_fold_replays_after_a_specialised_write_trace_mutates_its_binding() {
     let (mut vm, _output) = vm();
     eval_ok(
