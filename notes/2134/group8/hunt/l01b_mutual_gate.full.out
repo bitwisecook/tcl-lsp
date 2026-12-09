@@ -1,0 +1,7 @@
+proc up {n} {if {$n} {return nonzero}; relay 0}
+proc relay {n} {up 0}
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O100  Propagate constant into command argument
