@@ -43,9 +43,11 @@ and before promising that two implementations agree.
 > are the cores'. The memo is `pack_hooks::ShapeKey` plus `CallContent`,
 > compared on every hit, never a digest alone; the budget is one `Budget`
 > type at three call sites — `Budget::request()`, `.iteration()`,
-> `.evaluation_within()`; the per-family native tables are fourteen
-> separate `pub const *_NATIVE` tables in `pack_hooks.rs`, two populated;
-> and per-evaluation state is confined by `Engine::confine_stores`. The
+> `.evaluation_within()`; a hook family's `-native ID` resolves through
+> `pack_hooks::shipped_native`, an index derived from the shipped specs,
+> and the four route-shaped fields keep `pub const *_NATIVE` tables in
+> `pack_hooks.rs`; and per-evaluation state is confined by
+> `Engine::confine_stores`. The
 > Rust blocks below are sketches in the contract's names — `EvalMemoKey`,
 > `TargetState`, `TargetDigest`, `CancelToken`, and `CancelPoint` among
 > them — and the text beside each names the tree's type.
@@ -2023,58 +2025,51 @@ catalogues — `lowering_hook -native Switch` reaches
 in `rust/tcl-spectcl/src/loader.rs` pins the five tables
 (`LOWERING_HOOKS`, `CODEGEN_HOOKS`, `INLINE_CODEGEN_HOOKS`,
 `ANALYSER_HOOKS`, `RETURN_TYPE_HOOKS`) against `catalogue`'s own variant
-lists. For the body families it resolves only where a family's table holds
-shipped entries: `const_fold -native ID` and
-`const_fold_versioned -native ID` install the named folder (the loader's
-`native_fold`, at command and subcommand scope;
-`a_native_fold_id_installs_the_shipped_folder`). The other nine hook
-families' `-native ID` still installs that family's abstention and nothing
-else, with no notice, and a `semantics`, `evaluate` or `facts` statement's
-is a notice that nothing this build ships holds it: their tables are
-empty, so nothing this build ships is reachable by name there.
+lists. For the eleven `HookFamily` families it resolves against the
+shipped specs themselves: `pack_hooks::shipped_native(family, id)` reads
+an index built once from the registry's authored command groups, so every
+hook a shipped spec carries is reachable by its id, and no hand-kept list
+can fall behind the registry. The loader's `install_native` serves every
+family at command, subcommand, instance-method and option scope
+(`a_native_hook_id_installs_the_shipped_hook_at_every_scope`).
 `docs/design/spec-dsl-examples/string.tclspec` spells
-`string::is::const_fold_versioned`, the `<command>::<field>` form the
-renderer synthesises.
+`string::is::const_fold_versioned`, the form the renderer synthesises.
 
 The rule, stated once:
 
-- **An id is `SCOPE::FIELD`.** `SCOPE` is the spec scope the field hangs
-  off — the command name, `command::subcommand` for a subcommand-scoped
-  field, `command::subcommand::-option` for an option-scoped one — and
-  `FIELD` is the field's own DSL keyword. So `string`'s `is` subcommand's
-  versioned folder is `string::is::const_fold_versioned`, and the
-  renderer's `probe::const_fold` is the command-scoped case of the same
-  rule rather than a second convention.
+- **An id is `SCOPE::FIELD`** (`pack_hooks::native_id`). `SCOPE` is the
+  spec scope the field hangs off — the command name, `command::subcommand`
+  for a subcommand-scoped field, `command::CLASS::method` for an
+  `object_class` instance method, and `SCOPE::-option` for an option row —
+  and `FIELD` is `HookFamily::field()`, the field's own DSL keyword (the
+  option arity hook's is `options.arity_hook`). So `string`'s `is`
+  subcommand's versioned folder is `string::is::const_fold_versioned`,
+  `canvas`'s `bind` method's role resolver is
+  `canvas::canvas::bind::arg_role_resolver`, and `return -errorstack`'s
+  arity hook is `return::-errorstack::options.arity_hook`.
 - **A short form is a load notice naming the full spelling**, and the
-  field installs nothing; so is a full id its family's table does not
-  hold ("names nothing this build ships"). Both are checked for the
-  `semantics`, `evaluate` and `facts` statements and for the two
-  `const_fold` families; the other body families' tables are empty and
-  their `-native` statements are not looked up.
-- **Every family has a table — fourteen separate
-  `pub const *_NATIVE: &[(&str, FnPtr)]` constants in
-  `rust/tcl-registry/src/pack_hooks.rs`.** One per family, keyed by the
-  full id: the eleven pre-existing `HookFamily` variants —
-  `ArgRoleResolver`, `CommandPrefixResolver`, `ScriptTimingResolver`,
-  `ConstFold`, `ConstFoldVersioned`, `TaintSinkGate`, `ContextGate`,
-  `LiteralArgumentValidator`, `ClauseShapeCheck`, `OptionArity`,
-  `Constraints` — plus `SEMANTICS_NATIVE`, `EVALUATE_NATIVE`, and
-  `FACTS_NATIVE` for the three route fields. `CONST_FOLD_NATIVE` (47 rows)
-  and `CONST_FOLD_VERSIONED_NATIVE` (4 rows) are real and hold every
-  folder a shipped spec carries, under the scope each hangs off (the
-  `::tcl::dict::` commands included), so a rendered shipped spec reloads
-  with the folder it came from; the other twelve are empty tables —
-  nothing else ships a named native implementation. The empty ones
-  are ARG_ROLE_RESOLVER, COMMAND_PREFIX_RESOLVER, SCRIPT_TIMING_RESOLVER,
-  TAINT_SINK_GATE, CONTEXT_GATE, LITERAL_ARGUMENT_VALIDATOR,
-  CLAUSE_SHAPE_CHECK, OPTION_ARITY, CONSTRAINTS, SEMANTICS, EVALUATE and
-  FACTS.
-  `HOOK_FAMILIES` holds twelve families in total: the eleven above, and
-  `HookFamily::Evaluate` last, whose native table is `EVALUATE_NATIVE`.
-- **`native_hook_tables_cover_their_catalogues` has a row per family**,
-  so a table that omits a shipped implementation fails the test rather
-  than dropping an id at load. An id in the table but absent from the
-  catalogue fails the same assertion from the other side.
+  field installs its family's abstention; so is a full id nothing shipped
+  carries ("names nothing this build ships"). Every hook family checks
+  both, at every scope
+  (`a_misspelt_or_unknown_native_hook_id_is_a_notice_at_every_scope`,
+  `spec_export_json_reports_an_unresolved_native_id_in_every_hook_family`).
+- **An id two shipped functions share is ambiguous.** The index compares
+  function pointers (`std::ptr::fn_addr_eq`); where one id names two
+  different functions across dialects — `after::arg_role_resolver` and
+  `regexp::arg_role_resolver` today — the id installs the abstention with
+  no notice, since the pack named a real shipped hook, just not one this
+  build can pick. `an_id_shipped_with_two_functions_is_ambiguous` pins the
+  set, so a new collision is a decision rather than a silent change.
+- **The index never consults packs.** It walks only the pure-Rust
+  authored groups, so a pack's own `-native` statements cannot feed it and
+  the lookup cannot recurse through the loader.
+- **The route fields keep tables.** `semantics`, `evaluate`, `facts` and
+  the `object_class` `state_transitions.resolver` are not `HookFamily`
+  fields, so they resolve against `SEMANTICS_NATIVE`, `EVALUATE_NATIVE`,
+  `FACTS_NATIVE` and `STATE_TRANSITION_RESOLVER_NATIVE` in
+  `rust/tcl-registry/src/pack_hooks.rs`, with the same two notices;
+  `native_hook_tables_cover_their_catalogues` holds a row for each, so a
+  table and its catalogue cannot drift.
 - **`-direct` and `-native` are two different resolutions, not one.**
   `evaluate -direct ID` resolves against `NativeEvalId::ALL`
   (`enum_by_name`, Rust-spelled), the closed direct-route catalogue, and
@@ -2085,8 +2080,9 @@ The rule, stated once:
   catalogue does not hold, and the catalogue each flag checks is its own,
   so a route flag can never resolve through a sibling flag's vocabulary.
 
-The `const_fold` family's table, as the shipped folders name it, is the
-worked example:
+The `const_fold` family, as the shipped folders name it, is the worked
+example; `the_native_index_holds_the_folders_the_hand_tables_held` pins
+all 47 `const_fold` and 4 `const_fold_versioned` ids to their functions:
 
 | id | function | file |
 |---|---|---|
@@ -2107,17 +2103,16 @@ functions (`fold_concat`, `fold_llength`, `fold_lreverse`, `fold_join`,
 `fold_dict_create`, `fold_dict_merge`, each also under its
 `::tcl::dict::` command), the other `string` subcommands' folders, `string
 range`'s versioned one, `namespace qualifiers` and `tail`, and `subst` —
-take the same `SCOPE::FIELD` spelling under their own scopes, and each is
-one row.
+take the same `SCOPE::FIELD` spelling under their own scopes.
 The `evaluate` table's entries are the direct evaluators, one per resolved
 form, and its catalogue is what
 `evaluate -direct` resolves against.
 
-An unknown name is dropped with a load notice, and the renderer's
-synthesised `FIELD -native <scope>::<field>` spelling is a `GAPS` entry,
-because the draft does not recover the real name — the same `DraftOpaque`
-kind `bpf_op` and `data_collection` carry in
-`rust/tcl-spec-studio/src/render_spectcl.rs`.
+The renderer writes every hook field as `FIELD -native ID` with
+`pack_hooks::native_id`, so a rendered shipped spec reloads with the very
+function it came from, and the round-trip gate
+(`every_command_in_every_dialect_round_trips_through_spectcl`) sees no
+notice and no `GAPS` entry for a hook field.
 
 ### The four surfaces, the parity tests, and `spectcl_check`
 
