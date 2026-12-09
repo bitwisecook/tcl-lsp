@@ -1,0 +1,2 @@
+foo
+puts $g
