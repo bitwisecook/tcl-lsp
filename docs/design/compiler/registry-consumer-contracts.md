@@ -2099,11 +2099,21 @@ Nothing on the analyser side depends on it.
   `set_dialect_profile` is the profile form of the same pin. A release that is
   not the environment's point, a build that is not its build, and an
   environment nothing answers to are refused too, and a refused context leaves
-  the pin as it was. The `namespace` and `trace` subcommand gates take their
-  profile from the profile the runtime exposes commands under — the pinned
-  dialect profile, which the VM's command surface may broaden — and from the
-  release the runtime emulates only when that is the permissive fallback,
-  which states none.
+  the pin as it was. Every subcommand availability gate in a runtime takes
+  its profile from one reader, `environment::gate_profile`: the profile the
+  runtime exposes commands under — the pinned dialect profile, which the VM's
+  command surface may broaden — when it is a catalogue profile, and otherwise
+  the plain profile of the release the runtime emulates. The permissive
+  fallback states no surface and `tk`'s spans the whole release ladder while
+  its core runs 8.6, so neither may answer for itself; a vendor catalogue
+  profile must, because the TMM's Tcl has no `trace add` though `tcl8.4`
+  does. The ensemble tables (`environment::release_subcommands`) and the
+  `namespace`, `trace` and runtime `file` gates all read it, so none reads
+  the release name or the surface name on its own. The WASM ABI's
+  guarded-intrinsic admission is not such a gate: it resolves a form against
+  the core Tcl registry at the release whose semantics the intrinsic
+  implements, and a decline falls back to the generic dispatch, which is
+  gated.
 - **Artefacts carry an identity manifest.** For bytecode that is an
   in-process field on `ModuleAsm` and on the `CompiledUnit` made from it,
   beside the existing generations, because no serialised bytecode artefact

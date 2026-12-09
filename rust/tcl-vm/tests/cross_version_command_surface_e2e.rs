@@ -1842,6 +1842,43 @@ fn the_trace_gate_reads_the_pinned_profile_not_the_release_name() {
     }
 }
 
+/// `tk` runs on its 8.6 core, so a tk pin answers every subcommand gate as a
+/// tcl8.6 pin does, though its surface spans the whole release ladder: Tcl 9's
+/// `string insert`, `dict getdef`, `array for`, `info cmdtype`, `file home` and
+/// `package files` are not there, and `package f` is still `forget` (#2315).
+#[test]
+fn a_tk_pin_gates_subcommands_at_its_86_point() {
+    fn answer(vm: &mut Vm, words: &[&str]) -> (Code, String) {
+        let argv: Vec<tcl_vm::Value> = words[1..]
+            .iter()
+            .map(|word| tcl_vm::Value::string(*word))
+            .collect();
+        let completion = vm.invoke_command(words[0], &argv);
+        (completion.code, completion.result.to_str().to_string())
+    }
+    let mut tk = Vm::new();
+    tk.set_dialect_profile(DialectProfile::tk());
+    let mut release = Vm::new();
+    release.set_runtime_version(TclVersion::V8_6);
+    for words in [
+        &["string", "insert", "abc", "1", "X"][..],
+        &["dict", "getdef", "a 1", "a", "d"],
+        &["array", "for", "k v", "x", ""],
+        &["array", "f", "k v", "x", ""],
+        &["info", "cmdtype", "set"],
+        &["file", "home"],
+        &["package", "files", "Tcl"],
+        &["package", "f", "Nope"],
+        &["string", "cat", "a", "b"],
+    ] {
+        assert_eq!(
+            answer(&mut tk, words),
+            answer(&mut release, words),
+            "{words:?} under a tk pin"
+        );
+    }
+}
+
 /// `set_dialect_profile` is the profile form of `pin_context`: the context a
 /// profile names, resolved through the ingress, pins the same profile, the
 /// same release and the same identity.

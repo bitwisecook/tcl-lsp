@@ -245,7 +245,8 @@ fn cmd_file(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     let s = |v: &Value| v.to_str().to_string();
     let sub_str = sub.to_str();
     let subs = crate::environment::release_subcommands(
-        vm.runtime_version().dialect_profile_name(),
+        vm.command_surface_profile(),
+        vm.runtime_version(),
         "file",
         FILE_SUBS,
     );
