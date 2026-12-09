@@ -10840,7 +10840,7 @@ mod tests {
         let toks: Vec<Token> = words.iter().map(|&(_, tok, _)| tok).collect();
         let single: Vec<bool> = words.iter().map(|&(_, _, single)| single).collect();
         let expanded = vec![false; owned.len()];
-        a.process_command(&owned, &toks, &single, &expanded, &[]);
+        a.process_command(&owned, &toks, &single, &expanded, &[], &[]);
     }
 
     #[test]
@@ -10980,7 +10980,7 @@ mod tests {
             .collect();
         let single = vec![true; owned.len()];
         let expanded = vec![false; owned.len()];
-        a.process_command(&owned, &toks, &single, &expanded, &[]);
+        a.process_command(&owned, &toks, &single, &expanded, &[], &[]);
     }
 
     #[test]

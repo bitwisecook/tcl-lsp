@@ -1892,8 +1892,25 @@ pub fn document_declared_surface(
     file_path: Option<&str>,
     dialect: &str,
 ) -> tcl_registry::model::DeclaredSurface {
-    let (cmds, _) = document_stub_declarations(source, file_path, dialect);
-    super::types::build_declared_surface(&cmds)
+    declared_surface_over(source, &scan_sidecar_stubs(file_path, dialect).0)
+}
+
+/// [`document_declared_surface`] over a sidecar already read: the document's
+/// inline block declared over `sidecar`, the nearest
+/// [`scan_sidecar_stubs`] declarations. A host that builds several units of
+/// one document, such as the optimiser's passes, reads the sidecar once.
+#[must_use]
+pub fn declared_surface_over(
+    source: &str,
+    sidecar: &[super::types::StubCommandDef],
+) -> tcl_registry::model::DeclaredSurface {
+    let (inline, _) = scan_source_for_stubs(source);
+    let mut surface = tcl_registry::model::DeclaredSurface::new();
+    // The inline declaration is nearest in scope: `declare` keeps the last.
+    for def in sidecar.iter().chain(&inline) {
+        surface.declare(def.to_declared_command());
+    }
+    surface
 }
 
 #[cfg(test)]

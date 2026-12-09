@@ -48,7 +48,7 @@ pub enum Category {
 }
 
 impl Category {
-    /// Map a non-`Match`/`Skipped` verdict to a category.
+    /// Map a verdict that represents a subject divergence to its category.
     #[must_use]
     pub fn from_verdict(v: Verdict) -> Option<Self> {
         match v {
@@ -56,7 +56,7 @@ impl Category {
             Verdict::StatusMismatch => Some(Self::StatusMismatch),
             Verdict::ErrorTextMismatch => Some(Self::ErrorTextMismatch),
             Verdict::Timeout => Some(Self::Timeout),
-            Verdict::Match | Verdict::Skipped => None,
+            Verdict::Match | Verdict::Skipped | Verdict::ReferenceCrash => None,
         }
     }
 }
@@ -343,6 +343,15 @@ fn unpack(o: &Outcome) -> (String, String, bool) {
             stderr,
             errored,
         } => (stdout.clone(), stderr.clone(), *errored),
+        Outcome::Signalled {
+            signal,
+            stdout,
+            stderr,
+        } => (
+            stdout.clone(),
+            format!("<terminated by signal {signal}>\n{stderr}"),
+            true,
+        ),
         Outcome::Timeout => ("<timeout>".to_owned(), String::new(), true),
         Outcome::Unavailable(m) => (format!("<unavailable: {m}>"), String::new(), true),
     }

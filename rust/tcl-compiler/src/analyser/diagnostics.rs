@@ -104,7 +104,7 @@ pub(in crate::analyser) use validity::{
 // The W110 operator-anchor selector is consumed by the EXPR-argument
 // dispatch in `crate::analyser::commands`.
 pub(in crate::analyser) use proven::{CallWords, ProvenSite};
-pub(in crate::analyser) use usage::W110Anchor;
+pub(in crate::analyser) use usage::{BodyPosition, W110Anchor};
 
 mod const_dispatch;
 mod dataflow;
