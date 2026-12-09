@@ -1,0 +1,33 @@
+# Does a bare `$name` in TMM and scriptd read a non-ASCII prefix as a variable name?
+
+- **Status:** open
+- **Asked by:** issue #2667 (Tcl 8.4 bare variable names) and audit finding C23
+- **Waiting on it:** the F5 lexer grammar's `var_syntax` axis (`rust/tcl-dialect/src/model/family.rs`, `GRAMMAR_F5_TCL`), which stays at the Tcl 8.5+ ASCII rule until this is answered
+- **Releases wanted:** 21.x
+
+## Why it is asked
+
+C Tcl 8.4's `Tcl_ParseVarName` decodes up to three UTF-8 bytes into a 16-bit character and tests `isalnum` on its low byte. So in Tcl 8.4.20, `$م` (U+0645, low byte 0x45 `E`) reads the variable `م`, and `$متغير` reads `م` followed by literal `تغير`. Tcl 8.5 and later accept only ASCII letters, digits and `_`, and leave `$م` as literal text. BIG-IP's interpreters fork from Tcl 8.4.6, but F5 may have changed this. The answer decides whether the analyser, formatter and minifier use the 8.4 rule for iRules and for scriptd.
+
+## What is needed
+
+The result of each case below in TMM (iRule `RULE_INIT` or `HTTP_REQUEST`, logged) and in a `cli script` (scriptd):
+
+```tcl
+set م prefix
+set a [list $متغير]          ;# 8.4.20: prefixتغير   8.5+: $متغير
+set b [list $é]              ;# é is U+00E9, low byte 0xE9: 8.4.20: $é (not alnum)
+set c [subst {$متغير}]       ;# 8.4.20: prefixتغير
+set d [catch {expr {$م*3}} r]/$r   ;# 8.4.20: 0/... with `set م 2`
+```
+
+Report the returned strings exactly (UTF-8 bytes if the log mangles them).
+
+## Procedure
+
+Run the cases with [`scripts/dev/bigip-probes/bq`](../../../scripts/dev/bigip-probes/bq/README.md) in both contexts. Compare against `tclsh8.4` (8.4.20) and `tclsh8.5`.
+
+## Answers
+
+| Date | Release | Context | Result | Evidence |
+|---|---|---|---|---|
