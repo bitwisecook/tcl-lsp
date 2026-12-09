@@ -35,3 +35,10 @@ linker = "riscv64-linux-gnu-gcc"
 # replacement for the Python `scripts/` toolchain — track API-PYO3).
 [alias]
 xtask = "run --package xtask --"
+
+# Every process cargo starts (test binaries, the binaries they spawn, `cargo
+# run`) keeps its compiled SpecTcl packs in this checkout's target directory,
+# not the developer's own cache (#2547). An explicit TCL_LSP_SPEC_CACHE_DIR in
+# the environment still wins.
+[env]
+TCL_LSP_SPEC_CACHE_DIR = { value = "target/spectcl-cache", relative = true }

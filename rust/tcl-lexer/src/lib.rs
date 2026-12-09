@@ -89,9 +89,9 @@ pub use parse_cut::{
 };
 pub use ranges::{
     ArrayIndexEnd, ArrayIndexScan, BracedVarEnd, INVALID_CHARACTER_IN_ARRAY_INDEX,
-    MISSING_CLOSE_BRACE_FOR_VAR, braced_var_name_end, close_quote_offset, command_substitution_end,
-    scan_array_index, scan_array_index_observed, word_append_offset, word_closer_offset,
-    word_closer_offset_at, word_end_position, word_span, word_span_at,
+    MISSING_CLOSE_BRACE_FOR_VAR, bare_var_name_end, braced_var_name_end, close_quote_offset,
+    command_substitution_end, scan_array_index, scan_array_index_observed, word_append_offset,
+    word_closer_offset, word_closer_offset_at, word_end_position, word_span, word_span_at,
 };
 pub use script::{CommandSpan, WordKind, WordSpan, group_commands};
 pub use source_map::SourceMap;
@@ -117,8 +117,9 @@ pub use tokens::{ByteCol, SourcePosition, Token, TokenType, Utf16Col, Utf16Posit
 // and the doc entry point.
 pub use word_parts::{
     EXTRA_AFTER_CLOSE_BRACE, MISSING_CLOSE_BRACE, MISSING_CLOSE_BRACKET, MISSING_PAREN,
-    MISSING_QUOTE, RawVarRef, SpannedPart, SubstFlags, VarRef, WordBody, WordPart,
-    command_subst_close, decompose, decompose_spanned, quoted_word_close, scan_var_ref,
+    MISSING_QUOTE, ParseFault, RawVarRef, SpannedPart, SubstFlags, VarRef, WordBody, WordPart,
+    command_subst_close, decompose, decompose_spanned, parse_fault_at, quoted_word_close,
+    scan_var_ref,
 };
 
 /// Return the physical line numbers whose first non-horizontal-whitespace

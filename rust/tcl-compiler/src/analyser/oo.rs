@@ -3633,7 +3633,10 @@ fn apply_relation_member(
 ) {
     let list = match (slot, side) {
         (RelationSlot::Superclass, MemberSide::Instance) => &mut class_def.superclasses,
-        (RelationSlot::Mixin, MemberSide::Instance) => &mut class_def.mixins,
+        (RelationSlot::Mixin, MemberSide::Instance) => {
+            class_def.mixin_slot = super::types::MixinSlot::Written;
+            &mut class_def.mixins
+        }
         (RelationSlot::Filter, side) => side.filter_list(class_def),
         (RelationSlot::Superclass | RelationSlot::Mixin, MemberSide::ClassObject) => {
             &mut class_def.class_object_relations

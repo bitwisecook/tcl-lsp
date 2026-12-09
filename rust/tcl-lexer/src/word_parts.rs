@@ -96,7 +96,7 @@ use tcl_dialect::EscapeSyntax;
 use crate::lexer::LexerConfig;
 use crate::ranges::{
     ArrayIndexEnd, BracedVarEnd, INVALID_CHARACTER_IN_ARRAY_INDEX, MISSING_CLOSE_BRACE_FOR_VAR,
-    braced_var_name_end, close_quote_offset, command_substitution_end_bytes, scan_array_index,
+    braced_var_name_end, close_quote_offset, command_substitution_end_bytes,
 };
 use crate::substitution::backslash_subst_in;
 
@@ -138,6 +138,32 @@ pub const EXTRA_AFTER_CLOSE_BRACE: &str = "extra characters after close-brace";
 /// (`Tcl_ParseVarName` → `TCL_PARSE_MISSING_PAREN`, `tclParse.c`).
 /// `subst {$x(}` reports `missing )` on 8.6.16 and 9.0.4.
 pub const MISSING_PAREN: &str = "missing )";
+
+/// A parse failure: C's message and its `parsePtr->term`.
+///
+/// The term is the construct that failed, wherever it is nested: the `"`,
+/// `{` or `[` that never closed, the `{` of an unterminated `${`, the `(` of
+/// an index that never closed. 8.6 and later quote a failing command through
+/// it (`Tcl_LogCommandInfo(…, term + 1 - commandStart)`), so it is the
+/// innermost cause's position, not the outer construct's (#2172).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ParseFault {
+    /// C's exact message.
+    pub message: &'static str,
+    /// Byte offset of the failed construct in the scanned source.
+    pub term: usize,
+}
+
+impl ParseFault {
+    const fn at(message: &'static str, term: usize) -> Self {
+        Self { message, term }
+    }
+
+    /// The same fault in a source `by` bytes longer at its start.
+    const fn shifted(self, by: usize) -> Self {
+        Self::at(self.message, self.term + by)
+    }
+}
 
 /// Which substitution kinds the scan performs — C's `TCL_SUBST_*` bits, and
 /// `subst`'s `-nobackslashes` / `-nocommands` / `-novariables`.
@@ -355,15 +381,45 @@ pub fn quoted_word_close(source: &str, open_quote: usize) -> Result<usize, &'sta
 /// rule when the next byte is neither `{` nor a name byte. An unterminated
 /// `${…}` / `$name(` is different: those are C's errors, returned as `Err`.
 ///
-/// Both release axes are resolved through their own owners:
+/// The variable and index grammar is resolved through the shared lexical owners:
 /// [`braced_var_name_end`] for the `${…}` close rule (8.x stops at the first
-/// literal `}`; 9.x counts nesting and skips `\X`) and [`scan_array_index`]
+/// literal `}`; 9.x counts nesting and skips `\X`) and [`crate::scan_array_index`]
 /// for which raw bytes an index accepts.
 pub fn scan_var_ref(
     src: &[u8],
     at: usize,
     config: LexerConfig,
 ) -> Result<Option<RawVarRef<'_>>, &'static str> {
+    scan_var_ref_at(src, at, config).map_err(|fault| fault.message)
+}
+
+/// The fault [`decompose_spanned`] reports as the [`WordPart::ParseError`]
+/// starting at `src[at]`, with its term, or `None` when no `$` or `[`
+/// construct fails there.
+///
+/// The part's extent starts at the construct C rejected, which for a nested
+/// failure is the outer one: `[list "a` fails at its `[`, while C's term is the
+/// `"`. This re-scans that one construct for the innermost cause; it is meant
+/// for the error path, after the decomposition has already found the failure.
+#[must_use]
+pub fn parse_fault_at(
+    src: &[u8],
+    at: usize,
+    flags: SubstFlags,
+    config: LexerConfig,
+) -> Option<ParseFault> {
+    match src.get(at) {
+        Some(b'$') => scan_var_ref_at(src, at, config).err(),
+        Some(b'[') => command_subst_close_at(src, at, flags, config).err(),
+        _ => None,
+    }
+}
+
+fn scan_var_ref_at(
+    src: &[u8],
+    at: usize,
+    config: LexerConfig,
+) -> Result<Option<RawVarRef<'_>>, ParseFault> {
     debug_assert_eq!(src.get(at), Some(&b'$'), "caller must point at a `$`");
     if src.get(at + 1) == Some(&b'{') {
         let name_start = at + 2;
@@ -373,18 +429,29 @@ pub fn scan_var_ref(
                 index: None,
                 next: end + 1,
             })),
-            BracedVarEnd::Unterminated => Err(MISSING_CLOSE_BRACE_FOR_VAR),
+            BracedVarEnd::Unterminated => Err(ParseFault::at(MISSING_CLOSE_BRACE_FOR_VAR, at + 1)),
         };
     }
     let start = at + 1;
-    let name_end = tcl_core_types::naming::scan_var_name_end(src, start);
+    let var_syntax = if config.var_syntax == tcl_dialect::VarSyntax::Tcl84 {
+        config.var_syntax
+    } else {
+        tcl_dialect::VarSyntax::Tcl
+    };
+    let name_end = crate::ranges::bare_var_name_end(src, start, var_syntax);
     if name_end == start {
         return Ok(None);
     }
     if src.get(name_end) == Some(&b'(') {
-        let scan = scan_array_index(src, name_end, config.array_index, config.braced_var);
+        let scan = crate::ranges::scan_array_index_with_var_syntax(
+            src,
+            name_end,
+            config.array_index,
+            config.braced_var,
+            var_syntax,
+        );
         if scan.invalid.is_some() {
-            return Err(INVALID_CHARACTER_IN_ARRAY_INDEX);
+            return Err(ParseFault::at(INVALID_CHARACTER_IN_ARRAY_INDEX, name_end));
         }
         return match scan.end {
             ArrayIndexEnd::Closed(end) => Ok(Some(RawVarRef {
@@ -399,7 +466,9 @@ pub fn scan_var_ref(
                 // Tcl_ParseVarName enables every substitution in an index.
                 Err(
                     error_inside_unterminated(&src[name_end + 1..], SubstFlags::default(), config)
-                        .unwrap_or(MISSING_PAREN),
+                        .map_or(ParseFault::at(MISSING_PAREN, name_end), |inner| {
+                            inner.shifted(name_end + 1)
+                        }),
                 )
             }
         };
@@ -431,6 +500,15 @@ pub fn command_subst_close(
     flags: SubstFlags,
     config: LexerConfig,
 ) -> Result<usize, &'static str> {
+    command_subst_close_at(src, at, flags, config).map_err(|fault| fault.message)
+}
+
+fn command_subst_close_at(
+    src: &[u8],
+    at: usize,
+    flags: SubstFlags,
+    config: LexerConfig,
+) -> Result<usize, ParseFault> {
     match command_substitution_end_bytes(src, at) {
         Some(end) => Ok(end),
         None => Err(error_inside_unterminated_bracket(src, at, flags, config)),
@@ -490,7 +568,7 @@ fn scan_parts(
 
     while i < len {
         let c = src[i];
-        if flags.vars && c == b'$' && starts_var_ref(src, i, flags) {
+        if flags.vars && c == b'$' && starts_var_ref(src, i, flags, config.var_syntax) {
             flush_text(&mut parts, src, lit_start, i, flags, config.escapes);
             match scan_var_ref(src, i, config) {
                 Ok(Some(raw)) => {
@@ -592,8 +670,11 @@ fn error_inside_unterminated_bracket(
     at: usize,
     flags: SubstFlags,
     config: LexerConfig,
-) -> &'static str {
-    error_inside_unterminated(&src[at + 1..], flags, config).unwrap_or(MISSING_CLOSE_BRACKET)
+) -> ParseFault {
+    error_inside_unterminated(&src[at + 1..], flags, config)
+        .map_or(ParseFault::at(MISSING_CLOSE_BRACKET, at), |inner| {
+            inner.shifted(at + 1)
+        })
 }
 
 /// The error C reports for the first unterminated construct in `src`, or
@@ -618,10 +699,11 @@ fn error_inside_unterminated(
     src: &[u8],
     flags: SubstFlags,
     config: LexerConfig,
-) -> Option<&'static str> {
+) -> Option<ParseFault> {
     // The innermost unclosed `[` seen so far: the answer if nothing deeper
-    // turns out to be unterminated.
-    let mut pending: Option<&'static str> = None;
+    // turns out to be unterminated. Each one met is inside the last, so the
+    // latest is C's term.
+    let mut pending: Option<ParseFault> = None;
     let mut i = 0usize;
     let mut command_position = true;
     let mut closable = true;
@@ -648,11 +730,11 @@ fn error_inside_unterminated(
                     i += 1;
                 }
             }
-            b'$' if flags.vars && starts_var_ref(src, i, flags) => {
-                match scan_var_ref(src, i, config) {
+            b'$' if flags.vars && starts_var_ref(src, i, flags, config.var_syntax) => {
+                match scan_var_ref_at(src, i, config) {
                     Ok(Some(raw)) => i = raw.next,
                     Ok(None) => i += 1,
-                    Err(msg) => return Some(msg),
+                    Err(fault) => return Some(fault),
                 }
                 command_position = false;
                 in_word = true;
@@ -666,7 +748,7 @@ fn error_inside_unterminated(
                     command_position = false;
                     in_word = true;
                 } else {
-                    pending.get_or_insert(MISSING_CLOSE_BRACKET);
+                    pending = Some(ParseFault::at(MISSING_CLOSE_BRACKET, i));
                     closable = src[i..].contains(&b']');
                     i += 1;
                     // The unclosed bracket opens a nested script.
@@ -675,7 +757,7 @@ fn error_inside_unterminated(
                 }
             }
             b'[' => {
-                pending.get_or_insert(MISSING_CLOSE_BRACKET);
+                pending = Some(ParseFault::at(MISSING_CLOSE_BRACKET, i));
                 i += 1;
                 command_position = true;
                 in_word = false;
@@ -686,7 +768,7 @@ fn error_inside_unterminated(
                     command_position = false;
                     in_word = true;
                 }
-                Err(msg) => return Some(msg),
+                Err(fault) => return Some(fault),
             },
             b'{' if !in_word => match brace_word_close(src, i) {
                 Some(end) => {
@@ -694,7 +776,7 @@ fn error_inside_unterminated(
                     command_position = false;
                     in_word = true;
                 }
-                None => return Some(MISSING_CLOSE_BRACE),
+                None => return Some(ParseFault::at(MISSING_CLOSE_BRACE, i)),
             },
             b'\n' | b';' => {
                 command_position = true;
@@ -716,10 +798,21 @@ fn error_inside_unterminated(
 }
 
 /// Whether the `$` at `at` opens a variable reference under `flags`.
-fn starts_var_ref(src: &[u8], at: usize, flags: SubstFlags) -> bool {
+fn starts_var_ref(
+    src: &[u8],
+    at: usize,
+    flags: SubstFlags,
+    syntax: tcl_dialect::VarSyntax,
+) -> bool {
     match src.get(at + 1) {
         Some(b'{') => true,
-        Some(&c) => flags.bare_var_refs && is_var_name_byte(c),
+        Some(&c) => {
+            flags.bare_var_refs
+                && (is_var_name_byte(c)
+                    || (syntax == tcl_dialect::VarSyntax::Tcl84
+                        && !c.is_ascii()
+                        && tcl_core_types::naming::tcl84_var_name_char_width(&src[at + 1..]) != 0))
+        }
         None => false,
     }
 }
@@ -735,24 +828,24 @@ fn close_quote_offset_bytes(
     src: &[u8],
     at: usize,
     config: LexerConfig,
-) -> Result<usize, &'static str> {
+) -> Result<usize, ParseFault> {
     let mut i = at + 1;
     while i < src.len() {
         match src[i] {
             b'\\' => i += 2,
-            b'$' => match scan_var_ref(src, i, config)? {
+            b'$' => match scan_var_ref_at(src, i, config)? {
                 Some(raw) => i = raw.next,
                 None => i += 1,
             },
             b'[' => match command_substitution_end_bytes(src, i) {
                 Some(end) => i = end,
-                None => return Err(MISSING_CLOSE_BRACKET),
+                None => return Err(ParseFault::at(MISSING_CLOSE_BRACKET, i)),
             },
             b'"' => return Ok(i),
             _ => i += 1,
         }
     }
-    Err(MISSING_QUOTE)
+    Err(ParseFault::at(MISSING_QUOTE, at))
 }
 
 /// The index of the `}` closing the braced word opening at `at`, counting
@@ -1307,6 +1400,57 @@ mod tests {
         assert_eq!(quoted_word_close("\"abc", 0), Err(MISSING_QUOTE));
         // A `"` inside a complete `[…]` of the word does not close it.
         assert_eq!(quoted_word_close("\"a[foo \"b\"]c\"", 0), Ok(12));
+    }
+
+    /// A fault's term is the innermost construct that failed, which tclsh
+    /// 8.6.18, 9.0.5 and 9.1.0 quote a failing command through: `set y ${abc`
+    /// as `set y ${`, `set y [a [b] [c` as `set y [a [b] [`.
+    #[test]
+    fn a_fault_carries_the_innermost_construct_as_its_term() {
+        let config = LexerConfig::default();
+        let flags = SubstFlags::default();
+        for (src, at, message, term) in [
+            (&b"${abc"[..], 0, MISSING_CLOSE_BRACE_FOR_VAR, 1),
+            (b"$a(b", 0, MISSING_PAREN, 2),
+            (b"$a([foo)", 0, MISSING_CLOSE_BRACKET, 3),
+            (b"[list \"abc", 0, MISSING_QUOTE, 6),
+            (b"[list {abc", 0, MISSING_CLOSE_BRACE, 6),
+            (b"[a [b] [c", 0, MISSING_CLOSE_BRACKET, 7),
+            (b"[a [b [c", 0, MISSING_CLOSE_BRACKET, 6),
+            (b"x[list \"a[b\"]", 1, MISSING_QUOTE, 7),
+            (b"x[list ${ab]", 1, MISSING_CLOSE_BRACE_FOR_VAR, 8),
+        ] {
+            assert_eq!(
+                parse_fault_at(src, at, flags, config),
+                Some(ParseFault { message, term }),
+                "{:?}",
+                String::from_utf8_lossy(src)
+            );
+        }
+        assert_eq!(parse_fault_at(b"[list a]", 0, flags, config), None);
+        assert_eq!(parse_fault_at(b"plain", 0, flags, config), None);
+    }
+
+    #[test]
+    fn tcl84_bare_variable_names_use_the_decoded_low_byte() {
+        let legacy = LexerConfig::for_dialect("tcl8.4");
+        let modern = LexerConfig::for_dialect("tcl8.5");
+        for (source, old, new) in [
+            ("$متغير", Some("م"), None),
+            ("$Ł!", Some("Ł"), None),
+            ("$a‰!", Some("a‰"), Some("a")),
+            ("$a𐁁", Some("a"), Some("a")),
+            ("$aĺ::b", Some("a"), Some("a")),
+            ("$::م:::x", Some("::م:::x"), Some("::")),
+        ] {
+            let name = |config| {
+                scan_var_ref(source.as_bytes(), 0, config)
+                    .unwrap()
+                    .map(|word| std::str::from_utf8(word.name).unwrap())
+            };
+            assert_eq!(name(legacy), old, "{source}");
+            assert_eq!(name(modern), new, "{source}");
+        }
     }
 
     #[test]

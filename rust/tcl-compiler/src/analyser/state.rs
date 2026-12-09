@@ -1026,6 +1026,10 @@ pub struct Analyser {
     /// analysis run.  Tied to the (single-threaded) analyser instance
     /// rather than a thread-local.
     pub declared_commands: Option<tcl_registry::model::DeclaredSurface>,
+    /// The `# tcl-lsp:` stub declarations written outside every stubs block,
+    /// recorded by the same scan that ingests [`Self::declared_commands`];
+    /// the `W153` candidates.
+    pub(super) stubs_outside_block: Vec<tcl_lexer::Span>,
     /// The document's statically proven command-identity facts
     /// ([`crate::realm`]) — which registry command each head spelling
     /// really names, folding in `namespace import`, `interp alias`, `rename`,
@@ -1819,6 +1823,7 @@ impl Analyser {
             recovery_known_commands: super::utils::RecoveryKnownCommands::default(),
             deep_param_traits: false,
             declared_commands: None,
+            stubs_outside_block: Vec::new(),
             head_identities: crate::realm::CommandBindingRealm::default(),
             cached_line_index: tcl_lexer::LineIndex::new(""),
             cached_line_index_source_len: 0,
@@ -2273,15 +2278,12 @@ impl Analyser {
         read: impl FnMut(&std::path::Path) -> std::io::Result<String>,
     ) -> AnalysisResult {
         self.file_path = path.to_str().map(str::to_owned);
-        let mut stubs = super::utils::scan_sidecar_stubs_with(Some(path), dialect, read);
-        let (inline_commands, inline_expressions) = super::utils::scan_source_for_stubs(source);
-        stubs.0.extend(inline_commands);
-        stubs.1.extend(inline_expressions);
+        let sidecar = super::utils::scan_sidecar_stubs_with(Some(path), dialect, read);
         self.analyse_document(
             source,
             dialect,
             DocumentAnalysis::WorkspaceIndex,
-            Some(stubs),
+            Some(sidecar),
         )
     }
 
@@ -2290,7 +2292,7 @@ impl Analyser {
         source: &str,
         dialect: &str,
         analysis: DocumentAnalysis,
-        stubs: Option<(
+        sidecar: Option<(
             Vec<super::types::StubCommandDef>,
             Vec<super::types::StubExprDef>,
         )>,
@@ -2340,12 +2342,10 @@ impl Analyser {
         // overlay so analyser / compiler queries see the
         // user-declared stubs as first-class commands (without
         // mutating the global registry).
-        let (overlay_cmds, overlay_exprs) = stubs.unwrap_or_else(|| {
-            super::utils::document_stub_declarations(source, self.file_path.as_deref(), dialect)
+        let sidecar = sidecar.unwrap_or_else(|| {
+            super::utils::scan_sidecar_stubs(self.file_path.as_deref(), dialect)
         });
-        self.declared_commands = Some(super::types::build_declared_surface(&overlay_cmds));
-        self.result.stub_commands = overlay_cmds;
-        self.result.stub_expr_defs = overlay_exprs;
+        self.ingest_stubs(super::utils::scan_document_stubs(source, sidecar));
 
         // Segment with re-segmentation recovery so an unclosed delimiter
         // mid-file doesn't drop later top-level declarations.
@@ -2934,11 +2934,10 @@ impl Analyser {
         // Stub-directive pre-scan + overlay, matching ``analyse`` so command
         // resolution (W123 / W307 / param-trait inference) sees the same stub
         // surface and ``analyse_commands`` stays byte-identical to ``analyse``.
-        let (overlay_cmds, overlay_exprs) =
-            super::utils::document_stub_declarations(source, self.file_path.as_deref(), dialect);
-        self.declared_commands = Some(super::types::build_declared_surface(&overlay_cmds));
-        self.result.stub_commands = overlay_cmds;
-        self.result.stub_expr_defs = overlay_exprs;
+        self.ingest_stubs(super::utils::scan_document_stubs(
+            source,
+            super::utils::scan_sidecar_stubs(self.file_path.as_deref(), dialect),
+        ));
 
         let file_env_pushed = self.seed_file_scope_env(source);
         self.analyse_commands_inner(commands);
@@ -3378,6 +3377,15 @@ impl Analyser {
         out
     }
 
+    /// Install a document's stub declarations: the declared surface every
+    /// query reads, the result's records, and the out-of-block candidates.
+    pub(super) fn ingest_stubs(&mut self, stubs: super::utils::DocumentStubs) {
+        self.declared_commands = Some(super::types::build_declared_surface(&stubs.commands));
+        self.result.stub_commands = stubs.commands;
+        self.result.stub_expr_defs = stubs.expressions;
+        self.stubs_outside_block = stubs.outside_block;
+    }
+
     pub(super) fn run_diagnostic_emitters(&mut self, source: &str, reuse_bindings: bool) {
         // Declared package availability first: every emitter below that asks
         // "is this package available here?" — W120, H301, the W123 widening,
@@ -3430,6 +3438,7 @@ impl Analyser {
         self.flush_objdefine_abort_diagnostics();
         self.emit_lexer_warning_diagnostics();
         self.emit_w116_w117_stub_shadows();
+        self.emit_w153_stubs_outside_block(source);
         self.flush_widget_dispatch_diagnostics(&diag_registry);
         self.flush_tk_geometry_diagnostics();
         self.flush_version_gate_diagnostics();

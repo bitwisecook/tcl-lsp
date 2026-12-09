@@ -2367,11 +2367,7 @@ fn array_index_substitutions(
     {
         return Vec::new();
     }
-    let open = tcl_core_types::naming::scan_var_name_end_with(
-        bytes,
-        dollar + 1,
-        config.var_syntax.name_allows_high_bytes(),
-    );
+    let open = tcl_lexer::bare_var_name_end(bytes, dollar + 1, config.var_syntax);
     if bytes.get(open) != Some(&b'(') {
         return Vec::new();
     }
@@ -2381,6 +2377,7 @@ fn array_index_substitutions(
         open,
         config.array_index,
         config.braced_var,
+        config.var_syntax,
         |start, end| {
             if let (Ok(start), Ok(close)) = (u32::try_from(start), u32::try_from(end - 1)) {
                 substitutions.push(Token::with_content_offset(

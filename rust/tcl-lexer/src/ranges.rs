@@ -116,7 +116,30 @@ pub fn scan_array_index(
     syntax: ArrayIndexSyntax,
     braced_var: BracedVarStyle,
 ) -> ArrayIndexScan {
-    scan_array_index_observed(source, open_parenthesis, syntax, braced_var, |_, _| {})
+    scan_array_index_with_var_syntax(
+        source,
+        open_parenthesis,
+        syntax,
+        braced_var,
+        tcl_dialect::VarSyntax::Tcl,
+    )
+}
+
+pub(crate) fn scan_array_index_with_var_syntax(
+    source: &[u8],
+    open_parenthesis: usize,
+    syntax: ArrayIndexSyntax,
+    braced_var: BracedVarStyle,
+    var_syntax: tcl_dialect::VarSyntax,
+) -> ArrayIndexScan {
+    scan_array_index_observed(
+        source,
+        open_parenthesis,
+        syntax,
+        braced_var,
+        var_syntax,
+        |_, _| {},
+    )
 }
 
 /// Scan an array index while observing complete command substitutions.
@@ -131,6 +154,7 @@ pub fn scan_array_index_observed(
     open_parenthesis: usize,
     syntax: ArrayIndexSyntax,
     braced_var: BracedVarStyle,
+    var_syntax: tcl_dialect::VarSyntax,
     mut observe: impl FnMut(usize, usize),
 ) -> ArrayIndexScan {
     if source.get(open_parenthesis) != Some(&b'(') {
@@ -179,7 +203,7 @@ pub fn scan_array_index_observed(
                     }
                     continue;
                 }
-                position = scan_bare_var_name(source, after_dollar);
+                position = bare_var_name_end(source, after_dollar, var_syntax);
                 if position > after_dollar && source.get(position) == Some(&b'(') {
                     nested_indices += 1;
                     position += 1;
@@ -199,21 +223,18 @@ pub fn scan_array_index_observed(
     }
 }
 
-fn scan_bare_var_name(source: &[u8], mut position: usize) -> usize {
-    while position < source.len() {
-        let byte = source[position];
-        if byte.is_ascii_alphanumeric() || byte == b'_' {
-            position += 1;
-        } else if byte == b':' && source.get(position + 1) == Some(&b':') {
-            position += 2;
-            while source.get(position) == Some(&b':') {
-                position += 1;
-            }
-        } else {
-            break;
-        }
+/// One past the bare variable name at `start` under the selected grammar.
+#[must_use]
+pub fn bare_var_name_end(source: &[u8], start: usize, syntax: tcl_dialect::VarSyntax) -> usize {
+    if syntax == tcl_dialect::VarSyntax::Tcl84 {
+        tcl_core_types::naming::scan_var_name_end_tcl84(source, start)
+    } else {
+        tcl_core_types::naming::scan_var_name_end_with(
+            source,
+            start,
+            syntax.name_allows_high_bytes(),
+        )
     }
-    position
 }
 
 /// Where a `${…}` variable name ends — the result of [`braced_var_name_end`].
@@ -944,6 +965,7 @@ mod tests {
                 2,
                 ArrayIndexSyntax::Tcl9,
                 BracedVarStyle::Tcl9Nesting,
+                tcl_dialect::VarSyntax::Tcl,
                 |start, end| spans.push(&source[start..end]),
             );
             assert_eq!(result.end, ArrayIndexEnd::Closed(source.len()));
@@ -965,6 +987,7 @@ mod tests {
                 2,
                 ArrayIndexSyntax::Tcl9,
                 BracedVarStyle::Tcl9Nesting,
+                tcl_dialect::VarSyntax::Tcl,
                 |start, end| spans.push((start, end)),
             );
             assert!(

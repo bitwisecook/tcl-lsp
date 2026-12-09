@@ -64,6 +64,22 @@ fn source_preserves_tcl_86_surrogates_through_nested_eval() {
     std::fs::remove_file(file).unwrap();
 }
 
+#[test]
+fn tcl84_reads_a_low_byte_variable_prefix_in_words_and_subst() {
+    use tcl_dialect::TclVersion;
+
+    let script = "set م prefix; list $متغير [subst {$متغير}]";
+    for (release, expected) in [
+        (TclVersion::V8_4, "prefixتغير prefixتغير"),
+        (TclVersion::V8_5, "{$متغير} {$متغير}"),
+    ] {
+        let mut interp = Interp::new();
+        interp.set_runtime_version(release);
+        assert_eq!(interp.eval_str(script.as_bytes()), Code::Ok);
+        assert_eq!(interp.result_bytes(), expected.as_bytes());
+    }
+}
+
 /// Evaluate `sheet` and return `(code, result, errorCode)`. `errorCode` is
 /// read from `::errorCode`, which the outermost `eval_str` publishes on an
 /// uncaught error — matching how `catch ... opts; dict get $opts -errorcode`
