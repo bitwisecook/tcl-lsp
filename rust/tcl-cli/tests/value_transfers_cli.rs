@@ -1135,6 +1135,36 @@ fn diag_reads_an_element_no_write_made() {
     assert_eq!(w210_lines(default, "tcl9.0"), [0_u64; 0], "{default}");
 }
 
+/// #2845 with #2879: an existence query under a computed key reads the array
+/// as a whole and is no read before set, so a later read of a literal
+/// element no write made draws W210 on that read alone. Pinned tclsh
+/// 8.4-9.1 run `info exists a($k)` and raise `can't read "a(j)": no such
+/// element in array` at the last line.
+#[test]
+fn diag_reads_an_element_no_write_made_after_a_computed_key_query() {
+    let w210_lines = |source: &str, dialect: &str| -> Vec<u64> {
+        diagnostics_at(source, dialect, &[])
+            .into_iter()
+            .filter_map(|(line, _, code)| (code == "W210").then_some(line))
+            .collect()
+    };
+    for dialect in ["tcl8.6", "tcl9.0"] {
+        for (query, expected) in [
+            ("info exists a($k)", &[4][..]),
+            ("set e [info exists a($k)]", &[4]),
+            ("if {[info exists a($k)]} {}", &[4]),
+        ] {
+            let source =
+                format!("proc p {{k}} {{\n    set a(x) 1\n    {query}\n    puts $a(j)\n}}\np x\n");
+            assert_eq!(
+                w210_lines(&source, dialect),
+                expected,
+                "{dialect}: {source}"
+            );
+        }
+    }
+}
+
 /// The reporter's follow-up in #2576: `ldset`'s `upvar` target is a loop
 /// variable over the list it is handed, so the call may write any variable of
 /// `infoErrorProc`, and W210 is silent for the whole procedure — at
