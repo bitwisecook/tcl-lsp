@@ -1,0 +1,22 @@
+100/2118 differing=0
+200/2118 differing=0
+300/2118 differing=0
+400/2118 differing=0
+500/2118 differing=0
+600/2118 differing=0
+700/2118 differing=0
+800/2118 differing=0
+900/2118 differing=0
+1000/2118 differing=0
+1100/2118 differing=0
+1200/2118 differing=0
+1300/2118 differing=0
+1400/2118 differing=0
+1500/2118 differing=0
+1600/2118 differing=0
+1700/2118 differing=0
+1800/2118 differing=0
+1900/2118 differing=0
+2000/2118 differing=0
+2100/2118 differing=0
+{"base": "/tmp/claude-0/s/428506627600/scratchpad/bin/tcl-ci-base-2268", "fix": "/tmp/claude-0/s/428506627600/scratchpad/bin/tcl-ci-fix-2259c", "files": 2118, "diag_differs": 0, "opt_differs": 0}
