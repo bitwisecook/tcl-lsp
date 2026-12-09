@@ -124,10 +124,13 @@ fn loop_blocks(
 /// blocks whose SSA definitions name it — a cell update, a write a
 /// substitution makes, a binder, a destructuring target, an opaque
 /// statement's or an arm marker's may-definition, a procedure's write the
-/// call states — and, as unseen, a call to code the module cannot see in the
-/// blocks ([`crate::ssa::is_unseen_call_marker`]), a write to a computed
-/// name in the function ([`crate::dynamic_names::DynamicNameBarrier`]), and
-/// a callback script or variable trace of the module that names it.
+/// call states — and, as unseen, code the module cannot see running in the
+/// blocks, a write to a computed name in the function, and a callback script
+/// or variable trace of the module that names it. The unseen code is read
+/// under [`Policy::Sound`], the one diagnostic that does: the verdict claims
+/// that nothing writes the name, and no per-name abstention answers a
+/// command in a procedure that reaches the frame with `uplevel 1`
+/// (`docs/design/compiler/unseen-effects.md`).
 fn loop_writes(
     fu: &crate::compilation_unit::FunctionUnit,
     blocks: &HashSet<crate::cfg::BlockId>,
@@ -139,17 +142,15 @@ fn loop_writes(
         .iter()
         .filter_map(|block| fu.ssa.blocks.get(block))
         .flat_map(|block| &block.statements);
-    let mut definitions = 0;
-    let mut unseen = fu.dynamic_names.writes || module.may_write(var);
-    for statement in statements {
-        if symbol.is_some_and(|symbol| statement.defs.contains_key(&symbol)) {
-            definitions += 1;
-        }
-        unseen |= crate::ssa::is_unseen_call_marker(&statement.statement);
-    }
+    let definitions = statements
+        .filter(|statement| symbol.is_some_and(|symbol| statement.defs.contains_key(&symbol)))
+        .count();
+    let unseen_code = fu.unseen_effects.view(Policy::Sound);
     crate::analyser::bounds_checks::LoopWrites {
         definitions,
-        unseen,
+        unseen: unseen_code.may_write_by_name()
+            || module.may_write(var)
+            || unseen_code.runs_in(blocks),
     }
 }
 
