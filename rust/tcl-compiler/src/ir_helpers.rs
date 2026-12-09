@@ -1035,6 +1035,11 @@ pub(crate) struct VariableReadEffects {
 /// so `proc p {} {set x 1; if {[info exists x]} {puts yes}}` had `set x 1`
 /// removed and stopped printing `yes` (#2132), and one observed only by a
 /// nested `[unset x]` was removed until the unset raised.
+///
+/// A name word whose key alone substitutes (`[info exists a($k)]`) reads the
+/// array `a`, which the SSA fans over every element it knows, as it does for
+/// `$a($k)`; otherwise `return [info exists a($k)]` left `set a(x) 1` unread
+/// (#2268).
 #[must_use]
 pub(crate) fn variable_read_effects_from_commands<'a>(
     commands: impl IntoIterator<Item = &'a Vec<CommandWord>>,
@@ -1053,13 +1058,29 @@ pub(crate) fn variable_read_effects_from_commands<'a>(
         let projection = registry
             .variable_read_projection(InvocationWords::structured(head.invocation_word(), &args));
         out.opaque |= projection.opaque_variable_frame;
-        for name in projection.literal_names {
+        let arrays = projection
+            .unnamed_argument_indices
+            .iter()
+            .filter_map(|&index| words.get(index + 1).and_then(computed_key_array))
+            .map(str::to_owned);
+        for name in projection.literal_names.into_iter().chain(arrays) {
             if !out.names.contains(&name) {
                 out.names.push(name);
             }
         }
     }
     out
+}
+
+/// The array a substituted name word names an element of when only its key
+/// substitutes: `a($k)` is some element of `a`, while `$n` or `a$i(k)` may
+/// name any variable.
+fn computed_key_array(word: &CommandWord) -> Option<&str> {
+    if word.expanded || word.braced_literal {
+        return None;
+    }
+    let (array, _) = crate::naming::split_element_ref(&word.text)?;
+    (!array.is_empty() && !array.contains(['$', '[', '\\'])).then_some(array)
 }
 
 /// The variables a recovered command destroys — the targets of a

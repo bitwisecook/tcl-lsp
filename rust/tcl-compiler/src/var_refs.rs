@@ -967,16 +967,20 @@ fn scan_var_read_role_names(
                 prev_is_sep = true;
             }
             _ => {
-                let text = source_map.token_text(*tok);
+                // Spelt as the segmenter spells it, so a substitution keeps
+                // its `$` / `[…]`: `a($k)` is an element of `a` under a
+                // computed key, not the element whose key is the literal `k`
+                // (#2268).
+                let piece = crate::segmenter::word_piece(&source_map, *tok);
                 if prev_is_sep {
-                    words.push((text.to_owned(), tok.kind == TokenType::Str));
+                    words.push((piece, tok.kind == TokenType::Str));
                 } else if let Some(last) = words.last_mut() {
-                    last.0.push_str(text);
+                    last.0.push_str(&piece);
                     // A second token in the word means it is not a single
                     // brace-quoted literal.
                     last.1 = false;
                 } else {
-                    words.push((text.to_owned(), tok.kind == TokenType::Str));
+                    words.push((piece, tok.kind == TokenType::Str));
                 }
                 prev_is_sep = false;
             }
@@ -1232,6 +1236,35 @@ mod tests {
         let mut scanner = VarReferenceScanner::new(VarScanOptions::default());
         let vars = scanner.scan_word("$arr(idx)", &reg);
         assert!(vars.contains("arr"), "should find array base name");
+    }
+
+    /// #2268: a name-role read under a computed key reads the array, which
+    /// the SSA fans over its known elements, as `$a($k)` does; it never names
+    /// the element whose key is the substitution's own spelling.
+    #[test]
+    fn a_computed_key_name_role_read_reads_the_array() {
+        let reg = default_registry();
+        let mut scanner = VarReferenceScanner::new(VarScanOptions {
+            include_var_read_roles: true,
+            element_qualified: true,
+            ..Default::default()
+        });
+        for word in [
+            "[info exists a($k)]",
+            "[info exists a(${k})]",
+            "[info exists a([lindex x 0])]",
+            "[set a($k)]",
+            "$a($k)",
+        ] {
+            let vars = scanner.scan_word(word, &reg);
+            assert!(vars.contains("a"), "{word}: {vars:?}");
+            assert!(
+                !vars.iter().any(|name| name.starts_with("a(")),
+                "{word}: {vars:?}"
+            );
+        }
+        let literal = scanner.scan_word("[info exists a(y)]", &reg);
+        assert!(literal.contains("a(y)"), "{literal:?}");
     }
 
     // A value-body word (a `set` value, a `foreach` list arg, …) may carry an

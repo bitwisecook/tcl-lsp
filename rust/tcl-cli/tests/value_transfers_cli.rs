@@ -2302,3 +2302,61 @@ fn opt_folds_format_g_whatever_tcl_precision_holds() {
         rewrite_behaves_alike(source, series, &tclsh);
     }
 }
+
+/// #2268: a read under a computed key (`[info exists a($k)]`, `[set
+/// a($k)]`, `$a($k)`) or of the whole array (`array get a`, `parray a`) may
+/// observe every element bound where it runs, so the `set a(x) 1` before it
+/// is used — in a statement's words, a condition, or a `return`, `foreach`
+/// or `switch` word: `tcl diag` reports no W211 and `tcl opt` keeps the
+/// store, so every rewrite prints what tclsh prints. A literal key the program never
+/// stores, `a(y)`, observes no other element: W211 still reports `a(x)`, and
+/// `tcl opt` agrees and drops the store.
+#[test]
+fn a_computed_key_or_whole_array_read_uses_every_element() {
+    let reads = [
+        "if {[info exists a($k)]} {puts yes} else {puts no}",
+        "puts [info exists a($k)]",
+        "if {[info exists a(${k})]} {puts yes}",
+        "if {[info exists a([lindex x 0])]} {puts yes}",
+        "return [info exists a($k)]",
+        "return [set a($k)]",
+        "foreach v [info exists a($k)] {puts $v}",
+        "switch [info exists a($k)] {1 {puts yes} default {puts no}}",
+        "puts [set a($k)]",
+        "puts $a($k)",
+        "set v $a($k); puts $v",
+        "puts [array get a]",
+        "puts [array names a]",
+        "puts [array size a]",
+        "parray a",
+    ];
+    let tclshs = tclshs_from("8.4");
+    for read in reads {
+        let source = format!("proc p {{k}} {{ set a(x) 1; {read} }}\nputs [p x]\n");
+        let found = diagnostics_at(&source, "tcl8.6", &[]);
+        assert!(
+            !found.iter().any(|(_, _, code)| code == "W211"),
+            "the read uses `a(x)`: {found:?}\n{source}"
+        );
+        for (series, tclsh) in &tclshs {
+            let optimised = rewrite_behaves_alike(&source, series, tclsh);
+            assert!(
+                optimised.contains("set a(x) 1"),
+                "tcl{series}:\n{optimised}"
+            );
+        }
+    }
+    let control =
+        "proc p {} { set a(x) 1; if {[info exists a(y)]} {puts yes} else {puts no} }\np\n";
+    assert!(
+        diagnostics_at(control, "tcl8.6", &[]).contains(&(1, 17, "W211".to_owned())),
+        "{control}"
+    );
+    for (series, tclsh) in &tclshs {
+        let optimised = rewrite_behaves_alike(control, series, tclsh);
+        assert!(
+            !optimised.contains("set a(x) 1"),
+            "tcl{series}:\n{optimised}"
+        );
+    }
+}
