@@ -306,14 +306,68 @@ fn w105_reaches_bodies_written_inside_a_command_substitution() {
     set ok [eval {puts $x}]
     set u [uplevel 1 "puts $x"]
     set u [interp eval {} "puts $x"]
-    set ok [catch "puts $x"]
-    set ok [proc p {} "puts $x"]
-    set ok [namespace eval ns "puts $x"]
-    set ok [foreach i $x "puts $i"]
+    set c [catch "puts $x"]
+    set p [proc p {} "puts $x"]
+    set n [namespace eval ns "puts $x"]
+    set f [foreach i $x "puts $i"]
     eval "puts $x"
 }
 "#;
-    assert_eq!(w105_lines(source), vec![1, 2, 3, 4, 5, 6, 7, 11, 12, 17]);
+    assert_eq!(
+        w105_lines(source),
+        vec![1, 2, 3, 4, 5, 6, 7, 11, 12, 13, 14, 15, 16, 17]
+    );
+}
+
+#[test]
+fn w105_reaches_bodies_owned_by_hook_handlers() {
+    let source = r#"proc a {x body} {
+    proc p {} "puts $x"
+    namespace eval ns "puts $x"
+    foreach i $x "puts $i"
+    switch $x a "puts $x"
+    catch "puts $x"
+    oo::define C "method m {} {}; puts $x"
+    set y [proc p {} "puts $x"]
+    set y [namespace eval ns "puts $x"]
+    set y [foreach i $x "puts $i"]
+    set y [switch $x a "puts $x"]
+    set y [catch "puts $x"]
+    proc q {} {puts $x}
+    proc q {} $body
+    proc q {} [list puts $x]
+    foreach i $x {puts $i}
+    catch {puts $x} msg
+    switch $x {a {puts $x}}
+    namespace eval ns {puts $x}
+}
+"#;
+    assert_eq!(w105_lines(source), vec![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+}
+
+#[test]
+fn w105_brace_fix_only_where_the_body_runs_in_its_own_frame() {
+    for (source, fixed) in [
+        ("catch \"puts $x\"\n", true),
+        ("foreach i $l \"puts $i\"\n", true),
+        ("uplevel 1 \"puts $x\"\n", false),
+        ("uplevel 1 \"set count 0\"\n", true),
+        ("set s [eval \"puts $x\"]\n", true),
+        ("proc p {} \"puts hi\"\n", true),
+        ("proc p {} \"puts $x\"\n", false),
+        ("namespace eval ns \"puts $x\"\n", false),
+        ("after 10 \"puts $x\"\n", false),
+        ("set y [proc p {} \"puts $x\"]\n", false),
+    ] {
+        let result = Analyser::new().analyse(source, "tcl8.6");
+        let w105: Vec<_> = result
+            .diagnostics
+            .iter()
+            .filter(|d| d.code == DiagCode::W105)
+            .collect();
+        assert_eq!(w105.len(), 1, "{source:?}: {:?}", result.diagnostics);
+        assert_eq!(!w105[0].fixes.is_empty(), fixed, "{source:?}");
+    }
 }
 
 #[test]

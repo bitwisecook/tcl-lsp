@@ -50,6 +50,9 @@ pub(in crate::analyser) struct BodyPosition<'a> {
     pub index: usize,
     /// The body word's lexical fragments; empty when the caller has none.
     pub fragments: &'a [crate::segmenter::WordFragment],
+    /// Whether the body runs at once in the frame it is written in
+    /// (`BodyKind::Plain`), so bracing it keeps what its variables name.
+    pub same_frame: bool,
 }
 
 impl Analyser {
@@ -170,15 +173,24 @@ for clarity and to prevent accidental substitution. \
 Use braces: {{ \u{2026} }}"
             )
         };
+        let diagnostic = crate::analyser::types::Diagnostic::new(
+            DiagCode::W105,
+            body_tok.span,
+            message,
+            severity,
+        );
+        // A substituting body that runs in another frame or later (`proc`,
+        // `namespace eval`, `after`, `bind`) reads its variables there once
+        // braced, so the brace edit would change which variables it reads:
+        // report it without the edit.
+        if has_substitution && !body.same_frame {
+            self.result.diagnostics.push(diagnostic);
+            return;
+        }
         let (fix_span, new_text) = self.w105_brace_wrap(body, body_text, body_tok);
-        self.result.diagnostics.push(
-            crate::analyser::types::Diagnostic::new(
-                DiagCode::W105,
-                body_tok.span,
-                message,
-                severity,
-            )
-            .with_fixes(vec![super::types::CodeFix {
+        self.result
+            .diagnostics
+            .push(diagnostic.with_fixes(vec![super::types::CodeFix {
                 span: fix_span,
                 new_text,
                 description: "Wrap code block in braces".to_string(),
@@ -186,8 +198,7 @@ Use braces: {{ \u{2026} }}"
                 // command byte-identically; bracing one that substitutes
                 // removes a round of substitution by design.
                 safety: super::helpers::brace_wrap_fix_safety(trimmed, has_substitution),
-            }]),
-        );
+            }]));
     }
 
     /// The W105 brace-wrap edit: the whole written word

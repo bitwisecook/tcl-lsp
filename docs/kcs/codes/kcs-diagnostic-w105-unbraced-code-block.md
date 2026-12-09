@@ -14,7 +14,8 @@ default
 ## Question
 
 Why does the analyser warn about an unbraced script argument to `eval`,
-`uplevel`, `if`, or `while`?
+`uplevel`, `if`, `while`, `proc`, `foreach`, `catch`, or another command that
+runs a script?
 
 ## Why
 
@@ -28,6 +29,12 @@ and stays a Warning.
 
 The check applies wherever the command is written, including inside a `[...]`
 command substitution: `set s [eval "puts $x"]` is flagged like `eval "puts $x"`.
+It covers every script argument the command spec declares, whichever part of the
+analyser walks that body: `proc p {} "puts $x"`, `namespace eval ns "…"`,
+`foreach i $l "…"`, `switch $x a "…"` and `catch "…"` are flagged like `eval`.
+For `proc` the quoted body is substituted once, when the procedure is defined,
+and the result is the code that runs on every call; to build a body from values
+on purpose, use `[list …]` or a variable.
 
 ## Symptoms
 
@@ -38,7 +45,8 @@ command substitution: `set s [eval "puts $x"]` is flagged like `eval "puts $x"`.
   { … }", or, for the Error case, "Code block argument to 'eval' is not braced
   and contains substitutions — risk of double substitution. Use braces:
   { … }".
-- A **Wrap code block in braces** quick fix on the diagnostic.
+- A **Wrap code block in braces** quick fix on the diagnostic, where bracing
+  keeps the meaning (see below).
 
 ## Example that triggers it
 
@@ -65,6 +73,14 @@ script may begin with `+` to append (Tk `bind tag sequence +[list …]`,
 `canvas bind`, `text tag bind`), `+` followed by one command substitution is
 treated the same way. Anywhere else the `+` is ordinary script text:
 `eval +[build]` substitutes the built script a second time and is flagged.
+
+The quick fix is offered only where the braced body still reads the same
+variables: a body that runs at once in the frame it is written in (`eval`,
+`if`, `catch`, `foreach`, …), or one with no substitution at all. A
+substituting body that runs in another frame or later — `proc`, `namespace
+eval`, `uplevel`, `after`, `bind` — is reported without the fix, because once
+braced its `$var` would be read in that other frame (`uplevel 1 "set n $n"`
+would read the caller's `n`, not this one's).
 
 ## How to suppress
 
