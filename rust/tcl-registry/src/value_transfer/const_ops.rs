@@ -362,7 +362,7 @@ impl TargetSemantics {
             numerals,
             character_model,
             byte_strings: release.map(TclVersion::byte_string_encoding),
-            source_utf8: release.is_some_and(|v| v >= TclVersion::V9_0),
+            source_utf8: release.is_some_and(TclVersion::reads_source_as_utf8),
             quotes_leading_hash: release.map(|v| v >= TclVersion::V8_5),
             spelling: release.map(|_| NumberSpelling::of_profile(profile)),
             precision_written: false,

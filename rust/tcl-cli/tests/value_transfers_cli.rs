@@ -2265,3 +2265,66 @@ fn opt_folds_format_g_whatever_tcl_precision_holds() {
         rewrite_behaves_alike(source, series, &tclsh);
     }
 }
+
+/// `script` run from a file under `tclsh` in the C locale, whose system
+/// encoding (`iso8859-1`) Tcl 8.4–8.6 read a script in: its exit code and
+/// the bytes it printed.
+fn run_tclsh_in_c_locale(tclsh: &str, script: &str) -> (Option<i32>, Vec<u8>) {
+    let path = std::env::temp_dir().join(format!(
+        "value-transfers-cli-c-locale-{}-{:x}.tcl",
+        std::process::id(),
+        script.bytes().fold(0u64, |hash, byte| hash
+            .wrapping_mul(31)
+            .wrapping_add(u64::from(byte)))
+    ));
+    std::fs::write(&path, script).expect("write the script");
+    let output = Command::new(tclsh)
+        .arg(&path)
+        .env("LC_ALL", "C")
+        .env("LANG", "C")
+        .output()
+        .expect("run tclsh");
+    let _ = std::fs::remove_file(&path);
+    (output.status.code(), output.stdout)
+}
+
+/// #2129, #2248: Tcl 8.4–8.6 read a script in `encoding system`, so under
+/// `iso8859-1` a non-ASCII value written into the source reads back as its
+/// UTF-8 bytes, where the program computed one character (`format %c 233`
+/// prints the byte E9, `puts é` the bytes C3 A9). A rewrite under a target
+/// that reads source so (an 8.x release, or `tcl`, which names none) keeps
+/// a computed non-ASCII value out of the source; 9.0 reads UTF-8 and folds.
+#[test]
+fn a_non_ascii_value_stays_out_of_source_a_release_decodes_by_locale() {
+    let witnesses = [
+        "set s [format %c 233]; puts $s",
+        "proc p {} {set s [format %c 233]; return $s}; puts [p]",
+        "puts [string repeat \\u00e9 2]",
+        "puts [list \\u00e9 a]",
+        "puts [lindex [list \\u00e9 a] 0]",
+    ];
+    for source in witnesses {
+        let source = format!("{source}\n");
+        let release_less = statements_of(&opt_under(&source, ""));
+        assert!(release_less.is_ascii(), "tcl:\n{source}---\n{release_less}");
+        for (series, tclsh) in tclshs_from("8.4") {
+            let optimised = statements_of(&opt_under(&source, series));
+            if series < "9.0" {
+                assert!(
+                    optimised.is_ascii(),
+                    "tcl{series}:\n{source}---\n{optimised}"
+                );
+            }
+            let original = run_tclsh_in_c_locale(&tclsh, &source);
+            for rewrite in [&optimised, &release_less] {
+                assert_eq!(
+                    original,
+                    run_tclsh_in_c_locale(&tclsh, rewrite),
+                    "tclsh{series}:\n{source}---\n{rewrite}"
+                );
+            }
+        }
+    }
+    let folded = statements_of(&opt_under("set s [format %c 233]; puts $s\n", "9.0"));
+    assert!(folded.contains("puts \u{e9}"), "{folded}");
+}
