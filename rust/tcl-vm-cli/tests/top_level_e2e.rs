@@ -526,3 +526,53 @@ foreach v {1e-320 1e-400 1e400} {
         ),
     );
 }
+
+/// A double a computation holds is its own value, which 8.4 reads without
+/// its spelling: `lsort`/`lsearch -real` and `binary format` take the
+/// subnormal `1e-300 * 1e-20` and the exact `0.1 + 0.2`, and refuse only
+/// what a list or string read has spelled. Measured on tclsh 8.4.20–9.1.0.
+#[test]
+fn a_held_double_is_read_without_its_spelling() {
+    let script = r#"set d [expr {1e-300 * 1e-20}]
+foreach s {
+    {lsort -real [list $d 1]}
+    {lsearch -exact -real [list $d 1] 1}
+    {lsearch -exact -real [list 1 2] $d}
+    {lsearch -sorted -real [list $d 1] 1}
+    {string length [binary format d $d]}
+    {string length [binary format d2 [list $d 1]]}
+    {string length [binary format d1 [expr {1e-300 * 1e-20}]]}
+    {binary scan [binary format d [expr {0.1 + 0.2}]] H* h; set h}
+} {
+    set rc [catch $s r]
+    puts "$s | $rc $r"
+}
+set e [expr {1e-300 * 1e-20}]
+string length $e
+puts "spelled | [catch {lsort -real [list $e 1]} r] $r"
+"#;
+    let answers = |sorted: &str, d1: &str, spelled: &str| {
+        format!(
+            r"lsort -real [list $d 1] | 0 {sorted}
+lsearch -exact -real [list $d 1] 1 | 0 1
+lsearch -exact -real [list 1 2] $d | 0 -1
+lsearch -sorted -real [list $d 1] 1 | 0 1
+string length [binary format d $d] | 0 8
+string length [binary format d2 [list $d 1]] | 0 16
+string length [binary format d1 [expr {{1e-300 * 1e-20}}]] | {d1}
+binary scan [binary format d [expr {{0.1 + 0.2}}]] H* h; set h | 0 343333333333d33f
+spelled | {spelled}
+"
+        )
+    };
+    let refused = "1 floating-point value too large to represent";
+    let tcl84 = answers("9.99988867183e-321 1", refused, refused);
+    assert_releases(&["8.4"], script, false, (&tcl84, "", 0));
+    let later = answers("1e-320 1", "0 8", "0 1e-320 1");
+    assert_releases(
+        &["8.5", "8.6", "9.0", "9.1"],
+        script,
+        false,
+        (&later, "", 0),
+    );
+}

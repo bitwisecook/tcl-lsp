@@ -31,7 +31,7 @@
 
 use core::cmp::Ordering;
 
-use tcl_syntax::value::ValueError;
+use tcl_syntax::value::{ValueError, ValueOps};
 
 use crate::string::{self, utf8_char_at};
 
@@ -84,14 +84,15 @@ pub fn parse_real(b: &[u8]) -> Option<f64> {
     core::str::from_utf8(b).ok()?.trim().parse::<f64>().ok()
 }
 
-/// The error `syntax`'s double read raises for a `-real` key or pattern it
-/// refuses for its range: 8.4's `floating-point value too large to
-/// represent` ([`tcl_syntax::number::refused_range_double`]). `None` for any
-/// other.
-#[must_use]
-pub fn real_range_error(b: &[u8], syntax: tcl_dialect::NumberSyntax) -> Option<ValueError> {
-    let text = core::str::from_utf8(b).ok()?;
-    tcl_syntax::number::refused_range_double(text, syntax).map(ValueError::float_range)
+/// The range refusal `ops`'s double read (`Tcl_GetDoubleFromObj`) makes of a
+/// `-real` key or pattern: 8.4's `floating-point value too large to
+/// represent` for the spelling `1e-320`, though not for the double a
+/// computation holds. `None` for any other read.
+pub fn real_range_error<O: ValueOps>(ops: &mut O, value: &O::Value) -> Option<ValueError> {
+    match ops.as_double(value) {
+        Err(error @ ValueError::FloatRange(..)) => Some(error),
+        _ => None,
+    }
 }
 
 /// Dictionary comparison (`lsort -dictionary`): case-insensitive, with embedded
