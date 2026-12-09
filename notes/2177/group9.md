@@ -29,8 +29,9 @@ top level.
 
 8.6 `string match`: `TclStringMatchObj` reads UTF-16 units for a string-typed
 or untyped subject, `Tcl_StringCaseMatch` (UCS4) otherwise; compiled
-`INST_STR_MATCH` reads units only when an operand is string-typed. Neither
-engine models that type split (residual).
+`INST_STR_MATCH` reads units only when an operand is string-typed. Modelled
+after Codex's second P2 on #2842 (below); runtime/rust sees the string type
+only for lists (residual).
 
 ## Fixed on the branch
 
@@ -44,7 +45,9 @@ captures, result rebuilt from units), 8.5 string reverse.
 - tclvm and runtime/rust have no `case` command on 8.4–8.6 (`invalid command
   name "case"`; tclsh 8.4.20–8.6.18 run it). Shared `case::select` serves only
   the folder. Not fixed here.
-- 8.6 untyped `string match` subject reads scalars in tclsh; engines read units.
+- runtime/rust tracks string type only for lists (`list::is_string_typed`):
+  a plain string a character read made a string still reads by scalars in
+  its compiled 8.6 `string match`, where tclsh reads units.
 - `info`/`namespace` name patterns still glob by scalars on 8.4/8.5.
 - C58, C22, C64, C66, C67 unchanged.
 - tclvm does not compile `string is CLASS` nested in another command's words
@@ -72,3 +75,24 @@ captures, result rebuilt from units), 8.5 string reverse.
 - Note for scripting probes: a heredoc through the tool turned `Ａ` into
   the raw character; 8.x then read it as three Latin-1 chars. Generate Tcl
   probes with escapes from Python (chr(92)).
+- Codex P2 #2 on #2842 (exec.rs STR_MATCH): passing the unit model
+  unconditionally read a pure string by units in compiled 8.6 matching
+  (`proc m s {string match a?b $s}; m "a${g}b"` is 1 in tclsh 8.6.18). Real.
+  Fix: `INST_STR_MATCH` reads units (`string_case_match_in`) only for a
+  string-typed operand, else as `Tcl_StringCaseMatch` (`utf_case_match_in`),
+  in tclvm's `STR_MATCH` and runtime/rust's compiled hook; the command form's
+  shared owner `tcl_cmd_core::string::string_match` reads units for an
+  untyped-or-string subject, else `utf_case_match_in` (a list subject was
+  read by units). The engines' own `string match` fallbacks are unreachable
+  (`dispatch_canon_in` answers `match`), left unchanged. Measured, 8.6.18
+  stdin: fresh `$t`, compiled `a?b`/`a??b` `1 0`, command `0 1`; list `$l`
+  command `1 0`; 9.x `1 0` throughout; 8.4/8.5 `0 0`. 8.6 file mode reads the
+  compiled `$t` match `0 1` (top level uncompiled; `$t` built as a string).
+- tclvm does not compile `string match` nested in another command's words
+  either: `lappend out [string match a?b $t]` gave the command's `0 1` on
+  8.6 with the fix; `set m [string match a?b $t]` gives `1 0`. The tclvm
+  witness uses `set` words.
+- Registry folding (`value_transfer` builtins call the shared owner, whose
+  `ValueOps::is_untyped_or_string` defaults to false) now reads as compiled
+  `INST_STR_MATCH` reads two literals: `Tcl_StringCaseMatch`. 8.6.18 reads
+  `"a\U0001D11Eb"` as `a<U+FFFD>b` (length 3), so `\U` literals do not split.

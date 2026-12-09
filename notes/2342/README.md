@@ -59,3 +59,10 @@ Owner: group 2 agent.
 ## Separate finding: tcl-spectcl cache test interaction (not this issue)
 
 Under plain `cargo test -p tcl-spectcl --lib`, `evaluated_rows_replay_templated_packs_and_respect_trust` sees unexpected entries in its redirected cache dir (`cache.rs:1200`, `assert!(cache_dir.entries().is_empty())`). The likely cause is a test elsewhere in the crate that loads a pack through the process-global cache without holding `REDIRECT_LOCK`. nextest isolates each test, so CI doesn't see it.
+
+## Merged rust after #2821 (39ff6a4248)
+
+- 2342 tcl-cmd-core exit 0 206 passed 0 failed
+- 2342 tcl-vm exit 0 1752 passed 0 failed
+- 2342 tcl-cshim exit 0 104 passed 0 failed
+- 2342 tcl-engine-tclvm exit 0 38 passed 0 failed
