@@ -300,31 +300,32 @@ correctness payoff (every procedure without a trailing `return`, which
 idiomatic Tcl leans on heavily) disproportionate to how the case was
 found — auditing existence-read positions. Tracked as #2264.
 
-## Open — a procedure that calls one defined after it has no transfer summary
+## Open — a forward call keeps the unseen marker where the load may run its caller early
 
-A procedure's transfer summary (`interprocedural/transfer.rs`)
-says what a call to it does to its caller's places; a caller's lattice
-applies it, and without one the call widens every place it may write. A
-procedure has none when it reaches code the module cannot see, and the flow
-graph marks a call to a procedure the file defines *later* as exactly that:
-the source-order timeline gives the call the unseen-call marker
-(`SyntheticMarker::UnseenCall`), since at the definition the callee is not
-yet bound. So in
+A procedure's transfer summary (`interprocedural/transfer.rs`) says what a
+call to it does to its caller's places; without one the call widens every
+place it may write. A body runs only once its procedure is invoked, so its
+command bindings are the source-order timeline's from the first statement at
+which the load may run it (`DefinitionReach::body_runs_after`, read from the
+eager-invocation owner in `interprocedural/eager.rs`), or from the end of
+the load where only a callback runs it (#2407). In
 
 ```tcl
 proc twice {name} {upvar 1 $name w; bump w; bump w}
 proc bump {name} {upvar 1 $name v; incr v}
 ```
 
-`twice` has no summary, where with `bump` defined first it has one, its
-place bound afterwards; mutual recursion therefore never summarises, while
-a procedure that calls itself does. The answer is sound — the call keeps
-the widening every call to unseen code has — and only precision is lost.
+`twice` calls `::bump` and has a summary, and procedures defined back to
+back summarise under mutual recursion. The call keeps the unseen-call marker
+(`SyntheticMarker::UnseenCall`), and the caller its widening, where the load
+may run the caller before the callee's definition (by name, or by code no
+name shows), where the caller's definition is one the load may not surely run
+(nested, conditional), and in a module with any trace or any rebound builtin,
+whose callbacks or typed statements the eager walk does not see.
 
-Why it has not been done: the marker is the flow graph's source-order rule
-for every caller, not the summary's, and a procedure body runs after the
-whole file in the ordinary case; reading a forward call as a call to the
-procedure the file defines is a change to that rule, with its own witnesses.
+Why the rest has not been done: those three cases need the eager owner to
+see trace callbacks and the commands a rebound builtin's typed statement
+runs; the rule is the definition point until it does.
 
 ## Open — an embedded call whose result its statement needs leaves its places unknown
 

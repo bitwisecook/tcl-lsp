@@ -2001,10 +2001,12 @@ impl SourceBindingTimeline {
         }
     }
 
-    /// States a procedure may enter after its defining command at
-    /// `definition_span` has run.
+    /// States a procedure body may enter when it first runs after source
+    /// position `after`: its defining command's start, or a later point
+    /// before which the load cannot invoke it
+    /// ([`crate::interprocedural::DefinitionReach::body_runs_after`]).
     ///
-    /// Source snapshots before that definition are deliberately excluded: a
+    /// Source snapshots before that point are deliberately excluded: a
     /// later `proc eval` has replaced the builtin before a later `proc p`
     /// first becomes callable. The source suffix and final post-state retain
     /// temporary and terminal transitions that occur after `p` is available.
@@ -2012,7 +2014,7 @@ impl SourceBindingTimeline {
     /// without replaying the module's earlier historical observations.
     pub(crate) fn entry_after(
         &self,
-        definition_span: tcl_lexer::Span,
+        after: u32,
         module: &ModuleCommandBindings,
     ) -> Option<ModuleCommandBindings> {
         let post = self.post.as_ref()?;
@@ -2039,7 +2041,7 @@ impl SourceBindingTimeline {
             snapshots.reverse();
             snapshots
         });
-        let next = suffixes.partition_point(|(start, _)| *start <= definition_span.start());
+        let next = suffixes.partition_point(|(start, _)| *start <= after);
         let mut entry = suffixes.get(next).map_or(post, |(_, state)| state).clone();
         let mut boundary = module.clone();
         boundary.bindings = Arc::clone(&module.root_boundary_bindings);

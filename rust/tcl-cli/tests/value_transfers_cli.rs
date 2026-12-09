@@ -1610,6 +1610,50 @@ fn o103_summary_path_folds_a_computed_return() {
     assert!(summary.contains("return shape: const('foo')"), "{summary}");
 }
 
+/// A procedure that calls one the file defines later has a transfer summary
+/// where the load cannot run it first, so `tcl opt` folds `puts [c]` to the
+/// `puts 2` it gives with the callee defined first (#2407); the original and
+/// the optimised program print `2` under every release. Where `update` runs
+/// a stored callback that calls `c` before `bump` exists, the first `twice x`
+/// fails inside `catch`, and tclsh prints `0` and then `2`: nothing folds.
+#[test]
+fn opt_folds_through_a_call_to_a_procedure_defined_later() {
+    let source = "proc twice {name} {upvar 1 $name w; bump w; bump w}\n\
+        proc bump {name} {upvar 1 $name v; incr v}\n\
+        proc c {} {set x 0; twice x; return $x}\nputs [c]\n";
+    let tclshs = tclshs_from("8.4");
+    for series in RELEASES {
+        let optimised = statements_of(&opt_under(source, series));
+        assert!(optimised.contains("puts 2"), "tcl{series}: {optimised}");
+        for (_, tclsh) in tclshs.iter().filter(|(found, _)| *found == series) {
+            for text in [source, optimised.as_str()] {
+                assert_eq!(
+                    run_tclsh(tclsh, text),
+                    Some((true, "2\n".to_owned())),
+                    "tclsh{series}:\n{text}"
+                );
+            }
+        }
+    }
+    let early = "proc twice {name} {upvar 1 $name w; bump w; bump w}\n\
+        proc c {} {set x 0; catch {twice x}; return $x}\n\
+        after 0 {puts [c]}\nupdate\n\
+        proc bump {name} {upvar 1 $name v; incr v}\nputs [c]\n";
+    for series in RELEASES {
+        let optimised = statements_of(&opt_under(early, series));
+        assert!(optimised.contains("return $x"), "tcl{series}: {optimised}");
+        for (_, tclsh) in tclshs.iter().filter(|(found, _)| *found == series) {
+            for text in [early, optimised.as_str()] {
+                assert_eq!(
+                    run_tclsh(tclsh, text),
+                    Some((true, "0\n2\n".to_owned())),
+                    "tclsh{series}:\n{text}"
+                );
+            }
+        }
+    }
+}
+
 /// `tcl explore --show sccp` prints what `bump n` leaves in `::p`'s `n` as
 /// `const(2)`, the call applying `bump`'s summary.
 #[test]
