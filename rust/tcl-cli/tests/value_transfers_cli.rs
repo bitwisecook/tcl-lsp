@@ -3009,3 +3009,67 @@ fn sharedvar_writes_survive_diag_and_opt() {
         assert!(!optimised.contains("O109"), "{label}: {optimised}");
     }
 }
+
+/// `tcl opt` folds a call to a procedure only where the callee is proved to
+/// reach its `return` (#2390): an unset read in a statement, a condition, a
+/// nested substitution or an expression; an `incr` of a word that is not an
+/// integer; a call to a procedure that raises under its literal words; a
+/// builtin whose route proves nothing (`string index`); a loop whose pass
+/// raises; a `set` with too many words; and an `upvar` into a missing
+/// namespace, onto an element of a scalar, onto a local that exists or at a
+/// level past the caller each keep the call, and tclsh 8.4 to 9.1
+/// raise the same error before and after. A call the callee is proved to
+/// complete still folds, through an enumerated loop and an `upvar` too.
+#[test]
+fn opt_folds_no_call_whose_callee_may_raise_before_its_return() {
+    let kept = [
+        "proc p {} {set y $undefined; return foo}\nputs [p]\n",
+        "proc p {} {if {$undefined} {return foo}; return foo}\nputs [p]\n",
+        "proc p {} {set y [string length $undefined]; return foo}\nputs [p]\n",
+        "proc q {} {set x [expr {$undef2 * 0}]; return 7}\nputs [q]\n",
+        "proc p {a} {incr a; return foo}\nputs [p nope]\n",
+        "proc mb {x} {incr x}\nproc c {} {mb foo; return 0}\nputs [c]\n",
+        "proc p {a} {string index abc $a; return foo}\nputs [p bogus]\n",
+        "proc f {n} {for {set i 0} {$i < $n} {incr i} {incr t x}; return 0}\nputs [f 3]\n",
+        "proc b {m} {upvar 1 $m v; incr v}\nproc p {} {set n 1; b ::no::n; return 5}\nputs [p]\n",
+        "proc b {m} {set v 0; upvar 1 $m v; incr v}\nproc p {} {set n 1; b n; return 5}\nputs [p]\n",
+        "proc b {m} {upvar 2 $m v; incr v}\nproc p {} {set n 1; b n; return 5}\nputs [p]\n",
+        "proc b {m} {upvar 1 $m v; return 5}\nproc p {} {set n 1; b n(1); return 7}\nputs [p]\n",
+        "set g 1\nproc b {} {upvar #0 g(k) v; return 5}\nproc p {} {b; return 7}\nputs [p]\n",
+        "proc p {} {set x 1 2; return foo}\nputs [p]\n",
+    ];
+    let folded = [
+        ("proc p {a} {incr a; return foo}\nputs [p 5]\n", "puts foo"),
+        ("proc p {} {set y 1; return $y}\nputs [p]\n", "puts 1"),
+        (
+            "proc mb {x} {incr x}\nproc c {} {mb 4; return 0}\nputs [c]\n",
+            "puts 0",
+        ),
+        (
+            "proc f {n} {set t 0; for {set i 0} {$i < $n} {incr i} {incr t 2}; return $t}\nputs [f 3]\n",
+            "puts 6",
+        ),
+        (
+            "proc b {m} {upvar 1 $m v; incr v}\nproc p {} {set n 1; b n; return $n}\nputs [p]\n",
+            "puts 2",
+        ),
+    ];
+    for (series, tclsh) in tclshs_from("8.4") {
+        for source in kept {
+            let optimised = rewrite_behaves_alike(source, series, &tclsh);
+            assert!(
+                !optimised
+                    .lines()
+                    .any(|line| line.starts_with("puts ") && !line.contains('[')),
+                "tcl{series}: the call is folded\n{source}\n---\n{optimised}"
+            );
+        }
+        for (source, call) in folded {
+            let optimised = rewrite_behaves_alike(source, series, &tclsh);
+            assert!(
+                optimised.lines().any(|line| line == call),
+                "tcl{series}: expected {call}\n{source}\n---\n{optimised}"
+            );
+        }
+    }
+}
