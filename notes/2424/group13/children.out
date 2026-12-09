@@ -1,0 +1,15 @@
+8.4.20 children: 
+bad option "ensemble": must be children, code, current, delete, eval, exists, export, forget, import, inscope, origin, parent, qualifiers, tail, or which
+    while executing
+8.5.19 children: ::tcl::chan ::tcl::clock ::tcl::dict ::tcl::info ::tcl::mathfunc ::tcl::mathop ::tcl::string ::tcl::unsupported
+  exists/ensemble: dict=1/1 string=1/1 info=1/1 array=0/0 binary=0/0 chan=1/1 clock=1/0 encoding=0/0 file=0/0 namespace=0/0 package=0/0 prefix=0/0 unicode=0/0 zlib=0/0
+  proc ::tcl::string::zz: 0 
+8.6.18 children: ::tcl::array ::tcl::binary ::tcl::chan ::tcl::clock ::tcl::dict ::tcl::encoding ::tcl::file ::tcl::info ::tcl::mathfunc ::tcl::mathop ::tcl::namespace ::tcl::prefix ::tcl::string ::tcl::unsupported ::tcl::zlib
+  exists/ensemble: dict=1/1 string=1/1 info=1/1 array=1/1 binary=1/1 chan=1/1 clock=1/1 encoding=1/1 file=1/1 namespace=1/1 package=0/0 prefix=1/0 unicode=0/0 zlib=1/0
+  proc ::tcl::string::zz: 0 
+9.0.5 children: ::tcl::Pkg ::tcl::array ::tcl::binary ::tcl::chan ::tcl::clock ::tcl::dict ::tcl::encoding ::tcl::file ::tcl::info ::tcl::mathfunc ::tcl::mathop ::tcl::namespace ::tcl::prefix ::tcl::process ::tcl::string ::tcl::unsupported ::tcl::zipfs ::tcl::zlib
+  exists/ensemble: dict=1/1 string=1/1 info=1/1 array=1/1 binary=1/1 chan=1/1 clock=1/1 encoding=1/1 file=1/1 namespace=1/1 package=0/0 prefix=1/0 unicode=0/0 zlib=1/1
+  proc ::tcl::string::zz: 0 
+9.1.0 children: ::tcl::Pkg ::tcl::array ::tcl::binary ::tcl::chan ::tcl::clock ::tcl::dict ::tcl::encoding ::tcl::file ::tcl::info ::tcl::mathfunc ::tcl::mathop ::tcl::namespace ::tcl::prefix ::tcl::process ::tcl::string ::tcl::timer ::tcl::unicode ::tcl::unsupported ::tcl::zipfs ::tcl::zlib
+  exists/ensemble: dict=1/1 string=1/1 info=1/1 array=1/1 binary=1/1 chan=1/1 clock=1/1 encoding=1/1 file=1/1 namespace=1/1 package=0/0 prefix=1/0 unicode=1/1 zlib=1/1
+  proc ::tcl::string::zz: 0 

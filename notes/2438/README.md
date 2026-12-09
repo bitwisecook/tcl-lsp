@@ -40,3 +40,14 @@ went. `codex-p2-run.txt`: red (HEAD~1 value_transfer.rs) test fails at tests.rs:
 5:40 of `w2438_stub.tcl`; green: gone, `w2438_nested.tcl` (no stub) still W232 1:40. W230 7:11 (`set l [split …]`
 under the stub) stays on both, as on rust: finding C195. Suites tcl-compiler 10530, tcl-lsp-core 3712, tcl-cli 353;
 rust-check and prep-pr pass. Pushed; replied 4853322130 on thread 4852591988 and resolved; PR body updated.
+
+## Merge-train fix (S16): stub rule in every driver
+
+The train review on #2883 (2026-12-09 10:16Z) asked for the stub rule in the trust check every driver uses (C195).
+Commit 3606419c: `ModuleCommandMutations::with_document_declarations(declared, registry)` adds the document's
+stubbed builtins (and a qualified stub's shadowed builtin) to the mutations' `names`; applied in
+`compilation_unit::prepared_command_trust` (the unit seam: lattice, optimiser, interprocedural, LSP db) and the
+analyser's `whole_file_command_trust` (walk-time folds). The `LatticeDriver::surface` field from b02b4c75 is removed.
+Tests: diagnostics rows `set l [split …]; lindex $l 9` (control W230 / stubbed none) and
+`optimiser::propagation::o129_leaves_a_builtin_the_document_declares`. Run log: `fix2438b-run.txt`.
+Conflicts with rust (#2824's generated doc) are left to the train, which merges rust in at each PR's turn.

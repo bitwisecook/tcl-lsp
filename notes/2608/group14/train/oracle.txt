@@ -1,0 +1,10 @@
+tclsh9.0 append: invalid command name "mixin"     while executing "oo::define C mixin -append M"     (file "append.tcl" line 6) 
+tclsh9.0 replace: invalid command name "mixin"     while executing "oo::define C mixin M"     (file "replace.tcl" line 6) 
+tclsh9.1 append: invalid command name "mixin"     while executing "oo::define C mixin -append M"     (file "append.tcl" line 6) 
+tclsh9.1 replace: invalid command name "mixin"     while executing "oo::define C mixin M"     (file "replace.tcl" line 6) 
+tclsh9.0 body-append: mixins=::oo::configuresupport::configurable ::M 1:bad property "-nope": must be -p 
+tclsh9.0 body-replace: mixins=::M 0:custom 
+tclsh9.0 body-append-noown: mixins=::oo::configuresupport::configurable ::M 1:bad property "-nope": must be -p 
+tclsh9.1 body-append: mixins=::oo::configuresupport::configurable ::M 1:bad property "-nope": must be -p 
+tclsh9.1 body-replace: mixins=::M 0:custom 
+tclsh9.1 body-append-noown: mixins=::oo::configuresupport::configurable ::M 1:bad property "-nope": must be -p 

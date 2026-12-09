@@ -1,0 +1,40 @@
+### definer doc (a.tcl defines ::Kid; c.tcl defines ::other::Kid): references at Kid method greet (1:11)
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-09T10:35:19Z  fresh (newest source rust/bigip-report-gen/python/python/f5report/templates/input.html 2026-12-09T10:33:25Z)
+root     /tmp/claude-0/s/262437842216/scratchpad/r2596/codex/definer
+file     a.tcl  (positionEncoding utf-16)
+position line0:col0 1:11 (0-based, given; 1-based 2:12) on 'greet'
+status   OK
+declaration included: True
+3 location(s)
+FILE   START0  END0  DECL  TEXT
+a.tcl  1:11    1:16  decl  'greet'
+a.tcl  3:16    3:21        'greet'
+a.tcl  5:20    5:25        'greet'
+### definer doc: rename Kid greet -> hello (1:11)
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-09T10:35:19Z  fresh (newest source rust/bigip-report-gen/python/python/f5report/templates/input.html 2026-12-09T10:33:25Z)
+root     /tmp/claude-0/s/262437842216/scratchpad/r2596/codex/definer
+file     a.tcl  (positionEncoding utf-16)
+position line0:col0 1:11 (0-based, given; 1-based 2:12) on 'greet'
+status   OK
+prepareRename: {"file": "a.tcl", "line0": 1, "col0": 11, "end_line0": 1, "end_col0": 16, "text": "greet"}
+3 location(s)
+FILE   START0  END0  DECL  TEXT
+a.tcl  1:11    1:16        'greet' -> 'hello'
+a.tcl  3:16    3:21        'greet' -> 'hello'
+a.tcl  5:20    5:25        'greet' -> 'hello'
+### definer doc: definition at [Kid new] greet inside namespace eval other (5:21)
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-09T10:35:19Z  fresh (newest source rust/bigip-report-gen/python/python/f5report/templates/input.html 2026-12-09T10:33:25Z)
+root     /tmp/claude-0/s/262437842216/scratchpad/r2596/codex/definer
+file     a.tcl  (positionEncoding utf-16)
+position line0:col0 5:21 (0-based, given; 1-based 6:22) on 'greet'
+1 location(s)
+FILE   START0  END0  DECL  TEXT
+a.tcl  1:11    1:16        'greet'
+### definer doc: definition at $o greet inside namespace eval other (7:15)
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-09T10:35:19Z  fresh (newest source rust/bigip-report-gen/python/python/f5report/templates/input.html 2026-12-09T10:33:25Z)
+root     /tmp/claude-0/s/262437842216/scratchpad/r2596/codex/definer
+file     a.tcl  (positionEncoding utf-16)
+position line0:col0 7:15 (0-based, given; 1-based 8:16) on 'greet'
+1 location(s)
+FILE   START0  END0  DECL  TEXT
+a.tcl  1:11    1:16        'greet'

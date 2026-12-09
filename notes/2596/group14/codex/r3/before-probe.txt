@@ -1,0 +1,7 @@
+== selfnew (Kid::greet at 3:11): 3:11 5:16 7:9 
+== objdefnew (Kid::greet at 2:11): 2:11 5:16 7:9 
+== metanew (Kid::greet at 6:11): 6:11 8:16 10:9 
+== mixnew (Kid::greet at 4:11): 4:11 6:16 8:9 
+== filternew (Kid::greet at 6:11): 6:11 8:16 10:9 
+== inherited (Kid::greet at 7:11): 7:11 9:16 11:9 
+== selfcreate (Kid::greet at 3:11): 3:11 5:21 6:16 

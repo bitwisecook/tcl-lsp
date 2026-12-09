@@ -1,0 +1,661 @@
+make[1]: Entering directory '/home/user/tcl-lsp'
+==> Compiling TypeScript
+cd /home/user/tcl-lsp/editors/vscode && /home/user/tcl-lsp/editors/vscode/node_modules/.bin/tsc -p ./
+==> tcl-explorer-wasm not built — webview will use host-brokered compile (run 'make explorer-wasm')
+copy-web-assets: /home/user/tcl-lsp/rust/tcl-lsp-server-wasm/dist is missing worker.js, tcl_lsp_server_wasm.js, tcl_lsp_server_wasm_bg.wasm — skipping (run 'make lsp-server-wasm')
+==> Bundling browser extension
+cd /home/user/tcl-lsp/editors/vscode && npm run bundle:browser
+npm notice run tcl-lsp@0.0.0-dev bundle:browser
+npm notice run esbuild ./src/extensionBrowser.ts --bundle --platform=browser --target=es2020 --format=cjs --external:vscode --outfile=out/extension.browser.js --sourcemap --minify --tree-shaking=true --loader:.md=text
+
+  out/extension.browser.js      487.4kb
+  out/extension.browser.js.map    1.8mb
+
+⚡ Done in 190ms
+==> SKIP_TCLSH=1 — skipping tclsh
+==> SKIP_TCLLIB=1 — skipping tcllib source
+==> SKIP_PYTHON_TK=1 — skipping python tk
+==> SKIP_NODE=1 — skipping node
+==> SKIP_KOTLINC=1 — skipping kotlinc
+==> SKIP_RUST=1 — skipping rust
+==> SKIP_WASMTIME=1 — skipping wasmtime
+==> SKIP_BINARYEN=1 — skipping Binaryen
+==> SKIP_WASI_SDK=1 — skipping wasi-sdk
+==> SKIP_TSHARK=1 — skipping tshark
+==> SKIP_EMACS=1 — skipping emacs
+==> xvfb-run already on PATH
+==> SKIP_OPENSSL=1 — skipping openssl
+==> SKIP_PING=1 — skipping ping
+==> SKIP_RGXG=1 — skipping rgxg
+==> SKIP_UV=1 — skipping uv
+==> ensure-test-deps: all dependencies satisfied
+make[1]: Leaving directory '/home/user/tcl-lsp'
+npm notice run tcl-lsp@0.0.0-dev copy-canonical
+npm notice run node -e "const fs=require('fs'),p=require('path');const s=p.join('src','chat','canonical'),d=p.join('out','chat','canonical');if(fs.existsSync(s)){fs.mkdirSync(d,{recursive:true});fs.readdirSync(s).forEach(f=>fs.copyFileSync(p.join(s,f),p.join(d,f)))}"
+npm notice run tcl-lsp@0.0.0-dev bundle
+npm notice run esbuild ./src/extension.ts --bundle --platform=node --target=node18 --format=cjs --external:vscode --outfile=out/extension.js --sourcemap --minify --tree-shaking=true --define:__SCREENSHOT_MODE__=false --loader:.md=text
+
+  out/extension.js      765.9kb
+  out/extension.js.map    2.5mb
+
+⚡ Done in 94ms
+- Resolving version...
+√ Validated version: 1.149.1
+√ Found existing install in /home/user/tcl-lsp/editors/vscode/.vscode-test/vscode-linux-x64-1.149.1
+==> watchdog: absolute ceiling 1800000ms (base 1800000ms), no-progress window 225000ms (base 225000ms), never-started grace 60000ms — all x measured load factor 1.0
+[2497:1209/102214.357551:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[2497:1209/102215.332241:ERROR:electron/shell/common/node_bindings.cc:489] Most NODE_OPTIONs are not supported in packaged apps. See documentation for more details.
+[2497:1209/102215.332277:ERROR:electron/shell/common/node_bindings.cc:489] Most NODE_OPTIONs are not supported in packaged apps. See documentation for more details.
+[2497:1209/102217.615865:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2497:1209/102217.615985:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[2497:1209/102217.616001:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[2497:1209/102218.534872:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[2497:1209/102218.535306:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2497:1209/102218.606444:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[90m[main 2026-12-09T10:22:19.611Z][0m [node-compile-cache] main: packaged cache enabled (status: enabled, configured: /home/user/tcl-lsp/editors/vscode/.vscode-test/vscode-linux-x64-1.149.1/resources/app/node-compile-cache/main, active: /home/user/tcl-lsp/editors/vscode/.vscode-test/vscode-linux-x64-1.149.1/resources/app/node-compile-cache/main/v24.22.3-x64-c7cbf323)
+[90m[main 2026-12-09T10:22:19.977Z][0m StorageMainService: creating application shared storage
+[2497:1209/102219.977796:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[2497:1209/102219.977818:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[2497:1209/102219.977826:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[2497:1209/102219.979157:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[2497:1209/102219.981710:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.login1.Manager.Inhibit: object_path= /org/freedesktop/login1: unknown error type: 
+[2497:1209/102220.732483:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[90m[main 2026-12-09T10:22:20.732Z][0m [shared storage] Creating shared storage database at ':memory:' (wasCreated: true)
+[90m[main 2026-12-09T10:22:20.732Z][0m [shared storage] Initializing fallback application storage (path: in-memory)
+[90m[main 2026-12-09T10:22:20.934Z][0m [shared storage] Fallback application storage initialized with 3 items
+[90m[main 2026-12-09T10:22:20.935Z][0m update#setState disabled
+[90m[main 2026-12-09T10:22:20.935Z][0m update#ctor - updates are disabled by the environment
+[2497:1209/102220.953966:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+Via 'product.json#extensionEnabledApiProposals' extension 'ms-vscode.remote-repositories' wants API proposal 'timeline' but that proposal DOES NOT EXIST. Likely, the proposal has been finalized (check 'vscode.d.ts') or was abandoned.
+Via 'product.json#extensionEnabledApiProposals' extension 'github.vscode-pull-request-github' wants API proposal 'agentsWindowActivation' but that proposal DOES NOT EXIST. Likely, the proposal has been finalized (check 'vscode.d.ts') or was abandoned.
+Via 'product.json#extensionEnabledApiProposals' extension 'github.remotehub' wants API proposal 'timeline' but that proposal DOES NOT EXIST. Likely, the proposal has been finalized (check 'vscode.d.ts') or was abandoned.
+[RemoteAgentHost] Reconciling: desired=[], current=[]
+[AgentHost:renderer] Acquiring MessagePort to agent host...
+[90m[main 2026-12-09T10:22:22.877Z][0m AgentHostProcessManager: agent host started
+[ChatModelSelection] event=no-model-at-toolbar-build surface="workbench" sessionKey=undefined conversationKey=undefined modelTarget=undefined storageKey="chat.currentLanguageModel.panel" widgetViewKind="view"
+[AgentHost:renderer] MessagePort acquired, creating client...
+Started local extension host with pid 2665.
+[RemoteAgentHostProtocol] Sending initialize: address=local clientId=8851ce72-04a8-4090-92b1-8644e8d6ad3e requestId=1
+[RemoteAgentHostProtocol] Initialized: address=local clientId=8851ce72-04a8-4090-92b1-8644e8d6ad3e durationMs=4535
+[AgentHost:renderer] Protocol connection established; clientId=8851ce72-04a8-4090-92b1-8644e8d6ad3e
+Loading development extension at /home/user/tcl-lsp/editors/vscode
+[AccountPolicyGate] apply: state=inactive, reason=undefined, isRestricted=false
+[RemoteAgentHost] Reconciling: desired=[], current=[]
+[RemoteAgentHost] Reconciling: desired=[], current=[]
+[ChatModelSelection] event=no-model-at-toolbar-build surface="workbench" sessionKey=undefined conversationKey=undefined modelTarget=undefined storageKey="chat.currentLanguageModel.panel" widgetViewKind="view"
+[ChatModelSelection] event=no-model-at-toolbar-build surface="workbench" sessionKey=undefined conversationKey=undefined modelTarget=undefined storageKey="chat.currentLanguageModel.panel" widgetViewKind="view"
+[ChatModelSelection] event=no-model-at-toolbar-build surface="workbench" sessionKey=undefined conversationKey=undefined modelTarget=undefined storageKey="chat.currentLanguageModel.panel" widgetViewKind="view"
+Settings Sync: Account status changed from uninitialized to unavailable
+[91m[main 2026-12-09T10:22:29.700Z][0m [AgentHost:stderr] (node:2602) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+(Use `exe --trace-deprecation ...` to show where the warning was created)
+
+[CloudSandboxApi] No 'github' session with scopes [read:user, user:email, repo, workflow]
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AccountPolicyGate] apply: state=inactive, reason=undefined, isRestricted=false
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[ChatModelSelection] event=no-model-at-toolbar-build surface="workbench" sessionKey="agent-host-copilotcli" conversationKey="agent-host-copilotcli:/untitled-223fc6c2-8a54-4892-9051-7878b8f1f5c0" modelTarget="agent-host-copilotcli" storageKey="chat.currentLanguageModel.panel.agent-host-copilotcli" widgetViewKind="view"
+[ChatModelSelection] event=no-model-at-toolbar-build surface="workbench" sessionKey="agent-host-copilotcli" conversationKey="agent-host-copilotcli:/untitled-223fc6c2-8a54-4892-9051-7878b8f1f5c0" modelTarget="agent-host-copilotcli" storageKey="chat.currentLanguageModel.panel.agent-host-copilotcli" widgetViewKind="view"
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+(node:2665) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+(Use `exe --trace-deprecation ...` to show where the warning was created)
+[0m[0m
+[0m  Alias Tracking (upvar variable aliases)[0m
+[ChatModelSelection] event=no-model-at-toolbar-build surface="workbench" sessionKey="agent-host-copilotcli" conversationKey="agent-host-copilotcli:/untitled-223fc6c2-8a54-4892-9051-7878b8f1f5c0" modelTarget="agent-host-copilotcli" storageKey="chat.currentLanguageModel.panel.agent-host-copilotcli" widgetViewKind="view"
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { name: 'Error' }
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { name: 'Error' }
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { name: 'Error' }
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { name: 'Error' }
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { name: 'Error' }
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { name: 'Error' }
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { name: 'Error' }
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { name: 'Error' }
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { name: 'Error' }
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { name: 'Error' }
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { name: 'Error' }
+  [32m  ✔[0m[90m references for an upvar alias stay within the proc[0m[31m (7670ms)[0m
+  [32m  ✔[0m[90m prepareRename on an upvar alias offers the local name[0m[33m (42ms)[0m
+  [32m  ✔[0m[90m rename of an upvar alias does not touch the caller variable[0m
+[0m  Arity + loop-termination precision[0m
+  [32m  ✔[0m[90m E003 highlights only the surplus arguments[0m[31m (1658ms)[0m
+  [32m  ✔[0m[90m lmap even arg count fires E005[0m
+  [32m  ✔[0m[90m global and auto_load two-arg forms have no arity error[0m
+  [32m  ✔[0m[90m while-true with throw is not flagged infinite (W241)[0m
+[0m  Call Hierarchy[0m
+  [32m  ✔[0m[90m prepareCallHierarchy returns items for a proc definition[0m[31m (2175ms)[0m
+  [32m  ✔[0m[90m incoming calls includes recursive self-call[0m[31m (9175ms)[0m
+  [32m  ✔[0m[90m outgoing calls for fib includes self-reference[0m
+[0m    TclOO method dispatch (`my <method>`)[0m
+    [32m  ✔[0m[90m incoming calls for a method match `my <method>` dispatch, including control-flow-nested sites[0m[31m (3382ms)[0m
+    [32m  ✔[0m[90m outgoing calls from a method include a `my <method>` site nested inside `if`[0m
+[0m  Chat Utilities[0m
+  [32m  ✔[0m[90m detectQueryType identifies iRules command queries[0m
+  [32m  ✔[0m[90m detectQueryType identifies event queries[0m
+  [32m  ✔[0m[90m extractCodeBlock returns Tcl code payload[0m
+  [32m  ✔[0m[90m detectIruleEvents finds unique event handlers[0m
+  [32m  ✔[0m[90m extractSourceSymbolDefinitions detects procs and events[0m
+  [32m  ✔[0m[90m Tcl system prompt is Tcl-focused[0m
+[0m  Closed-file diagnostics retention (#865)[0m
+  [32m  ✔[0m[90m problems survive closing the editor tab[0m[31m (300ms)[0m
+[0m  Code Actions[0m
+[ChatModelSelection] event=no-model-at-toolbar-build surface="workbench" sessionKey="agent-host-copilotcli" conversationKey="agent-host-copilotcli:/untitled-223fc6c2-8a54-4892-9051-7878b8f1f5c0" modelTarget="agent-host-copilotcli" storageKey="chat.currentLanguageModel.panel.agent-host-copilotcli" widgetViewKind="view"
+  [32m  ✔[0m[90m provides quick fix for W100 (unbraced expr)[0m[31m (300ms)[0m
+  [32m  ✔[0m[90m provides quick fix for W304 (missing option terminator)[0m
+  [32m  ✔[0m[90m provides quick fix for T102 (tainted data in option position) in a plain .tcl file[0m[33m (40ms)[0m
+  [32m  ✔[0m[90m provides quick fix for W302 (catch result capture)[0m[33m (40ms)[0m
+  [32m  ✔[0m[90m provides quick fix for E100 (stray close bracket)[0m
+  [32m  ✔[0m[90m provides quick fix for E102 (stray close brace)[0m[33m (38ms)[0m
+  [32m  ✔[0m[90m provides merge-into-body quick fix for E004 extra words[0m[31m (216ms)[0m
+  [32m  ✔[0m[90m provides remove-clause quick fix for a dangling E004 elseif[0m[33m (38ms)[0m
+  [32m  ✔[0m[90m offers no quick fix for an E004 whose first clause never completed[0m
+  [32m  ✔[0m[90m provides quick fix for W004 (dialect-invalid option)[0m[31m (212ms)[0m
+  [32m  ✔[0m[90m provides guided collect bootstrap fix for IRULE1005[0m[31m (206ms)[0m
+  [32m  ✔[0m[90m provides quick fix for T101 (tainted data into puts)[0m[31m (188ms)[0m
+  [32m  ✔[0m[90m provides a noqa suppress quick fix for S100 (shimmer)[0m[31m (611ms)[0m
+  [32m  ✔[0m[90m offers 'package require' on an unresolved command head[0m[31m (123ms)[0m
+  [32m  ✔[0m[90m does not offer 'package require' on comments, strings, or argument words[0m[31m (94ms)[0m
+[0m  Command Alias Tracking (interp alias)[0m
+  [32m  ✔[0m[90m references from an alias target include the call sites spelled through it[0m[31m (162ms)[0m
+  [32m  ✔[0m[90m references from an alias call site resolve through to the target[0m
+  [32m  ✔[0m[90m rename of an alias target leaves the alias's own call sites alone[0m
+  [32m  ✔[0m[90m go-to-definition on a shadowed call reaches the alias target, not the displaced proc[0m
+  [32m  ✔[0m[90m references from a proc an alias shadowed exclude the redirected call[0m
+  [32m  ✔[0m[90m rename of a proc an alias shadowed does not rewrite the redirected call[0m
+  [32m  ✔[0m[90m references from the alias target still reach the redirected call[0m
+[0m  Go to Definition[0m
+  [32m  ✔[0m[90m navigates from proc call to proc definition[0m[33m (63ms)[0m
+[0m  Diagnostics[0m
+  [32m  ✔[0m[90m produces expected diagnostic codes[0m[33m (64ms)[0m
+  [32m  ✔[0m[90m E100 range covers the stray ']' character itself[0m
+  [32m  ✔[0m[90m E102 range covers the stray '}' character itself[0m
+  [32m  ✔[0m[90m W100 diagnostic has error severity when expr contains substitutions[0m
+  [32m  ✔[0m[90m W302 diagnostic has hint severity[0m
+  [32m  ✔[0m[90m tclLsp.diagnosticSeverity.W211 re-levels the unused-variable hint (#941)[0m[31m (2323ms)[0m
+  [32m  ✔[0m[90m W125 fires for orphaned else/elseif on separate line[0m[31m (324ms)[0m
+  [32m  ✔[0m[90m W128 fires for a call to a command renamed away earlier in the file[0m[31m (157ms)[0m
+  [32m  ✔[0m[90m W123 flags a rename whose source command does not exist[0m[31m (184ms)[0m
+  [32m  ✔[0m[90m W143 flags private ::tcl:: namespace calls only, and only fixes the legal rewrites[0m[31m (241ms)[0m
+  [32m  ✔[0m[90m T100 fires for a tainted if-condition operand but not for a pure string compare[0m[31m (192ms)[0m
+  [32m  ✔[0m[90m W125 does not fire for correctly placed else[0m[33m (48ms)[0m
+  [32m  ✔[0m[90m E004 fires for each malformed `if` clause shape, precisely and not for well-formed ones[0m[33m (52ms)[0m
+  [32m  ✔[0m[90m E004 does not fire for a leading `else` bareword condition or a well-formed elseif/else chain[0m
+  [32m  ✔[0m[90m clean file produces no diagnostics[0m[31m (1011ms)[0m
+  [32m  ✔[0m[90m no false dead-store / unused diagnostics where variables are read[0m[31m (396ms)[0m
+  [32m  ✔[0m[90m a single dead store surfaces W211 only (co-located W220 deduped)[0m[31m (256ms)[0m
+  [32m  ✔[0m[90m dict-for body nesting keeps reads alive but still catches real dead stores (#833)[0m[31m (450ms)[0m
+  [32m  ✔[0m[90m uplevel body is analysed: braced body clean, unbraced body flags W105 (#837)[0m[31m (175ms)[0m
+  [32m  ✔[0m[90m W100 fires inside a catch body (analyser recurses into catch)[0m[31m (153ms)[0m
+  [32m  ✔[0m[90m S110 fires for byte-array corruption (string op on a byte array)[0m[31m (285ms)[0m
+  [32m  ✔[0m[90m S110 does not fire for a byte-array-transparent string op[0m
+  [32m  ✔[0m[90m S102 fires for loop-carried oscillation, anchored inside the loop, and is silent under a write trace[0m[31m (323ms)[0m
+  [32m  ✔[0m[90m W307 silent for create-named objects iterated via [list] (issue #777)[0m[31m (248ms)[0m
+  [32m  ✔[0m[90m E003 fires for a same-file proc call with too many arguments[0m[31m (213ms)[0m
+  [32m  ✔[0m[90m E002/E003 fire for TclOO constructor calls and apply lambdas[0m[31m (179ms)[0m
+  [32m  ✔[0m[90m W004 fires for a dialect-gated option, including on an abbreviated subcommand[0m[33m (67ms)[0m
+  [32m  ✔[0m[90m E001 fires for bare `string` and bare TclOO object dispatch only[0m[31m (238ms)[0m
+  [32m  ✔[0m[90m W002 fires only for the unshadowed disabled call, not the shadowed ones[0m[31m (215ms)[0m
+  [32m  ✔[0m[90m auto_path library commands are not unknown (issue #832)[0m[31m (309ms)[0m
+  [32m  ✔[0m[90m E101 recovery does not swallow a call to a known proc[0m[31m (168ms)[0m
+  [32m  ✔[0m[90m E103 abstains when the missing brace swallows more than one statement[0m[31m (198ms)[0m
+[0m  Dialect choices[0m
+  [32m  ✔[0m[90m a well-formed listDialects answer becomes choices in the order given[0m
+  [32m  ✔[0m[90m one partial entry rejects the whole answer rather than showing a partial picker[0m
+  [32m  ✔[0m[90m an answer that is not a non-empty list is rejected[0m
+  [32m  ✔[0m[90m choices are grouped by kind, languages first, whatever order they arrive in[0m
+  [32m  ✔[0m[90m a kind with no choices gets no heading[0m
+[0m  Error Recovery (contract)[0m
+  [32m  ✔[0m[90m C1: unterminated bracket is flagged[0m[31m (216ms)[0m
+  [32m  ✔[0m[90m C6: well-formed code is not flagged[0m[31m (158ms)[0m
+  [32m  ✔[0m[90m C2: proc after an unterminated bracket is still a symbol[0m[31m (175ms)[0m
+  [32m  ✔[0m[90m C2: a command after an unterminated braced expression is analysed[0m[31m (1103ms)[0m
+  [32m  ✔[0m[90m C2: proc after an unterminated namespace body is still a symbol[0m[31m (984ms)[0m
+  [32m  ✔[0m[90m C2: proc after multiple independent breaks is still a symbol[0m[31m (929ms)[0m
+  [32m  ✔[0m[90m C3: semantic tokens are well-formed for pathological broken input[0m[31m (928ms)[0m
+  [32m  ✔[0m[90m C3: deeply nested unterminated input does not hang or crash[0m[31m (934ms)[0m
+  [32m  ✔[0m[90m C4: no exact-duplicate diagnostics are published[0m[31m (137ms)[0m
+  [32m  ✔[0m[90m C5: editing a document to break it flags it, and fixing clears it[0m[31m (421ms)[0m
+[0m  Error Recovery (known-command generality)[0m
+  [32m  ✔[0m[90m a call to a user-defined proc recovers the tail like a builtin[0m[31m (143ms)[0m
+  [32m  ✔[0m[90m a call to a user-defined TclOO class recovers the tail[0m[31m (1128ms)[0m
+  [32m  ✔[0m[90m a namespace-qualified proc call recovers the tail[0m[31m (1082ms)[0m
+  [32m  ✔[0m[90m a renamed command recovers the tail[0m[31m (1130ms)[0m
+  [32m  ✔[0m[90m a proc defined in a different workspace file recovers the tail[0m[31m (1074ms)[0m
+  [32m  ✔[0m[90m a command from a package-required library recovers the tail[0m[31m (147ms)[0m
+[0m  Error Recovery (short-form unterminated quote / brace)[0m
+  [32m  ✔[0m[90m a same-line unterminated quote with no newline is flagged[0m[31m (148ms)[0m
+  [32m  ✔[0m[90m a same-line unterminated brace with no newline is flagged[0m[31m (151ms)[0m
+  [32m  ✔[0m[90m content before a single line break still flags an unterminated quote[0m[31m (152ms)[0m
+  [32m  ✔[0m[90m content before a single line break still flags an unterminated brace[0m[31m (146ms)[0m
+  [32m  ✔[0m[90m well-formed empty and short delimiters stay silent[0m[31m (537ms)[0m
+[0m  Error Recovery (E200 tight highlighting)[0m
+  [32m  ✔[0m[90m the generic fallback does not span the whole document[0m[31m (143ms)[0m
+[0m  Extension Activation[0m
+  [32m  ✔[0m[90m extension is present in the extensions list[0m
+  [32m  ✔[0m[90m extension activates successfully[0m
+  [32m  ✔[0m[90m extension exports getClient function[0m
+  [32m  ✔[0m[90m status bar items appear when a Tcl file is active[0m
+  [32m  ✔[0m[90m server capabilities include expected providers[0m
+  [32m  ✔[0m[90m server reports semantic token capabilities[0m
+[0m  TextMate grammar: comment continuation (#759)[0m
+  [32m  ✔[0m[90m a trailing backslash continues the comment onto the next line[0m
+  [32m  ✔[0m[90m multiple continuation lines all stay comments[0m
+  [32m  ✔[0m[90m an escaped backslash pair does not continue the comment[0m
+  [32m  ✔[0m[90m an odd run of trailing backslashes continues the comment[0m
+  [32m  ✔[0m[90m a plain comment does not bleed onto the following line[0m
+  [32m  ✔[0m[90m a plain comment does not bleed to EOF across many code lines[0m
+  [32m  ✔[0m[90m a trailing ';#' comment continues onto the next line[0m
+  [32m  ✔[0m[90m '#' not at command position is not a comment[0m
+[0m  TextMate grammar: keywords inside unknown-command braces (#749)[0m
+  [32m  ✔[0m[90m a control word inside a braced -help argument is scoped as a keyword[0m
+  [32m  ✔[0m[90m 'else' inside any braced data argument is likewise scoped as a keyword[0m
+  [32m  ✔[0m[90m the same word at real command position is also a keyword (grammar is context-free)[0m
+[0m  TextMate grammar: lmap is a control keyword, not a plain builtin (#862)[0m
+  [32m  ✔[0m[90m lmap scopes the same as foreach[0m
+  [32m  ✔[0m[90m plain builtins next to lmap stay support.function.tcl[0m
+[0m  TextMate grammar: generated lexical owners (#1469)[0m
+  [32m  ✔[0m[90m Tcl 9 decimal prefix and digit separators are static-fallback numerals[0m
+  [32m  ✔[0m[90m colon runs keep a qualified variable in one variable token[0m
+  [32m  ✔[0m[90m wide unicode and capped-octal escape bodies match lexer width rules[0m
+  [32m  ✔[0m[90m parenthesis backslash substitutions remain escape tokens[0m
+[0m  TextMate grammar: definitions agree with the semantic-token types (#903)[0m
+  [32m  ✔[0m[90m proc parameters are variable.parameter, matching the semantic `parameter` type[0m
+  [32m  ✔[0m[90m a parameter with a default value does not terminate the parameter list[0m
+  [32m  ✔[0m[90m a proc name is still entity.name.function[0m
+  [32m  ✔[0m[90m a TclOO class name is entity.name.class, matching the semantic `class` type[0m
+  [32m  ✔[0m[90m a superclass is scoped as an inherited class[0m
+  [32m  ✔[0m[90m a method name and its parameters are scoped[0m
+  [32m  ✔[0m[90m a constructor's parameters are scoped[0m
+  [32m  ✔[0m[90m a bareword 'proc' used as an argument does not start a definition[0m
+  [32m  ✔[0m[90m catch, error and throw are all control keywords[0m
+  [32m  ✔[0m[90m a computing builtin is still a function, not a keyword[0m
+  [32m  ✔[0m[90m proc, method and constructor are declaration keywords[0m
+[0m  TextMate grammars: BIG-IP config and APL (#903)[0m
+  [32m  ✔[0m[90m a BIG-IP config is not painted as Tcl[0m
+  [32m  ✔[0m[90m a monitor expression is not mistaken for a monitor reference[0m
+  [32m  ✔[0m[90m monitor default is not a monitor named 'default'[0m
+  [32m  ✔[0m[90m an address in a member path is an address, not an object name[0m
+  [32m  ✔[0m[90m an `ltm rule` body is highlighted as Tcl, as the server walks it[0m
+  [32m  ✔[0m[90m APL sections, fields and attributes are scoped[0m
+  [32m  ✔[0m[90m a validator name inside its quotes is a validator, but only in that position[0m
+  [32m  ✔[0m[90m an APL bracket expression is highlighted as Tcl[0m
+  [32m  ✔[0m[90m optional takes a parenthesised APL condition, not Tcl[0m
+  [32m  ✔[0m[90m define names the new type, not the base type[0m
+  [32m  ✔[0m[90m a field-type keyword does not match inside a longer identifier[0m
+[0m  TextMate grammars: marked-up fixtures (#903)[0m
+  [32m  ✔[0m[90m bigip.conf matches its marked-up scopes[0m
+  [32m  ✔[0m[90m definitions.tcl matches its marked-up scopes[0m
+  [32m  ✔[0m[90m presentation.apl matches its marked-up scopes[0m
+[0m  Highlighting Health — semantic-status decision[0m
+  [32m  ✔[0m[90m feature toggle off wins over editor and theme[0m
+  [32m  ✔[0m[90m editor.semanticHighlighting.enabled=false reports editorOff[0m
+  [32m  ✔[0m[90m editor setting true forces on regardless of theme[0m
+  [32m  ✔[0m[90m configuredByTheme with an unsupported theme reports themeUnsupported[0m
+  [32m  ✔[0m[90m configuredByTheme with unknown theme support does not warn[0m
+[0m  Highlighting Health — helpers[0m
+  [32m  ✔[0m[90m owned-extension filter drops generics and lower-cases[0m
+  [32m  ✔[0m[90m maps file extensions to the most specific Tcl language id[0m
+  [32m  ✔[0m[90m covers every registered extension, not just the F5 ones[0m
+[0m  Language-id projection[0m
+  [32m  ✔[0m[90m resolves a path by whole basename before extension[0m
+  [32m  ✔[0m[90m a filename that names an Object.prototype member resolves to nothing[0m
+  [32m  ✔[0m[90m every registered language id is one we recognise as Tcl[0m
+[0m  Highlighting Health — enable-target selection[0m
+  [32m  ✔[0m[90m overrides the narrowest scope that forces the value off, not Global[0m
+  [32m  ✔[0m[90m prefers a language-scoped off value over a resource value at the same scope[0m
+  [32m  ✔[0m[90m falls back to the narrowest writable scope when nothing is explicitly off[0m
+  [32m  ✔[0m[90m treats configuredByTheme as off for the editor-setting predicate[0m
+[0m  Highlighting Health — language mismatch check[0m
+  [32m  ✔[0m[90m offers to switch a mis-associated Tcl file and switches on accept[0m
+  [32m  ✔[0m[90m records a permanent dismissal on 'Don't show again'[0m
+  [32m  ✔[0m[90m stays silent for a correctly-associated Tcl file[0m
+  [32m  ✔[0m[90m stays silent for a foreign extension we don't own[0m
+  [32m  ✔[0m[90m does not warn again once permanently dismissed[0m
+[0m  Highlighting Health — semantic-off check[0m
+  [32m  ✔[0m[90m warns and enables when semantic highlighting is off[0m
+  [32m  ✔[0m[90m themeUnsupported reason surfaces the theme wording[0m
+  [32m  ✔[0m[90m stays silent when the overlay is effective[0m
+[0m  Hover[0m
+  [32m  ✔[0m[90m shows hover for proc call[0m[31m (435ms)[0m
+  [32m  ✔[0m[90m resolves hover for an imported command[0m[33m (68ms)[0m
+  [32m  ✔[0m[90m hovers a literal upvar caller-frame read with the caller-frame card[0m[31m (125ms)[0m
+[0m  iRulesLX JavaScript references[0m
+  [32m  ✔[0m[90m the pre-filter accepts an extension source and rejects everything else[0m
+  [32m  ✔[0m[90m an ordinary JavaScript file never reaches the server[0m
+  [32m  ✔[0m[90m the request carries the buffer, and the reply becomes Locations[0m
+  [32m  ✔[0m[90m no answer stays undefined so the JavaScript provider's own results survive[0m
+[0m  Inlay Hints[0m
+  [32m  ✔[0m[90m inlay hints provider is wired up and does not throw[0m[33m (54ms)[0m
+  [32m  ✔[0m[90m inlay hints appear when feature is enabled[0m[31m (126ms)[0m
+[ChatModelSelection] event=no-model-at-toolbar-build surface="workbench" sessionKey="agent-host-copilotcli" conversationKey="agent-host-copilotcli:/untitled-223fc6c2-8a54-4892-9051-7878b8f1f5c0" modelTarget="agent-host-copilotcli" storageKey="chat.currentLanguageModel.panel.agent-host-copilotcli" widgetViewKind="view"
+  [32m  ✔[0m[90m single positional binds the required slot, not the optional one (issue #510)[0m[31m (193ms)[0m
+  [32m  ✔[0m[90m parameter hints enabled alone produce labels but no type hints[0m[31m (207ms)[0m
+  [32m  ✔[0m[90m type hints enabled alone emit no parameter labels[0m[31m (3703ms)[0m
+[0m  Issue #1305 renamed metaclass[0m
+[ChatModelSelection] event=no-model-at-toolbar-build surface="workbench" sessionKey="agent-host-copilotcli" conversationKey="agent-host-copilotcli:/untitled-223fc6c2-8a54-4892-9051-7878b8f1f5c0" modelTarget="agent-host-copilotcli" storageKey="chat.currentLanguageModel.panel.agent-host-copilotcli" widgetViewKind="view"
+  [32m  ✔[0m[90m a class made through a renamed metaclass command resolves[0m[31m (269ms)[0m
+[0m  Issue #954 follow-up: apply reached through [list ...][0m
+  [32m  ✔[0m[90m the reported pkgIndex.tcl repro: [list apply {dir {...}} $dir] body highlights[0m[31m (761ms)[0m
+  [32m  ✔[0m[90m a qualified ::apply inside [list ...] resolves the same way[0m[31m (90ms)[0m
+  [32m  ✔[0m[90m the same idiom under a different Body-role command (after idle) also highlights[0m[31m (170ms)[0m
+  [32m  ✔[0m[90m package ifneeded's literal (non-list-quoted) script also highlights[0m[31m (459ms)[0m
+  [32m  ✔[0m[90m FP guard: a plain data list is never split as a lambda literal[0m[31m (91ms)[0m
+  [32m  ✔[0m[90m regression: direct apply with a bare unbraced param list still highlights[0m[31m (81ms)[0m
+[0m  Issue #969 I230 false positive[0m
+  [32m  ✔[0m[90m namespaced recursive proc's parity check draws no I230[0m[31m (139ms)[0m
+  [32m  ✔[0m[90m call site hidden inside a catch body draws no I230[0m[31m (121ms)[0m
+  [32m  ✔[0m[90m TP control: two callers passing a uniform literal still fire I230[0m[31m (218ms)[0m
+[0m  Issue #977 cross-file interprocedural seeding[0m
+  [32m  ✔[0m[90m a caller in a sourcing file with a differing literal clears I230[0m[31m (230ms)[0m
+  [32m  ✔[0m[90m TP control: every project caller agreeing on the literal still fires I230[0m[31m (296ms)[0m
+[0m  Diagnostics deep review 2 precision[0m
+  [32m  ✔[0m[90m S100 range is tight on the expression operand[0m[31m (202ms)[0m
+  [32m  ✔[0m[90m W313 range is tight on the dynamic path argument[0m
+  [32m  ✔[0m[90m I230 message quotes the bare $n as the source spells it[0m
+  [32m  ✔[0m[90m W110 range is tight on the == operator[0m
+[0m  Work-Done Progress[0m
+  [32m  ✔[0m[90m server stays responsive during/after workspace scan[0m[33m (58ms)[0m
+[0m  Selection Transforms[0m
+  [32m  ✔[0m[90m escapes and unescapes a selected Tcl fragment[0m[31m (119ms)[0m
+  [32m  ✔[0m[90m escapes all non-empty selections[0m[31m (104ms)[0m
+  [32m  ✔[0m[90m base64 encodes and decodes a selected fragment[0m[33m (74ms)[0m
+[0m  Server Health[0m
+  [32m  ✔[0m[90m language client is in Running state[0m
+  [32m  ✔[0m[90m server returned capabilities[0m
+  [32m  ✔[0m[90m server responds to hover request on a fixture file[0m[31m (90ms)[0m
+  [32m  ✔[0m[90m server remains responsive past the transport queue size[0m[31m (242ms)[0m
+[0m  Source-integrity diagnostics[0m
+  [32m  ✔[0m[90m W107 selects the decoder insertion after an authored replacement character[0m[31m (159ms)[0m
+  [32m  ✔[0m[90m BIG-IP and APL documents receive the canonical W305 finding[0m[31m (354ms)[0m
+[0m  SpecTcl pack torture through the extension host[0m
+  [32m  ✔[0m[90m the whole hostile battery leaves the server answering[0m[31m (121646ms)[0m
+  [32m  ✔[0m[90m a pack broken and then fixed loses and regains its command[0m[31m (13904ms)[0m
+  [32m  ✔[0m[90m a second write immediately after a first wins[0m[31m (11960ms)[0m
+  [36m  - a twenty-write edit storm still converges on the last write[0m
+  [32m  ✔[0m[90m deleting the pack retires its command, and re-creating it brings it back[0m[31m (10236ms)[0m
+  [32m  ✔[0m[90m renaming the pack file keeps the pack loaded under its new path[0m[31m (7239ms)[0m
+[specPackTorture] 2000 commands loaded in 2836ms
+  [32m  ✔[0m[90m a pack with thousands of commands loads and the editor stays responsive[0m[31m (6263ms)[0m
+  [32m  ✔[0m[90m load notices from a broken pack reach the Problems panel and clear when fixed[0m[31m (4550ms)[0m
+  [32m  ✔[0m[90m a pack saved with a UTF-8 BOM still loads its commands (#1635)[0m[31m (3991ms)[0m
+  [32m  ✔[0m[90m a command whose brace is on the next line is named in the Problems panel (#1634)[0m[31m (3527ms)[0m
+[0m  SslicTcl authoring[0m
+  [32m  ✔[0m[90m the sample opens as the sslictcl language[0m
+  [32m  ✔[0m[90m the loader's notices arrive as diagnostics, and nothing is an error[0m[31m (82ms)[0m
+  [32m  ✔[0m[90m hovering a declaration returns the vocabulary's own documentation[0m
+[0m  Sticky Scroll[0m
+  [32m  ✔[0m[90m no contributed language id contains a dot[0m
+  [32m  ✔[0m[90m every contributed Tcl language id is covered by the sticky-scroll default[0m
+  [32m  ✔[0m[90m 'tcl' defaults sticky scroll to the folding-provider model[0m
+  [32m  ✔[0m[90m 'tcl-expect' defaults sticky scroll to the folding-provider model[0m
+  [32m  ✔[0m[90m 'tcl-bigip' defaults sticky scroll to the folding-provider model[0m
+  [32m  ✔[0m[90m 'tcl-iapp' defaults sticky scroll to the folding-provider model[0m
+  [32m  ✔[0m[90m 'tcl-irule' defaults sticky scroll to the folding-provider model[0m
+  [32m  ✔[0m[90m 'tcl-tmsh' defaults sticky scroll to the folding-provider model[0m
+  [32m  ✔[0m[90m 'tcl-jim' defaults sticky scroll to the folding-provider model[0m
+  [32m  ✔[0m[90m 'tclspec' defaults sticky scroll to the folding-provider model[0m
+  [32m  ✔[0m[90m 'sslictcl' defaults sticky scroll to the folding-provider model[0m
+  [32m  ✔[0m[90m 'tcl84' defaults sticky scroll to the folding-provider model[0m
+  [32m  ✔[0m[90m 'tcl85' defaults sticky scroll to the folding-provider model[0m
+  [32m  ✔[0m[90m 'tcl86' defaults sticky scroll to the folding-provider model[0m
+  [32m  ✔[0m[90m 'tcl90' defaults sticky scroll to the folding-provider model[0m
+  [32m  ✔[0m[90m 'tcl91' defaults sticky scroll to the folding-provider model[0m
+  [32m  ✔[0m[90m 'tcl-cadence' defaults sticky scroll to the folding-provider model[0m
+  [32m  ✔[0m[90m 'tcl-quartus' defaults sticky scroll to the folding-provider model[0m
+  [32m  ✔[0m[90m 'tcl-mentor' defaults sticky scroll to the folding-provider model[0m
+  [32m  ✔[0m[90m 'tcl-microchip' defaults sticky scroll to the folding-provider model[0m
+  [32m  ✔[0m[90m 'tcl-synopsys' defaults sticky scroll to the folding-provider model[0m
+  [32m  ✔[0m[90m 'tcl-xilinx' defaults sticky scroll to the folding-provider model[0m
+  [32m  ✔[0m[90m 'tcl-apl' defaults sticky scroll to the folding-provider model[0m
+  [32m  ✔[0m[90m BIG-IP config stanzas fold, so sticky scroll has real lines to pin[0m[31m (767ms)[0m
+[ChatModelSelection] event=no-model-at-toolbar-build surface="workbench" sessionKey="agent-host-copilotcli" conversationKey="agent-host-copilotcli:/untitled-223fc6c2-8a54-4892-9051-7878b8f1f5c0" modelTarget="agent-host-copilotcli" storageKey="chat.currentLanguageModel.panel.agent-host-copilotcli" widgetViewKind="view"
+[ChatModelSelection] event=no-model-at-toolbar-build surface="workbench" sessionKey="agent-host-copilotcli" conversationKey="agent-host-copilotcli:/untitled-223fc6c2-8a54-4892-9051-7878b8f1f5c0" modelTarget="agent-host-copilotcli" storageKey="chat.currentLanguageModel.panel.agent-host-copilotcli" widgetViewKind="view"
+  [32m  ✔[0m[90m control-flow-only Tcl has no sticky outline but does have folds[0m[31m (703ms)[0m
+[ChatModelSelection] event=no-model-at-toolbar-build surface="workbench" sessionKey="agent-host-copilotcli" conversationKey="agent-host-copilotcli:/untitled-223fc6c2-8a54-4892-9051-7878b8f1f5c0" modelTarget="agent-host-copilotcli" storageKey="chat.currentLanguageModel.panel.agent-host-copilotcli" widgetViewKind="view"
+  [32m  ✔[0m[90m TclOO module (meter-2.0.tm) folding survives VS Code's sticky candidate filter (issue #1122)[0m[31m (778ms)[0m
+  [32m  ✔[0m[90m TclOO module (meter-2.0.tm) outline symbols never point past EOF (issue #1122)[0m
+[ChatModelSelection] event=no-model-at-toolbar-build surface="workbench" sessionKey="agent-host-copilotcli" conversationKey="agent-host-copilotcli:/untitled-223fc6c2-8a54-4892-9051-7878b8f1f5c0" modelTarget="agent-host-copilotcli" storageKey="chat.currentLanguageModel.panel.agent-host-copilotcli" widgetViewKind="view"
+  [32m  ✔[0m[90m TclOO class closing at end-of-file with no trailing newline keeps outline symbols in bounds (issue #1122)[0m[31m (460ms)[0m
+[0m  Unicode position correctness (UTF-16)[0m
+[ChatModelSelection] event=no-model-at-toolbar-build surface="workbench" sessionKey="agent-host-copilotcli" conversationKey="agent-host-copilotcli:/untitled-223fc6c2-8a54-4892-9051-7878b8f1f5c0" modelTarget="agent-host-copilotcli" storageKey="chat.currentLanguageModel.panel.agent-host-copilotcli" widgetViewKind="view"
+  [32m  ✔[0m[90m go-to-definition resolves through a multibyte prefix[0m[31m (420ms)[0m
+  [32m  ✔[0m[90m find-references resolves through a multibyte prefix[0m[31m (272ms)[0m
+[0m  Unused-parameter range precision (W214)[0m
+  [32m  ✔[0m[90m a single unused param is squiggled on its name only[0m[31m (625ms)[0m
+  [32m  ✔[0m[90m two unused params get two separate tight ranges[0m
+[0m  Variable Completion[0m
+  [32m  ✔[0m[90m bare $ inside helper proc offers params, locals, upvar, and global aliases[0m[31m (902ms)[0m
+  [32m  ✔[0m[90m brace-required name auto-promotes to ${name}[0m[31m (441ms)[0m
+  [32m  ✔[0m[90m cross-namespace $::other::baz and $::globalvar are offered from ::myns::helper[0m[31m (558ms)[0m
+  [32m  ✔[0m[90m foreach loop var $item is in scope inside the loop body[0m[31m (399ms)[0m
+  [32m  ✔[0m[90m dict for loop vars $k and $v are in scope inside body[0m[31m (518ms)[0m
+  [32m  ✔[0m[90m dict with body sees keys from a const-literal dict[0m[31m (384ms)[0m
+  [32m  ✔[0m[90m uplevel #0 body sees globals + body locals but NOT proc locals[0m[31m (574ms)[0m
+  [32m  ✔[0m[90m array element completion offers known indices[0m[31m (244ms)[0m
+[0m  W003 (dialect-gated expr operators)[0m
+  [32m  ✔[0m[90m fires with a tight range covering only the operator[0m[31m (148ms)[0m
+  [32m  ✔[0m[90m reports one diagnostic per occurrence, each at its own range[0m
+  [32m  ✔[0m[90m offers a quick fix that rewrites 'lt' to a portable form[0m[31m (205ms)[0m
+  [32m  ✔[0m[90m no quick fix is offered for the nested 'in' occurrences[0m
+[0m  Workspace File Operations[0m
+  [32m  ✔[0m[90m server advertises willRename/didRename capabilities[0m[31m (88ms)[0m
+[0m  Workspace Symbols[0m
+  [32m  ✔[0m[90m returns workspace symbols matching a query[0m
+  [32m  ✔[0m[90m returns symbols for factorial query[0m
+  [32m  ✔[0m[90m empty query returns some symbols[0m[33m (42ms)[0m
+  [32m  ✔[0m[90m workspace symbols have valid locations[0m
+[92m [0m[32m 271 passing[0m[90m (4m)[0m
+[36m [0m[36m 1 pending[0m
+[90m[main 2026-12-09T10:26:52.298Z][0m Extension host with pid 2665 exited with code: 0, signal: unknown.
+Exit code:   0
