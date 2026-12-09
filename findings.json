@@ -1113,7 +1113,7 @@
     "key": "C135",
     "status": "fixing",
     "title": "Compact expr minify separates a nameless `$` from its word",
-    "evidence": "Found by group 4 while reproducing #2667. Baseline d7c1f7b7 `tcl minify --compact` rewrites `expr {$م*3}` as `expr {$ م*3}` for every Tcl profile. Tcl 8.4.20 then raises a syntax error where the original returns 6; 8.5.19-9.1.0 still raise invalid character but the caught message text changes. Owner: group 4 agent, folded into the #2667 fix (tokenise_expr keeps a nameless `$` attached). See notes/2667/group4. Renumbered from a concurrent key collision with group 2."
+    "evidence": "Found by group 4 while reproducing #2667. Baseline d7c1f7b7 `tcl minify --compact` rewrites `expr {$م*3}` as `expr {$ م*3}` for every Tcl profile. Tcl 8.4.20 then raises a syntax error where the original returns 6; 8.5.19-9.1.0 still raise invalid character but the caught message text changes. Owner: group 4 agent, folded into the #2667 fix (tokenise_expr keeps a nameless `$` attached). See notes/2667/group4. Renumbered from a concurrent key collision with group 2. PR #2859"
   },
   {
     "key": "C136",
