@@ -73,7 +73,7 @@ use rustc_hash::FxHashSet;
 
 use helpers::{
     UndefSuppressionSemantics, build_undef_suppression, collect_defined_vars,
-    globals_read_by_procs, globals_written_by_procs,
+    globals_read_by_procs, globals_written_by_procs, w210_unseen,
 };
 
 use super::state::Analyser;
@@ -997,6 +997,7 @@ impl Analyser {
                 module,
             },
         );
+        let unseen = w210_unseen(function_unit, &considered, initial_global);
         let rbs_params: HashSet<&str> =
             ir_proc.map_or_default(|p| p.params.iter().map(String::as_str).collect());
         let read_before_set_ctx = dataflow::ReadBeforeSetCtx {
@@ -1006,6 +1007,7 @@ impl Analyser {
             scope_aliases: &scope_aliases,
             extra_known_defined,
             supp: &supp,
+            unseen,
         };
         let already_reported =
             self.emit_read_before_set_diagnostics(function_unit, ir_proc, &read_before_set_ctx);
@@ -1029,6 +1031,7 @@ impl Analyser {
                 defined_vars: &defined,
                 considered: &considered,
                 supp: &supp,
+                unseen,
             },
         );
         self.emit_branch_fact_diagnostics(function_unit);

@@ -47,6 +47,7 @@ use crate::analyser::utils::param_name_spans;
 use crate::compilation_unit::ExistencePoint;
 use crate::depth_guard::MAX_EXPR_NODE_DEPTH;
 use crate::expr_ast::ExprNode;
+use crate::unseen_effects::UnseenView;
 
 mod same_frame_links;
 
@@ -247,6 +248,9 @@ pub(super) struct ReadBeforeSetCtx<'a> {
     pub scope_aliases: &'a HashSet<String>,
     pub extra_known_defined: &'a HashSet<String>,
     pub supp: &'a UndefSuppression,
+    /// Code the module cannot see that may have set a name the function
+    /// reads ([`super::helpers::w210_unseen`]).
+    pub unseen: UnseenView<'a>,
 }
 
 pub(super) struct ReturnUndefCtx<'a> {
@@ -265,6 +269,8 @@ pub(super) struct ReturnUndefCtx<'a> {
     pub defined_vars: &'a HashSet<String>,
     pub considered: &'a HashSet<crate::cfg::BlockId>,
     pub supp: &'a UndefSuppression,
+    /// As [`ReadBeforeSetCtx::unseen`].
+    pub unseen: UnseenView<'a>,
 }
 
 /// Registry-owned startup lifecycle facts for one SSA variable version.
@@ -406,6 +412,7 @@ fn destroys_variable(registry: Option<&tcl_registry::CommandRegistry>, command: 
 /// Facts used while recording the read sites of one undef def-use chain.
 struct W210ChainCtx<'a> {
     supp: &'a UndefSuppression,
+    unseen: UnseenView<'a>,
     startup: StartupReadFacts,
     killed_element: bool,
     links: &'a same_frame_links::ReadFacts,
@@ -1445,7 +1452,7 @@ file; this call falls through to the 'unknown' handler."
         // cannot name, so *no* local can still be proved unset (tclsh 9.0.4 /
         // 8.6.14: `proc g {n} {set $n 1; puts $foo}; g foo` prints `1`).
         // Abstain toward silence for the whole function.
-        if fu.dynamic_names.writes {
+        if ctx.unseen.may_write_by_name() {
             return HashSet::new();
         }
 
@@ -1567,6 +1574,7 @@ file; this call falls through to the 'unknown' handler."
                 chain,
                 &W210ChainCtx {
                     supp: ctx.supp,
+                    unseen: ctx.unseen,
                     startup,
                     killed_element: element_unbound,
                     links: &links,
@@ -1688,8 +1696,8 @@ file; this call falls through to the 'unknown' handler."
             // command the module does not define may set a global.
             if *version == 0
                 && fu.cfg.block_id(&use_site.block).is_some_and(|block| {
-                    ctx.supp
-                        .unseen_call_before(&fu.ssa, block, use_site.statement_index)
+                    ctx.unseen
+                        .ran_before_must(&fu.ssa, block, use_site.statement_index)
                 })
             {
                 continue;
@@ -2258,7 +2266,7 @@ file; this call falls through to the 'unknown' handler."
             .ssa
             .var_symbol(name)
             .map_or(ver, |symbol| fu.ssa.binding_version(symbol, ver));
-        if binding_version == 0 || fu.dynamic_names.writes {
+        if binding_version == 0 || ctx.unseen.may_write_by_name() {
             return false;
         }
         let undef_ctx = super::helpers::PhiUndefCtx {
@@ -2275,7 +2283,7 @@ file; this call falls through to the 'unknown' handler."
             dialect: ctx.dialect,
             ssa: &fu.ssa,
             preserved: &fu.sccp.preserved,
-            unseen_calls: &ctx.supp.unseen_call_sites,
+            unseen: ctx.unseen,
         };
         if !phi_can_undef(name, ver, &undef_ctx, memo) {
             return false;
