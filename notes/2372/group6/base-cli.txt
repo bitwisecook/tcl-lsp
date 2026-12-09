@@ -1,0 +1,13 @@
+v0.tcl                 tcl8.6  W210@3:37                tclsh=ok 
+v0.tcl                 tcl9.0  W210@3:37                tclsh=ok 
+v1.tcl                 tcl8.6  W210@3:41                tclsh=ok 
+v1.tcl                 tcl9.0  W210@3:41                tclsh=ok 
+v2.tcl                 tcl8.6  W210@3:46                tclsh=ok 
+v2.tcl                 tcl9.0  W210@3:46                tclsh=ok 
+v3.tcl                 tcl8.6  W210@3:39                tclsh=ok 
+v3.tcl                 tcl9.0  W210@3:39                tclsh=ok 
+v4.tcl                 tcl8.6  W210@3:37                tclsh=ok 
+v4.tcl                 tcl9.0  W210@3:37                tclsh=ok 
+v5.tcl                 tcl8.6  -                        tclsh=ok 
+v5.tcl                 tcl9.0  -                        tclsh=ok 
+binary /home/user/wt/base-79857da2/target/debug/tcl

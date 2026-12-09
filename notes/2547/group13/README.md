@@ -38,3 +38,12 @@ the lock writes its `.pack` entry into that directory. Unlocked loaders in test 
 Plan (with #2547/#2302): make the unit-test redirect belong to the thread that set it, so the default
 off cache of #2547 holds on every other thread and no unlocked test can write into another's
 directory. The cross-crate `redirect_for_test` (LSP e2e) stays process-global.
+
+## Green (139f1259, 2026-12-08)
+
+`green/`. The three new tests pass. `cargo test -p tcl-spectcl` passed three times, each with its own `XDG_CACHE_HOME` and `TMPDIR`: 485 passed, 0 failed, 1 ignored. There was no race failure, no `tcl-spectcl-cache-test-*` or `tcl-spectcl-bundled-*` directory, and no `tcl-lsp/spectcl` cache. `cargo test -p tcl-cli` passed: 349 passed, 0 failed.
+
+## Separate findings (not #2547's scope; not fixed here)
+
+- `tcl-cache` writes its 32-byte per-user HMAC key to `$XDG_CACHE_HOME/tcl-lsp/executable-index-key` on first use, including under `cargo test -p tcl-spectcl`. The key is a per-user secret meant to be shared, so this is benign. It is the only user-cache write left in the suite.
+- About 64 integration-test fixture directories are left in `TMPDIR` per `cargo test -p tcl-spectcl` run. These are `tcl-spectcl-codegen-*` (39), `-i6-*` (10), `-pack-*` (6), `-workspace-*` (4), `-hooks-*` (3) and `-discovery-*` (2). Small, but they add up the way #2547's cache directories did.

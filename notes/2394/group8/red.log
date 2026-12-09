@@ -1,0 +1,15 @@
+---- opt_folds_no_substitution_that_leaves_its_script stdout ----
+
+thread 'opt_folds_no_substitution_that_leaves_its_script' (21934) panicked at rust/tcl-cli/tests/value_transfers_cli.rs:1902:5:
+assertion `left == right` failed: tclsh8.4:
+proc p {} {set x [string length [return 7]]; return 2}
+puts [p]
+
+---
+proc p {} {set x 1; return 2}
+puts [p]
+
+
+  left: Some((true, "7\n"))
+ right: Some((true, "2\n"))
+stack backtrace:
