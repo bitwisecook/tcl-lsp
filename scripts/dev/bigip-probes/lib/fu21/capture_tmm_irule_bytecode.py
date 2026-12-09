@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Capture source-matched Tcl ByteCode records on the verified BIG-IP VADC build.
 
 Run on BIG-IP with the TMM PID as the argument and a TMSH rule export on

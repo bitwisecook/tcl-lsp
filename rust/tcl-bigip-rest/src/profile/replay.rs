@@ -141,11 +141,12 @@ impl<'a> Record<'a> {
         let tmm = fields.next()?;
         let flow = fields.next()?;
         let tuple = fields.next()?;
+        // number-drift-ok: a hexadecimal profiler flow identifier.
+        let flow_id = flow.strip_prefix("0x");
         if !virtual_path.starts_with('/')
             || subject.is_empty()
             || tmm.parse::<u32>().is_err()
-            || !flow
-                .strip_prefix("0x")
+            || !flow_id
                 .is_some_and(|id| !id.is_empty() && id.bytes().all(|byte| byte.is_ascii_hexdigit()))
             || tuple.split(',').count() < 6
         {
