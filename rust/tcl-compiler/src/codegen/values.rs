@@ -25,6 +25,14 @@
 use super::format::esc;
 use super::statements::has_unescaped_subst;
 use super::{CodegenCtx, Op, Operand, bytecode_imm};
+use std::cell::RefCell;
+use std::collections::HashMap;
+use std::rc::Rc;
+
+/// [`CodegenCtx::intern_script_locals`]'s memo: the source locals of a script
+/// compiled under a lexer configuration and dialect.
+pub(crate) type ScriptLocals =
+    Rc<RefCell<HashMap<(String, tcl_lexer::LexerConfig, Option<&'static str>), Rc<[String]>>>>;
 
 /// Whether `name` is a whole **bare** Tcl variable name — the run of characters
 /// a `$name` reference consumes: ASCII alphanumerics, `_`, and `:` (namespace
@@ -521,25 +529,39 @@ impl CodegenCtx<'_> {
             return;
         }
         let config = self.lexer_config();
-        let ir = crate::lowering::lower_proc_body_module_for_bytecode(
-            script,
-            "",
-            self.registry,
-            config,
-            self.dialect,
-            false,
-        );
-        let cfg = crate::cfg_builder::build_cfg_codegen_with_registry_and_config(
-            &ir,
-            false,
-            self.registry,
-            config,
-        );
-        let asm = super::emitter::codegen_function(&cfg.top_level, &[], true, self.registry);
-        for name in asm.lvt.entries() {
-            if asm.lvt.is_source_local(name) {
-                self.intern_compiled_local(name);
-            }
+        let memo = Rc::clone(self.script_locals.get_or_insert_with(Rc::default));
+        let key = (script.to_owned(), config, self.dialect.map(|d| d.name));
+        let cached = memo.borrow().get(&key).cloned();
+        let names = cached.unwrap_or_else(|| {
+            let ir = crate::lowering::lower_proc_body_module_for_bytecode(
+                script,
+                "",
+                self.registry,
+                config,
+                self.dialect,
+                false,
+            );
+            let cfg = crate::cfg_builder::build_cfg_codegen_with_registry_and_config(
+                &ir,
+                false,
+                self.registry,
+                config,
+            );
+            let mut ctx = CodegenCtx::new(true, &[], self.registry);
+            ctx.script_locals = Some(Rc::clone(&memo));
+            let asm = super::emitter::generate::generate(&mut ctx, &cfg.top_level, &[]);
+            let names: Rc<[String]> = asm
+                .lvt
+                .entries()
+                .iter()
+                .filter(|name| asm.lvt.is_source_local(name))
+                .cloned()
+                .collect();
+            memo.borrow_mut().insert(key, Rc::clone(&names));
+            names
+        });
+        for name in names.iter() {
+            self.intern_compiled_local(name);
         }
     }
 

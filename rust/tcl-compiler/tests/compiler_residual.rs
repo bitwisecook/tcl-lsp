@@ -674,6 +674,27 @@ fn a_condition_compiles_catch_and_info_exists_in_place_only_from_static_words() 
 }
 
 #[test]
+fn nested_in_place_catches_compile_each_body_once() {
+    // An in-place `catch` reserves its body's locals by compiling the body and
+    // then emits it; each nested body is compiled once, not once per level
+    // above it, so a deep nest costs no doubling per level.
+    let mut body = "set x 1".to_owned();
+    for depth in 0..32 {
+        body = format!("set r{depth} [expr {{[catch {{{body}}}]}}]");
+    }
+    let started = std::time::Instant::now();
+    let asm = proc_asm(&format!("proc p {{}} {{{body}}}"), "::p");
+    assert!(started.elapsed().as_secs() < 20, "{:?}", started.elapsed());
+    let catches = asm
+        .instructions
+        .iter()
+        .filter(|i| i.op == Op::BEGIN_CATCH4)
+        .count();
+    assert_eq!(catches, 32);
+    assert_eq!(asm.lvt.entries().len(), 33, "{:?}", asm.lvt.entries());
+}
+
+#[test]
 fn braced_continuation_names_use_collapsed_local_slots() {
     // C Tcl folds a braced backslash-newline and following indentation to one
     // space, while preserving other braced backslashes verbatim.
