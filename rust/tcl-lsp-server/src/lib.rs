@@ -18425,9 +18425,14 @@ impl Backend {
         let layers = self.resolved_policy_layers(&uri).await;
         let text = doc.text.clone();
         let dialect = doc.dialect.clone();
+        let file_path = uri.to_file_path().map(|path| path.display().to_string());
         let value = crate::rt::spawn_blocking(move || {
             tcl_spectcl::hooks::ensure_thread_host();
             let dialect_opt = tcl_lsp_core::stated_profile_for_dialect(&dialect);
+            // The nearest sidecar under the document's own dialect spelling,
+            // as its diagnostics' unit reads it (`declared_command_surface`).
+            let (sidecar, _) =
+                tcl_compiler::analyser::utils::scan_sidecar_stubs(file_path.as_deref(), &dialect);
             // A command the user invoked reads no whole-document gate:
             // `features.diagnostics` turns off the published squiggles, not
             // the rewrite asked for — `tcl opt`'s rule.
@@ -18438,8 +18443,14 @@ impl Backend {
                 .dialect(tcl_lsp_core::profile_for_dialect(&dialect))
                 .build();
             let passes = policy.optimiser.profile.max_iterations();
-            let optimised =
-                core_report::optimise_under_policy(&text, &registry, dialect_opt, passes, &policy);
+            let optimised = core_report::optimise_under_policy(
+                &text,
+                &sidecar,
+                &registry,
+                dialect_opt,
+                passes,
+                &policy,
+            );
             let (source, opts) = (optimised.text, optimised.applied);
             let line_index = tcl_lexer::LineIndex::new_lsp(&text);
             let items: Vec<serde_json::Value> = opts
