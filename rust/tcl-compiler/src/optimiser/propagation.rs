@@ -2490,7 +2490,8 @@ fn try_o129_fold(
 /// A result whose literal spelling a script evaluation would read apart from
 /// the result itself ([`crate::const_subst::folded_literal_reads_apart`])
 /// abstains: `[list string range $s 0 end-2147483649]` evaluates directly,
-/// its braced literal compiles.
+/// its braced literal compiles. A profile that names no release asks every
+/// release.
 fn fold_builtin_cmd_subst_raw(
     registry: &tcl_registry::CommandRegistry,
     mutations: &crate::command_binding::ModuleCommandMutations,
@@ -2514,10 +2515,20 @@ fn fold_builtin_cmd_subst_raw(
     }
     .fold_cmd_subst(inner)
     .filter(|value| {
-        let release = dialect.map_or(tcl_dialect::TclVersion::V9_0, |profile| {
+        let own = [dialect.map_or(tcl_dialect::TclVersion::V9_0, |profile| {
             profile.vm_runtime_version
-        });
-        !crate::const_subst::folded_literal_reads_apart(value, release)
+        })];
+        let releases: &[tcl_dialect::TclVersion] = if dialect
+            .and_then(tcl_dialect::DialectProfile::release_ladder)
+            .is_some()
+        {
+            &tcl_dialect::TclVersion::ALL
+        } else {
+            &own
+        };
+        !releases
+            .iter()
+            .any(|&release| crate::const_subst::folded_literal_reads_apart(value, release))
     })
 }
 

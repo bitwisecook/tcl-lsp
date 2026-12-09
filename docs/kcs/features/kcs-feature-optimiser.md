@@ -27,6 +27,7 @@ all-editors, Copilot Chat, MCP, Claude skill, optimisation
 - **Editor**: Optimiser suggestions appear as hint-level diagnostics (O-codes). Use the lightbulb or `Tcl: Apply All Optimisations` to apply them. Toggle with `Tcl: Toggle Optimiser Suggestions` or `tclLsp.optimiser.enabled`.
 - **MCP**: `optimize` tool returns suggestions and rewritten source.
 - **Claude Code**: `/irule-optimise` or `/tcl-optimise` applies suggestions with explanations.
+- **CLI dialect**: `tcl opt` proves each rewrite under `--dialect`, else the dialect the file's content or name gives away. A file that gives none away is proven under the release-less `tcl` profile, which folds only what every release from Tcl 8.4 to 9.1 reads alike. Before this, such a file was proven under `tcl8.6`, so `tcl opt` now makes fewer rewrites there. Pass `--dialect tcl8.6` to fold as 8.6 reads the file.
 
 ## Operational context
 

@@ -333,6 +333,30 @@ impl FoldPolicy {
             word_rules: tcl_syntax::word_rules::WordValueRules::of_profile(registry.profile()),
         }
     }
+
+    /// The policy of each release a profile that names none stands for
+    /// ([`tcl_dialect::DialectProfile::release_ladder`]), or `None` when the
+    /// policy's own semantics decide.
+    fn per_release(self) -> Option<[Self; 5]> {
+        let ladder = self.dialect?.release_ladder()?;
+        Some(ladder.map(|release| Self::for_profile(leading_zero_is_octal(release), Some(release))))
+    }
+}
+
+/// The answer every release's policy gives, by `evaluate`: one that is not
+/// the same under all of them is no answer (#2431).
+fn unanimous<T: PartialEq>(
+    policies: [FoldPolicy; 5],
+    mut evaluate: impl FnMut(FoldPolicy) -> Option<T>,
+) -> Option<T> {
+    let mut answers = policies.into_iter().map(&mut evaluate);
+    let first = answers.next()??;
+    for answer in answers {
+        if answer? != first {
+            return None;
+        }
+    }
+    Some(first)
 }
 
 /// Evaluate `node` under a bundled [`FoldPolicy`] — the entry point for
@@ -549,19 +573,34 @@ fn eval_with_config(
     math_since: Option<tcl_syntax::expr::mathfunc::MathFuncSince>,
     widens: bool,
 ) -> Option<TclValue> {
+    if let Some(policies) = policy.per_release() {
+        return unanimous(policies, |release| {
+            let profile = release.dialect?;
+            eval_under(
+                node,
+                env,
+                release,
+                Some(fold_math_ceiling(profile)),
+                widens_past_a_wide(Some(profile)),
+            )
+        });
+    }
+    eval_under(node, env, policy, math_since, widens)
+}
+
+fn eval_under(
+    node: &ExprNode,
+    env: &Env,
+    policy: FoldPolicy,
+    math_since: Option<tcl_syntax::expr::mathfunc::MathFuncSince>,
+    widens: bool,
+) -> Option<TclValue> {
     let mut ops = FoldOps {
         env,
         declined: None,
         tower: if widens { Tower::Widens } else { Tower::Wide },
         octal: policy.octal,
-        // Without an explicit grammar, infer from the leading-zero policy the
-        // caller did resolve: the 8.x octal rule implies the 8.x numeric
-        // grammar, and anything else is read as 9.0.
-        numbers: if policy.octal == Some(true) {
-            NumberSyntax::Tcl85
-        } else {
-            NumberSyntax::default()
-        },
+        numbers: policy.numbers_or_inferred(),
         spelling: policy.spelling(),
         math_since,
         is_irules: policy.is_irules,
@@ -1721,6 +1760,18 @@ pub(crate) struct ExprServices<'a> {
     /// The document's lexer configuration, for a quoted operand's
     /// substitution.
     lexer: tcl_lexer::LexerConfig,
+    /// The nested scripts a release-less walk has run, replayed for each
+    /// later release ([`unanimous_answer`]); `None` outside that walk.
+    nested_runs: Option<Vec<NestedRun>>,
+}
+
+/// One nested script a release-less walk ran: the state it ran from, the
+/// state it left and its answer.
+struct NestedRun {
+    script: String,
+    before: EvaluationState,
+    after: EvaluationState,
+    answer: EvalAnswer,
 }
 
 impl<'a> ExprServices<'a> {
@@ -1741,7 +1792,34 @@ impl<'a> ExprServices<'a> {
             stopped: None,
             ended: None,
             lexer: tcl_lexer::LexerConfig::for_profile(profile),
+            nested_runs: None,
         }
+    }
+
+    /// The answer of a nested script. The inputs answer it under the
+    /// document's own profile, whichever release's policy reads it, so a
+    /// release-less walk asks them once and replays the run, its writes
+    /// included, for each later release from the same state.
+    fn nested_answer(&mut self, script: &str) -> EvalAnswer {
+        let Some(runs) = self.nested_runs.as_mut() else {
+            return self.inputs.nested(script, self.state);
+        };
+        if let Some(run) = runs
+            .iter()
+            .find(|run| run.script == script && run.before == *self.state)
+        {
+            self.state.clone_from(&run.after);
+            return run.answer.clone();
+        }
+        let before = self.state.clone();
+        let answer = self.inputs.nested(script, self.state);
+        runs.push(NestedRun {
+            script: script.to_owned(),
+            before,
+            after: self.state.clone(),
+            answer: answer.clone(),
+        });
+        answer
     }
 
     /// Take the value semantics `policy` states.
@@ -1988,7 +2066,7 @@ impl tcl_syntax::expr::ExprOps for ExprServices<'_> {
 
     fn command(&mut self, script: &str) -> Result<FoldValue, ExprStop> {
         self.checkpoint()?;
-        let outcome = match self.inputs.nested(script, self.state) {
+        let outcome = match self.nested_answer(script) {
             EvalAnswer::Evaluated(outcome) => outcome,
             answer => return Err(ExprStop::of_answer(&answer)),
         };
@@ -2124,7 +2202,60 @@ fn node_count(node: &ExprNode) -> u64 {
 /// semantics: the engine's full value, or why there is none. One work unit
 /// per node is charged before the walk; each service call is a
 /// cancellation point.
+///
+/// Under a profile that names no release, the answer is the one every
+/// release's own policy gives, quoted operands read under each release's
+/// escapes; a release with no answer, or two that disagree, declines
+/// (#2431).
 pub(crate) fn evaluate_expression(
+    node: &ExprNode,
+    services: &mut ExprServices<'_>,
+    policy: FoldPolicy,
+) -> ExprAnswer {
+    let Some(policies) = policy.per_release() else {
+        return evaluate_under_policy(node, services, policy);
+    };
+    let lexer = services.lexer;
+    services.nested_runs = Some(Vec::new());
+    let answer = unanimous_answer(node, services, policies);
+    services.nested_runs = None;
+    services.lexer = lexer;
+    answer
+}
+
+/// [`evaluate_expression`] under each release's policy, each from the state
+/// the walk started in: the first release with no value stops the walk,
+/// and values or writes that differ decline. The state ends as the
+/// releases agree it ends.
+fn unanimous_answer(
+    node: &ExprNode,
+    services: &mut ExprServices<'_>,
+    policies: [FoldPolicy; 5],
+) -> ExprAnswer {
+    let start = services.state.clone();
+    let mut agreed: Option<(ExprAnswer, EvaluationState)> = None;
+    for release in policies {
+        services.state.clone_from(&start);
+        services.lexer = tcl_lexer::LexerConfig::for_profile(release.dialect);
+        let answer = evaluate_under_policy(node, services, release);
+        if matches!(answer, ExprAnswer::Pending | ExprAnswer::Declined(_)) {
+            return answer;
+        }
+        match &agreed {
+            None => agreed = Some((answer, services.state.clone())),
+            Some((first, state)) if *first == answer && state == &*services.state => {}
+            Some(_) => {
+                return ExprAnswer::Declined(DeclineReason::ReleaseAmbiguous(Axis::NumeralGrammar));
+            }
+        }
+    }
+    agreed.map_or(ExprAnswer::Pending, |(answer, state)| {
+        *services.state = state;
+        answer
+    })
+}
+
+fn evaluate_under_policy(
     node: &ExprNode,
     services: &mut ExprServices<'_>,
     policy: FoldPolicy,
@@ -2852,6 +2983,26 @@ mod tests {
         assert_eq!(read("yes "), None);
         assert_eq!(read(" true"), None);
         assert_eq!(read(" 7 "), Some(TclValue::Int(7)));
+    }
+
+    /// #2431: the release-less `tcl` profile folds what every release folds
+    /// alike, and nothing a release reads apart: `**` and `in` arrive in
+    /// 8.5, `lt` in 9.0, `0o17` and `1_000` are 9.0 numerals.
+    #[test]
+    fn a_release_less_profile_folds_only_what_every_release_agrees_on() {
+        let tcl = tcl_dialect::DialectProfile::plain_tcl();
+        let fold =
+            |text| eval_tcl_expr_in_dialect(&parse_expr(text, Some("tcl")), &Env::new(), tcl);
+        assert_eq!(fold("1 + 2"), Some(TclValue::Int(3)));
+        for text in [
+            "2**3",
+            "0o17 + 1",
+            "1_000 + 1",
+            "\"a\" in {a b}",
+            "\"a\" lt \"b\"",
+        ] {
+            assert_eq!(fold(text), None, "{text}");
+        }
     }
 
     // evaluate_expr_with_constants

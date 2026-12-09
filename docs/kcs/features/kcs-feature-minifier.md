@@ -17,6 +17,7 @@ all-editors, tcl-lsp CLI, transform
 - **JetBrains command**: **Tools → Tcl → Minify Document**.
 - **CLI**: `tcl minify script.tcl` (basic) or `tcl minify --compact script.tcl --symbol-map map.txt` (with name compaction).
 - **LSP command**: `tcl-lsp.minifyDocument` — accepts `(uri, compact?, aggressive?, isolated?)`, returns `{ source, originalLength, minifiedLength, symbolMap?, optimisationsApplied? }`.
+- **CLI dialect**: `tcl minify` reads its inputs under `--dialect`, else the dialect one input's content or name gives away. When none does, it uses the release-less `tcl` profile, which folds only what every release from Tcl 8.4 to 9.1 reads alike. Before this, it used `tcl8.6`. Pass `--dialect tcl8.6` for the earlier output.
 
 ## The tier contract — what each tier may change
 

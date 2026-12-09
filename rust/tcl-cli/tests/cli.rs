@@ -277,8 +277,12 @@ fn explore_uses_the_current_projects_active_spec_pack_registry() {
 #[test]
 fn cli_publishes_project_pack_hooks() {
     let project = spec_pack_project();
+    // The pack declares its commands from 8.6; with no release named the fold
+    // would have to hold on 8.4 and 8.5 too (#2373).
     let args = [
         "opt",
+        "--dialect",
+        "tcl8.6",
         "--source",
         "set length [::tcl_lsp_fixture::strlen abcde]",
     ];
@@ -1584,6 +1588,59 @@ fn diag_trusts_a_normalised_open_path_from_8_5() {
                 );
             }
         }
+    }
+}
+
+/// A `subst` whose switch word the analyser proves is read as that switch
+/// wherever the call runs. Each of the issue's forms, a statement, an
+/// assigned word, a `return` value and an argument, warns of `[cmd]` alone and
+/// advises `-nocommands` at its template word, as tclsh 8.4 to 9.1 run each
+/// form with commands and without variables. The literal switch reads alike.
+/// A parameter switch stays unread (#2451).
+#[test]
+fn diag_reads_a_proven_subst_switch_in_a_command_substitution() {
+    let source = "proc f {x} { set opt -novariables; subst $opt $x }\n\
+                  proc g {x} { set opt -novariables; set r [subst $opt $x] }\n\
+                  proc p {t} { set opt -novariables; return [subst $opt $t] }\n\
+                  proc q {t} { set opt -novariables; puts [subst $opt $t] }\n\
+                  proc lit {t} { set r [subst -novariables $t] }\n\
+                  proc par {opt t} { set r [subst $opt $t] }\n";
+    for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
+        let report: serde_json::Value = serde_json::from_slice(&run_tcl_allow_failure(&[
+            "diag",
+            "--json",
+            "--dialect",
+            dialect,
+            "--source",
+            source,
+        ]))
+        .expect("diag JSON");
+        let rows: Vec<(u64, u64, bool)> = report[0]["diagnostics"]
+            .as_array()
+            .expect("diagnostics")
+            .iter()
+            .filter(|d| d["code"] == "W102")
+            .map(|d| {
+                let message = d["message"].as_str().expect("message");
+                (
+                    d["line"].as_u64().expect("line"),
+                    d["column"].as_u64().expect("column"),
+                    message.contains("Add -nocommands"),
+                )
+            })
+            .collect();
+        assert_eq!(
+            rows,
+            [
+                (1, 47, true),
+                (2, 54, true),
+                (3, 55, true),
+                (4, 53, true),
+                (5, 42, true),
+                (6, 38, false),
+            ],
+            "{dialect}"
+        );
     }
 }
 
@@ -4405,7 +4462,8 @@ fn opt_and_diag_decline_abs_of_the_most_negative_wide_in_every_dialect() {
 /// and the quotient of it by `-1` promote to a bignum, which only a target
 /// that widens (8.5 onward) folds; and `i64::MIN % -1` is `0` from 8.5 but a
 /// hardware divide trap that kills tclsh 8.4 and jimsh (`SIGFPE`, measured),
-/// so those never fold it to `0`.
+/// so those never fold it to `0`. With no release named 8.4 is one of the
+/// targets, so none of the three folds (#2373).
 #[test]
 fn opt_folds_the_wide_edges_only_where_the_release_computes_them() {
     for (expr, widened) in [
@@ -4417,10 +4475,7 @@ fn opt_folds_the_wide_edges_only_where_the_release_computes_them() {
         for dialect in FOLD_DIALECTS {
             let optimised =
                 run_on_source_without_panic(&["opt", "--profile", "full"], dialect, &program);
-            let folds = matches!(
-                dialect,
-                None | Some("tcl8.5" | "tcl8.6" | "tcl9.0" | "tcl9.1")
-            );
+            let folds = matches!(dialect, Some("tcl8.5" | "tcl8.6" | "tcl9.0" | "tcl9.1"));
             assert_eq!(
                 optimised.contains(&format!("puts {widened}\n")),
                 folds,
@@ -4435,7 +4490,8 @@ fn opt_folds_the_wide_edges_only_where_the_release_computes_them() {
 
 /// #2435: a decimal spelling outside the double range is a double from 8.5 and
 /// not on 8.4, whose `strtod` reports `ERANGE`. Jim refuses it too, but names
-/// no core release, so the fold declines there. Every row measured on tclsh
+/// no core release, so the fold declines there, as it does with no release
+/// named, where 8.4 is one of the targets (#2373). Every row measured on tclsh
 /// 8.4.20 / 8.5.19 / 8.6.18 / 9.0.4 / 9.1.0 and jimsh 0.84.
 #[test]
 fn opt_folds_string_is_double_range_errors_per_release() {
@@ -4449,9 +4505,9 @@ fn opt_folds_string_is_double_range_errors_per_release() {
                     optimised.contains("puts 0\n"),
                     "8.4 reads `{spelling}` as no double: {optimised}"
                 ),
-                Some("jim") => assert!(
+                None | Some("jim") => assert!(
                     optimised.contains(&format!("string is double {spelling}")),
-                    "Jim names no release to fold under: {optimised}"
+                    "{dialect:?} names no release to fold under: {optimised}"
                 ),
                 _ => assert!(
                     optimised.contains("puts 1\n"),
