@@ -128,6 +128,7 @@
 3	bpf-tcl::templates	test	bpf-tcl	templates
 3	f5-xc	lib	f5-xc	f5_xc
 3	tcl-cli::compile_verbs	test	tcl-cli	compile_verbs
+3	tcl-cli::expr_word_listing	test	tcl-cli	expr_word_listing
 3	tcl-cli::hostname_regex	test	tcl-cli	hostname_regex
 3	tcl-cli::irules_parser_recovery	test	tcl-cli	irules_parser_recovery
 3	tcl-cmd-core	lib	tcl-cmd-core	tcl_cmd_core

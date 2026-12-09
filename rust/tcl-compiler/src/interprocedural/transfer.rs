@@ -983,7 +983,12 @@ impl<'a> ModuleProcedures<'a> {
         inputs: &ModuleInputs<'_>,
     ) -> Option<Vec<OuterArgument>> {
         let cfg = inputs.cfg.procedures.get(qname)?;
-        let (namespace, _) = tcl_syntax::naming::key_holder_and_tail(qname);
+        let namespace = inputs
+            .ir
+            .procedures
+            .get(qname)?
+            .execution_namespace
+            .as_str();
         let linked = linked_locals(cfg, namespace, inputs.registry);
         let mut found = Vec::new();
         let mut blocks: Vec<_> = cfg.blocks.iter().collect();
@@ -1371,7 +1376,7 @@ impl<'a> ModuleProcedures<'a> {
         let summaries = self.summaries.borrow();
         for qname in component {
             if let Some(writes) = inputs.outer_writes.get(*qname) {
-                let (namespace, _) = tcl_syntax::naming::key_holder_and_tail(qname);
+                let namespace = inputs.ir.procedures[*qname].execution_namespace.as_str();
                 for name in &writes.names {
                     names.extend(outer_places(name, namespace));
                 }
@@ -2153,7 +2158,8 @@ fn procedure_binding(qname: &str) -> BindingIdentity {
 }
 
 /// The revision of a module's summaries: its procedures' names, parameter
-/// lists, bodies and redefinitions, and its command bindings.
+/// lists, bodies, execution namespaces and redefinitions, and its command
+/// bindings.
 fn revision_of(
     ir: &crate::ir::Module,
     mutations: &ModuleCommandMutations,
@@ -2169,6 +2175,7 @@ fn revision_of(
         name.hash(&mut hasher);
         declared.params_raw.hash(&mut hasher);
         declared.body_source.hash(&mut hasher);
+        declared.execution_namespace.hash(&mut hasher);
         cfg.procedures
             .get(name)
             .map(|body| &body.procedure_calls)

@@ -1413,6 +1413,7 @@ fn scan_method_body_facts(
         declared,
     };
     scan_script(&body_def.body, ctx, facts, 0);
+    note_outer_reads(&body_def.body, ctx, facts);
     // Fall-through exit is non-constant (O103); see `scan_proc`.
     if !script_always_returns(&body_def.body, 0) {
         facts.returns.push(ReturnKind::Other);
@@ -1978,6 +1979,7 @@ fn scan_proc(scan: ProcScan<'_>) -> LocalFacts {
         declared,
     };
     scan_script(&proc.body, ctx, &mut facts, 0);
+    note_outer_reads(&proc.body, ctx, &mut facts);
     // If the body can fall off the end, its implicit exit returns the
     // result of the last command — not a constant. Record a non-constant
     // exit so `summarise_returns` won't fold a conditional `return CONST`
@@ -2799,6 +2801,80 @@ fn note_assign_global_write(name: &str, facts: &mut LocalFacts) {
         facts.mark_impure();
     }
     mark_upvar_alias_write(name, facts);
+}
+
+/// Record that `script` reads a variable outside the procedure's frame: a
+/// name the reference qualifies (`$::g`, `${::ns::v}`, `$::a(k)`, as a word,
+/// an expression operand or inside a substitution), or a local a scope alias
+/// linked to global or namespace scope (`global g` … `$g`). Such a read is a
+/// read of global state, as the command form (`set ::g`) already is through
+/// its side-effect classification, so the body is not pure (#2332). The
+/// reads are the statement-read owner's ([`crate::ssa::uses_of_classified`]),
+/// plus the condition and list words of the structured statements it leaves
+/// to the flow graph.
+fn note_outer_reads(script: &crate::ir::Script, ctx: ScanCtx<'_>, facts: &mut LocalFacts) {
+    let mut scanner = crate::var_refs::VarReferenceScanner::with_config(
+        crate::var_refs::VarScanOptions::default(),
+        tcl_lexer::LexerConfig::for_profile(ctx.dialect),
+    );
+    if script_reads_outer_state(script, ctx, &mut scanner, &facts.global_aliases, 0) {
+        facts.effect_reads |= EffectRegion::GLOBAL_STATE;
+        facts.mark_impure();
+    }
+}
+
+/// [`note_outer_reads`]' walk. Past [`MAX_INTERPROCEDURAL_WALK_DEPTH`] it
+/// answers no: [`scan_script`] has already marked that body impure.
+fn script_reads_outer_state(
+    script: &crate::ir::Script,
+    ctx: ScanCtx<'_>,
+    scanner: &mut crate::var_refs::VarReferenceScanner,
+    global_aliases: &HashSet<String>,
+    depth: u32,
+) -> bool {
+    use crate::ir::Statement;
+    if MAX_INTERPROCEDURAL_WALK_DEPTH.exceeded(depth) {
+        return false;
+    }
+    for stmt in &script.statements {
+        if !stmt.is_executable_invocation() {
+            continue;
+        }
+        // A name inside a brace-quoted word nothing evaluates here is no read.
+        let mut reads: Vec<String> = crate::ssa::uses_of_classified(stmt, scanner, ctx.registry)
+            .into_iter()
+            .filter(|(_, class)| *class != crate::ssa::UseClass::Quoted)
+            .map(|(name, _)| name)
+            .collect();
+        match stmt {
+            Statement::If { clauses, .. } => {
+                for clause in clauses {
+                    reads.extend(scanner.scan_expression(&clause.condition, ctx.registry));
+                }
+            }
+            Statement::For { condition, .. } | Statement::While { condition, .. } => {
+                reads.extend(scanner.scan_expression(condition, ctx.registry));
+            }
+            Statement::Foreach { iterators, .. } => {
+                for iterator in iterators.iter().filter(|iterator| !iterator.list_braced) {
+                    reads.extend(scanner.scan_word(&iterator.list_arg, ctx.registry));
+                }
+            }
+            _ => {}
+        }
+        if reads
+            .iter()
+            .any(|name| is_global_or_namespace(name) || global_aliases.contains(name))
+        {
+            return true;
+        }
+        for body in crate::ir_helpers::nested_bodies(stmt) {
+            if script_reads_outer_state(body, ctx, scanner, global_aliases, depth + 1) {
+                return true;
+            }
+        }
+    }
+    false
 }
 
 /// Scan every `[cmd …]` command substitution embedded in a value /
@@ -4377,6 +4453,48 @@ mod tests {
             let ia = build(src);
             let s = ia.procedures.get("::f").expect("::f summary");
             assert!(!s.writes_global, "unexpected writes_global for: {src}");
+        }
+    }
+
+    /// A read of a variable outside the frame is a read of global state in
+    /// every form, as the command form `set ::seen` already was, so the body
+    /// is not pure (#2332). tclsh 8.5 to 9.1 print `traced` then `ok` for
+    /// `set ::seen 0; proc x {} {return $::seen}; trace add variable ::seen
+    /// read {apply {args {puts traced}}}; proc main {} {set u [x]; return
+    /// ok}; puts [main]`, which an O103 fold of `[main]` printed as `ok`.
+    #[test]
+    fn a_read_outside_the_frame_is_a_global_read_in_every_form() {
+        for src in [
+            "proc ::f {} { return $::seen }",
+            "proc ::f {} { return ${::seen} }",
+            "proc ::f {} { return \"x$::seen\" }",
+            "proc ::f {} { return $::ns::v }",
+            "proc ::f {} { return $::arr(k) }",
+            "proc ::f {} { return [string length $::seen] }",
+            "proc ::f {} { set y [expr {$::seen + 1}]; return $y }",
+            "proc ::f {} { if {$::seen} { return 1 }; return 0 }",
+            "proc ::f {} { foreach e $::lst { return $e }; return 0 }",
+            "proc ::f {} { return [set ::seen] }",
+        ] {
+            let s = &build(src).procedures["::f"];
+            assert!(!s.pure, "{src}");
+            assert!(
+                s.effect_reads.contains(EffectRegion::GLOBAL_STATE),
+                "{src}: {:?}",
+                s.effect_reads
+            );
+        }
+        // The callers of such a body are not pure either.
+        let ia = build("proc ::x {} { return $::seen }\nproc ::main {} { set u [x]; return ok }");
+        assert!(!ia.procedures["::main"].pure);
+        // Reads of the frame's own scalars, and a braced word that reads
+        // nothing, stay pure.
+        for src in [
+            "proc ::f {x} { set y $x; return $y }",
+            "proc ::f {} { return {$::seen} }",
+        ] {
+            let s = &build(src).procedures["::f"];
+            assert!(s.pure, "{src}");
         }
     }
 

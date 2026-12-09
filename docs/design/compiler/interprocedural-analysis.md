@@ -61,7 +61,13 @@ records:
 - The parameter traits of call-by-name: a `$param` other variable of an
   alias pair reads the place it names (`VarRead`), and at the caller's level
   a later write of the pair's local writes it (`VarWrite`)
-- Local effect regions (reads/writes)
+- Local effect regions (reads/writes). A substituted read of a variable
+  outside the frame — a qualified name (`$::g`, `${::ns::v}`, `$::a(k)`) or
+  a local a scope alias links to global or namespace scope (`global g` …
+  `$g`) — reads global state as the command form `set ::g` does, so the body
+  is not pure (`note_outer_reads`, over `ssa::uses_of_classified` and the
+  conditions and lists of the structured statements; #2332): a read trace
+  can run, and the variable can change between calls
 - One `ReturnKind` per `return` statement, read from its word: a literal
   through the exact value ingress (`recorded_word_value`, then
   `ExactValue::from_literal`: a braced word is its content, a bare or quoted

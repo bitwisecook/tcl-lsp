@@ -600,6 +600,11 @@ pub struct EffectiveRegistrySemantics {
     commands: FxHashMap<&'static str, EffectiveCommandSemantics>,
     binding_names: BTreeSet<String>,
     unresolved_command_handlers: BTreeSet<String>,
+    /// Canonical namespaces a fresh interpreter already holds, because a
+    /// builtin it ships lives there (`::tcl::mathfunc` from 8.5), with their
+    /// ancestors. A package's commands, an autoloaded library procedure, or a
+    /// name the registry knows only for analysis (`regex::quote`) do not count.
+    interpreter_namespaces: BTreeSet<String>,
     binding_fingerprint: u64,
 }
 
@@ -615,6 +620,16 @@ impl EffectiveRegistrySemantics {
     #[must_use]
     pub const fn unresolved_command_handlers(&self) -> &BTreeSet<String> {
         &self.unresolved_command_handlers
+    }
+
+    /// Canonical namespaces other than `::` that exist before a script runs:
+    /// those holding a builtin the interpreter ships (not a package's), and
+    /// their ancestors. `proc ::tcl::mathfunc::f` needs no `namespace eval`
+    /// on 8.5 and later; `proc ip::version` raises `unknown namespace` until
+    /// something creates `::ip`.
+    #[must_use]
+    pub const fn interpreter_namespaces(&self) -> &BTreeSet<String> {
+        &self.interpreter_namespaces
     }
 
     /// Stable fingerprint of the command-binding domain.
@@ -1427,7 +1442,7 @@ fn spec_packs_by_name() -> &'static FxHashMap<&'static str, Vec<&'static str>> {
 ///
 /// `tmsh_specs` is a filtered view of the same `commands/iapps/` sources, so
 /// it reports `iapps` — the directory a spec author would open.
-fn authored_groups() -> [(&'static str, &'static [CommandSpec]); 14] {
+pub(crate) fn authored_groups() -> [(&'static str, &'static [CommandSpec]); 14] {
     [
         ("tcl", tcl_specs()),
         ("stdlib", stdlib_specs()),
@@ -1891,6 +1906,8 @@ impl CommandRegistry {
     ) {
         self.pack_origins
             .insert(std::ptr::from_ref(spec).addr(), origin);
+        // Selection ranks a pack spec by its origin ([`Self::best_visible`]).
+        self.invalidate_effective_semantics();
     }
 
     /// The spec pack `spec` was installed from, or `None` for a shipped spec
@@ -2675,8 +2692,11 @@ impl CommandRegistry {
     }
 
     /// The single spec-selection rule (§5.3, D6): among the specs of one
-    /// name visible under `dialect`, pick the **most specific** — a
-    /// dialect-scoped spec beats a catch-all (`surface: None`), a spec
+    /// name visible under `dialect`, a spec a pack installed beats a
+    /// compiled-in one whatever their scopes — the installer admitted it
+    /// past the collision policy, so it is a new name or an `-override`
+    /// (#2270) — and among specs of the same provenance pick the **most
+    /// specific** — a dialect-scoped spec beats a catch-all (`surface: None`), a spec
     /// offered by a nearer core point of the query beats one offered only
     /// by a farther one (a document's own family over its ancestry
     /// anchor), a narrower surface beats a wider one, and among equals the
@@ -2706,6 +2726,10 @@ impl CommandRegistry {
             })
         };
 
+        // Provenance is read only once a second visible candidate appears.
+        let mut best_from_pack: Option<bool> = None;
+        let from_pack = |spec: &CommandSpec| self.pack_origin(spec).is_some();
+
         for (index, spec) in specs.iter().copied().enumerate() {
             if !self.spec_visible(spec, dialect) {
                 continue;
@@ -2714,6 +2738,17 @@ impl CommandRegistry {
                 best = Some((index, spec));
                 continue;
             };
+            let held = *best_from_pack.get_or_insert_with(|| from_pack(best_spec));
+            let candidate = from_pack(spec);
+            if candidate != held {
+                if candidate {
+                    best = Some((index, spec));
+                    best_from_pack = Some(true);
+                    best_breadth = None;
+                    best_nearness = None;
+                }
+                continue;
+            }
             match (best_spec.surface, spec.surface) {
                 (None, Some(_)) => {
                     best = Some((index, spec));
@@ -2826,6 +2861,7 @@ impl CommandRegistry {
             let mut commands = FxHashMap::default();
             let mut binding_names = BTreeSet::new();
             let mut unresolved_command_handlers = BTreeSet::new();
+            let mut interpreter_namespaces = BTreeSet::new();
 
             for (&name, specs) in &self.by_name {
                 let canonical = tcl_syntax::naming::normalise_qualified_name(name);
@@ -2843,6 +2879,22 @@ impl CommandRegistry {
                 let Some(spec) = selected else {
                     continue;
                 };
+                if matches!(
+                    spec.runtime_backing,
+                    crate::runtime_backing::RuntimeBacking::ShippedBuiltin { .. }
+                ) && spec
+                    .owning_package()
+                    .is_none_or(|package| self.is_ambient_package(package))
+                {
+                    let canonical = tcl_syntax::naming::normalise_qualified_name(name);
+                    let mut holder = tcl_syntax::naming::key_holder_and_tail(&canonical).0;
+                    while !holder.is_empty()
+                        && holder != "::"
+                        && interpreter_namespaces.insert(holder.to_owned())
+                    {
+                        holder = tcl_syntax::naming::key_holder_and_tail(holder).0;
+                    }
+                }
                 commands.insert(
                     name,
                     EffectiveCommandSemantics {
@@ -2859,6 +2911,7 @@ impl CommandRegistry {
                 commands,
                 binding_names,
                 unresolved_command_handlers,
+                interpreter_namespaces,
                 binding_fingerprint: hasher.finish(),
             })
         }))
@@ -7537,9 +7590,48 @@ mod tests {
                 );
                 let scope_tightness =
                     std::cmp::Reverse(spec.surface.map_or(u32::MAX, surface_breadth));
-                (spec.surface.is_some(), nearness, scope_tightness, index)
+                (
+                    registry.pack_origin(spec).is_some(),
+                    spec.surface.is_some(),
+                    nearness,
+                    scope_tightness,
+                    index,
+                )
             })
             .map(|(_, spec)| *spec)
+    }
+
+    /// #2270: a pack spec beats a compiled-in one of the same name whatever
+    /// their scopes and registration order, once it is visible; a pack spec
+    /// the query cannot see never displaces the shipped one; and between two
+    /// pack specs, or two compiled-in ones, scope still decides.
+    #[test]
+    fn a_visible_pack_spec_beats_a_compiled_in_one_whatever_its_scope() {
+        let mut registry = CommandRegistry::build_default();
+        let shipped = synthetic_spec("d6_pack_probe", Some(SpecSurface::TCL86), Traits::empty());
+        let unscoped = synthetic_spec("d6_pack_probe", None, Traits::empty());
+        let scoped = synthetic_spec("d6_pack_probe", Some(SpecSurface::TCL86), Traits::empty());
+        let plain = synthetic_spec("d6_pack_probe", None, Traits::empty());
+        registry.insert_pack_origin(unscoped, origin());
+        registry.insert_pack_origin(scoped, origin());
+        let tcl86 = Some(SurfaceQuery::core(Family::Tcl, "8.6"));
+        for candidates in [[shipped, unscoped], [unscoped, shipped]] {
+            let won = registry.best_visible(&candidates, tcl86);
+            assert!(won.is_some_and(|won| std::ptr::eq(won, unscoped)));
+            assert_best_visible_matches_reference(&registry, &candidates, tcl86);
+        }
+        for candidates in [[unscoped, scoped], [scoped, unscoped]] {
+            let won = registry.best_visible(&candidates, tcl86);
+            assert!(won.is_some_and(|won| std::ptr::eq(won, scoped)));
+            assert_best_visible_matches_reference(&registry, &candidates, tcl86);
+        }
+        let tcl90 = Some(SurfaceQuery::core(Family::Tcl, "9.0"));
+        let ninety = synthetic_spec("d6_pack_probe", Some(SpecSurface::TCL90), Traits::empty());
+        let won = registry.best_visible(&[ninety, scoped], tcl90);
+        assert!(won.is_some_and(|won| std::ptr::eq(won, ninety)));
+        let won = registry.best_visible(&[shipped, plain], tcl86);
+        assert!(won.is_some_and(|won| std::ptr::eq(won, shipped)));
+        assert_best_visible_matches_reference(&registry, &[shipped, plain], tcl86);
     }
 
     fn synthetic_spec(
@@ -10883,6 +10975,37 @@ mod tests {
             assert_effective_semantics_match_uncached_queries(
                 crate::model::ingress::static_context_for(dialect).commands(),
             );
+        }
+    }
+
+    /// A fresh interpreter holds the namespaces of the builtins it ships and
+    /// their ancestors, and nothing a library procedure or analysis-only name
+    /// suggests (#2424).
+    #[test]
+    fn interpreter_namespaces_hold_only_shipped_builtins() {
+        for (dialect, present, absent) in [
+            (
+                "tcl8.6",
+                &["::tcl", "::tcl::mathfunc", "::tcl::dict"][..],
+                &["::regex", "::regexp", "::pkg", "::ip"][..],
+            ),
+            ("tcl8.4", &[][..], &["::tcl::mathfunc", "::regex"][..]),
+        ] {
+            let registry = crate::model::ingress::static_context_for(dialect).commands();
+            let semantics = registry.effective_semantics();
+            let namespaces = semantics.interpreter_namespaces();
+            for name in present {
+                assert!(
+                    namespaces.contains(*name),
+                    "{dialect} {name}: {namespaces:?}"
+                );
+            }
+            for name in absent {
+                assert!(
+                    !namespaces.contains(*name),
+                    "{dialect} {name}: {namespaces:?}"
+                );
+            }
         }
     }
 

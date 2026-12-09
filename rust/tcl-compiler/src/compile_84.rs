@@ -75,7 +75,7 @@ impl Segmenter for Segments {
                 .collect(),
             fatal: parsed
                 .fatal_tail
-                .map(|(start, message, _)| (start, message)),
+                .map(|(start, message, term)| (start, message, term.map(|term| term as usize))),
         }
     }
 }

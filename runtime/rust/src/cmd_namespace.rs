@@ -455,6 +455,7 @@ fn ns_import(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
                     identity: std::rc::Rc::new(crate::interp::ImportToken),
                 },
             );
+            interp.invalidate_command_environment();
         }
     }
     interp.set_result_bytes(b"");
