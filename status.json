@@ -893,7 +893,7 @@
   },
   "2268": {
     "status": "other chat",
-    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c). wt-2268 on c15ee09e0. The draft (var_refs word_piece) left return [info exists a($k)] and return [set a($k)] with W211: a return word reads nested names only through the registry projection. Added: VariableReadProjection.unnamed_argument_indices plus ir_helpers reading the literal array base of a computed-key word. Red then green via tcl diag; CLI and settled LSP clean on 9 base shapes, control kept; pairs 90/90; registry 1470, compiler 10529, cli 354, lsp-core 3712 passed. Gates running (notes/2268/g7/README.md)."
+    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c). PR #2879 open (head 59afeaf09 on c15ee09e0, branch claude/group7-2268). Fix: var_refs scan_var_read_role_names spells pieces with segmenter::word_piece (a($k) stays a computed-key element); VariableReadProjection.unnamed_argument_indices lets variable_read_effects_from_commands read the array of a computed-key word (return [info exists a($k)]). Red/green through tcl diag; probes CLI+settled LSP; pairs 90/90 SAME 8.4.20-9.1.0; suites registry 1470, compiler 10529, cli 354, lsp-core 3712; rust-check + prep-pr exit=0; W211 KCS section added. Corpus running (notes/2268/g7)."
   },
   "2269": {
     "status": "fixing",
@@ -1329,7 +1329,7 @@
   },
   "2415": {
     "status": "other chat",
-    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c). PR #2869 open (head ca5101666 on c15ee09e0, branch claude/group7-2415): condition_out_vars records upvar callee defs in alias_observed_vars; upvar_effects_from_commands walks all_commands(). Red/green through tcl opt; pairs 95/95 SAME on 8.4.20–9.1.0; tcl-compiler 10528, tcl-cli 354 passed; rust-check and prep-pr exit 0. Corpus running (notes/2415/g7/README.md)."
+    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c). PR #2869 open (head ca5101666 on c15ee09e0, branch claude/group7-2415): condition_out_vars records upvar callee defs in alias_observed_vars; upvar_effects_from_commands walks all_commands(). Red/green through tcl opt; pairs 95/95 SAME on 8.4.20-9.1.0 (63/95 differ on base). Corpus: opt 0 differ; diag 2 differ, both false W210 removed (zip/decode.tcl fd via LocateEndCore upvar in catch-in-if; pt_peg_from_peg computed command in catch-in-subst), tclsh confirms (notes/2415/g7/corpus-c15ee09e0.txt). Waiting on CI (runner backlog)."
   },
   "2407": {
     "status": "other chat",
