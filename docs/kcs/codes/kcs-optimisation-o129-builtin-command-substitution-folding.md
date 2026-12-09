@@ -67,6 +67,11 @@ puts 5
   where its route declines (`[string match -nocase {a]€} {€a}]`, whose
   case-folding over `€` the route does not answer), the word stays as
   written.
+- Skipped under Tcl 8.4–8.6, and in a file that names no release, when the
+  rewrite would write a non-ASCII character into the source: those releases
+  read a script in the system encoding, so the character can read back as
+  other bytes than the program computed. See
+  [the optimiser feature](../features/kcs-feature-optimiser.md#non-ascii-values-and-the-script-encoding).
 
 ## How to disable
 

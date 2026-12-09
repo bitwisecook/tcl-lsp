@@ -579,6 +579,17 @@ impl TclVersion {
         }
     }
 
+    /// Whether this release reads a script file as UTF-8. 9.0 does; 8.4–8.6
+    /// read it in `encoding system`, which follows the locale, so the bytes
+    /// of `é` are two characters under `iso8859-1` (#2129). The front end
+    /// decodes every file as UTF-8: a non-ASCII literal holds the value it
+    /// analyses, and a non-ASCII value written into the source reads back as
+    /// itself, only where this holds.
+    #[must_use]
+    pub const fn reads_source_as_utf8(self) -> bool {
+        matches!(self, Self::V9_0 | Self::V9_1)
+    }
+
     /// Whether this release accepts a `+` suffix on package versions.
     ///
     /// Tcl 9 stops package-version conversion at the first `+`, while Tcl 8

@@ -85,6 +85,11 @@ unknown after them, and nothing is inlined.
 - Skipped when the variable is aliased (`global`, `variable`, `upvar`) or traced anywhere in its own procedure, or — for a top-level variable specifically — when *any* procedure in the file reassigns it via `global`. A top-level name already lives in the global frame, so a procedure elsewhere can rewrite it between the assignment and a later top-level use even though the top-level code itself never mentions `global`.
 - Skipped when the constant value contains metacharacters that would change meaning in the target context.
 - Skipped when the read has more than one reaching definition, or a barrier sits between the definition and the read.
+- Skipped under Tcl 8.4–8.6, and in a file that names no release, when the
+  rewrite would write a non-ASCII character into the source: those releases
+  read a script in the system encoding, so the character can read back as
+  other bytes than the program computed. See
+  [the optimiser feature](../features/kcs-feature-optimiser.md#non-ascii-values-and-the-script-encoding).
 
 ## How to disable
 
