@@ -647,8 +647,8 @@ proc wire_namespace_vars {} {
     // Registry-based constant folding.
     //
     // SCCP folds a narrow set of registry commands: `string length`, `format`,
-    // and `list` over literal args (plus all `expr`-shaped arithmetic). It does
-    // NOT fold `string toupper`, `lindex`, `dict get`, `join`,
+    // `join`, and `list` over literal args (plus all `expr`-shaped arithmetic).
+    // It does NOT fold `string toupper`, `lindex`, `dict get`,
     // `list`-with-var-args, or fold through a `$var` argument — those are left
     // Overdefined. Each non-fold is a sound (never-wrong-substitution) precision
     // gap, captured at its actual verdict; the tclsh value is pinned either way.
@@ -691,10 +691,10 @@ proc wire_namespace_vars {} {
     }
 
     #[test]
-    fn fold_join_diverges_overdefined() {
-        // Left Overdefined (no join fold). tclsh: `join {a b c} ,` → a,b,c.
+    fn fold_join() {
+        // tclsh: `join {a b c} ,` → a,b,c.
         let cu = build("set x [join {a b c} ,]");
-        assert_overdefined_or_absent(&cu.top_level, "x", 1, "join");
+        assert_const_str(&cu.top_level, "x", 1, "a,b,c");
     }
 
     #[test]

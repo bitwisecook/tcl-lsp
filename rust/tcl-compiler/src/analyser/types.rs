@@ -1334,6 +1334,17 @@ pub enum MetaclassProvenance {
     Observed,
 }
 
+/// Whether a class's `mixin` slot still holds only what its metaclass put
+/// there when it created the class.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum MixinSlot {
+    /// No `mixin` member or `oo::define … mixin` has run on the class.
+    #[default]
+    AsCreated,
+    /// A slot operation ran, so a metaclass-installed mixin may be gone.
+    Written,
+}
+
 /// Class definition record.
 ///
 /// The structural fields (`superclasses`, `mixins`, `methods`,
@@ -1381,6 +1392,13 @@ pub struct ClassDef {
     /// Class-level mixins in declaration order.  Same naming
     /// convention as `superclasses`.
     pub mixins: Vec<String>,
+    /// Whether a `mixin` member (or `oo::define … mixin`) was ever applied
+    /// to the class. A metaclass can install a mixin of its own when it
+    /// creates the class — Tcl 9's `oo::configurable` adds the mixin that
+    /// supplies `configure` — and any written slot operation may have
+    /// replaced or cleared it, which [`Self::mixins`] alone cannot show
+    /// (`mixin -clear` and a never-written slot both leave it empty).
+    pub mixin_slot: MixinSlot,
     /// Instance methods keyed by simple name.
     pub methods: HashMap<String, MethodDef>,
     /// Class methods keyed by simple name.
@@ -1728,6 +1746,7 @@ impl ClassDef {
             metaclass_provenance: _,
             superclasses: _,
             mixins,
+            mixin_slot,
             methods,
             class_methods,
             constructors,
@@ -1784,6 +1803,9 @@ impl ClassDef {
         // 9.0.4 — see this function's table.
         if other_ran_second && !mixins.is_empty() || self.mixins.is_empty() {
             self.mixins.clone_from(mixins);
+        }
+        if *mixin_slot == MixinSlot::Written {
+            self.mixin_slot = MixinSlot::Written;
         }
         for (into, from) in [
             (&mut self.variables, variables),
@@ -1928,6 +1950,7 @@ impl Default for ClassDef {
             metaclass_provenance: MetaclassProvenance::StandIn,
             superclasses: Vec::new(),
             mixins: Vec::new(),
+            mixin_slot: MixinSlot::AsCreated,
             methods: HashMap::new(),
             class_methods: HashMap::new(),
             constructors: Vec::new(),

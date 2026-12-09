@@ -514,7 +514,7 @@ pub fn rename_in_program(
         &line_index,
         (&word, new_name),
         def_byte,
-    ) {
+    )? {
         return Ok(edits);
     }
     if let Some(edits) =
@@ -661,9 +661,9 @@ fn rename_named_command(
     line_index: &LineIndex,
     names: (&str, &str),
     cursor_offset: u32,
-) -> Option<Vec<TextEdit>> {
+) -> Result<Option<Vec<TextEdit>>, crate::rename_safety::RenameRefusal> {
     let (word, new_name) = names;
-    rename_proc(
+    if let Some(edits) = rename_proc(
         source,
         word,
         cursor_offset,
@@ -671,18 +671,18 @@ fn rename_named_command(
         analysis,
         resolution,
         line_index,
-    )
-    .or_else(|| {
-        rename_class(
-            source,
-            word,
-            cursor_offset,
-            new_name,
-            analysis,
-            resolution,
-            line_index,
-        )
-    })
+    )? {
+        return Ok(Some(edits));
+    }
+    Ok(rename_class(
+        source,
+        word,
+        cursor_offset,
+        new_name,
+        analysis,
+        resolution,
+        line_index,
+    ))
 }
 
 /// The **untargeted** member-rename tier, behind the safety gate — the last
@@ -1524,7 +1524,7 @@ fn rename_proc(
     analysis: &AnalysisResult,
     resolution: crate::definition::CallResolution<'_>,
     line_index: &LineIndex,
-) -> Option<Vec<TextEdit>> {
+) -> Result<Option<Vec<TextEdit>>, crate::rename_safety::RenameRefusal> {
     let registry = resolution.registry;
     // Resolve the target the same way go-to-definition does: the proc whose
     // declaration covers the cursor, else C Tcl's namespace-aware call-site
@@ -1532,12 +1532,15 @@ fn rename_proc(
     // rename from a bareword call site pick an arbitrary same-named proc in
     // another namespace and rewrite the wrong definition (matches
     // `references::references`).
-    let (qname, proc_def) =
-        crate::definition::resolve_proc_target_at(analysis, source, cursor_off, word, resolution)?;
+    let Some((qname, proc_def)) =
+        crate::definition::resolve_proc_target_at(analysis, source, cursor_off, word, resolution)
+    else {
+        return Ok(None);
+    };
     if let Some(registry) = registry
         && is_builtin_command_name(new_name, registry)
     {
-        return Some(Vec::new());
+        return Ok(Some(Vec::new()));
     }
     let namespace_prefix = namespace_prefix_of(&proc_def.qualified_name);
     let (new_qualified, qualified_decl) = qualified_and_decl_text(namespace_prefix, new_name);
@@ -1560,7 +1563,7 @@ fn rename_proc(
         let q = format!("::{}", qn.trim_start_matches("::"));
         q != target_q && q == new_qualified
     }) {
-        return Some(Vec::new());
+        return Ok(Some(Vec::new()));
     }
     // Provenance gate: an indirect dispatch of this
     // proc whose contributing constants are not all source-writable cannot
@@ -1570,7 +1573,16 @@ fn rename_proc(
         !inv.rename_safe
             && crate::references::invocation_references_proc(analysis, inv, qname, proc_def)
     }) {
-        return Some(Vec::new());
+        return Ok(Some(Vec::new()));
+    }
+    if let Some(refusal) = crate::rename_safety::export_pattern_rename_refusal(
+        source,
+        analysis,
+        (line_index, resolution),
+        (qname, proc_def),
+        new_name,
+    ) {
+        return Err(refusal);
     }
     let mut edits = vec![TextEdit {
         range: span_to_range(source, line_index, proc_def.name_span),
@@ -1603,7 +1615,7 @@ fn rename_proc(
         });
     }
     dedup_edits(&mut edits);
-    Some(edits)
+    Ok(Some(edits))
 }
 
 /// Class-rename path — `oo::class create ClassName`

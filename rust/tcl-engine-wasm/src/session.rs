@@ -720,7 +720,8 @@ pub(crate) fn address(pointer: i32) -> usize {
     pointer.cast_unsigned() as usize
 }
 
-/// The string at `chars`, whose length `Tcl_GetStringFromObj` left at `cell`.
+/// The value at `chars`, whose length `Tcl_GetStringFromObj` left at `cell`:
+/// the runtime stores a NUL as C does, as `C0 80`, and this reads it back.
 pub(crate) fn read_string(
     store: impl wasmtime::AsContext,
     memory: Memory,
@@ -733,5 +734,6 @@ pub(crate) fn read_string(
     let length = u32::from_le_bytes(length) as usize;
     let mut bytes = vec![0; length];
     memory.read(&store, address(chars), &mut bytes)?;
+    tcl_syntax::utf::restore_nuls(&mut bytes);
     Ok(bytes)
 }

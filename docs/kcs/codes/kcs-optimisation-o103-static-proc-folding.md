@@ -79,7 +79,7 @@ puts [fact 40]    ;# left as written: 40 nested calls
 
 ## Safety conditions
 
-- Skipped when the proc has observable side effects.
+- Skipped when the proc has observable side effects, reading a variable outside its frame among them: `$::g`, `${::ns::v}` or `global g` … `$g` reads state a trace can watch and a later call can find changed, as `set ::g` does (#2332).
 - Skipped when any argument is not a compile-time constant, or the call passes
   a number of arguments the proc's parameters do not accept: such a call can
   raise, or change a variable, before the proc runs.
@@ -103,6 +103,11 @@ puts [fact 40]    ;# left as written: 40 nested calls
   completes.
 - Skipped when the proc's bare name is anywhere `rename`d over, `rename`d away, or shadowed by an `interp alias` — the call site can no longer be trusted to run that proc's body.
 - A proc with no explicit `return` still folds when it falls through: the value is whatever Tcl's "result of the last command executed" rule would leave (the `double` example above relies on exactly this).
+- Skipped under Tcl 8.4–8.6, and in a file that names no release, when the
+  rewrite would write a non-ASCII character into the source: those releases
+  read a script in the system encoding, so the character can read back as
+  other bytes than the program computed. See
+  [the optimiser feature](../features/kcs-feature-optimiser.md#non-ascii-values-and-the-script-encoding).
 
 ## How to disable
 

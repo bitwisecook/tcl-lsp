@@ -5525,7 +5525,8 @@ impl Vm {
                     return Tick::Return(err("tailcall: stack underflow"));
                 }
                 let mut words = f.stack.split_off(f.stack.len() - count);
-                // Drop the leading `"tailcall"` literal word.
+                // Drop the leading `"tailcall"` word (the current namespace
+                // from 9.1, which the tailcall resolves in regardless).
                 words.remove(0);
                 return Tick::Tailcall(words);
             }

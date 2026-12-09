@@ -6340,10 +6340,11 @@ impl<'a> WildcardImportIndex<'a> {
 /// A namespace's indexed export rows as [`crate::namespace_import::ExportEvent`]s
 /// — the one place `WorkspaceNamespaceExport` is turned into one.
 ///
-/// No enclosing-body span: the index stores none per export row, so every
-/// consumer ranks a `-clear` against a pattern by position alone. Symmetric,
-/// and the safe direction — a body-local export the tombstone cannot be proven
-/// to follow keeps the name exported.
+/// No enclosing-body span: the index stores none per export row, so this
+/// tier ranks a `-clear` against a pattern by position alone. The
+/// same-document fold places each export in its proc body, so a top-level
+/// `-clear` written below a body does not revoke what the body exports; this
+/// tier still lets it.
 fn export_events<'e>(
     exports: impl Iterator<Item = &'e WorkspaceNamespaceExport>,
 ) -> impl Iterator<Item = crate::namespace_import::ExportEvent<'e>> {

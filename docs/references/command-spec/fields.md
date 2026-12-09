@@ -1211,6 +1211,7 @@ Compiler internals: the named per-command bytecode emitters, mirroring what C Tc
 | `Upvar` | upvar |
 | `Set` | set |
 | `ArraySet` | array set |
+| `ArrayExists` | array exists |
 | `ArrayUnset` | array unset |
 | `Variable` | variable |
 | `NamespaceUpvar` | namespace upvar |
