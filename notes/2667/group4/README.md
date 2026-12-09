@@ -15,3 +15,12 @@ cmp.sh FILE m.tcl $v   # stdout, stderr and exit, LC_ALL=C.utf8, pinned tclsh
 
 Minified output on every profile: `proc p {} {set b local;set a prefix;puts $متغير};p` (orig) and
 `... expr {$ م*3} ...` (ex). `tcl format --dialect tcl8.4 orig.tcl` matches on all five releases.
+
+## Red first (2026-12-08)
+
+Test files from claude/group4-2667 applied to the baseline checkout (/home/user/tcl-lsp at d7c1f7b7), reverted after:
+
+    cargo test -p tcl-lsp-core --test minify_residual tcl84   # 2 failed
+    cargo test -p tcl-cli --test cli compact_minify_keeps_tcl84 # failed: tcl8.4 `expr {$ م*3}` -> syntax error vs 0/6
+
+(red-core.log, red-cli.log)

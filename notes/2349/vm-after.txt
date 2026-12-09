@@ -1,0 +1,55 @@
+== 8.4 MATCH (exit 0)
+   issue: 1 {couldn't set variable "m"} NONE
+   capture-array: 1 {couldn't set variable "m"} NONE
+   elem-of-scalar: 1 {couldn't set variable "s(k)"} NONE
+   indices-array: 1 {couldn't set variable "m"} NONE
+   nomatch-array: 0 0 NONE
+   match-ok: 0 {1 a a} NONE
+   nomatch-sub: 0 {1 b {} b} NONE
+   trace-store: 1 {couldn't set variable "tv"} NONE
+   regsub-array: 1 {couldn't set variable "m"} NONE
+   regsub-elem-scalar: 1 {couldn't set variable "s(k)"} NONE
+== 8.5 MATCH (exit 0)
+   issue: 1 {couldn't set variable "m"} NONE
+   capture-array: 1 {couldn't set variable "m"} NONE
+   elem-of-scalar: 1 {couldn't set variable "s(k)"} NONE
+   indices-array: 1 {couldn't set variable "m"} NONE
+   nomatch-array: 0 0 NONE
+   match-ok: 0 {1 a a} NONE
+   nomatch-sub: 0 {1 b {} b} NONE
+   trace-store: 1 {couldn't set variable "tv"} NONE
+   regsub-array: 1 {couldn't set variable "m"} NONE
+   regsub-elem-scalar: 1 {couldn't set variable "s(k)"} NONE
+== 8.6 MATCH (exit 0)
+   issue: 1 {can't set "m": variable is array} {TCL WRITE VARNAME}
+   capture-array: 1 {can't set "m": variable is array} {TCL WRITE VARNAME}
+   elem-of-scalar: 1 {can't set "s(k)": variable isn't array} {TCL LOOKUP VARNAME s}
+   indices-array: 1 {can't set "m": variable is array} {TCL WRITE VARNAME}
+   nomatch-array: 0 0 {TCL WRITE VARNAME}
+   match-ok: 0 {1 a a} {TCL WRITE VARNAME}
+   nomatch-sub: 0 {1 b {} b} {TCL WRITE VARNAME}
+   trace-store: 1 {can't set "tv": STOP} {TCL WRITE VARNAME}
+   regsub-array: 1 {can't set "m": variable is array} {TCL WRITE VARNAME}
+   regsub-elem-scalar: 1 {can't set "s(k)": variable isn't array} {TCL LOOKUP VARNAME s}
+== 9.0 MATCH (exit 0)
+   issue: 1 {can't set "m": variable is array} {TCL WRITE VARNAME}
+   capture-array: 1 {can't set "m": variable is array} {TCL WRITE VARNAME}
+   elem-of-scalar: 1 {can't set "s(k)": variable isn't array} {TCL LOOKUP VARNAME s}
+   indices-array: 1 {can't set "m": variable is array} {TCL WRITE VARNAME}
+   nomatch-array: 0 0 {TCL WRITE VARNAME}
+   match-ok: 0 {1 a a} {TCL WRITE VARNAME}
+   nomatch-sub: 0 {1 b {} b} {TCL WRITE VARNAME}
+   trace-store: 1 {can't set "tv": STOP} {TCL WRITE VARNAME}
+   regsub-array: 1 {can't set "m": variable is array} {TCL WRITE VARNAME}
+   regsub-elem-scalar: 1 {can't set "s(k)": variable isn't array} {TCL LOOKUP VARNAME s}
+== 9.1 MATCH (exit 0)
+   issue: 1 {can't set "m": variable is array} {TCL WRITE VARNAME}
+   capture-array: 1 {can't set "m": variable is array} {TCL WRITE VARNAME}
+   elem-of-scalar: 1 {can't set "s(k)": variable isn't array} {TCL LOOKUP VARNAME s}
+   indices-array: 1 {can't set "m": variable is array} {TCL WRITE VARNAME}
+   nomatch-array: 0 0 {TCL WRITE VARNAME}
+   match-ok: 0 {1 a a} {TCL WRITE VARNAME}
+   nomatch-sub: 0 {1 b {} b} {TCL WRITE VARNAME}
+   trace-store: 1 {can't set "tv": STOP} {TCL WRITE VARNAME}
+   regsub-array: 1 {can't set "m": variable is array} {TCL WRITE VARNAME}
+   regsub-elem-scalar: 1 {can't set "s(k)": variable isn't array} {TCL LOOKUP VARNAME s}

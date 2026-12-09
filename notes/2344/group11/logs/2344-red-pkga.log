@@ -1,0 +1,38 @@
+    Finished `test` profile [unoptimized] target(s) in 0.03s
+     Running tests/pkga_extension.rs (/home/user/tcl-lsp/target/debug/build/tcl-runtime/515c2fb0c40bc198/out/pkga_extension-515c2fb0c40bc198)
+
+running 6 tests
+test each_error_the_c_code_reports_carries_its_own_code ... ok
+test client_data_and_the_delete_procedure_work_across_calls ... ok
+test the_vectors_leave_nothing_allocated ... ok
+test the_entry_point_provides_the_package_and_registers_its_commands ... ok
+test a_package_provided_at_another_version_fails_the_entry_point_before_it_registers_anything ... ok
+test every_vector_answers_what_c_tcl_answers ... FAILED
+
+failures:
+
+---- every_vector_answers_what_c_tcl_answers stdout ----
+
+thread 'every_vector_answers_what_c_tcl_answers' (25109) panicked at tests/pkga_extension.rs:106:5:
+2 of 81 differ from C Tcl:
+"pkga_calc join a\\u0000b c"
+    C Tcl (0, "a\0b+c", "")
+    here  (0, "a+c", "")
+"pkga_calc fail x\\u0000y"
+    C Tcl (1, "x\0y", "PKGA FAIL x\0y")
+    here  (1, "x", "PKGA FAIL x")
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: pkga_extension::every_vector_answers_what_c_tcl_answers
+   3: pkga_extension::every_vector_answers_what_c_tcl_answers::{closure#0}
+   4: <pkga_extension::every_vector_answers_what_c_tcl_answers::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+
+failures:
+    every_vector_answers_what_c_tcl_answers
+
+test result: FAILED. 5 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.14s
+
+error: test failed, to rerun pass `--test pkga_extension`

@@ -1,0 +1,13 @@
+test spec_packs::a_document_open_before_its_pack_environment_loads_follows_it has been running for over 60 seconds
+test spec_packs::a_pack_declared_environment_routes_its_documents_through_the_ingress has been running for over 60 seconds
+test spec_packs::a_document_open_before_its_pack_environment_loads_follows_it ... FAILED
+test spec_packs::a_pack_declared_environment_routes_its_documents_through_the_ingress ... FAILED
+
+thread 'spec_packs::a_document_open_before_its_pack_environment_loads_follows_it' (29621) panicked at rust/tcl-lsp-server/tests/e2e/spec_packs.rs:1478:9:
+a document open before its pack loaded stayed on "tcl8.6"
+stack backtrace:
+thread 'spec_packs::a_pack_declared_environment_routes_its_documents_through_the_ingress' (29622) panicked at rust/tcl-lsp-server/tests/e2e/spec_packs.rs:1408:9:
+the environment was still routing after its pack was deleted
+stack backtrace:
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 1778 filtered out; finished in 70.46s
+
