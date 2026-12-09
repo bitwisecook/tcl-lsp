@@ -2002,6 +2002,43 @@ fn rewrite_behaves_alike(source: &str, series: &str, tclsh: &str) -> String {
     optimised
 }
 
+/// A `foreach` or `lmap` list word substitutes once, before the loop binds
+/// its variables, and what it writes or unsets is the frame's (#2262):
+/// `foreach v [incr n] {}` leaves `n` at 2 under tclsh 8.4 to 9.1, so `tcl
+/// opt` keeps `puts $n` rather than folding the stale 1. A braced list word
+/// substitutes nothing.
+#[test]
+fn opt_preserves_variable_effects_of_foreach_list_words() {
+    let increment = "proc p {} { set n 1; foreach v [incr n] {}; puts $n }\np\n";
+    let unbind = "proc q {} { set x 1; foreach v [unset x] {}; puts [info exists x] }\nq\n";
+    let pairs = "proc p {} { set n 1; foreach a [incr n] b [incr n] {}; puts $n }\np\n";
+    let literal = "proc p {} { set n 1; foreach v {[incr n]} {}; puts $n }\np\n";
+    let top_level = "set n 1\nforeach v [incr n] {}\nputs $n\n";
+    for (series, tclsh) in tclshs_from("8.4") {
+        for (source, expected) in [
+            (increment, "2"),
+            (unbind, "0"),
+            (pairs, "3"),
+            (literal, "1"),
+            (top_level, "2"),
+        ] {
+            assert_eq!(
+                run_tclsh(&tclsh, source),
+                Some((true, format!("{expected}\n"))),
+                "tclsh{series}:\n{source}"
+            );
+            rewrite_behaves_alike(source, series, &tclsh);
+        }
+    }
+    let lmap = "proc p {} { set n 1; lmap v [incr n] {}; puts $n }\np\n";
+    for (series, tclsh) in tclshs_from("8.6") {
+        assert_eq!(run_tclsh(&tclsh, lmap), Some((true, "2\n".to_owned())));
+        rewrite_behaves_alike(lmap, series, &tclsh);
+    }
+    let rewritten = statements_of(&opt_under(increment, "8.6"));
+    assert!(!rewritten.contains("puts 1"), "{rewritten}");
+}
+
 fn assert_tclsh_output(tclsh: &str, program: &str, expected: &str, context: &str) {
     let output = run_tclsh_file(Path::new(tclsh), program).expect("run pinned Tcl");
     assert_eq!(output.exit_code, Some(0), "{context}: {program}");
@@ -2138,6 +2175,34 @@ fn opt_preserves_string_replace_bounds_and_release_sensitive_indices() {
             "{optimised}"
         );
     }
+}
+
+/// #2430: `string cat` raises before 8.6, so neither its value nor
+/// anything computed from it propagates under 8.5; 8.6 folds the chain.
+#[test]
+fn opt_does_not_propagate_the_result_of_an_unavailable_subcommand() {
+    let source = "proc p {} {
+    set x [string cat a b c]
+    set y [string length $x]
+    return $y
+}
+puts [p]
+";
+    let unavailable = statements_of(&opt_under(source, "8.5"));
+    assert!(
+        unavailable.contains("set x [string cat a b c]"),
+        "{unavailable}"
+    );
+    assert!(
+        unavailable.contains("set y [string length $x]"),
+        "{unavailable}"
+    );
+    assert!(unavailable.contains("return $y"), "{unavailable}");
+
+    let available = statements_of(&opt_under(source, "8.6"));
+    assert!(available.contains("set x abc"), "{available}");
+    assert!(available.contains("set y 3"), "{available}");
+    assert!(available.contains("return 3"), "{available}");
 }
 
 /// An operator or math function the target release lacks folds nothing:

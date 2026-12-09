@@ -152,22 +152,16 @@ each comparison describes the original and optimised program's output:
   `proc p {} {set x 1; uplevel 0 {puts $x}; set x 2; puts $x}` prints `1`
   then `2`; with `set x 1` removed as dead (O109) the rewrite raises
   `can't read "x": no such variable`.
-- **A `foreach` list word's own substitution** (#2262) — the list
-  expression's side effects are real but not materialised as a use of what
-  it reads,
-  so a later read of a name the expression itself mutated is forwarded
-  from its stale prior value instead: `proc p {} {set n 1; foreach v
-  [incr n] {}; puts $n}` prints `2` (`incr n` runs once, as the list
-  word); the optimised program prints `1`, O102 having forwarded `n`'s
-  value from before the loop header ran.
 
 Why it has not been done: each position needs the lowering to model a body
 it does not open a synthetic statement for at all, which is more than a
 scan-order fix — the bodies a substitution runs other than those of `catch`
-and `try` are tracked as #2323; `uplevel 0` (#2261) and the loop header's
-list word (#2262) are tracked on their own. Extend the synthetic-statement placement (or, for
-`uplevel 0`, model the body as reading and writing the *current* frame
-rather than a nested one) when one of these is the motivating case.
+and `try` are tracked as #2323, and `uplevel 0` (#2261) on its own. Extend
+the synthetic-statement placement (or, for `uplevel 0`, model the body as
+reading and writing the *current* frame rather than a nested one) when one
+of these is the motivating case. A `foreach` or `lmap` list word's own
+substitution is placed like a `switch` or `catch` header's
+(`<word-effects>` ahead of the loop, #2262).
 
 ## Open — a statement's nested writes are evaluated for an assignment or an `expr` only
 
