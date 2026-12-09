@@ -1061,7 +1061,7 @@ pub(crate) fn variable_read_effects_from_commands<'a>(
         let arrays = projection
             .unnamed_argument_indices
             .iter()
-            .filter_map(|&index| words.get(index + 1).and_then(computed_key_array))
+            .filter_map(|&index| words.get(index + 1).and_then(computed_key_word_array))
             .map(str::to_owned);
         for name in projection.literal_names.into_iter().chain(arrays) {
             if !out.names.contains(&name) {
@@ -1072,15 +1072,21 @@ pub(crate) fn variable_read_effects_from_commands<'a>(
     out
 }
 
-/// The array a substituted name word names an element of when only its key
-/// substitutes: `a($k)` is some element of `a`, while `$n` or `a$i(k)` may
-/// name any variable.
-fn computed_key_array(word: &CommandWord) -> Option<&str> {
+/// [`computed_key_array`] of a recovered name word that substitutes.
+fn computed_key_word_array(word: &CommandWord) -> Option<&str> {
     if word.expanded || word.braced_literal {
         return None;
     }
-    let (array, _) = crate::naming::split_element_ref(&word.text)?;
-    (!array.is_empty() && !array.contains(['$', '[', '\\'])).then_some(array)
+    computed_key_array(&word.text)
+}
+
+/// The array a variable name reads some element of when only its key
+/// substitutes: `a($k)` and `a([lindex $l 0])` are elements of `a`, while
+/// `$n`, `a$i(k)` and `a(k)` are not (#2268).
+pub(crate) fn computed_key_array(name: &str) -> Option<&str> {
+    let (array, key) = crate::naming::split_element_ref(name)?;
+    (!array.is_empty() && !array.contains(['$', '[', '\\']) && key.contains(['$', '[']))
+        .then_some(array)
 }
 
 /// The variables a recovered command destroys — the targets of a

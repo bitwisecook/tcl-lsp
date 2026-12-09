@@ -3313,7 +3313,8 @@ fn existence_query_vars(
 }
 
 /// True when a read of `var` is the word of an existence query in the
-/// statement itself (`info exists var`), which W210 never reports.
+/// statement itself (`info exists var`), which W210 never reports. A query
+/// under a computed key (`info exists a($k)`) reads its array (#2268).
 fn is_existence_query_word(
     stmt_opt: Option<&crate::ir::Statement>,
     var: &str,
@@ -3323,7 +3324,7 @@ fn is_existence_query_word(
     stmt_opt.is_some_and(|stmt| {
         existence_query_vars(stmt, registry, config)
             .iter()
-            .any(|q| q == var)
+            .any(|q| q == var || crate::ir_helpers::computed_key_array(q) == Some(var))
     })
 }
 

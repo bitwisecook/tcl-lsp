@@ -461,8 +461,12 @@ fn query_observes_name(operand: &ExprNode, name: &str, reading: ConditionReading
     let ExprNode::Command { text, .. } = operand else {
         return false;
     };
-    trusted_existence_query(text, reading)
-        .is_some_and(|(query, _)| query == name && !query.contains(['$', '[']))
+    // A query under a computed key (`[info exists a($k)]`) observes its
+    // array, which is the name a read under that key reads (#2268).
+    trusted_existence_query(text, reading).is_some_and(|(query, _)| {
+        (query == name && !query.contains(['$', '[']))
+            || crate::ir_helpers::computed_key_array(&query) == Some(name)
+    })
 }
 
 /// Whether an expression uses only builtin operators between its operands.
@@ -917,19 +921,21 @@ fn scan_var_read_role_names(
         return result;
     };
 
-    // Segment into commands by splitting on EOL/EOF.  Each word carries
-    // whether it is a *brace-quoted literal* — a single `Str` token, the one
-    // word form Tcl leaves entirely unsubstituted, so `unset {$n}` names the
-    // variable literally called `$n` rather than reading `n`.
-    let mut words: Vec<(String, bool)> = Vec::new();
+    // Segment into commands by splitting on EOL/EOF.  Each word carries its
+    // token text, its spelling as the segmenter gives it (a substitution keeps
+    // its `$` / `[…]`), and whether it is a *brace-quoted literal* — a single
+    // `Str` token, the one word form Tcl leaves entirely unsubstituted, so
+    // `unset {$n}` names the variable literally called `$n` rather than
+    // reading `n`.
+    let mut words: Vec<ScannedWord> = Vec::new();
     let mut prev_is_sep = true;
 
-    let flush = |words: &mut Vec<(String, bool)>, result: &mut BTreeSet<String>| {
+    let flush = |words: &mut Vec<ScannedWord>, result: &mut BTreeSet<String>| {
         if words.is_empty() {
             return;
         }
-        let cmd_name = &words[0].0;
-        let args: Vec<&str> = words[1..].iter().map(|(w, _)| w.as_str()).collect();
+        let cmd_name = &words[0].text;
+        let args: Vec<&str> = words[1..].iter().map(|w| w.text.as_str()).collect();
         let mut read_idx: Vec<usize> =
             registry.arg_indices_for_role(cmd_name, &args, ArgRole::VarRead);
         // A read-modify-write command (`incr` / `append` / `lappend`) reads
@@ -943,7 +949,15 @@ fn scan_var_read_role_names(
         }
         for idx in read_idx {
             if idx < args.len() {
-                let braced = words[idx + 1].1;
+                // A name whose key alone substitutes reads some element of
+                // its array, not the element the token text spells (`a($k)`
+                // is not `a(k)`), so it reads the array, which the SSA fans
+                // over its known elements as it does for `$a($k)` (#2268).
+                if let Some(array) = crate::ir_helpers::computed_key_array(&words[idx + 1].spelt) {
+                    result.insert(array.to_owned());
+                    continue;
+                }
+                let braced = words[idx + 1].braced;
                 let name = if element_qualified {
                     crate::naming::element_var_name_braced(args[idx], braced)
                 } else {
@@ -967,20 +981,20 @@ fn scan_var_read_role_names(
                 prev_is_sep = true;
             }
             _ => {
-                // Spelt as the segmenter spells it, so a substitution keeps
-                // its `$` / `[…]`: `a($k)` is an element of `a` under a
-                // computed key, not the element whose key is the literal `k`
-                // (#2268).
-                let piece = crate::segmenter::word_piece(&source_map, *tok);
-                if prev_is_sep {
-                    words.push((piece, tok.kind == TokenType::Str));
-                } else if let Some(last) = words.last_mut() {
-                    last.0.push_str(&piece);
+                let text = source_map.token_text(*tok);
+                let spelt = crate::segmenter::word_piece(&source_map, *tok);
+                if !prev_is_sep && let Some(last) = words.last_mut() {
+                    last.text.push_str(text);
+                    last.spelt.push_str(&spelt);
                     // A second token in the word means it is not a single
                     // brace-quoted literal.
-                    last.1 = false;
+                    last.braced = false;
                 } else {
-                    words.push((piece, tok.kind == TokenType::Str));
+                    words.push(ScannedWord {
+                        text: text.to_owned(),
+                        spelt,
+                        braced: tok.kind == TokenType::Str,
+                    });
                 }
                 prev_is_sep = false;
             }
@@ -988,6 +1002,15 @@ fn scan_var_read_role_names(
     }
     flush(&mut words, &mut result);
     result
+}
+
+/// One word of a command [`scan_var_read_role_names`] segments.
+struct ScannedWord {
+    /// The tokens' text run together, which drops a substitution's `$`.
+    text: String,
+    /// The word as the segmenter spells it.
+    spelt: String,
+    braced: bool,
 }
 
 /// Extract variable names from Tcl words without caching.

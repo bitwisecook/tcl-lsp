@@ -2360,3 +2360,46 @@ fn a_computed_key_or_whole_array_read_uses_every_element() {
         );
     }
 }
+
+/// #2268: an existence check under a computed key never raises, so the read
+/// of the array it makes is no read-before-set, whether the array is set on
+/// some paths or none: `tcl diag` reports no W210 for it in an `if`
+/// condition inside or outside a loop, a statement word or a substitution
+/// (the tcllib `docstrip_util.tcl` and `me_cpucore.tcl` shapes), and tclsh
+/// runs each program cleanly. A value read under a computed key still reads
+/// the array, and its W210 stays when the array is unset.
+#[test]
+fn a_computed_key_existence_check_is_no_read_before_set() {
+    let checks = [
+        "foreach j {1} {if {[info exists a($k)]} {break}}",
+        "if {![info exists a($k)]} {set a($k) 0}",
+        "if {[info exists a($k)] && [info exists b($k)]} {puts yes}",
+        "puts [info exists a($k)]",
+        "info exists a($k)",
+        "set r [info exists a(${k},$k)]; puts $r",
+    ];
+    let tclshs = tclshs_from("8.4");
+    for setter in ["", "if {$k eq \"m\"} {set a(m) 1}; "] {
+        for check in checks {
+            let source = format!("proc p {{k}} {{ {setter}{check} }}\np m\np n\n");
+            let found = diagnostics_at(&source, "tcl8.6", &[]);
+            assert!(
+                !found.iter().any(|(_, _, code)| code == "W210"),
+                "an existence check reads nothing unset: {found:?}\n{source}"
+            );
+            for (series, tclsh) in &tclshs {
+                assert!(
+                    run_tclsh(tclsh, &source).is_some_and(|(ok, _)| ok),
+                    "tcl{series}:\n{source}"
+                );
+            }
+        }
+    }
+    let read = "proc p {k} { puts $a($k) }\np m\n";
+    assert!(
+        diagnostics_at(read, "tcl8.6", &[])
+            .iter()
+            .any(|(_, _, code)| code == "W210"),
+        "{read}"
+    );
+}
