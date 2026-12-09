@@ -1,0 +1,5 @@
+red compiler exit=101 test a_store_after_a_sourced_file_may_fire_its_trace ... FAILED thread 'a_store_after_a_sourced_file_may_fire_its_trace' (11158) panicked at rust/tcl-compiler/tests/optimiser.rs:3291:13: test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 118 filtered out; finished in 0.24s 
+red cli exit=101 test opt_keeps_a_store_a_sourced_trace_observes ... FAILED thread 'opt_keeps_a_store_a_sourced_trace_observes' (17689) panicked at rust/tcl-cli/tests/value_transfers_cli.rs:930:9: test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 45 filtered out; finished in 1.68s 
+green compiler exit=0 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 118 filtered out; finished in 0.19s 
+green cli exit=0 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 45 filtered out; finished in 5.92s 
+restored-check-done

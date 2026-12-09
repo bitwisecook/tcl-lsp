@@ -25,3 +25,14 @@ Fix (branch `claude/group6-2286`, base rust 6ece234d): `per_item_setup` sets `he
 as `analyse` does, and the iRules event-body scan reads it. Tests: `per_item::tests::top_level_import_resolves_the_shell_heads`
 (`eq`: per-item result equals `analyse`), `tcltest_setup_body_and_cleanup_share_variables_2286` (both walks, five dialects,
 `shared-1`, the `catch` shape, the `missing` control), and e2e `imported_tcltest_body_reads_its_setup_end_to_end`.
+
+Red, then green (commit cae768c3; red reverts only the `per_item_setup` hunk, tests kept; `red-green.txt`, `red-detail.txt`):
+
+    cargo test -p tcl-compiler --lib -- top_level_import_resolves_the_shell_heads tcltest_setup_body_and_cleanup_share_variables_2286   red FAILED (2); green ok
+    cargo test -p tcl-lsp-server --test e2e imported_tcltest_body_reads_its_setup_end_to_end   red FAILED ({"W210"}); green ok
+
+Green probes (`green-cli.txt`: `w210.py`, i.e. `tcl_probe.py diag --dialect tcl8.6 --dialect tcl9.0 --require-fresh
+--show-suppressed --oracle`; `green-lsp.txt`: `tcl_probe.py lsp diagnostics --settle --require-fresh`, fresh server): CLI and
+settled LSP agree on all five cases, W210 only on `m1` (`missing`, CLI 3:1, LSP 0-based 2:0).
+
+Suites on cae768c3's tree: tcl-compiler 10528/0 (includes `per_item_corpus`), tcl-cli 351/0, tcl-lsp-server 2481/0.
