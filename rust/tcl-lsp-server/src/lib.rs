@@ -9545,6 +9545,9 @@ struct ConsumerScan {
     /// Class names valid as a bare classmethod-dispatch head; empty for an
     /// instance method.  See [`Backend::classmethod_dispatch_names`].
     classmethod_cmd_names: Vec<String>,
+    /// Every workspace class's qualified name, read once per request, so a
+    /// consumer's constructor receiver resolves against all of them.
+    workspace_classes: Arc<std::collections::HashSet<String>>,
 }
 
 /// The document-local inputs [`family_spans_in_document`] scans one document
@@ -16567,12 +16570,18 @@ impl Backend {
         };
         consumer_uris.sort();
         consumer_uris.dedup();
+        let workspace_classes = if consumer_uris.is_empty() {
+            std::collections::HashSet::new()
+        } else {
+            index.all_class_qnames()
+        };
         drop(index);
         Some(ConsumerScan {
             family,
             family_uris,
             consumer_uris,
             classmethod_cmd_names,
+            workspace_classes: Arc::new(workspace_classes),
         })
     }
 
@@ -16598,6 +16607,7 @@ impl Backend {
         let family = plan.family.clone();
         let method_owned = method.to_owned();
         let classmethod_cmd_names = plan.classmethod_cmd_names.clone();
+        let workspace_classes = Arc::clone(&plan.workspace_classes);
         let spans: Vec<tcl_lexer::Span> = crate::rt::spawn_blocking(move || {
             // Resolved once for the whole closure rather than per class in the
             // family — the profile is a pure function of `dialect`.
@@ -16608,10 +16618,9 @@ impl Backend {
                     &source,
                     profile,
                     &analysis,
-                    cq,
-                    &method_owned,
-                    is_classmethod,
+                    (cq, &method_owned, is_classmethod),
                     &classmethod_cmd_names,
+                    &|candidate| workspace_classes.contains(candidate),
                 ));
             }
             all

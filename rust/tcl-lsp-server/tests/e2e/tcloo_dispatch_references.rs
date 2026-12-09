@@ -318,3 +318,55 @@ fn cross_file_constructor_substitution_receivers_2596() {
         assert_eq!(apply_edits(XF_CONSUMER_SRC, &edits, &b), renamed_consumer);
     }
 }
+
+const XF_OTHER_KID_SRC: &str = "namespace eval other {\n    oo::class create Kid {\n        method greet {} { return o }\n    }\n}\n";
+const XF_AMBIGUOUS_CONSUMER_SRC: &str =
+    "puts [[Kid new] greet]\nnamespace eval other {\n    puts [[Kid new] greet]\n}\n";
+
+/// A consumer resolves `Kid` against every workspace class: inside
+/// `namespace eval other` it is the third file's `::other::Kid`.  The files
+/// sourced together print `b o` under tclsh 8.6.18, 9.0.5 and 9.1.0, before
+/// and after the rename; renaming the `other` call too fails with `unknown
+/// method "hello"`.
+#[test]
+fn consumer_constructor_substitution_resolves_against_workspace_classes_2596() {
+    let mut lsp = Lsp::tcl();
+    let a = unique_uri("tcl");
+    let c = unique_uri("tcl");
+    let b = unique_uri("tcl");
+    lsp.open_ready(&a, XF_CLASSES_SRC);
+    lsp.open_ready(&c, XF_OTHER_KID_SRC);
+    lsp.open_ready(&b, XF_AMBIGUOUS_CONSUMER_SRC);
+    let base = at(&b, &[(0, 16)]);
+    assert_eq!(sites(&lsp.references(&a, 1, 11, false)), base);
+    let (title, lens_sites) = lens_title_and_sites(&resolve_lens_on_line(&mut lsp, &a, 1));
+    assert_eq!(title, "1 reference");
+    assert_eq!(lens_sites, base);
+    assert_eq!(sites(&lsp.references(&c, 2, 15, false)), at(&b, &[(2, 20)]));
+    assert_eq!(sites(&lsp.definition(&b, 0, 17)), at(&a, &[(1, 11)]));
+    assert_eq!(sites(&lsp.definition(&b, 2, 21)), at(&c, &[(2, 15)]));
+    let edits = rename_edits(&lsp.rename(&a, 1, 11, "hello"));
+    assert_eq!(
+        apply_edits(XF_AMBIGUOUS_CONSUMER_SRC, &edits, &b),
+        XF_AMBIGUOUS_CONSUMER_SRC.replacen("greet", "hello", 1)
+    );
+    assert_eq!(apply_edits(XF_OTHER_KID_SRC, &edits, &c), XF_OTHER_KID_SRC);
+}
+
+/// A backslash-newline between the substitution and the method word is one
+/// separator: tclsh 8.6.18, 9.0.5 and 9.1.0 print `k`, before and after the
+/// rename.
+#[test]
+fn constructor_substitution_receiver_across_a_line_continuation_2596() {
+    let src = "oo::class create Kid {\n    method greet {} { return k }\n}\nputs [[Kid new] \\\n    greet]\n";
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("tcl");
+    lsp.open_ready(&uri, src);
+    let expected = at(&uri, &[(4, 4)]);
+    assert_eq!(sites(&lsp.references(&uri, 1, 11, false)), expected);
+    let (title, lens_sites) = lens_title_and_sites(&resolve_lens_on_line(&mut lsp, &uri, 1));
+    assert_eq!(title, "1 reference");
+    assert_eq!(lens_sites, expected);
+    let edits = rename_edits(&lsp.rename(&uri, 1, 11, "hello"));
+    assert_eq!(apply_edits(src, &edits, &uri), src.replace("greet", "hello"));
+}

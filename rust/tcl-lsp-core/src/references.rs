@@ -2160,24 +2160,28 @@ pub(crate) fn destructor_next_chain_references(
 /// [`WorkspaceMethod`](crate::workspace_index::WorkspaceMethod) `kind`
 /// instead.  Empty when `method` is not a classmethod, or the caller has no
 /// workspace index.
+///
+/// `target` is `(class_q, method, is_classmethod)`.  `workspace_class` answers
+/// whether a qualified name is a class anywhere in the workspace, so a
+/// constructor receiver (`[Kid new] m`) resolves its class against every
+/// class Tcl could reach, not only the target's family.
 #[must_use]
 pub fn obj_method_call_sites(
     source: &str,
     dialect: &'static tcl_dialect::DialectProfile,
     analysis: &AnalysisResult,
-    class_q: &str,
-    method: &str,
-    is_classmethod: bool,
+    target: (&str, &str, bool),
     classmethod_class_names: &[String],
+    workspace_class: &dyn Fn(&str) -> bool,
 ) -> Vec<tcl_lexer::Span> {
-    find_obj_method_call_sites_with_extra_cmd_names(
+    obj_method_sites(
         source,
         dialect,
         analysis,
-        class_q,
-        method,
-        is_classmethod,
+        target,
         classmethod_class_names,
+        false,
+        workspace_class,
     )
 }
 
@@ -3600,14 +3604,17 @@ fn dispatch_receivers<'a>(
     (var_set, receivers)
 }
 
-/// Whether `method` is written right after a closing bracket anywhere in
-/// `source` — the only place a constructor substitution receiver (`[C new]
-/// m`) can put it.  A text pre-filter, so a document with no such call keeps
-/// the scan's early exit.
+/// Whether `method` is written after a closing bracket anywhere in `source`
+/// — the only place a constructor substitution receiver (`[C new] m`) can put
+/// it.  A conservative text pre-filter, so a document with no such call keeps
+/// the scan's early exit: any run of whitespace and backslashes counts as the
+/// separator, which covers a backslash-newline continuation.
 fn follows_a_substitution(source: &str, method: &str) -> bool {
-    source
-        .match_indices(method)
-        .any(|(at, _)| source[..at].trim_end_matches([' ', '\t']).ends_with(']'))
+    source.match_indices(method).any(|(at, _)| {
+        source[..at]
+            .trim_end_matches(|c: char| c.is_ascii_whitespace() || c == '\\')
+            .ends_with(']')
+    })
 }
 
 /// The classes whose instances dispatch `class_q`'s copy of `method`, for the
@@ -3678,6 +3685,7 @@ fn find_obj_method_call_sites_with_extra_cmd_names(
         (class_q, method, is_classmethod),
         extra_cmd_names,
         false,
+        &|_| false,
     )
 }
 
@@ -3699,6 +3707,7 @@ fn obj_method_callback_sites(
         (class_q, method, is_classmethod),
         &[],
         true,
+        &|_| false,
     )
 }
 
@@ -3709,6 +3718,7 @@ fn obj_method_sites(
     target: (&str, &str, bool),
     extra_cmd_names: &[String],
     callbacks_only: bool,
+    workspace_class: &dyn Fn(&str) -> bool,
 ) -> Vec<tcl_lexer::Span> {
     let (class_q, method, is_classmethod) = target;
     // [incr Tcl] class-scoped `proc`s land in the same `class_methods`
@@ -3757,6 +3767,7 @@ fn obj_method_sites(
         callback_dispatch_allowed: externally_exported(analysis, class_q, method, is_classmethod),
         callbacks_only,
         object_overrides: ObjectOverrides::Exclude,
+        workspace_class,
     };
 
     let mut sink = SpanSink {
@@ -4062,6 +4073,10 @@ struct ObjMethodScan<'a> {
     /// `method` counts: the per-object member is layered in front of the class
     /// chain, so such a call reaches it, not the class's definition.
     object_overrides: ObjectOverrides,
+    /// Whether a qualified name is a class another workspace document
+    /// declares, so a constructor head resolves as Tcl would: `Kid` inside
+    /// `namespace eval other` is a cross-file `::other::Kid`, never `::Kid`.
+    workspace_class: &'a dyn Fn(&str) -> bool,
 }
 
 impl ObjMethodScan<'_> {
@@ -4227,7 +4242,7 @@ fn direct_object_method_span(
                     ctx.analysis,
                     receiver,
                     offset,
-                    &|c| ctx.receivers.constructed_classes.contains(c),
+                    &|c| ctx.receivers.constructed_classes.contains(c) || (ctx.workspace_class)(c),
                 )
                 .is_some_and(|class_q| ctx.receivers.constructed_classes.contains(&class_q))
             {
