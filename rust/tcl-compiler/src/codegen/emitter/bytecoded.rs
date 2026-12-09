@@ -28,6 +28,7 @@
 //! emitter; the registry decides which variant applies.
 
 use tcl_registry::hooks::CodegenHookId;
+use tcl_registry::stamp_window::StampSelection;
 
 use crate::ir::CommandTokens;
 
@@ -189,8 +190,9 @@ pub fn dispatch_codegen_hook(
         CodegenHookId::Upvar => upvar_cmd(ctx, args),
         CodegenHookId::Set => set_cmd(ctx, args),
         CodegenHookId::ArraySet => array_set(ctx, args),
+        CodegenHookId::ArrayExists if args.len() != 2 => array(ctx, args),
         CodegenHookId::ArrayUnset if !matches!(args.len(), 2 | 3) => array(ctx, args),
-        CodegenHookId::ArrayUnset => array_local(ctx, args, 2),
+        CodegenHookId::ArrayExists | CodegenHookId::ArrayUnset => array_local(ctx, args, 2),
         CodegenHookId::Variable => variable_locals(ctx, args),
         CodegenHookId::NamespaceUpvar => namespace_upvar_locals(ctx, args),
     }
@@ -589,7 +591,8 @@ fn namespace_cmd(ctx: &mut CodegenCtx, args: &[String], used_generic_invoke: &mu
 /// `TclCompileBasic*ArgCmd` accepts the argument count invokes that command
 /// directly; a count it rejects goes through `invokeReplace` of the
 /// subcommand, and a word naming no subcommand through `invokeReplace` of
-/// `::array`. `exists`, `set` and `unset` have compilers of their own.
+/// `::array`. A subcommand with a compiler of its own ([`has_own_compiler`]) is
+/// left to it.
 fn array(ctx: &mut CodegenCtx, args: &[String]) -> bool {
     if !ctx.vm_release().has_array_ensemble() {
         return false;
@@ -603,7 +606,7 @@ fn array(ctx: &mut CodegenCtx, args: &[String]) -> bool {
         array_invoke_replace(ctx, args, Some(sub.name));
         return true;
     }
-    if matches!(sub.name, "exists" | "set" | "unset") {
+    if has_own_compiler(ctx, sub) {
         return false;
     }
     invoke_array_implementation(ctx, sub.name, rest)
@@ -623,6 +626,16 @@ fn array_subcommand(
     ctx.registry
         .get("array")?
         .resolve_subcommand_for_dialect(word, ctx.registry.own_surface_query())
+}
+
+/// Whether `sub` compiles through a codegen hook of its own at this release
+/// (`TclCompileArrayExistsCmd`, `TclCompileArraySetCmd`,
+/// `TclCompileArrayUnsetCmd`) rather than `TclCompileBasic*ArgCmd`.
+fn has_own_compiler(ctx: &CodegenCtx, sub: &tcl_registry::SubCommand) -> bool {
+    matches!(
+        sub.codegen_hook_selection(ctx.registry.own_surface_query().as_ref()),
+        StampSelection::Stamp(_)
+    )
 }
 
 fn array_arity_accepts(sub: &tcl_registry::SubCommand, count: usize) -> bool {
@@ -706,9 +719,9 @@ fn array_set(ctx: &mut CodegenCtx, args: &[String]) -> bool {
     invoke_array_implementation(ctx, "set", &args[1..])
 }
 
-/// `array set arrayName list` and `array unset arrayName`, `words` long with
-/// the subcommand: 8.6 compiles each, making the array a compiled local; the
-/// command itself runs here.
+/// `array exists arrayName`, `array set arrayName list` and `array unset
+/// arrayName`, `words` long with the subcommand: 8.6 compiles each, making the
+/// array a compiled local; the command itself runs here.
 fn array_local(ctx: &mut CodegenCtx, args: &[String], words: usize) -> bool {
     if args.len() == words {
         ctx.intern_compiled_local(&args[1]);

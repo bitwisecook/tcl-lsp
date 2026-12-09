@@ -329,6 +329,7 @@ pub const CODEGEN_HOOKS: &[Variant] = &[
     v("Upvar", "upvar"),
     v("Set", "set"),
     v("ArraySet", "array set"),
+    v("ArrayExists", "array exists"),
     v("ArrayUnset", "array unset"),
     v("Variable", "variable"),
     v("NamespaceUpvar", "namespace upvar"),
@@ -1123,6 +1124,7 @@ mod tests {
             | CodegenHookId::Upvar
             | CodegenHookId::Set
             | CodegenHookId::ArraySet
+            | CodegenHookId::ArrayExists
             | CodegenHookId::ArrayUnset
             | CodegenHookId::Variable
             | CodegenHookId::NamespaceUpvar => true,
