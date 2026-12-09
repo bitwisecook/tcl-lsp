@@ -235,7 +235,7 @@ redefinition.
 ### Who a command head is: one resolver
 
 Every driver asks one question of a command head: who is it here? The answer
-is `crate::realm::HeadIdentity`, produced by
+is `crate::realm::HeadVerdict`, produced by
 `ModuleCommandBindings::resolve_head` from a `HeadSpelling` (literal, a
 substituted word ending in a literal `::name`, or computed). Each variant has
 one answer to the two questions consumers ask: `trusted()` (may a fold apply

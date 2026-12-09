@@ -619,7 +619,7 @@ fn literal_command_tail(word: &crate::ir::WordExpr) -> Option<&str> {
 /// [`Self::trusted`] (may a fold apply the registry builtin's semantics?)
 /// and [`Self::is_unseen`] (may the call run code nobody can see?).
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub enum HeadIdentity {
+pub enum HeadVerdict {
     /// The registry builtin `key`, unperturbed.
     Builtin(String),
     /// The command `key` that implements a builtin ensemble's subcommand
@@ -655,7 +655,7 @@ pub enum HeadIdentity {
     Computed,
 }
 
-impl HeadIdentity {
+impl HeadVerdict {
     /// Whether a fold may apply the registry builtin's semantics to a call
     /// through this head.
     #[must_use]

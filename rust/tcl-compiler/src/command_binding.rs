@@ -409,12 +409,12 @@ impl ModuleCommandBindings {
     }
 
     /// Who `head` is when invoked from `namespace` in this state: the one
-    /// head-identity classifier ([`HeadIdentity`]) every driver reads.
+    /// head-identity classifier ([`HeadVerdict`]) every driver reads.
     ///
     /// Two strengths of uncertainty are kept apart. A binding this exact
     /// spelling may reach and nobody can name, or any spelling once a
     /// transition moved a name the lattice cannot name, is
-    /// [`HeadIdentity::Rebound`] with `resolvable: false`: unseen. Opacity
+    /// [`HeadVerdict::Rebound`] with `resolvable: false`: unseen. Opacity
     /// elsewhere in the module (a computed head, a namespace-lookup change)
     /// only withdraws trust: a head that still resolves is `Rebound` with
     /// `resolvable: true`. One registry-backed target reached with no
@@ -423,23 +423,23 @@ impl ModuleCommandBindings {
     /// ensemble) are a projection's concern ([`untrusted_names_for`]), not
     /// this head's.
     ///
-    /// [`HeadIdentity`]: crate::realm::HeadIdentity
-    /// [`HeadIdentity::Rebound`]: crate::realm::HeadIdentity::Rebound
+    /// [`HeadVerdict`]: crate::realm::HeadVerdict
+    /// [`HeadVerdict::Rebound`]: crate::realm::HeadVerdict::Rebound
     #[must_use]
     pub fn resolve_head(
         &self,
         head: crate::realm::HeadSpelling<'_>,
         namespace: &crate::ir::ExecutionNamespace,
         registry: &CommandRegistry,
-    ) -> crate::realm::HeadIdentity {
-        use crate::realm::{HeadIdentity, HeadSpelling};
+    ) -> crate::realm::HeadVerdict {
+        use crate::realm::{HeadSpelling, HeadVerdict};
         let name = match head {
-            HeadSpelling::Computed => return HeadIdentity::Computed,
-            HeadSpelling::QualifiedTail(_) => return HeadIdentity::Unknown,
+            HeadSpelling::Computed => return HeadVerdict::Computed,
+            HeadSpelling::QualifiedTail(_) => return HeadVerdict::Unknown,
             HeadSpelling::Literal(name) => name,
         };
         let Some(lookup_namespace) = namespace.for_head(name) else {
-            return HeadIdentity::Unknown;
+            return HeadVerdict::Unknown;
         };
         let key = self
             .source_keys(name, lookup_namespace)
@@ -449,12 +449,12 @@ impl ModuleCommandBindings {
         if self.unnameable_rebinding_subject
             || self.target_resolution_may_be_unknown(name, lookup_namespace)
         {
-            return HeadIdentity::Rebound {
+            return HeadVerdict::Rebound {
                 key,
                 resolvable: false,
             };
         }
-        let rebound = |key: String| HeadIdentity::Rebound {
+        let rebound = |key: String| HeadVerdict::Rebound {
             key,
             resolvable: true,
         };
@@ -465,20 +465,20 @@ impl ModuleCommandBindings {
                 return rebound(key);
             }
             let tail = tcl_syntax::naming::key_holder_and_tail(&key).1.to_owned();
-            return HeadIdentity::EnsembleImplementation {
+            return HeadVerdict::EnsembleImplementation {
                 key,
                 ensemble,
                 tail,
             };
         }
         if self.may_dispatch_unresolved(name, lookup_namespace) {
-            return HeadIdentity::Unknown;
+            return HeadVerdict::Unknown;
         }
         let targets = self.targets(name, lookup_namespace);
         let mut found = targets.iter();
         let (Some(target), None) = (found.next(), found.next()) else {
             return if targets.is_empty() {
-                HeadIdentity::Unknown
+                HeadVerdict::Unknown
             } else {
                 rebound(key)
             };
@@ -488,25 +488,25 @@ impl ModuleCommandBindings {
         }
         let command = nqn(&target.command);
         if !target.registry_backed {
-            return HeadIdentity::UserProc(command);
+            return HeadVerdict::UserProc(command);
         }
         if !target.prepended.is_empty() {
             return rebound(key);
         }
         if self.baseline.declared.contains_key(&command) {
-            return HeadIdentity::Stubbed(command);
+            return HeadVerdict::Stubbed(command);
         }
         if let Some(ensemble) = registry.ensemble_implemented_by(&command) {
             let tail = tcl_syntax::naming::key_holder_and_tail(&command)
                 .1
                 .to_owned();
-            return HeadIdentity::EnsembleImplementation {
+            return HeadVerdict::EnsembleImplementation {
                 key: command,
                 ensemble,
                 tail,
             };
         }
-        HeadIdentity::Builtin(command)
+        HeadVerdict::Builtin(command)
     }
 
     /// Closed root-boundary effects do not include pre-definition missing
@@ -7795,9 +7795,9 @@ Dog create d",
 }
 
 #[cfg(test)]
-mod head_identity_tests {
+mod head_verdict_tests {
     use super::*;
-    use crate::realm::{HeadIdentity, HeadSpelling};
+    use crate::realm::{HeadSpelling, HeadVerdict};
 
     fn lower(source: &str, registry: &CommandRegistry) -> Module {
         let declared = crate::analyser::utils::document_declared_surface(source, None, "tcl8.6");
@@ -7815,7 +7815,7 @@ mod head_identity_tests {
     /// Who `head` is after `source` runs at the top level, read off the
     /// source-order timeline at a trailing statement, and off the
     /// module-wide union of every state.
-    fn identity_after(source: &str, head: &str) -> (HeadIdentity, HeadIdentity) {
+    fn identity_after(source: &str, head: &str) -> (HeadVerdict, HeadVerdict) {
         let registry = CommandRegistry::build_default();
         let source = format!("{source}set zz 1\n");
         let module = lower(&source, &registry);
@@ -7842,19 +7842,19 @@ mod head_identity_tests {
         )
     }
 
-    fn at_point(source: &str, head: &str) -> HeadIdentity {
+    fn at_point(source: &str, head: &str) -> HeadVerdict {
         identity_after(source, head).0
     }
 
-    fn rebound(key: &str, resolvable: bool) -> HeadIdentity {
-        HeadIdentity::Rebound {
+    fn rebound(key: &str, resolvable: bool) -> HeadVerdict {
+        HeadVerdict::Rebound {
             key: key.to_owned(),
             resolvable,
         }
     }
 
-    fn ensemble(key: &str, ensemble: &str, tail: &str) -> HeadIdentity {
-        HeadIdentity::EnsembleImplementation {
+    fn ensemble(key: &str, ensemble: &str, tail: &str) -> HeadVerdict {
+        HeadVerdict::EnsembleImplementation {
             key: key.to_owned(),
             ensemble: ensemble.to_owned(),
             tail: tail.to_owned(),
@@ -7864,7 +7864,7 @@ mod head_identity_tests {
     #[test]
     fn an_untouched_builtin_is_builtin_and_trusted() {
         let identity = at_point("set x 1\n", "expr");
-        assert_eq!(identity, HeadIdentity::Builtin("::expr".into()));
+        assert_eq!(identity, HeadVerdict::Builtin("::expr".into()));
         assert!(identity.trusted() && !identity.is_unseen());
     }
 
@@ -7888,14 +7888,14 @@ mod head_identity_tests {
                 "proc ::tcl::binary::encode::base64 {s} {return HIJACK}\n",
                 "::tcl::binary::encode::base64"
             ),
-            HeadIdentity::UserProc("::tcl::binary::encode::base64".into())
+            HeadVerdict::UserProc("::tcl::binary::encode::base64".into())
         );
     }
 
     #[test]
     fn a_procedure_is_a_user_proc_once_defined_and_rebound_where_it_may_not_be() {
         let (point, module) = identity_after("proc f {} {}\n", "f");
-        assert_eq!(point, HeadIdentity::UserProc("::f".into()));
+        assert_eq!(point, HeadVerdict::UserProc("::f".into()));
         assert!(!point.trusted() && !point.is_unseen());
         // The module-wide union still holds the pre-definition `Missing`.
         assert_eq!(module, rebound("::f", true));
@@ -7909,10 +7909,10 @@ mod head_identity_tests {
     fn a_rename_moves_the_builtin_and_leaves_the_old_name_unknown() {
         assert_eq!(
             at_point("rename expr realexpr\n", "realexpr"),
-            HeadIdentity::Builtin("::expr".into())
+            HeadVerdict::Builtin("::expr".into())
         );
         let gone = at_point("rename expr realexpr\n", "expr");
-        assert_eq!(gone, HeadIdentity::Unknown);
+        assert_eq!(gone, HeadVerdict::Unknown);
         assert!(!gone.trusted() && gone.is_unseen());
     }
 
@@ -7932,10 +7932,7 @@ mod head_identity_tests {
 
     #[test]
     fn an_unbound_spelling_is_unknown() {
-        assert_eq!(
-            at_point("set x 1\n", "nosuchcommand"),
-            HeadIdentity::Unknown
-        );
+        assert_eq!(at_point("set x 1\n", "nosuchcommand"), HeadVerdict::Unknown);
     }
 
     /// `namespace import` changes lookup, which the lattice records as
@@ -7948,7 +7945,7 @@ mod head_identity_tests {
                 "namespace eval ::lib {{proc f {{}} {{}}; namespace export f}}\n\
                  namespace import {import}\n"
             );
-            assert_eq!(at_point(&source, "f"), HeadIdentity::Unknown, "{import}");
+            assert_eq!(at_point(&source, "f"), HeadVerdict::Unknown, "{import}");
         }
         assert_eq!(
             at_point(
@@ -7970,7 +7967,7 @@ mod head_identity_tests {
              # tcl-lsp: stubs-end\n",
             "db_bind",
         );
-        assert_eq!(identity, HeadIdentity::Stubbed("::db_bind".into()));
+        assert_eq!(identity, HeadVerdict::Stubbed("::db_bind".into()));
         assert!(!identity.trusted() && !identity.is_unseen());
     }
 
@@ -7981,11 +7978,11 @@ mod head_identity_tests {
         let frame = crate::ir::ExecutionNamespace::RuntimeSelected;
         assert_eq!(
             bindings.resolve_head(HeadSpelling::Literal("expr"), &frame, &registry),
-            HeadIdentity::Unknown
+            HeadVerdict::Unknown
         );
         assert_eq!(
             bindings.resolve_head(HeadSpelling::Literal("::expr"), &frame, &registry),
-            HeadIdentity::Builtin("::expr".into())
+            HeadVerdict::Builtin("::expr".into())
         );
     }
 
@@ -8021,9 +8018,9 @@ mod head_identity_tests {
         let bindings = ModuleCommandBindings::analyse(&lower("set x 1\n", &registry), &registry);
         let root = crate::ir::ExecutionNamespace::exact("::");
         let computed = bindings.resolve_head(HeadSpelling::Computed, &root, &registry);
-        assert_eq!(computed, HeadIdentity::Computed);
+        assert_eq!(computed, HeadVerdict::Computed);
         assert!(computed.is_unseen() && !computed.trusted());
         let tail = bindings.resolve_head(HeadSpelling::QualifiedTail("setdef"), &root, &registry);
-        assert_eq!(tail, HeadIdentity::Unknown);
+        assert_eq!(tail, HeadVerdict::Unknown);
     }
 }
