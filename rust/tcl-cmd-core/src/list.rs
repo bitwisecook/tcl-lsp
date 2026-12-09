@@ -190,15 +190,14 @@ pub fn lrepeat<O: ValueOps>(
         ));
     }
     let n = usize::try_from(n).unwrap_or(0);
+    if n == 0 || values.is_empty() {
+        return Ok(ops.new_list(Vec::new()));
+    }
     value_size::charge(ops, |ops, cap| {
         let once = value_size::joined(ops, values, 1, cap);
-        if values.is_empty() {
-            0
-        } else {
-            (once.saturating_add(1))
-                .saturating_mul(n as u64)
-                .saturating_sub(1)
-        }
+        (once.saturating_add(1))
+            .saturating_mul(n as u64)
+            .saturating_sub(1)
     })?;
     let mut out = Vec::with_capacity(n.saturating_mul(values.len()));
     for _ in 0..n {

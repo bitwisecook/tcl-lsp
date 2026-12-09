@@ -8260,3 +8260,77 @@ fn a_wasm_extension_implementation_runs_on_the_extension_host() {
     assert_eq!(host.loads.get(), 1, "the artefact loads once on the host");
     extension_host::clear_extension_host();
 }
+
+/// `lrepeat` and `join` charge what they would build before the shared core
+/// builds it, which measures only under an embedder's value-size limit: a
+/// huge count or a separator many times the list declines on the budget at
+/// once, and a count with no element is the empty list without iterating
+/// from 9.0, where the count is not a C `int` (8.6 raises on
+/// `lrepeat 2147483648`; tclsh 8.6.18, 9.0.5, 9.1.0).
+#[test]
+fn list_builders_charge_their_result_before_building_it() {
+    use tcl_registry::value_transfer::builtins::{LIST_JOIN, LIST_REPEAT};
+    use tcl_registry::value_transfer::{BudgetLimit, LiteralInputs};
+    let run_under =
+        |dialect: &str, semantics: &dyn CommandSemantics, command: &str, args: &[&str]| {
+            let profile = tcl_dialect::DialectProfile::find(dialect);
+            let inputs = LiteralInputs::new(command, None, args, profile);
+            semantics.evaluate(&inputs, &mut Budget::evaluation())
+        };
+    let run = |semantics: &dyn CommandSemantics, command: &str, args: &[&str]| {
+        run_under("tcl8.6", semantics, command, args)
+    };
+    let text = |answer: EvalAnswer| match answer {
+        EvalAnswer::Evaluated(outcome) => match outcome.result {
+            ExactValueOrUnavailable::Exact(value) => String::from_utf8(value.bytes).ok(),
+            ExactValueOrUnavailable::Unavailable(_) => None,
+        },
+        EvalAnswer::Pending | EvalAnswer::Declined(_) => None,
+    };
+    let over_budget = |answer: &EvalAnswer| {
+        matches!(
+            answer,
+            EvalAnswer::Declined(DeclineReason::Budget(
+                BudgetLimit::Fuel | BudgetLimit::AllocationBytes
+            ))
+        )
+    };
+
+    let huge = run(&LIST_REPEAT, "lrepeat", &["1000000000", "a"]);
+    assert!(over_budget(&huge), "{huge:?}");
+    let element = "x".repeat(200);
+    let wide = run(&LIST_REPEAT, "lrepeat", &["100000", &element]);
+    assert!(
+        matches!(
+            wide,
+            EvalAnswer::Declined(DeclineReason::Budget(BudgetLimit::AllocationBytes))
+        ),
+        "{wide:?}"
+    );
+    for count in ["2147483647", "2147483648", "1000000000000000000"] {
+        let wide = count != "2147483647";
+        assert_eq!(
+            text(run(&LIST_REPEAT, "lrepeat", &[count])).as_deref(),
+            (!wide).then_some(""),
+            "tcl8.6: lrepeat {count}"
+        );
+        assert_eq!(
+            text(run_under("tcl9.1", &LIST_REPEAT, "lrepeat", &[count])).as_deref(),
+            Some(""),
+            "tcl9.1: lrepeat {count}"
+        );
+    }
+    assert_eq!(
+        text(run(&LIST_REPEAT, "lrepeat", &["3", "a", "b"])).as_deref(),
+        Some("a b a b a b")
+    );
+
+    let list = vec!["a"; 8192].join(" ");
+    let separator = "x".repeat(4096);
+    let joined = run(&LIST_JOIN, "join", &[&list, &separator]);
+    assert!(over_budget(&joined), "{joined:?}");
+    assert_eq!(
+        text(run(&LIST_JOIN, "join", &["a b c", ","])).as_deref(),
+        Some("a,b,c")
+    );
+}

@@ -763,13 +763,28 @@ impl CommandSemantics for ListRepeatSemantics {
             let n = ops
                 .as_int(count)
                 .map_err(|error| ops.decline_value(&error))?;
-            let from_8_6 = ops
-                .target()
-                .release
-                .is_some_and(|release| release >= tcl_dialect::TclVersion::V8_6);
-            if n < 0 || ((n == 0 || values.is_empty()) && !from_8_6) {
+            let release = ops.target().release;
+            let from_8_6 = release.is_some_and(|release| release >= tcl_dialect::TclVersion::V8_6);
+            // Before 9.0 the count is a C `int`: 2147483648 wraps to a bad
+            // count and 4294967296 is too large to represent.
+            let wide_count =
+                release.is_some_and(|release| release >= tcl_dialect::TclVersion::V9_0);
+            if n < 0
+                || ((n == 0 || values.is_empty()) && !from_8_6)
+                || (n > i64::from(i32::MAX) && !wide_count)
+            {
                 return Err(DeclineReason::Unsupported);
             }
+            // Charged before the core builds anything: it measures only under
+            // an embedder's value-size limit, which `ConstOps` does not set.
+            let times = u64::try_from(n).unwrap_or(u64::MAX);
+            let width = |len: usize| u64::try_from(len).unwrap_or(u64::MAX);
+            let once = values
+                .iter()
+                .map(|value| width(ops.as_str(value).len()).saturating_add(1))
+                .fold(0u64, u64::saturating_add);
+            ops.charge(times.saturating_mul(width(values.len())))?;
+            ops.charge_bytes(times.saturating_mul(once))?;
             tcl_cmd_core::list::lrepeat(ops, count, values).map_err(|error| ops.decline(&error))
         }) {
             Ok((value, target)) => pure_outcome(
@@ -916,6 +931,19 @@ impl CommandSemantics for ListJoinSemantics {
         match run_core(input, budget, (id, Self::REVISION), Self::NEEDS, |ops| {
             for arg in &args {
                 ops.admissible_text(arg)?;
+            }
+            // Charged before the core joins, as `lrepeat` is; a list that
+            // does not parse is left to the core, which raises.
+            if let Ok(elements) = ops.list_elements(&args[0]) {
+                let separator = args.get(1).map_or(1, |sep| ops.as_str(sep).len());
+                let text = elements
+                    .iter()
+                    .map(|element| ops.as_str(element).len())
+                    .fold(0usize, usize::saturating_add);
+                let bytes = separator
+                    .saturating_mul(elements.len().saturating_sub(1))
+                    .saturating_add(text);
+                ops.charge_bytes(u64::try_from(bytes).unwrap_or(u64::MAX))?;
             }
             tcl_cmd_core::list::join(ops, &args[0], args.get(1))
                 .map_err(|error| ops.decline(&error))
