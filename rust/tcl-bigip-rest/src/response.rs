@@ -59,8 +59,12 @@ pub enum Evidence {
 }
 
 const fn observed(line: u32) -> Evidence {
+    transcript(TRANSCRIPT, line)
+}
+
+const fn transcript(path: &'static str, line: u32) -> Evidence {
     Evidence::Transcript {
-        path: TRANSCRIPT,
+        path,
         line,
         version: "21.1.0.1",
         build: "0.0.26",
@@ -86,6 +90,11 @@ pub struct ApplianceError {
 
 const TRANSCRIPT: &str =
     "scripts/dev/bigip-probes/results/bigip-21-follow-up/API-roles-20261208T130715Z.txt";
+
+const FENCING: &str =
+    "scripts/dev/bigip-probes/results/bigip-21-follow-up/FENCE-1-20261209T074515Z.txt";
+const PROFILER_LIFECYCLE: &str =
+    "scripts/dev/bigip-probes/results/bigip-21-follow-up/PROF-2-lifecycle-20261209T075251Z.txt";
 
 struct Rule {
     path: &'static str,
@@ -211,6 +220,44 @@ const RULES: &[Rule] = &[
     },
     // The review regression is synthetic. It establishes error preservation,
     // with rollback and the device's exact compile-error shape still to capture.
+    Rule {
+        path: "/mgmt/tm/ltm/rule-profiler",
+        method: Some(Method::POST),
+        api_error: Some(3),
+        code: Some(("01071bdd", 4)),
+        message: "Another profiler is already enabled",
+        class: Class::Busy,
+        evidence: transcript(PROFILER_LIFECYCLE, 407),
+        ..ROLE_SYNTAX
+    },
+    Rule {
+        path: "/mgmt/tm/transaction/",
+        method: Some(Method::PATCH),
+        api_error: Some(2),
+        message: "doesn't have access to",
+        evidence: transcript(FENCING, 1082),
+        ..ROLE_SYNTAX
+    },
+    Rule {
+        path: "/mgmt/tm/transaction/",
+        method: Some(Method::PATCH),
+        api_error: Some(2),
+        message: "transaction failed:can't parse TCL script",
+        class: Class::Rejected,
+        evidence: transcript(FENCING, 453),
+        ..ROLE_SYNTAX
+    },
+    Rule {
+        path: "/mgmt/tm/transaction/",
+        method: Some(Method::PATCH),
+        status: 409,
+        api_error: Some(2),
+        code: Some(("01020066", 3)),
+        message: "already exists in partition",
+        class: Class::Rejected,
+        evidence: transcript(FENCING, 152),
+        ..ROLE_SYNTAX
+    },
     Rule {
         path: "/mgmt/tm/transaction/",
         method: Some(Method::PATCH),

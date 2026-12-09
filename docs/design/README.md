@@ -242,6 +242,16 @@ feeds, and the `f5` CLI.
   — BIG-IP 21.x experiments for regex commands, HTTP accessors, and event state.
 - [bigip-21-rest-api-roles.md](f5/bigip-21-rest-api-roles.md)
   — measured REST permissions for attach, timing and profiling.
+- [bigip-21-rest-transactions.md](f5/bigip-21-rest-transactions.md)
+  — observed results of stale transaction writes.
+- [bigip-21-transaction-fencing.md](f5/bigip-21-transaction-fencing.md)
+  — cooperative fencing, lifecycle markers and disconnected commits.
+- [bigip-21-profiler-lifecycle.md](f5/bigip-21-profiler-lifecycle.md)
+  — per-TMM expiry, recovery, publisher delivery and emission time.
+- [bigip-21-source-costs.md](f5/bigip-21-source-costs.md)
+  — instruction attribution, branch counts and cross-leg clocks.
+- [bigip-21-tmm-bytecode.md](f5/bigip-21-tmm-bytecode.md)
+  — resident bytecode lab controls and the redistributable fixture.
 - [bigip-21-follow-up-results.md](f5/bigip-21-follow-up-results.md)
   — build-specific appliance evidence and transcripts.
 - [bigip-21-follow-up-runbook.md](f5/bigip-21-follow-up-runbook.md)

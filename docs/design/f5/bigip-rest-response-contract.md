@@ -32,10 +32,13 @@ before a rule depends on it.
 | OPTIONS on `/mgmt/tm/transaction` | 403 or 429 while POST to it succeeds | [Discovery evidence](bigip-rest-workspace-sync.md#big-ip-211-rest-discovery-evidence) |
 | A queued PATCH with a stale `generation` or a nonmatching `If-Match` | Transaction `COMPLETED`; the competing write is overwritten | [Transaction evidence](bigip-rest-workspace-sync.md#transaction-evidence-on-21101) |
 | A file-transfer download larger than 1 MiB | 200 with a response `Content-Range` covering one chunk | [F5 file transfer](https://community.f5.com/t/demystifying-icontrol-rest-part-5-transferring-files/67977) |
-| A missing object | 404 with an mcpd not-found message | *capture* the exact code on 21.1 |
+| A missing iRule or internal data group | 404 with `01020036:3` and `apiError` 3, with no `kind` in the recorded body | [Fencing transcript](../../../scripts/dev/bigip-probes/results/bigip-21-follow-up/FENCE-1-20261209T074515Z.txt#L460-L465) |
 | A 404 or 503 that does not come from iControl REST, for example while restjavad restarts | non-JSON body | *capture* |
 | A list property with no members, such as a virtual with no rules | property omitted from the object | *capture*; the lab virtual always had a rule |
-| A transaction command that fails at commit | 4xx on the commit, or `state` `FAILED` with `failureReason` | *capture*, with whether earlier commands roll back |
+| A transaction command that fails at commit | Commit 400 with `apiError` 2 and `can't parse TCL script`. State `FAILED` and earlier changes rolled back. | [Fencing transcript](../../../scripts/dev/bigip-probes/results/bigip-21-follow-up/FENCE-1-20261209T074515Z.txt#L450-L465) |
+| A competing commit creates the same data-group fence | 409 with `01020066:3` and `apiError` 2 | [Fencing transcript](../../../scripts/dev/bigip-probes/results/bigip-21-follow-up/FENCE-1-20261209T074515Z.txt#L149-L159) |
+| An application editor commits a fenced write | 400 `doesn't have access to` with `apiError` 2 | [Fencing transcript](../../../scripts/dev/bigip-probes/results/bigip-21-follow-up/FENCE-1-20261209T074515Z.txt#L1078-L1085) |
+| A second enabled profiler is created | 400 `01071bdd:4` with `apiError` 3 | [Profiler transcript](../../../scripts/dev/bigip-probes/results/bigip-21-follow-up/PROF-2-lifecycle-20261209T075251Z.txt#L404-L407) |
 | A long operation that times out inside restjavad | error status while mcpd may still complete the change | *capture* |
 | `$select` naming an unknown field, `$filter` with an unsupported clause | possibly 200 with fields missing or the filter ignored | *capture* |
 
@@ -175,11 +178,12 @@ Surface `X-F5-Api-Status` values as warnings on the reading. Re-pin
   inventory projection and pagination shape on 21.1 are pending capture.
 - Commands use operation-specific decoders. The UCS save command's success
   shape needs a transcript.
-- No exact mcpd not-found code is enabled. Unknown 404s stop discard and
-  retrieval without proving absence. Busy signatures still need captures
-  for the operations exposed by this crate.
-- The transaction compile-error regression uses the review's supplied
-  fixture. Device evidence for rejection and rollback is still pending.
+- Standalone probes identified the mcpd not-found code `01020036:3`.
+  Their REST bodies omitted the required `kind`, so the strict verified-absence
+  decoder still reports `Unrecognised` for those responses. Qualifying
+  operation-scoped absence for that body shape is pending a contract decision.
+- The classifier uses the new transcript for profiler contention, commit
+  compile rejection, duplicate fence rejection and commit role denial.
 - UCS range discovery and streaming use the documented file-transfer
   request form. The exact 21.1 UCS exchange and deletion remain captures.
 

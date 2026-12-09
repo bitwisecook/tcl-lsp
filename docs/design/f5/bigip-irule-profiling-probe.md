@@ -69,21 +69,21 @@ and proved them absent.
 
 | Area and question | Status | Answer and evidence |
 | --- | --- | --- |
-| Estate writes: does a queued transaction reject a stale write? | verified: no | A stale `generation` or nonmatching `If-Match` still reached `COMPLETED` and overwrote the competing write. Objects carry no `ETag`. [REST transactions](https://github.com/bitwisecook/tcl-lsp/blob/4be5b0608d98d268b0dda3d4bc212f1e5bafc96a/docs/design/f5/bigip-21-rest-transactions.md) |
-| Estate writes: duplicate fence creation is rejected | verified | The fence kind is `ltm data-group internal`. Two writers derived the same fence and committed within 0.6 ms of each other. In 5 of 5 trials one completed and the other failed `409 01020066:3 … already exists`, and its write was absent. [Transaction fencing](https://github.com/bitwisecook/tcl-lsp/blob/4be5b0608d98d268b0dda3d4bc212f1e5bafc96a/docs/design/f5/bigip-21-transaction-fencing.md) |
-| Estate writes: a later failing command rolls back the fence and earlier changes | verified | Fence, valid rule PATCH, then a failing rule create: `FAILED`, with the protected rule unchanged and neither new object present. Without the failing command the fence is retained. [Transaction fencing](https://github.com/bitwisecook/tcl-lsp/blob/4be5b0608d98d268b0dda3d4bc212f1e5bafc96a/docs/design/f5/bigip-21-transaction-fencing.md) |
-| Estate writes: verified absence and a monotonic epoch across delete and recreate | verified with a lifecycle marker | `generation` is the global mcpd counter. A per-object marker touched in every create and delete transaction gives the absence epoch (none → 115649 → 115650 → 115651). A stale creator was rejected while its fence was retained, and retiring that fence re-admitted it. Retirement needs a coordinator bound on baseline age. [Transaction fencing](https://github.com/bitwisecook/tcl-lsp/blob/4be5b0608d98d268b0dda3d4bc212f1e5bafc96a/docs/design/f5/bigip-21-transaction-fencing.md) |
-| Estate writes: disconnected commit and least role | verified | A new session reconciled an unread commit from the fence and object readbacks. `irule-manager` is the least role for a fenced rule-source write. `application-editor` and `operator` fail at commit and apply nothing. [Transaction fencing](https://github.com/bitwisecook/tcl-lsp/blob/4be5b0608d98d268b0dda3d4bc212f1e5bafc96a/docs/design/f5/bigip-21-transaction-fencing.md) |
-| Estate writes: HA writer change and device-group sync | not-run | The lab is a standalone VE with no sync-failover peer. [Transaction fencing](https://github.com/bitwisecook/tcl-lsp/blob/4be5b0608d98d268b0dda3d4bc212f1e5bafc96a/docs/design/f5/bigip-21-transaction-fencing.md) |
-| Managed profiling: lifecycle and least role over REST | verified | `manager` creates and deletes, and `irule-manager` starts and stops. `resource-admin` does both and can read logs. [REST minimum privilege](https://github.com/bitwisecook/tcl-lsp/blob/4be5b0608d98d268b0dda3d4bc212f1e5bafc96a/docs/design/f5/bigip-21-rest-api-roles.md) |
-| Managed profiling: timer expiry | verified | `period` is a separate timer per TMM, starting at that TMM's first match. At expiry the TMM stops tracing and flushes its records without a stop. A later stop returns 200, and start re-arms the profiler. Runtime state cannot be read over REST (`/stats` returns 403). [Profiler lifecycle](https://github.com/bitwisecook/tcl-lsp/blob/4be5b0608d98d268b0dda3d4bc212f1e5bafc96a/docs/design/f5/bigip-21-profiler-lifecycle.md) |
-| Managed profiling: disconnect recovery and cleanup | verified | After the first session revoked its token, a new session found the profiler by name and stopped it. It received every record and then deleted the profiler, with absence proven. Duplicate start and stop return 200. Deleting a running profiler loses its buffered records, so stop first. Only one profiler can be enabled per device (`01071bdd:4`), so sessions must serialise. [Profiler lifecycle](https://github.com/bitwisecook/tcl-lsp/blob/4be5b0608d98d268b0dda3d4bc212f1e5bafc96a/docs/design/f5/bigip-21-profiler-lifecycle.md) |
-| Source costs: deployed-revision instruction map | verified | The REST readback digest was unchanged across the run. The resident bytecode for that revision was identical on all 4 TMMs and validated. [Source costs](https://github.com/bitwisecook/tcl-lsp/blob/4be5b0608d98d268b0dda3d4bc212f1e5bafc96a/docs/design/f5/bigip-21-source-costs.md) · [TMM bytecode](https://github.com/bitwisecook/tcl-lsp/blob/4be5b0608d98d268b0dda3d4bc212f1e5bafc96a/docs/design/f5/bigip-21-tmm-bytecode.md) |
-| Source costs: profiler records mapped to that instruction map | verified for the tested rule | Records carry mnemonics without PCs. Replaying each request through the decoded code resolved all 1000 requests to one path. This required modelling two Tcl 8.4 peephole fusions: store or `incr` with `pop`, and a comparison with its conditional jump. [Source costs](https://github.com/bitwisecook/tcl-lsp/blob/4be5b0608d98d268b0dda3d4bc212f1e5bafc96a/docs/design/f5/bigip-21-source-costs.md) |
-| Source costs: verified cost counters | verified for unit and scaling | `avgCycles` counts CPU cycles at 3878.4 MHz. Over loops of 0–2000 iterations its slope matched an in-rule µs clock (ratio 0.97–1.01 over four runs). `minCycles` is always 0. Single-batch maxima reach 1 M cycles, so small differences are within noise. [Source costs](https://github.com/bitwisecook/tcl-lsp/blob/4be5b0608d98d268b0dda3d4bc212f1e5bafc96a/docs/design/f5/bigip-21-source-costs.md) |
-| Source costs: per-line or per-instruction time | unsupported from the profiler | `time_us` is emission time, so a constant offset from collector arrival and requests a second apart within 60 µs. Profiler records give counts and order only. [Profiler lifecycle](https://github.com/bitwisecook/tcl-lsp/blob/4be5b0608d98d268b0dda3d4bc212f1e5bafc96a/docs/design/f5/bigip-21-profiler-lifecycle.md) |
-| Branch percentages: verified branch targets | verified | The `if` at PC 22 had 780 fall-through (78.0 %) and 220 taken (22.0 %), equal to the client and origin tallies. The loop at PC 67 had 3000 taken and 1000 fall-through. Identical commands in both arms were still distinguishable. No truncation occurred. [Source costs](https://github.com/bitwisecook/tcl-lsp/blob/4be5b0608d98d268b0dda3d4bc212f1e5bafc96a/docs/design/f5/bigip-21-source-costs.md) |
-| Request latency: correlated timestamps across connection legs | verified with in-rule clocks over REST | `clock clicks` events on both legs were linked by request ID and SNAT tuple (12 of 12). They agreed with packets on each leg to within 0.55 ms and bounded the appliance clock offset to a 0.06 ms window. Profiler timestamps cannot do this. [Source costs](https://github.com/bitwisecook/tcl-lsp/blob/4be5b0608d98d268b0dda3d4bc212f1e5bafc96a/docs/design/f5/bigip-21-source-costs.md) |
+| Estate writes: does a queued transaction reject a stale write? | verified: no | A stale `generation` or nonmatching `If-Match` still reached `COMPLETED` and overwrote the competing write. Objects carry no `ETag`. [REST transactions](bigip-21-rest-transactions.md) |
+| Estate writes: duplicate fence creation is rejected | verified | The fence kind is `ltm data-group internal`. Two writers derived the same fence and committed within 0.6 ms of each other. In 5 of 5 trials one completed and the other failed `409 01020066:3 … already exists`, and its write was absent. [Transaction fencing](bigip-21-transaction-fencing.md) |
+| Estate writes: a later failing command rolls back the fence and earlier changes | verified | Fence, valid rule PATCH, then a failing rule create: `FAILED`, with the protected rule unchanged and neither new object present. Without the failing command the fence is retained. [Transaction fencing](bigip-21-transaction-fencing.md) |
+| Estate writes: verified absence and a monotonic epoch across delete and recreate | verified with a lifecycle marker | `generation` is the global mcpd counter. A per-object marker touched in every create and delete transaction gives the absence epoch (none → 115649 → 115650 → 115651). A stale creator was rejected while its fence was retained, and retiring that fence re-admitted it. Retirement needs a coordinator bound on baseline age. [Transaction fencing](bigip-21-transaction-fencing.md) |
+| Estate writes: disconnected commit and least role | verified | A new session reconciled an unread commit from the fence and object readbacks. `irule-manager` is the least role for a fenced rule-source write. `application-editor` and `operator` fail at commit and apply nothing. [Transaction fencing](bigip-21-transaction-fencing.md) |
+| Estate writes: HA writer change and device-group sync | not-run | The lab is a standalone VE with no sync-failover peer. [Transaction fencing](bigip-21-transaction-fencing.md) |
+| Managed profiling: lifecycle and least role over REST | verified | `manager` creates and deletes, and `irule-manager` starts and stops. `resource-admin` does both and can read logs. [REST minimum privilege](bigip-21-rest-api-roles.md) |
+| Managed profiling: timer expiry | verified | `period` is a separate timer per TMM, starting at that TMM's first match. At expiry the TMM stops tracing and flushes its records without a stop. A later stop returns 200, and start re-arms the profiler. Runtime state cannot be read over REST (`/stats` returns 403). [Profiler lifecycle](bigip-21-profiler-lifecycle.md) |
+| Managed profiling: disconnect recovery and cleanup | verified | After the first session revoked its token, a new session found the profiler by name and stopped it. It received every record and then deleted the profiler, with absence proven. Duplicate start and stop return 200. Deleting a running profiler loses its buffered records, so stop first. Only one profiler can be enabled per device (`01071bdd:4`), so sessions must serialise. [Profiler lifecycle](bigip-21-profiler-lifecycle.md) |
+| Source costs: deployed-revision instruction map | verified | The REST readback digest was unchanged across the run. The resident bytecode for that revision was identical on all 4 TMMs and validated. [Source costs](bigip-21-source-costs.md) · [TMM bytecode](bigip-21-tmm-bytecode.md) |
+| Source costs: profiler records mapped to that instruction map | verified for the tested rule | Records carry mnemonics without PCs. Replaying each request through the decoded code resolved all 1000 requests to one path. This required modelling two Tcl 8.4 peephole fusions: store or `incr` with `pop`, and a comparison with its conditional jump. [Source costs](bigip-21-source-costs.md) |
+| Source costs: verified cost counters | verified for unit and scaling | `avgCycles` counts CPU cycles at 3878.4 MHz. Over loops of 0–2000 iterations its slope matched an in-rule µs clock (ratio 0.97–1.01 over four runs). `minCycles` is always 0. Single-batch maxima reach 1 M cycles, so small differences are within noise. [Source costs](bigip-21-source-costs.md) |
+| Source costs: per-line or per-instruction time | unsupported from the profiler | `time_us` is emission time, so a constant offset from collector arrival and requests a second apart within 60 µs. Profiler records give counts and order only. [Profiler lifecycle](bigip-21-profiler-lifecycle.md) |
+| Branch percentages: verified branch targets | verified | The `if` at PC 22 had 780 fall-through (78.0 %) and 220 taken (22.0 %), equal to the client and origin tallies. The loop at PC 67 had 3000 taken and 1000 fall-through. Identical commands in both arms were still distinguishable. No truncation occurred. [Source costs](bigip-21-source-costs.md) |
+| Request latency: correlated timestamps across connection legs | verified with in-rule clocks over REST | `clock clicks` events on both legs were linked by request ID and SNAT tuple (12 of 12). They agreed with packets on each leg to within 0.55 ms and bounded the appliance clock offset to a 0.06 ms window. Profiler timestamps cannot do this. [Source costs](bigip-21-source-costs.md) |
 
 ## Lab setup
 
@@ -394,7 +394,7 @@ independent readback where applicable. These are open evidence items.
   Capture the commit envelope, terminal status, failure reason and
   independent readback for both operations. Verify rollback and test the
   duplicate-create failure that cooperative fencing would rely on.
-  [Transaction fencing](https://github.com/bitwisecook/tcl-lsp/blob/4be5b0608d98d268b0dda3d4bc212f1e5bafc96a/docs/design/f5/bigip-21-transaction-fencing.md)
+  [Transaction fencing](bigip-21-transaction-fencing.md)
 - [ ] Capture a restjavad timeout while mcpd finishes, with a timed
   readback of object and transaction state.
 - [ ] Exercise an unknown `$select` field and unsupported `$filter`
@@ -405,7 +405,7 @@ independent readback where applicable. These are open evidence items.
 - [ ] Verify native removal of a job-owned UCS and its subsequent absence.
 - [x] Measure rule-source PATCH and begin, enqueue, commit and discard
   privileges for transactions. Test the same operation across roles.
-  [Transaction fencing](https://github.com/bitwisecook/tcl-lsp/blob/4be5b0608d98d268b0dda3d4bc212f1e5bafc96a/docs/design/f5/bigip-21-transaction-fencing.md)
+  [Transaction fencing](bigip-21-transaction-fencing.md)
 - [ ] Capture invalid and expired token 401s, bad credentials, and
   Busy responses and `Retry-After` on actual read paths.
 - [ ] Record `sys/version`, local `cm/device` identity under supported
@@ -417,19 +417,19 @@ independent readback where applicable. These are open evidence items.
   same object revision and queue the same fence creation followed by
   different writes. Commit concurrently.
   Record queued order, both terminal results, and independent readback of
-  the fence and protected object. [Transaction fencing](https://github.com/bitwisecook/tcl-lsp/blob/4be5b0608d98d268b0dda3d4bc212f1e5bafc96a/docs/design/f5/bigip-21-transaction-fencing.md)
+  the fence and protected object. [Transaction fencing](bigip-21-transaction-fencing.md)
 - [x] Force a later operation to fail after queueing a new fence. Verify
   that both the fence and every earlier change roll back. Verify the
   success case retains the fence. Record the exact REST payload, kind and
-  least role that can create and observe it. [Transaction fencing](https://github.com/bitwisecook/tcl-lsp/blob/4be5b0608d98d268b0dda3d4bc212f1e5bafc96a/docs/design/f5/bigip-21-transaction-fencing.md)
+  least role that can create and observe it. [Transaction fencing](bigip-21-transaction-fencing.md)
 - [x] Capture a monotonic authoritative epoch across create, delete and
   recreate with verified absence before both creates. Prove a stale
   creator cannot reuse an earlier absence baseline and document when
-  old fences can be retired. [Transaction fencing](https://github.com/bitwisecook/tcl-lsp/blob/4be5b0608d98d268b0dda3d4bc212f1e5bafc96a/docs/design/f5/bigip-21-transaction-fencing.md)
+  old fences can be retired. [Transaction fencing](bigip-21-transaction-fencing.md)
 - [ ] Capture a disconnected commit and an HA writer change. Reconcile
   using independent fence and object readbacks and verify that normal
   device-group sync preserves the fence. The disconnected commit is
-  verified. The HA writer change and sync need a sync-failover pair. [Transaction fencing](https://github.com/bitwisecook/tcl-lsp/blob/4be5b0608d98d268b0dda3d4bc212f1e5bafc96a/docs/design/f5/bigip-21-transaction-fencing.md)
+  verified. The HA writer change and sync need a sync-failover pair. [Transaction fencing](bigip-21-transaction-fencing.md)
 
 ## Evidence bundle and completion
 

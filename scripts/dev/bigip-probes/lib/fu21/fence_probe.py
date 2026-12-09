@@ -53,8 +53,16 @@ def tilde(name: str) -> str:
 
 
 def fence_name(obj: str, state: str, revision: str) -> str:
-    ident = json.dumps(["tcl-lsp-cooperative-fence-v1", obj, state, revision], separators=(",", ":"))
-    return N + "f_" + base64.urlsafe_b64encode(hashlib.sha256(ident.encode()).digest()).decode().rstrip("=")
+    ident = json.dumps(
+        ["tcl-lsp-cooperative-fence-v1", obj, state, revision], separators=(",", ":")
+    )
+    return (
+        N
+        + "f_"
+        + base64.urlsafe_b64encode(hashlib.sha256(ident.encode()).digest())
+        .decode()
+        .rstrip("=")
+    )
 
 
 def marker_name(obj: str) -> str:
@@ -62,7 +70,7 @@ def marker_name(obj: str) -> str:
 
 
 def src(tag: str) -> str:
-    return f"when HTTP_REQUEST {{\n    set fence_lab \"{tag}\"\n}}"
+    return f'when HTTP_REQUEST {{\n    set fence_lab "{tag}"\n}}'
 
 
 class Rest(rr.Rest):
@@ -70,7 +78,17 @@ class Rest(rr.Rest):
 
     txn: str = ""
 
-    def call(self, method, path, body=None, auth="token", show=1500, note="", learn_token=False, txn=""):
+    def call(
+        self,
+        method,
+        path,
+        body=None,
+        auth="token",
+        show=1500,
+        note="",
+        learn_token=False,
+        txn="",
+    ):
         if not txn:
             return super().call(method, path, body, auth, show, note, learn_token)
         import urllib.request
@@ -84,8 +102,15 @@ class Rest(rr.Rest):
 
         urllib.request.Request = req
         try:
-            return super().call(method, path, body, auth, show, f"txn {txn}" + (f"; {note}" if note else ""),
-                                learn_token)
+            return super().call(
+                method,
+                path,
+                body,
+                auth,
+                show,
+                f"txn {txn}" + (f"; {note}" if note else ""),
+                learn_token,
+            )
         finally:
             urllib.request.Request = orig
 
@@ -105,7 +130,9 @@ def begin(r: Rest) -> str:
 
 
 def commit(r: Rest, t: str, note: str = "commit") -> tuple[int, dict | str]:
-    return r.call("PATCH", f"/mgmt/tm/transaction/{t}", {"state": "VALIDATING"}, note=note)
+    return r.call(
+        "PATCH", f"/mgmt/tm/transaction/{t}", {"state": "VALIDATING"}, note=note
+    )
 
 
 def terminal(r: Rest, t: str) -> str:
@@ -114,16 +141,29 @@ def terminal(r: Rest, t: str) -> str:
 
 
 def commands(r: Rest, t: str) -> list[tuple[int, str, str]]:
-    st, p = r.call("GET", f"/mgmt/tm/transaction/{t}/commands", show=600, note="queue acknowledgements")
+    st, p = r.call(
+        "GET",
+        f"/mgmt/tm/transaction/{t}/commands",
+        show=600,
+        note="queue acknowledgements",
+    )
     items = p.get("items", []) if isinstance(p, dict) else []
-    acks = [(i.get("evalOrder"), i.get("method"), i.get("uri", "").rsplit("/", 1)[-1]) for i in items]
+    acks = [
+        (i.get("evalOrder"), i.get("method"), i.get("uri", "").rsplit("/", 1)[-1])
+        for i in items
+    ]
     r.run.w(f"  queue order: {acks}")
     return acks
 
 
 def fence_create(r: Rest, t: str, name: str) -> tuple[int, dict | str]:
-    return r.call("POST", FENCE_KIND, {"name": name, "partition": "Common", "type": "string"}, txn=t,
-                  note="queue fence creation")
+    return r.call(
+        "POST",
+        FENCE_KIND,
+        {"name": name, "partition": "Common", "type": "string"},
+        txn=t,
+        note="queue fence creation",
+    )
 
 
 def rule_get(r: Rest, name: str) -> tuple[int, str, int]:
@@ -159,14 +199,22 @@ def step_a(run: Run, a: Rest, b: Rest, trials: int = 5) -> None:
         _, _, ga = rule_get(a, RULE)
         _, _, gb = rule_get(b, RULE)
         run.w(f"baseline revisions: A={ga} B={gb}")
-        fa, fb = fence_name(f"/Common/{RULE}", "present", str(ga)), fence_name(f"/Common/{RULE}", "present", str(gb))
+        fa, fb = (
+            fence_name(f"/Common/{RULE}", "present", str(ga)),
+            fence_name(f"/Common/{RULE}", "present", str(gb)),
+        )
         own(run, "ltm data-group internal", fa)
         run.w(f"derived fences equal: {fa == fb}  ({fa})")
         ta, tb = begin(a), begin(b)
         for r, t, f, tag in ((a, ta, fa, "A"), (b, tb, fb, "B")):
             fence_create(r, t, f)
-            r.call("PATCH", f"{RULES}/{tilde(RULE)}", {"apiAnonymous": src(f"trial {i} writer {tag}")}, txn=t,
-                   note="queue protected write")
+            r.call(
+                "PATCH",
+                f"{RULES}/{tilde(RULE)}",
+                {"apiAnonymous": src(f"trial {i} writer {tag}")},
+                txn=t,
+                note="queue protected write",
+            )
             commands(r, t)
         res: dict[str, tuple] = {}
         gate = threading.Barrier(2)
@@ -184,8 +232,10 @@ def step_a(run: Run, a: Rest, b: Rest, trials: int = 5) -> None:
         _, body, g = rule_get(a, RULE)
         fst, fgen, _ = dg_get(b, fa)
         winner = "A" if "writer A" in body else "B" if "writer B" in body else "none"
-        run.w(f"RESULT A trial {i}: A={sa} B={sb}; rule source from writer {winner}; generation {g}; "
-              f"fence HTTP {fst} generation {fgen}")
+        run.w(
+            f"RESULT A trial {i}: A={sa} B={sb}; rule source from writer {winner}; generation {g}; "
+            f"fence HTTP {fst} generation {fgen}"
+        )
 
 
 # B ---------------------------------------------------------------------------------
@@ -199,46 +249,87 @@ def step_b(run: Run, r: Rest) -> None:
     root_absent(run, "ltm rule", BAD)
     t = begin(r)
     fence_create(r, t, f)
-    r.call("PATCH", f"{RULES}/{tilde(RULE)}", {"apiAnonymous": src("rollback candidate")}, txn=t,
-           note="queue valid protected write")
-    r.call("POST", RULES, {"name": BAD, "partition": "Common", "apiAnonymous": "when HTTP_REQUEST {\n    if {"},
-           txn=t, note="queue failing command: rule with an unbalanced brace")
+    r.call(
+        "PATCH",
+        f"{RULES}/{tilde(RULE)}",
+        {"apiAnonymous": src("rollback candidate")},
+        txn=t,
+        note="queue valid protected write",
+    )
+    r.call(
+        "POST",
+        RULES,
+        {
+            "name": BAD,
+            "partition": "Common",
+            "apiAnonymous": "when HTTP_REQUEST {\n    if {",
+        },
+        txn=t,
+        note="queue failing command: rule with an unbalanced brace",
+    )
     commands(r, t)
     commit(r, t)
     state = terminal(r, t)
     _, after, g1 = rule_get(r, RULE)
     fst, _, _ = dg_get(r, f)
     bst, _, _ = rule_get(r, BAD)
-    run.w(f"RESULT B failure: state={state}; rule unchanged={after == before} (generation {g0} -> {g1}); "
-          f"fence HTTP {fst}; failing rule HTTP {bst}")
+    run.w(
+        f"RESULT B failure: state={state}; rule unchanged={after == before} (generation {g0} -> {g1}); "
+        f"fence HTTP {fst}; failing rule HTTP {bst}"
+    )
     root_absent(run, "ltm data-group internal", f)
     root_absent(run, "ltm rule", BAD)
     run.section("B: success case retains the fence")
     t = begin(r)
     fence_create(r, t, f)
-    r.call("PATCH", f"{RULES}/{tilde(RULE)}", {"apiAnonymous": src("success with fence")}, txn=t,
-           note="queue protected write")
+    r.call(
+        "PATCH",
+        f"{RULES}/{tilde(RULE)}",
+        {"apiAnonymous": src("success with fence")},
+        txn=t,
+        note="queue protected write",
+    )
     commands(r, t)
     commit(r, t)
     state = terminal(r, t)
     _, after, g2 = rule_get(r, RULE)
     fst, fgen, _ = dg_get(r, f)
-    run.w(f"RESULT B success: state={state}; rule changed={'success with fence' in after} (generation {g2}); "
-          f"fence HTTP {fst} generation {fgen}")
+    run.w(
+        f"RESULT B success: state={state}; rule changed={'success with fence' in after} (generation {g2}); "
+        f"fence HTTP {fst} generation {fgen}"
+    )
 
 
 # C ---------------------------------------------------------------------------------
-def lifecycle(r: Rest, label: str, fence: str, marker_op: str, marker: str, op: tuple, note: str) -> str:
+def lifecycle(
+    r: Rest, label: str, fence: str, marker_op: str, marker: str, op: tuple, note: str
+) -> str:
     """One fenced lifecycle transaction: fence, marker touch, then the change."""
     run = r.run
     own(run, "ltm data-group internal", fence)
     t = begin(r)
     fence_create(r, t, fence)
     if marker_op == "create":
-        r.call("POST", FENCE_KIND, {"name": marker, "partition": "Common", "type": "string",
-                                    "description": label}, txn=t, note="queue marker creation (first lifecycle)")
+        r.call(
+            "POST",
+            FENCE_KIND,
+            {
+                "name": marker,
+                "partition": "Common",
+                "type": "string",
+                "description": label,
+            },
+            txn=t,
+            note="queue marker creation (first lifecycle)",
+        )
     else:
-        r.call("PATCH", f"{FENCE_KIND}/{tilde(marker)}", {"description": label}, txn=t, note="queue marker touch")
+        r.call(
+            "PATCH",
+            f"{FENCE_KIND}/{tilde(marker)}",
+            {"description": label},
+            txn=t,
+            note="queue marker touch",
+        )
     r.call(*op, txn=t, note=note)
     commands(r, t)
     commit(r, t)
@@ -266,34 +357,64 @@ def step_c(run: Run, a: Rest, b: Rest) -> None:
     own(run, "ltm rule", NEW)
     own(run, "ltm data-group internal", m)
     root_absent(run, "ltm data-group internal", m)
-    create = ("POST", RULES, {"name": NEW, "partition": "Common", "apiAnonymous": src("created")})
+    create = (
+        "POST",
+        RULES,
+        {"name": NEW, "partition": "Common", "apiAnonymous": src("created")},
+    )
 
     run.section("C1: first create from a verified absence with no marker")
     verify_absent(a, NEW)
     e0 = absent_epoch(a, m)
     stale_epoch = e0  # writer B also observes this baseline now, then stalls
     run.w(f"writer B observes the same baseline: absent, epoch {stale_epoch}")
-    s = lifecycle(a, "create#1", fence_name(obj, "absent", e0), "create", m, create, "queue rule creation")
+    s = lifecycle(
+        a,
+        "create#1",
+        fence_name(obj, "absent", e0),
+        "create",
+        m,
+        create,
+        "queue rule creation",
+    )
     _, _, gx = rule_get(a, NEW)
     _, e1, _ = dg_get(a, m)
     run.w(f"RESULT C1: {s}; object generation {gx}; marker generation {e1}")
 
     run.section("C2: delete from the present revision")
     _, _, gx = rule_get(a, NEW)
-    s = lifecycle(a, "delete#1", fence_name(obj, "present", str(gx)), "touch", m,
-                  ("DELETE", f"{RULES}/{tilde(NEW)}"), "queue rule deletion")
+    s = lifecycle(
+        a,
+        "delete#1",
+        fence_name(obj, "present", str(gx)),
+        "touch",
+        m,
+        ("DELETE", f"{RULES}/{tilde(NEW)}"),
+        "queue rule deletion",
+    )
     verify_absent(a, NEW)
     e2 = absent_epoch(a, m)
     run.w(f"RESULT C2: {s}; marker generation {e1} -> {e2}")
 
     run.section("C3: stale creator replays the earlier absence baseline")
-    s = lifecycle(b, "stale create", fence_name(obj, "absent", stale_epoch), "touch", m, create,
-                  "queue rule creation from stale baseline")
+    s = lifecycle(
+        b,
+        "stale create",
+        fence_name(obj, "absent", stale_epoch),
+        "touch",
+        m,
+        create,
+        "queue rule creation from stale baseline",
+    )
     ok = verify_absent(b, NEW)
     _, e2b, desc = dg_get(b, m)
-    run.w(f"RESULT C3: {s}; object still absent {ok}; marker generation {e2b} ({desc!r})")
+    run.w(
+        f"RESULT C3: {s}; object still absent {ok}; marker generation {e2b} ({desc!r})"
+    )
 
-    run.section("C4: two fresh creators from the current absence epoch, committed together")
+    run.section(
+        "C4: two fresh creators from the current absence epoch, committed together"
+    )
     ea, eb = absent_epoch(a, m), absent_epoch(b, m)
     run.w(f"fresh epochs equal: {ea == eb}")
     fa, fb = fence_name(obj, "absent", ea), fence_name(obj, "absent", eb)
@@ -302,34 +423,73 @@ def step_c(run: Run, a: Rest, b: Rest) -> None:
     for r, f, tag in ((a, fa, "A"), (b, fb, "B")):
         t = begin(r)
         fence_create(r, t, f)
-        r.call("PATCH", f"{FENCE_KIND}/{tilde(m)}", {"description": f"create#2 {tag}"}, txn=t, note="queue marker touch")
-        r.call("POST", RULES, {"name": NEW, "partition": "Common", "apiAnonymous": src(f"created#2 {tag}")}, txn=t,
-               note="queue rule creation")
+        r.call(
+            "PATCH",
+            f"{FENCE_KIND}/{tilde(m)}",
+            {"description": f"create#2 {tag}"},
+            txn=t,
+            note="queue marker touch",
+        )
+        r.call(
+            "POST",
+            RULES,
+            {
+                "name": NEW,
+                "partition": "Common",
+                "apiAnonymous": src(f"created#2 {tag}"),
+            },
+            txn=t,
+            note="queue rule creation",
+        )
         commands(r, t)
         ts[tag] = (r, t)
     gate = threading.Barrier(2)
-    th = [threading.Thread(target=lambda r=r, t=t: (gate.wait(), commit(r, t, "concurrent commit")))
-          for r, t in ts.values()]
+    th = [
+        threading.Thread(
+            target=lambda r=r, t=t: (gate.wait(), commit(r, t, "concurrent commit"))
+        )
+        for r, t in ts.values()
+    ]
     [x.start() for x in th]
     [x.join() for x in th]
     states = {tag: terminal(r, t) for tag, (r, t) in ts.items()}
     _, body, gx2 = rule_get(a, NEW)
     _, e3, desc = dg_get(a, m)
-    run.w(f"RESULT C4: {states}; object source {body.splitlines()[1].strip() if body else '(absent)'}; "
-          f"object generation {gx} -> {gx2}; marker generation {e2} -> {e3} ({desc!r})")
+    run.w(
+        f"RESULT C4: {states}; object source {body.splitlines()[1].strip() if body else '(absent)'}; "
+        f"object generation {gx} -> {gx2}; marker generation {e2} -> {e3} ({desc!r})"
+    )
 
     run.section("C5: retiring an absence fence re-opens a stale baseline (hazard)")
     _, _, gx = rule_get(a, NEW)
-    s = lifecycle(a, "delete#2", fence_name(obj, "present", str(gx)), "touch", m,
-                  ("DELETE", f"{RULES}/{tilde(NEW)}"), "queue rule deletion")
+    s = lifecycle(
+        a,
+        "delete#2",
+        fence_name(obj, "present", str(gx)),
+        "touch",
+        m,
+        ("DELETE", f"{RULES}/{tilde(NEW)}"),
+        "queue rule deletion",
+    )
     verify_absent(a, NEW)
     old = fence_name(obj, "absent", stale_epoch)
-    a.call("DELETE", f"{FENCE_KIND}/{tilde(old)}", note="retire the first absence fence")
-    s = lifecycle(b, "stale create after retirement", old, "touch", m, create,
-                  "queue rule creation from the stale baseline")
+    a.call(
+        "DELETE", f"{FENCE_KIND}/{tilde(old)}", note="retire the first absence fence"
+    )
+    s = lifecycle(
+        b,
+        "stale create after retirement",
+        old,
+        "touch",
+        m,
+        create,
+        "queue rule creation from the stale baseline",
+    )
     st, _, _ = rule_get(b, NEW)
-    run.w(f"RESULT C5: {s}; object HTTP {st} (a COMPLETED stale create shows retirement must wait for "
-          "every holder of that baseline)")
+    run.w(
+        f"RESULT C5: {s}; object HTTP {st} (a COMPLETED stale create shows retirement must wait for "
+        "every holder of that baseline)"
+    )
 
 
 # D ---------------------------------------------------------------------------------
@@ -340,37 +500,62 @@ def step_d(run: Run, r: Rest, code: str, role: str) -> None:
     own(run, "ltm data-group internal", f)
     t = begin(r)
     fence_create(r, t, f)
-    r.call("PATCH", f"{RULES}/{tilde(RULE)}", {"apiAnonymous": src("disconnected commit")}, txn=t,
-           note="queue protected write")
+    r.call(
+        "PATCH",
+        f"{RULES}/{tilde(RULE)}",
+        {"apiAnonymous": src("disconnected commit")},
+        txn=t,
+        note="queue protected write",
+    )
     commands(r, t)
     ctx = ssl.create_default_context()
     ctx.check_hostname, ctx.verify_mode = False, ssl.CERT_NONE
     c = http.client.HTTPSConnection(MGMT_HOST, MGMT_PORT, context=ctx, timeout=10)
     body = json.dumps({"state": "VALIDATING"})
     c.putrequest("PATCH", f"/mgmt/tm/transaction/{t}")
-    for k, v in (("X-F5-Auth-Token", r.token), ("Content-Type", "application/json"),
-                 ("Content-Length", str(len(body)))):
+    for k, v in (
+        ("X-F5-Auth-Token", r.token),
+        ("Content-Type", "application/json"),
+        ("Content-Length", str(len(body))),
+    ):
         c.putheader(k, v)
     c.endheaders(body.encode())
     c.sock.shutdown(2)
     c.close()
-    run.w(f"> PATCH /mgmt/tm/transaction/{t} {{\"state\":\"VALIDATING\"}}  [auth=X-F5-Auth-Token <token:{code}>] "
-          "-- socket shut down immediately after the request, response never read")
-    r.call("DELETE", f"/mgmt/shared/authz/tokens/{r.token}", note="abandon the session token")
+    run.w(
+        f'> PATCH /mgmt/tm/transaction/{t} {{"state":"VALIDATING"}}  [auth=X-F5-Auth-Token <token:{code}>] '
+        "-- socket shut down immediately after the request, response never read"
+    )
+    r.call(
+        "DELETE",
+        f"/mgmt/shared/authz/tokens/{r.token}",
+        note="abandon the session token",
+    )
     time.sleep(3)
     run.section("D: new session reconciles")
     r2 = Rest(run, r.user, code + "2")
     r2.password, r2.secrets = r.password, dict(r.secrets)
-    r2.call("POST", "/mgmt/shared/authn/login", {"username": r.user, "password": r.password,
-                                                 "loginProviderName": "tmos"}, auth="none", learn_token=True)
+    r2.call(
+        "POST",
+        "/mgmt/shared/authn/login",
+        {"username": r.user, "password": r.password, "loginProviderName": "tmos"},
+        auth="none",
+        learn_token=True,
+    )
     state = terminal(r2, t)
     _, after, g1 = rule_get(r2, RULE)
     fst, fgen, _ = dg_get(r2, f)
     applied = "disconnected commit" in after
-    run.w(f"RESULT D: transaction {state}; write applied {applied} (generation {g0} -> {g1}); fence HTTP {fst} "
-          f"generation {fgen}; reconciled outcome "
-          f"{'committed' if applied and fst == 200 else 'not committed' if not applied and fst == 404 else 'INCONSISTENT'}")
-    r2.call("DELETE", f"/mgmt/shared/authz/tokens/{r2.token}", note="revoke reconciliation token")
+    run.w(
+        f"RESULT D: transaction {state}; write applied {applied} (generation {g0} -> {g1}); fence HTTP {fst} "
+        f"generation {fgen}; reconciled outcome "
+        f"{'committed' if applied and fst == 200 else 'not committed' if not applied and fst == 404 else 'INCONSISTENT'}"
+    )
+    r2.call(
+        "DELETE",
+        f"/mgmt/shared/authz/tokens/{r2.token}",
+        note="revoke reconciliation token",
+    )
 
 
 # E ---------------------------------------------------------------------------------
@@ -388,8 +573,13 @@ def step_e(run: Run, roles: list[tuple[str, str]]) -> None:
                 run.w(f"RESULT E {role}: begin refused")
                 continue
             q1, _ = fence_create(r, t, f)
-            q2, _ = r.call("PATCH", f"{RULES}/{tilde(RULE)}", {"apiAnonymous": src(f"role {role}")}, txn=t,
-                           note="queue rule-source PATCH")
+            q2, _ = r.call(
+                "PATCH",
+                f"{RULES}/{tilde(RULE)}",
+                {"apiAnonymous": src(f"role {role}")},
+                txn=t,
+                note="queue rule-source PATCH",
+            )
             commands(r, t)
             c, _ = commit(r, t)
             state = terminal(r, t)
@@ -401,11 +591,17 @@ def step_e(run: Run, roles: list[tuple[str, str]]) -> None:
                 fence_create(r, t2, f + "_d")
                 d, _ = r.call("DELETE", f"/mgmt/tm/transaction/{t2}", note="discard")
                 own(run, "ltm data-group internal", f + "_d")
-            run.w(f"RESULT E {role}: begin ok; queue fence {q1}; queue rule PATCH {q2}; commit {c} -> {state}; "
-                  f"rule written {f'role {role}' in body}; fence HTTP {fst}; discard {d}")
+            run.w(
+                f"RESULT E {role}: begin ok; queue fence {q1}; queue rule PATCH {q2}; commit {c} -> {state}; "
+                f"rule written {f'role {role}' in body}; fence HTTP {fst}; discard {d}"
+            )
         finally:
             if r.token:
-                r.call("DELETE", f"/mgmt/shared/authz/tokens/{r.token}", note="revoke own token")
+                r.call(
+                    "DELETE",
+                    f"/mgmt/shared/authz/tokens/{r.token}",
+                    note="revoke own token",
+                )
 
 
 def step_f(run: Run) -> None:
@@ -413,25 +609,34 @@ def step_f(run: Run) -> None:
     run.tmsh("tmsh list cm device-group one-line")
     run.tmsh("tmsh show cm sync-status")
     run.tmsh("tmsh list cm device one-line | cut -c1-200")
-    run.w("RESULT F: not run -- standalone VE; no sync-failover device group or peer to change writer or sync to")
+    run.w(
+        "RESULT F: not run -- standalone VE; no sync-failover device group or peer to change writer or sync to"
+    )
 
 
 def main() -> None:
     run = Run(CASE, "cooperative transaction fencing over iControl REST")
     run.inventory()
     run.section("setup (root over ssh/tmsh)")
-    ok, _ = run.merge("ltm rule", RULE, write_conf(CASE, f"{RULE}.conf",
-                                                   f"ltm rule /Common/{RULE} {{\n{src('initial')}\n}}\n"))
+    ok, _ = run.merge(
+        "ltm rule",
+        RULE,
+        write_conf(
+            CASE, f"{RULE}.conf", f"ltm rule /Common/{RULE} {{\n{src('initial')}\n}}\n"
+        ),
+    )
     if not ok:
         raise SystemExit("protected rule rejected")
     for n in (NEW, BAD):
         run.require_absent("ltm rule", n)
-    run.extra_cleanup.append((
-        "delete every probe fence and marker data-group by prefix",
-        f"for d in $(tmsh list ltm data-group internal one-line 2>/dev/null | grep -o '{N}[A-Za-z0-9_-]*'); do "
-        f"tmsh delete ltm data-group internal $d; done; "
-        f"tmsh list ltm data-group internal one-line 2>/dev/null | grep -c {N}",
-    ))
+    run.extra_cleanup.append(
+        (
+            "delete every probe fence and marker data-group by prefix",
+            f"for d in $(tmsh list ltm data-group internal one-line 2>/dev/null | grep -o '{N}[A-Za-z0-9_-]*'); do "
+            f"tmsh delete ltm data-group internal $d; done; "
+            f"tmsh list ltm data-group internal one-line 2>/dev/null | grep -c {N}",
+        )
+    )
     run.w(f"management endpoint: {rr.MGMT}; fence kind {FENCE_KIND}")
     a = user(run, "fa", "manager")
     b = user(run, "fb", "manager")
@@ -442,9 +647,21 @@ def main() -> None:
         step_d(run, b, "fb", "manager")
     finally:
         if a.token:
-            a.call("DELETE", f"/mgmt/shared/authz/tokens/{a.token}", note="revoke own token")
-    step_e(run, [("fradm", "resource-admin"), ("fmgr", "manager"), ("firm", "irule-manager"),
-                 ("faped", "application-editor"), ("fopr", "operator")])
+            a.call(
+                "DELETE",
+                f"/mgmt/shared/authz/tokens/{a.token}",
+                note="revoke own token",
+            )
+    step_e(
+        run,
+        [
+            ("fradm", "resource-admin"),
+            ("fmgr", "manager"),
+            ("firm", "irule-manager"),
+            ("faped", "application-editor"),
+            ("fopr", "operator"),
+        ],
+    )
     step_f(run)
 
 

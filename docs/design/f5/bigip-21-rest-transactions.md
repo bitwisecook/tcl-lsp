@@ -28,7 +28,7 @@ GETs and a tmsh lookup confirmed they were absent.
 
 ## Not covered
 
-Direct (non-transaction) conditional PATCH, other endpoint types, a transaction command that fails after an
-earlier valid command, duplicate-create rejection, and HA writer changes. The
-[profiling probe](https://github.com/bitwisecook/tcl-lsp/blob/codex/bigip-irule-profiling/docs/design/f5/bigip-irule-profiling-probe.md#qualify-cooperative-transaction-fencing)
-tracks these as open items.
+This run did not cover direct conditional PATCH, other endpoint types, or
+HA writer changes. A later standalone run covers duplicate-create rejection
+and rollback after a failing queued command. HA writer changes and sync
+still require a paired lab. [Transaction fencing](bigip-21-transaction-fencing.md)

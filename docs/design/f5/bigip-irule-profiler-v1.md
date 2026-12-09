@@ -153,13 +153,19 @@ client or administrator can still act on the same appliance.
 | Delete and verify | Persist the capture result atomically and delete the owned profiler, including on collection failure. Confirm absence by readback. Surface cleanup separately so a replayable bundle remains usable when cleanup is pending. |
 | Recover | On reconnect, revalidate the target and compare the profiler with the recovery record. Resume stop, collect and delete for an owned object whose identity and configuration still match. Leave a changed or unverified object for explicit operator resolution. Treat authorization failures and unavailable status as uncertain. |
 
-The client timer asks for stop even if the panel closes. The device's
-configured period bounds capture execution independently of the UI, once
-expiry on lost connection is verified for the build. Expiry and remote
-object removal are separate operations. Startup recovery offers pending
-cleanup even when traffic capture has expired. If short-period readback,
-expiry or reconnect cleanup fails lab acceptance, keep managed capture
-unavailable on that build.
+A client deadline triggers explicit stop even if the panel closes. On
+21.1.0.1, the period starts separately for each TMM at its first matching
+request. Each TMM flushes at expiry. Idle TMMs can still be armed after the
+client's deadline, so expiry establishes neither a device-wide deadline nor
+permission to delete. A fresh session can recover an owned profiler by name,
+stop it, collect and then delete. Deleting a running profiler loses buffered
+records. After a failed or unacknowledged stop, keep the recovery record and
+the object for another stop attempt. The one-enabled-profiler restriction
+applies across clients. Keep a queued local session waiting when another
+profile is active and leave unrelated profilers under their owner's control.
+The lifecycle is qualified on the standalone build with the tested publisher.
+Shipping managed capture requires a controller and separate qualification
+of the chosen log collection and role setup. [Lifecycle transcript](bigip-21-profiler-lifecycle.md)
 
 The tested log endpoint returns newest-first lines in
 `apiRawValues.apiAnonymous` and accepts an absolute UTC timestamp ending in
@@ -193,8 +199,9 @@ Parse syslog framing separately and keep malformed rows and truncation
 notices visible as capture-quality evidence. Reconstruct nested entry/exit
 frames within device, virtual, TMM and flow scope. Validate ordering within a
 scope before stepping it. Preserve original order for inspection and flag
-unresolved ordering. Do not infer durations from the raw microsecond field
-or impose a timeline across TMMs. Rule filters can still let outside-rule
+unresolved ordering. The raw microsecond field measures appliance emission time. Use the
+reconstructed order within a flow and leave event times and durations
+unavailable from these records. Rule filters can still let outside-rule
 native command records through. Attribute those only when ownership is
 supported by boundaries. [PERF-3 reconstruction limits](https://github.com/bitwisecook/tcl-lsp/blob/00aaafcb923875e4f3b0f4f05a5215282e40271a/docs/design/f5/bigip-21-follow-up-results.md#perf-3-vm-instruction-profiling-2026-12-08)
 
@@ -212,6 +219,27 @@ navigate source. V1 annotates a unique handler range from the verified
 snapshot. Multiple plausible handlers or stale source show candidate
 locations or the captured revision. The local compiler's instruction spans
 do not locate TMM opcodes in a device trace. [Event range extraction](../../../rust/tcl-syntax/src/event_handler.rs) · [Control-flow diagrams](../../../rust/tcl-diagram/src/graph.rs)
+
+**Instruction attribution.** The lab mapped 1,000 complete requests to unique
+paths in the resident bytecode for a matching deployed-source digest. A
+build-qualified mapper must accept that digest and a matching instruction
+map as inputs, reproduce omitted records for the measured store or increment
+plus pop and comparison plus conditional jump fusions, and distinguish
+ambiguous, incomplete and unmatched traces. Publish branch denominators
+from resolved paths with the number of excluded event occurrences. The
+resident bytecode was collected as a privileged lab control. A supported
+REST acquisition path is still needed for automatic editor attribution.
+[Source and branch evidence](bigip-21-source-costs.md)
+
+**Cost and latency.** Show event cycles in the units returned by the
+appliance. The observed baseline had zero minimums and noisy averages.
+Treat small differences as unqualified. Line duration needs explicit
+region timing. For cross-leg intervals, join instrumented request markers
+and the backend tuple within the same device clock domain. Absolute times
+across hosts require a measured clock offset with an uncertainty bound
+for each device or capture, especially when NTP is unsynchronised. The
+observed offset of about 17.18 s applies to that lab run.
+[Timing and cross-leg evidence](bigip-21-source-costs.md)
 
 ## Implementation boundaries and session format
 

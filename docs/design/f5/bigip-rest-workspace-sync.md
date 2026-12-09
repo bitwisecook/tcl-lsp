@@ -233,12 +233,15 @@ The observed 21.1 transactions honoured neither `If-Match` nor
 `generation` at commit. A completed transaction followed by a different
 readback is `Superseded`. Treat it as a lost-update signal and retain the
 observed state for reconciliation. Cooperative fencing is the selected
-approach. Live source saves, compensation and checked sweep stay disabled
-until the native fence is qualified.
+approach. The standalone iRule transaction is qualified in the lab.
+Live source saves, compensation and checked sweep stay disabled while
+the native adapter and baseline retention protocol are pending. HA
+writer change and sync require a failover pair.
+[Transaction fencing](bigip-21-transaction-fencing.md)
 
 | Option | Protection and qualification |
 | --- | --- |
-| Cooperative fencing | Create a unique fence for the baseline in the same transaction. Capture that duplicate creation rolls back the entire transaction and qualify create privileges on the fence kind. It covers participating writers. GUI and tmsh changes can still race. |
+| Cooperative fencing | Create a unique fence for the baseline in the same transaction. Standalone probes qualified an internal data-group fence and a rule-source change for iRule Manager. Duplicate creates failed and a later command failure rolled back the fence and the rule change. GUI and tmsh changes can still race. |
 | Lease per configuration authority | Coordinate on the designated writer. Acquire and renew one authority lease per coordinator operation and stop on loss. Administrators using other interfaces may still change the same object. |
 | Explicit detect-only mode | Obtain consent to the race, recheck before submission, compare readback and show superseded or uncertain outcomes. Never silently overwrite or compensate after a conflicting readback. |
 
@@ -247,10 +250,11 @@ identity and verified baseline revision. The application owner, intended
 payload and writer process are excluded so competing operations collide.
 Queue creation before the mutation, commit both together and retain the
 fence while that baseline remains usable. Verified absence can prove
-readback, but creating an object safely requires an authoritative epoch
-that advances on deletion and recreation. A plain 404 or a capture
-timestamp provides no such epoch. External GUI and tmsh writers remain
-outside the fence.
+readback. The probed absence epoch comes from the generation of a lifecycle
+marker updated atomically on creation and deletion. Fence retirement needs
+a coordinator-enforced baseline lifetime and reconciliation of in-flight
+commits. External GUI and tmsh writers remain outside the fence.
+[Retention and recovery](bigip-estate-operations.md)
 
 ### Device identity and certificate pinning
 

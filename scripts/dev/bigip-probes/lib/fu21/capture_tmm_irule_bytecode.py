@@ -31,7 +31,9 @@ def capture(pid, rules):
         for line in maps:
             address, perms, offset, device, inode, *path = line.split()
             private_heap = perms == "rw-p" and (not path or path[0] == "[heap]")
-            tmm_heap = perms == "rw-s" and path and path[0].startswith("/dev/mprov/tmm/")
+            tmm_heap = (
+                perms == "rw-s" and path and path[0].startswith("/dev/mprov/tmm/")
+            )
             if private_heap or tmm_heap:
                 regions.append(tuple(int(part, 16) for part in address.split("-")))
 
@@ -50,10 +52,16 @@ def capture(pid, rules):
         counts["header candidates"] += 1
         refcount = struct.unpack_from("<i", header, 28)[0]
         source_ptr = struct.unpack_from("<Q", header, 40)[0]
-        commands, source_size, code_size, literals = struct.unpack_from("<4i", header, 64)
-        if not (0 < refcount < 10000 and 0 < commands <= code_size
-                and 0 < source_size <= len(rules) and 0 < code_size <= MAX_BLOCK
-                and 0 <= literals <= 65536):
+        commands, source_size, code_size, literals = struct.unpack_from(
+            "<4i", header, 64
+        )
+        if not (
+            0 < refcount < 10000
+            and 0 < commands <= code_size
+            and 0 < source_size <= len(rules)
+            and 0 < code_size <= MAX_BLOCK
+            and 0 <= literals <= 65536
+        ):
             return
         counts["valid dimensions"] += 1
         source = read(source_ptr, source_size)
@@ -67,8 +75,12 @@ def capture(pid, rules):
         if not code_ptr + code_size <= objects <= code_ptr + code_size + 7:
             return
         map_size = struct.unpack_from("<i", header, 88)[0]
-        if not (0 < map_size <= MAX_BLOCK and objects <= maps[0]
-                and sorted(maps) == maps and maps[-1] < maps[0] + map_size):
+        if not (
+            0 < map_size <= MAX_BLOCK
+            and objects <= maps[0]
+            and sorted(maps) == maps
+            and maps[-1] < maps[0] + map_size
+        ):
             return
         command_map = read(maps[0], map_size)
         if len(command_map) != map_size:
@@ -109,7 +121,9 @@ def capture(pid, rules):
                 data = read(address, size)
                 counts["readable bytes"] += len(data)
                 end = address + len(data)
-                for group in range(address // PAGE_GROUP, (end + HEADER_SIZE) // PAGE_GROUP + 1):
+                for group in range(
+                    address // PAGE_GROUP, (end + HEADER_SIZE) // PAGE_GROUP + 1
+                ):
                     marker = struct.pack("<Q", group)[0:5]
                     offset = data.find(marker)
                     while offset >= 0:
@@ -131,7 +145,10 @@ def capture(pid, rules):
     finally:
         os.close(fd)
         print(dict(counts), file=sys.stderr)
-        print(f"Scanned {scanned} mapped bytes. Matched {len(seen)} unique records.", file=sys.stderr)
+        print(
+            f"Scanned {scanned} mapped bytes. Matched {len(seen)} unique records.",
+            file=sys.stderr,
+        )
 
 
 if __name__ == "__main__":

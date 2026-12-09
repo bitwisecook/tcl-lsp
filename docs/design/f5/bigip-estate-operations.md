@@ -186,17 +186,27 @@ a trusted source, mark the proposed step non-reversible in the preview.
 | GTM wide IP and pool | Writable record and pool/server bindings, with qualified DNS ordering and sync semantics. Non-reversible until those restore forms are qualified. |
 | ASM or Advanced WAF | Opaque policy identity and versioned policy export with required secrets and attachment state. Non-reversible until import, async apply and sync are qualified. |
 
-Cooperative fencing is the selected model. The coordinator derives the
-same fence identity for competing operations against one authoritative
-resource revision. A creation requires a verified lifecycle epoch for an
-absent object. A present revision, a verified absence epoch and an
-unversioned 404 are distinct. Qualified live adapters must put the
-ordered fence creation and mutation in the same transaction, check both
-queue acknowledgements, retain the fence while its baseline can be used
-again, and independently verify the outcome. Participating coordinators
-must share the same designated writer and revision source. Live apply,
-compensation and sweep remain disabled until this behaviour is demonstrated
-on the target build and resource kind.
+Cooperative fencing is the selected model. On the standalone 21.1.0.1 VE,
+a duplicate internal data-group fence failed at commit in all five trials.
+A later failed command rolled back both the rule mutation and fence creation.
+An iRule Manager could commit this fenced rule-source operation. The adapter
+must check the queue order, read the fence and object to reconcile an
+unanswered commit, and qualify each additional resource kind.
+[Transaction fencing](bigip-21-transaction-fencing.md)
+
+The coordinator derives a fence from the identity of an authoritative
+resource and its baseline. A managed per-object internal data-group marker
+advances in the same transaction as every create and delete. Its generation
+identifies the absence epoch. The standalone trial also showed that deleting
+an old fence lets a writer reuse the previously rejected baseline. Keep
+automatic fence retirement disabled until the coordinator enforces a maximum
+baseline age at commit and accounts for issued transactions still in flight.
+A transaction can outlive its client. Reconcile unresolved commits before
+retiring the fence they may still need. [Absence epoch and retention](bigip-21-transaction-fencing.md)
+
+Appliance mutation paths stay disabled. HA writer changes and sync require
+evidence from a failover pair. A standalone result cannot qualify authority
+handoff, peer convergence or cleanup after a writer switch.
 [Write safety options](bigip-rest-workspace-sync.md#write-safety)
 
 Use the before-image to restore updated objects and verified absence to

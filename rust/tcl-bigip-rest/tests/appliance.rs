@@ -746,6 +746,84 @@ fn response_signatures_replay_role_denials_and_reject_a_200_error_envelope() {
 }
 
 #[test]
+fn new_lab_responses_keep_fence_rejection_role_denial_and_profiler_contention_distinct() {
+    use tcl_bigip_rest::api::{Class, Error as ApiError, Evidence, ObjectRequest};
+    use tcl_bigip_rest::http::Method;
+
+    const FENCE: &str = include_str!(
+        "../../../scripts/dev/bigip-probes/results/bigip-21-follow-up/FENCE-1-20261209T074515Z.txt"
+    );
+    const PROFILER: &str = include_str!(
+        "../../../scripts/dev/bigip-probes/results/bigip-21-follow-up/PROF-2-lifecycle-20261209T075251Z.txt"
+    );
+    for (transcript, line, status, method, path, class) in [
+        (
+            FENCE,
+            152,
+            409,
+            "PATCH",
+            "/mgmt/tm/transaction/7",
+            Class::Rejected,
+        ),
+        (
+            FENCE,
+            453,
+            400,
+            "PATCH",
+            "/mgmt/tm/transaction/7",
+            Class::Rejected,
+        ),
+        (
+            FENCE,
+            1082,
+            400,
+            "PATCH",
+            "/mgmt/tm/transaction/7",
+            Class::Denied,
+        ),
+        (
+            PROFILER,
+            407,
+            400,
+            "POST",
+            "/mgmt/tm/ltm/rule-profiler",
+            Class::Busy,
+        ),
+        (FENCE, 465, 404, "GET", RULE_PATH, Class::Unrecognised),
+    ] {
+        let raw = transcript.lines().nth(line - 1).unwrap();
+        let body: Value = serde_json::from_str(raw).unwrap();
+        let script = Script::new([answered(method, path, status, &body)]);
+        let error = Api::new(&script)
+            .object(ObjectRequest {
+                method: Method::from_bytes(method.as_bytes()).unwrap(),
+                path,
+                payload: None,
+                kind: "tm:example:state",
+                full_path: None,
+                projected: false,
+            })
+            .unwrap_err();
+        let ApiError::Appliance(error) = error else {
+            panic!("expected an answered appliance error");
+        };
+        assert_eq!(error.class, class);
+        assert_eq!(Some(error.message.as_str()), body["message"].as_str());
+        if class == Class::Unrecognised {
+            assert_eq!(error.evidence, None);
+            assert_eq!(error.mcpd.unwrap().code, "01020036");
+        } else {
+            assert!(matches!(
+                error.evidence,
+                Some(Evidence::Transcript { line: recorded, .. })
+                    if usize::try_from(recorded).unwrap() == line
+            ));
+        }
+        assert!(script.0.borrow().is_empty());
+    }
+}
+
+#[test]
 fn paging_re_pins_localhost_and_requires_a_complete_result() {
     const PATH: &str = "/mgmt/tm/ltm/rule";
     const KIND: &str = "tm:ltm:rule:rulecollectionstate";

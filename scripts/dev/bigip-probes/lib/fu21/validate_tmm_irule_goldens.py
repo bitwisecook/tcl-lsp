@@ -21,7 +21,9 @@ def command_map(record):
                 width = 4
             else:
                 width = 1
-            values.append(int.from_bytes(data[start : start + width], "big", signed=index == 2))
+            values.append(
+                int.from_bytes(data[start : start + width], "big", signed=index == 2)
+            )
             start += width
         if start != end or len(values) != record["command_count"]:
             raise ValueError("invalid encoded command map")
@@ -48,7 +50,9 @@ def validate(record, source, spec, frequencies):
         operand = code[pc + 1 : end]
         if mnemonic.startswith("jump"):
             jumps.append(pc + int.from_bytes(operand, "big", signed=True))
-        if mnemonic in ("push1", "push4") and int.from_bytes(operand, "big") >= len(literals):
+        if mnemonic in ("push1", "push4") and int.from_bytes(operand, "big") >= len(
+            literals
+        ):
             raise ValueError(f"literal index outside table at PC {pc}")
         frequencies[mnemonic] += 1
         pc = end
@@ -68,7 +72,10 @@ def main():
     parser.add_argument("source_export", type=Path)
     parser.add_argument("capture", type=Path)
     args = parser.parse_args()
-    spec = {row["opcode"]: row for row in json.loads(args.opcode_table.read_text())["instructions"]}
+    spec = {
+        row["opcode"]: row
+        for row in json.loads(args.opcode_table.read_text())["instructions"]
+    }
     scf = args.source_export.read_bytes()
     headers = list(re.finditer(rb"^ltm rule (\S+) \{", scf, re.MULTILINE))
     ends = [h.start() for h in headers[1:]] + [len(scf)]
@@ -89,13 +96,20 @@ def main():
         coverage.update(owners)
     if count == 0:
         parser.error("capture is empty")
-    print(json.dumps({
-        "records": count,
-        "exported_rules": len(bodies),
-        "matched_rules": len(coverage),
-        "records_by_rule_including_shared_bodies": dict(sorted(coverage.items())),
-        "opcode_counts": dict(sorted(frequencies.items())),
-    }, indent=2))
+    print(
+        json.dumps(
+            {
+                "records": count,
+                "exported_rules": len(bodies),
+                "matched_rules": len(coverage),
+                "records_by_rule_including_shared_bodies": dict(
+                    sorted(coverage.items())
+                ),
+                "opcode_counts": dict(sorted(frequencies.items())),
+            },
+            indent=2,
+        )
+    )
 
 
 if __name__ == "__main__":
