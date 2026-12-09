@@ -501,7 +501,7 @@ fn render_bignum_spec<O: ValueOps>(
         && radix == Radix::Dec
         && digits == i64::MIN.unsigned_abs().to_string()
     {
-        digits = "8".to_owned();
+        "8".clone_into(&mut digits);
     }
     let nonzero = digits.bytes().any(|b| b != b'0');
     let prefix = alternate_prefix(spec, nonzero, syntax);
@@ -912,7 +912,9 @@ fn render_field<O: ValueOps>(
             render_text(&TclText::from_codepoints([n]), spec, model, out);
         }
         _ => {
-            out.extend_from_slice(render_spec(ops, spec, arg, syntax, garbles_wide_min)?.as_bytes())
+            out.extend_from_slice(
+                render_spec(ops, spec, arg, syntax, garbles_wide_min)?.as_bytes(),
+            );
         }
     }
     Ok(())
