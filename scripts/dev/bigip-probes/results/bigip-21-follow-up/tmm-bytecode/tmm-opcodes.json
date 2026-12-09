@@ -1,0 +1,831 @@
+{
+  "build": "21.1.0.1-0.0.26",
+  "artifacts": [
+    {
+      "path": "extract-21.1.0.1/binaries/tmm/x86_64/tmm-padc-21.1.0.1-0.0.26.x86_64/rootfs/usr/bin/tmm64.pgo_use",
+      "sha256": "6f61a3bf6421efc78d5596922fece11d671ea4f7825b9c79afc3157883e64bbe",
+      "table_file_offset": 70785312
+    },
+    {
+      "path": "extract-21.1.0.1/binaries/tmm/x86_64/tmm-padc-debug-21.1.0.1-0.0.26.x86_64/rootfs/usr/bin/tmm64.debug",
+      "sha256": "901dd08a620abf012dc3e6f945913c48d11b6102d257a71ff8746789c592449d",
+      "table_file_offset": 87560608
+    },
+    {
+      "path": "extract-21.1.0.1/binaries/tmm/x86_64/tmm-vadc-21.1.0.1-0.0.26.x86_64/rootfs/usr/bin/tmm64.pgo_use",
+      "sha256": "c512cab24c2b5430f9b9e29f74b8d051972810d937d6e83a3e129f8e3afb3ada",
+      "table_file_offset": 70787680
+    },
+    {
+      "path": "extract-21.1.0.1/binaries/tmm/x86_64/tmm-vadc-debug-21.1.0.1-0.0.26.x86_64/rootfs/usr/bin/tmm64.debug",
+      "sha256": "c55fa155941f4c5b32ec5a26046ba455ba27c03f5a6d658cf7c206b21d0148d6",
+      "table_file_offset": 83368672
+    }
+  ],
+  "instructions": [
+    {
+      "opcode": 0,
+      "mnemonic": "done",
+      "size": 1,
+      "stack_delta": -1,
+      "operands": []
+    },
+    {
+      "opcode": 1,
+      "mnemonic": "push1",
+      "size": 2,
+      "stack_delta": 1,
+      "operands": [
+        "uint1"
+      ]
+    },
+    {
+      "opcode": 2,
+      "mnemonic": "push4",
+      "size": 5,
+      "stack_delta": 1,
+      "operands": [
+        "uint4"
+      ]
+    },
+    {
+      "opcode": 3,
+      "mnemonic": "pop",
+      "size": 1,
+      "stack_delta": -1,
+      "operands": []
+    },
+    {
+      "opcode": 4,
+      "mnemonic": "dup",
+      "size": 1,
+      "stack_delta": 1,
+      "operands": []
+    },
+    {
+      "opcode": 5,
+      "mnemonic": "concat1",
+      "size": 2,
+      "stack_delta": null,
+      "operands": [
+        "uint1"
+      ]
+    },
+    {
+      "opcode": 6,
+      "mnemonic": "invokeStk1",
+      "size": 2,
+      "stack_delta": null,
+      "operands": [
+        "uint1"
+      ]
+    },
+    {
+      "opcode": 7,
+      "mnemonic": "invokeStk4",
+      "size": 5,
+      "stack_delta": null,
+      "operands": [
+        "uint4"
+      ]
+    },
+    {
+      "opcode": 8,
+      "mnemonic": "evalStk",
+      "size": 1,
+      "stack_delta": 0,
+      "operands": []
+    },
+    {
+      "opcode": 9,
+      "mnemonic": "exprStk",
+      "size": 1,
+      "stack_delta": 0,
+      "operands": []
+    },
+    {
+      "opcode": 10,
+      "mnemonic": "loadScalar1",
+      "size": 2,
+      "stack_delta": 1,
+      "operands": [
+        "uint1"
+      ]
+    },
+    {
+      "opcode": 11,
+      "mnemonic": "loadScalar4",
+      "size": 5,
+      "stack_delta": 1,
+      "operands": [
+        "uint4"
+      ]
+    },
+    {
+      "opcode": 12,
+      "mnemonic": "loadScalarStk",
+      "size": 1,
+      "stack_delta": 0,
+      "operands": []
+    },
+    {
+      "opcode": 13,
+      "mnemonic": "loadArray1",
+      "size": 2,
+      "stack_delta": 0,
+      "operands": [
+        "uint1"
+      ]
+    },
+    {
+      "opcode": 14,
+      "mnemonic": "loadArray4",
+      "size": 5,
+      "stack_delta": 0,
+      "operands": [
+        "uint4"
+      ]
+    },
+    {
+      "opcode": 15,
+      "mnemonic": "loadArrayStk",
+      "size": 1,
+      "stack_delta": -1,
+      "operands": []
+    },
+    {
+      "opcode": 16,
+      "mnemonic": "loadStk",
+      "size": 1,
+      "stack_delta": 0,
+      "operands": []
+    },
+    {
+      "opcode": 17,
+      "mnemonic": "storeScalar1",
+      "size": 2,
+      "stack_delta": 0,
+      "operands": [
+        "uint1"
+      ]
+    },
+    {
+      "opcode": 18,
+      "mnemonic": "storeScalar4",
+      "size": 5,
+      "stack_delta": 0,
+      "operands": [
+        "uint4"
+      ]
+    },
+    {
+      "opcode": 19,
+      "mnemonic": "storeScalarStk",
+      "size": 1,
+      "stack_delta": -1,
+      "operands": []
+    },
+    {
+      "opcode": 20,
+      "mnemonic": "storeArray1",
+      "size": 2,
+      "stack_delta": -1,
+      "operands": [
+        "uint1"
+      ]
+    },
+    {
+      "opcode": 21,
+      "mnemonic": "storeArray4",
+      "size": 5,
+      "stack_delta": -1,
+      "operands": [
+        "uint4"
+      ]
+    },
+    {
+      "opcode": 22,
+      "mnemonic": "storeArrayStk",
+      "size": 1,
+      "stack_delta": -2,
+      "operands": []
+    },
+    {
+      "opcode": 23,
+      "mnemonic": "storeStk",
+      "size": 1,
+      "stack_delta": -1,
+      "operands": []
+    },
+    {
+      "opcode": 24,
+      "mnemonic": "incrScalar1",
+      "size": 2,
+      "stack_delta": 0,
+      "operands": [
+        "uint1"
+      ]
+    },
+    {
+      "opcode": 25,
+      "mnemonic": "incrScalarStk",
+      "size": 1,
+      "stack_delta": -1,
+      "operands": []
+    },
+    {
+      "opcode": 26,
+      "mnemonic": "incrArray1",
+      "size": 2,
+      "stack_delta": -1,
+      "operands": [
+        "uint1"
+      ]
+    },
+    {
+      "opcode": 27,
+      "mnemonic": "incrArrayStk",
+      "size": 1,
+      "stack_delta": -2,
+      "operands": []
+    },
+    {
+      "opcode": 28,
+      "mnemonic": "incrStk",
+      "size": 1,
+      "stack_delta": -1,
+      "operands": []
+    },
+    {
+      "opcode": 29,
+      "mnemonic": "incrScalar1Imm",
+      "size": 3,
+      "stack_delta": 1,
+      "operands": [
+        "uint1",
+        "int1"
+      ]
+    },
+    {
+      "opcode": 30,
+      "mnemonic": "incrScalarStkImm",
+      "size": 2,
+      "stack_delta": 0,
+      "operands": [
+        "int1"
+      ]
+    },
+    {
+      "opcode": 31,
+      "mnemonic": "incrArray1Imm",
+      "size": 3,
+      "stack_delta": 0,
+      "operands": [
+        "uint1",
+        "int1"
+      ]
+    },
+    {
+      "opcode": 32,
+      "mnemonic": "incrArrayStkImm",
+      "size": 2,
+      "stack_delta": -1,
+      "operands": [
+        "int1"
+      ]
+    },
+    {
+      "opcode": 33,
+      "mnemonic": "incrStkImm",
+      "size": 2,
+      "stack_delta": 0,
+      "operands": [
+        "int1"
+      ]
+    },
+    {
+      "opcode": 34,
+      "mnemonic": "jump1",
+      "size": 2,
+      "stack_delta": 0,
+      "operands": [
+        "int1"
+      ]
+    },
+    {
+      "opcode": 35,
+      "mnemonic": "jump4",
+      "size": 5,
+      "stack_delta": 0,
+      "operands": [
+        "int4"
+      ]
+    },
+    {
+      "opcode": 36,
+      "mnemonic": "jumpTrue1",
+      "size": 2,
+      "stack_delta": -1,
+      "operands": [
+        "int1"
+      ]
+    },
+    {
+      "opcode": 37,
+      "mnemonic": "jumpTrue4",
+      "size": 5,
+      "stack_delta": -1,
+      "operands": [
+        "int4"
+      ]
+    },
+    {
+      "opcode": 38,
+      "mnemonic": "jumpFalse1",
+      "size": 2,
+      "stack_delta": -1,
+      "operands": [
+        "int1"
+      ]
+    },
+    {
+      "opcode": 39,
+      "mnemonic": "jumpFalse4",
+      "size": 5,
+      "stack_delta": -1,
+      "operands": [
+        "int4"
+      ]
+    },
+    {
+      "opcode": 40,
+      "mnemonic": "lor",
+      "size": 1,
+      "stack_delta": -1,
+      "operands": []
+    },
+    {
+      "opcode": 41,
+      "mnemonic": "land",
+      "size": 1,
+      "stack_delta": -1,
+      "operands": []
+    },
+    {
+      "opcode": 42,
+      "mnemonic": "bitor",
+      "size": 1,
+      "stack_delta": -1,
+      "operands": []
+    },
+    {
+      "opcode": 43,
+      "mnemonic": "bitxor",
+      "size": 1,
+      "stack_delta": -1,
+      "operands": []
+    },
+    {
+      "opcode": 44,
+      "mnemonic": "bitand",
+      "size": 1,
+      "stack_delta": -1,
+      "operands": []
+    },
+    {
+      "opcode": 45,
+      "mnemonic": "eq",
+      "size": 1,
+      "stack_delta": -1,
+      "operands": []
+    },
+    {
+      "opcode": 46,
+      "mnemonic": "neq",
+      "size": 1,
+      "stack_delta": -1,
+      "operands": []
+    },
+    {
+      "opcode": 47,
+      "mnemonic": "lt",
+      "size": 1,
+      "stack_delta": -1,
+      "operands": []
+    },
+    {
+      "opcode": 48,
+      "mnemonic": "gt",
+      "size": 1,
+      "stack_delta": -1,
+      "operands": []
+    },
+    {
+      "opcode": 49,
+      "mnemonic": "le",
+      "size": 1,
+      "stack_delta": -1,
+      "operands": []
+    },
+    {
+      "opcode": 50,
+      "mnemonic": "ge",
+      "size": 1,
+      "stack_delta": -1,
+      "operands": []
+    },
+    {
+      "opcode": 51,
+      "mnemonic": "lshift",
+      "size": 1,
+      "stack_delta": -1,
+      "operands": []
+    },
+    {
+      "opcode": 52,
+      "mnemonic": "rshift",
+      "size": 1,
+      "stack_delta": -1,
+      "operands": []
+    },
+    {
+      "opcode": 53,
+      "mnemonic": "add",
+      "size": 1,
+      "stack_delta": -1,
+      "operands": []
+    },
+    {
+      "opcode": 54,
+      "mnemonic": "sub",
+      "size": 1,
+      "stack_delta": -1,
+      "operands": []
+    },
+    {
+      "opcode": 55,
+      "mnemonic": "mult",
+      "size": 1,
+      "stack_delta": -1,
+      "operands": []
+    },
+    {
+      "opcode": 56,
+      "mnemonic": "div",
+      "size": 1,
+      "stack_delta": -1,
+      "operands": []
+    },
+    {
+      "opcode": 57,
+      "mnemonic": "mod",
+      "size": 1,
+      "stack_delta": -1,
+      "operands": []
+    },
+    {
+      "opcode": 58,
+      "mnemonic": "uplus",
+      "size": 1,
+      "stack_delta": 0,
+      "operands": []
+    },
+    {
+      "opcode": 59,
+      "mnemonic": "uminus",
+      "size": 1,
+      "stack_delta": 0,
+      "operands": []
+    },
+    {
+      "opcode": 60,
+      "mnemonic": "bitnot",
+      "size": 1,
+      "stack_delta": 0,
+      "operands": []
+    },
+    {
+      "opcode": 61,
+      "mnemonic": "not",
+      "size": 1,
+      "stack_delta": 0,
+      "operands": []
+    },
+    {
+      "opcode": 62,
+      "mnemonic": "callBuiltinFunc1",
+      "size": 2,
+      "stack_delta": 1,
+      "operands": [
+        "uint1"
+      ]
+    },
+    {
+      "opcode": 63,
+      "mnemonic": "callFunc1",
+      "size": 2,
+      "stack_delta": null,
+      "operands": [
+        "uint1"
+      ]
+    },
+    {
+      "opcode": 64,
+      "mnemonic": "tryCvtToNumeric",
+      "size": 1,
+      "stack_delta": 0,
+      "operands": []
+    },
+    {
+      "opcode": 65,
+      "mnemonic": "break",
+      "size": 1,
+      "stack_delta": 0,
+      "operands": []
+    },
+    {
+      "opcode": 66,
+      "mnemonic": "continue",
+      "size": 1,
+      "stack_delta": 0,
+      "operands": []
+    },
+    {
+      "opcode": 67,
+      "mnemonic": "foreach_start4",
+      "size": 5,
+      "stack_delta": 0,
+      "operands": [
+        "uint4"
+      ]
+    },
+    {
+      "opcode": 68,
+      "mnemonic": "foreach_step4",
+      "size": 5,
+      "stack_delta": 1,
+      "operands": [
+        "uint4"
+      ]
+    },
+    {
+      "opcode": 69,
+      "mnemonic": "beginCatch4",
+      "size": 5,
+      "stack_delta": 0,
+      "operands": [
+        "uint4"
+      ]
+    },
+    {
+      "opcode": 70,
+      "mnemonic": "endCatch",
+      "size": 1,
+      "stack_delta": 0,
+      "operands": []
+    },
+    {
+      "opcode": 71,
+      "mnemonic": "pushResult",
+      "size": 1,
+      "stack_delta": 1,
+      "operands": []
+    },
+    {
+      "opcode": 72,
+      "mnemonic": "pushReturnCode",
+      "size": 1,
+      "stack_delta": 1,
+      "operands": []
+    },
+    {
+      "opcode": 73,
+      "mnemonic": "streq",
+      "size": 1,
+      "stack_delta": -1,
+      "operands": []
+    },
+    {
+      "opcode": 74,
+      "mnemonic": "strneq",
+      "size": 1,
+      "stack_delta": -1,
+      "operands": []
+    },
+    {
+      "opcode": 75,
+      "mnemonic": "strcmp",
+      "size": 1,
+      "stack_delta": -1,
+      "operands": []
+    },
+    {
+      "opcode": 76,
+      "mnemonic": "strlen",
+      "size": 1,
+      "stack_delta": 0,
+      "operands": []
+    },
+    {
+      "opcode": 77,
+      "mnemonic": "strindex",
+      "size": 1,
+      "stack_delta": -1,
+      "operands": []
+    },
+    {
+      "opcode": 78,
+      "mnemonic": "strmatch",
+      "size": 2,
+      "stack_delta": -1,
+      "operands": [
+        "int1"
+      ]
+    },
+    {
+      "opcode": 79,
+      "mnemonic": "list",
+      "size": 5,
+      "stack_delta": null,
+      "operands": [
+        "uint4"
+      ]
+    },
+    {
+      "opcode": 80,
+      "mnemonic": "listindex",
+      "size": 1,
+      "stack_delta": -1,
+      "operands": []
+    },
+    {
+      "opcode": 81,
+      "mnemonic": "listlength",
+      "size": 1,
+      "stack_delta": 0,
+      "operands": []
+    },
+    {
+      "opcode": 82,
+      "mnemonic": "appendScalar1",
+      "size": 2,
+      "stack_delta": 0,
+      "operands": [
+        "uint1"
+      ]
+    },
+    {
+      "opcode": 83,
+      "mnemonic": "appendScalar4",
+      "size": 5,
+      "stack_delta": 0,
+      "operands": [
+        "uint4"
+      ]
+    },
+    {
+      "opcode": 84,
+      "mnemonic": "appendArray1",
+      "size": 2,
+      "stack_delta": -1,
+      "operands": [
+        "uint1"
+      ]
+    },
+    {
+      "opcode": 85,
+      "mnemonic": "appendArray4",
+      "size": 5,
+      "stack_delta": -1,
+      "operands": [
+        "uint4"
+      ]
+    },
+    {
+      "opcode": 86,
+      "mnemonic": "appendArrayStk",
+      "size": 1,
+      "stack_delta": -2,
+      "operands": []
+    },
+    {
+      "opcode": 87,
+      "mnemonic": "appendStk",
+      "size": 1,
+      "stack_delta": -1,
+      "operands": []
+    },
+    {
+      "opcode": 88,
+      "mnemonic": "lappendScalar1",
+      "size": 2,
+      "stack_delta": 0,
+      "operands": [
+        "uint1"
+      ]
+    },
+    {
+      "opcode": 89,
+      "mnemonic": "lappendScalar4",
+      "size": 5,
+      "stack_delta": 0,
+      "operands": [
+        "uint4"
+      ]
+    },
+    {
+      "opcode": 90,
+      "mnemonic": "lappendArray1",
+      "size": 2,
+      "stack_delta": -1,
+      "operands": [
+        "uint1"
+      ]
+    },
+    {
+      "opcode": 91,
+      "mnemonic": "lappendArray4",
+      "size": 5,
+      "stack_delta": -1,
+      "operands": [
+        "uint4"
+      ]
+    },
+    {
+      "opcode": 92,
+      "mnemonic": "lappendArrayStk",
+      "size": 1,
+      "stack_delta": -2,
+      "operands": []
+    },
+    {
+      "opcode": 93,
+      "mnemonic": "lappendStk",
+      "size": 1,
+      "stack_delta": -1,
+      "operands": []
+    },
+    {
+      "opcode": 94,
+      "mnemonic": "lindexMulti",
+      "size": 5,
+      "stack_delta": null,
+      "operands": [
+        "uint4"
+      ]
+    },
+    {
+      "opcode": 95,
+      "mnemonic": "over",
+      "size": 5,
+      "stack_delta": 1,
+      "operands": [
+        "uint4"
+      ]
+    },
+    {
+      "opcode": 96,
+      "mnemonic": "lsetList",
+      "size": 1,
+      "stack_delta": -2,
+      "operands": []
+    },
+    {
+      "opcode": 97,
+      "mnemonic": "lsetFlat",
+      "size": 5,
+      "stack_delta": null,
+      "operands": [
+        "uint4"
+      ]
+    },
+    {
+      "opcode": 98,
+      "mnemonic": "contains",
+      "size": 1,
+      "stack_delta": -1,
+      "operands": []
+    },
+    {
+      "opcode": 99,
+      "mnemonic": "starts_with",
+      "size": 1,
+      "stack_delta": -1,
+      "operands": []
+    },
+    {
+      "opcode": 100,
+      "mnemonic": "ends_with",
+      "size": 1,
+      "stack_delta": -1,
+      "operands": []
+    },
+    {
+      "opcode": 101,
+      "mnemonic": "matches_regex",
+      "size": 1,
+      "stack_delta": -1,
+      "operands": []
+    }
+  ]
+}
