@@ -1,0 +1,5 @@
+test diag_reads_a_proven_subst_switch_in_a_command_substitution ... FAILED
+thread 'diag_reads_a_proven_subst_switch_in_a_command_substitution' (16045) panicked at rust/tcl-cli/tests/cli.rs:1409:9:
+  left: [(1, 47, true), (2, 54, false), (3, 55, false), (4, 53, false), (5, 42, true), (6, 38, false)]
+ right: [(1, 47, true), (2, 54, true), (3, 55, true), (4, 53, true), (5, 42, true), (6, 38, false)]
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 96 filtered out; finished in 1.68s

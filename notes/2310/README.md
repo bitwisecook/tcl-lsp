@@ -17,3 +17,8 @@ Owner: group 2 agent.
   (cfg_lower.rs test `a_subject_a_release_may_read_as_an_option_stays_one_statement` pins it).
 - Regression: rust/tcl-vm/tests/data/tclsh_parity/switch_option_scan.{tcl,expect};
   red.log (fails `switch_option_scan on V8_4 from File`), green.log. WASM runtime passes it.
+
+## Merged rust after #2821 (2d61a40614)
+
+- 2310 tcl-cmd-core exit 0 203 passed 0 failed
+- 2310 tcl-vm exit 0 1752 passed 0 failed

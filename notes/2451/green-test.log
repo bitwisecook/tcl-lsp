@@ -1,0 +1,2 @@
+test diag_reads_a_proven_subst_switch_in_a_command_substitution ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 96 filtered out; finished in 7.81s
