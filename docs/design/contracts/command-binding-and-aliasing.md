@@ -66,6 +66,18 @@ trace, or sourced-file boundary.
 | ensemble (`dict`, `string`, …) | subcommand→target map | `namespace ensemble configure -map` | n/a (maps, see *Ensembles*) |
 | `::tcl::mathop::+` etc. | real operator commands | overridable like any command | — |
 
+A `proc` whose name lies in a namespace that does not exist raises
+`unknown namespace` and installs nothing (8.4 to 9.1); unlike `rename`,
+`interp alias` and `namespace eval`, it never creates one. The may-binding
+state therefore carries the namespaces known to exist on every path: the
+interpreter's own (those holding a shipped builtin), plus each one a literal
+`namespace eval` creates, or a `rename` to a qualified target once its source
+is known to be bound. A join keeps only those on both sides, a region that may
+be skipped or repeated keeps only those that existed on entry, and a deletion
+removes the namespace and everything below it. A definition into any other
+namespace only adds a possible binding, so a later call through it is never
+an exact procedure call (#2424).
+
 ### rename
 `rename old new` moves the Command between namespace command tables;
 `rename old ""` deletes and must splice the command out of every importer's

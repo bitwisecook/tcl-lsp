@@ -600,6 +600,12 @@ pub struct EffectiveRegistrySemantics {
     commands: FxHashMap<&'static str, EffectiveCommandSemantics>,
     binding_names: BTreeSet<String>,
     unresolved_command_handlers: BTreeSet<String>,
+    /// Canonical namespaces a fresh interpreter already holds, because a
+    /// builtin it ships lives there (`::tcl::mathfunc` from 8.5), with their
+    /// ancestors. A package's commands, an autoloaded library procedure, or a
+    /// name the registry knows only for analysis (`regex::quote`) do not count.
+    interpreter_namespaces: BTreeSet<String>,
+
     /// Canonical implementation namespace to the canonical ensemble whose
     /// subcommands are its commands (`::tcl::dict` to `::dict`).
     ensembles_by_implementation: FxHashMap<String, String>,
@@ -618,6 +624,16 @@ impl EffectiveRegistrySemantics {
     #[must_use]
     pub const fn unresolved_command_handlers(&self) -> &BTreeSet<String> {
         &self.unresolved_command_handlers
+    }
+
+    /// Canonical namespaces other than `::` that exist before a script runs:
+    /// those holding a builtin the interpreter ships (not a package's), and
+    /// their ancestors. `proc ::tcl::mathfunc::f` needs no `namespace eval`
+    /// on 8.5 and later; `proc ip::version` raises `unknown namespace` until
+    /// something creates `::ip`.
+    #[must_use]
+    pub const fn interpreter_namespaces(&self) -> &BTreeSet<String> {
+        &self.interpreter_namespaces
     }
 
     /// Stable fingerprint of the command-binding domain.
@@ -2829,6 +2845,8 @@ impl CommandRegistry {
             let mut commands = FxHashMap::default();
             let mut binding_names = BTreeSet::new();
             let mut unresolved_command_handlers = BTreeSet::new();
+            let mut interpreter_namespaces = BTreeSet::new();
+
             let mut ensembles_by_implementation = FxHashMap::default();
 
             for (&name, specs) in &self.by_name {
@@ -2847,6 +2865,23 @@ impl CommandRegistry {
                 let Some(spec) = selected else {
                     continue;
                 };
+                if matches!(
+                    spec.runtime_backing,
+                    crate::runtime_backing::RuntimeBacking::ShippedBuiltin { .. }
+                ) && spec
+                    .owning_package()
+                    .is_none_or(|package| self.is_ambient_package(package))
+                {
+                    let canonical = tcl_syntax::naming::normalise_qualified_name(name);
+                    let mut holder = tcl_syntax::naming::key_holder_and_tail(&canonical).0;
+                    while !holder.is_empty()
+                        && holder != "::"
+                        && interpreter_namespaces.insert(holder.to_owned())
+                    {
+                        holder = tcl_syntax::naming::key_holder_and_tail(holder).0;
+                    }
+                }
+
                 if let Some(namespace) = spec.implementation_namespace {
                     let namespace = tcl_syntax::naming::normalise_qualified_name(namespace);
                     let canonical = tcl_syntax::naming::normalise_qualified_name(name);
@@ -2883,6 +2918,8 @@ impl CommandRegistry {
                 commands,
                 binding_names,
                 unresolved_command_handlers,
+                interpreter_namespaces,
+
                 ensembles_by_implementation,
                 binding_fingerprint: hasher.finish(),
             })
@@ -10932,6 +10969,37 @@ mod tests {
             assert_effective_semantics_match_uncached_queries(
                 crate::model::ingress::static_context_for(dialect).commands(),
             );
+        }
+    }
+
+    /// A fresh interpreter holds the namespaces of the builtins it ships and
+    /// their ancestors, and nothing a library procedure or analysis-only name
+    /// suggests (#2424).
+    #[test]
+    fn interpreter_namespaces_hold_only_shipped_builtins() {
+        for (dialect, present, absent) in [
+            (
+                "tcl8.6",
+                &["::tcl", "::tcl::mathfunc", "::tcl::dict"][..],
+                &["::regex", "::regexp", "::pkg", "::ip"][..],
+            ),
+            ("tcl8.4", &[][..], &["::tcl::mathfunc", "::regex"][..]),
+        ] {
+            let registry = crate::model::ingress::static_context_for(dialect).commands();
+            let semantics = registry.effective_semantics();
+            let namespaces = semantics.interpreter_namespaces();
+            for name in present {
+                assert!(
+                    namespaces.contains(*name),
+                    "{dialect} {name}: {namespaces:?}"
+                );
+            }
+            for name in absent {
+                assert!(
+                    !namespaces.contains(*name),
+                    "{dialect} {name}: {namespaces:?}"
+                );
+            }
         }
     }
 

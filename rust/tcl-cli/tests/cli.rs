@@ -1373,6 +1373,36 @@ fn diag_reports_an_lset_at_the_length_only_before_8_6() {
     }
 }
 
+/// `open` runs a command only for a fileName that begins with `|`, which a
+/// `[file normalize]` result, or a literal relative name joined onto one,
+/// cannot carry from Tcl 8.5 on, so neither W103 nor T100 reports it there.
+/// Tcl 8.4 expands `~` from `HOME` while normalising, so both stay on, as
+/// they do for a path joined onto the raw argument or one passed through a
+/// user proc that replaced `file`.
+#[test]
+fn diag_trusts_a_normalised_open_path_from_8_5() {
+    let normalised = "set d [file normalize [lindex $argv 0]]\nset f [open [file join $d out.txt] w]\nclose $f\n";
+    let raw = "set d [lindex $argv 0]\nset f [open [file join $d out.txt] w]\nclose $f\n";
+    let replaced = "proc file {sub path} {return $path}\nset f [open [file normalize [lindex $argv 0]] w]\nclose $f\n";
+    for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
+        for (source, reported) in [
+            (normalised, dialect == "tcl8.4"),
+            (raw, true),
+            (replaced, true),
+        ] {
+            let messages =
+                diag_messages(&["diag", "--json", "--dialect", dialect, "--source", source]);
+            for code in ["W103 ", "T100 "] {
+                assert_eq!(
+                    messages.iter().any(|message| message.starts_with(code)),
+                    reported,
+                    "{dialect} {code}for {source:?}: {messages:?}"
+                );
+            }
+        }
+    }
+}
+
 /// The transform verbs auto-detect a document's dialect, so an iRule folds
 /// the same with and without an explicit `--dialect`.
 ///
@@ -2022,6 +2052,47 @@ fn diag_dict_body_binds_the_keys_its_dictionary_holds_when_it_runs() {
     }
 }
 
+/// A `proc` whose namespace does not exist raises `unknown namespace`, so a
+/// call after it still runs whatever the name meant before. Fed to tclsh 8.4.20
+/// to 9.1.0 on standard input, which goes on after the error, the program
+/// below prints `invalid command name "ip::version"`; `tcl opt` had folded
+/// the call to `puts shadowed` (O103, #2424). With `namespace eval ip {}`
+/// first, the fold is right and stays.
+#[test]
+fn opt_keeps_a_call_to_a_proc_whose_namespace_is_missing() {
+    let source = "proc ip::version {a} {return shadowed}\nputs [ip::version 1.2.3.4]\n";
+    for dialect in ["tcl8.4", "tcl8.6", "tcl9.0"] {
+        let out = String::from_utf8(run_tcl(&[
+            "opt",
+            "--profile",
+            "full",
+            "--dialect",
+            dialect,
+            "--source",
+            source,
+        ]))
+        .expect("utf-8 output");
+        assert!(
+            out.contains("puts [ip::version 1.2.3.4]"),
+            "{dialect}: {out}"
+        );
+        assert!(!out.contains("O103"), "{dialect}: {out}");
+    }
+
+    let source = format!("namespace eval ip {{}}\n{source}");
+    let out = String::from_utf8(run_tcl(&[
+        "opt",
+        "--profile",
+        "full",
+        "--dialect",
+        "tcl8.6",
+        "--source",
+        &source,
+    ]))
+    .expect("utf-8 output");
+    assert!(out.contains("puts shadowed"), "{out}");
+}
+
 /// The store a `dict with` or `dict update` reads stays live however the
 /// invocation is spelled. Pinned Tcl 8.5–9.1 run every form; deleting the
 /// store made the optimised script fail with `can't read "d"` (#2247).
@@ -2467,6 +2538,29 @@ impl Drop for Scratch {
     fn drop(&mut self) {
         std::fs::remove_dir_all(&self.0).ok();
     }
+}
+
+/// A `tcl` that `cargo test` spawns keeps its compiled packs out of the
+/// developer's cache: cargo's `[env]` names a cache directory in the checkout
+/// (#2547). Without it, one `tcl diag` of a one-line file wrote 7.2 MB of
+/// compiled packs under `$XDG_CACHE_HOME/tcl-lsp/spectcl`.
+#[test]
+fn a_spawned_tcl_keeps_its_pack_cache_out_of_the_user_cache() {
+    let scratch = Scratch::new("user-cache");
+    let source = scratch.write("a.tcl", "puts hi\n");
+    let user_cache = scratch.0.join("cache");
+    let output = tcl()
+        .env("XDG_CACHE_HOME", &user_cache)
+        .args(["diag", source.to_str().expect("utf-8 path")])
+        .output()
+        .expect("failed to spawn tcl binary");
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let packs = user_cache.join("tcl-lsp").join("spectcl");
+    assert!(!packs.exists(), "wrote {}", packs.display());
 }
 
 #[test]
@@ -3091,6 +3185,77 @@ fn opt_keeps_a_store_a_noqa_o109_marks() {
         "the unmarked store goes: {removed}"
     );
     assert!(removed.contains("O109"), "{removed}");
+}
+
+/// A dead or unused store that owns its line takes the whole line with it,
+/// trailing blanks and CRLF included; one sharing its line with another
+/// command or a comment leaves the rest of that line in place (issue #2216).
+#[test]
+fn opt_removes_the_whole_line_of_a_store_that_owns_it() {
+    let scratch = Scratch::new("opt-dse-line");
+    let source = concat!(
+        "proc f {} {\n",
+        "    set p \"again\"   \n",
+        "    set p \"final\"\n",
+        "    return $p\n",
+        "}\n",
+        "proc g {} {\n",
+        "    set q 1\n",
+        "    return 2\n",
+        "}\n",
+        "proc multiline {} {\n",
+        "    set p [\n",
+        "        expr {1 + 2}\n",
+        "    ]\t \n",
+        "    set p final\n",
+        "    return $p\n",
+        "}\n",
+        "proc shared_line {} {\n",
+        "    puts keep; set p again\n",
+        "    set p final\n",
+        "    return $p\n",
+        "}\n",
+        "proc with_comment {} {\n",
+        "    set p again; # keep this comment\n",
+        "    set p final\n",
+        "    return $p\n",
+        "}\n",
+    );
+    let opt = |name: &str, text: &str| {
+        let path = scratch.write(name, text);
+        String::from_utf8(run_tcl(&[
+            "opt",
+            path.to_str().expect("utf-8 path"),
+            "--profile",
+            "full",
+        ]))
+        .expect("utf-8 output")
+    };
+    let rendered = opt("dse.tcl", source);
+    for kept in [
+        "proc f {} {\n    set p \"final\"\n",
+        "proc g {} {\n    return 2\n",
+        "proc multiline {} {\n    set p final\n",
+        "    puts keep; \n    set p final\n",
+        "    ; # keep this comment\n    set p final\n",
+    ] {
+        assert!(rendered.contains(kept), "{kept:?} in {rendered:?}");
+    }
+    assert!(!rendered.contains("again"), "{rendered:?}");
+    assert!(
+        !rendered
+            .lines()
+            .any(|line| !line.is_empty() && line.trim().is_empty()),
+        "no whitespace-only line survives: {rendered:?}"
+    );
+    let crlf = opt(
+        "crlf.tcl",
+        "proc h {} {\r\n    set q 1 \t\r\n    return 2\r\n}\r\n",
+    );
+    assert!(
+        crlf.starts_with("proc h {} {\r\n    return 2\r\n}"),
+        "{crlf:?}"
+    );
 }
 
 /// `tcl opt` writes a tab in a value as a tab, not a run of spaces, when
