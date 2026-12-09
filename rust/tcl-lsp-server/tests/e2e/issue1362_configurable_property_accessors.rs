@@ -120,3 +120,58 @@ fn configure_word_is_a_method_token() {
         "expected a `method` token on line {method_line}: {tokens:?} (legend={legend:?})"
     );
 }
+
+// #2608 (C7): `oo::configurable` supplies `configure` through the support
+// mixin it installs on each class it creates, and class mixins precede every
+// class's own methods, so a `configure` written on the class, a configurable
+// superclass or a plain subclass never runs. tclsh 9.0.5 / 9.1.0: each
+// `$o configure -zz 1` below fails with `bad property "-zz": must be -size`,
+// while a `configure` from `mixin M`, or after `mixin N` / `mixin -clear`
+// rewrote the slot, runs and returns.
+
+const C7_HEAD: &str = "oo::class create M { method configure args { return mixin } }\n\
+                       oo::class create N { method other {} {} }\n\
+                       oo::configurable create Base { property size }\n";
+
+fn w127_lines(diags: &[Value]) -> Vec<i64> {
+    diags
+        .iter()
+        .filter(|d| d.get("code").and_then(Value::as_str) == Some("W127"))
+        .filter_map(|d| d["range"]["start"]["line"].as_i64())
+        .collect()
+}
+
+fn c7_diags(lsp: &mut Lsp, define: &str) -> Vec<Value> {
+    let uri = unique_uri("tcl");
+    lsp.open_ready(
+        &uri,
+        &format!("{C7_HEAD}{define}\nset o [T new]\n$o configure -zz 1\n"),
+    )
+}
+
+#[test]
+fn a_configure_the_support_mixin_shadows_still_draws_w127_2608() {
+    let mut lsp = lsp90();
+    for define in [
+        "oo::configurable create T { property size; method configure args { return own } }",
+        "oo::configurable create T { superclass Base; method configure args { return own } }",
+        "oo::class create T { superclass Base; method configure args { return own } }",
+    ] {
+        let diags = c7_diags(&mut lsp, define);
+        assert_eq!(w127_lines(&diags), vec![5], "{define}: {diags:?}");
+    }
+}
+
+#[test]
+fn a_configure_that_runs_first_draws_no_w127_2608() {
+    let mut lsp = lsp90();
+    for define in [
+        "oo::configurable create T { property size; mixin M }",
+        "oo::configurable create T { property size; mixin N; method configure args { return own } }",
+        "oo::configurable create T { property size; method configure args { return own } }\n\
+         oo::define T { mixin -clear }",
+    ] {
+        let diags = c7_diags(&mut lsp, define);
+        assert!(w127_lines(&diags).is_empty(), "{define}: {diags:?}");
+    }
+}

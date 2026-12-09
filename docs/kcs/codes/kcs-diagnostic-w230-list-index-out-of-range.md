@@ -36,7 +36,8 @@ The list can be written in the same command, as a literal or as a
 command the analyser evaluates: `lindex [list a b c] 9` and
 `lindex [split a,b,c ,] 9` are flagged. It can also be held in a
 variable whose value the analyser knows at that command: one set from a
-literal list, `[list …]`, or `[split …]`, or built up with `lappend`. So
+literal list, `[list …]`, `[split …]` or one of the builders below, or
+built up with `lappend`. So
 `lindex $xs 5` is flagged after `set xs {a b c}`. The command can stand on
 its own line or sit inside another command, as in `puts [lindex $xs 5]`.
 An index held in a variable whose value the analyser knows counts as a
@@ -45,11 +46,12 @@ command sits, inside a quoted word too: `puts "<[lindex $xs $i]>"`.
 A slice that starts past the end, as in `lrange $xs 3 end`, is empty
 whatever its last index is.
 
-A list returned by a command the analyser does not evaluate, such as
-`lrange` or `lreverse`, cannot be counted, so an index into it is not
-checked (#2437). Nor is one from a command the file defines itself.
-After `proc list …` anywhere in the file, `[list a b c]` may not be Tcl's
-`list`, so `lindex [list a b c] 9` is not checked.
+A list built by `lrange`, `lreverse`, `lrepeat`, `concat` or `join` is
+counted as each release builds it. A list returned by a command the
+analyser does not evaluate, such as `lsort`, cannot be counted, so an
+index into it is not checked. Nor is one from a command the file defines
+itself. After `proc list …` anywhere in the file, `[list a b c]` may not be
+Tcl's `list`, so `lindex [list a b c] 9` is not checked.
 
 The second is an `lindex` whose index is a variable, into a list whose length
 the analyser knows — a variable set from a literal list or from `[list …]` —
