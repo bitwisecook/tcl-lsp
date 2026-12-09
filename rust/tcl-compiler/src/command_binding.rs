@@ -2839,7 +2839,7 @@ fn apply_embedded_transitions(
 /// that command, called with the statement's arguments, may change a command
 /// binding: `${ns}::rename ::expr ::realexpr` is `::rename` where `ns` is
 /// empty.
-fn statement_head_is_computed(stmt: &Statement, registry: &CommandRegistry) -> bool {
+pub(crate) fn statement_head_is_computed(stmt: &Statement, registry: &CommandRegistry) -> bool {
     let (Statement::Call {
         tokens: Some(tokens),
         args,

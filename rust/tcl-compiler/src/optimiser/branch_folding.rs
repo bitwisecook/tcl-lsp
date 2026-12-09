@@ -483,6 +483,7 @@ mod tests {
             rendered_props: std::sync::Arc::default(),
             memory_ssa: None,
             dynamic_names: crate::dynamic_names::DynamicNameBarrier::default(),
+            unseen_effects: crate::unseen_effects::UnseenEffects::default(),
             complexity_guarded: false,
             tier: tcl_registry::value_transfer::AnalysisTier::Deep,
             base_offset: 0,

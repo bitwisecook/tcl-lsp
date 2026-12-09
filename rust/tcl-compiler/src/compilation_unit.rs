@@ -393,6 +393,11 @@ pub struct FunctionUnit {
     /// in `O(1)` and abstain.  See
     /// [`crate::dynamic_names`].
     pub dynamic_names: crate::dynamic_names::DynamicNameBarrier,
+    /// Where code the module cannot see may run in this function, and the
+    /// function's own computed-name accesses; each consumer reads it under a
+    /// [`crate::unseen_effects::Policy`]. Empty for a complexity-guarded
+    /// unit, which every per-proc pass skips.
+    pub unseen_effects: crate::unseen_effects::UnseenEffects,
     /// Single source of truth for the deep-analysis complexity guard: when
     /// `true` (CFG block count **or** body bytes over the ceiling), `ssa` and
     /// the dataflow lattices are trivial and **every** per-proc diagnostic /
@@ -434,6 +439,24 @@ pub struct FunctionUnit {
     /// represent this source shape. Scalar SSA remains [`Self::ssa`] and the
     /// optional alias-aware cell SSA remains [`Self::memory_ssa`].
     pub semantic_facts: SemanticAnalysisBundle,
+}
+
+/// A function's computed-name barrier and its unseen-effects fact. The
+/// barrier splits the `[…]` texts it re-reads under the very config the
+/// lowering used, so it and the IR agree on word boundaries — the unit's own,
+/// not one derived from the registry's profile, which is not the document's
+/// grammar for a pack-layered registry or `tk`.
+fn frame_facts(
+    cfg: &CfgFunction,
+    registry: &CommandRegistry,
+    config: tcl_lexer::LexerConfig,
+) -> (
+    crate::dynamic_names::DynamicNameBarrier,
+    crate::unseen_effects::UnseenEffects,
+) {
+    let barrier = crate::dynamic_names::dynamic_name_barrier(cfg, registry, config);
+    let unseen = crate::unseen_effects::UnseenEffects::build(cfg, registry, barrier);
+    (barrier, unseen)
 }
 
 /// Whole-module variable-trace fact that [`crate::sccp::sccp`] needs —
@@ -932,12 +955,7 @@ impl FunctionUnit {
         // chokepoint — so O100 / O101 / branch folds never propagate a value
         // across the barrier. A dynamic *read* only observes, so it leaves
         // the value lattice alone.
-        // Split the `[…]` texts this walk re-reads under the very config the
-        // lowering used, so the barrier and the IR agree on word boundaries
-        // — the unit's own, not one derived from the registry's
-        // profile, which is not the document's grammar for a pack-layered
-        // registry or `tk`.
-        let dynamic_names = crate::dynamic_names::dynamic_name_barrier(&cfg, registry, config);
+        let (dynamic_names, unseen_effects) = frame_facts(&cfg, registry, config);
         let sccp = crate::sccp::sccp_in_module(&crate::sccp::SolveInputs {
             cfg: &cfg,
             ssa: &ssa,
@@ -1015,6 +1033,7 @@ impl FunctionUnit {
             rendered_props: Arc::new(rendered_props),
             memory_ssa: None,
             dynamic_names,
+            unseen_effects,
             complexity_guarded: false,
             tier,
             base_offset: 0,
@@ -1044,6 +1063,7 @@ impl FunctionUnit {
             // A guarded unit's lattices are all trivial and every per-proc
             // pass skips it, so the barrier stays clear (never consulted).
             dynamic_names: crate::dynamic_names::DynamicNameBarrier::default(),
+            unseen_effects: crate::unseen_effects::UnseenEffects::default(),
             complexity_guarded: true,
             tier: AnalysisTier::ComplexityGuarded,
             base_offset: 0,
