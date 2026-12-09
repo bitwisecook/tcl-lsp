@@ -1195,7 +1195,7 @@ Every reviewed site the source lint found, with the waiver that names the axis i
 | dataflow | `rust/tcl-compiler/src/analyser/diagnostics/var_command.rs:2995` | site | needs each value's token span, which no outcome carries |
 | dataflow | `rust/tcl-compiler/src/uri_split.rs:1718` | site | locate the extracted URI operand through the resolved evaluation route. |
 | dataflow | `rust/tcl-compiler/src/uri_split.rs:1724` | site | read the pattern and subject roles of the resolved regex route. |
-| definition_body | `rust/tcl-compiler/src/specialise_factories.rs:233` | site | the factory's one statement is a |
+| definition_body | `rust/tcl-compiler/src/specialise_factories.rs:234` | site | the factory's one statement is a |
 | irreducible | `rust/tcl-compiler/src/auto_path_eval.rs:1310` | site | the host's reading of a |
 | irreducible | `rust/tcl-compiler/src/auto_path_eval.rs:1315` | site | the host's anchored |
 | irreducible | `rust/tcl-compiler/src/auto_path_eval.rs:1320` | site | the host's reading of a |

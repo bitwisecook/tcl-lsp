@@ -1419,6 +1419,46 @@ fn opt_leaves_a_word_operator_alone_in_plain_tcl() {
     );
 }
 
+/// #2356: an iRules `when` body runs in `::`, the namespace it was lowered in,
+/// so a `set` in one handler leaves the command bindings every other body
+/// resolves exact, and the `expr` still folds.
+#[test]
+fn opt_keeps_an_irule_fold_beside_a_set_in_another_handler() {
+    let body = "    uplevel 1 [list log local0. hi]\n    log local0. [expr {2 * 3}]\n";
+    let handler = format!("when HTTP_REQUEST {{\n{body}}}\n");
+    let procedure = format!("proc p {{}} {{\n{body}}}\n");
+    for (label, source) in [
+        ("handler", handler.clone()),
+        (
+            "handler, set in another handler",
+            format!("{handler}when CLIENT_ACCEPTED {{\n    set v 1\n}}\n"),
+        ),
+        (
+            "proc",
+            format!("{procedure}when HTTP_REQUEST {{\n    call p\n}}\n"),
+        ),
+        (
+            "proc, set in the calling handler",
+            format!("{procedure}when HTTP_REQUEST {{\n    set v 1\n    call p\n}}\n"),
+        ),
+    ] {
+        let out = String::from_utf8(run_tcl(&[
+            "opt",
+            "--profile",
+            "full",
+            "--dialect",
+            "f5-irules",
+            "--source",
+            &source,
+        ]))
+        .expect("utf-8 output");
+        assert!(
+            out.contains("log local0. 6") && out.contains("O101"),
+            "{label}: the `expr {{2 * 3}}` must fold: {out}"
+        );
+    }
+}
+
 /// Companion to #2120: fixing the cross-file fold must not change what the
 /// output *is*. README and `kcs-feature-tcl-verb-cli` document
 /// `tcl opt src/ -o build/optimised.tcl` as optimising a tree "into one

@@ -197,7 +197,7 @@
 use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
 use std::sync::{Arc, Mutex};
 
-use tcl_compiler::cfg_builder::build_cfg_function_with_upvars_and_config;
+use tcl_compiler::cfg_builder::build_cfg_procedure_with_upvars_and_config;
 use tcl_compiler::cfg_builder::global_write_info::GlobalWriteInfo;
 use tcl_compiler::cfg_builder::upvar_info::UpvarInfo;
 use tcl_compiler::command_binding::ModuleCommandBindings;
@@ -2105,12 +2105,21 @@ impl<'db> ValueTransferContext<'db> {
     }
 }
 
+/// A procedure's qualified name and the namespace its body executes in
+/// ([`tcl_compiler::ir::Procedure::execution_namespace`]), which an iRules
+/// handler's synthetic `::when::EVENT` name does not spell.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct LatticeProcedure {
+    pub qname: String,
+    pub execution_namespace: String,
+}
+
 #[salsa::interned]
 pub struct FnLatticeKey<'db> {
     #[returns(ref)]
     pub body: Script,
     #[returns(ref)]
-    pub qname: String,
+    pub procedure: LatticeProcedure,
     #[returns(ref)]
     pub params: Vec<String>,
     #[returns(copy)]
@@ -2169,7 +2178,7 @@ pub struct FnLatticeKey<'db> {
 /// offset-0 body + context.  A body-only edit changes only that procedure's
 /// `FnLatticeKey`, so salsa reuses every other procedure's lattice; a shifted
 /// body interns to the same key (cache hit).  Rebuilds the CFG via the same
-/// `build_cfg_function_with_upvars_and_config` call `build_cfg` makes per procedure, so the
+/// `build_cfg_procedure_with_upvars_and_config` call `build_cfg` makes per procedure, so the
 /// result equals the whole-module build's unit (modulo offset).  SCCP is seeded
 /// with the key's interprocedural `param_constants` (caller-uniform-literal
 /// folds), decoded back to the seed map `build_for_inner` would pass on the
@@ -2193,10 +2202,11 @@ pub fn function_lattice<'db>(db: &'db dyn TclDb, key: FnLatticeKey<'db>) -> Arc<
     // The request's exact grammar, not one reconstructed from the registry or
     // environment name: grammar overrides are part of the memo identity.
     let config = key.lexer_config(db);
-    let cfg = build_cfg_function_with_upvars_and_config(
-        key.qname(db),
+    let procedure = key.procedure(db);
+    let cfg = build_cfg_procedure_with_upvars_and_config(
+        &procedure.qname,
+        &procedure.execution_namespace,
         key.body(db),
-        true,
         registry,
         key.plain_command_dispatch(db),
         (
@@ -2218,7 +2228,7 @@ pub fn function_lattice<'db>(db: &'db dyn TclDb, key: FnLatticeKey<'db>) -> Arc<
     };
     Arc::new(
         FunctionUnit::build_with_param_constants_and_classes_under(
-            key.qname(db),
+            &procedure.qname,
             cfg,
             key.params(db),
             tcl_compiler::compilation_unit::UnitDialect { registry, config },
@@ -2427,7 +2437,10 @@ fn build_unit_with_keys<'db>(
         let key = FnLatticeKey::new(
             db,
             req.body.clone(),
-            req.qname.to_owned(),
+            LatticeProcedure {
+                qname: req.qname.to_owned(),
+                execution_namespace: req.execution_namespace.to_owned(),
+            },
             req.params.to_vec(),
             context,
             req.lexer_config,
@@ -2799,7 +2812,7 @@ pub fn proc_summary_cascade<'db>(
 ) -> Arc<ReturnTaintSummary> {
     let _hooks = DiagnosticHookUse::observe(db);
     let fu = function_lattice(db, lattice_key);
-    let qname = lattice_key.qname(db);
+    let qname = &lattice_key.procedure(db).qname;
     let params = lattice_key.params(db);
     let dialect = deps_key.dialect(db);
     let dialect_opt = tcl_lsp_core::stated_profile_for_dialect(dialect);
@@ -3318,8 +3331,7 @@ pub fn function_optimisations<'db>(
 ) -> Arc<Vec<Optimisation>> {
     let _hooks = DiagnosticHookUse::observe(db);
     let fu = function_lattice(db, key);
-    let qname = key.qname(db).clone();
-    let params = key.params(db).clone();
+    let qname = key.procedure(db).qname.clone();
     let body = key.body(db).clone();
     let dialect = key.dialect(db).clone();
     let dialect_opt = tcl_lsp_core::stated_profile_for_dialect(&dialect);
@@ -3342,9 +3354,10 @@ pub fn function_optimisations<'db>(
     let proc = tcl_compiler::ir::Procedure {
         name: deps.proc_name(db).clone(),
         qualified_name: qname.clone(),
-        params: params.clone(),
+        params: key.params(db).clone(),
         span: tcl_lexer::Span::new(0, body_len),
         body,
+        execution_namespace: key.procedure(db).execution_namespace.clone(),
         // `params_raw` / `body_source` are the *written* param-list and body text
         // (matching the whole-module `Procedure`), NOT the whole-command slice held
         // in `body_source` for `Module.source` span alignment — O122's rewrite wraps
@@ -3362,7 +3375,7 @@ pub fn function_optimisations<'db>(
         top_level_kind: tcl_compiler::ir::TopLevelKind::Script,
         source: body_source.clone(),
         // This synthetic module has no executable top-level script; the
-        // procedure entry below carries its own qualified-name namespace.
+        // procedure entry below carries its own execution namespace.
         top_level_namespace: "::".to_owned(),
         // The document's dialect, not `None`. The unit is synthesised, but the
         // release it is analysed under is real and known right here
@@ -4844,7 +4857,10 @@ mod tests {
             FnLatticeKey::new(
                 &db,
                 Script::default(),
-                "::subject".to_owned(),
+                LatticeProcedure {
+                    qname: "::subject".to_owned(),
+                    execution_namespace: "::".to_owned(),
+                },
                 Vec::new(),
                 context,
                 config.normalized(),
