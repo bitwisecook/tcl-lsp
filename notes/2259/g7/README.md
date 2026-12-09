@@ -32,3 +32,13 @@ Through the server (fix + graft, 6 runs each): var-u4 (doc example `set n other;
 - Suites: registry 1471, compiler 10530, lsp-core 3715, lsp-server 2483, cli 354, spec-studio 342, all passing. spectcl: 482 passed and 1 failed (C191). rust-check and prep-pr exit=0 (`gates.txt`).
 - `repros/w211-unchanged.tcl`: a computed `upvar 1 $name v` / `namespace upvar $ns $name w` site does not silence W211 in its proc (same on base and fix).
 - Corpus: ci fix build running; base = tcl-ci-base-2268 (c15ee09e0).
+
+## Codex P2 on 546067f5e (per_item.rs:1039): stale constant after `append`
+
+`repros/cx-append`: a.tcl `namespace eval ::ns { variable v 1 }; proc p {} { set n ::ns::; append n v; set $n 2 }`, b.tcl `puts $::ns::v`. tclsh 8.4.20–9.1.0 run `tclsh-proof.tcl` and print `2 3`: `append` and a `foreach` over a computed list both reach `::ns::v`.
+
+Base tcl-lsp-server (c15ee09e0), `tcl_probe.py lsp rename cx-append/b.tcl --at v --new-name w`:
+- with `--also-open a.tcl`: refuses 3/3;
+- with a.tcl left to the workspace index: renames in 2/3 runs (2 locations), refuses in 1/3.
+
+So base already resolves `$n` to the stale `::ns::` in the full analysis. The PR's graft brings that resolution to an open document as well. Cause: only `set`-style value writes update or clear `const_strings` (handlers.rs `bind_value_word_assignment`); the role binder (`handle_var_binding_command`, `define_vars_from_list`) binds `append`/`lappend`/`incr`/`gets`/loop variables without clearing. Fix: clear the bound name's constant there (it runs before `set`'s own binding, so `set n v` still records its constant). Scope aliases need nothing: an alias over a local that holds a value is a Tcl error (`variable "n" already exists`). Test: `rename_safety::tests::tp_a_constant_a_later_write_replaced_still_refuses`.

@@ -1465,9 +1465,9 @@
   },
   {
     "key": "C180",
-    "status": "reproduced",
+    "status": "PR open",
     "title": "W105 never fires for an unbraced body of proc, namespace eval, foreach, switch, catch, apply or oo::define",
-    "evidence": "Found under C140 (group 1). `tcl diag --code W105` on notes/c140/hooks.tcl (fresh, C140 branch): `proc p {} \"puts $x\"`, `namespace eval ns \"puts $x\"`, `foreach i $x \"puts $i\"`, `switch $x a \"puts $x\"`, `catch \"puts $x\"`, `apply [list {} \"puts $x\"]`, `oo::define C \"...; puts $x\"` draw no W105 at top level or inside `[...]`; `uplevel 1` and `interp eval {}` do. Their analyser hooks own the body walk and never call emit_w105_unbraced_body. C140 keeps nested parity with top level, so it does not change this. Whether a definition-time proc body should warn is a policy question. Not fixed. Owner: group 1 agent (claimed 2026-12-09; user decision: proc bodies should warn)."
+    "evidence": "Found under C140 (group 1). `tcl diag --code W105` on notes/c140/hooks.tcl (fresh, C140 branch): `proc p {} \"puts $x\"`, `namespace eval ns \"puts $x\"`, `foreach i $x \"puts $i\"`, `switch $x a \"puts $x\"`, `catch \"puts $x\"`, `apply [list {} \"puts $x\"]`, `oo::define C \"...; puts $x\"` draw no W105 at top level or inside `[...]`; `uplevel 1` and `interp eval {}` do. Their analyser hooks own the body walk and never call emit_w105_unbraced_body. C140 keeps nested parity with top level, so it does not change this. Whether a definition-time proc body should warn is a policy question. Not fixed. Owner: group 1 agent (claimed 2026-12-09; user decision: proc bodies should warn). PR https://github.com/bitwisecook/tcl-lsp/pull/2889 (c2bbcaef, stacked on #2836): one W105 owner for every ArgRole::Body position; brace fix only for substitution-free or BodyKind::Plain bodies. Suites, rust-check, prep-pr green; rewrite check on 5 releases (notes/c180/evidence.md)."
   },
   {
     "key": "C181",
@@ -1574,5 +1574,17 @@
     "status": "reproduced",
     "title": "prepareRename refuses an inherited or pure-consumer method call site that rename itself handles",
     "evidence": "2026-12-09 group 14 (found while fixing #2596): fresh LSP, `oo::class create Base { method greet {} {} }; oo::class create Kid { superclass Base }; set v [Kid new]; puts [$v greet]` answers prepareRename null at the `greet` call (line0 7, col0 10), and so does `puts [$k greet]` in a document that only uses classes declared in another file; textDocument/rename at the same positions returns the correct edits. rename.rs prepare_rename looks the method up only on the receiver class's own table, not its dispatch chain, and has no workspace tier. Editors that honour prepareRename refuse the rename there. Not fixed in the #2596 change (receiver shape unrelated). See notes/2596/group14/README.md."
+  },
+  {
+    "key": "C198",
+    "status": "reproduced",
+    "title": "W210 fires on an existence check inside a `while` whose condition substitutes a command: the loop is one frozen barrier, and the existence exemptions never look inside it",
+    "evidence": "Found by group 7 (2026-12-09) validating the #2268 follow-up. Base rust c15ee09e0 (ci build): notes/2268/g7/barrier/scalar.tcl `proc p {opt} { if {$opt eq \"m\"} { set x 1 }; while {[set err [gets stdin l]]} { if {[info exists x]} { break } } }` -> 3:5 W210 'x'; scalar-cond.tcl `while {[info exists x]} { break }` -> 3:5 W210 'x'. tclsh runs both cleanly. `tcl explore --show ssa` lowers the loop to `barrier frozen while (cmd-subst condition)`, whose uses carry every name the condition and body read; `is_existence_query_word` and `tolerates_absent_read` (analyser/diagnostics/dataflow.rs) inspect only the statement's own words and `[...]` substitutions, and `<cond>` is skipped as synthetic, so nothing exempts the read. A `while` with no command substitution in its condition (`while {$k ne \"\"} {...}`) is lowered and clean. #2268 makes a computed-key check (`info exists multi($opt)`) read the array, so the same gap now reaches array.tcl and tcllib cmdline.tcl:800 (W210 'multi'). Owner: the W210 existence harvest (group 6)."
+  },
+  {
+    "key": "C199",
+    "status": "reproduced",
+    "title": "O108/O109 delete a typed `incr` whose head the module shadowed with a proc that has side effects",
+    "evidence": "2026-12-09 group 8 (found while fixing #2408, differential on base rust c15ee09e). notes/2408/group8/m1.tcl: `proc incr {args} {puts side; return 0}; proc go {} {set y 0; incr y}; go; incr z; puts done`. tclsh 8.5.19/8.6.18/9.0.5/9.1.0 print side, side, done; `tcl opt` (full profile) rewrites `go`'s body to `{; }` and drops the top-level `incr z` (O108, O109), so the rewrite prints only done (8.4: side, done). m2.tcl (`proc go {} {set y 0; incr y; return}`) loses its only output. r3.tcl/r7.tcl: the deleted `incr` was the one that redefines or aliases another procedure, so a later call prints the wrong value. Dead-store elimination takes the typed Incr statement as a store without asking whether its command_binding_site still denotes the builtin (the codegen and #2408 consumers do). Same rewrite with and without the #2408 change. Liveness/dead-store area (group 7); not fixed here."
   }
 ]

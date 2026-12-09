@@ -1,0 +1,26 @@
+binary   /home/user/wt-c180/target/debug/tcl  mtime 2026-12-09T08:00:28Z  fresh (newest source rust/tcl-compiler/src/analyser/commands.rs 2026-12-09T07:41:57Z)
+run      /home/user/wt-c180/target/debug/tcl diag --json --show-suppressed /home/user/tracker/notes/c180/hooks.tcl  -> exit 1
+positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units
+filters  codes=['W105'] severities=any
+
+FILE                                     DIALECT  LINE1:COL1  LINE0:COL0  SEVERITY  CODE  MESSAGE
+/home/user/tracker/notes/c180/hooks.tcl  auto     2:12        1:11        error     W105  Code block argument to 'proc' is not braced and contains substitutions — risk of double substitution. Use braces: { … }
+/home/user/tracker/notes/c180/hooks.tcl  auto     3:20        2:19        error     W105  Code block argument to 'namespace' is not braced and contains substitutions — risk of double substitution. Use braces: { … }
+/home/user/tracker/notes/c180/hooks.tcl  auto     4:15        3:14        error     W105  Code block argument to 'foreach' is not braced and contains substitutions — risk of double substitution. Use braces: { … }
+/home/user/tracker/notes/c180/hooks.tcl  auto     5:14        4:13        error     W105  Code block argument to 'switch' is not braced and contains substitutions — risk of double substitution. Use braces: { … }
+/home/user/tracker/notes/c180/hooks.tcl  auto     6:8         5:7         error     W105  Code block argument to 'catch' is not braced and contains substitutions — risk of double substitution. Use braces: { … }
+/home/user/tracker/notes/c180/hooks.tcl  auto     8:15        7:14        error     W105  Code block argument to 'oo::define' is not braced and contains substitutions — risk of double substitution. Use braces: { … }
+/home/user/tracker/notes/c180/hooks.tcl  auto     9:12        8:11        error     W105  Code block argument to 'uplevel' is not braced and contains substitutions — risk of double substitution. Use braces: { … }
+/home/user/tracker/notes/c180/hooks.tcl  auto     10:17       9:16        error     W105  Code block argument to 'interp' is not braced and contains substitutions — risk of double substitution. Use braces: { … }
+/home/user/tracker/notes/c180/hooks.tcl  auto     11:19       10:18       error     W105  Code block argument to 'proc' is not braced and contains substitutions — risk of double substitution. Use braces: { … }
+/home/user/tracker/notes/c180/hooks.tcl  auto     12:27       11:26       error     W105  Code block argument to 'namespace' is not braced and contains substitutions — risk of double substitution. Use braces: { … }
+/home/user/tracker/notes/c180/hooks.tcl  auto     13:22       12:21       error     W105  Code block argument to 'foreach' is not braced and contains substitutions — risk of double substitution. Use braces: { … }
+/home/user/tracker/notes/c180/hooks.tcl  auto     14:21       13:20       error     W105  Code block argument to 'switch' is not braced and contains substitutions — risk of double substitution. Use braces: { … }
+/home/user/tracker/notes/c180/hooks.tcl  auto     15:15       14:14       error     W105  Code block argument to 'catch' is not braced and contains substitutions — risk of double substitution. Use braces: { … }
+/home/user/tracker/notes/c180/hooks.tcl  auto     16:22       15:21       error     W105  Code block argument to 'oo::define' is not braced and contains substitutions — risk of double substitution. Use braces: { … }
+/home/user/tracker/notes/c180/hooks.tcl  auto     17:19       16:18       error     W105  Code block argument to 'uplevel' is not braced and contains substitutions — risk of double substitution. Use braces: { … }
+/home/user/tracker/notes/c180/hooks.tcl  auto     18:24       17:23       error     W105  Code block argument to 'interp' is not braced and contains substitutions — risk of double substitution. Use braces: { … }
+
+FILE                                     DIALECT  RUN_EXIT  DIAGNOSTICS  SUPPRESSED  SHOWN
+/home/user/tracker/notes/c180/hooks.tcl  auto     1         26           1           16
+(each count is from parsed JSON with the input present in the output; 0 is a real zero)
