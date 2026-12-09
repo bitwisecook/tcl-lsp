@@ -367,6 +367,27 @@ impl CommandBindingRealm {
             .and_then(|(i, _)| u32::try_from(i).ok())
     }
 
+    /// Who `head` is at byte offset `at`, as far as the document's own facts
+    /// say: the source-text projection of [`HeadVerdict`]. With no fact the
+    /// head keeps its spelling ([`HeadVerdict::Builtin`] of it), a proven
+    /// import / alias / rename names its target, a takeover is
+    /// [`HeadVerdict::Rebound`], and a deletion leaves the head
+    /// [`HeadVerdict::Unknown`].
+    #[must_use]
+    pub fn verdict_at(&self, head: &str, at: u32) -> HeadVerdict {
+        match self.binding_at(head, at) {
+            RealmBindingFact::Unchanged => HeadVerdict::Builtin(head.to_owned()),
+            RealmBindingFact::Command(name) => HeadVerdict::Builtin(name.to_owned()),
+            RealmBindingFact::Rebound => match self.fact_at(head, at) {
+                Some(FactBinding::Deleted) => HeadVerdict::Unknown,
+                _ => HeadVerdict::Rebound {
+                    key: head.to_owned(),
+                    resolvable: true,
+                },
+            },
+        }
+    }
+
     /// The realm's [`BindingKnowledge`] for `head` at byte offset `at` —
     /// the document's facts composed over the environment — the one `exists`
     /// answer for head-identity consumers:
