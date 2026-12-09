@@ -50,12 +50,12 @@
 //! Values cross as structure, never as text: a `words` list arrives as a Tcl
 //! list value and a `ctx` dict as a Tcl dict value, both built directly.
 //!
-//! **The thread's numeral grammar stays the thread's.** The VM installs its
-//! release's numeral grammar per thread (`tcl_syntax::number`), and an engine
-//! runs on the analysis thread that owns it, so an engine pinned to 8.6 would
-//! otherwise leave every later numeral on that thread read as 8.6 reads it.
-//! Every operation that runs the VM claims the engine's own grammar and hands
-//! the thread's back on the way out ([`GrammarGuard`]).
+//! **The thread's numbers stay the thread's.** The VM installs its release's
+//! numeral grammar and release per thread (`tcl_syntax::number`), and an
+//! engine runs on the analysis thread that owns it, so an engine pinned to 8.6
+//! would otherwise leave every later numeral on that thread read as 8.6 reads
+//! it. Every operation that runs the VM claims the engine's own release and
+//! hands the thread's back on the way out ([`NumbersGuard`]).
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -418,33 +418,28 @@ fn from_vm_value(value: &tcl_vm::Value) -> Value {
     Value::string(&*value.to_str())
 }
 
-/// Hands the thread back the numeral grammar it had when dropped.
+/// Hands the thread back the numeral grammar and release it had when
+/// dropped.
 ///
-/// `Vm::set_dialect_profile` installs the pinned release's grammar for the
+/// `Vm::set_dialect_profile` installs the pinned release's numbers for the
 /// whole thread, and the VM claims its own again only at its script entry
 /// points, not at [`Vm::invoke_command`]. An engine operation therefore
-/// claims the engine's grammar for its duration and restores the caller's on
-/// every exit path, a caught panic included.
-struct GrammarGuard(tcl_syntax::number::NumberSyntax);
+/// claims the engine's release for its duration and restores the caller's on
+/// every exit path, a caught panic included. The release goes with the
+/// grammar because 8.5 and 8.6 share one.
+struct NumbersGuard(tcl_syntax::number::RuntimeNumbers);
 
-impl GrammarGuard {
-    /// Install `syntax` for the guard's lifetime.
-    fn claim(syntax: tcl_syntax::number::NumberSyntax) -> Self {
-        let saved = tcl_syntax::number::runtime_syntax();
-        tcl_syntax::number::set_runtime_syntax(syntax);
-        Self(saved)
-    }
-
+impl NumbersGuard {
     /// Keep whatever the guarded operation installs, restoring the
-    /// caller's grammar afterwards.
+    /// caller's numbers afterwards.
     fn keep() -> Self {
-        Self(tcl_syntax::number::runtime_syntax())
+        Self(tcl_syntax::number::runtime_numbers())
     }
 }
 
-impl Drop for GrammarGuard {
+impl Drop for NumbersGuard {
     fn drop(&mut self) {
-        tcl_syntax::number::set_runtime_syntax(self.0);
+        tcl_syntax::number::restore_runtime_numbers(self.0);
     }
 }
 
@@ -478,7 +473,7 @@ impl TclVmEngine {
     pub fn with_registry(registry: CommandRegistry) -> Self {
         // Building the VM pins its default release, which installs that
         // release's grammar for the whole thread.
-        let _grammar = GrammarGuard::keep();
+        let _numbers = NumbersGuard::keep();
         let mut vm = Vm::new();
         let mut compiler = BytecodeCompileService::new(registry);
         if let Some(store) = EXECUTABLE_CACHE.with(|slot| slot.borrow().clone()) {
@@ -508,9 +503,11 @@ impl TclVmEngine {
         self.release
     }
 
-    /// Claim this engine's release grammar for the length of one operation.
-    fn claim_grammar(&self) -> GrammarGuard {
-        GrammarGuard::claim(self.vm.runtime_version().number_syntax())
+    /// Claim this engine's release for the length of one operation.
+    fn claim_numbers(&self) -> NumbersGuard {
+        let saved = NumbersGuard::keep();
+        tcl_syntax::number::set_runtime_release(self.vm.runtime_version());
+        saved
     }
 
     /// Translate a VM completion into the interface's result. A budget the
@@ -567,22 +564,22 @@ impl Engine for TclVmEngine {
     }
 
     fn variable(&mut self, name: &str) -> Result<Value, EngineError> {
-        let _grammar = self.claim_grammar();
+        let _numbers = self.claim_numbers();
         read_variable(&mut self.vm, name)
     }
 
     fn set_variable(&mut self, name: &str, value: Value) -> Result<(), EngineError> {
-        let _grammar = self.claim_grammar();
+        let _numbers = self.claim_numbers();
         set_variable(&mut self.vm, name, &value)
     }
 
     fn unset_variable(&mut self, name: &str) -> Result<(), EngineError> {
-        let _grammar = self.claim_grammar();
+        let _numbers = self.claim_numbers();
         unset_variable(&mut self.vm, name)
     }
 
     fn eval_in_invocation(&mut self, script: &str) -> Result<HostOutcome, EngineError> {
-        let _grammar = self.claim_grammar();
+        let _numbers = self.claim_numbers();
         evaluate(&mut self.vm, script)
     }
 
@@ -614,7 +611,7 @@ impl Engine for TclVmEngine {
     }
 
     fn compile(&mut self, unit: CompileUnit<'_>) -> Result<Self::Handle, EngineError> {
-        let _grammar = self.claim_grammar();
+        let _numbers = self.claim_numbers();
         self.units += 1;
         // An ordinary qualified name the restriction keeps, so a body can
         // spell a sibling unit's (`::spectcl::unit::N`) and call it. An
@@ -650,7 +647,7 @@ impl Engine for TclVmEngine {
             });
         }
         let arguments: Vec<tcl_vm::Value> = arguments.iter().map(to_vm_value).collect();
-        let _grammar = self.claim_grammar();
+        let _numbers = self.claim_numbers();
         // Fuel is per invocation, so refill before every call rather than
         // letting a long-lived engine starve its own later hooks.
         self.vm.reset_command_count();
@@ -695,7 +692,7 @@ impl Engine for TclVmEngine {
                 "pinning a release after a unit was compiled",
             ));
         }
-        let _grammar = GrammarGuard::keep();
+        let _numbers = NumbersGuard::keep();
         self.vm.set_dialect_profile(resolved);
         self.release = Some(resolved.name);
         Ok(())
@@ -1175,6 +1172,36 @@ mod tests {
             .invoke(&handle, &[Value::list([]), Value::dict_of::<&str>([])])
             .expect("an early return is not an error");
         assert_eq!(abstained.as_str(), Some(""));
+    }
+
+    /// 8.5 and 8.6 share a numeral grammar but not `INT64_MIN`'s spelling
+    /// (`-8` on 8.5; tclsh 8.5.19 and 8.6.18), so an engine keeps its own
+    /// release beside one pinned to the other on the same thread.
+    #[test]
+    fn engines_sharing_a_grammar_keep_their_own_release() {
+        let arguments = [Value::list([]), Value::dict_of::<&str>([])];
+        let mut engines = Vec::new();
+        for profile in ["tcl8.6", "tcl8.5"] {
+            let mut engine = TclVmEngine::new();
+            engine
+                .set_release(profile)
+                .expect("a catalogue profile pins");
+            let handle = engine
+                .compile(unit("set n -9223372036854775807; incr n -1; return x$n"))
+                .expect("compiles");
+            engines.push((profile, engine, handle));
+        }
+        for _ in 0..2 {
+            for (profile, engine, handle) in &mut engines {
+                let want = if *profile == "tcl8.5" {
+                    "x-8"
+                } else {
+                    "x-9223372036854775808"
+                };
+                let got = engine.invoke(handle, &arguments).expect("runs");
+                assert_eq!(got.as_str(), Some(want), "{profile}");
+            }
+        }
     }
 
     /// `set_release` pins the VM's release: a leading zero is octal up to
