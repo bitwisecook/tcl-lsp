@@ -35,7 +35,8 @@
 use tcl_core_types::DiagCode;
 use tcl_registry::CommandRegistry;
 
-use crate::compilation_unit::CompilationUnit;
+use crate::analyser::types::StubCommandDef;
+use crate::compilation_unit::{CompilationUnit, UnitBuildOptions};
 
 use super::elimination::DeadStore;
 use super::helpers::select::select_non_overlapping;
@@ -63,12 +64,35 @@ pub fn optimise_with_dialect(
     registry: &CommandRegistry,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
 ) -> Vec<Optimisation> {
-    let profile = match dialect {
-        Some(profile) => profile,
-        None => tcl_dialect::DialectProfile::plain_tcl(),
-    };
-    let cu = CompilationUnit::build_for_profile(source, registry, false, profile)
-        .with_interprocedural(registry, dialect);
+    optimise_declaring(source, &[], registry, dialect)
+}
+
+/// [`optimise_with_dialect`] for a document that also has a stub sidecar:
+/// the unit declares the document's inline stub block over `sidecar`, the
+/// nearest sidecar's declarations
+/// ([`scan_sidecar_stubs`](crate::analyser::utils::scan_sidecar_stubs)), the
+/// declarations `tcl diag` and the editor build their units from (#2366).
+#[must_use]
+pub fn optimise_declaring(
+    source: &str,
+    sidecar: &[StubCommandDef],
+    registry: &CommandRegistry,
+    dialect: Option<&'static tcl_dialect::DialectProfile>,
+) -> Vec<Optimisation> {
+    let profile = dialect.unwrap_or_else(tcl_dialect::DialectProfile::plain_tcl);
+    let declared = crate::analyser::utils::declared_surface_over(source, sidecar);
+    let cu = CompilationUnit::build_with_options(
+        source,
+        UnitBuildOptions {
+            registry,
+            defer_top_level: false,
+            config: tcl_lexer::LexerConfig::from_grammar(profile.grammar),
+            dialect: Some(profile),
+            external_call_sites: None,
+            declared_commands: (!declared.is_empty()).then_some(&declared),
+        },
+    )
+    .with_interprocedural(registry, dialect);
     optimise_unit(&cu, registry, dialect)
 }
 
@@ -870,11 +894,18 @@ pub fn optimise_source_multipass_filtered<S: std::hash::BuildHasher>(
     max_iterations: usize,
     disabled: &std::collections::HashSet<String, S>,
 ) -> (String, Vec<Optimisation>, usize) {
-    optimise_source_multipass_admitting(source, registry, dialect, max_iterations, |_, kept| {
-        kept.into_iter()
-            .filter(|o| !disabled.contains(o.code.as_str()))
-            .collect()
-    })
+    optimise_source_multipass_admitting(
+        source,
+        &[],
+        registry,
+        dialect,
+        max_iterations,
+        |_, kept| {
+            kept.into_iter()
+                .filter(|o| !disabled.contains(o.code.as_str()))
+                .collect()
+        },
+    )
 }
 
 /// The general form behind [`optimise_source_multipass_filtered`]: `admit`
@@ -890,9 +921,13 @@ pub fn optimise_source_multipass_filtered<S: std::hash::BuildHasher>(
 ///
 /// A code-keyed rule has no such problem, which is why the `disabled`-set
 /// wrapper can ignore the text argument entirely.
+///
+/// Every pass's unit declares the current text's inline stubs over `sidecar`
+/// ([`optimise_declaring`]); the sidecar is read once by the caller.
 #[must_use]
 pub fn optimise_source_multipass_admitting<F>(
     source: &str,
+    sidecar: &[StubCommandDef],
     registry: &CommandRegistry,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
     max_iterations: usize,
@@ -906,7 +941,7 @@ where
     let mut iterations = 0;
     for _ in 0..max_iterations {
         iterations += 1;
-        let candidates = optimise_with_dialect(&current, registry, dialect);
+        let candidates = optimise_declaring(&current, sidecar, registry, dialect);
         let kept = admit(&current, candidates);
         if kept.is_empty() {
             break;
