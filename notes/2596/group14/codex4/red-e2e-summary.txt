@@ -1,0 +1,17 @@
+test tcloo_dispatch_references::constructor_substitution_receiver_across_a_line_continuation_2596 ... ok
+test tcloo_dispatch_references::constructor_substitution_heads_follow_rename_and_alias_2596 ... FAILED
+test tcloo_dispatch_references::class_side_manufacturer_override_controls_2596 ... ok
+test tcloo_dispatch_references::constructor_substitution_receiver_is_a_method_reference_2596 ... ok
+test tcloo_dispatch_references::constructor_substitution_receivers_follow_class_resolution_2596 ... ok
+test tcloo_dispatch_references::consumer_class_side_manufacturer_override_constructs_nothing_2596 ... ok
+test tcloo_dispatch_references::consumer_constructor_substitution_resolves_against_workspace_classes_2596 ... ok
+test tcloo_dispatch_references::consumer_constructor_substitution_respects_workspace_procs_2596 ... ok
+test tcloo_dispatch_references::cross_file_constructor_substitution_receivers_2596 ... ok
+test tcloo_dispatch_references::cross_file_next_credits_only_the_next_provider_2596 ... ok
+test tcloo_dispatch_references::cross_file_next_is_a_reference_to_the_overridden_method_2596 ... ok
+test tcloo_dispatch_references::class_side_manufacturer_overrides_construct_nothing_2596 ... ok
+test tcloo_dispatch_references::cross_file_nextto_is_a_reference_to_the_named_class_method_2596 ... ok
+test tcloo_dispatch_references::mixed_document_constructor_substitution_follows_the_program_2596 ... ok
+  left: {("file:///e2e/4173_6.tcl", 2, 16), ("file:///e2e/4173_6.tcl", 5, 16)}
+ right: {("file:///e2e/4173_6.tcl", 2, 16), ("file:///e2e/4173_6.tcl", 6, 18)}
+test result: FAILED. 13 passed; 1 failed; 0 ignored; 0 measured; 1783 filtered out; finished in 17.26s

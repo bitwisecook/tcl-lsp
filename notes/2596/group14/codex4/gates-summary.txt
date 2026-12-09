@@ -1,0 +1,5 @@
+== test-tcl-lsp-core.log
+passed 3713 failed 0
+== test-tcl-lsp-server.log
+passed 2495 failed 0
+rust-check rc=0; prep-pr rc=0 (b220d6ea)
