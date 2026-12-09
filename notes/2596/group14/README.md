@@ -82,3 +82,28 @@ Until #2797 merges, its three commits also show in #2890's diff. Merge #2797 fir
 - Not fixed here, recorded as C200: a document that declares the class still resolves receivers against its own
   classes (codex/definer-probe.txt), the same as the existing class-object receiver (codex/selfm-probe.txt).
   Probe-only quirks with --also-open reproduce with the pre-existing `$k` receiver too (codex/xfk, ao).
+
+## 2026-12-09 11:14Z — Codex review of 131f0df5: two P1s, fixed in d8e22731 (+ clippy alias 28e6e67f)
+
+- P1 (object_methods.rs:119, thread 4855218411): the consumer's workspace predicate knew only classes, so a
+  `proc ::other::Kid {args} { return [Actual new] }` in another file did not shadow `::Kid` inside
+  `namespace eval other`. Oracle (codex/oracle.txt, codex/round2/procshadow): `b a` on 8.6.18/9.0.5/9.1.0 before and
+  after the correct rename. Fix: the oracle reports `WorkspaceCommand::{Class, Other}`; `Other` from the new
+  `WorkspaceIndex::workspace_command_names` (procs, import/alias/rename links).
+- P1 (definition.rs, thread 4855218393): a document that declares `::Kid` matched `[Kid new]` inside its own
+  `namespace eval other` to `::Kid` even when another file defines `::other::Kid` (codex/round2/mixed: `k o`).
+  Fix: one resolver, `constructed_class_among`, walks `command_resolution_candidates`. With workspace knowledge
+  (server cursor tier, pure-consumer scan) the first candidate defined anywhere wins and must be a class; the cursor
+  tier abstains for a class the document itself declares. Without it (single-document references / rename / lens /
+  call hierarchy) only the first candidate is settled, so a head that would fall back to the global class is left
+  out. `class_command_among` removed.
+- Red (codex/round2/red2-e2e.txt): procs test `left` {(0,16),(2,20)} vs {(0,16)}; mixed test `left`
+  {(3,16),(5,20)} vs {(3,16)}. Green (codex/round2/green2-e2e.txt): 10/10 #2596 e2e.
+- Gates (codex/round2/gates-28e6e67f.txt): `cargo test -p tcl-lsp-core` 3,712 passed (d8e22731);
+  `cargo test -p tcl-lsp-server --no-fail-fast` 2,491 passed, 0 failed (28e6e67f code); `make rust-check` exit 0
+  after the `WorkspaceCommands` alias (first run on d8e22731 failed clippy type_complexity x3); `make prep-pr` exit 0.
+- Flaky, unrelated: `tests::watched_delete_cancels_queued_live_source_publications_1854` failed once under load on
+  d8e22731 ("the dialect publisher must reject the orphan", 5 s timeout); 5/5 in isolation and passed in the full run.
+- Threads answered and resolved; `@codex review` requested 11:14Z on 28e6e67f. PR body updated. No merge, no auto-merge.
+- C200 narrowed: constructor receivers now follow the first-candidate rule; still open for class-object
+  (`Kid make` on a `self method`) and classmethod receivers in a declaring document.

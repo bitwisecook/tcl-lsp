@@ -1,0 +1,18 @@
+/tmp/claude-0/s/262437842216/scratchpad/r2596/codex/test-server2.log:test result: ok. 659 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 42.20s
+/tmp/claude-0/s/262437842216/scratchpad/r2596/codex/test-server2.log:test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+/tmp/claude-0/s/262437842216/scratchpad/r2596/codex/test-server2.log:test result: ok. 1788 passed; 0 failed; 5 ignored; 0 measured; 0 filtered out; finished in 587.68s
+/tmp/claude-0/s/262437842216/scratchpad/r2596/codex/test-server2.log:test result: ok. 24 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.65s
+/tmp/claude-0/s/262437842216/scratchpad/r2596/codex/test-server2.log:test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.97s
+/tmp/claude-0/s/262437842216/scratchpad/r2596/codex/test-server2.log:test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.00s
+/tmp/claude-0/s/262437842216/scratchpad/r2596/codex/test-server2.log:test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+/tmp/claude-0/-home-user-tcl-lsp/86857b00-1b1d-5da5-907d-83fdaf9e4019/tasks/bv6g237rg.output:test result: ok. 659 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 42.20s
+/tmp/claude-0/-home-user-tcl-lsp/86857b00-1b1d-5da5-907d-83fdaf9e4019/tasks/bv6g237rg.output:test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+/tmp/claude-0/-home-user-tcl-lsp/86857b00-1b1d-5da5-907d-83fdaf9e4019/tasks/bv6g237rg.output:test result: ok. 1788 passed; 0 failed; 5 ignored; 0 measured; 0 filtered out; finished in 587.68s
+/tmp/claude-0/-home-user-tcl-lsp/86857b00-1b1d-5da5-907d-83fdaf9e4019/tasks/bv6g237rg.output:test result: ok. 24 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.65s
+/tmp/claude-0/-home-user-tcl-lsp/86857b00-1b1d-5da5-907d-83fdaf9e4019/tasks/bv6g237rg.output:test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.97s
+/tmp/claude-0/-home-user-tcl-lsp/86857b00-1b1d-5da5-907d-83fdaf9e4019/tasks/bv6g237rg.output:test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.00s
+/tmp/claude-0/-home-user-tcl-lsp/86857b00-1b1d-5da5-907d-83fdaf9e4019/tasks/bv6g237rg.output:test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+/tmp/claude-0/-home-user-tcl-lsp/86857b00-1b1d-5da5-907d-83fdaf9e4019/tasks/bv6g237rg.output:server rc=0
+self-test: 11/11 passed
+self-test: 9/9 passed
+OK: the header's WASM leg declares 33 function(s), each exported by the runtime, and its native leg 36, each exported by the shim; wasm32 compiles passed
