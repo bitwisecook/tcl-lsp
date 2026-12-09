@@ -1,0 +1,60 @@
+q3.tcl 8.4 dialect=tcl8.4 DIFF orig=('1\n', '', 0) opt=('2\n', '', 0) codes=['O129'] optexit=0
+q3.tcl 8.5 dialect=tcl8.5 DIFF orig=('1\n', '', 0) opt=('2\n', '', 0) codes=['O129'] optexit=0
+q3.tcl 8.6 dialect=tcl8.6 DIFF orig=('1\n', '', 0) opt=('2\n', '', 0) codes=['O129'] optexit=0
+q3.tcl 9.0 dialect=tcl9.0 DIFF orig=('1\n', '', 0) opt=('2\n', '', 0) codes=['O129'] optexit=0
+q3.tcl 9.1 dialect=tcl9.1 DIFF orig=('1\n', '', 0) opt=('2\n', '', 0) codes=['O129'] optexit=0
+q4.tcl 8.4 dialect=tcl8.4 DIFF orig=('3\n', '', 0) opt=('4\n', '', 0) codes=['O129'] optexit=0
+q4.tcl 8.5 dialect=tcl8.5 DIFF orig=('3\n', '', 0) opt=('4\n', '', 0) codes=['O129'] optexit=0
+q4.tcl 8.6 dialect=tcl8.6 DIFF orig=('3\n', '', 0) opt=('4\n', '', 0) codes=['O129'] optexit=0
+q4.tcl 9.0 dialect=tcl9.0 DIFF orig=('3\n', '', 0) opt=('4\n', '', 0) codes=['O129'] optexit=0
+q4.tcl 9.1 dialect=tcl9.1 DIFF orig=('3\n', '', 0) opt=('4\n', '', 0) codes=['O129'] optexit=0
+q6.tcl 8.4 dialect=tcl8.4 DIFF orig=('3\n', '', 0) opt=('4\n', '', 0) codes=['O129'] optexit=0
+q6.tcl 8.5 dialect=tcl8.5 DIFF orig=('3\n', '', 0) opt=('4\n', '', 0) codes=['O129'] optexit=0
+q6.tcl 8.6 dialect=tcl8.6 DIFF orig=('3\n', '', 0) opt=('4\n', '', 0) codes=['O129'] optexit=0
+q6.tcl 9.0 dialect=tcl9.0 DIFF orig=('3\n', '', 0) opt=('4\n', '', 0) codes=['O129'] optexit=0
+q6.tcl 9.1 dialect=tcl9.1 DIFF orig=('3\n', '', 0) opt=('4\n', '', 0) codes=['O129'] optexit=0
+l1.tcl 8.4 dialect=tcl8.4 DIFF orig=('3\n', '', 0) opt=('6\n', '', 0) codes=['O129'] optexit=0
+l1.tcl 8.5 dialect=tcl8.5 DIFF orig=('3\n', '', 0) opt=('6\n', '', 0) codes=['O129'] optexit=0
+l1.tcl 8.6 dialect=tcl8.6 DIFF orig=('3\n', '', 0) opt=('6\n', '', 0) codes=['O129'] optexit=0
+l1.tcl 9.0 dialect=tcl9.0 DIFF orig=('3\n', '', 0) opt=('6\n', '', 0) codes=['O129'] optexit=0
+l1.tcl 9.1 dialect=tcl9.1 DIFF orig=('3\n', '', 0) opt=('6\n', '', 0) codes=['O129'] optexit=0
+l2.tcl 8.4 dialect=tcl8.4 DIFF orig=('2\n', '', 0) opt=('4\n', '', 0) codes=['O129'] optexit=0
+l2.tcl 8.5 dialect=tcl8.5 DIFF orig=('2\n', '', 0) opt=('4\n', '', 0) codes=['O129'] optexit=0
+l2.tcl 8.6 dialect=tcl8.6 DIFF orig=('2\n', '', 0) opt=('4\n', '', 0) codes=['O129'] optexit=0
+l2.tcl 9.0 dialect=tcl9.0 DIFF orig=('2\n', '', 0) opt=('4\n', '', 0) codes=['O129'] optexit=0
+l2.tcl 9.1 dialect=tcl9.1 DIFF orig=('2\n', '', 0) opt=('4\n', '', 0) codes=['O129'] optexit=0
+l3.tcl 8.4 dialect=tcl8.4 DIFF orig=('3\n', '', 0) opt=('4\n', '', 0) codes=['O129'] optexit=0
+l3.tcl 8.5 dialect=tcl8.5 DIFF orig=('3\n', '', 0) opt=('4\n', '', 0) codes=['O129'] optexit=0
+l3.tcl 8.6 dialect=tcl8.6 DIFF orig=('3\n', '', 0) opt=('4\n', '', 0) codes=['O129'] optexit=0
+l3.tcl 9.0 dialect=tcl9.0 DIFF orig=('3\n', '', 0) opt=('4\n', '', 0) codes=['O129'] optexit=0
+l3.tcl 9.1 dialect=tcl9.1 DIFF orig=('3\n', '', 0) opt=('4\n', '', 0) codes=['O129'] optexit=0
+l4.tcl 8.4 dialect=tcl8.4 DIFF orig=('3\n', '', 0) opt=('4\n', '', 0) codes=['O129'] optexit=0
+l4.tcl 8.5 dialect=tcl8.5 DIFF orig=('3\n', '', 0) opt=('4\n', '', 0) codes=['O129'] optexit=0
+l4.tcl 8.6 dialect=tcl8.6 DIFF orig=('3\n', '', 0) opt=('4\n', '', 0) codes=['O129'] optexit=0
+l4.tcl 9.0 dialect=tcl9.0 DIFF orig=('3\n', '', 0) opt=('4\n', '', 0) codes=['O129'] optexit=0
+l4.tcl 9.1 dialect=tcl9.1 DIFF orig=('3\n', '', 0) opt=('4\n', '', 0) codes=['O129'] optexit=0
+b2.tcl 8.4 dialect=tcl8.4 DIFF orig=('3\n', '', 0) opt=('4\n', '', 0) codes=['O129'] optexit=0
+b2.tcl 8.5 dialect=tcl8.5 DIFF orig=('3\n', '', 0) opt=('4\n', '', 0) codes=['O129'] optexit=0
+b2.tcl 8.6 dialect=tcl8.6 DIFF orig=('3\n', '', 0) opt=('4\n', '', 0) codes=['O129'] optexit=0
+b2.tcl 9.0 dialect=tcl9.0 DIFF orig=('3\n', '', 0) opt=('4\n', '', 0) codes=['O129'] optexit=0
+b2.tcl 9.1 dialect=tcl9.1 DIFF orig=('3\n', '', 0) opt=('4\n', '', 0) codes=['O129'] optexit=0
+b3.tcl 8.4 dialect=tcl8.4 DIFF orig=('3\n', '', 0) opt=('4\n', '', 0) codes=['O112', 'O129'] optexit=0
+b3.tcl 8.5 dialect=tcl8.5 DIFF orig=('3\n', '', 0) opt=('4\n', '', 0) codes=['O112', 'O129'] optexit=0
+b3.tcl 8.6 dialect=tcl8.6 DIFF orig=('3\n', '', 0) opt=('4\n', '', 0) codes=['O112', 'O129'] optexit=0
+b3.tcl 9.0 dialect=tcl9.0 DIFF orig=('3\n', '', 0) opt=('4\n', '', 0) codes=['O112', 'O129'] optexit=0
+b3.tcl 9.1 dialect=tcl9.1 DIFF orig=('3\n', '', 0) opt=('4\n', '', 0) codes=['O112', 'O129'] optexit=0
+b6.tcl 8.4 dialect=tcl8.4 DIFF orig=('3\n', '', 0) opt=('4\n', '', 0) codes=['O129'] optexit=0
+b6.tcl 8.5 dialect=tcl8.5 DIFF orig=('3\n', '', 0) opt=('4\n', '', 0) codes=['O129'] optexit=0
+b6.tcl 8.6 dialect=tcl8.6 DIFF orig=('3\n', '', 0) opt=('4\n', '', 0) codes=['O129'] optexit=0
+b6.tcl 9.0 dialect=tcl9.0 DIFF orig=('3\n', '', 0) opt=('4\n', '', 0) codes=['O129'] optexit=0
+b6.tcl 9.1 dialect=tcl9.1 DIFF orig=('3\n', '', 0) opt=('4\n', '', 0) codes=['O129'] optexit=0
+e4.tcl 8.4 dialect=tcl8.4 MATCH orig=('', 'extra characters after close-brace', 1) opt=('', 'extra characters after close-brace', 1) codes=['O129'] optexit=0
+e4.tcl 8.5 dialect=tcl8.5 DIFF orig=('1\n', '', 0) opt=('8\n', '', 0) codes=['O129'] optexit=0
+e4.tcl 8.6 dialect=tcl8.6 DIFF orig=('1\n', '', 0) opt=('8\n', '', 0) codes=['O129'] optexit=0
+e4.tcl 9.0 dialect=tcl9.0 DIFF orig=('1\n', '', 0) opt=('8\n', '', 0) codes=['O129'] optexit=0
+e4.tcl 9.1 dialect=tcl9.1 DIFF orig=('1\n', '', 0) opt=('8\n', '', 0) codes=['O129'] optexit=0
+e5.tcl 8.4 dialect=tcl8.4 MATCH orig=('', 'extra characters after close-brace', 1) opt=('', 'extra characters after close-brace', 1) codes=['O129'] optexit=0
+e5.tcl 8.5 dialect=tcl8.5 DIFF orig=('1\n', '', 0) opt=('3\n', '', 0) codes=['O129'] optexit=0
+e5.tcl 8.6 dialect=tcl8.6 DIFF orig=('1\n', '', 0) opt=('3\n', '', 0) codes=['O129'] optexit=0
+e5.tcl 9.0 dialect=tcl9.0 DIFF orig=('1\n', '', 0) opt=('3\n', '', 0) codes=['O129'] optexit=0
+e5.tcl 9.1 dialect=tcl9.1 DIFF orig=('1\n', '', 0) opt=('3\n', '', 0) codes=['O129'] optexit=0

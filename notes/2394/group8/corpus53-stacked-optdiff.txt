@@ -1,0 +1,265 @@
+adj1.tcl 8.4 dialect=tcl8.4 MATCH orig=('', 'bad index "bogus": must be integer or end?-integer?', 1) opt=('', 'bad index "bogus": must be integer or end?-integer?', 1) codes=['O100'] optexit=0
+adj1.tcl 8.5 dialect=tcl8.5 MATCH orig=('', 'bad index "bogus": must be integer?[+-]integer? or end?[+-]integer?', 1) opt=('', 'bad index "bogus": must be integer?[+-]integer? or end?[+-]integer?', 1) codes=['O100'] optexit=0
+adj1.tcl 8.6 dialect=tcl8.6 MATCH orig=('', 'bad index "bogus": must be integer?[+-]integer? or end?[+-]integer?', 1) opt=('', 'bad index "bogus": must be integer?[+-]integer? or end?[+-]integer?', 1) codes=['O100'] optexit=0
+adj1.tcl 9.0 dialect=tcl9.0 MATCH orig=('', 'bad index "bogus": must be integer?[+-]integer? or end?[+-]integer?', 1) opt=('', 'bad index "bogus": must be integer?[+-]integer? or end?[+-]integer?', 1) codes=['O100'] optexit=0
+adj1.tcl 9.1 dialect=tcl9.1 MATCH orig=('', 'bad index "bogus": must be integer?[+-]integer? or end?[+-]integer?', 1) opt=('', 'bad index "bogus": must be integer?[+-]integer? or end?[+-]integer?', 1) codes=['O100'] optexit=0
+adj2.tcl 8.4 dialect=tcl8.4 DIFF orig=('', 'unmatched open brace in list', 1) opt=('foo\n', '', 0) codes=['O100'] optexit=0
+adj2.tcl 8.5 dialect=tcl8.5 DIFF orig=('', 'unmatched open brace in list', 1) opt=('foo\n', '', 0) codes=['O100'] optexit=0
+adj2.tcl 8.6 dialect=tcl8.6 DIFF orig=('', 'unmatched open brace in list', 1) opt=('foo\n', '', 0) codes=['O100'] optexit=0
+adj2.tcl 9.0 dialect=tcl9.0 DIFF orig=('', 'unmatched open brace in list', 1) opt=('foo\n', '', 0) codes=['O100'] optexit=0
+adj2.tcl 9.1 dialect=tcl9.1 DIFF orig=('', 'unmatched open brace in list', 1) opt=('foo\n', '', 0) codes=['O100'] optexit=0
+adj2b.tcl 8.4 dialect=tcl8.4 MATCH orig=('', 'bad index "bogus": must be integer or end?-integer?', 1) opt=('', 'bad index "bogus": must be integer or end?-integer?', 1) codes=['O100'] optexit=0
+adj2b.tcl 8.5 dialect=tcl8.5 MATCH orig=('', 'bad index "bogus": must be integer?[+-]integer? or end?[+-]integer?', 1) opt=('', 'bad index "bogus": must be integer?[+-]integer? or end?[+-]integer?', 1) codes=['O100'] optexit=0
+adj2b.tcl 8.6 dialect=tcl8.6 MATCH orig=('', 'bad index "bogus": must be integer?[+-]integer? or end?[+-]integer?', 1) opt=('', 'bad index "bogus": must be integer?[+-]integer? or end?[+-]integer?', 1) codes=['O100'] optexit=0
+adj2b.tcl 9.0 dialect=tcl9.0 MATCH orig=('', 'bad index "bogus": must be integer?[+-]integer? or end?[+-]integer?', 1) opt=('', 'bad index "bogus": must be integer?[+-]integer? or end?[+-]integer?', 1) codes=['O100'] optexit=0
+adj2b.tcl 9.1 dialect=tcl9.1 MATCH orig=('', 'bad index "bogus": must be integer?[+-]integer? or end?[+-]integer?', 1) opt=('', 'bad index "bogus": must be integer?[+-]integer? or end?[+-]integer?', 1) codes=['O100'] optexit=0
+adj3.tcl 8.4 dialect=tcl8.4 MATCH orig=('', "couldn't compile regular expression pattern: parentheses () not balanced", 1) opt=('', "couldn't compile regular expression pattern: parentheses () not balanced", 1) codes=['O100'] optexit=0
+adj3.tcl 8.5 dialect=tcl8.5 MATCH orig=('', "couldn't compile regular expression pattern: parentheses () not balanced", 1) opt=('', "couldn't compile regular expression pattern: parentheses () not balanced", 1) codes=['O100'] optexit=0
+adj3.tcl 8.6 dialect=tcl8.6 MATCH orig=('', "couldn't compile regular expression pattern: parentheses () not balanced", 1) opt=('', "couldn't compile regular expression pattern: parentheses () not balanced", 1) codes=['O100'] optexit=0
+adj3.tcl 9.0 dialect=tcl9.0 MATCH orig=('', 'cannot compile regular expression pattern: parentheses () not balanced', 1) opt=('', 'cannot compile regular expression pattern: parentheses () not balanced', 1) codes=['O100'] optexit=0
+adj3.tcl 9.1 dialect=tcl9.1 MATCH orig=('', 'cannot compile regular expression pattern: parentheses () not balanced', 1) opt=('', 'cannot compile regular expression pattern: parentheses () not balanced', 1) codes=['O100'] optexit=0
+adj4.tcl 8.4 dialect=tcl8.4 MATCH orig=('', 'can\'t read "undefined": no such variable', 1) opt=('', 'can\'t read "undefined": no such variable', 1) codes=[] optexit=0
+adj4.tcl 8.5 dialect=tcl8.5 MATCH orig=('', 'can\'t read "undefined": no such variable', 1) opt=('', 'can\'t read "undefined": no such variable', 1) codes=[] optexit=0
+adj4.tcl 8.6 dialect=tcl8.6 MATCH orig=('', 'can\'t read "undefined": no such variable', 1) opt=('', 'can\'t read "undefined": no such variable', 1) codes=[] optexit=0
+adj4.tcl 9.0 dialect=tcl9.0 MATCH orig=('', 'can\'t read "undefined": no such variable', 1) opt=('', 'can\'t read "undefined": no such variable', 1) codes=[] optexit=0
+adj4.tcl 9.1 dialect=tcl9.1 MATCH orig=('', 'can\'t read "undefined": no such variable', 1) opt=('', 'can\'t read "undefined": no such variable', 1) codes=[] optexit=0
+adj5.tcl 8.4 dialect=tcl8.4 MATCH orig=('', 'can\'t read "undefined": no such variable', 1) opt=('', 'can\'t read "undefined": no such variable', 1) codes=[] optexit=0
+adj5.tcl 8.5 dialect=tcl8.5 MATCH orig=('', 'can\'t read "undefined": no such variable', 1) opt=('', 'can\'t read "undefined": no such variable', 1) codes=[] optexit=0
+adj5.tcl 8.6 dialect=tcl8.6 MATCH orig=('', 'can\'t read "undefined": no such variable', 1) opt=('', 'can\'t read "undefined": no such variable', 1) codes=[] optexit=0
+adj5.tcl 9.0 dialect=tcl9.0 MATCH orig=('', 'can\'t read "undefined": no such variable', 1) opt=('', 'can\'t read "undefined": no such variable', 1) codes=[] optexit=0
+adj5.tcl 9.1 dialect=tcl9.1 MATCH orig=('', 'can\'t read "undefined": no such variable', 1) opt=('', 'can\'t read "undefined": no such variable', 1) codes=[] optexit=0
+adj6.tcl 8.4 dialect=tcl8.4 MATCH orig=('', 'can\'t read "undef2": no such variable', 1) opt=('', 'can\'t read "undef2": no such variable', 1) codes=['O110'] optexit=0
+adj6.tcl 8.5 dialect=tcl8.5 MATCH orig=('', 'can\'t read "undef2": no such variable', 1) opt=('', 'can\'t read "undef2": no such variable', 1) codes=['O110'] optexit=0
+adj6.tcl 8.6 dialect=tcl8.6 MATCH orig=('', 'can\'t read "undef2": no such variable', 1) opt=('', 'can\'t read "undef2": no such variable', 1) codes=['O110'] optexit=0
+adj6.tcl 9.0 dialect=tcl9.0 MATCH orig=('', 'can\'t read "undef2": no such variable', 1) opt=('', 'can\'t read "undef2": no such variable', 1) codes=['O110'] optexit=0
+adj6.tcl 9.1 dialect=tcl9.1 MATCH orig=('', 'can\'t read "undef2": no such variable', 1) opt=('', 'can\'t read "undef2": no such variable', 1) codes=['O110'] optexit=0
+adj7.tcl 8.4 dialect=tcl8.4 MATCH orig=('', 'can\'t read "undefined": no such variable', 1) opt=('', 'can\'t read "undefined": no such variable', 1) codes=[] optexit=0
+adj7.tcl 8.5 dialect=tcl8.5 MATCH orig=('', 'can\'t read "undefined": no such variable', 1) opt=('', 'can\'t read "undefined": no such variable', 1) codes=[] optexit=0
+adj7.tcl 8.6 dialect=tcl8.6 MATCH orig=('', 'can\'t read "undefined": no such variable', 1) opt=('', 'can\'t read "undefined": no such variable', 1) codes=[] optexit=0
+adj7.tcl 9.0 dialect=tcl9.0 MATCH orig=('', 'can\'t read "undefined": no such variable', 1) opt=('', 'can\'t read "undefined": no such variable', 1) codes=[] optexit=0
+adj7.tcl 9.1 dialect=tcl9.1 MATCH orig=('', 'can\'t read "undefined": no such variable', 1) opt=('', 'can\'t read "undefined": no such variable', 1) codes=[] optexit=0
+braced.tcl 8.4 dialect=tcl8.4 MATCH orig=('2\n', '', 0) opt=('2\n', '', 0) codes=['O103', 'O126'] optexit=0
+braced.tcl 8.5 dialect=tcl8.5 MATCH orig=('2\n', '', 0) opt=('2\n', '', 0) codes=['O103', 'O126'] optexit=0
+braced.tcl 8.6 dialect=tcl8.6 MATCH orig=('2\n', '', 0) opt=('2\n', '', 0) codes=['O103', 'O126'] optexit=0
+braced.tcl 9.0 dialect=tcl9.0 MATCH orig=('2\n', '', 0) opt=('2\n', '', 0) codes=['O103', 'O126'] optexit=0
+braced.tcl 9.1 dialect=tcl9.1 MATCH orig=('2\n', '', 0) opt=('2\n', '', 0) codes=['O103', 'O126'] optexit=0
+callee.tcl 8.4 dialect=tcl8.4 MATCH orig=('', 'expected integer but got "foo"', 1) opt=('', 'expected integer but got "foo"', 1) codes=[] optexit=0
+callee.tcl 8.5 dialect=tcl8.5 MATCH orig=('', 'expected integer but got "foo"', 1) opt=('', 'expected integer but got "foo"', 1) codes=[] optexit=0
+callee.tcl 8.6 dialect=tcl8.6 MATCH orig=('', 'expected integer but got "foo"', 1) opt=('', 'expected integer but got "foo"', 1) codes=[] optexit=0
+callee.tcl 9.0 dialect=tcl9.0 MATCH orig=('', 'expected integer but got "foo"', 1) opt=('', 'expected integer but got "foo"', 1) codes=[] optexit=0
+callee.tcl 9.1 dialect=tcl9.1 MATCH orig=('', 'expected integer but got "foo"', 1) opt=('', 'expected integer but got "foo"', 1) codes=[] optexit=0
+code.tcl 8.4 dialect=tcl8.4 MATCH orig=('7\n', '', 0) opt=('7\n', '', 0) codes=[] optexit=0
+code.tcl 8.5 dialect=tcl8.5 MATCH orig=('7\n', '', 0) opt=('7\n', '', 0) codes=[] optexit=0
+code.tcl 8.6 dialect=tcl8.6 MATCH orig=('7\n', '', 0) opt=('7\n', '', 0) codes=[] optexit=0
+code.tcl 9.0 dialect=tcl9.0 MATCH orig=('7\n', '', 0) opt=('7\n', '', 0) codes=[] optexit=0
+code.tcl 9.1 dialect=tcl9.1 MATCH orig=('7\n', '', 0) opt=('7\n', '', 0) codes=[] optexit=0
+ctl1.tcl 8.4 dialect=tcl8.4 MATCH orig=('foobar10xy\n', '', 0) opt=('foobar10xy\n', '', 0) codes=['O104', 'O108', 'O126'] optexit=0
+ctl1.tcl 8.5 dialect=tcl8.5 MATCH orig=('foobar10xy\n', '', 0) opt=('foobar10xy\n', '', 0) codes=['O104', 'O108', 'O126'] optexit=0
+ctl1.tcl 8.6 dialect=tcl8.6 MATCH orig=('foobar10xy\n', '', 0) opt=('foobar10xy\n', '', 0) codes=['O104', 'O108', 'O126'] optexit=0
+ctl1.tcl 9.0 dialect=tcl9.0 MATCH orig=('foobar10xy\n', '', 0) opt=('foobar10xy\n', '', 0) codes=['O104', 'O108', 'O126'] optexit=0
+ctl1.tcl 9.1 dialect=tcl9.1 MATCH orig=('foobar10xy\n', '', 0) opt=('foobar10xy\n', '', 0) codes=['O104', 'O108', 'O126'] optexit=0
+div.tcl 8.4 dialect=tcl8.4 MATCH orig=('', 'divide by zero', 1) opt=('', 'divide by zero', 1) codes=[] optexit=0
+div.tcl 8.5 dialect=tcl8.5 MATCH orig=('', 'divide by zero', 1) opt=('', 'divide by zero', 1) codes=[] optexit=0
+div.tcl 8.6 dialect=tcl8.6 MATCH orig=('', 'divide by zero', 1) opt=('', 'divide by zero', 1) codes=[] optexit=0
+div.tcl 9.0 dialect=tcl9.0 MATCH orig=('', 'divide by zero', 1) opt=('', 'divide by zero', 1) codes=[] optexit=0
+div.tcl 9.1 dialect=tcl9.1 MATCH orig=('', 'divide by zero', 1) opt=('', 'divide by zero', 1) codes=[] optexit=0
+divarg.tcl 8.4 dialect=tcl8.4 MATCH orig=('', 'divide by zero', 1) opt=('', 'divide by zero', 1) codes=[] optexit=0
+divarg.tcl 8.5 dialect=tcl8.5 MATCH orig=('', 'divide by zero', 1) opt=('', 'divide by zero', 1) codes=[] optexit=0
+divarg.tcl 8.6 dialect=tcl8.6 MATCH orig=('', 'divide by zero', 1) opt=('', 'divide by zero', 1) codes=[] optexit=0
+divarg.tcl 9.0 dialect=tcl9.0 MATCH orig=('', 'divide by zero', 1) opt=('', 'divide by zero', 1) codes=[] optexit=0
+divarg.tcl 9.1 dialect=tcl9.1 MATCH orig=('', 'divide by zero', 1) opt=('', 'divide by zero', 1) codes=[] optexit=0
+exact.tcl 8.4 dialect=tcl8.4 MATCH orig=('7\n', '', 0) opt=('7\n', '', 0) codes=[] optexit=0
+exact.tcl 8.5 dialect=tcl8.5 MATCH orig=('7\n', '', 0) opt=('7\n', '', 0) codes=[] optexit=0
+exact.tcl 8.6 dialect=tcl8.6 MATCH orig=('7\n', '', 0) opt=('7\n', '', 0) codes=[] optexit=0
+exact.tcl 9.0 dialect=tcl9.0 MATCH orig=('7\n', '', 0) opt=('7\n', '', 0) codes=[] optexit=0
+exact.tcl 9.1 dialect=tcl9.1 MATCH orig=('7\n', '', 0) opt=('7\n', '', 0) codes=[] optexit=0
+impl1.tcl 8.4 dialect=tcl8.4 MATCH orig=('42\n', '', 0) opt=('42\n', '', 0) codes=['O103'] optexit=0
+impl1.tcl 8.5 dialect=tcl8.5 MATCH orig=('42\n', '', 0) opt=('42\n', '', 0) codes=['O103'] optexit=0
+impl1.tcl 8.6 dialect=tcl8.6 MATCH orig=('42\n', '', 0) opt=('42\n', '', 0) codes=['O103'] optexit=0
+impl1.tcl 9.0 dialect=tcl9.0 MATCH orig=('42\n', '', 0) opt=('42\n', '', 0) codes=['O103'] optexit=0
+impl1.tcl 9.1 dialect=tcl9.1 MATCH orig=('42\n', '', 0) opt=('42\n', '', 0) codes=['O103'] optexit=0
+impl2.tcl 8.4 dialect=tcl8.4 MATCH orig=('1\n8\n', '', 0) opt=('1\n8\n', '', 0) codes=['O103'] optexit=0
+impl2.tcl 8.5 dialect=tcl8.5 MATCH orig=('1\n8\n', '', 0) opt=('1\n8\n', '', 0) codes=['O103'] optexit=0
+impl2.tcl 8.6 dialect=tcl8.6 MATCH orig=('1\n8\n', '', 0) opt=('1\n8\n', '', 0) codes=['O103'] optexit=0
+impl2.tcl 9.0 dialect=tcl9.0 MATCH orig=('1\n8\n', '', 0) opt=('1\n8\n', '', 0) codes=['O103'] optexit=0
+impl2.tcl 9.1 dialect=tcl9.1 MATCH orig=('1\n8\n', '', 0) opt=('1\n8\n', '', 0) codes=['O103'] optexit=0
+impl3.tcl 8.4 dialect=tcl8.4 MATCH orig=('1\ncan\'t read "nope": no such variable\n', '', 0) opt=('1\ncan\'t read "nope": no such variable\n', '', 0) codes=[] optexit=0
+impl3.tcl 8.5 dialect=tcl8.5 MATCH orig=('1\ncan\'t read "nope": no such variable\n', '', 0) opt=('1\ncan\'t read "nope": no such variable\n', '', 0) codes=[] optexit=0
+impl3.tcl 8.6 dialect=tcl8.6 MATCH orig=('1\ncan\'t read "nope": no such variable\n', '', 0) opt=('1\ncan\'t read "nope": no such variable\n', '', 0) codes=[] optexit=0
+impl3.tcl 9.0 dialect=tcl9.0 MATCH orig=('1\ncan\'t read "nope": no such variable\n', '', 0) opt=('1\ncan\'t read "nope": no such variable\n', '', 0) codes=[] optexit=0
+impl3.tcl 9.1 dialect=tcl9.1 MATCH orig=('1\ncan\'t read "nope": no such variable\n', '', 0) opt=('1\ncan\'t read "nope": no such variable\n', '', 0) codes=[] optexit=0
+impl4.tcl 8.4 dialect=tcl8.4 MATCH orig=('1\ndivide by zero\n', '', 0) opt=('1\ndivide by zero\n', '', 0) codes=[] optexit=0
+impl4.tcl 8.5 dialect=tcl8.5 MATCH orig=('1\ndivide by zero\n', '', 0) opt=('1\ndivide by zero\n', '', 0) codes=[] optexit=0
+impl4.tcl 8.6 dialect=tcl8.6 MATCH orig=('1\ndivide by zero\n', '', 0) opt=('1\ndivide by zero\n', '', 0) codes=[] optexit=0
+impl4.tcl 9.0 dialect=tcl9.0 MATCH orig=('1\ndivide by zero\n', '', 0) opt=('1\ndivide by zero\n', '', 0) codes=[] optexit=0
+impl4.tcl 9.1 dialect=tcl9.1 MATCH orig=('1\ndivide by zero\n', '', 0) opt=('1\ndivide by zero\n', '', 0) codes=[] optexit=0
+incrarg.tcl 8.4 dialect=tcl8.4 MATCH orig=('', 'expected integer but got "nope"', 1) opt=('', 'expected integer but got "nope"', 1) codes=[] optexit=0
+incrarg.tcl 8.5 dialect=tcl8.5 MATCH orig=('', 'expected integer but got "nope"', 1) opt=('', 'expected integer but got "nope"', 1) codes=[] optexit=0
+incrarg.tcl 8.6 dialect=tcl8.6 MATCH orig=('', 'expected integer but got "nope"', 1) opt=('', 'expected integer but got "nope"', 1) codes=[] optexit=0
+incrarg.tcl 9.0 dialect=tcl9.0 MATCH orig=('', 'expected integer but got "nope"', 1) opt=('', 'expected integer but got "nope"', 1) codes=[] optexit=0
+incrarg.tcl 9.1 dialect=tcl9.1 MATCH orig=('', 'expected integer but got "nope"', 1) opt=('', 'expected integer but got "nope"', 1) codes=[] optexit=0
+loop2.tcl 8.4 dialect=tcl8.4 MATCH orig=('1\nexpected integer but got "x"\n', '', 0) opt=('1\nexpected integer but got "x"\n', '', 0) codes=[] optexit=0
+loop2.tcl 8.5 dialect=tcl8.5 MATCH orig=('1\nexpected integer but got "x"\n', '', 0) opt=('1\nexpected integer but got "x"\n', '', 0) codes=[] optexit=0
+loop2.tcl 8.6 dialect=tcl8.6 MATCH orig=('1\nexpected integer but got "x"\n', '', 0) opt=('1\nexpected integer but got "x"\n', '', 0) codes=[] optexit=0
+loop2.tcl 9.0 dialect=tcl9.0 MATCH orig=('1\nexpected integer but got "x"\n', '', 0) opt=('1\nexpected integer but got "x"\n', '', 0) codes=[] optexit=0
+loop2.tcl 9.1 dialect=tcl9.1 MATCH orig=('1\nexpected integer but got "x"\n', '', 0) opt=('1\nexpected integer but got "x"\n', '', 0) codes=[] optexit=0
+loop3.tcl 8.4 dialect=tcl8.4 MATCH orig=('1\ndivide by zero\n', '', 0) opt=('1\ndivide by zero\n', '', 0) codes=[] optexit=0
+loop3.tcl 8.5 dialect=tcl8.5 MATCH orig=('1\ndivide by zero\n', '', 0) opt=('1\ndivide by zero\n', '', 0) codes=[] optexit=0
+loop3.tcl 8.6 dialect=tcl8.6 MATCH orig=('1\ndivide by zero\n', '', 0) opt=('1\ndivide by zero\n', '', 0) codes=[] optexit=0
+loop3.tcl 9.0 dialect=tcl9.0 MATCH orig=('1\ndivide by zero\n', '', 0) opt=('1\ndivide by zero\n', '', 0) codes=[] optexit=0
+loop3.tcl 9.1 dialect=tcl9.1 MATCH orig=('1\ndivide by zero\n', '', 0) opt=('1\ndivide by zero\n', '', 0) codes=[] optexit=0
+loop4.tcl 8.4 dialect=tcl8.4 MATCH orig=('6\n', '', 0) opt=('6\n', '', 0) codes=['O100', 'O103'] optexit=0
+loop4.tcl 8.5 dialect=tcl8.5 MATCH orig=('6\n', '', 0) opt=('6\n', '', 0) codes=['O100', 'O103'] optexit=0
+loop4.tcl 8.6 dialect=tcl8.6 MATCH orig=('6\n', '', 0) opt=('6\n', '', 0) codes=['O100', 'O103'] optexit=0
+loop4.tcl 9.0 dialect=tcl9.0 MATCH orig=('6\n', '', 0) opt=('6\n', '', 0) codes=['O100', 'O103'] optexit=0
+loop4.tcl 9.1 dialect=tcl9.1 MATCH orig=('6\n', '', 0) opt=('6\n', '', 0) codes=['O100', 'O103'] optexit=0
+loop5.tcl 8.4 dialect=tcl8.4 MATCH orig=('3\n', '', 0) opt=('3\n', '', 0) codes=['O103'] optexit=0
+loop5.tcl 8.5 dialect=tcl8.5 MATCH orig=('3\n', '', 0) opt=('3\n', '', 0) codes=['O103'] optexit=0
+loop5.tcl 8.6 dialect=tcl8.6 MATCH orig=('3\n', '', 0) opt=('3\n', '', 0) codes=['O103'] optexit=0
+loop5.tcl 9.0 dialect=tcl9.0 MATCH orig=('3\n', '', 0) opt=('3\n', '', 0) codes=['O103'] optexit=0
+loop5.tcl 9.1 dialect=tcl9.1 MATCH orig=('3\n', '', 0) opt=('3\n', '', 0) codes=['O103'] optexit=0
+maybe.tcl 8.4 dialect=tcl8.4 MATCH orig=('1\n', 'can\'t read "y": no such variable', 1) opt=('1\n', 'can\'t read "y": no such variable', 1) codes=['O103'] optexit=0
+maybe.tcl 8.5 dialect=tcl8.5 MATCH orig=('1\n', 'can\'t read "y": no such variable', 1) opt=('1\n', 'can\'t read "y": no such variable', 1) codes=['O103'] optexit=0
+maybe.tcl 8.6 dialect=tcl8.6 MATCH orig=('1\n', 'can\'t read "y": no such variable', 1) opt=('1\n', 'can\'t read "y": no such variable', 1) codes=['O103'] optexit=0
+maybe.tcl 9.0 dialect=tcl9.0 MATCH orig=('1\n', 'can\'t read "y": no such variable', 1) opt=('1\n', 'can\'t read "y": no such variable', 1) codes=['O103'] optexit=0
+maybe.tcl 9.1 dialect=tcl9.1 MATCH orig=('1\n', 'can\'t read "y": no such variable', 1) opt=('1\n', 'can\'t read "y": no such variable', 1) codes=['O103'] optexit=0
+nested.tcl 8.4 dialect=tcl8.4 MATCH orig=('7\n', '', 0) opt=('7\n', '', 0) codes=[] optexit=0
+nested.tcl 8.5 dialect=tcl8.5 MATCH orig=('7\n', '', 0) opt=('7\n', '', 0) codes=[] optexit=0
+nested.tcl 8.6 dialect=tcl8.6 MATCH orig=('7\n', '', 0) opt=('7\n', '', 0) codes=[] optexit=0
+nested.tcl 9.0 dialect=tcl9.0 MATCH orig=('7\n', '', 0) opt=('7\n', '', 0) codes=[] optexit=0
+nested.tcl 9.1 dialect=tcl9.1 MATCH orig=('7\n', '', 0) opt=('7\n', '', 0) codes=[] optexit=0
+o100q.tcl 8.4 dialect=tcl8.4 MATCH orig=('1\n3\n', '', 0) opt=('1\n3\n', '', 0) codes=[] optexit=0
+o100q.tcl 8.5 dialect=tcl8.5 MATCH orig=('1\n3\n', '', 0) opt=('1\n3\n', '', 0) codes=[] optexit=0
+o100q.tcl 8.6 dialect=tcl8.6 MATCH orig=('1\n3\n', '', 0) opt=('1\n3\n', '', 0) codes=[] optexit=0
+o100q.tcl 9.0 dialect=tcl9.0 MATCH orig=('1\n3\n', '', 0) opt=('1\n3\n', '', 0) codes=[] optexit=0
+o100q.tcl 9.1 dialect=tcl9.1 MATCH orig=('1\n3\n', '', 0) opt=('1\n3\n', '', 0) codes=[] optexit=0
+o100q1.tcl 8.4 dialect=tcl8.4 MATCH orig=('1\n', '', 0) opt=('1\n', '', 0) codes=[] optexit=0
+o100q1.tcl 8.5 dialect=tcl8.5 MATCH orig=('1\n', '', 0) opt=('1\n', '', 0) codes=[] optexit=0
+o100q1.tcl 8.6 dialect=tcl8.6 MATCH orig=('1\n', '', 0) opt=('1\n', '', 0) codes=[] optexit=0
+o100q1.tcl 9.0 dialect=tcl9.0 MATCH orig=('1\n', '', 0) opt=('1\n', '', 0) codes=[] optexit=0
+o100q1.tcl 9.1 dialect=tcl9.1 MATCH orig=('1\n', '', 0) opt=('1\n', '', 0) codes=[] optexit=0
+o100q2.tcl 8.4 dialect=tcl8.4 MATCH orig=('1\n', '', 0) opt=('1\n', '', 0) codes=['O100', 'O103', 'O129'] optexit=0
+o100q2.tcl 8.5 dialect=tcl8.5 MATCH orig=('1\n', '', 0) opt=('1\n', '', 0) codes=['O100', 'O103', 'O129'] optexit=0
+o100q2.tcl 8.6 dialect=tcl8.6 MATCH orig=('1\n', '', 0) opt=('1\n', '', 0) codes=['O100', 'O103', 'O129'] optexit=0
+o100q2.tcl 9.0 dialect=tcl9.0 MATCH orig=('1\n', '', 0) opt=('1\n', '', 0) codes=['O100', 'O103', 'O129'] optexit=0
+o100q2.tcl 9.1 dialect=tcl9.1 MATCH orig=('1\n', '', 0) opt=('1\n', '', 0) codes=['O100', 'O103', 'O129'] optexit=0
+o100q3.tcl 8.4 dialect=tcl8.4 DIFF orig=('1\n', '', 0) opt=('2\n', '', 0) codes=['O129'] optexit=0
+o100q3.tcl 8.5 dialect=tcl8.5 DIFF orig=('1\n', '', 0) opt=('2\n', '', 0) codes=['O129'] optexit=0
+o100q3.tcl 8.6 dialect=tcl8.6 DIFF orig=('1\n', '', 0) opt=('2\n', '', 0) codes=['O129'] optexit=0
+o100q3.tcl 9.0 dialect=tcl9.0 DIFF orig=('1\n', '', 0) opt=('2\n', '', 0) codes=['O129'] optexit=0
+o100q3.tcl 9.1 dialect=tcl9.1 DIFF orig=('1\n', '', 0) opt=('2\n', '', 0) codes=['O129'] optexit=0
+o100q4.tcl 8.4 dialect=tcl8.4 DIFF orig=('3\n\n', '', 0) opt=('6\n\n', '', 0) codes=['O129'] optexit=0
+o100q4.tcl 8.5 dialect=tcl8.5 DIFF orig=('3\n\n', '', 0) opt=('6\n\n', '', 0) codes=['O129'] optexit=0
+o100q4.tcl 8.6 dialect=tcl8.6 DIFF orig=('3\n\n', '', 0) opt=('6\n\n', '', 0) codes=['O129'] optexit=0
+o100q4.tcl 9.0 dialect=tcl9.0 DIFF orig=('3\n\n', '', 0) opt=('6\n\n', '', 0) codes=['O129'] optexit=0
+o100q4.tcl 9.1 dialect=tcl9.1 DIFF orig=('3\n\n', '', 0) opt=('6\n\n', '', 0) codes=['O129'] optexit=0
+prior.tcl 8.4 dialect=tcl8.4 MATCH orig=('7\n', '', 0) opt=('7\n', '', 0) codes=[] optexit=0
+prior.tcl 8.5 dialect=tcl8.5 MATCH orig=('7\n', '', 0) opt=('7\n', '', 0) codes=[] optexit=0
+prior.tcl 8.6 dialect=tcl8.6 MATCH orig=('7\n', '', 0) opt=('7\n', '', 0) codes=[] optexit=0
+prior.tcl 9.0 dialect=tcl9.0 MATCH orig=('7\n', '', 0) opt=('7\n', '', 0) codes=[] optexit=0
+prior.tcl 9.1 dialect=tcl9.1 MATCH orig=('7\n', '', 0) opt=('7\n', '', 0) codes=[] optexit=0
+qualified.tcl 8.4 dialect=tcl8.4 MATCH orig=('7\n', '', 0) opt=('7\n', '', 0) codes=[] optexit=0
+qualified.tcl 8.5 dialect=tcl8.5 MATCH orig=('7\n', '', 0) opt=('7\n', '', 0) codes=[] optexit=0
+qualified.tcl 8.6 dialect=tcl8.6 MATCH orig=('7\n', '', 0) opt=('7\n', '', 0) codes=[] optexit=0
+qualified.tcl 9.0 dialect=tcl9.0 MATCH orig=('7\n', '', 0) opt=('7\n', '', 0) codes=[] optexit=0
+qualified.tcl 9.1 dialect=tcl9.1 MATCH orig=('7\n', '', 0) opt=('7\n', '', 0) codes=[] optexit=0
+ret1.tcl 8.4 dialect=tcl8.4 MATCH orig=('1\ndivide by zero\n', '', 0) opt=('1\ndivide by zero\n', '', 0) codes=[] optexit=0
+ret1.tcl 8.5 dialect=tcl8.5 MATCH orig=('1\ndivide by zero\n', '', 0) opt=('1\ndivide by zero\n', '', 0) codes=[] optexit=0
+ret1.tcl 8.6 dialect=tcl8.6 MATCH orig=('1\ndivide by zero\n', '', 0) opt=('1\ndivide by zero\n', '', 0) codes=[] optexit=0
+ret1.tcl 9.0 dialect=tcl9.0 MATCH orig=('1\ndivide by zero\n', '', 0) opt=('1\ndivide by zero\n', '', 0) codes=[] optexit=0
+ret1.tcl 9.1 dialect=tcl9.1 MATCH orig=('1\ndivide by zero\n', '', 0) opt=('1\ndivide by zero\n', '', 0) codes=[] optexit=0
+ret2.tcl 8.4 dialect=tcl8.4 MATCH orig=('1\ncan\'t use non-numeric string as operand of "*"\n8\n', '', 0) opt=('1\ncan\'t use non-numeric string as operand of "*"\n8\n', '', 0) codes=['O103'] optexit=0
+ret2.tcl 8.5 dialect=tcl8.5 MATCH orig=('1\ncan\'t use non-numeric string as operand of "*"\n8\n', '', 0) opt=('1\ncan\'t use non-numeric string as operand of "*"\n8\n', '', 0) codes=['O103'] optexit=0
+ret2.tcl 8.6 dialect=tcl8.6 MATCH orig=('1\ncan\'t use non-numeric string as operand of "*"\n8\n', '', 0) opt=('1\ncan\'t use non-numeric string as operand of "*"\n8\n', '', 0) codes=['O103'] optexit=0
+ret2.tcl 9.0 dialect=tcl9.0 MATCH orig=('1\ncannot use non-numeric string "x" as left operand of "*"\n8\n', '', 0) opt=('1\ncannot use non-numeric string "x" as left operand of "*"\n8\n', '', 0) codes=['O103'] optexit=0
+ret2.tcl 9.1 dialect=tcl9.1 MATCH orig=('1\ncannot use non-numeric string "x" as left operand of "*"\n8\n', '', 0) opt=('1\ncannot use non-numeric string "x" as left operand of "*"\n8\n', '', 0) codes=['O103'] optexit=0
+ret3.tcl 8.4 dialect=tcl8.4 MATCH orig=('1\nbad index "bogus": must be integer or end?-integer?\nb\n', '', 0) opt=('1\nbad index "bogus": must be integer or end?-integer?\nb\n', '', 0) codes=[] optexit=0
+ret3.tcl 8.5 dialect=tcl8.5 MATCH orig=('1\nbad index "bogus": must be integer?[+-]integer? or end?[+-]integer?\nb\n', '', 0) opt=('1\nbad index "bogus": must be integer?[+-]integer? or end?[+-]integer?\nb\n', '', 0) codes=[] optexit=0
+ret3.tcl 8.6 dialect=tcl8.6 MATCH orig=('1\nbad index "bogus": must be integer?[+-]integer? or end?[+-]integer?\nb\n', '', 0) opt=('1\nbad index "bogus": must be integer?[+-]integer? or end?[+-]integer?\nb\n', '', 0) codes=[] optexit=0
+ret3.tcl 9.0 dialect=tcl9.0 MATCH orig=('1\nbad index "bogus": must be integer?[+-]integer? or end?[+-]integer?\nb\n', '', 0) opt=('1\nbad index "bogus": must be integer?[+-]integer? or end?[+-]integer?\nb\n', '', 0) codes=[] optexit=0
+ret3.tcl 9.1 dialect=tcl9.1 MATCH orig=('1\nbad index "bogus": must be integer?[+-]integer? or end?[+-]integer?\nb\n', '', 0) opt=('1\nbad index "bogus": must be integer?[+-]integer? or end?[+-]integer?\nb\n', '', 0) codes=[] optexit=0
+ret4.tcl 8.4 dialect=tcl8.4 MATCH orig=('1\ndivide by zero\n', '', 0) opt=('1\ndivide by zero\n', '', 0) codes=[] optexit=0
+ret4.tcl 8.5 dialect=tcl8.5 MATCH orig=('1\ndivide by zero\n', '', 0) opt=('1\ndivide by zero\n', '', 0) codes=[] optexit=0
+ret4.tcl 8.6 dialect=tcl8.6 MATCH orig=('1\ndivide by zero\n', '', 0) opt=('1\ndivide by zero\n', '', 0) codes=[] optexit=0
+ret4.tcl 9.0 dialect=tcl9.0 MATCH orig=('1\ndivide by zero\n', '', 0) opt=('1\ndivide by zero\n', '', 0) codes=[] optexit=0
+ret4.tcl 9.1 dialect=tcl9.1 MATCH orig=('1\ndivide by zero\n', '', 0) opt=('1\ndivide by zero\n', '', 0) codes=[] optexit=0
+ret5.tcl 8.4 dialect=tcl8.4 DIFF orig=('1\nexpected boolean value but got "maybe"\n2\n', '', 0) opt=('2\n0\n\n2\n', '', 0) codes=['O103', 'O112'] optexit=0
+ret5.tcl 8.5 dialect=tcl8.5 DIFF orig=('1\nexpected boolean value but got "maybe"\n2\n', '', 0) opt=('2\n0\n\n2\n', '', 0) codes=['O103', 'O112'] optexit=0
+ret5.tcl 8.6 dialect=tcl8.6 DIFF orig=('1\nexpected boolean value but got "maybe"\n2\n', '', 0) opt=('2\n0\n\n2\n', '', 0) codes=['O103', 'O112'] optexit=0
+ret5.tcl 9.0 dialect=tcl9.0 DIFF orig=('1\nexpected boolean value but got "maybe"\n2\n', '', 0) opt=('2\n0\n\n2\n', '', 0) codes=['O103', 'O112'] optexit=0
+ret5.tcl 9.1 dialect=tcl9.1 DIFF orig=('1\nexpected boolean value but got "maybe"\n2\n', '', 0) opt=('2\n0\n\n2\n', '', 0) codes=['O103', 'O112'] optexit=0
+ret6.tcl 8.4 dialect=tcl8.4 MATCH orig=('2\n', 'expected boolean value but got "maybe"', 1) opt=('2\n', 'expected boolean value but got "maybe"', 1) codes=['O103'] optexit=0
+ret6.tcl 8.5 dialect=tcl8.5 MATCH orig=('2\n', 'expected boolean value but got "maybe"', 1) opt=('2\n', 'expected boolean value but got "maybe"', 1) codes=['O103'] optexit=0
+ret6.tcl 8.6 dialect=tcl8.6 MATCH orig=('2\n', 'expected boolean value but got "maybe"', 1) opt=('2\n', 'expected boolean value but got "maybe"', 1) codes=['O103'] optexit=0
+ret6.tcl 9.0 dialect=tcl9.0 MATCH orig=('2\n', 'expected boolean value but got "maybe"', 1) opt=('2\n', 'expected boolean value but got "maybe"', 1) codes=['O103'] optexit=0
+ret6.tcl 9.1 dialect=tcl9.1 MATCH orig=('2\n', 'expected boolean value but got "maybe"', 1) opt=('2\n', 'expected boolean value but got "maybe"', 1) codes=['O103'] optexit=0
+ret7.tcl 8.4 dialect=tcl8.4 MATCH orig=('2\n1 expected boolean value but got "maybe"\n', '', 0) opt=('2\n1 expected boolean value but got "maybe"\n', '', 0) codes=['O103'] optexit=0
+ret7.tcl 8.5 dialect=tcl8.5 MATCH orig=('2\n1 expected boolean value but got "maybe"\n', '', 0) opt=('2\n1 expected boolean value but got "maybe"\n', '', 0) codes=['O103'] optexit=0
+ret7.tcl 8.6 dialect=tcl8.6 MATCH orig=('2\n1 expected boolean value but got "maybe"\n', '', 0) opt=('2\n1 expected boolean value but got "maybe"\n', '', 0) codes=['O103'] optexit=0
+ret7.tcl 9.0 dialect=tcl9.0 MATCH orig=('2\n1 expected boolean value but got "maybe"\n', '', 0) opt=('2\n1 expected boolean value but got "maybe"\n', '', 0) codes=['O103'] optexit=0
+ret7.tcl 9.1 dialect=tcl9.1 MATCH orig=('2\n1 expected boolean value but got "maybe"\n', '', 0) opt=('2\n1 expected boolean value but got "maybe"\n', '', 0) codes=['O103'] optexit=0
+tmp3x03b975.tcl 8.4 dialect=tcl8.4 MATCH orig=('2\n', '', 0) opt=('2\n', '', 0) codes=['O129'] optexit=0
+tmp3x03b975.tcl 8.5 dialect=tcl8.5 MATCH orig=('2\n', '', 0) opt=('2\n', '', 0) codes=['O129'] optexit=0
+tmp3x03b975.tcl 8.6 dialect=tcl8.6 MATCH orig=('2\n', '', 0) opt=('2\n', '', 0) codes=['O129'] optexit=0
+tmp3x03b975.tcl 9.0 dialect=tcl9.0 MATCH orig=('2\n', '', 0) opt=('2\n', '', 0) codes=['O129'] optexit=0
+tmp3x03b975.tcl 9.1 dialect=tcl9.1 MATCH orig=('2\n', '', 0) opt=('2\n', '', 0) codes=['O129'] optexit=0
+tmp8tnwhalz.tcl 8.4 dialect=tcl8.4 MATCH orig=('6\n\n', '', 0) opt=('6\n\n', '', 0) codes=['O129'] optexit=0
+tmp8tnwhalz.tcl 8.5 dialect=tcl8.5 MATCH orig=('6\n\n', '', 0) opt=('6\n\n', '', 0) codes=['O129'] optexit=0
+tmp8tnwhalz.tcl 8.6 dialect=tcl8.6 MATCH orig=('6\n\n', '', 0) opt=('6\n\n', '', 0) codes=['O129'] optexit=0
+tmp8tnwhalz.tcl 9.0 dialect=tcl9.0 MATCH orig=('6\n\n', '', 0) opt=('6\n\n', '', 0) codes=['O129'] optexit=0
+tmp8tnwhalz.tcl 9.1 dialect=tcl9.1 MATCH orig=('6\n\n', '', 0) opt=('6\n\n', '', 0) codes=['O129'] optexit=0
+tmpt0865t5n.tcl 8.4 dialect=tcl8.4 MATCH orig=('foo\n', '', 0) opt=('foo\n', '', 0) codes=['O100'] optexit=0
+tmpt0865t5n.tcl 8.5 dialect=tcl8.5 MATCH orig=('foo\n', '', 0) opt=('foo\n', '', 0) codes=['O100'] optexit=0
+tmpt0865t5n.tcl 8.6 dialect=tcl8.6 MATCH orig=('foo\n', '', 0) opt=('foo\n', '', 0) codes=['O100'] optexit=0
+tmpt0865t5n.tcl 9.0 dialect=tcl9.0 MATCH orig=('foo\n', '', 0) opt=('foo\n', '', 0) codes=['O100'] optexit=0
+tmpt0865t5n.tcl 9.1 dialect=tcl9.1 MATCH orig=('foo\n', '', 0) opt=('foo\n', '', 0) codes=['O100'] optexit=0
+top.tcl 8.4 dialect=tcl8.4 MATCH orig=('', 'bad index "bogus": must be integer or end?-integer?', 1) opt=('', 'bad index "bogus": must be integer or end?-integer?', 1) codes=['O100', 'O102', 'O109'] optexit=0
+top.tcl 8.5 dialect=tcl8.5 MATCH orig=('', 'bad index "bogus": must be integer?[+-]integer? or end?[+-]integer?', 1) opt=('', 'bad index "bogus": must be integer?[+-]integer? or end?[+-]integer?', 1) codes=['O100', 'O102', 'O109'] optexit=0
+top.tcl 8.6 dialect=tcl8.6 MATCH orig=('', 'bad index "bogus": must be integer?[+-]integer? or end?[+-]integer?', 1) opt=('', 'bad index "bogus": must be integer?[+-]integer? or end?[+-]integer?', 1) codes=['O100', 'O102', 'O109'] optexit=0
+top.tcl 9.0 dialect=tcl9.0 MATCH orig=('', 'bad index "bogus": must be integer?[+-]integer? or end?[+-]integer?', 1) opt=('', 'bad index "bogus": must be integer?[+-]integer? or end?[+-]integer?', 1) codes=['O100', 'O102', 'O109'] optexit=0
+top.tcl 9.1 dialect=tcl9.1 MATCH orig=('', 'bad index "bogus": must be integer?[+-]integer? or end?[+-]integer?', 1) opt=('', 'bad index "bogus": must be integer?[+-]integer? or end?[+-]integer?', 1) codes=['O100', 'O102', 'O109'] optexit=0
+unset.tcl 8.4 dialect=tcl8.4 MATCH orig=('', 'can\'t read "undefined": no such variable', 1) opt=('', 'can\'t read "undefined": no such variable', 1) codes=[] optexit=0
+unset.tcl 8.5 dialect=tcl8.5 MATCH orig=('', 'can\'t read "undefined": no such variable', 1) opt=('', 'can\'t read "undefined": no such variable', 1) codes=[] optexit=0
+unset.tcl 8.6 dialect=tcl8.6 MATCH orig=('', 'can\'t read "undefined": no such variable', 1) opt=('', 'can\'t read "undefined": no such variable', 1) codes=[] optexit=0
+unset.tcl 9.0 dialect=tcl9.0 MATCH orig=('', 'can\'t read "undefined": no such variable', 1) opt=('', 'can\'t read "undefined": no such variable', 1) codes=[] optexit=0
+unset.tcl 9.1 dialect=tcl9.1 MATCH orig=('', 'can\'t read "undefined": no such variable', 1) opt=('', 'can\'t read "undefined": no such variable', 1) codes=[] optexit=0
+unsetparam.tcl 8.4 dialect=tcl8.4 MATCH orig=('', 'can\'t read "a": no such variable', 1) opt=('', 'can\'t read "a": no such variable', 1) codes=[] optexit=0
+unsetparam.tcl 8.5 dialect=tcl8.5 MATCH orig=('', 'can\'t read "a": no such variable', 1) opt=('', 'can\'t read "a": no such variable', 1) codes=[] optexit=0
+unsetparam.tcl 8.6 dialect=tcl8.6 MATCH orig=('', 'can\'t read "a": no such variable', 1) opt=('', 'can\'t read "a": no such variable', 1) codes=[] optexit=0
+unsetparam.tcl 9.0 dialect=tcl9.0 MATCH orig=('', 'can\'t read "a": no such variable', 1) opt=('', 'can\'t read "a": no such variable', 1) codes=[] optexit=0
+unsetparam.tcl 9.1 dialect=tcl9.1 MATCH orig=('', 'can\'t read "a": no such variable', 1) opt=('', 'can\'t read "a": no such variable', 1) codes=[] optexit=0
+upv1.tcl 8.4 dialect=tcl8.4 MATCH orig=('1\ncan\'t access "::nosuch::n": parent namespace doesn\'t exist\n', '', 0) opt=('1\ncan\'t access "::nosuch::n": parent namespace doesn\'t exist\n', '', 0) codes=['O100', 'O126'] optexit=0
+upv1.tcl 8.5 dialect=tcl8.5 MATCH orig=('1\ncan\'t access "::nosuch::n": parent namespace doesn\'t exist\n', '', 0) opt=('1\ncan\'t access "::nosuch::n": parent namespace doesn\'t exist\n', '', 0) codes=['O100', 'O126'] optexit=0
+upv1.tcl 8.6 dialect=tcl8.6 MATCH orig=('1\ncan\'t access "::nosuch::n": parent namespace doesn\'t exist\n', '', 0) opt=('1\ncan\'t access "::nosuch::n": parent namespace doesn\'t exist\n', '', 0) codes=['O100', 'O126'] optexit=0
+upv1.tcl 9.0 dialect=tcl9.0 MATCH orig=('1\ncan\'t access "::nosuch::n": parent namespace doesn\'t exist\n', '', 0) opt=('1\ncan\'t access "::nosuch::n": parent namespace doesn\'t exist\n', '', 0) codes=['O100', 'O126'] optexit=0
+upv1.tcl 9.1 dialect=tcl9.1 MATCH orig=('1\ncan\'t access "::nosuch::n": parent namespace doesn\'t exist\n', '', 0) opt=('1\ncan\'t access "::nosuch::n": parent namespace doesn\'t exist\n', '', 0) codes=['O100', 'O126'] optexit=0
+upv2.tcl 8.4 dialect=tcl8.4 MATCH orig=('1\nvariable "v" already exists\n', '', 0) opt=('1\nvariable "v" already exists\n', '', 0) codes=['O100'] optexit=0
+upv2.tcl 8.5 dialect=tcl8.5 MATCH orig=('1\nvariable "v" already exists\n', '', 0) opt=('1\nvariable "v" already exists\n', '', 0) codes=['O100'] optexit=0
+upv2.tcl 8.6 dialect=tcl8.6 MATCH orig=('1\nvariable "v" already exists\n', '', 0) opt=('1\nvariable "v" already exists\n', '', 0) codes=['O100'] optexit=0
+upv2.tcl 9.0 dialect=tcl9.0 MATCH orig=('1\nvariable "v" already exists\n', '', 0) opt=('1\nvariable "v" already exists\n', '', 0) codes=['O100'] optexit=0
+upv2.tcl 9.1 dialect=tcl9.1 MATCH orig=('1\nvariable "v" already exists\n', '', 0) opt=('1\nvariable "v" already exists\n', '', 0) codes=['O100'] optexit=0
+upv3.tcl 8.4 dialect=tcl8.4 MATCH orig=('1\ncan\'t read "v": no such variable\n', '', 0) opt=('1\ncan\'t read "v": no such variable\n', '', 0) codes=['O100'] optexit=0
+upv3.tcl 8.5 dialect=tcl8.5 MATCH orig=('1\n0\n\n', '', 0) opt=('1\n0\n\n', '', 0) codes=['O100'] optexit=0
+upv3.tcl 8.6 dialect=tcl8.6 MATCH orig=('1\n0\n\n', '', 0) opt=('1\n0\n\n', '', 0) codes=['O100'] optexit=0
+upv3.tcl 9.0 dialect=tcl9.0 MATCH orig=('1\n0\n\n', '', 0) opt=('1\n0\n\n', '', 0) codes=['O100'] optexit=0
+upv3.tcl 9.1 dialect=tcl9.1 MATCH orig=('1\n0\n\n', '', 0) opt=('1\n0\n\n', '', 0) codes=['O100'] optexit=0
+upv4.tcl 8.4 dialect=tcl8.4 MATCH orig=('1\ncan\'t read "v(1)": no such variable\n', '', 0) opt=('1\ncan\'t read "v(1)": no such variable\n', '', 0) codes=['O100'] optexit=0
+upv4.tcl 8.5 dialect=tcl8.5 MATCH orig=('1\nbad variable name "v(1)": can\'t create a scalar variable that looks like an array element\n', '', 0) opt=('1\nbad variable name "v(1)": can\'t create a scalar variable that looks like an array element\n', '', 0) codes=['O100'] optexit=0
+upv4.tcl 8.6 dialect=tcl8.6 MATCH orig=('1\nbad variable name "v(1)": can\'t create a scalar variable that looks like an array element\n', '', 0) opt=('1\nbad variable name "v(1)": can\'t create a scalar variable that looks like an array element\n', '', 0) codes=['O100'] optexit=0
+upv4.tcl 9.0 dialect=tcl9.0 MATCH orig=('1\nbad variable name "v(1)": can\'t create a scalar variable that looks like an array element\n', '', 0) opt=('1\nbad variable name "v(1)": can\'t create a scalar variable that looks like an array element\n', '', 0) codes=['O100'] optexit=0
+upv4.tcl 9.1 dialect=tcl9.1 MATCH orig=('1\nbad variable name "v(1)": can\'t create a scalar variable that looks like an array element\n', '', 0) opt=('1\nbad variable name "v(1)": can\'t create a scalar variable that looks like an array element\n', '', 0) codes=['O100'] optexit=0
+upv5.tcl 8.4 dialect=tcl8.4 MATCH orig=('2\n', '', 0) opt=('2\n', '', 0) codes=['O100', 'O103'] optexit=0
+upv5.tcl 8.5 dialect=tcl8.5 MATCH orig=('2\n', '', 0) opt=('2\n', '', 0) codes=['O100', 'O103'] optexit=0
+upv5.tcl 8.6 dialect=tcl8.6 MATCH orig=('2\n', '', 0) opt=('2\n', '', 0) codes=['O100', 'O103'] optexit=0
+upv5.tcl 9.0 dialect=tcl9.0 MATCH orig=('2\n', '', 0) opt=('2\n', '', 0) codes=['O100', 'O103'] optexit=0
+upv5.tcl 9.1 dialect=tcl9.1 MATCH orig=('2\n', '', 0) opt=('2\n', '', 0) codes=['O100', 'O103'] optexit=0
+upv6.tcl 8.4 dialect=tcl8.4 MATCH orig=('1\nvariable "v" already exists\n', '', 0) opt=('1\nvariable "v" already exists\n', '', 0) codes=[] optexit=0
+upv6.tcl 8.5 dialect=tcl8.5 MATCH orig=('1\nvariable "v" already exists\n', '', 0) opt=('1\nvariable "v" already exists\n', '', 0) codes=[] optexit=0
+upv6.tcl 8.6 dialect=tcl8.6 MATCH orig=('1\nvariable "v" already exists\n', '', 0) opt=('1\nvariable "v" already exists\n', '', 0) codes=[] optexit=0
+upv6.tcl 9.0 dialect=tcl9.0 MATCH orig=('1\nvariable "v" already exists\n', '', 0) opt=('1\nvariable "v" already exists\n', '', 0) codes=[] optexit=0
+upv6.tcl 9.1 dialect=tcl9.1 MATCH orig=('1\nvariable "v" already exists\n', '', 0) opt=('1\nvariable "v" already exists\n', '', 0) codes=[] optexit=0
+upv7.tcl 8.4 dialect=tcl8.4 MATCH orig=('', 'variable "v" already exists', 1) opt=('', 'variable "v" already exists', 1) codes=['O100'] optexit=0
+upv7.tcl 8.5 dialect=tcl8.5 MATCH orig=('', 'variable "v" already exists', 1) opt=('', 'variable "v" already exists', 1) codes=['O100'] optexit=0
+upv7.tcl 8.6 dialect=tcl8.6 MATCH orig=('', 'variable "v" already exists', 1) opt=('', 'variable "v" already exists', 1) codes=['O100'] optexit=0
+upv7.tcl 9.0 dialect=tcl9.0 MATCH orig=('', 'variable "v" already exists', 1) opt=('', 'variable "v" already exists', 1) codes=['O100'] optexit=0
+upv7.tcl 9.1 dialect=tcl9.1 MATCH orig=('', 'variable "v" already exists', 1) opt=('', 'variable "v" already exists', 1) codes=['O100'] optexit=0

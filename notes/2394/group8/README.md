@@ -46,3 +46,15 @@ rewrite compared with the original on every pinned tclsh). Red on the base: `red
 
 See the PR body for exact commands. Suites: `TCL_LSP_REQUIRE_TCLSH=all cargo test -p tcl-compiler --no-fail-fast`
 (EXIT 0), then `-p tcl-cli`.
+
+## Restacked on #2390 (2026-12-09)
+
+`returns_from_a_substitution` (the `[return` prefix test in `optimiser/propagation.rs`) is replaced by #2390's
+per-statement proof plus these completion checks, so the branch is #2390's head 3c737848 plus one commit, 85ad0e0e
+(force-with-lease over the unreviewed 3f682f21; no PR existed). `prior` and `qualified` now match:
+`fix-stacked-optdiff.txt` (all 11 MATCH on 8.4–9.1). #2390's 53-program set: `corpus53-stacked-optdiff.txt`, 49 MATCH;
+DIFF only C147 ×3 (adj2, o100q3, o100q4) and #2134 ×1 (ret5).
+
+Gates on 85ad0e0e: `TCL_LSP_REQUIRE_TCLSH=all cargo test -p tcl-compiler --no-fail-fast` EXIT 0 (10525 ok),
+`TCL_LSP_REQUIRE_TCLSH=all cargo test -p tcl-cli --no-fail-fast` EXIT 0 (350 ok), `make rust-check` EXIT 0
+(`rust-check.log`), `make prep-pr` EXIT 0 (`prep-pr.log`). PR #2839 (`pr-body.md`).
