@@ -317,6 +317,13 @@ fn w105_reaches_bodies_written_inside_a_command_substitution() {
 }
 
 #[test]
+fn w105_inside_a_substitution_follows_a_rebound_head() {
+    let source =
+        "proc eval {s} {return $s}\nset x world\nset s [eval \"hello $x\"]\neval \"hello $x\"\n";
+    assert_eq!(w105_lines(source), Vec::<usize>::new());
+}
+
+#[test]
 fn w105_fix_inside_a_command_substitution_wraps_the_body_word() {
     assert_eq!(
         w105_fixed("set s [eval \"puts $x\"]\n"),

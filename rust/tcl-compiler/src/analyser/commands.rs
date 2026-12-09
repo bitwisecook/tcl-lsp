@@ -4383,11 +4383,25 @@ impl Analyser {
     /// ([`Self::dispatch_body_arguments`]) checks: the surface's
     /// `ArgRole::Body` indices, or only the first of a concatenating script.
     /// A command whose hook or definition handler owns its body walk at top
-    /// level is skipped here as it is there.
+    /// level, or whose head a user definition rebound, is skipped here as it
+    /// is there.
     fn emit_substitution_w105(&mut self, seg: &SegmentedCommand) {
-        let (Some(registry), Some(cmd_name)) = (self.registry.clone(), seg.texts.first()) else {
+        let (Some(registry), Some(head), Some(head_tok)) =
+            (self.registry.clone(), seg.texts.first(), seg.argv.first())
+        else {
             return;
         };
+        // The registry name the head resolves to here, as the top-level walk
+        // reads it: a user `proc eval` has no builtin body roles.
+        let resolved = self
+            .head_identities
+            .head_words(head, head_tok.span.start())
+            .resolved
+            .to_owned();
+        let cmd_name = resolved.as_str();
+        if cmd_name.is_empty() {
+            return;
+        }
         let args = seg.texts.get(1..).unwrap_or(&[]);
         let arg_tokens = seg.argv.get(1..).unwrap_or(&[]);
         let arg_single = seg.single_token_word.get(1..).unwrap_or(&[]);
