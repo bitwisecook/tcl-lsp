@@ -1091,20 +1091,26 @@ impl Analyser {
                     // pattern — so two unrelated `set VAR [interp create
                     // -safe]` call sites never collide just because they
                     // wrote the same variable name.
-                    let key = match path {
-                        Some(tcl_registry::TransitionSubject::Literal(p)) => {
-                            self.qualified_interp_key(&p)
-                        }
-                        _ => self.mint_synthetic_offset_name("@autoname@", value_tok.span.start()),
-                    };
-                    self.interpreters.insert(
-                        key.clone(),
-                        super::state::InterpState {
-                            safe,
-                            ..Default::default()
-                        },
-                    );
-                    self.set_interp_var_binding(name, key, scope_path);
+                    let site = value_tok.span.start();
+                    let body_site = self.scope_path_in_proc_body(scope_path).then_some(site);
+                    if let Some(tcl_registry::TransitionSubject::Literal(p)) = path {
+                        let key = self.qualified_interp_key(&p);
+                        self.record_interp_creation(key.clone(), safe, body_site);
+                        self.set_interp_var_binding(name, key, scope_path);
+                    } else {
+                        // An auto-generated name only this binding can reach:
+                        // no literal `interp eval` names it.
+                        let key = self.mint_synthetic_offset_name("@autoname@", site);
+                        self.interpreters.insert(
+                            key.clone(),
+                            super::state::InterpState {
+                                safe,
+                                load_time: body_site.is_none(),
+                                ..Default::default()
+                            },
+                        );
+                        self.set_interp_var_binding(name, key, scope_path);
+                    }
                 }
             }
         } else if single
@@ -3341,30 +3347,24 @@ impl Analyser {
         let key = resolved_dynamic
             .clone()
             .unwrap_or_else(|| self.qualified_interp_key(&args[1]));
-        if literal_path || resolved_dynamic.is_some() {
-            // Interpreter existence: evaluating into a
-            // known-but-never-created child raises `could not find
-            // interpreter` at run time.  Abstains when any interp operation
-            // in the file used a dynamic, *unresolvable* path (existence
-            // then unknowable).
-            if !self.interpreters.contains_key(&key)
-                && !self.dynamic_interp_ops
-                && !self.possible_interp_creates.contains(&key)
-                && let Some(tok) = arg_tokens.get(1)
-            {
-                self.result
-                    .diagnostics
-                    .push(crate::analyser::types::Diagnostic::new(
-                        tcl_core_types::DiagCode::W140,
-                        tok.span,
-                        format!(
-                            "interpreter '{}' is never created in this file — \
-                         `interp eval` will raise `could not find interpreter`",
-                            args[1]
-                        ),
-                        super::types::Severity::Warning,
-                    ));
-            }
+        // Interpreter existence: evaluating into a child nothing created
+        // raises `could not find interpreter` at run time. A load-time eval
+        // can count only on a load-time creation the walk has already met;
+        // anything else waits for `flush_w140_diagnostics`.
+        let in_body = self.scope_path_in_proc_body(scope_path);
+        if (literal_path || resolved_dynamic.is_some())
+            && !self
+                .interpreters
+                .get(&key)
+                .is_some_and(|state| in_body || state.load_time)
+            && let Some(tok) = arg_tokens.get(1)
+        {
+            self.pending_w140.push(super::state::PendingInterpEval {
+                key: key.clone(),
+                path: args[1].clone(),
+                span: tok.span,
+                in_body,
+            });
         }
         // Multiple script words concatenate at run time (`Tcl_ConcatObj`),
         // so commands can span word boundaries — no per-word walk is sound.
@@ -3644,21 +3644,49 @@ impl Analyser {
     ///
     /// Dispatched via [`tcl_registry::hooks::AnalyserHookId::InterpCreate`],
     /// with the transitions the call states over its source words.
-    pub fn handle_interp_create_command(&mut self, transitions: &tcl_registry::StateTransitions) {
+    pub fn handle_interp_create_command(
+        &mut self,
+        transitions: &tcl_registry::StateTransitions,
+        body_site: Option<u32>,
+    ) {
         match created_interpreter(transitions) {
             Some((Some(tcl_registry::TransitionSubject::Literal(path)), safe)) => {
-                let state = super::state::InterpState {
-                    safe,
-                    ..Default::default()
-                };
                 let key = self.qualified_interp_key(&path);
-                self.interpreters.insert(key, state);
+                self.record_interp_creation(key, safe, body_site);
             }
             Some((Some(tcl_registry::TransitionSubject::Unknown { .. }), _)) => {
                 self.dynamic_interp_ops = true;
             }
             Some((None, _)) | None => {}
         }
+    }
+
+    /// Record a fresh child interpreter at `key`, created at `body_site` in a
+    /// procedure or method body, or at load time when `None`. An interpreter
+    /// a load-time creation already made stays load-time when a body
+    /// re-creates it.
+    fn record_interp_creation(&mut self, key: String, safe: bool, body_site: Option<u32>) {
+        let load_time = match body_site {
+            None => true,
+            Some(site) => {
+                self.possible_interp_creates
+                    .entry(key.clone())
+                    .or_default()
+                    .push(site);
+                self.interpreters
+                    .get(&key)
+                    .is_some_and(|state| state.load_time)
+            }
+        };
+        self.created_interp_keys.insert(key.clone());
+        self.interpreters.insert(
+            key,
+            super::state::InterpState {
+                safe,
+                load_time,
+                ..Default::default()
+            },
+        );
     }
 
     /// Handle `interp delete ?path ...?` — remove the recorded state and
@@ -5592,6 +5620,7 @@ impl Analyser {
                         .entry(new_interp_key.clone())
                         .or_insert(0) += 1;
                 }
+                self.created_interp_keys.insert(new_interp_key.clone());
                 self.interpreters.insert(new_interp_key, state);
             }
         }
