@@ -47,7 +47,7 @@ use crate::analyser::utils::param_name_spans;
 use crate::compilation_unit::ExistencePoint;
 use crate::depth_guard::MAX_EXPR_NODE_DEPTH;
 use crate::expr_ast::ExprNode;
-use crate::unseen_effects::UnseenView;
+use crate::unseen_effects::{Policy, UnseenView};
 
 mod same_frame_links;
 
@@ -647,7 +647,7 @@ file; this call falls through to the 'unknown' handler."
         // A dynamic read (`[set $name]`, `subst $tmpl`) can observe *any*
         // store, so "this assignment is never read" is unprovable anywhere in
         // the function.  Abstain toward silence.
-        if fu.dynamic_names.reads {
+        if fu.unseen_effects.view(Policy::Lenient).may_read_by_name() {
             return;
         }
         let hidden_reads = self.substitution_hidden_reads(fu);
@@ -955,7 +955,7 @@ file; this call falls through to the 'unknown' handler."
         // A dynamic read (`foreach v [info locals] {… [set $v] …}`) reaches
         // every local by a name no literal `$x` token spells, so "set but
         // never used" is unprovable.  Abstain toward silence.
-        if fu.dynamic_names.reads {
+        if fu.unseen_effects.view(Policy::Lenient).may_read_by_name() {
             return;
         }
         // W211 is a per-variable verdict ("the variable is set but never
