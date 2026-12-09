@@ -308,7 +308,44 @@ pub const DIR_ENV: &str = "TCL_LSP_SPEC_CACHE_DIR";
 /// `unsafe`. So the test seam is a plain mutex rather than an environment
 /// mutation — which is the better seam anyway, since it is scoped to the
 /// process rather than inherited by every child it spawns.
-static OVERRIDE: std::sync::Mutex<Option<(PathBuf, bool)>> = std::sync::Mutex::new(None);
+#[cfg(not(test))]
+mod redirect {
+    use std::path::PathBuf;
+
+    static OVERRIDE: std::sync::Mutex<Option<(PathBuf, bool)>> = std::sync::Mutex::new(None);
+
+    pub(super) fn set(target: Option<(PathBuf, bool)>) {
+        if let Ok(mut guard) = OVERRIDE.lock() {
+            *guard = target;
+        }
+    }
+
+    pub(super) fn read<T>(read: impl Fn(&(PathBuf, bool)) -> T) -> Option<T> {
+        OVERRIDE.lock().ok()?.as_ref().map(read)
+    }
+}
+
+/// In this crate's unit tests the override belongs to the thread that set it.
+/// A test on another thread then keeps the default-off cache of [`disabled`],
+/// so a load that misses [`REDIRECT_LOCK`] cannot write into the directory a
+/// redirected test is counting.
+#[cfg(test)]
+mod redirect {
+    use std::cell::RefCell;
+    use std::path::PathBuf;
+
+    thread_local! {
+        static OVERRIDE: RefCell<Option<(PathBuf, bool)>> = const { RefCell::new(None) };
+    }
+
+    pub(super) fn set(target: Option<(PathBuf, bool)>) {
+        OVERRIDE.with_borrow_mut(|slot| *slot = target);
+    }
+
+    pub(super) fn read<T>(read: impl Fn(&(PathBuf, bool)) -> T) -> Option<T> {
+        OVERRIDE.with_borrow(|slot| slot.as_ref().map(read))
+    }
+}
 
 /// Serialises every test that touches the process-global cache directory —
 /// the ones in this module that *swap* it, and the ones elsewhere in the crate
@@ -332,13 +369,11 @@ pub(crate) fn cache_guard() -> std::sync::MutexGuard<'static, ()> {
 /// Public because the LSP server's end-to-end tests need a cache that is
 /// private to the test run; production configuration goes through [`DIR_ENV`].
 pub fn redirect_for_test(target: Option<(PathBuf, bool)>) {
-    if let Ok(mut guard) = OVERRIDE.lock() {
-        *guard = target;
-    }
+    redirect::set(target);
 }
 
 fn override_of<T>(read: impl Fn(&(PathBuf, bool)) -> T) -> Option<T> {
-    OVERRIDE.lock().ok()?.as_ref().map(read)
+    redirect::read(read)
 }
 
 /// The on-disk format version. Bumped when the byte layout below changes; an
@@ -438,8 +473,14 @@ fn entry_path(key: u64) -> PathBuf {
     dir().join(&hex[..2]).join(format!("{hex}.pack"))
 }
 
+/// Whether the disk tier is off.
+///
+/// A unit test of this crate that has not redirected the cache writes nothing:
+/// it owns no directory, and the developer's cache is not its to fill (#2302,
+/// #2547). A test that exercises the disk tier redirects it to a directory it
+/// removes.
 fn disabled() -> bool {
-    override_of(|(_, off)| *off).unwrap_or(false)
+    override_of(|(_, off)| *off).unwrap_or(cfg!(test))
         || std::env::var_os(DISABLE_ENV).is_some_and(|v| v == "1")
 }
 
@@ -1171,6 +1212,24 @@ speclib mylib 1 {
             "the cache never changes what a load produces"
         );
         assert_eq!(cache.entries().len(), 1, "a warm load rewrites nothing");
+    }
+
+    /// A redirect is the redirecting test's own: a load on another thread that
+    /// holds no lock writes nothing into its directory.
+    #[cfg(not(target_family = "wasm"))]
+    #[test]
+    fn a_load_on_another_thread_stays_out_of_a_redirected_cache() {
+        let _guard = LOCK
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let cache = CacheDir::new("other-thread");
+        std::thread::spawn(|| evaluate_pack_cached(SOURCE, Tier::Bundled, WorkspaceTrust::Trusted))
+            .join()
+            .expect("load on another thread");
+        assert!(cache.entries().is_empty(), "{:?}", cache.entries());
+        forget_snapshots();
+        let _ = evaluate_pack_cached(SOURCE, Tier::Bundled, WorkspaceTrust::Trusted);
+        assert_eq!(cache.entries().len(), 1, "the redirecting thread's load");
     }
 
     #[cfg(not(target_family = "wasm"))]

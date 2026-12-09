@@ -32,12 +32,15 @@ terminate. It reports **`W241`** in these cases:
   reported, however the word that holds it is written: `if {$i < 0} break`
   and `if {$i < 0} "break"` leave the loop as `if {$i < 0} {break}` does.
 - A loop whose counter cannot reach its bound. The condition compares the
-  counter with a literal (`$v OP N`), and every pass adds the same literal
-  step: a `for`'s step script `incr v STEP`, or the one `incr v STEP` at the
-  top level of a `while` body. The counter starts at the value the analyser
-  proves it holds when the loop is reached, after a `for`'s start script —
-  `for {set i 5} …`, `set start 5; for {set i $start} …` and `set i 5;
-  while {$i < 10} {incr i -1}` all start at 5:
+  counter with a bound (`$v OP N`), and every pass adds the same step: a
+  `for`'s step script `incr v STEP`, or the one `incr v STEP` at the top level
+  of a `while` body. The bound and the step are literals, or variables nothing
+  in the loop writes, read as the integers the analyser proves they hold when
+  the loop is reached — `set n 10; while {$i < $n} {incr i -1}` and `set s -1;
+  while {$i < 10} {incr i $s}` read as the literal forms. The counter starts at
+  the value the analyser proves it holds when the loop is reached, after a
+  `for`'s start script — `for {set i 5} …`, `set start 5; for {set i $start} …`
+  and `set i 5; while {$i < 10} {incr i -1}` all start at 5:
   - `incr v 0` — the counter never changes.
   - The counter moves *away* from the bound (`$v < N` with a
     negative step, `$v > N` with a positive step).

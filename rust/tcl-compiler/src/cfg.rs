@@ -208,6 +208,11 @@ pub struct ConditionOwner {
     /// condition that is one literal constant never runs (`TclCompileIfCmd`,
     /// `TclCompileWhileCmd`); `TclCompileForCmd` compiles every clause.
     pub skips_constant_dead_script: bool,
+    /// Whether the lowering proved the condition true on entry to a `for`
+    /// and rotated the loop: the entry test is then a synthetic guard with
+    /// no span, and the branch bearing this condition's span is the test
+    /// after the step, so a fact decided there holds only after a pass.
+    pub true_at_entry: bool,
 }
 
 /// Source site and Tcl error context for a command body flattened into a CFG.
@@ -339,6 +344,10 @@ pub struct Function {
     /// procedure body. Like C Tcl's `CompileEnv.procPtr == NULL`, the role is
     /// structural, so a procedure named `::top` keeps its procedure role.
     pub top_level: bool,
+    /// Whether this body runs in the global frame with `::` current, where a
+    /// bare `x` and `::x` name one variable: a top-level script in the root
+    /// namespace, not a procedure body analysed as one (#2305).
+    pub(crate) root_frame: bool,
     /// Id of the entry block.
     pub entry: BlockId,
     /// All blocks in the function, keyed by block id.
@@ -461,6 +470,7 @@ impl Function {
         let mut f = Self {
             name: name.into(),
             top_level: false,
+            root_frame: false,
             entry: BlockId(0),
             blocks: HashMap::new(),
             loop_nodes: HashMap::new(),

@@ -59,12 +59,21 @@ check on it is never folded. When existence is statically provable the check
 folds to a constant and is reported as
 [`I230`](kcs-diagnostic-i230-constant-existence-check.md) instead.
 
-The same narrowing applies to the `info vars` / `info locals` membership
-idioms for a single exact name — `[info vars X] ne ""`,
-`[llength [info vars X]]`, `[lsearch [info vars] X] > -1` — and to
-`catch {set _ $X}`, whose no-error branch proves `$X` was readable.
-`info globals` is not used: it proves the *global* exists, not the bare-`$X`
-local. Glob patterns are not statically decidable.
+Only `info exists` and `array exists` narrow. The membership idioms —
+`[info vars X] ne ""`, `[llength [info vars X]]`,
+`[lsearch [info vars] X] > -1`, `[info locals X] ne ""` — and
+`![catch {set _ $X}]` are not read as existence checks, so a read they guard
+is still flagged when an earlier path can leave `X` unset:
+
+```tcl
+proc p {c} {
+    if {$c} { set x 1 }
+    if {[info vars x] ne ""} { puts $x }   ;# W210 — write [info exists x]
+}
+```
+
+Write `[info exists X]` instead; unlike `info vars`, it takes the name
+literally rather than as a glob pattern.
 
 ## Braces are not substitution
 
@@ -202,6 +211,23 @@ proc f {s} {
 
 Without the `set a before` line first, `$a` is still flagged: a no-match
 preserves whatever was there, and an unset variable stays unset.
+
+## A `dict with` or `dict update` body sees the keys the dictionary holds then
+
+`dict with d {…}` sets a variable for each key `d` holds when the command
+runs, and `dict update` sets each variable whose key `d` holds then. A
+`dict unset` or `dict set` before the command counts:
+
+```tcl
+proc f {} {
+    set d {a 1}
+    dict unset d a
+    dict with d {puts $a}    ;# flagged — d no longer holds a
+}
+```
+
+When the analyser cannot tell what the dictionary holds, such as a
+dictionary passed in as an argument, reads in the body are not flagged.
 
 ## Computed variable names silence the check
 

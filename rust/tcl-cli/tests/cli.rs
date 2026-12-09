@@ -1373,6 +1373,36 @@ fn diag_reports_an_lset_at_the_length_only_before_8_6() {
     }
 }
 
+/// `open` runs a command only for a fileName that begins with `|`, which a
+/// `[file normalize]` result, or a literal relative name joined onto one,
+/// cannot carry from Tcl 8.5 on, so neither W103 nor T100 reports it there.
+/// Tcl 8.4 expands `~` from `HOME` while normalising, so both stay on, as
+/// they do for a path joined onto the raw argument or one passed through a
+/// user proc that replaced `file`.
+#[test]
+fn diag_trusts_a_normalised_open_path_from_8_5() {
+    let normalised = "set d [file normalize [lindex $argv 0]]\nset f [open [file join $d out.txt] w]\nclose $f\n";
+    let raw = "set d [lindex $argv 0]\nset f [open [file join $d out.txt] w]\nclose $f\n";
+    let replaced = "proc file {sub path} {return $path}\nset f [open [file normalize [lindex $argv 0]] w]\nclose $f\n";
+    for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
+        for (source, reported) in [
+            (normalised, dialect == "tcl8.4"),
+            (raw, true),
+            (replaced, true),
+        ] {
+            let messages =
+                diag_messages(&["diag", "--json", "--dialect", dialect, "--source", source]);
+            for code in ["W103 ", "T100 "] {
+                assert_eq!(
+                    messages.iter().any(|message| message.starts_with(code)),
+                    reported,
+                    "{dialect} {code}for {source:?}: {messages:?}"
+                );
+            }
+        }
+    }
+}
+
 /// The transform verbs auto-detect a document's dialect, so an iRule folds
 /// the same with and without an explicit `--dialect`.
 ///
@@ -1483,6 +1513,86 @@ fn opt_does_not_fold_a_store_across_a_file_boundary() {
         !out.contains("O109"),
         "the old path eliminated the store as a dead store once the fold \
          made it look unused: {out}"
+    );
+}
+
+/// Regression for #2366: `tcl opt` builds each pass's unit from the stub
+/// declarations `tcl diag` reads — the inline block and, for a file input, the
+/// nearest `<dialect>.tcl.stubs` sidecar — so a `-frame own` stub keeps the
+/// local a later branch folds on.
+#[test]
+fn opt_reads_the_document_stub_declarations_diag_reads() {
+    let body = "proc p {} {\n    set g 5\n    db_query {select 1}\n    \
+                if {$g == 5} {puts five} else {puts other}\n}\np\n";
+    let block = |flags: &str| {
+        format!(
+            "# tcl-lsp: stubs-begin\n# tcl-lsp: stub db_query {{sql}}{flags}\n\
+             # tcl-lsp: stubs-end\n{body}"
+        )
+    };
+    let folds = |text: &str| text.contains("puts five") && !text.contains("puts other");
+    for dialect in ["tcl8.6", "tcl9.0"] {
+        let exact = block(" -frame own");
+        let diag = String::from_utf8(run_tcl_allow_failure(&[
+            "diag",
+            "--source",
+            &exact,
+            "--dialect",
+            dialect,
+        ]))
+        .expect("utf-8 output");
+        assert!(diag.contains("I230"), "{diag}");
+        let opt = |source: &str| {
+            String::from_utf8(run_tcl(&[
+                "opt",
+                "--source",
+                source,
+                "--dialect",
+                dialect,
+                "--profile",
+                "full",
+            ]))
+            .expect("utf-8 output")
+        };
+        let out = opt(&exact);
+        assert!(folds(&out), "{out}");
+        let out = opt(&block(""));
+        assert!(
+            !folds(&out),
+            "a stub that states no frame still widens: {out}"
+        );
+    }
+
+    let scratch = Scratch::new("opt-stub-sidecar");
+    scratch.write("tcl9.0.tcl.stubs", "stub db_query {sql} -frame caller\n");
+    scratch.write(
+        "nested/tcl9.0.tcl.stubs",
+        "stub db_query {sql} -frame own\n",
+    );
+    scratch.write("nested/case.tcl", body);
+    let args = [
+        "opt",
+        "--dialect",
+        "tcl9.0",
+        "--profile",
+        "full",
+        "nested/case.tcl",
+    ];
+    let run = |args: &[&str]| {
+        let output = run_tcl_in(&scratch.0, args);
+        assert!(output.status.success(), "{output:?}");
+        String::from_utf8(output.stdout).expect("utf-8 output")
+    };
+    let out = run(&args);
+    assert!(
+        folds(&out),
+        "the nearest sidecar states its own frame: {out}"
+    );
+    scratch.write("nested/case.tcl", &block(" -frame caller"));
+    let out = run(&args);
+    assert!(
+        !folds(&out),
+        "the inline declaration wins over the sidecar: {out}"
     );
 }
 
@@ -1907,6 +2017,41 @@ fn diag_dict_with_counts_its_dictionary_as_used() {
     }
 }
 
+/// A dictionary body binds the keys its dictionary holds when it runs, after
+/// any `dict unset` or `dict set` before it. Pinned Tcl 8.5–9.1 raise `can't
+/// read` for each W210 case and run the others (#2246).
+#[test]
+fn diag_dict_body_binds_the_keys_its_dictionary_holds_when_it_runs() {
+    let w210_lines = |source: &str| -> Vec<u64> {
+        tcl_diag_rows("dict-body-keys", source)
+            .into_iter()
+            .filter_map(|(code, line)| (code == "W210").then_some(line))
+            .collect()
+    };
+    let top_level = "set d {a 1}\ndict unset d a\ndict with d {puts $a}\n";
+    assert_eq!(w210_lines(top_level), [3], "{top_level}");
+    for (update, body, warns) in [
+        ("dict unset d a", "dict with d {puts $a}", true),
+        (
+            "::tcl::dict::unset d a",
+            "::tcl::dict::with d {puts $a}",
+            true,
+        ),
+        ("dict unset d a", "dict update d a v {puts $v}", true),
+        ("dict set d b 2", "dict with d {puts \"$a $b\"}", false),
+        (
+            "dict set d b 2",
+            "::tcl::dict::update d b v {puts $v}",
+            false,
+        ),
+    ] {
+        let source =
+            format!("proc p {{}} {{\n    set d {{a 1}}\n    {update}\n    {body}\n}}\np\n");
+        let expected: &[u64] = if warns { &[4] } else { &[] };
+        assert_eq!(w210_lines(&source), expected, "{source}");
+    }
+}
+
 /// The store a `dict with` or `dict update` reads stays live however the
 /// invocation is spelled. Pinned Tcl 8.5–9.1 run every form; deleting the
 /// store made the optimised script fail with `can't read "d"` (#2247).
@@ -2305,6 +2450,29 @@ impl Drop for Scratch {
     fn drop(&mut self) {
         std::fs::remove_dir_all(&self.0).ok();
     }
+}
+
+/// A `tcl` that `cargo test` spawns keeps its compiled packs out of the
+/// developer's cache: cargo's `[env]` names a cache directory in the checkout
+/// (#2547). Without it, one `tcl diag` of a one-line file wrote 7.2 MB of
+/// compiled packs under `$XDG_CACHE_HOME/tcl-lsp/spectcl`.
+#[test]
+fn a_spawned_tcl_keeps_its_pack_cache_out_of_the_user_cache() {
+    let scratch = Scratch::new("user-cache");
+    let source = scratch.write("a.tcl", "puts hi\n");
+    let user_cache = scratch.0.join("cache");
+    let output = tcl()
+        .env("XDG_CACHE_HOME", &user_cache)
+        .args(["diag", source.to_str().expect("utf-8 path")])
+        .output()
+        .expect("failed to spawn tcl binary");
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let packs = user_cache.join("tcl-lsp").join("spectcl");
+    assert!(!packs.exists(), "wrote {}", packs.display());
 }
 
 #[test]
@@ -2929,6 +3097,77 @@ fn opt_keeps_a_store_a_noqa_o109_marks() {
         "the unmarked store goes: {removed}"
     );
     assert!(removed.contains("O109"), "{removed}");
+}
+
+/// A dead or unused store that owns its line takes the whole line with it,
+/// trailing blanks and CRLF included; one sharing its line with another
+/// command or a comment leaves the rest of that line in place (issue #2216).
+#[test]
+fn opt_removes_the_whole_line_of_a_store_that_owns_it() {
+    let scratch = Scratch::new("opt-dse-line");
+    let source = concat!(
+        "proc f {} {\n",
+        "    set p \"again\"   \n",
+        "    set p \"final\"\n",
+        "    return $p\n",
+        "}\n",
+        "proc g {} {\n",
+        "    set q 1\n",
+        "    return 2\n",
+        "}\n",
+        "proc multiline {} {\n",
+        "    set p [\n",
+        "        expr {1 + 2}\n",
+        "    ]\t \n",
+        "    set p final\n",
+        "    return $p\n",
+        "}\n",
+        "proc shared_line {} {\n",
+        "    puts keep; set p again\n",
+        "    set p final\n",
+        "    return $p\n",
+        "}\n",
+        "proc with_comment {} {\n",
+        "    set p again; # keep this comment\n",
+        "    set p final\n",
+        "    return $p\n",
+        "}\n",
+    );
+    let opt = |name: &str, text: &str| {
+        let path = scratch.write(name, text);
+        String::from_utf8(run_tcl(&[
+            "opt",
+            path.to_str().expect("utf-8 path"),
+            "--profile",
+            "full",
+        ]))
+        .expect("utf-8 output")
+    };
+    let rendered = opt("dse.tcl", source);
+    for kept in [
+        "proc f {} {\n    set p \"final\"\n",
+        "proc g {} {\n    return 2\n",
+        "proc multiline {} {\n    set p final\n",
+        "    puts keep; \n    set p final\n",
+        "    ; # keep this comment\n    set p final\n",
+    ] {
+        assert!(rendered.contains(kept), "{kept:?} in {rendered:?}");
+    }
+    assert!(!rendered.contains("again"), "{rendered:?}");
+    assert!(
+        !rendered
+            .lines()
+            .any(|line| !line.is_empty() && line.trim().is_empty()),
+        "no whitespace-only line survives: {rendered:?}"
+    );
+    let crlf = opt(
+        "crlf.tcl",
+        "proc h {} {\r\n    set q 1 \t\r\n    return 2\r\n}\r\n",
+    );
+    assert!(
+        crlf.starts_with("proc h {} {\r\n    return 2\r\n}"),
+        "{crlf:?}"
+    );
 }
 
 /// `tcl opt` writes a tab in a value as a tab, not a run of spaces, when

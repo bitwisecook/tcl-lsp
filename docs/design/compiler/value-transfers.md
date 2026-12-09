@@ -1437,11 +1437,17 @@ document's initial global frame a registry special variable enters
 (`scan_module_global_names`) enters `MayBound`, and the rest enter
 `Unbound`; a `::when::*` handler in iRules enters every cross-event
 variable (`ConnectionScope::cross_event_defs`) as `MayBound`. A `Barrier` or `UpFrame` statement sets every place to
-`MayBound`, as it sets every value to `Overdefined`. A call to a command the
+`MayBound`, as it sets every value to `Overdefined` save the earlier versions
+of a name it defines itself, which no later read reaches. A call to a command the
 module cannot see (`SyntheticMarker::UnseenCall`) sets every place `MayBound`
 from there on, and gives each name live past it a fresh `Overdefined` version,
 because a plain top-level name is the global `::name` and a procedure's local
 is in the reach of a callee that runs `upvar 1`.
+A declaration whose plan links locals (`CommandSemantics::alias_frame`,
+`sharedvar`'s connection cell among them) also states
+`Traits::CREATES_SCOPE_ALIAS`, or `creates_scope_alias` on its subcommand,
+because that is the fact W211, W220 and store elimination read
+(`a_declaration_that_links_a_local_declares_the_alias`, #2413).
 The dynamic-name
 barrier is flow-sensitive here: a dynamic write
 (`DynamicNameBarrier::writes`) turns every `Unbound` place `MayBound`

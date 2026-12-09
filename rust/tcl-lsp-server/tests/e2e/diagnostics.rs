@@ -2052,6 +2052,25 @@ fn puts_tainted_data_has_tight_argument_span() {
     );
 }
 
+/// Tcl sets `argc` to the integer count of `argv`'s words (8.4.20 through
+/// 9.1.0 print 3 for `tclsh x.tcl a b c`), so comparing it is no tainted
+/// numeric read even where `argv`'s words taint the branch's other variables.
+/// The settled publication reads the taint solve with the unit that numbered
+/// its symbols; each document is built afresh (#2243). A tainted `argc` still
+/// warns.
+#[test]
+fn startup_argc_stays_clean_beside_tainted_argv_words() {
+    let mut lsp = Lsp::tcl();
+    let src = "if {$argv0 ne {}} {\n    lassign $argv server user pass\n    if {$argc > 3} {puts big}\n}\n";
+    for _ in 0..12 {
+        let diags = lsp.open_ready(&unique_uri("tcl"), src);
+        assert!(!has_code(&diags, "T100"), "{diags:?}");
+    }
+    let tainted = "set argc [lindex $argv 0]\nif {$argc > 3} {puts big}\n";
+    let diags = lsp.open_ready(&unique_uri("tcl"), tainted);
+    assert!(has_code(&diags, "T100"), "{diags:?}");
+}
+
 // Arity checks apply beyond the builtin registry to same-file proc /
 // `interp alias` / `rename` calls: the call site itself must be checked, not
 // just out-of-range variable references inside the proc body (which fire
@@ -5857,6 +5876,30 @@ fn dict_with_counts_its_dictionary_as_used() {
         } else {
             assert!(hits.is_empty(), "{head}: {diags:?}");
         }
+    }
+}
+
+/// A dictionary body binds the keys its dictionary holds when it runs: a
+/// `dict unset` before it removes one and a `dict set` adds one (#2246).
+#[test]
+fn dict_body_binds_the_keys_its_dictionary_holds_when_it_runs() {
+    for (source, expected) in [
+        (
+            "set d {a 1}\ndict unset d a\ndict with d {puts $a}\n",
+            BTreeSet::from([2]),
+        ),
+        (
+            "proc p {} {\n    set d {a 1}\n    dict unset d a\n    dict update d a v {puts $v}\n}\n",
+            BTreeSet::from([3]),
+        ),
+        (
+            "proc p {} {\n    set d {a 1}\n    dict set d b 2\n    dict with d {puts \"$a $b\"}\n}\n",
+            BTreeSet::new(),
+        ),
+    ] {
+        let mut lsp = Lsp::tcl();
+        let diags = lsp.open_ready(&unique_uri("tcl"), source);
+        assert_eq!(on_line(&diags, "W210"), expected, "{source}: {diags:?}");
     }
 }
 

@@ -868,6 +868,11 @@ pub(super) struct UndefSuppression {
     /// the IR as barrier arguments with no def attached, so a later
     /// `puts $l2` would look read-before-set.  Name-level, suppress-only.
     script_concat_writes: FxHashSet<String>,
+    /// Root-frame names also written through their other spelling
+    /// ([`crate::ssa::SsaFunction::root_frame_peers`]): `set ::g 5` binds the
+    /// `g` a later `$g` reads, under an SSA name the read does not carry.
+    /// Name-level, suppress-only.
+    root_frame_peers: HashSet<String>,
     /// `(name, version)` pairs killed by an `unset` — undef at their reads,
     /// so a direct read of one is read-before-set just like a version-0
     /// origin.
@@ -1018,6 +1023,9 @@ impl UndefSuppression {
         if self.alias_tails.contains(name)
             || self.dict_vars.contains(name)
             || self.script_concat_writes.contains(name)
+            || self
+                .root_frame_peers
+                .contains(crate::naming::normalise_var_name(name))
         {
             return true;
         }
@@ -1349,66 +1357,45 @@ fn literal_dictionary_builder(
     tcl_registry::const_fold::fold_list(&refs)
 }
 
+/// The value of the dictionary `name` as it reaches the body statement at
+/// `index` of `block`: the lattice's value of the version the statement
+/// reads, else that version's same-block literal definition. Nothing when
+/// neither is known, since a name-level search would read through the
+/// `dict unset` or `dict set` between them (#2246).
 fn dictionary_value_at_body(
     fu: &crate::compilation_unit::FunctionUnit,
-    block: BlockId,
-    preceding: &[crate::ir::Statement],
+    (block, index): (BlockId, usize),
     name: &str,
     registry: &tcl_registry::CommandRegistry,
 ) -> Option<String> {
     use crate::analyses::{ConstValue, LatticeValue};
     use crate::ir::Statement;
 
-    if let Some(symbol) = fu.ssa.var_symbol(name)
-        && let Some(body) = fu.ssa.blocks.get(&block)
-        && let Some(version) = body
-            .statements
-            .get(preceding.len())
-            .and_then(|stmt| stmt.uses.get(&symbol))
+    let symbol = fu.ssa.var_symbol(name)?;
+    let body = fu.ssa.blocks.get(&block)?;
+    let version = body.statements.get(index)?.uses.get(&symbol)?;
+    if let Some(LatticeValue::Const(ConstValue::String(value))) =
+        fu.sccp.values.get(&(symbol, *version))
     {
-        if let Some(LatticeValue::Const(ConstValue::String(value))) =
-            fu.sccp.values.get(&(symbol, *version))
-        {
-            return Some(value.clone());
-        }
-        if let Some(definition) = body.statements[..preceding.len()]
-            .iter()
-            .rev()
-            .find(|stmt| stmt.defs.get(&symbol) == Some(version))
-        {
-            match &definition.statement {
-                Statement::AssignConst { value, .. } => return Some(value.clone()),
-                Statement::AssignValue { value, .. } => {
-                    return literal_dictionary_builder(value, registry);
-                }
-                _ => {}
-            }
-        }
+        return Some(value.clone());
     }
-
-    // Qualified ensemble implementation calls may omit the SSA use.
-    for statement in preceding.iter().rev() {
-        match statement {
-            Statement::AssignConst {
-                name: binding,
-                value,
-                ..
-            } if crate::naming::normalise_var_name(binding) == name => {
-                return Some(value.clone());
-            }
-            Statement::Barrier { .. } => break,
-            _ => {}
-        }
+    let definition = body.statements[..index]
+        .iter()
+        .rev()
+        .find(|stmt| stmt.defs.get(&symbol) == Some(version))?;
+    match &definition.statement {
+        Statement::AssignConst { value, .. } => Some(value.clone()),
+        Statement::AssignValue { value, .. } => literal_dictionary_builder(value, registry),
+        _ => None,
     }
-    None
 }
 
 /// `dict with` / `dict update` key-aware suppression: record the dict-var
-/// names and, when the dict value is a same-block literal (or an
-/// interprocedurally-propagated SCCP const), the variables the registry's
-/// plan binds from it on entry — each key `dict with` finds, each `dict
-/// update` variable whose key the dictionary holds.  A value that resolves
-/// to neither marks the dict shape unknown.
+/// names and, when the dict value reaching the body is known
+/// ([`dictionary_value_at_body`]), the variables the registry's plan binds
+/// from it on entry — each key `dict with` finds, each `dict update`
+/// variable whose key the dictionary holds. An unknown value marks the dict
+/// shape unknown.
 fn harvest_dict_with_suppression(
     fu: &crate::compilation_unit::FunctionUnit,
     considered: &HashSet<BlockId>,
@@ -1443,8 +1430,7 @@ fn harvest_dict_with_suppression(
                 continue;
             }
             s.dict_vars.insert(dvar.clone());
-            let literal =
-                dictionary_value_at_body(fu, bn, &block.statements[..idx], &dvar, registry);
+            let literal = dictionary_value_at_body(fu, (bn, idx), &dvar, registry);
             let Some(binders) = literal
                 .as_deref()
                 .and_then(|literal| dict_body(registry, command, args, literal))
@@ -1579,6 +1565,7 @@ pub(super) fn build_undef_suppression(
         cmd_sub_writes: collect_expr_cmd_sub_writes(fu, considered, commands),
         unseen_call_sites: collect_unseen_call_sites(fu, considered, initial_global, commands),
         script_concat_writes: collect_script_concat_writes(fu, considered, commands),
+        root_frame_peers: fu.ssa.root_frame_peers.clone(),
         killed,
         call_steps,
         can_undef,

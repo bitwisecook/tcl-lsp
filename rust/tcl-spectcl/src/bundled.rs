@@ -559,6 +559,21 @@ mod tests {
         dir
     }
 
+    /// A [`scratch`] directory removed when the test ends.
+    struct ScratchDir(PathBuf);
+
+    impl ScratchDir {
+        fn new(name: &str) -> Self {
+            Self(scratch(name))
+        }
+    }
+
+    impl Drop for ScratchDir {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+
     /// A workspace load — the LSP server's path, which discovers its own
     /// files rather than taking [`packs`] — still gets the bundled tier when
     /// there is no `specs/` directory to discover it from. This is the
@@ -569,7 +584,8 @@ mod tests {
     #[test]
     fn a_discovered_load_with_no_bundled_tier_falls_back_to_the_embedded_packs() {
         let _cache = crate::cache::cache_guard();
-        let workspace = scratch("discovered").join("pack.tclspec");
+        let scratch = ScratchDir::new("discovered");
+        let workspace = scratch.0.join("pack.tclspec");
         std::fs::write(&workspace, "speclib demo 1 {}\n").expect("write pack");
 
         let files = vec![PackFile {
@@ -594,12 +610,55 @@ mod tests {
         );
     }
 
+    /// A unit test that loads packs without redirecting the cache leaves
+    /// nothing behind: rerun in a child whose temporary and user cache
+    /// directories this test owns, the fallback load above writes no compiled
+    /// pack to the user cache and leaves the temporary directory empty
+    /// (#2302, #2547).
+    #[cfg(unix)]
+    #[test]
+    fn a_pack_loading_test_leaves_no_cache_or_scratch_behind() {
+        let root = ScratchDir::new("child-check");
+        let tmp = root.0.join("tmp");
+        let cache = root.0.join("cache");
+        std::fs::create_dir_all(&tmp).expect("create child temp root");
+        let output = std::process::Command::new(std::env::current_exe().expect("test binary"))
+            .arg("--exact")
+            .arg(
+                "bundled::tests::a_discovered_load_with_no_bundled_tier_falls_back_to_the_embedded_packs",
+            )
+            .arg("--nocapture")
+            .env("TMPDIR", &tmp)
+            .env("XDG_CACHE_HOME", &cache)
+            .env_remove(crate::cache::DIR_ENV)
+            .env_remove(crate::cache::DISABLE_ENV)
+            .output()
+            .expect("run the fallback test in a child");
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        assert!(String::from_utf8_lossy(&output.stdout).contains("1 passed"));
+        assert!(
+            !cache.exists(),
+            "the child wrote the user cache: {}",
+            cache.display()
+        );
+        assert_eq!(
+            std::fs::read_dir(&tmp).expect("child temp root").count(),
+            0,
+            "the child left its scratch behind"
+        );
+    }
+
     /// The converse: a real on-disk bundled tier stays authoritative, so a
     /// dev checkout or a VSIX bundle never loads each shipped pack twice.
     #[test]
     fn a_discovered_bundled_tier_suppresses_the_embedded_fallback() {
         let _cache = crate::cache::cache_guard();
-        let bundled = scratch("on-disk").join("eda_demo.tclspec");
+        let scratch = ScratchDir::new("on-disk");
+        let bundled = scratch.0.join("eda_demo.tclspec");
         std::fs::write(&bundled, "speclib demo 1 {}\n").expect("write pack");
 
         let set = load_discovered(&[PackFile {

@@ -43,34 +43,35 @@ pub const REGISTRY_INTRINSIC_IDENTITY_NAMESPACE: u32 = 1;
 ///
 /// `CommandEnvironment`, `Namespace` and `UnknownHandling` describe how a name
 /// reaches a command, not what a command is bound to. Each runtime moves them
-/// together, never one alone, and on no command definition, rename, alias,
-/// import, hide or expose: a guard reads its own command's attestation at
+/// together on the namespace and interpreter events listed at
+/// [`GuardDomain::CommandEnvironment`], and on no command definition, rename,
+/// alias, hide or expose: a guard reads its own command's attestation at
 /// validation, so mutating that command invalidates that command's guards and
-/// no other's.
+/// no other's. The one binding that moves a domain is `::unknown`'s, which
+/// moves [`GuardDomain::UnknownHandling`] alone.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 #[repr(u8)]
 pub enum GuardDomain {
-    /// The command lookup environment as a whole. The WASM runtime moves it
-    /// on `namespace path`, `namespace export`, `namespace unknown`,
-    /// `namespace delete`, a `namespace forget` that removes an imported
-    /// command, the creation of a `TclOO` class or object, `oo::copy`'s copy
-    /// of an object's namespace, `interp invokehidden` with `-namespace` or
-    /// `-global` (whether or not the namespace it names exists yet), and the
-    /// creation and deletion of a child interpreter; not on `namespace
-    /// import`, nor on a
-    /// `namespace eval` that creates a namespace. The VM moves it on
-    /// `namespace path`, on making an interpreter safe, on `interp
-    /// marktrusted` and on deleting a child interpreter, and on nothing else
-    /// (issue #2292).
+    /// The command lookup environment as a whole. Both runtimes move it on
+    /// `namespace path`, `namespace export`, `namespace unknown`, `namespace
+    /// delete`, a `namespace import` or `namespace forget` that binds or
+    /// removes an imported command, and a `namespace eval` that creates a
+    /// namespace. The WASM runtime also moves it on the creation of a `TclOO`
+    /// class or object, `oo::copy`'s copy of an object's namespace, `interp
+    /// invokehidden` with `-namespace` or `-global` (whether or not the
+    /// namespace it names exists yet), and the creation and deletion of a
+    /// child interpreter. The VM also moves it on every other namespace
+    /// creation, on making an interpreter safe, on `interp marktrusted` and on
+    /// deleting a child interpreter.
     CommandEnvironment = 0,
     /// Namespace lookup paths and structure. Moves with
     /// [`Self::CommandEnvironment`], on the events listed there.
     Namespace = 1,
     /// Namespace and interpreter unknown-command handling. Moves with
-    /// [`Self::CommandEnvironment`], on the events listed there:
-    /// `namespace unknown` reaches it in the WASM runtime and not in the VM,
-    /// and binding, renaming or deleting the `unknown` command moves it in
-    /// neither.
+    /// [`Self::CommandEnvironment`], on the events listed there, and when the
+    /// `::unknown` command is defined, renamed or deleted: each runtime
+    /// compares that command's token with the one it saw at its previous
+    /// guard check or issue, and moves this domain alone when they differ.
     UnknownHandling = 2,
     /// Variable trace registration. The domain of every Family-B intrinsic,
     /// whose operations reach a runtime's variable store: a guard over it is
@@ -307,6 +308,9 @@ pub struct GuardManager {
     domains: [DomainState; DOMAIN_COUNT],
     tokens: BTreeMap<u64, GuardRecord>,
     poisoned: bool,
+    /// The `::unknown` command generation [`Self::observe_unknown_binding`]
+    /// saw last.
+    unknown_binding: Option<u64>,
 }
 
 impl Default for GuardManager {
@@ -315,6 +319,7 @@ impl Default for GuardManager {
             domains: [DomainState::default(); DOMAIN_COUNT],
             tokens: BTreeMap::new(),
             poisoned: false,
+            unknown_binding: None,
         }
     }
 }
@@ -418,6 +423,18 @@ impl GuardManager {
         }
     }
 
+    /// Move [`GuardDomain::UnknownHandling`] when `unknown`, the generation of
+    /// the `::unknown` command now (`None` when there is none), is not the one
+    /// the previous observation saw. A miss with no `namespace unknown`
+    /// handler runs that command (C's `TEOV_NotFound`), so defining, renaming
+    /// or deleting it changes unknown handling without any namespace event.
+    /// Each runtime observes it at every guard issue and check.
+    pub fn observe_unknown_binding(&mut self, unknown: Option<u64>) {
+        if std::mem::replace(&mut self.unknown_binding, unknown) != unknown {
+            self.invalidate(GuardDomain::UnknownHandling);
+        }
+    }
+
     /// Permanently poison one domain when mutation coverage becomes uncertain.
     pub fn poison(&mut self, domain: GuardDomain) {
         self.domains[domain.index()].poisoned = true;
@@ -483,6 +500,25 @@ mod tests {
         manager.invalidate(GuardDomain::CommandEnvironment);
         assert!(!manager.check(command, Some(EXPECTED)));
         assert!(manager.check(traces, Some(EXPECTED)));
+    }
+
+    #[test]
+    fn a_new_unknown_binding_moves_unknown_handling_alone() {
+        let mut manager = GuardManager::default();
+        manager.observe_unknown_binding(Some(7));
+        let unknown = manager
+            .prepare(
+                EXPECTED,
+                Some(EXPECTED),
+                GuardDomains::one(GuardDomain::UnknownHandling),
+            )
+            .unwrap();
+        let command = manager.prepare(EXPECTED, Some(EXPECTED), COMMAND).unwrap();
+        manager.observe_unknown_binding(Some(7));
+        assert!(manager.check(unknown, Some(EXPECTED)));
+        manager.observe_unknown_binding(None);
+        assert!(!manager.check(unknown, Some(EXPECTED)));
+        assert!(manager.check(command, Some(EXPECTED)));
     }
 
     #[test]
