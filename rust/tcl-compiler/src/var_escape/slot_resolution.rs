@@ -48,7 +48,6 @@
 //! * No dynamic name access (``set $varname value``).
 
 use std::collections::{BTreeMap, HashSet};
-use std::sync::OnceLock;
 
 use tcl_registry::value_transfer::resolve_semantics;
 use tcl_registry::{ArgRole, CommandRegistry, Traits};
@@ -60,44 +59,6 @@ use crate::var_escape::types::ProcEscapeSummary;
 /// locals-array capacity; bumping the runtime side should bump this
 /// constant too.
 pub const LOCALS_ARRAY_CAP: usize = 16;
-
-/// Commands whose call shape forces the entire proc out of slot
-/// resolution.  ``upvar`` / ``global`` / ``variable`` install
-/// aliases on the frame's hash bucket; ``info exists`` /
-/// ``info vars`` / ``info locals`` walk the bucket;
-/// ``trace add variable`` registers against the bucket.
-/// Memoised set of commands that alias / read / write variables through
-/// the frame's hash bucket by name (`upvar` / `global` / `variable` /
-/// `lassign` / `lset` / `regexp` / `regsub` / `scan` / `binary` / `vwait`
-/// / `tkwait`), sourced from the registry's [`Traits::FRAME_HASH_BUILTIN`]
-/// trait.
-fn frame_hash_builtins() -> &'static HashSet<String> {
-    static SET: OnceLock<HashSet<String>> = OnceLock::new();
-    SET.get_or_init(|| {
-        CommandRegistry::build_default()
-            .commands_with_trait(Traits::FRAME_HASH_BUILTIN)
-            .into_iter()
-            .map(str::to_owned)
-            .collect()
-    })
-}
-
-/// Memoised set of commands carrying [`Traits::DYNAMIC_EVAL_BODY`] —
-/// those whose body is executed by the interpreter, opening a
-/// name-resolution channel back into the local frame (`eval` / `uplevel`
-/// / `apply` / `source` / `namespace` / `interp`). Sourced from the
-/// registry (the single source of truth); cached once because the set is
-/// dialect-agnostic core Tcl.
-fn dynamic_eval_set() -> &'static HashSet<String> {
-    static SET: OnceLock<HashSet<String>> = OnceLock::new();
-    SET.get_or_init(|| {
-        CommandRegistry::build_default()
-            .commands_with_trait(Traits::DYNAMIC_EVAL_BODY)
-            .into_iter()
-            .map(str::to_owned)
-            .collect()
-    })
-}
 
 /// Strip a leading `::` from a command name for canonical lookup.
 fn normalise_cmd(cmd: &str) -> &str {
@@ -212,7 +173,11 @@ fn walk_statements<'a>(script: &'a Script, out: &mut Vec<&'a Statement>, depth: 
 ///
 /// Returns ``true`` when the statement's shape forces the entire
 /// proc to skip slot resolution.
-fn stmt_disables_slots(stmt: &Statement, ineligible_names: &mut HashSet<String>) -> bool {
+fn stmt_disables_slots(
+    stmt: &Statement,
+    ineligible_names: &mut HashSet<String>,
+    registry: &CommandRegistry,
+) -> bool {
     match stmt {
         Statement::Barrier { .. } => true,
         // Dynamic-name writes via the `Assign*` / `Incr` variants
@@ -232,20 +197,31 @@ fn stmt_disables_slots(stmt: &Statement, ineligible_names: &mut HashSet<String>)
         }
         Statement::Call { command, args, .. } => {
             is_dynamic_value(command)
-                || call_disables_slots(normalise_cmd(command), args, ineligible_names)
+                || call_disables_slots(normalise_cmd(command), args, ineligible_names, registry)
         }
         _ => false,
     }
 }
 
-/// The verdict on one call, from the registry's declarations for the
+/// The verdict on one call, from *registry*'s declarations for the
 /// invocation: `true` takes the whole proc out of slot resolution; otherwise
 /// the literal locals its by-name words target join *`ineligible_names`*.
-fn call_disables_slots(cmd: &str, args: &[String], ineligible_names: &mut HashSet<String>) -> bool {
-    if dynamic_eval_set().contains(cmd) || frame_hash_builtins().contains(cmd) {
+///
+/// A [`Traits::DYNAMIC_EVAL_BODY`] body can name any local at runtime, and a
+/// [`Traits::FRAME_HASH_BUILTIN`] binds or reads the frame's hash bucket by
+/// name, so either disables the whole proc.
+fn call_disables_slots(
+    cmd: &str,
+    args: &[String],
+    ineligible_names: &mut HashSet<String>,
+    registry: &CommandRegistry,
+) -> bool {
+    if registry.get(cmd).is_some_and(|spec| {
+        spec.traits
+            .intersects(Traits::DYNAMIC_EVAL_BODY.union(Traits::FRAME_HASH_BUILTIN))
+    }) {
         return true;
     }
-    let registry = tcl_registry::default_registry();
     let words: Vec<&str> = args.iter().map(String::as_str).collect();
     let Some(call) = registry.resolve_call(cmd, &words, None) else {
         return false;
@@ -301,11 +277,15 @@ fn call_disables_slots(cmd: &str, args: &[String], ineligible_names: &mut HashSe
 /// all (dynamic eval, `has_fallback`, etc.).  Caller folds the
 /// result into the summary via
 /// [`ProcEscapeSummary::with_local_slots`].
+///
+/// *registry* is the one *script* was lowered and *summary* analysed under:
+/// which calls reach a local by name is a fact of the selected profile.
 #[must_use]
 pub fn assign_local_slots(
     script: &Script,
     summary: &ProcEscapeSummary,
     params: &[String],
+    registry: &CommandRegistry,
 ) -> BTreeMap<String, u32> {
     if !proc_is_slot_eligible(summary) {
         return BTreeMap::new();
@@ -330,7 +310,7 @@ pub fn assign_local_slots(
     walk_statements(script, &mut all_stmts, 0);
 
     for stmt in &all_stmts {
-        if stmt_disables_slots(stmt, &mut ineligible) {
+        if stmt_disables_slots(stmt, &mut ineligible, registry) {
             return BTreeMap::new();
         }
         // Record assign target names in source order.
@@ -382,6 +362,7 @@ pub fn assign_local_slots(
 pub fn populate_local_slots<S>(
     summaries: &std::collections::HashMap<String, ProcEscapeSummary, S>,
     ir_module: Option<&Module>,
+    registry: &CommandRegistry,
 ) -> std::collections::HashMap<String, ProcEscapeSummary>
 where
     S: std::hash::BuildHasher,
@@ -396,7 +377,7 @@ where
         std::collections::HashMap::with_capacity(summaries.len());
     for (qname, summary) in summaries {
         if let Some(proc) = module.procedures.get(qname) {
-            let slots = assign_local_slots(&proc.body, summary, &proc.params);
+            let slots = assign_local_slots(&proc.body, summary, &proc.params, registry);
             if slots.is_empty() {
                 out.insert(qname.clone(), summary.clone());
             } else {
@@ -415,6 +396,10 @@ mod tests {
     use crate::ir::Script;
     use crate::var_escape::types::EscapeFlags;
     use tcl_lexer::Span;
+
+    fn registry() -> &'static CommandRegistry {
+        crate::var_escape::helpers::default_registry()
+    }
 
     fn empty_script() -> Script {
         Script::new()
@@ -480,13 +465,13 @@ mod tests {
             }]);
         }
         let s = ProcEscapeSummary::default();
-        let _ = assign_local_slots(&body, &s, &[]);
+        let _ = assign_local_slots(&body, &s, &[], registry());
     }
 
     #[test]
     fn empty_proc_returns_empty_map() {
         let s = ProcEscapeSummary::default();
-        let slots = assign_local_slots(&empty_script(), &s, &[]);
+        let slots = assign_local_slots(&empty_script(), &s, &[], registry());
         assert!(slots.is_empty());
     }
 
@@ -497,7 +482,7 @@ mod tests {
             ..Default::default()
         };
         let body = script_with(vec![assign_const("x", "1")]);
-        let slots = assign_local_slots(&body, &s, &[]);
+        let slots = assign_local_slots(&body, &s, &[], registry());
         assert!(slots.is_empty());
     }
 
@@ -508,7 +493,7 @@ mod tests {
             ..Default::default()
         };
         let body = script_with(vec![assign_const("x", "1")]);
-        let slots = assign_local_slots(&body, &s, &[]);
+        let slots = assign_local_slots(&body, &s, &[], registry());
         assert!(slots.is_empty());
     }
 
@@ -519,7 +504,7 @@ mod tests {
             ..Default::default()
         };
         let body = script_with(vec![assign_const("x", "1")]);
-        let slots = assign_local_slots(&body, &s, &[]);
+        let slots = assign_local_slots(&body, &s, &[], registry());
         assert!(slots.is_empty());
     }
 
@@ -528,7 +513,7 @@ mod tests {
         let s = ProcEscapeSummary::default();
         let body = empty_script();
         let params = vec!["a".to_string(), "b".to_string(), "c".to_string()];
-        let slots = assign_local_slots(&body, &s, &params);
+        let slots = assign_local_slots(&body, &s, &params, registry());
         assert_eq!(slots.get("a"), Some(&0));
         assert_eq!(slots.get("b"), Some(&1));
         assert_eq!(slots.get("c"), Some(&2));
@@ -539,7 +524,7 @@ mod tests {
         let s = ProcEscapeSummary::default();
         let body = script_with(vec![assign_const("x", "1"), assign_const("y", "2")]);
         let params = vec!["p".to_string()];
-        let slots = assign_local_slots(&body, &s, &params);
+        let slots = assign_local_slots(&body, &s, &params, registry());
         assert_eq!(slots.get("p"), Some(&0));
         assert_eq!(slots.get("x"), Some(&1));
         assert_eq!(slots.get("y"), Some(&2));
@@ -553,7 +538,7 @@ mod tests {
             assign_const("arr(key)", "v"),
             assign_const("y", "2"),
         ]);
-        let slots = assign_local_slots(&body, &s, &[]);
+        let slots = assign_local_slots(&body, &s, &[], registry());
         assert_eq!(slots.get("x"), Some(&0));
         assert!(!slots.contains_key("arr(key)"));
         assert_eq!(slots.get("y"), Some(&1));
@@ -567,7 +552,7 @@ mod tests {
             assign_const("::ns::g", "v"),
             assign_const("y", "2"),
         ]);
-        let slots = assign_local_slots(&body, &s, &[]);
+        let slots = assign_local_slots(&body, &s, &[], registry());
         assert_eq!(slots.get("x"), Some(&0));
         assert!(!slots.contains_key("::ns::g"));
         assert_eq!(slots.get("y"), Some(&1));
@@ -580,7 +565,7 @@ mod tests {
             assign_const("x", "1"),
             call("upvar", &["1", "caller", "alias"]),
         ]);
-        let slots = assign_local_slots(&body, &s, &[]);
+        let slots = assign_local_slots(&body, &s, &[], registry());
         assert!(slots.is_empty());
     }
 
@@ -588,7 +573,7 @@ mod tests {
     fn eval_command_disables_whole_proc() {
         let s = ProcEscapeSummary::default();
         let body = script_with(vec![assign_const("x", "1"), call("eval", &["body"])]);
-        let slots = assign_local_slots(&body, &s, &[]);
+        let slots = assign_local_slots(&body, &s, &[], registry());
         assert!(slots.is_empty());
     }
 
@@ -599,7 +584,7 @@ mod tests {
             assign_const("x", "1"),
             call("set", &["$varname", "v"]),
         ]);
-        let slots = assign_local_slots(&body, &s, &[]);
+        let slots = assign_local_slots(&body, &s, &[], registry());
         assert!(slots.is_empty());
     }
 
@@ -611,7 +596,7 @@ mod tests {
             assign_const("y", "2"),
             call("info", &["exists", "x"]),
         ]);
-        let slots = assign_local_slots(&body, &s, &[]);
+        let slots = assign_local_slots(&body, &s, &[], registry());
         // ``x`` was named by ``info exists`` so loses its slot;
         // ``y`` is unaffected and gets index 0 (registration order
         // after filtering).
@@ -626,7 +611,7 @@ mod tests {
             assign_const("x", "1"),
             call("info", &["exists", "$dyn"]),
         ]);
-        let slots = assign_local_slots(&body, &s, &[]);
+        let slots = assign_local_slots(&body, &s, &[], registry());
         assert!(slots.is_empty());
     }
 
@@ -634,11 +619,11 @@ mod tests {
     fn info_level_or_frame_disables_whole_proc() {
         let s = ProcEscapeSummary::default();
         let body = script_with(vec![assign_const("x", "1"), call("info", &["level"])]);
-        let slots = assign_local_slots(&body, &s, &[]);
+        let slots = assign_local_slots(&body, &s, &[], registry());
         assert!(slots.is_empty());
 
         let body2 = script_with(vec![assign_const("x", "1"), call("info", &["frame"])]);
-        let slots2 = assign_local_slots(&body2, &s, &[]);
+        let slots2 = assign_local_slots(&body2, &s, &[], registry());
         assert!(slots2.is_empty());
     }
 
@@ -650,7 +635,7 @@ mod tests {
             assign_const("y", "2"),
             call("trace", &["add", "variable", "x", "write", "cb"]),
         ]);
-        let slots = assign_local_slots(&body, &s, &[]);
+        let slots = assign_local_slots(&body, &s, &[], registry());
         assert!(!slots.contains_key("x"));
         assert_eq!(slots.get("y"), Some(&0));
     }
@@ -667,7 +652,7 @@ mod tests {
                 assign_const("y", "2"),
                 call_stmt,
             ]);
-            assign_local_slots(&body, &s, &[])
+            assign_local_slots(&body, &s, &[], registry())
         };
         let slots = with(call("trace", &["add", "var", "x", "write", "cb"]));
         assert!(!slots.contains_key("x"));
@@ -686,7 +671,10 @@ mod tests {
         let s = ProcEscapeSummary::default();
         for sub in ["coroutine", "errorstack"] {
             let body = script_with(vec![assign_const("x", "1"), call("info", &[sub])]);
-            assert!(assign_local_slots(&body, &s, &[]).is_empty(), "info {sub}");
+            assert!(
+                assign_local_slots(&body, &s, &[], registry()).is_empty(),
+                "info {sub}"
+            );
         }
     }
 
@@ -697,7 +685,7 @@ mod tests {
             assign_const("x", "1"),
             call("trace", &["add", "variable", "$dyn", "write", "cb"]),
         ]);
-        let slots = assign_local_slots(&body, &s, &[]);
+        let slots = assign_local_slots(&body, &s, &[], registry());
         assert!(slots.is_empty());
     }
 
@@ -708,7 +696,7 @@ mod tests {
             .map(|i| assign_const(&format!("v{i}"), "1"))
             .collect();
         let body = script_with(stmts);
-        let slots = assign_local_slots(&body, &s, &[]);
+        let slots = assign_local_slots(&body, &s, &[], registry());
         assert_eq!(slots.len(), LOCALS_ARRAY_CAP);
         // First N must be in the map.
         for i in 0..LOCALS_ARRAY_CAP {
@@ -740,7 +728,7 @@ mod tests {
                 tokens: None,
             },
         ]);
-        let slots = assign_local_slots(&body, &s, &[]);
+        let slots = assign_local_slots(&body, &s, &[], registry());
         assert!(slots.is_empty());
     }
 
@@ -759,7 +747,7 @@ mod tests {
                 safe_on_uninit: false,
             },
         ]);
-        let slots = assign_local_slots(&body, &s, &[]);
+        let slots = assign_local_slots(&body, &s, &[], registry());
         assert!(slots.is_empty());
     }
 
@@ -769,7 +757,7 @@ mod tests {
         // dynamic-by-effect — disable.
         let s = ProcEscapeSummary::default();
         let body = script_with(vec![assign_const("", "1")]);
-        let slots = assign_local_slots(&body, &s, &[]);
+        let slots = assign_local_slots(&body, &s, &[], registry());
         assert!(slots.is_empty());
     }
 
@@ -777,7 +765,7 @@ mod tests {
     fn dynamic_command_word_disables_proc() {
         let s = ProcEscapeSummary::default();
         let body = script_with(vec![assign_const("x", "1"), call("$cmd", &["arg"])]);
-        let slots = assign_local_slots(&body, &s, &[]);
+        let slots = assign_local_slots(&body, &s, &[], registry());
         assert!(slots.is_empty());
     }
 
@@ -787,7 +775,7 @@ mod tests {
         // same as bare ``upvar``.
         let s = ProcEscapeSummary::default();
         let body = script_with(vec![call("::upvar", &["1", "src", "dst"])]);
-        let slots = assign_local_slots(&body, &s, &[]);
+        let slots = assign_local_slots(&body, &s, &[], registry());
         assert!(slots.is_empty());
     }
 
@@ -796,7 +784,7 @@ mod tests {
         use std::collections::HashMap;
         let mut summaries: HashMap<String, ProcEscapeSummary> = HashMap::new();
         summaries.insert("::foo".into(), ProcEscapeSummary::default());
-        let result = populate_local_slots(&summaries, None);
+        let result = populate_local_slots(&summaries, None, registry());
         assert_eq!(result.len(), 1);
         assert!(result["::foo"].local_slots.is_empty());
     }

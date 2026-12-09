@@ -272,29 +272,54 @@ impl LoopWrites {
 }
 
 /// A loop's counter, as its iteration plan states it: the condition compares
-/// `var` with the literal `bound` by `op`, and every pass adds `step` to it —
-/// the counted plan's step script, or a conditional plan's one increment at
-/// its body's top level — with nothing in its body leaving the loop. That
-/// nothing else writes `var` is the unit's answer ([`LoopWrites`]).
+/// `var` with `bound` by `op`, and every pass adds `step` to it — the counted
+/// plan's step script, or a conditional plan's one increment at its body's
+/// top level — with nothing in its body leaving the loop. That nothing else
+/// writes `var` is the unit's answer ([`LoopWrites`]).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct LoopCounter {
     /// The counter's name.
     pub var: String,
     /// The comparison, with the counter on its left.
     op: String,
-    /// The literal the counter is compared with.
-    bound: i64,
+    /// What the counter is compared with.
+    bound: PlanInteger,
     /// What every pass adds to the counter.
-    step: i64,
+    step: PlanInteger,
+}
+
+/// An integer a counter's plan reads: a literal, or a variable's value,
+/// which the unit that holds the loop proves where its passes start when
+/// nothing in the loop may write it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum PlanInteger {
+    Literal(i64),
+    Variable(String),
+}
+
+impl PlanInteger {
+    /// The integer, read as [`LoopTerminationCandidate::settle`] reads the
+    /// counter's start.
+    fn resolve(
+        &self,
+        writes: &impl Fn(&str) -> LoopWrites,
+        start: &impl Fn(&str) -> Option<i64>,
+    ) -> Option<i64> {
+        match self {
+            Self::Literal(value) => Some(*value),
+            Self::Variable(name) => writes(name).none().then(|| start(name)).flatten(),
+        }
+    }
 }
 
 impl LoopCounter {
-    /// Why a loop whose counter starts at `start` never terminates, or `None`
-    /// when it may: the condition holds on entry and the step is zero, moves
-    /// the counter away from its bound, or steps over the one value `!=`
-    /// stops at.
-    fn never_terminates(&self, start: i64) -> Option<String> {
-        let (op, bound, step) = (self.op.as_str(), self.bound, self.step);
+    /// Why a loop whose counter starts at `start` and is compared with
+    /// `bound`, adding `step` every pass, never terminates, or `None` when it
+    /// may: the condition holds on entry and the step is zero, moves the
+    /// counter away from its bound, or steps over the one value `!=` stops
+    /// at.
+    fn never_terminates(&self, start: i64, bound: i64, step: i64) -> Option<String> {
+        let op = self.op.as_str();
         if !cond_true_at(op, start, bound) {
             return None;
         }
@@ -337,6 +362,10 @@ impl LoopCounter {
 pub(crate) enum HeaderFact {
     /// False at entry: the body never runs.
     Never,
+    /// True at entry and false at the test after the step of a rotated
+    /// `for` ([`crate::cfg::ConditionOwner::true_at_entry`]): the loop ends
+    /// after its first pass.
+    Once,
     /// True at every test; `exits` says whether an executable path leaves
     /// the loop.
     Always {
@@ -396,11 +425,12 @@ impl LoopTerminationCandidate {
     /// Read the loop against what the unit that holds it knows, where that
     /// unit does not decide its header: `writes` answers what may write a
     /// variable over the loop's passes, and `start` the integer the solver
-    /// proves the counter holds where they start. A counter the plan's step
+    /// proves a variable holds where they start. A counter the plan's step
     /// alone writes that never reaches its bound from its start is W241, for
     /// the reason the counter gives — so `set i $start` is checked as `set i
-    /// 5` is, and a `while` as a `for` is — and else a condition variable
-    /// nothing in the loop may write is W242.
+    /// 5` is, a bound `$n` or a step `$s` nothing in the loop writes as the
+    /// integers they start at, and a `while` as a `for` is — and else a
+    /// condition variable nothing in the loop may write is W242.
     pub(crate) fn settle(
         &mut self,
         writes: impl Fn(&str) -> LoopWrites,
@@ -411,7 +441,10 @@ impl LoopTerminationCandidate {
         }
         if let Some(counter) = &self.counter
             && writes(&counter.var).step_alone()
-            && let Some(reason) = start(&counter.var).and_then(|at| counter.never_terminates(at))
+            && let Some(at) = start(&counter.var)
+            && let Some(bound) = counter.bound.resolve(&writes, &start)
+            && let Some(step) = counter.step.resolve(&writes, &start)
+            && let Some(reason) = counter.never_terminates(at, bound, step)
         {
             self.lexical = LexicalVerdict::Infinite(Some(reason));
             return;
@@ -435,8 +468,9 @@ impl LoopTerminationCandidate {
 
     /// What the loop draws once the solver's header fact is known: a header
     /// decided false at entry is W240, one decided true with no exit the
-    /// flow graph or the body's text finds is W241, and either suppresses
-    /// W242; a header the solver did not decide keeps the lexical verdict.
+    /// flow graph or the body's text finds is W241, and any decision
+    /// suppresses W242; a header the solver did not decide keeps the lexical
+    /// verdict.
     pub(crate) fn resolve(&self, header: Option<HeaderFact>) -> Option<Diagnostic> {
         match header {
             None => self.lexical_diagnostic(),
@@ -448,7 +482,7 @@ impl LoopTerminationCandidate {
                 };
                 Some(self.infinite(reason))
             }
-            Some(HeaderFact::Always { .. }) => None,
+            Some(HeaderFact::Always { .. } | HeaderFact::Once) => None,
         }
     }
 }
@@ -582,25 +616,31 @@ fn loop_counter(
     grammar: &tcl_dialect::LexerGrammar,
 ) -> Option<LoopCounter> {
     let registry = registry.unwrap_or_else(default_registry);
-    let (var, op, bound) = parse_simple_for_cond(words.condition, grammar)?;
     if body_may_exit(words.body, Some(registry), lexer_config) {
         return None;
     }
-    let step = match words.next {
-        Some(next) => command_increment(
-            &sole_command(next, lexer_config)?,
-            &var,
-            registry,
-            lexer_config,
-        )?,
-        None => body_increment(words.body, &var, registry, lexer_config)?,
-    };
-    Some(LoopCounter {
-        var,
-        op,
-        bound,
-        step,
-    })
+    let next = words
+        .next
+        .map(|next| sole_command(next, lexer_config))
+        .map_or(Some(None), |command| command.map(Some))?;
+    // The counter is the side the step writes: `$i < $n` with `incr i` and
+    // `$n > $i` with `incr i` read alike.
+    parse_simple_for_cond(words.condition, grammar)?
+        .into_iter()
+        .find_map(|(var, op, bound)| {
+            let step = match &next {
+                Some(next) => plan_increment(next, &var, registry, lexer_config)?,
+                None => body_increment(words.body, &var, registry, lexer_config)?,
+            };
+            (bound != PlanInteger::Variable(var.clone())
+                && step != PlanInteger::Variable(var.clone()))
+            .then_some(LoopCounter {
+                var,
+                op,
+                bound,
+                step,
+            })
+        })
 }
 
 /// The one integer increment of `var` at `body`'s top level, which runs on
@@ -610,12 +650,52 @@ fn body_increment(
     var: &str,
     registry: &tcl_registry::CommandRegistry,
     lexer_config: tcl_lexer::LexerConfig,
-) -> Option<i64> {
+) -> Option<PlanInteger> {
     let mut steps = segment_commands_with_offset_and_config(body, 0, lexer_config)
         .into_iter()
-        .filter_map(|cmd| command_increment(&cmd, var, registry, lexer_config));
+        .filter_map(|cmd| plan_increment(&cmd, var, registry, lexer_config));
     let step = steps.next()?;
     steps.next().is_none().then_some(step)
+}
+
+/// What `cmd` adds to `var` each time it runs, when it is the registry's
+/// integer cell update of `var`: a literal amount ([`command_increment`]), or
+/// a lone `$name` word the route adds as it stands — run over two different
+/// integers in its place, it stores each one.
+fn plan_increment(
+    cmd: &SegmentedCommand,
+    var: &str,
+    registry: &tcl_registry::CommandRegistry,
+    lexer_config: tcl_lexer::LexerConfig,
+) -> Option<PlanInteger> {
+    if let Some(step) = command_increment(cmd, var, registry, lexer_config) {
+        return Some(PlanInteger::Literal(step));
+    }
+    let mut words = cmd.args().iter().enumerate().filter(|(index, _)| {
+        cmd.arg_single_token().get(*index) == Some(&true)
+            && cmd.arg_tokens().get(*index).map(|token| token.kind) == Some(TokenType::Var)
+    });
+    let (index, word) = words.next()?;
+    if words.next().is_some() {
+        return None;
+    }
+    let name = strict_scalar_name(word)?;
+    let head = cmd.name().strip_prefix("::").unwrap_or(cmd.name());
+    let (operation, target) =
+        crate::value_transfer::resolved_cell_update(registry, head, cmd.args())?;
+    if operation != tcl_registry::native_lowering::CellUpdate::Increment
+        || cmd.args().get(target.0).map(String::as_str) != Some(var)
+        || name == var
+    {
+        return None;
+    }
+    ["7", "-3"]
+        .into_iter()
+        .all(|amount| {
+            literal_store(cmd, var, "0", Some((index, amount)), registry, lexer_config).as_deref()
+                == Some(amount)
+        })
+        .then_some(PlanInteger::Variable(name))
 }
 
 /// What `cmd` adds to `var` each time it runs, when it is the registry's
@@ -635,18 +715,20 @@ pub(super) fn command_increment(
     {
         return None;
     }
-    parse_signed_decimal(&literal_store(cmd, var, "0", registry, lexer_config)?)
+    parse_signed_decimal(&literal_store(cmd, var, "0", None, registry, lexer_config)?)
 }
 
 /// What `cmd` stores in `var` when the route its words resolve to runs over
 /// them, each one literal token read as Tcl substitutes it and given the role
-/// the resolver gives it, with `var` holding `prior` before: `None` when a
+/// the resolver gives it, with `var` holding `prior` before and the word at
+/// `replaced`'s index, if any, given its text instead: `None` when another
 /// word substitutes, the route declines or does not complete normally, or
 /// the run stores anything but one value in `var`.
 fn literal_store(
     cmd: &SegmentedCommand,
     var: &str,
     prior: &str,
+    replaced: Option<(usize, &str)>,
     registry: &tcl_registry::CommandRegistry,
     lexer_config: tcl_lexer::LexerConfig,
 ) -> Option<String> {
@@ -659,6 +741,9 @@ fn literal_store(
         .iter()
         .enumerate()
         .map(|(index, text)| {
+            if let Some((_, replacement)) = replaced.filter(|(at, _)| *at == index) {
+                return Some(std::borrow::Cow::Borrowed(replacement));
+            }
             if cmd.arg_single_token().get(index) != Some(&true) {
                 return None;
             }
@@ -768,17 +853,19 @@ fn cond_true_at(op: &str, value: i64, bound: i64) -> bool {
     }
 }
 
-/// `(var, op, bound)` when `cond` is exactly `$v OP literal` or
-/// `literal OP $v` (no compound `&&` / `||` / `?` / `!`).
+/// Each `(var, op, bound)` reading of `cond` when it is exactly `$v OP
+/// literal`, `literal OP $v` or `$v OP $w` (no compound `&&` / `||` / `?` /
+/// `!`), with the operator flipped so the variable is on the left: two
+/// variables give both readings, for the step to choose the counter.
 ///
 /// The condition is tokenised with the expression lexer.  Exactly one
 /// comparison operator must split it into a single-variable side and a
-/// signed-integer side; any logical / ternary operator, or a second
-/// comparison, disqualifies it as compound.
+/// signed-integer or single-variable side; any logical / ternary operator,
+/// or a second comparison, disqualifies it as compound.
 fn parse_simple_for_cond(
     cond: &str,
     grammar: &tcl_dialect::LexerGrammar,
-) -> Option<(String, String, i64)> {
+) -> Option<Vec<(String, String, PlanInteger)>> {
     let all = tokenise_expr_checked_with_grammar(strip_braces(cond), grammar).0;
     let tokens: Vec<&ExprToken> = all
         .iter()
@@ -805,15 +892,21 @@ fn parse_simple_for_cond(
     let at = split?;
     let (lhs, rhs) = (&tokens[..at], &tokens[at + 1..]);
     let op = tokens[at].text.as_str();
-    // `$v OP int`
-    if let (Some(v), Some(bound)) = (tokens_as_scalar_var(lhs), tokens_as_int(rhs)) {
-        return Some((v, op.to_string(), bound));
+    let side = |tokens: &[&ExprToken]| {
+        tokens_as_int(tokens)
+            .map(PlanInteger::Literal)
+            .or_else(|| tokens_as_scalar_var(tokens).map(PlanInteger::Variable))
+    };
+    let (left, right) = (side(lhs)?, side(rhs)?);
+    let mut readings = Vec::new();
+    if let PlanInteger::Variable(v) = &left {
+        readings.push((v.clone(), op.to_string(), right.clone()));
     }
-    // `int OP $v` — flip the operator so the variable is on the left.
-    if let (Some(bound), Some(v)) = (tokens_as_int(lhs), tokens_as_scalar_var(rhs)) {
-        return Some((v, flip_comparison(op).to_string(), bound));
+    // `bound OP $v` — flip the operator so the variable is on the left.
+    if let PlanInteger::Variable(v) = right {
+        readings.push((v, flip_comparison(op).to_string(), left));
     }
-    None
+    (!readings.is_empty()).then_some(readings)
 }
 
 /// A single `Variable` token slice → its scalar name, but only for a
@@ -2323,11 +2416,19 @@ mod tests {
     fn for_cond_parsers() {
         assert_eq!(
             super::parse_simple_for_cond("$i < 10", &tcl_dialect::LexerGrammar::default()),
-            Some(("i".into(), "<".into(), 10)),
+            Some(vec![(
+                "i".into(),
+                "<".into(),
+                super::PlanInteger::Literal(10)
+            )]),
         );
         assert_eq!(
             super::parse_simple_for_cond("10 > $i", &tcl_dialect::LexerGrammar::default()),
-            Some(("i".into(), "<".into(), 10)), // flipped
+            Some(vec![(
+                "i".into(),
+                "<".into(),
+                super::PlanInteger::Literal(10)
+            )]), // flipped
         );
         assert_eq!(
             super::parse_simple_for_cond("$i < 10 && 0", &tcl_dialect::LexerGrammar::default()),
@@ -2337,21 +2438,53 @@ mod tests {
         // `-` plus `5`, which the signed-integer folding reassembles.
         assert_eq!(
             super::parse_simple_for_cond("$i > -5", &tcl_dialect::LexerGrammar::default()),
-            Some(("i".into(), ">".into(), -5)),
+            Some(vec![(
+                "i".into(),
+                ">".into(),
+                super::PlanInteger::Literal(-5)
+            )]),
         );
         assert_eq!(
             super::parse_simple_for_cond("-5 < $i", &tcl_dialect::LexerGrammar::default()),
-            Some(("i".into(), ">".into(), -5)), // flipped
+            Some(vec![(
+                "i".into(),
+                ">".into(),
+                super::PlanInteger::Literal(-5)
+            )]), // flipped
         );
         // String comparison operators are accepted; braces are stripped.
         assert_eq!(
             super::parse_simple_for_cond("{$i ne 3}", &tcl_dialect::LexerGrammar::default()),
-            Some(("i".into(), "ne".into(), 3)),
+            Some(vec![(
+                "i".into(),
+                "ne".into(),
+                super::PlanInteger::Literal(3)
+            )]),
         );
         // `${i}` braced variable form and `==`.
         assert_eq!(
             super::parse_simple_for_cond("${i} == 7", &tcl_dialect::LexerGrammar::default()),
-            Some(("i".into(), "==".into(), 7)),
+            Some(vec![(
+                "i".into(),
+                "==".into(),
+                super::PlanInteger::Literal(7)
+            )]),
+        );
+        // A variable on each side gives both readings; the step chooses.
+        assert_eq!(
+            super::parse_simple_for_cond("$i < $n", &tcl_dialect::LexerGrammar::default()),
+            Some(vec![
+                (
+                    "i".into(),
+                    "<".into(),
+                    super::PlanInteger::Variable("n".into())
+                ),
+                (
+                    "n".into(),
+                    ">".into(),
+                    super::PlanInteger::Variable("i".into())
+                ),
+            ]),
         );
         // Compound / logical / ternary / non-integer bounds reject.
         assert_eq!(
@@ -2405,6 +2538,20 @@ mod tests {
         assert_eq!(step("incr j"), None);
         assert_eq!(step("incr i $n"), None);
         assert_eq!(step("append i 1"), None);
+        let plan = |text: &str| {
+            let cmd = sole_command(text, config()).expect("one command");
+            super::plan_increment(&cmd, "i", registry, config())
+        };
+        assert_eq!(plan("incr i -2"), Some(super::PlanInteger::Literal(-2)));
+        assert_eq!(
+            plan("incr i $s"),
+            Some(super::PlanInteger::Variable("s".into()))
+        );
+        assert_eq!(plan("incr i $i"), None);
+        assert_eq!(plan("incr i [s]"), None);
+        assert_eq!(plan("incr i $s$t"), None);
+        assert_eq!(plan("incr j $s"), None);
+        assert_eq!(plan("append i $s"), None);
     }
 
     /// W241 seeds a loop's counter from its iteration plan's bound and step,
@@ -2441,6 +2588,25 @@ mod tests {
             "set i 5\nwhile {$i < 10} {incr i -1; set j [incr i 20]}\n",
             "set i 5\nwhile {$i < 10} {incr i -1; foreach i {100} {}}\n",
             "set i 5\nwhile {$i < 10} {incr i -1; foo i}\n",
+        ] {
+            assert_verdicts(src, &[]);
+        }
+        // A bound `$n` or a step `$s` nothing in the loop writes is read as
+        // the integer the unit proves it holds where the loop starts (#2452).
+        for src in [
+            "proc q {} { set i 0; set n 10; while {$i < $n} {incr i -1} }\n",
+            "proc r {} { set i 0; set s -1; while {$i < 10} {incr i $s} }\n",
+            "proc t {} { set n 10; set s -1; for {set i 0} {$n > $i} {incr i $s} {} }\n",
+        ] {
+            assert_verdicts(src, &["W241"]);
+        }
+        for src in [
+            "proc q {n} { set i 0; while {$i < $n} {incr i -1} }\n",
+            "proc r {s} { set i 0; while {$i < 10} {incr i $s} }\n",
+            "proc q {} { set i 0; set n 10; while {$i < $n} {incr i -1; incr n -2} }\n",
+            "proc r {} { set i 0; set s -1; while {$i < 10} {incr i $s; set s 2} }\n",
+            "proc q {} { set i 0; set n 10; while {$i < $n} {incr i} }\n",
+            "proc r {} { set i 0; set s 1; while {$i < 10} {incr i $s} }\n",
         ] {
             assert_verdicts(src, &[]);
         }

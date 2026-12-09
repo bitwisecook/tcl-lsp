@@ -163,6 +163,56 @@ list [ei b1] [ei b2] [ei b3]",
     );
 }
 
+/// A braced `expr` that must fail compiles to that failure from 8.5
+/// (`TclCompileSyntaxError`), so `errorInfo` already holds the message when
+/// the `expr` is logged: `invoked from within`, in a generic command's word
+/// as in an assignment (#2490). 8.4 does not fold.
+#[test]
+fn error_info_logs_a_folded_expr_failure_as_already_raised() {
+    let src = r"proc ei {script} { catch {uplevel 1 $script} m; return $::errorInfo }
+proc b1 {} { puts [expr {1/0}] }
+proc b2 {} { set y [expr {1/0}] }
+list [ei b1] [ei b2]";
+    let expected = |frame: &str| {
+        format!(
+            r#"{{divide by zero
+    {frame}
+"expr {{1/0}}"
+    (procedure "b1" line 1)
+    invoked from within
+"b1"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $script"}} {{divide by zero
+    {frame}
+"expr {{1/0}}"
+    (procedure "b2" line 1)
+    invoked from within
+"b2"
+    ("uplevel" body line 1)
+    invoked from within
+"uplevel 1 $script"}}"#
+        )
+    };
+    assert_releases(&[TclVersion::V8_4], src, &expected("while executing"));
+    assert_releases(&FROM_8_5, src, &expected("invoked from within"));
+}
+
+/// Only an integer dividend folds to the error: `1.0/0` is `Inf` from 8.5
+/// (8.4 raises `divide by zero` for it too, when it runs).
+#[test]
+fn a_floating_point_division_by_zero_is_not_folded_to_an_error() {
+    let src = r"proc p {} { set x [expr {1.0/0}]; return $x }
+proc q {} { list [expr {1.0/0}] }
+list [catch p m] $m [catch q m] $m";
+    assert_releases(
+        &[TclVersion::V8_4],
+        src,
+        "1 {divide by zero} 1 {divide by zero}",
+    );
+    assert_releases(&FROM_8_5, src, "0 Inf 0 Inf");
+}
+
 /// Commands in inline-compiled bodies follow the same rule.
 #[test]
 fn error_info_inline_body_command_keeps_trailing_whitespace() {

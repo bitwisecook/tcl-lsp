@@ -5684,8 +5684,9 @@ fn memoized_compilation_unit_diagnostics_match_whole_file() {
                     // including the whole-unit `known_classes` /
                     // `traced_variables` fingerprints.
                     let key = format!(
-                        "{}\u{0}{:?}\u{0}{:?}\u{0}{:?}\u{0}{:?}\u{0}{:?}\u{0}{:?}",
+                        "{}\u{0}{}\u{0}{:?}\u{0}{:?}\u{0}{:?}\u{0}{:?}\u{0}{:?}\u{0}{:?}",
                         req.qname,
+                        req.execution_namespace,
                         req.body,
                         req.params,
                         req.param_constants,
@@ -5696,10 +5697,10 @@ fn memoized_compilation_unit_diagnostics_match_whole_file() {
                     if let Some(fu) = cache.get(&key) {
                         return fu.clone();
                     }
-                    let cfg = crate::cfg_builder::build_cfg_function_with_upvars_and_config(
+                    let cfg = crate::cfg_builder::build_cfg_procedure_with_upvars_and_config(
                         req.qname,
+                        req.execution_namespace,
                         req.body,
-                        true,
                         &registry,
                         req.plain_command_dispatch,
                         (
@@ -5815,10 +5816,10 @@ fn memoized_compilation_unit_shift_correctness() {
                 if let Some(fu) = cache.get(&key) {
                     return fu.clone();
                 }
-                let cfg = crate::cfg_builder::build_cfg_function_with_upvars_and_config(
+                let cfg = crate::cfg_builder::build_cfg_procedure_with_upvars_and_config(
                     req.qname,
+                    req.execution_namespace,
                     req.body,
-                    true,
                     &registry,
                     req.plain_command_dispatch,
                     (

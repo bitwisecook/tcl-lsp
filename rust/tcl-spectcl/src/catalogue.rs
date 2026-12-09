@@ -411,99 +411,16 @@ pub const ANALYSER_HOOKS: &[Variant] = &[
     v("Load", "load"),
 ];
 
-/// [`tcl_registry::pack_hooks::ARG_ROLE_RESOLVER_NATIVE`] — `arg_role_resolver
-/// -native ID`, `SCOPE::FIELD` spelled. Every `*_NATIVE` catalogue below
-/// holds the DSL's own id, not a Rust variant name, since that is what a
-/// `-native` statement is actually matched against
-/// (`docs/design/compiler/value-evaluation.md` § *`-native ID`, and the
-/// per-family catalogues*).
-pub const ARG_ROLE_RESOLVER_NATIVE: &[Variant] = &[v("string::is::arg_role_resolver", "string is")];
-
-/// [`tcl_registry::pack_hooks::COMMAND_PREFIX_RESOLVER_NATIVE`].
-pub const COMMAND_PREFIX_RESOLVER_NATIVE: &[Variant] = &[];
-
-/// [`tcl_registry::pack_hooks::SCRIPT_TIMING_RESOLVER_NATIVE`].
-pub const SCRIPT_TIMING_RESOLVER_NATIVE: &[Variant] = &[];
-
-/// [`tcl_registry::pack_hooks::CONST_FOLD_NATIVE`] — the shipped folders.
-pub const CONST_FOLD_NATIVE: &[Variant] = &[
-    v("string::range::const_fold", "string range"),
-    v("string::replace::const_fold", "string replace"),
-    v("regsub::const_fold", "regsub"),
-    v("scan::const_fold", "scan"),
-    v("list::const_fold", "list"),
-    v("lindex::const_fold", "lindex"),
-    v("concat::const_fold", "concat"),
-    v("llength::const_fold", "llength"),
-    v("lreverse::const_fold", "lreverse"),
-    v("join::const_fold", "join"),
-    v("split::const_fold", "split"),
-    v("lrepeat::const_fold", "lrepeat"),
-    v("lrange::const_fold", "lrange"),
-    v("dict::get::const_fold", "dict get"),
-    v("dict::exists::const_fold", "dict exists"),
-    v("dict::size::const_fold", "dict size"),
-    v("dict::keys::const_fold", "dict keys"),
-    v("dict::values::const_fold", "dict values"),
-    v("dict::create::const_fold", "dict create"),
-    v("dict::merge::const_fold", "dict merge"),
-    v("::tcl::dict::get::const_fold", "::tcl::dict::get"),
-    v("::tcl::dict::exists::const_fold", "::tcl::dict::exists"),
-    v("::tcl::dict::size::const_fold", "::tcl::dict::size"),
-    v("::tcl::dict::keys::const_fold", "::tcl::dict::keys"),
-    v("::tcl::dict::values::const_fold", "::tcl::dict::values"),
-    v("::tcl::dict::create::const_fold", "::tcl::dict::create"),
-    v("::tcl::dict::merge::const_fold", "::tcl::dict::merge"),
-    v("string::cat::const_fold", "string cat"),
-    v("string::compare::const_fold", "string compare"),
-    v("string::equal::const_fold", "string equal"),
-    v("string::first::const_fold", "string first"),
-    v("string::index::const_fold", "string index"),
-    v("string::last::const_fold", "string last"),
-    v("string::length::const_fold", "string length"),
-    v("string::map::const_fold", "string map"),
-    v("string::match::const_fold", "string match"),
-    v("string::repeat::const_fold", "string repeat"),
-    v("string::reverse::const_fold", "string reverse"),
-    v("string::tolower::const_fold", "string tolower"),
-    v("string::totitle::const_fold", "string totitle"),
-    v("string::toupper::const_fold", "string toupper"),
-    v("string::trim::const_fold", "string trim"),
-    v("string::trimleft::const_fold", "string trimleft"),
-    v("string::trimright::const_fold", "string trimright"),
-    v("namespace::qualifiers::const_fold", "namespace qualifiers"),
-    v("namespace::tail::const_fold", "namespace tail"),
-    v("subst::const_fold", "subst"),
-];
-
-/// [`tcl_registry::pack_hooks::CONST_FOLD_VERSIONED_NATIVE`].
-pub const CONST_FOLD_VERSIONED_NATIVE: &[Variant] = &[
-    v("string::is::const_fold_versioned", "string is"),
-    v("string::range::const_fold_versioned", "string range"),
-    v("format::const_fold_versioned", "format"),
-    v("regsub::const_fold_versioned", "regsub"),
-];
-
-/// [`tcl_registry::pack_hooks::TAINT_SINK_GATE_NATIVE`].
-pub const TAINT_SINK_GATE_NATIVE: &[Variant] = &[];
-
-/// [`tcl_registry::pack_hooks::CONTEXT_GATE_NATIVE`].
-pub const CONTEXT_GATE_NATIVE: &[Variant] = &[];
-
-/// [`tcl_registry::pack_hooks::LITERAL_ARGUMENT_VALIDATOR_NATIVE`].
-pub const LITERAL_ARGUMENT_VALIDATOR_NATIVE: &[Variant] = &[];
-
-/// [`tcl_registry::pack_hooks::CLAUSE_SHAPE_CHECK_NATIVE`].
-pub const CLAUSE_SHAPE_CHECK_NATIVE: &[Variant] = &[];
-
-/// [`tcl_registry::pack_hooks::OPTION_ARITY_NATIVE`].
-pub const OPTION_ARITY_NATIVE: &[Variant] = &[];
-
-/// [`tcl_registry::pack_hooks::CONSTRAINTS_NATIVE`].
-pub const CONSTRAINTS_NATIVE: &[Variant] = &[];
+// A hook family's `-native ID` needs no catalogue: the loader reads it off
+// the shipped specs (`tcl_registry::pack_hooks::shipped_native`), so no list
+// here can fall behind the registry.
 
 /// [`tcl_registry::pack_hooks::STATE_TRANSITION_RESOLVER_NATIVE`] —
-/// `state_transitions { resolver -native ID }`.
+/// `state_transitions { resolver -native ID }`. Every `*_NATIVE` catalogue
+/// below holds the DSL's own `SCOPE::FIELD` id, not a Rust variant name, since
+/// that is what a `-native` statement is actually matched against
+/// (`docs/design/compiler/value-evaluation.md` § *`-native ID`, and the
+/// per-family catalogues*).
 pub const STATE_TRANSITION_RESOLVER_NATIVE: &[Variant] = &[];
 
 /// [`tcl_registry::pack_hooks::SEMANTICS_NATIVE`] — `semantics -native ID`.
@@ -596,6 +513,11 @@ pub const NATIVE_EVAL_IDS: &[Variant] = &[
     v("PathRootname", "file rootname"),
     v("PathSplit", "file split"),
     v("ListSplit", "split"),
+    v("ListRange", "lrange"),
+    v("ListReverse", "lreverse"),
+    v("ListRepeat", "lrepeat"),
+    v("Concat", "concat"),
+    v("ListJoin", "join"),
     v("StringFirst", "string first"),
     v("StringMatch", "string match"),
     v("Base32Encode", "base32::encode"),
@@ -1233,17 +1155,6 @@ mod tests {
             CODEGEN_HOOKS,
             INLINE_CODEGEN_HOOKS,
             ANALYSER_HOOKS,
-            ARG_ROLE_RESOLVER_NATIVE,
-            COMMAND_PREFIX_RESOLVER_NATIVE,
-            SCRIPT_TIMING_RESOLVER_NATIVE,
-            CONST_FOLD_NATIVE,
-            CONST_FOLD_VERSIONED_NATIVE,
-            TAINT_SINK_GATE_NATIVE,
-            CONTEXT_GATE_NATIVE,
-            LITERAL_ARGUMENT_VALIDATOR_NATIVE,
-            CLAUSE_SHAPE_CHECK_NATIVE,
-            OPTION_ARITY_NATIVE,
-            CONSTRAINTS_NATIVE,
             SEMANTICS_NATIVE,
             EVALUATE_NATIVE,
             FACTS_NATIVE,

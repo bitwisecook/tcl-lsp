@@ -60,7 +60,7 @@ Stubs declare the signature of a command the analyser cannot see —
 typically a third-party library, an instance command created by a factory
 (like `sqlite3 db1`), or a vendor builtin (EDA tools, F5 iApps). They go
 inside a `# tcl-lsp: stubs-begin` / `# tcl-lsp: stubs-end` block. Stubs
-outside the markers are ignored.
+outside the markers declare nothing and draw `W153`.
 
 ```tcl
 # tcl-lsp: stubs-begin
