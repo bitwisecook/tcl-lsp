@@ -3867,11 +3867,44 @@ pub(crate) fn exported_at_import(
     word: &str,
     import_at: u32,
 ) -> bool {
-    let mut events = analysis
+    crate::namespace_import::exported_at_import_site(
+        &mut document_export_events(analysis, ctx, source_ns),
+        word,
+        &RunOrder::default(),
+        in_document_point(analysis, ctx, import_at),
+    )
+}
+
+/// The `namespace export` patterns of `ns` in force at `at` in this
+/// document: [`exported_at_import`]'s fold with the name left out, for a
+/// caller that matches several names against one point.
+///
+/// Load order, not byte offset, decides what is in force, so a call in a
+/// body written above `namespace export wo*` still sees it, and a later
+/// top-level `-clear` revokes a pattern before the body runs.
+pub(crate) fn exports_in_effect_at<'a>(
+    analysis: &'a AnalysisResult,
+    ctx: CallResolution<'a>,
+    ns: &str,
+    at: u32,
+) -> Vec<&'a str> {
+    crate::namespace_import::exports_in_effect(
+        &mut document_export_events(analysis, ctx, ns),
+        &RunOrder::default(),
+        in_document_point(analysis, ctx, at),
+    )
+}
+
+fn document_export_events<'a>(
+    analysis: &'a AnalysisResult,
+    ctx: CallResolution<'a>,
+    ns: &str,
+) -> impl Iterator<Item = crate::namespace_import::ExportEvent<'a>> {
+    analysis
         .namespace_exports
         .iter()
-        .filter(|e| e.ns == source_ns)
-        .map(|e| crate::namespace_import::ExportEvent {
+        .filter(move |e| e.ns == ns)
+        .map(move |e| crate::namespace_import::ExportEvent {
             pattern: &e.pattern,
             clears: e.clears,
             // No enclosing-body span: the index stores none per export row
@@ -3884,13 +3917,7 @@ pub(crate) fn exported_at_import(
                 at: e.range.start(),
                 enclosing_body: None,
             },
-        });
-    crate::namespace_import::exported_at_import_site(
-        &mut events,
-        word,
-        &RunOrder::default(),
-        in_document_point(analysis, ctx, import_at),
-    )
+        })
 }
 
 /// Whether the call at `call_off` in `namespace` reaches `def_qualified`

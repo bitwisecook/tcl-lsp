@@ -1113,3 +1113,59 @@ fn tp_rename_rewrites_a_literal_ensemble_export_with_the_proc_2611() {
         "{result:?}"
     );
 }
+
+// The patterns in force at a call follow load order, not byte offset: the
+// whole file loads before `main` runs, so a top-level `-clear` written below
+// `main` has already revoked the literal `namespace export work` when the
+// call runs. A top-level call written above the `-clear` still sees it.
+//
+// Oracle (8.6.18 / 9.0.5 / 9.1.0): every program prints `w`. After `work` ->
+// `job` (literal export and call renamed too) the body call fails with
+// `unknown subcommand "job": namespace ::tool does not export any commands`,
+// while `work` -> `worker` and the top-level call still print `w`.
+
+const EXPORT_CLEARED_LATER_SRC: &str = "namespace eval tool {\n    proc work {} { return w }\n    namespace export work\n    namespace ensemble create\n}\nproc main {} { tool work }\nnamespace eval tool { namespace export -clear; namespace export wo* }\nputs [main]\n";
+
+const EXPORT_CLEARED_AFTER_CALL_SRC: &str = "namespace eval tool {\n    proc work {} { return w }\n    namespace export work\n    namespace ensemble create\n}\nputs [tool work]\nnamespace eval tool { namespace export -clear; namespace export wo* }\n";
+
+#[test]
+fn fp_rename_refuses_after_a_later_clear_leaves_only_the_glob_2611() {
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("tcl");
+    lsp.open_ready(&uri, EXPORT_CLEARED_LATER_SRC);
+    let err = lsp.rename_error(&uri, 1, 9, "job");
+    let message = err
+        .get("message")
+        .and_then(Value::as_str)
+        .unwrap_or_default();
+    assert!(
+        message.contains("namespace export wo*") && message.contains("`job`"),
+        "the refusal must name the pattern and the new name, got {err}"
+    );
+}
+
+#[test]
+fn tp_rename_the_glob_admits_after_a_later_clear_2611() {
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("tcl");
+    lsp.open_ready(&uri, EXPORT_CLEARED_LATER_SRC);
+    let result = lsp.rename(&uri, 1, 9, "worker");
+    assert_eq!(
+        edit_starts(&result, &uri),
+        std::collections::BTreeSet::from([(1, 9), (2, 21), (5, 20)]),
+        "{result:?}"
+    );
+}
+
+#[test]
+fn tn_a_call_that_runs_before_the_clear_still_renames_2611() {
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("tcl");
+    lsp.open_ready(&uri, EXPORT_CLEARED_AFTER_CALL_SRC);
+    let result = lsp.rename(&uri, 1, 9, "job");
+    assert_eq!(
+        edit_starts(&result, &uri),
+        std::collections::BTreeSet::from([(1, 9), (2, 21), (5, 11)]),
+        "{result:?}"
+    );
+}
