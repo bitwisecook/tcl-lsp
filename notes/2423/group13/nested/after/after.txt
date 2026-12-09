@@ -1,0 +1,178 @@
+## n1.tcl
+proc ::tcl::binary::encode::base64 {s} {puts HIJACK; return H}
+binary encode base64 abc
+puts done
+## n1.opt.tcl (tcl opt exit 0)
+proc ::tcl::binary::encode::base64 {s} {puts HIJACK; return H}
+binary encode base64 abc
+puts done
+
+## $ tclcmp.py n1.tcl n1.opt.tcl  (8.4,8.5,8.6,9.0,9.1) -> exit 0
+tclsh8.4: SAME  exit=3/3  stdout=''/''  stderr='RESULT=1:can\'t create procedure "::tcl::binary::encode::base64": unknown namespace'/'RESULT=1:can\'t create procedure "::tcl::binary::encode::base64": unknown namespace'
+tclsh8.5: SAME  exit=3/3  stdout=''/''  stderr='RESULT=1:can\'t create procedure "::tcl::binary::encode::base64": unknown namespace'/'RESULT=1:can\'t create procedure "::tcl::binary::encode::base64": unknown namespace'
+tclsh8.6: SAME  exit=0/0  stdout='HIJACK\ndone\n'/'HIJACK\ndone\n'  stderr='RESULT=0:'/'RESULT=0:'
+tclsh9.0: SAME  exit=0/0  stdout='HIJACK\ndone\n'/'HIJACK\ndone\n'  stderr='RESULT=0:'/'RESULT=0:'
+tclsh9.1: SAME  exit=0/0  stdout='HIJACK\ndone\n'/'HIJACK\ndone\n'  stderr='RESULT=0:'/'RESULT=0:'
+
+## n2.tcl
+proc ::tcl::binary::encode::base64 {s} {return HIJACK}
+puts [binary encode base64 abc]
+## n2.opt.tcl (tcl opt exit 0)
+proc ::tcl::binary::encode::base64 {s} {return HIJACK}
+puts [binary encode base64 abc]
+
+## $ tclcmp.py n2.tcl n2.opt.tcl  (8.4,8.5,8.6,9.0,9.1) -> exit 0
+tclsh8.4: SAME  exit=3/3  stdout=''/''  stderr='RESULT=1:can\'t create procedure "::tcl::binary::encode::base64": unknown namespace'/'RESULT=1:can\'t create procedure "::tcl::binary::encode::base64": unknown namespace'
+tclsh8.5: SAME  exit=3/3  stdout=''/''  stderr='RESULT=1:can\'t create procedure "::tcl::binary::encode::base64": unknown namespace'/'RESULT=1:can\'t create procedure "::tcl::binary::encode::base64": unknown namespace'
+tclsh8.6: SAME  exit=0/0  stdout='HIJACK\n'/'HIJACK\n'  stderr='RESULT=0:'/'RESULT=0:'
+tclsh9.0: SAME  exit=0/0  stdout='HIJACK\n'/'HIJACK\n'  stderr='RESULT=0:'/'RESULT=0:'
+tclsh9.1: SAME  exit=0/0  stdout='HIJACK\n'/'HIJACK\n'  stderr='RESULT=0:'/'RESULT=0:'
+
+## n3.tcl
+proc ::tcl::binary::encode::base64 {s} {return HIJACK}
+set x [binary encode base64 abc]
+puts $x
+## n3.opt.tcl (tcl opt exit 0)
+proc ::tcl::binary::encode::base64 {s} {return HIJACK}
+set x [binary encode base64 abc]
+puts $x
+
+## $ tclcmp.py n3.tcl n3.opt.tcl  (8.4,8.5,8.6,9.0,9.1) -> exit 0
+tclsh8.4: SAME  exit=3/3  stdout=''/''  stderr='RESULT=1:can\'t create procedure "::tcl::binary::encode::base64": unknown namespace'/'RESULT=1:can\'t create procedure "::tcl::binary::encode::base64": unknown namespace'
+tclsh8.5: SAME  exit=3/3  stdout=''/''  stderr='RESULT=1:can\'t create procedure "::tcl::binary::encode::base64": unknown namespace'/'RESULT=1:can\'t create procedure "::tcl::binary::encode::base64": unknown namespace'
+tclsh8.6: SAME  exit=0/0  stdout='HIJACK\n'/'HIJACK\n'  stderr='RESULT=0:'/'RESULT=0:'
+tclsh9.0: SAME  exit=0/0  stdout='HIJACK\n'/'HIJACK\n'  stderr='RESULT=0:'/'RESULT=0:'
+tclsh9.1: SAME  exit=0/0  stdout='HIJACK\n'/'HIJACK\n'  stderr='RESULT=0:'/'RESULT=0:'
+
+## n4.tcl
+proc ::tcl::binary::decode::hex {s} {return HIJACK}
+puts [binary decode hex 616263]
+## n4.opt.tcl (tcl opt exit 0)
+proc ::tcl::binary::decode::hex {s} {return HIJACK}
+puts [binary decode hex 616263]
+
+## $ tclcmp.py n4.tcl n4.opt.tcl  (8.4,8.5,8.6,9.0,9.1) -> exit 0
+tclsh8.4: SAME  exit=3/3  stdout=''/''  stderr='RESULT=1:can\'t create procedure "::tcl::binary::decode::hex": unknown namespace'/'RESULT=1:can\'t create procedure "::tcl::binary::decode::hex": unknown namespace'
+tclsh8.5: SAME  exit=3/3  stdout=''/''  stderr='RESULT=1:can\'t create procedure "::tcl::binary::decode::hex": unknown namespace'/'RESULT=1:can\'t create procedure "::tcl::binary::decode::hex": unknown namespace'
+tclsh8.6: SAME  exit=0/0  stdout='HIJACK\n'/'HIJACK\n'  stderr='RESULT=0:'/'RESULT=0:'
+tclsh9.0: SAME  exit=0/0  stdout='HIJACK\n'/'HIJACK\n'  stderr='RESULT=0:'/'RESULT=0:'
+tclsh9.1: SAME  exit=0/0  stdout='HIJACK\n'/'HIJACK\n'  stderr='RESULT=0:'/'RESULT=0:'
+
+## n5.tcl
+proc ::tcl::binary::encode::mycustom {s} {return HIJACK}
+puts [binary encode base64 abc]
+## n5.opt.tcl (tcl opt exit 0)
+proc ::tcl::binary::encode::mycustom {s} {return HIJACK}
+puts [binary encode base64 abc]
+
+## $ tclcmp.py n5.tcl n5.opt.tcl  (8.4,8.5,8.6,9.0,9.1) -> exit 0
+tclsh8.4: SAME  exit=3/3  stdout=''/''  stderr='RESULT=1:can\'t create procedure "::tcl::binary::encode::mycustom": unknown namespace'/'RESULT=1:can\'t create procedure "::tcl::binary::encode::mycustom": unknown namespace'
+tclsh8.5: SAME  exit=3/3  stdout=''/''  stderr='RESULT=1:can\'t create procedure "::tcl::binary::encode::mycustom": unknown namespace'/'RESULT=1:can\'t create procedure "::tcl::binary::encode::mycustom": unknown namespace'
+tclsh8.6: SAME  exit=0/0  stdout='YWJj\n'/'YWJj\n'  stderr='RESULT=0:'/'RESULT=0:'
+tclsh9.0: SAME  exit=0/0  stdout='YWJj\n'/'YWJj\n'  stderr='RESULT=0:'/'RESULT=0:'
+tclsh9.1: SAME  exit=0/0  stdout='YWJj\n'/'YWJj\n'  stderr='RESULT=0:'/'RESULT=0:'
+
+## n6.tcl
+proc ::tcl::binary::encode::base64 {s} {puts HIJACK; return H}
+proc f {} {binary encode base64 abc; return ok}
+puts [f]
+## n6.opt.tcl (tcl opt exit 0)
+proc ::tcl::binary::encode::base64 {s} {puts HIJACK; return H}
+proc f {} {binary encode base64 abc; return ok}
+puts [f]
+
+## $ tclcmp.py n6.tcl n6.opt.tcl  (8.4,8.5,8.6,9.0,9.1) -> exit 0
+tclsh8.4: SAME  exit=3/3  stdout=''/''  stderr='RESULT=1:can\'t create procedure "::tcl::binary::encode::base64": unknown namespace'/'RESULT=1:can\'t create procedure "::tcl::binary::encode::base64": unknown namespace'
+tclsh8.5: SAME  exit=3/3  stdout=''/''  stderr='RESULT=1:can\'t create procedure "::tcl::binary::encode::base64": unknown namespace'/'RESULT=1:can\'t create procedure "::tcl::binary::encode::base64": unknown namespace'
+tclsh8.6: SAME  exit=0/0  stdout='HIJACK\nok\n'/'HIJACK\nok\n'  stderr='RESULT=0:'/'RESULT=0:'
+tclsh9.0: SAME  exit=0/0  stdout='HIJACK\nok\n'/'HIJACK\nok\n'  stderr='RESULT=0:'/'RESULT=0:'
+tclsh9.1: SAME  exit=0/0  stdout='HIJACK\nok\n'/'HIJACK\nok\n'  stderr='RESULT=0:'/'RESULT=0:'
+
+## n7.tcl
+proc f {} {binary encode base64 abc; return ok}
+puts [f]
+## n7.opt.tcl (tcl opt exit 0)
+proc f {} {binary encode base64 abc; return ok}
+puts ok
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O103  Fold pure-proc call to '::f' to its constant return
+
+## $ tclcmp.py n7.tcl n7.opt.tcl  (8.4,8.5,8.6,9.0,9.1) -> exit 1
+tclsh8.4: DIFF  exit=3/0  stdout=''/'ok\n'  stderr='RESULT=1:bad option "encode": must be format or scan'/'RESULT=0:'
+tclsh8.5: DIFF  exit=3/0  stdout=''/'ok\n'  stderr='RESULT=1:bad option "encode": must be format or scan'/'RESULT=0:'
+tclsh8.6: SAME  exit=0/0  stdout='ok\n'/'ok\n'  stderr='RESULT=0:'/'RESULT=0:'
+tclsh9.0: SAME  exit=0/0  stdout='ok\n'/'ok\n'  stderr='RESULT=0:'/'RESULT=0:'
+tclsh9.1: SAME  exit=0/0  stdout='ok\n'/'ok\n'  stderr='RESULT=0:'/'RESULT=0:'
+
+## n8.tcl
+proc ::tcl::dict::size {d} {puts HIJACK; return 7}
+proc f {} {dict size {a 1}; return ok}
+puts [f]
+## n8.opt.tcl (tcl opt exit 0)
+proc ::tcl::dict::size {d} {puts HIJACK; return 7}
+proc f {} {dict size {a 1}; return ok}
+puts [f]
+
+## $ tclcmp.py n8.tcl n8.opt.tcl  (8.4,8.5,8.6,9.0,9.1) -> exit 0
+tclsh8.4: SAME  exit=3/3  stdout=''/''  stderr='RESULT=1:can\'t create procedure "::tcl::dict::size": unknown namespace'/'RESULT=1:can\'t create procedure "::tcl::dict::size": unknown namespace'
+tclsh8.5: SAME  exit=0/0  stdout='HIJACK\nok\n'/'HIJACK\nok\n'  stderr='RESULT=0:'/'RESULT=0:'
+tclsh8.6: SAME  exit=0/0  stdout='HIJACK\nok\n'/'HIJACK\nok\n'  stderr='RESULT=0:'/'RESULT=0:'
+tclsh9.0: SAME  exit=0/0  stdout='HIJACK\nok\n'/'HIJACK\nok\n'  stderr='RESULT=0:'/'RESULT=0:'
+tclsh9.1: SAME  exit=0/0  stdout='HIJACK\nok\n'/'HIJACK\nok\n'  stderr='RESULT=0:'/'RESULT=0:'
+
+## n9.tcl
+proc ::tcl::binary::encode::mycustom {s} {puts HIJACK; return H}
+proc f {} {binary encode base64 abc; return ok}
+puts [f]
+## n9.opt.tcl (tcl opt exit 0)
+proc ::tcl::binary::encode::mycustom {s} {puts HIJACK; return H}
+proc f {} {binary encode base64 abc; return ok}
+puts ok
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O103  Fold pure-proc call to '::f' to its constant return
+
+## $ tclcmp.py n9.tcl n9.opt.tcl  (8.4,8.5,8.6,9.0,9.1) -> exit 0
+tclsh8.4: SAME  exit=3/3  stdout=''/''  stderr='RESULT=1:can\'t create procedure "::tcl::binary::encode::mycustom": unknown namespace'/'RESULT=1:can\'t create procedure "::tcl::binary::encode::mycustom": unknown namespace'
+tclsh8.5: SAME  exit=3/3  stdout=''/''  stderr='RESULT=1:can\'t create procedure "::tcl::binary::encode::mycustom": unknown namespace'/'RESULT=1:can\'t create procedure "::tcl::binary::encode::mycustom": unknown namespace'
+tclsh8.6: SAME  exit=0/0  stdout='ok\n'/'ok\n'  stderr='RESULT=0:'/'RESULT=0:'
+tclsh9.0: SAME  exit=0/0  stdout='ok\n'/'ok\n'  stderr='RESULT=0:'/'RESULT=0:'
+tclsh9.1: SAME  exit=0/0  stdout='ok\n'/'ok\n'  stderr='RESULT=0:'/'RESULT=0:'
+
+## n10.tcl
+proc ::tcl::binary::decode::hex {s} {puts HIJACK; return H}
+proc f {} {binary decode hex 616263; return ok}
+puts [f]
+## n10.opt.tcl (tcl opt exit 0)
+proc ::tcl::binary::decode::hex {s} {puts HIJACK; return H}
+proc f {} {binary decode hex 616263; return ok}
+puts [f]
+
+## $ tclcmp.py n10.tcl n10.opt.tcl  (8.4,8.5,8.6,9.0,9.1) -> exit 0
+tclsh8.4: SAME  exit=3/3  stdout=''/''  stderr='RESULT=1:can\'t create procedure "::tcl::binary::decode::hex": unknown namespace'/'RESULT=1:can\'t create procedure "::tcl::binary::decode::hex": unknown namespace'
+tclsh8.5: SAME  exit=3/3  stdout=''/''  stderr='RESULT=1:can\'t create procedure "::tcl::binary::decode::hex": unknown namespace'/'RESULT=1:can\'t create procedure "::tcl::binary::decode::hex": unknown namespace'
+tclsh8.6: SAME  exit=0/0  stdout='HIJACK\nok\n'/'HIJACK\nok\n'  stderr='RESULT=0:'/'RESULT=0:'
+tclsh9.0: SAME  exit=0/0  stdout='HIJACK\nok\n'/'HIJACK\nok\n'  stderr='RESULT=0:'/'RESULT=0:'
+tclsh9.1: SAME  exit=0/0  stdout='HIJACK\nok\n'/'HIJACK\nok\n'  stderr='RESULT=0:'/'RESULT=0:'
+
+## n11.tcl
+namespace eval ::tcl::binary::encode {proc base64 {s} {puts HIJACK; return H}}
+proc f {} {binary encode base64 abc; return ok}
+puts [f]
+## n11.opt.tcl (tcl opt exit 0)
+namespace eval ::tcl::binary::encode {proc base64 {s} {puts HIJACK; return H}}
+proc f {} {binary encode base64 abc; return ok}
+puts [f]
+
+## $ tclcmp.py n11.tcl n11.opt.tcl  (8.4,8.5,8.6,9.0,9.1) -> exit 0
+tclsh8.4: SAME  exit=3/3  stdout=''/''  stderr='RESULT=1:bad option "encode": must be format or scan'/'RESULT=1:bad option "encode": must be format or scan'
+tclsh8.5: SAME  exit=3/3  stdout=''/''  stderr='RESULT=1:bad option "encode": must be format or scan'/'RESULT=1:bad option "encode": must be format or scan'
+tclsh8.6: SAME  exit=0/0  stdout='HIJACK\nok\n'/'HIJACK\nok\n'  stderr='RESULT=0:'/'RESULT=0:'
+tclsh9.0: SAME  exit=0/0  stdout='HIJACK\nok\n'/'HIJACK\nok\n'  stderr='RESULT=0:'/'RESULT=0:'
+tclsh9.1: SAME  exit=0/0  stdout='HIJACK\nok\n'/'HIJACK\nok\n'  stderr='RESULT=0:'/'RESULT=0:'
+

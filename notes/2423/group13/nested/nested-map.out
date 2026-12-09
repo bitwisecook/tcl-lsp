@@ -1,0 +1,16 @@
+8.5.19
+8.6.18
+  ::binary encode -> ::tcl::binary::encode (ensemble, map: hex uuencode base64)
+  ::binary decode -> ::tcl::binary::decode (ensemble, map: hex uuencode base64)
+  ::info object -> ::oo::InfoObject (ensemble, map: call class definition filters forward isa methods methodtype mixins namespace variables vars)
+  ::info class -> ::oo::InfoClass (ensemble, map: call constructor definition destructor filters forward instances methods methodtype mixins subclasses superclasses variables)
+9.0.5
+  ::binary encode -> ::tcl::binary::encode (ensemble, map: hex uuencode base64)
+  ::binary decode -> ::tcl::binary::decode (ensemble, map: hex uuencode base64)
+  ::info object -> ::oo::InfoObject (ensemble, map: call class creationid definition filters forward isa methods methodtype mixins namespace properties variables vars)
+  ::info class -> ::oo::InfoClass (ensemble, map: call constructor definition definitionnamespace destructor filters forward instances methods methodtype mixins properties subclasses superclasses variables)
+9.1.0
+  ::binary encode -> ::tcl::binary::encode (ensemble, map: hex uuencode base64)
+  ::binary decode -> ::tcl::binary::decode (ensemble, map: hex uuencode base64)
+  ::info object -> ::oo::InfoObject (ensemble, map: call class creationid definition filters forward isa methods methodtype mixins namespace properties variables vars)
+  ::info class -> ::oo::InfoClass (ensemble, map: call constructor definition definitionnamespace destructor filters forward instances methods methodtype mixins properties subclasses superclasses variables)

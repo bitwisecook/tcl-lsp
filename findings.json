@@ -1622,5 +1622,12 @@
     "status": "reproduced",
     "title": "`encoding system NAME` accepts only the four built-in encodings in the standalone runtime and TclVM, where C Tcl accepts every table `encoding names` lists",
     "evidence": "2026-12-09 group 11 (merge-train nit on PR #2843 / #2330). notes/2330/group11/encoding-system/encsys.tcl sets `encoding system` to cp1252, iso8859-2 and koi8-r and restores it. Pinned tclsh 8.4.20, 8.5.19, 8.6.18, 9.0.5 and 9.1.0 accept all three (`cp1252 0  cp1252`). run_script (--features engine) and tclvm built from claude/group11-2330 74bfc0ae15 answer `unknown encoding \"cp1252\"` and keep utf-8 on all five releases (out/sa-74bfc0ae15-*, out/vm-74bfc0ae15-*). The setter resolves through resolve_system_encoding, which knows only the built-ins; the tables PR #2843 adds reach `source -encoding`, channels and convertfrom/convertto but not the system encoding. Owner: tcl-cmd-core encoding resolution (resolve_system_encoding) with both runtimes' system-encoding state, and what the chosen table does to default channel and source decoding."
+  },
+  {
+    "key": "C206",
+    "status": "reproduced",
+    "owner": "unowned (found by group 13 on #2423)",
+    "title": "O103 folds a procedure as pure when its body calls a subcommand the active dialect does not have (`binary encode` under tcl8.4/tcl8.5), turning a runtime error into a constant",
+    "evidence": "2026-12-09 group 13, while testing the #2870 nested-ensemble fix. notes/2423/group13/nested/n7.tcl: `proc f {} {binary encode base64 abc; return ok}; puts [f]`. tcl built from rust c15ee09e: `tcl opt --profile full --dialect tcl8.4` and `--dialect tcl8.5` both rewrite to `puts ok` (O103), n7-dialects.txt. tclsh 8.4.20 and 8.5.19 raise `bad option \"encode\": must be format or scan` (exit 1, no stdout). `tcl diag --dialect tcl8.5` on the call alone (n12.tcl) reports W002 `'binary encode' is disabled in the active dialect profile (available in: Tcl 8.6, Tcl 9.0, Tcl 9.1)`, so the surface fact exists but the purity summary ignores it. The SubCommand spec has `pure: true` and `surface: TCL86_PLUS`. Owner: the pure-call / pure-proc summary should treat a call outside the dialect surface as raising, not pure. Not caused by #2870."
   }
 ]
