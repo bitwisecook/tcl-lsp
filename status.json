@@ -1420,8 +1420,8 @@
     "note": "Owner: group 9 agent (session claude/zen-pasteur-duohan), claimed 2026-12-08. Fresh TclVM folded string cat under 8.4/8.5 (sccp2 printed 3 where tclsh prints 6). The shared fold engine (ConstSubstCtx::fold_at_depth) now asks the release registry about the selected subcommand, as resolve_call already does for the command. 30/30 tclvm and 30/30 tcl opt comparisons SAME; three tests watched failing first. tcl-compiler 10522, tcl-cli 349, tcl-vm-cli 40 passed; tcl-vm 1033 passed with 5 locale-only oracle failures (C161); rust-check and prep-pr exit 0. PR #2803 (head 024a078eae). Notes: notes/2430/group9-repro.md. Merged 2026-12-09 via #2803 (merge commit 5ed35363e7, auto-merge after green CI); GitHub closed #2430 as completed."
   },
   "2386": {
-    "status": "other chat",
-    "note": "Merged #2567 restores exact foreach seeding and pass-through under all five Tcl releases. While residual loops forever. Explorer shows no body may-write in frozen-loop barrier, leaving SCCP stale l#0. Shared projection candidate under review. Reopened. 2026-12-08: handed to a separate agent (notes/handoff/2026-12-08-parallel-groups-2.md group 8). Owner: group 8 agent (claimed 2026-12-08, session_017u5g3HJ9ATqUKVm2wX2mTo). Group 8: claimed; queued."
+    "status": "fix committed",
+    "note": "Merged #2567 restores exact foreach seeding and pass-through under all five Tcl releases. While residual loops forever. Explorer shows no body may-write in frozen-loop barrier, leaving SCCP stale l#0. Shared projection candidate under review. Reopened. 2026-12-08: handed to a separate agent (notes/handoff/2026-12-08-parallel-groups-2.md group 8). Owner: group 8 agent (claimed 2026-12-08, session_017u5g3HJ9ATqUKVm2wX2mTo). Group 8: claimed; queued. 2026-12-09 group 8: frozen-loop seed and C147 spelling seeds reproduced on rust 19214ec9; fix efb33bc1 on claude/adoring-planck-olsw6e-2386 (frozen-loop may-writes ahead of the barrier; received_arguments decodes values, expansion unknowable); 32 programs MATCH on 8.4–9.1; notes/2386/group8."
   },
   "2390": {
     "status": "PR open",

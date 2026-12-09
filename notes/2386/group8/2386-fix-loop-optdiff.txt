@@ -1,0 +1,40 @@
+while.tcl 8.4 dialect=tcl8.4 MATCH orig=('\n', '', 0) opt=('\n', '', 0) codes=[] optexit=0
+while.tcl 8.5 dialect=tcl8.5 MATCH orig=('\n', '', 0) opt=('\n', '', 0) codes=[] optexit=0
+while.tcl 8.6 dialect=tcl8.6 MATCH orig=('\n', '', 0) opt=('\n', '', 0) codes=[] optexit=0
+while.tcl 9.0 dialect=tcl9.0 MATCH orig=('\n', '', 0) opt=('\n', '', 0) codes=[] optexit=0
+while.tcl 9.1 dialect=tcl9.1 MATCH orig=('\n', '', 0) opt=('\n', '', 0) codes=[] optexit=0
+for.tcl 8.4 dialect=tcl8.4 MATCH orig=('\n', '', 0) opt=('\n', '', 0) codes=[] optexit=0
+for.tcl 8.5 dialect=tcl8.5 MATCH orig=('\n', '', 0) opt=('\n', '', 0) codes=[] optexit=0
+for.tcl 8.6 dialect=tcl8.6 MATCH orig=('\n', '', 0) opt=('\n', '', 0) codes=[] optexit=0
+for.tcl 9.0 dialect=tcl9.0 MATCH orig=('\n', '', 0) opt=('\n', '', 0) codes=[] optexit=0
+for.tcl 9.1 dialect=tcl9.1 MATCH orig=('\n', '', 0) opt=('\n', '', 0) codes=[] optexit=0
+forinit.tcl 8.4 dialect=tcl8.4 MATCH orig=('\n', '', 0) opt=('\n', '', 0) codes=[] optexit=0
+forinit.tcl 8.5 dialect=tcl8.5 MATCH orig=('\n', '', 0) opt=('\n', '', 0) codes=[] optexit=0
+forinit.tcl 8.6 dialect=tcl8.6 MATCH orig=('\n', '', 0) opt=('\n', '', 0) codes=[] optexit=0
+forinit.tcl 9.0 dialect=tcl9.0 MATCH orig=('\n', '', 0) opt=('\n', '', 0) codes=[] optexit=0
+forinit.tcl 9.1 dialect=tcl9.1 MATCH orig=('\n', '', 0) opt=('\n', '', 0) codes=[] optexit=0
+kept.tcl 8.4 dialect=tcl8.4 MATCH orig=('kept\n', '', 0) opt=('kept\n', '', 0) codes=['O100'] optexit=0
+kept.tcl 8.5 dialect=tcl8.5 MATCH orig=('kept\n', '', 0) opt=('kept\n', '', 0) codes=['O100'] optexit=0
+kept.tcl 8.6 dialect=tcl8.6 MATCH orig=('kept\n', '', 0) opt=('kept\n', '', 0) codes=['O100'] optexit=0
+kept.tcl 9.0 dialect=tcl9.0 MATCH orig=('kept\n', '', 0) opt=('kept\n', '', 0) codes=['O100'] optexit=0
+kept.tcl 9.1 dialect=tcl9.1 MATCH orig=('kept\n', '', 0) opt=('kept\n', '', 0) codes=['O100'] optexit=0
+w1.tcl 8.4 dialect=tcl8.4 MATCH orig=('', 'can\'t read "x": no such variable', 1) opt=('', 'can\'t read "x": no such variable', 1) codes=[] optexit=0
+w1.tcl 8.5 dialect=tcl8.5 MATCH orig=('', 'can\'t read "x": no such variable', 1) opt=('', 'can\'t read "x": no such variable', 1) codes=[] optexit=0
+w1.tcl 8.6 dialect=tcl8.6 MATCH orig=('', 'can\'t read "x": no such variable', 1) opt=('', 'can\'t read "x": no such variable', 1) codes=[] optexit=0
+w1.tcl 9.0 dialect=tcl9.0 MATCH orig=('', 'can\'t read "x": no such variable', 1) opt=('', 'can\'t read "x": no such variable', 1) codes=[] optexit=0
+w1.tcl 9.1 dialect=tcl9.1 MATCH orig=('', 'can\'t read "x": no such variable', 1) opt=('', 'can\'t read "x": no such variable', 1) codes=[] optexit=0
+w2.tcl 8.4 dialect=tcl8.4 MATCH orig=('1\n1\n', '', 0) opt=('1\n1\n', '', 0) codes=[] optexit=0
+w2.tcl 8.5 dialect=tcl8.5 MATCH orig=('1\n1\n', '', 0) opt=('1\n1\n', '', 0) codes=[] optexit=0
+w2.tcl 8.6 dialect=tcl8.6 MATCH orig=('1\n1\n', '', 0) opt=('1\n1\n', '', 0) codes=[] optexit=0
+w2.tcl 9.0 dialect=tcl9.0 MATCH orig=('1\n1\n', '', 0) opt=('1\n1\n', '', 0) codes=[] optexit=0
+w2.tcl 9.1 dialect=tcl9.1 MATCH orig=('1\n1\n', '', 0) opt=('1\n1\n', '', 0) codes=[] optexit=0
+ev1.tcl 8.4 dialect=tcl8.4 MATCH orig=('2\n', '', 0) opt=('2\n', '', 0) codes=[] optexit=0
+ev1.tcl 8.5 dialect=tcl8.5 MATCH orig=('2\n', '', 0) opt=('2\n', '', 0) codes=[] optexit=0
+ev1.tcl 8.6 dialect=tcl8.6 MATCH orig=('2\n', '', 0) opt=('2\n', '', 0) codes=[] optexit=0
+ev1.tcl 9.0 dialect=tcl9.0 MATCH orig=('2\n', '', 0) opt=('2\n', '', 0) codes=[] optexit=0
+ev1.tcl 9.1 dialect=tcl9.1 MATCH orig=('2\n', '', 0) opt=('2\n', '', 0) codes=[] optexit=0
+ev2.tcl 8.4 dialect=tcl8.4 MATCH orig=('2\n', '', 0) opt=('2\n', '', 0) codes=['O103'] optexit=0
+ev2.tcl 8.5 dialect=tcl8.5 MATCH orig=('2\n', '', 0) opt=('2\n', '', 0) codes=['O103'] optexit=0
+ev2.tcl 8.6 dialect=tcl8.6 MATCH orig=('2\n', '', 0) opt=('2\n', '', 0) codes=['O103'] optexit=0
+ev2.tcl 9.0 dialect=tcl9.0 MATCH orig=('2\n', '', 0) opt=('2\n', '', 0) codes=['O103'] optexit=0
+ev2.tcl 9.1 dialect=tcl9.1 MATCH orig=('2\n', '', 0) opt=('2\n', '', 0) codes=['O103'] optexit=0
