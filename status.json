@@ -893,7 +893,7 @@
   },
   "2268": {
     "status": "other chat",
-    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c). PR #2879 (head 59afeaf09) has a corpus regression: a computed-key existence check (info exists a($k)) draws W210 on the array, and dynamic-name W210 spellings changed. Follow-up on g7-2268 (suites running): computed_key_array shared by the existence matchers, old spelling outside computed keys; CLI test red on 59afeaf09 and green with the follow-up. Fixes docstrip_util, me_cpucore, md5, yaml rb.test, sak, pt_peg; a computed-key check inside a frozen `while` barrier (cmdline.tcl:800) still draws W210, the same gap the scalar form has on base (C198, group 6). Do not merge 59afeaf09. notes/2268/g7/README.md."
+    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c). PR #2879 (head 59afeaf09) has a corpus regression: a computed-key existence check (info exists a($k)) draws W210 on the array, and dynamic-name W210 spellings changed. Follow-up on g7-2268 (suites running): computed_key_array shared by the existence matchers, old spelling outside computed keys; CLI test red on 59afeaf09 and green with the follow-up. Fixes docstrip_util, me_cpucore, md5, yaml rb.test, sak, pt_peg; a computed-key check inside a frozen `while` barrier (cmdline.tcl:800) still draws W210, the same gap the scalar form has on base (C198, group 6). Do not merge 59afeaf09. notes/2268/g7/README.md. 2026-12-09T10:10Z: user asked to pause merging; auto-merge is off on every group-7 PR (#2841 #2852 #2860 #2869 #2879 #2887) and nothing is merged until the user says so."
   },
   "2269": {
     "status": "fixing",
@@ -921,7 +921,7 @@
   },
   "2305": {
     "status": "other chat",
-    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c). PR #2852 open (head 9eaa026a4 on b91eb0857, branch claude/group7-2305; closes #2305 and #2370). Root-frame peers (structural cfg::Function.root_frame + SsaFunction.root_frame_peers) join escaping sets, O109/W211/W220 observed-outside-SSA and W210 suppression; precision-limitations entry removed, I230 KCS example updated. Suites on ad097fb36: tcl-compiler 10522 exit=0, tcl-cli 349 exit=0; amended test (adds narrowing case) passes; make rust-check exit=0 (re-run on the amended head), make prep-pr exit=0. Pairs 17 programs x 5 releases: base 75/85 (c2370 + narrow differ on all five), fixed 85/85. Fresh CLI and settled LSP probes clean (notes/2305/g7). Corpus done (2118 files): opt 0 differ; diag 3 = 2 removed false W210 (nettool build.tcl ::available_port, basic.test ns x) + fumagic/filetypes.tcl timeout artefact (identical alone, base 209 s / fix 219 s under load); no diagnostic added (notes/2305/g7/corpus). Awaiting CI/review. 2026-12-09: merged origin/rust c15ee09e0 (serde yank fix #2821) into the PR branch as be3cc52aa; CI re-queued on that head."
+    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c). PR #2852 open (head 9eaa026a4 on b91eb0857, branch claude/group7-2305; closes #2305 and #2370). Root-frame peers (structural cfg::Function.root_frame + SsaFunction.root_frame_peers) join escaping sets, O109/W211/W220 observed-outside-SSA and W210 suppression; precision-limitations entry removed, I230 KCS example updated. Suites on ad097fb36: tcl-compiler 10522 exit=0, tcl-cli 349 exit=0; amended test (adds narrowing case) passes; make rust-check exit=0 (re-run on the amended head), make prep-pr exit=0. Pairs 17 programs x 5 releases: base 75/85 (c2370 + narrow differ on all five), fixed 85/85. Fresh CLI and settled LSP probes clean (notes/2305/g7). Corpus done (2118 files): opt 0 differ; diag 3 = 2 removed false W210 (nettool build.tcl ::available_port, basic.test ns x) + fumagic/filetypes.tcl timeout artefact (identical alone, base 209 s / fix 219 s under load); no diagnostic added (notes/2305/g7/corpus). Awaiting CI/review. 2026-12-09: merged origin/rust c15ee09e0 (serde yank fix #2821) into the PR branch as be3cc52aa; CI re-queued on that head. 2026-12-09T10:10Z: user asked to pause merging; auto-merge is off on every group-7 PR (#2841 #2852 #2860 #2869 #2879 #2887) and nothing is merged until the user says so."
   },
   "2335": {
     "status": "PR open",
@@ -945,7 +945,7 @@
   },
   "2216": {
     "status": "other chat",
-    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c). PR #2860 open (head 6fc057a2b = 9baa7fa42 + rust c15ee09e0 merge, branch claude/group7-2216). Corpus done: diag 0 differ; opt 63 differ, 61 whitespace-only removals, 2 span-driven (shared-line blank kept; O119 group now wins over O126 in textutil/patch.tcl), both behaviour-identical (comment 7540675902). Codex review on 9baa7fa42: no findings. CI queued."
+    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c). PR #2860 open (head 6fc057a2b = 9baa7fa42 + rust c15ee09e0 merge, branch claude/group7-2216). Corpus done: diag 0 differ; opt 63 differ, 61 whitespace-only removals, 2 span-driven (shared-line blank kept; O119 group now wins over O126 in textutil/patch.tcl), both behaviour-identical (comment 7540675902). Codex review on 9baa7fa42: no findings. CI queued. 2026-12-09T10:10Z: user asked to pause merging; auto-merge is off on every group-7 PR (#2841 #2852 #2860 #2869 #2879 #2887) and nothing is merged until the user says so."
   },
   "2218": {
     "status": "PR open",
@@ -1009,7 +1009,7 @@
   },
   "2259": {
     "status": "other chat",
-    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c). PR #2887 open (head 546067f5e on c15ee09e0, branch claude/group7-2259): ArgRole::VarCell on upvar / namespace upvar otherVar + per_item graft of dynamic_variable_names (fixes C193). Red/green through LSP rename + semantic tokens; suites pass (spectcl C191 pre-existing); rust-check + prep-pr exit=0. Codex P2 on 546067f5e (per_item.rs:1039): `append n v` leaves `set n ::ns::`'s constant, so the grafted resolution lets a rename of ::ns::v through. Reproduced on base through the workspace index (2/3 runs rename with a.tcl unopened). Follow-up in progress: the role binder clears a bound name's constant; rename_safety test added. Corpus of 546067f5e stopped at 200/2118 (0 differing); rerun on the follow-up head. notes/2259/g7."
+    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c). PR #2887 open (head 546067f5e on c15ee09e0, branch claude/group7-2259): ArgRole::VarCell on upvar / namespace upvar otherVar + per_item graft of dynamic_variable_names (fixes C193). Red/green through LSP rename + semantic tokens; suites pass (spectcl C191 pre-existing); rust-check + prep-pr exit=0. Codex P2 on 546067f5e (per_item.rs:1039): `append n v` leaves `set n ::ns::`'s constant, so the grafted resolution lets a rename of ::ns::v through. Reproduced on base through the workspace index (2/3 runs rename with a.tcl unopened). Follow-up in progress: the role binder clears a bound name's constant; rename_safety test added. Corpus of 546067f5e stopped at 200/2118 (0 differing); rerun on the follow-up head. notes/2259/g7. 2026-12-09T10:10Z: user asked to pause merging; auto-merge is off on every group-7 PR (#2841 #2852 #2860 #2869 #2879 #2887) and nothing is merged until the user says so."
   },
   "2266": {
     "status": "verified complete",
@@ -1129,7 +1129,7 @@
   },
   "2264": {
     "status": "other chat",
-    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c). PR #2841 open (head e01d130d0 on 14ab98ca7, branch claude/group7-2264). Suites one at a time: tcl-compiler 10523 passed exit=0, tcl-cli 349 exit=0, tcl-lsp-server 2475 exit=0; make rust-check exit=0, make prep-pr exit=0 (notes/2264/g7). Pairs 55/55 agree 8.4.20-9.1.0 (base 25 differ). Corpus done (2118 files, ci builds on ad097fb36): opt 0 differ; diag 27 differ = 26 removed false positives on one-word set getters (W211 in 12 files/13 sites incl. tcllib math/misc.tcl, W214 in 14 tcllib files on proc K {x y} {set x}) + clock.test timeout artefact (re-run alone identical). No diagnostic added (notes/2264/g7/corpus, PR comment 7536698957). Awaiting CI and review. 2026-12-09: merged origin/rust c15ee09e0 (serde yank fix #2821) into the PR branch as ff5b8f1e4; CI re-queued on that head."
+    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c). PR #2841 open (head e01d130d0 on 14ab98ca7, branch claude/group7-2264). Suites one at a time: tcl-compiler 10523 passed exit=0, tcl-cli 349 exit=0, tcl-lsp-server 2475 exit=0; make rust-check exit=0, make prep-pr exit=0 (notes/2264/g7). Pairs 55/55 agree 8.4.20-9.1.0 (base 25 differ). Corpus done (2118 files, ci builds on ad097fb36): opt 0 differ; diag 27 differ = 26 removed false positives on one-word set getters (W211 in 12 files/13 sites incl. tcllib math/misc.tcl, W214 in 14 tcllib files on proc K {x y} {set x}) + clock.test timeout artefact (re-run alone identical). No diagnostic added (notes/2264/g7/corpus, PR comment 7536698957). Awaiting CI and review. 2026-12-09: merged origin/rust c15ee09e0 (serde yank fix #2821) into the PR branch as ff5b8f1e4; CI re-queued on that head. 2026-12-09T10:10Z: user asked to pause merging; auto-merge is off on every group-7 PR (#2841 #2852 #2860 #2869 #2879 #2887) and nothing is merged until the user says so."
   },
   "2233": {
     "status": "verified complete",
@@ -1261,7 +1261,7 @@
   },
   "2370": {
     "status": "other chat",
-    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c). Fixed by PR #2852 (with #2305): c2370 SAME on 8.4.20-9.1.0 (base differs on all five); the narrowing variant (I230 KCS example) fixed too; precision-limitations entry removed. 2026-12-09: merged origin/rust c15ee09e0 (serde yank fix #2821) into the PR branch as be3cc52aa; CI re-queued on that head."
+    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c). Fixed by PR #2852 (with #2305): c2370 SAME on 8.4.20-9.1.0 (base differs on all five); the narrowing variant (I230 KCS example) fixed too; precision-limitations entry removed. 2026-12-09: merged origin/rust c15ee09e0 (serde yank fix #2821) into the PR branch as be3cc52aa; CI re-queued on that head. 2026-12-09T10:10Z: user asked to pause merging; auto-merge is off on every group-7 PR (#2841 #2852 #2860 #2869 #2879 #2887) and nothing is merged until the user says so."
   },
   "2378": {
     "status": "verified complete",
@@ -1329,7 +1329,7 @@
   },
   "2415": {
     "status": "other chat",
-    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c). PR #2869 open (head ca5101666 on c15ee09e0, branch claude/group7-2415): condition_out_vars records upvar callee defs in alias_observed_vars; upvar_effects_from_commands walks all_commands(). Red/green through tcl opt; pairs 95/95 SAME on 8.4.20-9.1.0 (63/95 differ on base). Corpus: opt 0 differ; diag 2 differ, both false W210 removed (zip/decode.tcl fd via LocateEndCore upvar in catch-in-if; pt_peg_from_peg computed command in catch-in-subst), tclsh confirms (notes/2415/g7/corpus-c15ee09e0.txt). Waiting on CI (runner backlog)."
+    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c). PR #2869 open (head ca5101666 on c15ee09e0, branch claude/group7-2415): condition_out_vars records upvar callee defs in alias_observed_vars; upvar_effects_from_commands walks all_commands(). Red/green through tcl opt; pairs 95/95 SAME on 8.4.20-9.1.0 (63/95 differ on base). Corpus: opt 0 differ; diag 2 differ, both false W210 removed (zip/decode.tcl fd via LocateEndCore upvar in catch-in-if; pt_peg_from_peg computed command in catch-in-subst), tclsh confirms (notes/2415/g7/corpus-c15ee09e0.txt). Waiting on CI (runner backlog). 2026-12-09T10:10Z: user asked to pause merging; auto-merge is off on every group-7 PR (#2841 #2852 #2860 #2869 #2879 #2887) and nothing is merged until the user says so."
   },
   "2407": {
     "status": "other chat",
