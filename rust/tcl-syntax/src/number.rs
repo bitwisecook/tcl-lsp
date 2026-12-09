@@ -171,6 +171,15 @@ mod ambient {
             .filter(|release| release.number_syntax() == get())
     }
 
+    pub fn state() -> (NumberSyntax, Option<TclVersion>) {
+        (get(), RELEASE.with(Cell::get))
+    }
+
+    pub fn restore((syntax, release): (NumberSyntax, Option<TclVersion>)) {
+        set(syntax);
+        RELEASE.with(|c| c.set(release));
+    }
+
     pub fn set_print(format: DoubleFormat) {
         PRINT.with(|c| c.set(Some(format)));
     }
@@ -212,6 +221,25 @@ pub fn set_runtime_release(release: tcl_dialect::TclVersion) {
 #[must_use]
 pub fn runtime_release() -> Option<tcl_dialect::TclVersion> {
     ambient::release()
+}
+
+/// This thread's numeric grammar and release, as [`runtime_numbers`] saves
+/// them for [`restore_runtime_numbers`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct RuntimeNumbers((NumberSyntax, Option<tcl_dialect::TclVersion>));
+
+/// Save this thread's numeric grammar and release. Releases that share a
+/// grammar (8.5 and 8.6) differ in the release alone, so an embedder running
+/// interpreters of several releases on one thread saves both around each
+/// one's work.
+#[must_use]
+pub fn runtime_numbers() -> RuntimeNumbers {
+    RuntimeNumbers(ambient::state())
+}
+
+/// Reinstall what [`runtime_numbers`] saved.
+pub fn restore_runtime_numbers(saved: RuntimeNumbers) {
+    ambient::restore(saved.0);
 }
 
 /// Install how this thread's runtime prints a double: C keeps
@@ -1782,8 +1810,8 @@ mod dialect_tests {
     use super::{
         DoubleReadBack, Number, NumberSyntax, Numbers, ParseFlags, double_read_back,
         double_read_widens_held_int, is_expr_number, is_out_of_range_double, parse,
-        parse_whole_with, print_wide, refused_range_double, runtime_syntax, set_runtime_release,
-        set_runtime_syntax,
+        parse_whole_with, print_wide, refused_range_double, restore_runtime_numbers,
+        runtime_numbers, runtime_release, runtime_syntax, set_runtime_release, set_runtime_syntax,
     };
     use tcl_dialect::TclVersion;
 
@@ -2068,6 +2096,21 @@ mod dialect_tests {
             set_runtime_release(release);
             assert_eq!(double_read_widens_held_int(), widens, "{release:?}");
         }
+        set_runtime_syntax(NumberSyntax::Tcl90);
+    }
+
+    /// Saving the numbers keeps the release as well as the grammar: 8.5 and
+    /// 8.6 share one, and only 8.5 spells `INT64_MIN` `-8` (#2485).
+    #[test]
+    fn the_saved_numbers_keep_a_release_that_shares_its_grammar() {
+        let min = "-9223372036854775808";
+        set_runtime_release(TclVersion::V8_6);
+        let saved = runtime_numbers();
+        set_runtime_release(TclVersion::V8_5);
+        assert_eq!(print_wide(i64::MIN), "-8");
+        restore_runtime_numbers(saved);
+        assert_eq!(runtime_release(), Some(TclVersion::V8_6));
+        assert_eq!(print_wide(i64::MIN), min);
         set_runtime_syntax(NumberSyntax::Tcl90);
     }
 

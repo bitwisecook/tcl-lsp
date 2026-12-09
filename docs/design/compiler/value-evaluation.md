@@ -1293,9 +1293,10 @@ installs the release's numeral grammar through
 - Because the grammar install is process-wide per thread, the host holds
   one engine per (pack, profile, thread), the profile is part of the key
   that finds it, and an analysis thread that owns the engine also reads
-  numerals for its own work — `GrammarGuard` claims the pinned release's
-  grammar for each compile and invoke and restores the caller's on every
-  exit, including building a fresh VM.
+  numerals for its own work — `NumbersGuard` claims the pinned release
+  (its grammar and, because 8.5 and 8.6 share one, the release itself) for
+  each compile and invoke and restores the caller's on every exit,
+  including building a fresh VM.
 - **A pack whose capability names a release the engine cannot pin has no
   load-time notice, because a capability names axes, not a release — the
   release is each call's profile.** The host logs one error-log
