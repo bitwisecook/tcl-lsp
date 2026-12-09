@@ -33,3 +33,19 @@ honoured). The gate abstains if no in-force pattern matches the old name, and re
 `job`: `LSP error -32600: ::tool exports work to its ensemble through namespace export wo*, which does not match
 job, so this ensemble call would fail after the rename`. `worker`: edits 1:9, 5:11. Literal control: 1:9, 2:21,
 5:11. late-call.tcl (an earlier proc body also calls `tool work`): refused, via the later top-level call.
+
+## 2026-12-09 12:20Z — merge-train review (10:14Z): S22 owner + load order, fixed in e2f11666
+
+- S22: the gate re-derived the export fold and the literal test. Now `definition::exports_in_effect_at` (the
+  same-document binding of `namespace_import::exports_in_effect`, which `exported_at_import` also uses via
+  `document_export_events`) answers the patterns in force, and both the gate and the analyser's `exported_procs`
+  use `tcl_syntax::glob::is_literal` (one rule; `]` alone is not a metacharacter, matching TclMatchIsTrivial).
+- Load order: train/clear2*.tcl — a call in `main` (defined after the ensemble, literal `namespace export work`)
+  with a top-level `namespace export -clear; namespace export wo*` below it. tclsh 8.6.18/9.0.5/9.1.0: `w`;
+  work->job fails `unknown subcommand "job"`; work->worker and a top-level call above the clear still print `w`.
+  Old byte-offset gate allowed work->job; new gate refuses. Red (train/red-e2e.txt): only the refusal test fails;
+  green (train/green-e2e.txt): 7/7 #2611 e2e.
+- The reviewer's exact program (call in a body written above the ensemble) is not marked as an ensemble dispatch
+  by the analyser at all (C203); cross-file calls are not resolved by the workspace tier at all, `-map` too (C202).
+  Both are outside the gate.
+- Gates: tcl-compiler 10,528 passed on e2f11666; tcl-lsp-core/server failed only on a full disk (cleaned); rerunning.

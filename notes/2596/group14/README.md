@@ -107,3 +107,20 @@ Until #2797 merges, its three commits also show in #2890's diff. Merge #2797 fir
 - Threads answered and resolved; `@codex review` requested 11:14Z on 28e6e67f. PR body updated. No merge, no auto-merge.
 - C200 narrowed: constructor receivers now follow the first-candidate rule; still open for class-object
   (`Kid make` on a `self method`) and classmethod receivers in a declaring document.
+
+## 2026-12-09 12:20Z — Codex review of 28e6e67f: one P2, fixed in 1dca886a; rust merged in (29c8cf04)
+
+- P2 (definition.rs:1727, thread 4855616961): a class whose own object answers the manufacturer (`self method new {}
+  { return [Actual new] }`) still had `[Kid new] greet` credited to `Kid::greet`. Oracle (codex/r3/oracle.txt):
+  self method, `oo::objdefine Kid method new`, a metaclass `method new`, `self mixin M` (M has `new`) and a class-side
+  filter all print `a a` on 8.6.18/9.0.5/9.1.0; controls: a superclass's `self method new` is not inherited (`k k`),
+  and `self method create` leaves `new` alone (`a k`). Before (codex/r3/before-probe.txt): every program listed both
+  the substitution call and `$k greet`.
+- Fix at the shared owner: `AnalysisResult::class_manufacturer_method` returns None when `class_object_may_answer`
+  (own self method / inherited classmethod, objdefine record, metaclass chain method, any class-side mixin or
+  filter); `metaclass_chain_declares_method` moved from the Analyser onto `AnalysisResult` (one walk,
+  `class_chain_any`). Workspace oracle takes the manufacturer word; `WorkspaceIndex::class_object_may_answer`
+  (class-side dispatch chain + workspace metaclass) and `classes_answering_manufacturers` feed the consumer scan.
+- Red (codex/r3/red-e2e.txt): the 3 new e2e fail; green (codex/r3/green-e2e.txt): 13/13 #2596 e2e pass.
+- Not fixed here: `set k [Kid new]; $k greet` still types `$k` as Kid (lattice path) — C204.
+- #2797 merged at ed2a1253; merged origin/rust (no rebase) at 29c8cf04, clean. Full gates running on 29c8cf04.
