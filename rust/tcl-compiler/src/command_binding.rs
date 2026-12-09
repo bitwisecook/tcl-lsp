@@ -2584,10 +2584,18 @@ fn collect_binding_states(
                 .into_iter()
                 .flatten()
             {
-                if !command_binding_site_is_exact(site, current, namespace) {
-                    current.mark_opaque_resolution();
-                    binding_site_widened = true;
+                match command_binding_site_target(site, current, namespace) {
+                    SiteTarget::TheBuiltin => continue,
+                    // A typed statement whose head the module bound to one
+                    // of its procedures calls it, as a direct call would
+                    // (#2408).
+                    SiteTarget::UserProcedure if context.source_order_mode => {
+                        current.mark_source_order_user_procedure_call();
+                    }
+                    SiteTarget::UserProcedure => {}
+                    SiteTarget::Unknown => current.mark_opaque_resolution(),
                 }
+                binding_site_widened = true;
             }
             if binding_site_widened {
                 observe_binding_state(observed, current);
@@ -2731,37 +2739,49 @@ fn collect_binding_states(
 
 /// Whether one typed-lowering dependency still denotes exactly the registry
 /// implementation consumed by the compiler at this execution point.
-fn command_binding_site_is_exact(
+/// What the head of a command typed lowering consumed denotes where the
+/// command runs.
+enum SiteTarget {
+    /// The builtin the lowering assumed.
+    TheBuiltin,
+    /// One procedure of the module, which the command calls.
+    UserProcedure,
+    /// Anything else: several targets, an unknown one, another builtin.
+    Unknown,
+}
+
+fn command_binding_site_target(
     site: &crate::ir::CommandBindingSite,
     bindings: &ModuleCommandBindings,
     namespace: &crate::ir_helpers::ExecutionNamespace,
-) -> bool {
+) -> SiteTarget {
     let source_namespace = if site.binding.name.starts_with("::") {
         "::"
     } else {
         let crate::ir_helpers::ExecutionNamespace::Exact(namespace) = namespace else {
-            return false;
+            return SiteTarget::Unknown;
         };
         let recorded = tcl_syntax::naming::root_unrooted_key(&site.binding.resolution_namespace);
         if recorded != *namespace {
-            return false;
+            return SiteTarget::Unknown;
         }
         namespace
     };
     if bindings.target_may_be_unknown(&site.binding.name, source_namespace) {
-        return false;
+        return SiteTarget::Unknown;
     }
     let targets = bindings.targets(&site.binding.name, source_namespace);
     let mut targets = targets.iter();
-    let Some(target) = targets.next() else {
-        return false;
+    let (Some(target), None) = (targets.next(), targets.next()) else {
+        return SiteTarget::Unknown;
     };
-    if targets.next().is_some() {
-        return false;
+    if !target.registry_backed {
+        SiteTarget::UserProcedure
+    } else if target.prepended.is_empty() && nqn(&target.command) == nqn(&site.binding.identity) {
+        SiteTarget::TheBuiltin
+    } else {
+        SiteTarget::Unknown
     }
-    target.registry_backed
-        && target.prepended.is_empty()
-        && nqn(&target.command) == nqn(&site.binding.identity)
 }
 
 /// Apply command-table effects from evaluated `[...]` words before the outer
@@ -5055,6 +5075,32 @@ impl ModuleCommandMutations {
     #[must_use]
     pub fn rebinds_builtins(&self) -> bool {
         !self.names.is_empty() || self.rebinding_subjects != RebindingSubjects::AllNameable
+    }
+
+    /// [`Self::rebinds_builtins`] for the one builtin `command_name`: a
+    /// shadowing `proc`, a `rename` or alias onto it, or a rebinding whose
+    /// subject this scan could not name. The module rebinds some builtin
+    /// exactly when it rebinds one this answers for.
+    #[must_use]
+    pub(crate) fn rebinds_builtin(&self, command_name: &str) -> bool {
+        self.rebinding_subjects != RebindingSubjects::AllNameable
+            || (!self.names.is_empty() && self.names.contains(&nqn(command_name)))
+    }
+
+    /// Whether the module may rebind a builtin that no command word of the
+    /// code running it names: a rebinding whose subject this scan could not
+    /// name, or a math function, which `expr` reaches through its
+    /// function-call production alone
+    /// ([`tcl_registry::mathfunc::is_in_mathfunc_namespace`]). A consumer
+    /// that bars only the code naming a rebound builtin
+    /// ([`Self::rebinds_builtin`]) bars all code while this holds.
+    #[must_use]
+    pub(crate) fn rebinds_an_unnamed_builtin(&self) -> bool {
+        self.rebinding_subjects != RebindingSubjects::AllNameable
+            || self
+                .names
+                .iter()
+                .any(|name| tcl_registry::mathfunc::is_in_mathfunc_namespace(name))
     }
 
     /// The **named-subject** half of [`Self::trusts_proc_binding`], as

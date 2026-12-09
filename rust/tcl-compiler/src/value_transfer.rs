@@ -1405,15 +1405,17 @@ impl<'a> LatticeDriver<'a> {
 
     /// Whether `head` may name a procedure of the module a transfer summary
     /// answers for, as a run that holds no module can tell: the module has
-    /// summaries only at the deep tier and where it rebinds no builtin,
-    /// and a registry command whose binding the module leaves
-    /// standing names none.
+    /// summaries only at the deep tier and where it rebinds no builtin that
+    /// no command word names
+    /// ([`crate::command_binding::ModuleCommandMutations::rebinds_an_unnamed_builtin`]),
+    /// and a registry command whose binding the module leaves standing names
+    /// none.
     fn may_name_a_summary(&self, head: &str) -> bool {
         let Some(folds) = self.folds else {
             return true;
         };
         self.context.tier == AnalysisTier::Deep
-            && !folds.mutations.rebinds_builtins()
+            && !folds.mutations.rebinds_an_unnamed_builtin()
             && (!self.trusted(head)
                 || self
                     .registry

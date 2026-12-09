@@ -3629,3 +3629,36 @@ fn existence_guard_does_not_cover_a_later_unset() {
         }
     }
 }
+
+
+/// A module that shadows `incr` keeps the transfer summaries of the
+/// procedures that do not name it, so `tcl opt` folds `puts [c]` to the
+/// `puts 1` it gives with no shadow, and keeps the call to `user`, whose
+/// `incr y` runs the module's `proc` (#2408). The original and the
+/// optimised program print `1`, `shadowed` and `0` under every release.
+#[test]
+fn opt_folds_a_caller_where_the_module_shadows_a_builtin_it_does_not_name() {
+    let source = "proc incr {args} {puts shadowed; return 0}\n\
+        proc bump {name} {upvar 1 $name v; set v [expr {$v + 1}]}\n\
+        proc c {} {set x 0; bump x; return $x}\n\
+        proc user {} {set y 0; incr y; return $y}\n\
+        puts [c]\nputs [user]\n";
+    let tclshs = tclshs_from("8.4");
+    for series in RELEASES {
+        let optimised = statements_of(&opt_under(source, series));
+        assert!(optimised.contains("puts 1\n"), "tcl{series}: {optimised}");
+        assert!(
+            optimised.contains("puts [user]"),
+            "tcl{series}: {optimised}"
+        );
+        for (_, tclsh) in tclshs.iter().filter(|(found, _)| *found == series) {
+            for text in [source, optimised.as_str()] {
+                assert_eq!(
+                    run_tclsh(tclsh, text),
+                    Some((true, "1\nshadowed\n0\n".to_owned())),
+                    "tclsh{series}:\n{text}"
+                );
+            }
+        }
+    }
+}
