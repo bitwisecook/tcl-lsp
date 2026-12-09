@@ -457,16 +457,8 @@ impl<'a> Walker<'a> {
             }
             Pending::AutoLoad { command, files } => {
                 for file in files {
-                    let index = self.tcl_index(file).await;
-                    let edge = with(
-                        &base,
-                        json!({
-                            "cause": "autoLoad",
-                            "command": command,
-                            "tclIndex": index.map(|p| p.display().to_string()),
-                        }),
-                    );
-                    self.reach_path(edge, file, &mut reach).await;
+                    let edge = with(&base, json!({ "cause": "autoLoad", "command": command }));
+                    self.reach_indexed_path(edge, file, &mut reach).await;
                 }
             }
             Pending::Defined { command, uri } => {
@@ -664,15 +656,8 @@ impl<'a> Walker<'a> {
         if !imported.is_empty() {
             for (command, files) in imported {
                 for file in files {
-                    let index = self.tcl_index(&file).await;
-                    let edge = with(
-                        &edge,
-                        json!({
-                            "command": command,
-                            "tclIndex": index.map(|p| p.display().to_string()),
-                        }),
-                    );
-                    self.reach_path(edge, &file, reach).await;
+                    let edge = with(&edge, json!({ "command": command }));
+                    self.reach_indexed_path(edge, &file, reach).await;
                 }
             }
             return;
@@ -770,9 +755,51 @@ impl<'a> Walker<'a> {
         }
     }
 
+    /// Spell `path`, outside the workspace, so a replay from another root
+    /// names the same file: relative to an external autoload index's
+    /// directory, as the script wrote it when it wrote it absolutely, and
+    /// otherwise relative to the workspace root.
+    fn outside_target(&self, edge: &mut Value, path: &Path, index: Option<&Path>) {
+        if let Some(base) = index
+            .filter(|index| !index.starts_with(&self.root))
+            .and_then(Path::parent)
+            && let Some(relative) = relative_path(path, base)
+        {
+            edge["target"] = json!(relative);
+            edge["targetBase"] = json!("tclIndex");
+        } else if edge["written"]
+            .as_str()
+            .map(Path::new)
+            .is_some_and(|written| written.is_absolute() && lexically_normalise(written) == path)
+        {
+            edge["target"] = edge["written"].clone();
+            edge["targetBase"] = json!("written");
+        } else {
+            edge["target"] = json!(relative_to(path, &self.root));
+        }
+    }
+
+    /// Follow an autoload edge and retain the resolver's index path as its basis.
+    async fn reach_indexed_path(&mut self, mut edge: Value, path: &Path, reach: &mut Reach<'_>) {
+        let index = self.tcl_index(path).await.map(|p| lexically_normalise(&p));
+        edge["tclIndex"] = json!(index.as_deref().map(Path::display).map(|p| p.to_string()));
+        self.reach_path_with_index(edge, path, index.as_deref(), reach)
+            .await;
+    }
+
+    async fn reach_path(&mut self, edge: Value, path: &Path, reach: &mut Reach<'_>) {
+        self.reach_path_with_index(edge, path, None, reach).await;
+    }
+
     /// Follow an edge to `path`: already loaded, outside the workspace,
     /// missing, or read now.
-    async fn reach_path(&mut self, edge: Value, path: &Path, reach: &mut Reach<'_>) {
+    async fn reach_path_with_index(
+        &mut self,
+        mut edge: Value,
+        path: &Path,
+        index: Option<&Path>,
+        reach: &mut Reach<'_>,
+    ) {
         let path = lexically_normalise(path);
         if let Some(&node) = self.visited.get(&path) {
             self.already_loaded(&edge, node, reach.repeat(node));
@@ -782,7 +809,7 @@ impl<'a> Walker<'a> {
             return;
         }
         if self.outside(&path).await {
-            let edge = with(&edge, json!({ "target": relative_to(&path, &self.root) }));
+            self.outside_target(&mut edge, &path, index);
             self.unresolved(&edge, Unresolved::OutsideWorkspace, None);
             return;
         }
@@ -836,7 +863,7 @@ impl<'a> Walker<'a> {
     }
 
     /// List a binary `load` names: never read, hashed when it is there.
-    async fn list_binary(&mut self, edge: Value, uri: &str) {
+    async fn list_binary(&mut self, mut edge: Value, uri: &str) {
         let Some(path) = Uri::from_str(uri)
             .ok()
             .and_then(|u| u.to_file_path().map(|path| lexically_normalise(&path)))
@@ -852,7 +879,7 @@ impl<'a> Walker<'a> {
             return;
         }
         if self.outside(&path).await {
-            let edge = with(&edge, json!({ "target": relative_to(&path, &self.root) }));
+            self.outside_target(&mut edge, &path, None);
             self.unresolved(&edge, Unresolved::OutsideWorkspace, None);
             return;
         }
@@ -997,20 +1024,23 @@ fn absolute(name: &str) -> String {
 /// with `..` when it must; as written only when the two share no prefix (a
 /// different drive).
 fn relative_to(path: &Path, root: &Path) -> String {
+    relative_path(path, root).unwrap_or_else(|| path.display().to_string())
+}
+
+fn relative_path(path: &Path, root: &Path) -> Option<String> {
     let parts: Vec<_> = path.components().collect();
     let base: Vec<_> = root.components().collect();
     let common = parts.iter().zip(&base).take_while(|(a, b)| a == b).count();
-    if common == 0 {
-        return path.display().to_string();
-    }
-    std::iter::repeat_n("..".into(), base.len() - common)
-        .chain(
-            parts[common..]
-                .iter()
-                .map(|c| c.as_os_str().to_string_lossy()),
-        )
-        .collect::<Vec<std::borrow::Cow<'_, str>>>()
-        .join("/")
+    (common > 0).then(|| {
+        std::iter::repeat_n("..".into(), base.len() - common)
+            .chain(
+                parts[common..]
+                    .iter()
+                    .map(|c| c.as_os_str().to_string_lossy()),
+            )
+            .collect::<Vec<std::borrow::Cow<'_, str>>>()
+            .join("/")
+    })
 }
 
 /// The 1-based line and column (in characters) of byte `offset` in `text`.
