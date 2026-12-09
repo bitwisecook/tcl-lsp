@@ -1397,16 +1397,11 @@ speclib envprobe 2.0 {
     assert_ne!(dialect(&mut lsp, &plain_uri), "probe-shell-tcl");
 
     // Delete the pack: the environment retires with it, and the extension
-    // stops routing.
+    // stops routing — the buffer already open included, without a reopen.
     std::fs::remove_file(&pack).expect("remove pack");
     notify_pack_changed(&mut lsp, &pack, DELETED);
     let deadline = std::time::Instant::now() + scaled_timeout(std::time::Duration::from_secs(30));
     loop {
-        // A document's dialect is resolved when it opens, so the retirement
-        // is observed the way a user would see it: close the buffer and open
-        // it again.
-        lsp.close_document(&uri);
-        lsp.open_ready(&uri, source);
         if dialect(&mut lsp, &uri) != "probe-shell-tcl" {
             break;
         }
@@ -1416,6 +1411,91 @@ speclib envprobe 2.0 {
         );
         std::thread::sleep(std::time::Duration::from_millis(50));
     }
+
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+/// A document already open when its pack's environment goes live follows it.
+///
+/// A document's dialect is resolved when it opens. An editor restoring its
+/// tabs sends `didOpen` before the startup reload has loaded the workspace
+/// pack, so those documents are routed without the pack's environment. The
+/// reload that publishes it has to route them again; otherwise they keep the
+/// session dialect — the wrong command set, the wrong diagnostics — until the
+/// user happens to edit or reopen each one (#2181).
+///
+/// Opened here before the pack exists, then the pack is created: the same
+/// reload path as the startup one, without racing it.
+#[test]
+fn a_document_open_before_its_pack_environment_loads_follows_it() {
+    const NINE_PACK: &str = r"
+speclib ninelib 1.0 {
+    environment nine-shell-tcl {
+        display_name   {Nine Shell}
+        core           tcl 9.0
+        file_extension nsh -name {Nine Shell Script}
+    }
+}
+";
+    let root = workspace("environment-before-open");
+    let source = "set n [lseq 3]\nputs $n\n";
+    let early = root.join("early.nsh");
+    let plain = root.join("plain.tcl");
+    write(&early, source);
+    write(&plain, source);
+
+    let mut lsp = Lsp::with_config_at_root(json!({}), &root);
+    let dialect = |lsp: &mut Lsp, uri: &str| -> String {
+        lsp.effective_config(uri)
+            .get("dialect")
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_owned()
+    };
+    let disabled_lseq = |diags: &[Value]| {
+        diags
+            .iter()
+            .any(|diag| diag.get("code").and_then(Value::as_str) == Some("W002"))
+    };
+
+    let early_uri = file_uri(&early);
+    let plain_uri = file_uri(&plain);
+    lsp.open_ready(&early_uri, source);
+    lsp.open_ready(&plain_uri, source);
+    let session = dialect(&mut lsp, &plain_uri);
+    assert_eq!(
+        dialect(&mut lsp, &early_uri),
+        session,
+        "premise: with no pack, the extension routes nowhere special"
+    );
+
+    let pack = root.join(".tcl-lsp/ninelib.tclspec");
+    write(&pack, NINE_PACK);
+    notify_pack_changed(&mut lsp, &pack, CREATED);
+    await_pack_named(&mut lsp, "ninelib");
+    let deadline = std::time::Instant::now() + scaled_timeout(std::time::Duration::from_secs(30));
+    while dialect(&mut lsp, &early_uri) != "nine-shell-tcl" {
+        assert!(
+            std::time::Instant::now() < deadline,
+            "a document open before its pack loaded stayed on {:?}",
+            dialect(&mut lsp, &early_uri)
+        );
+        std::thread::sleep(std::time::Duration::from_millis(50));
+    }
+    let early_diags = lsp.pull_diagnostics(&early_uri);
+    assert!(
+        !disabled_lseq(&early_diags),
+        "the re-routed document is analysed as Tcl 9.0: {early_diags:#?}"
+    );
+
+    // The control: a plain `.tcl` buffer keeps the session dialect, and with
+    // it the diagnostic the environment lifts.
+    assert_eq!(dialect(&mut lsp, &plain_uri), session);
+    let plain_diags = lsp.pull_diagnostics(&plain_uri);
+    assert!(
+        disabled_lseq(&plain_diags),
+        "the session dialect still disables lseq: {plain_diags:#?}"
+    );
 
     let _ = std::fs::remove_dir_all(&root);
 }

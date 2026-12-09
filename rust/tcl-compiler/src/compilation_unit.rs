@@ -70,13 +70,16 @@ type CfgContext = crate::cfg_builder::CfgContext;
 /// request — the salsa-native memo (`tcl-lsp-db`'s `function_lattice`) keys on
 /// it position-independently and the builder rebases the returned unit back to
 /// the procedure's real offset.  Carries exactly what
-/// [`crate::cfg_builder::build_cfg_function_with_upvars`] +
+/// [`crate::cfg_builder::build_cfg_procedure_with_upvars_and_config`] +
 /// [`FunctionUnit::build`] consume: the offset-0 body, the qualified name, the
-/// parameter list, the module-wide upvar / proc-param context (so the rebuilt
-/// CFG is identical to the whole-module build's), and the analysis dialect.
+/// execution namespace, the parameter list, the module-wide upvar /
+/// proc-param context (so the rebuilt CFG is identical to the whole-module
+/// build's), and the analysis dialect.
 pub struct LatticeRequest<'a> {
     /// Qualified procedure name (e.g. `::foo::bar`).
     pub qname: &'a str,
+    /// The procedure's [`crate::ir::Procedure::execution_namespace`].
+    pub execution_namespace: &'a str,
     /// The procedure body, normalised to offset 0.
     pub body: &'a crate::ir::Script,
     /// The procedure's declared parameters.
@@ -1743,6 +1746,7 @@ fn build_procedure_units(
                 crate::lattice_rebase::rebase_script(&mut body, -i64::from(body_offset));
                 let mut fu = memo(&LatticeRequest {
                     qname,
+                    execution_namespace: &proc.execution_namespace,
                     body: &body,
                     params,
                     upvar_procs,
@@ -2673,7 +2677,7 @@ impl CompilationUnit {
     /// analyses (regex-source tracking). This is the drop-in replacement
     /// that closes that gap without reintroducing a guarded body (whose
     /// trivial lattices would contribute noise, not findings) — see
-    /// `compiler_checks::push_taint_and_module_checks`.
+    /// `compiler_checks::push_taint_checks`.
     pub fn analysable_body_function_units(&self) -> impl Iterator<Item = &FunctionUnit> {
         self.all_body_function_units()
             .filter(|fu| !fu.complexity_guarded)

@@ -806,3 +806,67 @@ fn pkg_search_offline_without_cache_errors() {
     let _ = std::fs::remove_dir_all(&dir);
     let _ = std::fs::remove_dir_all(&empty_cache);
 }
+
+/// A package `tcl pkg install` installs is checked against the pack it ships.
+/// On Unix the install is a link into the package store, and the pack beside
+/// the package's manifest must still give `dep::hi` its arity, as it does for
+/// a copied install.
+#[test]
+fn an_installed_package_checks_calls_against_its_pack() {
+    let base = temp_dir("pkg-installed-pack");
+    let cache = base.join("cache");
+    let dir = base.join("proj");
+    std::fs::create_dir_all(&dir).unwrap();
+    let dep = base.join("dep-src");
+    std::fs::create_dir_all(&dep).unwrap();
+    std::fs::write(
+        dep.join("tclpkg.tcl"),
+        "package dep\nversion 1.0.0\nlicense MIT\nspec {packs {dep.tclspec}}\n",
+    )
+    .unwrap();
+    std::fs::write(dep.join("dep.tcl"), "proc dep::hi {} { return hi }\n").unwrap();
+    std::fs::write(
+        dep.join("dep.tclspec"),
+        "speclib dep 1 {\n    command dep::hi { arity 0 }\n}\n",
+    )
+    .unwrap();
+    for args in [
+        &["pkg", "init", "--name", "demo", "--version", "1.0.0"][..],
+        &[
+            "pkg",
+            "add",
+            "dep",
+            "1.0.0",
+            "--source",
+            dep.to_str().unwrap(),
+        ],
+        &["pkg", "install"],
+    ] {
+        let (_o, e, code) = run_in_cache(&dir, Some(&cache), args);
+        assert_eq!(code, 0, "{args:?}: {e}");
+    }
+    #[cfg(unix)]
+    assert!(
+        dir.join("lib/dep-1.0.0").is_symlink(),
+        "the install is a link into the package store"
+    );
+    std::fs::write(dir.join("main.tcl"), "dep::hi\ndep::hi extra\n").unwrap();
+
+    let (out, e, _code) = run_in_cache(&dir, Some(&cache), &["diag", "--json", "main.tcl"]);
+    let report: serde_json::Value =
+        serde_json::from_str(&out).unwrap_or_else(|_| panic!("{out}{e}"));
+    let found: Vec<(String, u64, u64)> = report[0]["diagnostics"]
+        .as_array()
+        .expect("diagnostics")
+        .iter()
+        .map(|diag| {
+            (
+                diag["code"].as_str().unwrap_or_default().to_owned(),
+                diag["line"].as_u64().unwrap_or_default(),
+                diag["column"].as_u64().unwrap_or_default(),
+            )
+        })
+        .collect();
+    assert_eq!(found, vec![("E003".to_owned(), 2, 9)], "{out}");
+    let _ = std::fs::remove_dir_all(&base);
+}
