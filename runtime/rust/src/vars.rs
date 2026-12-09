@@ -1015,16 +1015,7 @@ pub(crate) fn resolve_var_bytes(
         Some(key) => get_elem(frames, ns, current_ns, name, key)?,
         None => get(frames, ns, current_ns, name)?,
     };
-    // SAFETY: `obj` is a live, table-owned object; `get_string` reads/shims its
-    // string rep and returns a borrowed pointer we copy out immediately.
-    unsafe {
-        let mut len: obj::TclSize = 0;
-        let p = obj::get_string(obj, &mut len);
-        if p.is_null() {
-            return Some(Vec::new());
-        }
-        Some(std::slice::from_raw_parts(p as *const u8, len as usize).to_vec())
-    }
+    Some(obj::bytes_of(obj))
 }
 
 // link installation (global / variable / upvar)
