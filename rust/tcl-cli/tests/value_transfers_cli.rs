@@ -2662,3 +2662,68 @@ fn opt_seeds_parameters_with_what_the_callee_receives() {
     let optimised = statements_of(&opt_under(kept, "9.0"));
     assert!(optimised.contains("return kept"), "{optimised}");
 }
+
+/// `tcl diag` over several inputs reads them as one program, so a parameter
+/// takes the value every call in them passes, but only in a procedure code in
+/// them can enter. A library whose procedures only each other, or nothing, in
+/// it call is entered from the script that loads it (#2522): the recursion
+/// `up`/`relay`, the cycle `a`/`b`/`c` and an `a` called only by a `b` nothing
+/// calls fold no condition beside a file that never calls in, though every
+/// call they hold passes `0`. A loader that passes `1` takes each condition
+/// under tclsh 8.4 to 9.1. Beside a file that calls `b`, `a` is entered, and
+/// its condition folds (I230).
+#[test]
+fn diag_seeds_no_procedure_only_its_own_library_calls() {
+    let libraries = [
+        (
+            "proc up {n} {if {$n} {return nonzero}; relay 0}\nproc relay {n} {up 0}\n",
+            "puts [up 1]\n",
+            "nonzero\n",
+        ),
+        (
+            "proc a {n} {b 0}\nproc b {n} {c 0}\nproc c {n} {if {$n} {return c-nonzero}; a 0}\n",
+            "puts [c 1]\n",
+            "c-nonzero\n",
+        ),
+        (
+            "proc a {x} {if {$x} {return yes}; return no}\nproc b {} {a 0}\n",
+            "puts [a 1]\n",
+            "yes\n",
+        ),
+    ];
+    let diag_beside = |name: &str, library: &str, other: &str| {
+        let workspace = scratch_workspace(name, None);
+        std::fs::write(workspace.join("lib.tcl"), library).expect("the library");
+        std::fs::write(workspace.join("other.tcl"), other).expect("the other input");
+        let output = tcl()
+            .current_dir(&workspace)
+            .args(["diag", "lib.tcl", "other.tcl"])
+            .output()
+            .expect("failed to spawn tcl binary");
+        String::from_utf8(output.stdout).expect("utf-8 stdout")
+    };
+    let folded: Vec<String> = libraries
+        .iter()
+        .enumerate()
+        .map(|(index, (library, ..))| {
+            (
+                library,
+                diag_beside(&format!("library-{index}"), library, "puts other\n"),
+            )
+        })
+        .filter(|(_, report)| report.contains("I230"))
+        .map(|(library, report)| format!("{library}{report}"))
+        .collect();
+    assert!(folded.is_empty(), "{}", folded.join("\n"));
+    for (library, loader, printed) in libraries {
+        for (series, tclsh) in tclshs_from("8.4") {
+            assert_eq!(
+                run_tclsh(&tclsh, &format!("{library}{loader}")),
+                Some((true, printed.to_owned())),
+                "tclsh{series}: {library}{loader}"
+            );
+        }
+    }
+    let entered = diag_beside("library-entered", libraries[2].0, "puts [b]\n");
+    assert!(entered.contains("I230"), "{entered}");
+}

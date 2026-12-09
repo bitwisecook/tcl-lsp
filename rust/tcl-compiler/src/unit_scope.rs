@@ -114,6 +114,13 @@ pub struct CalleeEvidence {
     pub arg_counts: BTreeSet<usize>,
     /// Literal evidence per 0-based argument position.
     pub slots: BTreeMap<usize, ArgConsts>,
+    /// Whether code that runs without being called — the top level, a body
+    /// unit, a method or an iRules event handler — calls the procedure.
+    #[serde(default)]
+    pub entered: bool,
+    /// The procedures whose bodies call it.
+    #[serde(default)]
+    pub callers: BTreeSet<String>,
 }
 
 impl CalleeEvidence {
@@ -151,6 +158,8 @@ impl CalleeEvidence {
     /// (more values, more unknowns, more argument counts), so evidence from a
     /// second file can retract a fold but never manufacture one.
     fn merge_from(&mut self, other: &Self) {
+        self.entered |= other.entered;
+        self.callers.extend(other.callers.iter().cloned());
         self.arg_counts.extend(other.arg_counts.iter().copied());
         for (index, slot) in &other.slots {
             let mine = self.slots.entry(*index).or_default();
@@ -244,15 +253,60 @@ impl CallSiteEvidence {
     /// slice of the file that *defines* the callee.  Driven by `callees`
     /// (the file's own declarations) rather than by filtering the merged
     /// table, so the cost is the file's procedure count, not the project's.
+    ///
+    /// Whether a callee is entered is read over the whole table here, where
+    /// its callers' own callers are still present, and each sliced callee
+    /// carries the answer ([`Self::is_entered`]).
     #[must_use]
     pub fn slice_for<'n>(&self, callees: impl Iterator<Item = &'n str>) -> Self {
         let mut out = Self::default();
         for qname in callees {
             if let Some(evidence) = self.by_callee.get(qname) {
-                out.by_callee.insert(qname.to_owned(), evidence.clone());
+                let mut sliced = evidence.clone();
+                sliced.entered = self.is_entered(qname);
+                sliced.callers.clear();
+                out.by_callee.insert(qname.to_owned(), sliced);
             }
         }
         out
+    }
+
+    /// Whether the code the scans saw can enter `qname` on its own: some
+    /// procedure on a chain of recorded calls into it is called from code
+    /// that runs without being called — the top level, a body unit, a method
+    /// or an iRules event handler. A procedure only itself or the procedures it is reached from
+    /// call (`up` calling `relay` calling `up`, or `a` called only by a `b`
+    /// nothing calls) is entered from outside the unit, with arguments no
+    /// call the scan sees names (#2522).
+    #[must_use]
+    pub fn is_entered(&self, qname: &str) -> bool {
+        let mut seen = BTreeSet::new();
+        let mut pending = vec![qname];
+        while let Some(name) = pending.pop() {
+            if !seen.insert(name) {
+                continue;
+            }
+            let Some(evidence) = self.by_callee.get(name) else {
+                continue;
+            };
+            if evidence.entered {
+                return true;
+            }
+            pending.extend(evidence.callers.iter().map(String::as_str));
+        }
+        false
+    }
+
+    /// Record that `caller` calls `qname`: a procedure's body (`Some`), or
+    /// code that runs without being called (`None`).
+    fn record_caller(&mut self, qname: &str, caller: Option<&str>) {
+        let evidence = self.by_callee.entry(qname.to_owned()).or_default();
+        match caller {
+            Some(name) => {
+                evidence.callers.insert(name.to_owned());
+            }
+            None => evidence.entered = true,
+        }
     }
 
     /// Record one call: the value each argument position receives, `None`
@@ -352,6 +406,15 @@ impl<'a> CallerScope<'a> {
             Self::Procedure(qname) => Some(qname),
             Self::Script | Self::Extra(_) => None,
         }
+    }
+
+    /// The procedure a call from this scope is entered through, or `None` for
+    /// code that runs without being called: the top level, a body unit, a
+    /// method, or an iRules event handler, which lowering names `::when::EVENT`
+    /// ([`crate::ir::when_event_name`]) and the event, not a call, runs.
+    fn entered_through(self) -> Option<&'a str> {
+        self.procedure()
+            .filter(|qname| !qname.starts_with("::when::"))
     }
 }
 
@@ -911,6 +974,7 @@ fn record_invocation(
             record_unresolved_word_dispatch(out, ctx, name, args);
             continue;
         };
+        out.record_caller(&target, caller.scope.entered_through());
         match args {
             // A procedure's call to itself is no evidence of what its outside
             // callers pass: when it is the only call in the file, the real
@@ -2216,6 +2280,9 @@ pub(crate) fn params_constants_from_call_sites(
         return None;
     }
     let callee = evidence.get(qname)?;
+    if !evidence.is_entered(qname) {
+        return None;
+    }
     let mut consts: HashMap<(String, crate::ssa::Version), LatticeValue> = HashMap::new();
     for (index, pname) in params.iter().enumerate() {
         // Only a *trailing* `args` is Tcl's variadic catch-all
@@ -2770,6 +2837,43 @@ mod tests {
         let sliced = evidence.slice_for(["::a"].into_iter());
         assert_eq!(sliced.callees().collect::<Vec<_>>(), vec!["::a"]);
         assert!(evidence.slice_for(["::zzz"].into_iter()).is_empty());
+    }
+
+    /// A procedure only its own recursion calls, or only a procedure nothing
+    /// calls, is entered from outside the unit (#2522). A slice reads that over
+    /// the whole table, where the callers' callers are still present.
+    #[test]
+    fn only_a_chain_from_code_that_runs_uncalled_enters_a_procedure() {
+        let reg = registry();
+        let scan = |src: &str| {
+            scan_source_call_sites(
+                src,
+                &reg,
+                None,
+                tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
+                &known(&["::up", "::relay", "::a", "::b"]),
+                &[],
+            )
+        };
+        let library = scan(
+            "proc up {n} {relay 0}\nproc relay {n} {up 0}\nproc a {x} {return $x}\nproc b {} {a 0}\n",
+        );
+        for callee in ["::up", "::relay", "::a"] {
+            assert!(!library.is_entered(callee), "{callee}");
+        }
+        let program = scan("proc up {n} {relay 0}\nproc relay {n} {up 0}\nrelay 0\n");
+        assert!(program.is_entered("::up"));
+        assert!(program.is_entered("::relay"));
+
+        let mut project = library.clone();
+        project.merge_from(&scan("b\n"));
+        let sliced = project.slice_for(["::a", "::up"].into_iter());
+        assert!(
+            sliced
+                .get("::a")
+                .is_some_and(|a| a.entered && a.callers.is_empty())
+        );
+        assert!(!sliced.is_entered("::up"));
     }
 
     /// Build the evidence for `src` under a named dialect's registry, the

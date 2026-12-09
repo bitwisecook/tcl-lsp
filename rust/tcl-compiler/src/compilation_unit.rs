@@ -4035,7 +4035,8 @@ mod tests {
         /// genuinely proc-call-invariant parameter — two callers (one via a
         /// same-namespace bare call, proving the namespace-aware resolver
         /// still positively resolves, not just negatively declines) passing
-        /// the identical literal.
+        /// the identical literal. The top level calls both, as only a
+        /// procedure code in the program enters is seeded (#2522).
         #[test]
         fn two_same_namespace_callers_with_uniform_literal_still_folds() {
             let reg = registry();
@@ -4047,6 +4048,8 @@ mod tests {
                     proc caller1 {} { go prod }
                     proc caller2 {} { go prod }
                 }
+                ::a::caller1
+                ::a::caller2
             ";
             let cu = CompilationUnit::build_for(src, &reg, false);
             let go = cu.procedures.get("::a::go").expect("go analysed");
@@ -4062,7 +4065,8 @@ mod tests {
         /// only caller passes `"same"`; `::b::go`'s only caller passes
         /// `"different"`. Each must fold to *its own* literal, not the
         /// other's — a namespace-blind resolver matches neither bare call to a
-        /// real proc.
+        /// real proc. The top level calls `::a::caller`, as only a procedure
+        /// code in the program enters is seeded (#2522).
         #[test]
         fn sibling_namespace_procs_with_same_leaf_name_are_not_conflated() {
             let reg = registry();
@@ -4079,6 +4083,7 @@ mod tests {
                     }
                 }
                 ::b::go different
+                ::a::caller
             ";
             let cu = CompilationUnit::build_for(src, &reg, false);
             let a_go = cu.procedures.get("::a::go").expect("::a::go analysed");

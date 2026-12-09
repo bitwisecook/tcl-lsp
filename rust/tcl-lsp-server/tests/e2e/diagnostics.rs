@@ -3340,7 +3340,9 @@ fn call_site_hidden_inside_catch_body_does_not_fire_i230() {
 fn two_callers_with_uniform_literal_still_fires_i230() {
     let mut lsp = Lsp::tcl();
     let uri = unique_uri("tcl");
-    let src = "proc helper {mode} {\n    if {$mode eq \"prod\"} { set r 1 } else { set r 2 }\n}\nproc caller1 {} { helper prod }\nproc caller2 {} { helper prod }\n";
+    // The top level calls both callers: only a procedure code in the program
+    // enters is seeded (#2522).
+    let src = "proc helper {mode} {\n    if {$mode eq \"prod\"} { set r 1 } else { set r 2 }\n}\nproc caller1 {} { helper prod }\nproc caller2 {} { helper prod }\ncaller1\ncaller2\n";
     let diags = lsp.open_ready(&uri, src);
     assert!(
         has_code(&diags, "I230"),
@@ -3485,7 +3487,9 @@ fn unknown_handler_never_fires_i230_even_with_agreeing_callers() {
 fn unresolved_word_without_an_unknown_handler_still_fires_i230() {
     let mut lsp = Lsp::tcl();
     let uri = unique_uri("tcl");
-    let src = "proc helper {mode} {\n    if {$mode eq \"prod\"} { set r 1 } else { set r 2 }\n}\nproc caller1 {} { helper prod }\nproc caller2 {} { helper prod }\nbogus beta\n";
+    // The top level calls both callers: only a procedure code in the program
+    // enters is seeded (#2522).
+    let src = "proc helper {mode} {\n    if {$mode eq \"prod\"} { set r 1 } else { set r 2 }\n}\nproc caller1 {} { helper prod }\nproc caller2 {} { helper prod }\ncaller1\ncaller2\nbogus beta\n";
     let diags = lsp.open_ready(&uri, src);
     assert!(
         has_code(&diags, "I230"),

@@ -845,12 +845,14 @@ fn fp_var_as_cmd_literal_non_command_fires() {
     );
 }
 
-// Pair 2: interprocedural param flow (interproc seeding)
+// Pair 2: interprocedural param flow (interproc seeding). The top level calls
+// `d`, as only a procedure code in the program enters is seeded (#2522).
 
 #[test]
 fn fp_var_as_cmd_param_flow_single_caller_silent() {
     // TN: every caller passes the literal command name `parse` for the dispatched param.
-    let src = "proc parse {a} { return $a }\nproc run {cmd} { $cmd 5 }\nproc d {} { run parse }\n";
+    let src =
+        "proc parse {a} { return $a }\nproc run {cmd} { $cmd 5 }\nproc d {} { run parse }\nd\n";
     assert!(
         !fires(src, D, "W307"),
         "VAR-as-cmd: interproc param flow with known command must NOT fire W307; emitted: {:?}",
@@ -861,7 +863,7 @@ fn fp_var_as_cmd_param_flow_single_caller_silent() {
 #[test]
 fn fp_var_as_cmd_param_flow_non_command_fires() {
     // TP: the only caller passes `notacommand` for the dispatched param.
-    let src = "proc run {cmd} { $cmd 5 }\nproc d {} { run notacommand }\n";
+    let src = "proc run {cmd} { $cmd 5 }\nproc d {} { run notacommand }\nd\n";
     assert!(
         fires(src, D, "W307"),
         "VAR-as-cmd TP: interproc non-command param must fire W307; emitted: {:?}",
