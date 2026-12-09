@@ -976,7 +976,9 @@ mod tests {
         policy: NativeIntegerPolicy,
     ) -> NativeIntegerProof {
         let registry = tcl_registry::model::ingress::static_context_for_profile(dialect).commands();
-        let unit = CompilationUnit::build_for_profile(source, registry, false, dialect);
+        // A literal caller's operand is read from the closed-world caller
+        // seed, which a unit on its own never has (#2134).
+        let unit = CompilationUnit::build_closed_world(source, registry, Some(dialect));
         let plan = CommonAotProofPlan::build(
             &unit,
             registry,

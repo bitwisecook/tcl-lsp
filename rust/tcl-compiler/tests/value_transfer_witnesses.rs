@@ -48,6 +48,8 @@ use tcl_core_types::DiagCode;
 use tcl_registry::model::ingress::{resolve_environment, static_context_for};
 use tcl_registry::value_transfer::{BindingKind, Existence};
 
+mod common;
+
 /// The releases the oracle runs, oldest first.
 const RELEASES: [&str; 5] = ["8.4", "8.5", "8.6", "9.0", "9.1"];
 
@@ -136,8 +138,12 @@ fn summarised_unit(source: &str, dialect: &str) -> CompilationUnit {
 
 /// The summary of `proc` in `source` under `dialect`.
 fn summary_of(source: &str, dialect: &str, proc: &str) -> ProcSummary {
-    summarised_unit(source, dialect)
-        .interproc
+    summary_in(summarised_unit(source, dialect), proc)
+}
+
+/// The summary of `proc` in a unit with its procedure summaries.
+fn summary_in(unit: CompilationUnit, proc: &str) -> ProcSummary {
+    unit.interproc
         .expect("the summaries")
         .procedures
         .remove(proc)
@@ -154,7 +160,12 @@ fn value_at(unit: &CompilationUnit, proc: &str, var: &str, version: u32) -> Opti
 /// The shared lattice's value for the last version of `var` in `proc`
 /// under `dialect`.
 fn last_value(source: &str, dialect: &str, proc: &str, var: &str) -> LatticeValue {
-    let unit = unit_of(source, dialect);
+    last_value_in(&unit_of(source, dialect), proc, var)
+}
+
+/// The shared lattice's value for the last version of `var` in `proc` of
+/// `unit`.
+fn last_value_in(unit: &CompilationUnit, proc: &str, var: &str) -> LatticeValue {
     let function = unit.procedures.get(proc).expect("the procedure");
     let symbol = function.ssa.var_symbol(var).expect("the variable");
     function
@@ -8954,12 +8965,22 @@ fn o103_summary_path_folds_a_computed_return() {
         assert!(!summary.returns_constant, "{dialect}: {summary:?}");
         assert_eq!(summary.return_depends_on_params, ["a"], "{dialect}");
 
+        // Only with the file as the whole program is `r`'s one caller all of
+        // them; on its own the file seeds nothing (#2134).
+        let seeded_unit = common::closed_world_unit(
+            seeded,
+            registry,
+            resolve_environment(dialect).unit_profile(),
+        );
         assert_eq!(
-            last_value(seeded, dialect, "::r", "x"),
+            last_value_in(&seeded_unit, "::r", "x"),
             text("foo"),
             "{dialect}"
         );
-        let summary = summary_of(seeded, dialect, "::r");
+        let summary = summary_in(
+            seeded_unit.with_interprocedural(registry, Some(profile)),
+            "::r",
+        );
         assert!(
             !summary.returns_constant && summary.constant_return.is_none(),
             "{dialect}: {summary:?}"

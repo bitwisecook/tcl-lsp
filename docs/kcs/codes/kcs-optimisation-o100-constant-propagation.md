@@ -85,6 +85,7 @@ unknown after them, and nothing is inlined.
 - Skipped when the variable is aliased (`global`, `variable`, `upvar`) or traced anywhere in its own procedure, or — for a top-level variable specifically — when *any* procedure in the file reassigns it via `global`. A top-level name already lives in the global frame, so a procedure elsewhere can rewrite it between the assignment and a later top-level use even though the top-level code itself never mentions `global`.
 - Skipped when the constant value contains metacharacters that would change meaning in the target context.
 - Skipped when the read has more than one reaching definition, or a barrier sits between the definition and the read.
+- A parameter takes its callers' value only where a host enumerated every file that can call the procedure: the editor's project, or several files named on one `tcl diag` command line. `tcl opt` and a file on its own seed nothing from callers, because any script that sources the file can call its procedures afterwards with other values (#2134).
 
 ## How to disable
 
