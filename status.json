@@ -1129,7 +1129,7 @@
   },
   "2264": {
     "status": "other chat",
-    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c). PR #2841 open (head e01d130d0 on 14ab98ca7, branch claude/group7-2264). Suites one at a time: tcl-compiler 10523 passed exit=0, tcl-cli 349 exit=0, tcl-lsp-server 2475 exit=0; make rust-check exit=0 (first run failed on rustfmt only), make prep-pr exit=0 (first run hit disk-full in the smoke build; freed and re-run) - notes/2264/g7. Pairs 55/55 agree 8.4.20-9.1.0. Corpus at 1100/2118: 14 differing, all removed false positives (W211 on the getter's store x11, W214 'a' unused in proc ::clay::K {a b} {set a} x2) plus clock.test whose fix-side diag hit the 300 s timeout under load; re-run alone it is identical (base 205 s, fix 227 s, both under load, not a timing measurement). Awaiting CI and review."
+    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c). PR #2841 open (head e01d130d0 on 14ab98ca7, branch claude/group7-2264). Suites one at a time: tcl-compiler 10523 passed exit=0, tcl-cli 349 exit=0, tcl-lsp-server 2475 exit=0; make rust-check exit=0, make prep-pr exit=0 (notes/2264/g7). Pairs 55/55 agree 8.4.20-9.1.0 (base 25 differ). Corpus done (2118 files, ci builds on ad097fb36): opt 0 differ; diag 27 differ = 26 removed false positives on one-word set getters (W211 x16 incl. tcllib math/misc.tcl, W214 x10 on proc K {x y} {set x}) + clock.test timeout artefact (re-run alone identical). No diagnostic added (notes/2264/g7/corpus, PR comment 7536698957). Awaiting CI and review."
   },
   "2233": {
     "status": "verified complete",
