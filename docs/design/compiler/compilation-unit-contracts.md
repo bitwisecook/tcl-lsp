@@ -67,6 +67,10 @@ build.
 Source-order registry-effect projection keeps completed root-boundary states
 separate from historical observations. A retained user call joins the closed
 boundary effects rather than introducing arbitrary command-table mutation.
+So does a command typed lowering consumed (`incr y`, recorded in
+`command_binding_sites`) whose head the module answers with exactly one of
+its own procedures: it calls that procedure (#2408). A typed head with any
+other unexpected target still makes command resolution opaque.
 Independently callable method and body units replay from those boundaries, so
 pre-definition missing candidates do not turn known helpers into unresolved
 handlers. Actual missing targets and opaque mutations remain barriers.

@@ -8686,14 +8686,25 @@ p
                 .var_symbol("y")
                 .is_none()
         );
-        // A module that defines `expr` runs its own.
+        // A module that defines `expr` runs its own: a braced operand is its
+        // argument, not a substitution the caller runs. Substituted in the
+        // caller's word, `[incr x]` runs before that `expr`, whose summary
+        // writes nothing of the caller's, so `x` is 2 as every release prints
+        // (#2408).
         for source in [
-            "proc expr {args} {return 9}\nproc p {} {set x 1; set r [expr \"$x + [incr x]\"]; return $x}\n",
             "proc expr {args} {return 9}\nproc p {} {set x 1; set r [expr {$x + [incr x]}]; return $x}\n",
             "proc expr {args} {return 9}\nproc p {} {set x 1; expr {$x + [incr x]}; return $x}\n",
         ] {
             widened(source, &["x"]);
         }
+        assert_eq!(
+            last_values(
+                "proc expr {args} {return 9}\nproc p {} {set x 1; set r [expr \"$x + [incr x]\"]; return $x}\n",
+                "::p",
+                &["x"]
+            ),
+            [LatticeValue::Const(ConstValue::Int(2))]
+        );
         // A value that is two substitutions is not one command.
         widened(
             "proc p {} {set x 1; set r [expr {1}][incr x]; return $x}\n",

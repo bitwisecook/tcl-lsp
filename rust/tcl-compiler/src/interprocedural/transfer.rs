@@ -467,7 +467,10 @@ impl<'a> ModuleProcedures<'a> {
         function: &str,
     ) -> Option<tcl_registry::TclType> {
         let qname = self.resolve(head, function, FoldTrust::ObservedBindings)?;
-        if self.mutations.rebinds_builtins() {
+        // Where the module rebinds a builtin, only a procedure the summary
+        // walk cleared — it names no rebound builtin, nor does a callee —
+        // keeps its typed statements' meaning.
+        if self.mutations.rebinds_builtins() && !self.summaries.borrow().contains_key(&qname) {
             return None;
         }
         if let Some(summary) = self.return_elements.borrow().get(&qname) {
@@ -865,9 +868,11 @@ impl<'a> ModuleProcedures<'a> {
 
     /// Compute every procedure's summary, callees before callers.
     fn summarise(&self, inputs: &ModuleInputs<'_>, rounds: RecursionLimit) {
-        // A module that may rebind a builtin may turn a typed statement into
-        // a call this scan cannot see.
-        if inputs.mutations.rebinds_builtins() {
+        // A rebinding no command word names may have moved any statement's
+        // command. A rebinding the module names bars only the procedures
+        // naming it ([`typed_heads_stand`], [`Self::callee`]) and, through
+        // the barrier loop, their callers (#2408).
+        if inputs.mutations.rebinds_an_unnamed_builtin() {
             return;
         }
         let mut names: Vec<&str> = inputs.cfg.procedures.keys().map(String::as_str).collect();
@@ -909,6 +914,7 @@ impl<'a> ModuleProcedures<'a> {
         let body_bytes = declared.span.end().saturating_sub(declared.span.start()) as usize;
         if body_bytes > crate::ssa::DEEP_ANALYSIS_BODY_BYTES
             || crate::ssa::is_complexity_guarded(cfg)
+            || !typed_heads_stand(cfg, inputs.mutations)
             || inputs
                 .frames
                 .get(qname)
@@ -1169,11 +1175,12 @@ impl<'a> ModuleProcedures<'a> {
 
     /// Classify one command head `function` runs: a procedure of the module
     /// whose binding stands is a callee, a command the registry knows is no
-    /// callee, and anything else is a barrier. A registry command can still
-    /// run a script of the module's — `eval`, `uplevel`, `apply`, `after`,
-    /// `namespace eval` — and the summary stays right for it by other facts:
-    /// a script that reaches the caller's frame leaves the frame open
-    /// ([`frame_is_closed`]), a script word the scan cannot read is opaque
+    /// callee, and anything else — a builtin the module rebinds among them —
+    /// is a barrier. A registry command can still run a script of the
+    /// module's — `eval`, `uplevel`, `apply`, `after`, `namespace eval` — and
+    /// the summary stays right for it by other facts: a script that reaches
+    /// the caller's frame leaves the frame open ([`frame_is_closed`]), a
+    /// script word the scan cannot read is opaque
     /// (`evaluated_command_substitutions(...).opaque`), and a local such a
     /// script writes is one the lattice takes as written by unseen code.
     fn callee(
@@ -1183,7 +1190,7 @@ impl<'a> ModuleProcedures<'a> {
         inputs: &ModuleInputs<'_>,
         callees: &mut BTreeSet<String>,
     ) -> Option<()> {
-        if head.is_empty() || head.contains(['$', '[']) {
+        if head.is_empty() || head.contains(['$', '[']) || inputs.mutations.rebinds_builtin(head) {
             return None;
         }
         if self.resolve_any(head, function).is_some() {
@@ -1817,6 +1824,36 @@ fn reaching_versions(
     versions
 }
 
+/// Whether every command `cfg` lowered to a typed statement still denotes
+/// the builtin its lowering assumed. Typed lowering leaves no call for such
+/// a command — `incr y` is an `Incr`, `set v [expr {…}]` an `AssignExpr` —
+/// so a `proc incr` the module defines would run code no call of the summary
+/// shows. The heads are the flow graph's own typed-lowering inventory
+/// ([`CfgFunction::command_binding_sites`]) and the `expr` an `AssignExpr`
+/// fused, the one binding a statement keeps outside it; each is asked by
+/// its source spelling and by the builtin it was lowered as, which differ
+/// for an alias.
+fn typed_heads_stand(cfg: &CfgFunction, mutations: &ModuleCommandMutations) -> bool {
+    let fused = cfg
+        .blocks
+        .values()
+        .flat_map(|block| &block.statements)
+        .filter_map(|statement| match statement {
+            Statement::AssignExpr {
+                command_binding, ..
+            } => command_binding.as_ref(),
+            _ => None,
+        });
+    cfg.command_binding_sites
+        .iter()
+        .map(|site| &site.binding)
+        .chain(fused)
+        .all(|binding| {
+            !mutations.rebinds_builtin(&binding.name)
+                && !mutations.rebinds_builtin(&binding.identity)
+        })
+}
+
 /// Whether a procedure's caller-frame effects are all `Name` links its
 /// summary can follow: each a level-1 `upvar` of one parameter's value onto
 /// one local of its own, with no other frame reached.
@@ -2430,6 +2467,70 @@ mod tests {
                 ExistenceOutcome::MayBind(BindingKind::Either)
             )]
         );
+    }
+
+    /// A builtin the module rebinds bars the procedures that name it — as a
+    /// typed statement (`incr y`, the `expr` of `set v [expr {…}]`) or as a
+    /// call — and their callers, and no other procedure (#2408): tclsh 8.4
+    /// to 9.1 print `1 shadowed 0` for `puts [c]; puts [user]` here. A
+    /// rebinding whose subject the scan cannot name, or of a math function
+    /// `expr` reaches with no command word, still bars every procedure.
+    #[test]
+    fn a_rebound_builtin_bars_only_the_procedures_naming_it() {
+        let bump = "proc bump {name} {upvar 1 $name v; set v [expr {$v + 1}]}\n\
+            proc c {} {set x 0; bump x; return $x}\n";
+        let source = format!(
+            "proc incr {{args}} {{puts shadowed; return 0}}\n{bump}\
+             proc user {{}} {{set y 0; incr y; return $y}}\n\
+             proc nested {{}} {{set y 0; set z [incr y]; return $y}}\n\
+             proc via {{}} {{set y 0; user; return $y}}\n"
+        );
+        let found = summaries(&source, "tcl8.6");
+        for summarised in ["::bump", "::c"] {
+            assert!(found.contains_key(summarised), "{summarised}: {found:?}");
+        }
+        for barred in ["::user", "::nested", "::via"] {
+            assert!(!found.contains_key(barred), "{barred}: {found:?}");
+        }
+        let source = format!(
+            "proc expr {{args}} {{return 0}}\n{bump}\
+             proc keep {{name}} {{upvar 1 $name v; set v 1}}\n"
+        );
+        let found = summaries(&source, "tcl8.6");
+        assert!(found.contains_key("::keep"), "{found:?}");
+        for barred in ["::bump", "::c"] {
+            assert!(!found.contains_key(barred), "{barred}: {found:?}");
+        }
+        for rebinding in [
+            "set old incr\nrename $old {}\n",
+            "proc ::tcl::mathfunc::abs {x} {return 0}\n",
+        ] {
+            let found = summaries(&format!("{rebinding}{bump}"), "tcl8.6");
+            assert!(found.is_empty(), "{rebinding}: {found:?}");
+        }
+    }
+
+    /// A typed statement whose builtin the module answers with its own
+    /// procedure calls that procedure, as a direct call would: it joins the
+    /// module's closed call effects and leaves the command lookup of a later
+    /// call exact, where it used to make every lookup in the module unknown
+    /// (#2408). Here `bump` in `c` still runs `::bump` after `incr y`, at the
+    /// top level or in another procedure's body.
+    #[test]
+    fn a_typed_statement_bound_to_a_module_procedure_keeps_later_calls_exact() {
+        let profile =
+            tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile();
+        let registry = tcl_registry::model::ingress::static_context_for_profile(profile).commands();
+        let bump = "proc bump {name} {upvar 1 $name v; set v [expr {$v + 1}]}\n\
+            proc c {} {set x 0; bump x; return $x}\n";
+        for typed in ["incr y\n", "proc user {} {set y 0; incr y; return $y}\n"] {
+            let source = format!("proc incr {{args}} {{return 0}}\n{typed}{bump}");
+            let unit = CompilationUnit::build_for_dialect(&source, registry, false, "tcl8.6");
+            assert!(
+                unit.cfg_module.procedures["::c"].calls_procedure("bump", "::bump"),
+                "{source}"
+            );
+        }
     }
 
     /// A call that omits a `Name` parameter names the place the parameter's
