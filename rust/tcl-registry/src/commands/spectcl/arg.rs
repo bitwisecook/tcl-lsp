@@ -18,7 +18,7 @@
 
 //! `arg` — the per-argument-position row.
 //!
-//! Six schema keys are indexed by the same argument position; the DSL
+//! Seven schema keys are indexed by the same argument position; the DSL
 //! collapses them into one row per index, which is the single biggest
 //! readability win the format has over the `.rs` form.
 use crate::prelude::*;
@@ -77,6 +77,11 @@ const OPTIONS: &[OptionSpec] = &[
         detail: "callback arity; implies `-role CommandPrefix`",
         ..OptionSpec::DEFAULT
     },
+    OptionSpec {
+        name: "-plus-appends",
+        detail: "a leading `+` appends to the existing script (fills `plus_append_args`)",
+        ..OptionSpec::DEFAULT
+    },
     // SpecTcl 1.2: an argument is a gateable fact like every other row, so it
     // carries the same three lifecycle flags. They must be listed here as well
     // as read by the loader — an option table that is non-empty is scanned for
@@ -116,7 +121,7 @@ pub fn spec() -> CommandSpec {
         hover: Some(HoverSnippet {
             summary: "Declare the facts about one argument position.",
             synopsis: &[
-                "arg index ?-role R? ?-type T? ?-values {…}? ?-closed? ?-layout L? ?-appends {Exactly N}?",
+                "arg index ?-role R? ?-type T? ?-values {…}? ?-closed? ?-layout L? ?-appends {Exactly N}? ?-plus-appends?",
             ],
             snippet: "Indices are 0-based after the command name, or after the subcommand word inside a `subcommand` block — the same coordinates the registry uses. An index above 255 is dropped with a notice, matching the u8 tables. There is deliberately no `-detail`: no per-argument prose field exists, and argument documentation reaches the user through `synopsis` and `hover`'s `description`.",
             source: "SpecTcl (docs/design/registry/spec-packs.md)",

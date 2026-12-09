@@ -221,6 +221,20 @@ pub(super) const ENTRIES: &[(&str, Example)] = &[
         },
     ),
     (
+        "plus_append_args",
+        Example {
+            code: "bind .c <Button-1> {puts first}\nbind .c <Button-1> {+puts second}",
+            focuses: &[
+                focus(0, "{puts first}", "replaces whatever was bound before"),
+                focus(
+                    1,
+                    "+puts second",
+                    "the leading + appends to the existing binding; the script is what follows it",
+                ),
+            ],
+        },
+    ),
+    (
         "command_forms",
         Example {
             code: "incr count\nincr count 5",
