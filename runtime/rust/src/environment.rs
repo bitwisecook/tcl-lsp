@@ -46,8 +46,8 @@
 
 use std::sync::{Mutex, OnceLock};
 
-use tcl_dialect::DialectProfile;
 use tcl_dialect::model::SurfaceQuery;
+use tcl_dialect::DialectProfile;
 use tcl_registry::CommandRegistry;
 
 /// Resolve a dialect **name** to the profile this interpreter pins.
