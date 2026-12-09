@@ -97,13 +97,6 @@ struct Worker {
 /// thread-local.
 struct Shared {
     factory: CompileFactory,
-    /// The dialect profile the parent interpreter emulates. A worker builds
-    /// its own `Vm`, which starts at the default profile, so without this a
-    /// `tcl --tcl-version 8.6` worker compiled for 8.6 but *ran* at 9.0 —
-    /// `string is integer 08` answered true there and false in the parent.
-    /// Carrying the whole profile (not a bare release) keeps the worker's
-    /// command-surface availability gate aligned too.
-    dialect_profile: &'static tcl_dialect::DialectProfile,
     /// The separately overridden host command surface, when the parent runs a
     /// sandboxed dialect inside a broader Tcl interpreter.
     command_surface_profile: &'static tcl_dialect::DialectProfile,
@@ -123,7 +116,18 @@ struct Shared {
     rwmutexes: Mutex<HashMap<String, Arc<TclRwMutex>>>,
     /// `tpool` handles.
     pools: Mutex<HashMap<String, Arc<Pool>>>,
+    /// What each worker stood on when it was built, so a test that spawns
+    /// workers through the commands can read it back.
+    #[cfg(test)]
+    built: Mutex<Vec<BuiltWorker>>,
 }
+
+/// The context a worker states and the identity it holds.
+#[cfg(test)]
+type BuiltWorker = (
+    tcl_runtime_api::RuntimeContext,
+    tcl_runtime_api::ArtefactIdentityManifest,
+);
 
 impl Shared {
     /// Mint the next opaque handle with the given prefix (`mutex7`, `tpool2`, …).
@@ -178,7 +182,6 @@ impl Vm {
     pub fn enable_threads(&mut self, factory: CompileFactory, output: ThreadedOutput) {
         let shared = Arc::new(Shared {
             factory,
-            dialect_profile: self.dialect_profile(),
             command_surface_profile: self.command_surface_profile(),
             output,
             next_id: AtomicU64::new(MAIN_ID + 1),
@@ -189,6 +192,8 @@ impl Vm {
             conds: Mutex::new(HashMap::new()),
             rwmutexes: Mutex::new(HashMap::new()),
             pools: Mutex::new(HashMap::new()),
+            #[cfg(test)]
+            built: Mutex::default(),
         });
         self.thread = ThreadSystem {
             shared: Some(shared),
@@ -274,7 +279,8 @@ fn cmd_thread_create(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     );
 
     let worker_shared = Arc::clone(&shared);
-    let join = std::thread::spawn(move || run_worker(&worker_shared, id, rx, &script));
+    let pin = vm.pinned_context();
+    let join = std::thread::spawn(move || run_worker(&worker_shared, pin, id, rx, &script));
 
     if let Some(w) = shared.workers.lock().expect("workers lock").get_mut(&id) {
         w.join = Some(join);
@@ -282,22 +288,43 @@ fn cmd_thread_create(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     ok(Value::string(id.to_string()))
 }
 
-/// A worker thread: build its own `Vm` (shared-nothing), run `script`, then
-/// deregister. The `Vm` is created and dropped entirely within this closure, so
-/// it never crosses a thread boundary.
-fn run_worker(shared: &Arc<Shared>, id: u64, inbox: Receiver<Job>, script: &str) {
+/// A worker's own interpreter, writing to the shared sink and standing on
+/// `pin`, the pin its parent held at spawn time.
+///
+/// The pin is the parent's whole context, as a child interpreter's is: the
+/// environment and release, so the worker's numerals mean what the parent's
+/// do either side of `thread::send`, and the package floors and overlay, so
+/// it admits the compiled modules its parent admits.
+fn worker_vm(shared: &Arc<Shared>, pin: tcl_registry::model::PinnedContext) -> Vm {
     let out: Box<dyn Write> = Box::new(SharedOut(Arc::clone(&shared.output)));
     let mut vm = Vm::with_output(out);
     vm.set_compiler((shared.factory)());
-    // Same release as the parent: the worker's compiler already targets it, and
-    // the runtime must agree or numerals mean different things either side of
-    // `thread::send`.
-    vm.set_dialect_profile(shared.dialect_profile);
+    vm.inherit_pin(pin);
     assert!(
         vm.set_command_surface_profile(shared.command_surface_profile),
         "worker command surface must remain compatible with its dialect"
     );
     let _ = vm.write_array_raw("tcl_platform", "threaded", Value::string("1"));
+    #[cfg(test)]
+    shared
+        .built
+        .lock()
+        .expect("built workers")
+        .push((vm.runtime_context().clone(), vm.held_identity().clone()));
+    vm
+}
+
+/// A worker thread: build its own `Vm` (shared-nothing), run `script`, then
+/// deregister. The `Vm` is created and dropped entirely within this closure, so
+/// it never crosses a thread boundary.
+fn run_worker(
+    shared: &Arc<Shared>,
+    pin: tcl_registry::model::PinnedContext,
+    id: u64,
+    inbox: Receiver<Job>,
+    script: &str,
+) {
+    let mut vm = worker_vm(shared, pin);
     vm.thread = ThreadSystem {
         shared: Some(Arc::clone(shared)),
         this_id: id,
@@ -820,19 +847,13 @@ struct PoolInner {
 
 /// A pool worker: build one `Vm` (thread-enabled so jobs can use `tsv`/mutexes),
 /// run the optional `initcmd`, then drain jobs until the pool shuts down.
-fn run_pool_worker(shared: &Arc<Shared>, queue: &Arc<PoolQueue>, initcmd: Option<&str>) {
-    let out: Box<dyn Write> = Box::new(SharedOut(Arc::clone(&shared.output)));
-    let mut vm = Vm::with_output(out);
-    vm.set_compiler((shared.factory)());
-    // Same release as the parent: the worker's compiler already targets it, and
-    // the runtime must agree or numerals mean different things either side of
-    // `thread::send`.
-    vm.set_dialect_profile(shared.dialect_profile);
-    assert!(
-        vm.set_command_surface_profile(shared.command_surface_profile),
-        "pool worker command surface must remain compatible with its dialect"
-    );
-    let _ = vm.write_array_raw("tcl_platform", "threaded", Value::string("1"));
+fn run_pool_worker(
+    shared: &Arc<Shared>,
+    pin: tcl_registry::model::PinnedContext,
+    queue: &Arc<PoolQueue>,
+    initcmd: Option<&str>,
+) {
+    let mut vm = worker_vm(shared, pin);
     let id = shared.next_id.fetch_add(1, Ordering::SeqCst);
     vm.thread = ThreadSystem {
         shared: Some(Arc::clone(shared)),
@@ -917,8 +938,9 @@ fn cmd_tpool_create(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         let ws = Arc::clone(&shared);
         let wq = Arc::clone(&queue);
         let ic = initcmd.clone();
+        let pin = vm.pinned_context();
         handles.push(std::thread::spawn(move || {
-            run_pool_worker(&ws, &wq, ic.as_deref());
+            run_pool_worker(&ws, pin, &wq, ic.as_deref());
         }));
     }
     let handle = shared.next_handle("tpool");
@@ -1367,4 +1389,83 @@ fn filtered_list(mut items: Vec<String>, pattern: Option<&str>) -> Value {
     }
     items.sort_unstable();
     Value::list(items.into_iter().map(Value::string).collect::<Vec<_>>())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    struct NoCompiler;
+
+    impl CompileService for NoCompiler {
+        type Module = ModuleAsm;
+
+        fn compile(&self, _: &str) -> Result<Self::Module, tcl_runtime_api::CompileError> {
+            Err(tcl_runtime_api::CompileError(
+                "a worker's pin needs no compilation".into(),
+            ))
+        }
+    }
+
+    /// A tcl8.6 context with a package floor and its own overlay, installed.
+    fn floored_context(overlay: u64) -> tcl_runtime_api::RuntimeContext {
+        let profile =
+            tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile();
+        tcl_registry::registry_for_profile_with_overlay(profile, overlay, |_| {});
+        let mut context = tcl_registry::model::runtime_context_for_profile(profile);
+        context.overlay_generation = overlay;
+        context.packages = vec![("vendor".to_owned(), "2.1".to_owned())];
+        context
+    }
+
+    /// A worker states its parent's whole context, package floors and overlay
+    /// included, as a child interpreter does (#2316).
+    #[test]
+    fn a_worker_stands_on_its_parents_context() {
+        let context = floored_context(0x7_2316);
+        let mut parent = Vm::new();
+        parent.pin_context(&context).expect("installed, so it pins");
+        parent.enable_threads(
+            Arc::new(|| Box::new(NoCompiler)),
+            Arc::new(Mutex::new(Box::new(std::io::sink()))),
+        );
+        let shared = shared(&parent).unwrap_or_else(|_| panic!("threads are enabled"));
+
+        let worker = worker_vm(&shared, parent.pinned_context());
+        assert_eq!(worker.runtime_context(), &context);
+        assert_eq!(worker.held_identity(), parent.held_identity());
+    }
+
+    /// The workers a script spawns with `thread::create` and `tpool::create`
+    /// stand on the context the spawning interpreter is pinned to (#2316).
+    #[test]
+    fn workers_the_commands_spawn_stand_on_their_parents_context() {
+        let compiler = || -> Box<dyn CompileService<Module = ModuleAsm>> {
+            Box::new(tcl_compiler::compile_service::BytecodeCompileService::default())
+        };
+        let context = floored_context(0x7_2317);
+        let mut parent = Vm::new();
+        parent.pin_context(&context).expect("installed, so it pins");
+        parent.set_compiler(compiler());
+        parent.enable_threads(
+            Arc::new(compiler),
+            Arc::new(Mutex::new(Box::new(std::io::sink()))),
+        );
+
+        let done = parent
+            .eval_source(
+                "set t [thread::create]; thread::send $t {}; thread::release $t
+                 tpool::release [tpool::create -maxworkers 2]",
+            )
+            .unwrap_or_else(|e| panic!("the script compiles: {e:?}"));
+        assert!(done.code.is_ok(), "{}", done.result.to_str());
+
+        let shared = shared(&parent).unwrap_or_else(|_| panic!("threads are enabled"));
+        let built = shared.built.lock().expect("built workers");
+        assert_eq!(built.len(), 3, "one thread and two pool workers");
+        for (stated, held) in built.iter() {
+            assert_eq!(stated, &context);
+            assert_eq!(held, parent.held_identity());
+        }
+    }
 }

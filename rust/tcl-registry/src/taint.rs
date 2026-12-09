@@ -985,6 +985,19 @@ pub fn taint_sink_safe_colour(registry: &CommandRegistry, command: &str) -> Opti
     registry.get(command)?.taint_sink_safe_colour
 }
 
+/// Whether `command` reads a leading `|` in its first argument as a command
+/// pipeline (`Tcl_OpenObjCmd` → `TclOpenCommandChannel`, tclIOCmd.c).
+///
+/// [`Traits::OPENS_CHANNEL`] marks every channel factory; a network one such
+/// as `socket` takes an address, never an exec spec, and its remote-peer data
+/// makes it a [`Traits::TAINT_SOURCE`], which the file-open family is not.
+#[must_use]
+pub fn opens_command_pipeline(registry: &CommandRegistry, command: &str) -> bool {
+    registry.get(command).is_some_and(|spec| {
+        spec.traits.contains(Traits::OPENS_CHANNEL) && !spec.traits.contains(Traits::TAINT_SOURCE)
+    })
+}
+
 /// Setter-form constraints declared on `command` (IRULE3101) — read by
 /// `tcl_compiler::taint::find_setter_constraint_warnings` straight from
 /// the spec (`HTTP::uri` / `HTTP::path` declare the `/`-prefix rule), so

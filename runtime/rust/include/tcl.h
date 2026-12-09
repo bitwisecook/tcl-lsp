@@ -154,8 +154,9 @@ typedef union Tcl_ObjInternalRep {
 /*
  * A value. bytes is the first byte of the string representation, NUL
  * terminated at offset length, or NULL when there is none: read it through
- * Tcl_GetString or Tcl_GetStringFromObj, which make one. typePtr is NULL in
- * every host.
+ * Tcl_GetString or Tcl_GetStringFromObj, which make one. As in C Tcl, a NUL
+ * inside the value is the two bytes C0 80, so the representation reads in
+ * full as a C string. typePtr is NULL in every host.
  */
 typedef struct Tcl_Obj {
     TclHost_Size refCount;

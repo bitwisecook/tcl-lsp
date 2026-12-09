@@ -43,9 +43,11 @@ and before promising that two implementations agree.
 > are the cores'. The memo is `pack_hooks::ShapeKey` plus `CallContent`,
 > compared on every hit, never a digest alone; the budget is one `Budget`
 > type at three call sites — `Budget::request()`, `.iteration()`,
-> `.evaluation_within()`; the per-family native tables are fourteen
-> separate `pub const *_NATIVE` tables in `pack_hooks.rs`, two populated;
-> and per-evaluation state is confined by `Engine::confine_stores`. The
+> `.evaluation_within()`; a hook family's `-native ID` resolves through
+> `pack_hooks::shipped_native`, an index derived from the shipped specs,
+> and the four route-shaped fields keep `pub const *_NATIVE` tables in
+> `pack_hooks.rs`; and per-evaluation state is confined by
+> `Engine::confine_stores`. The
 > Rust blocks below are sketches in the contract's names — `EvalMemoKey`,
 > `TargetState`, `TargetDigest`, `CancelToken`, and `CancelPoint` among
 > them — and the text beside each names the tree's type.
@@ -276,12 +278,15 @@ its release:
 - Resource limits apply to direct evaluators too. Checking output size
   after allocating a giant `string repeat`, an exponentiation result, or a
   binary buffer does not bound memory: bound before allocation, and charge
-  significant native work to the request budget. `string::repeat` is
-  `src.repeat(n)` with no bound of its own, and C Tcl refuses the same
-  call before allocating — `string repeat ab 100000000000` raises
-  `integer value too large to represent` on 8.4, 8.5, and 8.6 and
-  `string size overflow: unable to alloc 200000000000 bytes` on 9.0 and
-  9.1 — so the charge, not the core, is what keeps the analyser alive.
+  significant native work to the request budget. `string::repeat_in`
+  reads the count as the release does and puts the product to the
+  value-size charge and the allocator before writing anything, as C Tcl
+  refuses the same call before allocating — `string repeat ab
+  100000000000` raises `integer value too large to represent as non-long
+  integer` on 8.4 and 8.5, `integer value too large to represent` on 8.6
+  and `string size overflow: unable to alloc 200000000000 bytes` on 9.0
+  and 9.1 — but the allocator's answer is the host's, so the charge is
+  still what keeps the analyser alive.
 
 Release-sensitive checks live in the semantic owner or in one explicit
 admissibility adapter, and conservative preconditions stay until a core
@@ -548,7 +553,7 @@ need `LIST_RENDERING`.
 | `string::index`, `string::range` | `INDEX_GRAMMAR`, `CHAR_INDEXING`, `SOURCE_ENCODING` | the index numeral grammar; the scalar addressing both runtimes use for every release | a malformed index; a non-ASCII operand with no named release | 1 per input byte, 1 per output byte |
 | `string::word_bound` | `INDEX_GRAMMAR`, `CHAR_INDEXING` | as above | as above | 1 per input byte |
 | `string::reverse` | `CHAR_INDEXING` | scalar reversal against code-unit reversal | a value the character models disagree on | 1 per byte both ways |
-| `string::repeat` | none | none | a negative or non-integer count (`string repeat ab -1` is the empty string on every release, and is not a decline); an output past the charge | `len × count`, charged first |
+| `string::repeat`, `string::repeat_in` | `repeat_in`: `INDEX_GRAMMAR` | `repeat` is 9.0's; before 9.0 `repeat_in` reads the count as a C `int` (`index::read_c_int`) and refuses an output past `INT_MAX` bytes; measured: `string repeat ab 4294967295` is the empty string on 8.4 to 8.6 and an allocation of 8589934590 bytes on 9.0 and 9.1 | a negative or non-integer count (`string repeat ab -1` is the empty string on every release, and is not a decline); an output past the charge | `len × count`, charged first |
 | `string::compare` (`CompareMode::{Equal, Compare}`) | `COLLATION`, `CHAR_MODEL` | the `-length` argument is a character count; `-nocase` folding | a `-length` the models disagree on | 1 per compared byte |
 | `string::string_match` | `COLLATION` | `-nocase` folding | — | 1 per pattern × subject step |
 | `string::map` | `COLLATION` | `-nocase` folding | — | 1 per input byte × map size |
@@ -557,7 +562,7 @@ need `LIST_RENDERING`.
 | `string::first`, `string::last` | `INDEX_GRAMMAR`, `CHAR_INDEXING` | the optional start index | a malformed index | 1 per compared byte |
 | `string::trim`, whose `left` and `right` flags are `trimleft` and `trimright` | none | none | — | 1 per trimmed byte |
 | `string::cat` | none | none | an output past the charge | 1 per output byte, charged first |
-| `index::resolve`, `resolve_opt`, `resolve_opt_with`, `read_with`, `read_under`, `compiles_apart`, `encode`, `encodes_apart`, `compiles_literals_apart`, `compiled_index_words`, `lreplace_compiles_encoded`, `string_replace_compiles_encoded`, `settle_string_replace`, `encodable`, `bad_index`, `bad_index_under`, `bad_index_with`, `bad_index_parts` | `INDEX_GRAMMAR` | measured on a 12-element list `a`…`l`: `lindex $l 010` is `i` up to 8.6 and `k` from 9.0, `lindex $l end-010` is `d` up to 8.6 and `b` from 9.0, `lindex $l 1_0` and `lindex $l 0d1` are `bad index` up to 8.6 and `k` and `b` from 9.0, while `lindex $l 0x2` is `c` on every release. Each integer is read in its release's range: 8.4 to 8.6 wrap a value within ±4294967295 to the 32-bit `int` on every platform — `string range abcdefghijkl 0 2147483648` is empty, `lset x -4294967295 Z` writes element 1 — the sums and `end` offsets wrapping alike, and raise `bad index` past it, but for a magnitude from 2^64 − 2^32 + 1 to 2^64 − 1, which 8.4 and 8.5 read where `long` is 64 bits and raise on where it is 32 (8.6 raises everywhere); 9.0 and 9.1 read a wide, a bignum alone as the nearest wide, and a sum that reaches the widest wide or a bignum offset after `end` as `end+1` (`lset` appends there). A malformed index is worded by the release: 8.4 `must be integer or end?-integer?`, 8.5 on `must be integer?[+-]integer? or end?[+-]integer?`, with `TCL VALUE INDEX` from 8.6 (`bad_index_under`); a core that reads a word under a numeral grammar alone words it by that grammar (`bad_index_with`, `bad_index_parts` under the thread's), which tells 8.4 apart but not 8.5 from 8.6, so an 8.5 runtime drops the code. This is the 64-bit `Tcl_Size` build every oracle is: a 32-bit one bounds an index at 2^31 − 1. 8.6 also compiles a literal `end` offset whose 32-bit sum with `end` passes `INT_MAX` as after the end, where the same word read at run time wraps before the first element (`compiles_apart`); `encode` fixes a literal word as a release compiles it, or reads it as its command runs, whatever the length, which is how the bytecode compiler chooses an index immediate, and `compiled_index_words` respells the index words of `lindex`, `lrange`, `linsert`, `lreplace`, `string range` and `string replace` by each compile procedure's own rule (both indices literal, `string range`'s first index after the end alone, and the settling conditions of `TclCompileLreplaceCmd` and `TclCompileStringReplaceCmd`), so a literal beside a word read at run time reads as the command runs where its compile procedure leaves both to it; `compiled_index_words` respells the literal index words of a command 8.6 compiles by the rule of its compile procedure (`IndexCompiler`: `lindex` of one index, `lrange` and `string range` of two literals, the first of `string range` after the end alone, `lreplace` and `string replace` where `lreplace_compiles_encoded` and `string_replace_compiles_encoded` say), which the WASM runtime applies to every command it evaluates compiled (a body, an `eval` or `uplevel` script, an `apply` lambda, a `source`d file, stdin) whose selecting words are literal (`IndexCompiler::selecting_words`: the command word, and `string`'s subcommand word, a literal `{*}` of literal elements counting as the literal words the parser expands it to), and not to those of the script file, a canonical list or a command reached through a substituted word; the VM reads the commands of the script file `tclsh` is given, and a script that is a canonical list (`TclEvalObjEx` runs one without compiling it, the body of every command that evaluates one at run time among them), as run, each of its commands given the very values the list holds (`eval [list catch $b r]` hands `catch` the list `$b` is, so it too runs directly), and every other command as compiled, a canonical list `catch`, `try` or a `for` start compiles with its command (`INST_EVAL_STK`) included, which stays compiled for a later evaluation of the same value, where a script compiled in a procedure frame (`eval`, `uplevel`, `apply`) compiles a `catch` with variables only when each is already a compiled local of that procedure (`TclFindCompiledLocal`, which the VM checks against the frame's compiled body as the `catch` runs), that body's local table holding every variable a compile procedure of the release makes a compiled local, among them those of a command the compiler leaves to run (a one-word `set`, `array set`, `variable`, `namespace upvar`, a `catch` or `try`) and of the literal scripts C compiles with one, though not those of a `for` whose constant-false test the O112 rewrite deletes; a character-indexed string command (`string length`, `index`, `range`, `first`, `last`, `replace`, a non-empty `map`, `reverse`, the compiled `string is`) and `regsub` leave a canonical list a string, as do `regexp` (its pattern a regexp, its string by character) where it runs as a command or as `INST_REGEXP`, though not where `TclCompileRegexpCmd` turns a literal pattern into a glob (`tcl_syntax::glob::re_to_glob`, `TclReToGlob`), `string match` where the string has no type or is a string (`TclStringMatchObj`) or, compiled, where either operand already is one (`INST_STR_MATCH`; a value tracks C's string type, and compiled code pushes one object per literal text as C's interp literal table does, so that history carries), the compiled `string replace`'s replacement, and `string map`'s keys and values (a lone pair's value only where its key could match); the compiled `string trim`, a `string replace` that changes nothing, an empty `string map`, `string cat` of one word and `string repeat` once return the value itself, a command the release evaluates directly runs every one of these as its command, and `append` onto an unset variable, or of an empty string, keeps the value it stores; a folded `[list …]` of literal words is the list `TclCompileListCmd` pushes, and a fold or an `eval [list …]` inlining whose literal 8.6 would read apart (`encodes_apart`) is left to its command (#2429), as is, in every release, an `eval` of a variable whose text constant propagation knows, which `eval` compiles (8.4: runs directly) at run time as a script of the procedure's frame rather than as code of the body; the WASM runtime keeps the same model as it evaluates: a `catch`, `try` or `for` start it evaluates compiled whose script word substitutes compiles that value in place (`list::read_as_other_type`), a `catch` with variables in a script compiled in a procedure's frame finds the procedure body's compiled locals (`compiled_locals::ProcUnit`, scanning the body by `tcl_registry::release_compilation::compile_procedure`, 8.6's compile procedures, and each command's registry roles), its string commands, `regexp` and `regsub` read and return their words as the compiled form or the command does (`ValueOps::as_chars`, `ValueOps::is_untyped_or_string`, `tcl_cmd_core::index::settle_string_replace`, `tcl_cmd_core::string_is::is_character_class`), and a `switch` body that is an element of a list value runs as that element | disagreement with no named release; a reading the host's `long` decides (`ReleaseAmbiguous(Platform)`; the runtimes take their host's); an `end` offset 8.6 reads apart as a literal and as a value, under a target that may be 8.6 | 1 |
+| `index::resolve`, `resolve_opt`, `resolve_opt_with`, `read_with`, `read_under`, `read_c_int`, `compiles_apart`, `encode`, `encodes_apart`, `compiles_literals_apart`, `compiled_index_words`, `lreplace_compiles_encoded`, `string_replace_compiles_encoded`, `settle_string_replace`, `encodable`, `bad_index`, `bad_index_under`, `bad_index_with`, `bad_index_parts` | `INDEX_GRAMMAR` | measured on a 12-element list `a`…`l`: `lindex $l 010` is `i` up to 8.6 and `k` from 9.0, `lindex $l end-010` is `d` up to 8.6 and `b` from 9.0, `lindex $l 1_0` and `lindex $l 0d1` are `bad index` up to 8.6 and `k` and `b` from 9.0, while `lindex $l 0x2` is `c` on every release. Each integer is read in its release's range: 8.4 to 8.6 wrap a value within ±4294967295 to the 32-bit `int` on every platform — `string range abcdefghijkl 0 2147483648` is empty, `lset x -4294967295 Z` writes element 1 — the sums and `end` offsets wrapping alike, and raise `bad index` past it, but for a magnitude from 2^64 − 2^32 + 1 to 2^64 − 1, which 8.4 and 8.5 read where `long` is 64 bits and raise on where it is 32 (8.6 raises everywhere); 9.0 and 9.1 read a wide, a bignum alone as the nearest wide, and a sum that reaches the widest wide or a bignum offset after `end` as `end+1` (`lset` appends there). A malformed index is worded by the release: 8.4 `must be integer or end?-integer?`, 8.5 on `must be integer?[+-]integer? or end?[+-]integer?`, with `TCL VALUE INDEX` from 8.6 (`bad_index_under`); a core that reads a word under a numeral grammar alone words it by that grammar (`bad_index_with`, `bad_index_parts` under the thread's), which tells 8.4 apart but not 8.5 from 8.6, so an 8.5 runtime drops the code. This is the 64-bit `Tcl_Size` build every oracle is: a 32-bit one bounds an index at 2^31 − 1. 8.6 also compiles a literal `end` offset whose 32-bit sum with `end` passes `INT_MAX` as after the end, where the same word read at run time wraps before the first element (`compiles_apart`); `encode` fixes a literal word as a release compiles it, or reads it as its command runs, whatever the length, which is how the bytecode compiler chooses an index immediate, and `compiled_index_words` respells the index words of `lindex`, `lrange`, `linsert`, `lreplace`, `string range` and `string replace` by each compile procedure's own rule (both indices literal, `string range`'s first index after the end alone, and the settling conditions of `TclCompileLreplaceCmd` and `TclCompileStringReplaceCmd`), so a literal beside a word read at run time reads as the command runs where its compile procedure leaves both to it; `compiled_index_words` respells the literal index words of a command 8.6 compiles by the rule of its compile procedure (`IndexCompiler`: `lindex` of one index, `lrange` and `string range` of two literals, the first of `string range` after the end alone, `lreplace` and `string replace` where `lreplace_compiles_encoded` and `string_replace_compiles_encoded` say), which the WASM runtime applies to every command it evaluates compiled (a body, an `eval` or `uplevel` script, an `apply` lambda, a `source`d file, stdin) whose selecting words are literal (`IndexCompiler::selecting_words`: the command word, and `string`'s subcommand word, a literal `{*}` of literal elements counting as the literal words the parser expands it to), and not to those of the script file, a canonical list or a command reached through a substituted word; the VM reads the commands of the script file `tclsh` is given, and a script that is a canonical list (`TclEvalObjEx` runs one without compiling it, the body of every command that evaluates one at run time among them), as run, each of its commands given the very values the list holds (`eval [list catch $b r]` hands `catch` the list `$b` is, so it too runs directly), and every other command as compiled, a canonical list `catch`, `try` or a `for` start compiles with its command (`INST_EVAL_STK`) included, which stays compiled for a later evaluation of the same value, where a script compiled in a procedure frame (`eval`, `uplevel`, `apply`) compiles a `catch` with variables only when each is already a compiled local of that procedure (`TclFindCompiledLocal`, which the VM checks against the frame's compiled body as the `catch` runs), that body's local table holding every variable a compile procedure of the release makes a compiled local, among them those of a command the compiler leaves to run (a one-word `set`, `array set`, `variable`, `namespace upvar`, a `catch` or `try`) and of the literal scripts C compiles with one, though not those of a `for` whose constant-false test the O112 rewrite deletes; a character-indexed string command (`string length`, `index`, `range`, `first`, `last`, `replace`, a non-empty `map`, `reverse`, the compiled `string is`) and `regsub` leave a canonical list a string, as do `regexp` (its pattern a regexp, its string by character) where it runs as a command or as `INST_REGEXP`, though not where `TclCompileRegexpCmd` turns a literal pattern into a glob (`tcl_syntax::glob::re_to_glob`, `TclReToGlob`), `string match` where the string has no type or is a string (`TclStringMatchObj`) or, compiled, where either operand already is one (`INST_STR_MATCH`; a value tracks C's string type, and compiled code pushes one object per literal text as C's interp literal table does, so that history carries), the compiled `string replace`'s replacement, and `string map`'s keys and values (a lone pair's value only where its key could match); the compiled `string trim`, a `string replace` that changes nothing, an empty `string map`, `string cat` of one word and `string repeat` once return the value itself, a command the release evaluates directly runs every one of these as its command, and `append` onto an unset variable, or of an empty string, keeps the value it stores; a folded `[list …]` of literal words is the list `TclCompileListCmd` pushes, and a fold or an `eval [list …]` inlining whose literal 8.6 would read apart (`encodes_apart`) is left to its command (#2429), as is, in every release, an `eval` of a variable whose text constant propagation knows, which `eval` compiles (8.4: runs directly) at run time as a script of the procedure's frame rather than as code of the body; the WASM runtime keeps the same model as it evaluates: a `catch`, `try` or `for` start it evaluates compiled whose script word substitutes compiles that value in place (`list::read_as_other_type`), a `catch` with variables in a script compiled in a procedure's frame finds the procedure body's compiled locals (`compiled_locals::ProcUnit`, scanning the body by `tcl_registry::release_compilation::compile_procedure`, 8.6's compile procedures, and each command's registry roles), its string commands, `regexp` and `regsub` read and return their words as the compiled form or the command does (`ValueOps::as_chars`, `ValueOps::is_untyped_or_string`, `tcl_cmd_core::index::settle_string_replace`, `tcl_cmd_core::string_is::is_character_class`), and a `switch` body that is an element of a list value runs as that element | disagreement with no named release; a reading the host's `long` decides (`ReleaseAmbiguous(Platform)`; the runtimes take their host's); an `end` offset 8.6 reads apart as a literal and as a value, under a target that may be 8.6 | 1 |
 | `index::drill` | `INDEX_GRAMMAR`, `LIST_RENDERING` | as above | a non-list step, an out-of-range step | 1 per path step |
 | `binary::format` (`BinaryFormatSemantics` in `value_transfer/builtins.rs`, the result `Constructed(ByteArray)`) | `BINARY_FIELDS`, `BYTE_STRINGS`, `SOURCE_ENCODING` | `t n m r R q Q` arrive in 8.5 (`specifier_min_version`); the `u` suffix is 8.5+ (`signedness_available`); `c 010` packs 8 up to 8.6 and 10 from 9.0, `0b`, `0o` and `1_0` spellings arrive in 8.5 and 9.0, and past 64 bits 8.x raises where 9.x wraps; `d 010` is 10.0 on 8.4 and 9.x and 8.0 on 8.5 and 8.6, `d -0` is -0.0 on 8.4 and 0.0 after, 8.4 raises past the double range and below its normal range, and a single-precision value past `FLT_MAX` is clamped by 8.x and packed as an infinity by 9.x | a field the target lacks; a numeral other than a plain decimal, or a value past those ranges; a character above `U+00FF`; `x*` and a countless `@`, which C Tcl refuses; an output past the charge | `binary::format_size_bound`, charged first as allocation, then 1 per output byte |
 | `binary::scan` (`BinaryScanSemantics` in `value_transfer/destructure.rs`) | `BINARY_FIELDS`, `BYTE_STRINGS`, `SOURCE_ENCODING` | as above; a float field's value is spelt `%.12g` on 8.4 | a field the target lacks; a float field under 8.4; a character above `U+00FF`; a format with more value fields than variables (the command raises once it reaches one with data left, and the route does not follow where the data runs out) | 1 per scanned byte, plus 1 per published byte |
@@ -2023,58 +2028,51 @@ catalogues — `lowering_hook -native Switch` reaches
 in `rust/tcl-spectcl/src/loader.rs` pins the five tables
 (`LOWERING_HOOKS`, `CODEGEN_HOOKS`, `INLINE_CODEGEN_HOOKS`,
 `ANALYSER_HOOKS`, `RETURN_TYPE_HOOKS`) against `catalogue`'s own variant
-lists. For the body families it resolves only where a family's table holds
-shipped entries: `const_fold -native ID` and
-`const_fold_versioned -native ID` install the named folder (the loader's
-`native_fold`, at command and subcommand scope;
-`a_native_fold_id_installs_the_shipped_folder`). The other nine hook
-families' `-native ID` still installs that family's abstention and nothing
-else, with no notice, and a `semantics`, `evaluate` or `facts` statement's
-is a notice that nothing this build ships holds it: their tables are
-empty, so nothing this build ships is reachable by name there.
+lists. For the eleven `HookFamily` families it resolves against the
+shipped specs themselves: `pack_hooks::shipped_native(family, id)` reads
+an index built once from the registry's authored command groups, so every
+hook a shipped spec carries is reachable by its id, and no hand-kept list
+can fall behind the registry. The loader's `install_native` serves every
+family at command, subcommand, instance-method and option scope
+(`a_native_hook_id_installs_the_shipped_hook_at_every_scope`).
 `docs/design/spec-dsl-examples/string.tclspec` spells
-`string::is::const_fold_versioned`, the `<command>::<field>` form the
-renderer synthesises.
+`string::is::const_fold_versioned`, the form the renderer synthesises.
 
 The rule, stated once:
 
-- **An id is `SCOPE::FIELD`.** `SCOPE` is the spec scope the field hangs
-  off — the command name, `command::subcommand` for a subcommand-scoped
-  field, `command::subcommand::-option` for an option-scoped one — and
-  `FIELD` is the field's own DSL keyword. So `string`'s `is` subcommand's
-  versioned folder is `string::is::const_fold_versioned`, and the
-  renderer's `probe::const_fold` is the command-scoped case of the same
-  rule rather than a second convention.
+- **An id is `SCOPE::FIELD`** (`pack_hooks::native_id`). `SCOPE` is the
+  spec scope the field hangs off — the command name, `command::subcommand`
+  for a subcommand-scoped field, `command::CLASS::method` for an
+  `object_class` instance method, and `SCOPE::-option` for an option row —
+  and `FIELD` is `HookFamily::field()`, the field's own DSL keyword (the
+  option arity hook's is `options.arity_hook`). So `string`'s `is`
+  subcommand's versioned folder is `string::is::const_fold_versioned`,
+  `canvas`'s `bind` method's role resolver is
+  `canvas::canvas::bind::arg_role_resolver`, and `return -errorstack`'s
+  arity hook is `return::-errorstack::options.arity_hook`.
 - **A short form is a load notice naming the full spelling**, and the
-  field installs nothing; so is a full id its family's table does not
-  hold ("names nothing this build ships"). Both are checked for the
-  `semantics`, `evaluate` and `facts` statements and for the two
-  `const_fold` families; the other body families' tables are empty and
-  their `-native` statements are not looked up.
-- **Every family has a table — fourteen separate
-  `pub const *_NATIVE: &[(&str, FnPtr)]` constants in
-  `rust/tcl-registry/src/pack_hooks.rs`.** One per family, keyed by the
-  full id: the eleven pre-existing `HookFamily` variants —
-  `ArgRoleResolver`, `CommandPrefixResolver`, `ScriptTimingResolver`,
-  `ConstFold`, `ConstFoldVersioned`, `TaintSinkGate`, `ContextGate`,
-  `LiteralArgumentValidator`, `ClauseShapeCheck`, `OptionArity`,
-  `Constraints` — plus `SEMANTICS_NATIVE`, `EVALUATE_NATIVE`, and
-  `FACTS_NATIVE` for the three route fields. `CONST_FOLD_NATIVE` (47 rows)
-  and `CONST_FOLD_VERSIONED_NATIVE` (4 rows) are real and hold every
-  folder a shipped spec carries, under the scope each hangs off (the
-  `::tcl::dict::` commands included), so a rendered shipped spec reloads
-  with the folder it came from; the other twelve are empty tables —
-  nothing else ships a named native implementation. The empty ones
-  are ARG_ROLE_RESOLVER, COMMAND_PREFIX_RESOLVER, SCRIPT_TIMING_RESOLVER,
-  TAINT_SINK_GATE, CONTEXT_GATE, LITERAL_ARGUMENT_VALIDATOR,
-  CLAUSE_SHAPE_CHECK, OPTION_ARITY, CONSTRAINTS, SEMANTICS, EVALUATE and
-  FACTS.
-  `HOOK_FAMILIES` holds twelve families in total: the eleven above, and
-  `HookFamily::Evaluate` last, whose native table is `EVALUATE_NATIVE`.
-- **`native_hook_tables_cover_their_catalogues` has a row per family**,
-  so a table that omits a shipped implementation fails the test rather
-  than dropping an id at load. An id in the table but absent from the
-  catalogue fails the same assertion from the other side.
+  field installs its family's abstention; so is a full id nothing shipped
+  carries ("names nothing this build ships"). Every hook family checks
+  both, at every scope
+  (`a_misspelt_or_unknown_native_hook_id_is_a_notice_at_every_scope`,
+  `spec_export_json_reports_an_unresolved_native_id_in_every_hook_family`).
+- **An id two shipped functions share is ambiguous.** The index compares
+  function pointers (`std::ptr::fn_addr_eq`); where one id names two
+  different functions across dialects — `after::arg_role_resolver` and
+  `regexp::arg_role_resolver` today — the id installs the abstention with
+  no notice, since the pack named a real shipped hook, just not one this
+  build can pick. `an_id_shipped_with_two_functions_is_ambiguous` pins the
+  set, so a new collision is a decision rather than a silent change.
+- **The index never consults packs.** It walks only the pure-Rust
+  authored groups, so a pack's own `-native` statements cannot feed it and
+  the lookup cannot recurse through the loader.
+- **The route fields keep tables.** `semantics`, `evaluate`, `facts` and
+  the `object_class` `state_transitions.resolver` are not `HookFamily`
+  fields, so they resolve against `SEMANTICS_NATIVE`, `EVALUATE_NATIVE`,
+  `FACTS_NATIVE` and `STATE_TRANSITION_RESOLVER_NATIVE` in
+  `rust/tcl-registry/src/pack_hooks.rs`, with the same two notices;
+  `native_hook_tables_cover_their_catalogues` holds a row for each, so a
+  table and its catalogue cannot drift.
 - **`-direct` and `-native` are two different resolutions, not one.**
   `evaluate -direct ID` resolves against `NativeEvalId::ALL`
   (`enum_by_name`, Rust-spelled), the closed direct-route catalogue, and
@@ -2085,8 +2083,9 @@ The rule, stated once:
   catalogue does not hold, and the catalogue each flag checks is its own,
   so a route flag can never resolve through a sibling flag's vocabulary.
 
-The `const_fold` family's table, as the shipped folders name it, is the
-worked example:
+The `const_fold` family, as the shipped folders name it, is the worked
+example; `the_native_index_holds_the_folders_the_hand_tables_held` pins
+all 47 `const_fold` and 4 `const_fold_versioned` ids to their functions:
 
 | id | function | file |
 |---|---|---|
@@ -2107,17 +2106,16 @@ functions (`fold_concat`, `fold_llength`, `fold_lreverse`, `fold_join`,
 `fold_dict_create`, `fold_dict_merge`, each also under its
 `::tcl::dict::` command), the other `string` subcommands' folders, `string
 range`'s versioned one, `namespace qualifiers` and `tail`, and `subst` —
-take the same `SCOPE::FIELD` spelling under their own scopes, and each is
-one row.
+take the same `SCOPE::FIELD` spelling under their own scopes.
 The `evaluate` table's entries are the direct evaluators, one per resolved
 form, and its catalogue is what
 `evaluate -direct` resolves against.
 
-An unknown name is dropped with a load notice, and the renderer's
-synthesised `FIELD -native <scope>::<field>` spelling is a `GAPS` entry,
-because the draft does not recover the real name — the same `DraftOpaque`
-kind `bpf_op` and `data_collection` carry in
-`rust/tcl-spec-studio/src/render_spectcl.rs`.
+The renderer writes every hook field as `FIELD -native ID` with
+`pack_hooks::native_id`, so a rendered shipped spec reloads with the very
+function it came from, and the round-trip gate
+(`every_command_in_every_dialect_round_trips_through_spectcl`) sees no
+notice and no `GAPS` entry for a hook field.
 
 ### The four surfaces, the parity tests, and `spectcl_check`
 
