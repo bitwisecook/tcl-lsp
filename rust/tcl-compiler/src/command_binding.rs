@@ -3868,6 +3868,7 @@ fn collect_namespace_resolution(
         NamespaceTransition::Import {
             namespace,
             patterns,
+            ..
         }
         | NamespaceTransition::Forget {
             namespace,

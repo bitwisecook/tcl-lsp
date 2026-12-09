@@ -906,8 +906,10 @@ impl<'a> CfgBuilder<'a> {
         }
         self.alias_observed_vars
             .extend(self.direct_upvar_effects(stmt).defs);
-        self.alias_observed_vars
-            .extend(self.upvar_effects_from_commands(&embedded.commands).defs);
+        self.alias_observed_vars.extend(
+            self.upvar_effects_from_commands(embedded.all_commands())
+                .defs,
+        );
     }
 
     /// Whether the call statement `stmt` itself runs code the module cannot
@@ -1250,7 +1252,7 @@ impl<'a> CfgBuilder<'a> {
                 .union(crate::dynamic_names::DynamicNameBarrier::OPAQUE_SCRIPT);
         }
         let direct = self.direct_upvar_effects(stmt);
-        let embedded = self.upvar_effects_from_commands(&embedded.commands);
+        let embedded = self.upvar_effects_from_commands(embedded.all_commands());
         self.caller_frame_barrier = self
             .caller_frame_barrier
             .union(direct.frame_barrier)
@@ -1530,7 +1532,7 @@ impl<'a> CfgBuilder<'a> {
         );
         let mut embedded_extras: Vec<String> = Vec::new();
         let mut embedded_opaque_global = embedded.opaque;
-        let upvar = self.upvar_effects_from_commands(&embedded.commands);
+        let upvar = self.upvar_effects_from_commands(embedded.all_commands());
         embedded_opaque_global |= upvar.opaque_arguments;
         for d in upvar.defs {
             if !embedded_extras.contains(&d) {
@@ -1662,9 +1664,12 @@ impl<'a> CfgBuilder<'a> {
             .collect()
     }
 
-    fn upvar_effects_from_commands(
+    /// The caller-frame effects of the procedures `commands` reach: every
+    /// command a statement may run in this frame, a protected script's
+    /// included ([`crate::ir_helpers::EvaluatedCommandSubstitutions::all_commands`]).
+    fn upvar_effects_from_commands<'w>(
         &self,
-        commands: &[Vec<crate::ir_helpers::CommandWord>],
+        commands: impl IntoIterator<Item = &'w Vec<crate::ir_helpers::CommandWord>>,
     ) -> ResolvedUpvarEffects {
         let mut combined = ResolvedUpvarEffects::default();
         for words in commands {
@@ -1757,8 +1762,12 @@ impl<'a> CfgBuilder<'a> {
             Some(&resolve),
             Some(&observe),
         );
-        let upvar = self.upvar_effects_from_commands(&embedded.commands);
+        let upvar = self.upvar_effects_from_commands(embedded.all_commands());
         let opaque_upvar = upvar.opaque_arguments;
+        // A callee in the condition can read the cell it aliases before it
+        // writes it, as one in a statement's words can
+        // ([`Self::record_alias_observed`]), without a read before set.
+        self.alias_observed_vars.extend(upvar.defs.iter().cloned());
         for name in upvar.defs {
             if !defs.contains(&name) {
                 defs.push(name);

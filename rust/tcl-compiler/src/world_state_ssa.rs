@@ -609,6 +609,7 @@ fn append_namespace(
         NamespaceTransition::Import {
             namespace,
             patterns: _,
+            force: _,
         }
         | NamespaceTransition::Forget {
             namespace,
