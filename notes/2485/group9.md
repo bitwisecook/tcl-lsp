@@ -109,3 +109,47 @@ in `tcl-cmd-core/src/format.rs`).
 - Suites: tcl-syntax 594, tcl-dialect 207, tcl-cmd-core 204, tcl-registry 1470, tcl-vm 1752,
   tcl-vm-cli 46, tcl-cli 354, runtime/rust (engine) 1033 passed.
 - `make rust-check`, `make prep-pr`: passed.
+
+## Codex follow-up on #2882: double reads and sort keys (2026-12-09)
+
+Codex (61fe98390d) raised two P2s: double consumers read a held `INT64_MIN` through
+its `-8` spelling, and `lsort` discarded the typed `as_int` and re-parsed key bytes.
+Measured on a computed `INT64_MIN` (`set n -9223372036854775807; incr n -1`):
+
+| row | 8.4.20 | 8.5.19 | 8.6.18+ |
+|---|---|---|---|
+| `format %.0f $n` | `-8` | digits | digits |
+| `binary format d $n` (scanned back) | `-8` | digits | digits |
+| `lsort -integer [list $n -9]` | `-8 -9` | `-8 -9` | `-9223372036854775808 -9` |
+| `lsort -real [list $n -9]` | `-9 -8` | `-8 -9` | `-9223372036854775808 -9` |
+| `lsearch -integer [list -9 $n] -9223372036854775808` | `-1` | `-1` | match |
+
+8.4's `SetDoubleFromAny` parses the string rep; 8.5 widens the held integer. Integer
+sorts take the held value on every release. lsearch already matched tclsh.
+
+Fix:
+- `TclVersion::double_reads_int_spelling` (8.4)
+- `tcl_syntax::number::wide_for_double_read`
+- tclvm `Value::as_double` and `held_number_double`
+- runtime/rust `typed_value::held_number_double`, used by `as_double` and `binary format`
+- `tcl-cmd-core` `lsort` keeps typed keys: the `as_int` value, and the `as_double` value for `-real`. A spelling the read refuses still falls back to the old parse.
+
+Side effect: `lsort -real {0x10 1}`, `{0o7 1}` (8.5+) and `{1_000 2}` (9.0+) now sort as tclsh does. Before, both engines raised "expected floating-point number" because Rust's `f64` parse was used.
+
+Witness `dr.tcl`: tclvm and run_script SAME on 8.4.20–9.1.0. On the old code, tclvm `top_level_e2e int64_min_reads_as_each_release_reads_it` and runtime `wide_min_spelling int64_min_reads_as_each_release_reads_it` FAILED.
+
+### Pre-existing, not #2485 (recorded, not fixed)
+
+- `lsearch -sorted -integer` reads keys as a C `int` on 8.4/8.5.
+  - `{1 3000000000} 3000000000` gives `-1` there and `1` from 8.6.
+  - A held `INT64_MIN` key errors `integer value too large to represent as non-long integer`.
+  - Both engines give `1` everywhere.
+- `lsort -integer {9223372036854775808 1}` on 8.4–8.6 reads the key as an unsigned long and wraps it, giving `9223372036854775808 1`. Both engines raise `integer value too large to represent` (8.5/8.6).
+- `nan` double reads:
+  - tclsh 8.4 `format %.1f nan` gives `nan`; 8.5+ errors `floating point value is Not a Number`.
+  - Both engines error `expected floating-point number but got "nan"` everywhere.
+  - `lsort -real {nan 1}` errors with the NaN message on 8.5+, but both engines sort it.
+- `binary format d 0x10` gives 8 bytes on tclsh (and `1_000` does on 9.0+), but both engines raise "expected floating-point number". Their `float_field_value` uses its own parse.
+- CI's `runtime-rust-tests` runs `make runtime-rust-test-no-tommath`, which has no `expr`.
+  - #2483's `out_of_range_strings.rs` failed there, so it is now gated on `have_tommath` (4ba00ff40c on #2818).
+  - The `expr` test in `wide_min_spelling.rs` is gated the same way.
