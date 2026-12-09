@@ -1,0 +1,13 @@
+test issue1281_ensemble_rename::exported_ensemble_subcommand_navigates_and_renames_end_to_end_2611 ... ok
+test rename_safety::fp_rename_refuses_a_name_the_ensemble_export_glob_no_longer_admits_2611 ... ok
+test rename_safety::fp_rename_refuses_after_a_later_clear_leaves_only_the_glob_2611 ... ok
+test rename_safety::fp_rename_refuses_when_only_an_uncalled_body_clears_the_exports_2611 ... FAILED
+test rename_safety::fp_rename_refuses_when_only_an_uncalled_body_widens_the_exports_2611 ... FAILED
+test rename_safety::fp_rename_refuses_without_the_body_export_2611 ... ok
+test rename_safety::fp_rename_refuses_while_an_uncalled_body_may_clear_the_exports_2611 ... ok
+test rename_safety::tn_a_body_export_outlives_a_later_top_level_clear_2611 ... ok
+test rename_safety::tp_rename_keeps_a_name_the_ensemble_export_glob_still_admits_2611 ... ok
+test rename_safety::tn_a_call_that_runs_before_the_clear_still_renames_2611 ... ok
+test rename_safety::tp_rename_rewrites_a_literal_ensemble_export_with_the_proc_2611 ... ok
+test rename_safety::tp_rename_the_glob_admits_after_a_later_clear_2611 ... ok
+test result: FAILED. 10 passed; 2 failed; 0 ignored; 0 measured; 1782 filtered out; finished in 3.13s

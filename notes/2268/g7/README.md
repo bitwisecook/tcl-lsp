@@ -120,3 +120,11 @@ Probes with the follow-up debug build against base c15ee09e0 (`tcl diag`):
 - Base miscompile in the same frozen-while shape: `barrier/array-miscompile.*`, `barrier/test-host-while.*` (base W211 + O126 deletes the store; rewrite prints nothing / `no` where tclsh prints `yes`).
 - 2843287f7 adds the while host to `a_computed_key_or_whole_array_read_uses_every_element` (test only). tcl-cli 355 passed, rust-check 0, prep-pr 0 (`suites-2843287f7.txt`).
 - Corpus comment: https://github.com/bitwisecook/tcl-lsp/pull/2879#issuecomment-7550790318 ; body updated; `@codex review` requested on 2843287f7.
+
+## Codex review of 2843287f7: two P2 findings, both confirmed regressions (2026-12-09)
+
+- 4856486580 (var_refs.rs:468): `info exists a($a)` (also `a(${a})`, `a([set a])`) drew no W210 on 6d853fe94/2843287f7; base reports W210 `a`; tclsh raises `can't read "a"`. Fix: `ir_helpers::existence_query_key_array` (computed key whose own substitutions, by `var_refs::vars_in_word`, read no variable of the array's name), used by `query_observes_name` and `is_existence_query_word`.
+- 4856486568 (var_refs.rs:958): braced `[info exists {a($k)}]` was widened to a whole-array read and dropped W211 for `a(x)`; base keeps it. Fix: `scan_var_read_role_names` widens only a word that is not brace-quoted.
+- Repros and per-binary results: `codex-2843287f7/repro.txt`. Red (product reverted, tests kept): `codex-2843287f7/red-2268-cx.log` (both CLI tests fail: 2569 key-reads-`a` W210, 2507 braced W211). Green: `green-2268-cx.log`.
+- `tcl opt` keeps `set a(x) 1` under a braced key on base and with the fix (conservative); the test checks W211 and behaviour there, and the drop only for the literal `a(y)` control.
+- Branch also merges rust ca1ec9840 (ec133881f) and b06453a43 (6739ab767): end-of-file test conflicts with #2413's and #2415's tests, both kept.

@@ -1,0 +1,7 @@
+test a_computed_key_existence_check_is_no_read_before_set ... ok
+test a_computed_key_or_whole_array_read_uses_every_element has been running for over 60 seconds
+test a_computed_key_or_whole_array_read_uses_every_element ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 50 filtered out; finished in 184.50s
+test ir_helpers::tests::an_existence_key_that_reads_its_array_observes_nothing ... ok
+test var_refs::tests::a_computed_key_name_role_read_reads_the_array ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 7007 filtered out; finished in 0.01s

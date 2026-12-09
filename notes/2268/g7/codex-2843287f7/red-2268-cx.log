@@ -1,0 +1,8 @@
+test a_computed_key_existence_check_is_no_read_before_set ... FAILED
+test a_computed_key_or_whole_array_read_uses_every_element has been running for over 60 seconds
+test a_computed_key_or_whole_array_read_uses_every_element ... FAILED
+thread 'a_computed_key_existence_check_is_no_read_before_set' (22601) panicked at rust/tcl-cli/tests/value_transfers_cli.rs:2569:9:
+the key reads `a`: proc p {} { if {[info exists a($a)]} {puts yes} }
+thread 'a_computed_key_or_whole_array_read_uses_every_element' (22602) panicked at rust/tcl-cli/tests/value_transfers_cli.rs:2507:9:
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 50 filtered out; finished in 167.17s
+error: test failed, to rerun pass `-p tcl-cli --test value_transfers_cli`

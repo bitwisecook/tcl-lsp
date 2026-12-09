@@ -1,0 +1,6 @@
+a1 | base c15ee09e0: W210     Variable 'a' is read before it is set;W210     Variable 'a(a)' is read before it is set; | 2843287f7:  | tclsh8.6: can't read "a": no such variable
+a2 | base c15ee09e0: W210     Variable 'a' is read before it is set;W210     Variable 'a(a)' is read before it is set; | 2843287f7:  | tclsh8.6: can't read "a": no such variable
+a3 | base c15ee09e0: W210     Variable 'a' is read before it is set;W210     Variable 'a(set a)' is read before it is set; | 2843287f7:  | tclsh8.6: can't read "a": no such variable
+a4 | base c15ee09e0: W210     Variable 'a' is read before it is set;W210     Variable 'a(a)' is read before it is set; | 2843287f7:  | tclsh8.6: can't read "a": no such variable
+b1 | base c15ee09e0: W211     Variable 'a(x)' is set but never used; | 2843287f7:  | tclsh8.6: 0
+b2 | base c15ee09e0: W211     Variable 'a(x)' is set but never used; | 2843287f7:  | tclsh8.6: 
