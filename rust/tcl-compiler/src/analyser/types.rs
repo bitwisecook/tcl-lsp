@@ -2741,11 +2741,12 @@ impl AnalysisResult {
     /// oo::objdefine Kid method new {} { return [Actual new] }
     /// self mixin M        ;# M has `method new`
     /// self { method swap args { return [Actual new] }; filter swap }
-    /// Meta create Kid {…} ;# Meta has `method new`
+    /// Meta create Kid {…} ;# Meta has `method new`, or a mixin or filter
     /// ```
     ///
     /// A `self method` on a superclass is not inherited and does not count.
-    /// Mixins and filters are not read, so any class-side one counts.
+    /// Mixins and filters are not read, so any class-side one counts, and so
+    /// does any instance-side one in the metaclass's chain.
     #[must_use]
     pub fn class_object_may_answer(&self, class: &ClassDef, word: &str) -> bool {
         !class.class_filters.is_empty()
@@ -2759,7 +2760,12 @@ impl AnalysisResult {
             || self.object_methods_named(&class.qualified_name, word)
             || self
                 .metaclass_def(&class.qualified_name)
-                .is_some_and(|meta| self.metaclass_chain_declares_method(meta, word))
+                .is_some_and(|meta| {
+                    self.metaclass_chain_declares_method(meta, word)
+                        || self.class_chain_any(meta, |provider, _| {
+                            !provider.mixins.is_empty() || !provider.filters.is_empty()
+                        })
+                })
     }
 
     /// Whether `method` is declared as an instance method anywhere in

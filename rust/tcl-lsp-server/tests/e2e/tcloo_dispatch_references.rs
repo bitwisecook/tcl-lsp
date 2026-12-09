@@ -453,6 +453,10 @@ const MIXIN_NEW_SRC: &str = "oo::class create Actual { method greet {} { return 
 
 const FILTER_NEW_SRC: &str = "oo::class create Actual { method greet {} { return a } }\noo::class create Kid {\n    self {\n        method swap args { return [Actual new] }\n        filter swap\n    }\n    method greet {} { return k }\n}\nputs [[Kid new] greet]\n";
 
+const META_MIXIN_NEW_SRC: &str = "oo::class create Actual { method greet {} { return a } }\noo::class create M { method new {} { return [Actual new] } }\noo::class create Meta { superclass oo::class; mixin M }\nMeta create Kid {\n    method greet {} { return k }\n}\nputs [[Kid new] greet]\n";
+
+const META_FILTER_NEW_SRC: &str = "oo::class create Actual { method greet {} { return a } }\noo::class create Meta {\n    superclass oo::class\n    method swap args { return [Actual new] }\n    filter swap\n}\nMeta create Kid {\n    method greet {} { return k }\n}\nputs [[Kid new] greet]\n";
+
 const INHERITED_NEW_SRC: &str = "oo::class create Actual { method greet {} { return a } }\noo::class create Base {\n    self method new {} { return [Actual new] }\n    method greet {} { return b }\n}\noo::class create Kid {\n    superclass Base\n    method greet {} { return k }\n}\nputs [[Kid new] greet]\n";
 
 const SELF_CREATE_SRC: &str = "oo::class create Actual { method greet {} { return a } }\noo::class create Kid {\n    self method create {name} { return [Actual new] }\n    method greet {} { return k }\n}\nputs [[Kid create x] greet]\nputs [[Kid new] greet]\n";
@@ -461,8 +465,8 @@ const XF_SELF_NEW_CLASS_SRC: &str = "oo::class create Actual { method greet {} {
 
 /// A class object that answers the manufacturer word itself — a `self
 /// method new`, `oo::objdefine Kid method new`, a metaclass `method new`, a
-/// class-side mixin or a class-side filter — makes `[Kid new]` run that
-/// method, so the call constructs no `Kid`. tclsh 8.6.18, 9.0.5 and 9.1.0
+/// class-side mixin or filter, or a metaclass's mixin or filter — makes
+/// `[Kid new]` run that method, so the call constructs no `Kid`. tclsh 8.6.18, 9.0.5 and 9.1.0
 /// print `a` for each program: the call reaches `Actual::greet`.
 #[test]
 fn class_side_manufacturer_overrides_construct_nothing_2596() {
@@ -472,6 +476,8 @@ fn class_side_manufacturer_overrides_construct_nothing_2596() {
         (META_NEW_SRC, 6, 8),
         (MIXIN_NEW_SRC, 4, 6),
         (FILTER_NEW_SRC, 6, 8),
+        (META_MIXIN_NEW_SRC, 4, 6),
+        (META_FILTER_NEW_SRC, 7, 9),
     ] {
         let mut lsp = Lsp::tcl();
         let uri = unique_uri("tcl");
@@ -566,6 +572,43 @@ const XF_FILTER_NEW_CLASS_SRC: &str = "oo::class create Actual { method greet {}
 #[test]
 fn consumer_class_side_mixin_or_filter_constructs_nothing_2596() {
     for (class_src, greet_line) in [(XF_MIXIN_NEW_CLASS_SRC, 4), (XF_FILTER_NEW_CLASS_SRC, 6)] {
+        let mut lsp = Lsp::tcl();
+        let a = unique_uri("tcl");
+        let b = unique_uri("tcl");
+        lsp.open_ready(&a, class_src);
+        lsp.open_ready(&b, XF_SELF_NEW_CONSUMER_SRC);
+        assert_eq!(
+            sites(&lsp.references(&a, greet_line, 11, false)),
+            Sites::new(),
+            "{class_src}"
+        );
+        assert_ne!(
+            sites(&lsp.definition(&b, 0, 17)),
+            at(&a, &[(i64::from(greet_line), 11)]),
+            "{class_src}"
+        );
+        let edits = rename_edits(&lsp.rename(&a, greet_line, 11, "hello"));
+        assert_eq!(
+            apply_edits(XF_SELF_NEW_CONSUMER_SRC, &edits, &b),
+            XF_SELF_NEW_CONSUMER_SRC,
+            "{class_src}"
+        );
+    }
+}
+
+const XF_META_MIXIN_NEW_CLASS_SRC: &str = "oo::class create Actual { method greet {} { return a } }\noo::class create M { method new {} { return [Actual new] } }\noo::class create Meta { superclass oo::class; mixin M }\nMeta create Kid {\n    method greet {} { return k }\n}\n";
+
+const XF_META_FILTER_NEW_CLASS_SRC: &str = "oo::class create Actual { method greet {} { return a } }\noo::class create Swap {\n    superclass oo::class\n    method swap args { return [Actual new] }\n    filter swap\n}\noo::class create Meta { superclass Swap }\nMeta create Kid {\n    method greet {} { return k }\n}\n";
+
+/// A metaclass's mixin, or a filter its superclass declares, seen from a
+/// pure consumer: with the class file sourced first, tclsh 8.6.18, 9.0.5 and
+/// 9.1.0 print `a` for the consumer's `[Kid new] greet`.
+#[test]
+fn consumer_metaclass_mixin_or_filter_constructs_nothing_2596() {
+    for (class_src, greet_line) in [
+        (XF_META_MIXIN_NEW_CLASS_SRC, 4),
+        (XF_META_FILTER_NEW_CLASS_SRC, 8),
+    ] {
         let mut lsp = Lsp::tcl();
         let a = unique_uri("tcl");
         let b = unique_uri("tcl");

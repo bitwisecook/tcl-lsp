@@ -5279,8 +5279,8 @@ impl WorkspaceIndex {
     /// Whether a method on class `class_q`'s own object may answer `word`
     /// before the family's manufacturer: a class-side method of that name
     /// (an own `self method`, an inherited `classmethod`), an instance method
-    /// of a workspace metaclass, or any class-side mixin or filter, which
-    /// may answer every word.
+    /// of a workspace metaclass, or any class-side mixin or filter, or any
+    /// mixin or filter in the metaclass's chain, which may answer every word.
     #[must_use]
     pub fn class_object_may_answer(&self, class_q: &str, word: &str) -> bool {
         self.class_object_may_answer_over(&self.class_edges(), class_q, word)
@@ -5296,13 +5296,34 @@ impl WorkspaceIndex {
         };
         let classes = self.classes_named(class_q);
         classes.iter().any(|class| {
-            class_side_intercepts(class) || class.object_methods.iter().any(|name| name == word)
+            class_side_intercepts(class)
+                || class.object_methods.iter().any(|name| name == word)
+                || self.metaclass_intercepts(edges, class)
         }) || answers(class_q, MemberSide::ClassObject)
             || classes.iter().any(|class| {
                 self.classes_named(&class.metaclass)
                     .iter()
                     .any(|meta| answers(&meta.qualified_name, MemberSide::Instance))
             })
+    }
+
+    /// Whether `class`'s metaclass, a superclass of it or a mixin in its
+    /// chain declares a mixin or filter, which may take any call on the
+    /// class object. Neither is read, as in the single-document
+    /// [`tcl_compiler::analyser::AnalysisResult::class_object_may_answer`].
+    fn metaclass_intercepts(&self, edges: &ClassEdges, class: &WorkspaceClass) -> bool {
+        if class.metaclass.is_empty() {
+            return false;
+        }
+        self.classes_named(&class.metaclass).iter().any(|meta| {
+            std::iter::once(meta.qualified_name.clone())
+                .chain(edges.linearise(&meta.qualified_name).0)
+                .any(|link| {
+                    self.classes_named(&link).iter().any(|record| {
+                        !record.record.mixins.is_empty() || !record.record.filters.is_empty()
+                    })
+                })
+        })
     }
 
     /// Every workspace class whose own object may answer a manufacturer word
@@ -5312,16 +5333,21 @@ impl WorkspaceIndex {
     /// finds which classes declare each word, and only a class with a
     /// metaclass, or whose linearisation reaches such a declarer, is asked
     /// the full dispatch question. A class-side mixin or filter answers
-    /// every word, so it needs no fold. When no class has one and none names
-    /// a method like a manufacturer, the query is those two passes.
+    /// every word, so it needs no fold, and so does one in a metaclass's
+    /// chain. When no class has one and none names a method like a
+    /// manufacturer, the query is those two passes.
     #[must_use]
     pub fn classes_answering_manufacturers(
         &self,
         is_manufacturer: impl Fn(&str) -> bool,
     ) -> AnsweredManufacturers {
         let mut out = AnsweredManufacturers::default();
+        let edges = std::cell::OnceCell::new();
         for class in self.classes() {
-            if class_side_intercepts(class) {
+            if class_side_intercepts(class)
+                || (!class.metaclass.is_empty()
+                    && self.metaclass_intercepts(edges.get_or_init(|| self.class_edges()), class))
+            {
                 out.any_word.insert(class.qualified_name.clone());
             }
             for name in class
@@ -5353,7 +5379,7 @@ impl WorkspaceIndex {
         if declarers.is_empty() {
             return out;
         }
-        let edges = self.class_edges();
+        let edges = edges.get_or_init(|| self.class_edges());
         let mut with_metaclass: HashMap<&str, bool> = HashMap::new();
         for class in self.classes() {
             *with_metaclass
@@ -5368,7 +5394,7 @@ impl WorkspaceIndex {
             for (word, owners) in &declarers {
                 let reaches = linearisation.iter().any(|c| owners.contains(c.as_str()));
                 if (has_metaclass || reaches)
-                    && self.class_object_may_answer_over(&edges, class_q, word)
+                    && self.class_object_may_answer_over(edges, class_q, word)
                 {
                     out.by_word
                         .entry(class_q.to_owned())
@@ -6893,6 +6919,16 @@ mod tests {
              oo::class create ::Odd {}\n\
              oo::objdefine Odd method make {} {}\n",
         );
+        let meta_mixed = analyse(
+            "oo::class create ::MM {}\n\
+             oo::class create ::MMeta { superclass oo::class; mixin ::MM }\n\
+             ::MMeta create ::MMade {}\n",
+        );
+        let meta_filtered = analyse(
+            "oo::class create ::FBase { superclass oo::class; method swap args {}; filter swap }\n\
+             oo::class create ::FMeta { superclass ::FBase }\n\
+             ::FMeta create ::FMade {}\n",
+        );
         let index = WorkspaceIndex::from_documents([
             ("file:///own.tcl", &own),
             ("file:///meta.tcl", &meta),
@@ -6901,6 +6937,8 @@ mod tests {
             ("file:///mixed.tcl", &mixed),
             ("file:///filtered.tcl", &filtered),
             ("file:///objed.tcl", &objed),
+            ("file:///meta-mixed.tcl", &meta_mixed),
+            ("file:///meta-filtered.tcl", &meta_filtered),
         ]);
         let answered = index.classes_answering_manufacturers(|word| word == "new");
         for (class, answers) in [
@@ -6915,6 +6953,12 @@ mod tests {
             ("::Filtered", true),
             ("::Objed", true),
             ("::Odd", false),
+            ("::MM", false),
+            ("::MMeta", false),
+            ("::MMade", true),
+            ("::FBase", false),
+            ("::FMeta", false),
+            ("::FMade", true),
         ] {
             assert_eq!(answered.contains(class, "new"), answers, "{class}");
             assert_eq!(
@@ -6923,6 +6967,10 @@ mod tests {
                 "{class}",
             );
         }
+        let alone = WorkspaceIndex::from_documents([("file:///meta-filtered.tcl", &meta_filtered)]);
+        let answered = alone.classes_answering_manufacturers(|word| word == "new");
+        assert!(answered.contains("::FMade", "new"));
+        assert!(alone.class_object_may_answer("::FMade", "new"));
     }
 
     #[test]
