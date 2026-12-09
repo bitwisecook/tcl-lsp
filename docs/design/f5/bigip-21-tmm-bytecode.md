@@ -46,10 +46,11 @@ instruction offset. [PERF-3 results](bigip-21-follow-up-results.md#perf-3-vm-ins
 Run the following from the repository root.
 
 ```sh
-python3 validate_tmm_irule_goldens.py \
-  ../../../scripts/dev/bigip-probes/results/bigip-21-follow-up/tmm-bytecode/tmm-opcodes.json \
-  ../../../scripts/dev/bigip-probes/results/bigip-21-follow-up/tmm-bytecode/opcode-probe.scf \
-  ../../../scripts/dev/bigip-probes/results/bigip-21-follow-up/tmm-bytecode/opcode-probe.jsonl
+probe_root=scripts/dev/bigip-probes
+bytecode="$probe_root/results/bigip-21-follow-up/tmm-bytecode"
+python3 "$probe_root/lib/fu21/validate_tmm_irule_goldens.py" \
+  "$bytecode/tmm-opcodes.json" "$bytecode/opcode-probe.scf" \
+  "$bytecode/opcode-probe.jsonl"
 ```
 
 ## Implementation advice for Tcl LSP
