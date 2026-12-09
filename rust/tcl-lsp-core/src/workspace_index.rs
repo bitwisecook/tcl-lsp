@@ -5224,44 +5224,76 @@ impl WorkspaceIndex {
     /// mixins or filters, so those go unseen here.
     #[must_use]
     pub fn class_object_may_answer(&self, class_q: &str, word: &str) -> bool {
-        if !self
-            .class_method_dispatch_chain(class_q, word, MethodAccess::Internal)
-            .is_empty()
-        {
-            return true;
-        }
-        self.classes_named(class_q).iter().any(|class| {
-            self.classes_named(&class.metaclass).iter().any(|meta| {
-                !self
-                    .method_dispatch_chain(&meta.qualified_name, word, MethodAccess::Internal)
-                    .is_empty()
+        self.class_object_may_answer_over(&self.class_edges(), class_q, word)
+    }
+
+    /// [`Self::class_object_may_answer`] over edge maps the caller already
+    /// has, so a bulk query resolves the workspace's class edges once.
+    fn class_object_may_answer_over(&self, edges: &ClassEdges, class_q: &str, word: &str) -> bool {
+        let answers = |receiver: &str, side| {
+            !self
+                .dispatch_chain_over(edges, receiver, word, MethodAccess::Internal, side)
+                .is_empty()
+        };
+        answers(class_q, MemberSide::ClassObject)
+            || self.classes_named(class_q).iter().any(|class| {
+                self.classes_named(&class.metaclass)
+                    .iter()
+                    .any(|meta| answers(&meta.qualified_name, MemberSide::Instance))
             })
-        })
     }
 
     /// `(class, word)` for every workspace class whose own object may answer
-    /// a manufacturer `word` ([`Self::class_object_may_answer`]). Empty, at
-    /// the cost of one pass over the method names, unless some class declares
-    /// a method named like a manufacturer.
+    /// a manufacturer `word` ([`Self::class_object_may_answer`]).
+    ///
+    /// The class edges are resolved once for every class. One member fold
+    /// finds which classes declare each word, and only a class with a
+    /// metaclass, or whose linearisation reaches such a declarer, is asked
+    /// the full dispatch question. When no class names a method like a
+    /// manufacturer, the query is that single fold.
     #[must_use]
     pub fn classes_answering_manufacturers(
         &self,
         is_manufacturer: impl Fn(&str) -> bool,
     ) -> HashSet<(String, String)> {
-        let words: std::collections::BTreeSet<&str> = self
-            .classes()
-            .flat_map(|class| class.methods.iter())
-            .map(|method| method.name.as_str())
-            .filter(|word| is_manufacturer(word))
-            .collect();
-        self.classes()
-            .flat_map(|class| {
-                words
-                    .iter()
-                    .filter(|word| self.class_object_may_answer(&class.qualified_name, word))
-                    .map(|word| (class.qualified_name.clone(), (*word).to_owned()))
-            })
-            .collect()
+        let retractions = self.retraction_index();
+        let mut declarers: HashMap<&str, HashSet<&str>> = HashMap::new();
+        for declaring in self.classes() {
+            for member in declaring
+                .methods
+                .iter()
+                .filter_map(|method| effective_member(&retractions, declaring, method))
+                .filter(|member| is_manufacturer(member.name))
+            {
+                declarers
+                    .entry(member.name)
+                    .or_default()
+                    .insert(declaring.qualified_name.as_str());
+            }
+        }
+        let mut out = HashSet::new();
+        if declarers.is_empty() {
+            return out;
+        }
+        let edges = self.class_edges();
+        let mut with_metaclass: HashMap<&str, bool> = HashMap::new();
+        for class in self.classes() {
+            *with_metaclass
+                .entry(class.qualified_name.as_str())
+                .or_default() |= !class.metaclass.is_empty();
+        }
+        for (class_q, has_metaclass) in with_metaclass {
+            let linearisation = edges.linearise(class_q).0;
+            for (word, owners) in &declarers {
+                let reaches = linearisation.iter().any(|c| owners.contains(c.as_str()));
+                if (has_metaclass || reaches)
+                    && self.class_object_may_answer_over(&edges, class_q, word)
+                {
+                    out.insert((class_q.to_owned(), (*word).to_owned()));
+                }
+            }
+        }
+        out
     }
 
     /// The `::`-stripped names [`Self::workspace_command_exists`] answers for,
@@ -6746,6 +6778,42 @@ mod tests {
                 .is_empty(),
             "a receiver dispatching into another family must not join this one",
         );
+    }
+
+    /// #2596: the bulk query answers exactly what the per-class query does.
+    /// tclsh 8.6.18, 9.0.5 and 9.1.0: `Kid new` and `Made new` run the override;
+    /// `Sub new`, `Inst new` and `Plain new` construct.
+    #[test]
+    fn classes_answering_manufacturers_matches_the_per_class_query() {
+        let own = analyse(
+            "oo::class create ::Kid { self method new {} {} }\n\
+             oo::class create ::Sub { superclass ::Kid }\n",
+        );
+        let meta = analyse(
+            "oo::class create ::Meta { superclass oo::class; method new {} {} }\n\
+             ::Meta create ::Made {}\n",
+        );
+        let inst = analyse("oo::class create ::Inst { method new {} {} }\n");
+        let plain = analyse("oo::class create ::Plain {}\n");
+        let index = WorkspaceIndex::from_documents([
+            ("file:///own.tcl", &own),
+            ("file:///meta.tcl", &meta),
+            ("file:///inst.tcl", &inst),
+            ("file:///plain.tcl", &plain),
+        ]);
+        let answered = index.classes_answering_manufacturers(|word| word == "new");
+        let expected: HashSet<(String, String)> = [("::Kid", "new"), ("::Made", "new")]
+            .into_iter()
+            .map(|(c, w)| (c.to_owned(), w.to_owned()))
+            .collect();
+        assert_eq!(answered, expected);
+        for class in ["::Kid", "::Sub", "::Meta", "::Made", "::Inst", "::Plain"] {
+            assert_eq!(
+                answered.contains(&(class.to_owned(), "new".to_owned())),
+                index.class_object_may_answer(class, "new"),
+                "{class}",
+            );
+        }
     }
 
     #[test]
