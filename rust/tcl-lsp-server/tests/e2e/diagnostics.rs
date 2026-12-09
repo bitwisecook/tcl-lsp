@@ -3338,6 +3338,21 @@ fn o102_still_fires_when_the_callees_uplevel_hash_zero_writes_nothing() {
     );
 }
 
+/// Open `src` and wait for the publish its project evidence settles on.
+///
+/// A file seeds no parameter from its own call sites until the server hands
+/// it the project's (#2134), and that evidence lands on a later publish than
+/// the file's first, so a verdict that rests on the seed waits for it.
+fn open_until_seeded(
+    lsp: &mut Lsp,
+    uri: &str,
+    src: &str,
+    seeded: impl Fn(&[Value]) -> bool,
+) -> Vec<Value> {
+    lsp.open_document(uri, src);
+    lsp.await_diagnostics_settled(uri, Duration::from_secs(20), seeded)
+}
+
 // A genuinely alternating parity check must not fold to
 // "Condition '$count & 1' is always false". The interprocedural param-constant seed
 // (`params_constants_from_call_sites`) must not trust a proc's parameter as
@@ -3384,7 +3399,7 @@ fn two_callers_with_uniform_literal_still_fires_i230() {
     let mut lsp = Lsp::tcl();
     let uri = unique_uri("tcl");
     let src = "proc helper {mode} {\n    if {$mode eq \"prod\"} { set r 1 } else { set r 2 }\n}\nproc caller1 {} { helper prod }\nproc caller2 {} { helper prod }\n";
-    let diags = lsp.open_ready(&uri, src);
+    let diags = open_until_seeded(&mut lsp, &uri, src, |d| has_code(d, "I230"));
     assert!(
         has_code(&diags, "I230"),
         "two callers passing the identical literal should still fold: {:?}",
@@ -3422,7 +3437,7 @@ fn dynamic_dispatch_agreeing_on_the_literal_still_fires_i230() {
     let mut lsp = Lsp::tcl();
     let uri = unique_uri("tcl");
     let src = "proc helper {mode} {\n    if {$mode eq \"prod\"} { set x 1 } else { set x 2 }\n}\nhelper prod\nhelper prod\nset cmd helper\n$cmd prod\n";
-    let diags = lsp.open_ready(&uri, src);
+    let diags = open_until_seeded(&mut lsp, &uri, src, |d| has_code(d, "I230"));
     assert!(
         has_code(&diags, "I230"),
         "every caller — dispatched or not — passes \"prod\": {:?}",
@@ -3437,7 +3452,7 @@ fn dynamic_dispatch_to_a_different_proc_still_fires_i230() {
     let mut lsp = Lsp::tcl();
     let uri = unique_uri("tcl");
     let src = "proc helper {mode} {\n    if {$mode eq \"prod\"} { set x 1 } else { set x 2 }\n}\nproc other {a} { return $a }\nhelper prod\nhelper prod\nset cmd other\n$cmd dev\n";
-    let diags = lsp.open_ready(&uri, src);
+    let diags = open_until_seeded(&mut lsp, &uri, src, |d| has_code(d, "I230"));
     assert!(
         has_code(&diags, "I230"),
         "the dispatch provably names `other`, never `helper`: {:?}",
@@ -3529,7 +3544,7 @@ fn unresolved_word_without_an_unknown_handler_still_fires_i230() {
     let mut lsp = Lsp::tcl();
     let uri = unique_uri("tcl");
     let src = "proc helper {mode} {\n    if {$mode eq \"prod\"} { set r 1 } else { set r 2 }\n}\nproc caller1 {} { helper prod }\nproc caller2 {} { helper prod }\nbogus beta\n";
-    let diags = lsp.open_ready(&uri, src);
+    let diags = open_until_seeded(&mut lsp, &uri, src, |d| has_code(d, "I230"));
     assert!(
         has_code(&diags, "I230"),
         "with no handler defined, an unresolved word reaches nothing: {:?}",
@@ -3539,8 +3554,8 @@ fn unresolved_word_without_an_unknown_handler_still_fires_i230() {
 
 // A plain library file with no `package provide`, `source`d by another file
 // that calls its procs with a different literal, must not fold. `lib.tcl`
-// analysed alone sees only its own two `helper prod` callers and would seed
-// `mode` as `"prod"`. The project's call sites are threaded into the
+// sees only its own two `helper prod` callers, which on their own seed
+// nothing (#2134). The project's call sites are threaded into the
 // compilation unit (`tcl_lsp_db::project_call_site_evidence` →
 // `SourceFile::external_call_sites` → `tcl_compiler::unit_scope`), so
 // `main.tcl`'s `helper dev` retracts the fold.
@@ -3586,7 +3601,7 @@ fn caller_in_another_file_agreeing_on_the_literal_still_fires_i230() {
     let main_uri = unique_uri("tcl");
     let lib_uri = unique_uri("tcl");
     lsp.open_ready(&main_uri, "source lib.tcl\nhelper prod\n");
-    let diags = lsp.open_ready(&lib_uri, CROSS_FILE_LIB);
+    let diags = open_until_seeded(&mut lsp, &lib_uri, CROSS_FILE_LIB, |d| has_code(d, "I230"));
     assert!(
         has_code(&diags, "I230"),
         "every caller in the project passes \"prod\": {:?}",
@@ -3602,7 +3617,7 @@ fn unrelated_project_file_does_not_clear_i230() {
     let other_uri = unique_uri("tcl");
     let lib_uri = unique_uri("tcl");
     lsp.open_ready(&other_uri, "proc other {x} { return $x }\nother 1\n");
-    let diags = lsp.open_ready(&lib_uri, CROSS_FILE_LIB);
+    let diags = open_until_seeded(&mut lsp, &lib_uri, CROSS_FILE_LIB, |d| has_code(d, "I230"));
     assert!(
         has_code(&diags, "I230"),
         "an unrelated file must not retract a sound fold: {:?}",
@@ -3646,7 +3661,7 @@ fn an_unrelated_file_reusing_a_proc_name_does_not_clear_i230() {
         &unrelated_uri,
         "proc helper {} {}\nproc caller {} { helper }\n",
     );
-    let diags = lsp.open_ready(&ctl_uri, CROSS_FILE_LIB);
+    let diags = open_until_seeded(&mut lsp, &ctl_uri, CROSS_FILE_LIB, |d| has_code(d, "I230"));
     assert!(
         has_code(&diags, "I230"),
         "the unrelated file's own `helper` binds to its own definition: {:?}",
@@ -3721,7 +3736,9 @@ fn uniform_literal_arg_still_binds_silent() {
     let mut lsp = Lsp::tcl();
     let uri = unique_uri("tcl");
     let src = "proc q {{x 0}} {\n    if {$x} {\n        set y 5\n    }\n    puts $y\n}\nq 1\nq 1\n";
-    assert!(!has_code(&lsp.open_ready(&uri, src), "W210"));
+    // The binding is the project's seed: I230 on `if {$x}` marks its arrival.
+    let diags = open_until_seeded(&mut lsp, &uri, src, |d| has_code(d, "I230"));
+    assert!(!has_code(&diags, "W210"), "{:?}", codes(&diags));
 }
 
 // regexp `-expanded` is not unconditionally literal-safe.

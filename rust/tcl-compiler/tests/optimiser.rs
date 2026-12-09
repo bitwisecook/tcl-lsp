@@ -56,6 +56,9 @@ use tcl_compiler::optimiser::manager::{
 };
 use tcl_registry::model::ingress::static_context_for;
 
+mod common;
+use common::whole_program_optimisations;
+
 // Shared helpers (mirror fp/opt.rs: opt_fires / optimised / opt_codes)
 
 const TCL: &str = "tcl8.6";
@@ -1536,9 +1539,13 @@ fn unused_irule_procs_o124() {
     // enumerated as call sites, so `x` is known to be `bar` inside the body
     // and the `foo` branch is proven dead. Before that the caller was
     // invisible, nothing was seeded, and only the weaker O120 rewrite applied.
+    // Only with the iRule as the whole program is the caller every caller:
+    // on its own, another iRule could `call` the helper too.
     let used_body = "proc helper {x} {\n    if {$x == \"foo\"} {\n        return 1\n    }\n    return 0\n}\n\nwhen HTTP_REQUEST {\n    set val [call helper bar]\n}";
     assert!(
-        opt_fires(used_body, IR, "O112"),
+        whole_program_optimisations(used_body, IR)
+            .iter()
+            .any(|o| o.code.as_str() == "O112"),
         "the now-visible caller proves the foo branch dead",
     );
     assert!(!opt_fires(used_body, IR, "O124"));
@@ -2642,15 +2649,16 @@ fn a_self_call_in_a_braced_expr_word_is_evidence() {
 }
 
 /// The descent is the registry's rule, not the spelling `expr`: a braced word
-/// the head does *not* evaluate as an expression stays literal text.
+/// the head does *not* evaluate as an expression stays literal text. The
+/// file is the whole program, as only then do its own calls seed `v` (#2134).
 #[test]
 fn a_braced_word_that_is_not_an_expression_runs_nothing() {
     let src =
         "proc id {v} { return $v }\nproc a {} { return [list {[id 9]}] }\nputs [id 7]\nputs [a]\n";
+    let optimisations = whole_program_optimisations(src, TCL);
     assert!(
-        optimised(src, TCL).contains("return 7"),
-        "`list {{[id 9]}}` passes literal text, so `id 7` really is the only call: {:?}",
-        opt_rewrites(src, TCL)
+        apply_optimisations(src, &optimisations).contains("return 7"),
+        "`list {{[id 9]}}` passes literal text, so `id 7` really is the only call: {optimisations:?}",
     );
 }
 

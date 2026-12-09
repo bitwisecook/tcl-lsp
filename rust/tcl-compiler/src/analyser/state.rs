@@ -2201,6 +2201,24 @@ impl Analyser {
         self.cu_override = Some(cu);
     }
 
+    /// [`Self::analyse`] with `source` as the whole program: the CFG/SSA tail
+    /// reads a closed-world unit through [`Self::set_cu_override`], the seam
+    /// a host holding every file of the program uses, so the file's own calls
+    /// seed its parameters, which a unit on its own never does (#2134).
+    #[cfg(test)]
+    pub(crate) fn analyse_whole_program(&mut self, source: &str, dialect: &str) -> AnalysisResult {
+        let registry = tcl_registry::model::ingress::static_context_for(dialect).commands();
+        let profile = crate::environment_ingress::resolve_environment(dialect).unit_profile();
+        self.set_cu_override(std::sync::Arc::new(
+            crate::compilation_unit::CompilationUnit::build_closed_world(
+                source,
+                registry,
+                Some(profile),
+            ),
+        ));
+        self.analyse(source, dialect)
+    }
+
     /// Analyse a Tcl source for the given dialect, returning a
     /// fully-populated [`AnalysisResult`].
     ///
@@ -4661,10 +4679,11 @@ mod tests {
         // TN: `dict with d { $cmd hi }` where the caller passes `{cmd puts}` —
         // the dict-with unpacks `cmd` to the known command `puts`, so the
         // body's `$cmd hi` dispatch must not fire W307.  The literal is
-        // harvested from `d`'s call-site-propagated v0 SCCP const.
+        // harvested from `d`'s call-site-propagated v0 SCCP const, which only
+        // a whole-program unit seeds (#2134).
         let mut a = Analyser::new();
         let has_w307 = a
-            .analyse(
+            .analyse_whole_program(
                 "proc f {d} { dict with d { $cmd hi } }\nf {cmd puts}\n",
                 "tcl",
             )
@@ -4678,7 +4697,7 @@ mod tests {
         // TP control: a non-command unpacked value still fires.
         let mut b = Analyser::new();
         let has_w307 = b
-            .analyse(
+            .analyse_whole_program(
                 "proc f {d} { dict with d { $cmd hi } }\nf {cmd notACommand}\n",
                 "tcl",
             )

@@ -11131,7 +11131,19 @@ fn w304_split_switch_form_still_fires() {
 /// Helper: W210 codes for a snippet.
 fn w210_codes(src: &str) -> Vec<String> {
     let mut a = Analyser::new();
-    a.analyse(src, "tcl")
+    w210_messages(&a.analyse(src, "tcl"))
+}
+
+/// [`w210_codes`] with the snippet as the whole program, for a verdict that
+/// rests on the value its callers pass: a file on its own seeds no
+/// parameter from them (#2134).
+fn whole_program_w210_codes(src: &str) -> Vec<String> {
+    let mut a = Analyser::new();
+    w210_messages(&a.analyse_whole_program(src, "tcl"))
+}
+
+fn w210_messages(result: &crate::analyser::types::AnalysisResult) -> Vec<String> {
+    result
         .diagnostics
         .iter()
         .filter(|d| d.code == DiagCode::W210)
@@ -11259,18 +11271,23 @@ fn w210_interproc_dict_with_caller_literal() {
     // `dict with $param` key check (interproc constant propagation).
     // Key present → silent.
     assert!(
-        w210_codes("proc f {d} { dict with d { return $missing } }\nf {missing ok}\n").is_empty()
+        whole_program_w210_codes(
+            "proc f {d} { dict with d { return $missing } }\nf {missing ok}\n"
+        )
+        .is_empty()
     );
     // Empty dict → no keys → the read fires.
     assert!(
-        w210_codes("proc f {d} { dict with d { return $missing } }\nf {}\n")
+        whole_program_w210_codes("proc f {d} { dict with d { return $missing } }\nf {}\n")
             .iter()
             .any(|m| m.contains("'missing'"))
     );
     // Mixed callers → unknown shape → conservatively silent.
     assert!(
-        w210_codes("proc f {d} { dict with d { return $missing } }\nf {}\nf {missing X}\n")
-            .is_empty()
+        whole_program_w210_codes(
+            "proc f {d} { dict with d { return $missing } }\nf {}\nf {missing X}\n"
+        )
+        .is_empty()
     );
 }
 
@@ -11497,17 +11514,26 @@ fn w210_dict_body_keys_come_from_the_plan() {
 /// command is silent and one on a non-command still fires.
 #[test]
 fn w307_reads_element_and_body_bindings() {
-    let w307 = |src: &str| {
-        let mut a = Analyser::new();
-        a.analyse(src, "tcl")
+    let count = |result: crate::analyser::types::AnalysisResult| {
+        result
             .diagnostics
             .iter()
             .filter(|d| d.code == DiagCode::W307)
             .count()
     };
+    let w307 = |src: &str| count(Analyser::new().analyse(src, "tcl"));
+    // The key path's dictionary is the caller's literal, which only a
+    // whole-program unit seeds (#2134).
+    let whole_program_w307 = |src: &str| count(Analyser::new().analyse_whole_program(src, "tcl"));
     let path = "proc f {d} { dict with d a { $cmd hi } }\n";
-    assert_eq!(w307(&format!("{path}f {{a {{cmd puts}}}}\n")), 0);
-    assert_eq!(w307(&format!("{path}f {{a {{cmd notACommand}}}}\n")), 1);
+    assert_eq!(
+        whole_program_w307(&format!("{path}f {{a {{cmd puts}}}}\n")),
+        0
+    );
+    assert_eq!(
+        whole_program_w307(&format!("{path}f {{a {{cmd notACommand}}}}\n")),
+        1
+    );
     let pairs = |value: &str| {
         format!("proc f {{}} {{ set pairs {{run {value}}}\n array set h $pairs\n $h(run) hello }}")
     };

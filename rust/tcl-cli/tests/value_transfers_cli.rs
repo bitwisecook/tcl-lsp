@@ -2558,6 +2558,48 @@ fn assert_tclsh_output(tclsh: &str, program: &str, expected: &str, context: &str
     );
 }
 
+/// `tcl opt` sees one file, and any script that sources the file can call its
+/// procedures afterwards, so no parameter takes the file's own calls' value
+/// (#2134, #2522). Each case is a file and a later caller it cannot see: the
+/// rewrite followed by that caller runs as the original followed by it does.
+#[test]
+fn opt_seeds_no_parameter_a_later_caller_can_pass() {
+    let cases = [
+        (
+            "proc bump {name} {\n upvar 1 $name v\n incr v\n}\nset n 1\nbump n\n",
+            "set m 8\nbump m\nputs \"$n $m\"\n",
+        ),
+        (
+            "proc p {a} {if {$a} {return 1}; return 2}\nputs [p 0]\n",
+            "puts [p 1]\n",
+        ),
+        (
+            "proc up {name k} {upvar 1 $name v; incr v; if {$k > 1} {up v [expr {$k - 1}]}}\n",
+            "set a 0\nup a 3\nputs $a\n",
+        ),
+        (
+            "proc up {n} {if {$n} {return nonzero}; relay 0}\nproc relay {n} {up $n}\n",
+            "puts [relay 1]\n",
+        ),
+        (
+            "proc a {x} {if {$x} {return yes}; return no}\nproc b {} {a 0}\n",
+            "puts [a 1]\n",
+        ),
+    ];
+    for (series, tclsh) in tclshs_from("8.4") {
+        for (file, later) in cases {
+            let optimised = statements_of(&opt_under(file, series));
+            assert_eq!(
+                run_tclsh(&tclsh, &format!("{file}{later}")),
+                run_tclsh(&tclsh, &format!("{optimised}\n{later}")),
+                "tclsh{series}:\n{file}---\n{optimised}"
+            );
+        }
+    }
+    let bump = statements_of(&opt_under(cases[0].0, "9.0"));
+    assert!(bump.contains("upvar 1 $name v"), "{bump}");
+}
+
 #[test]
 fn opt_preserves_procedure_binding_at_each_call() {
     let cases = [

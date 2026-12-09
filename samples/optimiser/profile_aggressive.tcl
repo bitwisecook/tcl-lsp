@@ -42,7 +42,7 @@ proc add {a b} {
 }
 
 proc passthrough {x} {
-    return 42
+    return $x
 }
 
 set half 15
@@ -123,13 +123,12 @@ proc sum_list {lst} {
 
 
 # -------------
-# optimised: 33 rewrite(s)
+# optimised: 32 rewrite(s)
 # O114  Use incr instead of set/expr
 # O100  Inline the constant value of 'count' proved at this read
 # O117  Simplify string length zero-check
 # O120  Use eq/ne for string comparison
 # O115  Remove redundant nested expr
-# O100  Fold return of constant variable
 # O109  Eliminate dead store
 # O100  Propagate constant and fold
 # O100  Propagate constant and fold

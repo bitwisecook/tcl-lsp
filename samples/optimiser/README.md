@@ -72,7 +72,7 @@ Adds constant folding and pattern recognition on top of readability:
 
 Shows "this could be simpler" without deleting any code. Dead stores from
 constant propagation remain in the output — the code is simplified but not
-shortened. **23 rewrites** on the sample input.
+shortened. **22 rewrites** on the sample input.
 
 `set candidate [expr {$request_count + 1 + 2}]` is left as written: O110
 regroups a constant chain only over terms the type lattice proves integer,
@@ -82,12 +82,11 @@ regrouping changes the answer — `set x 10000000000000000.0; expr {$x + 1 +
 prints `10000000000000004.0` — so the chain keeps its order (it read
 `$request_count + 3` until the regrouping consumed the type proof).
 
-One of those is the `passthrough` stanza's `O100 Fold return of constant
-variable`: `set route [passthrough 42]` is the proc's only call, so the
-specialiser proves `x` is `42` there and `return $x` becomes `return 42`. The
-call site is a *nested* substitution, and until #2134 the call-site evidence
-walk only saw a call written as a whole statement, so this rewrite is newer
-than the rest of the stanza's prose.
+The `passthrough` stanza's call folds — `set route [passthrough 42]` becomes
+`set route 42` (O103) — but its body keeps `return $x`. `tcl opt` sees one
+file, and a script that sources it can call `passthrough` with another value,
+so the file's one call does not make `x` `42` for every caller (#2134). It
+read `return 42` while the file's own calls seeded its parameters.
 
 This profile used to leave `set half [expr {$timeout / 2}]` reading `$timeout`,
 on the reasoning that folding it to `set half 15` needs the constant propagated
@@ -145,8 +144,9 @@ non-literal `candidate` assignment separates `route` from the other two. The
 `lassign` in the committed output is the O119 stanza's own
 `set a 1; set b 2; set c 3`.
 
-The aggressive profile applies **33 rewrites** on the sample input against 29 in
-single-pass `full`. The footer read 44 and 34 while it also counted
+The aggressive profile applies **32 rewrites** on the sample input against 28 in
+single-pass `full`, each one fewer since `passthrough`'s body stopped folding
+(#2134; see `standard`). The footer read 44 and 34 while it also counted
 candidates it did not apply (#2439), each one fewer than before the chain
 regrouping began requiring an integer proof, as in `standard`. Both counts moved when the
 `expr`-trust gate stopped being

@@ -2128,11 +2128,12 @@ pub(crate) struct UnitCallerView<'a> {
     /// Registry-declared boundaries the file itself crosses
     /// ([`scan_unit_linkage`]).
     pub linkage: Traits,
-    /// Whether a host supplied cross-file call-site evidence for this unit.
-    /// With evidence, `merged` is the whole project's view and a
-    /// registry-declared boundary does not have to be treated as an unknown
-    /// caller; without it, the unit is on its own and any boundary sinks the
-    /// seed.
+    /// Whether a host supplied cross-file call-site evidence for this unit:
+    /// the host's claim that it enumerated every file that can call in. With
+    /// evidence, `merged` is the whole project's view and a `source` boundary
+    /// does not have to be treated as an unknown caller; without it, the unit
+    /// is on its own, any script that sources it can call its procedures
+    /// afterwards, and nothing is seeded.
     pub has_cross_file_evidence: bool,
     /// Prepared trust projection for the declared identity of retained
     /// procedures. This is intentionally narrower than the optimiser's
@@ -2145,17 +2146,14 @@ pub(crate) struct UnitCallerView<'a> {
 /// Boundaries that publish this file's commands to callers **no** host
 /// enumeration can bound — another checkout can `package require` this one,
 /// or `namespace import` from it.  Distinct from `LOADS_EXTERNAL_UNIT`, whose
-/// implied caller is normally a project file the host has already scanned.
+/// implied caller is normally a project file a host has already scanned.
 const UNBOUNDABLE_BOUNDARIES: Traits = Traits::PROVIDES_PACKAGE.union(Traits::EXPORTS_COMMAND);
 
 impl UnitCallerView<'_> {
-    /// Whether a registry-declared boundary rules out seeding outright — see
+    /// Whether the unit cannot claim it holds every caller — see
     /// [`params_constants_from_call_sites`]'s gate for the full rule.
     fn declines_seeding(&self) -> bool {
-        if self.linkage.intersects(UNBOUNDABLE_BOUNDARIES) {
-            return true;
-        }
-        !self.has_cross_file_evidence && self.linkage.intersects(Traits::LOADS_EXTERNAL_UNIT)
+        !self.has_cross_file_evidence || self.linkage.intersects(UNBOUNDABLE_BOUNDARIES)
     }
 }
 
@@ -2164,10 +2162,18 @@ impl UnitCallerView<'_> {
 /// literal at that position.
 ///
 /// Beyond the per-slot literal-uniformity test
-/// ([`CalleeEvidence::uniform_literal_at`]), two whole-module gates must also
+/// ([`CalleeEvidence::uniform_literal_at`]), whole-module gates must also
 /// hold — each closes a way the recorded call sites could be an incomplete
 /// picture of every real caller (an unproven "every caller I found agrees"
 /// says nothing about callers no scan could see):
+///
+/// - **A host enumerated the files that can call in**
+///   ([`UnitCallerView::has_cross_file_evidence`]). A unit alone cannot
+///   claim it holds every caller of its procedures: any script that
+///   `source`s the file can call them afterwards with anything (#2134). The
+///   seed applies only where a host — the editor's project, the files named
+///   on one `tcl diag` command line — supplied the call sites in every
+///   file it holds.
 ///
 /// - `!proc_binding_trust.trusts_proc_binding(qname)` — `qname`'s own
 ///   binding may have been perturbed by `rename` / `interp alias` / a
@@ -2187,10 +2193,8 @@ impl UnitCallerView<'_> {
 ///   - `LOADS_EXTERNAL_UNIT` (`source`, `load`, `package require`,
 ///     `auto_load`, `auto_import`) says another unit's script runs here and
 ///     can call back in. That unit is normally a project file, so a host that
-///     supplied cross-file evidence
-///     ([`UnitCallerView::has_cross_file_evidence`]) has already contributed
-///     its call sites and the seed proceeds on the union; with no host view
-///     it is a blind spot and the seed is declined.
+///     supplied cross-file evidence has already contributed its call sites
+///     and the seed proceeds on the union.
 ///
 /// - **The scan enumerated every caller** ([`CallSiteEvidence::
 ///   record_unenumerable_caller`]). A dispatch word (`$cmd args`) is resolved by
@@ -2515,7 +2519,7 @@ mod tests {
             &evidence,
             "::helper",
             Traits::empty(),
-            false,
+            true,
         )
         .expect("both positions seeded");
         assert_eq!(leading.len(), 2);
@@ -2524,16 +2528,17 @@ mod tests {
             &evidence,
             "::helper",
             Traits::empty(),
-            false,
+            true,
         )
         .expect("the leading parameter is still seeded");
         assert_eq!(trailing.len(), 1);
         assert!(trailing.contains_key(&("x".to_owned(), 0)));
     }
 
-    /// A registry-declared boundary declines the seed on its own, and a
-    /// host-supplied cross-file view re-enables it — but only for the kind of
-    /// boundary that view can actually bound.
+    /// A unit alone declines the seed: any script that sources it can call
+    /// its procedures afterwards (#2134). A host-supplied cross-file view
+    /// re-enables it — but only for the kind of boundary that view can
+    /// actually bound.
     ///
     /// Publishing this file's commands as an API surface (`PROVIDES_PACKAGE`
     /// / `EXPORTS_COMMAND`) admits callers no project scan covers — another
@@ -2552,10 +2557,16 @@ mod tests {
             &[],
         );
         let p = params(&["mode"]);
-        assert!(
-            seed(&p, &evidence, "::helper", Traits::empty(), false).is_some(),
-            "no boundary at all: the visible callers are the whole story"
-        );
+        for boundary in [Traits::empty(), Traits::LOADS_EXTERNAL_UNIT] {
+            assert!(
+                seed(&p, &evidence, "::helper", boundary, false).is_none(),
+                "{boundary:?}: without a host view the visible callers need not be all of them"
+            );
+            assert!(
+                seed(&p, &evidence, "::helper", boundary, true).is_some(),
+                "{boundary:?}: with the project enumerated, every caller is in the evidence"
+            );
+        }
         for boundary in [Traits::PROVIDES_PACKAGE, Traits::EXPORTS_COMMAND] {
             for has_view in [false, true] {
                 assert!(
@@ -2565,21 +2576,6 @@ mod tests {
                 );
             }
         }
-        assert!(
-            seed(
-                &p,
-                &evidence,
-                "::helper",
-                Traits::LOADS_EXTERNAL_UNIT,
-                false
-            )
-            .is_none(),
-            "a loaded unit is an unenumerated caller without a host view"
-        );
-        assert!(
-            seed(&p, &evidence, "::helper", Traits::LOADS_EXTERNAL_UNIT, true).is_some(),
-            "with the project enumerated, the loaded unit's callers are in the evidence"
-        );
     }
 
     /// `scan_unit_linkage` reads the registry, so it recognises a boundary

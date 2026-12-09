@@ -19,6 +19,27 @@ evidence, so an absence of contradicting evidence reads as agreement. Every
 bug in this area (issues #969, #976, #977, #978) has been an instance of
 that single failure, reached through a different kind of caller.
 
+## Who can claim every caller
+
+A compilation unit alone never can. A procedure is reachable by name from
+any script that runs after its definition, and a script that `source`s the
+file runs after it: `tcl opt` once rewrote `bump`'s `upvar 1 $name v` to
+`upvar 1 n v` from the file's one call `bump n`, and a later `bump m` then
+incremented `n` (#2134). A seed rewrites the procedure for every caller,
+seen or not, so it needs a host's claim that it enumerated every file that
+can call in:
+
+| Host | Evidence | Seed |
+|---|---|---|
+| The editor, a project member whose every `source` site is a literal path to a project file | the project's call sites (`tcl_lsp_db::file_external_call_sites`) | yes |
+| `tcl diag` with two or more Tcl inputs | every input's call sites; naming them together states they are one program | yes |
+| `tcl diag` or `tcl opt` with one input, `tcl opt` with several (each input is its own program), an editor file outside the project or with an uncovered `source`, MCP | none (`UnitBuildOptions::external_call_sites` is `None`) | no |
+
+`UnitCallerView::declines_seeding` is the gate: no host view, or a
+boundary no enumeration can bound (`package provide`, `namespace export`),
+and nothing is seeded. A caller outside the host's project is outside its
+claim; that is the residual every host-supplied seed carries.
+
 ## Ownership
 
 | Concern | Owner |
@@ -130,8 +151,9 @@ enumerated, as an unenumerable dispatch word always withdraws them.
 
 ## Known residual gaps
 
-- **Cross-file callers** of a plain (non-`package provide`) file that
-  another file `source`s and calls differently.
+- **Callers outside the host's project.** Where a host claims it
+  enumerated every caller (§ *Who can claim every caller*), a script
+  outside the project that sources a project file is outside that claim.
 - **`namespace ensemble configure -map`** redirection.
 - **The `unknown` handler.** A call to a command that exists nowhere is
   routed by Tcl to `unknown`, with the failed word and its arguments. A
