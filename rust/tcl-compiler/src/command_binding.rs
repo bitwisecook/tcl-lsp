@@ -408,6 +408,83 @@ impl ModuleCommandBindings {
         })
     }
 
+    /// Who `head` is when invoked from `namespace` in this state: the one
+    /// head-identity classifier ([`crate::realm::HeadIdentity`]) every driver
+    /// reads. Module-wide opacity counts: where some unnamed transition may
+    /// have rebound anything, a head the module never names is
+    /// [`HeadIdentity::Rebound`] with an unresolvable target.
+    ///
+    /// [`HeadIdentity::Rebound`]: crate::realm::HeadIdentity::Rebound
+    #[must_use]
+    pub fn resolve_head(
+        &self,
+        head: crate::realm::HeadSpelling<'_>,
+        namespace: &crate::ir::ExecutionNamespace,
+        registry: &CommandRegistry,
+    ) -> crate::realm::HeadIdentity {
+        use crate::realm::{HeadIdentity, HeadSpelling};
+        let name = match head {
+            HeadSpelling::Computed => return HeadIdentity::Computed,
+            HeadSpelling::QualifiedTail(_) => return HeadIdentity::Unknown,
+            HeadSpelling::Literal(name) => name,
+        };
+        let Some(lookup_namespace) = namespace.for_head(name) else {
+            return HeadIdentity::Unknown;
+        };
+        let keys = self.source_keys(name, lookup_namespace);
+        let key = keys.first().cloned().unwrap_or_else(|| nqn(name));
+        let named = self.lookup_key(name, lookup_namespace).is_some();
+        if self.target_may_be_unknown(name, lookup_namespace) {
+            return if named || self.has_opaque_domain() {
+                HeadIdentity::Rebound {
+                    key,
+                    resolvable: false,
+                }
+            } else {
+                HeadIdentity::Unknown
+            };
+        }
+        if !named
+            && !self.baseline.binds(&key)
+            && self.may_dispatch_unresolved(name, lookup_namespace)
+        {
+            return HeadIdentity::Unknown;
+        }
+        let targets = self.targets(name, lookup_namespace);
+        let mut found = targets.iter();
+        let (Some(target), None) = (found.next(), found.next()) else {
+            return if targets.is_empty() {
+                HeadIdentity::Unknown
+            } else {
+                HeadIdentity::Rebound {
+                    key,
+                    resolvable: true,
+                }
+            };
+        };
+        if !target.registry_backed {
+            return HeadIdentity::UserProc(nqn(&target.command));
+        }
+        if keys.len() != 1 || !target.prepended.is_empty() || nqn(&target.command) != key {
+            return HeadIdentity::Rebound {
+                key,
+                resolvable: true,
+            };
+        }
+        if self.baseline.declared.contains_key(&key) {
+            return HeadIdentity::Stubbed(key);
+        }
+        if let Some(ensemble) = registry.ensemble_implemented_by(&key) {
+            let tail = tcl_syntax::naming::key_holder_and_tail(&key).1.to_owned();
+            return HeadIdentity::EnsembleImplementation {
+                key,
+                ensemble,
+                tail,
+            };
+        }
+        HeadIdentity::Builtin(key)
+    }
+
     /// Closed root-boundary effects do not include pre-definition missing
     /// candidates from historical observations. A completed retained call can
     /// publish those effects without inventing arbitrary binding mutation.
