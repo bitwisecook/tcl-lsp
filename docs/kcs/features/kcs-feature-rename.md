@@ -144,7 +144,7 @@ when:
   exports**, and no `namespace export` pattern in force at the call would
   still match the new name. "In force" follows load order: a call in a proc
   body sees an export written below it, and a later top-level `-clear` has
-  revoked the patterns before it, though not one the body itself exports. Under `namespace export wo*`, renaming `work` to
+  revoked the patterns before it, though not one the body itself exports. An export or `-clear` inside another proc's body may never run, so it neither keeps the new name exported nor lifts the refusal: a `namespace export *` in a proc nothing calls does not make `job` safe under `wo*`, and a `-clear wo*` in such a proc still refuses `job` under a top-level `*`, because calling it first would break the renamed call. Under `namespace export wo*`, renaming `work` to
   `job` would leave `tool job` failing with `unknown subcommand "job"`, so the
   error names the pattern. Renaming to `worker`, which `wo*` still matches,
   goes ahead. A literal `namespace export work` is rewritten with the proc;

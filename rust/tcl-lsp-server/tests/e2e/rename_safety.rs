@@ -1206,3 +1206,66 @@ fn fp_rename_refuses_without_the_body_export_2611() {
         "the refusal must name the pattern and the new name, got {err}"
     );
 }
+
+const UNCALLED_WIDEN_SRC: &str = "namespace eval tool {\n    proc work {} { return 1 }\n    namespace export wo*\n    namespace ensemble create\n}\nproc widen {} { namespace eval tool { namespace export * } }\nputs [tool work]\n";
+
+const UNCALLED_RESET_SRC: &str = "namespace eval tool {\n    proc work {} { return 1 }\n    namespace export wo*\n    namespace ensemble create\n}\nproc reset {} { namespace eval tool { namespace export -clear } }\nputs [tool work]\n";
+
+const UNCALLED_BODY_CLEAR_SRC: &str = "namespace eval tool {\n    proc work {} { return 1 }\n    namespace export *\n    namespace ensemble create\n}\nproc unused {} { namespace eval tool { namespace export -clear wo* } }\nputs [tool work]\n";
+
+fn assert_refuses_naming_wo(lsp: &mut Lsp, uri: &str) {
+    let err = lsp.rename_error(uri, 1, 9, "job");
+    let message = err
+        .get("message")
+        .and_then(Value::as_str)
+        .unwrap_or_default();
+    assert!(
+        message.contains("namespace export wo*") && message.contains("`job`"),
+        "the refusal must name the pattern and the new name, got {err}"
+    );
+}
+
+/// An export in a proc that is never called proves nothing: tclsh 8.5.19 to
+/// 9.1.0 print `1`, then fail the renamed `tool job` with `unknown subcommand
+/// "job"`, since only `wo*` ran.  `worker` still matches `wo*`.
+#[test]
+fn fp_rename_refuses_when_only_an_uncalled_body_widens_the_exports_2611() {
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("tcl");
+    lsp.open_ready(&uri, UNCALLED_WIDEN_SRC);
+    assert_refuses_naming_wo(&mut lsp, &uri);
+    let result = lsp.rename(&uri, 1, 9, "worker");
+    assert_eq!(
+        edit_starts(&result, &uri),
+        std::collections::BTreeSet::from([(1, 9), (6, 11)]),
+        "{result:?}"
+    );
+}
+
+/// Nor does a `-clear` in a proc that is never called take `wo*` away: the
+/// renamed `tool job` fails the same way on 8.5.19 to 9.1.0.
+#[test]
+fn fp_rename_refuses_when_only_an_uncalled_body_clears_the_exports_2611() {
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("tcl");
+    lsp.open_ready(&uri, UNCALLED_RESET_SRC);
+    assert_refuses_naming_wo(&mut lsp, &uri);
+}
+
+/// Under a top-level `*`, a `-clear wo*` in a proc that is never called may
+/// still run before the call: once it does, tclsh 8.5.19 to 9.1.0 fail the
+/// renamed `tool job` with `unknown subcommand "job"`, so `job` stays
+/// refused.  `worker` survives either way.
+#[test]
+fn fp_rename_refuses_while_an_uncalled_body_may_clear_the_exports_2611() {
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("tcl");
+    lsp.open_ready(&uri, UNCALLED_BODY_CLEAR_SRC);
+    assert_refuses_naming_wo(&mut lsp, &uri);
+    let result = lsp.rename(&uri, 1, 9, "worker");
+    assert_eq!(
+        edit_starts(&result, &uri),
+        std::collections::BTreeSet::from([(1, 9), (6, 11)]),
+        "{result:?}"
+    );
+}

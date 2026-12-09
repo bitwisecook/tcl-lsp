@@ -889,6 +889,16 @@ pub fn literal_name_variable_rename_refusal(
 /// new name some pattern still matches stays exported, so both are safe.
 /// The patterns in force at a call are the import tier's, in load order
 /// ([`crate::definition::exports_in_effect_at`]).
+///
+/// As everywhere in this gate, the rename must be proved safe: a pattern
+/// that may be in force can make the call reach the old name, but only one
+/// that surely is keeps the new name exported.  An export or `-clear` in
+/// another proc's body is only possible, since nothing proves that body ran.
+/// So `namespace export *` in a `proc widen` that is never called does not
+/// admit `job` under `wo*` (tclsh 8.5.19 to 9.1.0: `unknown subcommand
+/// "job"`), and a `namespace export -clear wo*` in such a proc still refuses
+/// `job` under a top-level `*`, because calling that proc first makes the
+/// renamed call fail the same way.
 pub(crate) fn export_pattern_rename_refusal(
     source: &str,
     analysis: &AnalysisResult,
@@ -915,16 +925,22 @@ pub(crate) fn export_pattern_rename_refusal(
                 ns,
                 inv.range.start(),
             );
-            let reaching = in_force
-                .iter()
-                .find(|p| tcl_syntax::glob::string_match(p, old_tail))?;
-            let admitted = in_force.iter().any(|pattern| {
+            let admits = |pattern: &str| {
                 if tcl_syntax::glob::is_literal(pattern) {
-                    *pattern == old_tail || *pattern == new_tail
+                    pattern == old_tail || pattern == new_tail
                 } else {
                     tcl_syntax::glob::string_match(pattern, new_tail)
                 }
-            });
+            };
+            let reaching = in_force
+                .iter()
+                .map(|&(pattern, _)| pattern)
+                .find(|pattern| {
+                    tcl_syntax::glob::string_match(pattern, old_tail) && !admits(pattern)
+                })?;
+            let admitted = in_force
+                .iter()
+                .any(|&(pattern, sure)| sure && admits(pattern));
             (!admitted).then(|| {
                 RenameRefusal::new(
                     format!(

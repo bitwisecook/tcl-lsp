@@ -3875,21 +3875,24 @@ pub(crate) fn exported_at_import(
     )
 }
 
-/// The `namespace export` patterns of `ns` in force at `at` in this
-/// document: [`exported_at_import`]'s fold with the name left out, for a
-/// caller that matches several names against one point.
+/// The `namespace export` patterns of `ns` that may be in force at `at` in
+/// this document, each marked with whether it surely is:
+/// [`exported_at_import`]'s fold with the name left out, for a caller that
+/// matches several names against one point.
 ///
 /// Load order, not byte offset, decides what is in force, so a call in a
 /// body written above `namespace export wo*` still sees it, and a later
 /// top-level `-clear` revokes a top-level pattern before the body runs but
-/// not one the body itself exports.
+/// not one the body itself exports.  An export or `-clear` in another proc's
+/// body is only possible
+/// ([`crate::namespace_import::exports_in_effect_surely`]).
 pub(crate) fn exports_in_effect_at<'a>(
     analysis: &'a AnalysisResult,
     ctx: CallResolution<'a>,
     ns: &str,
     at: u32,
-) -> Vec<&'a str> {
-    crate::namespace_import::exports_in_effect(
+) -> Vec<(&'a str, bool)> {
+    crate::namespace_import::exports_in_effect_surely(
         &mut document_export_events(analysis, ctx, ns),
         &RunOrder::default(),
         in_document_point(analysis, ctx, at),
