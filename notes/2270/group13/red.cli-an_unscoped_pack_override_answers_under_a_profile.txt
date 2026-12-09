@@ -1,0 +1,85 @@
+   Compiling tcl-lexer v0.1.0 (/home/user/tcl-lsp/rust/tcl-lexer)
+   Compiling tcl-platform v0.1.0 (/home/user/tcl-lsp/rust/tcl-platform)
+   Compiling tcl-runtime-api v0.1.0 (/home/user/tcl-lsp/rust/tcl-runtime-api)
+   Compiling ring v0.17.14
+   Compiling tcl-cache v0.1.0 (/home/user/tcl-lsp/rust/tcl-cache)
+   Compiling tcl-syntax v0.1.0 (/home/user/tcl-lsp/rust/tcl-syntax)
+   Compiling tcl-host-native v0.1.0 (/home/user/tcl-lsp/rust/tcl-host-native)
+   Compiling tcl-version v0.1.0 (/home/user/tcl-lsp/rust/tcl-version)
+   Compiling tcl-sandbox v0.1.0 (/home/user/tcl-lsp/rust/tcl-sandbox)
+   Compiling tcl-cmd-core v0.1.0 (/home/user/tcl-lsp/rust/tcl-cmd-core)
+   Compiling tcl-bytecode v0.1.0 (/home/user/tcl-lsp/rust/tcl-bytecode)
+   Compiling x509-parser v0.18.1
+   Compiling tcl-pkg-model v0.1.0 (/home/user/tcl-lsp/rust/tcl-pkg-model)
+   Compiling tcl-pkg v0.1.0 (/home/user/tcl-lsp/rust/tcl-pkg)
+   Compiling tcl-regex v0.1.0 (/home/user/tcl-lsp/rust/tcl-regex)
+   Compiling tcl-registry v0.1.0 (/home/user/tcl-lsp/rust/tcl-registry)
+   Compiling tcl-compiler v0.1.0 (/home/user/tcl-lsp/rust/tcl-compiler)
+   Compiling tcl-vm v0.1.0 (/home/user/tcl-lsp/rust/tcl-vm)
+   Compiling tcl-irules v0.1.0 (/home/user/tcl-lsp/rust/tcl-irules)
+   Compiling tcl-sslictcl v0.1.0 (/home/user/tcl-lsp/rust/tcl-sslictcl)
+   Compiling tcl-engine-tclvm v0.1.0 (/home/user/tcl-lsp/rust/tcl-engine-tclvm)
+   Compiling tcl-spec-hooks v0.1.0 (/home/user/tcl-lsp/rust/tcl-spec-hooks)
+   Compiling tcl-diagram v0.1.0 (/home/user/tcl-lsp/rust/tcl-diagram)
+   Compiling tcl-bigip v0.1.0 (/home/user/tcl-lsp/rust/tcl-bigip)
+   Compiling tcl-lsp-core v0.1.0 (/home/user/tcl-lsp/rust/tcl-lsp-core)
+   Compiling tcl-bigip-query v0.1.0 (/home/user/tcl-lsp/rust/tcl-bigip-query)
+   Compiling tcl-spectcl v0.1.0 (/home/user/tcl-lsp/rust/tcl-spectcl)
+   Compiling f5-xc v0.1.0 (/home/user/tcl-lsp/rust/f5-xc)
+   Compiling tcl-lsp-db v0.1.0 (/home/user/tcl-lsp/rust/tcl-lsp-db)
+   Compiling tcl-spec-studio v0.1.0 (/home/user/tcl-lsp/rust/tcl-spec-studio)
+   Compiling tcl-explorer v0.1.0 (/home/user/tcl-lsp/rust/tcl-explorer)
+   Compiling tcl-cli-support v0.1.0 (/home/user/tcl-lsp/rust/tcl-cli-support)
+   Compiling tcl-lsp-server v0.1.0 (/home/user/tcl-lsp/rust/tcl-lsp-server)
+   Compiling tcl-cli v0.1.0 (/home/user/tcl-lsp/rust/tcl-cli)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 22s
+     Running tests/cli.rs (target/debug/build/tcl-cli/e3d2d9c86c85c57d/out/cli-e3d2d9c86c85c57d)
+
+running 1 test
+test an_unscoped_pack_override_answers_under_a_profile ... FAILED
+
+failures:
+
+---- an_unscoped_pack_override_answers_under_a_profile stdout ----
+
+thread 'an_unscoped_pack_override_answers_under_a_profile' (18707) panicked at rust/tcl-cli/tests/cli.rs:151:9:
+assertion `left == right` failed: unscoped: {
+  "found": true,
+  "command": "lindex",
+  "dialect": "tcl8.6",
+  "summary": "Retrieve an element (or nested sublist) from a list by index.",
+  "synopsis": [
+    "lindex list ?index ...?"
+  ],
+  "switches": [],
+  "validEvents": []
+}
+
+  left: false
+ right: true
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std/src/panicking.rs:676:5
+   1: core::panicking::panic_fmt
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/panicking.rs:80:14
+   2: core::panicking::assert_failed_inner
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/panicking.rs:447:23
+   3: core::panicking::assert_failed::<bool, bool>
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/panicking.rs:407:5
+   4: an_unscoped_pack_override_answers_under_a_profile
+             at ./tests/cli.rs:151:9
+   5: cli::an_unscoped_pack_override_answers_under_a_profile::{closure#0}
+             at ./tests/cli.rs:123:55
+   6: <cli::an_unscoped_pack_override_answers_under_a_profile::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/ops/function.rs:250:5
+   7: <fn() -> core::result::Result<(), alloc::string::String> as core::ops::function::FnOnce<()>>::call_once
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/ops/function.rs:250:5
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+
+failures:
+    an_unscoped_pack_override_answers_under_a_profile
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 97 filtered out; finished in 1.50s
+
+error: test failed, to rerun pass `-p tcl-cli --test cli`

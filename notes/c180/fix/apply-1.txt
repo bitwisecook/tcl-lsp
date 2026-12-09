@@ -1,0 +1,21 @@
+server   /home/user/wt-c180/target/debug/tcl-lsp-server  mtime 2026-12-09T08:06:31Z  fresh (newest source rust/tcl-compiler/src/analyser/diagnostics/release_diagnostic_reports.rs 2026-12-09T08:04:36Z)
+root     /home/user/tracker/notes/c180/fix
+file     applied.tcl  (positionEncoding utf-16)
+position line0:col0 1:6 (0-based, --at '"set r $x"' #1; 1-based 2:7) on '"'
+status   APPLIED
+quickfix  Wrap code block in braces
+refactor.extract  Extract into variable '$result'
+
+set x {[set ::pwned 1]}
+catch {set r $x}
+puts "catch pwned=[info exists ::pwned]"
+unset -nocomplain ::pwned
+foreach i {1} "set r $x"
+puts "foreach pwned=[info exists ::pwned]"
+unset -nocomplain ::pwned
+namespace eval ns "set r $x"
+puts "nseval pwned=[info exists ::pwned]"
+unset -nocomplain ::pwned
+proc p {} "set r $x"
+puts "proc rc=[catch p msg] msg=$msg pwned=[info exists ::pwned]"
+

@@ -1,0 +1,5 @@
+t9.tcl     settled [] server /home/user/wt/g6-2286/target/debug/tcl-lsp-server mtime 2026-12-09T04:30:30Z stale False
+m0.tcl     settled [] server /home/user/wt/g6-2286/target/debug/tcl-lsp-server mtime 2026-12-09T04:30:30Z stale False
+m1.tcl     settled [('W210', 'line0:col0=2:0')] server /home/user/wt/g6-2286/target/debug/tcl-lsp-server mtime 2026-12-09T04:30:30Z stale False
+q0.tcl     settled [] server /home/user/wt/g6-2286/target/debug/tcl-lsp-server mtime 2026-12-09T04:30:30Z stale False
+v8.tcl     settled [] server /home/user/wt/g6-2286/target/debug/tcl-lsp-server mtime 2026-12-09T04:30:30Z stale False

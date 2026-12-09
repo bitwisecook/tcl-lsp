@@ -1,0 +1,9 @@
+head 3e4a19b7 base c15ee09e
+clean(+5m): 33G free
+build ok 2026-12-09 06:22:34.163388046 +0000
+after exit 0
+red [-p tcl-cli --test cli a_stubs_stated_frame_keeps_the_callers_variables] exit 101
+green [-p tcl-cli --test cli a_stubs_stated_frame_keeps_the_callers_variables] exit 0
+suite tcl-cli exit 0: 354 passed, 0 failed, 0 ignored
+rust-check exit 2
+clean(+3m): 40G free

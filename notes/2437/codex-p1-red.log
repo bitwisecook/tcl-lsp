@@ -1,0 +1,43 @@
+
+running 1 test
+memory allocation of 24000000000 bytes failed
+stack backtrace:
+   0: std::alloc::rust_oom
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std/src/alloc.rs:444:5
+   1: __rustc::__rust_alloc_error_handler
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std/src/alloc.rs:443:1
+   2: alloc::alloc::handle_alloc_error::rt_error
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/alloc/src/alloc.rs:678:13
+   3: alloc::alloc::handle_alloc_error
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/alloc/src/alloc.rs:684:9
+   4: alloc::raw_vec::handle_error
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/alloc/src/raw_vec/mod.rs:929:38
+   5: with_capacity_in<alloc::alloc::Global>
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/alloc/src/raw_vec/mod.rs:462:25
+   6: with_capacity_in<tcl_registry::value_transfer::const_ops::ConstValue, alloc::alloc::Global>
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/alloc/src/raw_vec/mod.rs:187:20
+   7: with_capacity_in<tcl_registry::value_transfer::const_ops::ConstValue, alloc::alloc::Global>
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/alloc/src/vec/mod.rs:936:20
+   8: with_capacity<tcl_registry::value_transfer::const_ops::ConstValue>
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/alloc/src/vec/mod.rs:532:9
+   9: lrepeat<tcl_registry::value_transfer::const_ops::ConstOps>
+             at ./tcl-cmd-core/src/list.rs:203:19
+  10: <tcl_registry::value_transfer::builtins::ListRepeatSemantics as tcl_registry::value_transfer::CommandSemantics>::evaluate::{closure#0}
+             at ./tcl-registry/src/value_transfer/builtins.rs:773:13
+  11: tcl_registry::value_transfer::builtins::run_core::<<tcl_registry::value_transfer::builtins::ListRepeatSemantics as tcl_registry::value_transfer::CommandSemantics>::evaluate::{closure#0}>
+             at ./tcl-registry/src/value_transfer/builtins.rs:231:23
+  12: <tcl_registry::value_transfer::builtins::ListRepeatSemantics as tcl_registry::value_transfer::CommandSemantics>::evaluate
+             at ./tcl-registry/src/value_transfer/builtins.rs:759:15
+  13: value_transfers::list_builders_charge_their_result_before_building_it::{closure#0}
+             at ./tcl-registry/tests/value_transfers.rs:8277:19
+  14: value_transfers::list_builders_charge_their_result_before_building_it::{closure#1}
+             at ./tcl-registry/tests/value_transfers.rs:8280:9
+  15: value_transfers::list_builders_charge_their_result_before_building_it
+             at ./tcl-registry/tests/value_transfers.rs:8298:16
+  16: value_transfers::list_builders_charge_their_result_before_building_it::{closure#0}
+             at ./tcl-registry/tests/value_transfers.rs:8271:58
+  17: <value_transfers::list_builders_charge_their_result_before_building_it::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/ops/function.rs:250:5
+  18: <fn() -> core::result::Result<(), alloc::string::String> as core::ops::function::FnOnce<()>>::call_once
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/ops/function.rs:250:5
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.

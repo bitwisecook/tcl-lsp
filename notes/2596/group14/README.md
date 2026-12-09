@@ -10,3 +10,46 @@ constructor-receiver.tcl (`puts [[Solo new] greet]`, no `next` at all): referenc
 The gap is the constructor-substitution receiver `[Cls new] m` / `[Cls create x] m`, not `next`. It lives in
 the same `scan_obj_method_region` Cmd-kind receiver branch that group 4 is extending for #2599
 (`[self class] m`, `[info object class $o] m`). Waiting for that PR to land on rust before changing it.
+
+## 2026-12-09 — fix ready on top of #2797 (local branch claude/group14-2596, base 7c562c2f)
+
+Fresh debug server, LSP 0-based. Programs and three-release oracle in this directory (`oracle.txt`: 8.6.18, 9.0.5
+and 9.1.0 agree before and after every rename).
+
+Owner: the receiver resolver definition, references, rename, hover and the lens already share
+(`definition::receiver_instance_class_at` / `receiver_method_bucket`), plus the call-site scan's
+`CommandReceivers` (`references::dispatch_receivers` / `direct_object_method_span`). A constructor substitution
+`[C new …]` / `[C create NAME …]` is an instance receiver exactly when `set v [C new]; $v m` would be:
+
+- `C` resolves through #2797's `class_object_command` (namespace and explicit-import aware), generalised to
+  `class_command_among` so the consumer scan can admit the family classes the server proved exist elsewhere.
+- the word must be a manufacturer the class's command still exports. The analyser's
+  `class_manufacturer_method` / `class_definer_grammar` / `metaclass_def` moved onto `AnalysisResult` (the
+  analyser now delegates), so the LSP reads the same registry grammar plus `self export` / `self unexport`
+  facts. A workspace-only class uses the analyser's own oracle rule (any registry manufacturer word).
+- pure consumers: the scan's family set always carries the target class, and the server's cursor tier
+  (`method_target_with_access_in_workspace`) gains `workspace_constructed_class`, sharing the lexical and import
+  tiers of `workspace_classmethod_class`.
+- a text pre-filter (`follows_a_substitution`) keeps the scan's early exit for documents with no `] method`.
+
+References keep the existing override-family contract (pinned by `cross_file_method_references_span_override_family`):
+`[Kid new] greet` counts for `Base::greet` as `$k greet` on a `Kid` already does.
+
+Red first: `red-e2e-same-file.txt` (both same-file e2e, `left: {}`), `red-e2e-cross-file.txt` (source stashed to
+7c562c2f: only `$k greet`). Green: `green-probe.txt` (fresh server; lenses agree with references in every row).
+
+Suites (one Cargo command at a time): tcl-compiler 10,528 passed; tcl-lsp-core 3,712 passed; tcl-lsp-server 2,487
+passed; 0 failed.
+
+Pre-existing, separate: prepareRename answers null at a call site whose method is inherited (`set v [Kid new];
+$v greet`, greet on Base), and at any pure-consumer call site; the rename itself edits correctly.
+
+Waiting on #2797 (group 4): its head 7c562c2f has no Codex review after the 189e8377 fix. The #2596 commit is
+rebased onto rust and opened as its own PR once #2797 merges.
+
+Gates on commit 4a3a986c (pushed as claude/group14-2596, no PR yet): `cargo test -p tcl-compiler` 10,528 passed;
+`cargo test -p tcl-lsp-core` 3,712 passed; `cargo test -p tcl-lsp-server` 2,487 passed (0 failed, run one at a
+time on the final tree); `make rust-check` exit 0 (two `too_many_lines` hits fixed first: the analyser keeps a
+one-line `metaclass_def` delegate, and the cursor tier's two instance arms became
+`receiver_instance_class_in_workspace`); `make prep-pr` exit 0, no generated-file drift.
+When #2797 merges: merge origin/rust into the branch (no rebase or force), rerun the gates, open the PR.

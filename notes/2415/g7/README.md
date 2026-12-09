@@ -41,3 +41,25 @@ here). Everything was rerun there.
 - Green: `test result: ok. 1 passed`, exit 0 (green.txt).
 - Pairs with the fresh debug build, over this directory's 12 programs plus repros/*.tcl: 95/95 SAME
   (pairs-fixed-c15ee09e0.txt).
+
+### Suites, gates and PR (head ca5101666 on c15ee09e0)
+
+- `cargo test -p tcl-compiler`: 69 test binaries, 10528 passed, 0 failed (exit=0).
+- `cargo test -p tcl-cli`: 19 test binaries, 354 passed, 0 failed (exit=0).
+- `make rust-check`: exit=0. `make prep-pr`: exit=0.
+- The first compiler-suite attempt on c15ee09e0 failed to link: the disk was full (`ld terminated with signal 7`,
+  `No space left on device`). The ff to c15ee09e0 bumped serde from 1.0.229 to 1.0.230, so every serde-dependent
+  crate got new hash dirs beside the old ones. The pre-ff hash dirs of serde dependents (`cargo tree -i
+  serde/serde_core/serde_derive`) were deleted, 38 GB in total, and the suite re-ran from scratch to the result
+  above.
+- Commit ca510166609ec8ed8f29fd0e673292029fd0dc24, pushed as claude/group7-2415.
+- PR https://github.com/bitwisecook/tcl-lsp/pull/2869, subscribed. A corpus with `ci` pair builds is running.
+
+## Corpus (2026-12-09)
+
+`corpus-c15ee09e0.txt`: 2118 files; `tcl opt` 0 differ; `tcl diag` 2 differ, both losing a false W210:
+
+- `zip/decode.tcl:655` `fd`: `LocateEndCore $path fd` (callee `upvar 1 $fdv fd; set fd [open …]`) inside `catch` in an `if` condition: the issue's shape. `repros/corpus-zip-locateend.tcl`: base `6:15 W210`, fix none; tclsh 8.4.20/8.5.19/8.6.18/9.0.5/9.1.0 print `1 boom` (fd set).
+- `pt/pt_peg_from_peg.tcl:83` `ei`/`ec`: `set fail [catch {set ast [$i parse $c]} msg]`; a computed command in the catch body may set any caller variable, as rust already treats `set r [$i parse x]`. `repros/corpus-catch-computed.tcl`: base `3:10 W210`, fix none; `repros/corpus-catch-computed-runtime.tcl` prints `hi` on all five.
+
+Posted: https://github.com/bitwisecook/tcl-lsp/pull/2869#issuecomment-7542094562; PR body corpus line updated.

@@ -1,0 +1,7 @@
+# Source (rust/tcl-compiler, rust/tcl-lsp-core) stashed to the #2797 base 7c562c2f; new e2e kept.
+$ cargo test -p tcl-lsp-server --test e2e -- cross_file_constructor_substitution
+test tcloo_dispatch_references::cross_file_constructor_substitution_receivers_2596 ... FAILED
+thread 'tcloo_dispatch_references::cross_file_constructor_substitution_receivers_2596' (9762) panicked at rust/tcl-lsp-server/tests/e2e/tcloo_dispatch_references.rs:304:5:
+  left: {("file:///e2e/9761_2.tcl", 1, 9)}
+ right: {("file:///e2e/9761_2.tcl", 1, 9), ("file:///e2e/9761_2.tcl", 2, 16), ("file:///e2e/9761_2.tcl", 3, 38)}
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1788 filtered out; finished in 2.53s

@@ -1,0 +1,6 @@
+head 0ff4283e base c15ee09e
+clean(+5m): 34G free
+build ok 2026-12-09 07:13:21.703497035 +0000
+rust-check exit 0
+clean(+3m): 40G free
+prep-pr exit 0

@@ -1,0 +1,40 @@
+             at ./tests/e2e/tcloo_dispatch_references.rs:225:66
+   6: <e2e::tcloo_dispatch_references::constructor_substitution_receiver_is_a_method_reference_2596::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/ops/function.rs:250:5
+   7: <fn() -> core::result::Result<(), alloc::string::String> as core::ops::function::FnOnce<()>>::call_once
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/ops/function.rs:250:5
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+---- tcloo_dispatch_references::constructor_substitution_receivers_follow_class_resolution_2596 stdout ----
+
+thread 'tcloo_dispatch_references::constructor_substitution_receivers_follow_class_resolution_2596' (6292) panicked at rust/tcl-lsp-server/tests/e2e/tcloo_dispatch_references.rs:257:5:
+assertion `left == right` failed
+  left: {}
+ right: {("file:///e2e/6290_2.tcl", 16, 38), ("file:///e2e/6290_2.tcl", 17, 16)}
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std/src/panicking.rs:676:5
+   1: core::panicking::panic_fmt
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/panicking.rs:80:14
+   2: core::panicking::assert_failed_inner
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/panicking.rs:452:17
+   3: core::panicking::assert_failed::<alloc::collections::btree::set::BTreeSet<(alloc::string::String, i64, i64)>, alloc::collections::btree::set::BTreeSet<(alloc::string::String, i64, i64)>>
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/panicking.rs:407:5
+   4: e2e::tcloo_dispatch_references::constructor_substitution_receivers_follow_class_resolution_2596
+             at ./tests/e2e/tcloo_dispatch_references.rs:257:5
+   5: e2e::tcloo_dispatch_references::constructor_substitution_receivers_follow_class_resolution_2596::{closure#0}
+             at ./tests/e2e/tcloo_dispatch_references.rs:251:69
+   6: <e2e::tcloo_dispatch_references::constructor_substitution_receivers_follow_class_resolution_2596::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/ops/function.rs:250:5
+   7: <fn() -> core::result::Result<(), alloc::string::String> as core::ops::function::FnOnce<()>>::call_once
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/ops/function.rs:250:5
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+
+failures:
+    tcloo_dispatch_references::constructor_substitution_receiver_is_a_method_reference_2596
+    tcloo_dispatch_references::constructor_substitution_receivers_follow_class_resolution_2596
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 1786 filtered out; finished in 2.41s
+
+error: test failed, to rerun pass `-p tcl-lsp-server --test e2e`

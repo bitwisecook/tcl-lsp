@@ -1,0 +1,6 @@
+puts [lrange {a # b} 1 end]
+puts [lrange {{a b} c} 0 0]
+puts [join {{# a} b}]
+puts [concat [list a] [list "b c"] [list #x]]
+puts [concat {a b} [list #]]
+puts [concat [list #] foo]

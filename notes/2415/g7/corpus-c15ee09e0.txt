@@ -1,0 +1,50 @@
+# #2415 corpus, ca5101666 (ci builds of c15ee09e0 without/with the change)
+cmd: python3 corpus.py bin/tcl-ci-base-2415 bin/tcl-ci-fix-2415 corpus-2415 --jobs 2   (tcl diag --json and tcl opt --profile full on tmp/tcl{8.4,8.5,8.6,9.0,9.1}/tests + tcllib 2.0)
+{
+ "base": "/tmp/claude-0/s/428506627600/scratchpad/bin/tcl-ci-base-2415",
+ "fix": "/tmp/claude-0/s/428506627600/scratchpad/bin/tcl-ci-fix-2415",
+ "files": 2118,
+ "diag_differs": [
+  "tmp/tcllib-2.0/modules/pt/pt_peg_from_peg.tcl",
+  "tmp/tcllib-2.0/modules/zip/decode.tcl"
+ ],
+ "opt_differs": []
+}## tmp/tcllib-2.0/modules/pt/pt_peg_from_peg.tcl
+--- base
++++ fix
+@@ -18,18 +18,4 @@
+       },
+       {
+-        "line": 83,
+-        "column": 32,
+-        "severity": "warning",
+-        "code": "W210",
+-        "message": "Variable 'ei' is read before it is set; did you mean 'ec'?"
+-      },
+-      {
+-        "line": 83,
+-        "column": 47,
+-        "severity": "warning",
+-        "code": "W210",
+-        "message": "Variable 'ec' is read before it is set; did you mean 'c'?"
+-      },
+-      {
+         "line": 106,
+         "column": 44,
+
+## tmp/tcllib-2.0/modules/zip/decode.tcl
+--- base
++++ fix
+@@ -123,11 +123,4 @@
+       },
+       {
+-        "line": 655,
+-        "column": 10,
+-        "severity": "warning",
+-        "code": "W210",
+-        "message": "Variable 'fd' is read before it is set"
+-      },
+-      {
+         "line": 663,
+         "column": 20,
+

@@ -19,3 +19,5 @@
 | `w19-transitive-then-direct.tcl` | runs | — | — |
 | `w20-dynamic-body.tcl` | runs | — | — |
 | `w21-method-calls-creator.tcl` | no TclOO / no TclOO / runs / runs / runs | — | — |
+| `w22-dynamic-caller.tcl` | runs | — | — |
+| `w23-dynamic-grandcaller.tcl` | runs | — | — |

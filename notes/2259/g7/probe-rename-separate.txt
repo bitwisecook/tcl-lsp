@@ -1,0 +1,8 @@
+=== ws-upvar0 base: status   OK 2 location(s) 
+=== ws-upvar0 fix: status   OK 2 location(s) 
+=== ws-upvar1 base: status   OK 2 location(s) 
+=== ws-upvar1 fix: status   OK 2 location(s) 
+=== ws-nsupvar base: error: LSP error -32600: cannot rename `::mypkg::version`: `file:///tmp/claude-0/s/428506627600/scratchpad/r2259/ws-nsup 0 location(s) 
+=== ws-nsupvar fix: error: LSP error -32600: cannot rename `::mypkg::version`: `file:///tmp/claude-0/s/428506627600/scratchpad/r2259/ws-nsup 0 location(s) 
+=== ws-set base: status   OK 2 location(s) 
+=== ws-set fix: status   OK 2 location(s) 
