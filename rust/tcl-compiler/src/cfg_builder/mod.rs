@@ -3637,7 +3637,9 @@ fn build_cfg_inner_with_context(
         .with_invocation_namespace(crate::ir::ExecutionNamespace::exact(top_namespace.clone()))
         .with_source_binding_timeline(top_timeline.clone())
         .with_top_level_proc_body(module.top_level_kind == crate::ir::TopLevelKind::ProcedureBody);
-    let top_cfg = top_builder.build_top_level_function(&module.top_level);
+    let mut top_cfg = top_builder.build_top_level_function(&module.top_level);
+    top_cfg.root_frame =
+        top_namespace == "::" && module.top_level_kind == crate::ir::TopLevelKind::Script;
 
     let mut proc_cfgs = HashMap::new();
     for (qname, proc) in &module.procedures {
