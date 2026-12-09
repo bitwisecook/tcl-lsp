@@ -1,0 +1,9 @@
+- 2835 vs 2830 (tcl-spectcl/src/bundled.rs): both move cache_guard to cache::cache_guard; kept 2830's ScratchDir, 2835's crate::cache::cache_guard calls.
+- 2861 vs 2877 docs value-evaluation.md lreplace row + shared-utility numbers row (2861 adds scan_c_long_prefix next to 2818/2882's refused_range_double/print_wide): textual merge.
+- 2842 vs 2861: class_check signature. 2861 → (class,s,strict,release: TclVersion); 2842 → (class,s,strict,numbers: NumberSyntax, model: StringCharacterModel). Unified to (class,s,strict,release: TclVersion, model: StringCharacterModel); both engines pass release.string_character_model(). STR_CLASS opcode takes 2842's compiled_class_member. string.rs test helper chars→units.
+- 2815 vs 2861 (tcl-vm exec.rs INCR_ARRAY*): 2861 made incr_var take &Value (operand read after var per release); 2815 adds slot_element_lookup(VarOp::Read) before. Combined both; owners must confirm the 8.4 'incr n abc' ordering 2861 pins still holds with 2815's lookup first.
+- 2859 vs 2817 (tcl-lexer word_parts.rs): 2817 renamed scan_var_ref→scan_var_ref_at returning ParseFault; 2859 added var_syntax to starts_var_ref. Combined.
+- 2881 vs 2852 (optimiser/elimination.rs store_is_seen_elsewhere): 2852 adds has_root_frame_peer; 2881 moves scope_aliases into StoreObservers. Combined.
+- 2849 vs 2859 (tcl-lexer lib.rs/ranges.rs): two new variants of scan_array_index (2859 scan_array_index_with_var_syntax, 2849 scan_array_index_observed) — cohesion: should be one scanner taking var syntax + observer.
+- 2883 vs 2877 (W230 docs): 2877 adds lrange/lreverse/... routes, 2883 in-call substitution containers; merged both doc statements.
+- 2872 vs 2865 (value_transfer.rs template plans): 2865 rewrote the W102 template-plan collection over lifted_calls; 2872 adds a profile param to call_arguments. Took 2865 and threaded self.context.profile into its new call_arguments call (semantic, not textual: would not compile otherwise).

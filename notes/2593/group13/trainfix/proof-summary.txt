@@ -1,0 +1,12 @@
+head 06c3740b 0 dirty
+build exit 0
+partition 1 exit 0: 
+partition 2 exit 0: 
+partition 3 exit 0: 
+multi-folder exit 0: 
+verify-results on head exit 1: Node.js v26.14.0
+test-vscode-test-partitions on head exit 0
+verify-results with fix exit 0: {"exact_once":true,"files":107,"single_root_identities":980,"single_root_passed":979,"single_root_pending":1,"multi_folder_identities":14,"multi_folder_passed":14,"multi_folder_pending":0}
+test-vscode-test-partitions with fix exit 0: VS Code aggregate metadata contract passed
+moving commands.test.js to partition 2 -> verify-partitions exit 1: Error: commands.test.js must run in partition 3, the only one ci.yml gives the report parity CLI
+== DONE 2593fix

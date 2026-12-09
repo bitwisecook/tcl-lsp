@@ -1,0 +1,952 @@
+make[1]: Entering directory '/home/user/tcl-lsp'
+==> Bundling browser extension
+cd /home/user/tcl-lsp/editors/vscode && npm run bundle:browser
+npm notice run tcl-lsp@0.0.0-dev bundle:browser
+npm notice run esbuild ./src/extensionBrowser.ts --bundle --platform=browser --target=es2020 --format=cjs --external:vscode --outfile=out/extension.browser.js --sourcemap --minify --tree-shaking=true --loader:.md=text
+
+  out/extension.browser.js      487.4kb
+  out/extension.browser.js.map    1.8mb
+
+⚡ Done in 57ms
+==> SKIP_TCLSH=1 — skipping tclsh
+==> SKIP_TCLLIB=1 — skipping tcllib source
+==> SKIP_PYTHON_TK=1 — skipping python tk
+==> SKIP_NODE=1 — skipping node
+==> SKIP_KOTLINC=1 — skipping kotlinc
+==> SKIP_RUST=1 — skipping rust
+==> SKIP_WASMTIME=1 — skipping wasmtime
+==> SKIP_BINARYEN=1 — skipping Binaryen
+==> SKIP_WASI_SDK=1 — skipping wasi-sdk
+==> SKIP_TSHARK=1 — skipping tshark
+==> SKIP_EMACS=1 — skipping emacs
+==> xvfb-run already on PATH
+==> SKIP_OPENSSL=1 — skipping openssl
+==> SKIP_PING=1 — skipping ping
+==> SKIP_RGXG=1 — skipping rgxg
+==> SKIP_UV=1 — skipping uv
+==> ensure-test-deps: all dependencies satisfied
+make[1]: Leaving directory '/home/user/tcl-lsp'
+npm notice run tcl-lsp@0.0.0-dev copy-canonical
+npm notice run node -e "const fs=require('fs'),p=require('path');const s=p.join('src','chat','canonical'),d=p.join('out','chat','canonical');if(fs.existsSync(s)){fs.mkdirSync(d,{recursive:true});fs.readdirSync(s).forEach(f=>fs.copyFileSync(p.join(s,f),p.join(d,f)))}"
+npm notice run tcl-lsp@0.0.0-dev bundle
+npm notice run esbuild ./src/extension.ts --bundle --platform=node --target=node18 --format=cjs --external:vscode --outfile=out/extension.js --sourcemap --minify --tree-shaking=true --define:__SCREENSHOT_MODE__=false --loader:.md=text
+
+  out/extension.js      765.9kb
+  out/extension.js.map    2.5mb
+
+⚡ Done in 58ms
+- Resolving version...
+√ Validated version: 1.149.1
+√ Found existing install in /home/user/tcl-lsp/editors/vscode/.vscode-test/vscode-linux-x64-1.149.1
+==> watchdog: absolute ceiling 2484000ms (base 1800000ms), no-progress window 310500ms (base 225000ms), never-started grace 82800ms — all x measured load factor 1.4
+[5371:1209/103017.862635:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[5371:1209/103017.875045:ERROR:electron/shell/common/node_bindings.cc:489] Most NODE_OPTIONs are not supported in packaged apps. See documentation for more details.
+[5371:1209/103017.875075:ERROR:electron/shell/common/node_bindings.cc:489] Most NODE_OPTIONs are not supported in packaged apps. See documentation for more details.
+[5371:1209/103017.986157:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[5371:1209/103017.986238:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[5371:1209/103017.986249:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[5371:1209/103017.996690:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[5371:1209/103017.999502:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[5371:1209/103017.999542:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[90m[main 2026-12-09T10:30:18.041Z][0m [node-compile-cache] main: packaged cache enabled (status: enabled, configured: /home/user/tcl-lsp/editors/vscode/.vscode-test/vscode-linux-x64-1.149.1/resources/app/node-compile-cache/main, active: /home/user/tcl-lsp/editors/vscode/.vscode-test/vscode-linux-x64-1.149.1/resources/app/node-compile-cache/main/v24.22.3-x64-c7cbf323)
+[90m[main 2026-12-09T10:30:18.075Z][0m StorageMainService: creating application shared storage
+[5371:1209/103018.077563:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[5371:1209/103018.077589:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[5371:1209/103018.077599:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[5371:1209/103018.077608:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[5371:1209/103018.078253:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.login1.Manager.Inhibit: object_path= /org/freedesktop/login1: unknown error type: 
+[5371:1209/103018.144642:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[90m[main 2026-12-09T10:30:18.144Z][0m [shared storage] Creating shared storage database at ':memory:' (wasCreated: true)
+[90m[main 2026-12-09T10:30:18.144Z][0m [shared storage] Initializing fallback application storage (path: in-memory)
+[90m[main 2026-12-09T10:30:18.162Z][0m [shared storage] Fallback application storage initialized with 3 items
+[90m[main 2026-12-09T10:30:18.162Z][0m update#setState disabled
+[90m[main 2026-12-09T10:30:18.163Z][0m update#ctor - updates are disabled by the environment
+[5439:1209/103018.161996:ERROR:gpu/ipc/client/command_buffer_proxy_impl.cc:285] ContextResult::kTransientFailure: Failed to send GpuControl.CreateCommandBuffer.
+[5371:1209/103018.178311:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+Via 'product.json#extensionEnabledApiProposals' extension 'ms-vscode.remote-repositories' wants API proposal 'timeline' but that proposal DOES NOT EXIST. Likely, the proposal has been finalized (check 'vscode.d.ts') or was abandoned.
+Via 'product.json#extensionEnabledApiProposals' extension 'github.vscode-pull-request-github' wants API proposal 'agentsWindowActivation' but that proposal DOES NOT EXIST. Likely, the proposal has been finalized (check 'vscode.d.ts') or was abandoned.
+Via 'product.json#extensionEnabledApiProposals' extension 'github.remotehub' wants API proposal 'timeline' but that proposal DOES NOT EXIST. Likely, the proposal has been finalized (check 'vscode.d.ts') or was abandoned.
+[RemoteAgentHost] Reconciling: desired=[], current=[]
+[AgentHost:renderer] Acquiring MessagePort to agent host...
+[90m[main 2026-12-09T10:30:19.145Z][0m AgentHostProcessManager: agent host started
+[ChatModelSelection] event=no-model-at-toolbar-build surface="workbench" sessionKey=undefined conversationKey=undefined modelTarget=undefined storageKey="chat.currentLanguageModel.panel" widgetViewKind="view"
+[AgentHost:renderer] MessagePort acquired, creating client...
+Started local extension host with pid 5548.
+[RemoteAgentHostProtocol] Sending initialize: address=local clientId=fbdeb33b-2359-47af-b9db-3aac5291eaeb requestId=1
+[RemoteAgentHostProtocol] Initialized: address=local clientId=fbdeb33b-2359-47af-b9db-3aac5291eaeb durationMs=624
+[AgentHost:renderer] Protocol connection established; clientId=fbdeb33b-2359-47af-b9db-3aac5291eaeb
+Loading development extension at /home/user/tcl-lsp/editors/vscode
+[AccountPolicyGate] apply: state=inactive, reason=undefined, isRestricted=false
+[ChatModelSelection] event=no-model-at-toolbar-build surface="workbench" sessionKey="agent-host-copilotcli" conversationKey="agent-host-copilotcli:/untitled-fcf82c3c-bf6b-4af9-a702-7706d7052fea" modelTarget="agent-host-copilotcli" storageKey="chat.currentLanguageModel.panel.agent-host-copilotcli" widgetViewKind="view"
+[ChatModelSelection] event=no-model-at-toolbar-build surface="workbench" sessionKey="agent-host-copilotcli" conversationKey="agent-host-copilotcli:/untitled-fcf82c3c-bf6b-4af9-a702-7706d7052fea" modelTarget="agent-host-copilotcli" storageKey="chat.currentLanguageModel.panel.agent-host-copilotcli" widgetViewKind="view"
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[0m[0m
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+(node:5548) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+(Use `exe --trace-deprecation ...` to show where the warning was created)
+[RemoteAgentHost] Reconciling: desired=[], current=[]
+[0m  Caller-frame variables (issue #923 audit cluster C1)[0m
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { name: 'Error' }
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { name: 'Error' }
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { name: 'Error' }
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { name: 'Error' }
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { name: 'Error' }
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { name: 'Error' }
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { name: 'Error' }
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { name: 'Error' }
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { name: 'Error' }
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { name: 'Error' }
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[ChatModelSelection] event=no-model-at-toolbar-build surface="workbench" sessionKey="agent-host-copilotcli" conversationKey="agent-host-copilotcli:/untitled-fcf82c3c-bf6b-4af9-a702-7706d7052fea" modelTarget="agent-host-copilotcli" storageKey="chat.currentLanguageModel.panel.agent-host-copilotcli" widgetViewKind="view"
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[91m[main 2026-12-09T10:30:21.684Z][0m [AgentHost:stderr] (node:5473) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+(Use `exe --trace-deprecation ...` to show where the warning was created)
+
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[RemoteAgentHost] Reconciling: desired=[], current=[]
+[ChatModelSelection] event=no-model-at-toolbar-build surface="workbench" sessionKey="agent-host-copilotcli" conversationKey="agent-host-copilotcli:/untitled-fcf82c3c-bf6b-4af9-a702-7706d7052fea" modelTarget="agent-host-copilotcli" storageKey="chat.currentLanguageModel.panel.agent-host-copilotcli" widgetViewKind="view"
+[ChatModelSelection] event=no-model-at-toolbar-build surface="workbench" sessionKey="agent-host-copilotcli" conversationKey="agent-host-copilotcli:/untitled-fcf82c3c-bf6b-4af9-a702-7706d7052fea" modelTarget="agent-host-copilotcli" storageKey="chat.currentLanguageModel.panel.agent-host-copilotcli" widgetViewKind="view"
+[ChatModelSelection] event=no-model-at-toolbar-build surface="workbench" sessionKey="agent-host-copilotcli" conversationKey="agent-host-copilotcli:/untitled-fcf82c3c-bf6b-4af9-a702-7706d7052fea" modelTarget="agent-host-copilotcli" storageKey="chat.currentLanguageModel.panel.agent-host-copilotcli" widgetViewKind="view"
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { name: 'Error' }
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { name: 'Error' }
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { name: 'Error' }
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { name: 'Error' }
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { name: 'Error' }
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { name: 'Error' }
+Settings Sync: Account status changed from uninitialized to unavailable
+  [32m  ✔[0m[90m a caller-frame read never resolves to a same-named method[0m[31m (975ms)[0m
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { name: 'Error' }
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { name: 'Error' }
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { name: 'Error' }
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHost] No signed-in session resolved for resource: https://api.github.com
+[AgentHost] No signed-in session resolved for resource: https://api.github.com/repos
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { name: 'Error' }
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { name: 'Error' }
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { name: 'Error' }
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { name: 'Error' }
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { name: 'Error' }
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { name: 'Error' }
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { name: 'Error' }
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { name: 'Error' }
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { name: 'Error' }
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { name: 'Error' }
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { name: 'Error' }
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { name: 'Error' }
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { name: 'Error' }
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { name: 'Error' }
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { name: 'Error' }
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { name: 'Error' }
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { name: 'Error' }
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { name: 'Error' }
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { name: 'Error' }
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { name: 'Error' }
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { name: 'Error' }
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { name: 'Error' }
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { name: 'Error' }
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { name: 'Error' }
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { name: 'Error' }
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { name: 'Error' }
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { name: 'Error' }
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { name: 'Error' }
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { name: 'Error' }
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { name: 'Error' }
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { name: 'Error' }
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { name: 'Error' }
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { name: 'Error' }
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { name: 'Error' }
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { name: 'Error' }
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { name: 'Error' }
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { name: 'Error' }
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { name: 'Error' }
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { name: 'Error' }
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { name: 'Error' }
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { name: 'Error' }
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { name: 'Error' }
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { name: 'Error' }
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { name: 'Error' }
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { name: 'Error' }
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { name: 'Error' }
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { name: 'Error' }
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { name: 'Error' }
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { name: 'Error' }
+[AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts { name: 'Error' }
+[AccountPolicyGate] apply: state=inactive, reason=undefined, isRestricted=false
+  [32m  ✔[0m[90m a fully-qualified upvar target hovers, defines and cross-references[0m[31m (6952ms)[0m
+  [32m  ✔[0m[90m a mixin method reached by `my` dispatch creates this frame's variable[0m[33m (55ms)[0m
+  [32m  ✔[0m[90m none of the cluster's caller-frame reads draws W210[0m
+[0m  LSP Command Execution[0m
+  [32m  ✔[0m[90m tcl-lsp.minifyDocument returns minified source[0m
+  [32m  ✔[0m[90m tcl-lsp.minifyDocument with compact names returns symbol map[0m
+  [32m  ✔[0m[90m tcl-lsp.tkPreview returns the versioned static UI model[0m[31m (1255ms)[0m
+  [32m  ✔[0m[90m tcl-lsp.tkPreview refuses a detached source string[0m
+  [32m  ✔[0m[90m tcl-lsp.minifyDocument aggressive returns full result[0m[31m (105ms)[0m
+  [32m  ✔[0m[90m minifyDocument preserves switch # arms, proc names, and array keys[0m[31m (192ms)[0m
+  [32m  ✔[0m[90m tcl-lsp.optimiseDocument returns optimisations list[0m[33m (42ms)[0m
+  [32m  ✔[0m[90m tcl-lsp.optimiseDocument folds O103 pure-proc calls, including implicit return[0m[31m (263ms)[0m
+  [32m  ✔[0m[90m tcl-lsp.optimiseDocument does not fold a proc call renamed over[0m[31m (100ms)[0m
+  [32m  ✔[0m[90m tcl-lsp.optimiseDocument folds a plain constant expr but not a shadowed-mathfunc one[0m[31m (281ms)[0m
+  [32m  ✔[0m[90m tcl-lsp.optimiseDocument does not fold a global reassigned by a callee[0m[31m (98ms)[0m
+[ChatModelSelection] event=no-model-at-toolbar-build surface="workbench" sessionKey="agent-host-copilotcli" conversationKey="agent-host-copilotcli:/untitled-fcf82c3c-bf6b-4af9-a702-7706d7052fea" modelTarget="agent-host-copilotcli" storageKey="chat.currentLanguageModel.panel.agent-host-copilotcli" widgetViewKind="view"
+  [32m  ✔[0m[90m tcl-lsp.optimiseDocument does not fold a call to a renamed-away proc[0m[31m (132ms)[0m
+  [32m  ✔[0m[90m tcl-lsp.optimiseDocument does not fold past an uplevel #0 reassignment[0m[31m (105ms)[0m
+[ChatModelSelection] event=no-model-at-toolbar-build surface="workbench" sessionKey="agent-host-copilotcli" conversationKey="agent-host-copilotcli:/untitled-fcf82c3c-bf6b-4af9-a702-7706d7052fea" modelTarget="agent-host-copilotcli" storageKey="chat.currentLanguageModel.panel.agent-host-copilotcli" widgetViewKind="view"
+  [32m  ✔[0m[90m tcl-lsp.optimiseDocument does not forward across a variable trace[0m[31m (226ms)[0m
+  [32m  ✔[0m[90m tcl-lsp.optimiseDocument does not eliminate a branch guarded by a cross-procedural trace[0m[31m (187ms)[0m
+  [32m  ✔[0m[90m tcl-lsp.fixAllSafeIssues returns applied list[0m
+  [32m  ✔[0m[90m tcl-lsp.fixAllSafeIssues applies only semantics-equivalent fixes[0m
+  [32m  ✔[0m[90m tcl-lsp.fixAllSafeIssues leaves a double-substituting expr untouched[0m
+  [32m  ✔[0m[90m tcl-lsp.exportConfig returns configuration object[0m
+  [32m  ✔[0m[90m tcl-lsp.generateIssueReport returns the report and its bundle[0m[31m (135ms)[0m
+  [32m  ✔[0m[90m tcl-lsp.setDialect returns success status[0m
+  [32m  ✔[0m[90m tcl-lsp.listIruleEvents returns event list[0m
+  [32m  ✔[0m[90m tcl-lsp.listSubcommands returns subcommand data[0m
+  [32m  ✔[0m[90m tcl-lsp.listKnownPackages returns package list[0m
+  [32m  ✔[0m[90m tcl-lsp.listTclInstallations reports discovered installs + auto_path[0m
+  [32m  ✔[0m[90m tclLsp.selectTclInstallation command is registered[0m
+  [32m  ✔[0m[90m tcl-lsp.suggestPackagesForSymbol returns suggestions[0m
+  [32m  ✔[0m[90m tcl-lsp.searchHelp returns help data or errors gracefully[0m
+  [32m  ✔[0m[90m tcl-lsp.compilerExplorer returns compiler data for valid source[0m[31m (78ms)[0m
+  [32m  ✔[0m[90m tcl-lsp.compilerExplorer handles empty source gracefully[0m
+  [32m  ✔[0m[90m tcl-lsp.diagramData returns null for non-iRule source[0m[31m (179ms)[0m
+  [32m  ✔[0m[90m tcl-lsp.xcTranslate handles empty source[0m
+  [32m  ✔[0m[90m tcl-lsp.xcTranslate returns both output documents[0m
+  [32m  ✔[0m[90m tcl-lsp.describeIruleEvent returns event metadata[0m
+  [32m  ✔[0m[90m tcl-lsp.describeIruleCommand returns command metadata[0m
+  [32m  ✔[0m[90m tcl-lsp.unminifyError translates with empty map[0m
+[0m  Command Registration[0m
+  [32m  ✔[0m[90m tclLsp.restartServer is registered[0m
+  [32m  ✔[0m[90m tclLsp.selectDialect is registered[0m
+  [32m  ✔[0m[90m tclLsp.exportConfig is registered[0m
+  [32m  ✔[0m[90m tclLsp.generateIssueReport is registered[0m
+  [32m  ✔[0m[90m tclLsp.showIndexStatus is registered[0m
+  [32m  ✔[0m[90m tclLsp.optimiseDocument is registered[0m
+  [32m  ✔[0m[90m tclLsp.showOptimisations is registered[0m
+  [32m  ✔[0m[90m tclLsp.fixAllSafeIssues is registered[0m
+  [32m  ✔[0m[90m tclLsp.toggleDiagnostics is registered[0m
+  [32m  ✔[0m[90m tclLsp.toggleOptimiser is registered[0m
+  [32m  ✔[0m[90m tclLsp.toggleAi is registered[0m
+  [32m  ✔[0m[90m tclLsp.formatDocument is registered[0m
+  [32m  ✔[0m[90m tclLsp.minifyDocument is registered[0m
+  [32m  ✔[0m[90m tclLsp.unminifyError is registered[0m
+  [32m  ✔[0m[90m tclLsp.escapeSelection is registered[0m
+  [32m  ✔[0m[90m tclLsp.unescapeSelection is registered[0m
+  [32m  ✔[0m[90m tclLsp.base64EncodeSelection is registered[0m
+  [32m  ✔[0m[90m tclLsp.base64DecodeSelection is registered[0m
+  [32m  ✔[0m[90m tclLsp.copyFileAsBase64 is registered[0m
+  [32m  ✔[0m[90m tclLsp.copyFileAsGzipBase64 is registered[0m
+  [32m  ✔[0m[90m tclLsp.insertPackageRequire is registered[0m
+  [32m  ✔[0m[90m tclLsp.scaffoldPackageStarter is registered[0m
+  [32m  ✔[0m[90m tclLsp.insertIruleEventSkeleton is registered[0m
+  [32m  ✔[0m[90m tclLsp.insertTemplateSnippet is registered[0m
+  [32m  ✔[0m[90m tclLsp.runRuntimeValidation is registered[0m
+  [32m  ✔[0m[90m tclLsp.openCompilerExplorer is registered[0m
+  [32m  ✔[0m[90m tclLsp.openSpecStudio is registered[0m
+  [32m  ✔[0m[90m tclLsp.openTkPreview is registered[0m
+  [32m  ✔[0m[90m tclLsp.insertIrule is registered[0m
+  [32m  ✔[0m[90m tclLsp.applyFix is registered[0m
+  [32m  ✔[0m[90m tclLsp.translateXc is registered[0m
+  [32m  ✔[0m[90m tclLsp.extractRule is registered[0m
+  [32m  ✔[0m[90m tclLsp.extractRulePick is registered[0m
+  [32m  ✔[0m[90m tclLsp.extractAllRules is registered[0m
+  [32m  ✔[0m[90m tclLsp.extractLinkedObjects is registered[0m
+  [32m  ✔[0m[90m tclLsp.renamePartition is registered[0m
+  [32m  ✔[0m[90m tclLsp.renameSymbolAtPosition is registered[0m
+  [32m  ✔[0m[90m tclLsp.generateDocstring is registered[0m
+  [32m  ✔[0m[90m generateIssueReport opens the report for the active document[0m[31m (220ms)[0m
+[ChatModelSelection] event=no-model-at-toolbar-build surface="workbench" sessionKey="agent-host-copilotcli" conversationKey="agent-host-copilotcli:/untitled-fcf82c3c-bf6b-4af9-a702-7706d7052fea" modelTarget="agent-host-copilotcli" storageKey="chat.currentLanguageModel.panel.agent-host-copilotcli" widgetViewKind="view"
+[ChatModelSelection] event=no-model-at-toolbar-build surface="workbench" sessionKey="agent-host-copilotcli" conversationKey="agent-host-copilotcli:/untitled-fcf82c3c-bf6b-4af9-a702-7706d7052fea" modelTarget="agent-host-copilotcli" storageKey="chat.currentLanguageModel.panel.agent-host-copilotcli" widgetViewKind="view"
+Extension host (LocalProcess pid: 5548) is unresponsive.
+Extension host (LocalProcess pid: 5548) is responsive.
+  [32m  ✔[0m[90m generateIssueReport gives the CLI's bundle for the same file and position[0m[31m (6800ms)[0m
+[ChatModelSelection] event=no-model-at-toolbar-build surface="workbench" sessionKey="agent-host-copilotcli" conversationKey="agent-host-copilotcli:/untitled-fcf82c3c-bf6b-4af9-a702-7706d7052fea" modelTarget="agent-host-copilotcli" storageKey="chat.currentLanguageModel.panel.agent-host-copilotcli" widgetViewKind="view"
+  [32m  ✔[0m[90m toggleDiagnostics toggles the feature setting[0m[31m (194ms)[0m
+  [32m  ✔[0m[90m toggleOptimiser toggles the optimiser.enabled setting[0m[31m (135ms)[0m
+  [32m  ✔[0m[90m toggleAi toggles the ai.enabled setting[0m[31m (200ms)[0m
+  [32m  ✔[0m[90m formatDocument executes without error on a Tcl file[0m[33m (75ms)[0m
+[0m  Configuration Settings[0m
+  [32m  ✔[0m[90m features.hover defaults to null (inherit from editor)[0m
+  [32m  ✔[0m[90m features.completion defaults to null (inherit from editor)[0m
+  [32m  ✔[0m[90m features.diagnostics defaults to null (inherit from editor)[0m
+  [32m  ✔[0m[90m features.semanticTokens defaults to null (inherit from editor)[0m
+  [32m  ✔[0m[90m features.codeActions defaults to null (inherit from editor)[0m
+  [32m  ✔[0m[90m features.definition defaults to null (inherit from editor)[0m
+  [32m  ✔[0m[90m features.references defaults to null (inherit from editor)[0m
+  [32m  ✔[0m[90m features.documentSymbols defaults to null (inherit from editor)[0m
+  [32m  ✔[0m[90m features.folding defaults to null (inherit from editor)[0m
+  [32m  ✔[0m[90m features.rename defaults to null (inherit from editor)[0m
+  [32m  ✔[0m[90m features.signatureHelp defaults to null (inherit from editor)[0m
+  [32m  ✔[0m[90m features.workspaceSymbols defaults to null (inherit from editor)[0m
+  [32m  ✔[0m[90m features.inlayTypeHints defaults to null (inherit from editor)[0m
+  [32m  ✔[0m[90m features.inlayParameterHints defaults to null (inherit from editor)[0m
+  [32m  ✔[0m[90m features.callHierarchy defaults to null (inherit from editor)[0m
+  [32m  ✔[0m[90m features.documentLinks defaults to null (inherit from editor)[0m
+  [32m  ✔[0m[90m features.selectionRange defaults to null (inherit from editor)[0m
+  [32m  ✔[0m[90m features.crossFileResolution defaults to null (inherit from editor)[0m
+  [32m  ✔[0m[90m every unset feature toggle resolves to the server default[0m
+  [32m  ✔[0m[90m every null-default features.* setting is a server feature[0m
+  [32m  ✔[0m[90m features.linkedEditingRange resolves on while editor.linkedEditing is off[0m
+[ChatModelSelection] event=no-model-at-toolbar-build surface="workbench" sessionKey="agent-host-copilotcli" conversationKey="agent-host-copilotcli:/untitled-fcf82c3c-bf6b-4af9-a702-7706d7052fea" modelTarget="agent-host-copilotcli" storageKey="chat.currentLanguageModel.panel.agent-host-copilotcli" widgetViewKind="view"
+  [32m  ✔[0m[90m a [tcl] editor.codeLens override reaches features.codeLens[0m[31m (2833ms)[0m
+  [32m  ✔[0m[90m features.hover defaults to null (inherits from editor.hover.enabled)[0m
+  [32m  ✔[0m[90m features.hover=true overrides editor.hover.enabled=false[0m[33m (63ms)[0m
+  [32m  ✔[0m[90m features.hover=false overrides editor.hover.enabled[0m[33m (62ms)[0m
+  [32m  ✔[0m[90m features.codeLens defaults to null (inherits from editor.codeLens)[0m
+  [32m  ✔[0m[90m features.codeLens=true overrides editor.codeLens=false[0m[31m (168ms)[0m
+  [32m  ✔[0m[90m features.codeLens=false overrides editor.codeLens[0m[33m (69ms)[0m
+  [32m  ✔[0m[90m features.signatureHelp defaults to null (inherits from editor.parameterHints.enabled)[0m
+  [32m  ✔[0m[90m features.signatureHelp=true overrides editor.parameterHints.enabled=false[0m[33m (72ms)[0m
+  [32m  ✔[0m[90m features.signatureHelp=false overrides editor.parameterHints.enabled[0m[33m (68ms)[0m
+  [32m  ✔[0m[90m editor.hover.enabled=false suppresses hover via null inheritance[0m[31m (696ms)[0m
+  [32m  ✔[0m[90m explicit features.hover=true overrides editor.hover.enabled=false[0m[31m (196ms)[0m
+  [32m  ✔[0m[90m editor.folding=false does not suppress the LSP folding provider (issue #1122)[0m[31m (502ms)[0m
+  [32m  ✔[0m[90m editor.codeLens=false suppresses code lenses via null inheritance[0m[31m (975ms)[0m
+[ChatModelSelection] event=no-model-at-toolbar-build surface="workbench" sessionKey="agent-host-copilotcli" conversationKey="agent-host-copilotcli:/untitled-fcf82c3c-bf6b-4af9-a702-7706d7052fea" modelTarget="agent-host-copilotcli" storageKey="chat.currentLanguageModel.panel.agent-host-copilotcli" widgetViewKind="view"
+  [32m  ✔[0m[90m editor.parameterHints.enabled=false suppresses signature help via null inheritance[0m[31m (987ms)[0m
+[ChatModelSelection] event=no-model-at-toolbar-build surface="workbench" sessionKey="agent-host-copilotcli" conversationKey="agent-host-copilotcli:/untitled-fcf82c3c-bf6b-4af9-a702-7706d7052fea" modelTarget="agent-host-copilotcli" storageKey="chat.currentLanguageModel.panel.agent-host-copilotcli" widgetViewKind="view"
+  [32m  ✔[0m[90m editor.semanticHighlighting.enabled=false suppresses semantic tokens via null inheritance[0m[31m (1154ms)[0m
+  [32m  ✔[0m[90m formatting.indentSize defaults to 4[0m
+  [32m  ✔[0m[90m formatting.continuationIndent defaults to 4[0m
+  [32m  ✔[0m[90m formatting.maxLineLength defaults to 120[0m
+  [32m  ✔[0m[90m formatting.goalLineLength defaults to 100[0m
+  [32m  ✔[0m[90m formatting.minBodyCommandsForExpansion defaults to 2[0m
+  [32m  ✔[0m[90m formatting.blankLinesBetweenProcs defaults to 1[0m
+  [32m  ✔[0m[90m formatting.blankLinesBetweenBlocks defaults to 1[0m
+  [32m  ✔[0m[90m formatting.maxConsecutiveBlankLines defaults to 2[0m
+  [32m  ✔[0m[90m formatting.docstringDecorationWidth defaults to 70[0m
+  [32m  ✔[0m[90m formatting.spaceBetweenBraces defaults to true[0m
+  [32m  ✔[0m[90m formatting.enforceBracedVariables defaults to false[0m
+  [32m  ✔[0m[90m formatting.enforceBracedExpr defaults to false[0m
+  [32m  ✔[0m[90m formatting.expandSingleLineBodies defaults to false[0m
+  [32m  ✔[0m[90m formatting.spaceAfterCommentHash defaults to true[0m
+  [32m  ✔[0m[90m formatting.trimTrailingWhitespace defaults to true[0m
+  [32m  ✔[0m[90m formatting.alignCommentsToCode defaults to true[0m
+  [32m  ✔[0m[90m formatting.replaceSemicolonsWithNewlines defaults to true[0m
+  [32m  ✔[0m[90m formatting.ensureFinalNewline defaults to true[0m
+  [32m  ✔[0m[90m formatting.docstringDecoration defaults to false[0m
+  [32m  ✔[0m[90m formatting.indentStyle defaults to spaces[0m
+  [32m  ✔[0m[90m formatting.braceStyle defaults to k_and_r[0m
+  [32m  ✔[0m[90m formatting.lineEnding defaults to auto[0m
+  [32m  ✔[0m[90m formatting.docstringStyle defaults to none[0m
+  [32m  ✔[0m[90m formatting.docstringTagStyle defaults to doxygen[0m
+  [32m  ✔[0m[90m formatting.docstringDecorationChar defaults to .[0m
+  [32m  ✔[0m[90m dialect defaults to tcl8.6[0m
+  [32m  ✔[0m[90m dialect setting accepts all valid dialect values[0m
+  [32m  ✔[0m[90m serverPath defaults to empty[0m
+  [32m  ✔[0m[90m extraCommands defaults to empty array[0m
+  [32m  ✔[0m[90m libraryPaths defaults to empty array[0m
+  [32m  ✔[0m[90m optimiser.enabled defaults to true[0m
+  [32m  ✔[0m[90m optimiser.profile defaults to readability[0m
+  [32m  ✔[0m[90m optimiser.O100 defaults to null (inherit from profile)[0m
+  [32m  ✔[0m[90m optimiser.O101 defaults to null (inherit from profile)[0m
+  [32m  ✔[0m[90m optimiser.O102 defaults to null (inherit from profile)[0m
+  [32m  ✔[0m[90m optimiser.O103 defaults to null (inherit from profile)[0m
+  [32m  ✔[0m[90m optimiser.O104 defaults to null (inherit from profile)[0m
+  [32m  ✔[0m[90m optimiser.O105 defaults to null (inherit from profile)[0m
+  [32m  ✔[0m[90m optimiser.O106 defaults to null (inherit from profile)[0m
+  [32m  ✔[0m[90m optimiser.O107 defaults to null (inherit from profile)[0m
+  [32m  ✔[0m[90m optimiser.O108 defaults to null (inherit from profile)[0m
+  [32m  ✔[0m[90m optimiser.O109 defaults to null (inherit from profile)[0m
+  [32m  ✔[0m[90m optimiser.O110 defaults to null (inherit from profile)[0m
+  [32m  ✔[0m[90m optimiser.O111 defaults to null (inherit from profile)[0m
+  [32m  ✔[0m[90m optimiser.O112 defaults to null (inherit from profile)[0m
+  [32m  ✔[0m[90m optimiser.O113 defaults to null (inherit from profile)[0m
+  [32m  ✔[0m[90m optimiser.O114 defaults to null (inherit from profile)[0m
+  [32m  ✔[0m[90m optimiser.O115 defaults to null (inherit from profile)[0m
+  [32m  ✔[0m[90m optimiser.O116 defaults to null (inherit from profile)[0m
+  [32m  ✔[0m[90m optimiser.O117 defaults to null (inherit from profile)[0m
+  [32m  ✔[0m[90m optimiser.O118 defaults to null (inherit from profile)[0m
+  [32m  ✔[0m[90m optimiser.O119 defaults to null (inherit from profile)[0m
+  [32m  ✔[0m[90m optimiser.O120 defaults to null (inherit from profile)[0m
+  [32m  ✔[0m[90m optimiser.O121 defaults to null (inherit from profile)[0m
+  [32m  ✔[0m[90m optimiser.O122 defaults to null (inherit from profile)[0m
+  [32m  ✔[0m[90m optimiser.O123 defaults to null (inherit from profile)[0m
+  [32m  ✔[0m[90m optimiser.O124 defaults to null (inherit from profile)[0m
+  [32m  ✔[0m[90m optimiser.O125 defaults to null (inherit from profile)[0m
+  [32m  ✔[0m[90m optimiser.O126 defaults to null (inherit from profile)[0m
+  [32m  ✔[0m[90m optimiser.O127 defaults to null (inherit from profile)[0m
+  [32m  ✔[0m[90m diagnostics.E001 has a boolean default[0m
+  [32m  ✔[0m[90m diagnostics.E002 has a boolean default[0m
+  [32m  ✔[0m[90m diagnostics.E003 has a boolean default[0m
+  [32m  ✔[0m[90m diagnostics.E200 has a boolean default[0m
+  [32m  ✔[0m[90m diagnostics.W001 has a boolean default[0m
+  [32m  ✔[0m[90m diagnostics.W002 has a boolean default[0m
+  [32m  ✔[0m[90m diagnostics.W003 has a boolean default[0m
+  [32m  ✔[0m[90m diagnostics.W004 has a boolean default[0m
+  [32m  ✔[0m[90m diagnostics.W100 has a boolean default[0m
+  [32m  ✔[0m[90m diagnostics.W101 has a boolean default[0m
+  [32m  ✔[0m[90m diagnostics.W102 has a boolean default[0m
+  [32m  ✔[0m[90m diagnostics.W103 has a boolean default[0m
+  [32m  ✔[0m[90m diagnostics.W104 has a boolean default[0m
+  [32m  ✔[0m[90m diagnostics.W105 has a boolean default[0m
+  [32m  ✔[0m[90m diagnostics.W106 has a boolean default[0m
+  [32m  ✔[0m[90m diagnostics.W108 has a boolean default[0m
+  [32m  ✔[0m[90m diagnostics.W110 has a boolean default[0m
+  [32m  ✔[0m[90m diagnostics.W111 has a boolean default[0m
+  [32m  ✔[0m[90m diagnostics.W112 has a boolean default[0m
+  [32m  ✔[0m[90m diagnostics.W113 has a boolean default[0m
+  [32m  ✔[0m[90m diagnostics.W114 has a boolean default[0m
+  [32m  ✔[0m[90m diagnostics.W115 has a boolean default[0m
+  [32m  ✔[0m[90m diagnostics.W116 has a boolean default[0m
+  [32m  ✔[0m[90m diagnostics.W117 has a boolean default[0m
+  [32m  ✔[0m[90m diagnostics.W118 has a boolean default[0m
+  [32m  ✔[0m[90m diagnostics.W120 has a boolean default[0m
+  [32m  ✔[0m[90m diagnostics.W121 has a boolean default[0m
+  [32m  ✔[0m[90m diagnostics.W124 has a boolean default[0m
+  [32m  ✔[0m[90m diagnostics.W126 has a boolean default[0m
+  [32m  ✔[0m[90m diagnostics.W200 has a boolean default[0m
+  [32m  ✔[0m[90m diagnostics.W201 has a boolean default[0m
+  [32m  ✔[0m[90m diagnostics.W210 has a boolean default[0m
+  [32m  ✔[0m[90m diagnostics.W211 has a boolean default[0m
+  [32m  ✔[0m[90m diagnostics.W212 has a boolean default[0m
+  [32m  ✔[0m[90m diagnostics.W213 has a boolean default[0m
+  [32m  ✔[0m[90m diagnostics.W214 has a boolean default[0m
+  [32m  ✔[0m[90m diagnostics.W220 has a boolean default[0m
+  [32m  ✔[0m[90m diagnostics.W300 has a boolean default[0m
+  [32m  ✔[0m[90m diagnostics.W301 has a boolean default[0m
+  [32m  ✔[0m[90m diagnostics.W302 has a boolean default[0m
+  [32m  ✔[0m[90m diagnostics.W303 has a boolean default[0m
+  [32m  ✔[0m[90m diagnostics.W304 has a boolean default[0m
+  [32m  ✔[0m[90m diagnostics.W306 has a boolean default[0m
+  [32m  ✔[0m[90m diagnostics.W307 has a boolean default[0m
+  [32m  ✔[0m[90m diagnostics.W308 has a boolean default[0m
+  [32m  ✔[0m[90m diagnostics.W309 has a boolean default[0m
+  [32m  ✔[0m[90m diagnostics.W313 has a boolean default[0m
+  [32m  ✔[0m[90m diagnostics.H300 has a boolean default[0m
+  [32m  ✔[0m[90m diagnostics.S100 has a boolean default[0m
+  [32m  ✔[0m[90m diagnostics.S101 has a boolean default[0m
+  [32m  ✔[0m[90m diagnostics.S102 has a boolean default[0m
+  [32m  ✔[0m[90m diagnostics.T100 has a boolean default[0m
+  [32m  ✔[0m[90m diagnostics.T101 has a boolean default[0m
+  [32m  ✔[0m[90m diagnostics.T102 has a boolean default[0m
+  [32m  ✔[0m[90m diagnostics.IRULE1001 has a boolean default[0m
+  [32m  ✔[0m[90m diagnostics.IRULE1002 has a boolean default[0m
+  [32m  ✔[0m[90m diagnostics.IRULE1003 has a boolean default[0m
+  [32m  ✔[0m[90m diagnostics.IRULE1004 has a boolean default[0m
+  [32m  ✔[0m[90m diagnostics.IRULE1005 has a boolean default[0m
+  [32m  ✔[0m[90m diagnostics.IRULE1006 has a boolean default[0m
+  [32m  ✔[0m[90m diagnostics.IRULE1007 has a boolean default[0m
+  [32m  ✔[0m[90m diagnostics.IRULE1008 has a boolean default[0m
+  [32m  ✔[0m[90m diagnostics.IRULE1201 has a boolean default[0m
+  [32m  ✔[0m[90m diagnostics.IRULE1202 has a boolean default[0m
+  [32m  ✔[0m[90m diagnostics.IRULE2001 has a boolean default[0m
+  [32m  ✔[0m[90m diagnostics.IRULE2002 has a boolean default[0m
+  [32m  ✔[0m[90m diagnostics.IRULE2003 has a boolean default[0m
+  [32m  ✔[0m[90m diagnostics.IRULE2101 has a boolean default[0m
+  [32m  ✔[0m[90m diagnostics.IRULE3001 has a boolean default[0m
+  [32m  ✔[0m[90m diagnostics.IRULE3002 has a boolean default[0m
+  [32m  ✔[0m[90m diagnostics.IRULE3003 has a boolean default[0m
+  [32m  ✔[0m[90m diagnostics.IRULE3101 has a boolean default[0m
+  [32m  ✔[0m[90m diagnostics.IRULE3102 has a boolean default[0m
+  [32m  ✔[0m[90m diagnostics.IRULE4001 has a boolean default[0m
+  [32m  ✔[0m[90m diagnostics.IRULE4002 has a boolean default[0m
+  [32m  ✔[0m[90m diagnostics.IRULE4003 has a boolean default[0m
+  [32m  ✔[0m[90m diagnostics.IRULE4004 has a boolean default[0m
+  [32m  ✔[0m[90m diagnostics.IRULE4005 has a boolean default[0m
+  [32m  ✔[0m[90m diagnostics.IRULE5001 has a boolean default[0m
+  [32m  ✔[0m[90m diagnostics.IRULE5002 has a boolean default[0m
+  [32m  ✔[0m[90m diagnostics.IRULE5004 has a boolean default[0m
+  [32m  ✔[0m[90m diagnostics.IRULE5005 has a boolean default[0m
+  [32m  ✔[0m[90m diagnostics.IRULE5006 has a boolean default[0m
+  [32m  ✔[0m[90m diagnostics.IRULE5007 has a boolean default[0m
+  [32m  ✔[0m[90m diagnostics.W123 defaults to true[0m
+  [32m  ✔[0m[90m runtimeValidation.enabled defaults to false[0m
+  [32m  ✔[0m[90m runtimeValidation.adapter defaults to auto[0m
+  [32m  ✔[0m[90m runtimeValidation.tclshPath defaults to tclsh[0m
+  [32m  ✔[0m[90m runtimeValidation.timeoutMs defaults to 5000[0m
+  [32m  ✔[0m[90m ai.enabled defaults to true[0m
+  [32m  ✔[0m[90m ai.extraPrompts defaults to empty array[0m
+  [32m  ✔[0m[90m shimmer.enabled defaults to true[0m
+  [32m  ✔[0m[90m xcDiagnostics.enabled defaults to false[0m
+  [32m  ✔[0m[90m features.crossFileResolution is a setting distinct from xcDiagnostics.enabled[0m
+  [32m  ✔[0m[90m style.lineLength defaults to 120[0m
+  [32m  ✔[0m[90m style.nonAscii defaults to default[0m
+  [32m  ✔[0m[90m workspaceScan.maxFiles defaults to 2000[0m
+  [32m  ✔[0m[90m tcl-lsp.trace.server defaults to off[0m
+  [32m  ✔[0m[90m diagnostics.genericVariablePatterns defaults to empty array[0m
+  [32m  ✔[0m[90m diagnostics.exclude defaults to empty array[0m
+  [32m  ✔[0m[90m signatureHelp.disabledCommands defaults to null (inherit config files)[0m
+  [32m  ✔[0m[90m disabling features.hover suppresses hover results[0m[31m (1078ms)[0m
+  [32m  ✔[0m[90m disabling features.completion removes LSP completions[0m[31m (969ms)[0m
+  [32m  ✔[0m[90m disabling features.documentSymbols removes LSP document symbols[0m[31m (1244ms)[0m
+  [32m  ✔[0m[90m disabling features.definition suppresses go-to-definition[0m[31m (936ms)[0m
+  [32m  ✔[0m[90m disabling features.references suppresses find-references[0m[31m (1012ms)[0m
+[ChatModelSelection] event=no-model-at-toolbar-build surface="workbench" sessionKey="agent-host-copilotcli" conversationKey="agent-host-copilotcli:/untitled-fcf82c3c-bf6b-4af9-a702-7706d7052fea" modelTarget="agent-host-copilotcli" storageKey="chat.currentLanguageModel.panel.agent-host-copilotcli" widgetViewKind="view"
+  [32m  ✔[0m[90m disabling features.signatureHelp suppresses signatures[0m[31m (923ms)[0m
+  [32m  ✔[0m[90m signatureHelp.disabledCommands selectively suppresses built-ins[0m[31m (988ms)[0m
+[ChatModelSelection] event=no-model-at-toolbar-build surface="workbench" sessionKey="agent-host-copilotcli" conversationKey="agent-host-copilotcli:/untitled-fcf82c3c-bf6b-4af9-a702-7706d7052fea" modelTarget="agent-host-copilotcli" storageKey="chat.currentLanguageModel.panel.agent-host-copilotcli" widgetViewKind="view"
+  [32m  ✔[0m[90m disabling features.folding suppresses folding ranges[0m[31m (1285ms)[0m
+  [32m  ✔[0m[90m disabling features.documentLinks removes LSP links[0m[31m (517ms)[0m
+  [32m  ✔[0m[90m disabling features.selectionRange removes LSP selection ranges[0m[31m (1342ms)[0m
+  [32m  ✔[0m[90m formatting.indentSize change round-trips and differs from default[0m[33m (63ms)[0m
+  [32m  ✔[0m[90m disabling diagnostics.W100 suppresses that diagnostic[0m[31m (1043ms)[0m
+  [32m  ✔[0m[90m disabling optimiser.enabled suppresses O1xx diagnostics[0m[31m (1096ms)[0m
+  [32m  ✔[0m[90m features.diagnostics=false clears all diagnostics (#104)[0m[31m (1277ms)[0m
+  [32m  ✔[0m[90m dialect change round-trips and differs from default[0m[33m (74ms)[0m
+  [32m  ✔[0m[90m optimiser.profile change round-trips and differs from default[0m[31m (207ms)[0m
+  [32m  ✔[0m[90m optimiser.O100 override round-trips and differs from default[0m[33m (73ms)[0m
+  [32m  ✔[0m[90m runtimeValidation.adapter change round-trips and differs from default[0m[33m (74ms)[0m
+  [32m  ✔[0m[90m style.nonAscii change round-trips and differs from default[0m[33m (67ms)[0m
+  [32m  ✔[0m[90m trace.server change round-trips and differs from default[0m[33m (54ms)[0m
+[0m  Go to Declaration[0m
+  [32m  ✔[0m[90m jumps from $shared_var to its global declaration[0m[31m (461ms)[0m
+[0m  Diagnostic tags render unused code faded and deprecated code struck through[0m
+  [32m  ✔[0m[90m an unused proc parameter is marked Unnecessary, so VS Code fades it[0m[31m (228ms)[0m
+  [32m  ✔[0m[90m the severity stays a Hint — the tag is the fix, not a louder squiggle[0m[31m (109ms)[0m
+  [32m  ✔[0m[90m an unused local variable is marked Unnecessary too[0m
+  [32m  ✔[0m[90m a read-before-set defect is never faded[0m[31m (76ms)[0m
+  [32m  ✔[0m[90m ordinary diagnostics carry no tags at all[0m
+  [32m  ✔[0m[90m a deprecated command is marked Deprecated, so VS Code strikes it through[0m[31m (186ms)[0m
+[0m  Diagram prompt contract[0m
+  [32m  ✔[0m[90m preserves the complete tcl-diagram payload shape for the model[0m
+[0m  Dialect Detection[0m
+  [32m  ✔[0m[90m defaults .tcl files to Tcl 8.6[0m[31m (86ms)[0m
+  [32m  ✔[0m[90m uses shebang tclshX.X hint for Tcl version[0m[31m (85ms)[0m
+  [32m  ✔[0m[90m maps .irul extension to f5-irules[0m[31m (91ms)[0m
+  [32m  ✔[0m[90m maps .iapp extension to f5-iapps[0m[31m (101ms)[0m
+  [32m  ✔[0m[90m maps .exp extension to expect[0m[31m (168ms)[0m
+  [32m  ✔[0m[90m uses # tcl-dialect: comment directive for Tcl version[0m[33m (53ms)[0m
+[0m  Document Highlight[0m
+  [32m  ✔[0m[90m highlights a proc name at its definition[0m[31m (80ms)[0m
+  [32m  ✔[0m[90m highlight ranges include the definition[0m
+[0m  Expr math functions (#974)[0m
+  [32m  ✔[0m[90m hovers a bare math-function call inside expr[0m[31m (143ms)[0m
+  [32m  ✔[0m[90m completes math functions inside an unfinished expr[0m
+[0m  Folding Ranges[0m
+  [32m  ✔[0m[90m returns folding ranges for procs and namespaces[0m[33m (74ms)[0m
+  [32m  ✔[0m[90m proc body is foldable[0m
+  [32m  ✔[0m[90m namespace body is foldable[0m
+  [32m  ✔[0m[90m backslash-continued command folds as one logical line (issue #541)[0m
+  [32m  ✔[0m[90m all folding ranges have valid line numbers[0m
+[0m  I230 on an iRules word-operator condition[0m
+  [32m  ✔[0m[90m reports the always-true `contains` condition[0m[31m (178ms)[0m
+[0m  Go to Implementation[0m
+  [32m  ✔[0m[90m returns subclass overrides for a base-class method[0m[31m (186ms)[0m
+  [32m  ✔[0m[90m returns subclass declarations for a class name[0m
+[0m  Issue #1138: a script argument built with [list ...][0m
+  [32m  ✔[0m[90m Tk's `uplevel #0 [list upvar ...]` declares its local like the literal spelling[0m[31m (757ms)[0m
+  [32m  ✔[0m[90m FP guard: the same words in a value slot declare nothing[0m[31m (125ms)[0m
+  [32m  ✔[0m[90m a dynamic list head keeps today's abstain-on-doubt behaviour[0m[31m (82ms)[0m
+[0m  Issue #1281 ensemble rename provenance[0m
+  [32m  ✔[0m[90m renaming a -map target leaves the dispatch subcommand word alone[0m[31m (144ms)[0m
+  [32m  ✔[0m[90m renaming a -subcommands target still rewrites the dispatch word[0m[31m (128ms)[0m
+  [32m  ✔[0m[90m find-references still reports the -map dispatch site[0m[33m (74ms)[0m
+[0m  Issue #1296 chained cross-file metaclass[0m
+  [32m  ✔[0m[90m a method on a class made by a twice-removed metaclass resolves[0m[31m (569ms)[0m
+  [32m  ✔[0m[90m a metaclass nothing proves still resolves to nothing[0m[31m (130ms)[0m
+[0m  Issues #1303, #1304, and #1306 TclOO factories[0m
+  [32m  ✔[0m[90m a proved unknown-dispatch constructor types its result[0m[31m (300ms)[0m
+  [32m  ✔[0m[90m an echoing unknown does not invent an object handle[0m[31m (147ms)[0m
+  [32m  ✔[0m[90m unopened metaclass and class files feed an open consumer[0m[31m (131ms)[0m
+  [32m  ✔[0m[90m a literal call resolves a computed metaclass name[0m[31m (441ms)[0m
+[0m  Issue #1329 / #1330 self-dispatch W308 and dispatch-site ranges[0m
+  [32m  ✔[0m[90m `my nosuchmethod` draws W308 underlining the method word alone[0m[31m (222ms)[0m
+  [32m  ✔[0m[90m `[Class new] badmethod` W308 underlines the method word, not across lines[0m
+  [32m  ✔[0m[90m a real method and `my variable` draw nothing[0m
+  [32m  ✔[0m[90m the `my` head itself never draws W307[0m
+[0m  Issue #923 idx 92: namespace-code-wrapped trace callbacks[0m
+  [32m  ✔[0m[90m both trace sites are references to the wrapped handler[0m[31m (269ms)[0m
+  [32m  ✔[0m[90m the reference lens counts each wrapped callback exactly once[0m
+  [32m  ✔[0m[90m the wrapped handler is an incoming call from both enclosing procs[0m[31m (8557ms)[0m
+[0m  Issue #923 idx 48: bare declaring tokens as query anchors[0m
+  [32m  ✔[0m[90m a `set` left-hand side answers exactly as a `$name` read does[0m[31m (98ms)[0m
+  [32m  ✔[0m[90m a `foreach` loop variable answers exactly as its body read does[0m
+[0m  Issue #996 deep nesting survival[0m
+  [32m  ✔[0m[90m the server answers diagnostics instead of crashing[0m[31m (716ms)[0m
+  [32m  ✔[0m[90m formatting the deeply nested document returns edits, not a hang[0m[31m (196ms)[0m
+  [32m  ✔[0m[90m tcl-lsp.minifyDocument on the deeply nested document returns a result[0m[31m (114ms)[0m
+[0m  Language Registration[0m
+  [32m  ✔[0m[90m every language the manifest contributes is registered[0m
+  [32m  ✔[0m[90m every contributed language is a Tcl language id that activates the extension[0m
+  [32m  ✔[0m[90m the dialect picker lists languages before Tcl-plus-packages environments[0m
+  [32m  ✔[0m[90m the status bar label comes from the server's labels, with the catalogue as fallback[0m
+  [32m  ✔[0m[90m tcl files are associated with the tcl language[0m
+  [32m  ✔[0m[90m iRule content can be opened with tcl-irule language[0m
+  [32m  ✔[0m[90m iApp content can be opened with tcl-iapp language[0m
+  [32m  ✔[0m[90m BIG-IP config can be opened with tcl-bigip language[0m
+  [32m  ✔[0m[90m Jim content can be opened with tcl-jim language[0m
+  [32m  ✔[0m[90m APL content can be opened with tcl-apl language[0m
+  [32m  ✔[0m[90m tcl-apl is a recognised Tcl language id[0m
+  [32m  ✔[0m[90m tclLsp.viewOnlySchemes drives the desktop selector and the server's view list[0m[31m (130ms)[0m
+  [32m  ✔[0m[90m navigation drops view-only documents other than the origin[0m
+[0m  Indirect-array idiom (FP-STY-12)[0m
+  [32m  ✔[0m[90m value-position ${arr}(x) fires W216 (true case)[0m[31m (333ms)[0m
+  [32m  ✔[0m[90m varname-position ${token}(idx) stays silent for W216/W212 (false case)[0m
+[0m  Overridable library procs (FP-STY-13)[0m
+  [32m  ✔[0m[90m redefining a C built-in fires W113 (true case)[0m[31m (230ms)[0m
+  [32m  ✔[0m[90m redefining a library proc stays silent for W113 (false case)[0m[31m (951ms)[0m
+[0m  Single bare-variable body (FP-STY-14)[0m
+  [32m  ✔[0m[90m composite/quoted interpolated body fires W105 (true case)[0m[31m (1886ms)[0m
+  [32m  ✔[0m[90m single bare-variable body stays silent for W105 (false case)[0m
+[0m  Control-flow read-before-set (PR #634)[0m
+  [32m  ✔[0m[90m empty-literal foreach read fires W210 (true case)[0m[31m (550ms)[0m
+  [32m  ✔[0m[90m tailcall / non-empty foreach / while-1-break stay silent (false case)[0m
+  [32m  ✔[0m[90m dynamic-loop after-loop reads stay silent (false case, #756)[0m
+[0m  Dollar-before-close-quote (FP-STY-15)[0m
+  [32m  ✔[0m[90m live $bar in quoted pattern fires W306 (true case)[0m[31m (441ms)[0m
+  [32m  ✔[0m[90m regex end-anchor stays silent, no E002/E205/W306 (false case)[0m
+[0m  Ensemble-command shadow suppression (FP-STY-17)[0m
+  [32m  ✔[0m[90m unshadowed ensemble fires W001 (true case)[0m[31m (189ms)[0m
+  [32m  ✔[0m[90m proc/alias shadowed ensemble calls stay silent (false case)[0m
+[0m  Expanded subcommand position (FP-STY-18)[0m
+  [32m  ✔[0m[90m genuine unknown subcommand without expansion fires W001 (true case)[0m[31m (288ms)[0m
+  [32m  ✔[0m[90m {*}-expanded literal subcommand stays silent (false case)[0m
+[0m  Command/variable indirection + numeric shimmer (FP-SH-13/15/18)[0m
+  [32m  ✔[0m[90m aliased set and int-seeded numeric loops fire S102 (true case)[0m[31m (434ms)[0m
+  [32m  ✔[0m[90m array-element conflation stays silent for S100/S101 (false case)[0m
+[0m  Variable-name positions (W212/W216)[0m
+  [32m  ✔[0m[90m catch result-var substitution fires W212 (registry FN fix)[0m[31m (113ms)[0m
+  [32m  ✔[0m[90m upvar local ${arr}(x) is the indirect-array idiom — no W216/W212[0m
+[0m  Multi-word eval concatenation (#1051)[0m
+  [32m  ✔[0m[90m a genuinely short joined script still fires E002 (true case)[0m[31m (311ms)[0m
+  [32m  ✔[0m[90m well-formed multi-word eval draws no E002 and no W210 (false case)[0m[33m (70ms)[0m
+[0m  Diagnostic ranges and resolution[0m
+  [32m  ✔[0m[90m rename target is known; vacated name draws both W128 and W123[0m[31m (722ms)[0m
+  [32m  ✔[0m[90m W210 range is tight on the nested $missing read[0m
+  [32m  ✔[0m[90m E003 range covers only the surplus argument[0m
+  [32m  ✔[0m[90m W308 anchors the method word and suggests the MRO method[0m
+  [32m  ✔[0m[90m quick fix replaces exactly the typo'd method word[0m[31m (249ms)[0m
+[0m  Preview-version regression tickets[0m
+  [32m  ✔[0m[90m the false-positive diagnostics never fire and E003 appears exactly once[0m[31m (408ms)[0m
+  [32m  ✔[0m[90m #727: go-to-definition of a method parameter resolves to its name[0m[31m (113ms)[0m
+  [32m  ✔[0m[90m go-to-definition resolves the *second* method parameter too, not just the first[0m
+  [32m  ✔[0m[90m go-to-definition resolves a fully-qualified namespace variable reference[0m[31m (103ms)[0m
+[0m  Progressive diagnostics (#844)[0m
+  [32m  ✔[0m[90m a large file surfaces the complete deep tier, fast tier first[0m[31m (42121ms)[0m
+[0m  Push Diagnostics[0m
+  [32m  ✔[0m[90m pull diagnostic provider is NOT advertised by default[0m[31m (11848ms)[0m
+[0m  Rename Symbol[0m
+  [32m  ✔[0m[90m prepare rename succeeds on a proc name[0m[31m (3119ms)[0m
+  [32m  ✔[0m[90m rename returns workspace edit for proc name[0m
+  [32m  ✔[0m[90m rename on a variable returns edits[0m[33m (41ms)[0m
+  [32m  ✔[0m[90m rename of a TclOO instance variable does not rewrite the method body[0m[31m (384ms)[0m
+  [32m  ✔[0m[90m rename from a call site does not touch a same-named proc in another namespace[0m[31m (289ms)[0m
+  [32m  ✔[0m[90m rename from a consumer document rewrites the auto-loaded library definition (M8)[0m[31m (863ms)[0m
+  [32m  ✔[0m[90m rename refuses a method dispatched on an untracked receiver[0m[31m (3706ms)[0m
+  [32m  ✔[0m[90m rename still applies for a member the untracked receiver never names[0m[31m (5116ms)[0m
+  [32m  ✔[0m[90m rename of a class rewrites its superclass sites[0m[31m (177ms)[0m
+[0m  Package Scaffold[0m
+  [32m  ✔[0m[90m validates package names[0m
+  [32m  ✔[0m[90m validates command names[0m
+  [32m  ✔[0m[90m validates versions[0m
+  [32m  ✔[0m[90m derives namespace and directory names[0m
+  [32m  ✔[0m[90m builds package scaffold files[0m
+  [32m  ✔[0m[90m includes CI test invocation and package metadata[0m
+[0m  Semantic Tokens[0m
+  [32m  ✔[0m[90m provides semantic tokens for Tcl file[0m[31m (194ms)[0m
+  [32m  ✔[0m[90m structural keywords highlight as keywords, bareword builtin stays string[0m[31m (201ms)[0m
+  [32m  ✔[0m[90m regex-source variable highlights the def-site literal as regex[0m[31m (172ms)[0m
+  [32m  ✔[0m[90m tcllib control-flow bodies recurse and 'while' is a keyword[0m[31m (171ms)[0m
+  [32m  ✔[0m[90m uplevel bodies recurse and highlight their inner commands (#837)[0m[31m (224ms)[0m
+  [32m  ✔[0m[90m multi-line braced string literal is highlighted on every line[0m[31m (146ms)[0m
+  [32m  ✔[0m[90m switch case-list bodies are highlighted[0m[31m (178ms)[0m
+  [32m  ✔[0m[90m TclOO body 'variable' declares every name (issue #774)[0m[31m (111ms)[0m
+  [32m  ✔[0m[90m imported tcltest 'test' structure is recognised (issue #776)[0m[31m (146ms)[0m
+  [32m  ✔[0m[90m source argument command substitution is tokenised (issue #775)[0m[31m (365ms)[0m
+  [32m  ✔[0m[90m 'global' declares every name (peer of #774)[0m[31m (470ms)[0m
+  [32m  ✔[0m[90m loop variables highlight as variables[0m[31m (206ms)[0m
+  [32m  ✔[0m[90m parameters highlight as parameters; dict-map loop vars as variables[0m[31m (155ms)[0m
+  [32m  ✔[0m[90m upvar and dict-update locals highlight as variables[0m[31m (173ms)[0m
+  [32m  ✔[0m[90m snit type body members highlight[0m[31m (131ms)[0m
+  [32m  ✔[0m[90m itcl class body members highlight[0m[31m (217ms)[0m
+  [32m  ✔[0m[90m issue #829: semantic tokens arrive promptly on a large (600-proc) document[0m[31m (43255ms)[0m
+  [32m  ✔[0m[90m issue #829: highlighting eventually converges to the enriched result without an edit[0m[31m (40912ms)[0m
+  [32m  ✔[0m[90m return -code error is highlighted as an option/value pair (issue #967)[0m[31m (296ms)[0m
+  [32m  ✔[0m[90m command-head grammar follows effective identity (issue #1185)[0m[31m (7625ms)[0m
+[0m  Server resolution ladder[0m
+  [32m  ✔[0m[90m an explicit binary wins over everything, and never falls through[0m
+  [32m  ✔[0m[90m the bundled native binary wins over the bundled wasm module[0m
+  [32m  ✔[0m[90m a dev checkout build wins over the bundled wasm module[0m
+  [32m  ✔[0m[90m the wasm module is the last rung, taken only when no native binary exists[0m
+  [32m  ✔[0m[90m a configured serverPath is answered from that checkout or not at all[0m
+  [32m  ✔[0m[90m nothing anywhere resolves to nothing[0m
+  [32m  ✔[0m[90m the wasm module is staged under server/wasm/[0m
+[0m  WASI guest URI mapping[0m
+  [32m  ✔[0m[90m a single-root window mounts at /workspace, both ways[0m
+  [32m  ✔[0m[90m a multi-root window mounts at /workspaces/<name> — plural[0m
+  [32m  ✔[0m[90m every mapped URI round-trips[0m
+  [32m  ✔[0m[90m a sibling whose path merely starts the same is not rewritten[0m
+  [32m  ✔[0m[90m a nested folder wins over its parent[0m
+  [32m  ✔[0m[90m an unmapped URI and a folderless window pass through untouched[0m
+  [32m  ✔[0m[90m a trailing slash on a folder URI does not double up[0m
+  [32m  ✔[0m[90m the mount points match what the host documents[0m
+  [32m  ✔[0m[90m a folder name with URI-significant characters is encoded in the guest URI[0m
+  [32m  ✔[0m[90m a hostile folder name round-trips, including the server's own spelling[0m
+  [32m  ✔[0m[90m the guest URI parses, and its path is the raw mount point[0m
+  [32m  ✔[0m[90m an ordinary folder name is left exactly as it was[0m
+[0m  WASI runtime prompt gating[0m
+  [32m  ✔[0m[90m an installed host runtime starts straight away[0m
+  [32m  ✔[0m[90m a missing host runtime prompts once, then stays quiet[0m
+[0m  Snippet Catalog[0m
+  [32m  ✔[0m[90m includes core Tcl and iRules snippet prefixes[0m
+  [32m  ✔[0m[90m collect/release snippet includes both commands[0m
+  [32m  ✔[0m[90m HTTP request snippet includes guarded debug logging[0m
+[0m  SpecTcl project packs[0m
+  [32m  ✔[0m[90m a .tclspec changes hover, signature help, and semantic analysis[0m[31m (16606ms)[0m
+[0m  Tk checks across child interpreters (TK1001 / TK1002)[0m
+  [32m  ✔[0m[90m no TK1001 when the two geometry managers are in different interpreters[0m[31m (2080ms)[0m
+  [32m  ✔[0m[90m TK1002 fires for a parent-interpreter widget whose parent was never created[0m[31m (113ms)[0m
+  [32m  ✔[0m[90m both checks still fire inside a single interpreter[0m[31m (361ms)[0m
+[0m  Tk preview webview[0m
+  [32m  ✔[0m[90m locks scripts to the per-panel nonce[0m
+  [32m  ✔[0m[90m validates every source-derived CSS number before interpolation[0m
+  [32m  ✔[0m[90m allow-lists source-derived CSS classes[0m
+  [32m  ✔[0m[90m uses the versioned model field names[0m
+  [32m  ✔[0m[90m does not present uncertain or -in facts as a verified lexical layout[0m
+  [32m  ✔[0m[90m does not invent notebook tabs, menu entries, or treeview rows[0m
+  [32m  ✔[0m[90m links geometry evidence and reports bounded model truncation[0m
+  [32m  ✔[0m[90m renders orphan nodes with one tree assignment and validates widget count[0m
+  [32m  ✔[0m[90m the tree renderer owns the geometry source it links[0m
+[0m  Uplevel Indirect Assignment (W210 / W212)[0m
+  [32m  ✔[0m[90m no W210 or W212 on any uplevel-injected assignment[0m[31m (842ms)[0m
+  [32m  ✔[0m[90m W210 and W212 still fire when nothing reaches an outer frame[0m[31m (288ms)[0m
+[0m  Variable Completion: command contexts[0m
+Overlapping semantic tokens detected at lineNumber 84, column 48
+  [32m  ✔[0m[90m variable: namespace var alias is in scope inside the proc[0m
+  [32m  ✔[0m[90m namespace upvar: local alias is in scope[0m
+  [32m  ✔[0m[90m lassign: each destructured var is in scope[0m
+  [32m  ✔[0m[90m regexp: capture-group vars are in scope[0m
+  [32m  ✔[0m[90m regsub: output var is in scope[0m
+  [32m  ✔[0m[90m scan: each output var is in scope[0m
+  [32m  ✔[0m[90m catch: resultVar and optionsVar are in scope[0m
+  [32m  ✔[0m[90m try on error: handler binding-list vars are in scope inside body[0m
+  [32m  ✔[0m[90m dict update: alias vars are in scope inside body[0m
+  [32m  ✔[0m[90m uplevel 1 abstains: the caller proc's locals are not offered[0m
+[0m  Variable Completion: TextEdit shape[0m
+  [32m  ✔[0m[90m issue #357 -- bare $ insertion does not delete the typed dollar[0m[31m (6988ms)[0m
+  [32m  ✔[0m[90m $gre partial -- TextEdit replaces the partial with $greeting[0m[31m (461ms)[0m
+  [32m  ✔[0m[90m ${gre partial -- TextEdit emits ${greeting} with closing brace[0m[31m (1688ms)[0m
+  [32m  ✔[0m[90m ${gre|} -- TextEdit consumes the existing close brace, no double }[0m[31m (423ms)[0m
+  [32m  ✔[0m[90m midword $gre|eting -- TextEdit replaces the whole token[0m[31m (1163ms)[0m
+  [32m  ✔[0m[90m brace-form auto-promote: hyphenated name inserts ${foo-bar}[0m[31m (932ms)[0m
+[0m  Variable Completion: W215 unreachable-name diagnostic[0m
+  [32m  ✔[0m[90m W215 fires on a variable name that contains '}'[0m[31m (147ms)[0m
+  [32m  ✔[0m[90m W216 fires on `${arr}(foo)` (parsed as scalar+literal)[0m
+  [32m  ✔[0m[90m W216 quick fix offers the bare-form replacement[0m[31m (213ms)[0m
+  [32m  ✔[0m[90m W216 falls back to [set "..."] when the array name needs braces[0m[31m (235ms)[0m
+  [32m  ✔[0m[90m W215 has Warning severity[0m
+[0m  Web workspace sync[0m
+  [32m  ✔[0m[90m derives the source glob from the generated workspaceContains activation event[0m
+  [32m  ✔[0m[90m adds the whole-basename language registrations[0m
+  [32m  ✔[0m[90m always covers the project config files and sidecar stubs[0m
+  [32m  ✔[0m[90m falls back to the registered extensions when no activation glob exists[0m
+  [32m  ✔[0m[90m the real manifest yields the server's own case-folded source glob[0m
+  [32m  ✔[0m[90m the shipped budget is finite and per-file bounded[0m
+  [32m  ✔[0m[90m sweeps a classic autoloader's tclIndex, in either case[0m
+[0m  Web workspace sync — live refusals[0m
+  [32m  ✔[0m[90m a file that stops being readable is withdrawn, not left stale[0m
+  [32m  ✔[0m[90m a file the store never held is refused without a spurious deletion[0m
+[0m  Web workspace sync — overlapping watcher events[0m
+  [32m  ✔[0m[90m a delete overtaking a slower change does not resurrect the file[0m
+  [32m  ✔[0m[90m two changes resolving out of order leave the later write in the store[0m
+[92m [0m[32m 503 passing[0m[90m (4m)[0m
+[90m[main 2026-12-09T10:34:46.013Z][0m Extension host with pid 5548 exited with code: 0, signal: unknown.
+Exit code:   0
