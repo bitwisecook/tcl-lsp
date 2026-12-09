@@ -134,7 +134,7 @@ use tcl_registry::literal_validation::LiteralArgumentValidation;
 use tcl_registry::option_effect::{
     EffectAxis, FamilyBase, FamilyCombine, OptionEffect, OptionEffectFamily, OptionEffectKind,
 };
-use tcl_registry::pack_hooks::HookInputs;
+use tcl_registry::pack_hooks::{HookInputs, NativeHook, NativeLookup};
 use tcl_registry::patterns::{FormatType, PatternType};
 use tcl_registry::presentation::ArgPresentation;
 use tcl_registry::representation::RepresentationEffect;
@@ -145,8 +145,8 @@ use tcl_registry::side_effects::{
     ConnectionSide, SideEffect, SideEffectTarget, SideSwitchTarget, StorageType,
 };
 use tcl_registry::spec::{
-    ArgRoleResolver, BytePayloadSpec, CaseListSpec, CommandSpec, DefaultFormFirstWord,
-    OptionPlacement, SubCommand, SubSubCommand,
+    BytePayloadSpec, CaseListSpec, CommandSpec, DefaultFormFirstWord, OptionPlacement, SubCommand,
+    SubSubCommand,
 };
 use tcl_registry::stamp_window::StampWindow;
 use tcl_registry::state_transition::{
@@ -733,8 +733,8 @@ pub enum HookSource {
     },
     /// `-native ID` — the engine, by name.
     Native {
-        /// `command::hook` for a per-command implementation, or the bare
-        /// catalogue variant for a shared one.
+        /// `SCOPE::FIELD` ([`tcl_registry::pack_hooks::native_id`]) for a
+        /// hook field, or the bare catalogue variant for a closed one.
         id: String,
     },
     /// A closed keyword the loader derives from data the spec already
@@ -2762,6 +2762,7 @@ const CODEGEN_HOOKS: &[CodegenHookId] = &[
     CodegenHookId::Upvar,
     CodegenHookId::Set,
     CodegenHookId::ArraySet,
+    CodegenHookId::ArrayExists,
     CodegenHookId::ArrayUnset,
     CodegenHookId::Variable,
     CodegenHookId::NamespaceUpvar,
@@ -3507,6 +3508,11 @@ fn object_class_row(
     }
 
     let outer = log.context.clone();
+    // A method's ids are spelled under `command::CLASS`, as the renderer and
+    // the native index spell them, so `canvas`'s `bind` method is
+    // `canvas::canvas::bind` and not its `bind` subcommand.
+    let class_scope = format!("{}::{class_name}", log.command);
+    let outer_command = std::mem::replace(&mut log.command, class_scope);
     let methods = log.scoped(format!("{outer} / object_class {class_name}"), |log| {
         let mut methods: Vec<SubCommand> = Vec::new();
         let Some(body) = body else {
@@ -3542,6 +3548,7 @@ fn object_class_row(
         }
         methods
     });
+    log.command = outer_command;
 
     Some(tcl_registry::spec::ObjectClassSpec {
         class_name: leak_str(&class_name),
@@ -3996,10 +4003,15 @@ fn option_effect_family_row(stmt: &Stmt, log: &mut Log) -> Option<OptionEffectFa
 }
 
 /// Parse one `option NAME …` row, returning the spec and any `-arity-hook`.
+///
+/// `scope` is the owning command or subcommand's id scope where an
+/// `-arity-hook` binds, and `None` where it is dropped with a notice of its
+/// own (a form's option, a second-level subcommand's).
 #[allow(clippy::too_many_lines)]
 fn option_row(
     stmt: &Stmt,
     tables: &PackTables,
+    scope: Option<&str>,
     log: &mut Log,
 ) -> (OptionSpec, Option<(HookSource, String)>) {
     let name = leak_str(stmt.word_text(1));
@@ -4101,6 +4113,17 @@ fn option_row(
                 let first = next_text(words, &mut i);
                 if first == "-native" {
                     let id = next_text(words, &mut i);
+                    if let Some(scope) = scope
+                        && let Some(NativeHook::OptionArity(shipped)) = install_native(
+                            &format!("{scope}::{}", option.name),
+                            HookFamily::OptionArity,
+                            &id,
+                            stmt.line,
+                            log,
+                        )
+                    {
+                        entry.arity = OptionArity::Hook(shipped);
+                    }
                     hook = Some((HookSource::Native { id }, option.name.to_owned()));
                 } else {
                     let body = next_text(words, &mut i);
@@ -6370,11 +6393,38 @@ fn hook_source(stmt: &Stmt) -> Option<HookSource> {
     }
 }
 
-/// A native hook resolved against its shipped table, keyed by
-/// `SCOPE::FIELD` (`string::range::const_fold`): the named hook, or `None`
-/// with a load notice for an id that is not this scope's full id or that
-/// names nothing this build ships, and the abstaining placeholder stays. The
-/// remaining hook families have no shipped entries.
+/// The `-native ID` rule every field that takes one shares, first half: an id
+/// that does not spell this scope's `full` id is a notice naming it, and the
+/// statement installs nothing.
+fn native_spelt(field: &str, id: &str, full: &str, line: u32, log: &mut Log) -> bool {
+    if id == full {
+        return true;
+    }
+    log.say(
+        line,
+        format!(
+            "`{field} -native {id}` is not this scope's id; spell it `{full}` — the \
+             statement installs nothing"
+        ),
+    );
+    false
+}
+
+/// The rule's second half: a full id nothing this build ships answers to.
+fn native_unshipped(field: &str, id: &str, line: u32, log: &mut Log) {
+    log.say(
+        line,
+        format!(
+            "`{field} -native {id}` names nothing this build ships; the statement installs \
+             nothing"
+        ),
+    );
+}
+
+/// A `-native ID` of a field the registry's native index does not cover —
+/// a `state_transitions` resolver, `semantics`, `evaluate`, `facts` —
+/// resolved against that field's own `SCOPE::FIELD`-keyed table: the named
+/// value, or `None` with the rule's notice.
 fn native_hook<T: Copy>(
     scope: &str,
     field: &str,
@@ -6383,15 +6433,8 @@ fn native_hook<T: Copy>(
     line: u32,
     log: &mut Log,
 ) -> Option<T> {
-    let full = format!("{scope}::{field}");
-    if id != full {
-        log.say(
-            line,
-            format!(
-                "`{field} -native {id}` is not this scope's id; spell it `{full}` — the \
-                 statement installs nothing"
-            ),
-        );
+    let full = tcl_registry::pack_hooks::native_field_id(scope, field);
+    if !native_spelt(field, id, &full, line, log) {
         return None;
     }
     let found = table
@@ -6399,27 +6442,40 @@ fn native_hook<T: Copy>(
         .find(|(key, _)| *key == full)
         .map(|(_, value)| *value);
     if found.is_none() {
-        log.say(
-            line,
-            format!(
-                "`{field} -native {id}` names nothing this build ships; the statement installs \
-                 nothing"
-            ),
-        );
+        native_unshipped(field, id, line, log);
     }
     found
 }
 
-fn native_arg_roles(scope: &str, source: &HookSource) -> Option<ArgRoleResolver> {
-    let HookSource::Native { id } = source else {
+/// A hook field's `-native ID`, resolved against the compiled-in specs
+/// ([`tcl_registry::pack_hooks::shipped_native`]): the shipped hook, or
+/// `None` — and the caller keeps the family's placeholder — with the rule's
+/// notice for an id that is not this scope's or that names nothing shipped.
+///
+/// An id two shipped specs carry with different functions (`regexp`'s Tcl
+/// 9.0 and 8.x resolvers) is neither: the id is right and the renderer writes
+/// it for both, but it cannot say which is meant, so it installs the
+/// placeholder without a notice.
+fn install_native(
+    scope: &str,
+    family: HookFamily,
+    id: &str,
+    line: u32,
+    log: &mut Log,
+) -> Option<NativeHook> {
+    let field = family.field();
+    let full = tcl_registry::pack_hooks::native_id(scope, family);
+    if !native_spelt(field, id, &full, line, log) {
         return None;
-    };
-    // Rendered drafts retain the identity of native resolvers that a pack
-    // cannot bind. Only install a shipped resolver for its own declaration.
-    tcl_registry::pack_hooks::ARG_ROLE_RESOLVER_NATIVE
-        .iter()
-        .find(|(key, _)| *key == id && key.strip_suffix("::arg_role_resolver") == Some(scope))
-        .map(|(_, resolver)| *resolver)
+    }
+    match tcl_registry::pack_hooks::shipped_native(family, id) {
+        NativeLookup::Shipped(hook) => Some(hook),
+        NativeLookup::Ambiguous => None,
+        NativeLookup::Unknown => {
+            native_unshipped(field, id, line, log);
+            None
+        }
+    }
 }
 
 #[allow(clippy::too_many_lines)]
@@ -6821,7 +6877,8 @@ fn apply_command_stmt(
         // Options.
         "option" => {
             let (row, evaluation) = semantics::option_flags(stmt, log);
-            let (option, hook) = option_row(&row, tables, log);
+            let command = log.command.clone();
+            let (option, hook) = option_row(&row, tables, Some(&command), log);
             if let Some(evaluation) = evaluation {
                 acc.declarations
                     .decline_option(&option, evaluation, stmt.line, log);
@@ -6982,83 +7039,99 @@ fn apply_command_stmt(
                 log.say(stmt.line, format!("unreadable `{key}` hook dropped"));
                 return;
             };
-            let (field, family) = match key.as_str() {
+            // Each family's field gets the shipped hook a `-native ID` names,
+            // or its abstaining placeholder until the host binds a body.
+            let scope = log.command.clone();
+            let line = stmt.line;
+            let mut native = |family: HookFamily| match &source {
+                HookSource::Native { id } => install_native(&scope, family, id, line, log),
+                _ => None,
+            };
+            let family = match key.as_str() {
                 "arg_role_resolver" => {
-                    spec.arg_role_resolver =
-                        Some(native_arg_roles(&log.command, &source).unwrap_or(abstain_arg_roles));
-                    ("arg_role_resolver", HookFamily::ArgRoleResolver)
+                    spec.arg_role_resolver = Some(match native(HookFamily::ArgRoleResolver) {
+                        Some(NativeHook::ArgRoleResolver(hook)) => hook,
+                        _ => abstain_arg_roles,
+                    });
+                    HookFamily::ArgRoleResolver
                 }
                 "command_prefix_resolver" => {
-                    spec.command_prefix_resolver = Some(abstain_command_prefixes);
-                    ("command_prefix_resolver", HookFamily::CommandPrefixResolver)
+                    spec.command_prefix_resolver =
+                        Some(match native(HookFamily::CommandPrefixResolver) {
+                            Some(NativeHook::CommandPrefixResolver(hook)) => hook,
+                            _ => abstain_command_prefixes,
+                        });
+                    HookFamily::CommandPrefixResolver
                 }
                 "script_timing_resolver" => {
-                    spec.script_timing_resolver = Some(abstain_script_timings);
-                    ("script_timing_resolver", HookFamily::ScriptTimingResolver)
+                    spec.script_timing_resolver =
+                        Some(match native(HookFamily::ScriptTimingResolver) {
+                            Some(NativeHook::ScriptTimingResolver(hook)) => hook,
+                            _ => abstain_script_timings,
+                        });
+                    HookFamily::ScriptTimingResolver
                 }
                 "const_fold" => {
-                    spec.const_fold = Some(match &source {
-                        HookSource::Native { id } => native_hook(
-                            &log.command.clone(),
-                            "const_fold",
-                            id,
-                            tcl_registry::pack_hooks::CONST_FOLD_NATIVE,
-                            stmt.line,
-                            log,
-                        )
-                        .unwrap_or(abstain_const_fold),
+                    spec.const_fold = Some(match native(HookFamily::ConstFold) {
+                        Some(NativeHook::ConstFold(hook)) => hook,
                         _ => abstain_const_fold,
                     });
-                    ("const_fold", HookFamily::ConstFold)
+                    HookFamily::ConstFold
                 }
                 "const_fold_versioned" => {
-                    spec.const_fold_versioned = Some(match &source {
-                        HookSource::Native { id } => native_hook(
-                            &log.command.clone(),
-                            "const_fold_versioned",
-                            id,
-                            tcl_registry::pack_hooks::CONST_FOLD_VERSIONED_NATIVE,
-                            stmt.line,
-                            log,
-                        )
-                        .unwrap_or(abstain_const_fold_versioned),
-                        _ => abstain_const_fold_versioned,
-                    });
-                    ("const_fold_versioned", HookFamily::ConstFoldVersioned)
+                    spec.const_fold_versioned =
+                        Some(match native(HookFamily::ConstFoldVersioned) {
+                            Some(NativeHook::ConstFoldVersioned(hook)) => hook,
+                            _ => abstain_const_fold_versioned,
+                        });
+                    HookFamily::ConstFoldVersioned
                 }
                 "taint_sink_gate" => {
-                    spec.taint_sink_gate = Some(sink_applies);
-                    ("taint_sink_gate", HookFamily::TaintSinkGate)
+                    spec.taint_sink_gate = Some(match native(HookFamily::TaintSinkGate) {
+                        Some(NativeHook::TaintSinkGate(hook)) => hook,
+                        _ => sink_applies,
+                    });
+                    HookFamily::TaintSinkGate
                 }
                 "context_gate" => {
-                    spec.context_gate = Some(allow_context);
-                    ("context_gate", HookFamily::ContextGate)
+                    spec.context_gate = Some(match native(HookFamily::ContextGate) {
+                        Some(NativeHook::ContextGate(hook)) => hook,
+                        _ => allow_context,
+                    });
+                    HookFamily::ContextGate
                 }
                 "literal_argument_validator" => {
-                    spec.literal_argument_validator = Some(literals_valid);
-                    (
-                        "literal_argument_validator",
-                        HookFamily::LiteralArgumentValidator,
-                    )
+                    spec.literal_argument_validator =
+                        Some(match native(HookFamily::LiteralArgumentValidator) {
+                            Some(NativeHook::LiteralArgumentValidator(hook)) => hook,
+                            _ => literals_valid,
+                        });
+                    HookFamily::LiteralArgumentValidator
                 }
                 // E-R14's escape hatch. The pre-binding placeholder reports
                 // nothing, so a pack whose host never installs answers exactly
                 // as a pack with no hook: silence.
                 "constraints" => {
-                    spec.constraints = Some(no_constraint_reports);
-                    ("constraints", HookFamily::Constraints)
+                    spec.constraints = Some(match native(HookFamily::Constraints) {
+                        Some(NativeHook::Constraints(hook)) => hook,
+                        _ => no_constraint_reports,
+                    });
+                    HookFamily::Constraints
                 }
                 _ => {
-                    spec.clause_shape_check = Some(accept_clause_shape);
-                    ("clause_shape_check", HookFamily::ClauseShapeCheck)
+                    spec.clause_shape_check = Some(match native(HookFamily::ClauseShapeCheck) {
+                        Some(NativeHook::ClauseShapeCheck(hook)) => hook,
+                        _ => accept_clause_shape,
+                    });
+                    HookFamily::ClauseShapeCheck
                 }
             };
             acc.hooks.push(HookDecl {
                 owner: HookOwner::Command,
-                field,
+                field: family.field(),
                 family,
                 source,
-                line: stmt.line,
+                line,
             });
         }
 
@@ -8014,7 +8087,7 @@ fn apply_refine_stmt(
         "arg" => acc.args.apply(stmt, tables, log),
         "option" => {
             let (row, evaluation) = semantics::option_flags(stmt, log);
-            let (option, hook) = option_row(&row, tables, log);
+            let (option, hook) = option_row(&row, tables, None, log);
             if let Some(evaluation) = evaluation {
                 acc.declarations
                     .decline_option(&option, evaluation, stmt.line, log);
@@ -8406,7 +8479,8 @@ fn apply_subcommand_stmt(
         }
         "option" => {
             let (row, evaluation) = semantics::option_flags(stmt, log);
-            let (option, hook) = option_row(&row, tables, log);
+            let scope = format!("{}::{owner}", log.command);
+            let (option, hook) = option_row(&row, tables, Some(&scope), log);
             if let Some(evaluation) = evaluation {
                 acc.declarations
                     .decline_option(&option, evaluation, stmt.line, log);
@@ -8566,71 +8640,72 @@ fn apply_subcommand_stmt(
                 log.say(stmt.line, format!("unreadable `{key}` hook dropped"));
                 return;
             };
-            let (field, family) = match key.as_str() {
+            let scope = format!("{}::{owner}", log.command);
+            let line = stmt.line;
+            let mut native = |family: HookFamily| match &source {
+                HookSource::Native { id } => install_native(&scope, family, id, line, log),
+                _ => None,
+            };
+            let family = match key.as_str() {
                 "arg_role_resolver" => {
-                    let scope = format!("{}::{owner}", log.command);
-                    sub.arg_role_resolver =
-                        Some(native_arg_roles(&scope, &source).unwrap_or(abstain_arg_roles));
-                    ("arg_role_resolver", HookFamily::ArgRoleResolver)
+                    sub.arg_role_resolver = Some(match native(HookFamily::ArgRoleResolver) {
+                        Some(NativeHook::ArgRoleResolver(hook)) => hook,
+                        _ => abstain_arg_roles,
+                    });
+                    HookFamily::ArgRoleResolver
                 }
                 "command_prefix_resolver" => {
-                    sub.command_prefix_resolver = Some(abstain_command_prefixes);
-                    ("command_prefix_resolver", HookFamily::CommandPrefixResolver)
+                    sub.command_prefix_resolver =
+                        Some(match native(HookFamily::CommandPrefixResolver) {
+                            Some(NativeHook::CommandPrefixResolver(hook)) => hook,
+                            _ => abstain_command_prefixes,
+                        });
+                    HookFamily::CommandPrefixResolver
                 }
                 "script_timing_resolver" => {
-                    sub.script_timing_resolver = Some(abstain_script_timings);
-                    ("script_timing_resolver", HookFamily::ScriptTimingResolver)
+                    sub.script_timing_resolver =
+                        Some(match native(HookFamily::ScriptTimingResolver) {
+                            Some(NativeHook::ScriptTimingResolver(hook)) => hook,
+                            _ => abstain_script_timings,
+                        });
+                    HookFamily::ScriptTimingResolver
                 }
                 "const_fold" => {
-                    let scope = format!("{}::{owner}", log.command);
-                    sub.const_fold = Some(match &source {
-                        HookSource::Native { id } => native_hook(
-                            &scope,
-                            "const_fold",
-                            id,
-                            tcl_registry::pack_hooks::CONST_FOLD_NATIVE,
-                            stmt.line,
-                            log,
-                        )
-                        .unwrap_or(abstain_const_fold),
+                    sub.const_fold = Some(match native(HookFamily::ConstFold) {
+                        Some(NativeHook::ConstFold(hook)) => hook,
                         _ => abstain_const_fold,
                     });
-                    ("const_fold", HookFamily::ConstFold)
+                    HookFamily::ConstFold
                 }
                 "const_fold_versioned" => {
-                    let scope = format!("{}::{owner}", log.command);
-                    sub.const_fold_versioned = Some(match &source {
-                        HookSource::Native { id } => native_hook(
-                            &scope,
-                            "const_fold_versioned",
-                            id,
-                            tcl_registry::pack_hooks::CONST_FOLD_VERSIONED_NATIVE,
-                            stmt.line,
-                            log,
-                        )
-                        .unwrap_or(abstain_const_fold_versioned),
+                    sub.const_fold_versioned = Some(match native(HookFamily::ConstFoldVersioned) {
+                        Some(NativeHook::ConstFoldVersioned(hook)) => hook,
                         _ => abstain_const_fold_versioned,
                     });
-                    ("const_fold_versioned", HookFamily::ConstFoldVersioned)
+                    HookFamily::ConstFoldVersioned
                 }
                 "constraints" => {
-                    sub.constraints = Some(no_constraint_reports);
-                    ("constraints", HookFamily::Constraints)
+                    sub.constraints = Some(match native(HookFamily::Constraints) {
+                        Some(NativeHook::Constraints(hook)) => hook,
+                        _ => no_constraint_reports,
+                    });
+                    HookFamily::Constraints
                 }
                 _ => {
-                    sub.literal_argument_validator = Some(literals_valid);
-                    (
-                        "literal_argument_validator",
-                        HookFamily::LiteralArgumentValidator,
-                    )
+                    sub.literal_argument_validator =
+                        Some(match native(HookFamily::LiteralArgumentValidator) {
+                            Some(NativeHook::LiteralArgumentValidator(hook)) => hook,
+                            _ => literals_valid,
+                        });
+                    HookFamily::LiteralArgumentValidator
                 }
             };
             hooks.push(HookDecl {
                 owner: HookOwner::Subcommand(owner.to_owned()),
-                field,
+                field: family.field(),
                 family,
                 source,
-                line: stmt.line,
+                line,
             });
         }
         _ => log.unknown_property(stmt),
@@ -8755,7 +8830,7 @@ fn sub_subcommand_options(
             );
             continue;
         }
-        let (option, hook) = option_row(&stmt, tables, log);
+        let (option, hook) = option_row(&stmt, tables, None, log);
         if hook.is_some() {
             log.say(
                 stmt.line,
@@ -9176,6 +9251,199 @@ mod tests {
         assert_eq!(notices.len(), 2, "{notices:#?}");
     }
 
+    /// A pack declaring shipped ids at every scope the index covers.
+    const SHIPPED_NATIVE_IDS: &str = "speclib probe 2.2 {\n\
+             command bind {\n\
+                 arity 1..\n\
+                 script_timing_resolver -native bind::script_timing_resolver\n\
+             }\n\
+             command regsub {\n\
+                 arity 3..\n\
+                 command_prefix_resolver -native regsub::command_prefix_resolver\n\
+             }\n\
+             command subst {\n\
+                 arity 1..\n\
+                 taint_sink_gate -native subst::taint_sink_gate\n\
+             }\n\
+             command return {\n\
+                 arity 0..\n\
+                 context_gate -native return::context_gate\n\
+                 option -errorstack -takes list \
+                     -arity-hook -native return::-errorstack::options.arity_hook\n\
+             }\n\
+             command trace {\n\
+                 arity 1..\n\
+                 subcommand add {\n\
+                     arity 3..\n\
+                     literal_argument_validator -native trace::add::literal_argument_validator\n\
+                 }\n\
+             }\n\
+             command canvas {\n\
+                 arity 1..\n\
+                 object_class canvas {\n\
+                     method bind {\n\
+                         arity 1..\n\
+                         script_timing_resolver \
+                             -native canvas::canvas::bind::script_timing_resolver\n\
+                     }\n\
+                 }\n\
+             }\n\
+             }";
+
+    /// Every other hook family's `-native ID` installs the function the
+    /// shipped spec at that id carries, as `const_fold`'s does: at command
+    /// scope (`bind`, `regsub`, `subst`, `return`), at subcommand scope
+    /// (`trace add`), on an option row (`return -errorstack`'s arity hook) and
+    /// on an instance method (`canvas`'s `bind`, spelled under its class) —
+    /// with no notice.
+    #[test]
+    fn a_native_hook_id_installs_the_shipped_hook_at_every_scope() {
+        let pack = evaluate_pack(SHIPPED_NATIVE_IDS);
+        let notices: Vec<&str> = pack
+            .notices
+            .iter()
+            .map(|notice| notice.message.as_str())
+            .collect();
+        assert!(notices.is_empty(), "{notices:#?}");
+
+        let registry = tcl_registry::default_registry();
+        let shipped = |name: &str| registry.get(name).expect("shipped");
+        let loaded = |name: &str| pack.command(name).expect("declared").spec;
+        let sub = |spec: &'static CommandSpec, name: &str| {
+            spec.subcommands
+                .iter()
+                .find(|sub| sub.name == name)
+                .expect("declared")
+        };
+        let errorstack = |spec: &'static CommandSpec| {
+            spec.options
+                .iter()
+                .find(|option| option.name == "-errorstack")
+                .and_then(OptionSpec::value_arity_hook)
+                .expect("an arity hook")
+        };
+
+        assert!(std::ptr::fn_addr_eq(
+            loaded("bind").script_timing_resolver.expect("installed"),
+            shipped("bind").script_timing_resolver.expect("shipped"),
+        ));
+        assert!(std::ptr::fn_addr_eq(
+            loaded("regsub").command_prefix_resolver.expect("installed"),
+            shipped("regsub").command_prefix_resolver.expect("shipped"),
+        ));
+        assert!(std::ptr::fn_addr_eq(
+            loaded("subst").taint_sink_gate.expect("installed"),
+            shipped("subst").taint_sink_gate.expect("shipped"),
+        ));
+        assert!(std::ptr::fn_addr_eq(
+            loaded("return").context_gate.expect("installed"),
+            shipped("return").context_gate.expect("shipped"),
+        ));
+        assert!(std::ptr::fn_addr_eq(
+            errorstack(loaded("return")),
+            errorstack(shipped("return")),
+        ));
+        assert!(std::ptr::fn_addr_eq(
+            sub(loaded("trace"), "add")
+                .literal_argument_validator
+                .expect("installed"),
+            sub(shipped("trace"), "add")
+                .literal_argument_validator
+                .expect("shipped"),
+        ));
+        let method = loaded("canvas")
+            .object_class
+            .expect("declared")
+            .instance_methods
+            .iter()
+            .find(|method| method.name == "bind")
+            .expect("declared");
+        assert!(std::ptr::fn_addr_eq(
+            method.script_timing_resolver.expect("installed"),
+            sub(shipped("canvas"), "bind")
+                .script_timing_resolver
+                .expect("shipped"),
+        ));
+    }
+
+    /// A hook family's `-native ID` that is not its scope's full id, or that
+    /// names nothing shipped, is the notice `const_fold` gives, at command,
+    /// subcommand and option scope, and the family's placeholder stays. An id
+    /// two shipped specs carry with different functions — `regexp`'s 8.x and
+    /// 9.0 resolvers — is spelled right and says nothing: it installs the
+    /// placeholder.
+    #[test]
+    fn a_misspelt_or_unknown_native_hook_id_is_a_notice_at_every_scope() {
+        let pack = evaluate_pack(
+            "speclib probe 2.2 {\n\
+             command probe::cmd {\n\
+                 arity 1\n\
+                 script_timing_resolver -native bind\n\
+                 context_gate -native probe::cmd::context_gate\n\
+                 option -x -takes value -arity-hook -native probe::cmd::x::arity\n\
+             }\n\
+             command probe::sub {\n\
+                 subcommand one {\n\
+                     arity 1\n\
+                     literal_argument_validator -native trace::add::literal_argument_validator\n\
+                     command_prefix_resolver -native probe::sub::one::command_prefix_resolver\n\
+                     option -y -takes value \
+                         -arity-hook -native probe::sub::one::-y::options.arity_hook\n\
+                 }\n\
+             }\n\
+             command regexp {\n\
+                 arity 2..\n\
+                 arg_role_resolver -native regexp::arg_role_resolver\n\
+                 arg_role_resolver_roles {Pattern VarWrite}\n\
+             }\n\
+             }",
+        );
+        let notices: Vec<&str> = pack
+            .notices
+            .iter()
+            .map(|notice| notice.message.as_str())
+            .collect();
+        for expected in [
+            "`script_timing_resolver -native bind` is not this scope's id; spell it \
+             `probe::cmd::script_timing_resolver`",
+            "`context_gate -native probe::cmd::context_gate` names nothing this build ships",
+            "`options.arity_hook -native probe::cmd::x::arity` is not this scope's id; spell it \
+             `probe::cmd::-x::options.arity_hook`",
+            "`literal_argument_validator -native trace::add::literal_argument_validator` is not \
+             this scope's id; spell it `probe::sub::one::literal_argument_validator`",
+            "`command_prefix_resolver -native probe::sub::one::command_prefix_resolver` names \
+             nothing this build ships",
+            "`options.arity_hook -native probe::sub::one::-y::options.arity_hook` names nothing \
+             this build ships",
+        ] {
+            assert!(
+                notices.iter().any(|notice| notice.contains(expected)),
+                "{expected}: {notices:#?}"
+            );
+        }
+        assert_eq!(notices.len(), 6, "{notices:#?}");
+
+        let cmd = pack.command("probe::cmd").expect("declared").spec;
+        let timing = cmd.script_timing_resolver.expect("the placeholder");
+        assert!(timing(&["x"]).is_empty());
+        let gate = cmd.context_gate.expect("the placeholder");
+        assert_eq!(gate(&["x"], true), None);
+        let arity = cmd
+            .options
+            .iter()
+            .find(|option| option.name == "-x")
+            .and_then(OptionSpec::value_arity_hook)
+            .expect("the placeholder");
+        assert_eq!(arity(&["-x", "a", "b"], 1).words, 1);
+        let roles = pack
+            .command("regexp")
+            .expect("declared")
+            .spec
+            .arg_role_resolver
+            .expect("the placeholder");
+        assert!(roles(&["(a)", "abc", "match"]).is_empty());
+    }
+
     /// The loader resolves a `-native ID` by matching the catalogue's own
     /// spelling, so its value tables have to name every variant the catalogue
     /// does. A registry that grows a hook and a studio catalogue that lists it
@@ -9213,74 +9481,21 @@ mod tests {
         }
     }
 
-    /// Every `HookFamily` variant and the `semantics` / `evaluate` / `facts`
-    /// fields each own a `SCOPE::FIELD`-keyed native table in
+    /// The fields the registry's derived native index does not cover — the
+    /// `state_transitions` resolver and the `semantics` / `evaluate` / `facts`
+    /// routes — each own a `SCOPE::FIELD`-keyed native table in
     /// `tcl_registry::pack_hooks`
     /// (`docs/design/compiler/value-evaluation.md` § *`-native ID`, and the
     /// per-family catalogues*); this is the same obligation as
     /// [`compiler_hook_catalogues_cover_their_tables`], read from the table's
-    /// own id rather than a Rust variant name.
+    /// own id rather than a Rust variant name. The hook families need no
+    /// table: their ids are read off the shipped specs.
     #[test]
     fn native_hook_tables_cover_their_catalogues() {
         fn ids<T>(table: &[(&str, T)]) -> Vec<String> {
             table.iter().map(|(id, _)| (*id).to_owned()).collect()
         }
         for (what, mine, catalogue) in [
-            (
-                "arg-role-resolver native",
-                ids(tcl_registry::pack_hooks::ARG_ROLE_RESOLVER_NATIVE),
-                catalogue::ARG_ROLE_RESOLVER_NATIVE,
-            ),
-            (
-                "command-prefix-resolver native",
-                ids(tcl_registry::pack_hooks::COMMAND_PREFIX_RESOLVER_NATIVE),
-                catalogue::COMMAND_PREFIX_RESOLVER_NATIVE,
-            ),
-            (
-                "script-timing-resolver native",
-                ids(tcl_registry::pack_hooks::SCRIPT_TIMING_RESOLVER_NATIVE),
-                catalogue::SCRIPT_TIMING_RESOLVER_NATIVE,
-            ),
-            (
-                "const-fold native",
-                ids(tcl_registry::pack_hooks::CONST_FOLD_NATIVE),
-                catalogue::CONST_FOLD_NATIVE,
-            ),
-            (
-                "const-fold-versioned native",
-                ids(tcl_registry::pack_hooks::CONST_FOLD_VERSIONED_NATIVE),
-                catalogue::CONST_FOLD_VERSIONED_NATIVE,
-            ),
-            (
-                "taint-sink-gate native",
-                ids(tcl_registry::pack_hooks::TAINT_SINK_GATE_NATIVE),
-                catalogue::TAINT_SINK_GATE_NATIVE,
-            ),
-            (
-                "context-gate native",
-                ids(tcl_registry::pack_hooks::CONTEXT_GATE_NATIVE),
-                catalogue::CONTEXT_GATE_NATIVE,
-            ),
-            (
-                "literal-argument-validator native",
-                ids(tcl_registry::pack_hooks::LITERAL_ARGUMENT_VALIDATOR_NATIVE),
-                catalogue::LITERAL_ARGUMENT_VALIDATOR_NATIVE,
-            ),
-            (
-                "clause-shape-check native",
-                ids(tcl_registry::pack_hooks::CLAUSE_SHAPE_CHECK_NATIVE),
-                catalogue::CLAUSE_SHAPE_CHECK_NATIVE,
-            ),
-            (
-                "option-arity native",
-                ids(tcl_registry::pack_hooks::OPTION_ARITY_NATIVE),
-                catalogue::OPTION_ARITY_NATIVE,
-            ),
-            (
-                "constraints native",
-                ids(tcl_registry::pack_hooks::CONSTRAINTS_NATIVE),
-                catalogue::CONSTRAINTS_NATIVE,
-            ),
             (
                 "state-transition-resolver native",
                 ids(tcl_registry::pack_hooks::STATE_TRANSITION_RESOLVER_NATIVE),

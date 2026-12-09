@@ -4809,19 +4809,18 @@ impl Vm {
                 };
                 f.stack.push(Value::string(out));
             }
+            // `string repeat`'s core, which reads the count as the release
+            // does and charges the value-size limit before it allocates: this
+            // opcode can ask for gigabytes while the `commands` and `time`
+            // budgets are still nearly full.
             Op::STR_REPEAT => {
                 let count = pop(f);
-                let s = pop(f).to_str();
-                let n = count.as_int().unwrap_or(0).max(0);
-                let times = usize::try_from(n).unwrap_or(0);
-                // Charged before the allocation, not after: this is the one
-                // opcode that can ask for gigabytes while the `commands` and
-                // `time` budgets are still nearly full.
-                let wanted = (s.len() as u64).saturating_mul(times as u64);
-                if let Some(refusal) = self.charge_allocation(wanted) {
-                    return Tick::Return(refusal);
+                let s = pop(f);
+                let release = self.runtime_version();
+                match tcl_cmd_core::string::repeat_in(self, &s, &count, release) {
+                    Ok(value) => f.stack.push(value),
+                    Err(error) => return Tick::Return(self.cmd_error(error)),
                 }
-                f.stack.push(Value::string(s.repeat(times)));
             }
             // `INST_STR_TRIM` and its one-sided forms leave the value itself
             // where nothing is trimmed.
@@ -5572,7 +5571,8 @@ impl Vm {
                     return Tick::Return(err("tailcall: stack underflow"));
                 }
                 let mut words = f.stack.split_off(f.stack.len() - count);
-                // Drop the leading `"tailcall"` literal word.
+                // Drop the leading `"tailcall"` word (the current namespace
+                // from 9.1, which the tailcall resolves in regardless).
                 words.remove(0);
                 return Tick::Tailcall(words);
             }

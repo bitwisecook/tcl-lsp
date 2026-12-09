@@ -124,6 +124,46 @@ pub fn compare_chars(left: &[u8], right: &[u8], chars: usize) -> i32 {
     )
 }
 
+/// `bytes` as C Tcl stores a value in a string rep: each NUL as `C0 80`, which
+/// is how `Tcl_UniCharToUtf` writes U+0000 in every release from 8.4, so the
+/// rep reads in full as a C string. Borrowed when there is no NUL.
+#[must_use]
+pub fn stored_form(bytes: &[u8]) -> std::borrow::Cow<'_, [u8]> {
+    if !bytes.contains(&0) {
+        return std::borrow::Cow::Borrowed(bytes);
+    }
+    let mut stored = Vec::with_capacity(bytes.len() + 8);
+    for &byte in bytes {
+        if byte == 0 {
+            stored.extend_from_slice(&[0xC0, 0x80]);
+        } else {
+            stored.push(byte);
+        }
+    }
+    std::borrow::Cow::Owned(stored)
+}
+
+/// [`stored_form`] read back: each `C0 80` in `bytes` becomes the NUL it
+/// spells, in place. Any other byte, a lone `C0` included, is kept.
+pub fn restore_nuls(bytes: &mut Vec<u8>) {
+    if !bytes.contains(&0xC0) {
+        return;
+    }
+    let mut write = 0;
+    let mut read = 0;
+    while read < bytes.len() {
+        if bytes[read] == 0xC0 && bytes.get(read + 1) == Some(&0x80) {
+            bytes[write] = 0;
+            read += 2;
+        } else {
+            bytes[write] = bytes[read];
+            read += 1;
+        }
+        write += 1;
+    }
+    bytes.truncate(write);
+}
+
 /// What `Tcl_NumUtfChars` answers in C Tcl 9.0.4 for well-formed, modified
 /// (`C0 80`) and malformed UTF-8: the bytes, the length given (negative for
 /// up to the terminator), the count. Each answer was taken from a program
@@ -168,7 +208,32 @@ pub const UTF_NCMP_VECTORS: &[(&[u8], &[u8], usize, i32)] = &[
 mod tests {
     use super::{
         NUM_UTF_CHARS_VECTORS, UTF_NCMP_VECTORS, compare_chars, count_chars, decode, decode_with,
+        restore_nuls, stored_form,
     };
+
+    #[test]
+    fn a_stored_nul_is_c0_80_and_reads_back_as_a_nul() {
+        for (value, stored) in [
+            (&b""[..], &b""[..]),
+            (b"abc", b"abc"),
+            (b"a\0b", b"a\xc0\x80b"),
+            (b"\0\0", b"\xc0\x80\xc0\x80"),
+            (b"\xc3\xa9\0", b"\xc3\xa9\xc0\x80"),
+        ] {
+            assert_eq!(&*stored_form(value), stored, "{value:?}");
+            let mut read = stored.to_vec();
+            restore_nuls(&mut read);
+            assert_eq!(read, value, "{stored:?}");
+        }
+        for kept in [&b"a\xc0"[..], b"\xc0\xc0", b"\xc0a\x80"] {
+            let mut read = kept.to_vec();
+            restore_nuls(&mut read);
+            assert_eq!(read, kept, "{kept:?}");
+        }
+        let mut read = b"\xc0\xc0\x80".to_vec();
+        restore_nuls(&mut read);
+        assert_eq!(read, b"\xc0\0");
+    }
 
     fn counted(bytes: &[u8], length: isize) -> usize {
         match usize::try_from(length) {

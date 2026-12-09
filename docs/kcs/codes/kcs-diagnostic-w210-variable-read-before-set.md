@@ -59,12 +59,21 @@ check on it is never folded. When existence is statically provable the check
 folds to a constant and is reported as
 [`I230`](kcs-diagnostic-i230-constant-existence-check.md) instead.
 
-The same narrowing applies to the `info vars` / `info locals` membership
-idioms for a single exact name — `[info vars X] ne ""`,
-`[llength [info vars X]]`, `[lsearch [info vars] X] > -1` — and to
-`catch {set _ $X}`, whose no-error branch proves `$X` was readable.
-`info globals` is not used: it proves the *global* exists, not the bare-`$X`
-local. Glob patterns are not statically decidable.
+Only `info exists` and `array exists` narrow. The membership idioms —
+`[info vars X] ne ""`, `[llength [info vars X]]`,
+`[lsearch [info vars] X] > -1`, `[info locals X] ne ""` — and
+`![catch {set _ $X}]` are not read as existence checks, so a read they guard
+is still flagged when an earlier path can leave `X` unset:
+
+```tcl
+proc p {c} {
+    if {$c} { set x 1 }
+    if {[info vars x] ne ""} { puts $x }   ;# W210 — write [info exists x]
+}
+```
+
+Write `[info exists X]` instead; unlike `info vars`, it takes the name
+literally rather than as a glob pattern.
 
 ## Braces are not substitution
 
@@ -139,7 +148,9 @@ behaves on real data. Two cases still fire:
 
 - A **provably empty** loop never runs its body, so the variable is definitely
   unset: `foreach x {} { set y $x }; puts $y`, or a `while 0` / a `for` whose
-  condition is false on entry.
+  condition is false on entry. A `foreach` or `lmap` over a provably empty list
+  never binds its own loop variable either: `foreach x {} {}; puts $x` is
+  flagged, unless `x` was set before the loop.
 - A read **inside** the loop body, *before* the body's own assignment, is a
   first-iteration read-before-set: `foreach x $items { puts $y; set y $x }`.
 
@@ -324,6 +335,19 @@ call, is not flagged:
 ```tcl
 source other.tcl
 puts $g            ;# not flagged — other.tcl may have set g
+```
+
+That stays true where the file sets the name only after the call, on some
+paths: in the loop the read sits in, or in one branch of an `if`. On the other
+paths the name still holds whatever the call left:
+
+```tcl
+foo                ;# defined in another file
+while {1} {
+    puts $g        ;# not flagged — foo may have set g
+    if {$g == 1} break
+    set g 1
+}
 ```
 
 The same holds after a `catch` whose body runs such a call. Inside a procedure
