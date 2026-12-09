@@ -87,6 +87,8 @@ the fixed `tcl diag --json --dialect tcl8.6`.
 | `w19-transitive-then-direct.tcl` | runs | — | — |
 | `w20-dynamic-body.tcl` | runs | — | — |
 | `w21-method-calls-creator.tcl` | no TclOO / no TclOO / runs / runs / runs | — | — |
+| `w22-dynamic-caller.tcl` | runs | — | — |
+| `w23-dynamic-grandcaller.tcl` | runs | — | — |
 
 w17 and w18 put the eval inside `[...]`. Every release raises, and W140 is
 silent both before and after the fix. That is new finding C186.
@@ -113,5 +115,30 @@ calls). It is kept as a guard row.
 ```
 cargo test -p tcl-compiler --no-fail-fast    10530 passed, 0 failed
 make rust-check                              exit 0 (after renaming callee to target for clippy::similar_names)
+make prep-pr                                 exit 0
+```
+
+## Review follow-up (6797a07554)
+
+Codex P2 on 8a375afdd7 (thread 4851191834), confirmed and fixed. A creator
+reached only through a dynamically called wrapper drew W140: no load-time call
+resolves to `Setup` in `set cmd Setup; eval $cmd`, and the dynamic-call
+fallback asked only whether `New`'s own name occurred beyond its calls.
+
+- `earliest_runs` became `CallGraph { earliest, callers }`. A procedure's
+  creation counts when its name, or the name of any procedure that reaches it
+  through `callers`, occurs beyond its declarations and resolved calls
+  (`reached_unseen`).
+- `tcl diag --json --dialect tcl8.6`: w22 gave W140 line 5 and w23 line 6 at
+  8a375afdd7; both are clean at 6797a07554, as on tclsh 8.4.20 to 9.1.0.
+  w1-w21 keep their lines. 79857da256 (before the PR) was clean on both.
+- Two rows in `creator_that_may_run_first_keeps_the_child_2289`; with the fix
+  reverted the test fails `left: [5] right: []`.
+- The KCS W140 page and name-resolution.md describe the caller case.
+- Thread answered (4851603522) and resolved; `@codex review` requested.
+
+```
+cargo test -p tcl-compiler --no-fail-fast    10531 passed, 0 failed
+make rust-check                              exit 0 (after renaming callees to calls for clippy::similar_names)
 make prep-pr                                 exit 0
 ```
