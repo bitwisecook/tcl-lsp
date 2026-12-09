@@ -1213,7 +1213,7 @@
   },
   "2315": {
     "status": "other chat",
-    "note": "Code still has release-subcommand, surface point and gate-profile routing. Existing vendor trace-profile control passes. Checking whether typed surface owner can unify the structural contract without changing deliberate exceptions. 2026-12-08: claimed for group 12 (notes/handoff/2026-12-08-parallel-groups-2.md, TclVM remainder). Owner: group 12 agent (session_017u5g3JiNiy722UM1euC4mk). Group 12: claimed; prior audit status investigating."
+    "note": "Code still has release-subcommand, surface point and gate-profile routing. Existing vendor trace-profile control passes. Checking whether typed surface owner can unify the structural contract without changing deliberate exceptions. 2026-12-08: claimed for group 12 (notes/handoff/2026-12-08-parallel-groups-2.md, TclVM remainder). Owner: group 12 agent (session_017u5g3JiNiy722UM1euC4mk). Group 12: PR #2833 open (82c453f25a on rust 14ab98ca7d). gate_profile(surface, release) is the one subcommand-gate reader in both runtimes; a tk pin had admitted array for/f on the VM's surface-name gate. Red/green and gates in notes/2315/group12."
   },
   "2316": {
     "status": "other chat",
