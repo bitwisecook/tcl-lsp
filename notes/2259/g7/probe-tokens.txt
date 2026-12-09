@@ -1,0 +1,20 @@
+=== base
+    1:8    parameter     "v" [declaration]
+    1:37   variable      "$v"
+    1:40   variable      "local" [declaration]
+    2:36   string        "version"
+    2:44   variable      "local" [declaration]
+    2:60   namespace     "::mypkg::version"
+    2:77   variable      "a" [declaration]
+    2:79   string        "other"
+    2:85   variable      "b" [declaration]
+=== fix
+    1:8    parameter     "v" [declaration]
+    1:37   variable      "$v"
+    1:40   variable      "local" [declaration]
+    2:36   variable      "version"
+    2:44   variable      "local" [declaration]
+    2:60   variable      "::mypkg::version"
+    2:77   variable      "a" [declaration]
+    2:79   variable      "other"
+    2:85   variable      "b" [declaration]

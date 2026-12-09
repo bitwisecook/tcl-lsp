@@ -1009,7 +1009,7 @@
   },
   "2259": {
     "status": "other chat",
-    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c). Draft on g7-2259 (wt-2259, on origin/rust b91eb0857), not yet built: ArgRole::VarCell (names_variable false) on upvar/namespace upvar otherVar; rename hazard scan, semantic tokens, analyser dynamic-name sites, minimize variable_name_positions read it; var_scoping::scope_alias_declaration_indices pairs by role (registry-axes ratchet entry dropped). Reconciled against origin/work 2e2bc37229 (Closes #2259 there, never merged to rust): layouts identical; its resolved_invocation/original.rs/produced_prefix.rs edits target APIs absent on rust (notes/2259/g7/reconcile.md, draft.patch). Needs cargo xtask pack-goldens (upvar.snap digest), reference_doc check, registry-axes --check. Queued for a build tree."
+    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c). wt-2259 on c15ee09e0: ArgRole::VarCell (names_variable false) on upvar / namespace upvar otherVar. Red/green through LSP: computed upvar #0/1 $v in the declaring doc now refuses a namespace-variable rename (base goes ahead); literal otherVar painted variable (base string/namespace). Goldens regenerated (upvar.snap), reference_doc unchanged, registry-axes OK. Suites + rust-check + prep-pr running. Finding C193 (server-path rename narrowing flaps) recorded. notes/2259/g7."
   },
   "2266": {
     "status": "verified complete",
