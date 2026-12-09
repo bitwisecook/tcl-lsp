@@ -179,10 +179,13 @@ impl Analyser {
     /// in the source (`all_procs`). A name the module proves and the walk
     /// does not is a materialised child.
     ///
-    /// A call inside a definition body is judged by the child's existence
+    /// The call names the child through its own resolution candidates — a
+    /// math function, which resolves in `::tcl::mathfunc`, never does. A
+    /// call inside a definition body is judged by the child's existence
     /// alone; a load-time call only once it is textually after the factory
     /// call that makes the child (`Procedure::span` is that call), because
-    /// before it the command really is missing.
+    /// before it the command really is missing. A `rename` that deletes the
+    /// child before the call keeps the report ([`Self::fact_live_for_call`]).
     fn settle_w123_materialised_procs(&mut self, cu: &crate::compilation_unit::CompilationUnit) {
         if self.result.unresolved_command_sites.is_empty() {
             return;
@@ -192,17 +195,39 @@ impl Analyser {
             .unresolved_command_sites
             .iter()
             .filter(|(site, name)| {
-                let qualified = tcl_syntax::naming::qualify("::", name);
-                !self.result.all_procs.contains_key(&qualified)
-                    && cu
-                        .ir_module
-                        .procedures
-                        .get(&qualified)
-                        .is_some_and(|child| {
-                            self.result
-                                .offset_is_inside_any_definition_body(site.start())
-                                || site.start() >= child.span.end()
-                        })
+                let Some(invocation) = self
+                    .result
+                    .command_invocations
+                    .iter()
+                    .find(|invocation| invocation.range == *site)
+                else {
+                    return false;
+                };
+                if invocation.is_mathfunc_call {
+                    return false;
+                }
+                let global = [tcl_syntax::naming::qualify("::", name)];
+                let candidates = if invocation.resolution_candidates.is_empty() {
+                    &global[..]
+                } else {
+                    &invocation.resolution_candidates[..]
+                };
+                candidates
+                    .iter()
+                    .filter(|qualified| !self.result.all_procs.contains_key(*qualified))
+                    .find_map(|qualified| {
+                        cu.ir_module
+                            .procedures
+                            .get(qualified)
+                            .map(|child| (qualified, child))
+                    })
+                    .is_some_and(|(qualified, child)| {
+                        (self
+                            .result
+                            .offset_is_inside_any_definition_body(site.start())
+                            || site.start() >= child.span.end())
+                            && self.fact_live_for_call(qualified, child.span.start(), site.start())
+                    })
             })
             .cloned()
             .collect();

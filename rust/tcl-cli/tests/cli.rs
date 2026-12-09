@@ -716,8 +716,10 @@ fn row(file: &str, code: &str, line: u64, column: u64) -> (String, String, u64, 
 
 /// The procedure a `subst -nocommands` factory call materialises exists once
 /// that call has run: tclsh 8.4 to 9.1 print `8080` for `factory.tcl`, so its
-/// call is no unknown command (#2143). A call before the factory runs, and a
-/// command nothing defines, still fail in tclsh and keep W123.
+/// call is no unknown command (#2143). A call before the factory runs, a
+/// command nothing defines, a child `rename` deleted before the call, and a
+/// math function of the child's name (resolved in `::tcl::mathfunc`) still
+/// fail in tclsh and keep W123.
 #[test]
 fn diag_knows_the_procedure_a_factory_call_materialises() {
     let scratch = Scratch::new("factory-materialised-proc");
@@ -742,6 +744,19 @@ fn diag_knows_the_procedure_a_factory_call_materialises() {
         .map(|(_, _, line, column)| (line, column))
         .collect();
     assert_eq!(unknown, [(4, 7), (6, 7)]);
+    scratch.write(
+        "gone.tcl",
+        &format!(
+            "{factory}Configure port 8080 {{the port}}\nrename port {{}}\nputs [port ignored]\n\
+             Configure host h {{the host}}\nputs [expr {{host(1)}}]\n"
+        ),
+    );
+    let unknown: Vec<_> = diag_rows_in(&scratch, &["gone.tcl"])
+        .into_iter()
+        .filter(|(_, code, _, _)| code == "W123")
+        .map(|(_, _, line, column)| (line, column))
+        .collect();
+    assert_eq!(unknown, [(6, 7), (8, 13)]);
 }
 
 #[test]

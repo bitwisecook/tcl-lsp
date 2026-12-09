@@ -131,7 +131,9 @@ puts [port ignored]
 
 Nothing is flagged on `port`; tclsh prints `8080`. A call to `port` written
 before the `Configure` line is still flagged, because it really fails with
-`invalid command name "port"`. A call inside a procedure body is not.
+`invalid command name "port"`, and so is one after `rename port {}`. A call
+inside a procedure body is not. `expr {port(1)}` is still flagged too: a math
+function resolves in `::tcl::mathfunc`, where the factory defined nothing.
 
 ## Commands defined in another file
 
