@@ -689,6 +689,32 @@ impl TclVersion {
         matches!(self, Self::V8_4 | Self::V8_5)
     }
 
+    /// Whether `format %d`/`%i` spells `INT64_MIN` through the garbled
+    /// updater ([`Self::garbles_wide_min`]): 8.5's `Tcl_AppendFormatToObj`
+    /// takes the digits from a new integer object's string rep, and the sign,
+    /// width and precision then apply around `8`; 8.4 formats through
+    /// `sprintf`. Measured: `format %d`, `%ld`, `%lld` and `%i` give `-8`,
+    /// `%05d` gives `-0008` and `%.3d` gives `-008` on tclsh 8.5.19, and the
+    /// digits on 8.4.20 and 8.6.18.
+    #[must_use]
+    pub const fn format_garbles_wide_min(self) -> bool {
+        matches!(self, Self::V8_5)
+    }
+
+    /// Whether a double read (`Tcl_GetDoubleFromObj`) of a held integer parses
+    /// its string rep: 8.4's `SetDoubleFromAny` `strtod`s the spelling, 8.5
+    /// widens the held integer. So a computed `INT64_MIN` reads as the `-8`
+    /// it is spelled ([`Self::garbles_wide_min`]) while a literal one an
+    /// integer read has cached keeps its digits. Measured on tclsh 8.4.20:
+    /// `format %.0f` and `binary format d` give `-8`, and `lsort -real [list
+    /// $n -9]` gives `-9 -8`, for a computed `$n`, and the digits for a
+    /// literal after `lsort -integer [list $n]`; 8.5.19 gives the digits
+    /// and `-8 -9` for both.
+    #[must_use]
+    pub const fn double_reads_int_spelling(self) -> bool {
+        matches!(self, Self::V8_4)
+    }
+
     /// Whether the core implements `namespace path` (introduced in Tcl 8.5).
     #[must_use]
     pub const fn has_namespace_path(self) -> bool {
@@ -859,6 +885,24 @@ impl TclVersion {
     #[must_use]
     pub const fn emits_wide_instructions_only(self) -> bool {
         matches!(self, Self::V9_1)
+    }
+
+    /// Does a compiled `tailcall` push the current namespace (`nsCurrent`)
+    /// in the command word's place? 9.1's `TclCompileTailcallCmd` does
+    /// (`OP(NS_CURRENT)`, `generic/tclCompCmdsSZ.c`); earlier releases push
+    /// the `tailcall` word itself.
+    #[must_use]
+    pub const fn tailcall_pushes_namespace(self) -> bool {
+        matches!(self, Self::V9_1)
+    }
+
+    /// Is `array` an ensemble of `::tcl::array::*` commands? From 8.6
+    /// (`TclInitArrayCmd`, `generic/tclVar.c`), so a subcommand the compiler
+    /// does not compile invokes its implementation command
+    /// (`TclCompileEnsemble`); 8.5's `array` is one command.
+    #[must_use]
+    pub const fn has_array_ensemble(self) -> bool {
+        !matches!(self, Self::V8_4 | Self::V8_5)
     }
 
     /// Whether an error's `(file "…" line N)` frame marks a path cut at 150
@@ -1042,6 +1086,18 @@ impl TclVersion {
     #[must_use]
     pub fn revalidates_running_bytecode(self) -> bool {
         !matches!(self, Self::V8_4)
+    }
+
+    /// Does this release compile hazard-free bytecode without
+    /// `INST_START_CMD`? From 8.6, `TclSetByteCodeFromAny` recompiles a
+    /// script or procedure body with the markers disabled (`atCmdStart = 2`)
+    /// when `IsCompactibleCompileEnv` finds no invoke, run-time eval, yield
+    /// or upvar-family instruction in it, or the body is a procedure of the
+    /// `::tcl` namespace (`generic/tclCompile.c`). 8.4 and 8.5 have no such
+    /// pass.
+    #[must_use]
+    pub const fn compacts_hazard_free_bytecode(self) -> bool {
+        !matches!(self, Self::V8_4 | Self::V8_5)
     }
 
     /// Does this release **definitely** satisfy any of `requirements` — the

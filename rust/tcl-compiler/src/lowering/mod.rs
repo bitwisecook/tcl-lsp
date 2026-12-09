@@ -2585,14 +2585,13 @@ impl<'r> Lowerer<'r> {
         // name — not the lexical namespace the `proc` call was written in.
         // See [`proc_body_namespace`] for the tclsh transcript.
         let body_namespace = proc_body_namespace(&qualified, namespace);
-        let body_namespace: &str = &body_namespace;
         let body_text = &args[2];
         let body = self.lower_proc_body(
             materialised_body,
             body_is_dynamic,
             body_text,
             body_offset,
-            body_namespace,
+            &body_namespace,
         );
 
         // A `proc` defined inside a TclOO method body is created
@@ -2610,6 +2609,7 @@ impl<'r> Lowerer<'r> {
                         params,
                         span: seg.span,
                         body,
+                        execution_namespace: body_namespace,
                         params_raw: args[1].clone(),
                         body_source: Some(args[2].clone()),
                         body_offset,
@@ -2857,6 +2857,7 @@ impl<'r> Lowerer<'r> {
                 params: vec![],
                 span: seg.span,
                 body,
+                execution_namespace: namespace.to_owned(),
                 params_raw: String::new(),
                 body_source: None,
                 body_offset,
@@ -3198,6 +3199,7 @@ impl<'r> Lowerer<'r> {
             qualified.clone(),
             Procedure {
                 name: short_name,
+                execution_namespace: proc_namespace(&qualified),
                 qualified_name: qualified,
                 params,
                 span,
@@ -3741,12 +3743,11 @@ impl<'r> Lowerer<'r> {
         let procs: Vec<(String, Script)> = self
             .module
             .procedures
-            .iter()
-            .map(|(q, p)| (q.clone(), p.body.clone()))
+            .values()
+            .map(|p| (p.execution_namespace.clone(), p.body.clone()))
             .collect();
-        for (qname, body) in &procs {
-            let proc_ns = proc_namespace(qname);
-            self.walk_for_oo_methods(&body.statements, &proc_ns);
+        for (proc_ns, body) in &procs {
+            self.walk_for_oo_methods(&body.statements, proc_ns);
         }
         // Every definition block for every class has now been walked, so the
         // per-class instance-variable union is complete.  Merge it into each

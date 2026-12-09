@@ -42,8 +42,10 @@
 //! [`make_upvar`]). The coordinator borrows both the frame stack and the
 //! namespace tree (the two var-table owners) from the interp.
 
+use std::rc::Rc;
+
 use tcl_runtime_api::{FrameLinkOrigin, VarId};
-use tcl_syntax::naming::is_qualified;
+use tcl_syntax::naming::{is_qualified, split_element_ref_bytes};
 
 use crate::frame::{FrameStack, Link, Var, VarError, VarHome, VarTable};
 use crate::namespace::{Namespaces, NsId, GLOBAL};
@@ -128,7 +130,7 @@ fn table_mut<'a>(
 /// is qualified into a namespace that does not exist.
 fn classify(frames: &FrameStack, ns: &Namespaces, current_ns: NsId, name: &[u8]) -> Resolved {
     let (home, key) = if is_qualified(name) {
-        match ns.var_home(current_ns, name) {
+        match qualified_home(ns, current_ns, name) {
             Some((id, simple)) => (VarHome::Namespace(id), simple),
             None => return Resolved::NoNamespace,
         }
@@ -144,9 +146,10 @@ fn classify(frames: &FrameStack, ns: &Namespaces, current_ns: NsId, name: &[u8])
 }
 
 /// The Tcl 8.x namespace-scope fallback.  An unqualified name whose home
-/// is a non-global namespace with **no such cell** — a `variable` declaration
-/// installs a link cell, so declared names never fall through — resolves to
-/// the GLOBAL namespace when it holds one, for reads and writes alike; under
+/// is a non-global namespace with **no such variable** — a `variable`
+/// declaration and an alias's undefined target both count as one, so neither
+/// falls through — resolves to the GLOBAL namespace when it holds one, for
+/// reads and writes alike; under
 /// the default 9.0 semantics (TIP 278) the home is returned unchanged.
 /// tclsh 8.6/9.0-pinned in `cross_version_vars_e2e.rs` (tcl-vm) and the unit
 /// pairs below.
@@ -160,12 +163,32 @@ fn ns_scope_fallback(ns: &Namespaces, home: VarHome, name: &[u8]) -> VarHome {
     if id == crate::namespace::GLOBAL {
         return home;
     }
-    if ns.var_table(id).cell(name).is_none()
-        && ns.var_table(crate::namespace::GLOBAL).cell(name).is_some()
-    {
+    if !ns.var_table(id).holds(name) && ns.var_table(crate::namespace::GLOBAL).holds(name) {
         return VarHome::Namespace(crate::namespace::GLOBAL);
     }
     home
+}
+
+/// The `(namespace, simple name)` a qualified name selects from `context`.
+/// Tcl 8.x also tries a relative qualifier from the global namespace when the
+/// context path holds no such variable, an alias's undefined target counting
+/// as one (`ObjFindNamespaceVar`'s alternate path); creation still targets
+/// the context path, which may be missing.
+fn qualified_home(ns: &Namespaces, context: NsId, name: &[u8]) -> Option<(NsId, Vec<u8>)> {
+    let holds = |home: &Option<(NsId, Vec<u8>)>| {
+        home.as_ref()
+            .is_some_and(|(id, simple)| ns.var_table(*id).holds(simple))
+    };
+    let primary = ns.var_home(context, name);
+    if !ns.ns_var_global_fallback || name.starts_with(b"::") || holds(&primary) {
+        return primary;
+    }
+    let alternate = ns.var_home(GLOBAL, name);
+    if holds(&alternate) {
+        alternate
+    } else {
+        primary
+    }
 }
 
 /// Follow `global`/`variable`/`upvar` links from `place` to the concrete cell.
@@ -284,7 +307,7 @@ pub(crate) fn home_at(frames: &FrameStack, level: usize) -> VarHome {
 /// frame's namespace context.
 fn classify_at(frames: &FrameStack, ns: &Namespaces, name: &[u8], level: usize) -> Resolved {
     let (home, key) = if is_qualified(name) {
-        match ns.var_home(frames.frame_ns(level), name) {
+        match qualified_home(ns, frames.frame_ns(level), name) {
             Some((id, simple)) => (VarHome::Namespace(id), simple),
             None => return Resolved::NoNamespace,
         }
@@ -296,6 +319,32 @@ fn classify_at(frames: &FrameStack, ns: &Namespaces, name: &[u8], level: usize) 
         home,
         name: key,
         elem: None,
+    })
+}
+
+/// Select the cell an `upvar` target names in the requested variable frame.
+/// Keep the selected home and spelling so the existing link machinery
+/// handles alias chains, lifetime checks and undefined targets.
+pub(crate) fn upvar_target_at(
+    frames: &FrameStack,
+    ns: &Namespaces,
+    spelling: &[u8],
+    level: usize,
+    current_ns: Option<NsId>,
+) -> Option<Link> {
+    let (base, elem) = split_element_ref_bytes(spelling)
+        .map_or((spelling, None), |(base, elem)| (base, Some(elem.to_vec())));
+    let selected = match current_ns {
+        Some(current_ns) => classify(frames, ns, current_ns, base),
+        None => classify_at(frames, ns, base, level),
+    };
+    let Resolved::Place(place) = selected else {
+        return None;
+    };
+    Some(Link {
+        home: place.home,
+        name: place.name,
+        elem,
     })
 }
 
@@ -1052,7 +1101,21 @@ fn link_local_with_origin(
     if target.home == here && target.elem.is_none() && target.name == local {
         return; // already the same variable — `global`/`variable` is a no-op
     }
-    table_mut(frames, ns, here).insert_link_with_origin(local, target, origin);
+    let hold = hold_target(ns, &target);
+    table_mut(frames, ns, here).insert_link_with_origin(local, target, origin, hold);
+}
+
+/// An alias's hold on a namespace target, so the undefined target stays in
+/// the search path while the alias lives (C's `Var.refCount`). A procedure
+/// local has no search path to stay in.
+fn hold_target(ns: &mut Namespaces, target: &Link) -> Option<Rc<()>> {
+    match target.home {
+        VarHome::Namespace(id) => Some(
+            ns.var_table_mut(id)
+                .hold(&target.name, target.elem.is_some()),
+        ),
+        VarHome::Frame(_) => None,
+    }
 }
 
 /// `variable tail` / `global tail` — link the current context's `tail` to the
@@ -1152,7 +1215,7 @@ fn make_variable_mapped_with_origin(
 }
 
 /// `upvar` — link the current context's `local` to the variable `(home, name,
-/// elem)`. A frame target at level 0 is the global namespace.
+/// elem)`.
 pub(crate) fn make_upvar(
     frames: &mut FrameStack,
     ns: &mut Namespaces,
@@ -1160,14 +1223,6 @@ pub(crate) fn make_upvar(
     target: Link,
     local: &[u8],
 ) {
-    let target = match target.home {
-        // Level 0 is the global context, whose table is the global namespace's.
-        VarHome::Frame(0) => Link {
-            home: VarHome::Namespace(GLOBAL),
-            ..target
-        },
-        _ => target,
-    };
     link_local(frames, ns, current_ns, local, target);
 }
 
@@ -1181,14 +1236,13 @@ pub(crate) fn make_upvar_in(
     tail: &[u8],
     target: Link,
 ) {
-    let target = match target.home {
-        VarHome::Frame(0) => Link {
-            home: VarHome::Namespace(GLOBAL),
-            ..target
-        },
-        _ => target,
-    };
-    table_mut(frames, ns, VarHome::Namespace(home_ns)).insert_link(tail, target);
+    let hold = hold_target(ns, &target);
+    table_mut(frames, ns, VarHome::Namespace(home_ns)).insert_link_with_origin(
+        tail,
+        target,
+        FrameLinkOrigin::Ordinary,
+        hold,
+    );
 }
 
 #[cfg(test)]

@@ -12,7 +12,7 @@ ByteCode ::top, 6 instructions, 11 bytes, 4 literals, 0 variables
     (8) invokeStk1 4	# proc
     (10) done
 
-ByteCode ::f, 9 instructions, 25 bytes, 3 literals, 2 variables
+ByteCode ::f, 8 instructions, 16 bytes, 3 literals, 2 variables
   Literals:
     0: "k"
     1: ""
@@ -26,7 +26,6 @@ ByteCode ::f, 9 instructions, 25 bytes, 3 literals, 2 variables
     (8) nop
     (9) nop
     (10) nop
-    (11) startCommand +13 1	# next cmd at pc 24, 1 cmds start here
-    (20) push1 2	# "1"
-    (22) storeScalar1 %v1	# var "z"
-    (24) done
+    (11) push1 2	# "1"
+    (13) storeScalar1 %v1	# var "z"
+    (15) done

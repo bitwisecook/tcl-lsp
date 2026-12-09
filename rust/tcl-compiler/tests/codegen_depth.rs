@@ -748,8 +748,8 @@ fn try_on_error_handler_var_is_first_slot() {
 #[test]
 fn cmd_subst_nested_bracket_in_arg() {
     // Nested `[a [b]]`: `string length` of a `string range` result. Both inline
-    // forms fire (STR_LEN over STR_RANGE_IMM), and the inner subst is wrapped in
-    // a startCommand in proc context.
+    // forms fire (STR_LEN over STR_RANGE_IMM). The body invokes nothing, so
+    // 9.0 compacts it to no startCommand at all, as tclsh 9.0.5 does.
     let fa = proc_via_backend(
         "proc p {x} { return [string length [string range $x 0 2]] }",
         "::p",
@@ -764,8 +764,8 @@ fn cmd_subst_nested_bracket_in_arg() {
         "outer string length inlined: {ops:?}"
     );
     assert!(
-        ops.contains(&Op::START_CMD),
-        "inner cmd-subst is startCommand-wrapped"
+        !ops.contains(&Op::START_CMD),
+        "a hazard-free body keeps no startCommand: {ops:?}"
     );
 }
 
