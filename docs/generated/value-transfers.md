@@ -1219,7 +1219,7 @@ Every other scanned file with an unwaived recogniser-shaped site, and its count,
 | `rust/tcl-compiler/src/analyser/diagnostics/validity.rs` | 2 |
 | `rust/tcl-compiler/src/analyser/irules_event_checks.rs` | 5 |
 | `rust/tcl-compiler/src/codegen/cmd_subst.rs` | 3 |
-| `rust/tcl-compiler/src/codegen/emitter/bytecoded.rs` | 4 |
+| `rust/tcl-compiler/src/codegen/emitter/bytecoded.rs` | 2 |
 | `rust/tcl-compiler/src/codegen/emitter/loop_blocks.rs` | 2 |
 | `rust/tcl-compiler/src/codegen/statements.rs` | 2 |
 | `rust/tcl-compiler/src/codegen/structured.rs` | 2 |

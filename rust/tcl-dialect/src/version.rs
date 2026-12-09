@@ -861,6 +861,24 @@ impl TclVersion {
         matches!(self, Self::V9_1)
     }
 
+    /// Does a compiled `tailcall` push the current namespace (`nsCurrent`)
+    /// in the command word's place? 9.1's `TclCompileTailcallCmd` does
+    /// (`OP(NS_CURRENT)`, `generic/tclCompCmdsSZ.c`); earlier releases push
+    /// the `tailcall` word itself.
+    #[must_use]
+    pub const fn tailcall_pushes_namespace(self) -> bool {
+        matches!(self, Self::V9_1)
+    }
+
+    /// Is `array` an ensemble of `::tcl::array::*` commands? From 8.6
+    /// (`TclInitArrayCmd`, `generic/tclVar.c`), so a subcommand the compiler
+    /// does not compile invokes its implementation command
+    /// (`TclCompileEnsemble`); 8.5's `array` is one command.
+    #[must_use]
+    pub const fn has_array_ensemble(self) -> bool {
+        !matches!(self, Self::V8_4 | Self::V8_5)
+    }
+
     /// Whether an error's `(file "…" line N)` frame marks a path cut at 150
     /// bytes with `...`. 8.4 cuts it silently (`%.150s`, `tclIOUtil.c`).
     #[must_use]
@@ -1014,6 +1032,18 @@ impl TclVersion {
     #[must_use]
     pub fn revalidates_running_bytecode(self) -> bool {
         !matches!(self, Self::V8_4)
+    }
+
+    /// Does this release compile hazard-free bytecode without
+    /// `INST_START_CMD`? From 8.6, `TclSetByteCodeFromAny` recompiles a
+    /// script or procedure body with the markers disabled (`atCmdStart = 2`)
+    /// when `IsCompactibleCompileEnv` finds no invoke, run-time eval, yield
+    /// or upvar-family instruction in it, or the body is a procedure of the
+    /// `::tcl` namespace (`generic/tclCompile.c`). 8.4 and 8.5 have no such
+    /// pass.
+    #[must_use]
+    pub const fn compacts_hazard_free_bytecode(self) -> bool {
+        !matches!(self, Self::V8_4 | Self::V8_5)
     }
 
     /// Does this release **definitely** satisfy any of `requirements` — the

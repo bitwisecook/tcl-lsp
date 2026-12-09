@@ -1863,7 +1863,9 @@ mod tests {
 
     #[test]
     fn synthetic_structured_boundaries_have_the_exact_owning_command() {
-        let source = "set marker 1; if {1} {set marker 2}; proc p {} {set marker 1; foreach x {a} {if {1} {append marker $x}}; while {0} {}}";
+        // `mutate` is an invoke, a compaction hazard: without one, 8.6+
+        // compiles the body with no `startCommand` at all.
+        let source = "set marker 1; if {1} {set marker 2}; proc p {} {mutate; set marker 1; foreach x {a} {if {1} {append marker $x}}; while {0} {}}";
         let module = BytecodeCompileService::default().compile(source).unwrap();
         let boundaries: Vec<&str> = module
             .top_level
