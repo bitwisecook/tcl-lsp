@@ -1916,6 +1916,47 @@ fn a_route_that_reads_its_target_declares_the_read() {
     }
 }
 
+/// A declaration that links a local to another frame's cell states the link
+/// where every liveness consumer asks for it: [`Traits::CREATES_SCOPE_ALIAS`]
+/// on the command, or `creates_scope_alias` on the subcommand, beside the
+/// plan. `sharedvar` stated the connection plan without the trait, so W211,
+/// W220, O126 and O109 read its local as a plain one and deleted the writes
+/// the other side of the connection reads (#2413).
+#[test]
+fn a_declaration_that_links_a_local_declares_the_alias() {
+    let reg = full_registry();
+    let mut names: Vec<&str> = reg.command_names().collect();
+    names.sort_unstable();
+    let mut checked = BTreeSet::new();
+    for name in names {
+        let Some(spec) = reg.get(name) else {
+            continue;
+        };
+        let scopes = std::iter::once(None).chain(spec.subcommands.iter().map(Some));
+        for sub in scopes {
+            let Some(frame) = resolve_semantics(spec, sub, None).alias_frame() else {
+                continue;
+            };
+            let label = sub.map_or_else(
+                || spec.name.to_owned(),
+                |sub| format!("{} {}", spec.name, sub.name),
+            );
+            assert!(
+                spec.traits.contains(Traits::CREATES_SCOPE_ALIAS)
+                    || sub.is_some_and(|sub| sub.creates_scope_alias),
+                "{label} links its locals into {frame:?} but does not declare the alias"
+            );
+            checked.insert(label);
+        }
+    }
+    for label in ["global", "variable", "my variable", "sharedvar"] {
+        assert!(
+            checked.contains(label),
+            "{label} was not checked: {checked:?}"
+        );
+    }
+}
+
 /// `list`, `llength` and `string length` run the shared cores over
 /// `ConstOps` on registry-owned routes (tclsh 8.4 to 9.1 give `a {b c} {}`
 /// and 2; `llength "a {b"` raises; `string length héllo` read from a UTF-8

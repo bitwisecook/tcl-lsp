@@ -185,6 +185,16 @@ fn emit_profile(dialect: Option<&str>) -> Option<&'static tcl_dialect::DialectPr
     dialect.map(|name| crate::environment_ingress::resolve_environment(name).analyser_profile())
 }
 
+/// The profile a module states it was compiled for, and the one a VM pin must
+/// hold to run it: the environment's own unit profile, so a `tk` compile
+/// states `tk` on its 8.6 core rather than the fallback [`emit_profile`]
+/// keeps for the expression grammar (#2314).
+pub(crate) fn module_profile(dialect: Option<&str>) -> &'static tcl_dialect::DialectProfile {
+    dialect.map_or_else(tcl_dialect::DialectProfile::plain_tcl, |name| {
+        crate::environment_ingress::resolve_environment(name).unit_profile()
+    })
+}
+
 /// Generate bytecode assembly for an entire module.
 #[must_use]
 pub fn codegen_module(
@@ -411,7 +421,7 @@ fn codegen_module_with_top_context(
     };
     let procedures = codegen_procedures(cfg_module, ir_module, &module);
     let mut asm = ModuleAsm {
-        profile: emit_profile(dialect).unwrap_or_else(tcl_dialect::DialectProfile::plain_tcl),
+        profile: module_profile(dialect),
         source: src.to_owned(),
         // Lowering owns the rooted constructed form; the runtime ABI uses the
         // corresponding unrooted constructed key. Remove exactly the root

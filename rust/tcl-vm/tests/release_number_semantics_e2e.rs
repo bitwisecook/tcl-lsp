@@ -413,3 +413,119 @@ list [catch set m] $m $::errorCode [catch p m] $m $::errorCode";
         r#"1 {wrong # args: should be "set varName ?newValue?"} {TCL WRONGARGS} 1 {wrong # args: should be "p a"} {TCL WRONGARGS}"#,
     );
 }
+
+/// Before 9.0 `string repeat` reads its count as a C `int`
+/// (`Tcl_GetIntFromObj`), refusing a word that is none in each release's
+/// words and codes, and turns away a result past `INT_MAX` bytes before it
+/// allocates anything; 9.x reads a wide and bounds the result at the widest
+/// size. Each count here allocates nothing.
+#[test]
+fn string_repeat_reads_its_count_as_its_release_does() {
+    let counts = r"set out {}
+foreach n [list 100000000000 99999999999999999999 4294967295 -4294967295 18446744069414584321 9223372036854775808 0xffffffffffffffff 09 {a b} [string repeat 9x 30] [expr {1.5}] NaN Inf] {
+    set ::errorCode NONE
+    lappend out [list $n [catch {string repeat ab $n} r] $r $::errorCode]
+}
+join $out \n";
+    assert_releases(
+        &[TclVersion::V8_4],
+        counts,
+        r#"100000000000 1 {integer value too large to represent as non-long integer} NONE
+99999999999999999999 1 {integer value too large to represent} {ARITH IOVERFLOW {integer value too large to represent}}
+4294967295 0 {} NONE
+-4294967295 0 ab NONE
+18446744069414584321 0 ab NONE
+9223372036854775808 1 {integer value too large to represent as non-long integer} NONE
+0xffffffffffffffff 0 {} NONE
+09 1 {expected integer but got "09" (looks like invalid octal number)} NONE
+{a b} 1 {expected integer but got "a b"} NONE
+9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x 1 {expected integer but got "9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x"} NONE
+1.5 1 {expected integer but got "1.5"} NONE
+NaN 1 {expected integer but got "NaN"} NONE
+Inf 1 {expected integer but got "Inf"} NONE"#,
+    );
+    assert_releases(
+        &[TclVersion::V8_5],
+        counts,
+        r#"100000000000 1 {integer value too large to represent as non-long integer} {ARITH IOVERFLOW {integer value too large to represent as non-long integer}}
+99999999999999999999 1 {integer value too large to represent} {ARITH IOVERFLOW {integer value too large to represent}}
+4294967295 0 {} NONE
+-4294967295 0 ab NONE
+18446744069414584321 0 ab NONE
+9223372036854775808 1 {integer value too large to represent as non-long integer} {ARITH IOVERFLOW {integer value too large to represent as non-long integer}}
+0xffffffffffffffff 0 {} NONE
+09 1 {expected integer but got "09"} {TCL VALUE NUMBER}
+{a b} 1 {expected integer but got "a b"} {TCL VALUE NUMBER}
+9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x 1 {expected integer but got "9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x"} {TCL VALUE NUMBER}
+1.5 1 {expected integer but got "1.5"} NONE
+NaN 1 {expected integer but got "NaN"} {TCL VALUE NUMBER}
+Inf 1 {expected integer but got "Inf"} {TCL VALUE NUMBER}"#,
+    );
+    assert_releases(
+        &[TclVersion::V8_6],
+        counts,
+        r#"100000000000 1 {integer value too large to represent} {ARITH IOVERFLOW {integer value too large to represent}}
+99999999999999999999 1 {integer value too large to represent} {ARITH IOVERFLOW {integer value too large to represent}}
+4294967295 0 {} NONE
+-4294967295 0 ab NONE
+18446744069414584321 1 {integer value too large to represent} {ARITH IOVERFLOW {integer value too large to represent}}
+9223372036854775808 1 {integer value too large to represent} {ARITH IOVERFLOW {integer value too large to represent}}
+0xffffffffffffffff 1 {integer value too large to represent} {ARITH IOVERFLOW {integer value too large to represent}}
+09 1 {expected integer but got "09"} {TCL VALUE INTEGER}
+{a b} 1 {expected integer but got "a b"} {TCL VALUE INTEGER}
+9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x 1 {expected integer but got "9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x9x"} {TCL VALUE INTEGER}
+1.5 1 {expected integer but got "1.5"} {TCL VALUE INTEGER}
+NaN 1 {integer value too large to represent} {ARITH IOVERFLOW {integer value too large to represent}}
+Inf 1 {expected integer but got "Inf"} {TCL VALUE INTEGER}"#,
+    );
+    let product = r"set ::errorCode NONE
+list [catch {string repeat ab 1073741824} r] $r $::errorCode";
+    assert_releases(
+        &[TclVersion::V8_5],
+        product,
+        r"1 {result exceeds max size for a Tcl value (2147483647 bytes)} NONE",
+    );
+    assert_releases(
+        &[TclVersion::V8_6],
+        product,
+        r"1 {result exceeds max size for a Tcl value (2147483647 bytes)} {TCL MEMORY}",
+    );
+    let wide = r"set out {}
+foreach n {9223372036854775807 99999999999999999999 -4294967295 09 NaN} {
+    set ::errorCode NONE
+    lappend out [list $n [catch {string repeat ab $n} r] $r $::errorCode]
+}
+join $out \n";
+    assert_releases(
+        &[TclVersion::V9_0, TclVersion::V9_1],
+        wide,
+        r#"9223372036854775807 1 {max size for a Tcl value (9223372036854775807 bytes) exceeded} {TCL MEMORY}
+99999999999999999999 1 {integer value too large to represent} {ARITH IOVERFLOW {integer value too large to represent}}
+-4294967295 0 {} NONE
+09 0 ababababababababab NONE
+NaN 1 {expected integer but got "NaN"} {TCL VALUE NUMBER}"#,
+    );
+}
+
+/// Where tclsh crashes on a product past its size the VM refuses it before
+/// allocating. The pinned 8.4.20 build compiles `StringReptCmd`'s
+/// back-division overflow check away (the signed product it divides is
+/// undefined on overflow) and allocates the wrapped product, so `abcd` ×
+/// 1073741824 gets one byte and dies of `SIGSEGV` filling it; the VM gives the
+/// refusal that check was written to give. 9.0.5 and 9.1.0 leave the product
+/// unchecked (`TODO - overflow check`): `abc` × 6148914691236517206 wraps to 2
+/// bytes and panics growing it, so the VM refuses a product past the widest
+/// size as it refuses a count past it.
+#[test]
+fn string_repeat_refuses_the_products_tclsh_crashes_on() {
+    assert_releases(
+        &[TclVersion::V8_4],
+        "set ::errorCode NONE\nlist [catch {string repeat abcd 1073741824} r] $r $::errorCode",
+        "1 {string size overflow, must be less than 2147483647} NONE",
+    );
+    assert_releases(
+        &[TclVersion::V9_0, TclVersion::V9_1],
+        "set ::errorCode NONE\nlist [catch {string repeat abc 6148914691236517206} r] $r $::errorCode",
+        "1 {max size for a Tcl value (9223372036854775807 bytes) exceeded} {TCL MEMORY}",
+    );
+}

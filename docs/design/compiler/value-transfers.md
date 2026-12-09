@@ -1443,6 +1443,11 @@ module cannot see (`SyntheticMarker::UnseenCall`) sets every place `MayBound`
 from there on, and gives each name live past it a fresh `Overdefined` version,
 because a plain top-level name is the global `::name` and a procedure's local
 is in the reach of a callee that runs `upvar 1`.
+A declaration whose plan links locals (`CommandSemantics::alias_frame`,
+`sharedvar`'s connection cell among them) also states
+`Traits::CREATES_SCOPE_ALIAS`, or `creates_scope_alias` on its subcommand,
+because that is the fact W211, W220 and store elimination read
+(`a_declaration_that_links_a_local_declares_the_alias`, #2413).
 The dynamic-name
 barrier is flow-sensitive here: a dynamic write
 (`DynamicNameBarrier::writes`) turns every `Unbound` place `MayBound`

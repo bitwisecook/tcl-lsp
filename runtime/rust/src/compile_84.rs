@@ -34,9 +34,11 @@ impl Segmenter for Parser {
         let mut commands = Vec::new();
         for command in parse::parse_script_with_config(source.as_bytes(), self.config) {
             if let Some(message) = parse::first_parse_error(&command.words, self.config) {
+                let term =
+                    parse::parse_error_term(source.as_bytes(), &command, message, self.config);
                 return Script {
                     commands,
-                    fatal: Some((command.start, message.to_owned())),
+                    fatal: Some((command.start, message.to_owned(), term)),
                 };
             }
             let ends: Vec<usize> = command
