@@ -821,7 +821,7 @@
   },
   "2545": {
     "status": "PR open",
-    "note": "Owner: group 3 agent (session claude/beautiful-fermat-1r7ndj). Capture fix merged via https://github.com/bitwisecook/tcl-lsp/pull/2792. 2026-12-09: construct fixes and the parity gate in https://github.com/bitwisecook/tcl-lsp/pull/2875 (head 5f3e8967, stacked on #2814/#2490): 8.6+ compaction pass, top-level foreach/lmap invoked, empty body, LVT order, 9.1 tailcall namespace, array ensemble. Scoreboard (codegen_tclsh_parity, 72 snippets): 8.5 28, 8.6 67, 9.0 68, 9.1 68. Pinned remainder in mismatches.txt; VM findings C184, C185. Evidence: notes/2545/README.md."
+    "note": "Owner: group 3 agent (session claude/beautiful-fermat-1r7ndj). Capture fix merged via https://github.com/bitwisecook/tcl-lsp/pull/2792. 2026-12-09: construct fixes and the parity gate in https://github.com/bitwisecook/tcl-lsp/pull/2875 (head 5f3e8967, stacked on #2814/#2490): 8.6+ compaction pass, top-level foreach/lmap invoked, empty body, LVT order, 9.1 tailcall namespace, array ensemble. Scoreboard (codegen_tclsh_parity, 72 snippets): 8.5 28, 8.6 67, 9.0 68, 9.1 68. Pinned remainder in mismatches.txt; VM findings C184, C185. Evidence: notes/2545/README.md. 2026-12-09: Codex P1 (array subcommand policy) fixed by 3ba41006 (ArrayExists codegen hook stamped from 8.6; emitter reads hook selection; registry-axes pin 12->11), thread resolved; 9e14ffb0 (another session) regenerated fields.md. After #2814 merged, rust merged in as 50fcbaf7; local gates rc=0 (tcl-registry, tcl-bytecode, tcl-dialect, tcl-compiler, tcl-vm, tcl-spectcl, tcl-cli, tcl-explorer, make rust-check, make prep-pr). CI left to the coordinator (runs cancelled on push, per owner); not merged, per owner."
   },
   "2551": {
     "status": "other chat",
