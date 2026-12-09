@@ -530,6 +530,47 @@ fn children_of_a_safe_interp_inherit_safety() {
     assert_eq!(out, "1 1 1 0 1\n0");
 }
 
+/// `interp create` places a multi-element path's last element beneath the
+/// interpreter its leading elements name (#2276); a one-element path keeps its
+/// whole word as the name. tclsh 8.4.20, 8.5.19, 8.6.18, 9.0.5 and 9.1.0 all
+/// print the lines below.
+#[test]
+fn interp_create_places_a_nested_path_beneath_its_parent() {
+    let src = "interp create a\n\
+         puts [list [interp create {a x2}] [interp slaves a] [a eval {interp exists x2}]]\n\
+         puts [list [interp eval {a x2} {set v 5}] [a eval {x2 eval {set v}}]]\n\
+         puts [list [interp create [list {a b}]] [lsort [interp slaves]]]\n\
+         puts [list [catch {interp create {a x2}} m] $m]\n\
+         puts [list [catch {interp create {q r}} m] $m]\n\
+         puts [list [interp create {a x2 y}] [a eval {x2 eval {interp slaves}}]]\n\
+         puts [list [interp create -safe {a s}] [a eval {interp issafe s}]]\n\
+         interp create -safe sp\n\
+         puts [list [interp create {sp k}] [sp eval {interp issafe k}]]\n\
+         puts [list [interp delete {a x2}] [interp slaves a]]\n\
+         puts [list [catch {interp create \"a \\{\"} m] $m]\n";
+    let expected = "{a x2} x2 1\n\
+         5 5\n\
+         {{a b}} {a {{a b}}}\n\
+         1 {interpreter named \"x2\" already exists, cannot create}\n\
+         1 {could not find interpreter \"q\"}\n\
+         {a x2 y} y\n\
+         {a s} 1\n\
+         {sp k} 1\n\
+         {} s\n\
+         1 {unmatched open brace in list}";
+    for version in [
+        TclVersion::V8_4,
+        TclVersion::V8_5,
+        TclVersion::V8_6,
+        TclVersion::V9_0,
+        TclVersion::V9_1,
+    ] {
+        let (ok, out) = run_at(version, src);
+        assert!(ok, "{version:?}: {out}");
+        assert_eq!(out, expected, "{version:?}");
+    }
+}
+
 #[test]
 fn safe_child_alias_keeps_error_code_and_discards_trusted_traceback() {
     let (ok, output) = run(r#"
