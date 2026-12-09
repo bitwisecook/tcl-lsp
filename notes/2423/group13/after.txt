@@ -1,0 +1,129 @@
+## v1.tcl
+proc ::tcl::dict::size {d} {return 7}
+puts [dict size {a 1}]
+## v1.opt.tcl (tcl opt exit 0)
+proc ::tcl::dict::size {d} {return 7}
+puts [dict size {a 1}]
+
+## $ tclcmp.py v1.tcl v1.opt.tcl  (8.4,8.5,8.6,9.0,9.1) -> exit 0
+tclsh8.4: SAME  exit=3/3  stdout=''/''  stderr='RESULT=1:can\'t create procedure "::tcl::dict::size": unknown namespace'/'RESULT=1:can\'t create procedure "::tcl::dict::size": unknown namespace'
+tclsh8.5: SAME  exit=0/0  stdout='7\n'/'7\n'  stderr='RESULT=0:'/'RESULT=0:'
+tclsh8.6: SAME  exit=0/0  stdout='7\n'/'7\n'  stderr='RESULT=0:'/'RESULT=0:'
+tclsh9.0: SAME  exit=0/0  stdout='7\n'/'7\n'  stderr='RESULT=0:'/'RESULT=0:'
+tclsh9.1: SAME  exit=0/0  stdout='7\n'/'7\n'  stderr='RESULT=0:'/'RESULT=0:'
+
+## v2.tcl
+namespace eval ::tcl::dict {proc size {d} {return 7}}
+puts [dict size {a 1}]
+## v2.opt.tcl (tcl opt exit 0)
+namespace eval ::tcl::dict {proc size {d} {return 7}}
+puts [dict size {a 1}]
+
+## $ tclcmp.py v2.tcl v2.opt.tcl  (8.4,8.5,8.6,9.0,9.1) -> exit 0
+tclsh8.4: SAME  exit=3/3  stdout=''/''  stderr='RESULT=1:invalid command name "dict"'/'RESULT=1:invalid command name "dict"'
+tclsh8.5: SAME  exit=0/0  stdout='7\n'/'7\n'  stderr='RESULT=0:'/'RESULT=0:'
+tclsh8.6: SAME  exit=0/0  stdout='7\n'/'7\n'  stderr='RESULT=0:'/'RESULT=0:'
+tclsh9.0: SAME  exit=0/0  stdout='7\n'/'7\n'  stderr='RESULT=0:'/'RESULT=0:'
+tclsh9.1: SAME  exit=0/0  stdout='7\n'/'7\n'  stderr='RESULT=0:'/'RESULT=0:'
+
+## v3.tcl
+rename ::tcl::dict::size ::tcl::dict::orig
+proc ::tcl::dict::size {d} {return 7}
+puts [dict size {a 1}]
+## v3.opt.tcl (tcl opt exit 0)
+rename ::tcl::dict::size ::tcl::dict::orig
+proc ::tcl::dict::size {d} {return 7}
+puts [dict size {a 1}]
+
+## $ tclcmp.py v3.tcl v3.opt.tcl  (8.4,8.5,8.6,9.0,9.1) -> exit 0
+tclsh8.4: SAME  exit=3/3  stdout=''/''  stderr='RESULT=1:can\'t rename "::tcl::dict::size": command doesn\'t exist'/'RESULT=1:can\'t rename "::tcl::dict::size": command doesn\'t exist'
+tclsh8.5: SAME  exit=0/0  stdout='7\n'/'7\n'  stderr='RESULT=0:'/'RESULT=0:'
+tclsh8.6: SAME  exit=0/0  stdout='7\n'/'7\n'  stderr='RESULT=0:'/'RESULT=0:'
+tclsh9.0: SAME  exit=0/0  stdout='7\n'/'7\n'  stderr='RESULT=0:'/'RESULT=0:'
+tclsh9.1: SAME  exit=0/0  stdout='7\n'/'7\n'  stderr='RESULT=0:'/'RESULT=0:'
+
+## v4.tcl
+interp alias {} ::tcl::dict::size {} string length
+puts [dict size {a 1}]
+## v4.opt.tcl (tcl opt exit 0)
+interp alias {} ::tcl::dict::size {} string length
+puts [dict size {a 1}]
+
+## $ tclcmp.py v4.tcl v4.opt.tcl  (8.4,8.5,8.6,9.0,9.1) -> exit 0
+tclsh8.4: SAME  exit=3/3  stdout=''/''  stderr='RESULT=1:invalid command name "dict"'/'RESULT=1:invalid command name "dict"'
+tclsh8.5: SAME  exit=0/0  stdout='3\n'/'3\n'  stderr='RESULT=0:'/'RESULT=0:'
+tclsh8.6: SAME  exit=0/0  stdout='3\n'/'3\n'  stderr='RESULT=0:'/'RESULT=0:'
+tclsh9.0: SAME  exit=0/0  stdout='3\n'/'3\n'  stderr='RESULT=0:'/'RESULT=0:'
+tclsh9.1: SAME  exit=0/0  stdout='3\n'/'3\n'  stderr='RESULT=0:'/'RESULT=0:'
+
+## v5.tcl
+proc ::tcl::string::length {s} {return 7}
+puts [string length abc]
+## v5.opt.tcl (tcl opt exit 0)
+proc ::tcl::string::length {s} {return 7}
+puts [string length abc]
+
+## $ tclcmp.py v5.tcl v5.opt.tcl  (8.4,8.5,8.6,9.0,9.1) -> exit 0
+tclsh8.4: SAME  exit=3/3  stdout=''/''  stderr='RESULT=1:can\'t create procedure "::tcl::string::length": unknown namespace'/'RESULT=1:can\'t create procedure "::tcl::string::length": unknown namespace'
+tclsh8.5: SAME  exit=0/0  stdout='7\n'/'7\n'  stderr='RESULT=0:'/'RESULT=0:'
+tclsh8.6: SAME  exit=0/0  stdout='7\n'/'7\n'  stderr='RESULT=0:'/'RESULT=0:'
+tclsh9.0: SAME  exit=0/0  stdout='7\n'/'7\n'  stderr='RESULT=0:'/'RESULT=0:'
+tclsh9.1: SAME  exit=0/0  stdout='7\n'/'7\n'  stderr='RESULT=0:'/'RESULT=0:'
+
+## v6.tcl
+proc ::tcl::dict::mycustom {d} {return 7}
+puts [dict size {a 1}]
+## v6.opt.tcl (tcl opt exit 0)
+proc ::tcl::dict::mycustom {d} {return 7}
+puts 1
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O129  Fold constant builtin command substitution
+
+## $ tclcmp.py v6.tcl v6.opt.tcl  (8.4,8.5,8.6,9.0,9.1) -> exit 0
+tclsh8.4: SAME  exit=3/3  stdout=''/''  stderr='RESULT=1:can\'t create procedure "::tcl::dict::mycustom": unknown namespace'/'RESULT=1:can\'t create procedure "::tcl::dict::mycustom": unknown namespace'
+tclsh8.5: SAME  exit=0/0  stdout='1\n'/'1\n'  stderr='RESULT=0:'/'RESULT=0:'
+tclsh8.6: SAME  exit=0/0  stdout='1\n'/'1\n'  stderr='RESULT=0:'/'RESULT=0:'
+tclsh9.0: SAME  exit=0/0  stdout='1\n'/'1\n'  stderr='RESULT=0:'/'RESULT=0:'
+tclsh9.1: SAME  exit=0/0  stdout='1\n'/'1\n'  stderr='RESULT=0:'/'RESULT=0:'
+
+## v7.tcl
+proc ::tcl::dict::size {d} {return 7}
+puts [::tcl::dict::size {a 1}]
+## v7.opt.tcl (tcl opt exit 0)
+proc ::tcl::dict::size {d} {return 7}
+puts 7
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O103  Fold pure-proc call to '::tcl::dict::size' to its constant return
+
+## $ tclcmp.py v7.tcl v7.opt.tcl  (8.4,8.5,8.6,9.0,9.1) -> exit 0
+tclsh8.4: SAME  exit=3/3  stdout=''/''  stderr='RESULT=1:can\'t create procedure "::tcl::dict::size": unknown namespace'/'RESULT=1:can\'t create procedure "::tcl::dict::size": unknown namespace'
+tclsh8.5: SAME  exit=0/0  stdout='7\n'/'7\n'  stderr='RESULT=0:'/'RESULT=0:'
+tclsh8.6: SAME  exit=0/0  stdout='7\n'/'7\n'  stderr='RESULT=0:'/'RESULT=0:'
+tclsh9.0: SAME  exit=0/0  stdout='7\n'/'7\n'  stderr='RESULT=0:'/'RESULT=0:'
+tclsh9.1: SAME  exit=0/0  stdout='7\n'/'7\n'  stderr='RESULT=0:'/'RESULT=0:'
+
+## v8.tcl
+proc dict {args} {return 7}
+puts [::tcl::dict::size {a 1}]
+## v8.opt.tcl (tcl opt exit 0)
+proc dict {args} {return 7}
+puts 1
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O129  Fold constant builtin command substitution
+
+## $ tclcmp.py v8.tcl v8.opt.tcl  (8.4,8.5,8.6,9.0,9.1) -> exit 1
+tclsh8.4: DIFF  exit=3/0  stdout=''/'1\n'  stderr='RESULT=1:invalid command name "::tcl::dict::size"'/'RESULT=0:'
+tclsh8.5: SAME  exit=0/0  stdout='1\n'/'1\n'  stderr='RESULT=0:'/'RESULT=0:'
+tclsh8.6: SAME  exit=0/0  stdout='1\n'/'1\n'  stderr='RESULT=0:'/'RESULT=0:'
+tclsh9.0: SAME  exit=0/0  stdout='1\n'/'1\n'  stderr='RESULT=0:'/'RESULT=0:'
+tclsh9.1: SAME  exit=0/0  stdout='1\n'/'1\n'  stderr='RESULT=0:'/'RESULT=0:'
+
