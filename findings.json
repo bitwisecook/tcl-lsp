@@ -1580,5 +1580,11 @@
     "status": "reproduced",
     "title": "W210 fires on an existence check inside a `while` whose condition substitutes a command: the loop is one frozen barrier, and the existence exemptions never look inside it",
     "evidence": "Found by group 7 (2026-12-09) validating the #2268 follow-up. Base rust c15ee09e0 (ci build): notes/2268/g7/barrier/scalar.tcl `proc p {opt} { if {$opt eq \"m\"} { set x 1 }; while {[set err [gets stdin l]]} { if {[info exists x]} { break } } }` -> 3:5 W210 'x'; scalar-cond.tcl `while {[info exists x]} { break }` -> 3:5 W210 'x'. tclsh runs both cleanly. `tcl explore --show ssa` lowers the loop to `barrier frozen while (cmd-subst condition)`, whose uses carry every name the condition and body read; `is_existence_query_word` and `tolerates_absent_read` (analyser/diagnostics/dataflow.rs) inspect only the statement's own words and `[...]` substitutions, and `<cond>` is skipped as synthetic, so nothing exempts the read. A `while` with no command substitution in its condition (`while {$k ne \"\"} {...}`) is lowered and clean. #2268 makes a computed-key check (`info exists multi($opt)`) read the array, so the same gap now reaches array.tcl and tcllib cmdline.tcl:800 (W210 'multi'). Owner: the W210 existence harvest (group 6)."
+  },
+  {
+    "key": "C199",
+    "status": "reproduced",
+    "title": "O108/O109 delete a typed `incr` whose head the module shadowed with a proc that has side effects",
+    "evidence": "2026-12-09 group 8 (found while fixing #2408, differential on base rust c15ee09e). notes/2408/group8/m1.tcl: `proc incr {args} {puts side; return 0}; proc go {} {set y 0; incr y}; go; incr z; puts done`. tclsh 8.5.19/8.6.18/9.0.5/9.1.0 print side, side, done; `tcl opt` (full profile) rewrites `go`'s body to `{; }` and drops the top-level `incr z` (O108, O109), so the rewrite prints only done (8.4: side, done). m2.tcl (`proc go {} {set y 0; incr y; return}`) loses its only output. r3.tcl/r7.tcl: the deleted `incr` was the one that redefines or aliases another procedure, so a later call prints the wrong value. Dead-store elimination takes the typed Incr statement as a store without asking whether its command_binding_site still denotes the builtin (the codegen and #2408 consumers do). Same rewrite with and without the #2408 change. Liveness/dead-store area (group 7); not fixed here."
   }
 ]
