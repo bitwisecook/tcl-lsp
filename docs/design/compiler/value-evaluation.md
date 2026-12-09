@@ -165,7 +165,7 @@ default it was not asked for.
   `char_len` is `string_char_len(s, runtime_version)`, and `int_add` widens
   past the wide boundary in both runtimes — the VM through an `i128` fast
   tier into a `BigInt`, the WASM runtime into its bignum — as C Tcl does
-  from 8.5. Through explicit arguments: `format_cmd_with_syntax(…, NumberSyntax)`,
+  from 8.5. Through explicit arguments: `format_cmd_for_release(…, TclVersion)`,
   `string_is::class_check(…, NumberSyntax)`, `index::read_with` and `read_under`,
   `index::resolve_with`, every index-reading `string` core (`index`, `range`,
   `wordstart`/`wordend`, `first`, `last`, `replace`, `insert`, the ranged case
@@ -188,7 +188,7 @@ default it was not asked for.
   (`tcl_cmd_core::regex::regsub::<AreEngine>`) and `parse_index`
   (`index::read_with` under `NumberSyntax::unanimous`) are core calls;
   `fold_format` in `commands/tcl/format_.rs` is a hand-written subset beside
-  `format_cmd_with_syntax`, `fold_is` classifies with its own code beside
+  `format_cmd_for_release`, `fold_is` classifies with its own code beside
   `string_is::class_check`, and the list folds split through a
   deliberately conservative `split_list` that bails on any backslash.
   `ConstOps` (`rust/tcl-registry/src/value_transfer/const_ops.rs`) is the
@@ -225,7 +225,7 @@ flowchart TB
     VM["impl ValueOps for Vm<br/>rust/tcl-vm/src/value_ops.rs<br/>int_add: i128 fast tier, then BigInt"]
     RT["impl ValueOps for Interp<br/>runtime/rust/src/value_ops.rs<br/>int_add: widens to a bignum"]
     CO["ConstOps<br/>byte-exact · carries the target profile<br/>int_add: 8.5+ widens, 8.4 declines; ValueError → decline"]
-    CORE["tcl-cmd-core · written once over ValueOps<br/>string::dispatch_canon · string::range<br/>binary::{format, scan} over bytes<br/>format_cmd_with_syntax(NumberSyntax)<br/>string_is::class_check · index::read_under<br/>regex::{regexp, regsub} · switch::select · list / dict"]
+    CORE["tcl-cmd-core · written once over ValueOps<br/>string::dispatch_canon · string::range<br/>binary::{format, scan} over bytes<br/>format_cmd_for_release(TclVersion)<br/>string_is::class_check · index::read_under<br/>regex::{regexp, regsub} · switch::select · list / dict"]
     VM -->|calls, passing self| CORE
     RT -->|calls, passing self| CORE
     CO -->|calls, passing self| CORE
@@ -242,7 +242,7 @@ operation's answer stands only where every release the profile can denote
 gives it — with every `ValueError` mapped to a decline. Every shipped
 direct evaluator is a core call over it: `string range` is
 `string::range(&mut ops, s, first, last)`; `format` is
-`format_cmd_with_syntax` under the profile's `NumberSyntax`; `binary
+`format_cmd_for_release` under the profile's release; `binary
 format` / `scan` are `tcl_cmd_core::binary`; the increment, append, and
 list-append updates are the value computations the runtime adapters call —
 `ValueOps::int_add`, `var::append_bytes`, `var::lappend_value` — with the
@@ -563,7 +563,7 @@ need `LIST_RENDERING`.
 | `binary::scan` (`BinaryScanSemantics` in `value_transfer/destructure.rs`) | `BINARY_FIELDS`, `BYTE_STRINGS`, `SOURCE_ENCODING` | as above; a float field's value is spelt `%.12g` on 8.4 | a field the target lacks; a float field under 8.4; a character above `U+00FF`; a format with more value fields than variables (the command raises once it reaches one with data left, and the route does not follow where the data runs out) | 1 per scanned byte, plus 1 per published byte |
 | `binary::specifiers`, `is_specifier`, `specifier_min_version`, `signedness_available` | `BINARY_FIELDS` | as above | — | 1 per format byte |
 | `binary::hex_encode` / `base64_encode` / `uu_encode` / `hex_decode` / `base64_decode` / `uu_decode` (and `DecodeError`) | `BYTE_STRINGS` | the Tcl 9 checked conversion against the 8.x low-byte truncation | a `DecodeError`; an output past the charge | 1 per byte both ways, charged first |
-| `format::format_cmd_with_syntax` (and `format_cmd`, `is_verb`, `is_available`) | `NUMERAL_GRAMMAR`, `FORMAT_VERBS`, `CHAR_MODEL` | `%b` is `bad field specifier "b"` on 8.4 and 8.5 and valid from 8.6; `%lld` is an error on 8.4 and valid from 8.5; `format %d 010` is 8 up to 8.6 and 10 from 9.0 | a verb the target lacks; a width past the charge | 1 per output byte, charged first |
+| `format::format_cmd_for_release` (and `is_verb`, `is_available`) | `NUMERAL_GRAMMAR`, `FORMAT_VERBS`, `CHAR_MODEL` | `%b` is `bad field specifier "b"` on 8.4 and 8.5 and valid from 8.6; `%lld` is an error on 8.4 and valid from 8.5; `format %d 010` is 8 up to 8.6 and 10 from 9.0 | a verb the target lacks; a width past the charge | 1 per output byte, charged first |
 | `string_is::class_check`, `resolve_class` | `STRING_CLASSES`, `NUMERAL_GRAMMAR`, `CHAR_MODEL` | `wideinteger` raises on 8.4 and exists from 8.5; `entier` raises up to 8.5 and exists from 8.6; `dict` raises up to 8.6 and exists from 9.0; `string is integer 4294967296` is 0 up to 8.6 and 1 from 9.0 | a class the target lacks; a bound the releases disagree on | 1 per input byte |
 | `regex::regexp_analysis` over `tcl_regex::cmd_core::AreEngine` (`RegexpSemantics` in `value_transfer/regex.rs`) | `REGEXP_FEATURES`, `CHAR_INDEXING`, `SOURCE_ENCODING`, `LIST_RENDERING` | index units follow the character model; ARE syntax is release-stable; `-start` is an integer on 8.4 (`010` is 8, `end` an error), an index with octal numerals on 8.5 and 8.6, a decimal index from 9.0; an `-inline` list's leading `#` is brace-quoted from 8.5 | every `PrecisionDecline`; a `-start` index that is not a plain decimal integer; `-about` evaluates through the core (`regexp -about {(?:a)}` is `0 REG_UNONPOSIX` on 8.4 to 9.1) | the pattern's length squared on a cache miss, the fuel the engine spent — every search of one call drawing on one allowance — plus 1 per capture byte |
 | `regex::regsub_analysis` (`RegsubSemantics`) | as `regexp` | `-command` is `bad switch` up to 8.6 and works from 9.0 | the `-command` form, `NoRoute(Callback)`; every `PrecisionDecline`; a `-start` index as for `regexp` | as `regexp`, the output's bound charged first, plus 1 per output byte |
@@ -1685,7 +1685,7 @@ and declines the rest.
 
 | Axis | Direct | Expression | Declared implementation | None |
 |---|---|---|---|---|
-| numeric syntax (`NumberSyntax`, the integer tower, the operator set) | supported: `NUMERAL_GRAMMAR` and `INT_TOWER` are explicit arguments through `format_cmd_with_syntax`, `class_check`, and `tcl_syntax::number::parse`; under a profile that names no release, answers where every release it can denote agrees on the operand and declines `ReleaseAmbiguous(NumeralGrammar)` or `(IntTower)` where they differ | supported: `FoldOps` already carries a `NumberSyntax`, and the `Big` rung models the bignum tower | evidence: the engine's own release, pinned by `Engine::set_release`; declines when the engine returns `Unsupported` | declines |
+| numeric syntax (`NumberSyntax`, the integer tower, the operator set) | supported: `NUMERAL_GRAMMAR` and `INT_TOWER` are explicit arguments through `format_cmd_for_release`, `class_check`, and `tcl_syntax::number::parse`; under a profile that names no release, answers where every release it can denote agrees on the operand and declines `ReleaseAmbiguous(NumeralGrammar)` or `(IntTower)` where they differ | supported: `FoldOps` already carries a `NumberSyntax`, and the `Big` rung models the bignum tower | evidence: the engine's own release, pinned by `Engine::set_release`; declines when the engine returns `Unsupported` | declines |
 | character and index model (`CHAR_MODEL`, `CHAR_INDEXING`, `INDEX_GRAMMAR`, `SOURCE_ENCODING`) | supported for counting through `StringCharacterModel::count_for` and for indices through the adapter's pre-resolution; under a profile that names no release, answers where every release it can denote agrees and declines where they differ — a supplementary character, a non-ASCII source literal, a leading-zero index | supported: an expression reads no character index; a string operand's ingress is the direct route's admission | evidence: the pinned release decides, and the host's 16 MiB value cap bounds the result | declines |
 | regexp features and limits | supported through `AreEngine` with `RegexpPrecision`, `-about` included; declines `regsub -command`, every `PrecisionDecline`, and a non-ASCII `-nocase` exact pattern (the core folds with `eq_ignore_ascii_case`) | supported only where an operand is already an exact value; the engine itself has no regexp operator | evidence: a body's `regexp` reaches the same engine and the same precision result | declines |
 | binary representation (`BINARY_FIELDS`, `BYTE_STRINGS`) | supported: `specifier_min_version` and `signedness_available` gate the field grammar, and `ConstValue` is byte-exact with `Representation` as separate evidence | declines: the expression engine has no byte-array rung | evidence: the engine's own value model; a `binary` result crosses the boundary as bytes or declines | declines |

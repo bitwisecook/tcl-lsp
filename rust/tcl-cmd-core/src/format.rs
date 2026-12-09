@@ -52,25 +52,8 @@ pub fn is_available(spec: &Spec, profile: &tcl_dialect::DialectProfile) -> bool 
     tcl_syntax::format::is_available(spec, profile)
 }
 
-/// `format formatString ?arg ...?`.
-pub fn format_cmd<O: ValueOps>(ops: &mut O, args: &[O::Value]) -> Result<O::Value, CmdError> {
-    format_cmd_with_syntax(ops, args, tcl_syntax::number::runtime_syntax())
-}
-
-/// `format` under an explicitly resolved numeral/alternate-prefix grammar.
-/// Runtime adapters use this entry point so an interpreter pinned to Tcl 8.x
-/// does not inherit Tcl 9's `0d`/`0o` alternate forms.
-pub fn format_cmd_with_syntax<O: ValueOps>(
-    ops: &mut O,
-    args: &[O::Value],
-    syntax: tcl_dialect::NumberSyntax,
-) -> Result<O::Value, CmdError> {
-    let model = ops.string_character_model();
-    format_cmd_rendering(ops, args, (syntax, model, false))
-}
-
-/// `format` as `release` renders it: its character model and numeral
-/// grammar, and 8.5's spelling of `INT64_MIN`
+/// `format formatString ?arg ...?` as `release` renders it: its character
+/// model and numeral grammar, and 8.5's spelling of `INT64_MIN`
 /// ([`tcl_dialect::TclVersion::format_garbles_wide_min`]).
 pub fn format_cmd_for_release<O: ValueOps>(
     ops: &mut O,
@@ -967,7 +950,7 @@ fn numeric_prefix(body: &str) -> (&str, &str) {
 
 #[cfg(test)]
 mod tests {
-    use tcl_dialect::NumberSyntax;
+    use tcl_dialect::TclVersion;
     use tcl_syntax::value::{ValueError, ValueOps};
 
     /// Strings as values, with `i64` integers: enough for fixed-width
@@ -1008,9 +991,9 @@ mod tests {
         }
     }
 
-    fn render(syntax: NumberSyntax, words: &[&str]) -> String {
+    fn render(release: TclVersion, words: &[&str]) -> String {
         let args: Vec<String> = words.iter().map(|&w| w.to_owned()).collect();
-        super::format_cmd_with_syntax(&mut StrOps, &args, syntax)
+        super::format_cmd_for_release(&mut StrOps, &args, release)
             .unwrap_or_else(|err| panic!("{words:?}: {err:?}"))
     }
 
@@ -1018,7 +1001,6 @@ mod tests {
     /// spelling; 8.4 and 8.6 print them (#2485, tclsh 8.4.20/8.5.19/8.6.18).
     #[test]
     fn only_8_5_formats_int64_min_through_its_integer_spelling() {
-        use tcl_dialect::TclVersion;
         let min = "-9223372036854775808";
         for (release, template, expected) in [
             (
@@ -1060,15 +1042,16 @@ mod tests {
             (&["%tu", "-1"], "18446744073709551615"),
             (&["%d", "4294967296"], "0"),
         ] {
-            assert_eq!(render(NumberSyntax::Tcl90, words), expected, "{words:?}");
+            assert_eq!(render(TclVersion::V9_0, words), expected, "{words:?}");
         }
         for (words, expected) in [
             (&["%d", "4294967296"][..], "4294967296"),
             (&["%u", "-1"], "18446744073709551615"),
             (&["%x", "-1"], "ffffffffffffffff"),
         ] {
-            assert_eq!(render(NumberSyntax::Tcl85, words), expected, "{words:?}");
-            assert_eq!(render(NumberSyntax::Tcl84, words), expected, "{words:?}");
+            for release in [TclVersion::V8_4, TclVersion::V8_5, TclVersion::V8_6] {
+                assert_eq!(render(release, words), expected, "{release:?} {words:?}");
+            }
         }
     }
 }
