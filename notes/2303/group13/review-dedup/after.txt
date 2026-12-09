@@ -1,0 +1,4 @@
+packs: []
+['tcl-lsp', 'specs', 'eda_microchip.tclspec'] {'line': 0, 'character': 0} SPECTCL command export: `export` is already a shipped command; the shipped spec wins (declare it `-override` to replac
+['tcl-lsp', 'specs', 'eda_synopsys.tclspec'] {'line': 0, 'character': 0} SPECTCL command link: `link` is already a shipped command; the shipped spec wins (declare it `-override` to replace it
+['ws', 'proj', 'main.tcl'] {'line': 1, 'character': 8} E003 Too many arguments for 'dep::hi': expected at most 0, got 1
