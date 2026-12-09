@@ -1,0 +1,19 @@
+prune: removed 0 units; 30G free
+tcl-vm exit 0
+  passed 1752 failed 0
+tcl-compiler exit 0
+  passed 10529 failed 0
+tcl-cli exit 0
+  passed 355 failed 0
+vt exit 0
+     Running `/home/user/tcl-lsp/target/debug/xtask value-transfers --check`
+value-transfers: OK (30 file(s) clean, 20 site(s) waived, 53 site(s) pinned across 26 ratcheted file(s), 6600 inventory row(s))
+prune: removed 766 units; 33G free
+== rust-check on 7e34fc9ccb
+rust-check exit 0
+real	8m9.190s
+== prep-pr
+prep-pr exit 0
+real	3m35.704s
+tree:
+GATES DONE

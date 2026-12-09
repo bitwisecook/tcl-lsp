@@ -135,3 +135,12 @@ reply https://github.com/bitwisecook/tcl-lsp/pull/2818#discussion_r4849634275,
 thread resolved. Suites with the follow-up: tcl-cmd-core 203/0, tcl-vm 1751/0,
 tcl-vm-cli 41/0, tcl-registry 1469/0, runtime 1032/0 (out_of_range_strings 3/0
 rerun after the witness change).
+
+## CI: no-tommath runtime build (2026-12-09)
+
+`runtime-rust-tests` (job 148035302037 on 1eab8a5c55) runs `make runtime-rust-test-no-tommath`,
+the runtime build without libtommath, which has no `expr`. `out_of_range_strings.rs` calls
+`expr` outside `catch`, so all three cases returned `Code::Error`. Gated the suite on
+`have_tommath` (as `tclsh_parity.rs` and `integer_argument_reads.rs` are) in 4ba00ff40c.
+Verified in wt-2485 (which merges it): `make runtime-rust-test-no-tommath` 845 passed, 0 failed,
+`out_of_range_strings` running 0 tests.

@@ -1,0 +1,1 @@
+puts $::mypkg::version

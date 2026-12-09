@@ -16,8 +16,9 @@ statement read in such a procedure, but `emit_return_phi_undef_w210` ignored the
 | a6 | a2 with `set r $msg; return $r` | empty, empty | – | – |
 | c0 | no helper: `if {$c} {set msg x}; return $msg` | `x`, `can't read "msg"` | 5:12 | 5:12 |
 
-Fix (branch `claude/group6-2576`, base rust 709c27f2): `emit_return_phi_undef_w210` returns early on
-`fu.dynamic_names.writes`, as `emit_read_before_set_diagnostics` does. a3 becomes silent, as a statement read there already
+Fix (branch `claude/group6-2576`, base rust 709c27f2): `return_read_fires_w210`, the per-read test of
+`emit_return_phi_undef_w210`, declines every read on `fu.dynamic_names.writes`, as `emit_read_before_set_diagnostics`
+does. (A first version returned early from the emitter; clippy's `too_many_lines` refused it at 103/100.) a3 becomes silent, as a statement read there already
 was; telling a3 from a0 needs the helper's written names from its argument list, which W210 tracks for no read.
 
 Red, then green (red checks out `dataflow.rs`; `red-green.txt`):

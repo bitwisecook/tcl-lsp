@@ -84,3 +84,20 @@ Lead, unverified: `codegen/emitter/bytecoded.rs::concat_cmd` and `const_fold::fo
   1752, tcl-cli 355, tcl-lsp-core 3712, tcl-spectcl 482 + the pre-existing C191 failure.
 - `cargo xtask value-transfers --check` OK; `make rust-check` and `make prep-pr` pass (the first rust-check caught
   `clippy::similar_names` on `list`/`last` in `ListRangeSemantics`; renamed `container`).
+
+## Codex P1 on PR #2877 (lrepeat allocates before the budget)
+
+Real: `value_size::charge` measures only under an embedder's value-size limit and `ConstOps` sets none, so the route
+built a count-sized list before `new_list` charged it, and looped a count with no element uncharged. tclsh
+(`lrepeat-range.tcl`): 8.6 reads the count as a C int (2147483648 -> bad count "-2147483648", 4294967296 -> too large),
+9.0/9.1 accept them; `lrepeat 1000000000000` is `<>` on 9.1, an error on 8.5 (needs a value) and 8.6.
+Fix `7e34fc9c`: the core returns the empty list at once for a count of 0 or no element; the route charges its
+elements (work) and bytes before the core, `join` its result bytes, and a count past 2147483647 declines under no
+release from 9.0. Test `value_transfers::list_builders_charge_their_result_before_building_it`: red on the old code
+under `ulimit -v 4000000` (`codex-p1-red.log`: `memory allocation of 24000000000 bytes failed`, abort), green after.
+Suites in wt-2437: tcl-cmd-core 204, tcl-registry 1471, tcl-vm 1750 (+2 needing the pinned 9.0.5 source tree under
+`tmp/`, absent from that worktree; they pass in the main worktree). Disk filled during prep-pr there; reran gates in
+the main worktree.
+Main worktree, `p1-suites-gates.txt` (--no-fail-fast, C.UTF-8): tcl-vm 1752 (all, the 9.0.5 tree present),
+tcl-compiler 10529, tcl-cli 355; vt check OK; rust-check and prep-pr pass on 7e34fc9c. Pushed 7e34fc9c to PR #2877;
+replied on Codex thread 4852154652 (reply 4852917487) and resolved it; PR body updated.
