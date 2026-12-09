@@ -157,6 +157,12 @@ const DENIED_COMMANDS: &[(&str, &str)] = &[
 #[must_use]
 pub fn denied_axis(name: &str) -> Option<&'static str> {
     let name = name.trim_start_matches("::");
+    // A compiled `expr` invokes a maths function as a command, so the removed
+    // ones reach `unknown` as tclsh's would (`proc unknown` sees
+    // `tcl::mathfunc::rand` on 8.5-9.1).
+    if DENIED_MATHFUNCS.contains(&name) {
+        return Some("randomness");
+    }
     if name.starts_with("thread::") || name.starts_with("tpool::") || name.starts_with("tsv::") {
         return Some("threading");
     }
@@ -585,21 +591,29 @@ mod tests {
         assert_eq!(failure, PackEvalFailure::Budget("command steps"));
     }
 
+    /// A compiled `expr` invokes the function as a command, so the call
+    /// reaches `unknown`, which denies it.
     #[test]
     fn rand_is_unreachable_from_expr() {
-        let (_seen, vocabulary, unknown) = capture_all();
-        let failure = run_pack_program(
-            "register [expr {rand()}]\n",
-            &vocabulary,
-            &unknown,
-            &PackEvalConfig::default(),
-        )
-        .expect_err("rand is removed");
-        assert!(
-            matches!(&failure, PackEvalFailure::Script(message)
-                if message.contains("tcl::mathfunc::rand")),
-            "{failure:?}"
-        );
+        for (call, function) in [
+            ("rand()", "tcl::mathfunc::rand"),
+            ("srand(1)", "tcl::mathfunc::srand"),
+        ] {
+            let (_seen, vocabulary, unknown) = capture_all();
+            let failure = run_pack_program(
+                &format!("register [expr {{{call}}}]\n"),
+                &vocabulary,
+                &unknown,
+                &PackEvalConfig::default(),
+            )
+            .expect_err("the function is removed");
+            assert!(
+                matches!(&failure, PackEvalFailure::Script(message)
+                    if message.contains(function)),
+                "{failure:?}"
+            );
+            assert_eq!(denied_axis(function), Some("randomness"));
+        }
     }
 
     #[test]

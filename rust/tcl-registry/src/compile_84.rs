@@ -32,6 +32,7 @@
 //! the hook its specification carries; each runtime takes the script apart
 //! with its own parser ([`Segmenter`]).
 
+use tcl_dialect::TclVersion;
 use tcl_dialect::model::SurfaceQuery;
 use tcl_runtime_api::CompileFailure;
 
@@ -118,8 +119,9 @@ pub struct Command<'s> {
 pub struct Script<'s> {
     /// The commands it parses.
     pub commands: Vec<Command<'s>>,
-    /// Where the first command it cannot parse starts, and why.
-    pub fatal: Option<(usize, String)>,
+    /// Where the first command it cannot parse starts, why, and where C's
+    /// `parsePtr->term` for it lies when the parser knows.
+    pub fatal: Option<(usize, String, Option<usize>)>,
 }
 
 /// How a runtime takes a script apart for [`compile_failure`]: its own
@@ -165,9 +167,12 @@ impl Compile<'_> {
                 return Err(failure);
             }
         }
-        if let Some((start, message)) = parsed.fatal {
+        if let Some((start, message, term)) = parsed.fatal {
             let mut failure = failure(message);
-            log(&mut failure, src, start, src.len());
+            let end = term.map_or(src.len(), |term| {
+                TclVersion::V8_4.parse_error_frame_end(term, src.len())
+            });
+            log(&mut failure, src, start, end);
             return Err(failure);
         }
         Ok(())

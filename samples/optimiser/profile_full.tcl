@@ -78,7 +78,6 @@ proc init_vars {} {
 # --- Dead code elimination (O107, O108, O109, O112, O126) ---
 
 # O109: dead store
-
 set stale 2
 puts 2
 
@@ -90,7 +89,6 @@ set unused_var [clock seconds]
 puts always
 
 # O108: aggressive DCE
-
 
 set rolling 5
 puts 5
@@ -109,14 +107,12 @@ proc format_name {first last} {
 # parameter, so the whole proc becomes a `while {1}` loop. Overlap selection
 # prefers it over the per-site O121 `tailcall` rewrite covering the same
 # range. See README.md and `tail_call_loop_conversion_o122`.
-proc factorial {n {acc 1}} {
-    while {1} {
-        if {$n <= 1} {
-            return $acc
-        }
-        lassign [list [expr {$n - 1}] [expr {$n * $acc}]] n acc
+proc factorial {n {acc 1}} {while {1} {
+    if {$n <= 1} {
+        return $acc
     }
-}
+    lassign [list [expr {$n - 1}] [expr {$n * $acc}]] n acc
+}}
 
 # O123: non-tail recursion hint (accumulator candidate)
 proc sum_list {lst} {

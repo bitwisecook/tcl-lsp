@@ -167,7 +167,7 @@ is its `kind`.
 | `InitScript` at definition | `MemberCurrentNamespace::DefinedEntity`: the class methods, named `<keyword>`; `RuntimeReceiver`: the class's init script, walked in a class-keyed scope | snit's `typeconstructor`; `TclOO`'s `initialise` |
 | `Forward`, on the instances | `methods`, kind `forward`, with its target and prepended words | a class-object forward is not recorded |
 | `StateDeclaration`, on the instances | `variables`, through the slot fold | `variable`, `private variable`; `self variable` is not an instance variable |
-| `Relation` | `superclasses` / `mixins` (the instances only) and each side's filter slot | the slot fold; itcl's `inherit` adds its list |
+| `Relation` | `superclasses` / `mixins` (the instances only) and each side's filter slot | the slot fold; itcl's `inherit` adds its list. An instance-side `mixin` write also sets `mixin_slot` to `Written`: the metaclass-installed mixin (`oo::configurable`'s support mixin) may be gone, so a written `configure` may run before the generated accessor |
 | `Retraction` / `Visibility` | the named members of the row's side | `deletemethod`, `renamemethod`, `export`, `unexport` |
 | `Configuration`, flag-keyed | `properties` | `property`, until its 9.0 accessors are `Callable` rows of their own |
 | `Configuration` | nothing | the wrappers themselves, `definitionnamespace`, snit's `delegate` / `expose` |

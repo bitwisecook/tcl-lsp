@@ -380,6 +380,13 @@ export const DIAGNOSTICS: DiagnosticDef[] = [
     defaultEnabled: true,
   },
   {
+    code: "W153",
+    section: "warning",
+    description:
+      "A `# tcl-lsp:` stub declaration is written outside a `stubs-begin` / `stubs-end` block, so it declares nothing.",
+    defaultEnabled: true,
+  },
+  {
     code: "W200",
     section: "warning",
     description:
