@@ -205,6 +205,23 @@ proc f {s} {
 Without the `set a before` line first, `$a` is still flagged: a no-match
 preserves whatever was there, and an unset variable stays unset.
 
+## A `dict with` or `dict update` body sees the keys the dictionary holds then
+
+`dict with d {…}` sets a variable for each key `d` holds when the command
+runs, and `dict update` sets each variable whose key `d` holds then. A
+`dict unset` or `dict set` before the command counts:
+
+```tcl
+proc f {} {
+    set d {a 1}
+    dict unset d a
+    dict with d {puts $a}    ;# flagged — d no longer holds a
+}
+```
+
+When the analyser cannot tell what the dictionary holds, such as a
+dictionary passed in as an argument, reads in the body are not flagged.
+
 ## Computed variable names silence the check
 
 Tcl can compute a variable's *name* at run time:
