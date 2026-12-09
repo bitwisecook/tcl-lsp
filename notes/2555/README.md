@@ -101,3 +101,5 @@ still read by spelling there, as every nested word taint already is; not widened
   major issues. The review thread is answered and resolved; the PR body lists the review fix.
 - The df1e6157 run's lsp-e2e / test-ext / rust-tests / pr-gate failures are cancelled partitions (superseded by the
   later pushes), not test failures. cargo-deny waits on #2821 (C170).
+
+2026-12-09 03:1x: #2821 (serde off the yanked 1.0.229) merged into rust at 03:08Z; merged rust c15ee09e into the PR branch (no rebase), PR #2812 head f4c9a973.

@@ -36,3 +36,5 @@ Tests `compiler_check_memo_reads_taints_with_their_own_unit` (lsp-db) and e2e
   passed (7m38s), `make prep-pr` passed (3m33s), clean tree.
 - tclsh 8.4–9.1: `argc` is 3, a strict integer, for three words (`argc-oracle.log`).
 - Pushed `claude/group10-2243` at 180596cc (base rust a44291bb); PR #2847 into rust.
+
+2026-12-09 03:1x: #2821 (serde off the yanked 1.0.229) merged into rust at 03:08Z; merged rust c15ee09e into the PR branch (no rebase), PR #2847 head 2bbad273.
