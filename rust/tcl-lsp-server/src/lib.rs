@@ -9550,6 +9550,9 @@ struct ConsumerScan {
     /// head against the whole program.
     workspace_classes: Arc<std::collections::HashSet<String>>,
     workspace_commands: Arc<std::collections::HashSet<String>>,
+    /// `(class, word)` where the workspace class's own object answers the
+    /// manufacturer `word`, so `[class word]` makes no instance of it.
+    workspace_answered: Arc<std::collections::HashSet<(String, String)>>,
 }
 
 /// The document-local inputs [`family_spans_in_document`] scans one document
@@ -16572,14 +16575,18 @@ impl Backend {
         };
         consumer_uris.sort();
         consumer_uris.dedup();
-        let (workspace_classes, workspace_commands) = if consumer_uris.is_empty() {
-            (Arc::default(), Arc::default())
-        } else {
-            (
-                Arc::new(index.all_class_qnames()),
-                index.workspace_command_names(),
-            )
-        };
+        let (workspace_classes, workspace_commands, workspace_answered) =
+            if consumer_uris.is_empty() {
+                (Arc::default(), Arc::default(), Arc::default())
+            } else {
+                (
+                    Arc::new(index.all_class_qnames()),
+                    index.workspace_command_names(),
+                    Arc::new(index.classes_answering_manufacturers(|word| {
+                        tcl_registry::default_registry().is_manufacturer_method(word)
+                    })),
+                )
+            };
         drop(index);
         Some(ConsumerScan {
             family,
@@ -16588,6 +16595,7 @@ impl Backend {
             classmethod_cmd_names,
             workspace_classes,
             workspace_commands,
+            workspace_answered,
         })
     }
 
@@ -16615,6 +16623,7 @@ impl Backend {
         let classmethod_cmd_names = plan.classmethod_cmd_names.clone();
         let workspace_classes = Arc::clone(&plan.workspace_classes);
         let workspace_commands = Arc::clone(&plan.workspace_commands);
+        let workspace_answered = Arc::clone(&plan.workspace_answered);
         let spans: Vec<tcl_lexer::Span> = crate::rt::spawn_blocking(move || {
             // Resolved once for the whole closure rather than per class in the
             // family — the profile is a pure function of `dialect`.
@@ -16627,9 +16636,17 @@ impl Backend {
                     &analysis,
                     (cq, &method_owned, is_classmethod),
                     &classmethod_cmd_names,
-                    &|candidate| {
+                    &|candidate, word| {
                         if workspace_classes.contains(candidate) {
-                            Some(core_definition::WorkspaceCommand::Class)
+                            Some(
+                                if workspace_answered
+                                    .contains(&(candidate.to_owned(), word.to_owned()))
+                                {
+                                    core_definition::WorkspaceCommand::Other
+                                } else {
+                                    core_definition::WorkspaceCommand::Class
+                                },
+                            )
                         } else {
                             workspace_commands
                                 .contains(candidate.trim_start_matches("::"))

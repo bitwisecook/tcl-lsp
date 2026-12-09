@@ -5747,7 +5747,7 @@ impl Analyser {
         meta.factory
             .as_ref()
             .is_some_and(|f| f.unknown_binds_instance)
-            && !self.metaclass_chain_declares_method(meta, word)
+            && !self.result.metaclass_chain_declares_method(meta, word)
     }
 
     /// [`super::AnalysisResult::class_manufacturer_method`] against this
@@ -5887,38 +5887,6 @@ impl Analyser {
     /// [`super::AnalysisResult::metaclass_def`].
     pub(super) fn metaclass_def(&self, class_q: &str) -> Option<&super::types::ClassDef> {
         self.result.metaclass_def(class_q)
-    }
-
-    /// Whether `method` is declared as an instance method anywhere in
-    /// `meta`'s own superclass chain — the members a **class command**
-    /// dispatch really finds, because a class is an instance of its
-    /// metaclass.
-    ///
-    /// Bounded by the recorded class count: every class is visited once.
-    fn metaclass_chain_declares_method(&self, meta: &super::types::ClassDef, method: &str) -> bool {
-        let tail_index = super::class_hierarchy::build_tail_index(self.result.all_classes.keys());
-        let mut visited: std::collections::HashSet<String> = std::collections::HashSet::new();
-        let mut queue: Vec<&super::types::ClassDef> = vec![meta];
-        while let Some(class) = queue.pop() {
-            if !visited.insert(class.qualified_name.clone()) {
-                continue;
-            }
-            if class.methods.contains_key(method) {
-                return true;
-            }
-            for parent in &class.superclasses {
-                if let Some(resolved) = super::class_hierarchy::resolve_class_name(
-                    parent,
-                    &class.qualified_name,
-                    |candidate| self.result.all_classes.contains_key(candidate),
-                    &tail_index,
-                ) && let Some(def) = self.result.all_classes.get(&resolved)
-                {
-                    queue.push(def);
-                }
-            }
-        }
-        false
     }
 
     /// When a `set VAR [... new|create ...]` constructor call's class head

@@ -5217,6 +5217,53 @@ impl WorkspaceIndex {
             .contains(qualified_name.trim_start_matches("::"))
     }
 
+    /// Whether a method on class `class_q`'s own object may answer `word`
+    /// before the family's manufacturer: a class-side method of that name
+    /// (an own `self method`, an inherited `classmethod`), or an instance
+    /// method of a workspace metaclass. The index records no class-side
+    /// mixins or filters, so those go unseen here.
+    #[must_use]
+    pub fn class_object_may_answer(&self, class_q: &str, word: &str) -> bool {
+        if !self
+            .class_method_dispatch_chain(class_q, word, MethodAccess::Internal)
+            .is_empty()
+        {
+            return true;
+        }
+        self.classes_named(class_q).iter().any(|class| {
+            self.classes_named(&class.metaclass).iter().any(|meta| {
+                !self
+                    .method_dispatch_chain(&meta.qualified_name, word, MethodAccess::Internal)
+                    .is_empty()
+            })
+        })
+    }
+
+    /// `(class, word)` for every workspace class whose own object may answer
+    /// a manufacturer `word` ([`Self::class_object_may_answer`]). Empty, at
+    /// the cost of one pass over the method names, unless some class declares
+    /// a method named like a manufacturer.
+    #[must_use]
+    pub fn classes_answering_manufacturers(
+        &self,
+        is_manufacturer: impl Fn(&str) -> bool,
+    ) -> HashSet<(String, String)> {
+        let words: std::collections::BTreeSet<&str> = self
+            .classes()
+            .flat_map(|class| class.methods.iter())
+            .map(|method| method.name.as_str())
+            .filter(|word| is_manufacturer(word))
+            .collect();
+        self.classes()
+            .flat_map(|class| {
+                words
+                    .iter()
+                    .filter(|word| self.class_object_may_answer(&class.qualified_name, word))
+                    .map(|word| (class.qualified_name.clone(), (*word).to_owned()))
+            })
+            .collect()
+    }
+
     /// The `::`-stripped names [`Self::workspace_command_exists`] answers for,
     /// as one shared view a caller can hand to a worker thread.
     #[must_use]

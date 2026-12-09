@@ -1646,16 +1646,19 @@ pub(crate) fn constructed_instance_class<'a>(
 /// written class head resolves as Tcl's own lookup would across files.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum WorkspaceCommand {
-    /// A class.
+    /// A class whose own object does not answer the manufacturer word first.
     Class,
     /// Any other command — a proc, or a name an import, alias or rename
-    /// introduces — which shadows a class further down the lookup.
+    /// introduces — which shadows a class further down the lookup. A class
+    /// whose class-side method answers the word is one too: the call runs
+    /// that method, not the manufacturer.
     Other,
 }
 
-/// What the other workspace files define under a qualified command name, or
-/// `None` when no other file defines it.
-pub type WorkspaceCommands<'a> = &'a dyn Fn(&str) -> Option<WorkspaceCommand>;
+/// What the other workspace files define under a qualified command name, as
+/// seen by a call of the given manufacturer word, or `None` when no other
+/// file defines it.
+pub type WorkspaceCommands<'a> = &'a dyn Fn(&str, &str) -> Option<WorkspaceCommand>;
 
 /// The class a constructor substitution `receiver` makes at `offset`.
 ///
@@ -1670,10 +1673,11 @@ pub type WorkspaceCommands<'a> = &'a dyn Fn(&str) -> Option<WorkspaceCommand>;
 /// class.
 ///
 /// For a class this document records, the word must be a manufacturer of its
-/// definer family that external dispatch reaches
-/// ([`AnalysisResult::class_manufacturer_method`]).  A workspace class's
-/// family is unknown here, so — as the analyser types `set v [C new]` for
-/// one — any registry manufacturer word counts.  Registry data throughout;
+/// definer family that external dispatch reaches and the class object does
+/// not answer itself ([`AnalysisResult::class_manufacturer_method`]).  A
+/// workspace class's family is unknown here, so — as the analyser types
+/// `set v [C new]` for one — any registry manufacturer word counts, unless
+/// `workspace` reports a class-side method of that name.  Registry data throughout;
 /// a dynamic head, a non-manufacturer word or an unexported manufacturer is
 /// `None`.
 pub(crate) fn constructed_class_among(
@@ -1702,23 +1706,25 @@ pub(crate) fn constructed_class_among(
             || analysis.all_procs.contains_key(candidate)
             || aliases.contains_key(candidate)
     };
+    let word = words.first()?;
     let mut candidates =
         tcl_syntax::naming::command_resolution_candidates(&ns, path, &command).into_iter();
     let found = match workspace {
         None => candidates
             .next()
             .filter(|candidate| is_local_command(candidate))?,
-        Some(other_files) => candidates
-            .find(|candidate| is_local_command(candidate) || other_files(candidate).is_some())?,
+        Some(other_files) => candidates.find(|candidate| {
+            is_local_command(candidate) || other_files(candidate, word).is_some()
+        })?,
     };
     let class_q = aliases.get(&found).cloned().unwrap_or(found);
     let is_class = is_local_class(&class_q)
-        || workspace
-            .is_some_and(|other_files| other_files(&class_q) == Some(WorkspaceCommand::Class));
+        || workspace.is_some_and(|other_files| {
+            other_files(&class_q, word) == Some(WorkspaceCommand::Class)
+        });
     if !is_class {
         return None;
     }
-    let word = words.first()?;
     let registry =
         crate::registry_for_dialect_profile(crate::profile_for_dialect(&analysis.dialect));
     let constructs = if is_local_class(&class_q) {
@@ -2035,11 +2041,13 @@ pub(crate) fn workspace_constructed_class(
     offset: u32,
 ) -> Option<String> {
     let index = workspace.index;
-    let kind = |candidate: &str| {
+    let kind = |candidate: &str, word: &str| {
         if index.classes_named(candidate).is_empty() {
             index
                 .workspace_command_exists(candidate)
                 .then_some(WorkspaceCommand::Other)
+        } else if index.class_object_may_answer(candidate, word) {
+            Some(WorkspaceCommand::Other)
         } else {
             Some(WorkspaceCommand::Class)
         }

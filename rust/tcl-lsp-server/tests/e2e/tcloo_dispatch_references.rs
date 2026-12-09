@@ -442,3 +442,89 @@ fn mixed_document_constructor_substitution_follows_the_program_2596() {
         XF_OTHER_KID_SRC.replace("greet", "hello")
     );
 }
+
+const SELF_NEW_SRC: &str = "oo::class create Actual { method greet {} { return a } }\noo::class create Kid {\n    self method new {} { return [Actual new] }\n    method greet {} { return k }\n}\nputs [[Kid new] greet]\n";
+
+const OBJDEFINE_NEW_SRC: &str = "oo::class create Actual { method greet {} { return a } }\noo::class create Kid {\n    method greet {} { return k }\n}\noo::objdefine Kid method new {} { return [Actual new] }\nputs [[Kid new] greet]\n";
+
+const META_NEW_SRC: &str = "oo::class create Actual { method greet {} { return a } }\noo::class create Meta {\n    superclass oo::class\n    method new {} { return [Actual new] }\n}\nMeta create Kid {\n    method greet {} { return k }\n}\nputs [[Kid new] greet]\n";
+
+const MIXIN_NEW_SRC: &str = "oo::class create Actual { method greet {} { return a } }\noo::class create M { method new {} { return [Actual new] } }\noo::class create Kid {\n    self mixin M\n    method greet {} { return k }\n}\nputs [[Kid new] greet]\n";
+
+const FILTER_NEW_SRC: &str = "oo::class create Actual { method greet {} { return a } }\noo::class create Kid {\n    self {\n        method swap args { return [Actual new] }\n        filter swap\n    }\n    method greet {} { return k }\n}\nputs [[Kid new] greet]\n";
+
+const INHERITED_NEW_SRC: &str = "oo::class create Actual { method greet {} { return a } }\noo::class create Base {\n    self method new {} { return [Actual new] }\n    method greet {} { return b }\n}\noo::class create Kid {\n    superclass Base\n    method greet {} { return k }\n}\nputs [[Kid new] greet]\n";
+
+const SELF_CREATE_SRC: &str = "oo::class create Actual { method greet {} { return a } }\noo::class create Kid {\n    self method create {name} { return [Actual new] }\n    method greet {} { return k }\n}\nputs [[Kid create x] greet]\nputs [[Kid new] greet]\n";
+
+const XF_SELF_NEW_CLASS_SRC: &str = "oo::class create Actual { method greet {} { return a } }\noo::class create Kid {\n    self method new {} { return [Actual new] }\n    method greet {} { return k }\n}\n";
+
+/// A class object that answers the manufacturer word itself — a `self
+/// method new`, `oo::objdefine Kid method new`, a metaclass `method new`, a
+/// class-side mixin or a class-side filter — makes `[Kid new]` run that
+/// method, so the call constructs no `Kid`. tclsh 8.6.18, 9.0.5 and 9.1.0
+/// print `a` for each program: the call reaches `Actual::greet`.
+#[test]
+fn class_side_manufacturer_overrides_construct_nothing_2596() {
+    for (src, greet_line, call_line) in [
+        (SELF_NEW_SRC, 3, 5),
+        (OBJDEFINE_NEW_SRC, 2, 5),
+        (META_NEW_SRC, 6, 8),
+        (MIXIN_NEW_SRC, 4, 6),
+        (FILTER_NEW_SRC, 6, 8),
+    ] {
+        let mut lsp = Lsp::tcl();
+        let uri = unique_uri("tcl");
+        lsp.open_ready(&uri, src);
+        assert_eq!(
+            sites(&lsp.references(&uri, greet_line, 11, false)),
+            Sites::new(),
+            "{src}"
+        );
+        assert_ne!(
+            sites(&lsp.definition(&uri, call_line, 17)),
+            at(&uri, &[(i64::from(greet_line), 11)]),
+            "{src}"
+        );
+    }
+}
+
+/// Controls: a `self method new` on a superclass is not inherited, and a
+/// `self method create` leaves `new` alone. tclsh prints `k` and `a k`.
+#[test]
+fn class_side_manufacturer_override_controls_2596() {
+    let mut lsp = Lsp::tcl();
+    let inherited = unique_uri("tcl");
+    lsp.open_ready(&inherited, INHERITED_NEW_SRC);
+    assert_eq!(
+        sites(&lsp.references(&inherited, 7, 11, false)),
+        at(&inherited, &[(9, 16)])
+    );
+    let mut lsp = Lsp::tcl();
+    let create = unique_uri("tcl");
+    lsp.open_ready(&create, SELF_CREATE_SRC);
+    assert_eq!(
+        sites(&lsp.references(&create, 3, 11, false)),
+        at(&create, &[(6, 16)])
+    );
+}
+
+const XF_SELF_NEW_CONSUMER_SRC: &str = "puts [[Kid new] greet]\n";
+
+/// The same override seen from a pure consumer: the class file publishes
+/// its class-side `new`, so the consumer's `[Kid new] greet` is not
+/// `Kid::greet`'s.
+#[test]
+fn consumer_class_side_manufacturer_override_constructs_nothing_2596() {
+    let mut lsp = Lsp::tcl();
+    let a = unique_uri("tcl");
+    let b = unique_uri("tcl");
+    lsp.open_ready(&a, XF_SELF_NEW_CLASS_SRC);
+    lsp.open_ready(&b, XF_SELF_NEW_CONSUMER_SRC);
+    assert_eq!(sites(&lsp.references(&a, 3, 11, false)), Sites::new());
+    let edits = rename_edits(&lsp.rename(&a, 3, 11, "hello"));
+    assert_eq!(
+        apply_edits(XF_SELF_NEW_CONSUMER_SRC, &edits, &b),
+        XF_SELF_NEW_CONSUMER_SRC
+    );
+}
