@@ -75,3 +75,5 @@ touches no expr code) folds `expr {! 1 starts_with ""}` and `expr {not 1 starts_
 One product commit: `rust/tcl-irule-test/tcl/expr_ops.tcl`, `rust/tcl-irule-test/src/live.rs`,
 `docs/design/f5/bigip-irule-parser-measurements.md` §4a. `cargo test -p f5-cli` (same `LiveSession`): 196 passed / 0
 failed on the earlier base 0f9271d8 + the same change.
+
+Exact-head review: Codex summary comment 7537038008 on 5aa04f3 — "Completed", `has_any_findings: false` (2026-12-09T01:27Z).
