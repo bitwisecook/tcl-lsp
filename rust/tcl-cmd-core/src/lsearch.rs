@@ -143,6 +143,12 @@ const OPTIONS_8_5: OptionTable<'static> = OptionTable::abbreviating("option", &O
 const OPTIONS_8_6: OptionTable<'static> = OptionTable::abbreviating("option", &OPT_NAMES_8_6);
 const OPTIONS: OptionTable<'static> = OptionTable::abbreviating("option", &OPT_NAMES);
 
+/// The option names `lsearch` accepts under `release`, in C's table order.
+#[must_use]
+pub fn option_names(release: TclVersion) -> &'static [&'static str] {
+    options(release).names()
+}
+
 /// The `lsearch` option table for `release`.
 fn options(release: TclVersion) -> &'static OptionTable<'static> {
     if release < TclVersion::V8_5 {
@@ -274,10 +280,10 @@ pub fn lsearch<O: ValueOps, E: RegexEngine>(
     };
     // Options occupy everything before the trailing `list pattern`.
     let last_opt = n - 2; // first non-option index
+    let table = options(version);
     let mut i = 0;
     while i < last_opt {
         let opt = ops.as_bytes(&args[i]);
-        let table = options(version);
         match table.names()[table.index_of(&opt).map_err(LsearchError::msg)?] {
             "-all" => o.all = true,
             "-ascii" => o.dtype = SortMode::Ascii,

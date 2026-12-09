@@ -92,6 +92,12 @@ const OPTIONS_8_4: OptionTable<'static> = OptionTable::abbreviating("option", &O
 const OPTIONS_8_5: OptionTable<'static> = OptionTable::abbreviating("option", &OPT_NAMES_8_5);
 const OPTIONS: OptionTable<'static> = OptionTable::abbreviating("option", &OPT_NAMES);
 
+/// The option names `lsort` accepts under `release`, in C's table order.
+#[must_use]
+pub fn option_names(release: TclVersion) -> &'static [&'static str] {
+    options(release).names()
+}
+
 /// The `lsort` option table for `release`.
 fn options(release: TclVersion) -> &'static OptionTable<'static> {
     if release < TclVersion::V8_5 {
@@ -205,10 +211,10 @@ pub fn prepare<O: ValueOps>(
     let mut cmd_prefix: Option<O::Value> = None;
 
     let last = args.len() - 1; // the list
+    let table = options(release);
     let mut i = 0;
     while i < last {
         let opt = ops.as_bytes(&args[i]);
-        let table = options(release);
         match table.names()[table.index_of(&opt).map_err(LsortError::msg)?] {
             "-ascii" => mode = SortMode::Ascii,
             "-dictionary" => mode = SortMode::Dictionary,

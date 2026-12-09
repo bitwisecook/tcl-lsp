@@ -170,6 +170,7 @@
 3	tcl-lsp-db::interned_gc	test	tcl-lsp-db	interned_gc
 3	tcl-pkg::manifest_env_drift	test	tcl-pkg	manifest_env_drift
 3	tcl-registry::bigip_display_kinds	test	tcl-registry	bigip_display_kinds
+3	tcl-registry::cmd_core_option_tables	test	tcl-registry	cmd_core_option_tables
 3	tcl-registry::detect_dialect	test	tcl-registry	detect_dialect
 3	tcl-registry::registry_commands	test	tcl-registry	registry_commands
 3	tcl-runtime-api	lib	tcl-runtime-api	tcl_runtime_api
