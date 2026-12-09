@@ -2458,6 +2458,52 @@ fn opt_writes_no_literal_for_int64_min_where_the_release_prints_minus_eight() {
     }
 }
 
+/// The one-word `set y` reads `y`, so the store feeding it is live (#2264):
+/// `proc p {} { set y 5; set y }` returns 5 under tclsh 8.4 to 9.1, and `tcl
+/// opt` keeps `set y 5` rather than leaving a getter that raises. `tcl diag`
+/// draws no W211 on that store, and W210 on a getter nothing set.
+#[test]
+fn opt_keeps_the_store_a_one_word_set_reads() {
+    let programs = [
+        ("proc p {} { set y 5; set y }\nputs [p]\n", "5\n"),
+        (
+            "proc p {} { set y 5; set y; return ok }\nputs [p]\n",
+            "ok\n",
+        ),
+        ("proc p {} { set {$x} 5; set {$x} }\nputs [p]\n", "5\n"),
+        ("proc p {} { set y 5; ::set y }\nputs [p]\n", "5\n"),
+        ("proc p {} { set y 5; if {1} { set y } }\nputs [p]\n", "5\n"),
+        ("proc p {} { set y 5; incr y }\nputs [p]\n", "6\n"),
+        ("proc p {n} { set y 5; set $n }\nputs [p y]\n", "5\n"),
+    ];
+    for (series, tclsh) in tclshs_from("8.4") {
+        for (source, printed) in programs {
+            assert_eq!(
+                run_tclsh(&tclsh, source),
+                Some((true, printed.to_owned())),
+                "tclsh{series}:\n{source}"
+            );
+            rewrite_behaves_alike(source, series, &tclsh);
+        }
+        let dialect = format!("tcl{series}");
+        let found = diagnostics_at(programs[0].0, &dialect, &[]);
+        assert!(
+            !found.iter().any(|(_, _, code)| code == "W211"),
+            "{dialect}: {found:?}"
+        );
+        let unused = diagnostics_at("proc q {} { set unused 5; return ok }\n", &dialect, &[]);
+        assert!(
+            unused.iter().any(|(_, _, code)| code == "W211"),
+            "{dialect}: {unused:?}"
+        );
+        let missing = diagnostics_at("proc p {} { set missing }\n", &dialect, &[]);
+        assert!(
+            missing.iter().any(|(_, _, code)| code == "W210"),
+            "{dialect}: {missing:?}"
+        );
+    }
+}
+
 /// 8.5's `format %d` takes its digits from that same spelling, so the folder
 /// writes `-8` for a literal `INT64_MIN` there and the digits elsewhere
 /// (#2485).
