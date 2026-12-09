@@ -44,3 +44,12 @@ by O103 folding past the raising `lindex`, which #2390 (PR #2825) fixes.
 
 Observation (group 6, not changed here): W210 still reports `return $x` after a frozen loop that sets `x`
 (`w1.tcl`, `w2.tcl`) as read before set, before and after.
+
+## Gates (efb33bc1)
+
+- `TCL_LSP_REQUIRE_TCLSH=all cargo test -p tcl-compiler --no-fail-fast` — EXIT 0, 10527 passed, 0 failed (`2386-compiler-summary.log`)
+- `TCL_LSP_REQUIRE_TCLSH=all cargo test -p tcl-cli --no-fail-fast` — EXIT 0, 351 passed, 0 failed (`2386-cli-summary.log`)
+- `make rust-check` — EXIT 0 (`rust-check.log`)
+- `make prep-pr` — EXIT 0 (`prep-pr-tail.log`)
+
+PR [#2850](https://github.com/bitwisecook/tcl-lsp/pull/2850) into `rust` (head efb33bc1, base 19214ec9; `rust` 709c27f2 adds no change to the touched files). Body: `pr-body.md`.

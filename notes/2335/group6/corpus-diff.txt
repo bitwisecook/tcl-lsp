@@ -1,0 +1,10 @@
+== tmp/tcllib-2.0/modules/mkdoc/mkdoc.tcl
+1c1
+< W210 401 Variable 'code' is read before it is set
+---
+> 
+== tmp/tk8.6.18/library/demos/states.tcl
+1c1
+< W210 25 Variable 'just' is read before it is set
+---
+> 
