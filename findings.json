@@ -211,9 +211,9 @@
   },
   {
     "key": "C18",
-    "status": "reproduced",
+    "status": "PR open",
     "title": "O122 ignores a non-tail call when its bracket opens on the previous line",
-    "evidence": "The #2118 exact shape emits O121. Putting a newline immediately after the opening bracket of the non-tail expr substitution produces O122. The CLI rewrite still prints 13 and 5 on Tcl 8.6 and 9.0. O122 has an independent byte scanner that ignores this whitespace; the existing shared call-site walk recognises the call."
+    "evidence": "The #2118 exact shape emits O121. Putting a newline immediately after the opening bracket of the non-tail expr substitution produces O122. The CLI rewrite still prints 13 and 5 on Tcl 8.6 and 9.0. O122 has an independent byte scanner that ignores this whitespace; the existing shared call-site walk recognises the call. 2026-12-09 group 8: fixed by PR #2866 (#2118)."
   },
   {
     "key": "P19",
@@ -229,9 +229,9 @@
   },
   {
     "key": "C19",
-    "status": "reproduced",
+    "status": "PR open",
     "title": "O122 changes multiline string values when indenting a new loop",
-    "evidence": "The #2118 pure tail-recursion control appends a braced multiline value. The CLI rewrite adds spaces before second inside that value, changing stdout on Tcl 8.6 and 9.0. Preserve literal payload bytes in the shared optimiser and verify the applied transformation."
+    "evidence": "The #2118 pure tail-recursion control appends a braced multiline value. The CLI rewrite adds spaces before second inside that value, changing stdout on Tcl 8.6 and 9.0. Preserve literal payload bytes in the shared optimiser and verify the applied transformation. 2026-12-09 group 8: fixed by PR #2866 (#2118)."
   },
   {
     "key": "C20",
