@@ -2194,7 +2194,7 @@ fn a_nested_index_reads_only_what_the_substitution_sees() {
 /// value the lattice's route gives that call, on its own line or nested in
 /// another (#2438). A command with no declared route (`string repeat`,
 /// `lindex`) proves nothing, and neither does one a procedure of the file
-/// may shadow.
+/// may shadow or the document declares for itself, however deep the call.
 #[test]
 fn a_substituted_container_is_read_as_its_route_evaluates_it() {
     let repro = "lindex [list a b c] 9\nputs [lindex [list a b c] 9]\n\
@@ -2208,11 +2208,17 @@ fn a_substituted_container_is_read_as_its_route_evaluates_it() {
         .collect();
     // 1:21 and 2:27, the two `9`s.
     assert_eq!(at, [20, 48], "{repro}");
-    let rows: [(&str, DiagCode, &[&str]); 7] = [
+    let stub = "# tcl-lsp: stubs-begin\n# tcl-lsp: stub split {args}\n# tcl-lsp: stubs-end\n";
+    let stubbed = |src: &str| format!("{stub}{src}");
+    let nested = "string index [format %s [split abc ,]] 9\n";
+    let rows: [(&str, DiagCode, &[&str]); 10] = [
         ("lrange [list a b c] 5 end\n", DiagCode::W230, &["5 end"]),
         ("lindex [split a,b,c ,] 9\n", DiagCode::W230, &["9"]),
         ("set x [lindex [split a,b,c ,] 9]\n", DiagCode::W230, &["9"]),
         ("string index [format %s abc] 9\n", DiagCode::W232, &["9"]),
+        (nested, DiagCode::W232, &["9"]),
+        (&stubbed("lindex [split a,b,c ,] 9\n"), DiagCode::W230, &[]),
+        (&stubbed(nested), DiagCode::W232, &[]),
         (repro, DiagCode::W232, &[]),
         ("string index [lindex {abc} 0] 9\n", DiagCode::W232, &[]),
         (
