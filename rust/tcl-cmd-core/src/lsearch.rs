@@ -57,29 +57,66 @@ use crate::prefix::OptionTable;
 use crate::regex::{RegexEngine, RegexFlags, decode_utf8};
 use crate::sort::{self, SortMode};
 
-// C's `options[]` in `Tcl_LsearchObjCmd` (`tclCmdIL.c`), resolved with
-// abbreviations allowed (flags 0), so `lsearch -exa …`/`lsearch -inl …` work
-// like tclsh and a shared prefix (`-in`, `-no`, the empty word) is an
-// ambiguous option.
-const OPT_ALL: usize = 0;
-const OPT_ASCII: usize = 1;
-const OPT_BISECT: usize = 2;
-const OPT_DECREASING: usize = 3;
-const OPT_DICTIONARY: usize = 4;
-const OPT_EXACT: usize = 5;
-const OPT_GLOB: usize = 6;
-const OPT_INCREASING: usize = 7;
-const OPT_INDEX: usize = 8;
-const OPT_INLINE: usize = 9;
-const OPT_INTEGER: usize = 10;
-const OPT_NOCASE: usize = 11;
-const OPT_NOT: usize = 12;
-const OPT_REAL: usize = 13;
-const OPT_REGEXP: usize = 14;
-const OPT_SORTED: usize = 15;
-const OPT_START: usize = 16;
-const OPT_STRIDE: usize = 17;
-const OPT_SUBINDICES: usize = 18;
+// C's `options[]` in `Tcl_LsearchObjCmd` (`tclCmdIL.c`) for each release,
+// resolved with abbreviations allowed (flags 0), so `lsearch -exa …`/`lsearch
+// -inl …` work like tclsh and a shared prefix (`-in`, `-no`, the empty word)
+// is an ambiguous option. `-index`, `-nocase` and `-subindices` arrive in 8.5,
+// `-bisect` in 8.6 and `-stride` in 9.0.
+const OPT_NAMES_8_4: [&str; 14] = [
+    "-all",
+    "-ascii",
+    "-decreasing",
+    "-dictionary",
+    "-exact",
+    "-glob",
+    "-increasing",
+    "-inline",
+    "-integer",
+    "-not",
+    "-real",
+    "-regexp",
+    "-sorted",
+    "-start",
+];
+const OPT_NAMES_8_5: [&str; 17] = [
+    "-all",
+    "-ascii",
+    "-decreasing",
+    "-dictionary",
+    "-exact",
+    "-glob",
+    "-increasing",
+    "-index",
+    "-inline",
+    "-integer",
+    "-nocase",
+    "-not",
+    "-real",
+    "-regexp",
+    "-sorted",
+    "-start",
+    "-subindices",
+];
+const OPT_NAMES_8_6: [&str; 18] = [
+    "-all",
+    "-ascii",
+    "-bisect",
+    "-decreasing",
+    "-dictionary",
+    "-exact",
+    "-glob",
+    "-increasing",
+    "-index",
+    "-inline",
+    "-integer",
+    "-nocase",
+    "-not",
+    "-real",
+    "-regexp",
+    "-sorted",
+    "-start",
+    "-subindices",
+];
 const OPT_NAMES: [&str; 19] = [
     "-all",
     "-ascii",
@@ -101,7 +138,29 @@ const OPT_NAMES: [&str; 19] = [
     "-stride",
     "-subindices",
 ];
+const OPTIONS_8_4: OptionTable<'static> = OptionTable::abbreviating("option", &OPT_NAMES_8_4);
+const OPTIONS_8_5: OptionTable<'static> = OptionTable::abbreviating("option", &OPT_NAMES_8_5);
+const OPTIONS_8_6: OptionTable<'static> = OptionTable::abbreviating("option", &OPT_NAMES_8_6);
 const OPTIONS: OptionTable<'static> = OptionTable::abbreviating("option", &OPT_NAMES);
+
+/// The option names `lsearch` accepts under `release`, in C's table order.
+#[must_use]
+pub fn option_names(release: TclVersion) -> &'static [&'static str] {
+    options(release).names()
+}
+
+/// The `lsearch` option table for `release`.
+fn options(release: TclVersion) -> &'static OptionTable<'static> {
+    if release < TclVersion::V8_5 {
+        &OPTIONS_8_4
+    } else if release < TclVersion::V8_6 {
+        &OPTIONS_8_5
+    } else if release < TclVersion::V9_0 {
+        &OPTIONS_8_6
+    } else {
+        &OPTIONS
+    }
+}
 
 /// The match mode (`-exact`/`-glob`/`-regexp`/`-sorted`).
 #[derive(Clone, Copy, PartialEq)]
@@ -221,37 +280,38 @@ pub fn lsearch<O: ValueOps, E: RegexEngine>(
     };
     // Options occupy everything before the trailing `list pattern`.
     let last_opt = n - 2; // first non-option index
+    let table = options(version);
     let mut i = 0;
     while i < last_opt {
         let opt = ops.as_bytes(&args[i]);
-        match OPTIONS.index_of(&opt).map_err(LsearchError::msg)? {
-            OPT_ALL => o.all = true,
-            OPT_ASCII => o.dtype = SortMode::Ascii,
-            OPT_DICTIONARY => o.dtype = SortMode::Dictionary,
-            OPT_INTEGER => o.dtype = SortMode::Integer,
-            OPT_REAL => o.dtype = SortMode::Real,
-            OPT_BISECT => {
+        match table.names()[table.index_of(&opt).map_err(LsearchError::msg)?] {
+            "-all" => o.all = true,
+            "-ascii" => o.dtype = SortMode::Ascii,
+            "-dictionary" => o.dtype = SortMode::Dictionary,
+            "-integer" => o.dtype = SortMode::Integer,
+            "-real" => o.dtype = SortMode::Real,
+            "-bisect" => {
                 o.mode = SearchMode::Sorted;
                 o.bisect = true;
             }
-            OPT_DECREASING => o.increasing = false,
-            OPT_INCREASING => o.increasing = true,
-            OPT_EXACT => o.mode = SearchMode::Exact,
-            OPT_GLOB => o.mode = SearchMode::Glob,
-            OPT_REGEXP => o.mode = SearchMode::Regexp,
-            OPT_SORTED => o.mode = SearchMode::Sorted,
-            OPT_INLINE => o.inline = true,
-            OPT_NOCASE => o.nocase = true,
-            OPT_NOT => o.not = true,
-            OPT_SUBINDICES => o.subindices = true,
-            OPT_START => {
+            "-decreasing" => o.increasing = false,
+            "-increasing" => o.increasing = true,
+            "-exact" => o.mode = SearchMode::Exact,
+            "-glob" => o.mode = SearchMode::Glob,
+            "-regexp" => o.mode = SearchMode::Regexp,
+            "-sorted" => o.mode = SearchMode::Sorted,
+            "-inline" => o.inline = true,
+            "-nocase" => o.nocase = true,
+            "-not" => o.not = true,
+            "-subindices" => o.subindices = true,
+            "-start" => {
                 if i + 1 >= last_opt {
                     return Err(LsearchError::msg("missing starting index"));
                 }
                 o.start_spec = Some(ops.as_bytes(&args[i + 1]).to_vec());
                 i += 1;
             }
-            OPT_STRIDE => {
+            "-stride" => {
                 if i + 1 >= last_opt {
                     return Err(LsearchError::msg(
                         "\"-stride\" option must be followed by stride length",
@@ -268,7 +328,7 @@ pub fn lsearch<O: ValueOps, E: RegexEngine>(
                 }
                 i += 1;
             }
-            OPT_INDEX => {
+            "-index" => {
                 if i + 1 >= last_opt {
                     return Err(LsearchError::msg(
                         "\"-index\" option must be followed by list index",
@@ -337,8 +397,13 @@ pub fn lsearch<O: ValueOps, E: RegexEngine>(
         if o.dtype == SortMode::Integer {
             ops.as_int(&args[n - 1])?;
         }
-        if o.dtype == SortMode::Real && sort::parse_real(&pattern).is_none() {
-            return Err(not_real(&pattern));
+        if o.dtype == SortMode::Real {
+            if let Some(error) = sort::real_range_error(ops, &args[n - 1]) {
+                return Err(error.into());
+            }
+            if sort::parse_real(&pattern).is_none() {
+                return Err(not_real(&pattern));
+            }
         }
     }
     // Pre-compile a -regexp pattern once (over the caller's engine).
@@ -486,6 +551,9 @@ fn elem_cmp<O: ValueOps>(
             sort::parse_wide(pattern).unwrap_or(0).cmp(&o)
         }
         SortMode::Real => {
+            if let Some(error) = sort::real_range_error(ops, obj) {
+                return Err(error.into());
+            }
             let o = sort::parse_real(&ob).ok_or_else(|| not_real(&ob))?;
             sort::parse_real(pattern)
                 .unwrap_or(0.0)

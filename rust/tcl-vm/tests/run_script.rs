@@ -437,9 +437,10 @@ fn ledit_edits_in_place_and_reports_array_miss() {
     assert_eq!(result, "can't read \"arr(x)\": no such element in array");
 }
 
-/// `concat` trims surrounding whitespace per element, but a trailing space
-/// escaped by an odd run of backslashes (`\ `) is part of the element and kept
-/// — C's `Tcl_ConcatObj` (lreplace.test ledit-1.25, concat-4.2).
+/// `concat` trims surrounding whitespace per element, but never exposes a
+/// final backslash: one trimmed byte comes back whatever the backslash run
+/// before it — C's `Tcl_ConcatObj` (lreplace.test ledit-1.25, concat-4.2,
+/// util.test util-4.3).
 #[test]
 fn concat_keeps_backslash_escaped_trailing_space() {
     // Braced `{a\ }` is the literal `a`, `\`, ` `; the trailing space is escaped
@@ -447,6 +448,10 @@ fn concat_keeps_backslash_escaped_trailing_space() {
     let (ok, result, _) = run("concat {a\\ } b");
     assert!(ok, "script should complete: {result}");
     assert_eq!(result, "a\\  b");
+
+    let (ok, result, _) = run("concat a {b\\\\   } c");
+    assert!(ok, "script should complete: {result}");
+    assert_eq!(result, "a b\\\\  c");
 
     let (ok, result, _) = run("concat {  a b  } {  c  }");
     assert!(ok, "script should complete: {result}");

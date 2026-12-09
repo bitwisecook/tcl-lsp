@@ -362,6 +362,10 @@ impl LoopCounter {
 pub(crate) enum HeaderFact {
     /// False at entry: the body never runs.
     Never,
+    /// True at entry and false at the test after the step of a rotated
+    /// `for` ([`crate::cfg::ConditionOwner::true_at_entry`]): the loop ends
+    /// after its first pass.
+    Once,
     /// True at every test; `exits` says whether an executable path leaves
     /// the loop.
     Always {
@@ -464,8 +468,9 @@ impl LoopTerminationCandidate {
 
     /// What the loop draws once the solver's header fact is known: a header
     /// decided false at entry is W240, one decided true with no exit the
-    /// flow graph or the body's text finds is W241, and either suppresses
-    /// W242; a header the solver did not decide keeps the lexical verdict.
+    /// flow graph or the body's text finds is W241, and any decision
+    /// suppresses W242; a header the solver did not decide keeps the lexical
+    /// verdict.
     pub(crate) fn resolve(&self, header: Option<HeaderFact>) -> Option<Diagnostic> {
         match header {
             None => self.lexical_diagnostic(),
@@ -477,7 +482,7 @@ impl LoopTerminationCandidate {
                 };
                 Some(self.infinite(reason))
             }
-            Some(HeaderFact::Always { .. }) => None,
+            Some(HeaderFact::Always { .. } | HeaderFact::Once) => None,
         }
     }
 }
@@ -1713,17 +1718,11 @@ fn literal_list_assignment(
 }
 
 /// True when a `(first, last)` index pair resolves to a provably-empty
-/// slice over `length`: both below, both above, clamped first > clamped
-/// last, or an empty container.
+/// slice over `length`. Tcl raises a negative `first` to 0 and lowers a
+/// `last` past the end to the last element, and nothing else, so a `first`
+/// past the end selects nothing whatever `last` is.
 fn pair_slice_empty(first: i64, last: i64, length: i64) -> bool {
-    if length == 0 {
-        return true;
-    }
-    let both_below = first < 0 && last < 0;
-    let both_above = first >= length && last >= length;
-    let clamped_first = first.clamp(0, length - 1);
-    let clamped_last = last.clamp(0, length - 1);
-    both_below || both_above || clamped_first > clamped_last
+    first.max(0) > last.min(length - 1)
 }
 
 /// W232: a constant `string index` / `range` / `replace`
@@ -2991,6 +2990,11 @@ puts [lindex {a b} 100]
         assert_eq!(idx_codes("lrange {a b c} 2 0\n"), vec!["W230"]); // clamped first>last
         assert_eq!(idx_codes("lreplace {a b c} 5 7 X\n"), vec!["W230"]);
         assert!(idx_codes("lrange {a b c} 0 1\n").is_empty());
+        assert_eq!(idx_codes("lrange {a b c} 3 end\n"), vec!["W230"]);
+        assert_eq!(idx_codes("lrange {a b c} 5 end\n"), vec!["W230"]);
+        assert_eq!(idx_codes("lrange {a b c} 1 -1\n"), vec!["W230"]);
+        assert!(idx_codes("lrange {a b c} 2 end\n").is_empty());
+        assert!(idx_codes("lrange {a b c} -1 0\n").is_empty());
     }
 
     #[test]
@@ -3075,6 +3079,9 @@ puts [lindex {a b} 100]
         assert_eq!(idx_codes("string range abc -3 -1\n"), vec!["W232"]);
         assert_eq!(idx_codes("string replace abc 5 7 X\n"), vec!["W232"]);
         assert!(idx_codes("string range abc 0 1\n").is_empty());
+        assert_eq!(idx_codes("string range abc 3 end\n"), vec!["W232"]);
+        assert_eq!(idx_codes("string replace abc 3 end X\n"), vec!["W232"]);
+        assert!(idx_codes("string range abc 2 end\n").is_empty());
     }
 
     #[test]
@@ -3084,6 +3091,10 @@ puts [lindex {a b} 100]
         assert!(super::pair_slice_empty(2, 0, 3)); // clamped first>last
         assert!(super::pair_slice_empty(0, 0, 0)); // empty container
         assert!(!super::pair_slice_empty(0, 1, 3)); // valid
+        assert!(super::pair_slice_empty(3, 2, 3)); // first past the end
+        assert!(super::pair_slice_empty(1, -1, 3)); // last before the list
+        assert!(!super::pair_slice_empty(-5, 0, 3)); // first raised to 0
+        assert!(!super::pair_slice_empty(2, 9, 3)); // last lowered to the end
     }
 
     #[test]
