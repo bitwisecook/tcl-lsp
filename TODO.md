@@ -23,7 +23,7 @@ Correctness fixes take priority. Standalone performance changes are queued for t
 | verified complete | 289 |
 | other chat | 92 |
 | fixing | 28 |
-| PR open | 19 |
+| PR open | 20 |
 | fixed | 5 |
 | blocked | 4 |
 | partly fixed | 2 |
