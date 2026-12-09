@@ -57,7 +57,11 @@ proc reset_counter {} {
 
 A bare variable holding a script (`eval $cmd`) and a whole-word command
 substitution (`eval [list set y $x]`) are not flagged: bracing either would
-turn the reference into literal text.
+turn the reference into literal text. Where the command spec declares that a
+script may begin with `+` to append (Tk `bind tag sequence +[list …]`,
+`canvas bind`, `text tag bind`), `+` followed by one command substitution is
+treated the same way. Anywhere else the `+` is ordinary script text:
+`eval +[build]` substitutes the built script a second time and is flagged.
 
 ## How to suppress
 
