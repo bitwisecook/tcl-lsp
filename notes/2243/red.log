@@ -1,0 +1,22 @@
+== red on 1c7051f53c  M tcl-compiler/src/compilation_unit.rs  M tcl-compiler/src/compiler_checks.rs  M tcl-lsp-db/src/lib.rs 
+lsp-db test exit 101
+test compiler_check_memo_reads_taints_with_their_own_unit ... FAILED
+thread 'compiler_check_memo_reads_taints_with_their_own_unit' (26844) panicked at rust/tcl-lsp-db/tests/compiler_check_corpus.rs:362:5:
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.19s
+e2e test exit 101
+test diagnostics::startup_argc_stays_clean_beside_tainted_argv_words ... FAILED
+thread 'diagnostics::startup_argc_stays_clean_beside_tainted_argv_words' (27398) panicked at rust/tcl-lsp-server/tests/e2e/diagnostics.rs:2067:9:
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1779 filtered out; finished in 0.45s
+tmp/tcllib-2.0/modules/imap4/imap4.tcl  auto     1375:1      1374:0      hint      W112           Trailing whitespace
+tmp/tcllib-2.0/modules/imap4/imap4.tcl  auto     -           -           -         optimiser(27)  [suppressed: optimiser-off] optimiser not run on this surface
+tmp/tcllib-2.0/modules/imap4/imap4.tcl  auto     215:15      214:14      hint      O100           [suppressed: optimiser-off] condition in block while_header_2 is a constant true — take target `while_body_3`
+tmp/tcllib-2.0/modules/imap4/imap4.tcl  auto     1187:15     1186:14     hint      O100           [suppressed: optimiser-off] condition in block while_header_5 is a constant true — take target `while_body_6`
+FILE                                    DIALECT  RUN_EXIT  DIAGNOSTICS  SUPPRESSED  SHOWN
+tmp/tcllib-2.0/modules/imap4/imap4.tcl  auto     1         36           3           39
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-09T00:27:21Z  fresh (newest source rust/tcl-lsp-db/src/lib.rs 2026-12-09T00:24:11Z)
+lsp run 1: 2 T100; 1331:8 1332:23 
+lsp run 2: 2 T100; 1331:8 1332:23 
+lsp run 3: 2 T100; 1331:8 1332:23 
+lsp run 4: 2 T100; 1331:8 1332:23 
+lsp run 5: 2 T100; 1331:8 1332:23 
+lsp run 6: 2 T100; 1331:8 1332:23 

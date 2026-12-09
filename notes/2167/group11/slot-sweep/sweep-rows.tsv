@@ -1,0 +1,8 @@
+expect	send 	direct old=false new=true	pipeline old=false new=false	frame=false	barrier|fallback=true	call_fallback=true
+expect	send x	direct old=false new=true	pipeline old=false new=false	frame=false	barrier|fallback=true	call_fallback=true
+expect	send x x	direct old=false new=true	pipeline old=false new=false	frame=false	barrier|fallback=true	call_fallback=true
+expect	send x x x	direct old=false new=true	pipeline old=false new=false	frame=false	barrier|fallback=true	call_fallback=true
+f5-irules	send 	direct old=false new=true	pipeline old=false new=false	frame=false	barrier|fallback=true	call_fallback=true
+f5-irules	send x	direct old=false new=true	pipeline old=false new=false	frame=false	barrier|fallback=true	call_fallback=true
+f5-irules	send x x	direct old=false new=true	pipeline old=false new=false	frame=false	barrier|fallback=true	call_fallback=true
+f5-irules	send x x x	direct old=false new=true	pipeline old=false new=false	frame=false	barrier|fallback=true	call_fallback=true

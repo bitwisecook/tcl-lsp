@@ -83,3 +83,11 @@ Red/green:
   `cli.rs:1455`, "handler, set in another handler: the `expr {2 * 3}` must fold"; with the fix restored (diff
   byte-identical) → `ok. 1 passed`. It runs g1–g4 through `tcl opt --profile full --dialect f5-irules --source`.
 - Subagent's `tcl opt` table: g1 O101 → O101; g2 O126 → O101 + O126; g3 O126 → O101 + O126; g4 O101 → O101.
+
+## PR https://github.com/bitwisecook/tcl-lsp/pull/2840 (commit 750d5c4e76 on rust f427bca5)
+
+Suites, one command at a time on rust f427bca5 + the change (`scripts/dev/agent-build-env.sh`):
+`cargo test -p tcl-compiler --no-fail-fast` 10526 passed / 0 failed; `cargo test -p tcl-lsp-db --no-fail-fast` 148 / 0;
+`cargo test -p tcl-cli --no-fail-fast` 349 / 0. `cargo xtask value-transfers` regenerated `docs/generated/value-transfers.md`.
+`make rust-check` exit 0; `make prep-pr` exit 0, tree unchanged. (A first run was lost to a container restart and re-run
+in full.)
