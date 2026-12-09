@@ -122,8 +122,8 @@ pub fn specialise_factories_with_cap(module: &mut Module, registry: &CommandRegi
 
     let proc_qnames: Vec<String> = module.procedures.keys().cloned().collect();
     for qname in proc_qnames {
-        let caller_ns = namespace_of(&qname);
         let proc = module.procedures.get_mut(&qname).expect("proc key present");
+        let caller_ns = proc.execution_namespace.clone();
         let mut body = std::mem::take(&mut proc.body);
         let synthesised_proc = rewrite_script(
             &mut body,
@@ -161,6 +161,7 @@ fn register_synthesised(
         params: parse_simple_params(params),
         span,
         body,
+        execution_namespace: namespace_of(&qualified),
         params_raw: params.to_string(),
         body_source: None,
         body_offset: 0,

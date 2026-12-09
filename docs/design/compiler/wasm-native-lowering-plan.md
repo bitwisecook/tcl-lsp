@@ -144,7 +144,7 @@ same knowledge; the bytecode backend does not consume them.
    generation, which a guard check already reads to find its attestation,
    together with the lookup domains' epochs (`CommandEnvironment`,
    `Namespace`, `UnknownHandling`), which move on namespace and interpreter
-   events and not when a command is rebound.
+   events and not when a command is rebound, `::unknown` apart.
 2. **`run_proc` cost.** Renders every argument to bytes for `info level`
    unconditionally and binds parameters by name; a compiled body is entered
    through it.

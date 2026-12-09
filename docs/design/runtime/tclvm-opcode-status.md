@@ -316,7 +316,8 @@ deliberate divergences; everything else matches C per the parity suites.
 - The `Op` enum also carries opcodes that are **not** C Tcl instructions and
   are intentionally outside this checklist: the ten `irule*` dialect operators
   (emitted for iRules expressions) and five extras
-  (`land`/`lor`/`lnot`/`strreverse`/`strrepeat`). All fifteen are executed.
+  (`land`/`lor`/`lnot`/`strreverse`/`strrepeat`). All fifteen are executed;
+  `strrepeat` runs `string repeat`'s shared core (`string::repeat_in`).
   `land`/`lor` are never emitted by codegen
   (`&&`/`||` compile to short-circuit jump sequences instead), but the VM's
   dispatch `match` is exhaustive over the whole `Op` enum
