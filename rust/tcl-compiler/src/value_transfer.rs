@@ -1960,10 +1960,11 @@ impl<'a> LatticeDriver<'a> {
         self.folded.borrow().get(&key).cloned()
     }
 
-    /// Forget every folded type: a barrier widens every value the run
-    /// holds, and a value it widened states nothing of its type.
-    pub(crate) fn forget_folded(&self) {
-        self.folded.borrow_mut().clear();
+    /// Forget every folded type but those `keep` names: a barrier widens
+    /// every other value the run holds, and a value it widened states
+    /// nothing of its type.
+    pub(crate) fn forget_folded_except(&self, keep: impl Fn(&ValueKey) -> bool) {
+        self.folded.borrow_mut().retain(|key, _| keep(key));
     }
 
     /// Every folded type the run holds at its end.
