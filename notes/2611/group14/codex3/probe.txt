@@ -1,0 +1,11 @@
+server: wt-2611 target/debug/tcl-lsp-server built from 883e4ad7 (2026-12-09 14:30:17.478838572 +0000)
+declaration included: True
+1 location(s)
+FILE       START0  END0  DECL  TEXT
+reset.tcl  1:9     1:13  decl  'work'
+file     reset.tcl  (positionEncoding utf-16)
+position line0:col0 6:11 (0-based, given; 1-based 7:12) on 'work'
+0 location(s)
+1 location(s)
+FILE       START0  END0  DECL  TEXT
+reset.tcl  1:9     1:13        'work' -> 'worker'
