@@ -637,12 +637,7 @@ fn record_segment_bindings(
             let declares_valid_procedure =
                 valid_irules_procedure_declaration(source, seg, registry);
             for transition in transitions.command_bindings() {
-                if declares_valid_procedure
-                    && let CommandBindingTransition::Define { name, .. } = transition
-                    && let Some(name) = static_subject(name)
-                {
-                    imports.define(namespace, name);
-                }
+                imports.rebind(namespace, transition, declares_valid_procedure);
                 record_binding_transition(map, transition, at, registry, declares_valid_procedure);
             }
         }
@@ -1036,14 +1031,64 @@ struct ImportScan {
 }
 
 impl ImportScan {
-    /// Note a command the document defines, written `name` in `namespace`.
-    /// A definition replaces an import of the same name.
-    fn define(&mut self, namespace: &str, name: &str) {
-        let Some(key) = command_slot(namespace, name) else {
+    /// Keep the import bookkeeping in step with a command-table change
+    /// written in `namespace`: a definition, alias or rename target occupies
+    /// its slot and replaces any import there; a rename source or deletion
+    /// frees it, so a later unforced import no longer collides and a later
+    /// forget no longer names it.
+    fn rebind(
+        &mut self,
+        namespace: &str,
+        transition: &CommandBindingTransition,
+        declares_valid_procedure: bool,
+    ) {
+        match transition {
+            CommandBindingTransition::Define { name, .. } if declares_valid_procedure => {
+                self.occupy(namespace, name);
+            }
+            CommandBindingTransition::Define { .. } => {}
+            CommandBindingTransition::Move { from, to } => {
+                self.vacate(namespace, from);
+                self.occupy(namespace, to);
+            }
+            CommandBindingTransition::Delete { interpreter, name } => {
+                if interpreter.as_ref().is_none_or(is_current_interpreter) {
+                    self.vacate(namespace, name);
+                }
+            }
+            CommandBindingTransition::Alias {
+                source_interpreter,
+                alias,
+                ..
+            } => {
+                if is_current_interpreter(source_interpreter) {
+                    self.occupy(namespace, alias);
+                }
+            }
+            CommandBindingTransition::Unknown { operands } => {
+                if let Some(from) = operands.first() {
+                    self.vacate(namespace, from);
+                }
+            }
+        }
+    }
+
+    /// A command now exists at `name`, replacing any import there.
+    fn occupy(&mut self, namespace: &str, name: &TransitionSubject) {
+        let Some(key) = static_subject(name).and_then(|name| command_slot(namespace, name)) else {
             return;
         };
         self.imported.remove(&key);
         self.defined.insert(key);
+    }
+
+    /// No command remains at `name`.
+    fn vacate(&mut self, namespace: &str, name: &TransitionSubject) {
+        let Some(key) = static_subject(name).and_then(|name| command_slot(namespace, name)) else {
+            return;
+        };
+        self.imported.remove(&key);
+        self.defined.remove(&key);
     }
 
     /// Apply a literal `namespace import ?-force? PATTERN…` into `destination`.
@@ -1263,6 +1308,27 @@ namespace import tcltest::test\ntest top\n";
         assert_eq!(resolved_at(&map, src, "test q"), command("unchanged"));
         assert_eq!(resolved_at(&map, src, "test p"), RealmBinding::Rebound);
         assert_eq!(resolved_at(&map, src, "test top"), command("tcltest::test"));
+    }
+
+    /// Review of #2287. Tcl 8.4.20, 8.5.19, 8.6.18, 9.0.5 and 9.1.0 agree: a
+    /// renamed-away proc no longer blocks an unforced import, and `namespace
+    /// forget` leaves an alias that replaced the import.
+    #[test]
+    fn imports_follow_command_table_changes_2287() {
+        let src =
+            "proc test args {}\nrename test {}\nnamespace import ::tcltest::test\ntest imported\n";
+        let map = map_for(src);
+        assert_eq!(
+            resolved_at(&map, src, "test imported"),
+            RealmBinding::Command("tcltest::test")
+        );
+
+        let src = "namespace import ::tcltest::test\ninterp alias {} test {} format\ntest pre\n\
+namespace forget test\ntest post\n";
+        let map = map_for(src);
+        let aliased = resolved_at(&map, src, "test pre");
+        assert_ne!(aliased, RealmBinding::Command("tcltest::test"));
+        assert_eq!(resolved_at(&map, src, "test post"), aliased);
     }
 
     /// A document with no wildcard import never enumerates the registry.
