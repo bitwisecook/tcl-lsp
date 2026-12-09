@@ -346,13 +346,22 @@ impl VarReferenceScanner {
             else {
                 return false;
             };
-            if self
-                .scan_operand(operand, reading.registry, 0)
-                .contains(name)
-            {
+            let reads = self.scan_operand(operand, reading.registry, 0);
+            if reads.contains(name) {
                 let safe = bound || query_observes_name(operand, name, reading);
                 guarded |= safe;
                 unguarded |= !safe;
+            } else if crate::existence_query::element_key(name)
+                .is_some_and(|element| reads.contains(element.array()))
+                && query_observes_name(operand, name, reading)
+            {
+                // A query under a computed key reads the whole array, which
+                // the SSA fans over every element it knows, so a literal
+                // element is read here only through the query that observes
+                // it (`[info exists a($k)]` for `a(j)`). Any other
+                // whole-array operand is no read of the element here, as
+                // before (S14).
+                guarded = true;
             }
             false
         });
@@ -462,10 +471,17 @@ fn query_observes_name(operand: &ExprNode, name: &str, reading: ConditionReading
         return false;
     };
     // A query under a computed key (`[info exists a($k)]`) observes its
-    // array, which is the name a read under that key reads (#2268).
+    // array and every element of it, the names a read under that key reads
+    // once the SSA fans it over the elements it knows (S14).
     trusted_existence_query(text, reading).is_some_and(|(query, _)| {
         (query == name && !query.contains(['$', '[']))
-            || crate::ir_helpers::existence_query_key_array(&query, reading.registry) == Some(name)
+            || crate::ir_helpers::existence_query_key_array(&query, reading.registry).is_some_and(
+                |array| {
+                    array == name
+                        || crate::existence_query::element_key(name)
+                            .is_some_and(|element| element.array() == array)
+                },
+            )
     })
 }
 
@@ -956,8 +972,8 @@ fn scan_var_read_role_names(
                 // A brace-quoted word substitutes nothing: `{a($k)}` is the
                 // element whose key is the two characters `$k`.
                 if !words[idx + 1].braced
-                    && let Some(array) =
-                        crate::ir_helpers::computed_key_array(&words[idx + 1].spelt)
+                    && let Some(array) = crate::existence_query::element_key(&words[idx + 1].spelt)
+                        .and_then(crate::existence_query::ElementKey::computed_array)
                 {
                     result.insert(array.to_owned());
                     continue;
@@ -1266,6 +1282,38 @@ mod tests {
         assert!(vars.contains("arr"), "should find array base name");
     }
 
+    /// S14: a condition whose only read of a literal element is the
+    /// computed-key existence query that reads its whole array guards that
+    /// element, as the query reads nothing that raises; the SSA fans the
+    /// query's read of `a` over `a(j)` when a later statement reads `a(j)`.
+    /// A whole-array read that is no query stays no read of the element.
+    #[test]
+    fn a_computed_key_query_guards_the_elements_it_fans_over() {
+        let registry = default_registry();
+        let trusted = |_: &str| true;
+        let reading = crate::tcl_expr_eval::ConditionReading {
+            registry: &registry,
+            config: tcl_lexer::LexerConfig::default(),
+            policy: crate::tcl_expr_eval::FoldPolicy::from_registry(&registry),
+            trusted: &trusted,
+        };
+        let mut scanner = VarReferenceScanner::new(VarScanOptions {
+            include_var_read_roles: true,
+            element_qualified: true,
+            ..Default::default()
+        });
+        let guards = |scanner: &mut VarReferenceScanner, condition: &str, name: &str| {
+            let expr = crate::expr_parser::parse_expr(condition, None);
+            scanner.expression_guards_read(&expr, name, reading)
+        };
+        for name in ["a", "a(j)"] {
+            assert!(guards(&mut scanner, "[info exists a($k)]", name), "{name}");
+        }
+        assert!(!guards(&mut scanner, "[info exists b($k)]", "a(j)"));
+        assert!(!guards(&mut scanner, "[info exists ::a($k)]", "::a(j)"));
+        assert!(!guards(&mut scanner, "[array size a]", "a(j)"));
+    }
+
     /// #2268: a name-role read under a computed key reads the array, which
     /// the SSA fans over its known elements, as `$a($k)` does; it never names
     /// the element whose key is the substitution's own spelling.
@@ -1288,6 +1336,14 @@ mod tests {
             assert!(vars.contains("a"), "{word}: {vars:?}");
             assert!(
                 !vars.iter().any(|name| name.starts_with("a(")),
+                "{word}: {vars:?}"
+            );
+        }
+        // A computed key under a qualified base decides no array (S14).
+        for word in ["[info exists ::env($k)]", "[info exists ns::a($k)]"] {
+            let vars = scanner.scan_word(word, &reg);
+            assert!(
+                !vars.contains("::env") && !vars.contains("ns::a"),
                 "{word}: {vars:?}"
             );
         }
