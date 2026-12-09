@@ -1,0 +1,320 @@
+   Compiling serde_derive v1.0.230
+   Compiling tcl-lexer v0.1.0 (/home/user/tcl-lsp/rust/tcl-lexer)
+   Compiling serde_json v1.0.157
+   Compiling x509-parser v0.18.1
+   Compiling tcl-syntax v0.1.0 (/home/user/tcl-lsp/rust/tcl-syntax)
+   Compiling tcl-pkg-model v0.1.0 (/home/user/tcl-lsp/rust/tcl-pkg-model)
+   Compiling serde v1.0.230
+   Compiling tcl-runtime-api v0.1.0 (/home/user/tcl-lsp/rust/tcl-runtime-api)
+   Compiling postcard v1.2.0
+   Compiling serde-reflection v0.7.0
+   Compiling tcl-sandbox v0.1.0 (/home/user/tcl-lsp/rust/tcl-sandbox)
+   Compiling tcl-cmd-core v0.1.0 (/home/user/tcl-lsp/rust/tcl-cmd-core)
+   Compiling tcl-bytecode v0.1.0 (/home/user/tcl-lsp/rust/tcl-bytecode)
+   Compiling tcl-cache v0.1.0 (/home/user/tcl-lsp/rust/tcl-cache)
+   Compiling tcl-pkg v0.1.0 (/home/user/tcl-lsp/rust/tcl-pkg)
+   Compiling cargo-config2 v0.1.46
+   Compiling tcl-regex v0.1.0 (/home/user/tcl-lsp/rust/tcl-regex)
+   Compiling tcl-registry v0.1.0 (/home/user/tcl-lsp/rust/tcl-registry)
+   Compiling tcl-compiler v0.1.0 (/home/user/tcl-lsp/rust/tcl-compiler)
+   Compiling tcl-vm v0.1.0 (/home/user/tcl-lsp/rust/tcl-vm)
+   Compiling tcl-runtime v0.1.0 (/home/user/tcl-lsp/runtime/rust)
+   Compiling tcl-sslictcl v0.1.0 (/home/user/tcl-lsp/rust/tcl-sslictcl)
+   Compiling tcl-irules v0.1.0 (/home/user/tcl-lsp/rust/tcl-irules)
+   Compiling tcl-engine-tclvm v0.1.0 (/home/user/tcl-lsp/rust/tcl-engine-tclvm)
+   Compiling tcl-spec-hooks v0.1.0 (/home/user/tcl-lsp/rust/tcl-spec-hooks)
+   Compiling tcl-bigip v0.1.0 (/home/user/tcl-lsp/rust/tcl-bigip)
+   Compiling tcl-lsp-core v0.1.0 (/home/user/tcl-lsp/rust/tcl-lsp-core)
+   Compiling tcl-bigip-query v0.1.0 (/home/user/tcl-lsp/rust/tcl-bigip-query)
+   Compiling tcl-spectcl v0.1.0 (/home/user/tcl-lsp/rust/tcl-spectcl)
+   Compiling tcl-spec-studio v0.1.0 (/home/user/tcl-lsp/rust/tcl-spec-studio)
+   Compiling tcl-cli-support v0.1.0 (/home/user/tcl-lsp/rust/tcl-cli-support)
+   Compiling xtask v0.1.0 (/home/user/tcl-lsp/rust/xtask)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 13s
+     Running unittests src/main.rs (target/debug/build/xtask/6680bb36cacad457/out/xtask-6680bb36cacad457)
+
+running 281 tests
+test audit_option_dialects::tests::classify_flags_unrecognised_options ... ok
+test audit_option_dialects::tests::orphan_waiver_is_flagged ... ok
+test audit_option_dialects::tests::label_includes_subcommand_only_when_present ... ok
+test audit_option_dialects::tests::py_list_repr_sorts_and_quotes ... ok
+test audit_option_dialects::tests::probe_table_covers_known_options ... ok
+test audit_option_dialects::tests::py_repr_quotes_and_escapes ... ok
+test audit_option_dialects::tests::render_json_empty_is_bracket_pair ... ok
+test audit_option_dialects::tests::render_json_two_space_indent ... ok
+test audit_option_dialects::tests::stale_waiver_is_flagged ... ok
+test audit_option_dialects::tests::fconfigure_profile_is_declared ... ok
+test audit_option_dialects::tests::registry_lookup_distinguishes_declared_absent_and_unknown ... ok
+test audit_option_dialects::tests::subcommand_options_are_folded_in ... ok
+test audit_option_dialects::tests::unknown_command_is_flagged ... ok
+test audit_option_dialects::tests::undeclared_option_is_flagged ... ok
+test audit_option_dialects::tests::waiver_silences_only_its_own_site ... ok
+test audit_option_dialects::tests::waivers_are_tracked_and_reachable ... ok
+test audit_option_dialects::tests::probe_options_exist_in_registry ... ok
+test bigip_data_schema::tests::module_ident_converts_hyphens_to_underscores ... ok
+test bigip_data_schema::tests::directory_vs_declared_flags_a_declared_module_with_no_file ... ok
+test bigip_data_schema::tests::directory_vs_declared_flags_a_file_never_wired_into_mod_rs ... ok
+test bigip_data_schema::tests::stale_known_gaps_does_not_flag_a_genuine_open_gap ... ok
+test bigip_data_schema::tests::stale_known_gaps_flags_an_entry_that_now_resolves ... ok
+test bigip_data_schema::tests::stale_known_gaps_flags_an_entry_whose_reference_was_removed ... ok
+test callback_coverage::tests::a_baselined_callback_that_lost_its_declaration_fails ... ok
+test callback_coverage::tests::a_closed_gap_fails_its_waiver ... ok
+test callback_coverage::tests::a_downgraded_callback_option_fails_its_requirement ... ok
+test callback_coverage::tests::a_projected_surface_in_no_tier_fails ... ok
+test callback_coverage::tests::a_surface_in_two_tiers_fails ... ok
+test callback_coverage::tests::a_weakened_contract_fails_its_requirement ... ok
+test callback_inventory::tests::replacing_callback_option_with_plain_value_changes_inventory ... ok
+test callback_inventory::tests::seed_row_without_classification_is_rejected ... ok
+test cargo_smoke::tests::cargo_fixture_environment_bridge ... ok
+test bigip_data_schema::tests::scan_references_finds_nested_block_references ... ok
+test bigip_data_schema::tests::scan_module_file_extracts_kind_and_module ... ok
+test cargo_smoke::tests::namespaced_include_scanner_recognises_builtin_namespaces ... ok
+test cargo_smoke::tests::namespaced_include_preserves_smoke_module_context ... ok
+test catalogue_callers::tests::a_longer_identifier_is_not_a_call_site ... ok
+test catalogue_callers::tests::an_unlisted_caller_and_a_stale_entry_are_both_reported ... ok
+test cargo_smoke::tests::macro_rules_include_preserves_smoke_module_context ... ok
+test catalogue_callers::tests::comments_are_not_call_sites ... ok
+test command_backing::tests::a_build_without_the_tower_renders_its_handlers_as_handlers ... ok
+test catalogue_callers::tests::the_allowlist_is_sorted_unique_and_explained ... ok
+test command_backing::tests::a_declared_builtin_the_runtime_lacks_is_drift_unless_waived ... ok
+test command_backing::tests::a_declared_library_body_must_be_reported_from_that_file ... ok
+test command_backing::tests::a_declared_none_the_runtime_registers_is_drift ... ok
+test command_backing::tests::a_waiver_that_no_longer_applies_is_stale ... ok
+test command_backing::tests::every_core_command_declares_what_the_wasm_runtime_bears_out ... ok
+test command_backing::tests::file_fidelity_rejects_missing_arm_and_wrong_arity ... ok
+test command_backing::tests::committed_wasm_command_backing_matches_generated ... ok
+test command_backing::tests::the_waivers_are_sorted_and_canonical ... ok
+test diag_emission::tests::construction_absent_when_code_never_appears ... ok
+test diag_emission::tests::construction_does_not_false_positive_on_a_longer_code ... ok
+test diag_emission::tests::construction_matches_bare_quoted_wire_string ... ok
+test diag_emission::tests::construction_matches_diag_code_variant ... ok
+test diag_emission::tests::construction_matches_irule_variant_casing ... ok
+test command_backing::tests::file_surface_matches_registry_subcommands_and_arities ... ok
+test diag_emission::tests::variant_ident_multi_letter_prefix_is_title_cased ... ok
+test diag_emission::tests::variant_ident_single_letter_prefix_is_unchanged ... ok
+test diag_tables::tests::committed_tables_match_generated ... ok
+test dialect_drift::tests::a_bare_split_is_only_flagged_in_document_crates ... ok
+test dialect_drift::tests::a_blind_segmenter_entry_is_a_hit_outside_the_segmenter ... ok
+test dialect_drift::tests::a_cfg_test_on_a_single_item_does_not_end_the_scan ... ok
+test dialect_drift::tests::a_char_literal_quote_does_not_open_a_string ... ok
+test dialect_drift::tests::a_comment_block_waiver_is_honoured_and_does_not_leak ... ok
+test dialect_drift::tests::a_default_relex_is_flagged ... ok
+test dialect_drift::tests::a_fixed_literal_name_is_an_ingress_but_a_name_variable_is_a_hit ... ok
+test dialect_drift::tests::a_mention_in_a_comment_or_string_is_not_a_hit ... ok
+test dialect_drift::tests::a_same_line_waiver_is_honoured ... ok
+test dialect_drift::tests::a_wrapped_expression_call_is_still_a_hit ... ok
+test dialect_drift::tests::an_ambient_expression_parse_is_a_hit_and_a_profile_one_is_not ... ok
+test dialect_drift::tests::build_cfg_is_a_hit_outside_its_owner ... ok
+test dialect_drift::tests::sanctioned_and_test_paths_are_exempt ... ok
+test dialect_drift::tests::the_owner_method_call_is_not_a_hit ... ok
+test dialect_drift::tests::the_test_tail_is_exempt ... ok
+test bigip_data_schema::tests::committed_bigip_data_is_internally_consistent ... ok
+test editor_extensions::tests::a_zed_directory_absent_from_the_table_is_an_error ... ok
+test editor_extensions::tests::contributed_filenames_carry_case_folded_patterns ... ok
+test editor_extensions::tests::every_generated_surface_has_a_render_target ... ok
+test editor_extensions::tests::a_menu_clause_that_misses_a_language_is_refused_and_repaired ... ok
+test editor_extensions::tests::every_language_has_a_semantic_token_block ... ok
+test editor_extensions::tests::every_zed_directory_on_disk_is_generated ... ok
+test editor_extensions::tests::every_language_with_shebang_words_carries_a_first_line_pattern ... ok
+test editor_extensions::tests::jim_is_contributed_with_a_shebang_pattern_and_no_extension ... ok
+test editor_extensions::tests::the_irule_language_id_is_read_from_the_registry ... ok
+test editor_extensions::tests::the_language_id_pattern_groups_ids_by_prefix ... ok
+test editor_extensions::tests::the_plain_tcl_language_recognises_the_shebang_stems_no_other_language_owns ... ok
+test editor_extensions::tests::the_render_restores_a_missing_zed_extension ... ok
+test editor_extensions::tests::the_render_restores_a_missing_on_language_activation ... ok
+test editor_extensions::tests::the_selecting_spellings_join_the_identities_in_the_language_id_table ... ok
+test f5query_builtins_doc::tests::committed_reference_doc_matches_the_registry ... ok
+test f5query_builtins_doc::tests::diff_flags_a_stale_doc_heading ... ok
+test f5query_builtins_doc::tests::diff_flags_an_undocumented_registry_name ... ok
+test f5query_builtins_doc::tests::heading_extraction_ignores_non_heading_backticks ... ok
+test f5query_builtins_doc::tests::heading_extraction_takes_every_name_on_a_combined_heading ... ok
+test fp_sweep::tests::irules_event_signal_accepts_clauses_but_rejects_prose_and_lowercase ... ok
+test fp_sweep::tests::nested_rst_directive_keeps_its_body ... ok
+test fp_sweep::tests::rst_extraction_handles_options_generic_blocks_and_original_lines ... ok
+test fp_sweep::tests::rst_extraction_skips_non_tcl_and_non_irules_code ... ok
+test gen_ai::tests::claude_prompt_copies_match_canonical_prompts ... ok
+test gen_ai::tests::committed_catalogues_and_prompt_files_match_generated ... ok
+test gen_ai::tests::mcp_catalogue_resolves_constant_names_and_parameters ... ok
+test gen_ai::tests::mcp_kcs_tool_table_matches_the_catalogue ... ok
+test gen_ai::tests::mcp_tool_table_drift_names_missing_extra_duplicate_and_stale_rows ... ok
+test gen_ai::tests::render_loop_joins_with_separator ... ok
+test gen_editor_catalogs::tests::committed_catalogs_match_generated ... ok
+test editor_extensions::tests::the_zed_tcl_language_recognises_every_shebang_word_without_its_own_directory ... ok
+test diag_emission::tests::every_non_internal_non_reserved_code_has_a_producer ... ok
+test gen_editor_configs::tests::a_stale_dialect_list_is_regenerated ... ok
+test gen_editor_configs::tests::every_default_dialect_is_the_default_environment ... ok
+test gen_editor_configs::tests::committed_files_match_generated_regions ... ok
+test gen_editor_configs::tests::every_environment_with_an_identity_and_a_claim_has_a_derived_mode ... ok
+test gen_editor_configs::tests::lua_keys_are_bare_unless_reserved ... ok
+test gen_editor_configs::tests::the_emacs_forms_balance_their_parentheses ... ok
+test gen_editor_configs::tests::jim_reaches_helix_emacs_and_neovim ... ok
+test gen_editor_configs::tests::every_declared_region_is_written_by_its_render ... ok
+test gen_editor_configs::tests::wrapped_lists_stay_within_the_width ... ok
+test gen_editor_dialects::tests::a_tool_shell_reads_as_a_tcl_release_with_packages ... ok
+test gen_editor_dialects::tests::committed_files_match_generated_dialect_projections ... ok
+test gen_editor_dialects::tests::every_default_names_the_default_environment ... ok
+test gen_editor_dialects::tests::every_selectable_environment_reaches_the_editors ... ok
+test gen_editor_configs::tests::the_zed_language_table_names_every_directory ... ok
+test gen_editor_dialects::tests::sublime_settings_schema_is_valid_and_covers_the_registry ... ok
+test gen_editor_dialects::tests::the_sublime_enum_render_survives_a_missing_description_array ... ok
+test gen_editor_dialects::tests::membership_mutation_drifts_every_generated_surface ... ok
+test gen_editor_dialects::tests::the_vscode_dialect_enum_is_labelled_and_described_from_the_registry ... ok
+test gen_editor_settings::tests::committed_catalog_matches_generated ... ok
+test gen_editor_settings::tests::description_wraps_past_100_columns ... ok
+test gen_editor_settings::tests::ts_string_is_raw_utf8_json ... ok
+test gen_editor_configs::tests::the_iapp_presentation_file_name_rides_the_iapps_mode ... ok
+test gen_environment_docs::tests::committed_files_match_the_generated_output ... ok
+test gen_environment_docs::tests::every_declared_region_is_written_by_its_render ... ok
+test gen_environment_docs::tests::every_selectable_environment_reads_a_prompt_fragment ... ok
+test gen_environment_docs::tests::the_readme_tables_show_jim_and_the_tool_shells_apart ... ok
+test gen_environment_docs::tests::the_manifest_names_every_selectable_environment ... ok
+test gen_irule_test_data::tests::event_renderer_changes_when_registry_owned_event_data_changes ... ok
+test gen_irule_test_data::tests::mock_name_follows_tcl_registration_convention ... ok
+test gen_irule_test_data::tests::mock_renderer_changes_when_registry_owned_stub_data_changes ... ok
+test gen_irule_test_data::tests::committed_files_match_registry_generation ... ok
+test gen_irule_test_data::tests::mock_stubs_only_project_commands_visible_to_f5_irules ... ok
+test gen_environment_docs::tests::prompts_follow_the_core_and_the_packages ... ok
+test gen_jetbrains::tests::quoted_keys_reads_only_the_block_it_is_given ... ok
+test gen_jetbrains::tests::short_label_truncates_and_escapes ... ok
+test gen_jetbrains::tests::the_semantic_token_colour_map_covers_the_server_legend ... ok
+test gen_jetbrains::tests::every_diagnostic_section_gets_its_own_titled_reflowing_grid ... ok
+test gen_jetbrains::tests::committed_jetbrains_files_match_generated ... ok
+test gen_tmlanguage_keywords::tests::buckets_are_disjoint_and_nonempty ... ok
+test gen_tmlanguage_keywords::tests::json_splice_is_confined_and_idempotent ... ok
+test gen_tmlanguage_keywords::tests::committed_grammars_match_generated ... ok
+test gen_tmlanguage_keywords::tests::builtin_bucket_excludes_test_harness_noise ... ok
+test gen_tmlanguage_keywords::tests::lexical_projection_uses_shared_modern_number_escape_and_name_owners ... ok
+test gen_tmlanguage_keywords::tests::lexical_splices_are_shared_by_both_textmate_grammars ... ok
+test gen_tmlanguage_keywords::tests::lmap_is_control_not_builtin ... ok
+test gen_tmlanguage_keywords::tests::wide_unicode_projection_stops_at_parse_hex_cap ... ok
+test gen_vscode_package::tests::committed_feature_defaults_match_generated ... ok
+test gen_vscode_package::tests::formatter_defaults_are_offered_choices ... ok
+test gen_vscode_package::tests::snake_to_camel_works ... ok
+test gen_vscode_package::tests::workspace_contains_event_covers_every_indexed_extension_in_any_case ... ok
+test gen_zed_queries::tests::committed_command_data_equals_live_registry ... ok
+test gen_zed_queries::tests::ground_truth_sentinels ... ok
+test gen_zed_queries::tests::committed_queries_match_generated ... ok
+test gen_zed_queries::tests::operator_spellings_are_dialect_scoped_and_complete ... ok
+test gen_zed_queries::tests::irules_surface_exceeds_plain_tcl ... ok
+test kcs_index_links::tests::audience_regex_matches_blockquote_header ... ok
+test kcs_index_links::tests::diagnostic_stage_mapping_is_code_specific ... ok
+test kcs_index_links::tests::diagnostic_tags_are_normalised_and_closed ... ok
+test gen_zed_queries::tests::tcl_bucket_dwarfs_the_old_hand_list_and_is_disjoint ... ok
+test kcs_index_links::tests::fenced_code_is_stripped ... ok
+test kcs_index_links::tests::fragments_cover_intra_file_and_ignore_fences_and_templates ... ok
+test kcs_index_links::tests::heading_slugs_follow_github_rules_and_deduplicate ... ok
+test kcs_index_links::tests::heading_slugs_skip_occupied_generated_suffixes ... ok
+test kcs_index_links::tests::indented_code_block_is_not_treated_as_a_fence ... ok
+test kcs_index_links::tests::indented_code_is_not_treated_as_a_heading ... ok
+test kcs_index_links::tests::longer_fence_keeps_shorter_fence_example_hidden ... ok
+test kcs_index_links::tests::link_targets_drop_anchors ... ok
+test licence_headers::tests::code_needs_the_header_whether_or_not_it_is_generated ... ok
+test licence_headers::tests::kinds_and_exemptions ... ok
+test licence_headers::tests::only_the_opening_comment_block_counts ... ok
+test licence_headers::tests::tcl_needs_the_header_only_when_marked_generated ... ok
+test number_drift::tests::closure_params_after_a_prefix_literal_do_not_match ... ok
+test kcs_index_links::tests::tilde_fences_and_unterminated_fence ... ok
+test number_drift::tests::flags_starts_with_and_equality_and_match_arms ... ok
+test number_drift::tests::flags_the_strip_prefix_shape ... ok
+test number_drift::tests::nan_payload_declaration_check_ignores_a_string_mention ... ok
+test number_drift::tests::prefix_literals_as_test_data_are_not_flagged ... ok
+test number_drift::tests::producing_a_prefix_is_not_flagged ... ok
+test number_drift::tests::production_call_check_ignores_test_only_mentions ... ok
+test number_drift::tests::scanner_declaration_check_ignores_a_string_mention ... ok
+test number_drift::tests::waiver_comment_suppresses ... ok
+test number_drift::tests::waiver_does_not_leak_past_intervening_code ... ok
+test number_drift::tests::waiver_is_found_through_a_long_justification ... ok
+test owner_resolution::tests::a_gate_alias_resolves_through_its_prerequisite ... ok
+test gen_vscode_package::tests::committed_package_json_matches_generated ... ok
+test owner_resolution::tests::dispatch_check_ignores_comments_and_requires_match_arm ... ok
+test owner_resolution::tests::a_multi_line_dispatch_arm_still_counts ... ok
+test owner_resolution::tests::missing_entry_point_is_reported ... ok
+test owner_resolution::tests::missing_make_gate_is_reported ... ok
+test owner_resolution::tests::missing_source_is_reported ... ok
+test owner_resolution::tests::owner_headings_are_limited_to_owner_section ... ok
+test owner_resolution::tests::parses_marked_manifest_rows ... ok
+test owner_resolution::tests::private_functions_do_not_satisfy_public_entry_points ... ok
+test owner_resolution::tests::resolves_make_targets_to_their_actual_xtask_commands ... ok
+test registry_axes::tests::a_clause_keyword_compared_by_spelling_is_a_site ... ok
+test registry_axes::tests::a_member_keyword_in_a_match_arm_is_a_site ... ok
+test registry_axes::tests::a_registry_owner_file_is_never_scanned ... ok
+test registry_axes::tests::a_waiver_without_an_expiry_fails ... ok
+test registry_axes::tests::an_enclosing_match_carries_its_arms_waiver ... ok
+test registry_axes::tests::an_option_spelling_in_a_const_table_is_a_site ... ok
+test owner_resolution::tests::missing_declared_owner_row_is_reported ... ok
+test registry_axes::tests::the_ratchet_only_falls ... ok
+test registry_axes::tests::the_shipped_vocabulary_covers_every_axis ... ok
+test registry_oracle::tests::source_surface_reads_schema_sets ... ok
+test resolution_drift::tests::flags_the_blind_scan_shape ... ok
+test resolution_drift::tests::multiline_chain_is_still_inside_the_window ... ok
+test resolution_drift::tests::qualified_and_span_compares_do_not_match ... ok
+test resolution_drift::tests::reversed_operand_order_matches ... ok
+test resolution_drift::tests::waiver_comment_suppresses ... ok
+test retired_api_gate::tests::comment_citations_are_exempt ... ok
+test retired_api_gate::tests::owned_answer_citations_are_exempt ... ok
+test retired_api_gate::tests::owned_answers_are_free_in_their_owner ... ok
+test retired_api_gate::tests::registry_internal_survivors_are_scoped ... ok
+test retired_api_gate::tests::seam_replacements_do_not_match ... ok
+test retired_api_gate::tests::seeded_second_oracles_are_flagged ... ok
+test retired_api_gate::tests::seeded_violations_are_flagged ... ok
+test retired_api_gate::tests::the_two_waivers_do_not_substitute_for_each_other ... ok
+test retired_api_gate::tests::waiver_comment_suppresses ... ok
+test runtime_stdlib::tests::parses_only_the_files_table_literals ... ok
+test runtime_stdlib::tests::the_revision_moves_with_every_embedded_file_and_no_other ... ok
+test segmentation_drift::tests::a_hand_rolled_terminator_scan_is_flagged ... ok
+test segmentation_drift::tests::a_list_of_parse_failures_is_a_hit_but_a_single_message_is_not ... ok
+test segmentation_drift::tests::a_mention_in_a_comment_or_string_is_not_a_hit ... ok
+test segmentation_drift::tests::a_private_word_start_state_machine_is_flagged ... ok
+test segmentation_drift::tests::a_terminator_that_is_not_a_pair_is_not_flagged ... ok
+test segmentation_drift::tests::a_waiver_is_honoured_on_the_line_and_in_the_block_above ... ok
+test segmentation_drift::tests::an_external_test_module_declaration_does_not_exempt_the_file ... ok
+test segmentation_drift::tests::both_orders_and_both_literal_kinds_are_flagged ... ok
+test segmentation_drift::tests::owner_and_test_paths_are_exempt ... ok
+test segmentation_drift::tests::production_code_after_a_test_module_is_still_scanned ... ok
+test segmentation_drift::tests::the_cross_check_is_required_to_exist_and_name_both_engines ... ok
+test segmentation_drift::tests::the_test_tail_is_exempt ... ok
+test segmentation_drift::tests::the_wrapped_and_path_qualified_form_is_still_flagged ... ok
+test segmentation_drift::tests::trivia_skipping_is_not_a_word_start_machine ... ok
+test sslictcl_data::tests::accepts_lowercase_sha256_only ... ok
+test sslictcl_data::tests::rejects_paths_that_escape_data_tree ... ok
+test sslictcl_data::tests::source_data_scripts_keep_macos_compatible_fallbacks ... ok
+test sslictcl_data::tests::validates_a_complete_manifest_and_hash_inventory ... ok
+test tcltest_sweep::tests::focused_selection_accepts_unclassified_stems_without_replacing_inventory ... ok
+test tcltest_sweep::tests::inventory_preserves_tiers_and_appends_new_upstream_files ... ok
+test tcltest_sweep::tests::overlay_only_skips_explicit_backend_cases ... ok
+test tcltest_sweep::tests::scoreboard_shows_unclassified_and_incomplete_rows ... ok
+test util::tests::a_generated_region_is_found_by_name_in_any_comment_syntax ... ok
+test util::tests::a_marked_block_keeps_both_markers_and_the_end_indent ... ok
+test util::tests::changed_generated_output_preserves_existing_permissions ... ok
+test util::tests::generated_output_is_created_changed_or_preserved_by_content ... ok
+test util::tests::internal_namespace_check_is_a_prefix_not_a_substring ... ok
+test util::tests::safe_command_name_rejects_regex_metacharacters ... ok
+test util::tests::test_prefix_check_requires_more_than_the_bare_word ... ok
+test value_transfers::tests::a_count_above_its_pin_fails_and_names_the_sites ... ok
+test value_transfers::tests::a_file_waiver_names_its_axis ... ok
+test value_transfers::tests::a_pin_above_its_count_is_stale ... ok
+test value_transfers::tests::a_test_module_ends_the_scan ... ok
+test value_transfers::tests::a_test_only_item_is_skipped_alone ... ok
+test value_transfers::tests::an_evaluator_id_arm_is_waived_by_its_enclosing_match ... ok
+test value_transfers::tests::an_unpinned_file_gains_no_site_and_a_clean_file_carries_no_pin ... ok
+test cargo_smoke::tests::target_helpers_cover_static_edge_cases ... ok
+test value_transfers::tests::flags_a_match_with_literal_arms ... ok
+test value_transfers::tests::flags_a_tuple_match_arm_naming_a_literal ... ok
+test value_transfers::tests::flags_the_comparison_shapes ... ok
+test value_transfers::tests::ignores_non_head_bindings_and_comments ... ok
+test value_transfers::tests::site_waivers_are_found_on_the_line_and_in_the_block_above ... ok
+test value_transfers::tests::the_ledger_carries_every_pin_at_its_count ... ok
+test version::tests::guess_next_bumps_last_numeric_component ... ok
+test version::tests::matches_setuptools_scm_outputs ... ok
+test workflow_sync::tests::describe_flags_a_missing_installed_copy ... ok
+test workflow_sync::tests::describe_locates_the_first_differing_line ... ok
+test workflow_sync::tests::each_canonical_workflow_documents_the_pairing ... ok
+test workflow_sync::tests::every_paired_workflow_exists_in_both_locations ... ok
+test workflow_sync::tests::pages_workflow_deploys_every_release_tag ... ok
+test workflow_sync::tests::the_committed_workflows_are_in_sync ... ok
+test number_drift::tests::expression_boundary_owner_is_unique_and_consumed ... ok
+test value_transfers::tests::every_file_is_clean_or_at_its_pin ... ok
+test registry_axes::tests::every_file_is_clean_or_at_its_pin ... ok
+
+test result: ok. 281 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.14s
+

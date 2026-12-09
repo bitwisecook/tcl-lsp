@@ -1,0 +1,57 @@
+   Compiling tcl-core-types v0.1.0 (/home/user/tcl-lsp/rust/tcl-core-types)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.40s
+     Running unittests src/lib.rs (target/debug/build/tcl-core-types/543b4378fcad3c2d/out/tcl_core_types-543b4378fcad3c2d)
+
+running 41 tests
+test diag_code::tests::default_on_is_total_and_true_for_optimisations ... ok
+test diag_code::tests::diag_section_as_str_covers_every_variant ... ok
+test diag_code::tests::diag_code_display_matches_as_str ... ok
+test diag_code::tests::defect_codes_are_never_faded ... ok
+test diag_code::tests::diag_tag_lsp_values_match_the_protocol ... ok
+test diag_code::tests::encoding_integrity_codes_exist_and_are_untagged ... ok
+test diag_code::tests::doc_metadata_is_consistent ... ok
+test diag_code::tests::display_and_from_str_round_trip ... ok
+test diag_code::tests::internal_flag_classifies_non_configurable_codes ... ok
+test diag_code::tests::is_error_matches_error_family ... ok
+test diag_code::tests::lsp_tags_are_exactly_the_intended_set ... ok
+test diag_code::tests::opt_category_as_str_and_profiles ... ok
+test diag_code::tests::refined_by_workspace_is_exactly_w120_and_w123 ... ok
+test diag_code::tests::reserved_flag_classifies_the_tclpkg_family_issue_1317 ... ok
+test diag_code::tests::unknown_code_is_rejected ... ok
+test diag_code::tests::unknown_diag_code_displays_message ... ok
+test diag_code::tests::w308_documents_the_tcloo_unknown_method_check ... ok
+test diag_code::tests::xc_codes_are_user_configurable_and_untagged ... ok
+test diag_code::tests::strings_are_unique ... ok
+test diag_code::tests::xc_family_is_in_the_code_table_issue_2121 ... ok
+test naming::tests::consumes_complete_separator_runs ... ok
+test recursion::tests::exceeded_is_strictly_greater_than ... ok
+test recursion::tests::guard_decrements_on_early_return_via_question_mark ... ok
+test recursion::tests::guard_depth_reports_the_current_counter_value ... ok
+test recursion::tests::guard_drop_decrements_the_counter ... ok
+test recursion::tests::guard_enter_rejects_past_the_limit_without_mutating_the_counter ... ok
+test recursion::tests::guard_enter_succeeds_up_to_the_limit ... ok
+test recursion::tests::nested_guards_drop_in_lifo_order ... ok
+test recursion::tests::zero_limit_rejects_any_depth ... ok
+test tests::code_as_int_covers_every_variant ... ok
+test tests::code_from_int_maps_named_and_other ... ok
+test tests::code_is_copy_and_eq ... ok
+test tests::code_is_ok_only_for_ok ... ok
+test tests::code_round_trips_through_int ... ok
+test tests::command_slots_keep_namespace_and_simple_identity_separate ... ok
+test diag_code::tests::families_are_classified ... ok
+test tests::completion_new_and_is_ok ... ok
+test tests::frame_and_namespace_constants ... ok
+test tests::opaque_handles_construct_and_compare ... ok
+test tests::severity_as_str_covers_every_variant ... ok
+test tests::severity_is_copy_and_eq ... ok
+
+test result: ok. 41 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests tcl_core_types
+
+running 1 test
+test rust/tcl-core-types/src/diag_code.rs - diag_code::DiagCode::lsp_tag (line 782) ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+all doctests ran in 0.12s; merged doctests compilation took 0.12s
