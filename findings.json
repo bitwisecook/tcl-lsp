@@ -1225,15 +1225,15 @@
   },
   {
     "key": "C139",
-    "status": "reproduced",
+    "status": "PR open",
     "title": "tcl-spectcl cache test fails in the full lib run on rust",
-    "evidence": "Found under #2288 (group 1). `cargo test -p tcl-spectcl --lib` on clean origin/rust d7c1f7b7 (separate worktree and target dir) fails `cache::tests::evaluated_rows_replay_templated_packs_and_respect_trust` at cache.rs:1200 (`assert!(cache_dir.entries().is_empty())`), 248 passed 1 failed on two consecutive runs; it passes alone and with only `cache::` tests, so shared cache state across tests is the likely cause. Not fixed here (outside C13). Owner: group 1 agent (claimed 2026-12-08 after #2288 merged). 2026-12-08: cause found — core_surfaces, discovery and loader::reference tests load packs without cache::REDIRECT_LOCK and write bundled-pack entries into the redirected directory; fix (shared cache::cache_guard) committed 3823b442, 5 parallel lib runs 250/250 (notes/c139/evidence.md). Gates and PR pending."
+    "evidence": "Found under #2288 (group 1). `cargo test -p tcl-spectcl --lib` on clean origin/rust d7c1f7b7 (separate worktree and target dir) fails `cache::tests::evaluated_rows_replay_templated_packs_and_respect_trust` at cache.rs:1200 (`assert!(cache_dir.entries().is_empty())`), 248 passed 1 failed on two consecutive runs; it passes alone and with only `cache::` tests, so shared cache state across tests is the likely cause. Not fixed here (outside C13). Owner: group 1 agent (claimed 2026-12-08 after #2288 merged). 2026-12-08: cause found — core_surfaces, discovery and loader::reference tests load packs without cache::REDIRECT_LOCK and write bundled-pack entries into the redirected directory; fix (shared cache::cache_guard) committed 3823b442, 5 parallel lib runs 250/250 (notes/c139/evidence.md). Gates and PR pending. PR https://github.com/bitwisecook/tcl-lsp/pull/2835 (3823b442); cargo test -p tcl-spectcl, make rust-check, make prep-pr exit 0."
   },
   {
     "key": "C140",
-    "status": "reproduced",
+    "status": "PR open",
     "title": "W105 is not reported for an unbraced body inside a command substitution",
-    "evidence": "Found under #2288 (group 1). `tcl diag` on `set s [eval \"puts $x\"]` and `set r [eval +$x]` reports W101 only; the same words at top level draw W105. Not investigated or fixed here (outside C13). Owner: group 1 agent (claimed 2026-12-08 after #2288 merged). 2026-12-08: cause — dispatch_nested_segment never emits W105; fix emits it at the generic body positions with top-level hook parity; failing tests then green, tcl-compiler and tcl-lsp-server suites exit 0, rewrite check on 5 pinned releases (notes/c140/evidence.md). Hook-family gap split to C180. Gates and PR pending."
+    "evidence": "Found under #2288 (group 1). `tcl diag` on `set s [eval \"puts $x\"]` and `set r [eval +$x]` reports W101 only; the same words at top level draw W105. Not investigated or fixed here (outside C13). Owner: group 1 agent (claimed 2026-12-08 after #2288 merged). 2026-12-08: cause — dispatch_nested_segment never emits W105; fix emits it at the generic body positions with top-level hook parity; failing tests then green, tcl-compiler and tcl-lsp-server suites exit 0, rewrite check on 5 pinned releases (notes/c140/evidence.md). Hook-family gap split to C180. Gates and PR pending. PR https://github.com/bitwisecook/tcl-lsp/pull/2836 (15e4e4ad + value-transfers regen); make rust-check, make prep-pr exit 0 (first rust-check failed too_many_lines, fixed by passing the segment to the helper)."
   },
   {
     "key": "C141",
