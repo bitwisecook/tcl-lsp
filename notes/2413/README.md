@@ -95,3 +95,7 @@ re-run after freeing space.)
 User instruction (2026-12-09 ~10:04Z): when all group 15 PRs are ready, pause; do not merge and do not enable auto-merge. auto_merge is null on #2816, #2826, #2840, #2848.
 
 Ready 2026-12-09T12:22Z: #2816 head 7ec0e61ce3 — 49/49 checks green (all eight required), mergeable_state clean, Codex no findings, no unresolved threads, auto_merge null. Awaiting user to merge.
+
+## Merged
+
+#2816 merged by bitwisecook at 2026-12-09T12:22:31Z (merge commit 950b006eba). `git merge-base --is-ancestor c66aee4990 origin/rust` and `... 7ec0e61ce3 origin/rust` both true; #2413 closed (completed) at 12:22:32Z. Verified complete.
