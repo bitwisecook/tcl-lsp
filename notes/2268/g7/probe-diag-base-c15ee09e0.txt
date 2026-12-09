@@ -1,0 +1,59 @@
+binary   /tmp/claude-0/s/428506627600/scratchpad/bin/tcl-ci-base-2415  mtime 2026-12-09T04:37:45Z  fresh (newest source rust/bigip-report-gen/python/python/f5report/templates/input.html 2026-12-08T22:21:47Z)
+run      /tmp/claude-0/s/428506627600/scratchpad/bin/tcl-ci-base-2415 diag --json --dialect tcl8.6 --show-suppressed array-get.tcl array-names.tcl array-size.tcl ctl-literal-y.tcl dollar-set.tcl dollar.tcl ie-braced.tcl ie-cmdkey.tcl ie-if.tcl ie-puts.tcl ie-return.tcl parray.tcl set-read.tcl  -> exit 0
+run      /tmp/claude-0/s/428506627600/scratchpad/bin/tcl-ci-base-2415 diag --json --dialect tcl9.0 --show-suppressed array-get.tcl array-names.tcl array-size.tcl ctl-literal-y.tcl dollar-set.tcl dollar.tcl ie-braced.tcl ie-cmdkey.tcl ie-if.tcl ie-puts.tcl ie-return.tcl parray.tcl set-read.tcl  -> exit 0
+positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units
+
+FILE                                                             DIALECT  LINE1:COL1  LINE0:COL0  SEVERITY  CODE           MESSAGE
+array-get.tcl      tcl8.6   1:9         0:8         hint      W214           Parameter 'k' of proc '::p' is unused
+array-get.tcl      tcl9.0   1:9         0:8         hint      W214           Parameter 'k' of proc '::p' is unused
+array-names.tcl    tcl8.6   1:9         0:8         hint      W214           Parameter 'k' of proc '::p' is unused
+array-names.tcl    tcl9.0   1:9         0:8         hint      W214           Parameter 'k' of proc '::p' is unused
+array-size.tcl     tcl8.6   1:9         0:8         hint      W214           Parameter 'k' of proc '::p' is unused
+array-size.tcl     tcl9.0   1:9         0:8         hint      W214           Parameter 'k' of proc '::p' is unused
+ctl-literal-y.tcl  tcl8.6   1:17        0:16        hint      W211           Variable 'a(x)' is set but never used
+ctl-literal-y.tcl  tcl9.0   1:17        0:16        hint      W211           Variable 'a(x)' is set but never used
+ie-braced.tcl      tcl8.6   1:18        0:17        hint      W211           Variable 'a(x)' is set but never used
+ie-braced.tcl      tcl9.0   1:18        0:17        hint      W211           Variable 'a(x)' is set but never used
+ie-cmdkey.tcl      tcl8.6   1:9         0:8         hint      W214           Parameter 'k' of proc '::p' is unused
+ie-cmdkey.tcl      tcl8.6   1:18        0:17        hint      W211           Variable 'a(x)' is set but never used
+ie-cmdkey.tcl      tcl9.0   1:9         0:8         hint      W214           Parameter 'k' of proc '::p' is unused
+ie-cmdkey.tcl      tcl9.0   1:18        0:17        hint      W211           Variable 'a(x)' is set but never used
+ie-if.tcl          tcl8.6   1:18        0:17        hint      W211           Variable 'a(x)' is set but never used
+ie-if.tcl          tcl9.0   1:18        0:17        hint      W211           Variable 'a(x)' is set but never used
+ie-puts.tcl        tcl8.6   1:18        0:17        hint      W211           Variable 'a(x)' is set but never used
+ie-puts.tcl        tcl9.0   1:18        0:17        hint      W211           Variable 'a(x)' is set but never used
+ie-return.tcl      tcl8.6   1:18        0:17        hint      W211           Variable 'a(x)' is set but never used
+ie-return.tcl      tcl9.0   1:18        0:17        hint      W211           Variable 'a(x)' is set but never used
+parray.tcl         tcl8.6   1:9         0:8         hint      W214           Parameter 'k' of proc '::p' is unused
+parray.tcl         tcl9.0   1:9         0:8         hint      W214           Parameter 'k' of proc '::p' is unused
+set-read.tcl       tcl8.6   1:18        0:17        hint      W211           Variable 'a(x)' is set but never used
+set-read.tcl       tcl9.0   1:18        0:17        hint      W211           Variable 'a(x)' is set but never used
+
+FILE                                                             DIALECT  RUN_EXIT  DIAGNOSTICS  SUPPRESSED  SHOWN
+array-get.tcl      tcl8.6   0         1            1           2
+array-get.tcl      tcl9.0   0         1            1           2
+array-names.tcl    tcl8.6   0         1            1           2
+array-names.tcl    tcl9.0   0         1            1           2
+array-size.tcl     tcl8.6   0         1            1           2
+array-size.tcl     tcl9.0   0         1            1           2
+ctl-literal-y.tcl  tcl8.6   0         1            1           2
+ctl-literal-y.tcl  tcl9.0   0         1            1           2
+dollar-set.tcl     tcl8.6   0         0            1           1
+dollar-set.tcl     tcl9.0   0         0            1           1
+dollar.tcl         tcl8.6   0         0            1           1
+dollar.tcl         tcl9.0   0         0            1           1
+ie-braced.tcl      tcl8.6   0         1            1           2
+ie-braced.tcl      tcl9.0   0         1            1           2
+ie-cmdkey.tcl      tcl8.6   0         2            1           3
+ie-cmdkey.tcl      tcl9.0   0         2            1           3
+ie-if.tcl          tcl8.6   0         1            1           2
+ie-if.tcl          tcl9.0   0         1            1           2
+ie-puts.tcl        tcl8.6   0         1            1           2
+ie-puts.tcl        tcl9.0   0         1            1           2
+ie-return.tcl      tcl8.6   0         1            1           2
+ie-return.tcl      tcl9.0   0         1            1           2
+parray.tcl         tcl8.6   0         1            1           2
+parray.tcl         tcl9.0   0         1            1           2
+set-read.tcl       tcl8.6   0         1            1           2
+set-read.tcl       tcl9.0   0         1            1           2
+(each count is from parsed JSON with the input present in the output; 0 is a real zero)

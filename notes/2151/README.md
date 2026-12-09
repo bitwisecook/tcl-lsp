@@ -85,3 +85,7 @@ instead of declining. Red locally: `cargo test -p tcl-registry --lib value_trans
 Tests updated to the measured counts; `value-evaluation.md` and the KCS fold-by-dialect page drop "no TMOS measurement
 settles yet". Green: 17 passed; `cargo test -p tcl-registry --no-fail-fast` 1470 passed / 0 failed; `make rust-check`
 exit 0; `make prep-pr` exit 0. Lesson: the crate suites run were the touched crates; `tcl-registry` reads the model too.
+
+## Base merge 3ff44073af (rust c15ee09e0a, includes #2821 serde fix)
+
+`git merge origin/rust` (no conflicts), `cargo fmt --all --check` clean, `cargo check -p tcl-dialect -p tcl-registry -p tcl-lsp-server --all-targets` exit 0; pushed so the required cargo-deny re-runs.
