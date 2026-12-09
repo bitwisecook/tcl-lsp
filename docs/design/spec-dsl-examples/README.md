@@ -55,8 +55,8 @@ it gates hard breaks (a word whose *meaning* changed), never additions.
 It is the **only** loader directive; a `pragma` statement is an unknown
 property, dropped with a logged notice.
 
-The current vocabulary is **2.2**. `1`, `1.0`, `1.1`, `1.2`, `2.0`, `2.1` and
-`2.2` all name a vocabulary the loader reads in full. A pack declaring a newer
+The current vocabulary is **2.3**. `1`, `1.0`, `1.1`, `1.2`, `2.0`, `2.1`,
+`2.2` and `2.3` all name a vocabulary the loader reads in full. A pack declaring a newer
 *minor* of a major the loader knows still loads, with a notice saying
 which vocabulary the loader knows — it only loses the words that server
 has never heard of. A newer **major** is the one case that fails closed;
@@ -74,6 +74,7 @@ Additive only, so nothing written against 1.0 has to change.
 | **2.0** | `available {PROVIDER SPEC…}` / `-available` at every scope `dialects` is accepted; the `environment NAME { … }` (rows: `display_name`, `short_name`, `kind`, `core`, `version_ceiling`, `editor_identity`, `selecting_identity`, `ambient`, `hosted`, `alias`, `file_extension`, `filename`, `signature`, `policy`, `help_terms`) and `dialect NAME { … }` pack-level blocks; `refine NAME { … }`, the invocation refinement, at command and subcommand scope |
 | **2.1** | `arg_role_resolver_roles {ROLE …}` at command and subcommand scope; the non-empty closed set is required whenever `arg_role_resolver` is present so every consumer can conservatively cache the roles a dynamic resolver may emit |
 | **2.2** | the value-transfer statements at command, subcommand, and `refine` scope, innermost winning: `semantics -native ID` / `semantics { effects … result … stores … iterate … }` / `semantics none`; `evaluate -direct ID` / `-expression ID` / `-native ID` / `-implementation ID -host bounded_tcl { inputs … depends … budget … body {params} {…} }` / `-implementation ID -host wasm_extension { extension FILE PREFIX inputs … depends … budget … }` / `evaluate none`; `facts -native ID` / `facts { … }` / `facts none`; the option-row flags `-evaluate none` and `-evaluate-reason WORD`; the three lifecycle flags on `codegen_hook`, `inline_codegen_hook` and `semantic_operation` at command and subcommand scope, each flagged row one window of the stamp |
+| **2.3** | the `arg N -plus-appends` row flag at command and subcommand scope: a script at that index may begin with `+` to append to the existing script (Tk `bind tag sequence +script`) |
 
 Every 1.1 word is one the option row already spelled, moved outward: the
 flags are `Lifecycle`'s own three releases, on the entity's own package
@@ -190,8 +191,8 @@ fields:
 
 ### Per-argument facts
 
-Six schema keys are indexed by the same argument position, and reading
-them as six parallel tables is the single worst thing about the `.rs`
+Seven schema keys are indexed by the same argument position, and reading
+them as seven parallel tables is the single worst thing about the `.rs`
 form. The DSL collapses them into one row per index — not every flag is
 used together, but every one belongs to the same word:
 
@@ -210,6 +211,7 @@ arg 2 -appends {Exactly 2}
 | `-closed` | `closed_value_args` |
 | `-layout BlockScript\|InlineScript` | `arg_presentation` |
 | `-appends {Exactly N}` | `command_prefixes` (implies `-role CommandPrefix`) |
+| `-plus-appends` | `plus_append_args` (since 2.3) |
 
 Indices are 0-based after the command name, or after the subcommand word
 inside a `subcommand` block — the same coordinates the registry uses. An
@@ -1198,7 +1200,7 @@ new field on a *row type* becomes a new flag on that statement — so the
 tolerance rule still works in both directions.
 
 **Per-index facts are one row, not six tables.** `arg N -role … -type …`
-merges six schema keys.
+merges seven schema keys.
 
 **Emitter verbs, not return values.** A returned dict would make
 abstention (`{}`) look exactly like an empty answer; the verb form makes
@@ -1360,6 +1362,7 @@ schema order. "excluded" rows carry the reason.
 | `command_prefix_resolver` | `command_prefix_resolver {words ctx} { … }` \| `-native ID` | emitter verb `prefix IDX {Exactly N}` |
 | `script_timing_resolver` | `script_timing_resolver {words ctx} { … }` \| `-native ID` | emitter verb `timing IDX SameInvocation\|Deferred\|ReferenceOnly`; only an already-executable position is eligible |
 | `callback_taint_inputs` | `callback_taint_inputs {{INDEX {%A %K}} …}` | finite user-controlled substitutions for deferred positional callbacks; framework metadata is rejected |
+| `plus_append_args` | `arg N -plus-appends` | since 2.3; a leading `+` on the script appends to the existing one |
 | `return_type` | `return_type T` |  |
 | `var_write_typing` | `var_write_typing ReturnValue\|Destructured\|{Fixed T}\|{ElementsOf N}` | variant word + positional payload |
 | `return_elements` | `return_elements {VARIANT payload …}` | same rule |
@@ -1480,6 +1483,7 @@ schema order. "excluded" rows carry the reason.
 | `command_prefix_resolver` | `command_prefix_resolver {words ctx} { … }` \| `-native ID` | emitter verb `prefix IDX {Exactly N}` |
 | `script_timing_resolver` | `script_timing_resolver {words ctx} { … }` \| `-native ID` | emitter verb `timing IDX SameInvocation\|Deferred\|ReferenceOnly`; indices are after the subcommand word |
 | `callback_taint_inputs` | `callback_taint_inputs {{INDEX {%A %K}} …}` | finite user-controlled substitutions for deferred positional callbacks; indices are after the subcommand word |
+| `plus_append_args` | `arg N -plus-appends` | since 2.3; indices are after the subcommand word |
 | `return_type` | `return_type T` |  |
 | `var_write_typing` | `var_write_typing ReturnValue\|Destructured\|{Fixed T}\|{ElementsOf N}` | variant word + positional payload |
 | `return_elements` | `return_elements {VARIANT payload …}` | same rule |

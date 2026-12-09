@@ -40,7 +40,34 @@ use crate::depth_guard::MAX_EXPR_NODE_DEPTH;
 use crate::expr_ast::{BinOp, ExprNode};
 use tcl_dialect::model::SpecProvider;
 
+/// A body-role word of one invocation: the registry command that owns the
+/// role (the import target when an import resolved it), the invocation's
+/// argument words, the body's index among them, and its fragments.
+#[derive(Clone, Copy)]
+pub(in crate::analyser) struct BodyPosition<'a> {
+    pub command: &'a str,
+    pub args: &'a [String],
+    pub index: usize,
+    /// The body word's lexical fragments; empty when the caller has none.
+    pub fragments: &'a [crate::segmenter::WordFragment],
+}
+
 impl Analyser {
+    /// Whether the registry declares that `body`'s script may begin with `+`
+    /// to append (Tk `bind tag sequence +script`).
+    fn plus_appends_script(&self, body: BodyPosition<'_>) -> bool {
+        let Some(registry) = self.registry.as_deref() else {
+            return false;
+        };
+        let args: Vec<&str> = body.args.iter().map(String::as_str).collect();
+        self.command_surface(registry).plus_appends_script(
+            body.command,
+            &args,
+            body.index,
+            Some(self.analysis_context().context().authoring_query()),
+        )
+    }
+
     /// **W105.** Emit "unbraced code block" warnings for body
     /// arguments that aren't braced.
     ///
@@ -52,10 +79,13 @@ impl Analyser {
     pub(in crate::analyser) fn emit_w105_unbraced_body(
         &mut self,
         cmd_name: &str,
-        body_text: &str,
+        body: BodyPosition<'_>,
         body_tok: tcl_lexer::Token,
         is_single_token: bool,
     ) {
+        let Some(body_text) = body.args.get(body.index).map(String::as_str) else {
+            return;
+        };
         // Already braced — `Str` token kind means the source
         // started with ``{``.
         if matches!(body_tok.kind, tcl_lexer::TokenType::Str) {
@@ -83,7 +113,10 @@ impl Analyser {
         if is_single_token && matches!(body_tok.kind, tcl_lexer::TokenType::Var) {
             return;
         }
-        // An additive callback is built by one substitution, like a whole-word body.
+        // An additive callback (`bind tag sequence +[list …]`) is built by one
+        // substitution, like a whole-word body — but only where the registry
+        // declares that a leading `+` appends. Elsewhere (`eval +[build]`) the
+        // `+` is script text and the built script is substituted again.
         if let Some(script_word) = body_text.strip_prefix('+') {
             use tcl_lexer::word_parts::{SubstFlags, WordPart, decompose_spanned};
             let parts = decompose_spanned(
@@ -93,6 +126,7 @@ impl Analyser {
             );
             if let [part] = parts.as_slice()
                 && matches!(part.part, WordPart::Command(_))
+                && self.plus_appends_script(body)
             {
                 return;
             }
@@ -136,7 +170,7 @@ for clarity and to prevent accidental substitution. \
 Use braces: {{ \u{2026} }}"
             )
         };
-        let new_text = format!("{{{body_text}}}");
+        let (fix_span, new_text) = self.w105_brace_wrap(body, body_text, body_tok);
         self.result.diagnostics.push(
             crate::analyser::types::Diagnostic::new(
                 DiagCode::W105,
@@ -145,7 +179,7 @@ Use braces: {{ \u{2026} }}"
                 severity,
             )
             .with_fixes(vec![super::types::CodeFix {
-                span: body_tok.span,
+                span: fix_span,
                 new_text,
                 description: "Wrap code block in braces".to_string(),
                 // Per-instance: bracing a substitution-free body reaches the
@@ -154,6 +188,28 @@ Use braces: {{ \u{2026} }}"
                 safety: super::helpers::brace_wrap_fix_safety(trimmed, has_substitution),
             }]),
         );
+    }
+
+    /// The W105 brace-wrap edit: the whole written word
+    /// ([`crate::segmenter::written_word_span`]) braced as written, so a
+    /// composite body keeps its closing `]` and its source spelling (`$x`,
+    /// not the normalised `${x}`). A quoted word replaces its token span with
+    /// its unquoted value.
+    fn w105_brace_wrap(
+        &self,
+        body: BodyPosition<'_>,
+        body_text: &str,
+        body_tok: tcl_lexer::Token,
+    ) -> (tcl_lexer::Span, String) {
+        let quoted = self.source.as_bytes().get(body_tok.span.start() as usize) == Some(&b'"');
+        let written = (!quoted)
+            .then(|| crate::segmenter::written_word_span(body.fragments, &self.source))
+            .flatten()
+            .and_then(|span| Some((span, source_slice(&self.source, span)?)));
+        match written {
+            Some((span, text)) => (span, format!("{{{text}}}")),
+            None => (body_tok.span, format!("{{{body_text}}}")),
+        }
     }
 
     /// W100: an expression argument (`expr` / `if` / `while`

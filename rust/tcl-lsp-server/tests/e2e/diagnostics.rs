@@ -2765,6 +2765,39 @@ fn callback_dispatch_body_silent() {
     assert!(!has_code(&lsp.open_ready(&uri, src), "W105"));
 }
 
+// #2288 / C13: a leading `+` appends a Tk binding only where the registry
+// declares it. `eval` substitutes `+[build]`'s result a second time.
+
+#[test]
+fn eval_plus_command_body_fires_w105() {
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("tcl");
+    let src = "proc build {} { return {puts $secret} }\neval +[build]\n";
+    let diags = lsp.open_ready(&uri, src);
+    assert_eq!(
+        on_line(&diags, "W105"),
+        BTreeSet::from([1]),
+        "{:?}",
+        codes(&diags)
+    );
+}
+
+#[test]
+fn tk_additive_bindings_stay_silent() {
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("tcl");
+    let src = "package require Tk\n\
+               proc go {w} {\n\
+               bind $w <Destroy> +[list [self] destroy]\n\
+               canvas .c\n\
+               .c bind item <Button-1> +[list clicked $w]\n\
+               text .t\n\
+               .t tag bind sel <Key> +[list typed $w]\n\
+               }\n";
+    let diags = lsp.open_ready(&uri, src);
+    assert!(!has_code(&diags, "W105"), "{:?}", codes(&diags));
+}
+
 #[test]
 fn execution_trace_callback_exact_arities_reach_lsp_diagnostics() {
     let mut lsp = Lsp::with_config(serde_json::json!({
@@ -5827,6 +5860,30 @@ fn dict_with_counts_its_dictionary_as_used() {
     }
 }
 
+/// A dictionary body binds the keys its dictionary holds when it runs: a
+/// `dict unset` before it removes one and a `dict set` adds one (#2246).
+#[test]
+fn dict_body_binds_the_keys_its_dictionary_holds_when_it_runs() {
+    for (source, expected) in [
+        (
+            "set d {a 1}\ndict unset d a\ndict with d {puts $a}\n",
+            BTreeSet::from([2]),
+        ),
+        (
+            "proc p {} {\n    set d {a 1}\n    dict unset d a\n    dict update d a v {puts $v}\n}\n",
+            BTreeSet::from([3]),
+        ),
+        (
+            "proc p {} {\n    set d {a 1}\n    dict set d b 2\n    dict with d {puts \"$a $b\"}\n}\n",
+            BTreeSet::new(),
+        ),
+    ] {
+        let mut lsp = Lsp::tcl();
+        let diags = lsp.open_ready(&unique_uri("tcl"), source);
+        assert_eq!(on_line(&diags, "W210"), expected, "{source}: {diags:?}");
+    }
+}
+
 /// An `[info exists x]` guard does not cover a read after an `unset` in its
 /// body, inside the body or after it (#2371).
 #[test]
@@ -5850,6 +5907,7 @@ fn existence_guard_does_not_cover_a_later_unset() {
         assert_eq!(on_line(&diags, "W210"), expected, "{source}: {diags:?}");
     }
 }
+
 
 /// A direct call into a private `::tcl::` implementation
 /// namespace is flagged W143 with a concrete public-command suggestion.

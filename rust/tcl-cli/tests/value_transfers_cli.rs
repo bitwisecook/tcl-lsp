@@ -1444,6 +1444,55 @@ fn the_eleven_loop_witnesses() {
     }
 }
 
+/// A `for` proven to run once has its condition tested again after the
+/// step (the lowering rotates it); the false decision there is no decision
+/// about the word the entry test shares, so `opt` keeps `{$i < 1}`. A
+/// decision that agrees with entry still folds, and a loop false at entry
+/// is still removed.
+#[test]
+fn opt_keeps_the_condition_of_a_for_that_runs_once() {
+    let once = [
+        "for {set i 0} {$i < 1} {incr i} { set r q }\nputs $r\n",
+        "proc p {} {for {set i 0} {$i < 1} {incr i} {set r q}; return $r}\nset command p\nputs [$command]\n",
+        "for {set i 0} {$i < 3} {incr i} {set i 5}\nputs $i\n",
+    ];
+    let always = "set n 0\nfor {set i 0} {$i < 1} {} {incr n; if {$n > 2} break}\nputs $n\n";
+    let never = "for {set i 0} {$i < 0} {incr i} {puts never}; puts done\n";
+    let tclshs = tclshs_from("8.4");
+    for series in RELEASES {
+        let mut rewrites = Vec::new();
+        for source in once {
+            let optimised = statements_of(&opt_under(source, series));
+            assert!(
+                !optimised.contains("{0}") && optimised.contains("$i <"),
+                "tcl{series}:\n{optimised}"
+            );
+            rewrites.push((source, optimised));
+        }
+        let optimised = statements_of(&opt_under(always, series));
+        assert!(
+            optimised.contains("{set i 0} {1} {}"),
+            "tcl{series}:\n{optimised}"
+        );
+        rewrites.push((always, optimised));
+        let optimised = statements_of(&opt_under(never, series));
+        assert!(
+            !optimised.contains("puts never") && optimised.contains("puts done"),
+            "tcl{series}:\n{optimised}"
+        );
+        rewrites.push((never, optimised));
+        for (_, tclsh) in tclshs.iter().filter(|(found, _)| *found == series) {
+            for (source, optimised) in &rewrites {
+                assert_eq!(
+                    run_tclsh(tclsh, source),
+                    run_tclsh(tclsh, optimised),
+                    "tclsh{series}:\n{source}\n---\n{optimised}"
+                );
+            }
+        }
+    }
+}
+
 #[test]
 fn opt_preserves_command_substitution_boundaries_in_interpolation() {
     use tcl_test_support::witness_tclsh;
@@ -2043,6 +2092,34 @@ fn opt_preserves_string_replace_bounds_and_release_sensitive_indices() {
             "{optimised}"
         );
     }
+}
+
+/// #2430: `string cat` raises before 8.6, so neither its value nor
+/// anything computed from it propagates under 8.5; 8.6 folds the chain.
+#[test]
+fn opt_does_not_propagate_the_result_of_an_unavailable_subcommand() {
+    let source = "proc p {} {
+    set x [string cat a b c]
+    set y [string length $x]
+    return $y
+}
+puts [p]
+";
+    let unavailable = statements_of(&opt_under(source, "8.5"));
+    assert!(
+        unavailable.contains("set x [string cat a b c]"),
+        "{unavailable}"
+    );
+    assert!(
+        unavailable.contains("set y [string length $x]"),
+        "{unavailable}"
+    );
+    assert!(unavailable.contains("return $y"), "{unavailable}");
+
+    let available = statements_of(&opt_under(source, "8.6"));
+    assert!(available.contains("set x abc"), "{available}");
+    assert!(available.contains("set y 3"), "{available}");
+    assert!(available.contains("return 3"), "{available}");
 }
 
 /// An operator or math function the target release lacks folds nothing:
