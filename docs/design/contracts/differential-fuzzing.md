@@ -60,7 +60,12 @@ Four arms exist, each answering a different question:
    is restored, differing recorded versus current backend patchlevels remain a
    warning: they are build provenance, not a substitute for the release check.
 7. **Comparison rules** (`harness::compare_outcomes`) are fixed:
-   - either side unavailable → **skipped**;
+   - a reference process terminated by an OS-reported signal counts as a
+     **reference crash** and produces no subject finding. A subject terminated
+     by signal against a completed reference produces `StatusMismatch`, even
+     when the reference returned a Tcl error. Unix provides this distinction;
+     ordinary exit codes alone do not identify a signal;
+   - an unavailable backend → **skipped** when the reference did not crash;
    - a *reference* timeout means the script is pathological → **skipped**,
      never blamed on the subject; a *subject* timeout is a finding;
    - differing error status → `StatusMismatch`;
@@ -69,12 +74,18 @@ Four arms exist, each answering a different question:
    - error *text* is compared only when explicitly enabled
      (`ErrorTextMismatch`), because C Tcl's wording is a separate conformance
      question from behaviour.
+   C Tcl 9.0.4, 9.0.5, 9.1b0 and 9.1.0 terminate with SIGSEGV when resolving
+   an exact package version containing both a plus and a dash
+   ([#2202](https://github.com/bitwisecook/tcl-lsp/issues/2202)).
+   The harness tests the signal case with a harmless child process. Package
+   comparison tests can continue to use adjacent valid Tcl inputs.
 8. **A two-way native pair has no oracle.** `tcl-vm` ↔ `runtime/rust` detects
    drift but both backends can agree on the same bug, so the three-way
    characterisation classifies every run against C Tcl 9: only `tcl-vm`
    diverges, only `runtime/rust` diverges, both agree with each other but
    differ from C (the shared-bug case a pair misses), or a genuine three-way
-   disagreement.
+   disagreement. An oracle terminated by signal leaves the run incomplete; an
+   implementation terminated by signal is that implementation's divergence.
 9. **The WASM arm isolates one variable.** Both sides evaluate the actual Tcl
    commands with `tcl-vm`, so command semantics are held constant and the only
    difference is whether control flow comes from the WASM emitter's structured

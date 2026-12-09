@@ -1374,6 +1374,8 @@ static SUBCOMMANDS: [SubCommand; 48] = [
         arg_role_resolver_roles: &[ArgRole::Body],
         script_timing_resolver: Some(treeview_tag_script_timing),
         callback_taint_inputs: &[(3, USER_EVENT_INPUTS)],
+        // No `plus_append_args`: unlike `bind`, Tk 8.6.18 and 9.0.5 store a
+        // treeview tag binding's leading `+` as script text and replace.
         body_kind: BodyKind::Structural,
         mutator: true,
         return_type: Some(TclType::String),

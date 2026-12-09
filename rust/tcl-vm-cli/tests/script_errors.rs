@@ -475,3 +475,39 @@ fn a_nested_error_logs_each_level_the_release_evaluates() {
     }
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// #2430: `string cat` arrives in 8.6 and `string reverse` in 8.5. Before
+/// then the subcommand raises, so bytecode leaves the call to run rather
+/// than folding it to the later release's value.
+#[test]
+fn a_string_subcommand_the_release_lacks_raises_rather_than_folds() {
+    let dir = scratch("subcommand-surface");
+    let path = write(
+        &dir,
+        "surface.tcl",
+        concat!(
+            "proc p {} {\n",
+            "    if {[catch {set x [string cat a b c]}]} {set x abcdef}\n",
+            "    return [string length $x]\n",
+            "}\n",
+            "puts [p]\n",
+            "puts [catch {puts [string cat a b c]}]\n",
+            "puts [catch {puts [list [string cat a b c]]}]\n",
+            "puts [catch {puts [string reverse abc]}]\n",
+        ),
+    );
+    for (release, stdout) in [
+        ("8.4", "6\n1\n1\n1\n"),
+        ("8.5", "6\n1\n1\ncba\n0\n"),
+        ("8.6", "3\nabc\n0\nabc\n0\ncba\n0\n"),
+        ("9.0", "3\nabc\n0\nabc\n0\ncba\n0\n"),
+        ("9.1", "3\nabc\n0\nabc\n0\ncba\n0\n"),
+    ] {
+        assert_eq!(
+            run(&path, release),
+            (stdout.to_owned(), String::new(), false),
+            "{release}"
+        );
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}
