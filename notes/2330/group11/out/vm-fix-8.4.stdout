@@ -1,0 +1,19 @@
+error {wrong # args: should be "source fileName"} NONE
+error {wrong # args: should be "source fileName"} NONE
+error {wrong # args: should be "source fileName"} NONE
+error {wrong # args: should be "source fileName"} NONE
+cp1252
+fdfd
+ok e282acc5a0c3a9
+ok c281
+ok 808ae9
+ok 613f
+ok 81
+ok 414220
+ok c1c2406f
+ok 616122
+error {unknown encoding "koi8-ru"} NONE
+ok c384e280a2
+error {unknown encoding "CP1252"} NONE
+1
+0

@@ -65,3 +65,9 @@ make prep-pr                    -> prep-pr exit 0
 ```
 
 PR: https://github.com/bitwisecook/tcl-lsp/pull/2802 (head b6042341). Performance note recorded separately as P68.
+
+## Merge (2026-12-09)
+
+PR #2802 merged at 2026-12-09T00:49:40Z: merge commit b91eb085 is an ancestor of origin/rust, and so is the
+product head b6042341 (`git merge-base --is-ancestor`). Exact-head Codex review on b6042341 had no findings;
+all required checks passed. Issue #2589 closed as completed (labels bug, compiler, lsp).

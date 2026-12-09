@@ -86,4 +86,4 @@ the fixed `tcl diag --json --dialect tcl8.6`.
 | `w16-set-create-uncalled.tcl` | raises (line 4) | — | 4 |
 
 w17 and w18 put the eval inside `[...]`. Every release raises, and W140 is
-silent both before and after the fix. That is new finding C183.
+silent both before and after the fix. That is new finding C186.
