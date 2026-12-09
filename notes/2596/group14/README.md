@@ -53,3 +53,11 @@ time on the final tree); `make rust-check` exit 0 (two `too_many_lines` hits fix
 one-line `metaclass_def` delegate, and the cursor tier's two instance arms became
 `receiver_instance_class_in_workspace`); `make prep-pr` exit 0, no generated-file drift.
 When #2797 merges: merge origin/rust into the branch (no rebase or force), rerun the gates, open the PR.
+
+## 2026-12-09 10:08Z — PR #2890
+
+Merges paused at user request (auto-merge off since 10:04Z). Rather than wait for #2797 to merge, opened
+https://github.com/bitwisecook/tcl-lsp/pull/2890 into rust at 4a3a986c, stacked on #2797. `git merge origin/rust`
+on the branch was a no-op: #2797's head 7c562c2f already merged the rust tip c15ee09e, so the gates recorded above
+cover the exact PR head. CI only runs for PRs into rust, so the PR targets rust rather than #2797's branch.
+Until #2797 merges, its three commits also show in #2890's diff. Merge #2797 first. No auto-merge.
