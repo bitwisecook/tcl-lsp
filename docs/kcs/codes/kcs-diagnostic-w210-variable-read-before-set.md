@@ -337,6 +337,19 @@ source other.tcl
 puts $g            ;# not flagged — other.tcl may have set g
 ```
 
+That stays true where the file sets the name only after the call, on some
+paths: in the loop the read sits in, or in one branch of an `if`. On the other
+paths the name still holds whatever the call left:
+
+```tcl
+foo                ;# defined in another file
+while {1} {
+    puts $g        ;# not flagged — foo may have set g
+    if {$g == 1} break
+    set g 1
+}
+```
+
 The same holds after a `catch` whose body runs such a call. Inside a procedure
 the silence is per name. A `source` runs its file in the procedure's own frame,
 so a read after it is not flagged. A procedure the analyser cannot see — one

@@ -551,10 +551,12 @@ fn simple_foreach_command_completion_targets_the_paired_opcodes() {
     use tcl_compiler::lowering::lower_to_ir_for_bytecode;
 
     let registry = CommandRegistry::build_default();
-    let ir = lower_to_ir_for_bytecode("foreach x {1 2} { $completion }", &registry);
+    // `foreach` compiles in a procedure body only (C's `CompileEachloopCmd`
+    // declines without a `procPtr`).
+    let ir = lower_to_ir_for_bytecode("proc f {} {foreach x {1 2} { $completion }}", &registry);
     let cfg = build_cfg_codegen(&ir, false);
     let asm = codegen_module(&cfg, &ir, &registry);
-    let function = &asm.top_level;
+    let function = asm.procedures.get("::f").expect("proc ::f");
 
     let step_offset = function
         .instructions
@@ -868,7 +870,7 @@ fn complex_foreach_body_emits_step_at_end() {
 }
 
 #[test]
-fn while_in_proc_emits_start_cmd() {
+fn hazard_free_while_in_proc_compacts_its_start_cmds() {
     use tcl_compiler::expr_ast::ExprNode;
 
     let mut cfg = CfgFunction::new("::f", "entry_0");
@@ -936,9 +938,11 @@ fn while_in_proc_emits_start_cmd() {
 
     let asm = codegen_function(&cfg, &[], true, &registry);
     let ops: Vec<Op> = asm.instructions.iter().map(|i| i.op).collect();
+    // Nothing in the body invokes a command, so 9.0 compacts it to no
+    // `startCommand`, as tclsh 9.0.5 does `proc f {} {set i 0; while {$i} {incr i}}`.
     assert!(
-        ops.contains(&Op::START_CMD),
-        "expected START_CMD for while loop in proc, got {ops:?}"
+        !ops.contains(&Op::START_CMD),
+        "expected no START_CMD for a hazard-free while loop in a proc, got {ops:?}"
     );
 }
 

@@ -1439,7 +1439,9 @@ const DEFAULT_RUNTIME_VERSION: tcl_dialect::TclVersion = tcl_dialect::TclVersion
 /// bignum tower — all of which parse through `tcl_syntax::number::parse_whole`
 /// with `ParseFlags::default()`) follows the emulated release: `0755` is 493
 /// under 8.4/8.6 and 755 under 9.0, `0b`/`0o` exist from 8.5, and `0d` plus `_`
-/// digit separators from 9.0.
+/// digit separators from 9.0. The release itself goes with it, for the facts
+/// the grammar alone does not settle: a running 8.4 reads an integer past the
+/// wide range modulo 2^64, and 8.4 and 8.5 spell `INT64_MIN` `-8`.
 ///
 /// C settles this at build time (`#define`/`#undef KILL_OCTAL` in
 /// `tclStrToD.c`), so it is a property of the runtime rather than of each
@@ -1447,7 +1449,7 @@ const DEFAULT_RUNTIME_VERSION: tcl_dialect::TclVersion = tcl_dialect::TclVersion
 /// every `Tcl_GetIntFromObj`-shaped call. Called from [`Interp::new`] and
 /// [`Interp::set_runtime_version`], i.e. everywhere a release is established.
 fn install_ambient_release(version: tcl_dialect::TclVersion) {
-    tcl_syntax::number::set_runtime_syntax(version.number_syntax());
+    tcl_syntax::number::set_runtime_release(version);
     crate::regex_capi::set_runtime_release(version);
 }
 

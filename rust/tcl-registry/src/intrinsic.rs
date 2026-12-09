@@ -570,6 +570,7 @@ impl IntrinsicId {
             CodegenHookId::Append
             | CodegenHookId::Set
             | CodegenHookId::ArraySet
+            | CodegenHookId::ArrayExists
             | CodegenHookId::ArrayUnset
             | CodegenHookId::Variable
             | CodegenHookId::NamespaceUpvar

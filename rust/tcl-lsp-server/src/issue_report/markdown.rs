@@ -408,7 +408,13 @@ fn edge_line(edge: &Value, by_id: &HashMap<u64, &Value>) -> String {
         "unresolved" => {
             let mut text = format!("unresolved: {}", str_of(&edge["reason"]));
             if let Some(path) = edge["target"].as_str() {
-                let _ = write!(text, " ({path})");
+                if edge["targetBase"] == "tclIndex"
+                    && let Some(index) = edge["tclIndex"].as_str()
+                {
+                    let _ = write!(text, " ({path}, relative to the directory of {index})");
+                } else {
+                    let _ = write!(text, " ({path})");
+                }
             }
             if let Some(detail) = edge["detail"].as_str() {
                 let _ = write!(text, "; {detail}");
