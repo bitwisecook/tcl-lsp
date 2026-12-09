@@ -95,7 +95,13 @@ pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
         let mut sites: Vec<TailSite> = Vec::new();
         collect_tail_sites(ctx, &proc.body, &self_names, proc, &mut sites, emit_o121, 0);
 
-        let total_self_calls = count_self_calls_in_script(ctx.source, &proc.body, &self_names);
+        let names = SelfNames {
+            names: &self_names,
+            registry: ctx
+                .registry
+                .unwrap_or_else(|| tcl_registry::default_registry()),
+        };
+        let total_self_calls = count_self_calls_in_script(ctx.source, &proc.body, names);
         if !sites.is_empty() && sites.len() == total_self_calls {
             // O122: every self-call is in tail position. Emit a
             // real source rewrite — restructure the proc body as
@@ -227,20 +233,12 @@ fn emit_loop_conversion(
         modified.replace_range(rel_start..rel_end, &reassign);
     }
 
-    // Re-indent the body for the `while {1}` nesting (add 4
-    // spaces to every non-empty line).
-    let trimmed = modified.trim_end();
-    let reindented: String = trimmed
-        .split('\n')
-        .map(|line| {
-            if line.trim().is_empty() {
-                line.to_owned()
-            } else {
-                format!("    {line}")
-            }
-        })
-        .collect::<Vec<_>>()
-        .join("\n");
+    // The body's bytes go into the loop as written, and the loop opens on
+    // the `proc` line so they keep their indentation. Re-indenting each line
+    // also indented the second line of a multi-line literal, which is part
+    // of the value: `set note {line one\nline two}` gained four spaces
+    // (#2118).
+    let body = modified.trim_end();
 
     // Pull the short name + params_raw from the proc so the
     // replacement matches the original shape.
@@ -250,9 +248,7 @@ fn emit_loop_conversion(
     } else {
         proc.params_raw.clone()
     };
-    let replacement = format!(
-        "proc {short_name} {{{params_raw}}} {{\n    while {{1}} {{{reindented}\n    }}\n}}"
-    );
+    let replacement = format!("proc {short_name} {{{params_raw}}} {{while {{1}} {{{body}\n}}}}");
 
     ctx.report(Optimisation::new(
         DiagCode::O122,
@@ -307,6 +303,20 @@ fn always_leaves(script: &Script, sites: &[TailSite]) -> bool {
     }
 }
 
+/// The names a procedure is called by, with the registry that says which
+/// words of a command run in this frame — what a self-call count reads.
+#[derive(Clone, Copy)]
+struct SelfNames<'a> {
+    names: &'a HashSet<String>,
+    registry: &'a tcl_registry::CommandRegistry,
+}
+
+impl SelfNames<'_> {
+    fn contains(&self, name: &str) -> bool {
+        self.names.contains(name)
+    }
+}
+
 /// Count every textual reference to a self-name across the script — tail,
 /// non-tail, inside conditions, inside argument substitutions.  Reads the
 /// source-level argument text to catch `[self …]` substitutions the IR does
@@ -317,12 +327,8 @@ fn always_leaves(script: &Script, sites: &[TailSite]) -> bool {
 /// outside a tail call.  A control-flow condition is not a tail position and
 /// the loop body would still evaluate it, so `if {[f $n]} …` counts.
 /// Conditions live in the IR as a parsed `ExprNode` rather than argument
-/// text, hence the count from their source slice.
-fn count_self_calls_in_script(
-    source: &str,
-    script: &Script,
-    self_names: &HashSet<String>,
-) -> usize {
+/// text, hence the count from the expression walk.
+fn count_self_calls_in_script(source: &str, script: &Script, self_names: SelfNames<'_>) -> usize {
     let mut count = 0;
     count_self_calls_in_script_impl(source, script, self_names, &mut count);
     count
@@ -331,7 +337,7 @@ fn count_self_calls_in_script(
 fn count_self_calls_in_script_impl(
     source: &str,
     script: &Script,
-    self_names: &HashSet<String>,
+    self_names: SelfNames<'_>,
     count: &mut usize,
 ) {
     for stmt in &script.statements {
@@ -344,7 +350,7 @@ fn count_self_calls_in_script_impl(
 fn count_self_calls_in_span(
     source: &str,
     span: tcl_lexer::Span,
-    self_names: &HashSet<String>,
+    self_names: SelfNames<'_>,
 ) -> usize {
     source
         .get(span.as_range())
@@ -354,7 +360,7 @@ fn count_self_calls_in_span(
 fn count_self_calls_in_stmt(
     source: &str,
     stmt: &Statement,
-    self_names: &HashSet<String>,
+    self_names: SelfNames<'_>,
     count: &mut usize,
 ) {
     match stmt {
@@ -380,7 +386,7 @@ fn count_self_calls_in_stmt(
             clauses, else_body, ..
         } => {
             for c in clauses {
-                *count += count_self_calls_in_span(source, c.condition_span, self_names);
+                *count += count_expression_self_calls(&c.condition, self_names);
                 count_self_calls_in_script_impl(source, &c.body, self_names, count);
             }
             if let Some(eb) = else_body {
@@ -391,20 +397,18 @@ fn count_self_calls_in_stmt(
             init,
             next,
             body,
-            condition_span,
+            condition,
             ..
         } => {
-            *count += count_self_calls_in_span(source, *condition_span, self_names);
+            *count += count_expression_self_calls(condition, self_names);
             count_self_calls_in_script_impl(source, init, self_names, count);
             count_self_calls_in_script_impl(source, next, self_names, count);
             count_self_calls_in_script_impl(source, body, self_names, count);
         }
         Statement::While {
-            body,
-            condition_span,
-            ..
+            body, condition, ..
         } => {
-            *count += count_self_calls_in_span(source, *condition_span, self_names);
+            *count += count_expression_self_calls(condition, self_names);
             count_self_calls_in_script_impl(source, body, self_names, count);
         }
         Statement::Foreach {
@@ -446,14 +450,15 @@ fn count_self_calls_in_stmt(
         // (`AssignExpr`), `expr {[f …]}` (`ExprEval`) and `incr acc [f …]`
         // (`Incr`) all counted zero. Under-counting is the unsound direction —
         // it makes the tail-site count match the total and opens the gate —
-        // so each is read from its own source slice, the mechanism #2030
-        // established for a condition that keeps no argument text. Reading the
-        // whole statement over-counts a self-name that only *looks* like a
-        // call, which merely refuses the conversion (#2118).
-        Statement::AssignExpr { span, .. }
-        | Statement::ExprEval { span, .. }
-        | Statement::Incr { span, .. } => {
+        // so each is read whole: the assignment and the increment from their
+        // source slice, whose `[…]` the walk enters, and a bare `expr` from
+        // its parsed expression, whose braced word the slice keeps literal
+        // (#2118).
+        Statement::AssignExpr { span, .. } | Statement::Incr { span, .. } => {
             *count += count_self_calls_in_span(source, *span, self_names);
+        }
+        Statement::ExprEval { expr, .. } => {
+            *count += count_expression_self_calls(expr, self_names);
         }
         // A braced `return {[f …]}` — the unbraced form is counted above —
         // is literal text, and an `AssignConst` value is a constant by
@@ -470,7 +475,7 @@ fn count_self_calls_in_stmt(
 fn count_self_calls_in_switch(
     source: &str,
     stmt: &Statement,
-    self_names: &HashSet<String>,
+    self_names: SelfNames<'_>,
     count: &mut usize,
 ) {
     let Statement::Switch {
@@ -496,42 +501,54 @@ fn count_self_calls_in_switch(
     }
 }
 
-/// Count `[selfname args…]` command-substitution occurrences
-/// inside `text`. Uses a simple bracket scanner — enough to
-/// catch the common accumulator-pattern shapes.
-fn count_bracket_self_calls(text: &str, self_names: &HashSet<String>) -> usize {
-    let bytes = text.as_bytes();
-    let mut count = 0;
-    let mut i = 0;
-    while i < bytes.len() {
-        if bytes[i] != b'[' {
-            i += 1;
-            continue;
-        }
-        i += 1;
-        // Skip whitespace.
-        while i < bytes.len() && (bytes[i] == b' ' || bytes[i] == b'\t') {
-            i += 1;
-        }
-        // Extract the head word.
-        let start = i;
-        while i < bytes.len() {
-            let b = bytes[i];
-            if b.is_ascii_alphanumeric() || b == b'_' {
-                i += 1;
-            } else if b == b':' && i + 1 < bytes.len() && bytes[i + 1] == b':' {
-                i += 2;
-            } else {
-                break;
-            }
-        }
-        if let Ok(head) = std::str::from_utf8(&bytes[start..i])
-            && self_names.contains(head)
-        {
-            count += 1;
-        }
-    }
-    count
+/// Count the self-calls the command substitutions in `text` run, read by the
+/// shared substitution walk (`ir_helpers`): every command of a bracket
+/// script, wherever a newline or `;` puts it — `[\nwalk …]` runs `walk`
+/// (#2118) — and the commands a braced expression or a protected script of
+/// one runs in this frame. Over-counting only refuses the conversion, so a
+/// text the walk cannot read counts one more.
+fn count_bracket_self_calls(text: &str, self_names: SelfNames<'_>) -> usize {
+    self_calls_among(
+        &crate::ir_helpers::command_substitutions_in_surfaces_with_replay(
+            &[text],
+            false,
+            false,
+            self_names.registry,
+            None,
+            None,
+        ),
+        self_names,
+    )
+}
+
+/// [`count_bracket_self_calls`] over a parsed expression — a condition or a
+/// bare `expr` — whose braced source word the text walk keeps literal.
+fn count_expression_self_calls(expr: &crate::ExprNode, self_names: SelfNames<'_>) -> usize {
+    self_calls_among(
+        &crate::ir_helpers::expression_command_substitutions_with_replay(
+            expr,
+            self_names.registry,
+            None,
+            None,
+        ),
+        self_names,
+    )
+}
+
+fn self_calls_among(
+    found: &crate::ir_helpers::EvaluatedCommandSubstitutions,
+    self_names: SelfNames<'_>,
+) -> usize {
+    let calls = found
+        .all_commands()
+        .filter(|words| {
+            words
+                .first()
+                .and_then(crate::ir_helpers::CommandWord::literal)
+                .is_some_and(|head| self_names.contains(head))
+        })
+        .count();
+    calls + usize::from(found.opaque)
 }
 
 /// Whether `value` (a `return` argument) is an accumulator-eligible
@@ -567,7 +584,11 @@ fn is_accumulator_pattern(
     if !head_is_expr {
         return false;
     }
-    if count_bracket_self_calls(value, self_names) != 1 {
+    let names = SelfNames {
+        names: self_names,
+        registry: registry.unwrap_or_else(|| tcl_registry::default_registry()),
+    };
+    if count_bracket_self_calls(value, names) != 1 {
         return false;
     }
     value.contains('+') || value.contains('*')

@@ -30,21 +30,22 @@ proc fact {n} {
 ## After
 
 ```tcl
-proc fact {n} {
-    while {1} {
-        if {$n <= 1} { return 1 } else { set n [expr {$n - 1}] }
-    }
-}
+proc fact {n} {while {1} {
+    if {$n <= 1} { return 1 } else { set n [expr {$n - 1}] }
+}}
 ```
 
 The recursive call becomes a reassignment of the parameters, and the body is
-wrapped in `while {1}`; the existing `return`s are what leave the loop. A proc
-with several parameters reassigns them together with `lassign`.
+wrapped in `while {1}`, opened on the `proc` line; the existing `return`s are
+what leave the loop. A proc with several parameters reassigns them together
+with `lassign`. The rest of the body is kept byte for byte, its indentation
+too: a line break inside a braced or quoted word is part of that word's value,
+so indenting the line after it would change the value.
 
 ## Safety conditions
 
 - Skipped when any self-call is **not** in [tail position](../../GLOSSARY.md#tail-position), including one in an `if` / `while` / `for` condition or a `switch` subject — the loop body would still evaluate that call recursively.
-- That holds however the non-tail call is spelled, including in a statement that keeps no argument words of its own: a fused `set acc [expr {$acc + [f $n]}]`, a bare `expr {[f $n]}`, or `incr acc [f $n]`.
+- That holds however the non-tail call is spelled, including in a statement that keeps no argument words of its own: a fused `set acc [expr {$acc + [f $n]}]`, a bare `expr {[f $n]}`, or `incr acc [f $n]`, and wherever the call sits in its bracket script: after a line break (`[` at the end of a line) or after another command (`[set y 0; f $n]`).
 - Skipped when a recursive call passes a different number of arguments than the proc declares. A bracketed argument such as `[expr {$n - 1}]` is one argument.
 - Skipped when a recursive call expands its arguments with `{*}`, whose word count is not known until runtime.
 - Skipped on Tcl 8.4 for a proc with more than one parameter, which has no `lassign` to reassign them.

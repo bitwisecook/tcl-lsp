@@ -915,6 +915,35 @@ fn statements_of(optimised: &str) -> String {
         .join("\n")
 }
 
+/// O122 turns a procedure into a loop only when every self-call is a tail
+/// call, wherever a non-tail one sits in its bracket script, and the loop
+/// keeps the body's bytes: a line break inside a braced or quoted word is
+/// part of its value (#2118).
+#[test]
+fn opt_loops_only_a_tail_recursive_body_and_keeps_its_literals() {
+    let non_tail = [
+        "proc walk {n acc} {\n  if {$n <= 0} { return $acc }\n  set acc [expr {$acc + [\nwalk [expr {$n - 2}] 0]}]\n  return [walk [expr {$n - 1}] $acc]\n}\nputs [walk 6 0]\nputs [walk 4 1]\n",
+        "proc walk {n acc} {\n  if {$n <= 0} { return $acc }\n  set acc [expr {$acc + [set y 0; walk [expr {$n - 2}] 0]}]\n  return [walk [expr {$n - 1}] $acc]\n}\nputs [walk 6 0]\n",
+    ];
+    let looped = [
+        "proc build {n acc} {\n  if {$n <= 0} { return $acc }\n  return [build [expr {$n - 1}] \"$acc{first\nsecond}\"]\n}\nputs [build 2 x]\n",
+        "proc count {n acc} {\n  if {$n <= 0} { return $acc }\n  set note {line one\nline two}\n  return [count [expr {$n - 1}] [string length $note]]\n}\nputs [count 3 0]\n",
+    ];
+    for (series, tclsh) in tclshs_from("8.5") {
+        for source in non_tail {
+            let optimised = rewrite_behaves_alike(source, series, &tclsh);
+            assert!(
+                !optimised.contains("while {1}"),
+                "tcl{series}:\n{optimised}"
+            );
+        }
+        for source in looped {
+            let optimised = rewrite_behaves_alike(source, series, &tclsh);
+            assert!(optimised.contains("while {1}"), "tcl{series}:\n{optimised}");
+        }
+    }
+}
+
 /// The ordered evaluation state's exit evidence: `tcl explore --show sccp`
 /// over the expression that reads `x`, increments it and reads it again
 /// prints the expression's value, 5, as `r#1` and the last write the
