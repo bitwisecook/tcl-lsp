@@ -721,7 +721,13 @@ hooks (`InterpCreate` / `InterpDelete` / `InterpHide` / `InterpExpose` /
   merges with its predecessor's definitions.
 - **Existence.** An `interp eval` into a literal path never created in the
   file draws **W140** (abstaining when any interp operation used a dynamic
-  path).
+  path). The walk queues the site, and a post-walk pass decides it once
+  every creation is known: an eval in a procedure body counts any creation in
+  the file, and a load-time eval counts a procedure's creation only when
+  `reachable_call_offsets` reaches the procedure before the eval or its name
+  appears beyond its resolved calls. `interp create` and `set VAR [interp
+  create …]` record a creation alike, and a load-time creation still stands
+  when an uncalled body re-creates the same path.
 - **Safe visibility.** `Traits::SAFE_INTERP_HIDDEN` marks the registry specs
   C hides in a safe interpreter (the non-`CMD_IS_SAFE` set). A safe child's
   body walks under a visibility context; a hidden, un-exposed command draws

@@ -48,6 +48,25 @@ interp create worker
 interp eval worker { puts hi }
 ```
 
+## Creations inside procedures
+
+A creation inside a procedure happens only when the procedure runs.
+
+- An `interp eval` inside a procedure body runs when that procedure is called,
+  after the whole file has loaded, so any creation anywhere in the file counts.
+- An `interp eval` the file runs while loading counts a procedure's creation
+  only when the file calls that procedure (directly, or through procedures it
+  calls) before the eval. A procedure whose name appears anywhere else, as a
+  callback, an alias target or a value such as `set cmd New`, also counts,
+  since a dynamic call may run it.
+
+Tcl 8.4 to 9.1 all fail this file, and W140 flags it:
+
+```tcl
+proc New {} { interp create worker }
+interp eval worker { puts hi }
+```
+
 ## When it does not fire
 
 - **A dynamic path anywhere in the file.** One `interp create $name` makes

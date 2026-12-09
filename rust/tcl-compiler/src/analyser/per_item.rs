@@ -1148,6 +1148,10 @@ impl Analyser {
             self.pending_w304
                 .push((tok, label, fixes, shift(diag_span, delta)));
         }
+        for mut site in frag.w140 {
+            site.span = shift(site.span, delta);
+            self.pending_w140.push(site);
+        }
         // Queue captured instance creations (offsets already rebased to
         // absolute) for the global post-graft replay
         // ([`Self::replay_deferred_instances`]), tagged with whether they
@@ -1356,6 +1360,9 @@ pub struct BodyFragment {
     /// resolution (see
     /// [`super::state::Analyser::pending_var_literal_checks`]).
     var_literal_checks: Vec<(tcl_core_types::DiagCode, String, Token)>,
+    /// W140 `interp eval` sites ([`super::state::Analyser::pending_w140`]):
+    /// whether the child exists depends on every creation in the file.
+    w140: Vec<super::state::PendingInterpEval>,
     creates_named_interpreter: bool,
     /// Where inside this body each ensemble the body declares was recorded
     /// (`super::state::Analyser::ensemble_record_offsets`), body-relative.
@@ -1555,6 +1562,7 @@ pub fn analyse_proc_body_isolated<S: std::hash::BuildHasher>(
         instance_class_sites: a.pending_instance_class_sites,
         widget_sites: a.widget_dispatch_sites,
         var_literal_checks: a.pending_var_literal_checks,
+        w140: a.pending_w140,
         creates_named_interpreter: !a.possible_interp_creates.is_empty(),
         ensemble_offsets: a.ensemble_record_offsets,
         loop_candidates: a.loop_candidates,
@@ -2654,6 +2662,15 @@ mod tests {
         // body too, and merged at graft, so both paths agree.
         eq("proc gen {} { while 1 { yield 1 } }\ncoroutine nextNum gen\nnextNum\n");
         eq("proc mk {} { coroutine nextNum ::gen }\ninterp create child\nchild eval { puts hi }\n");
+    }
+
+    #[test]
+    fn interp_eval_in_a_body_is_decided_after_the_graft() {
+        // Issue #2289: a body's eval is judged against every creation in
+        // the file, so the isolated body stays on the fast path.
+        fast_path("proc f {} { interp eval c {set x 1} }\ninterp create c\n");
+        fast_path("interp create c\nproc f {} { interp eval c {set x 1} }\n");
+        fast_path("proc f {} { interp eval ghost {set x 1} }\n");
     }
 
     #[test]
