@@ -21,7 +21,10 @@
 //! format` raise the range error, arithmetic and math functions find no
 //! number and `<` compares strings, while the boolean read takes the
 //! rounded double. 8.5 reads each as a number. Measured on tclsh 8.4.20 and
-//! 8.5.19, whose answers 8.6.18, 9.0.5 and 9.1.0 share.
+//! 8.5.19, whose answers 8.6.18, 9.0.5 and 9.1.0 share. The scripts need
+//! `expr`, so the suite needs the numeric tower.
+
+#![cfg(have_tommath)]
 
 use tcl_dialect::TclVersion;
 use tcl_runtime::interp::{Code, Interp};
