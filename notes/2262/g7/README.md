@@ -81,3 +81,16 @@ value yet (`puts [incr n]`, `switch -- [incr n]`, `if {[incr n]}` and `while` co
 | tcllib fumagic/filetypes.tcl | base `diag` timed out at 300 s under 4-way CPU contention | noise: rerun alone, base 364 s, fix 253 s, both exit 1, `diag --json` output byte-identical (1659976 bytes) |
 
 No new diagnostic was added and no rewrite was added anywhere.
+
+## Merge and closure (2026-12-09)
+
+```
+$ gh api -X PUT repos/bitwisecook/tcl-lsp/pulls/2808/merge -f merge_method=merge -f sha=27bbc9d1bf98a7c60868594f3a7f233ba7dabb26 --jq '{merged, sha, message}'
+{"merged":true,"message":"Pull Request successfully merged","sha":"248d78d25f0ab788af50c536df9bca121fcb5ae0"}
+$ git fetch -q origin rust && git merge-base --is-ancestor 248d78d25f0ab788af50c536df9bca121fcb5ae0 origin/rust && echo ancestor-ok
+ancestor-ok
+$ gh api repos/bitwisecook/tcl-lsp/issues/2262 --jq '{state, state_reason, closed_at}'
+{"closed_at":"2026-12-09T02:54:33Z","state":"closed","state_reason":"completed"}
+```
+
+Before merging, the exact head 27bbc9d1b had 32 successful and 17 skipped checks, mergeable_state `clean`, and no review findings.

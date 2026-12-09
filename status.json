@@ -952,8 +952,8 @@
     "note": "Reopened bug/compiler. Fresh CLI still emits O115 for reported dynamic command head. A Tcl harness calls the proc with a command that rebinds expr, then exercises the rewrite. Output changes on both pinned releases. Explicit rename and proc-install controls suppress O115. Shared module boundary must account for potentially invoked rebindings. 2026-12-08: handed to a separate agent (notes/handoff/2026-12-08-parallel-groups-2.md group 8). Owner: group 8 agent (claimed 2026-12-08, session_017u5g3HJ9ATqUKVm2wX2mTo). Group 8: claimed; queued. 2026-12-09 group 8: reproduced in-file: a computed head that runs rename (top-level {*}$c, called {*}$cmd, $a $b $c) leaves O115 on; tclsh 8.5–9.1 print <[expr {$x * 2}]>, rewrite <$x * 2>. Issue's uncalled g prints alike. notes/2218/group8."
   },
   "2262": {
-    "status": "other chat",
-    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c). PR #2808 open (head 27bbc9d1b): foreach/lmap list words go through push_embedded_control_effects. Corpus over 2118 files done: 9 differ, all false-W210 fixes or statement-form parity; no added diagnostic or rewrite (notes/2262/g7/README.md, PR comment 7533963000). Codex review: no findings. CI queued."
+    "status": "verified complete",
+    "note": "foreach/lmap list words go through push_embedded_control_effects, so a substitution in the list word reads and writes as it runs. PR #2808 merged as 248d78d25 (ancestor of origin/rust); issue closed completed 2026-12-09T02:54:33Z. Exact-head CI on 27bbc9d1b: 32 success, 17 skipped; Codex review: no findings. Corpus: 9 differing files, all false-W210 fixes or statement-form parity (notes/2262/g7/README.md). GitHub labels bug,compiler."
   },
   "2263": {
     "status": "other chat",
