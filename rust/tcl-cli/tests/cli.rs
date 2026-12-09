@@ -1566,6 +1566,61 @@ fn opt_reads_the_document_stub_declarations_diag_reads() {
     );
 }
 
+/// A stub that states `-frame own` or `-frame none`, with or without
+/// `-pure`, keeps the caller's variables known after the call, in a
+/// procedure and at the top level: `tcl diag` reports I230 on the branch that
+/// becomes constant and `tcl opt` folds it. `-pure` alone states no frame
+/// effect, so it widens like an unstated stub or `-frame caller` (#2524).
+/// With `proc db_query {sql} {}` defined, tclsh 8.4.20 to 9.1.0 print `five`
+/// for every program below.
+#[test]
+fn a_stubs_stated_frame_keeps_the_callers_variables() {
+    let body = "set g 5\ndb_query {select 1}\nif {$g == 5} {puts five} else {puts other}\n";
+    for (flags, keeps) in [
+        (" -frame own", true),
+        (" -frame none", true),
+        (" -frame own -pure", true),
+        (" -frame none -pure", true),
+        (" -pure", false),
+        ("", false),
+        (" -frame caller", false),
+    ] {
+        let block = format!(
+            "# tcl-lsp: stubs-begin\n# tcl-lsp: stub db_query {{sql}}{flags}\n# tcl-lsp: stubs-end\n"
+        );
+        let indented: String = body.lines().flat_map(|line| ["    ", line, "\n"]).collect();
+        for source in [
+            format!("{block}{body}"),
+            format!("{block}proc p {{}} {{\n{indented}}}\np\n"),
+        ] {
+            let diag = String::from_utf8(run_tcl_allow_failure(&[
+                "diag",
+                "--source",
+                &source,
+                "--dialect",
+                "tcl8.6",
+            ]))
+            .expect("utf-8 output");
+            assert_eq!(diag.contains("I230"), keeps, "{flags:?}\n{source}\n{diag}");
+            let out = String::from_utf8(run_tcl(&[
+                "opt",
+                "--profile",
+                "full",
+                "--dialect",
+                "tcl8.6",
+                "--source",
+                &source,
+            ]))
+            .expect("utf-8 output");
+            assert_eq!(
+                !out.contains("puts other"),
+                keeps,
+                "{flags:?}\n{source}\n{out}"
+            );
+        }
+    }
+}
+
 /// Like [`run_tcl`] but tolerates a non-zero exit — `diag` returns 1 whenever
 /// it reports a problem-severity finding, which is not a harness failure.
 fn run_tcl_allow_failure(args: &[&str]) -> Vec<u8> {
