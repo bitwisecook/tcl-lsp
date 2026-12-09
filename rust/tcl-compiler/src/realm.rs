@@ -545,7 +545,8 @@ impl<'a> HeadSpelling<'a> {
     /// called with the statement's arguments, may change a command binding:
     /// `${ns}::rename ::expr ::realexpr` is `::rename` where `ns` is empty,
     /// so it is [`Self::Computed`]. A synthetic statement or one without
-    /// tokens spells its head literally.
+    /// tokens spells its head literally; a statement that is not a call
+    /// was lowered from a literal head and names none here.
     #[must_use]
     pub fn of_statement(stmt: &'a crate::ir::Statement, registry: &CommandRegistry) -> Self {
         use crate::ir::Statement;
