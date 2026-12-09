@@ -103,7 +103,8 @@ pub struct ConstSubstCtx<'a> {
     pub lookup_var: &'a dyn Fn(&str) -> Option<String>,
     /// The target release's command surface, when the consumer has one: a
     /// command or subcommand it lacks (`string cat` under 8.4) raises there,
-    /// so it never folds (#2430). `None` folds surface-blind.
+    /// so it never folds (#2430). `None` asks only the registry's own
+    /// release, which a profile-less registry does not have.
     pub availability: Option<&'a tcl_registry::model::ResolvedContext>,
 }
 
@@ -186,10 +187,20 @@ impl ConstSubstCtx<'_> {
             return None;
         }
         let arg_refs: Vec<&str> = rest.iter().map(String::as_str).collect();
-        let resolved =
-            self.registry
-                .resolve_call(head, &arg_refs, self.registry.own_surface_query())?;
+        let surface = self.registry.own_surface_query();
+        let resolved = self.registry.resolve_call(head, &arg_refs, surface)?;
         let spec = resolved.spec;
+        // `resolve_call` gates the command by the registry's own release but
+        // selects a subcommand whatever its window, and one that release
+        // lacks (`string cat` before 8.6) raises there (#2430).
+        if let (Some(sub), Some(query)) = (resolved.sub, surface.as_ref())
+            && !sub
+                .surface
+                .or(spec.surface)
+                .is_none_or(|gate| tcl_dialect::model::surface_admits(gate, Some(query)))
+        {
+            return None;
+        }
         if let Some(context) = self.availability {
             let query = context.authoring_query();
             let available = match resolved.sub {
@@ -542,6 +553,30 @@ mod tests {
             Some("::tc"),
         );
         assert_eq!(c.fold_cmd_subst("string length abc").as_deref(), Some("3"));
+    }
+
+    /// #2430: a release registry asks its own release about the subcommand,
+    /// at every nesting depth, without an `availability` context.
+    #[test]
+    fn a_release_registry_declines_a_subcommand_its_release_lacks() {
+        let trust = |_: &str| true;
+        let lookup = |_: &str| None;
+        for (release, inner, folded) in [
+            ("tcl8.4", "string reverse abc", None),
+            ("tcl8.5", "string reverse abc", Some("cba")),
+            ("tcl8.5", "string cat a b c", None),
+            ("tcl8.5", "list [string cat a b c]", None),
+            ("tcl8.6", "string cat a b c", Some("abc")),
+            ("tcl8.6", "list [string cat a b c]", Some("abc")),
+        ] {
+            let commands = tcl_registry::model::ingress::static_context_for(release).commands();
+            let c = ctx(commands, &trust, &lookup);
+            assert_eq!(
+                c.fold_cmd_subst(inner).as_deref(),
+                folded,
+                "{release}: {inner}"
+            );
+        }
     }
 
     #[test]
