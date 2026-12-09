@@ -1,0 +1,521 @@
+==> SKIP_TCLSH=1 — skipping tclsh
+==> SKIP_TCLLIB=1 — skipping tcllib source
+==> SKIP_PYTHON_TK=1 — skipping python tk
+==> SKIP_NODE=1 — skipping node
+==> SKIP_KOTLINC=1 — skipping kotlinc
+==> rustup + Rust 1.100.1 (>= 1.100.1) + wasm32-wasip2/unknown targets already present
+==> SKIP_WASMTIME=1 — skipping wasmtime
+==> SKIP_BINARYEN=1 — skipping Binaryen
+==> SKIP_WASI_SDK=1 — skipping wasi-sdk
+==> SKIP_TSHARK=1 — skipping tshark
+==> SKIP_EMACS=1 — skipping emacs
+==> SKIP_XVFB=1 — skipping xvfb
+==> SKIP_OPENSSL=1 — skipping openssl
+==> SKIP_PING=1 — skipping ping
+==> SKIP_RGXG=1 — skipping rgxg
+==> SKIP_UV=1 — skipping uv
+==> ensure-test-deps: all dependencies satisfied
+==> Ensuring wasm32-unknown-unknown target (compiler-explorer WASM)
+    note: wasm-pack not found — 'cargo install wasm-pack' for 'make explorer-wasm'
+==> Checking top-level Rust workspace (fmt + clippy)
+   Compiling tcl-dialect v0.1.0 (/home/user/tcl-lsp/rust/tcl-dialect)
+    Checking tcl-core-types v0.1.0 (/home/user/tcl-lsp/rust/tcl-core-types)
+    Checking tcl-platform v0.1.0 (/home/user/tcl-lsp/rust/tcl-platform)
+    Checking tcl-userdirs v0.1.0 (/home/user/tcl-lsp/rust/tcl-userdirs)
+    Checking tcl-cache v0.1.0 (/home/user/tcl-lsp/rust/tcl-cache)
+    Checking tcl-host-native v0.1.0 (/home/user/tcl-lsp/rust/tcl-host-native)
+    Checking tcl-engine-api v0.1.0 (/home/user/tcl-lsp/rust/tcl-engine-api)
+   Compiling tcl-version v0.1.0 (/home/user/tcl-lsp/rust/tcl-version)
+    Checking tcl-sandbox v0.1.0 (/home/user/tcl-lsp/rust/tcl-sandbox)
+    Checking tcl-f5mku v0.1.0 (/home/user/tcl-lsp/rust/tcl-f5mku)
+   Compiling tcl-cli v0.1.0 (/home/user/tcl-lsp/rust/tcl-cli)
+   Compiling bigip-report-gen-rust v0.1.0 (/home/user/tcl-lsp/rust/bigip-report-gen/rust)
+   Compiling tcl-cshim v0.1.0 (/home/user/tcl-lsp/rust/tcl-cshim)
+    Checking tcl-lexer v0.1.0 (/home/user/tcl-lsp/rust/tcl-lexer)
+    Checking tcl-runtime-api v0.1.0 (/home/user/tcl-lsp/rust/tcl-runtime-api)
+    Checking tcl-test-support v0.1.0 (/home/user/tcl-lsp/rust/tcl-test-support)
+    Checking tcl-syntax v0.1.0 (/home/user/tcl-lsp/rust/tcl-syntax)
+    Checking tcl-cmd-core v0.1.0 (/home/user/tcl-lsp/rust/tcl-cmd-core)
+    Checking tcl-bytecode v0.1.0 (/home/user/tcl-lsp/rust/tcl-bytecode)
+    Checking tcl-pkg-model v0.1.0 (/home/user/tcl-lsp/rust/tcl-pkg-model)
+    Checking tcl-pkg v0.1.0 (/home/user/tcl-lsp/rust/tcl-pkg)
+    Checking tcl-regex v0.1.0 (/home/user/tcl-lsp/rust/tcl-regex)
+    Checking tcl-registry v0.1.0 (/home/user/tcl-lsp/rust/tcl-registry)
+    Checking tcl-compiler v0.1.0 (/home/user/tcl-lsp/rust/tcl-compiler)
+    Checking tcl-vm v0.1.0 (/home/user/tcl-lsp/rust/tcl-vm)
+    Checking tcl-runtime v0.1.0 (/home/user/tcl-lsp/runtime/rust)
+    Checking tcl-engine-wasm v0.1.0 (/home/user/tcl-lsp/rust/tcl-engine-wasm)
+    Checking tcl-sslictcl v0.1.0 (/home/user/tcl-lsp/rust/tcl-sslictcl)
+    Checking tcl-irules v0.1.0 (/home/user/tcl-lsp/rust/tcl-irules)
+    Checking tcl-engine-tclvm v0.1.0 (/home/user/tcl-lsp/rust/tcl-engine-tclvm)
+    Checking tcl-diagram v0.1.0 (/home/user/tcl-lsp/rust/tcl-diagram)
+    Checking tcl-spec-hooks v0.1.0 (/home/user/tcl-lsp/rust/tcl-spec-hooks)
+    Checking bpf-tcl-ir v0.1.0 (/home/user/tcl-lsp/rust/bpf-tcl-ir)
+    Checking tcl-debugger v0.1.0 (/home/user/tcl-lsp/rust/tcl-debugger)
+    Checking bpf-tcl-codegen v0.1.0 (/home/user/tcl-lsp/rust/bpf-tcl-codegen)
+    Checking bpf-tcl v0.1.0 (/home/user/tcl-lsp/rust/bpf-tcl)
+    Checking tcl-fuzz v0.1.0 (/home/user/tcl-lsp/rust/tcl-fuzz)
+    Checking tcl-bigip v0.1.0 (/home/user/tcl-lsp/rust/tcl-bigip)
+    Checking tcl-vm-cli v0.1.0 (/home/user/tcl-lsp/rust/tcl-vm-cli)
+    Checking tcl-lsp-core v0.1.0 (/home/user/tcl-lsp/rust/tcl-lsp-core)
+    Checking tcl-bigip-query v0.1.0 (/home/user/tcl-lsp/rust/tcl-bigip-query)
+    Checking tcl-bigip-io v0.1.0 (/home/user/tcl-lsp/rust/tcl-bigip-io)
+    Checking tcl-irule-test v0.1.0 (/home/user/tcl-lsp/rust/tcl-irule-test)
+    Checking tcl-spectcl v0.1.0 (/home/user/tcl-lsp/rust/tcl-spectcl)
+    Checking tcl-lsp-db v0.1.0 (/home/user/tcl-lsp/rust/tcl-lsp-db)
+    Checking f5-xc v0.1.0 (/home/user/tcl-lsp/rust/f5-xc)
+    Checking tcl-spec-studio v0.1.0 (/home/user/tcl-lsp/rust/tcl-spec-studio)
+    Checking tcl-explorer v0.1.0 (/home/user/tcl-lsp/rust/tcl-explorer)
+    Checking tcl-lsp-server v0.1.0 (/home/user/tcl-lsp/rust/tcl-lsp-server)
+    Checking tcl-cli-support v0.1.0 (/home/user/tcl-lsp/rust/tcl-cli-support)
+    Checking f5-cli v0.1.0 (/home/user/tcl-lsp/rust/f5-cli)
+    Checking xtask v0.1.0 (/home/user/tcl-lsp/rust/xtask)
+    Checking tcl-mcp v0.1.0 (/home/user/tcl-lsp/rust/tcl-mcp)
+    Finished `dev` profile [unoptimized] target(s) in 1m 30s
+==> Checking tcl-bigip-query's offline x509 feature set (clippy + test)
+    Checking tcl-lexer v0.1.0 (/home/user/tcl-lsp/rust/tcl-lexer)
+    Checking tcl-runtime-api v0.1.0 (/home/user/tcl-lsp/rust/tcl-runtime-api)
+    Checking tcl-platform v0.1.0 (/home/user/tcl-lsp/rust/tcl-platform)
+    Checking tcl-syntax v0.1.0 (/home/user/tcl-lsp/rust/tcl-syntax)
+    Checking tcl-cmd-core v0.1.0 (/home/user/tcl-lsp/rust/tcl-cmd-core)
+    Checking tcl-bytecode v0.1.0 (/home/user/tcl-lsp/rust/tcl-bytecode)
+    Checking tcl-regex v0.1.0 (/home/user/tcl-lsp/rust/tcl-regex)
+    Checking tcl-registry v0.1.0 (/home/user/tcl-lsp/rust/tcl-registry)
+    Checking tcl-compiler v0.1.0 (/home/user/tcl-lsp/rust/tcl-compiler)
+    Checking tcl-sslictcl v0.1.0 (/home/user/tcl-lsp/rust/tcl-sslictcl)
+    Checking tcl-irules v0.1.0 (/home/user/tcl-lsp/rust/tcl-irules)
+    Checking tcl-bigip v0.1.0 (/home/user/tcl-lsp/rust/tcl-bigip)
+    Checking tcl-bigip-query v0.1.0 (/home/user/tcl-lsp/rust/tcl-bigip-query)
+    Finished `dev` profile [unoptimized] target(s) in 43.06s
+   Compiling tcl-lexer v0.1.0 (/home/user/tcl-lsp/rust/tcl-lexer)
+   Compiling tcl-runtime-api v0.1.0 (/home/user/tcl-lsp/rust/tcl-runtime-api)
+   Compiling tcl-syntax v0.1.0 (/home/user/tcl-lsp/rust/tcl-syntax)
+   Compiling tcl-cmd-core v0.1.0 (/home/user/tcl-lsp/rust/tcl-cmd-core)
+   Compiling tcl-bytecode v0.1.0 (/home/user/tcl-lsp/rust/tcl-bytecode)
+   Compiling tcl-regex v0.1.0 (/home/user/tcl-lsp/rust/tcl-regex)
+   Compiling tcl-registry v0.1.0 (/home/user/tcl-lsp/rust/tcl-registry)
+   Compiling tcl-compiler v0.1.0 (/home/user/tcl-lsp/rust/tcl-compiler)
+   Compiling tcl-sslictcl v0.1.0 (/home/user/tcl-lsp/rust/tcl-sslictcl)
+   Compiling tcl-irules v0.1.0 (/home/user/tcl-lsp/rust/tcl-irules)
+   Compiling tcl-bigip v0.1.0 (/home/user/tcl-lsp/rust/tcl-bigip)
+   Compiling tcl-bigip-query v0.1.0 (/home/user/tcl-lsp/rust/tcl-bigip-query)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 50.03s
+     Running tests/x509_only.rs (target/debug/build/tcl-bigip-query/884d3b2da2b1ade5/out/x509_only-884d3b2da2b1ade5)
+
+running 4 tests
+test pure_x509_builtins_are_registered_without_network_probes ... ok
+test x509_parse_dispatches_through_the_x509_only_registry ... ok
+test x509_projection_and_equality_dispatch_without_probes ... ok
+test cert_load_dispatches_to_the_real_x509_implementation ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+==> Checking runtime/rust (fmt + clippy)
+cd /home/user/tcl-lsp/runtime/rust && cargo fmt --check && cargo clippy --locked --all-targets --features engine -- -D warnings -A clippy::assert_is_empty
+   Compiling tcl-dialect v0.1.0 (/home/user/tcl-lsp/rust/tcl-dialect)
+    Checking tcl-core-types v0.1.0 (/home/user/tcl-lsp/rust/tcl-core-types)
+    Checking tcl-platform v0.1.0 (/home/user/tcl-lsp/rust/tcl-platform)
+    Checking tcl-engine-api v0.1.0 (/home/user/tcl-lsp/rust/tcl-engine-api)
+    Checking tcl-host-native v0.1.0 (/home/user/tcl-lsp/rust/tcl-host-native)
+    Checking tcl-lexer v0.1.0 (/home/user/tcl-lsp/rust/tcl-lexer)
+    Checking tcl-runtime-api v0.1.0 (/home/user/tcl-lsp/rust/tcl-runtime-api)
+    Checking tcl-test-support v0.1.0 (/home/user/tcl-lsp/rust/tcl-test-support)
+    Checking tcl-syntax v0.1.0 (/home/user/tcl-lsp/rust/tcl-syntax)
+    Checking tcl-cmd-core v0.1.0 (/home/user/tcl-lsp/rust/tcl-cmd-core)
+    Checking tcl-regex v0.1.0 (/home/user/tcl-lsp/rust/tcl-regex)
+    Checking tcl-registry v0.1.0 (/home/user/tcl-lsp/rust/tcl-registry)
+    Checking tcl-runtime v0.1.0 (/home/user/tcl-lsp/runtime/rust)
+    Finished `dev` profile [unoptimized] target(s) in 23.59s
+==> Checking C Tcl reference toolchain ownership
+reference Tcl toolchain shell regression: ok
+   Compiling tcl-test-support v0.1.0 (/home/user/tcl-lsp/rust/tcl-test-support)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.39s
+     Running unittests src/lib.rs (target/debug/build/tcl-test-support/0660cfa25c4e4e76/out/tcl_test_support-0660cfa25c4e4e76)
+
+running 8 tests
+test tests::patchlevel_is_read_from_the_c_header ... ok
+test tests::reference_release_facts_cover_every_dialect_axis ... ok
+test tests::source_tree_validation_canonicalizes_a_relative_root ... ok
+test tests::source_tree_validation_checks_release_and_layout ... ok
+test tests::the_required_releases_are_the_ones_named ... ok
+test tests::upstream_definition_is_bounded_by_its_adjacent_marker ... ok
+test tests::explicit_source_tree_requires_the_pinned_patchlevel ... ok
+test tests::environment_source_tree_override_requires_the_pinned_patchlevel ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests tcl_test_support
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+==> Checking SpecTcl compatibility path ownership
+spectcl-compat-path: invalid shipped-pack directory on row 1 in /tmp/tmp.8mmIDBcDOT: specs/
+SpecTcl compatibility path classifier tests passed
+SpecTcl compatibility target contract tests passed
+SpecTcl compatibility cache contract tests passed
+SpecTcl compatibility path tests passed
+==> Checking pr-gate overlap and fail-closed wiring
+pr-gate path contract: pr-gate must aggregate channel, rust-check, spectcl-compat and web-frontends
+pr-gate path contract: rust-check must not have a job-level skip
+pr-gate path contract: rust-check must not ignore failures at job level
+pr-gate path contract: channel must not ignore failures at job level
+pr-gate path contract: spectcl-compat must not ignore failures at job level
+pr-gate path contract: web-frontends must not ignore failures at job level
+pr-gate path contract: channel steps must not ignore failures
+pr-gate path contract: spectcl-compat may ignore only its two cache telemetry steps
+pr-gate path contract: web-frontends steps must not ignore failures
+pr-gate path contract: channel steps must remain unconditional
+pr-gate path contract: spectcl-compat gate must retain its exact path and green-result condition
+pr-gate path contract: spectcl-compat gate must run the unchanged compatibility target
+pr-gate path contract: web-frontends must retain its exact path, tag and green-result condition
+pr-gate path contract: all six conditional web-frontends steps must use the exact run condition
+pr-gate path contract: web-frontends must retain the complete report validation command
+pr-gate path contract: pr-gate must always run to propagate failed prerequisites
+pr-gate path contract: pr-gate must define exactly one job-level condition
+pr-gate path contract: aggregate step must not be conditional
+pr-gate path contract: aggregate step must not ignore failures
+pr-gate path contract: pr-gate must not ignore failures at job level
+pr-gate path contract: rust-check fast-gate step must preserve pre-release and already-green skips
+pr-gate path contract: rust-check steps must not ignore failures
+pr-gate path contract: rust-check fast-gate step must define exactly one condition
+pr-gate path contract: rust-check fast-gate step must run the unchanged make rust-check contract
+pr-gate path contract: aggregate run must begin with the four-result failure condition
+pr-gate path contract: aggregate step must define exactly four operative result bindings
+pr-gate path contract: create-release must retain the exact stable release-gate dependency set
+pr-gate path contract: rust-check must depend only on channel so its work overlaps prerequisites
+pr-gate overlap and fail-closed contract tests passed
+==> Checking standalone runtime CI path ownership
+standalone runtime path classifier tests passed
+standalone runtime make-target contract tests passed
+standalone runtime CI wiring contract tests passed
+==> Checking Python CI path and cache ownership
+Python CI path and cache contracts passed (26 local packages)
+==> Checking self-hosted Rust test scheduling
+binary-aware five-way Rust test scheduling contract passed
+nextest binary shard verifier tests: ok (coverage, assignments, filters, metadata)
+==> Checking persistent Tank Cargo target safety
+persistent-cargo-target state=new target=/tmp/tcl-lsp-persistent-target.fuUuDP/targets/dc50d1887af60ee5a8f9d54b828534ebcfec54d8987a1eef580d7492d7490a61 target_bytes=8192 free_kb=36798348 janitor_removed=0 janitor_locked=0 janitor_unsafe=0 janitor_inspected=0
+persistent-cargo-target state=reused target=/tmp/tcl-lsp-persistent-target.fuUuDP/targets/dc50d1887af60ee5a8f9d54b828534ebcfec54d8987a1eef580d7492d7490a61 target_bytes=8192 free_kb=36798340 janitor_removed=0 janitor_locked=0 janitor_unsafe=0 janitor_inspected=1
+persistent Cargo target contract passed
+==> Checking root Rust test path ownership
+cargo metadata closure contract passed (54 local packages)
+root Rust test path and changed-file contracts passed
+==> Checking native LSP e2e archive path ownership
+lsp-e2e cargo metadata closure contract passed (34 local packages)
+lsp-e2e path closure contract passed
+==> Checking native lsp-e2e archive/partition scheduling
+lsp-e2e archive/partition workflow contract passed
+WASI LTO workflow contract passed
+==> Checking exact-tree green-result reuse
+exact-tree green-result reuse contract passed
+==> Checking monitoring workflow triggers
+monitoring workflow trigger contract passed
+==> Checking targeted Cargo smoke ownership
+   Compiling tcl-lexer v0.1.0 (/home/user/tcl-lsp/rust/tcl-lexer)
+   Compiling tcl-runtime-api v0.1.0 (/home/user/tcl-lsp/rust/tcl-runtime-api)
+   Compiling tcl-cache v0.1.0 (/home/user/tcl-lsp/rust/tcl-cache)
+   Compiling tcl-sandbox v0.1.0 (/home/user/tcl-lsp/rust/tcl-sandbox)
+   Compiling tcl-syntax v0.1.0 (/home/user/tcl-lsp/rust/tcl-syntax)
+   Compiling tcl-test-support v0.1.0 (/home/user/tcl-lsp/rust/tcl-test-support)
+   Compiling tcl-cmd-core v0.1.0 (/home/user/tcl-lsp/rust/tcl-cmd-core)
+   Compiling tcl-bytecode v0.1.0 (/home/user/tcl-lsp/rust/tcl-bytecode)
+   Compiling tcl-pkg-model v0.1.0 (/home/user/tcl-lsp/rust/tcl-pkg-model)
+   Compiling tcl-pkg v0.1.0 (/home/user/tcl-lsp/rust/tcl-pkg)
+   Compiling tcl-regex v0.1.0 (/home/user/tcl-lsp/rust/tcl-regex)
+   Compiling tcl-registry v0.1.0 (/home/user/tcl-lsp/rust/tcl-registry)
+   Compiling tcl-compiler v0.1.0 (/home/user/tcl-lsp/rust/tcl-compiler)
+   Compiling tcl-vm v0.1.0 (/home/user/tcl-lsp/rust/tcl-vm)
+   Compiling tcl-runtime v0.1.0 (/home/user/tcl-lsp/runtime/rust)
+   Compiling tcl-sslictcl v0.1.0 (/home/user/tcl-lsp/rust/tcl-sslictcl)
+   Compiling tcl-irules v0.1.0 (/home/user/tcl-lsp/rust/tcl-irules)
+   Compiling tcl-engine-tclvm v0.1.0 (/home/user/tcl-lsp/rust/tcl-engine-tclvm)
+   Compiling tcl-spec-hooks v0.1.0 (/home/user/tcl-lsp/rust/tcl-spec-hooks)
+   Compiling tcl-bigip v0.1.0 (/home/user/tcl-lsp/rust/tcl-bigip)
+   Compiling tcl-lsp-core v0.1.0 (/home/user/tcl-lsp/rust/tcl-lsp-core)
+   Compiling tcl-bigip-query v0.1.0 (/home/user/tcl-lsp/rust/tcl-bigip-query)
+   Compiling tcl-spectcl v0.1.0 (/home/user/tcl-lsp/rust/tcl-spectcl)
+   Compiling tcl-spec-studio v0.1.0 (/home/user/tcl-lsp/rust/tcl-spec-studio)
+   Compiling tcl-cli-support v0.1.0 (/home/user/tcl-lsp/rust/tcl-cli-support)
+   Compiling xtask v0.1.0 (/home/user/tcl-lsp/rust/xtask)
+    Finished `dev` profile [unoptimized] target(s) in 58.60s
+     Running `target/debug/xtask smoke-targets check`
+targeted Cargo smoke ownership contract passed
+==> Checking wasm32 C compiler bootstrap
+wasm32 C compiler bootstrap regression: ok
+==> Checking the SessionStart hook's Wasmtime pin and failure report
+test-session-start: ok
+==> Checking macOS runner Homebrew cleanup
+==> Removing unused runner Homebrew tap aws/tap
+Homebrew macOS runner cleanup regression: ok
+==> Checking release attestation action
+release sign-and-upload action regression: ok
+==> Checking retired release asset names
+retired release asset name gate: ok
+==> Checking release dependency graph
+release dependency graph contract passed
+make[1]: Entering directory '/home/user/tcl-lsp'
+ERROR: prepared VSIX web assets have no active private state
+make[1]: *** [/home/user/tcl-lsp/Makefile:2122: _check-vsix-web-assets] Error 1
+make[1]: Leaving directory '/home/user/tcl-lsp'
+make[1]: Entering directory '/home/user/tcl-lsp'
+mkdir: cannot create directory '/tmp/tmp.m7TcrCYtSp/build/stamps/vsix-package.lock': File exists
+ERROR: another VSIX package invocation owns /tmp/tmp.m7TcrCYtSp/build/stamps/vsix-package.lock
+    pid=999999
+    host=fixture
+    started_utc=1970-01-01T00:00:00Z
+Inspect that owner first. If it is no longer live, remove only its owner file and empty lock directory.
+make[1]: *** [/home/user/tcl-lsp/Makefile:2253: package-vsix] Error 1
+make[1]: Leaving directory '/home/user/tcl-lsp'
+make[1]: Entering directory '/home/user/tcl-lsp'
+==> Recorded private shared VSIX web assets
+make[1]: Leaving directory '/home/user/tcl-lsp'
+make[1]: Entering directory '/home/user/tcl-lsp'
+==> Private shared VSIX web assets are fresh
+make[1]: Leaving directory '/home/user/tcl-lsp'
+make[1]: Entering directory '/home/user/tcl-lsp'
+ERROR: shared VSIX web assets changed after preparation
+make[1]: *** [/home/user/tcl-lsp/Makefile:2122: _check-vsix-web-assets] Error 1
+make[1]: Leaving directory '/home/user/tcl-lsp'
+make[1]: Entering directory '/home/user/tcl-lsp'
+==> Recorded private shared VSIX web assets
+make[1]: Leaving directory '/home/user/tcl-lsp'
+make[1]: Entering directory '/home/user/tcl-lsp'
+ERROR: shared VSIX web assets changed after preparation
+make[1]: *** [/home/user/tcl-lsp/Makefile:2122: _check-vsix-web-assets] Error 1
+make[1]: Leaving directory '/home/user/tcl-lsp'
+make[1]: Entering directory '/home/user/tcl-lsp'
+==> Recorded private shared VSIX web assets
+make[1]: Leaving directory '/home/user/tcl-lsp'
+make[1]: Entering directory '/home/user/tcl-lsp'
+ERROR: shared VSIX web assets changed after preparation
+make[1]: *** [/home/user/tcl-lsp/Makefile:2122: _check-vsix-web-assets] Error 1
+make[1]: Leaving directory '/home/user/tcl-lsp'
+make[1]: Entering directory '/home/user/tcl-lsp'
+==> Shared VSIX web payload parity: passed (2 archives)
+make[1]: Leaving directory '/home/user/tcl-lsp'
+make[1]: Entering directory '/home/user/tcl-lsp'
+ERROR: shared web payload differs in /tmp/tmp.m7TcrCYtSp/parity/second.vsix
+make[1]: *** [/home/user/tcl-lsp/Makefile:2139: _check-vsix-web-assets-parity] Error 1
+make[1]: Leaving directory '/home/user/tcl-lsp'
+==> VSIX web-asset stale-source contract: passed
+==> Checking installed workflows match their canonical sources (cargo xtask)
+cd /home/user/tcl-lsp/ && cargo xtask workflow-sync --check
+    Finished `dev` profile [unoptimized] target(s) in 0.16s
+     Running `target/debug/xtask workflow-sync --check`
+workflow-sync: 2 workflow pair(s) in sync
+==> Checking docs links + index coverage (cargo xtask)
+cd /home/user/tcl-lsp/ && cargo xtask kcs-index-links
+    Finished `dev` profile [unoptimized] target(s) in 0.15s
+     Running `target/debug/xtask kcs-index-links`
+KCS docs checks passed.
+==> Checking code files carry a licence header (cargo xtask)
+cd /home/user/tcl-lsp/ && cargo xtask licence-headers
+    Finished `dev` profile [unoptimized] target(s) in 0.15s
+     Running `target/debug/xtask licence-headers`
+OK: all 4243 checked code file(s) carry a licence header.
+==> Checking generated DiagCode tables are in sync (cargo xtask)
+cd /home/user/tcl-lsp/ && cargo xtask diag-tables --check
+    Finished `dev` profile [unoptimized] target(s) in 0.15s
+     Running `target/debug/xtask diag-tables --check`
+OK: all generated code tables are in sync with DiagCode::ALL.
+==> Checking every non-reserved diagnostic code has a producer (cargo xtask)
+cd /home/user/tcl-lsp/ && cargo xtask diag-emission-check
+    Finished `dev` profile [unoptimized] target(s) in 0.16s
+     Running `target/debug/xtask diag-emission-check`
+diag-emission-check: OK (234 non-internal, non-reserved code(s) each have at least one construction site under rust/f5-xc/src, rust/tcl-bigip/src, rust/tcl-compiler/src, rust/tcl-lsp-core/src, rust/tcl-lsp-server/src, rust/tcl-sslictcl/src)
+==> Checking generated editor catalogs are in sync (cargo xtask)
+cd /home/user/tcl-lsp/ && cargo xtask gen-editor-catalogs --check
+    Finished `dev` profile [unoptimized] target(s) in 0.15s
+     Running `target/debug/xtask gen-editor-catalogs --check`
+OK: all generated editor catalogs are in sync with the registry.
+==> Checking the bundled-pack environment seed against specs/ (cargo xtask)
+cd /home/user/tcl-lsp/ && cargo xtask gen-bundled-environments --check
+    Finished `dev` profile [unoptimized] target(s) in 0.16s
+     Running `target/debug/xtask gen-bundled-environments --check`
+  6 bundled environment block(s) across 8 pack(s)
+OK: rust/tcl-dialect/src/model/bundled_environments.rs matches the bundled packs' environment blocks.
+==> Checking generated editor dialect lists (cargo xtask)
+cd /home/user/tcl-lsp/ && cargo xtask gen-editor-dialects --check
+    Finished `dev` profile [unoptimized] target(s) in 0.15s
+     Running `target/debug/xtask gen-editor-dialects --check`
+  21 selectable environments
+OK: editor dialect projections match the selectable environments.
+==> Checking generated iRule-test data is in sync (cargo xtask)
+cd /home/user/tcl-lsp/ && cargo xtask gen-irule-test-data --check
+    Finished `dev` profile [unoptimized] target(s) in 0.18s
+     Running `target/debug/xtask gen-irule-test-data --check`
+OK: generated iRule-test data is in sync with tcl-registry.
+==> Checking generated Zed highlight queries are in sync (cargo xtask)
+cd /home/user/tcl-lsp/ && cargo xtask gen-zed-queries --check
+    Finished `dev` profile [unoptimized] target(s) in 0.18s
+     Running `target/debug/xtask gen-zed-queries --check`
+  tcl      169 commands (5 control, 42 keyword, 122 builtin)
+  expect   202 commands (5 control, 42 keyword, 155 builtin)
+  iapps    210 commands (5 control, 42 keyword, 163 builtin)
+  irules  1021 commands (1 control, 10 keyword, 1010 builtin)
+OK: all Zed query files are in sync with the registry.
+==> Checking generated TextMate grammar keyword lists are in sync (cargo xtask)
+cd /home/user/tcl-lsp/ && cargo xtask gen-tmlanguage-keywords --check
+    Finished `dev` profile [unoptimized] target(s) in 0.15s
+     Running `target/debug/xtask gen-tmlanguage-keywords --check`
+  tcl-family   181 commands (24 control, 32 other-keyword, 125 builtin)
+OK: all TextMate-family grammar keyword lists are in sync with the registry.
+==> Checking generated diagnosticCatalog.ts is in sync (cargo xtask)
+cd /home/user/tcl-lsp/ && cargo xtask gen-editor-settings --check
+    Finished `dev` profile [unoptimized] target(s) in 0.15s
+     Running `target/debug/xtask gen-editor-settings --check`
+OK: editors/vscode/src/generated/diagnosticCatalog.ts is in sync with the DiagCode catalogue.
+==> Checking generated package.json sections are in sync (cargo xtask)
+cd /home/user/tcl-lsp/ && cargo xtask gen-vscode-package --check
+    Finished `dev` profile [unoptimized] target(s) in 0.15s
+     Running `target/debug/xtask gen-vscode-package --check`
+OK: editors/vscode/package.json and editors/vscode/src/generated/featureDefaults.ts are in sync with the registries.
+==> Checking generated JetBrains files are in sync (cargo xtask)
+cd /home/user/tcl-lsp/ && cargo xtask gen-jetbrains-catalog --check
+    Finished `dev` profile [unoptimized] target(s) in 0.15s
+     Running `target/debug/xtask gen-jetbrains-catalog --check`
+OK: JetBrains generated files are in sync with the DiagCode catalogue.
+==> Checking generated MCP/AI diagnostic files are in sync (cargo xtask)
+cd /home/user/tcl-lsp/ && cargo xtask gen-ai-diagnostics --check
+    Finished `dev` profile [unoptimized] target(s) in 0.15s
+     Running `target/debug/xtask gen-ai-diagnostics --check`
+OK: MCP/AI diagnostic catalogues, prompt files and the MCP KCS tool table are in sync.
+==> Checking shared semantic-owner contract (cargo xtask)
+cd /home/user/tcl-lsp/ && cargo xtask owner-resolution
+    Finished `dev` profile [unoptimized] target(s) in 0.15s
+     Running `target/debug/xtask owner-resolution`
+owner-resolution: OK (51 owner row(s) resolve to live source and gates)
+==> Checking dialect catalogue callers against the allowlist (cargo xtask)
+cd /home/user/tcl-lsp/ && cargo xtask catalogue-callers --check
+    Finished `dev` profile [unoptimized] target(s) in 0.14s
+     Running `target/debug/xtask catalogue-callers --check`
+catalogue-callers: OK (27 file(s) enumerate the dialect catalogue, all on the allowlist)
+==> Checking for name-resolution drift (cargo xtask)
+cd /home/user/tcl-lsp/ && cargo xtask resolution-drift
+    Finished `dev` profile [unoptimized] target(s) in 0.16s
+     Running `target/debug/xtask resolution-drift`
+resolution-drift: OK (no namespace-blind `.name ==` scans over all_procs/all_classes)
+==> Checking for retired dialect/registry API uses (cargo xtask)
+cd /home/user/tcl-lsp/ && cargo xtask retired-api-gate
+    Finished `dev` profile [unoptimized] target(s) in 0.15s
+     Running `target/debug/xtask retired-api-gate`
+retired-api-gate: OK (no retired dialect/registry API spellings, and every centralised answer stays with its owner)
+==> Checking shipped spec-pack golden snapshots (cargo xtask)
+cd /home/user/tcl-lsp/ && cargo xtask pack-goldens --check
+    Finished `dev` profile [unoptimized] target(s) in 0.16s
+     Running `target/debug/xtask pack-goldens --check`
+pack-goldens: OK (25 shipped packs match their golden snapshots)
+==> Checking for numeric-grammar drift (cargo xtask)
+cd /home/user/tcl-lsp/ && cargo xtask number-drift
+    Finished `dev` profile [unoptimized] target(s) in 0.16s
+     Running `target/debug/xtask number-drift`
+number-drift: OK (no hand-rolled Tcl radix-prefix recognition outside tcl_syntax::number; expr lexeme boundaries use tcl_dialect::scan_expr_number)
+==> Checking for command/word segmentation drift (cargo xtask)
+cd /home/user/tcl-lsp/ && cargo xtask segmentation-drift
+    Finished `dev` profile [unoptimized] target(s) in 0.16s
+     Running `target/debug/xtask segmentation-drift`
+segmentation-drift: OK (no private command-terminator scan, word-start state machine, or parse-failure classifier outside the boundary and cut owners; the owner/scanner corpus differential is wired)
+==> Checking value-transfer ownership and the generated inventory (cargo xtask)
+cd /home/user/tcl-lsp/ && cargo xtask value-transfers --check
+    Finished `dev` profile [unoptimized] target(s) in 0.16s
+     Running `target/debug/xtask value-transfers --check`
+value-transfers: OK (30 file(s) clean, 20 site(s) waived, 53 site(s) pinned across 26 ratcheted file(s), 6600 inventory row(s))
+==> Checking registry-axis ownership and the generated ledger (cargo xtask)
+cd /home/user/tcl-lsp/ && cargo xtask registry-axes --check
+    Finished `dev` profile [unoptimized] target(s) in 0.19s
+     Running `target/debug/xtask registry-axes --check`
+registry-axes: OK (7809 vocabulary word(s), 22 file(s) clean, 74 site(s) waived, 808 site(s) pinned across 142 ratcheted file(s))
+==> Checking WASM command backing coverage is in sync (cargo xtask)
+cd /home/user/tcl-lsp/ && cargo xtask command-backing --check
+    Finished `dev` profile [unoptimized] target(s) in 0.18s
+     Running `target/debug/xtask command-backing --check`
+OK: all 393 core registry commands declare a backing the WASM runtime bears out.
+==> Checking executable/callback surface inventory + coverage manifest (cargo xtask)
+cd /home/user/tcl-lsp/ && cargo xtask callback-inventory --check
+    Finished `dev` profile [unoptimized] target(s) in 0.20s
+     Running `target/debug/xtask callback-inventory --check`
+==> Checking the dialect audit matches the registry option surface (cargo xtask)
+cd /home/user/tcl-lsp/ && cargo xtask audit-option-dialects --check
+    Finished `dev` profile [unoptimized] target(s) in 0.14s
+     Running `target/debug/xtask audit-option-dialects --check`
+audit-option-surface: OK (114 probed options all declared in the registry, 0 tracked gap(s))
+==> Checking embedded SslicTcl source data (offline)
+cd /home/user/tcl-lsp/ && cargo xtask sslictcl-data check 
+    Finished `dev` profile [unoptimized] target(s) in 0.17s
+     Running `target/debug/xtask sslictcl-data check`
+sslictcl-data: checking deterministic generated output with rust/tcl-sslictcl/scripts/generate-source-data.sh
+SslicTcl trust data: 629 anchors; 231 material exceptions from Observatory 4497c0a43a810c9ddd2c249ae61fecc10ce4c7a6
+sslictcl-data: source data is valid and offline-readable
+==> Checking embedded Tcl standard-library provenance (cargo xtask)
+cd /home/user/tcl-lsp/ && cargo xtask runtime-stdlib
+    Finished `dev` profile [unoptimized] target(s) in 0.15s
+     Running `target/debug/xtask runtime-stdlib`
+runtime stdlib: Tcl 9.0.5 · 14 embedded files · provenance 561e628a0899512d2c80cea9f4448fa83380fdd6
+==> Checking editor extension/language lists against the environment registry (cargo xtask)
+cd /home/user/tcl-lsp/ && cargo xtask gen-editor-extensions --check
+    Finished `dev` profile [unoptimized] target(s) in 0.14s
+     Running `target/debug/xtask gen-editor-extensions --check`
+gen-editor-extensions: 21 languages, 26 extensions — in sync
+==> Checking generated editor configuration regions (cargo xtask)
+cd /home/user/tcl-lsp/ && cargo xtask gen-editor-configs --check
+    Finished `dev` profile [unoptimized] target(s) in 0.14s
+     Running `target/debug/xtask gen-editor-configs --check`
+OK: editor configuration regions match the environment registry.
+==> Checking generated environment documentation and the prompt manifest (cargo xtask)
+cd /home/user/tcl-lsp/ && cargo xtask gen-environment-docs --check
+    Finished `dev` profile [unoptimized] target(s) in 0.14s
+     Running `target/debug/xtask gen-environment-docs --check`
+OK: environment documentation and the prompt manifest match the registry.
+==> Checking f5-query builtins reference doc coverage (cargo xtask)
+cd /home/user/tcl-lsp/ && cargo xtask f5-query-builtins-doc --check
+    Finished `dev` profile [unoptimized] target(s) in 0.16s
+     Running `target/debug/xtask f5-query-builtins-doc --check`
+OK: docs/references/f5_query/builtins.md documents exactly the 267 builtins the registry dispatches.
+==> Checking BIG-IP object-spec data consistency (cargo xtask)
+cd /home/user/tcl-lsp/ && cargo xtask bigip-data-schema --check
+    Finished `dev` profile [unoptimized] target(s) in 0.24s
+     Running `target/debug/xtask bigip-data-schema --check`
+OK: rust/tcl-registry/src/bigip/data is internally consistent (798 kinds, 79 known reference gaps).
+==> Running the C-API ownership checker's own regression tests
+python3 /home/user/tcl-lsp/scripts/check_c_api_ownership.py --self-test
+ok: _self_test_finds_a_plain_export
+ok: _self_test_finds_an_unsafe_export
+ok: _self_test_finds_an_export_behind_an_intervening_attribute
+ok: _self_test_finds_an_export_behind_several_intervening_attributes
+ok: _self_test_does_not_attach_no_mangle_across_real_code
+ok: _self_test_classifies_a_prefixless_real_api_name_as_api
+ok: _self_test_doc_rows_handle_a_combined_heading_cell
+ok: _self_test_doc_rows_ignore_tables_before_subsystems
+ok: _self_test_tcl_source_stays_unconfigured_when_trees_are_present
+ok: _self_test_tcl_source_env_var_opts_in_explicitly
+ok: _self_test_tcl_source_explicit_flag_wins_over_env_var
+
+self-test: 11/11 passed
+==> Checking C-API ownership contract coverage (offline)
+python3 /home/user/tcl-lsp/scripts/check_c_api_ownership.py 
+note: header-declaration cross-check skipped (opt-in only — pass --tcl-source PATH, or set CHECK_C_API_OWNERSHIP_TCL_SOURCE, to a fetched Tcl source tree, ideally tcl9.0.x to match the contract's transcription source; a tmp/tclX.Y.Z tree existing is not enough on its own, by design — see the module docstring); the capi.rs <-> doc check above still ran and is the enforced half.
+OK: 35 C-API export(s) in capi.rs each have an ownership row.
+==> Running the C header checker's own regression tests
+python3 /home/user/tcl-lsp/scripts/check_c_extension_wasm.py --self-test
+ok: _self_test_a_leg_declares_the_shared_part_and_its_own
+ok: _self_test_a_major_version_selects_the_eight_dot_x_branch
+ok: _self_test_neither_host_takes_the_else_branch
+ok: _self_test_the_directives_the_header_could_use_are_read
+ok: _self_test_an_expression_the_header_does_not_write_is_an_error
+ok: _self_test_an_unbalanced_conditional_is_an_error
+ok: _self_test_compare_names_both_directions_of_drift
+ok: _self_test_shim_exports_are_the_export_names
+ok: _self_test_the_shipped_header_has_the_two_legs_it_documents
+
+self-test: 9/9 passed
+==> Checking the authored C header against both hosts
+python3 /home/user/tcl-lsp/scripts/check_c_extension_wasm.py
+OK: the header's WASM leg declares 33 function(s), each exported by the runtime, and its native leg 36, each exported by the shim; wasm32 compiles passed
+==> Checking for dialect-grammar drift (cargo xtask)
+cd /home/user/tcl-lsp/ && cargo xtask dialect-drift
+    Finished `dev` profile [unoptimized] target(s) in 0.15s
+     Running `target/debug/xtask dialect-drift`
+dialect-drift: OK (no default-grammar re-lex, name-resolved grammar or bare document list split outside the owners; document text reads under the ingress-resolved grammar)
+ok: every xtask gate is reachable from xtask-check

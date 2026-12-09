@@ -1,0 +1,11 @@
+head f032d03e base c15ee09e
+clean(+5m): 33G free
+build ok 2026-12-09 05:18:32.391250654 +0000
+after exit 0
+red [-p tcl-cli --test cli diag_marks_a_stub_declaration_outside_its_block] exit 101
+red hook exit 0
+green [-p tcl-cli --test cli diag_marks_a_stub_declaration_outside_its_block] exit 0
+suite tcl-core-types exit 0: 42 passed, 0 failed, 0 ignored
+suite tcl-compiler exit 0: 10529 passed, 0 failed, 6 ignored
+suite tcl-cli exit 0: 354 passed, 0 failed, 0 ignored
+suite xtask exit 0: 281 passed, 0 failed, 0 ignored
