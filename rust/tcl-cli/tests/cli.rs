@@ -2093,6 +2093,43 @@ fn opt_keeps_a_call_to_a_proc_whose_namespace_is_missing() {
     assert!(out.contains("puts shadowed"), "{out}");
 }
 
+/// A core ensemble's `::tcl::<ensemble>` namespace exists from the release
+/// that creates it, so a procedure defined there needs no `namespace eval` and
+/// a call to it folds. Where the release lacks the namespace, tclsh raises
+/// `unknown namespace` at the `proc` and the call is kept: pinned 8.5 has
+/// `::tcl::string` but not `::tcl::array`, and 8.4 has neither (#2423,
+/// #2424).
+#[test]
+fn opt_folds_a_proc_in_a_core_ensemble_namespace_only_where_it_exists() {
+    for (dialect, namespace, folds) in [
+        ("tcl8.6", "string", true),
+        ("tcl8.6", "array", true),
+        ("tcl8.5", "string", true),
+        ("tcl8.5", "array", false),
+        ("tcl8.4", "string", false),
+    ] {
+        let source = format!(
+            "proc ::tcl::{namespace}::helper {{}} {{return 7}}\nputs [::tcl::{namespace}::helper]\n"
+        );
+        let out = String::from_utf8(run_tcl(&[
+            "opt",
+            "--profile",
+            "full",
+            "--dialect",
+            dialect,
+            "--source",
+            &source,
+        ]))
+        .expect("utf-8 output");
+        let kept = format!("puts [::tcl::{namespace}::helper]");
+        if folds {
+            assert!(out.contains("puts 7\n"), "{dialect} {namespace}: {out}");
+        } else {
+            assert!(out.contains(&kept), "{dialect} {namespace}: {out}");
+        }
+    }
+}
+
 /// The store a `dict with` or `dict update` reads stays live however the
 /// invocation is spelled. Pinned Tcl 8.5–9.1 run every form; deleting the
 /// store made the optimised script fail with `can't read "d"` (#2247).
@@ -2168,6 +2205,48 @@ fn opt_keeps_a_call_whose_ensemble_implementation_was_replaced() {
     let out = String::from_utf8(run_tcl(&["opt", "--dialect", "tcl8.6", "--source", source]))
         .expect("utf-8 output");
     assert!(out.contains("puts 1\n"), "{out}");
+}
+
+/// A nested core ensemble's implementation command is the outer ensemble's
+/// too: tclsh 8.6 to 9.1 run a `proc ::tcl::binary::encode::base64` for
+/// `binary encode base64`, so a procedure that calls it is no longer pure and
+/// `puts [f]` must not fold to `puts ok` (#2423).
+#[test]
+fn opt_keeps_a_proc_whose_nested_ensemble_implementation_was_replaced() {
+    let fold = |definition: &str, call: &str| {
+        let source = format!("{definition}\nproc f {{}} {{{call}; return ok}}\nputs [f]\n");
+        String::from_utf8(run_tcl(&[
+            "opt",
+            "--dialect",
+            "tcl8.6",
+            "--source",
+            &source,
+        ]))
+        .expect("utf-8 output")
+    };
+    for (definition, call) in [
+        (
+            "proc ::tcl::binary::encode::base64 {s} {puts HIJACK; return H}",
+            "binary encode base64 abc",
+        ),
+        (
+            "namespace eval ::tcl::binary::encode {proc base64 {s} {puts HIJACK; return H}}",
+            "binary encode base64 abc",
+        ),
+        (
+            "proc ::tcl::binary::decode::hex {s} {puts HIJACK; return H}",
+            "binary decode hex 616263",
+        ),
+    ] {
+        let out = fold(definition, call);
+        assert!(out.contains("puts [f]\n"), "{definition}: {out}");
+    }
+
+    let out = fold(
+        "proc ::tcl::binary::encode::mycustom {s} {puts HIJACK; return H}",
+        "binary encode base64 abc",
+    );
+    assert!(out.contains("puts ok\n"), "{out}");
 }
 
 /// Run `tcl diag --json` over one `.sslictcl` document written to a scratch
