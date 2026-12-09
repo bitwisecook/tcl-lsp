@@ -4,3 +4,29 @@ Baseline `pair.py --tcl bin/tcl-ci-base-2262 *.tcl` (origin/rust 79857da25, base
 exact, no-else, in-proc, two-calls and twice differ on all five releases (e.g. exact: original `yes 2`,
 rewrite `no 1`). catch-header (`if {[catch {bump n} msg]}`) differs on 8.5–9.1 (original `err foo`, rewrite
 `foo`; 8.4 agrees) — the protected-body gap C51. Controls agree: elseif, ctl-while, ctl-peek, ctl-output-only.
+
+## Fix on 6ece234d3 (wt-2415, branch g7-2415), 2026-12-09
+
+The root cause is in `cfg_builder/mod.rs`. A statement whose words call an upvar callee records the cell in
+`alias_observed_vars` (`record_alias_observed`), so O109 keeps the store ahead of it. A condition
+(`condition_out_vars`) took the callee's upvar defs as plain defs and never recorded the observation. The fix
+has two parts:
+
+- `condition_out_vars` extends `alias_observed_vars` with the upvar defs;
+- `upvar_effects_from_commands` walks `EvaluatedCommandSubstitutions::all_commands()` (in-frame script
+  words, such as a `catch` body, included) at all four callers. This also fixes catch-header, the C51 case.
+
+Red first (`cargo test -p tcl-cli --test value_transfers_cli opt_keeps_the_store_an_upvar_callee_reads_in_a_condition`
+with `git apply -R 2415-fix.patch`): exit 101, `tclsh8.4: left: Some((true, "yes\n2\n")) right: Some((false, ""))`
+(red.txt; the rewrite drops `set n 1`). Green with the fix: `test result: ok. 1 passed` (green.txt).
+
+Pairs with the fixed debug build (`pair.py --tcl tcl-fix-2415-debug`):
+- this directory's 12 programs: 60/60 SAME;
+- repros/*.tcl: 35/35 SAME (pairs-repros-fixed.txt).
+The base differed on exact, no-else, in-proc, two-calls and twice (all five releases) and on catch-header
+(8.5–9.1).
+
+CLI diag (`tcl_probe.py diag --require-fresh --show-suppressed --dialect tcl8.6 --dialect tcl9.0`):
+0 diagnostics on the repros (probe-diag-fixed.txt). The defect is a rewrite only.
+
+`cargo test -p tcl-compiler`: 69 test binaries, 10527 passed, 0 failed.

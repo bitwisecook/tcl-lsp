@@ -1329,7 +1329,7 @@
   },
   "2415": {
     "status": "other chat",
-    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c). Worktree wt-2415 rebased onto a44291bb2: condition_out_vars records alias_observed_vars for condition callees, and all four upvar_effects_from_commands callers take embedded.all_commands() so protected (catch) callee writes count. Test opt_keeps_the_store_an_upvar_callee_reads_in_a_condition written; awaiting build (queued behind #2264/#2305 gates on a 4-CPU container)."
+    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c). Fix on wt-2415 (g7-2415 off 6ece234d3): condition_out_vars records the upvar callee defs in alias_observed_vars, and upvar_effects_from_commands walks all_commands() (catch body included). Red then green through tcl opt; pairs 60/60 + 35/35 SAME on 8.4.20–9.1.0; tcl-compiler 10527 passed. tcl-cli suite, gates, corpus and PR next (notes/2415/g7/README.md)."
   },
   "2407": {
     "status": "other chat",
