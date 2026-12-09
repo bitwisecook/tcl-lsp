@@ -2653,6 +2653,78 @@ pub struct AnalysisResult {
 }
 
 impl AnalysisResult {
+    /// The definition-body grammar governing `class_q`'s definer family.
+    ///
+    /// A registry metaclass (`oo::class`, `snit::type`) carries the grammar
+    /// on its own spec.  A **user** metaclass has no spec, so the grammar is
+    /// the registry metaclass at the root of its superclass chain — recorded
+    /// on the factory when the metaclass was written, which is the only place
+    /// it is provable.
+    #[must_use]
+    pub fn class_definer_grammar(
+        &self,
+        registry: &tcl_registry::CommandRegistry,
+        class_q: &str,
+    ) -> Option<&'static tcl_registry::definer::DefinitionBodyGrammar> {
+        let grammar = |command: &str| registry.get(command).and_then(|spec| spec.definition_body);
+        let class = self.all_classes.get(class_q)?;
+        if let Some(found) = grammar(&class.metaclass) {
+            return Some(found);
+        }
+        grammar(
+            &self
+                .metaclass_def(class_q)?
+                .factory
+                .as_ref()?
+                .root_metaclass,
+        )
+    }
+
+    /// The recorded `ClassDef` of `class_q`'s metaclass, when the metaclass
+    /// is itself a class this document knows.
+    ///
+    /// Resolved through the shared owner-aware class-name resolver, so a
+    /// bare metaclass word resolves exactly as a `superclass` word in the
+    /// same position would — and abstains on an ambiguous tail rather than
+    /// picking one.
+    #[must_use]
+    pub fn metaclass_def(&self, class_q: &str) -> Option<&ClassDef> {
+        let class = self.all_classes.get(class_q)?;
+        let tail_index = super::class_hierarchy::build_tail_index(self.all_classes.keys());
+        let resolved = super::class_hierarchy::resolve_class_name(
+            &class.metaclass,
+            class_q,
+            |candidate| self.all_classes.contains_key(candidate),
+            &tail_index,
+        )?;
+        self.all_classes.get(&resolved)
+    }
+
+    /// The manufacturer descriptor `word` names on known class `class_q`'s
+    /// command, when ordinary external dispatch reaches it. Family
+    /// membership, visibility, and the class's own `self export` /
+    /// `self unexport` changes are all data-driven; callers use the returned
+    /// layout for name and constructor argument positions.
+    #[must_use]
+    pub fn class_manufacturer_method(
+        &self,
+        registry: &tcl_registry::CommandRegistry,
+        class_q: &str,
+        word: &str,
+    ) -> Option<&'static tcl_registry::definer::ManufacturerMethod> {
+        let method = self
+            .class_definer_grammar(registry, class_q)?
+            .manufacturer(word)?;
+        let Some(class) = self.all_classes.get(class_q) else {
+            return (method.visibility == tcl_registry::definer::MemberVisibility::Exported)
+                .then_some(method);
+        };
+        (!class.class_unexports.contains(word)
+            && (method.visibility == tcl_registry::definer::MemberVisibility::Exported
+                || class.class_exports.contains(word)))
+        .then_some(method)
+    }
+
     /// Does this document configure the ensemble resolving to `ensemble`
     /// with `namespace ensemble … -prefixes 0`?
     ///

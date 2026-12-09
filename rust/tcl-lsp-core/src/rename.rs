@@ -1219,10 +1219,10 @@ pub fn method_target_with_access_in_workspace(
         }
         // External `$obj method` — resolve `$obj`'s class.  Always
         // instance-context too: a classmethod is never reached via `$obj`.
-        if let Some(class_q) =
-            crate::definition::receiver_instance_class_at(analysis, &inst, is_dollar, cursor)
-        {
-            return Some((class_q.clone(), method, false, MethodAccess::External));
+        if let Some(class_q) = crate::definition::receiver_instance_class_in_workspace(
+            analysis, &inst, is_dollar, cursor, workspace,
+        ) {
+            return Some((class_q, method, false, MethodAccess::External));
         }
     }
     // Inside a class body on one of its method / classmethod names — the

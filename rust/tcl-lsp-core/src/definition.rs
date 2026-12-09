@@ -1606,6 +1606,8 @@ pub(crate) fn receiver_instance_class<'a>(
 /// with the diagnostics (or with each other) about one document.
 /// A multi-class binding abstains: every consumer of this accessor edits or
 /// navigates, and a guess there is a wrong edit, not a missed one.
+/// A constructor substitution receiver resolves through
+/// [`constructed_instance_class`].
 ///
 /// [`ObjectHandleFacts::by_scope`]: tcl_compiler::object_types::ObjectHandleFacts
 pub(crate) fn receiver_instance_class_at<'a>(
@@ -1618,9 +1620,61 @@ pub(crate) fn receiver_instance_class_at<'a>(
         return Some(class);
     }
     if !is_dollar {
-        return None;
+        return constructed_instance_class(analysis, receiver, offset);
     }
     lattice_singleton_class(analysis, receiver, offset)
+}
+
+/// The class whose new instance the constructor substitution `receiver`
+/// evaluates to at `offset` — `[C new …]` / `[C create NAME …]` — so `[C
+/// new] m` dispatches `m` on that instance exactly as `$v m` does after `set
+/// v [C new]` (#2596).  Only a class this document records; see
+/// [`constructed_class_among`].
+pub(crate) fn constructed_instance_class<'a>(
+    analysis: &'a AnalysisResult,
+    receiver: &str,
+    offset: u32,
+) -> Option<&'a String> {
+    let class_q = constructed_class_among(analysis, receiver, offset, &|_| false)?;
+    analysis
+        .all_classes
+        .get_key_value(&class_q)
+        .map(|(key, _)| key)
+}
+
+/// The class a constructor substitution `receiver` makes at `offset`, among
+/// this document's classes and the `workspace` ones a caller already proved.
+///
+/// `C` resolves as a written class command does at `offset` (namespace and
+/// explicit import aware).  For a class this document records, the word must
+/// be a manufacturer of its definer family that external dispatch reaches
+/// ([`AnalysisResult::class_manufacturer_method`]).  A workspace class's
+/// family is unknown here, so — as the analyser types `set v [C new]` for
+/// one — any registry manufacturer word counts.  Registry data throughout;
+/// a dynamic head, a non-manufacturer word or an unexported manufacturer is
+/// `None`.
+pub(crate) fn constructed_class_among(
+    analysis: &AnalysisResult,
+    receiver: &str,
+    offset: u32,
+    workspace: &dyn Fn(&str) -> bool,
+) -> Option<String> {
+    let (command, words) = tcl_compiler::value_shapes::parse_command_substitution_with_config(
+        receiver,
+        dialect_config(analysis),
+    )?;
+    let class_q = crate::references::class_command_among(analysis, &command, offset, workspace)?;
+    let word = words.first()?;
+    let registry =
+        crate::registry_for_dialect_profile(crate::profile_for_dialect(&analysis.dialect));
+    let constructs = if analysis.all_classes.contains_key(&class_q) {
+        analysis
+            .class_manufacturer_method(registry, &class_q, word)
+            .is_some()
+    } else {
+        registry.is_manufacturer_method(word)
+    };
+    constructs.then_some(class_q)
 }
 
 /// The one class the object-type lattice's scope-keyed map binds `receiver`
@@ -1660,10 +1714,17 @@ pub(crate) fn receiver_method_bucket(
     // name — so the bucket does not depend on which map resolved its class
     // (`instance_classes` or the object-type lattice's scoped fallback in
     // [`receiver_instance_class_at`]).  A bare receiver reaches the instance
-    // bucket only through a `CLASS create NAME` object-command binding.
+    // bucket only through a `CLASS create NAME` object-command binding.  A
+    // command substitution never names a class itself: the one such receiver
+    // that resolves a class is a constructor ([`constructed_instance_class`]).
     let is_instance_path = is_dollar
         || (analysis.instance_classes.contains_key(receiver)
-            && analysis.created_instance_commands.contains(receiver));
+            && analysis.created_instance_commands.contains(receiver))
+        || tcl_compiler::value_shapes::parse_command_substitution_with_config(
+            receiver,
+            dialect_config(analysis),
+        )
+        .is_some();
     if is_instance_path {
         MethodBucket::Instance
     } else {
@@ -1826,12 +1887,24 @@ fn workspace_classmethod_class(
     receiver: &str,
     method: &str,
 ) -> Option<String> {
+    workspace_receiver_class(workspace, receiver, &|index, candidate| {
+        class_side_member_owner(index, candidate, method)
+    })
+}
+
+/// The first written-command candidate for `receiver` that `owner` accepts,
+/// in the two tiers [`workspace_classmethod_class`] documents.
+fn workspace_receiver_class(
+    workspace: &WorkspaceReceiver<'_>,
+    receiver: &str,
+    owner: &dyn Fn(&crate::workspace_index::WorkspaceIndex, &str) -> Option<String>,
+) -> Option<String> {
     let index = workspace.index;
     let candidates =
         tcl_syntax::naming::bareword_resolution_candidates(workspace.namespace, receiver);
     // Tier 1 — lexical, in Tcl's resolution order.
     for cand in &candidates {
-        if let Some(hit) = class_side_member_owner(index, cand, method) {
+        if let Some(hit) = owner(index, cand) {
             return Some(hit);
         }
     }
@@ -1841,13 +1914,54 @@ fn workspace_classmethod_class(
     for cand in &candidates {
         let linked = index.resolve_command_target(cand);
         if linked != *cand
-            && let Some(hit) = class_side_member_owner(index, &linked, method)
+            && let Some(hit) = owner(index, &linked)
         {
             return Some(hit);
         }
     }
     let imported = index.resolve_wildcard_import(receiver, &candidates, workspace.call)?;
-    class_side_member_owner(index, &imported, method)
+    owner(index, &imported)
+}
+
+/// [`receiver_instance_class_at`], then — for a constructor substitution on a
+/// class only the workspace index knows — [`workspace_constructed_class`].
+pub(crate) fn receiver_instance_class_in_workspace(
+    analysis: &AnalysisResult,
+    receiver: &str,
+    is_dollar: bool,
+    offset: u32,
+    workspace: Option<WorkspaceReceiver<'_>>,
+) -> Option<String> {
+    receiver_instance_class_at(analysis, receiver, is_dollar, offset)
+        .cloned()
+        .or_else(|| workspace_constructed_class(&workspace?, analysis, receiver))
+}
+
+/// [`constructed_class_among`] for a class only the workspace index knows:
+/// the constructor substitution's head names no command this document
+/// records, and resolves through the workspace tiers to exactly one indexed
+/// class (#2596).
+pub(crate) fn workspace_constructed_class(
+    workspace: &WorkspaceReceiver<'_>,
+    analysis: &AnalysisResult,
+    receiver: &str,
+) -> Option<String> {
+    let (command, words) = tcl_compiler::value_shapes::parse_command_substitution_with_config(
+        receiver,
+        dialect_config(analysis),
+    )?;
+    let registry =
+        crate::registry_for_dialect_profile(crate::profile_for_dialect(&analysis.dialect));
+    if !registry.is_manufacturer_method(words.first()?) {
+        return None;
+    }
+    let local = |candidate: &str| {
+        analysis.all_classes.contains_key(candidate) || analysis.all_procs.contains_key(candidate)
+    };
+    if resolved_command_name(analysis, workspace.namespace, &command, &local).is_some() {
+        return None;
+    }
+    workspace_receiver_class(workspace, &command, &unique_class_named)
 }
 
 /// The qualified name of the class `candidate` names, when the workspace has
@@ -1867,19 +1981,7 @@ fn class_side_member_owner(
     candidate: &str,
     method: &str,
 ) -> Option<String> {
-    let mut named = index
-        .classes_named(candidate)
-        .into_iter()
-        .map(|c| c.qualified_name.clone())
-        .collect::<std::collections::BTreeSet<_>>()
-        .into_iter();
-    // Exactly one indexed class may answer: two same-named classes leave the
-    // receiver genuinely ambiguous, and guessing one is a namespace-blind
-    // match.
-    let class_q = named.next()?;
-    if named.next().is_some() {
-        return None;
-    }
+    let class_q = unique_class_named(index, candidate)?;
     (!index
         .class_method_dispatch_chain(
             &class_q,
@@ -1888,6 +1990,23 @@ fn class_side_member_owner(
         )
         .is_empty())
     .then_some(class_q)
+}
+
+/// The qualified name of the one indexed class `candidate` names.  Exactly
+/// one may answer: two same-named classes leave the receiver genuinely
+/// ambiguous, and guessing one is a namespace-blind match.
+fn unique_class_named(
+    index: &crate::workspace_index::WorkspaceIndex,
+    candidate: &str,
+) -> Option<String> {
+    let mut named = index
+        .classes_named(candidate)
+        .into_iter()
+        .map(|c| c.qualified_name.clone())
+        .collect::<std::collections::BTreeSet<_>>()
+        .into_iter();
+    let class_q = named.next()?;
+    named.next().is_none().then_some(class_q)
 }
 
 /// The command name a word written at `cursor_off` actually reaches once the

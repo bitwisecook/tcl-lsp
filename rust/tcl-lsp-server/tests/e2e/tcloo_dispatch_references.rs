@@ -213,3 +213,108 @@ fn class_object_methods_follow_an_explicit_class_import_2599() {
     let edits = rename_edits(&lsp.rename(&uri, 3, 27, "build"));
     assert_eq!(apply_edits(src, &edits, &uri), src.replace("make", "build"));
 }
+
+// #2596 — a constructor substitution (`[C new]`, `[C create NAME]`) is an
+// instance receiver: `[C new] m` dispatches `m` on the fresh object.
+
+const NEW_RECEIVER_SRC: &str = "oo::class create Base {\n    method greet {} { return b }\n}\noo::class create Kid {\n    superclass Base\n    method greet {} { return \"kid>[next]\" }\n}\nputs [[Kid new] greet]\n";
+
+/// The issue's oracle program: tclsh 8.6.18, 9.0.5 and 9.1.0 print
+/// `kid>b`, before and after either rename.
+#[test]
+fn constructor_substitution_receiver_is_a_method_reference_2596() {
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("tcl");
+    lsp.open_ready(&uri, NEW_RECEIVER_SRC);
+    let expected = at(&uri, &[(7, 16)]);
+    assert_eq!(sites(&lsp.references(&uri, 5, 11, false)), expected);
+    let (title, lens_sites) = lens_title_and_sites(&resolve_lens_on_line(&mut lsp, &uri, 5));
+    assert_eq!(title, "1 reference");
+    assert_eq!(lens_sites, expected);
+    assert_eq!(
+        sites(&lsp.references(&uri, 7, 17, true)),
+        at(&uri, &[(5, 11), (7, 16)])
+    );
+    // `Base::greet` keeps its `next` and, like `$k greet` on a `Kid`, the
+    // override family's direct call.
+    let base = at(&uri, &[(5, 35), (7, 16)]);
+    assert_eq!(sites(&lsp.references(&uri, 1, 11, false)), base);
+    let (title, lens_sites) = lens_title_and_sites(&resolve_lens_on_line(&mut lsp, &uri, 1));
+    assert_eq!(title, "2 references");
+    assert_eq!(lens_sites, base);
+    assert_eq!(sites(&lsp.definition(&uri, 7, 17)), at(&uri, &[(5, 11)]));
+    let renamed = NEW_RECEIVER_SRC.replace("greet", "hello");
+    for (line, character) in [(5, 11), (7, 17)] {
+        let edits = rename_edits(&lsp.rename(&uri, line, character, "hello"));
+        assert_eq!(apply_edits(NEW_RECEIVER_SRC, &edits, &uri), renamed);
+    }
+}
+
+/// tclsh 8.6.18, 9.0.5 and 9.1.0 print `o b b o 1 1`: both inherited calls
+/// reach `Base::greet`, `other`'s `Kid` keeps its own method, and neither an
+/// unexported manufacturer nor a non-manufacturer word makes an instance.
+#[test]
+fn constructor_substitution_receivers_follow_class_resolution_2596() {
+    let src = "oo::class create Base {\n    method greet {} { return b }\n}\noo::class create Kid {\n    superclass Base\n}\noo::class create Sealed {\n    self unexport new\n    method greet {} { return s }\n}\nnamespace eval other {\n    oo::class create Kid {\n        method greet {} { return o }\n    }\n    puts [[Kid new] greet]\n}\nproc run {} { return [[Kid create k1] greet] }\nputs [[Kid new] greet]\nputs [run]\nputs [[other::Kid new] greet]\nputs [catch {[Sealed new] greet}]\nputs [catch {[Kid make] greet}]\n";
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("tcl");
+    lsp.open_ready(&uri, src);
+    let base = at(&uri, &[(16, 38), (17, 16)]);
+    assert_eq!(sites(&lsp.references(&uri, 1, 11, false)), base);
+    let (title, lens_sites) = lens_title_and_sites(&resolve_lens_on_line(&mut lsp, &uri, 1));
+    assert_eq!(title, "2 references");
+    assert_eq!(lens_sites, base);
+    let other = at(&uri, &[(14, 20), (19, 23)]);
+    assert_eq!(sites(&lsp.references(&uri, 12, 15, false)), other);
+    assert!(sites(&lsp.references(&uri, 8, 11, false)).is_empty());
+    assert_eq!(sites(&lsp.definition(&uri, 16, 39)), at(&uri, &[(1, 11)]));
+    assert_eq!(sites(&lsp.definition(&uri, 17, 17)), at(&uri, &[(1, 11)]));
+    assert_eq!(sites(&lsp.definition(&uri, 14, 21)), at(&uri, &[(12, 15)]));
+    assert_eq!(sites(&lsp.definition(&uri, 19, 24)), at(&uri, &[(12, 15)]));
+    assert!(sites(&lsp.definition(&uri, 20, 27)).is_empty());
+    assert!(sites(&lsp.definition(&uri, 21, 25)).is_empty());
+    let edits = rename_edits(&lsp.rename(&uri, 1, 11, "hello"));
+    let expected = src
+        .replace(
+            "method greet {} { return b }",
+            "method hello {} { return b }",
+        )
+        .replace(
+            "}\nproc run {} { return [[Kid create k1] greet] }\nputs [[Kid new] greet]\n",
+            "}\nproc run {} { return [[Kid create k1] hello] }\nputs [[Kid new] hello]\n",
+        );
+    assert_eq!(apply_edits(src, &edits, &uri), expected);
+}
+
+const XF_CLASSES_SRC: &str = "oo::class create Base {\n    method greet {} { return b }\n}\noo::class create Kid {\n    superclass Base\n}\n";
+const XF_CONSUMER_SRC: &str = "set k [Kid new]\nputs [$k greet]\nputs [[Kid new] greet]\nproc run {} { return [[Kid create k1] greet] }\nputs [run]\nnamespace eval other {\n    oo::class create Kid {\n        method greet {} { return o }\n    }\n    puts [[Kid new] greet]\n}\n";
+
+/// A document that only uses the classes: the two files sourced together
+/// print `b b b o` under tclsh 8.6.18, 9.0.5 and 9.1.0, before and after the
+/// rename.  `other`'s own `Kid` keeps its call.
+#[test]
+fn cross_file_constructor_substitution_receivers_2596() {
+    let mut lsp = Lsp::tcl();
+    let a = unique_uri("tcl");
+    let b = unique_uri("tcl");
+    lsp.open_ready(&a, XF_CLASSES_SRC);
+    lsp.open_ready(&b, XF_CONSUMER_SRC);
+    let expected = at(&b, &[(1, 9), (2, 16), (3, 38)]);
+    assert_eq!(sites(&lsp.references(&a, 1, 11, false)), expected);
+    let (title, lens_sites) = lens_title_and_sites(&resolve_lens_on_line(&mut lsp, &a, 1));
+    assert_eq!(title, "3 references");
+    assert_eq!(lens_sites, expected);
+    assert_eq!(sites(&lsp.references(&b, 2, 17, false)), expected);
+    assert_eq!(sites(&lsp.definition(&b, 2, 17)), at(&a, &[(1, 11)]));
+    assert_eq!(sites(&lsp.definition(&b, 3, 39)), at(&a, &[(1, 11)]));
+    assert_eq!(sites(&lsp.definition(&b, 9, 21)), at(&b, &[(7, 15)]));
+    let renamed_consumer = XF_CONSUMER_SRC.replacen("greet", "hello", 3);
+    for (uri, line, character) in [(&a, 1, 11), (&b, 2, 17)] {
+        let edits = rename_edits(&lsp.rename(uri, line, character, "hello"));
+        assert_eq!(
+            apply_edits(XF_CLASSES_SRC, &edits, &a),
+            XF_CLASSES_SRC.replace("greet", "hello")
+        );
+        assert_eq!(apply_edits(XF_CONSUMER_SRC, &edits, &b), renamed_consumer);
+    }
+}

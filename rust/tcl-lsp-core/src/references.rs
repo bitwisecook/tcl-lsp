@@ -156,8 +156,9 @@ use crate::hover::find_word_span_at_position;
 
 mod object_methods;
 pub(crate) use object_methods::{
-    ObjectMethodSpans, class_object_command, class_object_method, object_method_spans,
-    object_method_spans_checked, object_method_target_at_cursor, object_method_target_for_decl,
+    ObjectMethodSpans, class_command_among, class_object_command, class_object_method,
+    object_method_spans, object_method_spans_checked, object_method_target_at_cursor,
+    object_method_target_for_decl,
 };
 
 /// Byte spans of every call site the namespace-aware proc resolver
@@ -3432,6 +3433,7 @@ fn itcl_class_proc_call_sites(
 /// already-resolved fact about which of a possibly-same-named
 /// `method` / `classmethod` pair is meant, never re-derived here.
 fn dispatch_receivers<'a>(
+    source: &str,
     analysis: &'a AnalysisResult,
     dialect: &'static tcl_dialect::DialectProfile,
     target: (&str, &str, bool),
@@ -3503,10 +3505,11 @@ fn dispatch_receivers<'a>(
             .map(|b| b.qualified_name.clone())
             .collect(),
         import_aliases: explicit_import_aliases(analysis),
+        constructed_classes: FxHashSet::default(),
     };
-    // A `classmethod` never dispatches on an instance, so object commands are
-    // only receivers for a plain `method` — the same rule that leaves
-    // `var_set` empty above.
+    // A `classmethod` never dispatches on an instance, so object commands and
+    // constructed instances are only receivers for a plain `method` — the
+    // same rule that leaves `var_set` empty above.
     if !is_classmethod {
         for binding in &analysis.instance_command_bindings {
             if binding.class_q == class_q
@@ -3514,6 +3517,21 @@ fn dispatch_receivers<'a>(
             {
                 receivers.add_object_command_target(&binding.qualified_name);
             }
+        }
+        if follows_a_substitution(source, method) {
+            // `class_q` itself even when this document records no `ClassDef`
+            // for it: the consumer pass scans a document that only *uses* a
+            // family class, which the server proved exists in the workspace.
+            receivers.constructed_classes = std::iter::once(class_q)
+                .chain(
+                    analysis
+                        .all_classes
+                        .keys()
+                        .map(String::as_str)
+                        .filter(|c| hierarchy.method_target(c, method) == Some(class_q)),
+                )
+                .map(str::to_owned)
+                .collect();
         }
     }
     // A `classmethod` dispatches on the *class's own* command (`Factory
@@ -3580,6 +3598,16 @@ fn dispatch_receivers<'a>(
         }
     }
     (var_set, receivers)
+}
+
+/// Whether `method` is written right after a closing bracket anywhere in
+/// `source` — the only place a constructor substitution receiver (`[C new]
+/// m`) can put it.  A text pre-filter, so a document with no such call keeps
+/// the scan's early exit.
+fn follows_a_substitution(source: &str, method: &str) -> bool {
+    source
+        .match_indices(method)
+        .any(|(at, _)| source[..at].trim_end_matches([' ', '\t']).ends_with(']'))
 }
 
 /// The classes whose instances dispatch `class_q`'s copy of `method`, for the
@@ -3702,6 +3730,7 @@ fn obj_method_sites(
         Vec::new()
     };
     let (var_set, receivers) = dispatch_receivers(
+        source,
         analysis,
         dialect,
         (class_q, method, is_classmethod),
@@ -3823,6 +3852,11 @@ struct CommandReceivers {
     /// importing namespace (`::b::Factory`) mapped to the source command
     /// (`::a::Factory`).  See [`explicit_import_aliases`].
     import_aliases: FxHashMap<String, String>,
+    /// The classes whose fresh instance dispatches the method, for a
+    /// constructor substitution receiver (`[C new] m`, `[C create x] m`):
+    /// the same inheriting family as the `$v` variable set, matched against
+    /// [`crate::definition::constructed_instance_class`] at each site.
+    constructed_classes: FxHashSet<String>,
 }
 
 /// The command aliases an **explicit** (pattern-free) `namespace import`
@@ -3877,6 +3911,7 @@ impl CommandReceivers {
         !self.class_targets.is_empty()
             || !self.object_commands.is_empty()
             || !self.object_command_targets.is_empty()
+            || !self.constructed_classes.is_empty()
     }
 
     /// Register an object command bound by `CLASS create NAME`, by the
@@ -4173,20 +4208,33 @@ fn direct_object_method_span(
     let is_variable = head.kind == TokenType::Var;
     let class_object = match head.kind {
         TokenType::Cmd => {
-            if ctx.receivers.class_targets.is_empty()
-                || cmd.single_token_word.first() != Some(&true)
+            if cmd.single_token_word.first() != Some(&true) {
+                return None;
+            }
+            let receiver = cmd.texts.first()?;
+            if let Some(class_q) = (!ctx.receivers.class_targets.is_empty())
+                .then(|| {
+                    crate::definition::class_object_receiver_class(ctx.analysis, receiver, offset)
+                })
+                .flatten()
             {
+                if !ctx.receivers.class_targets.contains(&class_q) {
+                    return None;
+                }
+                Some(class_q)
+            } else if !ctx.receivers.constructed_classes.is_empty()
+                && crate::definition::constructed_class_among(
+                    ctx.analysis,
+                    receiver,
+                    offset,
+                    &|c| ctx.receivers.constructed_classes.contains(c),
+                )
+                .is_some_and(|class_q| ctx.receivers.constructed_classes.contains(&class_q))
+            {
+                None
+            } else {
                 return None;
             }
-            let class_q = crate::definition::class_object_receiver_class(
-                ctx.analysis,
-                cmd.texts.first()?,
-                offset,
-            )?;
-            if !ctx.receivers.class_targets.contains(&class_q) {
-                return None;
-            }
-            Some(class_q)
         }
         TokenType::Var => {
             if !ctx.var_receivers_in_scope
