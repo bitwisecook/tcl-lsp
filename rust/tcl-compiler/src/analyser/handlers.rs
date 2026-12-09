@@ -4448,6 +4448,7 @@ impl Analyser {
                 true,
                 Some(Span::new(start, end)),
             );
+            self.clear_const_string(name.as_ref(), scope_path);
             pos = element.next;
         }
     }
@@ -4989,6 +4990,10 @@ impl Analyser {
     ///   and a read-modify-write command (`incr`, `append`, `lappend`) reads
     ///   the target before it writes it.
     ///
+    /// A name bound here loses any constant string it held: the command
+    /// wrote a value the constant lattice does not track (`append n v` after
+    /// `set n ::ns::`), so a `$n` after it resolves to nothing.
+    ///
     /// Only a word that names a static variable binds: one that substitutes
     /// nothing, or (for a written variable) an element of an array whose name
     /// is written literally — `incr hits($word)` writes an element of `hits`
@@ -5077,6 +5082,7 @@ impl Analyser {
                 }
                 ArgRole::VarWrite if names_static_variable(text, tok) => {
                     self.define_var(text, tok, scope_path, false, None);
+                    self.clear_const_string(text, scope_path);
                 }
                 _ => {}
             }

@@ -1324,6 +1324,29 @@ mod tests {
         assert!(reason.contains("computed at run time"), "{reason}");
     }
 
+    /// TP: a constant a later write replaced proves nothing — `append`
+    /// extends `::ns::` to the cell's own name, and a loop over a computed
+    /// list rebinds the name to a value the lattice does not track.
+    ///
+    /// tclsh-proof (8.4.20, 8.5.19, 8.6.18, 9.0.5, 9.1.0): in `::ns` with
+    /// `variable v 1`, `proc p {} {set n ::ns:: ; append n v ; set $n 2}`
+    /// leaves `set ::ns::v` -> 2, and `proc q {} {foreach n [list ::ns::v] {}
+    /// ; set $n 3}` -> 3.
+    #[test]
+    fn tp_a_constant_a_later_write_replaced_still_refuses() {
+        for body in [
+            "set n ::ns:: ; append n v ; set $n 2",
+            "set n other ; foreach n [list ::ns::v] {} ; set $n 3",
+        ] {
+            let src = format!(
+                "namespace eval ::ns {{\n    variable v 1\n    proc p {{}} {{ {body} }}\n}}\n"
+            );
+            let reason = var_hazard(&src, "::ns::v")
+                .unwrap_or_else(|| panic!("`$n` can name the cell after `{body}`"));
+            assert!(reason.contains("computed at run time"), "{reason}");
+        }
+    }
+
     /// Issue #2259 TP: a computed `upvar` / `namespace upvar` otherVar can link
     /// the very cell being renamed, and there is no word to rewrite.
     ///
