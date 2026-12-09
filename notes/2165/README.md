@@ -87,3 +87,4 @@ User instruction (2026-12-09 ~10:04Z): when all group 15 PRs are ready, pause; d
 CI blocked 2026-12-09T12:56Z: #2848 run 48225510255 had every queued job cancelled with no runner at 10:18Z (and 10:43Z on #2848) — not a test failure; the jobs that ran passed. One re-run of failed jobs (attempt 2, 12:04/12:14Z) was cancelled the same way at 12:48Z. One re-run used; awaiting user (re-run, or say to re-run again). No merge, auto_merge null.
 
 User instruction (2026-12-09 ~13:16Z): do not run any CI (no re-runs, no CI-triggering pushes); the coordinator handles CI. Still no merging and no auto-merge.
+Clarified (~13:45Z): pushing is allowed, but cancel the CI run a push starts; never start CI.
