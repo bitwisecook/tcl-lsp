@@ -589,3 +589,97 @@ fn consumer_class_side_mixin_or_filter_constructs_nothing_2596() {
         );
     }
 }
+
+const XF_OBJDEFINE_NEW_CLASS_SRC: &str = "oo::class create Actual { method greet {} { return a } }\noo::class create Kid {\n    method greet {} { return k }\n}\noo::objdefine Kid method new {} { return [Actual new] }\n";
+
+/// `oo::objdefine Kid method new` seen from a pure consumer: with the class
+/// file sourced first, tclsh 8.6.18, 9.0.5 and 9.1.0 print `a`.
+#[test]
+fn consumer_objdefine_manufacturer_override_constructs_nothing_2596() {
+    let mut lsp = Lsp::tcl();
+    let a = unique_uri("tcl");
+    let b = unique_uri("tcl");
+    lsp.open_ready(&a, XF_OBJDEFINE_NEW_CLASS_SRC);
+    lsp.open_ready(&b, XF_SELF_NEW_CONSUMER_SRC);
+    assert_eq!(sites(&lsp.references(&a, 2, 11, false)), Sites::new());
+    assert_ne!(sites(&lsp.definition(&b, 0, 17)), at(&a, &[(2, 11)]));
+    let edits = rename_edits(&lsp.rename(&a, 2, 11, "hello"));
+    assert_eq!(
+        apply_edits(XF_SELF_NEW_CONSUMER_SRC, &edits, &b),
+        XF_SELF_NEW_CONSUMER_SRC
+    );
+}
+
+const PREPEND_ALIAS_HEAD_SRC: &str = "oo::class create Actual {\n    method greet {} { return a }\n    self method make args { return [Actual new] }\n}\noo::class create Kid { method greet {} { return k } }\ninterp alias {} Kid {} Actual make\nputs [[Kid new] greet]\n";
+
+/// An alias that prepends arguments runs `Actual make new`, not a
+/// manufacturer of `Kid`: tclsh 8.6.18, 9.0.5 and 9.1.0 print `a`, and fail
+/// with `unknown method "hello"` if the call is renamed with `Kid::greet`.
+#[test]
+fn constructor_head_through_an_argument_prepending_alias_constructs_nothing_2596() {
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("tcl");
+    lsp.open_ready(&uri, PREPEND_ALIAS_HEAD_SRC);
+    assert_eq!(sites(&lsp.references(&uri, 4, 30, false)), Sites::new());
+    assert_ne!(sites(&lsp.definition(&uri, 6, 17)), at(&uri, &[(4, 30)]));
+    let edits = rename_edits(&lsp.rename(&uri, 4, 30, "hello"));
+    assert_eq!(
+        apply_edits(PREPEND_ALIAS_HEAD_SRC, &edits, &uri),
+        PREPEND_ALIAS_HEAD_SRC.replacen(
+            "method greet {} { return k }",
+            "method hello {} { return k }",
+            1
+        )
+    );
+}
+
+const IMPORT_ORDER_HEAD_SRC: &str = "oo::class create Kid { method greet {} { return global } }\nnamespace eval pkg {\n    oo::class create Kid { method greet {} { return pkg } }\n    namespace export Kid\n}\nnamespace eval other {\n    puts [[Kid new] greet]\n    namespace import ::pkg::Kid\n    puts [[Kid new] greet]\n    namespace forget ::pkg::Kid\n    puts [[Kid new] greet]\n}\n";
+
+/// An imported class command exists from the `namespace import` until the
+/// `namespace forget`: tclsh 8.6.18, 9.0.5 and 9.1.0 print `global pkg
+/// global`, and still do after either `greet` is renamed with the edits
+/// asserted here.
+#[test]
+fn constructor_heads_honour_import_order_2596() {
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("tcl");
+    lsp.open_ready(&uri, IMPORT_ORDER_HEAD_SRC);
+    assert_eq!(
+        sites(&lsp.references(&uri, 0, 30, false)),
+        at(&uri, &[(6, 20), (10, 20)])
+    );
+    assert_eq!(
+        sites(&lsp.references(&uri, 2, 34, false)),
+        at(&uri, &[(8, 20)])
+    );
+    assert_eq!(sites(&lsp.definition(&uri, 8, 21)), at(&uri, &[(2, 34)]));
+    // The other two fall back to the global class this file declares, which
+    // definition leaves to the program; they are never the import's.
+    for line in [6, 10] {
+        assert_ne!(
+            sites(&lsp.definition(&uri, line, 21)),
+            at(&uri, &[(2, 34)]),
+            "line {line}"
+        );
+    }
+    let mut rename_lines = |line: u32, character: u32, lines: &[usize]| {
+        let edits = rename_edits(&lsp.rename(&uri, line, character, "hello"));
+        let expected: Vec<String> = IMPORT_ORDER_HEAD_SRC
+            .split('\n')
+            .enumerate()
+            .map(|(i, text)| {
+                if lines.contains(&i) {
+                    text.replacen("greet", "hello", 1)
+                } else {
+                    text.to_owned()
+                }
+            })
+            .collect();
+        assert_eq!(
+            apply_edits(IMPORT_ORDER_HEAD_SRC, &edits, &uri),
+            expected.join("\n")
+        );
+    };
+    rename_lines(2, 34, &[2, 8]);
+    rename_lines(0, 30, &[0, 6, 10]);
+}

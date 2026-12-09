@@ -233,6 +233,14 @@ pub struct WorkspaceClass {
     /// checks (W308, method arity, properties) can read the class as its
     /// own file wrote it — see [`WorkspaceIndex::foreign_class_defs`].
     pub record: Arc<ClassDef>,
+    /// The `oo::objdefine` methods this record's document installs on the
+    /// class object, filed under its qualified name or a relative spelling.
+    /// The analyser keys them by receiver rather than by class, so
+    /// [`Self::record`] does not carry them; they are what
+    /// [`WorkspaceIndex::class_object_may_answer`] reads for the
+    /// single-document guard's per-object half.  A relative spelling may
+    /// name another object, which only makes a consumer abstain.
+    pub object_methods: Vec<String>,
 }
 
 impl WorkspaceClass {
@@ -1686,6 +1694,7 @@ impl DocumentRecords {
                     .constructs_named_instance(),
                 constructor_spans: class_def.constructors.iter().map(|c| c.name_span).collect(),
                 record: Arc::new(class_def.clone()),
+                object_methods: class_object_method_names(analysis, &class_def.qualified_name),
             });
         }
     }
@@ -2161,6 +2170,25 @@ impl AnsweredManufacturers {
 /// [`tcl_compiler::analyser::AnalysisResult::class_object_may_answer`].
 fn class_side_intercepts(class: &WorkspaceClass) -> bool {
     !class.record.class_filters.is_empty() || !class.record.class_object_relations.is_empty()
+}
+
+/// The sorted names of the `oo::objdefine` methods `analysis` files under
+/// `class_q` or one of its relative spellings, for
+/// [`WorkspaceClass::object_methods`].
+fn class_object_method_names(analysis: &AnalysisResult, class_q: &str) -> Vec<String> {
+    let spellings = std::iter::once(class_q).chain(
+        class_q
+            .match_indices("::")
+            .map(|(at, _)| &class_q[at + 2..]),
+    );
+    let mut names: Vec<String> = spellings
+        .filter_map(|key| analysis.object_methods.get(key))
+        .flatten()
+        .map(|record| record.def.name.clone())
+        .collect();
+    names.sort_unstable();
+    names.dedup();
+    names
 }
 
 /// The owner-resolved class edges [`WorkspaceIndex::class_edges`] builds once
@@ -5267,8 +5295,9 @@ impl WorkspaceIndex {
                 .is_empty()
         };
         let classes = self.classes_named(class_q);
-        classes.iter().any(|class| class_side_intercepts(class))
-            || answers(class_q, MemberSide::ClassObject)
+        classes.iter().any(|class| {
+            class_side_intercepts(class) || class.object_methods.iter().any(|name| name == word)
+        }) || answers(class_q, MemberSide::ClassObject)
             || classes.iter().any(|class| {
                 self.classes_named(&class.metaclass)
                     .iter()
@@ -5294,6 +5323,16 @@ impl WorkspaceIndex {
         for class in self.classes() {
             if class_side_intercepts(class) {
                 out.any_word.insert(class.qualified_name.clone());
+            }
+            for name in class
+                .object_methods
+                .iter()
+                .filter(|name| is_manufacturer(name))
+            {
+                out.by_word
+                    .entry(class.qualified_name.clone())
+                    .or_default()
+                    .insert(name.clone());
             }
         }
         let retractions = self.retraction_index();
@@ -6827,9 +6866,9 @@ mod tests {
 
     /// #2596: the bulk query answers exactly what the per-class query does.
     /// tclsh 8.6.18, 9.0.5 and 9.1.0: `Kid new` and `Made new` run the
-    /// override, `Mixed new` runs its class-side mixin's and `Filtered new`
-    /// its class-side filter; `Sub new`, `Inst new`, `Plain new` and `M new`
-    /// construct.
+    /// override, `Mixed new` runs its class-side mixin's, `Filtered new` its
+    /// class-side filter and `Objed new` its `oo::objdefine` method; `Sub
+    /// new`, `Inst new`, `Plain new`, `M new` and `Odd new` construct.
     #[test]
     fn classes_answering_manufacturers_matches_the_per_class_query() {
         let own = analyse(
@@ -6848,6 +6887,12 @@ mod tests {
         );
         let filtered =
             analyse("oo::class create ::Filtered { self { method swap args {}; filter swap } }\n");
+        let objed = analyse(
+            "oo::class create ::Objed {}\n\
+             oo::objdefine Objed method new {} {}\n\
+             oo::class create ::Odd {}\n\
+             oo::objdefine Odd method make {} {}\n",
+        );
         let index = WorkspaceIndex::from_documents([
             ("file:///own.tcl", &own),
             ("file:///meta.tcl", &meta),
@@ -6855,6 +6900,7 @@ mod tests {
             ("file:///plain.tcl", &plain),
             ("file:///mixed.tcl", &mixed),
             ("file:///filtered.tcl", &filtered),
+            ("file:///objed.tcl", &objed),
         ]);
         let answered = index.classes_answering_manufacturers(|word| word == "new");
         for (class, answers) in [
@@ -6867,6 +6913,8 @@ mod tests {
             ("::M", false),
             ("::Mixed", true),
             ("::Filtered", true),
+            ("::Objed", true),
+            ("::Odd", false),
         ] {
             assert_eq!(answered.contains(class, "new"), answers, "{class}");
             assert_eq!(

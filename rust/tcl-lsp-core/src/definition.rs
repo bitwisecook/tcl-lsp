@@ -1663,11 +1663,15 @@ pub type WorkspaceCommands<'a> = &'a dyn Fn(&str, &str) -> Option<WorkspaceComma
 /// The class a constructor substitution `receiver` makes at `offset`.
 ///
 /// `C` resolves as Tcl looks up a written command at `offset`: the current
-/// namespace, its `namespace path`, then the global namespace, with an
-/// explicit import of the class honoured and the `rename` / `interp alias`
-/// in effect there followed ([`command_indirection`]), so after `rename Kid
-/// Saved; interp alias {} Kid {} Actual` the head `Kid` makes an `::Actual`
-/// and `Saved` a `::Kid`.  `workspace` says what the other
+/// namespace, its `namespace path`, then the global namespace.  An import
+/// counts only while it is live at `offset` ([`imported_command_at`]), so a
+/// `[Kid new]` written before `namespace import ::pkg::Kid` still makes the
+/// global `::Kid`.  The `rename` / `interp alias` in effect there is followed
+/// ([`command_indirection`]), so after `rename Kid Saved; interp alias {} Kid
+/// {} Actual` the head `Kid` makes an `::Actual` and `Saved` a `::Kid`; a
+/// binding the walk declines, such as `interp alias {} Kid {} Actual make`,
+/// is `None`, as is an import whose export this document cannot prove.
+/// `workspace` says what the other
 /// files define.  Without it only the candidate Tcl tries first is settled —
 /// a later one is reached only when no file defines the earlier ones, which
 /// one document cannot know — so `[Kid new]` inside `namespace eval other`
@@ -1702,30 +1706,34 @@ pub(crate) fn constructed_class_among(
         .namespace_paths
         .get(&ns)
         .map_or(&[][..], Vec::as_slice);
-    let aliases = crate::references::explicit_import_aliases(analysis);
     let is_local_class = |candidate: &str| analysis.all_classes.contains_key(candidate);
-    let is_local_command = |candidate: &str| {
+    let imported = |candidate: &str| imported_command_at(analysis, candidate, offset);
+    let exists_here = |candidate: &str| {
         is_local_class(candidate)
             || analysis.all_procs.contains_key(candidate)
-            || aliases.contains_key(candidate)
+            || rebinding_in_effect_at(analysis, candidate, offset)
+            || imported(candidate).is_some()
     };
-    let rebound = |candidate: &str| command_indirection(analysis, candidate, offset);
     let word = words.first()?;
     let mut candidates =
         tcl_syntax::naming::command_resolution_candidates(&ns, path, &command).into_iter();
     let found = match workspace {
         None => candidates
             .next()
-            .filter(|candidate| is_local_command(candidate) || rebound(candidate).is_some())?,
-        Some(other_files) => candidates.find(|candidate| {
-            is_local_command(candidate)
-                || rebound(candidate).is_some()
-                || other_files(candidate, word).is_some()
-        })?,
+            .filter(|candidate| exists_here(candidate))?,
+        Some(other_files) => candidates
+            .find(|candidate| exists_here(candidate) || other_files(candidate, word).is_some())?,
     };
-    let class_q = match rebound(&found) {
+    let class_q = match command_indirection(analysis, &found, offset) {
         Some(hop) => hop.target,
-        None => aliases.get(&found).cloned().unwrap_or(found),
+        // A binding the walk declines: an argument-prepending alias, a cycle
+        // or the hop cap. The head does not run the class it once named.
+        None if rebinding_in_effect_at(analysis, &found, offset) => return None,
+        None => match imported(&found) {
+            Some(ImportedAt::From(source)) => source,
+            Some(ImportedAt::Unproven) => return None,
+            None => found,
+        },
     };
     let is_class = is_local_class(&class_q)
         || workspace.is_some_and(|other_files| {
@@ -1744,6 +1752,47 @@ pub(crate) fn constructed_class_among(
         registry.is_manufacturer_method(word)
     };
     constructs.then_some(class_q)
+}
+
+/// Whether `written`'s command slot holds a `rename` / `interp alias`
+/// binding in effect at `cursor_off`, so the name exists there whether or not
+/// [`command_indirection`] can follow it.
+fn rebinding_in_effect_at(analysis: &AnalysisResult, written: &str, cursor_off: u32) -> bool {
+    let key = tcl_syntax::naming::normalise_qualified_name(written);
+    analysis
+        .rename_offsets
+        .get(&key)
+        .into_iter()
+        .chain(analysis.alias_offsets.get(&key))
+        .any(|&at| indirection::in_effect(analysis, at, cursor_off))
+}
+
+/// What a `namespace import` makes of a qualified command name at a call.
+enum ImportedAt {
+    /// A live import proves the command it aliases, by qualified name.
+    From(String),
+    /// An import may hold the name, but its source's export is not provable
+    /// from this document.
+    Unproven,
+}
+
+/// The import `candidate`'s namespace holds for its tail at `call_off`
+/// ([`live_import_at`]), or `None` when it holds none: an import counts only
+/// once it has run, and not after a `namespace forget`, a redefinition or the
+/// source's deletion has removed it.
+fn imported_command_at(
+    analysis: &AnalysisResult,
+    candidate: &str,
+    call_off: u32,
+) -> Option<ImportedAt> {
+    let (ns, tail) = candidate.rsplit_once("::")?;
+    let ns = if ns.is_empty() { "::" } else { ns };
+    let ctx = CallResolution::document_only();
+    if let Some(source) = live_import_at(analysis, ctx, ns, tail, call_off, ImportQuery::Resolve) {
+        return Some(ImportedAt::From(tcl_syntax::naming::qualify(&source, tail)));
+    }
+    live_import_at(analysis, ctx, ns, tail, call_off, ImportQuery::Possible)
+        .map(|_| ImportedAt::Unproven)
 }
 
 /// The one class the object-type lattice's scope-keyed map binds `receiver`
@@ -3450,19 +3499,26 @@ enum ImportQuery {
     /// visible too" rule `WorkspaceIndex::live_command_links` applies
     /// cross-document.
     ForcedShadow,
+    /// "May an import hold this name at all?" Every import counts, with
+    /// [`Self::ForcedShadow`]'s gate, so a caller that can only answer from a
+    /// proven source ([`Self::Resolve`]) can tell an unproven import from
+    /// none and abstain ([`imported_command_at`]).
+    Possible,
 }
 
 impl ImportQuery {
     /// Whether an import whose export gate returned `verdict` counts as having
     /// installed, for this question.
     ///
-    /// The two arms are the two abstention directions in one place, so neither
-    /// can drift: [`Resolve`](Self::Resolve) needs proof to answer,
-    /// [`ForcedShadow`](Self::ForcedShadow) needs proof to *stop* answering.
+    /// The two abstention directions in one place, so neither can drift:
+    /// [`Resolve`](Self::Resolve) needs proof to answer, the other two need
+    /// proof to *stop* answering.
     fn installs(self, verdict: ExportVerdict) -> bool {
         match self {
             ImportQuery::Resolve => verdict == ExportVerdict::Exported,
-            ImportQuery::ForcedShadow => verdict != ExportVerdict::NotExported,
+            ImportQuery::ForcedShadow | ImportQuery::Possible => {
+                verdict != ExportVerdict::NotExported
+            }
         }
     }
 }
