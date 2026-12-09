@@ -1,0 +1,14 @@
+prune: removed 0 units; 35G free
+vt exit 0
+value-transfers: OK (30 file(s) clean, 20 site(s) waived, 53 site(s) pinned across 26 ratcheted file(s), 6600 inventory row(s))
+tcl-compiler exit 0
+  passed 10531 failed 0
+prune: removed 0 units; 29G free
+== rust-check on 2b06f1e645
+rust-check exit 0
+real	6m2.510s
+== prep-pr
+prep-pr exit 0
+real	4m2.809s
+tree:
+GATES DONE
