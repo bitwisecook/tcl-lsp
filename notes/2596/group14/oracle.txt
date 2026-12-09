@@ -1,0 +1,18 @@
+a tclsh 8.6.18: kid>b 
+a tclsh 9.0.5: kid>b 
+a tclsh 9.1.0: kid>b 
+a-renamed tclsh 8.6.18: kid>b 
+a-renamed tclsh 9.0.5: kid>b 
+a-renamed tclsh 9.1.0: kid>b 
+b tclsh 8.6.18: o b b o 1 1 
+b tclsh 9.0.5: o b b o 1 1 
+b tclsh 9.1.0: o b b o 1 1 
+b-renamed tclsh 8.6.18: o b b o 1 1 
+b-renamed tclsh 9.0.5: o b b o 1 1 
+b-renamed tclsh 9.1.0: o b b o 1 1 
+xf tclsh 8.6.18: b b b o 
+xf tclsh 9.0.5: b b b o 
+xf tclsh 9.1.0: b b b o 
+xf-renamed tclsh 8.6.18: b b b o 
+xf-renamed tclsh 9.0.5: b b b o 
+xf-renamed tclsh 9.1.0: b b b o 
