@@ -1129,7 +1129,7 @@
   },
   "2264": {
     "status": "other chat",
-    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c). Fix on g7-2264 (lowering_hooks.rs: a static unexpanded one-word set falls through to the generic lowering, which carries the registry VarRead). Suites one at a time on ad097fb36: cargo test -p tcl-compiler 10523 passed exit=0 (notes/2264/g7/test-compiler.log), -p tcl-cli 349 passed exit=0, -p tcl-lsp-server 2475 passed exit=0. Pairs 55/55 agree on 8.4.20-9.1.0 (baseline 25 differ). Moved onto origin/rust 14ab98ca7; make rust-check first failed on rustfmt only (test literal), reformatted, rust-check re-running, then prep-pr and PR. Corpus (2118 files) resumed at 600 after a container restart: 10 differing files so far, all removed false W211 on the getter's store (fix)."
+    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c). PR #2841 open (head e01d130d0 on 14ab98ca7, branch claude/group7-2264). Suites one at a time: tcl-compiler 10523 passed exit=0, tcl-cli 349 exit=0, tcl-lsp-server 2475 exit=0; make rust-check exit=0 (first run failed on rustfmt only), make prep-pr exit=0 (first run hit disk-full in the smoke build; freed and re-run) - notes/2264/g7. Pairs 55/55 agree 8.4.20-9.1.0. Corpus at 1100/2118: 14 differing, all removed false positives (W211 on the getter's store x11, W214 'a' unused in proc ::clay::K {a b} {set a} x2) plus clock.test whose fix-side diag hit the 300 s timeout under load; re-run alone it is identical (base 205 s, fix 227 s, both under load, not a timing measurement). Awaiting CI and review."
   },
   "2233": {
     "status": "verified complete",
