@@ -1,0 +1,14 @@
+== tclsh8.6 (pinned 8.6.18)
+3
+unknown or ambiguous subcommand "s": must be add, clicks, format, microseconds, milliseconds, scan, or seconds
+can't read "cache(6)": no such element in array
+    while executing
+"set v $cache([string le length])"
+    (file "/tmp/claude-0/s/262437842216/scratchpad/r2733/kcs-example.tcl" line 6)
+== tclsh9.0 (pinned 9.0.5)
+3
+unknown or ambiguous subcommand "s": must be add, clicks, format, microseconds, milliseconds, scan, or seconds
+can't read "cache(6)": no such element in array
+    while executing
+"set v $cache([string le length])"
+    (file "/tmp/claude-0/s/262437842216/scratchpad/r2733/kcs-example.tcl" line 6)
