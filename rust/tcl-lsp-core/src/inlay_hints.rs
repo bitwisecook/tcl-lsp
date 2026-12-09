@@ -670,6 +670,7 @@ fn collect_format_string_hints(
                     statement,
                     word,
                     (config, Some(dialect)),
+                    None,
                 )?;
                 value.as_str().ok().map(str::to_owned)
             }) else {
