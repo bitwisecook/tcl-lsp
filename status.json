@@ -1009,7 +1009,7 @@
   },
   "2259": {
     "status": "other chat",
-    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c). Draft (wt-2259, g7-2259 off a44291bb2): new ArgRole::VarCell (names_variable() false, so never a local read/write/SSA def) on upvar and namespace upvar otherVar positions; semantic tokens, namespace-variable rename hazard scan and analyser dynamic-name sites read it; SpecTcl catalogue + upvar.tclspec port; docs. Observed breakage: literal otherVar highlighted as string; rename of ::mypkg::version proceeds beside proc p {v} {upvar #0 $v local} and breaks the call. Pending review of the added rename refusals for parameter-fed upvar 1 $name; golden upvar.snap and fields.md regeneration."
+    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c). Draft on g7-2259 (wt-2259, on origin/rust b91eb0857), not yet built: ArgRole::VarCell (names_variable false) on upvar/namespace upvar otherVar; rename hazard scan, semantic tokens, analyser dynamic-name sites, minimize variable_name_positions read it; var_scoping::scope_alias_declaration_indices pairs by role (registry-axes ratchet entry dropped). Reconciled against origin/work 2e2bc37229 (Closes #2259 there, never merged to rust): layouts identical; its resolved_invocation/original.rs/produced_prefix.rs edits target APIs absent on rust (notes/2259/g7/reconcile.md, draft.patch). Needs cargo xtask pack-goldens (upvar.snap digest), reference_doc check, registry-axes --check. Queued for a build tree."
   },
   "2266": {
     "status": "verified complete",
