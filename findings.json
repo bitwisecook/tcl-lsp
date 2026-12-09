@@ -1261,9 +1261,9 @@
   },
   {
     "key": "C147",
-    "status": "reproduced",
+    "status": "fix committed",
     "title": "O100 caller-uniform seeding reads a quoted argument's raw spelling instead of its value",
-    "evidence": "Found by the group 8 agent while scoping #2390 (rust 79857da2 + #2390 draft; seeding code untouched). `proc p {a} {puts [string length $a]}; p \"\\{\"` prints 1 under tclsh 8.6.18/9.0.5; `tcl opt --profile full` rewrites the body to `puts 2` (O129 after the seed), printing 2. `puts [p \"a\\tb\"]` prints 3 then 6; `proc p {a} {lindex $a 0; return foo}; puts [p \"\\{\"]` becomes `lindex {\"\\{\"} 0` and stops raising. The seed takes the quoted word's spelling, escapes and quotes included, where #2386's fix decodes braced spellings. Owner: the caller-uniform seed (compilation_unit.rs encode_param_constants / lifted_argument_values). Queued with #2386 (group 8). Repros: notes/2390/group8/o100q3.tcl, o100q4.tcl, adj2.tcl."
+    "evidence": "Found by the group 8 agent while scoping #2390 (rust 79857da2 + #2390 draft; seeding code untouched). `proc p {a} {puts [string length $a]}; p \"\\{\"` prints 1 under tclsh 8.6.18/9.0.5; `tcl opt --profile full` rewrites the body to `puts 2` (O129 after the seed), printing 2. `puts [p \"a\\tb\"]` prints 3 then 6; `proc p {a} {lindex $a 0; return foo}; puts [p \"\\{\"]` becomes `lindex {\"\\{\"} 0` and stops raising. The seed takes the quoted word's spelling, escapes and quotes included, where #2386's fix decodes braced spellings. Owner: the caller-uniform seed (compilation_unit.rs encode_param_constants / lifted_argument_values). Queued with #2386 (group 8). Repros: notes/2390/group8/o100q3.tcl, o100q4.tcl, adj2.tcl. 2026-12-09: wider than recorded (nested quotes kept, {*} expansion seeded as one argument); fixed with #2386 in efb33bc1 (unit_scope::received_arguments); notes/2386/group8/c147."
   },
   {
     "key": "C148",
@@ -1480,5 +1480,29 @@
     "status": "open",
     "title": "Tcl 8.4/8.5 regex \\x escape takes every following hex digit; the shared Rust regex stops at two",
     "evidence": "Found by group 11 (#2344 NUL probe, notes/2344/group11/out2). Pinned tclsh 8.4.20 and 8.5.19 read a regex `\\x` escape with all following hex digits: `regexp {^\\x041$} A` and `regexp {^a\\x00b$} \"a\\u000b\"` are 1, and `regexp {a\\x00b} \"a\\u0000b\"` is 0. 8.6.18 and 9.0.5 take at most two digits (0 1 0 0 for the four-row probe). The standalone runtime and TclVM from rust f427bca567 give the 8.6 answer on every release (0 1 0 0 on 8.4/8.5), so the shared tcl-regex escape parser lacks the 8.4/8.5 rule. Script: /tmp re-hex.tcl reproduced in notes/2344/group11/README.md. Unrelated to the stored-NUL change: base and fix give identical output. Owner: regex/tcl-regex."
+  },
+  {
+    "key": "C183",
+    "status": "open",
+    "title": "Channel input ignores -encoding in the standalone runtime and TclVM",
+    "evidence": "Found by group 11 while fixing #2330 (notes/2330/group11/channel-read-probe.tcl, channel-roundtrip-probe.tcl). Reading a UTF-8 file holding `café` after `fconfigure $f -encoding iso8859-1` gives 636166c383c2a9 in pinned tclsh 8.6.18 and 9.0.5 but 636166c3a9 in run_script and tclvm from rust f427bca567 (8.6 and 9.0). The standalone runtime's read/gets hand the file's raw bytes through (cmd_chan.rs read_cmd), so a Latin-1 file happens to read right and a cp1252 file (PR #2843) reads as Latin-1 (c280 for 0x80, C e282ac). TclVM decodes input as UTF-8 whatever -encoding or -translation says: a binary read of bytes 80 e9 gives two U+FFFD (C: 80 e9). Writes, source and encoding convertfrom/convertto do use the encoding. Owner: shared channel input decoding in tcl-cmd-core, with both runtimes' read/gets."
+  },
+  {
+    "key": "C184",
+    "status": "open",
+    "title": "The VM lacks the ::tcl::array implementations of anymore, default, donesearch, nextelement, startsearch and statistics",
+    "evidence": "Found during #2545. From 8.6 tclsh compiles `array <sub>` to an invoke of `::tcl::array::<sub>` (TclCompileEnsemble, tclEnsemble.c; arrayImplMap, tclVar.c), so the bytecode now names those commands. `array set a {x 1}; catch {array a} m; set m` (prefix `a` resolves to `anymore`): tclsh 8.6.18, 9.0.5 and 9.1.0 give `wrong # args: should be \"array anymore arrayName searchId\"`; the VM through `BytecodeCompileService` gives `invalid command name \"::tcl::array::anymore\"`. tclsh 8.5.19 has no `::tcl::array` namespace. VM runtime (command table), outside group 3."
+  },
+  {
+    "key": "C185",
+    "status": "open",
+    "title": "The VM's array ensemble resolves an ambiguous subcommand prefix",
+    "evidence": "Found during #2545. `array set a {x 1}; catch {array n a} m; set m`: tclsh 8.6.18, 9.0.5 and 9.1.0 return 1 with `unknown or ambiguous subcommand \"n\": must be anymore, ...` (`n` prefixes both `names` and `nextelement`); the VM returns 0 with `x`, treating `n` as `names`. The bytecode invokes `::array` through `invokeReplace` as tclsh's does, so the dispatch is the runtime's. VM runtime (ensemble prefix matching), outside group 3."
+  },
+  {
+    "key": "C186",
+    "status": "reproduced",
+    "title": "W140 never fires for an interp eval inside a command substitution",
+    "evidence": "Found during #2289 (group 12, notes/2289/group12/witness w17, w18). Two scripts: `puts [interp eval ghost {set x VALUE}]` with no creation anywhere, and `proc New {} { interp create vectorCoreChild }` followed by `puts [interp eval vectorCoreChild {set x VALUE}]`. Pinned tclsh 8.4.20, 8.5.19, 8.6.18, 9.0.5 and 9.1.0 raise `could not find interpreter` on both. `tcl diag --json --dialect tcl8.6` draws no W140 on either, both with the #2289 fix (rust 14ab98ca7d + patch) and at 79857da256, while the same evals outside the brackets draw W140. The eval inside `[...]` never reaches handle_interp_eval_command's existence check. Pre-existing and not changed by #2289."
   }
 ]

@@ -26,3 +26,13 @@ Tests `compiler_check_memo_reads_taints_with_their_own_unit` (lsp-db) and e2e
   Fresh `tcl diag` on the same file: no T100 (the uncached path), as the issue says.
 - green (restored, server 00:31:19Z): both tests pass; settled LSP on imap4.tcl: 0 T100 in 6 of 6 runs; CLI
   unchanged (no T100; 36 diagnostics, 3 suppressed, the same as red).
+
+## Gates and PR
+
+- On 1c7051f5: `cargo test -p tcl-compiler` 10525 passed (6m36s), `-p tcl-lsp-db` 149 (3m13s), `-p tcl-lsp-server`
+  2478 (10m09s), one at a time. `make rust-check` failed on clippy `too_many_lines` (`proc_taint_solve` 104/100).
+- Amended (unpushed) to 180596cc: the memoised taint solve moves into `solve_taints` beside
+  `solve_optimisations` (pure move). `-p tcl-lsp-db` 149 passed, `-p tcl-lsp-server` 2478 passed, `make rust-check`
+  passed (7m38s), `make prep-pr` passed (3m33s), clean tree.
+- tclsh 8.4–9.1: `argc` is 3, a strict integer, for three words (`argc-oracle.log`).
+- Pushed `claude/group10-2243` at 180596cc (base rust a44291bb); PR #2847 into rust.
