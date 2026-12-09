@@ -1,0 +1,2 @@
+test tcloo_dispatch_references::consumer_class_side_mixin_or_filter_constructs_nothing_2596 ... FAILED
+test result: FAILED. 14 passed; 1 failed; 0 ignored; 0 measured; 1783 filtered out; finished in 18.53s
