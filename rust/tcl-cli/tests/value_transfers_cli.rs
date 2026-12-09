@@ -460,6 +460,29 @@ fn root_frame_spellings_of_one_variable_see_each_others_writes() {
     );
 }
 
+/// A command substitution in an assignment's target word runs before the
+/// store, so its writes reach every later read (#2339). The braced target is
+/// the control: its `[incr i]` is literal text and never runs.
+#[test]
+fn opt_keeps_what_an_assignment_target_word_writes() {
+    let programs = [
+        "proc p {} {\n set i 0\n set a([incr i]) 5\n if {$i == 0} {return zero} else {return nonzero}\n}\nputs [p]\n",
+        "proc p {} {set i 0; set a([incr i]) 5; return $i}\nputs [p]\n",
+        "proc p {} {set i 0; set a([incr i]) [expr {1+1}]; return $i}\nputs [p]\n",
+        "proc p {} {set i 0; set \"a([incr i])\" 5; return $i}\nputs [p]\n",
+        "proc p {} {set i 0; set a([string length [incr i]]) 5; return $i}\nputs [p]\n",
+        "proc p {} {set i 0; set a([incr i]) 5; set a(x) 1; return $i}\nputs [p]\n",
+        "proc p {} {set i 0; set a(1) 0; incr a([incr i]); return $i/$a(1)}\nputs [p]\n",
+        "set i 0\nset a([incr i]) 5\nputs $i\n",
+        "proc p {} {set i 0; set {a([incr i])} 5; return $i}\nputs [p]\n",
+    ];
+    for (series, tclsh) in tclshs_from("8.4") {
+        for source in programs {
+            rewrite_behaves_alike(source, series, &tclsh);
+        }
+    }
+}
+
 /// The value-transfer design's executable example, whose one home is
 /// the compiler's test fixtures.
 const TENANT_PACK: &str =
