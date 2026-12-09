@@ -186,6 +186,11 @@ async fn drive(request: &LocalRequest) -> Result<LocalReport, String> {
             }),
         )
         .await;
+        // An editor diagnoses what it opens, so the report describes a
+        // diagnosed revision here too, whatever the debounced publish has
+        // reached by then.
+        let pull = json!({ "textDocument": { "uri": file_uri.as_str() } });
+        call(&mut service, "textDocument/diagnostic", pull).await?;
     }
     let answer = call(
         &mut service,
