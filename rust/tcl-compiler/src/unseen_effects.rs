@@ -123,6 +123,9 @@ impl UnseenSite {
 /// [`crate::compilation_unit::FunctionUnit`]; read through [`Self::view`].
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct UnseenEffects {
+    /// Nothing was read: every query answers that unseen code may run and
+    /// may do anything ([`Self::unknown`]).
+    unknown: bool,
     global_frame: bool,
     sites: Vec<UnseenSite>,
     /// The blocks some site's block reaches over at least one edge.
@@ -167,11 +170,27 @@ impl UnseenEffects {
             )
         };
         Self {
+            unknown: false,
             global_frame,
             after_any: reached(false),
             after_direct: reached(true),
             sites,
             by_name,
+        }
+    }
+
+    /// The fact for a body nothing was read of — one over the complexity
+    /// ceiling: unseen code may run anywhere in it and do anything.
+    #[must_use]
+    pub fn unknown() -> Self {
+        Self {
+            unknown: true,
+            by_name: DynamicNameBarrier {
+                writes: true,
+                destroys: true,
+                reads: true,
+            },
+            ..Self::default()
         }
     }
 
@@ -236,10 +255,16 @@ impl<'a> UnseenView<'a> {
             .filter(move |&site| self.counts(site))
     }
 
+    /// Whether unseen code this view counts may run anywhere in the function.
+    #[must_use]
+    pub fn may_run(self) -> bool {
+        self.effects.unknown || self.sites().next().is_some()
+    }
+
     /// Whether a counted site lies in one of `blocks`.
     #[must_use]
     pub fn runs_in(self, blocks: &HashSet<BlockId>) -> bool {
-        self.sites().any(|site| blocks.contains(&site.block))
+        self.effects.unknown || self.sites().any(|site| blocks.contains(&site.block))
     }
 
     /// Whether, on **some** path, a counted site runs before statement
@@ -256,7 +281,8 @@ impl<'a> UnseenView<'a> {
         } else {
             &self.effects.after_direct
         };
-        after.contains(&block)
+        self.effects.unknown
+            || after.contains(&block)
             || self
                 .sites()
                 .any(|site| site.block == block && site.index < index)
@@ -274,13 +300,14 @@ impl<'a> UnseenView<'a> {
         block: BlockId,
         index: i32,
     ) -> bool {
-        self.sites().any(|site| {
-            if site.block == block {
-                usize::try_from(index).map_or(true, |index| site.index < index)
-            } else {
-                crate::loops::dominates(ssa, site.block, block)
-            }
-        })
+        self.effects.unknown
+            || self.sites().any(|site| {
+                if site.block == block {
+                    usize::try_from(index).map_or(true, |index| site.index < index)
+                } else {
+                    crate::loops::dominates(ssa, site.block, block)
+                }
+            })
     }
 
     /// Whether the function itself may read a variable whose name it
@@ -459,6 +486,28 @@ mod tests {
             .sites()
             .map(|site| site.kind)
             .collect()
+    }
+
+    /// A body over the complexity ceiling was never read, so under either
+    /// policy unseen code may run anywhere in it and do anything.
+    #[test]
+    fn an_unread_body_may_run_unseen_code_anywhere() {
+        let cu = unit("proc p {} {set f 0; set f 1}\n");
+        let read = procedure(&cu, "::p");
+        assert!(!read.unseen_effects.view(Policy::Sound).may_run());
+        let guarded = FunctionUnit::trivial_guarded("::p", read.cfg.clone());
+        let (block, _) = statement_at(&cu, read, "set f 1");
+        for policy in [Policy::Sound, Policy::Lenient] {
+            let view = guarded.unseen_effects.view(policy);
+            assert!(view.may_run(), "{policy:?}");
+            assert!(view.runs_in(&HashSet::from([block])), "{policy:?}");
+            assert!(view.ran_before_may(block, 0), "{policy:?}");
+            assert!(view.ran_before_must(&read.ssa, block, 0), "{policy:?}");
+            assert!(
+                view.may_read_by_name() && view.may_write_by_name(),
+                "{policy:?}"
+            );
+        }
     }
 
     /// In a procedure an unseen command reaches the frame only through

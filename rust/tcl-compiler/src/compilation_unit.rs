@@ -395,8 +395,8 @@ pub struct FunctionUnit {
     pub dynamic_names: crate::dynamic_names::DynamicNameBarrier,
     /// Where code the module cannot see may run in this function, and the
     /// function's own computed-name accesses; each consumer reads it under a
-    /// [`crate::unseen_effects::Policy`]. Empty for a complexity-guarded
-    /// unit, which every per-proc pass skips.
+    /// [`crate::unseen_effects::Policy`]. Unknown for a complexity-guarded
+    /// unit: every query answers that unseen code may run.
     pub unseen_effects: crate::unseen_effects::UnseenEffects,
     /// Single source of truth for the deep-analysis complexity guard: when
     /// `true` (CFG block count **or** body bytes over the ceiling), `ssa` and
@@ -1063,7 +1063,7 @@ impl FunctionUnit {
             // A guarded unit's lattices are all trivial and every per-proc
             // pass skips it, so the barrier stays clear (never consulted).
             dynamic_names: crate::dynamic_names::DynamicNameBarrier::default(),
-            unseen_effects: crate::unseen_effects::UnseenEffects::default(),
+            unseen_effects: crate::unseen_effects::UnseenEffects::unknown(),
             complexity_guarded: true,
             tier: AnalysisTier::ComplexityGuarded,
             base_offset: 0,
