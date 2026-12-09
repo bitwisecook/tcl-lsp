@@ -669,6 +669,12 @@ completed. Each row carries the extension, the claiming pack, the
 dialect, and the **existing** editor language id the extension should
 ride, because no editor can mint a new language id at runtime.
 
+The server routes documents that are already open, too. A reload that
+changes the loaded pack set re-resolves every open document's dialect
+before it sends `tcl-lsp/specPacksReloaded`. A tab the
+editor restored before the startup reload published therefore moves to
+the pack's environment without being edited or reopened.
+
 Registration is a per-editor problem, and reversibility is the hard half:
 reconciliation has to delete as well as add, so "did we write this" must
 be answerable exactly.
