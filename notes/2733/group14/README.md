@@ -39,3 +39,12 @@ e2e 1786 passed). Full gates are rerunning on the rebased head.
 Not captured: namespaced/nested/OO/OptProc bodies; switch/catch/apply/uplevel/namespace eval bodies;
 substitutions inside an `expr` index. Rebinding the owner from another file untested. Memory: memory_growth
 plateau passes with little headroom; one `CompletionBodyKey` per eligible global proc body per revision.
+
+## Gates and PR (2026-12-09)
+
+Final head a42485b5 (rebased onto rust 5ed35363; ledger regenerated with `cargo xtask registry-axes`):
+`cargo test -p tcl-lexer`, `-p tcl-compiler`, `-p tcl-lsp-db`, `-p tcl-lsp-server` exit 0 (server e2e 1786
+passed), `make rust-check` exit 0, `make prep-pr` exit 0 (first prep-pr run hit ENOSPC while building
+tcl-lsp-core; rerun after freeing stale build outputs). gates.summary has the timings.
+PR #2849: https://github.com/bitwisecook/tcl-lsp/pull/2849 — `Refs #2733`, not Closes: namespaced/nested/OO
+procedure bodies, switch/catch/apply/uplevel/namespace eval bodies and `expr`-index substitutions remain.

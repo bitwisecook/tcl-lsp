@@ -1,0 +1,12 @@
+thread 'interp::tests::lookup_events_move_the_namespace_and_unknown_handling_domains' (6498) panicked at src/interp.rs:12349:9:
+[
+    "CommandEnvironment kept across namespace eval created {}",
+    "Namespace kept across namespace eval created {}",
+    "UnknownHandling kept across namespace eval created {}",
+    "CommandEnvironment kept across namespace import src::p",
+    "Namespace kept across namespace import src::p",
+    "UnknownHandling kept across namespace import src::p",
+    "UnknownHandling kept across proc unknown args {return 0}",
+    "UnknownHandling kept across rename unknown {}",
+    "UnknownHandling kept across rename unknown moved",
+]
