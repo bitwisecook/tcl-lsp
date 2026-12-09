@@ -100,3 +100,5 @@ Exact-head review: Codex summary comment 7536312149 on 750d5c4 — "Completed", 
 `git merge origin/rust` (no conflicts), `cargo fmt --all --check` clean, `cargo check -p tcl-compiler -p tcl-lsp-db -p tcl-cli --all-targets` exit 0; pushed so the required cargo-deny re-runs.
 
 User instruction (2026-12-09 ~10:04Z): when all group 15 PRs are ready, pause; do not merge and do not enable auto-merge. auto_merge is null on #2816, #2826, #2840, #2848.
+
+Ready 2026-12-09T12:56Z: #2840 head 81832872a2 — 49/49 checks green (all eight required), mergeable_state clean, Codex no findings, auto_merge null. Awaiting user to merge.
