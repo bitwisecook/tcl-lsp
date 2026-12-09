@@ -1,0 +1,159 @@
+# before-fix: tree 73fae777  M rust/tcl-compiler/src/analyser/diagnostics/validity.rs  M rust/tcl-compiler/src/analyser/utils.rs 
+## c1-outside.tcl
+# tcl-lsp: stub db_eval {sql script:body}
+proc p {} {
+    db_eval {select 1} {puts row}
+}
+p
+$ tcl_probe.py diag --require-fresh --show-suppressed --dialect tcl8.6 --tcl-bin target/debug/tcl c1-outside.tcl
+binary   /home/user/tcl-lsp/target/debug/tcl  mtime 2026-12-09T06:47:34Z  fresh (newest source rust/tcl-compiler/src/analyser/utils.rs 2026-12-09T06:45:02Z)
+run      /home/user/tcl-lsp/target/debug/tcl diag --json --dialect tcl8.6 --show-suppressed /tmp/claude-0/s/176655956270/scratchpad/c2365/c1-outside.tcl  -> exit 1
+positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units
+
+FILE                                                          DIALECT  LINE1:COL1  LINE0:COL0  SEVERITY  CODE           MESSAGE
+/tmp/claude-0/s/176655956270/scratchpad/c2365/c1-outside.tcl  tcl8.6   1:1         0:0         warning   W153           Stub declaration is outside a stubs block, so it declares nothing; wrap it in `# tcl-lsp: stubs-begin` and `# tcl-lsp: stubs-end`.
+/tmp/claude-0/s/176655956270/scratchpad/c2365/c1-outside.tcl  tcl8.6   3:5         2:4         hint      W123           Unknown command 'db_eval'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub db_eval {…} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set.
+/tmp/claude-0/s/176655956270/scratchpad/c2365/c1-outside.tcl  tcl8.6   -           -           -         optimiser(27)  [suppressed: optimiser-off] optimiser not run on this surface
+
+FILE                                                          DIALECT  RUN_EXIT  DIAGNOSTICS  SUPPRESSED  SHOWN
+/tmp/claude-0/s/176655956270/scratchpad/c2365/c1-outside.tcl  tcl8.6   1         2            1           3
+(each count is from parsed JSON with the input present in the output; 0 is a real zero)
+exit 0
+$ tcl_probe.py lsp --require-fresh --settle --server-bin target/debug/tcl-lsp-server diagnostics c1-outside.tcl
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-09T06:47:34Z  fresh (newest source rust/tcl-compiler/src/analyser/utils.rs 2026-12-09T06:45:02Z)
+root     /tmp/claude-0/s/176655956270/scratchpad/c2365
+file     c1-outside.tcl  (positionEncoding utf-16)
+2 diagnostic(s) (settled publishDiagnostics)
+FILE            LINE1:COL1  LINE0:COL0  SEVERITY  CODE  MESSAGE
+c1-outside.tcl  1:1         0:0         warning   W153  Stub declaration is outside a stubs block, so it declares nothing; wrap it in `# tcl-lsp: stubs-begin` and `# tcl-lsp: stubs-end`.
+c1-outside.tcl  3:5         2:4         hint      W123  Unknown command 'db_eval'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub db_eval {…} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set.
+exit 0
+## c2-inside.tcl
+# tcl-lsp: stubs-begin
+# tcl-lsp: stub db_eval {sql script:body}
+# tcl-lsp: stubs-end
+proc p {} {
+    db_eval {select 1} {puts row}
+}
+p
+$ tcl_probe.py diag --require-fresh --show-suppressed --dialect tcl8.6 --tcl-bin target/debug/tcl c2-inside.tcl
+binary   /home/user/tcl-lsp/target/debug/tcl  mtime 2026-12-09T06:47:34Z  fresh (newest source rust/tcl-compiler/src/analyser/utils.rs 2026-12-09T06:45:02Z)
+run      /home/user/tcl-lsp/target/debug/tcl diag --json --dialect tcl8.6 --show-suppressed /tmp/claude-0/s/176655956270/scratchpad/c2365/c2-inside.tcl  -> exit 0
+positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units
+
+FILE                                                         DIALECT  LINE1:COL1  LINE0:COL0  SEVERITY  CODE           MESSAGE
+/tmp/claude-0/s/176655956270/scratchpad/c2365/c2-inside.tcl  tcl8.6   -           -           -         optimiser(27)  [suppressed: optimiser-off] optimiser not run on this surface
+
+FILE                                                         DIALECT  RUN_EXIT  DIAGNOSTICS  SUPPRESSED  SHOWN
+/tmp/claude-0/s/176655956270/scratchpad/c2365/c2-inside.tcl  tcl8.6   0         0            1           1
+(each count is from parsed JSON with the input present in the output; 0 is a real zero)
+exit 0
+$ tcl_probe.py lsp --require-fresh --settle --server-bin target/debug/tcl-lsp-server diagnostics c2-inside.tcl
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-09T06:47:34Z  fresh (newest source rust/tcl-compiler/src/analyser/utils.rs 2026-12-09T06:45:02Z)
+root     /tmp/claude-0/s/176655956270/scratchpad/c2365
+file     c2-inside.tcl  (positionEncoding utf-16)
+0 diagnostic(s) (settled publishDiagnostics)
+exit 0
+## c3-bare.tcl
+# stub db_eval {sql script:body}
+proc p {} {
+    db_eval {select 1} {puts row}
+}
+p
+$ tcl_probe.py diag --require-fresh --show-suppressed --dialect tcl8.6 --tcl-bin target/debug/tcl c3-bare.tcl
+binary   /home/user/tcl-lsp/target/debug/tcl  mtime 2026-12-09T06:47:34Z  fresh (newest source rust/tcl-compiler/src/analyser/utils.rs 2026-12-09T06:45:02Z)
+run      /home/user/tcl-lsp/target/debug/tcl diag --json --dialect tcl8.6 --show-suppressed /tmp/claude-0/s/176655956270/scratchpad/c2365/c3-bare.tcl  -> exit 0
+positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units
+
+FILE                                                       DIALECT  LINE1:COL1  LINE0:COL0  SEVERITY  CODE           MESSAGE
+/tmp/claude-0/s/176655956270/scratchpad/c2365/c3-bare.tcl  tcl8.6   3:5         2:4         hint      W123           Unknown command 'db_eval'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub db_eval {…} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set.
+/tmp/claude-0/s/176655956270/scratchpad/c2365/c3-bare.tcl  tcl8.6   -           -           -         optimiser(27)  [suppressed: optimiser-off] optimiser not run on this surface
+
+FILE                                                       DIALECT  RUN_EXIT  DIAGNOSTICS  SUPPRESSED  SHOWN
+/tmp/claude-0/s/176655956270/scratchpad/c2365/c3-bare.tcl  tcl8.6   0         1            1           2
+(each count is from parsed JSON with the input present in the output; 0 is a real zero)
+exit 0
+$ tcl_probe.py lsp --require-fresh --settle --server-bin target/debug/tcl-lsp-server diagnostics c3-bare.tcl
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-09T06:47:34Z  fresh (newest source rust/tcl-compiler/src/analyser/utils.rs 2026-12-09T06:45:02Z)
+root     /tmp/claude-0/s/176655956270/scratchpad/c2365
+file     c3-bare.tcl  (positionEncoding utf-16)
+1 diagnostic(s) (settled publishDiagnostics)
+FILE         LINE1:COL1  LINE0:COL0  SEVERITY  CODE  MESSAGE
+c3-bare.tcl  3:5         2:4         hint      W123  Unknown command 'db_eval'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub db_eval {…} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set.
+exit 0
+## c4-braced.tcl
+set help {
+# tcl-lsp: stub db_eval {sql script:body}
+}
+puts $help
+$ tcl_probe.py diag --require-fresh --show-suppressed --dialect tcl8.6 --tcl-bin target/debug/tcl c4-braced.tcl
+binary   /home/user/tcl-lsp/target/debug/tcl  mtime 2026-12-09T06:47:34Z  fresh (newest source rust/tcl-compiler/src/analyser/utils.rs 2026-12-09T06:45:02Z)
+run      /home/user/tcl-lsp/target/debug/tcl diag --json --dialect tcl8.6 --show-suppressed /tmp/claude-0/s/176655956270/scratchpad/c2365/c4-braced.tcl  -> exit 0
+positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units
+
+FILE                                                         DIALECT  LINE1:COL1  LINE0:COL0  SEVERITY  CODE           MESSAGE
+/tmp/claude-0/s/176655956270/scratchpad/c2365/c4-braced.tcl  tcl8.6   -           -           -         optimiser(27)  [suppressed: optimiser-off] optimiser not run on this surface
+
+FILE                                                         DIALECT  RUN_EXIT  DIAGNOSTICS  SUPPRESSED  SHOWN
+/tmp/claude-0/s/176655956270/scratchpad/c2365/c4-braced.tcl  tcl8.6   0         0            1           1
+(each count is from parsed JSON with the input present in the output; 0 is a real zero)
+exit 0
+$ tcl_probe.py lsp --require-fresh --settle --server-bin target/debug/tcl-lsp-server diagnostics c4-braced.tcl
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-09T06:47:34Z  fresh (newest source rust/tcl-compiler/src/analyser/utils.rs 2026-12-09T06:45:02Z)
+root     /tmp/claude-0/s/176655956270/scratchpad/c2365
+file     c4-braced.tcl  (positionEncoding utf-16)
+0 diagnostic(s) (settled publishDiagnostics)
+exit 0
+## c5-exprfunc.tcl
+# tcl-lsp: stub expr-func sizeof 1
+puts ok
+$ tcl_probe.py diag --require-fresh --show-suppressed --dialect tcl8.6 --tcl-bin target/debug/tcl c5-exprfunc.tcl
+binary   /home/user/tcl-lsp/target/debug/tcl  mtime 2026-12-09T06:47:34Z  fresh (newest source rust/tcl-compiler/src/analyser/utils.rs 2026-12-09T06:45:02Z)
+run      /home/user/tcl-lsp/target/debug/tcl diag --json --dialect tcl8.6 --show-suppressed /tmp/claude-0/s/176655956270/scratchpad/c2365/c5-exprfunc.tcl  -> exit 1
+positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units
+
+FILE                                                           DIALECT  LINE1:COL1  LINE0:COL0  SEVERITY  CODE           MESSAGE
+/tmp/claude-0/s/176655956270/scratchpad/c2365/c5-exprfunc.tcl  tcl8.6   1:1         0:0         warning   W153           Stub declaration is outside a stubs block, so it declares nothing; wrap it in `# tcl-lsp: stubs-begin` and `# tcl-lsp: stubs-end`.
+/tmp/claude-0/s/176655956270/scratchpad/c2365/c5-exprfunc.tcl  tcl8.6   -           -           -         optimiser(27)  [suppressed: optimiser-off] optimiser not run on this surface
+
+FILE                                                           DIALECT  RUN_EXIT  DIAGNOSTICS  SUPPRESSED  SHOWN
+/tmp/claude-0/s/176655956270/scratchpad/c2365/c5-exprfunc.tcl  tcl8.6   1         1            1           2
+(each count is from parsed JSON with the input present in the output; 0 is a real zero)
+exit 0
+$ tcl_probe.py lsp --require-fresh --settle --server-bin target/debug/tcl-lsp-server diagnostics c5-exprfunc.tcl
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-09T06:47:34Z  fresh (newest source rust/tcl-compiler/src/analyser/utils.rs 2026-12-09T06:45:02Z)
+root     /tmp/claude-0/s/176655956270/scratchpad/c2365
+file     c5-exprfunc.tcl  (positionEncoding utf-16)
+1 diagnostic(s) (settled publishDiagnostics)
+FILE             LINE1:COL1  LINE0:COL0  SEVERITY  CODE  MESSAGE
+c5-exprfunc.tcl  1:1         0:0         warning   W153  Stub declaration is outside a stubs block, so it declares nothing; wrap it in `# tcl-lsp: stubs-begin` and `# tcl-lsp: stubs-end`.
+exit 0
+## c6-declared-body.tcl
+# tcl-lsp: stubs-begin
+# tcl-lsp: stub wrapper {script:body}
+# tcl-lsp: stubs-end
+wrapper {
+# tcl-lsp: stub missing {}
+missing
+}
+$ tcl_probe.py diag --require-fresh --show-suppressed --dialect tcl8.6 --tcl-bin target/debug/tcl c6-declared-body.tcl
+binary   /home/user/tcl-lsp/target/debug/tcl  mtime 2026-12-09T06:47:34Z  fresh (newest source rust/tcl-compiler/src/analyser/utils.rs 2026-12-09T06:45:02Z)
+run      /home/user/tcl-lsp/target/debug/tcl diag --json --dialect tcl8.6 --show-suppressed /tmp/claude-0/s/176655956270/scratchpad/c2365/c6-declared-body.tcl  -> exit 0
+positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units
+
+FILE                                                                DIALECT  LINE1:COL1  LINE0:COL0  SEVERITY  CODE           MESSAGE
+/tmp/claude-0/s/176655956270/scratchpad/c2365/c6-declared-body.tcl  tcl8.6   6:1         5:0         hint      W123           Unknown command 'missing'
+/tmp/claude-0/s/176655956270/scratchpad/c2365/c6-declared-body.tcl  tcl8.6   -           -           -         optimiser(27)  [suppressed: optimiser-off] optimiser not run on this surface
+
+FILE                                                                DIALECT  RUN_EXIT  DIAGNOSTICS  SUPPRESSED  SHOWN
+/tmp/claude-0/s/176655956270/scratchpad/c2365/c6-declared-body.tcl  tcl8.6   0         1            1           2
+(each count is from parsed JSON with the input present in the output; 0 is a real zero)
+exit 0
+$ tcl_probe.py lsp --require-fresh --settle --server-bin target/debug/tcl-lsp-server diagnostics c6-declared-body.tcl
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-09T06:47:34Z  fresh (newest source rust/tcl-compiler/src/analyser/utils.rs 2026-12-09T06:45:02Z)
+root     /tmp/claude-0/s/176655956270/scratchpad/c2365
+file     c6-declared-body.tcl  (positionEncoding utf-16)
+1 diagnostic(s) (settled publishDiagnostics)
+FILE                  LINE1:COL1  LINE0:COL0  SEVERITY  CODE  MESSAGE
+c6-declared-body.tcl  6:1         5:0         hint      W123  Unknown command 'missing'
+exit 0
