@@ -56,3 +56,5 @@ known receiver can add `configure -textvariable` defs through `enrich_instance_t
 - `make rust-check` exit 0 (6m23s), `make prep-pr` exit 0 (3m15s), clean tree.
 
 PR [bitwisecook/tcl-lsp#2858](https://github.com/bitwisecook/tcl-lsp/pull/2858).
+
+2026-12-09 03:1x: #2821 (serde off the yanked 1.0.229) merged into rust at 03:08Z; merged rust c15ee09e into the PR branch (no rebase), PR #2858 head 154784cc.

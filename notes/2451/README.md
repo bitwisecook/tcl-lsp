@@ -48,3 +48,5 @@ pass-fact ownership matrix.
   `make rust-check` exit 0 (6m06s), `make prep-pr` exit 0 (3m18s), clean tree.
 
 PR [bitwisecook/tcl-lsp#2865](https://github.com/bitwisecook/tcl-lsp/pull/2865).
+
+2026-12-09 03:1x: #2821 (serde off the yanked 1.0.229) merged into rust at 03:08Z; merged rust c15ee09e into the PR branch (no rebase), PR #2865 head 9ee8fad2.
