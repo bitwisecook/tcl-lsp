@@ -478,6 +478,13 @@ static CATALOG: [DialectProfile; 19] = [
         runtime_base: Some(TclVersion::V8_4),
         leading_zero_is_octal: Ternary::Yes,
         expr_grammar_base: Some(TclVersion::V8_4),
+        // Every lexical axis, the bare variable-name rule (`VarSyntax::Tcl84`)
+        // included, is stock 8.4's: the pack rides `core tcl 8.4` at the
+        // canonical build, and the live grammar is `grammar(Tcl, 8.4)`. Unlike
+        // `f5-tcl` (a measured fork whose unmeasured name axis is held at
+        // `Tcl`), nothing here was measured axis by axis, so holding one axis
+        // would make an 8.4/8.5 hybrid that no release reproduces.
+        // `cadence_rides_stock_8_4_including_the_name_rule` pins this.
         grammar: GRAMMAR_TCL84,
         operators_as_commands: false,
         tcloo: false,
