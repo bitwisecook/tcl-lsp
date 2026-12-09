@@ -1677,9 +1677,11 @@ axis its pack declares divergent is a disagreement, which blocks the fold
 release a profile declares, `DialectProfile::runtime_version` (its
 `runtime_base`): each plain Tcl profile's own, iRules, iApps and tmsh on
 8.4, `expect` on 8.6, each EDA shell on its vendor's. An axis on which the
-profile declares an answer of its own that its release does not give — the
-F5 dialects' `character_model`, which no TMOS measurement settles yet —
+profile declares an answer of its own that its release does not give
 answers by unanimity instead, so the declaration blocks the base's answer.
+The F5 dialects' `character_model` is their core's measured one, which is
+8.4's (`docs/design/f5/bigip-irule-parser-measurements.md` § *String
+character counts*), so their character-model axis answers as 8.4's does.
 A profile declaring no release (`tk`, the version-less `tcl` profile,
 `f5-bigip`) answers every axis by unanimity. The tree holds that rule on
 the leading-zero axis (`NumberSyntax::unanimous`) and the character model

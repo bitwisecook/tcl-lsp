@@ -4817,6 +4817,33 @@ fn variable_string_index_uses_the_documents_character_units_2653() {
 }
 
 #[test]
+fn f5_string_index_counts_characters_as_big_ip_does_2151() {
+    // BIG-IP 21.1 counts `😀` as 4 characters in TMM, tmsh, iApps and iCall
+    // (measurements §4, *String character counts*): index 3 is the last one.
+    let mut lsp = Lsp::tcl();
+    let rule = |i: usize| {
+        format!(
+            "when RULE_INIT {{\n    set s \"😀\"\n    set i {i}\n    log local0. \"[string index $s $i]\"\n}}\n"
+        )
+    };
+    let in_range = lsp.open_ready_lang(&unique_uri("irul"), &rule(3), "tcl-irule");
+    assert!(!has_code(&in_range, "W232"), "{in_range:?}");
+    let past_end = lsp.open_ready_lang(&unique_uri("irul"), &rule(4), "tcl-irule");
+    let w232: Vec<_> = past_end
+        .iter()
+        .filter(|d| code_str(d).as_deref() == Some("W232"))
+        .map(message)
+        .collect();
+    assert!(
+        matches!(w232.as_slice(), [m] if m.contains("past the end (4)")),
+        "{past_end:?}"
+    );
+    let script = "proc p {} {\n    set i 3\n    puts [string index 😀 $i]\n}\np\n";
+    let tmsh = lsp.open_ready_lang(&unique_uri("tcl"), script, "tcl-tmsh");
+    assert!(!has_code(&tmsh, "W232"), "{tmsh:?}");
+}
+
+#[test]
 fn shimmer_committed_value_with_lindex_is_s100_info_with_tight_range() {
     // A *committed* Dict (from `[dict create]`) read as a list genuinely
     // shimmers — a pure string literal would promote for free. The range
