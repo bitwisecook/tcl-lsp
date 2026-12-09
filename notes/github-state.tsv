@@ -102,7 +102,7 @@ issue	github_state	state_reason	labels	audit_status
 2259	open	reopened	bug,compiler,registry	partly fixed
 2260	closed	completed	bug,compiler	verified complete
 2261	closed	completed	bug,compiler	verified complete
-2262	open	reopened	bug,compiler	fixing
+2262	closed	completed	bug,compiler	verified complete
 2263	open	reopened	bug,compiler	reproduced
 2264	open	reopened	bug,compiler	fixing
 2265	closed	completed	bug,lsp	verified complete

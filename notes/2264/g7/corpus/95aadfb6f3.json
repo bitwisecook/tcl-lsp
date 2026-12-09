@@ -1,0 +1,14 @@
+{
+ "file": "tmp/tcllib-2.0/modules/math/combinatorics.test",
+ "diag": false,
+ "diag_diff": "--- base\n+++ fix\n@@ -30,11 +30,4 @@\n         \"code\": \"W123\",\n         \"message\": \"Unknown command 'testing'; did you mean 'testlink'? The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub testing {\\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set.\"\n-      },\n-      {\n-        \"line\": 31,\n-        \"column\": 14,\n-        \"severity\": \"hint\",\n-        \"code\": \"W214\",\n-        \"message\": \"Parameter 'x' of proc '::K' is unused\"\n       },\n       {\n",
+ "diag_codes": [
+  1,
+  1
+ ],
+ "diag_stderr": [
+  "diagnostics=42 across 1 input(s)\n",
+  "diagnostics=41 across 1 input(s)\n"
+ ],
+ "opt": true
+}

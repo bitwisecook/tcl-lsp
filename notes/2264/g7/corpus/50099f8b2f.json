@@ -1,0 +1,14 @@
+{
+ "file": "tmp/tcllib-2.0/modules/struct/list.tcl",
+ "diag": false,
+ "diag_diff": "--- base\n+++ fix\n@@ -3,11 +3,4 @@\n     \"file\": \"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/struct/list.tcl\",\n     \"diagnostics\": [\n-      {\n-        \"line\": 90,\n-        \"column\": 26,\n-        \"severity\": \"hint\",\n-        \"code\": \"W214\",\n-        \"message\": \"Parameter 'x' of proc '::struct::list::K' is unused\"\n-      },\n       {\n         \"line\": 90,\n",
+ "diag_codes": [
+  1,
+  1
+ ],
+ "diag_stderr": [
+  "diagnostics=46 across 1 input(s)\n",
+  "diagnostics=45 across 1 input(s)\n"
+ ],
+ "opt": true
+}

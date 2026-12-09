@@ -49,4 +49,4 @@ Red, then green (branch `claude/group6-2335`, base rust 709c27f2), source fix st
     cargo test -p tcl-cli --test value_transfers_cli diag_reads_a_merge_after_code_the_module_cannot_see   red FAILED; green ok
     cargo test -p tcl-lsp-server --test e2e loop_merge_after_unseen_call_silent   red FAILED; green ok
 
-Commit e3bc942b.
+Commit 0d9e5138.

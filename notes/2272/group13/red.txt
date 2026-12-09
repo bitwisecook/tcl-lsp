@@ -1,0 +1,5 @@
+## Red: lacks_header reverted to rust's body (an SPDX line passes), new test kept
+test licence_headers::tests::agpl_rust_needs_the_whole_notice_before_the_code ... FAILED
+thread 'licence_headers::tests::agpl_rust_needs_the_whole_notice_before_the_code' (2119) panicked at rust/xtask/src/licence_headers.rs:238:9:
+assertion failed: lacks_header(&format!("{HEADER}fn f() {{}}\n"), rust)
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 281 filtered out; finished in 0.10s

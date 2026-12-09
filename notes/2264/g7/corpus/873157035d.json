@@ -1,0 +1,14 @@
+{
+ "file": "tmp/tcl8.5.19/tests/winPipe.test",
+ "diag": false,
+ "diag_diff": "--- base\n+++ fix\n@@ -44,11 +44,4 @@\n         \"code\": \"W103\",\n         \"message\": \"open with a dynamic argument (variable or command substitution): if the value starts with \\\"|\\\", it will execute a command pipeline. Validate input or use explicit I/O commands.\"\n-      },\n-      {\n-        \"line\": 48,\n-        \"column\": 9,\n-        \"severity\": \"hint\",\n-        \"code\": \"W211\",\n-        \"message\": \"Variable 'r' is set but never used\"\n       },\n       {\n",
+ "diag_codes": [
+  1,
+  1
+ ],
+ "diag_stderr": [
+  "diagnostics=83 across 1 input(s)\n",
+  "diagnostics=82 across 1 input(s)\n"
+ ],
+ "opt": true
+}

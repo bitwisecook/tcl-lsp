@@ -1,0 +1,2 @@
+ok: every xtask gate is reachable from xtask-check
+exit=0

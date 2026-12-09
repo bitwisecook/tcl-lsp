@@ -1,0 +1,11 @@
+## Before, origin/rust 6ece234d
+$ python3 agpl_scan.py 5   # count, then the first 5 tracked AGPL .rs files whose leading block lacks the full notice
+99
+runtime/rust/src/cmd_format.rs
+rust/bigip-report-gen/rust/src/lifecycle.rs
+rust/bigip-report-gen/rust/src/tls.rs
+rust/bpf-tcl-ir/src/semantic_bridge.rs
+rust/f5-cli/tests/baseline.rs
+$ cargo xtask licence-headers
+OK: all 4243 checked code file(s) carry a licence header.
+exit 0

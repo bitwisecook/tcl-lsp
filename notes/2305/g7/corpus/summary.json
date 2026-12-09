@@ -1,0 +1,11 @@
+{
+ "base": "/tmp/claude-0/s/428506627600/scratchpad/bin/tcl-ci-base-2305",
+ "fix": "/tmp/claude-0/s/428506627600/scratchpad/bin/tcl-ci-fix-2305",
+ "files": 2118,
+ "diag_differs": [
+  "tmp/tcllib-2.0/modules/nettool/build/build.tcl",
+  "tmp/tcl8.4.20/tests/basic.test",
+  "tmp/tcllib-2.0/modules/fumagic/filetypes.tcl"
+ ],
+ "opt_differs": []
+}

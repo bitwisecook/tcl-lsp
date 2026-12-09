@@ -25,3 +25,19 @@ cargo xtask command-backing --check                 OK: all 393 core registry co
 make rust-check                                     exit 0
 make prep-pr                                        exit 0
 ```
+
+## Review follow-up (ff640a094d)
+
+Codex P1 on c8d77c52fe: the unit test calls `worker_vm` directly, so it cannot
+catch `thread::create` or `tpool::create` dropping the pin. No script can tell
+the two pins apart (see the thread reply), so the new test reads each worker's
+pin directly. In test builds `worker_vm` records each worker's stated context
+and held identity on `Shared.built`.
+`workers_the_commands_spawn_stand_on_their_parents_context` runs
+`set t [thread::create]; thread::send $t {}; thread::release $t;
+tpool::release [tpool::create -maxworkers 2]` on a parent pinned to a floored,
+overlaid tcl8.6 context and checks all three workers against the parent.
+
+Mutants: a profile-only pin in `thread::create`, and separately in
+`tpool::create`, each fail the new test (left: overlay 0, default floors). The
+direct test passes under both mutants.
