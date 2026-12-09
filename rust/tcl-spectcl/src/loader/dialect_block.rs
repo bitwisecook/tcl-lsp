@@ -130,7 +130,7 @@ const AXES: &[Axis] = &[
     },
     Axis {
         name: "var_syntax",
-        values: &["tcl", "jim"],
+        values: &["tcl", "tcl84", "jim"],
     },
     Axis {
         name: "list_parse",
@@ -247,6 +247,7 @@ impl PackDialect {
         };
         let var_syntax = match self.axis("var_syntax") {
             Some("tcl") | None => VarSyntax::Tcl,
+            Some("tcl84") => VarSyntax::Tcl84,
             Some("jim") => VarSyntax::Jim,
             Some(_) => return None,
         };

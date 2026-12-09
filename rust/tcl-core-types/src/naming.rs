@@ -35,7 +35,7 @@ pub fn scan_var_name_end(src: &[u8], start: usize) -> usize {
 /// name. `JimParseVar` (`jim.c:1691`) accepts `isalnum`, `_`, and
 /// `UCHAR(*pc->p) >= 0x80` — its comment reads "we consider all unicode
 /// points outside of ASCII as letters" — so `$café` is one variable there
-/// and names the variable `caf` in every build of the Tcl core, where
+/// and names the variable `caf` under Tcl 8.5 and later, where
 /// `TclIsBareword` is ASCII-only.
 ///
 /// Testing raw bytes rather than decoded scalars is deliberate and matches
@@ -44,12 +44,52 @@ pub fn scan_var_name_end(src: &[u8], start: usize) -> usize {
 /// mid-character.
 #[must_use]
 pub fn scan_var_name_end_with(src: &[u8], start: usize, allow_high_bytes: bool) -> usize {
+    scan_var_name_end_by(src, start, |word| {
+        let byte = word[0];
+        usize::from(
+            byte.is_ascii_alphanumeric() || byte == b'_' || (allow_high_bytes && byte >= 0x80),
+        )
+    })
+}
+
+/// Width of one Tcl 8.4 name character under the C locale. Tcl decodes
+/// up to three bytes and tests the low byte of the resulting code unit.
+#[must_use]
+pub fn tcl84_var_name_char_width(source: &[u8]) -> usize {
+    let Some(&lead) = source.first() else {
+        return 0;
+    };
+    let (low, width) = match (lead, source.get(1), source.get(2)) {
+        (0xc0..=0xdf, Some(&second), _) if second & 0xc0 == 0x80 => {
+            (((lead & 0x03) << 6) | (second & 0x3f), 2)
+        }
+        (0xe0..=0xef, Some(&second), Some(&third))
+            if second & 0xc0 == 0x80 && third & 0xc0 == 0x80 =>
+        {
+            (((second & 0x03) << 6) | (third & 0x3f), 3)
+        }
+        _ => (lead, 1),
+    };
+    if low.is_ascii_alphanumeric() || low == b'_' {
+        width
+    } else {
+        0
+    }
+}
+
+/// The unbraced variable-name extent under Tcl 8.4's low-byte rule.
+#[must_use]
+pub fn scan_var_name_end_tcl84(src: &[u8], start: usize) -> usize {
+    scan_var_name_end_by(src, start, tcl84_var_name_char_width)
+}
+
+fn scan_var_name_end_by(src: &[u8], start: usize, width: impl Fn(&[u8]) -> usize) -> usize {
     let mut p = start;
     while p < src.len() {
-        let c = src[p];
-        if c.is_ascii_alphanumeric() || c == b'_' || (allow_high_bytes && c >= 0x80) {
-            p += 1;
-        } else if c == b':' && p + 1 < src.len() && src[p + 1] == b':' {
+        let consumed = width(&src[p..]);
+        if consumed != 0 {
+            p += consumed;
+        } else if src[p] == b':' && p + 1 < src.len() && src[p + 1] == b':' {
             p += 2;
             while p < src.len() && src[p] == b':' {
                 p += 1;

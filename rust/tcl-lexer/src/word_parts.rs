@@ -96,7 +96,7 @@ use tcl_dialect::EscapeSyntax;
 use crate::lexer::LexerConfig;
 use crate::ranges::{
     ArrayIndexEnd, BracedVarEnd, INVALID_CHARACTER_IN_ARRAY_INDEX, MISSING_CLOSE_BRACE_FOR_VAR,
-    braced_var_name_end, close_quote_offset, command_substitution_end_bytes, scan_array_index,
+    braced_var_name_end, close_quote_offset, command_substitution_end_bytes,
 };
 use crate::substitution::backslash_subst_in;
 
@@ -355,9 +355,9 @@ pub fn quoted_word_close(source: &str, open_quote: usize) -> Result<usize, &'sta
 /// rule when the next byte is neither `{` nor a name byte. An unterminated
 /// `${…}` / `$name(` is different: those are C's errors, returned as `Err`.
 ///
-/// Both release axes are resolved through their own owners:
+/// The variable and index grammar is resolved through the shared lexical owners:
 /// [`braced_var_name_end`] for the `${…}` close rule (8.x stops at the first
-/// literal `}`; 9.x counts nesting and skips `\X`) and [`scan_array_index`]
+/// literal `}`; 9.x counts nesting and skips `\X`) and [`crate::scan_array_index`]
 /// for which raw bytes an index accepts.
 pub fn scan_var_ref(
     src: &[u8],
@@ -377,12 +377,23 @@ pub fn scan_var_ref(
         };
     }
     let start = at + 1;
-    let name_end = tcl_core_types::naming::scan_var_name_end(src, start);
+    let var_syntax = if config.var_syntax == tcl_dialect::VarSyntax::Tcl84 {
+        config.var_syntax
+    } else {
+        tcl_dialect::VarSyntax::Tcl
+    };
+    let name_end = crate::ranges::bare_var_name_end(src, start, var_syntax);
     if name_end == start {
         return Ok(None);
     }
     if src.get(name_end) == Some(&b'(') {
-        let scan = scan_array_index(src, name_end, config.array_index, config.braced_var);
+        let scan = crate::ranges::scan_array_index_with_var_syntax(
+            src,
+            name_end,
+            config.array_index,
+            config.braced_var,
+            var_syntax,
+        );
         if scan.invalid.is_some() {
             return Err(INVALID_CHARACTER_IN_ARRAY_INDEX);
         }
@@ -490,7 +501,7 @@ fn scan_parts(
 
     while i < len {
         let c = src[i];
-        if flags.vars && c == b'$' && starts_var_ref(src, i, flags) {
+        if flags.vars && c == b'$' && starts_var_ref(src, i, flags, config.var_syntax) {
             flush_text(&mut parts, src, lit_start, i, flags, config.escapes);
             match scan_var_ref(src, i, config) {
                 Ok(Some(raw)) => {
@@ -648,7 +659,7 @@ fn error_inside_unterminated(
                     i += 1;
                 }
             }
-            b'$' if flags.vars && starts_var_ref(src, i, flags) => {
+            b'$' if flags.vars && starts_var_ref(src, i, flags, config.var_syntax) => {
                 match scan_var_ref(src, i, config) {
                     Ok(Some(raw)) => i = raw.next,
                     Ok(None) => i += 1,
@@ -716,10 +727,21 @@ fn error_inside_unterminated(
 }
 
 /// Whether the `$` at `at` opens a variable reference under `flags`.
-fn starts_var_ref(src: &[u8], at: usize, flags: SubstFlags) -> bool {
+fn starts_var_ref(
+    src: &[u8],
+    at: usize,
+    flags: SubstFlags,
+    syntax: tcl_dialect::VarSyntax,
+) -> bool {
     match src.get(at + 1) {
         Some(b'{') => true,
-        Some(&c) => flags.bare_var_refs && is_var_name_byte(c),
+        Some(&c) => {
+            flags.bare_var_refs
+                && (is_var_name_byte(c)
+                    || (syntax == tcl_dialect::VarSyntax::Tcl84
+                        && !c.is_ascii()
+                        && tcl_core_types::naming::tcl84_var_name_char_width(&src[at + 1..]) != 0))
+        }
         None => false,
     }
 }
@@ -1307,6 +1329,28 @@ mod tests {
         assert_eq!(quoted_word_close("\"abc", 0), Err(MISSING_QUOTE));
         // A `"` inside a complete `[…]` of the word does not close it.
         assert_eq!(quoted_word_close("\"a[foo \"b\"]c\"", 0), Ok(12));
+    }
+
+    #[test]
+    fn tcl84_bare_variable_names_use_the_decoded_low_byte() {
+        let legacy = LexerConfig::for_dialect("tcl8.4");
+        let modern = LexerConfig::for_dialect("tcl8.5");
+        for (source, old, new) in [
+            ("$متغير", Some("م"), None),
+            ("$Ł!", Some("Ł"), None),
+            ("$a‰!", Some("a‰"), Some("a")),
+            ("$a𐁁", Some("a"), Some("a")),
+            ("$aĺ::b", Some("a"), Some("a")),
+            ("$::م:::x", Some("::م:::x"), Some("::")),
+        ] {
+            let name = |config| {
+                scan_var_ref(source.as_bytes(), 0, config)
+                    .unwrap()
+                    .map(|word| std::str::from_utf8(word.name).unwrap())
+            };
+            assert_eq!(name(legacy), old, "{source}");
+            assert_eq!(name(modern), new, "{source}");
+        }
     }
 
     #[test]

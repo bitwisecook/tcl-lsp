@@ -344,6 +344,8 @@ struct Inner<'s> {
     /// profile grammar facts so `expr` cannot accept an index the containing
     /// script lexer rejects (issue #1732).
     array_index: tcl_dialect::ArrayIndexSyntax,
+    /// The release's bare variable-name rule.
+    var_syntax: tcl_dialect::VarSyntax,
     /// The release whose `expr` lexeme table this dialect uses, for the
     /// word-shaped operators (`eq`, `in`, `lt`, …) — the profile's
     /// `expr_grammar_base`, resolved through
@@ -391,6 +393,7 @@ impl<'s> Inner<'s> {
             numbers: grammar.numbers,
             braced_var: grammar.braced_var,
             array_index: grammar.array_index,
+            var_syntax: grammar.var_syntax,
             expr_grammar_base,
             numeric_suffix_probe: false,
             first_error: None,
@@ -572,6 +575,11 @@ impl<'s> Inner<'s> {
             // name, exactly like the main lexer's `parse_var`. Accepting a lone
             // `:` made `expr {$x>0?$y:$z}` lex `$y:` as one variable, swallowing
             // the ternary separator so the whole expr degraded to Raw.
+            // C Tcl 8.4 reads the name through `Tcl_ParseVarName`'s low-byte
+            // rule (#2667); later releases keep the ASCII loop.
+            if self.var_syntax == tcl_dialect::VarSyntax::Tcl84 {
+                self.i = crate::ranges::bare_var_name_end(self.b, self.i, self.var_syntax);
+            }
             while self.i < self.b.len() {
                 let c = self.b[self.i];
                 if c.is_ascii_alphanumeric() || c == b'_' {
