@@ -1,0 +1,11 @@
+   Compiling tcl-version v0.1.0 (/home/user/tcl-lsp/rust/tcl-version)
+   Compiling tcl-lsp-server v0.1.0 (/home/user/tcl-lsp/rust/tcl-lsp-server)
+   Compiling tcl-cli v0.1.0 (/home/user/tcl-lsp/rust/tcl-cli)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 22.61s
+     Running tests/cli.rs (target/debug/build/tcl-cli/e3d2d9c86c85c57d/out/cli-e3d2d9c86c85c57d)
+
+running 1 test
+test opt_folds_a_proc_in_a_core_ensemble_namespace_only_where_it_exists ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 103 filtered out; finished in 7.93s
+

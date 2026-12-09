@@ -1,0 +1,10 @@
+head 6da416dadf base bd5911b3
+clean(+5m): 25G free
+build ok 2026-12-09 13:23:47.322134409 +0000
+after exit 0
+red [-p tcl-cli --test cli opt_keeps_a_proc_whose_nested_ensemble_implementation_was_replaced] exit 101
+red [-p tcl-cli --test cli opt_folds_a_proc_in_a_core_ensemble_namespace_only_where_it_exists] exit 101
+green [-p tcl-cli --test cli opt_keeps_a_proc_whose_nested_ensemble_implementation_was_replaced] exit 0
+green [-p tcl-cli --test cli opt_folds_a_proc_in_a_core_ensemble_namespace_only_where_it_exists] exit 0
+suite tcl-registry exit 0: 1474 passed, 0 failed, 0 ignored
+suite tcl-compiler exit 0: 10537 passed, 0 failed, 6 ignored

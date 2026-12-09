@@ -1,0 +1,105 @@
+== seed-string --dialect tcl8.4 (tcl opt exit 0)
+proc ::tcl::string::helper {} {return 7}
+puts [::tcl::string::helper]
+-- tclcmp seed-string.tcl seed-string.tcl8.4.opt.tcl
+tclsh8.4: SAME  exit=3/3  stdout=''/''  stderr='RESULT=1:can\'t create procedure "::tcl::string::helper": unknown namespace'/'RESULT=1:can\'t create procedure "::tcl::string::helper": unknown namespace'
+tclsh8.5: SAME  exit=0/0  stdout='7\n'/'7\n'  stderr='RESULT=0:'/'RESULT=0:'
+tclsh8.6: SAME  exit=0/0  stdout='7\n'/'7\n'  stderr='RESULT=0:'/'RESULT=0:'
+tclsh9.0: SAME  exit=0/0  stdout='7\n'/'7\n'  stderr='RESULT=0:'/'RESULT=0:'
+tclsh9.1: SAME  exit=0/0  stdout='7\n'/'7\n'  stderr='RESULT=0:'/'RESULT=0:'
+tclcmp exit 0
+== seed-string --dialect tcl8.5 (tcl opt exit 0)
+proc ::tcl::string::helper {} {return 7}
+puts 7
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O103  Fold pure-proc call to '::tcl::string::helper' to its constant return
+-- tclcmp seed-string.tcl seed-string.tcl8.5.opt.tcl
+tclsh8.4: SAME  exit=3/3  stdout=''/''  stderr='RESULT=1:can\'t create procedure "::tcl::string::helper": unknown namespace'/'RESULT=1:can\'t create procedure "::tcl::string::helper": unknown namespace'
+tclsh8.5: SAME  exit=0/0  stdout='7\n'/'7\n'  stderr='RESULT=0:'/'RESULT=0:'
+tclsh8.6: SAME  exit=0/0  stdout='7\n'/'7\n'  stderr='RESULT=0:'/'RESULT=0:'
+tclsh9.0: SAME  exit=0/0  stdout='7\n'/'7\n'  stderr='RESULT=0:'/'RESULT=0:'
+tclsh9.1: SAME  exit=0/0  stdout='7\n'/'7\n'  stderr='RESULT=0:'/'RESULT=0:'
+tclcmp exit 0
+== seed-string --dialect tcl8.6 (tcl opt exit 0)
+proc ::tcl::string::helper {} {return 7}
+puts 7
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O103  Fold pure-proc call to '::tcl::string::helper' to its constant return
+-- tclcmp seed-string.tcl seed-string.tcl8.6.opt.tcl
+tclsh8.4: SAME  exit=3/3  stdout=''/''  stderr='RESULT=1:can\'t create procedure "::tcl::string::helper": unknown namespace'/'RESULT=1:can\'t create procedure "::tcl::string::helper": unknown namespace'
+tclsh8.5: SAME  exit=0/0  stdout='7\n'/'7\n'  stderr='RESULT=0:'/'RESULT=0:'
+tclsh8.6: SAME  exit=0/0  stdout='7\n'/'7\n'  stderr='RESULT=0:'/'RESULT=0:'
+tclsh9.0: SAME  exit=0/0  stdout='7\n'/'7\n'  stderr='RESULT=0:'/'RESULT=0:'
+tclsh9.1: SAME  exit=0/0  stdout='7\n'/'7\n'  stderr='RESULT=0:'/'RESULT=0:'
+tclcmp exit 0
+== seed-string --dialect tcl9.0 (tcl opt exit 0)
+proc ::tcl::string::helper {} {return 7}
+puts 7
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O103  Fold pure-proc call to '::tcl::string::helper' to its constant return
+-- tclcmp seed-string.tcl seed-string.tcl9.0.opt.tcl
+tclsh8.4: SAME  exit=3/3  stdout=''/''  stderr='RESULT=1:can\'t create procedure "::tcl::string::helper": unknown namespace'/'RESULT=1:can\'t create procedure "::tcl::string::helper": unknown namespace'
+tclsh8.5: SAME  exit=0/0  stdout='7\n'/'7\n'  stderr='RESULT=0:'/'RESULT=0:'
+tclsh8.6: SAME  exit=0/0  stdout='7\n'/'7\n'  stderr='RESULT=0:'/'RESULT=0:'
+tclsh9.0: SAME  exit=0/0  stdout='7\n'/'7\n'  stderr='RESULT=0:'/'RESULT=0:'
+tclsh9.1: SAME  exit=0/0  stdout='7\n'/'7\n'  stderr='RESULT=0:'/'RESULT=0:'
+tclcmp exit 0
+== seed-array --dialect tcl8.4 (tcl opt exit 0)
+proc ::tcl::array::helper {} {return 7}
+puts [::tcl::array::helper]
+-- tclcmp seed-array.tcl seed-array.tcl8.4.opt.tcl
+tclsh8.4: SAME  exit=3/3  stdout=''/''  stderr='RESULT=1:can\'t create procedure "::tcl::array::helper": unknown namespace'/'RESULT=1:can\'t create procedure "::tcl::array::helper": unknown namespace'
+tclsh8.5: SAME  exit=3/3  stdout=''/''  stderr='RESULT=1:can\'t create procedure "::tcl::array::helper": unknown namespace'/'RESULT=1:can\'t create procedure "::tcl::array::helper": unknown namespace'
+tclsh8.6: SAME  exit=0/0  stdout='7\n'/'7\n'  stderr='RESULT=0:'/'RESULT=0:'
+tclsh9.0: SAME  exit=0/0  stdout='7\n'/'7\n'  stderr='RESULT=0:'/'RESULT=0:'
+tclsh9.1: SAME  exit=0/0  stdout='7\n'/'7\n'  stderr='RESULT=0:'/'RESULT=0:'
+tclcmp exit 0
+== seed-array --dialect tcl8.5 (tcl opt exit 0)
+proc ::tcl::array::helper {} {return 7}
+puts [::tcl::array::helper]
+-- tclcmp seed-array.tcl seed-array.tcl8.5.opt.tcl
+tclsh8.4: SAME  exit=3/3  stdout=''/''  stderr='RESULT=1:can\'t create procedure "::tcl::array::helper": unknown namespace'/'RESULT=1:can\'t create procedure "::tcl::array::helper": unknown namespace'
+tclsh8.5: SAME  exit=3/3  stdout=''/''  stderr='RESULT=1:can\'t create procedure "::tcl::array::helper": unknown namespace'/'RESULT=1:can\'t create procedure "::tcl::array::helper": unknown namespace'
+tclsh8.6: SAME  exit=0/0  stdout='7\n'/'7\n'  stderr='RESULT=0:'/'RESULT=0:'
+tclsh9.0: SAME  exit=0/0  stdout='7\n'/'7\n'  stderr='RESULT=0:'/'RESULT=0:'
+tclsh9.1: SAME  exit=0/0  stdout='7\n'/'7\n'  stderr='RESULT=0:'/'RESULT=0:'
+tclcmp exit 0
+== seed-array --dialect tcl8.6 (tcl opt exit 0)
+proc ::tcl::array::helper {} {return 7}
+puts 7
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O103  Fold pure-proc call to '::tcl::array::helper' to its constant return
+-- tclcmp seed-array.tcl seed-array.tcl8.6.opt.tcl
+tclsh8.4: SAME  exit=3/3  stdout=''/''  stderr='RESULT=1:can\'t create procedure "::tcl::array::helper": unknown namespace'/'RESULT=1:can\'t create procedure "::tcl::array::helper": unknown namespace'
+tclsh8.5: SAME  exit=3/3  stdout=''/''  stderr='RESULT=1:can\'t create procedure "::tcl::array::helper": unknown namespace'/'RESULT=1:can\'t create procedure "::tcl::array::helper": unknown namespace'
+tclsh8.6: SAME  exit=0/0  stdout='7\n'/'7\n'  stderr='RESULT=0:'/'RESULT=0:'
+tclsh9.0: SAME  exit=0/0  stdout='7\n'/'7\n'  stderr='RESULT=0:'/'RESULT=0:'
+tclsh9.1: SAME  exit=0/0  stdout='7\n'/'7\n'  stderr='RESULT=0:'/'RESULT=0:'
+tclcmp exit 0
+== seed-array --dialect tcl9.0 (tcl opt exit 0)
+proc ::tcl::array::helper {} {return 7}
+puts 7
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O103  Fold pure-proc call to '::tcl::array::helper' to its constant return
+-- tclcmp seed-array.tcl seed-array.tcl9.0.opt.tcl
+tclsh8.4: SAME  exit=3/3  stdout=''/''  stderr='RESULT=1:can\'t create procedure "::tcl::array::helper": unknown namespace'/'RESULT=1:can\'t create procedure "::tcl::array::helper": unknown namespace'
+tclsh8.5: SAME  exit=3/3  stdout=''/''  stderr='RESULT=1:can\'t create procedure "::tcl::array::helper": unknown namespace'/'RESULT=1:can\'t create procedure "::tcl::array::helper": unknown namespace'
+tclsh8.6: SAME  exit=0/0  stdout='7\n'/'7\n'  stderr='RESULT=0:'/'RESULT=0:'
+tclsh9.0: SAME  exit=0/0  stdout='7\n'/'7\n'  stderr='RESULT=0:'/'RESULT=0:'
+tclsh9.1: SAME  exit=0/0  stdout='7\n'/'7\n'  stderr='RESULT=0:'/'RESULT=0:'
+tclcmp exit 0

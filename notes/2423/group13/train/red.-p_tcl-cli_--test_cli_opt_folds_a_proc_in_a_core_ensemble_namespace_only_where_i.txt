@@ -1,0 +1,39 @@
+   Compiling tcl-version v0.1.0 (/home/user/tcl-lsp/rust/tcl-version)
+   Compiling tcl-lsp-server v0.1.0 (/home/user/tcl-lsp/rust/tcl-lsp-server)
+   Compiling tcl-cli v0.1.0 (/home/user/tcl-lsp/rust/tcl-cli)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 19.49s
+     Running tests/cli.rs (target/debug/build/tcl-cli/e3d2d9c86c85c57d/out/cli-e3d2d9c86c85c57d)
+
+running 1 test
+test opt_folds_a_proc_in_a_core_ensemble_namespace_only_where_it_exists ... FAILED
+
+failures:
+
+---- opt_folds_a_proc_in_a_core_ensemble_namespace_only_where_it_exists stdout ----
+
+thread 'opt_folds_a_proc_in_a_core_ensemble_namespace_only_where_it_exists' (2644) panicked at rust/tcl-cli/tests/cli.rs:2126:13:
+tcl8.6 string: proc ::tcl::string::helper {} {return 7}
+puts [::tcl::string::helper]
+
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std/src/panicking.rs:676:5
+   1: core::panicking::panic_fmt
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/panicking.rs:80:14
+   2: opt_folds_a_proc_in_a_core_ensemble_namespace_only_where_it_exists
+             at ./tests/cli.rs:2126:13
+   3: cli::opt_folds_a_proc_in_a_core_ensemble_namespace_only_where_it_exists::{closure#0}
+             at ./tests/cli.rs:2103:72
+   4: <cli::opt_folds_a_proc_in_a_core_ensemble_namespace_only_where_it_exists::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/ops/function.rs:250:5
+   5: <fn() -> core::result::Result<(), alloc::string::String> as core::ops::function::FnOnce<()>>::call_once
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/ops/function.rs:250:5
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+
+failures:
+    opt_folds_a_proc_in_a_core_ensemble_namespace_only_where_it_exists
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 103 filtered out; finished in 1.83s
+
+error: test failed, to rerun pass `-p tcl-cli --test cli`
