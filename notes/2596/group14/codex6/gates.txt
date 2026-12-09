@@ -1,0 +1,13 @@
+head 61cb840081
+red rc=101
+green rc=0
+== /home/user/tcl-lsp head 61cb840081
+tcl-lsp-core rc=0 passed 3713 failed 0
+tcl-lsp-server rc=0 passed 2499 failed 0
+rust-check rc=2
+prep-pr rc=0
+rust-check on 61cb8400 failed only on stale docs/generated/registry-axes.md (schema.rs lines shifted); regenerated in 24f03d6f
+head 24f03d6fc6
+rust-check rc=0
+
+[exited with code 0]

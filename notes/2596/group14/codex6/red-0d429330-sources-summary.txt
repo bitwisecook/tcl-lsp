@@ -1,0 +1,4 @@
+test tcloo_dispatch_references::constructor_head_through_an_argument_prepending_alias_constructs_nothing_2596 ... FAILED
+test tcloo_dispatch_references::constructor_heads_honour_import_order_2596 ... FAILED
+test tcloo_dispatch_references::consumer_objdefine_manufacturer_override_constructs_nothing_2596 ... FAILED
+test result: FAILED. 15 passed; 3 failed; 0 ignored; 0 measured; 1783 filtered out; finished in 21.68s
