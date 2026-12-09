@@ -570,10 +570,6 @@ pub(crate) struct LatticeDriver<'a> {
     /// Whether the run read the module's procedures, or would have read them
     /// had its caller held them ([`crate::sccp::SccpResult::reads_module`]).
     reads_module: Cell<bool>,
-    /// The document's command surface, when the caller reads under it: a
-    /// name the document declares for itself is not the builtin, at any
-    /// depth of a substitution ([`Self::trusted`]).
-    surface: Option<tcl_registry::model::DocumentCommandSurface<'a>>,
 }
 
 /// The lattice value of one member-wise evaluation: the constant `pick`
@@ -1339,7 +1335,6 @@ impl<'a> LatticeDriver<'a> {
             level: crate::sccp::ModuleLevel::Places,
             function: "::",
             reads_module: Cell::new(false),
-            surface: None,
         }
     }
 
@@ -2567,14 +2562,14 @@ impl<'a> LatticeDriver<'a> {
     /// the fact there is no evidence the name still denotes its registry
     /// command, and every route declines: a lattice that trusted every
     /// binding answered `3` for `[llength {a b c}]` where the module's own
-    /// `proc llength` returns 99 (#2164). A name the document declares for
-    /// itself, when the driver reads under its surface, is not the builtin.
+    /// `proc llength` returns 99 (#2164). A builtin the document declares
+    /// for itself is one of the module's own bindings
+    /// ([`crate::command_binding::ModuleCommandMutations::with_document_declarations`]).
     pub(crate) fn trusted(&self, head: &str) -> bool {
-        !self.surface.is_some_and(|surface| surface.declares(head))
-            && self.folds.is_some_and(|f| match f.trust {
-                FoldTrust::WholeModule => f.mutations.trusts(head),
-                FoldTrust::ObservedBindings => f.mutations.observed_binding_is_the_builtin(head),
-            })
+        self.folds.is_some_and(|f| match f.trust {
+            FoldTrust::WholeModule => f.mutations.trusts(head),
+            FoldTrust::ObservedBindings => f.mutations.observed_binding_is_the_builtin(head),
+        })
     }
 
     /// The first command binding a declared implementation's answer rests on
@@ -5077,11 +5072,11 @@ fn proven_substitution(
 /// under the module's observed command bindings
 /// ([`crate::sccp::FoldTrust::ObservedBindings`]) and the document's
 /// grammar. No procedure of the module runs and no registry `const_fold`
-/// callback, and a command the document declares for itself is not the
-/// builtin, so nothing that calls it, at any depth, is evaluated.
+/// callback, and a builtin the document declares for itself is not trusted
+/// (the unit's mutations hold it rebound), so nothing that calls it, at any
+/// depth, is evaluated.
 pub struct SubstitutionRoutes<'a> {
-    /// The driver every evaluation runs on, under one request's budget and
-    /// the document's command surface.
+    /// The driver every evaluation runs on, under one request's budget.
     driver: LatticeDriver<'a>,
 }
 
@@ -5109,7 +5104,6 @@ impl<'a> SubstitutionRoutes<'a> {
         Self {
             driver: LatticeDriver {
                 lexer_config: config,
-                surface: Some(surface),
                 ..LatticeDriver::detached(Some(folds), FoldPolicy::from_registry(registry))
             },
         }

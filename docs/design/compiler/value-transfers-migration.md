@@ -589,7 +589,11 @@ which also declines once any binding transition in the module is
 unbounded. Under either stance a route declines a head the module shadows,
 renames or aliases with `RebindingSuspected`, the typed `incr` node
 included, and a run with no trust fact in hand declines every route
-(#2164). The memoised editor path and a whole-module build take the same
+(#2164). A builtin the document declares for itself with a `# tcl-lsp:
+stub` counts as one the module shadows: the unit's command trust, and the
+analyser's whole-file trust, are built with it held rebound
+(`ModuleCommandMutations::with_document_declarations`), so every run,
+nested substitutions included, declines it (#2438). The memoised editor path and a whole-module build take the same
 stance under the same key: the interned `ValueTransferContext` in
 `rust/tcl-lsp-db/src/lib.rs` holds the command trust its
 `CommandTrustSnapshot` stands for, rebuilt once per module, and a fresh
