@@ -1,0 +1,22 @@
+error {unknown encoding "cp1252"} {TCL LOOKUP ENCODING cp1252}
+error {unknown encoding "cp1252"} {TCL LOOKUP ENCODING cp1252}
+error {unknown encoding "cp1252"} {TCL LOOKUP ENCODING cp1252}
+error {unknown encoding "cp1252"} {TCL LOOKUP ENCODING cp1252}
+error {unknown encoding "cp1252"} {TCL LOOKUP ENCODING cp1252}
+error {unknown encoding "ebcdic"} {TCL LOOKUP ENCODING ebcdic}
+error {unknown encoding "ebcdic"} {TCL LOOKUP ENCODING ebcdic}
+error {unknown encoding "symbol"} {TCL LOOKUP ENCODING symbol}
+error {unknown encoding "koi8-ru"} {TCL LOOKUP ENCODING koi8-ru}
+error {unknown encoding "macRoman"} {TCL LOOKUP ENCODING macRoman}
+error {unknown encoding "CP1252"} {TCL LOOKUP ENCODING CP1252}
+0
+0
+error {unknown encoding "cp1252"} {TCL LOOKUP ENCODING cp1252}
+error {unknown encoding "cp1255"} {TCL LOOKUP ENCODING cp1255}
+error {unknown encoding "cp1252"} {TCL LOOKUP ENCODING cp1252}
+error {unknown encoding "cp1252"} {TCL LOOKUP ENCODING cp1252}
+error {unknown encoding "cp1255"} {TCL LOOKUP ENCODING cp1255}
+error {unknown encoding "cp1252"} {TCL LOOKUP ENCODING cp1252}
+error {unknown encoding "cp1252"} {TCL LOOKUP ENCODING cp1252}
+error {unknown encoding "cp1255"} {TCL LOOKUP ENCODING cp1255}
+error {unknown encoding "cp1252"} {TCL LOOKUP ENCODING cp1252}

@@ -1,0 +1,30 @@
+while.tcl 8.4 dialect=tcl8.4 DIFF orig=('\n', '', 0) opt=('', 'TIMEOUT', 'timeout') codes=['O100', 'O129'] optexit=0
+while.tcl 8.5 dialect=tcl8.5 DIFF orig=('\n', '', 0) opt=('', 'TIMEOUT', 'timeout') codes=['O100', 'O129'] optexit=0
+while.tcl 8.6 dialect=tcl8.6 DIFF orig=('\n', '', 0) opt=('', 'TIMEOUT', 'timeout') codes=['O100', 'O129'] optexit=0
+while.tcl 9.0 dialect=tcl9.0 DIFF orig=('\n', '', 0) opt=('', 'TIMEOUT', 'timeout') codes=['O100', 'O129'] optexit=0
+while.tcl 9.1 dialect=tcl9.1 DIFF orig=('\n', '', 0) opt=('', 'TIMEOUT', 'timeout') codes=['O100', 'O129'] optexit=0
+for.tcl 8.4 dialect=tcl8.4 DIFF orig=('\n', '', 0) opt=('', 'TIMEOUT', 'timeout') codes=['O100', 'O129'] optexit=0
+for.tcl 8.5 dialect=tcl8.5 DIFF orig=('\n', '', 0) opt=('', 'TIMEOUT', 'timeout') codes=['O100', 'O129'] optexit=0
+for.tcl 8.6 dialect=tcl8.6 DIFF orig=('\n', '', 0) opt=('', 'TIMEOUT', 'timeout') codes=['O100', 'O129'] optexit=0
+for.tcl 9.0 dialect=tcl9.0 DIFF orig=('\n', '', 0) opt=('', 'TIMEOUT', 'timeout') codes=['O100', 'O129'] optexit=0
+for.tcl 9.1 dialect=tcl9.1 DIFF orig=('\n', '', 0) opt=('', 'TIMEOUT', 'timeout') codes=['O100', 'O129'] optexit=0
+forinit.tcl 8.4 dialect=tcl8.4 DIFF orig=('\n', '', 0) opt=('1 2 3\n', '', 0) codes=['O100'] optexit=0
+forinit.tcl 8.5 dialect=tcl8.5 DIFF orig=('\n', '', 0) opt=('1 2 3\n', '', 0) codes=['O100'] optexit=0
+forinit.tcl 8.6 dialect=tcl8.6 DIFF orig=('\n', '', 0) opt=('1 2 3\n', '', 0) codes=['O100'] optexit=0
+forinit.tcl 9.0 dialect=tcl9.0 DIFF orig=('\n', '', 0) opt=('1 2 3\n', '', 0) codes=['O100'] optexit=0
+forinit.tcl 9.1 dialect=tcl9.1 DIFF orig=('\n', '', 0) opt=('1 2 3\n', '', 0) codes=['O100'] optexit=0
+kept.tcl 8.4 dialect=tcl8.4 MATCH orig=('kept\n', '', 0) opt=('kept\n', '', 0) codes=['O100'] optexit=0
+kept.tcl 8.5 dialect=tcl8.5 MATCH orig=('kept\n', '', 0) opt=('kept\n', '', 0) codes=['O100'] optexit=0
+kept.tcl 8.6 dialect=tcl8.6 MATCH orig=('kept\n', '', 0) opt=('kept\n', '', 0) codes=['O100'] optexit=0
+kept.tcl 9.0 dialect=tcl9.0 MATCH orig=('kept\n', '', 0) opt=('kept\n', '', 0) codes=['O100'] optexit=0
+kept.tcl 9.1 dialect=tcl9.1 MATCH orig=('kept\n', '', 0) opt=('kept\n', '', 0) codes=['O100'] optexit=0
+w1.tcl 8.4 dialect=tcl8.4 MATCH orig=('', 'can\'t read "x": no such variable', 1) opt=('', 'can\'t read "x": no such variable', 1) codes=['O129'] optexit=0
+w1.tcl 8.5 dialect=tcl8.5 MATCH orig=('', 'can\'t read "x": no such variable', 1) opt=('', 'can\'t read "x": no such variable', 1) codes=['O129'] optexit=0
+w1.tcl 8.6 dialect=tcl8.6 MATCH orig=('', 'can\'t read "x": no such variable', 1) opt=('', 'can\'t read "x": no such variable', 1) codes=['O129'] optexit=0
+w1.tcl 9.0 dialect=tcl9.0 MATCH orig=('', 'can\'t read "x": no such variable', 1) opt=('', 'can\'t read "x": no such variable', 1) codes=['O129'] optexit=0
+w1.tcl 9.1 dialect=tcl9.1 MATCH orig=('', 'can\'t read "x": no such variable', 1) opt=('', 'can\'t read "x": no such variable', 1) codes=['O129'] optexit=0
+w2.tcl 8.4 dialect=tcl8.4 DIFF orig=('1\n1\n', '', 0) opt=('', 'TIMEOUT', 'timeout') codes=['O129'] optexit=0
+w2.tcl 8.5 dialect=tcl8.5 DIFF orig=('1\n1\n', '', 0) opt=('', 'TIMEOUT', 'timeout') codes=['O129'] optexit=0
+w2.tcl 8.6 dialect=tcl8.6 DIFF orig=('1\n1\n', '', 0) opt=('', 'TIMEOUT', 'timeout') codes=['O129'] optexit=0
+w2.tcl 9.0 dialect=tcl9.0 DIFF orig=('1\n1\n', '', 0) opt=('', 'TIMEOUT', 'timeout') codes=['O129'] optexit=0
+w2.tcl 9.1 dialect=tcl9.1 DIFF orig=('1\n1\n', '', 0) opt=('', 'TIMEOUT', 'timeout') codes=['O129'] optexit=0
