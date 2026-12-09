@@ -408,6 +408,13 @@ fn shift_span(span: Span, delta: u32) -> Span {
 pub struct Analyser {
     pub(super) capture_event_substitutions: bool,
     pub(super) original_event_bodies: Vec<tcl_lexer::Span>,
+    /// Set once the run's substitution capture is withdrawn (an iRules
+    /// runtime eval, an unknown binding in an unfinished event): nothing
+    /// further is captured for the rest of the run.
+    pub(super) event_capture_revoked: bool,
+    /// The written head of the root command being walked, when that command
+    /// is part of the original, unrecovered stream and capture is on.
+    pub(super) completion_root_head: Option<tcl_lexer::Span>,
     pub(super) event_control_owner: Option<tcl_lexer::Span>,
     pub(super) event_control_body: Option<(tcl_lexer::Span, Arc<[tcl_lexer::Span]>)>,
     /// Public accumulator returned by [`Analyser::analyse`].
@@ -1726,6 +1733,8 @@ impl Analyser {
             result: AnalysisResult::default(),
             capture_event_substitutions: false,
             original_event_bodies: Vec::new(),
+            event_capture_revoked: false,
+            completion_root_head: None,
             event_control_owner: None,
             event_control_body: None,
             current_scope_path: Vec::new(),
@@ -2579,6 +2588,19 @@ impl Analyser {
             // clears it on the next command.
             self.last_comment = cmd.preceding_comment.clone().unwrap_or_default();
             let base_path = self.seed_scope_path.clone();
+            // Scan-to-next recovery marks the original tail partial and
+            // appends new segments. Only the unchanged prefix is eligible.
+            let written_root = capture_root_substitutions
+                && !self.event_capture_revoked
+                && cmd_idx < original_command_count
+                && &cmd == cmd_ref;
+            // A written root head may own the bodies its registry traits
+            // declare: control-flow bodies through `event_control_owner`, a
+            // procedure body through the definer hook.
+            self.completion_root_head = written_root
+                .then(|| super::scope::written_control_head(&self.source, &cmd))
+                .flatten();
+            self.event_control_owner = self.completion_root_head;
             self.process_command(
                 &cmd.texts,
                 &cmd.argv,
@@ -2587,11 +2609,9 @@ impl Analyser {
                 &cmd.word_fragments,
                 &base_path,
             );
+            self.completion_root_head = None;
+            self.event_control_owner = None;
             self.emit_w216_brace_then_paren(&cmd);
-            // Scan-to-next recovery marks the original tail partial and
-            // appends new segments. Only the unchanged prefix is eligible.
-            let written_root =
-                capture_root_substitutions && cmd_idx < original_command_count && &cmd == cmd_ref;
             self.record_arg_var_reads_with_event_capture(
                 &cmd,
                 &base_path,
@@ -3613,6 +3633,7 @@ impl Analyser {
     pub(super) fn clear_run_state(&mut self) {
         self.irule_event_handlers.take();
         self.original_event_bodies.clear();
+        self.event_capture_revoked = false;
         self.registry = None;
         self.possible_interp_creates.clear();
         self.context = None;
