@@ -1734,6 +1734,78 @@ fn o103_summary_path_folds_a_computed_return() {
     assert!(summary.contains("return shape: const('foo')"), "{summary}");
 }
 
+/// A procedure whose callee reads a namespace variable by substitution is
+/// not pure, so O103 leaves `[main]`: the read fires the trace the script
+/// installed (#2332). tclsh 8.5 to 9.1 print `traced` then `ok` for both the
+/// original and the optimised program (8.4 has no `apply`).
+#[test]
+fn o103_keeps_a_call_whose_callee_reads_a_namespace_variable() {
+    let source = "set ::seen 0\nproc x {} {return $::seen}\n\
+        trace add variable ::seen read {apply {{args} {puts traced}}}\n\
+        proc main {} {set u [x]; return ok}\nputs [main]\n";
+    let tclshs = tclshs_from("8.5");
+    for series in RELEASES.into_iter().filter(|series| *series >= "8.5") {
+        let optimised = statements_of(&opt_under(source, series));
+        assert!(
+            optimised.contains("puts [main]"),
+            "tcl{series}: {optimised}"
+        );
+        for (_, tclsh) in tclshs.iter().filter(|(found, _)| *found == series) {
+            for text in [source, optimised.as_str()] {
+                assert_eq!(
+                    run_tclsh(tclsh, text),
+                    Some((true, "traced\nok\n".to_owned())),
+                    "tclsh{series}:\n{text}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn explore_counts_namespace_substitutions_as_reads() {
+    let source = r"
+namespace eval ::ns {}
+proc x {arg} {return $::seen}
+proc qualified {arg} {return $::ns::v}
+proc via_global {arg} {global seen; return $seen}
+proc via_variable {arg} {variable seen; return $seen}
+proc via_set {arg} {return [set ::seen]}
+proc caller {arg} {return [x $arg]}
+proc local {seen} {return $seen}
+proc literal {arg} {return {$::seen}}
+";
+    let output = run_tcl(&[
+        "explore",
+        "--source",
+        source,
+        "--show",
+        "interproc",
+        "--json",
+    ]);
+    let result: serde_json::Value = serde_json::from_str(&output).expect("explorer JSON");
+    let summaries = result["interprocedural"]
+        .as_array()
+        .expect("procedure summaries");
+    for (name, pure) in [
+        ("::x", false),
+        ("::qualified", false),
+        ("::via_global", false),
+        ("::via_variable", false),
+        ("::via_set", false),
+        ("::caller", false),
+        ("::local", true),
+        ("::literal", true),
+    ] {
+        let summary = summaries
+            .iter()
+            .find(|row| row["name"] == name)
+            .expect(name);
+        assert_eq!(summary["pure"].as_bool(), Some(pure), "{summary}");
+        assert_eq!(summary["writesGlobal"].as_bool(), Some(false), "{summary}");
+    }
+}
+
 /// `tcl explore --show sccp` prints what `bump n` leaves in `::p`'s `n` as
 /// `const(2)`, the call applying `bump`'s summary.
 #[test]
