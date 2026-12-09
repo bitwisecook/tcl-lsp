@@ -1460,8 +1460,8 @@
     "note": "Exact and six struct::set and struct::list controls match pinned Tcl/tcllib 2.0 on Tcl 8.5–9.1. Merged #2567 places variable write roles in the tcllib registry. Closed completed and labels checked."
   },
   "2451": {
-    "status": "fixing",
-    "note": "Statement form narrows W102 for a proven switch, while assignment and return substitution forms stay unnarrowed in fresh CLI/LSP. Pinned Tcl validates the distinct substitution flags. Reopened. 2026-12-08: claimed for group 10 (notes/handoff/2026-12-08-parallel-groups-2.md, loops, CFG and value/type diagnostics). Owner: group 10 agent (session_017u5g3Jg3KYPEPDptkwNyZs). Group 10: claimed; queued. Group 10 research (notes/2451): reproduced on rust 79857da2 for set/return/puts/if hosts; template_plans_in plans only statement-level calls though SSA already reads the proven switch at the host. Group 10: fix drafted on claude/group10-2451 (template plans for lifted subst calls and terminators); build and red/green pending."
+    "status": "in review",
+    "note": "Statement form narrows W102 for a proven switch, while assignment and return substitution forms stay unnarrowed in fresh CLI/LSP. Pinned Tcl validates the distinct substitution flags. Reopened. 2026-12-08: claimed for group 10 (notes/handoff/2026-12-08-parallel-groups-2.md, loops, CFG and value/type diagnostics). Owner: group 10 agent (session_017u5g3Jg3KYPEPDptkwNyZs). Group 10: claimed; queued. Group 10 research (notes/2451): reproduced on rust 79857da2 for set/return/puts/if hosts; template_plans_in plans only statement-level calls though SSA already reads the proven switch at the host. Group 10: fix drafted on claude/group10-2451 (template plans for lifted subst calls and terminators); build and red/green pending. PR #2865 (b9ddda42): template plans for subst in command substitutions, return values and conditions; red/green CLI+LSP, suites, gates in notes/2451."
   },
   "2452": {
     "status": "PR open",

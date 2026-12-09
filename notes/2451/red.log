@@ -1,0 +1,51 @@
+== red on 0a0a3d4e1b with HEAD~1: rust/tcl-compiler/src/value_transfer.rs rust/tcl-compiler/src/sccp.rs
+red test exit 101
+test diag_reads_a_proven_subst_switch_in_a_command_substitution ... FAILED
+thread 'diag_reads_a_proven_subst_switch_in_a_command_substitution' (16045) panicked at rust/tcl-cli/tests/cli.rs:1409:9:
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 96 filtered out; finished in 1.68s
+== red probe /home/user/tracker/notes/2451/i2451.tcl
+binary   /home/user/tcl-lsp/target/debug/tcl  mtime 2026-12-09T02:36:57Z  fresh (newest source rust/tcl-compiler/src/sccp.rs 2026-12-09T02:35:11Z)
+run      /home/user/tcl-lsp/target/debug/tcl diag --json --dialect tcl8.6 --show-suppressed /home/user/tracker/notes/2451/i2451.tcl  -> exit 1
+positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units
+FILE                                     DIALECT  LINE1:COL1  LINE0:COL0  SEVERITY  CODE           MESSAGE
+/home/user/tracker/notes/2451/i2451.tcl  tcl8.6   1:47        0:46        warning   W102           subst with a variable argument enables code injection: any [cmd] in the string will be evaluated. Add -nocommands to limit substitution scope, or use [format] / [string map] for safe templating.
+/home/user/tracker/notes/2451/i2451.tcl  tcl8.6   2:54        1:53        warning   W102           subst with a variable argument enables code injection: any [cmd] and $var in the string will be evaluated. Use [format] / [string map] for safe templating.
+/home/user/tracker/notes/2451/i2451.tcl  tcl8.6   3:55        2:54        warning   W102           subst with a variable argument enables code injection: any [cmd] and $var in the string will be evaluated. Use [format] / [string map] for safe templating.
+/home/user/tracker/notes/2451/i2451.tcl  tcl8.6   4:53        3:52        warning   W102           subst with a variable argument enables code injection: any [cmd] and $var in the string will be evaluated. Use [format] / [string map] for safe templating.
+/home/user/tracker/notes/2451/i2451.tcl  tcl8.6   5:42        4:41        warning   W102           subst with a variable argument enables code injection: any [cmd] in the string will be evaluated. Add -nocommands to limit substitution scope, or use [format] / [string map] for safe templating.
+/home/user/tracker/notes/2451/i2451.tcl  tcl8.6   6:38        5:37        warning   W102           subst with a variable argument enables code injection: any [cmd] and $var in the string will be evaluated. Use [format] / [string map] for safe templating.
+/home/user/tracker/notes/2451/i2451.tcl  tcl8.6   -           -           -         optimiser(27)  [suppressed: optimiser-off] optimiser not run on this surface
+FILE                                     DIALECT  RUN_EXIT  DIAGNOSTICS  SUPPRESSED  SHOWN
+/home/user/tracker/notes/2451/i2451.tcl  tcl8.6   1         6            1           7
+(each count is from parsed JSON with the input present in the output; 0 is a real zero)
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-09T02:36:57Z  fresh (newest source rust/tcl-compiler/src/sccp.rs 2026-12-09T02:35:11Z)
+root     /home/user/tracker/notes/2451
+file     i2451.tcl  (positionEncoding utf-16)
+6 diagnostic(s) (settled publishDiagnostics)
+FILE       LINE1:COL1  LINE0:COL0  SEVERITY  CODE  MESSAGE
+i2451.tcl  1:47        0:46        warning   W102  subst with a variable argument enables code injection: any [cmd] in the string will be evaluated. Add -nocommands to limit substitution scope, or use [format] / [string map] for safe templating.
+i2451.tcl  2:54        1:53        warning   W102  subst with a variable argument enables code injection: any [cmd] and $var in the string will be evaluated. Use [format] / [string map] for safe templating.
+i2451.tcl  3:55        2:54        warning   W102  subst with a variable argument enables code injection: any [cmd] and $var in the string will be evaluated. Use [format] / [string map] for safe templating.
+i2451.tcl  4:53        3:52        warning   W102  subst with a variable argument enables code injection: any [cmd] and $var in the string will be evaluated. Use [format] / [string map] for safe templating.
+i2451.tcl  5:42        4:41        warning   W102  subst with a variable argument enables code injection: any [cmd] in the string will be evaluated. Add -nocommands to limit substitution scope, or use [format] / [string map] for safe templating.
+i2451.tcl  6:38        5:37        warning   W102  subst with a variable argument enables code injection: any [cmd] and $var in the string will be evaluated. Use [format] / [string map] for safe templating.
+== red probe /home/user/tracker/notes/2451/i2451_more.tcl
+binary   /home/user/tcl-lsp/target/debug/tcl  mtime 2026-12-09T02:36:57Z  fresh (newest source rust/tcl-compiler/src/sccp.rs 2026-12-09T02:35:11Z)
+run      /home/user/tcl-lsp/target/debug/tcl diag --json --dialect tcl8.6 --show-suppressed /home/user/tracker/notes/2451/i2451_more.tcl  -> exit 1
+positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units
+FILE                                          DIALECT  LINE1:COL1  LINE0:COL0  SEVERITY  CODE           MESSAGE
+/home/user/tracker/notes/2451/i2451_more.tcl  tcl8.6   1:52        0:51        warning   W102           subst with a variable argument enables code injection: any [cmd] and $var in the string will be evaluated. Use [format] / [string map] for safe templating.
+/home/user/tracker/notes/2451/i2451_more.tcl  tcl8.6   2:69        1:68        warning   W102           subst with a variable argument enables code injection: any [cmd] and $var in the string will be evaluated. Use [format] / [string map] for safe templating.
+/home/user/tracker/notes/2451/i2451_more.tcl  tcl8.6   -           -           -         optimiser(27)  [suppressed: optimiser-off] optimiser not run on this surface
+FILE                                          DIALECT  RUN_EXIT  DIAGNOSTICS  SUPPRESSED  SHOWN
+/home/user/tracker/notes/2451/i2451_more.tcl  tcl8.6   1         2            1           3
+(each count is from parsed JSON with the input present in the output; 0 is a real zero)
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-09T02:36:57Z  fresh (newest source rust/tcl-compiler/src/sccp.rs 2026-12-09T02:35:11Z)
+root     /home/user/tracker/notes/2451
+file     i2451_more.tcl  (positionEncoding utf-16)
+2 diagnostic(s) (settled publishDiagnostics)
+FILE            LINE1:COL1  LINE0:COL0  SEVERITY  CODE  MESSAGE
+i2451_more.tcl  1:52        0:51        warning   W102  subst with a variable argument enables code injection: any [cmd] and $var in the string will be evaluated. Use [format] / [string map] for safe templating.
+i2451_more.tcl  2:69        1:68        warning   W102  subst with a variable argument enables code injection: any [cmd] and $var in the string will be evaluated. Use [format] / [string map] for safe templating.
+Updated 2 paths from the index
+restored: 0 changed

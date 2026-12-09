@@ -31,3 +31,20 @@ statement-level call. `settled_statements` keeps a span's plan only when every b
 (including a `[set o -nocommands][subst $o …]` negative), `w102_narrows_a_proven_switch_in_a_command_substitution`,
 CLI `diag_reads_a_proven_subst_switch_in_a_command_substitution` (tcl8.4–tcl9.1, rows 1:47 … 6:38). Docs: migration row and
 pass-fact ownership matrix.
+
+## Validation (branch head b9ddda42 on rust cbf5aa4a)
+
+- Red first (rust's `value_transfer.rs` + `sccp.rs` on the head): `cargo test -p tcl-cli --test cli
+  diag_reads_a_proven_subst_switch_in_a_command_substitution` exit 101, tcl8.4 left
+  `[(1,47,true),(2,54,false),(3,55,false),(4,53,false),(5,42,true),(6,38,false)]` (`red-test.log`); fresh CLI
+  (`--dialect tcl8.6`) and settled LSP: unnarrowed `[cmd] and $var` W102 at 2:54, 3:55, 4:53 (`i2451.tcl`) and 1:52,
+  2:69 (`i2451_more.tcl`) (`red-probes.log`).
+- Green: test passes (`green-test.log`); both surfaces narrow every proven form to `[cmd]` + `-nocommands`, 6:38
+  (parameter switch) keeps every kind (`green-probes.log`).
+- tclsh 8.4.20–9.1.0: `oracle.log` (statement, assigned, return) and `oracle_more.log` (argument, condition, nested
+  `string length`, and `[set o -nocommands][subst $o $t]` → `-nocommands[cmd] VAR`).
+- `cargo test -p tcl-compiler` exit 0 (10529 passed, 6m25s); `cargo test -p tcl-cli` exit 0 (352 passed, 12m34s).
+- First `make rust-check` failed on `cargo fmt` only (cli.rs, value_transfer.rs); after `cargo fmt --all` and amend,
+  `make rust-check` exit 0 (6m06s), `make prep-pr` exit 0 (3m18s), clean tree.
+
+PR [bitwisecook/tcl-lsp#2865](https://github.com/bitwisecook/tcl-lsp/pull/2865).
