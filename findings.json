@@ -1556,5 +1556,11 @@
     "title": "A namespace-variable rename issued before the workspace index holds the declaring document edits only part of the program: the declaration is neither renamed nor checked for hazards",
     "evidence": "Found by group 7 (2026-12-09) while validating #2259. Workspace notes/2259/g7/repros/decl-upvar0 (a.tcl declares `::mypkg::version` and holds `proc p {v} { upvar #0 $v local; ... }`; b.tcl `puts $::mypkg::version`). tcl_probe.py lsp rename from b.tcl with --also-open a.tcl, tcl-lsp-server from rust c15ee09e0: 5/6 runs return 2 locations (a.tcl declaration + b.tcl read), 1/6 returns 1 location (b.tcl only), which leaves the program reading a variable that no longer exists. The candidate set comes from the workspace index (variable_definitions_qualified, variable_refs_of, documents_in_namespace, documents_aliasing_variable), so a request that lands before a.tcl is indexed never visits it. On the #2259 fix the same race explains 1 allowed run in 36 for a case that must refuse. `--settle` is diagnostics-only in tcl_probe, so rename probes cannot wait for the index. Not filed yet.",
     "owner": "group 7 agent"
+  },
+  {
+    "key": "C195",
+    "status": "reproduced",
+    "title": "The per-unit lattice folds a builtin the document stubs for itself: under `# tcl-lsp: stub split {args}`, `set l [split a,b,c ,]; lindex $l 9` draws W230 from a value the stubbed command never proved",
+    "evidence": "Found by group 10 (2026-12-09) answering Codex's P2 on PR #2883 (#2438). tcl diag --show-suppressed on notes/2438/w2438_stub.tcl, binary built from claude/group10-2437 (rust c15ee09e + #2437): W116 at 2:1 (stub shadows built-in) and W230 at 7:11 for `lindex $l 9` after `set l [split a,b,c ,]`. The driver's binding check (`LatticeDriver::trusted`) asks only the module's command mutations, and a stub is not one. #2883 makes SubstitutionRoutes (the proven-word reading of a whole-word substitution) refuse declared names at any depth; the CU lattice itself, and so every variable read W230/W232/O-codes take from it, still folds them. Owner: the shared lattice's trust fact (sccp BuiltinFoldInputs / ModuleCommandMutations), not group 10."
   }
 ]
