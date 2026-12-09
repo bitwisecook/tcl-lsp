@@ -1,0 +1,4 @@
+test discovery::tests::a_configured_entry_naming_a_linked_pack_is_the_same_pack ... FAILED
+thread 'discovery::tests::a_configured_entry_naming_a_linked_pack_is_the_same_pack' (18517) panicked at rust/tcl-spectcl/src/discovery.rs:1371:9:
+assertion `left == right` failed: one file, one pack: [
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 251 filtered out; finished in 0.09s

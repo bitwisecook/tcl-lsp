@@ -47,3 +47,16 @@ captures, result rebuilt from units), 8.5 string reverse.
 - 8.6 untyped `string match` subject reads scalars in tclsh; engines read units.
 - `info`/`namespace` name patterns still glob by scalars on 8.4/8.5.
 - C58, C22, C64, C66, C67 unchanged.
+- tclvm does not compile `string is CLASS` nested in another command's words
+  (`list [string is alpha $g]` → `invokeStk1 4`), nor `string is CLASS -strict`
+  at all; tclsh 8.6.18/9.0.5 compile both to `strclass` (the strict form as
+  `dup; strclass; jumpTrue1; pop; push 0; jump1; push ""; strneq`). Under 8.6
+  a supplementary character then reads as the command's `ch & 0xFFFF` class
+  rather than the compiled per-unit class (`list [string is alnum "${g}x"]
+  [string is print $g] [string is alpha -strict $g]` in a proc: tclsh `0 0 0`,
+  tclvm `1 1 1`). Codegen gap, not fixed here; the tclvm witness uses `set x
+  [string is ...]`, which both compile. `tcl dis --dialect tcl8.6` vs
+  `::tcl::unsupported::disassemble proc`, 2026-12-09.
+- `regexp_indexed_patterns_do_not_reuse_scalar_patterns_from_the_cache` seeded
+  its scalar entry from 8.4 `regsub`, which now compiles by units; it seeds
+  from 9.0 `regsub` instead (same cache target).
