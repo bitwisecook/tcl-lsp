@@ -1529,5 +1529,11 @@
     "title": "runtime/rust: an upvar to an array element neither creates a missing array nor refuses writes after the array is unset",
     "evidence": "Found by group 11 (2026-12-09) while fixing the Codex P2 on PR #2800 (notes/2311/group11/review-elem/elem-hold.tcl). (1) `upvar #0 ::x::d(k) dl` with no ::x::d: C creates the array, so `namespace eval ::x {set d(k)}` fails `can't read \"d(k)\": no such element in array` on 8.4.20-9.1.0; run_script on rust c15ee09e0a gives `0 global` on 8.x and `no such variable` on 9.x, and after #2800 `no such variable` on all releases (namespace which now matches C). (2) `upvar #0 ::x::e(k) el; unset ::x::e; set el again`: C refuses `can't set \"el\": upvar refers to element in deleted array` on all five releases; run_script writes `again` and re-creates ::x::e. Separately, C tclsh 9.0.5 and 9.1.0 segfault reading an element alias after its whole array is unset (`set link`), so probes avoid that read.",
     "owner": "group 11 agent"
+  },
+  {
+    "key": "C191",
+    "status": "reproduced",
+    "title": "cargo test -p tcl-spectcl --lib fails evaluated_rows_replay_templated_packs_and_respect_trust deterministically: pack-loading tests outside REDIRECT_LOCK write into the redirected cache dir",
+    "evidence": "Found by group 10 (2026-12-09) while validating #2437. On rust c15ee09e (and the #2437 branch) `cargo test -p tcl-spectcl --lib` fails cache::tests::evaluated_rows_replay_templated_packs_and_respect_trust at cache.rs:1200 (`assert!(cache_dir.entries().is_empty())`) 3/3 and 2/2 runs; the test passes alone. The redirect is process-global and only tests in cache.rs, pack.rs, hooks.rs, bundled.rs and install.rs take crate::cache::REDIRECT_LOCK; loader/export/golden tests that evaluate packs do not, so a parallel load writes a .pack entry into the test's redirected directory. CI runs tests under cargo nextest (one process per test), which hides it. Not filed yet."
   }
 ]

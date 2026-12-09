@@ -1,0 +1,74 @@
+== red on eaf9dac23f with HEAD~1: rust/tcl-cmd-core/src/list.rs rust/tcl-registry/src/commands/tcl/concat_.rs rust/tcl-registry/src/commands/tcl/join_.rs rust/tcl-registry/src/commands/tcl/lrange.rs rust/tcl-registry/src/commands/tcl/lrepeat.rs rust/tcl-registry/src/commands/tcl/lreverse.rs rust/tcl-registry/src/value_transfer/builtins.rs rust/tcl-registry/src/value_transfer/const_ops.rs rust/tcl-registry/src/value_transfer/declared.rs rust/tcl-registry/src/value_transfer/route.rs rust/tcl-spectcl/src/catalogue.rs
+red test exit 101
+test diag_counts_the_list_a_builder_returns ... FAILED
+test diag_reads_an_empty_lrepeat_only_where_the_release_returns_it ... FAILED
+thread 'diag_counts_the_list_a_builder_returns' (31034) panicked at rust/tcl-cli/tests/value_transfers_cli.rs:904:13:
+thread 'diag_reads_an_empty_lrepeat_only_where_the_release_returns_it' (31035) panicked at rust/tcl-cli/tests/value_transfers_cli.rs:938:9:
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 46 filtered out; finished in 3.21s
+== red probe /home/user/tracker/notes/2437/w2437.tcl
+binary   /home/user/tcl-lsp/target/debug/tcl  mtime 2026-12-09T04:10:20Z  fresh (newest source rust/tcl-spectcl/src/catalogue.rs 2026-12-09T04:07:52Z)
+run      /home/user/tcl-lsp/target/debug/tcl diag --json --dialect tcl8.6 --show-suppressed /home/user/tracker/notes/2437/w2437.tcl  -> exit 0
+positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units
+FILE                                     DIALECT  LINE1:COL1  LINE0:COL0  SEVERITY  CODE           MESSAGE
+/home/user/tracker/notes/2437/w2437.tcl  tcl8.6   -           -           -         optimiser(27)  [suppressed: optimiser-off] optimiser not run on this surface
+FILE                                     DIALECT  RUN_EXIT  DIAGNOSTICS  SUPPRESSED  SHOWN
+/home/user/tracker/notes/2437/w2437.tcl  tcl8.6   0         0            1           1
+(each count is from parsed JSON with the input present in the output; 0 is a real zero)
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-09T04:10:20Z  fresh (newest source rust/tcl-spectcl/src/catalogue.rs 2026-12-09T04:07:52Z)
+root     /home/user/tracker/notes/2437
+file     w2437.tcl  (positionEncoding utf-16)
+0 diagnostic(s) (settled publishDiagnostics)
+== red probe /home/user/tracker/notes/2437/w2437_concat.tcl
+binary   /home/user/tcl-lsp/target/debug/tcl  mtime 2026-12-09T04:10:20Z  fresh (newest source rust/tcl-spectcl/src/catalogue.rs 2026-12-09T04:07:52Z)
+run      /home/user/tcl-lsp/target/debug/tcl diag --json --dialect tcl8.6 --show-suppressed /home/user/tracker/notes/2437/w2437_concat.tcl  -> exit 0
+positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units
+FILE                                            DIALECT  LINE1:COL1  LINE0:COL0  SEVERITY  CODE           MESSAGE
+/home/user/tracker/notes/2437/w2437_concat.tcl  tcl8.6   -           -           -         optimiser(27)  [suppressed: optimiser-off] optimiser not run on this surface
+FILE                                            DIALECT  RUN_EXIT  DIAGNOSTICS  SUPPRESSED  SHOWN
+/home/user/tracker/notes/2437/w2437_concat.tcl  tcl8.6   0         0            1           1
+(each count is from parsed JSON with the input present in the output; 0 is a real zero)
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-09T04:10:20Z  fresh (newest source rust/tcl-spectcl/src/catalogue.rs 2026-12-09T04:07:52Z)
+root     /home/user/tracker/notes/2437
+file     w2437_concat.tcl  (positionEncoding utf-16)
+0 diagnostic(s) (settled publishDiagnostics)
+== red probe /home/user/tracker/notes/2437/w2437_join.tcl
+binary   /home/user/tcl-lsp/target/debug/tcl  mtime 2026-12-09T04:10:20Z  fresh (newest source rust/tcl-spectcl/src/catalogue.rs 2026-12-09T04:07:52Z)
+run      /home/user/tcl-lsp/target/debug/tcl diag --json --dialect tcl8.6 --show-suppressed /home/user/tracker/notes/2437/w2437_join.tcl  -> exit 0
+positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units
+FILE                                          DIALECT  LINE1:COL1  LINE0:COL0  SEVERITY  CODE           MESSAGE
+/home/user/tracker/notes/2437/w2437_join.tcl  tcl8.6   -           -           -         optimiser(27)  [suppressed: optimiser-off] optimiser not run on this surface
+FILE                                          DIALECT  RUN_EXIT  DIAGNOSTICS  SUPPRESSED  SHOWN
+/home/user/tracker/notes/2437/w2437_join.tcl  tcl8.6   0         0            1           1
+(each count is from parsed JSON with the input present in the output; 0 is a real zero)
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-09T04:10:20Z  fresh (newest source rust/tcl-spectcl/src/catalogue.rs 2026-12-09T04:07:52Z)
+root     /home/user/tracker/notes/2437
+file     w2437_join.tcl  (positionEncoding utf-16)
+0 diagnostic(s) (settled publishDiagnostics)
+== red probe /home/user/tracker/notes/2437/w2437_lrepeat.tcl
+binary   /home/user/tcl-lsp/target/debug/tcl  mtime 2026-12-09T04:10:20Z  fresh (newest source rust/tcl-spectcl/src/catalogue.rs 2026-12-09T04:07:52Z)
+run      /home/user/tcl-lsp/target/debug/tcl diag --json --dialect tcl8.6 --show-suppressed /home/user/tracker/notes/2437/w2437_lrepeat.tcl  -> exit 0
+positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units
+FILE                                             DIALECT  LINE1:COL1  LINE0:COL0  SEVERITY  CODE           MESSAGE
+/home/user/tracker/notes/2437/w2437_lrepeat.tcl  tcl8.6   -           -           -         optimiser(27)  [suppressed: optimiser-off] optimiser not run on this surface
+FILE                                             DIALECT  RUN_EXIT  DIAGNOSTICS  SUPPRESSED  SHOWN
+/home/user/tracker/notes/2437/w2437_lrepeat.tcl  tcl8.6   0         0            1           1
+(each count is from parsed JSON with the input present in the output; 0 is a real zero)
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-09T04:10:20Z  fresh (newest source rust/tcl-spectcl/src/catalogue.rs 2026-12-09T04:07:52Z)
+root     /home/user/tracker/notes/2437
+file     w2437_lrepeat.tcl  (positionEncoding utf-16)
+0 diagnostic(s) (settled publishDiagnostics)
+== red probe /home/user/tracker/notes/2437/w2437_lreverse.tcl
+binary   /home/user/tcl-lsp/target/debug/tcl  mtime 2026-12-09T04:10:20Z  fresh (newest source rust/tcl-spectcl/src/catalogue.rs 2026-12-09T04:07:52Z)
+run      /home/user/tcl-lsp/target/debug/tcl diag --json --dialect tcl8.6 --show-suppressed /home/user/tracker/notes/2437/w2437_lreverse.tcl  -> exit 0
+positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units
+FILE                                              DIALECT  LINE1:COL1  LINE0:COL0  SEVERITY  CODE           MESSAGE
+/home/user/tracker/notes/2437/w2437_lreverse.tcl  tcl8.6   -           -           -         optimiser(27)  [suppressed: optimiser-off] optimiser not run on this surface
+FILE                                              DIALECT  RUN_EXIT  DIAGNOSTICS  SUPPRESSED  SHOWN
+/home/user/tracker/notes/2437/w2437_lreverse.tcl  tcl8.6   0         0            1           1
+(each count is from parsed JSON with the input present in the output; 0 is a real zero)
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-09T04:10:20Z  fresh (newest source rust/tcl-spectcl/src/catalogue.rs 2026-12-09T04:07:52Z)
+root     /home/user/tracker/notes/2437
+file     w2437_lreverse.tcl  (positionEncoding utf-16)
+0 diagnostic(s) (settled publishDiagnostics)
+Updated 11 paths from the index
+restored: 0 changed
