@@ -1,0 +1,28 @@
+head 24f03d6fc6
+red e2e rc=101
+red unit rc=101
+ 4 files changed, 111 insertions(+), 16 deletions(-)
+green e2e rc=0
+green unit rc=0
+red-e2e: test tcloo_dispatch_references::class_side_manufacturer_overrides_construct_nothing_2596 ... FAILED
+red-e2e: test tcloo_dispatch_references::consumer_metaclass_mixin_or_filter_constructs_nothing_2596 ... FAILED
+red-e2e: test result: FAILED. 17 passed; 2 failed; 0 ignored; 0 measured; 1783 filtered out; finished in 24.96s
+red-e2e: error: test failed, to rerun pass `-p tcl-lsp-server --test e2e`
+red-unit: test workspace_index::tests::classes_answering_manufacturers_matches_the_per_class_query ... FAILED
+red-unit: test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2376 filtered out; finished in 0.37s
+red-unit: error: test failed, to rerun pass `-p tcl-lsp-core --lib`
+green-e2e: test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 1783 filtered out; finished in 26.17s
+green-unit: test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2376 filtered out; finished in 0.29s
+== /home/user/tcl-lsp head 24f03d6fc6
+tcl-compiler rc=0 passed 10528 failed 0
+tcl-lsp-core rc=0 passed 3713 failed 0
+tcl-lsp-server rc=0 passed 2500 failed 0
+rust-check rc=2
+prep-pr rc=0
+/dev/vda        252G   52G   18G  76% /
+ALL DONE
+rust-check on the first run stopped at a rustfmt layout diff in types.rs; formatted and folded into the unpushed commit (01c1ab0a)
+head 01c1ab0a26
+rust-check rc=0
+
+[exited with code 0]

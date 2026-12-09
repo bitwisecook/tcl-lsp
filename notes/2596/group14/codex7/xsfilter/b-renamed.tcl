@@ -1,0 +1,1 @@
+puts [[Kid new] hello]

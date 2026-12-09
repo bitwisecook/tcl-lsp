@@ -1,0 +1,82 @@
+=== mixin (server 24f03d6f) Kid::greet at 3:25
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-09T16:18:17Z  fresh (newest source rust/bigip-report-gen/python/python/f5report/templates/input.html 2026-12-09T16:16:25Z)
+root     /tmp/claude-0/s/262437842216/scratchpad/r2596/codex7/p-mixin
+file     a.tcl  (positionEncoding utf-16)
+position line0:col0 3:25 (0-based, given; 1-based 4:26) on 'greet'
+status   OK
+declaration included: True
+2 location(s)
+FILE   START0  END0  DECL  TEXT
+a.tcl  3:25    3:30  decl  'greet'
+a.tcl  4:16    4:21        'greet'
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-09T16:18:17Z  fresh (newest source rust/bigip-report-gen/python/python/f5report/templates/input.html 2026-12-09T16:16:25Z)
+root     /tmp/claude-0/s/262437842216/scratchpad/r2596/codex7/p-mixin
+file     a.tcl  (positionEncoding utf-16)
+position line0:col0 3:25 (0-based, given; 1-based 4:26) on 'greet'
+status   OK
+prepareRename: {"file": "a.tcl", "line0": 3, "col0": 25, "end_line0": 3, "end_col0": 30, "text": "greet"}
+2 location(s)
+FILE   START0  END0  DECL  TEXT
+a.tcl  3:25    3:30        'greet' -> 'hello'
+a.tcl  4:16    4:21        'greet' -> 'hello'
+=== filter (server 24f03d6f) Kid::greet at 6:25
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-09T16:18:17Z  fresh (newest source rust/bigip-report-gen/python/python/f5report/templates/input.html 2026-12-09T16:16:25Z)
+root     /tmp/claude-0/s/262437842216/scratchpad/r2596/codex7/p-filter
+file     a.tcl  (positionEncoding utf-16)
+position line0:col0 6:25 (0-based, given; 1-based 7:26) on 'greet'
+status   OK
+declaration included: True
+2 location(s)
+FILE   START0  END0  DECL  TEXT
+a.tcl  6:25    6:30  decl  'greet'
+a.tcl  7:16    7:21        'greet'
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-09T16:18:17Z  fresh (newest source rust/bigip-report-gen/python/python/f5report/templates/input.html 2026-12-09T16:16:25Z)
+root     /tmp/claude-0/s/262437842216/scratchpad/r2596/codex7/p-filter
+file     a.tcl  (positionEncoding utf-16)
+position line0:col0 6:25 (0-based, given; 1-based 7:26) on 'greet'
+status   OK
+prepareRename: {"file": "a.tcl", "line0": 6, "col0": 25, "end_line0": 6, "end_col0": 30, "text": "greet"}
+2 location(s)
+FILE   START0  END0  DECL  TEXT
+a.tcl  6:25    6:30        'greet' -> 'hello'
+a.tcl  7:16    7:21        'greet' -> 'hello'
+=== xmixin (server 24f03d6f) Kid::greet at 3:25
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-09T16:18:17Z  fresh (newest source rust/bigip-report-gen/python/python/f5report/templates/input.html 2026-12-09T16:16:25Z)
+root     /tmp/claude-0/s/262437842216/scratchpad/r2596/codex7/p-xmixin
+file     a.tcl  (positionEncoding utf-16)
+position line0:col0 3:25 (0-based, given; 1-based 4:26) on 'greet'
+status   OK
+declaration included: True
+1 location(s)
+FILE   START0  END0  DECL  TEXT
+a.tcl  3:25    3:30  decl  'greet'
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-09T16:18:17Z  fresh (newest source rust/bigip-report-gen/python/python/f5report/templates/input.html 2026-12-09T16:16:25Z)
+root     /tmp/claude-0/s/262437842216/scratchpad/r2596/codex7/p-xmixin
+file     a.tcl  (positionEncoding utf-16)
+position line0:col0 3:25 (0-based, given; 1-based 4:26) on 'greet'
+status   OK
+prepareRename: {"file": "a.tcl", "line0": 3, "col0": 25, "end_line0": 3, "end_col0": 30, "text": "greet"}
+1 location(s)
+FILE   START0  END0  DECL  TEXT
+a.tcl  3:25    3:30        'greet' -> 'hello'
+=== xfilter (server 24f03d6f) Kid::greet at 6:25
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-09T16:18:17Z  fresh (newest source rust/bigip-report-gen/python/python/f5report/templates/input.html 2026-12-09T16:16:25Z)
+root     /tmp/claude-0/s/262437842216/scratchpad/r2596/codex7/p-xfilter
+file     a.tcl  (positionEncoding utf-16)
+position line0:col0 6:25 (0-based, given; 1-based 7:26) on 'greet'
+status   OK
+declaration included: True
+2 location(s)
+FILE   START0  END0  DECL  TEXT
+a.tcl  6:25    6:30  decl  'greet'
+b.tcl  0:16    0:21        'greet'
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-09T16:18:17Z  fresh (newest source rust/bigip-report-gen/python/python/f5report/templates/input.html 2026-12-09T16:16:25Z)
+root     /tmp/claude-0/s/262437842216/scratchpad/r2596/codex7/p-xfilter
+file     a.tcl  (positionEncoding utf-16)
+position line0:col0 6:25 (0-based, given; 1-based 7:26) on 'greet'
+status   OK
+prepareRename: {"file": "a.tcl", "line0": 6, "col0": 25, "end_line0": 6, "end_col0": 30, "text": "greet"}
+2 location(s)
+FILE   START0  END0  DECL  TEXT
+a.tcl  6:25    6:30        'greet' -> 'hello'
+b.tcl  0:16    0:21        'greet' -> 'hello'

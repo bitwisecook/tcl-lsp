@@ -1,0 +1,95 @@
+=== codex7/p-mixin (server 01c1ab0a) Kid::greet at 3:25
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-09T17:15:14Z  fresh (newest source rust/tcl-compiler/src/analyser/types.rs 2026-12-09T17:06:49Z)
+root     /tmp/claude-0/s/262437842216/scratchpad/r2596/codex7/p-mixin
+file     a.tcl  (positionEncoding utf-16)
+position line0:col0 3:25 (0-based, given; 1-based 4:26) on 'greet'
+status   OK
+declaration included: True
+1 location(s)
+FILE   START0  END0  DECL  TEXT
+a.tcl  3:25    3:30  decl  'greet'
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-09T17:15:14Z  fresh (newest source rust/tcl-compiler/src/analyser/types.rs 2026-12-09T17:06:49Z)
+root     /tmp/claude-0/s/262437842216/scratchpad/r2596/codex7/p-mixin
+file     a.tcl  (positionEncoding utf-16)
+position line0:col0 3:25 (0-based, given; 1-based 4:26) on 'greet'
+status   OK
+prepareRename: {"file": "a.tcl", "line0": 3, "col0": 25, "end_line0": 3, "end_col0": 30, "text": "greet"}
+1 location(s)
+FILE   START0  END0  DECL  TEXT
+a.tcl  3:25    3:30        'greet' -> 'hello'
+=== codex7/p-filter (server 01c1ab0a) Kid::greet at 6:25
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-09T17:15:14Z  fresh (newest source rust/tcl-compiler/src/analyser/types.rs 2026-12-09T17:06:49Z)
+root     /tmp/claude-0/s/262437842216/scratchpad/r2596/codex7/p-filter
+file     a.tcl  (positionEncoding utf-16)
+position line0:col0 6:25 (0-based, given; 1-based 7:26) on 'greet'
+status   OK
+declaration included: True
+1 location(s)
+FILE   START0  END0  DECL  TEXT
+a.tcl  6:25    6:30  decl  'greet'
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-09T17:15:14Z  fresh (newest source rust/tcl-compiler/src/analyser/types.rs 2026-12-09T17:06:49Z)
+root     /tmp/claude-0/s/262437842216/scratchpad/r2596/codex7/p-filter
+file     a.tcl  (positionEncoding utf-16)
+position line0:col0 6:25 (0-based, given; 1-based 7:26) on 'greet'
+status   OK
+prepareRename: {"file": "a.tcl", "line0": 6, "col0": 25, "end_line0": 6, "end_col0": 30, "text": "greet"}
+1 location(s)
+FILE   START0  END0  DECL  TEXT
+a.tcl  6:25    6:30        'greet' -> 'hello'
+=== codex7/p-xmixin (server 01c1ab0a) Kid::greet at 3:25
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-09T17:15:14Z  fresh (newest source rust/tcl-compiler/src/analyser/types.rs 2026-12-09T17:06:49Z)
+root     /tmp/claude-0/s/262437842216/scratchpad/r2596/codex7/p-xmixin
+file     a.tcl  (positionEncoding utf-16)
+position line0:col0 3:25 (0-based, given; 1-based 4:26) on 'greet'
+status   OK
+declaration included: True
+1 location(s)
+FILE   START0  END0  DECL  TEXT
+a.tcl  3:25    3:30  decl  'greet'
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-09T17:15:14Z  fresh (newest source rust/tcl-compiler/src/analyser/types.rs 2026-12-09T17:06:49Z)
+root     /tmp/claude-0/s/262437842216/scratchpad/r2596/codex7/p-xmixin
+file     a.tcl  (positionEncoding utf-16)
+position line0:col0 3:25 (0-based, given; 1-based 4:26) on 'greet'
+status   OK
+prepareRename: {"file": "a.tcl", "line0": 3, "col0": 25, "end_line0": 3, "end_col0": 30, "text": "greet"}
+1 location(s)
+FILE   START0  END0  DECL  TEXT
+a.tcl  3:25    3:30        'greet' -> 'hello'
+=== codex7/p-xfilter (server 01c1ab0a) Kid::greet at 6:25
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-09T17:15:14Z  fresh (newest source rust/tcl-compiler/src/analyser/types.rs 2026-12-09T17:06:49Z)
+root     /tmp/claude-0/s/262437842216/scratchpad/r2596/codex7/p-xfilter
+file     a.tcl  (positionEncoding utf-16)
+position line0:col0 6:25 (0-based, given; 1-based 7:26) on 'greet'
+status   OK
+declaration included: True
+1 location(s)
+FILE   START0  END0  DECL  TEXT
+a.tcl  6:25    6:30  decl  'greet'
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-09T17:15:14Z  fresh (newest source rust/tcl-compiler/src/analyser/types.rs 2026-12-09T17:06:49Z)
+root     /tmp/claude-0/s/262437842216/scratchpad/r2596/codex7/p-xfilter
+file     a.tcl  (positionEncoding utf-16)
+position line0:col0 6:25 (0-based, given; 1-based 7:26) on 'greet'
+status   OK
+prepareRename: {"file": "a.tcl", "line0": 6, "col0": 25, "end_line0": 6, "end_col0": 30, "text": "greet"}
+1 location(s)
+FILE   START0  END0  DECL  TEXT
+a.tcl  6:25    6:30        'greet' -> 'hello'
+=== codex8/p-xsfilter (server 01c1ab0a) Kid::greet at 8:11
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-09T17:15:14Z  fresh (newest source rust/tcl-compiler/src/analyser/types.rs 2026-12-09T17:06:49Z)
+root     /tmp/claude-0/s/262437842216/scratchpad/r2596/codex8/p-xsfilter
+file     a.tcl  (positionEncoding utf-16)
+position line0:col0 8:11 (0-based, given; 1-based 9:12) on 'greet'
+status   OK
+declaration included: True
+1 location(s)
+FILE   START0  END0  DECL  TEXT
+a.tcl  8:11    8:16  decl  'greet'
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-09T17:15:14Z  fresh (newest source rust/tcl-compiler/src/analyser/types.rs 2026-12-09T17:06:49Z)
+root     /tmp/claude-0/s/262437842216/scratchpad/r2596/codex8/p-xsfilter
+file     a.tcl  (positionEncoding utf-16)
+position line0:col0 8:11 (0-based, given; 1-based 9:12) on 'greet'
+status   OK
+prepareRename: {"file": "a.tcl", "line0": 8, "col0": 11, "end_line0": 8, "end_col0": 16, "text": "greet"}
+1 location(s)
+FILE   START0  END0  DECL  TEXT
+a.tcl  8:11    8:16        'greet' -> 'hello'
