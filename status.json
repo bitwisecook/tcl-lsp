@@ -921,7 +921,7 @@
   },
   "2305": {
     "status": "other chat",
-    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c). Fix committed locally on g7-2305 (a01c8b316 on origin/rust b91eb0857): cfg::Function.root_frame (top level of a Script in ::, structural), SsaFunction.root_frame_peers/has_root_frame_peer, peers join the escaping sets (SCCP, propagation, chain_fold, sharing, type_infer), store_is_seen_elsewhere/store_observed_outside_ssa (O109, W211, W220) and W210 name-level suppression. Suites on ad097fb36: tcl-compiler 10522 passed exit=0, tcl-cli 349 passed exit=0. Fresh probes on a01c8b316 (notes/2305/g7): diag 8.6/9.0 --require-fresh --show-suppressed --oracle: i230/w210/w211/c2370/rev2370 0 diagnostics, AGREE_CLEAN; settled LSP 0 diagnostics on i230/w210/w211/c2370. pair.py on 15 programs x 5 releases: fixed 75/75 SAME; base 79857da25 70/75 (c2370 differs on all five; i230 needs stdin q and is covered by the argv-driven test). rust-check, prep-pr, ci pair build running; then corpus and PR (closes #2305 and #2370)."
+    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c). PR #2852 open (head 9eaa026a4 on b91eb0857, branch claude/group7-2305; closes #2305 and #2370). Root-frame peers (structural cfg::Function.root_frame + SsaFunction.root_frame_peers) join escaping sets, O109/W211/W220 observed-outside-SSA and W210 suppression; precision-limitations entry removed, I230 KCS example updated. Suites on ad097fb36: tcl-compiler 10522 exit=0, tcl-cli 349 exit=0; amended test (adds narrowing case) passes; make rust-check exit=0 (re-run on the amended head), make prep-pr exit=0. Pairs 17 programs x 5 releases: base 75/85 (c2370 + narrow differ on all five), fixed 85/85. Fresh CLI and settled LSP probes clean (notes/2305/g7). Corpus running; then CI/review/merge."
   },
   "2335": {
     "status": "other chat",
@@ -1261,7 +1261,7 @@
   },
   "2370": {
     "status": "other chat",
-    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c). Same owner as #2305; fixed by the #2305 commit a01c8b316 (root-frame peers). c2370 now SAME on 8.4.20-9.1.0 (base differs on all five); one PR closes both."
+    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c). Fixed by PR #2852 (with #2305): c2370 SAME on 8.4.20-9.1.0 (base differs on all five); the narrowing variant (I230 KCS example) fixed too; precision-limitations entry removed."
   },
   "2378": {
     "status": "verified complete",
