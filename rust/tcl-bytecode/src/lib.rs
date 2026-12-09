@@ -821,6 +821,11 @@ impl Op {
                 | Self::CONST_IMM
                 | Self::DICT_APPEND
                 | Self::DICT_LAPPEND
+                | Self::DICT_FIRST
+                | Self::DICT_NEXT
+                | Self::DICT_UPDATE_START
+                | Self::DICT_UPDATE_END
+                | Self::DICT_RECOMBINE_IMM
                 | Self::UPVAR
                 | Self::NSUPVAR
                 | Self::VARIABLE
@@ -2060,6 +2065,12 @@ mod tests {
             Op::VARIABLE,
             Op::CONST_IMM,
             Op::LAPPEND_LIST_ARRAY,
+            // `OPERAND_LVT4` first in C's instruction table.
+            Op::DICT_FIRST,
+            Op::DICT_NEXT,
+            Op::DICT_UPDATE_START,
+            Op::DICT_UPDATE_END,
+            Op::DICT_RECOMBINE_IMM,
         ] {
             assert!(op.is_lvt_op(), "{op:?} takes an LVT slot as operand 0");
         }

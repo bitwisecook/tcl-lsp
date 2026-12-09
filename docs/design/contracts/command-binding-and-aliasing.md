@@ -66,6 +66,18 @@ trace, or sourced-file boundary.
 | ensemble (`dict`, `string`, …) | subcommand→target map | `namespace ensemble configure -map` | n/a (maps, see *Ensembles*) |
 | `::tcl::mathop::+` etc. | real operator commands | overridable like any command | — |
 
+A `proc` whose name lies in a namespace that does not exist raises
+`unknown namespace` and installs nothing (8.4 to 9.1); unlike `rename`,
+`interp alias` and `namespace eval`, it never creates one. The may-binding
+state therefore carries the namespaces known to exist on every path: the
+interpreter's own (those holding a shipped builtin), plus each one a literal
+`namespace eval` creates, or a `rename` to a qualified target once its source
+is known to be bound. A join keeps only those on both sides, a region that may
+be skipped or repeated keeps only those that existed on entry, and a deletion
+removes the namespace and everything below it. A definition into any other
+namespace only adds a possible binding, so a later call through it is never
+an exact procedure call (#2424).
+
 ### rename
 `rename old new` moves the Command between namespace command tables;
 `rename old ""` deletes and must splice the command out of every importer's
@@ -167,7 +179,17 @@ redefinition.
     constant fold and is deliberately **not** restricted to builtins — a
     plain `proc NAME { … }` declaration is excluded (declaring a name as
     itself is trustworthy), only `rename` / `interp alias` touching the name
-    demotes it. A dynamic (statically unknown target) rebinding anywhere sets
+    demotes it. A rebinding of an ensemble's implementation command, such as
+    `proc ::tcl::dict::size` or `proc ::tcl::string::length`, untrusts the
+    ensemble too (`CommandRegistry::ensemble_implemented_by`), because the
+    core ensembles run that command for the subcommand (#2423). A nested
+    ensemble maps to its top-level command: `proc
+    ::tcl::binary::encode::base64` untrusts `binary`, and
+    `proc ::oo::InfoObject::isa` untrusts `info`. The registry seeds these
+    implementation namespaces and `interpreter_namespaces` from one
+    namespace topology, so every namespace an ensemble dispatches into also
+    exists before a script runs (on the releases where tclsh has it). A dynamic
+    (statically unknown target) rebinding anywhere sets
     `dynamic`, which makes both queries answer `false` for every name.
     `distrust_all()` is the sound stand-in for a consumer with no
     whole-module view at all, and `CommandTrustSnapshot` is the canonical

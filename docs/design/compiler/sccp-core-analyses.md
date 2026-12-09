@@ -272,17 +272,23 @@ stub-declared loop command the CFG keeps as a call, a complexity-guarded
 body — keeps the verdict its text gives, reported after the pass.
 
 What the text gives includes the loop's counter, as its iteration plan states
-it (`LoopCounter`): the condition compares one variable with a literal bound,
-and every pass adds one literal step — the counted plan's step script, or the
-one increment at the top level of a conditional plan's body, each the
-registry's integer cell update run over its words — with nothing else in the
-loop writing the variable and nothing in the body leaving it, however the
-word that holds the exit or the write is written. A counter that never
-reaches its bound from the integer a `for`'s start script writes is W241 by
-the text alone. A loop the unit holds and does not decide reads the integer
-the solver proves the counter holds at the block its passes start from
-instead (`LoopTerminationCandidate::seed`), so `set i $start` before the loop
-is checked as `set i 5` is, a `while` among them:
+it (`LoopCounter`): the condition compares one variable with a bound, and
+every pass adds one step — the counted plan's step script, or the one
+increment at the top level of a conditional plan's body, each the registry's
+integer cell update run over its words — with nothing else in the loop
+writing the variable and nothing in the body leaving it, however the word that
+holds the exit or the write is written. The bound and the step are each a
+literal or a lone `$name` (`PlanInteger`); a step's variable counts only when
+the route, run over two different integers in its place, stores each one.
+With `$i < $n` the step picks the counter, so `$n > $i` reads alike. A counter
+that never reaches a literal bound by a literal step from the integer a
+`for`'s start script writes is W241 by the text alone. A loop the unit holds
+and does not decide reads the integer the solver proves the counter holds at
+the block its passes start from instead (`LoopTerminationCandidate::settle`),
+and the bound's and step's variables the same way when nothing in the loop
+may write them, so `set i $start` before the loop is checked as `set i 5` is,
+and `set n 10; while {$i < $n} {incr i -1}` as the literal form, a `while`
+among them:
 
 ```text
 set start 5; set i $start

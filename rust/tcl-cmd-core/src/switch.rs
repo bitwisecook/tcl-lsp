@@ -134,11 +134,14 @@ fn options(version: TclVersion) -> &'static OptionTable<'static> {
 }
 
 const USAGE_INLINE: &str = "switch ?-option ...? string ?pattern body ...? ?default body?";
+const USAGE_8_5: &str = "switch ?switches? string pattern body ... ?default body?";
 
 /// Parse the leading options of `args` (the name-stripped argv: any options, then
 /// the `string`, then the pattern/body pairs or the single brace-list). Returns
 /// the option state and the index of the `string` argument. Mirrors C's option
-/// scan, whose bound leaves the string plus at least one pattern/body word.
+/// scan, whose bound from 8.5 leaves the string plus at least one pattern/body
+/// word; 8.4 scans every leading `-` word and lets a later mode replace an
+/// earlier one.
 ///
 /// # Errors
 /// A bad/ambiguous option, a repeated mode option, a missing `-matchvar`/
@@ -182,9 +185,10 @@ where
     let mut match_var_at: Option<usize> = None;
     let mut index_var_at: Option<usize> = None;
 
+    let unbounded = version == TclVersion::V8_4;
     let mut i = 0;
     // Leave the string plus at least one pattern/body word unparsed; `--` ends it.
-    while i + 2 < objc {
+    while i < objc && (unbounded || i + 2 < objc) {
         let arg = ops.as_str(&args[i]);
         if !arg.starts_with('-') {
             break;
@@ -222,7 +226,7 @@ where
             _ => Some(Mode::Exact),
         };
         if let Some(m) = picked {
-            if found_mode {
+            if found_mode && !unbounded {
                 return Err(double_option(&arg, mode.option_name()));
             }
             found_mode = true;
@@ -232,7 +236,11 @@ where
     }
 
     if i + 2 > objc {
-        return Err(CmdError::wrong_args(USAGE_INLINE));
+        return Err(CmdError::wrong_args(if version <= TclVersion::V8_5 {
+            USAGE_8_5
+        } else {
+            USAGE_INLINE
+        }));
     }
     if index_var.is_some() && mode != Mode::Regexp {
         return Err(mode_restriction("-indexvar option requires -regexp option"));

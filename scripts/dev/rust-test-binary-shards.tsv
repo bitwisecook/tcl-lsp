@@ -33,6 +33,7 @@
 2	tcl-compiler::alias_scoping	test	tcl-compiler	alias_scoping
 2	tcl-compiler::codegen	test	tcl-compiler	codegen
 2	tcl-compiler::codegen_golden	test	tcl-compiler	codegen_golden
+2	tcl-compiler::codegen_tclsh_parity	test	tcl-compiler	codegen_tclsh_parity
 2	tcl-compiler::compiler_analysis_residual	test	tcl-compiler	compiler_analysis_residual
 2	tcl-compiler::compiler_residual	test	tcl-compiler	compiler_residual
 2	tcl-compiler::core_analyses	test	tcl-compiler	core_analyses
@@ -128,6 +129,7 @@
 3	bpf-tcl::templates	test	bpf-tcl	templates
 3	f5-xc	lib	f5-xc	f5_xc
 3	tcl-cli::compile_verbs	test	tcl-cli	compile_verbs
+3	tcl-cli::expr_word_listing	test	tcl-cli	expr_word_listing
 3	tcl-cli::hostname_regex	test	tcl-cli	hostname_regex
 3	tcl-cli::irules_parser_recovery	test	tcl-cli	irules_parser_recovery
 3	tcl-cmd-core	lib	tcl-cmd-core	tcl_cmd_core
@@ -170,6 +172,7 @@
 3	tcl-lsp-db::interned_gc	test	tcl-lsp-db	interned_gc
 3	tcl-pkg::manifest_env_drift	test	tcl-pkg	manifest_env_drift
 3	tcl-registry::bigip_display_kinds	test	tcl-registry	bigip_display_kinds
+3	tcl-registry::cmd_core_option_tables	test	tcl-registry	cmd_core_option_tables
 3	tcl-registry::detect_dialect	test	tcl-registry	detect_dialect
 3	tcl-registry::registry_commands	test	tcl-registry	registry_commands
 3	tcl-runtime-api	lib	tcl-runtime-api	tcl_runtime_api
@@ -190,6 +193,7 @@
 3	tcl-vm::cmd_control_e2e	test	tcl-vm	cmd_control_e2e
 3	tcl-vm::cmd_math_expr_e2e	test	tcl-vm	cmd_math_expr_e2e
 3	tcl-vm::cmd_oo_e2e	test	tcl-vm	cmd_oo_e2e
+3	tcl-vm::codegen_corpus_constructs_e2e	test	tcl-vm	codegen_corpus_constructs_e2e
 3	tcl-vm::command_traces_e2e	test	tcl-vm	command_traces_e2e
 3	tcl-vm::coro_error_trace_e2e	test	tcl-vm	coro_error_trace_e2e
 3	tcl-vm::cross_interp_alias_e2e	test	tcl-vm	cross_interp_alias_e2e

@@ -1986,3 +1986,38 @@ fn a_context_the_ingress_refuses_leaves_the_pin_unchanged() {
     assert_eq!(vm.runtime_context().overlay_generation, OVERLAY);
     assert!(std::ptr::eq(vm.dialect_profile(), profile));
 }
+
+/// `tk` is a runnable compile target (#2314): a module compiled for it
+/// states its own environment at its 8.6 point rather than `tcl/9.0`, a VM
+/// pinned to `tk` admits it, and code runs with 8.6 semantics.
+#[test]
+fn a_module_compiled_for_tk_states_tk_and_runs_under_a_tk_pin() {
+    let profile = DialectProfile::tk();
+    let module = BytecodeCompileService::for_profile(profile)
+        .compile("set x 1")
+        .expect("compiles");
+    let manifest = module
+        .manifest
+        .as_ref()
+        .expect("a compiler states a manifest");
+    assert_eq!(
+        (manifest.environment.as_str(), manifest.release.as_str()),
+        ("tk", "8.6")
+    );
+
+    let mut vm = Vm::new();
+    vm.set_compiler(Box::new(BytecodeCompileService::for_profile(profile)));
+    vm.set_dialect_profile(profile);
+    assert_eq!(vm.held_identity(), &**manifest);
+    let completion = vm.run_module(&module);
+    assert_eq!(completion.code, Code::Ok, "{}", completion.result.to_str());
+    let completion = vm
+        .eval_source("list [expr {010}] [catch {string insert abc 1 X}]")
+        .expect("the VM's own compile entry");
+    assert_eq!(completion.code, Code::Ok, "{}", completion.result.to_str());
+    assert_eq!(
+        &*completion.result.to_str(),
+        "8 1",
+        "8.6: octal 010, no string insert"
+    );
+}
