@@ -2102,12 +2102,24 @@ Nothing on the analyser side depends on it.
   the pin as it was. Every subcommand availability gate in a runtime takes
   its profile from one reader, `environment::gate_profile`: the profile the
   runtime exposes commands under — the pinned dialect profile, which the VM's
-  command surface may broaden — when it is a catalogue profile, and otherwise
-  the plain profile of the release the runtime emulates. The permissive
-  fallback states no surface and `tk`'s spans the whole release ladder while
-  its core runs 8.6, so neither may answer for itself; a vendor catalogue
-  profile must, because the TMM's Tcl has no `trace add` though `tcl8.4`
-  does. The ensemble tables (`environment::release_subcommands`) and the
+  command surface may broaden — when it is a catalogue profile whose runtime
+  release is the release the runtime emulates, and otherwise the plain
+  profile of that release. The permissive fallback states no surface and
+  `tk`'s spans the whole release ladder while its core runs 8.6, so neither
+  may answer for itself; a vendor catalogue profile must, because the TMM's
+  Tcl has no `trace add` though `tcl8.4` does. A host broadening
+  (`Vm::set_command_surface_profile`) decides which *commands* resolve, never
+  which subcommands an emulated release's ensembles have: a surface of a
+  later release than the one the VM runs (`tcl9.0` over an 8.4 pin) gates
+  under the plain emulated release, so `string insert` and `dict getdef` stay
+  refused on an 8.4 VM. That is the answer runtime/rust gives, which has no
+  broadening and always gates its pinned profile at its own release; a
+  broadening at the same release (the iRule test harness's `tcl8.4` host
+  surface over an iRules pin) is the one place the engines differ, and there
+  the VM answers for the host surface it was given (`trace add` exists). A
+  vendor store that does not describe a command states no gate for it, so
+  that command's table is gated under the plain emulated release, not
+  admitted whole. The ensemble tables (`environment::release_subcommands`) and the
   `namespace`, `trace` and runtime `file` gates all read it, so none reads
   the release name or the surface name on its own. The WASM ABI's
   guarded-intrinsic admission is not such a gate: it resolves a form against

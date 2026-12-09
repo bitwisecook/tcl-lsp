@@ -126,12 +126,19 @@ pub(crate) fn surface_point(profile: &'static DialectProfile) -> SurfaceQuery<'s
 /// release's table: an iRules VM, which emulates 8.4, took `trace add` from
 /// `tcl8.4` though the TMM's Tcl has only the three legacy forms. Reading the
 /// surface alone answered for a `tk` pin with Tcl 9's `array for`.
+///
+/// A host broadening (`Vm::set_command_surface_profile`) chooses which
+/// commands resolve, not which subcommands the emulated release's ensembles
+/// have: a surface whose runtime release is not the VM's (`tcl9.0` over an
+/// 8.4 pin) gates under the plain emulated release, as runtime/rust, which
+/// has no broadening, always does.
 pub(crate) fn gate_profile(
     surface: &'static DialectProfile,
     release: TclVersion,
 ) -> &'static DialectProfile {
-    if DialectProfile::find(surface.name)
-        .is_some_and(|catalogued| std::ptr::eq(catalogued, surface))
+    if surface.vm_runtime_version == release
+        && DialectProfile::find(surface.name)
+            .is_some_and(|catalogued| std::ptr::eq(catalogued, surface))
     {
         surface
     } else {
@@ -189,9 +196,20 @@ pub(crate) fn release_subcommands(
     if let Some(&(.., hit)) = cache.lock().expect("subcommand cache").iter().find(key) {
         return hit;
     }
-    let profile = gate_profile(surface, release);
+    // A vendor store that does not describe the command states no gate for
+    // it, so the plain release the engine emulates bounds its table instead
+    // of the whole engine table answering (an iRules pin's `info`, `binary`
+    // or `package` must not gain Tcl 9's subcommands).
+    let gated = gate_profile(surface, release);
+    let (profile, spec) = match store_for_profile(gated).get(command) {
+        Some(spec) => (gated, Some(spec)),
+        None => {
+            let plain = profile_for_dialect(release.dialect_profile_name());
+            (plain, store_for_profile(plain).get(command))
+        }
+    };
     let point = surface_point(profile);
-    let filtered: Vec<&'static str> = match store_for_profile(profile).get(command) {
+    let filtered: Vec<&'static str> = match spec {
         Some(spec) => table
             .iter()
             .copied()
