@@ -1944,6 +1944,69 @@ fn opt_writes_no_literal_for_int64_min_where_the_release_prints_minus_eight() {
     }
 }
 
+/// A procedure a condition calls with a variable's name reads and writes
+/// that variable through `upvar` (#2415): `if {[bump n] == 2}` sees the `1`
+/// stored before it under tclsh 8.4 to 9.1, so `tcl opt` keeps `set n 1` and
+/// `tcl diag` reports no W220 on it. The same holds for a callee in a `catch`
+/// script, in a condition or a command's words.
+#[test]
+fn opt_keeps_the_store_an_upvar_callee_reads_in_a_condition() {
+    const BUMP: &str = "proc bump {name {by 1}} {upvar 1 $name v; incr v $by}\n";
+    let programs = [
+        (
+            "set n 1\nif {[bump n] == 2} {puts yes} else {puts no}\nputs $n\n",
+            "yes\n2\n",
+        ),
+        (
+            "proc p {} {\n    set m 1\n    if {[bump m] == 2} {puts yes} else {puts no}\n    puts $m\n}\np\n",
+            "yes\n2\n",
+        ),
+        (
+            "set a 1\nset b 5\nif {[bump a] == 2 && [bump b] == 6} {puts yes}\nputs \"$a $b\"\n",
+            "yes\n2 6\n",
+        ),
+        (
+            "proc twice {name} {upvar 1 $name w; bump w; bump w}\nset n 1\nif {[twice n] == 3} {puts yes}\nputs $n\n",
+            "yes\n3\n",
+        ),
+        (
+            "set n 1\nif {[catch {bump n} msg]} {puts err} else {puts ok}\nputs $n\n",
+            "ok\n2\n",
+        ),
+        (
+            "set n 1\nset r [catch {bump n} msg]\nputs \"$r $n\"\n",
+            "0 2\n",
+        ),
+    ];
+    for (series, tclsh) in tclshs_from("8.4") {
+        let dialect = format!("tcl{series}");
+        for (program, printed) in programs {
+            let source = format!("{BUMP}{program}");
+            assert_eq!(
+                run_tclsh(&tclsh, &source),
+                Some((true, printed.to_owned())),
+                "tclsh{series}:\n{source}"
+            );
+            rewrite_behaves_alike(&source, series, &tclsh);
+            let found = diagnostics_at(&source, &dialect, &[]);
+            assert!(
+                !found.iter().any(|(_, _, code)| code == "W220"),
+                "{dialect}: {source}\n{found:?}"
+            );
+        }
+    }
+    // `incr` refuses the string, so `catch` returns 1 and the store is what
+    // the program prints last.
+    let refused = format!("{BUMP}set n foo\nif {{[catch {{bump n}} msg]}} {{puts err}}\nputs $n\n");
+    for (series, tclsh) in tclshs_from("8.4") {
+        assert_eq!(
+            run_tclsh(&tclsh, &refused),
+            Some((true, "err\nfoo\n".to_owned()))
+        );
+        rewrite_behaves_alike(&refused, series, &tclsh);
+    }
+}
+
 /// `source` and its `opt` rewrite under `tclsh`: both exit alike and print
 /// alike — a fold never turns the program's error into a value.
 fn rewrite_behaves_alike(source: &str, series: &str, tclsh: &str) -> String {
