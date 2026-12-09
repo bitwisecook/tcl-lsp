@@ -2852,9 +2852,11 @@ fn literal_command_tail(word: &crate::ir::WordExpr) -> Option<&str> {
         return None;
     };
     let tail = tcl_syntax::naming::written_command_tail(text.as_bytes());
-    (tcl_syntax::naming::is_qualified(text.as_bytes()) && !tail.is_empty() && !tail.contains(&b'\\'))
-        .then(|| std::str::from_utf8(tail).ok())
-        .flatten()
+    (tcl_syntax::naming::is_qualified(text.as_bytes())
+        && !tail.is_empty()
+        && !tail.contains(&b'\\'))
+    .then(|| std::str::from_utf8(tail).ok())
+    .flatten()
 }
 
 fn apply_embedded_command_transition(
