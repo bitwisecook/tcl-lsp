@@ -37,6 +37,8 @@ struct Record {
     code_hex: String,
     source_hex: String,
     command_count: usize,
+    #[serde(default)]
+    literal_hex: Option<Vec<String>>,
     command_map_hex: String,
     command_map_offsets: [usize; 4],
 }
@@ -53,6 +55,46 @@ struct Opcode {
     byte: u8,
     mnemonic: String,
     size: usize,
+    operands: Vec<OperandKind>,
+}
+
+#[derive(Clone, Copy, Deserialize, Serialize)]
+#[serde(rename_all = "lowercase")]
+enum OperandKind {
+    Int1,
+    Int4,
+    Uint1,
+    Uint4,
+}
+
+#[derive(Serialize)]
+struct Operand {
+    kind: OperandKind,
+    value: i64,
+}
+
+impl OperandKind {
+    fn read(self, bytes: &mut &[u8]) -> Option<Operand> {
+        let value = match self {
+            Self::Int1 | Self::Uint1 => {
+                let (byte, rest) = bytes.split_first()?;
+                *bytes = rest;
+                match self {
+                    Self::Int1 => i64::from(i8::from_be_bytes([*byte])),
+                    _ => i64::from(*byte),
+                }
+            }
+            Self::Int4 | Self::Uint4 => {
+                let (word, rest) = bytes.split_first_chunk::<4>()?;
+                *bytes = rest;
+                match self {
+                    Self::Int4 => i64::from(i32::from_be_bytes(*word)),
+                    _ => i64::from(u32::from_be_bytes(*word)),
+                }
+            }
+        };
+        Some(Operand { kind: self, value })
+    }
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -61,21 +103,50 @@ pub enum BytecodeError {
     Json(#[from] serde_json::Error),
     #[error("invalid bytecode or command map")]
     Invalid,
-    #[error("unsupported opcode {0} for replay")]
-    Unsupported(String),
 }
 
 #[derive(Serialize)]
 pub struct Attribution {
-    pub build: String,
-    pub handler_source: String,
-    pub handler_source_sha256: String,
+    #[serde(flatten)]
+    pub disassembly: Disassembly,
+    pub replay_unsupported: Vec<String>,
     pub exact: usize,
     pub ambiguous: usize,
     pub unmatched: usize,
     pub incomplete: usize,
     pub lines: Vec<SourceCount>,
     pub branches: Vec<BranchCount>,
+}
+
+#[derive(Serialize)]
+pub struct Disassembly {
+    pub build: String,
+    pub handler_source: String,
+    pub handler_source_sha256: String,
+    literal_hex: Option<Vec<String>>,
+    instructions: Vec<InstructionRow>,
+}
+
+#[derive(Serialize)]
+struct InstructionRow {
+    pc: usize,
+    opcode: u8,
+    mnemonic: String,
+    operand_hex: String,
+    operands: Vec<Operand>,
+    literal_index: Option<usize>,
+    target_pc: Option<usize>,
+    fallthrough_pc: Option<usize>,
+    source: Option<SourceRange>,
+    executions: Option<Counter>,
+}
+
+#[derive(Clone, Copy, Serialize)]
+struct SourceRange {
+    start_byte: usize,
+    end_byte: usize,
+    start_line: usize,
+    end_line: usize,
 }
 
 #[derive(Serialize)]
@@ -100,30 +171,62 @@ enum Control {
     Done,
     Jump(usize),
     Branch(usize),
+    Unsupported,
 }
 
-struct Instruction<'a> {
-    mnemonic: &'a str,
+struct Instruction {
+    opcode: u8,
+    mnemonic: String,
+    operand_hex: String,
+    operands: Vec<Operand>,
+    literal_index: Option<usize>,
     next: usize,
-    line: Option<usize>,
+    source: Option<SourceRange>,
     control: Control,
+}
+
+/// Decode a captured BIG-IP 21.1.0.1 handler without a trace.
+///
+/// # Errors
+/// Rejects malformed records and unknown instruction encodings.
+pub fn disassemble(bytecode: &str) -> Result<Disassembly, BytecodeError> {
+    let (mut output, map) = load(bytecode)?;
+    output.instructions = instruction_rows(map, None);
+    Ok(output)
+}
+
+fn load(bytecode: &str) -> Result<(Disassembly, BTreeMap<usize, Instruction>), BytecodeError> {
+    let record: Record = serde_json::from_str(bytecode)?;
+    let table: Table = serde_json::from_str(OPCODES)?;
+    let source = hex::decode(&record.source_hex).map_err(|_| BytecodeError::Invalid)?;
+    let handler_source = String::from_utf8(source).map_err(|_| BytecodeError::Invalid)?;
+    let instructions = decode(&record, &handler_source, &table)?;
+    let output = Disassembly {
+        build: table.build,
+        handler_source_sha256: hex::encode(Sha256::digest(&handler_source)),
+        handler_source,
+        literal_hex: record.literal_hex,
+        instructions: Vec::new(),
+    };
+    Ok((output, instructions))
 }
 
 /// Compute handler-relative line counts and branch choices for an imported
 /// BIG-IP 21.1.0.1 handler. The caller pairs matching deployed evidence.
 ///
 /// # Errors
-/// Rejects invalid and unsupported compiled handlers or command maps.
+/// Rejects malformed records and unknown instruction encodings.
 pub fn attribute(replay: &Replay, bytecode: &str) -> Result<Attribution, BytecodeError> {
-    let record: Record = serde_json::from_str(bytecode)?;
-    let table: Table = serde_json::from_str(OPCODES)?;
-    let source = hex::decode(&record.source_hex).map_err(|_| BytecodeError::Invalid)?;
-    let source = std::str::from_utf8(&source).map_err(|_| BytecodeError::Invalid)?;
-    let map = decode(&record, source, &table)?;
+    let (disassembly, map) = load(bytecode)?;
     let mut output = Attribution {
-        build: table.build.clone(),
-        handler_source: source.to_owned(),
-        handler_source_sha256: hex::encode(Sha256::digest(source)),
+        disassembly,
+        replay_unsupported: map
+            .values()
+            .filter(|inst| matches!(inst.control, Control::Unsupported))
+            .map(|inst| inst.mnemonic.clone())
+            .collect::<BTreeSet<_>>()
+            .into_iter()
+            .collect(),
         exact: 0,
         ambiguous: 0,
         unmatched: 0,
@@ -131,6 +234,22 @@ pub fn attribute(replay: &Replay, bytecode: &str) -> Result<Attribution, Bytecod
         lines: Vec::new(),
         branches: Vec::new(),
     };
+    if !output.replay_unsupported.is_empty() {
+        output.disassembly.instructions = instruction_rows(map, None);
+        return Ok(output);
+    }
+    let executions = count_paths(replay, &map, &mut output)?;
+    output.disassembly.instructions =
+        instruction_rows(map, (output.exact > 0).then_some(&executions));
+    Ok(output)
+}
+
+fn count_paths(
+    replay: &Replay,
+    map: &BTreeMap<usize, Instruction>,
+    output: &mut Attribution,
+) -> Result<BTreeMap<usize, u64>, BytecodeError> {
+    let mut executions = BTreeMap::<_, u64>::new();
     let mut lines = BTreeMap::<_, u64>::new();
     let mut branches = BTreeMap::<_, [u64; 2]>::new();
     let (mut groups, outside_vm, vm_counts) = group_occurrences(replay)?;
@@ -154,12 +273,13 @@ pub fn attribute(replay: &Replay, bytecode: &str) -> Result<Attribution, Bytecod
             continue;
         }
         let records = groups.remove(id).unwrap_or_default();
-        match follow(&map, &records) {
+        match follow(map, &records) {
             Outcome::Exact(path) => {
                 output.exact += 1;
                 for step in path {
-                    if let Some(line) = map[&step.pc].line {
-                        *lines.entry(line).or_default() += 1;
+                    *executions.entry(step.pc).or_default() += 1;
+                    if let Some(source) = map[&step.pc].source {
+                        *lines.entry(source.start_line).or_default() += 1;
                     }
                     if let Some(taken) = step.taken {
                         branches.entry(step.pc).or_default()[usize::from(taken)] += 1;
@@ -186,7 +306,7 @@ pub fn attribute(replay: &Replay, bytecode: &str) -> Result<Attribution, Bytecod
             };
             Some(BranchCount {
                 pc,
-                line: instruction.line,
+                line: instruction.source.map(|source| source.start_line),
                 target_pc,
                 fallthrough_pc: instruction.next,
                 taken: Counter(taken),
@@ -194,7 +314,30 @@ pub fn attribute(replay: &Replay, bytecode: &str) -> Result<Attribution, Bytecod
             })
         })
         .collect();
-    Ok(output)
+    Ok(executions)
+}
+
+fn instruction_rows(
+    map: BTreeMap<usize, Instruction>,
+    executions: Option<&BTreeMap<usize, u64>>,
+) -> Vec<InstructionRow> {
+    map.into_iter()
+        .map(|(pc, inst)| InstructionRow {
+            pc,
+            opcode: inst.opcode,
+            mnemonic: inst.mnemonic,
+            operand_hex: inst.operand_hex,
+            operands: inst.operands,
+            literal_index: inst.literal_index,
+            target_pc: match inst.control {
+                Control::Branch(to) | Control::Jump(to) => Some(to),
+                _ => None,
+            },
+            fallthrough_pc: matches!(inst.control, Control::Branch(_)).then_some(inst.next),
+            source: inst.source,
+            executions: executions.map(|counts| Counter(counts.get(&pc).copied().unwrap_or(0))),
+        })
+        .collect()
 }
 
 type Groups<'a> = (
@@ -233,11 +376,11 @@ fn group_occurrences(replay: &Replay) -> Result<Groups<'_>, BytecodeError> {
     Ok((groups, outside_vm, vm_counts))
 }
 
-fn decode<'a>(
+fn decode(
     record: &Record,
     source: &str,
-    table: &'a Table,
-) -> Result<BTreeMap<usize, Instruction<'a>>, BytecodeError> {
+    table: &Table,
+) -> Result<BTreeMap<usize, Instruction>, BytecodeError> {
     let code = hex::decode(&record.code_hex).map_err(|_| BytecodeError::Invalid)?;
     if code.is_empty() || code.len() > MAX_CODE || record.command_count > MAX_CODE {
         return Err(BytecodeError::Invalid);
@@ -258,22 +401,51 @@ fn decode<'a>(
                 Control::Branch(target(pc, operand)?)
             }
             "break" | "continue" | "foreach_start4" | "foreach_step4" | "beginCatch4"
-            | "endCatch" | "evalStk" | "exprStk" => {
-                return Err(BytecodeError::Unsupported(mnemonic.into()));
-            }
+            | "endCatch" | "evalStk" | "exprStk" => Control::Unsupported,
             _ => Control::Next,
         };
-        let line = ranges
+        let mut remaining = operand;
+        let operands: Vec<_> = opcode
+            .operands
+            .iter()
+            .map(|kind| kind.read(&mut remaining).ok_or(BytecodeError::Invalid))
+            .collect::<Result<_, _>>()?;
+        if !remaining.is_empty() {
+            return Err(BytecodeError::Invalid);
+        }
+        let literal_index = if matches!(mnemonic, "push1" | "push4") {
+            let index = usize::try_from(operands[0].value).map_err(|_| BytecodeError::Invalid)?;
+            if record
+                .literal_hex
+                .as_ref()
+                .is_some_and(|table| index >= table.len())
+            {
+                return Err(BytecodeError::Invalid);
+            }
+            Some(index)
+        } else {
+            None
+        };
+        let source = ranges
             .iter()
             .filter(|range| range.start <= pc && pc < range.end)
-            .min_by_key(|range| (range.end - range.start, range.source_len))
-            .map(|range| range.line);
+            .min_by_key(|range| {
+                (
+                    range.end - range.start,
+                    range.source.end_byte - range.source.start_byte,
+                )
+            })
+            .map(|range| range.source);
         result.insert(
             pc,
             Instruction {
-                mnemonic,
+                opcode: opcode.byte,
+                mnemonic: mnemonic.into(),
+                operand_hex: hex::encode(operand),
+                operands,
+                literal_index,
                 next,
-                line,
+                source,
                 control,
             },
         );
@@ -307,8 +479,7 @@ fn target(pc: usize, operand: &[u8]) -> Result<usize, BytecodeError> {
 struct Range {
     start: usize,
     end: usize,
-    line: usize,
-    source_len: usize,
+    source: SourceRange,
 }
 
 fn command_map(record: &Record, source: &str, size: usize) -> Result<Vec<Range>, BytecodeError> {
@@ -352,12 +523,16 @@ fn command_map(record: &Record, source: &str, size: usize) -> Result<Vec<Range>,
         if source.get(offset..source_end).is_none() {
             return Err(BytecodeError::Invalid);
         }
-        let line = newlines.partition_point(|newline| *newline < offset) + 1;
+        let line_at = |byte| newlines.partition_point(|newline| *newline < byte) + 1;
         ranges.push(Range {
             start: pc,
             end,
-            line,
-            source_len,
+            source: SourceRange {
+                start_byte: offset,
+                end_byte: source_end,
+                start_line: line_at(offset),
+                end_line: line_at(source_end.saturating_sub(1).max(offset)),
+            },
         });
     }
     Ok(ranges)
@@ -406,7 +581,7 @@ enum Outcome {
     Unmatched,
 }
 
-fn follow(map: &BTreeMap<usize, Instruction<'_>>, records: &[&str]) -> Outcome {
+fn follow(map: &BTreeMap<usize, Instruction>, records: &[&str]) -> Outcome {
     if records.len() > MAX_RECORDS {
         return Outcome::Ambiguous;
     }
@@ -435,6 +610,7 @@ fn follow(map: &BTreeMap<usize, Instruction<'_>>, records: &[&str]) -> Outcome {
                 }
                 Control::Branch(to) => branch(&mut next, path, to, inst.next),
                 Control::Next => forward(&mut next, map, path, inst),
+                Control::Unsupported => {}
             }
             if next.len() > MAX_STATES {
                 return Outcome::Ambiguous;
@@ -467,15 +643,15 @@ fn branch(output: &mut Vec<Path>, mut path: Path, target: usize, fallthrough: us
 
 fn forward(
     output: &mut Vec<Path>,
-    map: &BTreeMap<usize, Instruction<'_>>,
+    map: &BTreeMap<usize, Instruction>,
     mut path: Path,
-    inst: &Instruction<'_>,
+    inst: &Instruction,
 ) {
     path.pc = Some(inst.next);
     if let Some(successor) = map.get(&inst.next) {
         if let Control::Branch(target) = successor.control
             && matches!(
-                inst.mnemonic,
+                inst.mnemonic.as_str(),
                 "eq" | "neq" | "lt" | "gt" | "le" | "ge" | "streq" | "strneq"
             )
         {
@@ -517,10 +693,14 @@ mod tests {
             (
                 pc,
                 Instruction {
-                    mnemonic,
+                    opcode: 0,
+                    mnemonic: mnemonic.into(),
+                    operand_hex: String::new(),
+                    operands: Vec::new(),
+                    literal_index: None,
                     next,
                     control,
-                    line: None,
+                    source: None,
                 },
             )
         })

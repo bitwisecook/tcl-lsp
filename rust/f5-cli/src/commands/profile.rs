@@ -31,7 +31,7 @@ use serde_json::json;
 use tcl_bigip_rest::{
     api::Api,
     appliance::Appliance,
-    profile::{RecordOrder, ReplayScope, TimingSample, attribute, replay},
+    profile::{RecordOrder, ReplayScope, TimingSample, attribute, disassemble, replay},
     transport::Client,
 };
 
@@ -57,6 +57,11 @@ pub(crate) fn run(command: &ProfileCommand) -> anyhow::Result<u8> {
         } => {
             let connections = api(connection)?.connections(*client_server_port)?;
             emit("connections", &connections)?;
+        }
+        ProfileCommand::Disassemble { bytecode } => {
+            let listing = disassemble(&read_profile_file(bytecode)?)
+                .context("disassembling deployed handler bytecode")?;
+            emit("disassemble", &listing)?;
         }
         ProfileCommand::Replay {
             virtual_path,

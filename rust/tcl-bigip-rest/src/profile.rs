@@ -21,7 +21,7 @@
 mod attribution;
 mod replay;
 
-pub use attribution::{Attribution, BytecodeError, attribute};
+pub use attribution::{Attribution, BytecodeError, Disassembly, attribute, disassemble};
 
 pub use replay::{
     Frame, Occurrence, OpcodeOccurrence, RecordOrder, Replay, ReplayScope, StackCount, replay,

@@ -16,7 +16,9 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-declare function acquireVsCodeApi(): { postMessage(message: { action: string }): void };
+declare function acquireVsCodeApi(): {
+  postMessage(message: { action: string; pc?: number }): void;
+};
 
 interface CountStack {
   stack: string[];
@@ -52,8 +54,32 @@ interface TimingObservation {
   }[];
 }
 
-interface Attribution {
+export interface CapturedSourceRange {
+  start_byte: number;
+  end_byte: number;
+  start_line: number;
+  end_line: number;
+}
+
+interface Disassembly {
   source_available?: boolean;
+  literal_hex: string[] | null;
+  instructions: {
+    pc: number;
+    opcode: number;
+    mnemonic: string;
+    operand_hex: string;
+    operands: { kind: string; value: number }[];
+    literal_index: number | null;
+    target_pc: number | null;
+    fallthrough_pc: number | null;
+    source: CapturedSourceRange | null;
+    executions: string | null;
+  }[];
+}
+
+interface Attribution extends Disassembly {
+  replay_unsupported: string[];
   exact: number;
   ambiguous: number;
   unmatched: number;
@@ -101,6 +127,7 @@ interface ConnectionObservation {
 type Observation =
   | { kind: "timing"; data: TimingObservation }
   | { kind: "replay"; data: ReplayObservation }
+  | { kind: "disassemble"; data: Disassembly }
   | { kind: "connections"; data: ConnectionObservation };
 
 function runProfiler(): void {
@@ -281,6 +308,9 @@ function runProfiler(): void {
     );
     if (data.attribution) {
       renderAttribution(data.attribution);
+      if (data.attribution.instructions) {
+        renderDisassembly(data.attribution, false);
+      }
     }
     renderSequence(data);
   }
@@ -295,9 +325,15 @@ function runProfiler(): void {
       open.addEventListener("click", () => vscode.postMessage({ action: "source" }));
       content.append(open);
     }
-    paragraph(
-      `${data.exact} exact · ${data.ambiguous} ambiguous · ${data.unmatched} unmatched · ${data.incomplete} incomplete events`,
-    );
+    if (data.replay_unsupported?.length) {
+      paragraph(
+        `Execution counts are unavailable for replay with ${data.replay_unsupported.join(", ")}.`,
+      );
+    } else {
+      paragraph(
+        `${data.exact} exact · ${data.ambiguous} ambiguous · ${data.unmatched} unmatched · ${data.incomplete} incomplete events`,
+      );
+    }
     if (data.branches.length) {
       content.append(
         table(
@@ -326,6 +362,93 @@ function runProfiler(): void {
         ),
       );
     }
+  }
+
+  function renderDisassembly(data: Disassembly, expanded: boolean): void {
+    const listing = document.createElement("details");
+    listing.open = expanded;
+    const summary = document.createElement("summary");
+    summary.textContent = `Disassembly · ${data.instructions.length} instructions`;
+    listing.append(summary);
+    if (data.source_available) {
+      listing.append(
+        button("Link source file", () => vscode.postMessage({ action: "link-source" })),
+      );
+    }
+    content.append(listing);
+
+    function populate(): void {
+      if (!listing.open || listing.querySelector("table")) {
+        return;
+      }
+      const columns = ["PC", "Opcode", "Operands", "Successors", "Source", "Executions"];
+      const grid = table(columns, []);
+      grid.className = "disassembly";
+      const rows = new Map<number, HTMLTableRowElement>();
+      function jump(pc: number): void {
+        const target = rows.get(pc);
+        target?.focus();
+        target?.scrollIntoView({ block: "center" });
+      }
+      for (const inst of data.instructions) {
+        const row = grid.tBodies[0].insertRow();
+        row.tabIndex = -1;
+        row.setAttribute("aria-label", `PC ${inst.pc} ${inst.mnemonic}`);
+        rows.set(inst.pc, row);
+        row.insertCell().textContent = String(inst.pc);
+        const opcode = row.insertCell();
+        opcode.title = `Opcode byte 0x${inst.opcode.toString(16).padStart(2, "0")}`;
+        if (data.source_available && inst.source) {
+          opcode.append(
+            button(inst.mnemonic, () => vscode.postMessage({ action: "source", pc: inst.pc })),
+          );
+        } else {
+          opcode.textContent = inst.mnemonic;
+        }
+        const operands = row.insertCell();
+        operands.textContent =
+          inst.operands.map(({ kind, value }) => `${kind} ${value}`).join(", ") || "—";
+        if (inst.operand_hex) {
+          operands.title = `Bytes ${inst.operand_hex}`;
+        }
+        if (inst.literal_index !== null) {
+          const hex = data.literal_hex?.[inst.literal_index];
+          const literal = document.createElement("span");
+          literal.textContent = ` · literal ${inst.literal_index}`;
+          const bytes = hex?.match(/^[0-9a-f]{0,240}$/i) && hex.match(/../g);
+          if (bytes) {
+            literal.textContent += ` ${JSON.stringify(new TextDecoder().decode(Uint8Array.from(bytes, (byte) => Number.parseInt(byte, 16))))}`;
+          } else if (hex === "") {
+            literal.textContent += ' ""';
+          }
+          operands.append(literal);
+        }
+        const targets = row.insertCell();
+        if (inst.target_pc !== null) {
+          const target = inst.target_pc;
+          targets.append(button(`PC ${target}`, () => jump(target)));
+        }
+        if (inst.fallthrough_pc !== null) {
+          const fallthrough = inst.fallthrough_pc;
+          targets.append(button(`Fall-through ${fallthrough}`, () => jump(fallthrough)));
+        }
+        const source = row.insertCell();
+        if (inst.source) {
+          const range = inst.source;
+          source.textContent =
+            range.start_line === range.end_line
+              ? `Line ${range.start_line}`
+              : `Lines ${range.start_line}–${range.end_line}`;
+          source.title = `UTF-8 bytes ${range.start_byte}–${range.end_byte} (end exclusive)`;
+        } else {
+          source.textContent = "—";
+        }
+        row.insertCell().textContent = show(inst.executions);
+      }
+      listing.append(grid);
+    }
+    listing.addEventListener("toggle", populate);
+    populate();
   }
 
   function renderSequence(data: ReplayObservation): void {
@@ -558,6 +681,8 @@ function runProfiler(): void {
       renderTiming(latest.data);
     } else if (latest?.kind === "replay") {
       renderReplay(latest.data);
+    } else if (latest?.kind === "disassemble") {
+      renderDisassembly(latest.data, true);
     } else if (latest?.kind === "connections") {
       renderConnections(latest.data);
     }
@@ -631,6 +756,10 @@ export function profilerHtml(nonce: string): string {
   .connection-arrow::before { content: ""; flex: 1; border-top: 1px solid currentColor; }
   .connection-arrow::after { content: ""; border-block: 4px solid transparent; border-inline-start: 7px solid currentColor; }
   .connection-arrow[data-direction="left"]::after { transform: rotate(180deg); }
+  details { margin: 16px 0; }
+  summary { cursor: pointer; }
+  .disassembly { font-family: var(--vscode-editor-font-family, monospace); }
+  .disassembly tr:focus { outline: 1px solid var(--vscode-focusBorder); outline-offset: -1px; }
   .replay-sequence h2 { font-size: 1.15em; margin: 22px 0 10px; }
   .replay-sequence ol { padding-left: 34px; }
   .replay-sequence li { padding: 5px 8px; overflow-wrap: anywhere; }
@@ -645,6 +774,7 @@ export function profilerHtml(nonce: string): string {
 <button data-action="timing">Observe timing</button>
 <button data-action="connections">Read connections</button>
 <button data-action="replay">Open trace</button>
+<button data-action="disassemble">Open bytecode</button>
 <button data-action="stop">Stop</button>
 </nav><p id="status" role="status">Choose an observation or open a captured trace.</p><main id="content"></main>
 <script nonce="${nonce}">(${runProfiler.toString()})();</script></body></html>`;

@@ -20,13 +20,23 @@ import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { createInterface } from "node:readline";
 import * as vscode from "vscode";
-import { profilerHtml } from "./bigipProfilerHtml";
+import { profilerHtml, type CapturedSourceRange } from "./bigipProfilerHtml";
+import { rebaseSourceRange, type SourceOffsets } from "./bigipProfilerSource";
 
-type Action = "timing" | "connections" | "replay";
+type Action = "timing" | "connections" | "replay" | "disassemble";
 
 async function profileArgs(action: Action): Promise<string[] | undefined> {
   const input = (prompt: string, placeHolder: string) =>
     vscode.window.showInputBox({ prompt, placeHolder, ignoreFocusOut: true });
+  if (action === "disassemble") {
+    const bytecode = (
+      await vscode.window.showOpenDialog({
+        canSelectMany: false,
+        openLabel: "Disassemble captured bytecode",
+      })
+    )?.[0];
+    return bytecode?.scheme === "file" ? ["profile", "disassemble", bytecode.fsPath] : undefined;
+  }
   if (action === "replay") {
     const file = (await vscode.window.showOpenDialog({ canSelectMany: false }))?.[0];
     if (!file || file.scheme !== "file") {
@@ -123,6 +133,52 @@ interface SourceTiming {
 interface CapturedHandler {
   handler_source: string;
   lines: { line: number; instructions: string }[];
+  ranges: Map<number, CapturedSourceRange>;
+}
+
+interface LinkedHandler {
+  document: vscode.TextDocument;
+  eol: vscode.EndOfLine;
+  ranges: Map<number, SourceOffsets>;
+}
+
+function withDocumentEol(value: string, eol: vscode.EndOfLine): string {
+  return value.replace(/\r?\n/g, eol === vscode.EndOfLine.CRLF ? "\r\n" : "\n");
+}
+
+function sourceOffsets(
+  document: vscode.TextDocument,
+  handler: CapturedHandler,
+  base: number,
+): Map<number, SourceOffsets> {
+  const bytes = Buffer.from(handler.handler_source);
+  const boundaries = new Set<number>();
+  for (const span of handler.ranges.values()) {
+    boundaries.add(span.start_byte);
+    boundaries.add(span.end_byte);
+  }
+  const offsets = new Map<number, number>();
+  let previous = 0;
+  let offset = base;
+  for (const byte of [...boundaries].sort((left, right) => left - right)) {
+    const segment = bytes.subarray(previous, byte).toString("utf8");
+    offset += withDocumentEol(segment, document.eol).length;
+    if (segment.startsWith("\n") && previous > 0 && bytes[previous - 1] === 13) {
+      offset--;
+    }
+    offsets.set(byte, offset);
+    previous = byte;
+  }
+  return new Map(
+    Array.from(handler.ranges, ([pc, span]) => [
+      pc,
+      { start: offsets.get(span.start_byte)!, end: offsets.get(span.end_byte)! },
+    ]),
+  );
+}
+
+function sourceSelection(document: vscode.TextDocument, range: SourceOffsets): vscode.Selection {
+  return new vscode.Selection(document.positionAt(range.start), document.positionAt(range.end));
 }
 
 async function eventDecorations(
@@ -175,6 +231,7 @@ export function openBigipProfiler(): void {
     after: { color: new vscode.ThemeColor("editorCodeLens.foreground"), margin: "0 0 0 12px" },
   });
   let captured: { uri: vscode.Uri; handler: CapturedHandler } | undefined;
+  let linked: LinkedHandler | undefined;
   const sourceScheme = `bigip-profiler-${randomBytes(12).toString("hex")}`;
   const provider = vscode.workspace.registerTextDocumentContentProvider(sourceScheme, {
     provideTextDocumentContent(uri) {
@@ -182,9 +239,31 @@ export function openBigipProfiler(): void {
     },
   });
   const clearSource = () => sourceEditor?.setDecorations(decoration, []);
-  const edits = vscode.workspace.onDidChangeTextDocument(({ document }) => {
+  const edits = vscode.workspace.onDidChangeTextDocument(({ document, contentChanges }) => {
     if (document === sourceEditor?.document) {
       clearSource();
+    }
+    if (document === linked?.document) {
+      if (document.eol !== linked.eol) {
+        linked = undefined;
+        return;
+      }
+      const changes = [...contentChanges].sort(
+        (left, right) => right.rangeOffset - left.rangeOffset,
+      );
+      for (const [pc, range] of linked.ranges) {
+        const updated = rebaseSourceRange(range, changes);
+        if (updated) {
+          linked.ranges.set(pc, updated);
+        } else {
+          linked.ranges.delete(pc);
+        }
+      }
+    }
+  });
+  const closed = vscode.workspace.onDidCloseTextDocument((document) => {
+    if (document === linked?.document) {
+      linked = undefined;
     }
   });
   const panel = vscode.window.createWebviewPanel(
@@ -212,19 +291,93 @@ export function openBigipProfiler(): void {
   panel.onDidDispose(() => {
     request++;
     child?.kill();
+    captured = undefined;
+    linked = undefined;
     provider.dispose();
     edits.dispose();
+    closed.dispose();
     decoration.dispose();
   });
-  panel.webview.onDidReceiveMessage(async (message: { action?: string }) => {
+  panel.webview.onDidReceiveMessage(async (message: { action?: string; pc?: number }) => {
     const action = message?.action;
+    if (action === "link-source" && captured) {
+      const current = captured;
+      try {
+        const file = (
+          await vscode.window.showOpenDialog({
+            canSelectMany: false,
+            openLabel: "Link Tcl source",
+          })
+        )?.[0];
+        if (file?.scheme !== "file" || current !== captured) {
+          return;
+        }
+        const document = await vscode.workspace.openTextDocument(file);
+        if (current !== captured) {
+          return;
+        }
+        const text = document.getText();
+        const handler = withDocumentEol(current.handler.handler_source, document.eol);
+        const offset = text.indexOf(handler);
+        if (!handler || offset < 0 || text.indexOf(handler, offset + 1) >= 0) {
+          void panel.webview.postMessage({
+            status: "The captured handler must match one range in the selected file.",
+          });
+          return;
+        }
+        linked = {
+          document,
+          eol: document.eol,
+          ranges: sourceOffsets(document, current.handler, offset),
+        };
+        await vscode.window.showTextDocument(document, {
+          viewColumn: sourceEditor?.viewColumn ?? vscode.ViewColumn.One,
+          preview: false,
+          preserveFocus: true,
+        });
+        if (current === captured && linked?.document === document) {
+          void panel.webview.postMessage({
+            status: `Tracking source edits in ${file.path.split("/").at(-1)}.`,
+          });
+        }
+      } catch {
+        void panel.webview.postMessage({ status: "Unable to link the selected file." });
+      }
+      return;
+    }
     if (action === "source" && captured) {
       const { uri, handler } = captured;
+      const span = message.pc === undefined ? undefined : handler.ranges.get(message.pc);
+      if (message.pc !== undefined && !span) {
+        return;
+      }
       try {
+        const linkedRange = message.pc === undefined ? undefined : linked?.ranges.get(message.pc);
+        if (linked && linkedRange) {
+          await vscode.window.showTextDocument(linked.document, {
+            viewColumn: sourceEditor?.viewColumn ?? vscode.ViewColumn.One,
+            preview: false,
+            selection: sourceSelection(linked.document, linkedRange),
+          });
+          return;
+        }
         const document = await vscode.workspace.openTextDocument(uri);
+        if (captured?.uri !== uri) {
+          return;
+        }
+        const range =
+          span && document.getText() === withDocumentEol(handler.handler_source, document.eol)
+            ? sourceOffsets(document, handler, 0).get(message.pc!)
+            : undefined;
+        const selection = range && sourceSelection(document, range);
+        if (span && !selection) {
+          void panel.webview.postMessage({ status: "The captured source range is unavailable." });
+          return;
+        }
         const editor = await vscode.window.showTextDocument(document, {
           viewColumn: sourceEditor?.viewColumn ?? vscode.ViewColumn.One,
           preview: true,
+          selection,
         });
         if (
           captured?.uri === uri &&
@@ -253,7 +406,12 @@ export function openBigipProfiler(): void {
       stop("Stopped");
       return;
     }
-    if (action !== "timing" && action !== "connections" && action !== "replay") {
+    if (
+      action !== "timing" &&
+      action !== "connections" &&
+      action !== "replay" &&
+      action !== "disassemble"
+    ) {
       return;
     }
     const current = ++request;
@@ -276,6 +434,7 @@ export function openBigipProfiler(): void {
       args.push("--source", document.uri.fsPath);
     }
     captured = undefined;
+    linked = undefined;
     let annotation = 0;
     void panel.webview.postMessage({ reset: true, status: "Reading…" });
     const running = spawn("f5-query", args, { windowsHide: true });
@@ -305,16 +464,27 @@ export function openBigipProfiler(): void {
         if (value?.schema_version !== 1 || value.kind !== action || !value.data) {
           throw new Error("Unexpected profiler output.");
         }
-        if (action === "replay" && typeof value.data.attribution?.handler_source === "string") {
-          const { handler_source, ...attribution } = value.data.attribution;
+        const listing = action === "disassemble" ? value.data : value.data.attribution;
+        if (typeof listing?.handler_source === "string") {
+          const { handler_source, ...publicData } = listing;
+          const ranges = new Map<number, CapturedSourceRange>();
+          for (const row of publicData.instructions ?? []) {
+            if (row.source) {
+              ranges.set(row.pc, row.source);
+            }
+          }
           captured = {
             uri: vscode.Uri.from({
               scheme: sourceScheme,
               path: `/${current}/Captured handler.tcl`,
             }),
-            handler: { handler_source, lines: attribution.lines },
+            handler: { handler_source, lines: publicData.lines ?? [], ranges },
           };
-          value.data.attribution = { ...attribution, source_available: true };
+          if (action === "disassemble") {
+            value.data = { ...publicData, source_available: true };
+          } else {
+            value.data.attribution = { ...publicData, source_available: true };
+          }
         }
         void panel.webview.postMessage({ observation: value, status: "Observation received" });
         if (canVerifySource && document.version === sourceVersion) {

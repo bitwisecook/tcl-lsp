@@ -842,6 +842,12 @@ pub enum ProfileCommand {
         #[command(flatten)]
         connection: ProfileConnection,
     },
+    /// Disassemble a captured deployed-handler bytecode record.
+    Disassemble {
+        /// Captured bytecode record.
+        #[arg(value_name = "BYTECODE")]
+        bytecode: PathBuf,
+    },
     /// Replay log records from a file or from a read-only LTM log query.
     Replay {
         /// Full virtual path.

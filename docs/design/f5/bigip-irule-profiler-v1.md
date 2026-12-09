@@ -80,6 +80,38 @@ instrumented regions provide duration. [Source attribution lab evidence](bigip-2
 
 ![Handler-line counts and branch shares in the BIG-IP Profiler](images/bigip-profiler-attribution.png)
 
+### Disassemble bytecode and navigate to source
+
+Select **Open bytecode** to disassemble a deployed handler without a trace, or
+expand **Disassembly** in an attributed replay to include execution counts.
+Each row shows the bytecode offset, mnemonic, typed operands, captured literal
+index where applicable, and any explicit branch successors. A branch target
+moves focus to its instruction. Select a mapped mnemonic to open the read-only
+captured Tcl handler and select the command's source range.
+
+The command map supplies half-open UTF-8 byte ranges relative to the captured
+handler. An instruction uses the smallest covering bytecode command range,
+with the narrower source range breaking ties. Where the capture supplies no
+range, the source cell is empty. The selection uses the captured handler,
+including its line breaks and Unicode characters. It can cover a whole
+multi-line command when that is the most specific mapping in the bytecode.
+
+Select **Link source file** to direct opcode clicks to an editable local file
+containing one exact copy of the captured handler. The profiler tracks text
+edits before and within each linked range while the file is open. If a range
+is deleted, replaced wholesale, or crossed by a larger replacement, its
+opcode link opens the original capture. The disassembly and counts describe
+the captured revision throughout the session.
+
+Use `f5-query profile disassemble HANDLER.jsonl` for the same listing as a
+schema-versioned JSON message. The listing includes instructions from untaken
+paths and instructions with known encodings that replay cannot follow. Counts
+in a replay come from uniquely reconstructed paths. Unknown instruction
+encodings make a listing fail because the next bytecode offset cannot be
+established.
+
+![Disassembly with typed operands, branch targets and source links](images/bigip-profiler-disassembly.png)
+
 ## Editor workflow
 
 1. Open **iRule Profiler**, choose a device and virtual, then select an

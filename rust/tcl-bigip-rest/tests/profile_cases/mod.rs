@@ -217,9 +217,75 @@ fn matched_bytecode_recovers_both_branch_arms_and_the_fused_loop_jump() {
     assert_eq!(branches[1]["taken"], "6");
     assert_eq!(branches[1]["fallthrough"], "2");
     assert_eq!(attribution["lines"][0]["line"], 1);
+    let instructions = attribution["instructions"].as_array().unwrap();
+    assert_eq!(
+        instructions.iter().find(|row| row["pc"] == 22).unwrap()["executions"],
+        "2"
+    );
+    assert_eq!(
+        instructions.iter().find(|row| row["pc"] == 67).unwrap()["executions"],
+        "8"
+    );
     let truncated: String = capture.lines().take(12).collect::<Vec<_>>().join("\n");
     let trace = replay(&truncated, &scope, RecordOrder::OldestFirst);
     let attribution = serde_json::to_value(attribute(&trace, bytecode).unwrap()).unwrap();
     assert_eq!(attribution["exact"], 0);
     assert_eq!(attribution["incomplete"], 1);
+}
+
+#[test]
+fn disassembly_links_identical_opcodes_to_distinct_command_ranges() {
+    use tcl_bigip_rest::profile::disassemble;
+
+    let bytecode = include_str!(
+        "../../../../scripts/dev/bigip-probes/results/bigip-21-follow-up/SRC-1-costs-20261209T080316Z.branch-rule.jsonl"
+    );
+    let data = serde_json::to_value(disassemble(bytecode).unwrap()).unwrap();
+    let listing = data["instructions"].as_array().unwrap();
+    let instruction = |pc| listing.iter().find(|row| row["pc"] == pc).unwrap();
+    let handler = data["handler_source"].as_str().unwrap();
+    let left = instruction(24);
+    let right = instruction(33);
+    assert_eq!(left["mnemonic"], "push1");
+    assert_eq!(left["operands"], right["operands"]);
+    assert_eq!(left["literal_index"], 5);
+    assert_eq!(left["source"]["start_byte"], 97);
+    assert_eq!(right["source"]["start_byte"], 143);
+    assert_eq!(&handler[97..121], &handler[143..167]);
+    assert_eq!(left["source"]["end_byte"], 121);
+    assert_eq!(right["source"]["end_byte"], 167);
+    assert_eq!(instruction(22)["target_pc"], 33);
+    assert_eq!(instruction(22)["fallthrough_pc"], 24);
+    assert_eq!(instruction(22)["source"]["end_line"], 7);
+    assert_eq!(instruction(67)["operands"][0]["value"], -18);
+    assert_eq!(instruction(67)["target_pc"], 49);
+    assert!(instruction(71)["source"].is_null());
+    assert!(instruction(24)["executions"].is_null());
+}
+
+#[test]
+fn unsupported_replay_opcode_keeps_its_disassembly_and_utf8_source_range() {
+    use tcl_bigip_rest::profile::{attribute, disassemble};
+
+    let bytecode = serde_json::json!({
+        "code_hex": "0800",
+        "source_hex": hex::encode("é😀"),
+        "command_count": 1,
+        "command_map_hex": "00010006",
+        "command_map_offsets": [0, 1, 2, 3],
+    })
+    .to_string();
+    let listing = serde_json::to_value(disassemble(&bytecode).unwrap()).unwrap();
+    assert_eq!(listing["instructions"][0]["mnemonic"], "evalStk");
+    assert_eq!(listing["instructions"][0]["source"]["end_byte"], 6);
+    assert_eq!(listing["instructions"][1]["mnemonic"], "done");
+    let scope = ReplayScope {
+        virtual_path: "/Common/vs",
+        rule: "/Common/r",
+        event: "HTTP_REQUEST",
+    };
+    let trace = replay("", &scope, RecordOrder::OldestFirst);
+    let result = serde_json::to_value(attribute(&trace, &bytecode).unwrap()).unwrap();
+    assert_eq!(result["replay_unsupported"], serde_json::json!(["evalStk"]));
+    assert_eq!(result["instructions"], listing["instructions"]);
 }

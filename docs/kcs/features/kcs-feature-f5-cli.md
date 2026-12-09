@@ -91,6 +91,11 @@ deployed bytecode** in the editor or pass `--bytecode` with `profile replay
 --file`. Pair a saved capture with its matching deployed-handler bytecode
 record. [Offline instruction attribution](../../design/f5/bigip-irule-profiler-v1.md#attribute-a-saved-trace-to-handler-bytecode)
 
+Use **Open bytecode** to disassemble a captured handler without a trace.
+Select an opcode in the listing to jump to the mapped Tcl command range.
+The CLI equivalent is `f5-query profile disassemble HANDLER.jsonl`.
+[Disassembly and source navigation](../../design/f5/bigip-irule-profiler-v1.md#disassemble-bytecode-and-navigate-to-source)
+
 ### Analyse
 
 | Verb | Purpose |

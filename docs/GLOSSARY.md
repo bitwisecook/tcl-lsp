@@ -2002,6 +2002,13 @@ profiler matches its opcode records against the matching deployed
 bytecode and reports branch shares for uniquely resolved event paths.
 [Profiler attribution](design/f5/bigip-irule-profiler-v1.md#attribute-a-saved-trace-to-handler-bytecode)
 
+### BIG-IP disassembly
+
+An offset-ordered listing of a captured handler's VM
+instructions and operands. The compiled command map links instructions to
+half-open UTF-8 byte ranges in the captured Tcl handler.
+[Profiler design](design/f5/bigip-irule-profiler-v1.md#disassemble-bytecode-and-navigate-to-source)
+
 ### BIG-IP connection legs
 
 The client-side and server-side tuples of a BIG-IP connection. Each leg
