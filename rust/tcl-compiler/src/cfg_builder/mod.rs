@@ -2862,28 +2862,13 @@ impl<'a> CfgBuilder<'a> {
             unreachable!();
         };
 
-        // Foreach/lmap list words are evaluated before the header binds any
-        // iteration variables. A substitution there can run code the module
-        // cannot see just like a substitution in an ordinary value or
-        // condition, so the marker stands before the header executes.
-        let list_effects = self.embedded_subst_extras(stmt);
-        if list_effects.unseen {
-            self.block_mut(current)
-                .statements
-                .push(Statement::unseen_call_marker(*span));
-        }
-        if list_effects.opaque_global {
-            self.block_mut(current).statements.push(Statement::Barrier {
-                span: *span,
-                reason: "foreach list runs an unreadable script at the global frame".to_owned(),
-                command: "<global-frame-script>".to_owned(),
-                canonical_command: None,
-                args: Vec::new(),
-                tokens: Some(crate::ir::CommandTokens::marker(
-                    crate::ir::SyntheticMarker::GlobalFrameScript,
-                )),
-            });
-        }
+        // Foreach/lmap list words substitute once, before the header binds
+        // any iteration variables; the back edge only advances the iterators.
+        self.push_embedded_control_effects(
+            stmt,
+            current,
+            "foreach list runs an unreadable script at the global frame",
+        );
 
         // `array for {k v} arr body` (Tcl 9.0): the body runs in the caller's
         // frame, so the analysis CFG inlines it (shared reaching-defs / const
