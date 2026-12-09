@@ -45,10 +45,11 @@
 //!   which no per-command draft key holds.
 //!
 //! **Native hooks are deliberately not in that list.** A hook field renders as
-//! `field -native ID`, the loader installs its family's abstention, and
-//! seeding records the reloaded field exactly as it recorded the shipped one —
-//! so the eight function-pointer families round-trip *equal*, and the gate
-//! checks that they do rather than excusing them.
+//! `field -native ID`, the loader installs the shipped function the id names
+//! (or the family's abstention, without a notice, for an id two shipped
+//! functions share), and seeding records the reloaded field exactly as it
+//! recorded the shipped one — so the function-pointer families round-trip
+//! *equal*, and the gate checks that they do rather than excusing them.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fmt::Write as _;

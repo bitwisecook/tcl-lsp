@@ -1442,7 +1442,7 @@ fn spec_packs_by_name() -> &'static FxHashMap<&'static str, Vec<&'static str>> {
 ///
 /// `tmsh_specs` is a filtered view of the same `commands/iapps/` sources, so
 /// it reports `iapps` — the directory a spec author would open.
-fn authored_groups() -> [(&'static str, &'static [CommandSpec]); 14] {
+pub(crate) fn authored_groups() -> [(&'static str, &'static [CommandSpec]); 14] {
     [
         ("tcl", tcl_specs()),
         ("stdlib", stdlib_specs()),
