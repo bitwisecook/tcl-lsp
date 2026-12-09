@@ -1,0 +1,72 @@
+# C93/C99 red run (base a44291bb + test-first patches), 2026-12-08T23:04:20Z
+
+## c93-red-lexer
+test ranges::tests::array_index_observes_complete_command_spans ... FAILED
+test ranges::tests::array_index_observations_require_successful_outer_scan ... FAILED
+thread 'ranges::tests::array_index_observes_complete_command_spans' (3319) panicked at rust/tcl-lexer/src/ranges.rs:947:13:
+assertion `left == right` failed: $a([string le])
+  left: []
+ right: ["[string le]"]
+thread 'ranges::tests::array_index_observations_require_successful_outer_scan' (3318) panicked at rust/tcl-lexer/src/ranges.rs:971:13:
+assertion `left == right` failed: $a([set k]
+  left: []
+ right: [(3, 10)]
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 480 filtered out; finished in 0.06s
+
+## c93-red-compiler
+test analyser::commands::event_substitution_capture_tests::tcl_proc_control_and_index_rows_are_opt_in_and_walk_independent ... FAILED
+thread 'analyser::commands::event_substitution_capture_tests::tcl_proc_control_and_index_rows_are_opt_in_and_walk_independent' (11635) panicked at rust/tcl-compiler/src/analyser/commands.rs:7847:9:
+assertion `left == right` failed
+  left: []
+ right: [("string", Some("le"), ["proc", "if"]), ("clock", Some("s"), ["foreach"])]
+test result: FAILED. 4 passed; 1 failed; 0 ignored; 0 measured; 6995 filtered out; finished in 0.52s
+
+## c93-red-db
+test tests::proc_substitution_rows_share_the_deferred_body_memo ... FAILED
+thread 'tests::proc_substitution_rows_share_the_deferred_body_memo' (15766) panicked at rust/tcl-lsp-db/src/lib.rs:5173:13:
+expected one deferred-body substitution, got []
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 111 filtered out; finished in 0.28s
+
+## c93-red-server-lib
+test tests::proc_body_completion_reuses_file_analysis ... FAILED
+test tests::root_control_completion_reuses_file_analysis ... FAILED
+thread 'tests::proc_body_completion_reuses_file_analysis' (22114) panicked at rust/tcl-lsp-server/src/lib.rs:39136:9:
+assertion `left == right` failed: []
+  left: []
+ right: ["length"]
+thread 'tests::root_control_completion_reuses_file_analysis' (22115) panicked at rust/tcl-lsp-server/src/lib.rs:39056:9:
+assertion `left == right` failed: []
+  left: []
+ right: ["length"]
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 659 filtered out; finished in 0.29s
+
+## c93-red-e2e
+test completion::irule_clock_completes_in_array_index ... FAILED
+test completion::irule_eval_in_array_index_keeps_ordinary_completion ... FAILED
+test completion::tcl_string_completes_in_array_indices ... FAILED
+test completion::tcl_string_completes_inside_root_control_body_substitution ... FAILED
+test completion::tcl_string_completes_inside_proc_control_body_substitution ... FAILED
+test completion::tcl_subcommands_complete_inside_root_and_proc_control_bodies ... FAILED
+thread 'completion::irule_clock_completes_in_array_index' (24807) panicked at rust/tcl-lsp-server/tests/e2e/completion.rs:848:5:
+assertion `left == right` failed: {"scan": Object {"label": String("scan"), "kind": Number(3), "detail": String("built-in"), "documentation": String("Parse string using conversion specifiers in the style of sscanf"), "sortText": String("B05_scan"), "insertText": String("scan")}, "send": Object {"label": String("send"), "kind": Number(3), "detail": String("built-in"), "documentation": String("Sends
+  left: ["scan", "send", "server_addr", "server_port", "serverside", "session", "set", "sha1", "sha256", "sha384", "sha512", "sharedvar", "snat", "snatpool", "split", "string", "subst", "substr", "switch"]
+ right: ["scan", "seconds"]
+thread 'completion::irule_eval_in_array_index_keeps_ordinary_completion' (26171) panicked at rust/tcl-lsp-server/tests/e2e/completion.rs:1061:9:
+"    set v $a([eval {rename clock {}}])": {"scan": {... "detail": "Parse a date/time string."}, "seconds": {...}}  (pre-existing gap: eval inside an index is invisible, clock subcommands still offered)
+thread 'completion::tcl_string_completes_in_array_indices' (27360) panicked at rust/tcl-lsp-server/tests/e2e/completion.rs:999:9:
+assertion `left == right` failed: "set c $a([string le])\n": {}
+  left: []
+ right: ["length"]
+thread 'completion::tcl_string_completes_inside_root_control_body_substitution' (27497) panicked at rust/tcl-lsp-server/tests/e2e/completion.rs:901:5:
+assertion `left == right` failed: {}
+  left: []
+ right: ["length"]
+thread 'completion::tcl_string_completes_inside_proc_control_body_substitution' (27481) panicked at rust/tcl-lsp-server/tests/e2e/completion.rs:1110:5:
+assertion `left == right` failed: {}
+  left: []
+ right: ["length"]
+thread 'completion::tcl_subcommands_complete_inside_root_and_proc_control_bodies' (27560) panicked at rust/tcl-lsp-server/tests/e2e/completion.rs:940:9:
+assertion `left == right` failed: "foreach x {1} {set c [clock s]}\n": {"safe::interpAddToAccessPath": Object {"label": String("safe::interpAddToAccessPath"), "kind": Number(3), "detail": String("stdlib (safe)"), "documentation": String("Add a directory to a safe interpreter's access path."), "sortText": String("B05_safe::interpAddToAccessPath"), "insertText": String("safe::interpAddToAccessPath")
+  left: ["safe::interpAddToAccessPath", "safe::interpConfigure", "safe::interpCreate", "safe::interpDelete", "safe::interpFindInAccessPath", "safe::interpInit", "safe::setLogCmd", "safe::setSyncMode", "scan", "seek", "set", "sha1::HMACFinal", "sha1::HMACInit", "sha1::HMACUpdate", "sha1::SHA1Final", "sha1::SHA1Init", "sha1::SHA1Update", "sha1::hmac", "sha1::sha1", "sha2::HMACFinal", "sha2::HMACInit
+ right: ["scan", "seconds"]
+test result: FAILED. 102 passed; 6 failed; 0 ignored; 0 measured; 1682 filtered out; finished in 68.68s

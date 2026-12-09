@@ -1,0 +1,4 @@
+spec_packs exit 0
+test result: ok. 36 passed; 0 failed; 0 ignored; 0 measured; 1744 filtered out; finished in 25.98s
+tcl-lsp-server suite exit 0
+suite passed 2478 failed 0 ignored 6

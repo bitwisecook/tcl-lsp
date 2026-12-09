@@ -1,0 +1,51 @@
+   Compiling tcl-syntax v0.1.0 (/home/user/tcl-lsp/rust/tcl-syntax)
+   Compiling tcl-cmd-core v0.1.0 (/home/user/tcl-lsp/rust/tcl-cmd-core)
+   Compiling tcl-regex v0.1.0 (/home/user/tcl-lsp/rust/tcl-regex)
+   Compiling tcl-registry v0.1.0 (/home/user/tcl-lsp/rust/tcl-registry)
+   Compiling tcl-runtime v0.1.0 (/home/user/tcl-lsp/runtime/rust)
+    Finished `test` profile [unoptimized] target(s) in 28.47s
+     Running tests/capi_surface.rs (/home/user/tcl-lsp/target/debug/build/tcl-runtime/5e6af843cc97e5a0/out/capi_surface-5e6af843cc97e5a0)
+
+running 12 tests
+test an_error_code_object_is_released_once_it_is_stated ... ok
+test a_null_interpreter_is_told_nothing ... ok
+test an_option_lookup_follows_its_flags_and_writes_the_width_it_was_given ... ok
+test an_appended_result_that_is_not_the_interpreter_s_own_string_is_copied ... ok
+test providing_a_package_keeps_the_caller_s_result ... ok
+test the_list_calls_refuse_what_c_tcl_refuses ... ok
+test the_utf8_helpers_read_characters_and_a_nul_is_one ... ok
+test the_utf8_helpers_read_malformed_bytes_as_c_tcl_reads_them ... ok
+test the_reads_take_c_tcl_s_ranges_and_report_its_errors ... ok
+test wrong_num_args_quotes_each_word_and_spells_a_resolved_one_in_full ... ok
+test an_error_a_command_states_no_code_for_is_none_whatever_came_before ... ok
+test c_reads_a_nul_inside_a_value_as_c_tcl_stores_it ... FAILED
+
+failures:
+
+---- c_reads_a_nul_inside_a_value_as_c_tcl_stores_it stdout ----
+
+thread 'c_reads_a_nul_inside_a_value_as_c_tcl_stores_it' (25080) panicked at tests/capi_surface.rs:748:13:
+assertion `left == right` failed: rep a\u0000b
+  left: (Ok, "610062 3 1")
+ right: (Ok, "61c08062 4 4")
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: core::panicking::assert_failed_inner
+   3: core::panicking::assert_failed::<(tcl_runtime::interp::Code, alloc::string::String), (tcl_runtime::interp::Code, alloc::string::String)>
+   4: capi_surface::c_reads_a_nul_inside_a_value_as_c_tcl_stores_it
+   5: capi_surface::c_reads_a_nul_inside_a_value_as_c_tcl_stores_it::{closure#0}
+   6: <capi_surface::c_reads_a_nul_inside_a_value_as_c_tcl_stores_it::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+
+failures:
+    c_reads_a_nul_inside_a_value_as_c_tcl_stores_it
+
+test result: FAILED. 11 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.15s
+
+error: test failed, to rerun pass `--test capi_surface`
+
+real	0m28.678s
+user	0m31.509s
+sys	0m2.743s
