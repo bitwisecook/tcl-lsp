@@ -49,8 +49,8 @@ Run one at a time, with a per-worktree target and LANG=C.UTF-8:
 ```
 targeted: both lookup_events tests and both a_shadowing_definition tests ok
 cargo test -p tcl-runtime-api           50 passed
-cargo test -p tcl-vm --no-fail-fast      1752 passed, 0 failed (before the GuardManager move; rerun pending)
-make runtime-rust-test                   1030 passed, 0 failed
+cargo test -p tcl-vm --no-fail-fast      1752 passed, 0 failed (rerun on dec65348bc)
+make runtime-rust-test                   1030 passed, 0 failed (rerun on dec65348bc)
 cargo xtask command-backing --check      OK: all 393 core registry commands
 make rust-check                          exit 0 (after the GuardManager move)
 make prep-pr                             exit 0
