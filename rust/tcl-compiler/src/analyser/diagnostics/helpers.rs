@@ -1086,6 +1086,7 @@ fn collect_unseen_call_sites(
         &fu.cfg,
         considered.iter().copied(),
         initial_global,
+        crate::ir_helpers::UnseenFramePolicy::Lenient,
         registry,
     )
 }
