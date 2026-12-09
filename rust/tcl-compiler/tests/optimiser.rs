@@ -3263,6 +3263,58 @@ fn a_finally_body_is_reachable_however_the_try_body_leaves() {
     }
 }
 
+/// A file a procedure sources runs in the procedure's frame, so a write
+/// trace it adds fires on every store after it, however the store is reached:
+/// tclsh 8.6.18 and 9.0.5 print `0`, `1` and `boom` for the first program
+/// with a `trace.tcl` that traces `f`, where the rewritten one printed only
+/// `boom` (#2142). A store in a loop runs after the file the previous pass
+/// sourced. At the top level any code the module cannot see may trace a
+/// global. A store the file cannot have traced, overwritten before it is
+/// sourced, is still dead.
+#[test]
+fn a_store_after_a_sourced_file_may_fire_its_trace() {
+    for (src, stores) in [
+        (
+            "proc p {} {\n    source trace.tcl\n    set f 0\n    \
+             try {error boom} finally {set f 1}\n}\ncatch {p} m\nputs $m\n",
+            ["set f 0", "set f 1"],
+        ),
+        (
+            "proc p {} {\n    source trace.tcl\n    set f 0\n    set f 1\n}\np\n",
+            ["set f 0", "set f 1"],
+        ),
+        (
+            "proc p {} {\n    set f 0\n    source trace.tcl\n    set f 1\n}\np\n",
+            ["set f 0", "set f 1"],
+        ),
+        (
+            "proc p {} {\n    foreach i {1 2} {\n        set f 0\n        set f 1\n        \
+             source trace.tcl\n    }\n}\np\n",
+            ["set f 0", "set f 1"],
+        ),
+        ("foo\nset f 0\nset f 1\nputs $f\n", ["set f 0", "set f 1"]),
+    ] {
+        let out = optimised(src, TCL);
+        for store in stores {
+            assert!(
+                out.contains(store),
+                "{store} may fire a trace: {:?}\n{out}",
+                opt_rewrites(src, TCL)
+            );
+        }
+    }
+    for src in [
+        "proc p {} {\n    set f 0\n    set f 1\n    source trace.tcl\n}\np\n",
+        "set f 0\nset f 1\nputs $f\n",
+    ] {
+        assert!(
+            !optimised(src, TCL).contains("set f 0"),
+            "nothing can have traced the first store: {:?}",
+            opt_rewrites(src, TCL)
+        );
+    }
+}
+
 /// A handler that itself leaves — `return`, `error`, or a `break` out of an
 /// enclosing loop — reaches the `finally` too. The handler's own exit
 /// blocks were never wired to it, so with any handler present a `finally`
