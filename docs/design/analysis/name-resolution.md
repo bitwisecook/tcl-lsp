@@ -723,9 +723,10 @@ hooks (`InterpCreate` / `InterpDelete` / `InterpHide` / `InterpExpose` /
   file draws **W140** (abstaining when any interp operation used a dynamic
   path). The walk queues the site, and a post-walk pass decides it once
   every creation is known: an eval in a procedure body counts any creation in
-  the file, and a load-time eval counts a procedure's creation only when
-  `reachable_call_offsets` reaches the procedure before the eval or its name
-  appears beyond its resolved calls. `interp create` and `set VAR [interp
+  the file, and a load-time eval counts a procedure's creation only when a
+  load-time call may run the procedure before the eval, directly or through
+  its callers (a call from a method body counts from the start), or when its
+  name appears beyond its resolved calls. `interp create` and `set VAR [interp
   create …]` record a creation alike, and a load-time creation still stands
   when an uncalled body re-creates the same path.
 - **Safe visibility.** `Traits::SAFE_INTERP_HIDDEN` marks the registry specs

@@ -1152,6 +1152,8 @@ impl Analyser {
             site.span = shift(site.span, delta);
             self.pending_w140.push(site);
         }
+        // A dynamic interp operation anywhere makes existence unknowable.
+        self.dynamic_interp_ops |= frag.dynamic_interp_ops;
         // Queue captured instance creations (offsets already rebased to
         // absolute) for the global post-graft replay
         // ([`Self::replay_deferred_instances`]), tagged with whether they
@@ -1363,6 +1365,8 @@ pub struct BodyFragment {
     /// W140 `interp eval` sites ([`super::state::Analyser::pending_w140`]):
     /// whether the child exists depends on every creation in the file.
     w140: Vec<super::state::PendingInterpEval>,
+    /// The body used a dynamic interp path ([`super::state::Analyser::dynamic_interp_ops`]).
+    dynamic_interp_ops: bool,
     creates_named_interpreter: bool,
     /// Where inside this body each ensemble the body declares was recorded
     /// (`super::state::Analyser::ensemble_record_offsets`), body-relative.
@@ -1563,6 +1567,7 @@ pub fn analyse_proc_body_isolated<S: std::hash::BuildHasher>(
         widget_sites: a.widget_dispatch_sites,
         var_literal_checks: a.pending_var_literal_checks,
         w140: a.pending_w140,
+        dynamic_interp_ops: a.dynamic_interp_ops,
         creates_named_interpreter: !a.possible_interp_creates.is_empty(),
         ensemble_offsets: a.ensemble_record_offsets,
         loop_candidates: a.loop_candidates,

@@ -27,14 +27,16 @@
 //!   creation anywhere in the document may precede it.
 //! - A load-time eval has already seen every load-time creation before it.
 //!   A creation inside a procedure body counts only when the file's own
-//!   execution reaches that procedure before the eval
-//!   ([`Analyser::reachable_call_offsets`]), or when the procedure's name
-//!   appears somewhere a dynamic call could take it from.
+//!   execution may reach that procedure before the eval, directly or through
+//!   the procedures that call it ([`earliest_runs`]), or when the
+//!   procedure's name appears somewhere a dynamic call could take it from.
 //!
 //! Tcl 8.6.18 and 9.0.5 both fail `proc New {} {interp create c}` followed
 //! by a load-time `interp eval c {}`: a creator nobody calls creates nothing.
 //! Every interp operation with an unresolvable path makes existence
 //! unknowable, and the pass then abstains for the whole document.
+
+use std::collections::HashMap;
 
 use tcl_core_types::DiagCode;
 
@@ -45,13 +47,17 @@ use crate::analyser::types::{Diagnostic, Severity};
 impl Analyser {
     pub(in crate::analyser) fn flush_w140_diagnostics(&mut self) {
         let pending = std::mem::take(&mut self.pending_w140);
-        if self.dynamic_interp_ops {
+        if self.dynamic_interp_ops || pending.is_empty() {
             return;
         }
-        for site in pending {
-            if self.child_may_exist_at(&site) {
-                continue;
-            }
+        let missing: Vec<PendingInterpEval> = {
+            let earliest = earliest_runs(&self.result);
+            pending
+                .into_iter()
+                .filter(|site| !self.child_may_exist_at(site, &earliest))
+                .collect()
+        };
+        for site in missing {
             self.result.diagnostics.push(Diagnostic::new(
                 DiagCode::W140,
                 site.span,
@@ -65,7 +71,7 @@ impl Analyser {
         }
     }
 
-    fn child_may_exist_at(&self, site: &PendingInterpEval) -> bool {
+    fn child_may_exist_at(&self, site: &PendingInterpEval, earliest: &HashMap<&str, u32>) -> bool {
         if site.in_body {
             return self.created_interp_keys.contains(&site.key);
         }
@@ -74,13 +80,18 @@ impl Analyser {
             .is_some_and(|offsets| {
                 offsets
                     .iter()
-                    .any(|&off| self.creator_may_run_before(off, site.span.start()))
+                    .any(|&off| self.creator_may_run_before(off, site.span.start(), earliest))
             })
     }
 
     /// Whether the body holding the creation at `create_off` may have run
     /// before the load-time offset `site`.
-    fn creator_may_run_before(&self, create_off: u32, site: u32) -> bool {
+    fn creator_may_run_before(
+        &self,
+        create_off: u32,
+        site: u32,
+        earliest: &HashMap<&str, u32>,
+    ) -> bool {
         let Some(definition) = self.result.enclosing_definition_qualified_name(create_off) else {
             return true;
         };
@@ -88,7 +99,7 @@ impl Analyser {
         if !self.result.all_procs.contains_key(definition) {
             return true;
         }
-        self.reachable_call_offsets
+        earliest
             .get(definition)
             .is_some_and(|&reached| reached < site)
             || self.proc_named_beyond_its_calls(definition)
@@ -111,6 +122,49 @@ impl Analyser {
         let declarations = self.result.proc_declarations(qualified).count();
         word_occurrences(&self.source, tail) > calls + declarations
     }
+}
+
+/// The earliest offset at which each procedure may start running: its first
+/// load-time call, or the earliest any procedure that calls it may start.
+///
+/// Unlike [`Analyser::reachable_call_offsets`], a call through another
+/// procedure lowers a later direct call's offset. `Setup; ...; New` runs `New`
+/// at `Setup` when `Setup` calls it. A call from a body other than a
+/// procedure's, such as a method's, may run whenever that body does, so its
+/// callee counts as reachable from the start.
+fn earliest_runs(result: &crate::analyser::types::AnalysisResult) -> HashMap<&str, u32> {
+    let mut callees: HashMap<&str, Vec<&str>> = HashMap::new();
+    let mut roots: Vec<(u32, &str)> = Vec::new();
+    for inv in &result.command_invocations {
+        let Some(target) = inv.resolved_qualified_name.as_deref() else {
+            continue;
+        };
+        let at = inv.range.start();
+        match result.enclosing_definition_qualified_name(at) {
+            Some(caller) if result.all_procs.contains_key(caller) => {
+                callees.entry(caller).or_default().push(target);
+            }
+            Some(_) => roots.push((0, target)),
+            None => roots.push((at, target)),
+        }
+    }
+    // Visiting the roots in offset order makes each procedure's first visit
+    // its earliest.
+    roots.sort_unstable();
+    let mut earliest: HashMap<&str, u32> = HashMap::new();
+    for (at, root) in roots {
+        let mut stack = vec![root];
+        while let Some(name) = stack.pop() {
+            if earliest.contains_key(name) {
+                continue;
+            }
+            earliest.insert(name, at);
+            if let Some(next) = callees.get(name) {
+                stack.extend(next.iter().copied());
+            }
+        }
+    }
+    earliest
 }
 
 fn word_occurrences(source: &str, word: &str) -> usize {

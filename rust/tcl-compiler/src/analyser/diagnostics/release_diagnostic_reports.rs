@@ -400,6 +400,24 @@ Use
 New
 interp eval vectorCoreChild {set x VALUE}
 ",
+        // Reached through a caller before the eval, though a direct call
+        // comes later.
+        r"proc New {} {interp create vectorCoreChild}
+proc Setup {} {New}
+Setup
+interp eval vectorCoreChild {set x VALUE}
+catch {New}
+",
+        // A creator called from a method may run whenever the method does.
+        r"proc New {} {interp create vectorCoreChild}
+oo::class create C {method m {} {New}}
+[C new] m
+interp eval vectorCoreChild {set x VALUE}
+",
+        // A dynamic path in a body makes existence unknowable on both paths.
+        r"proc f {name} {interp create $name; interp eval vectorCoreChild {set x VALUE}}
+f vectorCoreChild
+",
         // A name reached through a value, not a call the walk resolves.
         r"proc New {} {
     interp create vectorCoreChild
