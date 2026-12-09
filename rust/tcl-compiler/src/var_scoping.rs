@@ -33,6 +33,8 @@
 
 use std::sync::OnceLock;
 
+use tcl_registry::prelude::ArgRole;
+
 fn default_registry() -> &'static tcl_registry::CommandRegistry {
     static REGISTRY: OnceLock<tcl_registry::CommandRegistry> = OnceLock::new();
     REGISTRY.get_or_init(tcl_registry::CommandRegistry::build_default)
@@ -42,6 +44,7 @@ fn registry_role_indices(
     registry: &tcl_registry::CommandRegistry,
     command: &str,
     args: &[String],
+    role: ArgRole,
 ) -> Vec<usize> {
     if command == "namespace upvar" {
         let mut lowered = Vec::with_capacity(args.len() + 1);
@@ -49,17 +52,17 @@ fn registry_role_indices(
         lowered.extend_from_slice(args);
         let refs: Vec<&str> = lowered.iter().map(String::as_str).collect();
         return registry
-            .arg_indices_for_role("namespace", &refs, tcl_registry::prelude::ArgRole::VarWrite)
+            .arg_indices_for_role("namespace", &refs, role)
             .into_iter()
             .filter_map(|i| i.checked_sub(1))
             .collect();
     }
     let refs: Vec<&str> = args.iter().map(String::as_str).collect();
-    registry.arg_indices_for_role(command, &refs, tcl_registry::prelude::ArgRole::VarWrite)
+    registry.arg_indices_for_role(command, &refs, role)
 }
 
 fn default_registry_role_indices(command: &str, args: &[String]) -> Vec<usize> {
-    registry_role_indices(default_registry(), command, args)
+    registry_role_indices(default_registry(), command, args, ArgRole::VarWrite)
 }
 
 /// Return registry-declared `global` name positions, excluding substitutions.
@@ -166,7 +169,8 @@ pub fn scope_alias_local_indices(
     if !is_scope_alias_call(registry, command, args) {
         return Vec::new();
     }
-    registry_role_indices(registry, command.trim_start_matches(':'), args)
+    let canonical = command.trim_start_matches(':');
+    registry_role_indices(registry, canonical, args, ArgRole::VarWrite)
         .into_iter()
         .filter(|&i| args.get(i).is_some_and(|a| !a.starts_with('$')))
         .collect()
@@ -196,7 +200,7 @@ pub fn global_scope_alias_local_indices(
     {
         return Vec::new();
     }
-    registry_role_indices(registry, canonical, args)
+    registry_role_indices(registry, canonical, args, ArgRole::VarWrite)
         .into_iter()
         .filter(|&i| args.get(i).is_some_and(|a| !a.starts_with('$')))
         .collect()
@@ -209,11 +213,11 @@ pub fn global_scope_alias_local_indices(
 /// navigation-specific source-side filter.
 ///
 /// The navigation twin of [`scope_alias_local_indices`]: recognition is the
-/// same registry-driven [`is_scope_alias_call`], but the `upvar` /
-/// `namespace upvar` forms use the stricter
-/// [`upvar_local_declaration_indices`] pair filter — a `$`-substituted
-/// *source* side means there is nothing to navigate to, while the
-/// observability flavour still counts the local as a live alias.
+/// same registry-driven [`is_scope_alias_call`], but a local whose preceding
+/// word is the registry's [`ArgRole::VarCell`] (an `upvar` / `namespace
+/// upvar` `otherVar`) is kept only when that cell is static — a
+/// `$`-substituted *source* side means there is nothing to navigate to, while
+/// the observability flavour still counts the local as a live alias.
 #[must_use]
 pub fn scope_alias_declaration_indices(
     registry: &tcl_registry::CommandRegistry,
@@ -224,19 +228,15 @@ pub fn scope_alias_declaration_indices(
         return Vec::new();
     }
     let canonical = command.trim_start_matches(':');
-    registry_role_indices(registry, canonical, args)
+    let cells = registry_role_indices(registry, canonical, args, ArgRole::VarCell);
+    let is_static = |i: usize| args.get(i).is_some_and(|a| !a.starts_with('$'));
+    registry_role_indices(registry, canonical, args, ArgRole::VarWrite)
         .into_iter()
         .filter(|&i| {
-            if args.get(i).is_none_or(|a| a.starts_with('$')) {
-                return false;
-            }
-            match canonical {
-                "upvar" => i > 0 && args.get(i - 1).is_some_and(|a| !a.starts_with('$')),
-                "namespace" | "namespace upvar" => {
-                    i > 0 && args.get(i - 1).is_some_and(|a| !a.starts_with('$'))
-                }
-                _ => true,
-            }
+            is_static(i)
+                && i.checked_sub(1)
+                    .filter(|source| cells.contains(source))
+                    .is_none_or(is_static)
         })
         .collect()
 }
@@ -465,6 +465,28 @@ mod tests {
             vec![1, 2]
         );
         assert!(scope_alias_local_indices(&reg, "puts", &v(&["x"])).is_empty());
+    }
+
+    /// A local is navigable only when the `VarCell` it links is static
+    /// (#2259); a local with no cell word before it keeps its own filter.
+    #[test]
+    fn scope_alias_declarations_pair_each_local_with_its_cell() {
+        let reg = registry();
+        for (command, args, expected) in [
+            ("upvar", &["1", "src", "dst"][..], vec![2]),
+            ("upvar", &["1", "$src", "dst"][..], vec![]),
+            ("::upvar", &["a", "la", "$b", "lb"][..], vec![1]),
+            ("namespace", &["upvar", "::ns", "s", "d"][..], vec![3]),
+            ("namespace", &["upvar", "::ns", "$s", "d"][..], vec![]),
+            ("global", &["a", "$dyn", "b"][..], vec![0, 2]),
+            ("variable", &["n", "$v", "m"][..], vec![0, 2]),
+        ] {
+            assert_eq!(
+                scope_alias_declaration_indices(&reg, command, &v(args)),
+                expected,
+                "{command} {args:?}"
+            );
+        }
     }
 
     #[test]

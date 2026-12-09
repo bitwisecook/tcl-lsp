@@ -3541,6 +3541,11 @@ fn insert_var_role_overrides(
             retag(i as usize, ArgOverride::VarRef);
         }
     }
+    // An `upvar` / `namespace upvar` `otherVar` names the cell the link
+    // targets: a reference, never a local declaration.
+    for i in registry.arg_indices_for_role(head, &arg_texts, tcl_registry::ArgRole::VarCell) {
+        retag(i, ArgOverride::VarRef);
+    }
 }
 
 /// A command name passed as an argument — the registry `CommandPrefix` role

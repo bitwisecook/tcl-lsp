@@ -95,7 +95,8 @@
 //! document.  A document that computes a variable name
 //! ([`tcl_compiler::dynamic_names::names_a_dynamic_variable`]) in a
 //! registry-declared variable-name argument position
-//! ([`tcl_registry::ArgRole::VarWrite`] / [`tcl_registry::ArgRole::VarRead`])
+//! ([`tcl_registry::ArgRole::VarWrite`] / [`tcl_registry::ArgRole::VarRead`],
+//! or the [`tcl_registry::ArgRole::VarCell`] an `upvar` links)
 //! may be naming the very cell being renamed, with no word to rewrite — so
 //! a rename that would touch that namespace is refused.
 //!
@@ -690,7 +691,8 @@ fn slice(source: &str, span: Span) -> Option<&str> {
 ///
 /// Which argument of which command names a variable is the registry's
 /// answer ([`tcl_registry::ArgRole::VarWrite`] /
-/// [`tcl_registry::ArgRole::VarRead`]); whether a word is computed is
+/// [`tcl_registry::ArgRole::VarRead`] / [`tcl_registry::ArgRole::VarCell`],
+/// so `upvar #0 $n local` counts too); whether a word is computed is
 /// [`tcl_compiler::dynamic_names::names_a_dynamic_variable`]'s.  No command
 /// name is matched here.
 ///
@@ -746,6 +748,7 @@ pub fn namespace_variable_rename_hazard(
         for role in [
             tcl_registry::ArgRole::VarWrite,
             tcl_registry::ArgRole::VarRead,
+            tcl_registry::ArgRole::VarCell,
         ] {
             for idx in registry.arg_indices_for_role(cmd_name, &args, role) {
                 let Some(word) = args.get(idx) else {
@@ -1319,6 +1322,49 @@ mod tests {
                    }\n";
         let reason = var_hazard(src, "::ns::v").expect("a parameter proves nothing");
         assert!(reason.contains("computed at run time"), "{reason}");
+    }
+
+    /// Issue #2259 TP: a computed `upvar` / `namespace upvar` otherVar can link
+    /// the very cell being renamed, and there is no word to rewrite.
+    ///
+    /// tclsh-proof (8.6.18 / 9.0.5): after `namespace eval ::ns {variable
+    /// version 1}`, `proc p {v} {upvar #0 $v local; return $local}; p
+    /// ::ns::version` -> 1, as do the `upvar 1` spelling and `namespace upvar
+    /// ::ns $v local` with `p version`.
+    #[test]
+    fn tp_a_computed_upvar_other_var_refuses() {
+        for link in [
+            "namespace upvar ::ns $v local",
+            "upvar #0 $v local",
+            "upvar 1 $v local",
+        ] {
+            let src = format!(
+                "namespace eval ::ns {{ variable version 1 }}\n\
+                 proc p {{v}} {{ {link} ; return $local }}\n"
+            );
+            let reason = var_hazard(&src, "::ns::version")
+                .unwrap_or_else(|| panic!("`{link}` can link ::ns::version"));
+            assert!(reason.contains("computed at run time"), "{link}: {reason}");
+        }
+    }
+
+    /// Issue #2259 TN: a literal otherVar is no computed name, and a computed
+    /// one whose dominating constant is another name cannot reach this cell.
+    ///
+    /// tclsh-proof (8.6.18 / 9.0.5): `proc t {} {set n other; upvar #0 $n
+    /// local; set local 7}; t` sets `::other` to 7, never `::ns::version`.
+    #[test]
+    fn tn_a_literal_or_proven_upvar_other_var_does_not_refuse() {
+        for link in [
+            "namespace upvar ::ns version local",
+            "set n other ; upvar #0 $n local",
+        ] {
+            let src = format!(
+                "namespace eval ::ns {{ variable version 1 }}\n\
+                 proc p {{}} {{ {link} ; return $local }}\n"
+            );
+            assert_eq!(var_hazard(&src, "::ns::version"), None, "{link}");
+        }
     }
 
     /// The provenance table itself: a resolvable site carries its value, an
