@@ -1,0 +1,15 @@
+file:///home/user/tcl-lsp/scripts/dev/verify-vscode-test-partitions.mjs:83
+  throw new Error("commands.test.js must run in partition 3, the only one ci.yml gives the report parity CLI");
+        ^
+
+Error: commands.test.js must run in partition 3, the only one ci.yml gives the report parity CLI
+    at file:///home/user/tcl-lsp/scripts/dev/verify-vscode-test-partitions.mjs:83:9
+    at #evaluateSync (node:internal/modules/esm/module_job:702:24)
+    at ModuleJobSync.runSync (node:internal/modules/esm/module_job:717:43)
+    at node:internal/modules/esm/loader:383:11
+    at TracingChannel.traceSync (node:diagnostics_channel:557:14)
+    at ModuleLoader.importForEntryPoint (node:internal/modules/esm/loader:372:21)
+    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:184:34)
+    at node:internal/main/run_main_module:33:47
+
+Node.js v26.14.0
