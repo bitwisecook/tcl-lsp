@@ -9868,11 +9868,21 @@ impl Vm {
         name: &str,
     ) -> Result<Result<Value, Option<VarMiss>>, Completion<Value>> {
         if let Some((base, _)) = elem_ref(name) {
-            let selected = self.selected_array(base).is_some();
+            // Only a trace can change what the read selected, so the
+            // pre-trace snapshot is taken only where one may fire; without
+            // one the state after the read is the state before it, and a
+            // successful read asks nothing.
+            let snapshot = self
+                .var_trace_may_fire(name)
+                .then(|| self.selected_array(base).is_some());
             let cell = self.trace_cell(name).and_then(|cell| cell.id);
             self.fire_var_traces(name, "read")?;
             let value = cell.map_or_else(|| self.var_get(name), |id| self.read_resolved_cell(id));
-            return Ok(value.ok_or_else(|| selected.then(|| self.selected_array_miss(base))));
+            return Ok(value.ok_or_else(|| {
+                snapshot
+                    .unwrap_or_else(|| self.selected_array(base).is_some())
+                    .then(|| self.selected_array_miss(base))
+            }));
         }
         let cell = self.trace_cell(name).and_then(|cell| cell.id);
         self.fire_var_traces(name, "read")?;
@@ -9909,11 +9919,11 @@ impl Vm {
         name: &str,
         key: &str,
     ) -> Result<Result<Value, Option<VarMiss>>, Completion<Value>> {
-        let selected = self.selected_array(name).is_some();
-        let value = self
-            .read_elem_traced_from(name, key, self.current_level())
-            .1?;
-        Ok(value.ok_or_else(|| selected.then(|| self.selected_array_miss(name))))
+        // `read_elem_traced_from` resolves the array before the traces run
+        // anyway; its answer is the selection, so the read costs no second
+        // lookup.
+        let (selected, value) = self.read_elem_traced_from(name, key, self.current_level());
+        Ok(value?.ok_or_else(|| selected.then(|| self.selected_array_miss(name))))
     }
 
     /// The array cell `base` names before an element read's traces run.
