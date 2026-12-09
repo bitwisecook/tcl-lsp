@@ -22,7 +22,7 @@ Auto-merge was switched off on all PRs (24 had it on). Re-enable a PR's auto-mer
    - #2818 → #2882
    - #2825 → #2839
    - #2868 → #2883
-   - #2836 → #2889: close #2836, it is superseded
+   - #2836 → #2889: close #2836, it is superseded. #2835 shares only the serde lockfile commit with #2836/#2889 and is not part of this stack
 
 ## Verdicts and order
 
