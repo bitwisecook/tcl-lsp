@@ -1,0 +1,18 @@
+target=/home/user/tcl-lsp/target
+test tcloo_dispatch_references::constructor_substitution_receiver_is_a_method_reference_2596 ... ok
+test tcloo_dispatch_references::constructor_substitution_receiver_across_a_line_continuation_2596 ... FAILED
+test tcloo_dispatch_references::consumer_constructor_substitution_resolves_against_workspace_classes_2596 ... FAILED
+test tcloo_dispatch_references::constructor_substitution_receivers_follow_class_resolution_2596 ... ok
+test tcloo_dispatch_references::cross_file_next_credits_only_the_next_provider_2596 ... ok
+test tcloo_dispatch_references::cross_file_constructor_substitution_receivers_2596 ... ok
+test tcloo_dispatch_references::cross_file_next_is_a_reference_to_the_overridden_method_2596 ... ok
+test tcloo_dispatch_references::cross_file_nextto_is_a_reference_to_the_named_class_method_2596 ... ok
+thread 'tcloo_dispatch_references::constructor_substitution_receiver_across_a_line_continuation_2596' (18680) panicked at rust/tcl-lsp-server/tests/e2e/tcloo_dispatch_references.rs:366:5:
+  left: {}
+ right: {("file:///e2e/18679_5.tcl", 4, 4)}
+thread 'tcloo_dispatch_references::consumer_constructor_substitution_resolves_against_workspace_classes_2596' (18683) panicked at rust/tcl-lsp-server/tests/e2e/tcloo_dispatch_references.rs:341:5:
+  left: {("file:///e2e/18679_9.tcl", 0, 16), ("file:///e2e/18679_9.tcl", 2, 20)}
+ right: {("file:///e2e/18679_9.tcl", 0, 16)}
+test result: FAILED. 6 passed; 2 failed; 0 ignored; 0 measured; 1783 filtered out; finished in 7.82s
+
+[exited with code 0]
