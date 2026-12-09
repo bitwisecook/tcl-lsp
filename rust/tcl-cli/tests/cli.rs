@@ -3011,6 +3011,77 @@ fn opt_keeps_a_store_a_noqa_o109_marks() {
     assert!(removed.contains("O109"), "{removed}");
 }
 
+/// A dead or unused store that owns its line takes the whole line with it,
+/// trailing blanks and CRLF included; one sharing its line with another
+/// command or a comment leaves the rest of that line in place (issue #2216).
+#[test]
+fn opt_removes_the_whole_line_of_a_store_that_owns_it() {
+    let scratch = Scratch::new("opt-dse-line");
+    let source = concat!(
+        "proc f {} {\n",
+        "    set p \"again\"   \n",
+        "    set p \"final\"\n",
+        "    return $p\n",
+        "}\n",
+        "proc g {} {\n",
+        "    set q 1\n",
+        "    return 2\n",
+        "}\n",
+        "proc multiline {} {\n",
+        "    set p [\n",
+        "        expr {1 + 2}\n",
+        "    ]\t \n",
+        "    set p final\n",
+        "    return $p\n",
+        "}\n",
+        "proc shared_line {} {\n",
+        "    puts keep; set p again\n",
+        "    set p final\n",
+        "    return $p\n",
+        "}\n",
+        "proc with_comment {} {\n",
+        "    set p again; # keep this comment\n",
+        "    set p final\n",
+        "    return $p\n",
+        "}\n",
+    );
+    let opt = |name: &str, text: &str| {
+        let path = scratch.write(name, text);
+        String::from_utf8(run_tcl(&[
+            "opt",
+            path.to_str().expect("utf-8 path"),
+            "--profile",
+            "full",
+        ]))
+        .expect("utf-8 output")
+    };
+    let rendered = opt("dse.tcl", source);
+    for kept in [
+        "proc f {} {\n    set p \"final\"\n",
+        "proc g {} {\n    return 2\n",
+        "proc multiline {} {\n    set p final\n",
+        "    puts keep; \n    set p final\n",
+        "    ; # keep this comment\n    set p final\n",
+    ] {
+        assert!(rendered.contains(kept), "{kept:?} in {rendered:?}");
+    }
+    assert!(!rendered.contains("again"), "{rendered:?}");
+    assert!(
+        !rendered
+            .lines()
+            .any(|line| !line.is_empty() && line.trim().is_empty()),
+        "no whitespace-only line survives: {rendered:?}"
+    );
+    let crlf = opt(
+        "crlf.tcl",
+        "proc h {} {\r\n    set q 1 \t\r\n    return 2\r\n}\r\n",
+    );
+    assert!(
+        crlf.starts_with("proc h {} {\r\n    return 2\r\n}"),
+        "{crlf:?}"
+    );
+}
+
 /// `tcl opt` writes a tab in a value as a tab, not a run of spaces, when
 /// stdout is not a terminal: tab expansion belongs to the highlighted
 /// terminal rendering, never to the plain text a redirected or
