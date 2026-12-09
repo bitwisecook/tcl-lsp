@@ -5908,7 +5908,6 @@ fn existence_guard_does_not_cover_a_later_unset() {
     }
 }
 
-
 /// A direct call into a private `::tcl::` implementation
 /// namespace is flagged W143 with a concrete public-command suggestion.
 #[test]
