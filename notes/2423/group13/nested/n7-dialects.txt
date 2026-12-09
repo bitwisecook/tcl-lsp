@@ -1,0 +1,6 @@
+== n7 --dialect tcl8.4
+puts ok
+# O103  Fold pure-proc call to '::f' to its constant return
+== n7 --dialect tcl8.5
+puts ok
+# O103  Fold pure-proc call to '::f' to its constant return

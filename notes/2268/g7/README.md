@@ -110,3 +110,13 @@ Red/green through the CLI: `cargo test -p tcl-cli --test value_transfers_cli a_c
 Probes with the follow-up debug build against base c15ee09e0 (`tcl diag`):
 - Fixed: repros w4, w5, v6; docstrip_util.tcl, me_cpucore.tcl, md5.tcl (old `Ri` spelling back) and yaml rb.test now match base; sak.tcl and pt_peg_from_peg.tcl lose their W210.
 - Remaining: `while {[info exists multi($opt)]} {break}` (repro w1, w6) and cmdline.tcl:800 still draw W210 'multi'. The `while` there is lowered as `barrier frozen while (cmd-subst condition)`, and no existence exemption looks inside a barrier. The scalar form (`barrier/scalar.tcl`, `barrier/scalar-cond.tcl`) already draws W210 on base, so it is the same gap, recorded as finding C198 for the W210 existence harvest owner (group 6). The CLI test now uses `foreach j {1} {if {[info exists a($k)]} {break}}` for the loop case (no barrier).
+
+## Corpus of 6d853fe94 and test follow-up 2843287f7 (2026-12-09)
+
+- Corpus (`corpus-2268b/`, ci builds c15ee09e0 vs 6d853fe94, 2118 files): diag 9 differ, opt 1 differ.
+  - 8 files lose a false W210/W211 on a computed-key `info exists`: tool/build/coroutine.tcl:34, tool/tool.tcl:1704, yaml/yaml.tcl:887, sak.tcl:836, doctools2toc/structure.tcl:165, pt/pt_peg_from_peg.tcl:242, practcl/build/class/metaclass.tcl:4 (W210), examples/mime/mbot/mbox.tcl:102,106 (W211).
+  - cmdline/cmdline.tcl:800 gains W210 `multi` (frozen while barrier, C198). Base does not report it there; the scalar form draws it on base (`barrier/scalar.tcl`).
+  - simulation/random.tcl opt: inside `if {0}`, O107 removes whole `if {[info exists count($v)]}` instead of leaving empty shells (77 -> 72 rewrites), as base already does for scalars; `barrier/unreachable-if.tcl` behaviour-identical on 8.4.20-9.1.0.
+- Base miscompile in the same frozen-while shape: `barrier/array-miscompile.*`, `barrier/test-host-while.*` (base W211 + O126 deletes the store; rewrite prints nothing / `no` where tclsh prints `yes`).
+- 2843287f7 adds the while host to `a_computed_key_or_whole_array_read_uses_every_element` (test only). tcl-cli 355 passed, rust-check 0, prep-pr 0 (`suites-2843287f7.txt`).
+- Corpus comment: https://github.com/bitwisecook/tcl-lsp/pull/2879#issuecomment-7550790318 ; body updated; `@codex review` requested on 2843287f7.

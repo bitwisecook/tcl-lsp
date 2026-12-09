@@ -1,0 +1,4 @@
+ M rust/tcl-cli/tests/value_transfers_cli.rs
+tcl-cli exit=0 passed=355 failed=0
+rust-check exit=0
+prep-pr exit=0

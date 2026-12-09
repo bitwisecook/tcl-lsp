@@ -1,0 +1,32 @@
+== n1.tcl
+proc ::tcl::binary::encode::base64 {s} {puts HIJACK; return H}
+binary encode base64 abc
+puts done
+rc=0
+== n2.tcl
+proc ::tcl::binary::encode::base64 {s} {return HIJACK}
+puts [binary encode base64 abc]
+rc=0
+== n3.tcl
+proc ::tcl::binary::encode::base64 {s} {return HIJACK}
+set x [binary encode base64 abc]
+puts $x
+rc=0
+== n4.tcl
+proc ::tcl::binary::decode::hex {s} {return HIJACK}
+puts [binary decode hex 616263]
+rc=0
+== n5.tcl
+proc ::tcl::binary::encode::mycustom {s} {return HIJACK}
+puts [binary encode base64 abc]
+rc=0
+== n6.tcl
+proc ::tcl::binary::encode::base64 {s} {puts HIJACK; return H}
+proc f {} {binary encode base64 abc; return ok}
+puts ok
+
+
+# -------------
+# optimised: 1 rewrite(s)
+# O103  Fold pure-proc call to '::f' to its constant return
+rc=0
