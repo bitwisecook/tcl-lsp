@@ -166,7 +166,12 @@ impl CodegenCtx<'_> {
         {
             for part in parts {
                 if let super::helpers::SubstPart::Cmd(script) = part {
-                    self.intern_script_locals(&script);
+                    // `Cmd` keeps its brackets; the script is what they hold.
+                    let script = script
+                        .strip_prefix('[')
+                        .and_then(|inner| inner.strip_suffix(']'))
+                        .unwrap_or(&script);
+                    self.intern_script_locals(script);
                 }
             }
         }

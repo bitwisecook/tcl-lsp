@@ -1736,6 +1736,23 @@ impl CodegenCtx<'_> {
         }
     }
 
+    /// [`Self::emit_inline_cmd_subst`] of a whole-word condition operand. The
+    /// operand is a slice of the condition as written, so its own words are
+    /// the source words the local-name rules read; they carry no document
+    /// offsets, so the error-info line is estimated from the statement, as for
+    /// a substitution emitted without its source site.
+    pub(crate) fn emit_condition_cmd_subst(&mut self, text: &str) {
+        let tokens = crate::word_subst::nested_command_words(
+            text,
+            &crate::ir::SourceSite::opaque(Span::new(0, 0)),
+            self.lexer_config(),
+        )
+        .ok();
+        let start = self.instructions.len();
+        self.emit_inline_cmd_subst_with_tokens_unstamped(text, tokens.as_ref(), None);
+        self.stamp_substitution_error_info(start, text, None, None);
+    }
+
     /// The words of the substituted script `text`, and whether a `{*}` of a
     /// literal word was expanded as the parser expands it; `None` once a
     /// run-time expansion has been emitted as the expanded generic form.

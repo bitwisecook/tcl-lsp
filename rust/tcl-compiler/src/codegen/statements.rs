@@ -28,6 +28,7 @@ use super::values::{is_qualified, needs_stk_var_ref, parse_simple_var_ref, split
 use super::{CodegenCtx, Op, Operand};
 use crate::ir::{Statement, WordExpr};
 use crate::word_subst::whole_word_command_tokens;
+use tcl_registry::hooks::InlineCodegenHookId;
 
 /// Tag used to identify `startCommand` instructions wrapping generic
 /// invokes so the peephole pass can selectively remove them.
@@ -909,40 +910,78 @@ impl CodegenCtx<'_> {
         emitted
     }
 
-    fn try_emit_whole_cmd_subst_with_tokens_unstamped(
-        &mut self,
-        value: &str,
-        tokens: Option<&crate::ir::CommandTokens>,
-    ) -> bool {
+    /// The words of `value` where it is one whole-word command substitution
+    /// the command-parser reads faithfully: no escaped bracket, no `{*}` and
+    /// no command separator.
+    fn whole_cmd_subst_parts(&self, value: &str) -> Option<Vec<(String, bool)>> {
         if value.contains("\\[")
             || value.contains("\\]")
             || value.contains("{*}")
             || has_command_separator(value)
         {
-            return false;
+            return None;
         }
         if !matches!(
             parse_subst_template(value, self.escapes, self.braced_var).as_deref(),
             Some([SubstPart::Cmd(_)])
         ) {
-            return false;
+            return None;
         }
         let parts = parse_cmd_parts(value);
-        let Some((head, _)) = parts.split_first() else {
+        (!parts.is_empty()).then_some(parts)
+    }
+
+    /// The hook of the whole-word substitution `value` where it is a command C
+    /// compiles in place and this compiler emits from its words alone: a
+    /// `catch` its inline emitter takes (`beginCatch4`, with the body's
+    /// locals), or, in a procedure, an `info exists` of a local scalar
+    /// (`existScalar`).
+    pub(crate) fn whole_cmd_subst_in_place_hook(&self, value: &str) -> Option<InlineCodegenHookId> {
+        let parts = self.whole_cmd_subst_parts(value)?;
+        self.in_place_hook(&parts[0].0, &parts[1..])
+    }
+
+    /// [`Self::whole_cmd_subst_in_place_hook`] of the command `head args`.
+    fn in_place_hook(&self, head: &str, args: &[(String, bool)]) -> Option<InlineCodegenHookId> {
+        let hook = self.inline_cmd_subst_hook_candidate(head, args)?;
+        let admitted = match hook {
+            InlineCodegenHookId::Catch => {
+                self.is_proc
+                    && self.release_admits_arity(head, args.len())
+                    && Self::catch_inline_args_are_static(args)
+            }
+            InlineCodegenHookId::InfoExists => {
+                self.compiles_locals()
+                    && matches!(args, [_, (name, braced)]
+                    if !tcl_syntax::naming::word_is_dynamic(name, *braced)
+                        && super::control_flow::is_inline_local_scalar_name(name))
+            }
+            _ => false,
+        };
+        admitted.then_some(hook)
+    }
+
+    fn try_emit_whole_cmd_subst_with_tokens_unstamped(
+        &mut self,
+        value: &str,
+        tokens: Option<&crate::ir::CommandTokens>,
+    ) -> bool {
+        let Some(parts) = self.whole_cmd_subst_parts(value) else {
             return false;
         };
+        let head = &parts[0];
         let args = &parts[1..];
         let source_aware =
             tokens.is_some_and(|tokens| tokens.spells(parts.iter().map(|(word, _)| word.as_str())));
         let source_aware_introspection = source_aware
             && match self.inline_cmd_subst_hook_candidate(&head.0, args) {
-                Some(tcl_registry::hooks::InlineCodegenHookId::InfoExists) => args.len() == 2,
-                Some(tcl_registry::hooks::InlineCodegenHookId::Array) => {
-                    args.len() == 2 && args[0].0 == "exists"
-                }
+                Some(InlineCodegenHookId::InfoExists) => args.len() == 2,
+                Some(InlineCodegenHookId::Array) => args.len() == 2 && args[0].0 == "exists",
                 _ => false,
             };
-        if source_aware && source_aware_introspection {
+        if (source_aware && source_aware_introspection)
+            || self.in_place_hook(&head.0, args) == Some(InlineCodegenHookId::Catch)
+        {
             self.emit_inline_cmd_subst_with_tokens(value, tokens, None);
             return true;
         }

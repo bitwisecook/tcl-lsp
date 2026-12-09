@@ -27,6 +27,7 @@
 //! The `compwasm` plumbing tests pin the one analysis-aware per-script WASM
 //! pipeline, including output-path selection and WAT rendering.
 
+use std::fmt::Write as _;
 use std::process::Command;
 
 /// Run the built `tcl` binary with `args` and inline source, returning the
@@ -506,5 +507,97 @@ fn dis_blanks_an_empty_for_start_one_nop_per_byte() {
             .flat_map(|text| text.split_whitespace().take(2))
             .collect();
         assert_eq!(mnemonics.join(" "), start, "tcl{release}: {body:?}");
+    }
+}
+
+/// `catch` and `info exists` compile in place wherever C compiles them, so a
+/// procedure's local table holds C's slots in C's order (#2207): assigned,
+/// as an `if` condition, as a command argument, as a statement, and with
+/// result and options variables. Every pinned tclsh with a disassembler (8.5 on)
+/// gives the same slot names and the same `beginCatch`/`existScalar`.
+#[test]
+fn dis_gives_catch_and_info_exists_the_slots_c_gives_them() {
+    const CASES: [(&str, &str, &str, &str); 8] = [
+        ("x", "set rc [catch {set q $x}]", "x rc q", "beginCatch"),
+        ("x", "if {[catch {set q $x}]} {}", "x q", "beginCatch"),
+        ("x", "catch {set q $x}", "x q", "beginCatch"),
+        (
+            "",
+            "if {[info exists pub]} {return 1}; return 0",
+            "pub",
+            "existScalar",
+        ),
+        ("", "list [info exists pub]", "pub", "existScalar"),
+        ("x", "puts [catch {set q $x}]", "x q", "beginCatch"),
+        ("x", "catch {set q $x} m o", "x m o q", "beginCatch"),
+        (
+            "x",
+            "set rc [catch {set q $x} m o]",
+            "x rc m o q",
+            "beginCatch",
+        ),
+    ];
+    let releases = ["8.5", "8.6", "9.0", "9.1"];
+    for release in releases {
+        for (params, body, slots, op) in CASES {
+            let source = format!("proc p {{{params}}} {{{body}}}\n");
+            let dialect = format!("tcl{release}");
+            let out = String::from_utf8(run_tcl(&[
+                "dis",
+                "--dialect",
+                &dialect,
+                "--source",
+                &source,
+            ]))
+            .expect("utf-8");
+            let proc_dis = out
+                .split("ByteCode ::p,")
+                .nth(1)
+                .expect("procedure listing");
+            let ours: Vec<&str> = proc_dis
+                .lines()
+                .filter_map(|line| line.trim().strip_prefix("%v"))
+                .filter_map(|slot| slot.split('"').nth(1))
+                .collect();
+            assert_eq!(ours.join(" "), slots, "tcl{release}: {body}\n{proc_dis}");
+            assert!(proc_dis.contains(op), "tcl{release}: {body}\n{proc_dis}");
+        }
+    }
+    let mut oracle = String::new();
+    let mut expected = String::new();
+    for (index, (params, body, slots, op)) in CASES.iter().enumerate() {
+        writeln!(
+            oracle,
+            "proc p{index} {{{params}}} {{{body}}}\n\
+             set d [tcl::unsupported::disassemble proc p{index}]\n\
+             set s {{}}\n\
+             foreach {{- n}} [regexp -all -inline -line {{slot \\d+, .*\"(.*)\"$}} $d] {{lappend s $n}}\n\
+             puts \"[join $s] [regexp {{beginCatch|existScalar}} $d op] $op\""
+        )
+        .expect("write to a String");
+        writeln!(expected, "{slots} 1 {op}").expect("write to a String");
+    }
+    for release in releases {
+        let Some(tclsh) = tcl_dialect::TclVersion::from_version_string(release)
+            .and_then(tcl_test_support::witness_tclsh)
+        else {
+            continue;
+        };
+        let path = std::env::temp_dir().join(format!(
+            "dis-catch-slots-{}-{release}.tcl",
+            std::process::id()
+        ));
+        std::fs::write(&path, &oracle).expect("write oracle script");
+        let output = Command::new(&tclsh.path)
+            .arg(&path)
+            .output()
+            .expect("run tclsh");
+        let _ = std::fs::remove_file(&path);
+        assert_eq!(
+            String::from_utf8_lossy(&output.stdout),
+            expected,
+            "tclsh{release}: {}",
+            String::from_utf8_lossy(&output.stderr)
+        );
     }
 }
