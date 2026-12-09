@@ -23023,6 +23023,17 @@ impl Backend {
             self.invalidate_diag_inputs();
         }
         drop(analyser_inputs_guard);
+        // A document's dialect is resolved when it opens, against the
+        // extension routes and environments live at that moment. One opened
+        // before this set loaded — an editor restoring its tabs while the
+        // startup reload is still reading the disk — was routed without the
+        // pack's claims, and one routed by a claim this set dropped is routed
+        // by nothing that exists. Route every open document again, before the
+        // settle below refreshes what the client shows for it; a document
+        // whose dialect does not move is not re-analysed.
+        if changed {
+            self.reresolve_open_document_dialects().await;
+        }
         self.report_pack_reload(&packs, registration.as_ref(), changed)
             .await;
         self.settle_pack_reload(changed, trigger).await;
@@ -25809,6 +25820,10 @@ impl LanguageServer for Backend {
         // most often names as the turn holder, so every `await` it reaches
         // inside the turn is marked before it is entered.
         turn.at("did_open: dialect_for_open");
+        // The pack set this open resolves against. A reload publishing
+        // between the resolve and the insert below re-routes the open
+        // documents it can see, which does not yet include this one.
+        let packs_before = self.spec_packs().await.key;
         let dialect = self
             .dialect_for_open(
                 &params.text_document.uri,
@@ -25834,6 +25849,7 @@ impl LanguageServer for Backend {
         let mut documents = self.documents.lock("did_open").await;
         documents.insert(uri.clone(), state);
         drop(documents);
+        let packs_moved = self.spec_packs().await.key != packs_before;
         self.invalidate_live_publication(std::iter::once(&uri));
 
         // Poll the index writer once while the edit turn still excludes new
@@ -25901,7 +25917,11 @@ impl LanguageServer for Backend {
         // input resolve so the open reads the *current* toggles; otherwise
         // reopening a file after the diagnostics master switch was turned off
         // republishes its pre-toggle squiggles from the stale inputs.
-        self.reschedule_diagnostics(uri, dialect_for_diags).await;
+        self.reschedule_diagnostics(uri.clone(), dialect_for_diags)
+            .await;
+        if packs_moved {
+            self.reresolve_open_document_dialect(&uri).await;
+        }
     }
 
     async fn did_change(&self, params: DidChangeTextDocumentParams) {
