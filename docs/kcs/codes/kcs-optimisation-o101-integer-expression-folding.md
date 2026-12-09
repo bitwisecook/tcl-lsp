@@ -52,6 +52,9 @@ puts 5
 - Skipped when the result is `-9223372036854775808` under Tcl 8.4 or 8.5,
   which print that computed value as `-8`.
 - Skipped when `expr` itself, or a math function used in the expression (`abs`, `sqrt`, …), has been renamed, aliased, or redefined by a `proc`.
+- A `for` condition that holds on entry but fails after the first pass,
+  such as `{$i < 1}` in `for {set i 0} {$i < 1} {incr i} {…}`, is kept: the
+  same word is the entry test, so it cannot be rewritten to `{0}`.
 - Skipped when a variable's value can't be proven unchanged across an intervening call — for example, a helper procedure that writes the same global/namespace variable, or a variable under a `trace` installed anywhere in the file.
 
 ## Standalone expression limitation
