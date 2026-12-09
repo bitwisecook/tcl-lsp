@@ -2,40 +2,27 @@
 
 ## One appliance integration
 
-The native `tcl-bigip-rest` crate is the shared iControl REST layer for
-`f5-query`, the estate report, iRule profiling and live editor sync.
-The existing CLI fetch, pull and push paths use it. Reuse the configuration
-parser and model in `tcl-bigip` and archive I/O in `tcl-bigip-io`. Keep the
-report renderer able to consume local inputs and normalised snapshots,
-including in WASM. Its native driver can ask the shared library to collect
-those inputs. The editor extension calls the same native operations through
-the local CLI interface, while the LSP analyses source documents.
-[Shared crate](../../../rust/tcl-bigip-rest/src/lib.rs) ·
-[Profiler v1](bigip-irule-profiler-v1.md) ·
-[Estate operations](bigip-estate-operations.md)
+Native CLI, report collection, profiling and editor sync share the
+BIG-IP integration. They call the managed adapter for one-device work
+and the estate coordinator for rollout across configuration authorities.
+The LSP analyses source documents and the editor invokes native operations
+through the local CLI. Reuse the existing configuration and archive
+libraries. Reports and their WASM renderer can consume local inputs and
+normalised snapshots.
 
-The library has three layers.
-
-| Layer | Contract |
+| Layer | Owns |
 | --- | --- |
-| `transport::Client` | Origin-bound HTTPS. Any HTTP method and origin-relative path can be sent. Preserve status, response headers and bytes. Keep TLS verification on by default and disallow redirects. The transport trait supports fixture-backed tests. |
-| `api::Api` | iControl REST conventions, including encoded object paths, typed errors, JSON, UCS and transactions. Queue requests with the coordination header and commit separately. The raw request path remains available for future API resources. |
-| `appliance::Appliance` | Exact source and ordered attachment snapshots, checked desired-state updates and explicit outcomes. Read current state, skip writes when already satisfied, stage a guarded patch, recheck before commit and verify readback. |
+| 1. iControl REST client | One-to-one native endpoints, payloads, response headers and delivery. [Wire contract](bigip-rest-response-contract.md#layers) |
+| 2. Managed appliance adapter | Backend selection and capabilities, consistent objects and errors, CRUD, commands, statistics, transactions, capture, artefacts and checked per-authority lifecycle. [Managed contract](bigip-managed-adapter.md) |
+| 3. Estate coordinator | Topology, plans, authority ownership, readiness and convergence, journal, rollout, compensation and retirement policy. [Estate contract](bigip-estate-operations.md) |
 
-HTTP status does not establish success on BIG-IP. The protocol adapter
-interprets every exchange as the
-[response contract](bigip-rest-response-contract.md) defines, and the
-appliance layer acts on class and delivery rather than status.
-
-A transaction provides a device-side commit boundary. A read-before-commit
-check catches changes visible at that read. It cannot protect the interval
-through commit. The high-level wrapper therefore requires a strong ETag
-and an explicit, build- and resource-specific assertion that the
-transaction honours `If-Match` at commit. No target is marked verified by
-default. If submission is uncertain, query the transaction and re-read
-the resource. The wrapper returns the transaction ID for unresolved
-outcomes and issues no automatic second commit. The existing explicit
-CLI object push continues to use its direct protocol operation.
+Dependencies run from estate to managed adapter to driver. iControl REST
+is the initial driver. Qualified iControl SOAP or tmsh drivers can sit
+alongside it. Consumers share the managed contract and can restrict
+accepted drivers. The current implementation spans the REST, managed and
+estate modules of one crate.
+[Current crate](../../../rust/tcl-bigip-rest/src/lib.rs) ·
+[Profiler workflow](bigip-irule-profiler-v1.md)
 
 | Shared operation | Consumers |
 | --- | --- |
@@ -54,8 +41,8 @@ all-partition identities. [BIG-IP 21.1 REST role evidence](bigip-21-rest-api-rol
 
 ## Object lifecycle
 
-Place mark, retirement preview and checked sweep above the per-appliance
-object adapter, below estate orchestration. Use the existing configuration
+The managed adapter owns mark, retirement preview and checked sweep for
+each authority. Use the existing configuration
 graph and cleanup analysis to identify local candidates. Accept protected
 roots, cross-authority incoming references and observation completeness
 from the caller. The estate layer supplies active and retained revisions,
@@ -109,8 +96,9 @@ iRule PATCH carried a stale JSON `generation`; the other carried a
 deliberately nonmatching `If-Match` header. Both overwrote the competing
 iRule edit and updated the virtual description. Neither baseline resource
 GET returned an ETag. The test exercised preconditions on the queued iRule
-PATCH. Direct conditional writes, preconditions on other resource types,
-and rollback when a command actually fails still need separate evidence.
+PATCH. Direct conditional writes and preconditions on other resource types
+still need separate evidence. A later standalone run confirmed atomic rollback
+after a failing fenced command. [Transaction fencing](bigip-21-transaction-fencing.md)
 
 Keep guarded live edits disabled on this build. A generation observed in
 readback is useful for detecting changes visible before submission. It
@@ -150,14 +138,13 @@ independent from routine inventory and log polling.
 | Format | Appliance acquisition | Local interpretation |
 | --- | --- | --- |
 | SCF | The REST fetch workflow derives SCF from a downloaded UCS. Direct native SCF save, download and removal remain capabilities to probe. | `tcl-bigip-io` reads SCF and assembles it from UCS members. The shared BIG-IP model parses rules, virtuals and other configuration objects. Preserve whether the SCF was downloaded directly or derived. |
-| UCS | The REST adapter issues save and transfer requests. The appliance layer models the named save and allows retrieval to resume by name. | The UCS reader in `tcl-bigip-io` extracts and orders config members, including handling encrypted local archives. Archive output and passphrase handling remain outside REST. |
+| UCS | The REST client sends the native save and range requests. The managed adapter coordinates the named job and can resume retrieval by name. | The UCS reader in `tcl-bigip-io` extracts and orders config members, including handling encrypted local archives. Archive output and passphrase handling remain outside REST. |
 | QKView | Qualify the target's native generate, status, download and removal operations independently. The 21.1 catalog registers `/mgmt/tm/util/qkview`. F5's Python client also identifies that endpoint. | Probe member layout and redaction before enabling automatic snapshot import. Index only the config members present in the archive and record missing rules and sources as unknown. |
 | PCAP/PCAPNG | A future verified capture API owns start, stop and download on the appliance. The 21.1 evidence establishes connection-table reads and a root-shell packet path. The packet path falls outside the native API requirement. | The existing BIG-IP packet code owns decoding, F5 flow metadata, enrichment and trace correlation. Feed imported captures through that path. The profiler consumes packet observations with clock, direction and capture-point provenance. |
 
-The REST transport carries bytes and headers. The protocol adapter
-exposes native operations and preserves transfer metadata. The
-appliance layer owns acquisition policy, checks effective completion and
-streams to a caller-supplied writer. The CLI or native collector owns cache and output files,
+The REST client carries native requests, raw reply bytes and range
+headers. The managed adapter owns acquisition policy, verifies completion
+and streams to a caller-supplied writer. The CLI or native collector owns cache and output files,
 snapshot provenance, conversion and handoff to reports or the editor.
 This keeps the report and its WASM renderer usable with local inputs.
 [Current UCS acquisition](../../../rust/tcl-bigip-rest/src/appliance/artefacts.rs) ·

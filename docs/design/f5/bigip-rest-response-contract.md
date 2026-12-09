@@ -1,4 +1,4 @@
-# Contract: iControl REST responses are interpreted before they are trusted
+# iControl REST client and response contract
 
 iControl REST status codes do not say whether an operation succeeded.
 Errors arrive inside 200 responses, role denials arrive as 400, 401 or 403,
@@ -44,14 +44,38 @@ before a rule depends on it.
 
 ## Layers
 
-| Layer | Returns | Knows |
-| --- | --- | --- |
-| `transport::Client` | An exchange: status, headers, bytes and a delivery value. | HTTP and the delivery phase. Nothing about success. |
-| `api::Api` | A reading: a class, the decoded value and the appliance error details. | Operation decoders and the classification table. |
-| `appliance::Appliance` | An outcome: unchanged, applied, superseded, not applied or unknown. | Readback, reconciliation and write policy. |
+| Boundary | Contract |
+| --- | --- |
+| One-to-one iControl REST client | Send one native method, origin-relative path, query, headers and body. Return one wire exchange or a transport failure with delivery evidence. |
+| Managed adapter, REST driver | Interpret operation-specific results, page collections, acquire artefacts, qualify writes and map readback into common outcomes. |
+| Estate coordinator | Consume managed operations and receipts across authorities. Coordinate readiness, publication, recovery and retirement. |
 
-Consumers above the appliance layer see outcomes. They never branch on HTTP
-status.
+The REST client is bound to a management origin and credential session.
+Verify TLS by default, reject redirects and refuse cross-origin resource
+links. Preserve returned status, headers and raw bytes, including unknown
+fields and error bodies. Where a helper uses a typed wire payload, its
+shape and defaults follow the native endpoint. Keep an origin-relative
+request method for any endpoint the client has no typed binding for.
+A native command POST, a coordinated PATCH, a transaction state PATCH
+and a range GET each remain separate calls. Preserve the coordination
+header, transaction state, range headers and query spelling. Stream raw
+native transfer bodies where needed. The client supplies credentials
+and exposes explicit token operations. Read retries, repinning validated
+links, pagination, semantic decoding and token renewal belong to driver
+policy rather than an implicit second wire operation.
+
+| Native family | One-to-one calls |
+| --- | --- |
+| Objects and collections | GET a collection, page or member, and POST, PATCH, PUT or DELETE by its native path. Pass query projections and filters as supplied. |
+| Statistics | GET the native stats or status resource. Preserve nested fields and numeric representations. |
+| Commands | POST the native command and payload to its endpoint. Preserve command output and asynchronous task references. |
+| Transactions | POST the collection, send individual coordinated requests, PATCH the transaction state and GET or DELETE the native transaction. Preserve transaction and command IDs as returned. |
+| Transfers | Send the supplied native range header and return the response header and stream for that exchange. |
+
+Today the transport implements much of the exchange boundary and
+the API module combines wire operations with decoding. Extract that
+interface while keeping the following REST-specific interpretation in its
+managed driver. [Managed appliance adapter](bigip-managed-adapter.md)
 
 ## Delivery
 
@@ -89,7 +113,8 @@ reads the object back.
 
 ## Operation decoders
 
-Each public operation in `api::Api` declares its decoder.
+Each managed operation in the REST driver declares its decoder. Raw
+client calls return the wire reply without requiring a decoder.
 
 | Family | Accept only when |
 | --- | --- |
@@ -137,12 +162,13 @@ message:
 - `Password expired` stops and asks the user to change the password.
 - A role message (`doesn't have access to`) is `Denied`. It never triggers a
   new login.
-- An invalid or expired token triggers one new login and one resend. The
-  request was refused, so a resend is safe even for a mutation.
+- A transcript-qualified invalid or expired token triggers one new login
+  and one resend at the managed REST boundary when the first request was
+  definitely refused. This signature remains pending capture.
 
 ## Retry and pacing
 
-The transport never retries. The protocol adapter may retry a read after
+The raw REST client never retries. The managed REST driver may retry a read after
 `NotSent` or `Busy`, honours `Retry-After` and stops at a bounded attempt
 count. It never retries a mutation; an unknown effect goes to appliance
 reconciliation. Limit concurrent requests per appliance. Every polling
@@ -154,8 +180,8 @@ Surface `X-F5-Api-Status` values as warnings on the reading. Re-pin
 
 ## Decision rules
 
-1. No code above `transport` branches on HTTP status. It branches on class
-   and delivery.
+1. The managed REST driver interprets HTTP status with the operation
+   decoder and response table. Its callers use class and delivery.
 2. A 2xx response is not success until the operation's decoder accepts the
    body.
 3. A mutation is reported not applied only for `NotSent` delivery or a class
@@ -165,7 +191,8 @@ Surface `X-F5-Api-Status` values as warnings on the reading. Re-pin
    fixture.
 6. An answered error keeps the appliance message, `apiError` and mcpd code all
    the way to the consumer.
-7. Only reads are retried automatically.
+7. Only reads are retried after delivery or pacing failures. The separately
+   qualified token-refusal path requires definitive authentication rejection.
 
 ## Current conformance
 

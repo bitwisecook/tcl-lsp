@@ -273,6 +273,8 @@ feeds, and the `f5` CLI.
   — REST operations, permissions, capture recovery, timing and replay.
 - [bigip-rest-workspace-sync.md](f5/bigip-rest-workspace-sync.md)
   — shared REST inventory, artefact collection, live rule saves and logs.
+- [bigip-managed-adapter.md](f5/bigip-managed-adapter.md)
+  — backend-neutral appliance operations, write guarantees and receipts.
 - [bigip-rest-response-contract.md](f5/bigip-rest-response-contract.md)
   — how iControl REST exchanges become typed readings: delivery, classes,
   decoders and verified absence.

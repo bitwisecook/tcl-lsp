@@ -2,12 +2,21 @@
 
 ## Ownership and scope
 
-The estate layer plans application changes across BIG-IP management targets.
-It sits above the appliance API. The CLI, report and editor share the same
-plan, topology and operation results. The iControl REST client stays bound
-to one management origin, with capabilities and credentials scoped to that
-origin. Every live operation uses a verified native BIG-IP API.
-[Shared REST workspace sync](bigip-rest-workspace-sync.md)
+The estate coordinator plans and executes application operations across
+configuration authorities through the [managed adapter](bigip-managed-adapter.md).
+The planner and journal use managed identities, observations, capabilities
+and receipts. Each enrolled target can select a qualified driver. The
+coordinator keeps the plan's chosen backend and device pinned for recovery.
+The CLI, report and editor can consume the same topology, preview and results.
+
+| Estate operation | Coordination |
+| --- | --- |
+| Preview | Resolve topology and authority, choose a writer, expand desired dependencies and show reversibility, capabilities, order and blockers. |
+| Apply and resume | Reconcile the journal, stage backends before exposing client traffic, verify each dependency and gate publication on health and convergence. |
+| Roll forward | Re-plan a corrected revision from reconciled state and preserve the existing serving path through readiness checks. |
+| Rollback | Withdraw or restore client-facing publication first, verify propagation and drain traffic, then compensate in reverse dependency order. |
+| Remove an application | Withdraw FQDN and front doors before dismantling the server path. Respect shared objects, borrowed dependencies and any retained rollback revision. |
+| Retire | Calculate estate holds and protection roots and delegate checked sweep to the managed adapter for each authority. |
 
 An estate inventory describes these independent dimensions.
 
@@ -140,11 +149,16 @@ UCS archives. The store serialises recovery of a given plan and holds
 coordination rights for its affected authorities. Participating writers
 use the same designated device and verify its authority before submitting
 a fenced operation.
-Record intent before submitting writes. For each step record the authority, object, ownership, before-image
-or verified absence, intended state, compensation, and remote transaction
-identifier when available. Transaction IDs are ephemeral. The verified
-readback is the receipt. Record verified post-state and sync status
-before allowing dependent steps. Record **running, not persisted**
+Record intent before submitting writes. For each attempted change journal
+the authority, designated writer and backend, object, ownership, verified
+baseline and expiry, desired state, inverse and a unique attempt ID.
+Persist the opaque native handle when available. The verified receipt
+ties the attempt to the observed object and its fence. An identical
+desired value from a competing writer cannot establish that receipt.
+On expiry revalidate before issuing a new attempt. If submission was
+possible, reconcile the existing attempt before another mutation or
+compensation. Record verified post-state and sync status before allowing
+dependent steps. Record **running, not persisted**
 separately. Save and manual sync are authority-wide journalled actions.
 Preview other pending changes and block if their ownership or scope is
 unknown. Require consent before persisting or propagating unrelated
@@ -256,7 +270,9 @@ journal replication are separate deployment concerns.
 
 The estate coordinator decides when a deployment reaches its rollback
 retention boundary and which revisions, in-flight plans and remote references
-still protect objects. It supplies those roots and observation freshness to
+still protect objects. It retains authority claims while outcomes are
+unresolved and supplies baseline expiry and settlement evidence for fence
+retirement. It supplies those roots and observation freshness to
 the lower-level object lifecycle service. The service owns mark, candidate
 reporting and checked sweep for each configuration authority.
 

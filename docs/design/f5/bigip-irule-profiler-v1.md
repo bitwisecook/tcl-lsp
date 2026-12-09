@@ -243,10 +243,10 @@ observed offset of about 17.18 s applies to that lab run.
 
 ## Implementation boundaries and session format
 
-Put the BIG-IP adapter and REST job coordination in the shared native
-appliance layer used by the CLI, report collector, profiler and live
-editor. Keep trace normalisation independent of transport.
-[Shared REST workspace sync](bigip-rest-workspace-sync.md)
+Use the managed appliance adapter for per-device stats, capture and
+recovery. The initial driver is iControl REST. The editor and report
+consume typed observations, and trace normalisation works on saved
+records independently of the driver. [Managed appliance adapter](bigip-managed-adapter.md)
 Expose narrow operations for inventory, timing, connections, capture,
 recovery and replay through a versioned local CLI interface. The editor
 extension negotiates a protocol version and communicates with the CLI over
