@@ -27,6 +27,8 @@
 //! `engine.rs`).
 
 use std::io::Write as _;
+#[cfg(unix)]
+use std::os::unix::process::ExitStatusExt as _;
 use std::path::Path;
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
@@ -52,6 +54,15 @@ pub enum Outcome {
         /// Whether the engine reported an error (non-zero exit).
         errored: bool,
     },
+    /// The operating system reports that a signal terminated the process.
+    Signalled {
+        /// Signal number reported by the OS.
+        signal: i32,
+        /// Partial stdout captured before termination.
+        stdout: String,
+        /// Partial stderr captured before termination.
+        stderr: String,
+    },
     /// The process exceeded the wall-clock timeout (a hang).
     Timeout,
     /// The backend could not be launched (binary missing / spawn error).
@@ -66,7 +77,7 @@ pub enum Verdict {
     Match,
     /// stdout differed.
     StdoutMismatch,
-    /// One engine errored and the other did not.
+    /// The subject terminated by signal or the engines reported different error status.
     StatusMismatch,
     /// Both engines errored, but their error message text differed — only
     /// produced when error-text comparison is explicitly requested (see
@@ -75,6 +86,8 @@ pub enum Verdict {
     ErrorTextMismatch,
     /// One engine hung.
     Timeout,
+    /// The reference terminated by signal, leaving no result to compare.
+    ReferenceCrash,
     /// A backend was unavailable — the script is skipped, not a finding.
     Skipped,
 }
@@ -112,9 +125,19 @@ pub fn run_backend(
                         stdout: Vec::new(),
                         stderr: Vec::new(),
                     });
+                let stdout = String::from_utf8_lossy(&out.stdout).into_owned();
+                let stderr = String::from_utf8_lossy(&out.stderr).into_owned();
+                #[cfg(unix)]
+                if let Some(signal) = status.signal() {
+                    return Outcome::Signalled {
+                        signal,
+                        stdout,
+                        stderr,
+                    };
+                }
                 return Outcome::Ran {
-                    stdout: String::from_utf8_lossy(&out.stdout).into_owned(),
-                    stderr: String::from_utf8_lossy(&out.stderr).into_owned(),
+                    stdout,
+                    stderr,
                     errored: !status.success(),
                 };
             }
@@ -150,11 +173,13 @@ pub fn compare_outcomes(
     compare_error_text: bool,
 ) -> Verdict {
     match (reference, subject) {
+        (Outcome::Signalled { .. }, _) => Verdict::ReferenceCrash,
         (Outcome::Unavailable(_), _) | (_, Outcome::Unavailable(_)) => Verdict::Skipped,
         // A reference timeout means the *script* is pathological; skip it
         // rather than blame the subject.
         (Outcome::Timeout, _) => Verdict::Skipped,
         (_, Outcome::Timeout) => Verdict::Timeout,
+        (_, Outcome::Signalled { .. }) => Verdict::StatusMismatch,
         (
             Outcome::Ran {
                 stdout: rs,
@@ -237,6 +262,39 @@ mod tests {
         );
         // Both error → match (error messages aren't compared).
         assert_eq!(compare(&ran("x", true), &ran("y", true)), Verdict::Match);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn signal_is_not_an_ordinary_exit() {
+        let run = |command: &str| {
+            run_backend(
+                Path::new("/bin/sh"),
+                &["-c".to_owned(), command.to_owned()],
+                Path::new("unused.tcl"),
+                Duration::from_secs(2),
+            )
+        };
+        let success = run("exit 0");
+        let failure = run("exit 1");
+        // Shells may encode a signal in an ordinary exit value. Only a
+        // signal reported by the OS counts as a signal termination.
+        let encoded_exit = run("exit 143");
+        let killed = run("kill -TERM $$");
+        assert_eq!(success, ran("", false));
+        assert_eq!(failure, ran("", true));
+        assert_eq!(encoded_exit, failure);
+        assert_ne!(killed, failure);
+        assert_eq!(
+            format!("{:?}", compare(&killed, &success)),
+            "ReferenceCrash"
+        );
+        assert_eq!(
+            format!("{:?}", compare(&killed, &failure)),
+            "ReferenceCrash"
+        );
+        assert_eq!(compare(&success, &killed), Verdict::StatusMismatch);
+        assert_eq!(compare(&failure, &killed), Verdict::StatusMismatch);
     }
 
     #[test]
