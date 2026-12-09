@@ -1653,6 +1653,10 @@ pub enum WorkspaceCommand {
     Other,
 }
 
+/// What the other workspace files define under a qualified command name, or
+/// `None` when no other file defines it.
+pub type WorkspaceCommands<'a> = &'a dyn Fn(&str) -> Option<WorkspaceCommand>;
+
 /// The class a constructor substitution `receiver` makes at `offset`.
 ///
 /// `C` resolves as Tcl looks up a written command at `offset`: the current
@@ -1676,7 +1680,7 @@ pub(crate) fn constructed_class_among(
     analysis: &AnalysisResult,
     receiver: &str,
     offset: u32,
-    workspace: Option<&dyn Fn(&str) -> Option<WorkspaceCommand>>,
+    workspace: Option<WorkspaceCommands<'_>>,
 ) -> Option<String> {
     let (command, words) = tcl_compiler::value_shapes::parse_command_substitution_with_config(
         receiver,

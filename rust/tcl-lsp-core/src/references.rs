@@ -2171,7 +2171,7 @@ pub fn obj_method_call_sites(
     analysis: &AnalysisResult,
     target: (&str, &str, bool),
     classmethod_class_names: &[String],
-    workspace: &dyn Fn(&str) -> Option<crate::definition::WorkspaceCommand>,
+    workspace: crate::definition::WorkspaceCommands<'_>,
 ) -> Vec<tcl_lexer::Span> {
     obj_method_sites(
         source,
@@ -3717,7 +3717,7 @@ fn obj_method_sites(
     target: (&str, &str, bool),
     extra_cmd_names: &[String],
     callbacks_only: bool,
-    workspace: Option<&dyn Fn(&str) -> Option<crate::definition::WorkspaceCommand>>,
+    workspace: Option<crate::definition::WorkspaceCommands<'_>>,
 ) -> Vec<tcl_lexer::Span> {
     let (class_q, method, is_classmethod) = target;
     // [incr Tcl] class-scoped `proc`s land in the same `class_methods`
@@ -4075,7 +4075,7 @@ struct ObjMethodScan<'a> {
     /// What the other workspace files define, when the caller knows: a
     /// constructor head ([`crate::definition::constructed_class_among`])
     /// resolves past its first lookup candidate only with this in view.
-    workspace: Option<&'a dyn Fn(&str) -> Option<crate::definition::WorkspaceCommand>>,
+    workspace: Option<crate::definition::WorkspaceCommands<'a>>,
 }
 
 impl ObjMethodScan<'_> {
