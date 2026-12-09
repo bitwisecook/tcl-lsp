@@ -258,6 +258,11 @@ pub fn reverse_byte_units(bytes: &[u8], model: StringCharacterModel) -> Option<T
 ///    5000000000000000000` as `unable to alloc -8446744073709551616 bytes`, so
 ///    the byte count here wraps too rather than reporting the true product.
 ///
+/// C leaves that product unchecked (`TODO - overflow check`), so one that
+/// wraps to a size it can allocate panics filling it (`string repeat abc
+/// 6148914691236517206`, two bytes, on 9.0.5 and 9.1.0); that is refused here
+/// as a count past the widest size is.
+///
 /// `length` is the **byte** length of the string rep, matching C's non-unichar
 /// branch: tclsh 9.0.4 reports `string repeat \u00e9 100000000000` as
 /// `200000000000 bytes`, two per character, not one.
@@ -279,11 +284,14 @@ pub fn repeat<O: ValueOps>(
     if len == 0 {
         return Ok(ops.empty());
     }
+    let max_size = || {
+        CmdError::with_error_code(
+            format!("max size for a Tcl value ({} bytes) exceeded", i64::MAX),
+            "TCL MEMORY",
+        )
+    };
     if n > i64::MAX - 1 {
-        return Err(CmdError::new(format!(
-            "max size for a Tcl value ({} bytes) exceeded",
-            i64::MAX
-        )));
+        return Err(max_size());
     }
     let total = n.wrapping_mul(len);
     let overflow = || {
@@ -292,6 +300,9 @@ pub fn repeat<O: ValueOps>(
             "TCL MEMORY",
         )
     };
+    if total >= 0 && n.checked_mul(len).is_none() {
+        return Err(max_size());
+    }
     // C has no fixed ceiling here: `TclStringRepeat` *attempts* the allocation
     // and reports `string size overflow` only when the allocator refuses, so
     // its real limit is the host's memory — tclsh 9.0.4 builds `string repeat
@@ -302,12 +313,97 @@ pub fn repeat<O: ValueOps>(
     // recover from (the unbounded `str::repeat` this replaces aborted the
     // process with `memory allocation of 200000000000 bytes failed`).
     let capacity = usize::try_from(total).map_err(|_| overflow())?;
+    repeated(ops, &src, n, capacity, overflow)
+}
+
+/// `string repeat` as `release` runs it: [`repeat`] from 9.0. Before it
+/// `StringReptCmd` reads the count as a C `int` ([`index::read_c_int`]) and
+/// refuses a result past `INT_MAX` bytes before allocating it, as 8.4's
+/// `string size overflow, must be less than 2147483647` and from 8.5 as
+/// `result exceeds max size for a Tcl value (2147483647 bytes)` (`TCL
+/// MEMORY` from 8.6), measured on tclsh 8.4.20, 8.5.19 and 8.6.18. The pinned
+/// 8.4.20 build compiles that check away, as its signed product is undefined
+/// on overflow, and dies on the wrapped allocation; this gives the refusal
+/// the check was written to give.
+///
+/// # Errors
+/// The count's refusal, a result past `INT_MAX` bytes, or the allocator's
+/// refusal ([`unallocated_before_9`]).
+pub fn repeat_in<O: ValueOps>(
+    ops: &mut O,
+    s: &O::Value,
+    count: &O::Value,
+    release: TclVersion,
+) -> Result<O::Value, CmdError> {
+    if release >= TclVersion::V9_0 {
+        return repeat(ops, s, count);
+    }
+    let n = index::read_c_int(ops, count, release)?;
+    if n == 1 {
+        return Ok(s.clone());
+    }
+    if n < 1 {
+        return Ok(ops.empty());
+    }
+    let src = ops.as_str(s);
+    if src.is_empty() {
+        return Ok(ops.empty());
+    }
+    let len = i32::try_from(src.len()).unwrap_or(i32::MAX);
+    if n > i32::MAX / len {
+        return Err(if release == TclVersion::V8_4 {
+            CmdError::new(format!(
+                "string size overflow, must be less than {}",
+                i32::MAX
+            ))
+        } else {
+            CmdError::with_error_code(
+                format!(
+                    "result exceeds max size for a Tcl value ({} bytes)",
+                    i32::MAX
+                ),
+                "TCL MEMORY",
+            )
+        });
+    }
+    let total = n * len;
+    let capacity = usize::try_from(total).unwrap_or(usize::MAX);
+    repeated(ops, &src, i64::from(n), capacity, || {
+        unallocated_before_9(total, release)
+    })
+}
+
+/// How a release before 9.0 refuses the `total` bytes of a repeat the
+/// allocator turns down: 8.5's and 8.6's `string size overflow, out of memory
+/// allocating N bytes`, `N` being C's `int` `total + 1` printed `%u` from a
+/// `long` (so `INT_MAX` bytes read 18446744071562067968), and as 8.4's
+/// allocator panics, `unable to alloc N bytes`.
+fn unallocated_before_9(total: i32, release: TclVersion) -> CmdError {
+    if release == TclVersion::V8_4 {
+        return CmdError::new(format!("unable to alloc {} bytes", i64::from(total) + 1));
+    }
+    let bytes = i64::from(total.wrapping_add(1)).cast_unsigned();
+    CmdError::with_error_code(
+        format!("string size overflow, out of memory allocating {bytes} bytes"),
+        "TCL MEMORY",
+    )
+}
+
+/// `times` copies of `src` in one value of `capacity` bytes, charged to the
+/// value-size limit and asked of the allocator before anything is written;
+/// `refusal` answers the allocator's refusal.
+fn repeated<O: ValueOps>(
+    ops: &mut O,
+    src: &str,
+    times: i64,
+    capacity: usize,
+    refusal: impl FnOnce() -> CmdError,
+) -> Result<O::Value, CmdError> {
     value_size::charge(ops, |_, _| capacity as u64)?;
     let mut out = String::new();
-    out.try_reserve_exact(capacity).map_err(|_| overflow())?;
-    let n = usize::try_from(n).unwrap_or(0);
-    for _ in 0..n {
-        out.push_str(&src);
+    out.try_reserve_exact(capacity).map_err(|_| refusal())?;
+    for _ in 0..times {
+        out.push_str(src);
     }
     Ok(ops.new_string(out))
 }
@@ -1354,6 +1450,9 @@ pub fn dispatch_canon_in<O: ValueOps>(
     if sub == "replace" {
         return Some(replace_in(ops, rest, release, false));
     }
+    if let ("repeat", [s, count]) = (sub, rest) {
+        return Some(repeat_in(ops, s, count, release));
+    }
     if let ("index", [s, idx]) = (sub, rest) {
         return Some(index_with_model(
             ops,
@@ -1412,6 +1511,31 @@ pub fn dispatch<O: ValueOps>(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// tclsh 8.5.19 and 8.6.18 under a 2 GiB address-space limit: `string
+    /// repeat a 2147483647` is `out of memory allocating
+    /// 18446744071562067968 bytes` and `string repeat ab 1073741823` `…
+    /// 2147483647 bytes`; 8.4.20 panics `unable to alloc 2147483648 bytes`.
+    #[test]
+    fn a_refused_allocation_before_9_reads_as_its_release() {
+        let refusal = |total, release| unallocated_before_9(total, release).into_parts();
+        assert_eq!(
+            refusal(i32::MAX, TclVersion::V8_6),
+            (
+                "string size overflow, out of memory allocating 18446744071562067968 bytes"
+                    .to_owned(),
+                Some("TCL MEMORY".to_owned())
+            )
+        );
+        assert_eq!(
+            refusal(i32::MAX - 1, TclVersion::V8_5).0,
+            "string size overflow, out of memory allocating 2147483647 bytes"
+        );
+        assert_eq!(
+            refusal(i32::MAX, TclVersion::V8_4),
+            ("unable to alloc 2147483648 bytes".to_owned(), None)
+        );
+    }
 
     fn units(s: &str) -> Vec<u32> {
         s.chars().map(u32::from).collect()

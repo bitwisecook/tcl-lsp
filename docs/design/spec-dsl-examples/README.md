@@ -574,10 +574,15 @@ code**: the function-pointer fields above and the closed compiler-hook
 catalogues (`lowering_hook`, `codegen_hook`, `inline_codegen_hook`,
 `analyser_hook`, `return_type_hook`, `bpf_op`). They share a spelling
 because they share a
-meaning — "the engine, by name" — and a load policy. IDs are
-`command::hook` for a per-command implementation (`string::is`,
-`oo::class::create`) and the bare catalogue variant for a shared one
-(`Foreach`, `Upvar`). `semantic_operation` deliberately keeps the enum
+meaning — "the engine, by name" — and a load policy. A hook field's ID
+is `SCOPE::FIELD`: the scope the field hangs off (`string`,
+`string::is`, `canvas::canvas::bind` for an `object_class` method,
+`return::-errorstack` for an option row) and the field's own keyword
+(`string::is::const_fold_versioned`,
+`return::-errorstack::options.arity_hook`). The loader installs the
+shipped hook that ID names; a short form or an ID nothing shipped carries
+is a load notice. A closed catalogue's ID is the bare variant (`Foreach`,
+`Upvar`). `semantic_operation` deliberately keeps the enum
 spelling: it names an operation *identity*, not an implementation.
 
 or, where the DSL can derive the behaviour from data the spec already
