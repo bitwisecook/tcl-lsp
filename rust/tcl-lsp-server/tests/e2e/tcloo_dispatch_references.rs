@@ -578,7 +578,7 @@ fn consumer_class_side_mixin_or_filter_constructs_nothing_2596() {
         );
         assert_ne!(
             sites(&lsp.definition(&b, 0, 17)),
-            at(&a, &[(greet_line, 11)]),
+            at(&a, &[(i64::from(greet_line), 11)]),
             "{class_src}"
         );
         let edits = rename_edits(&lsp.rename(&a, greet_line, 11, "hello"));
