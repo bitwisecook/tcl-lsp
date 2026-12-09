@@ -58,3 +58,13 @@ cargo test -p tcl-irule-test --lib tmm_word_boolean_operators_are_rewritten_to_t
 `target/debug/tcl opt --profile full --dialect f5-irules prefix.irul` (wt-2151 build of rust 0f9271d8 + #2151, which
 touches no expr code) folds `expr {! 1 starts_with ""}` and `expr {not 1 starts_with ""}` to `1` (O101) and
 `! ("abc" contains "z")` to `1` — the TMM answers. No compiler change.
+
+## Gates (worktree fast-forwarded to rust b91eb08575, `scripts/dev/agent-build-env.sh`)
+
+- `cargo fmt --all` exit 0, no diff.
+- `cargo test -p tcl-irule-test` exit 0: 10 result lines, 56 passed, 0 failed.
+- `make rust-check` exit 0 (`dialect-drift: OK`; `ok: every xtask gate is reachable from xtask-check`).
+- `make prep-pr` first run exit 2 in `typecheck-ts`: `Cannot find name 'zlib'`, `vscode-languageclient/browser` has no
+  `BrowserMessageReader`. Cause: the worktree's `editors/vscode/node_modules` was half-installed (34 of 66 `@types/node`
+  files, 10643 of 12063 files; no `vscode-languageclient/browser.d.ts`). `make typecheck-ts` alone repeated it. Fixed by
+  `rm -rf node_modules && npm ci` (12063 files, matches the main worktree); `make prep-pr` re-run.
