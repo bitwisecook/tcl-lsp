@@ -300,7 +300,10 @@ fn codegen_procedures(
                 .line
                 .saturating_add(1)
         });
-        let (procedure_namespace, _) = tcl_syntax::naming::key_holder_and_tail(qname);
+        let procedure_namespace = ir_proc.map_or_else(
+            || tcl_syntax::naming::key_holder_and_tail(qname).0,
+            |p| p.execution_namespace.as_str(),
+        );
         let mut asm = codegen_function_src(
             cfg_func,
             &params,

@@ -1782,6 +1782,11 @@ pub struct Procedure {
     pub span: Span,
     /// Procedure body.
     pub body: Script,
+    /// The rooted namespace the body executes in, which lowering resolved its
+    /// commands against: a `proc` name's qualifier, but the namespace a
+    /// `when` sits in for an iRules handler, whose synthetic
+    /// [`Self::qualified_name`] names no namespace.
+    pub execution_namespace: String,
     /// Raw parameter list text.
     pub params_raw: String,
     /// Source text of the body (`None` for synthetic procs like `when`).
@@ -2208,15 +2213,6 @@ pub struct ReferenceImport {
     pub facts: tcl_runtime_api::PackFactStamp,
 }
 
-fn execution_namespace_for_qname(qname: &str) -> String {
-    let (holder, _) = tcl_syntax::naming::key_holder_and_tail(qname);
-    if holder.is_empty() {
-        "::".to_owned()
-    } else {
-        holder.to_owned()
-    }
-}
-
 impl Module {
     pub(crate) fn top_level_deferred_reads(&self) -> Option<&DeferredWrites> {
         (self.top_level_kind == TopLevelKind::Script).then_some(&self.deferred_writes)
@@ -2256,10 +2252,10 @@ impl Module {
 
         let mut procedures: Vec<_> = self.procedures.iter().collect();
         procedures.sort_by(|a, b| a.0.cmp(b.0));
-        roots.extend(procedures.into_iter().map(|(qname, procedure)| {
+        roots.extend(procedures.into_iter().map(|(_, procedure)| {
             (
                 &procedure.body,
-                ExecutionNamespace::exact(execution_namespace_for_qname(qname)),
+                ExecutionNamespace::exact(procedure.execution_namespace.as_str()),
             )
         }));
 
@@ -2299,10 +2295,10 @@ impl Module {
 
         let mut body_units: Vec<_> = self.body_units.iter().collect();
         body_units.sort_by(|a, b| a.0.cmp(b.0));
-        roots.extend(body_units.into_iter().map(|(qname, unit)| {
+        roots.extend(body_units.into_iter().map(|(_, unit)| {
             (
                 &unit.body,
-                ExecutionNamespace::exact(execution_namespace_for_qname(qname)),
+                ExecutionNamespace::exact(unit.execution_namespace.as_str()),
             )
         }));
 
@@ -2726,6 +2722,7 @@ mod tests {
                 tokens: None,
                 foreach_groups: None,
             }]),
+            execution_namespace: "::".into(),
             params_raw: "name".into(),
             body_source: Some("puts \"Hello $name\"".into()),
             body_offset: 0,
