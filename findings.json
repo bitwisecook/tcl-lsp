@@ -445,9 +445,9 @@
   },
   {
     "key": "C43",
-    "status": "reproduced",
+    "status": "PR open",
     "title": "Dynamic dispatch in a procedure can invalidate expression fusion in another",
-    "evidence": "On #2218, fresh optimiser fuses expressions despite a dynamic command that may rename expr. The real Tcl harness changes from a nested expression argument to a flattened one after optimisation. The shared binding proof must preserve the absence of rebindings before fusing."
+    "evidence": "On #2218, fresh optimiser fuses expressions despite a dynamic command that may rename expr. The real Tcl harness changes from a nested expression argument to a flattened one after optimisation. The shared binding proof must preserve the absence of rebindings before fusing. 2026-12-09 group 8: fixed by PR #2864 (#2218)."
   },
   {
     "key": "P33",
