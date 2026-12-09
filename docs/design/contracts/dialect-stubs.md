@@ -144,10 +144,12 @@ claims a frame effect its author did not state. `W123` ends with a sentence
 that says so wherever the call widens — where the flow graph marks it as a call
 to code the module cannot see (`SyntheticMarker::UnseenCall`), the one fact
 the widening reads (`Analyser::settle_w123_widening`) — and names the
-declaration that keeps the variables. `tcl opt` does not read stub declarations
-yet (#2366): `optimise_source_multipass` builds its unit without the
-document's declared surface, so there a stubbed command is a call to code the
-module cannot see, whatever the stub states.
+declaration that keeps the variables. The optimiser reads the same
+declarations (#2366): `optimise_declaring` builds each pass's unit from the
+current text's inline block declared over the nearest sidecar
+(`declared_surface_over`), which `tcl opt` and the server's
+`tcl-lsp.optimiseDocument` read once per document, so a fact a stub states
+reaches a rewrite as it reaches `I230`.
 
 **A plain call is a named head.** A declaration names its command to the flow
 graph when it states its frame effect and states nothing else the flow graph
