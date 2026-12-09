@@ -91,3 +91,5 @@ re-run after freeing space.)
 ## Base merge 7ec0e61ce3 (rust c15ee09e0a, includes #2821 serde fix)
 
 `git merge origin/rust` (no conflicts), `cargo fmt --all --check` clean, `cargo check -p tcl-registry -p tcl-cli --all-targets` exit 0; pushed so the required cargo-deny re-runs.
+
+User instruction (2026-12-09 ~10:04Z): when all group 15 PRs are ready, pause; do not merge and do not enable auto-merge. auto_merge is null on #2816, #2826, #2840, #2848.
