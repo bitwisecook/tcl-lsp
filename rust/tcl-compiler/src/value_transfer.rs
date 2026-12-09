@@ -3244,7 +3244,8 @@ impl<'a> LatticeDriver<'a> {
     /// substituting words and nested commands are the ones evaluated in
     /// order. Every other host — a `Call`, a `Return`, a condition, a value
     /// that is a command without such a route — keeps the effect-free
-    /// policy.
+    /// policy, as does a host whose target word runs a command of its own
+    /// (`set a([incr i]) [expr {…}]`), which this evaluation does not see.
     pub(crate) fn evaluate_embedded<S: std::hash::BuildHasher>(
         &self,
         block: &crate::ssa::SsaBlock,
@@ -3273,6 +3274,9 @@ impl<'a> LatticeDriver<'a> {
         host: &SsaStatement,
         lattice: Lattice<'_, S1, S2>,
     ) -> Option<EmbeddedAnswer> {
+        if crate::ir_helpers::target_word_runs_commands(&host.statement) {
+            return None;
+        }
         let ordered = match &host.statement {
             Statement::AssignExpr {
                 expr,
@@ -4888,7 +4892,7 @@ pub fn proven_word_value(
             &crate::word_subst::lifted_calls(tokens.as_ref(), config),
         )
     };
-    proven_argument(argument, &at.uses, &written, fu, config)
+    proven_argument(argument, (statement.block, &at.uses), &written, fu, config)
 }
 
 /// Where a command substitution runs: in a statement's words, or in a
@@ -5009,7 +5013,7 @@ pub fn proven_return_word_value(
     let arguments = call_arguments(tokens.argv_texts.get(1..)?, Some(tokens), &config);
     proven_argument(
         arguments.get(word.checked_sub(1)?)?,
-        versions,
+        (block, versions),
         &HashSet::new(),
         fu,
         config,
@@ -5039,13 +5043,16 @@ pub fn proven_substituted_word_value(
                 return None;
             }
             let at = fu.ssa.blocks.get(&id.block)?.statements.get(id.index)?;
-            (&at.uses, written_before(at, Some(start), calls))
+            ((id.block, &at.uses), written_before(at, Some(start), calls))
         }
         SubstitutionHost::Terminator(block) => {
             if !fu.sccp.executable_blocks.contains(&block) {
                 return None;
             }
-            (&fu.ssa.blocks.get(&block)?.exit_versions, HashSet::new())
+            (
+                (block, &fu.ssa.blocks.get(&block)?.exit_versions),
+                HashSet::new(),
+            )
         }
     };
     let arguments = call_arguments(tokens.argv_texts.get(1..)?, Some(tokens), &config);
@@ -5075,10 +5082,11 @@ fn written_before(
 }
 
 /// One argument's proven value: a literal is its text, a substituted word
-/// [`proven_substitution`] at `versions`, never reading a name in `written`.
+/// [`proven_substitution`] at `versions` in their block, never reading a
+/// name in `written`.
 fn proven_argument(
     argument: &ArgWord<'_>,
-    versions: &HashMap<Symbol, Version>,
+    versions: (crate::cfg::BlockId, &HashMap<Symbol, Version>),
     written: &HashSet<Symbol>,
     fu: &crate::compilation_unit::FunctionUnit,
     config: LexerConfig,
@@ -5095,10 +5103,12 @@ fn proven_argument(
 }
 
 /// [`proven_word_value`] of a substituted word: its literal runs decoded,
-/// each variable read at the use version `uses` gives it, and nothing else.
+/// each variable read at the use version `uses` gives it, under the
+/// refinements in force in `block` (a loop's exit value among them), and
+/// nothing else.
 fn proven_substitution(
     text: &str,
-    uses: &HashMap<Symbol, Version>,
+    (block, uses): (crate::cfg::BlockId, &HashMap<Symbol, Version>),
     written: &HashSet<Symbol>,
     fu: &crate::compilation_unit::FunctionUnit,
     config: LexerConfig,
@@ -5110,7 +5120,7 @@ fn proven_substitution(
             return None;
         }
         let key = (symbol, *uses.get(&symbol)?);
-        match fu.sccp.values.get(&key)? {
+        match fu.sccp.value_at(block, key)? {
             LatticeValue::Const(value) => Some((const_to_exact(value), key)),
             _ => None,
         }

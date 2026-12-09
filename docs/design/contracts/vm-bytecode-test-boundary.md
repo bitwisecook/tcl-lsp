@@ -50,6 +50,11 @@ depend on neither backend formatting nor C's codegen choices.
   **Not checked in** (`.gitignore` excludes it): it is the output directory
   the capture scripts write into, so it exists only on a machine that has run
   them against a real `tclsh`.
+- `rust/tcl-compiler/tests/fixtures/codegen/tclsh/` — the checked-in
+  references for 8.5, 8.6, 9.0 and 9.1: each snippet's capture, normalised
+  (literal text and comments dropped) by `bytecode_compare.py export`, and
+  `mismatches.txt`, the snippets each release still differs on, one construct
+  apiece.
 - `scripts/capture/bytecode.sh` — capture for 8.5 / 8.6 / 9.0, driving
   `scripts/capture/disasm.tcl`.
 - `scripts/capture/bytecode_84.sh` — the 8.4 capture path, driving
@@ -68,6 +73,10 @@ depend on neither backend formatting nor C's codegen choices.
 
 - `rust/tcl-compiler/tests/codegen_golden.rs`, `codegen.rs`,
   `differential_codegen.rs`, `body_command_dis_oracle.rs`.
+- `rust/tcl-compiler/tests/codegen_tclsh_parity.rs` — every corpus snippet,
+  compiled for each release's profile, matches that release's checked-in
+  reference unless `mismatches.txt` pins it; a pin that starts matching fails
+  too, so the list only shrinks.
 - `rust/tcl-vm/tests/` — the execution suites (`language_e2e.rs`, the
   `cmd_*_e2e.rs` family, `command_resolution_conformance.rs`).
 - The `bytecode-compare` skill drives a snippet against real tclsh

@@ -517,13 +517,10 @@ impl Namespaces for Interp {
     }
 
     // `Tcl_FindNamespaceVar`'s single probe: the namespace's own `varTable`,
-    // including a `variable`-declared but as-yet-unset cell, and never a call
-    // frame.
+    // including a `variable`-declared but as-yet-unset cell and an undefined
+    // one an alias holds, and never a call frame.
     fn namespace_var_exists(&self, ns: NsId, simple: &str) -> bool {
-        self.namespaces()
-            .var_table(ns.0 as usize)
-            .cell(simple.as_bytes())
-            .is_some()
+        self.namespace_var_exists_bytes(ns, simple.as_bytes())
     }
 
     // -- byte-valued spellings. This runtime keys every table by bytes, so
@@ -542,10 +539,7 @@ impl Namespaces for Interp {
     }
 
     fn namespace_var_exists_bytes(&self, ns: NsId, simple: &[u8]) -> bool {
-        self.namespaces()
-            .var_table(ns.0 as usize)
-            .cell(simple)
-            .is_some()
+        self.namespaces().var_table(ns.0 as usize).holds(simple)
     }
 
     fn name_bytes(&self, ns: NsId) -> Vec<u8> {

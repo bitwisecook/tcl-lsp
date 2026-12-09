@@ -40,7 +40,7 @@ use tcl_registry::commands::tcl::TclOoPropertyKind;
 
 use crate::analyser::class_hierarchy::ClassHierarchy;
 use crate::analyser::state::{Analyser, VarCommandSite};
-use crate::analyser::types::{Diagnostic, Severity};
+use crate::analyser::types::{Diagnostic, MixinSlot, Severity};
 
 /// One declared property, as `-name`, and the directions it allows.
 struct Property {
@@ -87,7 +87,8 @@ impl Analyser {
     ///
     /// Abstains on a receiver whose class is not exactly one, a method set
     /// the document cannot enumerate (external ancestors, filters,
-    /// reflective members), a user-written method named like the accessor,
+    /// reflective members), a user-written method named like the accessor
+    /// that can run first ([`Self::written_method_may_run`]),
     /// an `oo::objdefine`d receiver (it can add per-object properties), a
     /// property whose kind is not literal, a `{*}` or substituted option
     /// word, and an odd number of words past the first (that is the
@@ -111,12 +112,10 @@ impl Analyser {
         };
         let class_q = self.canonicalise_class_name(class);
         if !hierarchy.is_property_accessor(self.registry.as_deref(), &class_q, method)
-            || hierarchy.method_target(&class_q, method).is_some()
             || self.method_set_unknowable(&class_q, Some(hierarchy))
+            || !self.property_accessor_available(&class_q, method, hierarchy)
+            || self.written_method_may_run(&class_q, method, hierarchy)
         {
-            return None;
-        }
-        if !self.property_accessor_available(&class_q, method, hierarchy) {
             return None;
         }
         let props = self.declared_properties(&class_q, hierarchy)?;
@@ -147,18 +146,62 @@ impl Analyser {
         method: &str,
         hierarchy: &ClassHierarchy,
     ) -> bool {
+        hierarchy
+            .mro_or_self(class_q)
+            .iter()
+            .any(|ancestor| self.generates_accessor(ancestor, method))
+    }
+
+    /// Whether `class_q`'s own metaclass generates `method` and is available
+    /// in the active dialect.
+    fn generates_accessor(&self, class_q: &str, method: &str) -> bool {
         let Some(registry) = self.registry.as_deref() else {
             return false;
         };
-        hierarchy.mro_or_self(class_q).iter().any(|ancestor| {
-            self.result.all_classes.get(ancestor).is_some_and(|cd| {
-                registry
-                    .get(&cd.metaclass)
-                    .and_then(|spec| spec.definition_body)
-                    .is_some_and(|g| g.property_accessor_methods.contains(&method))
-                    && !self.command_dialect_disabled(&cd.metaclass)
-            })
+        self.result.all_classes.get(class_q).is_some_and(|cd| {
+            registry
+                .get(&cd.metaclass)
+                .and_then(|spec| spec.definition_body)
+                .is_some_and(|g| g.property_accessor_methods.contains(&method))
+                && !self.command_dialect_disabled(&cd.metaclass)
         })
+    }
+
+    /// Whether a user-written `method` can run instead of the generated
+    /// accessor (C7).
+    ///
+    /// The definer supplies the accessor through a mixin it installs on each
+    /// class it creates, and class mixins precede every class's own methods
+    /// in the call chain, so a `configure` written on the class, a
+    /// superclass or a plain subclass never runs. tclsh 9.0.5 and 9.1.0:
+    /// `info object call $o configure` lists
+    /// `::oo::configuresupport::configurable` first, and `$o configure -zz 1`
+    /// still fails with `bad property "-zz"`. A provider reached through a
+    /// mixin can run first, and so can any provider once a generating class's
+    /// mixin slot was written (`mixin N` replaces the support mixin and
+    /// `mixin -clear` removes it), so both abstain.
+    fn written_method_may_run(
+        &self,
+        class_q: &str,
+        method: &str,
+        hierarchy: &ClassHierarchy,
+    ) -> bool {
+        let Some(provider) = hierarchy.method_target(class_q, method) else {
+            return false;
+        };
+        let on_spine = hierarchy
+            .spine_map
+            .get(class_q)
+            .is_some_and(|spine| spine.iter().any(|c| c == provider));
+        !on_spine
+            || !hierarchy.mro_or_self(class_q).iter().any(|ancestor| {
+                self.generates_accessor(ancestor, method)
+                    && self
+                        .result
+                        .all_classes
+                        .get(ancestor)
+                        .is_some_and(|cd| cd.mixin_slot == MixinSlot::AsCreated)
+            })
     }
 
     /// Every property on `class_q`'s MRO, or `None` when one cannot be read.
