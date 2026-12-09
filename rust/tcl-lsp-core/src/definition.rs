@@ -3881,7 +3881,8 @@ pub(crate) fn exported_at_import(
 ///
 /// Load order, not byte offset, decides what is in force, so a call in a
 /// body written above `namespace export wo*` still sees it, and a later
-/// top-level `-clear` revokes a pattern before the body runs.
+/// top-level `-clear` revokes a top-level pattern before the body runs but
+/// not one the body itself exports.
 pub(crate) fn exports_in_effect_at<'a>(
     analysis: &'a AnalysisResult,
     ctx: CallResolution<'a>,
@@ -3907,16 +3908,11 @@ fn document_export_events<'a>(
         .map(move |e| crate::namespace_import::ExportEvent {
             pattern: &e.pattern,
             clears: e.clears,
-            // No enclosing-body span: the index stores none per export row
-            // either, so both tiers rank a `-clear` against a pattern by
-            // position alone. Symmetric, and the safe direction — a
-            // body-local export the tombstone cannot be proven to follow
-            // keeps the name exported.
-            at: RunPoint {
-                uri: ctx.uri(),
-                at: e.range.start(),
-                enclosing_body: None,
-            },
+            // The body span is what lets a top-level `-clear` written below a
+            // proc body rank before the body's own exports: the whole file
+            // loads before any body runs. The index stores no span per export
+            // row, so the cross-file tier still ranks by position alone.
+            at: in_document_point(analysis, ctx, e.range.start()),
         })
 }
 

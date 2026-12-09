@@ -143,8 +143,8 @@ when:
 - a proc is reached through an **ensemble built from its namespace's
   exports**, and no `namespace export` pattern in force at the call would
   still match the new name. "In force" follows load order: a call in a proc
-  body sees an export written below it, and a later `-clear` has revoked the
-  patterns before it. Under `namespace export wo*`, renaming `work` to
+  body sees an export written below it, and a later top-level `-clear` has
+  revoked the patterns before it, though not one the body itself exports. Under `namespace export wo*`, renaming `work` to
   `job` would leave `tool job` failing with `unknown subcommand "job"`, so the
   error names the pattern. Renaming to `worker`, which `wo*` still matches,
   goes ahead. A literal `namespace export work` is rewritten with the proc;

@@ -1169,3 +1169,40 @@ fn tn_a_call_that_runs_before_the_clear_still_renames_2611() {
         "{result:?}"
     );
 }
+
+// The `-clear wo*` at load level runs before `tool::main`'s body, so the
+// body's `namespace export *` is still in force at `tool work`. tclsh 8.5.19,
+// 8.6.18, 9.0.5 and 9.1.0 print `1` before and after `work` -> `job`; without
+// the body's export the renamed call fails with `unknown subcommand "job"`.
+const BODY_EXPORT_AFTER_CLEAR_SRC: &str = "namespace eval tool {\n    proc work {} { return 1 }\n    namespace export wo*\n    namespace ensemble create\n}\nproc tool::main {} { namespace export *; tool work }\nnamespace eval tool { namespace export -clear wo* }\nputs [tool::main]\n";
+
+const NO_BODY_EXPORT_AFTER_CLEAR_SRC: &str = "namespace eval tool {\n    proc work {} { return 1 }\n    namespace export wo*\n    namespace ensemble create\n}\nproc tool::main {} { tool work }\nnamespace eval tool { namespace export -clear wo* }\nputs [tool::main]\n";
+
+#[test]
+fn tn_a_body_export_outlives_a_later_top_level_clear_2611() {
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("tcl");
+    lsp.open_ready(&uri, BODY_EXPORT_AFTER_CLEAR_SRC);
+    let result = lsp.rename(&uri, 1, 9, "job");
+    assert_eq!(
+        edit_starts(&result, &uri),
+        std::collections::BTreeSet::from([(1, 9), (5, 46)]),
+        "{result:?}"
+    );
+}
+
+#[test]
+fn fp_rename_refuses_without_the_body_export_2611() {
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("tcl");
+    lsp.open_ready(&uri, NO_BODY_EXPORT_AFTER_CLEAR_SRC);
+    let err = lsp.rename_error(&uri, 1, 9, "job");
+    let message = err
+        .get("message")
+        .and_then(Value::as_str)
+        .unwrap_or_default();
+    assert!(
+        message.contains("namespace export wo*") && message.contains("`job`"),
+        "the refusal must name the pattern and the new name, got {err}"
+    );
+}
