@@ -1,0 +1,38 @@
+speclib scope2130 2.2 {
+command probe::cfold {
+    arity 1
+    const_fold -native probe::cfold::const_fold
+}
+command probe::cshort {
+    arity 1
+    const_fold -native string::range
+}
+command probe::timing {
+    arity 1
+    script_timing_resolver -native probe::timing::script_timing_resolver
+}
+command probe::tshort {
+    arity 1
+    script_timing_resolver -native bind
+}
+command probe::prefix {
+    arity 1
+    command_prefix_resolver -native no::such::id
+}
+command probe::roles {
+    arity 1
+    arg_role_resolver -native probe::roles::arg_role_resolver
+    arg_role_resolver_roles Body
+}
+command probe::gates {
+    arity 1
+    taint_sink_gate -native probe::gates::taint_sink_gate
+    context_gate -native probe::gates::context_gate
+    literal_argument_validator -native probe::gates::literal_argument_validator
+    clause_shape_check -native probe::gates::clause_shape_check
+}
+command probe::opt {
+    arity 0..
+    option -x -takes value -arity-hook -native probe::opt::x::arity
+}
+}

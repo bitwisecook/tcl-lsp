@@ -1,0 +1,13 @@
+test replay_keeps_the_identity_of_an_absolute_outside_source ... FAILED
+test replay_keeps_the_identity_of_an_outside_autoload_target ... FAILED
+
+failures:
+thread 'replay_keeps_the_identity_of_an_absolute_outside_source' (6136) panicked at rust/tcl-cli/tests/report.rs:299:5:
+assertion `left == right` failed
+  left: Null
+thread 'replay_keeps_the_identity_of_an_outside_autoload_target' (6137) panicked at rust/tcl-cli/tests/report.rs:105:9:
+assertion `left == right` failed: --- /tmp/tcl-report-outside-autoload-6135-1796776635919450243/report.md
++++ replay
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 12 filtered out; finished in 3.54s
+
+error: test failed, to rerun pass `-p tcl-cli --test report`
