@@ -2000,7 +2000,7 @@ opcode occurrences identify their capture line and enclosing frame.
 Reconstruction of the branch targets taken by a captured handler. The
 profiler matches its opcode records against the matching deployed
 bytecode and reports branch shares for uniquely resolved event paths.
-The control-flow graph labels branch arrows with their observed shares.
+The Tcl-style listing labels jump arrows with their observed branch shares.
 [Profiler attribution](design/f5/bigip-irule-profiler-v1.md#attribute-a-saved-trace-to-handler-bytecode)
 
 ### BIG-IP disassembly

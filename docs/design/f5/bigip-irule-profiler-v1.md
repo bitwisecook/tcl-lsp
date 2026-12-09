@@ -109,9 +109,12 @@ ranges that contain it. Linked ranges that still map to edited text show
 **Edited**. Deleted or invalidated ranges show **Range lost** and are
 excluded from selection in the linked file.
 
-Open **Control-flow graph** for basic blocks and explicit edges recovered
-from the deployed bytecode. This uses the Compiler Explorer's routing and
-arrow renderer. Replay labels each observed branch arrow with its percentage
+Open **Control-flow graph** for the Tcl-style instruction listing. Each jump
+shows its signed displacement and absolute target PC. Click the target to
+move to its instruction, or click an opcode to open its mapped Tcl range.
+The Compiler Explorer's routing and arrows connect instruction rows using
+edges recovered from the deployed bytecode. Replay labels each observed
+branch arrow with its percentage
 of exact-path evaluations, including zero when the other arm was observed.
 Missing branch observations have no percentage. Edits in a mapped branch
 range are marked against the captured percentages.

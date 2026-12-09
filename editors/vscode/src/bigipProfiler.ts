@@ -549,9 +549,24 @@ export function openBigipProfiler(): void {
         if (typeof listing?.handler_source === "string") {
           const { handler_source, ...publicData } = listing;
           const ranges = new Map<number, CapturedSourceRange>();
+          const source_previews: Record<string, string> = {};
+          const bytes = Buffer.from(handler_source);
           for (const row of publicData.instructions ?? []) {
             if (row.source) {
+              const { start_byte, end_byte } = row.source;
               ranges.set(row.pc, row.source);
+              const key = `${start_byte}:${end_byte}`;
+              if (source_previews[key] === undefined) {
+                let end = Math.min(end_byte, start_byte + 100);
+                while (end < end_byte && (bytes[end] & 0xc0) === 0x80) {
+                  end--;
+                }
+                const raw = bytes.subarray(start_byte, end).toString("utf8");
+                const firstLine = raw.split(/\r?\n/, 1)[0];
+                const text =
+                  end < end_byte || firstLine.length < raw.length ? `${firstLine}…` : firstLine;
+                source_previews[key] = JSON.stringify(text);
+              }
             }
           }
           captured = {
@@ -562,9 +577,9 @@ export function openBigipProfiler(): void {
             handler: { handler_source, lines: publicData.lines ?? [], ranges },
           };
           if (action === "disassemble") {
-            value.data = { ...publicData, source_available: true };
+            value.data = { ...publicData, source_available: true, source_previews };
           } else {
-            value.data.attribution = { ...publicData, source_available: true };
+            value.data.attribution = { ...publicData, source_available: true, source_previews };
           }
         }
         void panel.webview.postMessage({ observation: value, status: "Observation received" });

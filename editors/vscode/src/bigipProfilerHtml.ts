@@ -105,6 +105,7 @@ export interface CapturedSourceRange {
 
 interface Disassembly {
   source_available?: boolean;
+  source_previews?: Record<string, string>;
   literal_hex: string[] | null;
   control_flow?: { blocks: { start_pc: number; end_pc: number }[]; edges: CfgEdge[] };
   instructions: {
@@ -186,7 +187,7 @@ function runProfiler(): void {
   let editedPcs = new Set<number>();
   let lostPcs = new Set<number>();
   let redrawCfg: (() => void) | undefined;
-  let updateCfgSource: (() => void) | undefined;
+  let updateCfgSource: ((reveal: boolean) => boolean) | undefined;
   let updateSourceRows: ((reveal: boolean) => void) | undefined;
   const show = (value: string | number | null) => (value === null ? "—" : String(value));
 
@@ -419,6 +420,23 @@ function runProfiler(): void {
       : `${(Number((count * 1000n + total / 2n) / total) / 10).toFixed(1)}%`;
   }
 
+  function literalText(hex: string | undefined): string | undefined {
+    if (hex === "") return '""';
+    const bytes = hex?.match(/^(?:[0-9a-f]{2}){1,120}$/i) && hex.match(/../g);
+    return bytes
+      ? JSON.stringify(
+          new TextDecoder().decode(Uint8Array.from(bytes, (byte) => Number.parseInt(byte, 16))),
+        )
+      : undefined;
+  }
+
+  function revealRow(row: HTMLElement): void {
+    const rect = row.getBoundingClientRect();
+    if (rect.top < 0 || rect.bottom > window.innerHeight) {
+      row.scrollIntoView({ block: "nearest" });
+    }
+  }
+
   function renderCfg(data: Disassembly, branches: Attribution["branches"] = []): void {
     const flow = data.control_flow;
     if (!flow) return;
@@ -443,103 +461,145 @@ function runProfiler(): void {
         details.append(note);
       }
       details.append(graph);
-      const edgeGroups = new Map<number, CfgEdge[]>();
-      let lanes = 0;
-      for (const edge of flow.edges) {
-        const outgoing = edgeGroups.get(edge.from_pc) ?? [];
-        outgoing.push(edge);
-        edgeGroups.set(edge.from_pc, outgoing);
-        lanes = Math.max(lanes, edge.lane + 1);
-      }
+      const terminalByBlock = new Map(
+        flow.blocks.map(({ start_pc, end_pc }) => [start_pc, end_pc]),
+      );
       const laneWidth = branches.length ? 46 : 8;
-      const gutter = 24 + laneWidth * Math.max(0, lanes - 1);
+      const outerLane = flow.edges.reduce((max, edge) => Math.max(max, edge.lane), 0);
+      const gutter = 24 + laneWidth * outerLane;
       graph.style.paddingInlineStart = `${gutter + (branches.length ? 26 : 12)}px`;
       const counters = new Map(branches.map((branch) => [branch.pc, branch]));
-      const instructions = new Map(data.instructions.map((inst) => [inst.pc, inst]));
       const nodes = new Map<number, HTMLElement>();
       const branchBadges = new Map<number, HTMLElement>();
-      const edgeLabels = new Map<CfgEdge, string>();
-      for (const block of flow.blocks) {
-        const node = document.createElement("div");
-        node.className = "profile-cfg-block";
-        node.dataset.pc = String(block.start_pc);
-        node.tabIndex = -1;
-        nodes.set(block.start_pc, node);
-        const title = document.createElement("strong");
-        title.textContent =
-          block.start_pc === block.end_pc
-            ? `PC ${block.start_pc}`
-            : `PC ${block.start_pc}–${block.end_pc}`;
-        node.append(title);
-        const last = instructions.get(block.end_pc);
-        const terminator = document.createElement("span");
-        terminator.className = "profile-cfg-terminator";
-        terminator.textContent = last?.mnemonic ?? "";
-        node.append(terminator);
-        const branch = counters.get(block.end_pc);
-        if (branch) {
+      const shownCommands = new Set<string>();
+      for (const inst of data.instructions) {
+        const range = inst.source;
+        if (range) {
+          const key = `${range.start_byte}:${range.end_byte}`;
+          if (!shownCommands.has(key)) {
+            shownCommands.add(key);
+            const heading = document.createElement("div");
+            heading.className = "profile-cfg-command";
+            const preview = data.source_previews?.[key];
+            heading.textContent = preview
+              ? `Command (line ${range.start_line}): ${preview}`
+              : `Command (line ${range.start_line})`;
+            graph.append(heading);
+          }
+        }
+
+        const row = document.createElement("div");
+        row.className = "profile-cfg-instruction";
+        row.dataset.pc = String(inst.pc);
+        row.tabIndex = -1;
+        nodes.set(inst.pc, row);
+        const offset = document.createElement("span");
+        offset.className = "profile-cfg-offset";
+        offset.textContent = `(${inst.pc})`;
+        row.append(offset, " ");
+        if (data.source_available && range) {
+          const opcode = button(inst.mnemonic, () =>
+            vscode.postMessage({ action: "source", pc: inst.pc }),
+          );
+          opcode.className = "profile-cfg-link";
+          row.append(opcode);
+        } else {
+          row.append(inst.mnemonic);
+        }
+
+        const operands = inst.operands.map(({ value }) => value);
+        if (operands.length) {
+          row.append(
+            " ",
+            operands
+              .map((value) => (inst.target_pc !== null && value >= 0 ? `+${value}` : String(value)))
+              .join(" "),
+          );
+        }
+        if (inst.literal_index !== null) {
+          const literal = literalText(data.literal_hex?.[inst.literal_index]);
+          if (literal !== undefined) {
+            const comment = document.createElement("span");
+            comment.className = "profile-cfg-comment";
+            comment.textContent = `  # ${literal}`;
+            row.append(comment);
+          }
+        }
+        if (inst.target_pc !== null) {
+          const target = inst.target_pc;
+          const comment = document.createElement("span");
+          comment.className = "profile-cfg-comment";
+          comment.append("  # ");
+          const jump = button(`pc ${target}`, () => {
+            const destination = nodes.get(target);
+            destination?.focus();
+            destination?.scrollIntoView({ block: "nearest" });
+          });
+          jump.className = "profile-cfg-link";
+          comment.append(jump);
+          if (inst.fallthrough_pc !== null) {
+            comment.title = `Fall-through to pc ${inst.fallthrough_pc}`;
+          }
+          row.append(comment);
+        }
+        if (counters.has(inst.pc)) {
           const badge = document.createElement("span");
           badge.className = "source-change";
           badge.hidden = true;
           badge.title = "The displayed percentages apply to the captured source.";
-          node.append(badge);
-          branchBadges.set(block.end_pc, badge);
+          row.append(badge);
+          branchBadges.set(inst.pc, badge);
         }
-        for (const edge of edgeGroups.get(block.start_pc) ?? []) {
-          let label = `PC ${edge.to_pc}`;
-          if (edge.kind !== "goto") {
-            const name = edge.kind === "taken" ? "Taken" : "Fall-through";
-            label = `${name} → ${label}`;
-            if (branch) {
-              const taken = BigInt(branch.taken);
-              const fallthrough = BigInt(branch.fallthrough);
-              const total = taken + fallthrough;
-              if (total > 0n) {
-                edgeLabels.set(
-                  edge,
-                  branchShare(edge.kind === "taken" ? taken : fallthrough, total),
-                );
-              }
-            }
-          }
-          const target = button(label, () => {
-            const destination = nodes.get(edge.to_pc);
-            destination?.focus();
-            destination?.scrollIntoView({ block: "nearest" });
-          });
-          const share = edgeLabels.get(edge);
-          if (share) {
-            target.setAttribute("aria-label", `${label}, ${share}`);
-          }
-          target.classList.add(`cfg-target-${edge.kind}`);
-          node.append(target);
-        }
-        graph.append(node);
+        graph.append(row);
       }
       const edges = flow.edges.flatMap((edge) => {
-        const from = nodes.get(edge.from_pc);
+        const terminal = terminalByBlock.get(edge.from_pc);
+        const from = terminal === undefined ? undefined : nodes.get(terminal);
         const to = nodes.get(edge.to_pc);
-        return from && to
-          ? [
-              {
-                from,
-                to,
-                fromId: String(edge.from_pc),
-                toId: String(edge.to_pc),
-                kind: edge.kind,
-                lane: edge.lane,
-                label: edgeLabels.get(edge),
-              },
-            ]
-          : [];
+        if (!from || !to) return [];
+        const branch = terminal === undefined ? undefined : counters.get(terminal);
+        let label: string | undefined;
+        if (branch && edge.kind !== "goto") {
+          const taken = BigInt(branch.taken);
+          const fallthrough = BigInt(branch.fallthrough);
+          const total = taken + fallthrough;
+          if (total > 0n) {
+            label = branchShare(edge.kind === "taken" ? taken : fallthrough, total);
+            from.setAttribute(
+              "aria-description",
+              `Taken ${branchShare(taken, total)}. Fall-through ${branchShare(fallthrough, total)}.`,
+            );
+          }
+        }
+        return [
+          {
+            from,
+            to,
+            fromId: String(terminal),
+            toId: String(edge.to_pc),
+            kind: edge.kind,
+            lane: edge.lane,
+            label,
+          },
+        ];
       });
-      updateCfgSource = () => {
+      updateCfgSource = (reveal) => {
+        let first: HTMLElement | undefined;
+        for (const [pc, row] of nodes) {
+          const selected = selectedPcs.has(pc);
+          row.classList.toggle("source-selected", selected);
+          if (selected) first ??= row;
+        }
+        if (reveal && details.open && first) {
+          revealRow(first);
+        }
         for (const [pc, badge] of branchBadges) {
           badge.textContent = lostPcs.has(pc) ? "Range lost" : editedPcs.has(pc) ? "Edited" : "";
           badge.hidden = !badge.textContent;
         }
+        return details.open;
       };
-      updateCfgSource();
+      updateCfgSource(false);
       redrawCfg = () => {
         if (!details.open || typeof drawOrthogonalEdges !== "function") return;
         drawOrthogonalEdges(graph, edges, {
@@ -559,7 +619,7 @@ function runProfiler(): void {
             anchorFromY: "bottom",
             anchorToY: "top",
           },
-          endpointSelector: ".profile-cfg-block[data-pc]",
+          endpointSelector: ".profile-cfg-instruction[data-pc]",
           endpointIdAttr: "pc",
         });
       };
@@ -611,10 +671,7 @@ function runProfiler(): void {
         }
       }
       if (reveal && first) {
-        const rect = first.getBoundingClientRect();
-        if (rect.top < 0 || rect.bottom > window.innerHeight) {
-          first.scrollIntoView({ block: "nearest" });
-        }
+        revealRow(first);
       }
     };
 
@@ -654,12 +711,8 @@ function runProfiler(): void {
           const hex = data.literal_hex?.[inst.literal_index];
           const literal = document.createElement("span");
           literal.textContent = ` · literal ${inst.literal_index}`;
-          const bytes = hex?.match(/^[0-9a-f]{0,240}$/i) && hex.match(/../g);
-          if (bytes) {
-            literal.textContent += ` ${JSON.stringify(new TextDecoder().decode(Uint8Array.from(bytes, (byte) => Number.parseInt(byte, 16))))}`;
-          } else if (hex === "") {
-            literal.textContent += ' ""';
-          }
+          const text = literalText(hex);
+          if (text !== undefined) literal.textContent += ` ${text}`;
           operands.append(literal);
         }
         const targets = row.insertCell();
@@ -978,14 +1031,14 @@ function runProfiler(): void {
           sourceSelection.some((pc) => !selectedPcs.has(pc));
         if (changed) {
           selectedPcs = new Set(sourceSelection);
-          updateSourceRows?.(true);
+          updateSourceRows?.(!updateCfgSource?.(true));
         }
       }
       if (editedSource && lostSource) {
         editedPcs = new Set(editedSource);
         lostPcs = new Set(lostSource);
         updateSourceRows?.(false);
-        updateCfgSource?.();
+        updateCfgSource?.(false);
       }
       if (state) {
         status.textContent = state;
@@ -1045,11 +1098,15 @@ export function profilerHtml(nonce: string): string {
   summary { cursor: pointer; }
   .disassembly { font-family: var(--vscode-editor-font-family, monospace); }
   .disassembly th { position: sticky; top: 0; z-index: 1; background: var(--vscode-editor-background); }
-  .disassembly .source-selected { background: var(--vscode-editor-selectionBackground, #315377); }
-  .profile-cfg { position: relative; display: grid; gap: 12px; margin: 12px 0; }
-  .profile-cfg-block { position: relative; padding: 8px; border: 1px solid var(--vscode-panel-border); background: var(--vscode-editor-background); }
-  .profile-cfg-terminator { margin: 0 12px; font-family: var(--vscode-editor-font-family, monospace); }
-  .profile-cfg-block:focus, .profile-cfg-block.oe-endpoint-highlight { outline: 1px solid var(--vscode-focusBorder); }
+  .disassembly .source-selected, .profile-cfg .source-selected { background: var(--vscode-editor-selectionBackground, #315377); }
+  .profile-cfg { position: relative; min-width: max-content; margin: 12px 0; font: 13px/20px var(--vscode-editor-font-family, monospace); }
+  .profile-cfg-instruction { padding: 1px 8px; min-height: 20px; white-space: pre; }
+  .profile-cfg-offset { display: inline-block; min-width: 5ch; text-align: right; color: var(--vscode-editorLineNumber-foreground, var(--vscode-descriptionForeground)); }
+  .profile-cfg-command, .profile-cfg-comment { color: var(--vscode-descriptionForeground); }
+  .profile-cfg-command { padding: 4px 8px 0; white-space: pre; }
+  .profile-cfg-link { padding: 0; margin: 0; border: 0; background: transparent; color: var(--vscode-textLink-foreground, #79baff); font: inherit; cursor: pointer; }
+  .profile-cfg-link:hover { text-decoration: underline; }
+  .profile-cfg-instruction:focus, .profile-cfg-instruction.oe-endpoint-highlight { outline: 1px solid var(--vscode-focusBorder); }
   .profile-cfg .profile-cfg-edges { position: absolute; inset: 0; width: auto; height: auto; padding: 0; overflow: visible; pointer-events: none; }
   .profile-cfg-edge { fill: none; stroke: var(--vscode-descriptionForeground); stroke-width: 1.5; pointer-events: stroke; }
   .profile-cfg .oe-edge-label { font: 600 11px var(--vscode-font-family, sans-serif); fill: var(--vscode-foreground); stroke: var(--vscode-sideBar-background, var(--vscode-editor-background)); stroke-width: 4; stroke-linejoin: round; paint-order: stroke; }
@@ -1061,7 +1118,6 @@ export function profilerHtml(nonce: string): string {
   .profile-cfg-arrow { fill: var(--vscode-descriptionForeground); }
   .profile-cfg-arrow-taken { fill: var(--vscode-charts-green, #7bc783); }
   .profile-cfg-arrow-fallthrough { fill: var(--vscode-charts-blue, #79baff); }
-  .profile-cfg-block .source-change { margin-inline-end: .65em; }
   .source-change { margin-inline-start: .65em; color: var(--vscode-editorWarning-foreground, #efb85c); }
   .disassembly tr:focus { outline: 1px solid var(--vscode-focusBorder); outline-offset: -1px; }
   .replay-sequence h2 { font-size: 1.15em; margin: 22px 0 10px; }
