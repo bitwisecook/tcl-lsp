@@ -1,0 +1,59 @@
+# Codegen corpus snippets that differ from tclsh, pinned by codegen_tclsh_parity.rs (#2545).
+# <release> <snippet> <construct>. Remove a line when the snippet matches.
+8.5 append-multi 8.5 append compiles to concat chain, ours to reverse
+8.5 array-names 8.5 array names invoked
+8.5 concat-empty 8.5 concat invoked, ours folded
+8.5 concat-fold 8.5 concat invoked, ours folded
+8.5 concat-mixed 8.5 concat invoked, ours compiled
+8.5 concat-vars 8.5 concat invoked, ours compiled
+8.5 dict-create-fold 8.5 dict create invoked, ours folded
+8.5 dict-set-ensemble 8.5 dict ensemble subcommand compiled
+8.5 dict-unset 8.5 dict unset invoked
+8.5 dict-update dict update: LVT operand printed bare; pop before tail return; extra done
+8.5 dict-with dict with: temp slot order; LVT operand printed bare; pop before tail return; extra done
+8.5 expr-add 8.5 name-based scalar ops (loadScalarStk, storeScalarStk)
+8.5 expr-double-cast 8.5 name-based scalar ops (storeScalarStk)
+8.5 for-body-break jump threading after break
+8.5 for-continue-runs-next jump threading after continue
+8.5 for-loop 8.5 name-based scalar ops (storeScalarStk)
+8.5 foreach-after-set 8.5 name-based scalar ops (storeScalarStk)
+8.5 format-literal 8.5 format invoked, ours folded
+8.5 global-single 8.5 global: push vs nop
+8.5 if-const-true 8.5 name-based scalar ops (storeScalarStk)
+8.5 if-else 8.5 name-based scalar ops (loadScalarStk)
+8.5 incr 8.5 name-based scalar ops (incrScalarStkImm)
+8.5 lappend-multi 8.5 lappend invoked
+8.5 lappend-stmt 8.5 lappend invoked
+8.5 lassign 8.5 name-based scalar ops (loadScalarStk)
+8.5 linsert linsert: 8.5 invoked, 8.6 list/over/listRangeImm/listConcat form
+8.5 list-expand-concat 8.5 expanded list invoked
+8.5 llength 8.5 name-based scalar ops (loadScalarStk)
+8.5 lrange 8.5 lrange invoked
+8.5 multi-stmt 8.5 name-based scalar ops (storeScalarStk)
+8.5 namespace-eval 8.5 namespace eval invoked
+8.5 proc-param 8.5 proc body: extra done
+8.5 proc-return-const 8.5 proc body: extra done
+8.5 set-const 8.5 name-based scalar ops (storeScalarStk)
+8.5 set-var 8.5 name-based scalar ops (loadScalarStk)
+8.5 unset-array 8.5 unset invoked
+8.5 unset-multi 8.5 unset invoked
+8.5 unset-nocomplain 8.5 unset invoked
+8.5 unset-qualified 8.5 unset invoked
+8.5 unset-scalar 8.5 unset invoked
+8.5 unset-tail 8.5 unset invoked
+8.5 upvar-level 8.5 upvar: push vs nop
+8.5 upvar-nolevel 8.5 upvar: push vs nop
+8.5 while-simple 8.5 name-based scalar ops (storeScalarStk)
+8.6 dict-update dict update: LVT operand printed bare; pop before tail return; extra done
+8.6 dict-with dict with: temp slot order; LVT operand printed bare; pop before tail return; extra done
+8.6 for-body-break jump threading after break
+8.6 for-continue-runs-next jump threading after continue
+8.6 linsert linsert: 8.5 invoked, 8.6 list/over/listRangeImm/listConcat form
+9.0 dict-update dict update: LVT operand printed bare; pop before tail return; extra done
+9.0 dict-with dict with: temp slot order; LVT operand printed bare; pop before tail return; extra done
+9.0 for-body-break jump threading after break
+9.0 for-continue-runs-next jump threading after continue
+9.1 dict-update dict update: LVT operand printed bare; pop before tail return; extra done
+9.1 dict-with dict with: temp slot order; LVT operand printed bare; pop before tail return; extra done
+9.1 for-body-break jump threading after break
+9.1 for-continue-runs-next jump threading after continue

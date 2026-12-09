@@ -1351,20 +1351,19 @@ impl ModuleCommandBindings {
             if *observed == original {
                 continue;
             }
-            if default_binding(name, registry).kind == BindingKind::Builtin {
-                names.insert(name.clone());
-            } else if let Some(shadowed) = builtin_shadowed_by_qualified_definition(name, registry)
-            {
-                // The same tail projection the source scan applies, so a
-                // qualified shadow installed through a recovered binding is
-                // distrusted too. An alias carrying the prepended name —
-                // `interp alias {} make {} proc ::n::expr` then
-                // `make {s} {return "SHADOW:$s"}` — defines `::n::expr`
-                // without the source scan ever seeing that spelling, and
-                // O110 would still rewrite an unqualified `expr` inside
-                // `::n` (#2159).
-                names.insert(shadowed);
-            }
+            // The same projection the source scan applies, so a qualified
+            // shadow installed through a recovered binding is distrusted
+            // too. An alias carrying the prepended name —
+            // `interp alias {} make {} proc ::n::expr` then
+            // `make {s} {return "SHADOW:$s"}` — defines `::n::expr` without
+            // the source scan ever seeing that spelling, and O110 would still
+            // rewrite an unqualified `expr` inside `::n` (#2159).
+            untrusted_names_for(
+                name,
+                default_binding(name, registry).kind,
+                registry,
+                &mut names,
+            );
         }
         ModuleCommandMutations {
             names,
@@ -5076,8 +5075,10 @@ impl CommandTrustSnapshot {
 
 /// Collect tampered-with *core builtins* (default `Builtin` but observed
 /// otherwise) plus the wildcard flag from `state` into the accumulators.
-/// A freshly-defined user proc (default `Opaque` → `Proc`) is deliberately
-/// excluded: it doesn't untrust any builtin.
+/// A freshly-defined user proc (default `Opaque` → `Proc`) untrusts no
+/// builtin unless it shadows one by its tail or replaces an ensemble's
+/// implementation command (`proc ::tcl::string::length` changes what
+/// `string length` runs, #2423).
 fn collect_tampered_builtins(
     state: &State,
     registry: &CommandRegistry,
@@ -5089,16 +5090,31 @@ fn collect_tampered_builtins(
     }
     for (name, binding) in &state.map {
         let default = default_binding(name, registry);
-        if *binding == default {
-            continue;
+        if *binding != default {
+            untrusted_names_for(name, default.kind, registry, names);
         }
-        if default.kind == BindingKind::Builtin {
-            names.insert(name.clone());
-            continue;
-        }
-        if let Some(shadowed) = builtin_shadowed_by_qualified_definition(name, registry) {
-            names.insert(shadowed);
-        }
+    }
+}
+
+/// The builtins a changed binding of `changed` makes untrustworthy, added to
+/// `names`: `changed` itself when its default is a builtin, the builtin a
+/// qualified definition shadows by its tail (`proc ::n::expr`, #2159), and
+/// the ensemble whose implementation command it is
+/// (`proc ::tcl::string::length` changes what `string length` runs, and
+/// `proc ::tcl::binary::encode::base64` what `binary encode base64` runs,
+/// #2423). The one projection both the source scan and the published
+/// binding state apply.
+fn untrusted_names_for(
+    changed: &str,
+    default_kind: BindingKind,
+    registry: &CommandRegistry,
+    names: &mut std::collections::HashSet<String>,
+) {
+    names.extend(registry.ensemble_implemented_by(changed));
+    if default_kind == BindingKind::Builtin {
+        names.insert(changed.to_owned());
+    } else if let Some(shadowed) = builtin_shadowed_by_qualified_definition(changed, registry) {
+        names.insert(shadowed);
     }
 }
 
@@ -7387,6 +7403,65 @@ Dog create d",
             !m.trusts("expr"),
             "an alias-installed qualified shadow distrusts the builtin",
         );
+    }
+
+    /// Rebinding an ensemble's implementation command distrusts the
+    /// ensemble: tclsh 8.5 to 9.1 run `proc ::tcl::dict::size {d} {return 7}`
+    /// for `dict size {a 1}` and print 7, where O129 had folded the call to
+    /// 1 (#2423). Every spelling of the rebinding counts, a command the
+    /// ensemble does not map leaves it trusted, and an unrelated ensemble
+    /// stays trusted.
+    #[test]
+    fn rebinding_an_ensemble_implementation_distrusts_the_ensemble() {
+        let reg = CommandRegistry::build_default();
+        for (source, ensemble, trusted) in [
+            ("proc ::tcl::dict::size {d} {return 7}\n", "dict", false),
+            (
+                "namespace eval ::tcl::dict {proc size {d} {return 7}}\n",
+                "dict",
+                false,
+            ),
+            ("rename ::tcl::dict::size {}\n", "dict", false),
+            (
+                "interp alias {} ::tcl::dict::size {} string length\n",
+                "dict",
+                false,
+            ),
+            (
+                "interp alias {} make {} proc ::tcl::dict::size\nmake {d} {return 7}\n",
+                "dict",
+                false,
+            ),
+            (
+                "proc ::tcl::string::length {s} {return 7}\n",
+                "string",
+                false,
+            ),
+            // A nested ensemble's implementation command untrusts the
+            // top-level ensemble: tclsh 8.6 prints HIJACK for
+            // `binary encode base64 abc` after this (#2423).
+            (
+                "proc ::tcl::binary::encode::base64 {s} {return HIJACK}\n",
+                "binary",
+                false,
+            ),
+            (
+                "namespace eval ::tcl::binary::decode {proc hex {s} {return HIJACK}}\n",
+                "binary",
+                false,
+            ),
+            (
+                "proc ::tcl::binary::encode::rot13 {s} {return 7}\n",
+                "binary",
+                true,
+            ),
+            ("proc ::tcl::dict::mycustom {d} {return 7}\n", "dict", true),
+            ("proc ::tcl::string::length {s} {return 7}\n", "dict", true),
+        ] {
+            let cu = CompilationUnit::build_for(source, &reg, false);
+            let m = scan_module_command_mutations(&cu.ir_module, &reg);
+            assert_eq!(m.trusts(ensemble), trusted, "{ensemble} after {source:?}");
+        }
     }
 
     /// And an alias installing something whose tail is not a builtin leaves
