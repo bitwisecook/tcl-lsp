@@ -317,6 +317,9 @@ pub fn prepare<O: ValueOps>(
 
     // Non-command: extract the key *bytes*, validate, sort, unique, build.
     let mut items: Vec<(usize, Vec<u8>)> = Vec::with_capacity(logical);
+    // A `-real` key's range refusal is its typed read's: 8.4 refuses the
+    // spelling `1e-320`, not the double a computation holds.
+    let mut range_errors = Vec::new();
     for l in 0..logical {
         let base = l * group;
         let key = index::drill(ops, &elems[base + group_offset], key_path, release)?;
@@ -324,14 +327,22 @@ pub fn prepare<O: ValueOps>(
         if mode == SortMode::Integer {
             ops.as_int(&key)?;
         }
+        if mode == SortMode::Real {
+            range_errors.push(sort::real_range_error(ops, &key));
+        }
         items.push((base, ops.as_bytes(&key).to_vec()));
     }
     // Validate real keys up front (Tcl errors on the first non-number); the
     // integer ones were read as they were extracted.
-    if mode == SortMode::Real
-        && let Some((_, k)) = items.iter().find(|(_, k)| sort::parse_real(k).is_none())
-    {
-        return Err(not_real(k));
+    if mode == SortMode::Real {
+        for ((_, k), range_error) in items.iter().zip(range_errors) {
+            if let Some(error) = range_error {
+                return Err(error.into());
+            }
+            if sort::parse_real(k).is_none() {
+                return Err(not_real(k));
+            }
+        }
     }
     items.sort_by(|a, b| {
         let ord = sort::key_compare(mode, nocase, &a.1, &b.1);

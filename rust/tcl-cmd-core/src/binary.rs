@@ -585,6 +585,18 @@ fn next_arg<'a>(args: &[&'a [u8]], ai: &mut usize) -> Result<&'a [u8], CmdError>
     Ok(a)
 }
 
+/// A float field's value read from its spelling: 8.4 refuses one `strtod`
+/// reads only with `ERANGE`.
+fn float_field_value(e: &str) -> Result<f64, CmdError> {
+    let syntax = tcl_syntax::number::runtime_syntax();
+    if let Some(value) = tcl_syntax::number::refused_range_double(e, syntax) {
+        return Err(tcl_syntax::value::ValueError::float_range(value).into());
+    }
+    e.trim()
+        .parse::<f64>()
+        .map_err(|_| CmdError::new(format!("expected floating-point number but got \"{e}\"")))
+}
+
 /// Allocate `n` bytes filled with `fill`, returning a catchable [`CmdError`]
 /// instead of panicking on a capacity overflow. A `binary format` count may be
 /// a saturated out-of-range value (`usize::MAX`); `vec![fill; n]` would abort
@@ -601,8 +613,22 @@ fn alloc_field(n: usize, fill: u8) -> Result<Vec<u8>, CmdError> {
 /// its byte representation) per the format string, returning the packed bytes.
 /// The cursor model (`@`/`x`/`X`) and every type code are handled here; the
 /// runtime adapter only converts its argument values to/from bytes.
-#[allow(clippy::too_many_lines)] // one match arm per Tcl field type — a flat dispatch reads best
 pub fn format(fmt: &[u8], args: &[&[u8]]) -> Result<Vec<u8>, CmdError> {
+    format_with(fmt, args, &mut |_, _| None)
+}
+
+/// [`format`], a float field reading first the double its argument already
+/// holds, as `Tcl_GetDoubleFromObj` does before any spelling: `held(arg,
+/// None)` for an uncounted field's whole argument, `held(arg, Some(i))` for
+/// the `i`th element of a counted one. 8.4 refuses the spelling of a double
+/// it would hold (`1e-320`) and prints it in twelve digits, so the spelling
+/// alone does not give the value.
+#[allow(clippy::too_many_lines)] // one match arm per Tcl field type — a flat dispatch reads best
+pub fn format_with(
+    fmt: &[u8],
+    args: &[&[u8]],
+    held: &mut dyn FnMut(usize, Option<usize>) -> Option<f64>,
+) -> Result<Vec<u8>, CmdError> {
     let mut ai = 0usize;
     let mut out: Vec<u8> = Vec::new();
     let mut cur = 0usize;
@@ -671,10 +697,12 @@ pub fn format(fmt: &[u8], args: &[&[u8]]) -> Result<Vec<u8>, CmdError> {
                 let arg = next_arg(args, &mut ai)?;
                 let elems = split_field(arg)?;
                 let n = field_count(&count, elems.len())?;
-                for e in &elems[..n] {
-                    let v = e.trim().parse::<f64>().map_err(|_| {
-                        CmdError::new(format!("expected floating-point number but got \"{e}\""))
-                    })?;
+                for (index, e) in elems[..n].iter().enumerate() {
+                    let element = (!matches!(count, Count::None)).then_some(index);
+                    let v = match held(ai - 1, element) {
+                        Some(v) => v,
+                        None => float_field_value(e)?,
+                    };
                     put(&mut out, &mut cur, &float_bytes(v, size, end));
                 }
             }

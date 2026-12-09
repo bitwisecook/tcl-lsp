@@ -219,8 +219,13 @@ impl ValueOps for Vm {
     }
 
     fn as_double(&mut self, v: &Value) -> Result<f64, ValueError> {
-        v.as_double()
-            .map_err(|_| ValueError::NotDouble(v.to_str().to_string()))
+        v.as_double().map_err(|_| {
+            let text = v.to_str();
+            number::refused_range_double(&text, number::runtime_syntax()).map_or_else(
+                || ValueError::NotDouble(text.to_string()),
+                ValueError::float_range,
+            )
+        })
     }
 
     fn as_bool(&mut self, v: &Value) -> Result<bool, ValueError> {

@@ -293,6 +293,14 @@ impl Value {
         }
     }
 
+    /// The elements of the list this value already holds, with no string read.
+    pub(crate) fn list_items_rep(&self) -> Option<Rc<Vec<Value>>> {
+        match &*self.0.intrep.borrow() {
+            IntRep::List(items) | IntRep::ParsedList(items) => Some(Rc::clone(items)),
+            _ => None,
+        }
+    }
+
     /// The value as a wide integer (`Tcl_GetWideIntFromObj`), caching the typed
     /// rep when it parses from the string side. A failure carries C's message
     /// and `-errorcode`: an integer past the wide range is `ARITH IOVERFLOW`, a
@@ -412,6 +420,10 @@ impl Value {
             IntRep::Str | IntRep::List(_) | IntRep::ParsedList(_) | IntRep::Dict(_) => {}
         }
         let s = self.to_str();
+        if let Some(value) = number::refused_range_double(&s, number::runtime_syntax()) {
+            let (message, code) = tcl_syntax::expr::errors::float_range_error(value);
+            return Err(TclError::with_error_code(message, code));
+        }
         match number::parse_whole(&s) {
             Some(Number::Int(n)) => Ok(n as f64),
             Some(Number::Double(f)) => Ok(f),

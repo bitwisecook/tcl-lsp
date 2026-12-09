@@ -230,7 +230,13 @@ pub(crate) fn boolean(obj: *mut TclObj) -> Result<bool, TypedError> {
         // the tower produces: a bignum is non-zero by construction, and no
         // integer rounds to zero under widening.
         Some(value) => Ok(value != 0.0),
-        None => Err(TypedError::expected("boolean value", obj)),
+        // 8.4 refuses a range spelling as a number but its boolean read
+        // takes the double `strtod` rounded it to.
+        None => {
+            tcl_syntax::number::refused_range_double(&text, tcl_syntax::number::runtime_syntax())
+                .map(|value| value != 0.0)
+                .ok_or_else(|| TypedError::expected("boolean value", obj))
+        }
     }
 }
 
@@ -350,5 +356,10 @@ fn big_magnitude_as_double(radix: tcl_syntax::number::Radix, digits: &str) -> f6
 fn parse_string_rep(obj: *mut TclObj) -> Option<tcl_syntax::number::Number> {
     let bytes = obj::bytes_of(obj);
     let text = core::str::from_utf8(&bytes).ok()?;
+    if tcl_syntax::number::refused_range_double(text, tcl_syntax::number::runtime_syntax())
+        .is_some()
+    {
+        return None;
+    }
     tcl_syntax::number::parse_whole(text)
 }
