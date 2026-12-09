@@ -135,26 +135,23 @@ pub fn is_character_class(class: &str) -> bool {
     )
 }
 
-/// Classify `s` against `class` (canonical), returning `(is_member, fail_index)`.
+/// Classify `s` against `class` (canonical) as `release` does, returning
+/// `(is_member, fail_index)`.
 ///
-/// `numbers` is the numeral grammar of the release being emulated: the numeric
-/// classes inherit every version difference in it, so `string is integer 08` is
-/// false up to 8.6 (invalid octal) and true from 9.0 (plain decimal). `model`
-/// is its character model, which decides what a character class tests and
+/// The numeric classes read the release's numeral grammar, so `string is
+/// integer 08` is false up to 8.6 (invalid octal) and true from 9.0 (plain
+/// decimal). Its character model decides what a character class tests and
 /// what its fail index counts ([`classified_chars`]).
 #[must_use]
-pub fn class_check(
-    class: &str,
-    s: &str,
-    strict: bool,
-    numbers: NumberSyntax,
-    model: StringCharacterModel,
-) -> (bool, i64) {
+pub fn class_check(class: &str, s: &str, strict: bool, release: TclVersion) -> (bool, i64) {
     if is_character_class(class) && !s.is_empty() {
-        return char_class(class, &classified_chars(s, model));
+        return char_class(
+            class,
+            &classified_chars(s, release.string_character_model()),
+        );
     }
     let chars: Vec<char> = s.chars().collect();
-    class_check_chars(class, &chars, strict, numbers)
+    class_check_chars(class, &chars, strict, release.number_syntax())
 }
 
 /// `INST_STR_CLASS`, the compiled character-class test, reads the value by
@@ -162,9 +159,9 @@ pub fn class_check(
 /// surrogate half is in no class, where `string is` itself reads the pair
 /// whole ([`classified_chars`]).
 #[must_use]
-pub fn compiled_class_member(class: &str, s: &str, model: StringCharacterModel) -> bool {
+pub fn compiled_class_member(class: &str, s: &str, release: TclVersion) -> bool {
     let units: Vec<Option<char>> = TclText::utf8(s)
-        .index_units(model)
+        .index_units(release.string_character_model())
         .into_iter()
         .map(char::from_u32)
         .collect();
@@ -472,56 +469,30 @@ fn scan_dict(chars: &[char]) -> (bool, i64) {
 
 #[cfg(test)]
 mod tests {
-    use super::{Width, integer_class_width, scan_integer};
-    use tcl_dialect::StringCharacterModel;
+    use super::{Width, class_check, integer_class_width, scan_integer};
+    use tcl_dialect::TclVersion;
     use tcl_syntax::number::NumberSyntax;
-
-    /// [`super::class_check`] over scalars, as 9.0 reads them.
-    fn class_check(class: &str, s: &str, strict: bool, numbers: NumberSyntax) -> (bool, i64) {
-        super::class_check(
-            class,
-            s,
-            strict,
-            numbers,
-            StringCharacterModel::UnicodeScalars,
-        )
-    }
 
     /// These expectations are 9.x semantics, so the helper pins that release.
     fn check(class: &str, s: &str, strict: bool) -> (bool, i64) {
-        class_check(class, s, strict, NumberSyntax::Tcl90)
+        class_check(class, s, strict, TclVersion::V9_0)
     }
 
     /// U+1D11E under each model, as tclsh 8.4.20, 8.6.18 and 9.0.5 class it
     /// in `string is` and, from 8.6, in the compiled class test.
     #[test]
     fn a_supplementary_character_is_classed_by_the_releases_units() {
-        let read = |model| {
+        let read = |release| {
             (
-                super::class_check("alpha", "a\u{1D11E}!", false, NumberSyntax::Tcl90, model),
-                super::compiled_class_member("alnum", "\u{1D11E}x", model),
+                class_check("alpha", "a\u{1D11E}!", false, release),
+                super::compiled_class_member("alnum", "\u{1D11E}x", release),
             )
         };
+        assert_eq!(read(TclVersion::V8_4), ((false, 2), false));
+        assert_eq!(read(TclVersion::V8_6), ((false, 2), false));
+        assert_eq!(read(TclVersion::V9_0), ((false, 1), false));
         assert_eq!(
-            read(StringCharacterModel::BmpCharsElseUtf8Bytes),
-            ((false, 2), false)
-        );
-        assert_eq!(
-            read(StringCharacterModel::Utf16CodeUnits),
-            ((false, 2), false)
-        );
-        assert_eq!(
-            read(StringCharacterModel::UnicodeScalars),
-            ((false, 1), false)
-        );
-        assert_eq!(
-            super::class_check(
-                "alnum",
-                "\u{1D11E}x",
-                false,
-                NumberSyntax::Tcl90,
-                StringCharacterModel::Utf16CodeUnits
-            ),
+            class_check("alnum", "\u{1D11E}x", false, TclVersion::V8_6),
             (true, -1)
         );
     }
@@ -580,12 +551,12 @@ mod tests {
         ];
         for (v, class, on_86, on_90) in matrix {
             assert_eq!(
-                class_check(class, v, false, NumberSyntax::Tcl85).0,
+                class_check(class, v, false, TclVersion::V8_6).0,
                 on_86,
                 "string is {class} {v} on 8.6"
             );
             assert_eq!(
-                class_check(class, v, false, NumberSyntax::Tcl90).0,
+                class_check(class, v, false, TclVersion::V9_0).0,
                 on_90,
                 "string is {class} {v} on 9.0"
             );
@@ -599,16 +570,16 @@ mod tests {
         // `0o`/`0b` arrive in 8.5, and listing them is clearer than a predicate
         // — which would also be a hand-rolled prefix test of exactly the kind
         // `cargo xtask number-drift` exists to reject.
-        for (numbers, values) in [
-            (NumberSyntax::Tcl84, &["0x1f"][..]),
-            (NumberSyntax::Tcl85, &["0x1f", "0b101", "0o17"][..]),
-            (NumberSyntax::Tcl90, &["0x1f", "0b101", "0o17"][..]),
+        for (release, values) in [
+            (TclVersion::V8_4, &["0x1f"][..]),
+            (TclVersion::V8_5, &["0x1f", "0b101", "0o17"][..]),
+            (TclVersion::V9_0, &["0x1f", "0b101", "0o17"][..]),
         ] {
             for v in values {
                 assert_eq!(
-                    class_check("double", v, false, numbers),
+                    class_check("double", v, false, release),
                     (true, -1),
-                    "string is double {v} under {numbers:?}"
+                    "string is double {v} under {release:?}"
                 );
             }
         }
@@ -646,39 +617,41 @@ mod tests {
             "NaN",
             "0x1f",
         ];
-        for numbers in NumberSyntax::ALL.iter().copied() {
-            let rejects = numbers.string_is_double_rejects_range_error();
+        for release in TclVersion::ALL {
+            let rejects = release
+                .number_syntax()
+                .string_is_double_rejects_range_error();
             for v in range_errors {
                 for strict in [false, true] {
                     let want = if rejects { (false, -1) } else { (true, -1) };
                     assert_eq!(
-                        class_check("double", v, strict, numbers),
+                        class_check("double", v, strict, release),
                         want,
-                        "string is double {v} under {numbers:?}"
+                        "string is double {v} under {release:?}"
                     );
                 }
             }
             for v in in_range {
                 assert_eq!(
-                    class_check("double", v, false, numbers),
+                    class_check("double", v, false, release),
                     (true, -1),
-                    "string is double {v} under {numbers:?}"
+                    "string is double {v} under {release:?}"
                 );
             }
         }
         // 8.4 reports the range error ahead of trailing text; 8.5+ report the
         // junk's offset.
         assert_eq!(
-            class_check("double", "1e400x", false, NumberSyntax::Tcl84),
+            class_check("double", "1e400x", false, TclVersion::V8_4),
             (false, -1)
         );
         assert_eq!(
-            class_check("double", "1e400x", false, NumberSyntax::Tcl85),
+            class_check("double", "1e400x", false, TclVersion::V8_5),
             (false, 5)
         );
         // The integer classes never see a range error.
         assert_eq!(
-            class_check("integer", "1e400", false, NumberSyntax::Tcl84),
+            class_check("integer", "1e400", false, TclVersion::V8_4),
             (false, 1)
         );
     }
@@ -689,16 +662,16 @@ mod tests {
     #[test]
     fn integer_class_boundedness_follows_the_release() {
         const BIG: &str = "99999999999999999999";
-        assert!(!class_check("integer", BIG, false, NumberSyntax::Tcl85).0);
-        assert!(class_check("integer", BIG, false, NumberSyntax::Tcl90).0);
-        for numbers in NumberSyntax::ALL.iter().copied() {
+        assert!(!class_check("integer", BIG, false, TclVersion::V8_6).0);
+        assert!(class_check("integer", BIG, false, TclVersion::V9_0).0);
+        for release in TclVersion::ALL {
             assert!(
-                class_check("entier", BIG, false, numbers).0,
-                "entier is unbounded under {numbers:?}"
+                class_check("entier", BIG, false, release).0,
+                "entier is unbounded under {release:?}"
             );
             assert!(
-                !class_check("wideinteger", BIG, false, numbers).0,
-                "wideinteger is bounded under {numbers:?}"
+                !class_check("wideinteger", BIG, false, release).0,
+                "wideinteger is bounded under {release:?}"
             );
         }
         assert_eq!(integer_class_width(NumberSyntax::Tcl85), Width::Wide);

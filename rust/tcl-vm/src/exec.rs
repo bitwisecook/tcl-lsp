@@ -5501,7 +5501,7 @@ impl Vm {
                 let member = tcl_cmd_core::string_is::compiled_class_member(
                     class,
                     &s,
-                    self.runtime_version().string_character_model(),
+                    self.runtime_version(),
                 );
                 f.stack.push(Value::bool(member));
             }

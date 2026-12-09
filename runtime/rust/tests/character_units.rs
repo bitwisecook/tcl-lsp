@@ -28,6 +28,9 @@
 //!
 //! Measured on tclsh 8.4.20, 8.5.19, 8.6.18, 9.0.5 and 9.1.0, and compared
 //! again with each installed `tclsh`.
+//!
+//! The probe branches with `if`, which the no-libtommath build lacks.
+#![cfg(have_tommath)]
 
 use tcl_dialect::TclVersion;
 use tcl_runtime::interp::Interp;

@@ -253,7 +253,7 @@ fn compiled_string(
             let member = tcl_cmd_core::string_is::compiled_class_member(
                 class,
                 &text,
-                interp.runtime_version().string_character_model(),
+                interp.runtime_version(),
             ) && (argv.len() == 4 || !text.is_empty());
             interp.set_result(obj::new_boolean_obj(i32::from(member)));
             Some(Code::Ok)
@@ -1057,15 +1057,8 @@ fn str_is(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     let s = obj_bytes(argv[last]);
     let class_str = std::str::from_utf8(class).unwrap_or("");
     let s_str = String::from_utf8_lossy(&s);
-    // The numeric classes follow the emulated release's numeral grammar (the
-    // ambient syntax this interpreter installed for its runtime version).
-    let (ok, fail_index) = tcl_cmd_core::string_is::class_check(
-        class_str,
-        &s_str,
-        strict,
-        tcl_syntax::number::runtime_syntax(),
-        interp.runtime_version().string_character_model(),
-    );
+    let (ok, fail_index) =
+        tcl_cmd_core::string_is::class_check(class_str, &s_str, strict, interp.runtime_version());
 
     if !ok {
         if let Some(var) = failvar {
