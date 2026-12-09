@@ -1,0 +1,392 @@
+diff --git a/rust/tcl-cli/tests/value_transfers_cli.rs b/rust/tcl-cli/tests/value_transfers_cli.rs
+index 3288afd8d2..670c3c9cc5 100644
+--- a/rust/tcl-cli/tests/value_transfers_cli.rs
++++ b/rust/tcl-cli/tests/value_transfers_cli.rs
+@@ -2188,3 +2188,84 @@ fn opt_folds_format_g_whatever_tcl_precision_holds() {
+         rewrite_behaves_alike(source, series, &tclsh);
+     }
+ }
++
++/// #2263: a nested `[unset x]`, in whatever word it stands, ends the value
++/// `x` held, so `tcl opt` forwards no read past it and decides no `info
++/// exists` from the store before it. tclsh 8.4 to 9.1 print an empty line for
++/// the issue's program and then raise `can't read "x"`, where the rewrite had
++/// printed `1`. An `unset` that a `catch` or a short circuit skips, and the
++/// `array unset` and `dict unset` writes, keep what the original prints.
++#[test]
++fn opt_forwards_no_value_past_a_nested_unset() {
++    let source = "proc p {} {\n    set x 1\n    puts [unset x]\n    puts $x\n}\np\n";
++    let hosts = [
++        (source, "puts $x"),
++        (
++            "proc p {} {set x 1; set r [unset x]; puts $x}\np\n",
++            "puts $x",
++        ),
++        (
++            "proc p {} {set x 1; if {[unset x] eq \"\"} {puts $x}}\np\n",
++            "puts $x",
++        ),
++        (
++            "proc p {} {set x 1; foreach i [unset x] {}; puts $x}\np\n",
++            "puts $x",
++        ),
++        (
++            "proc p {} {set x 1; set y [expr {[unset x] eq \"\"}]; puts $x}\np\n",
++            "puts $x",
++        ),
++        (
++            "proc p {} {set x 1; puts [unset -nocomplain x]; puts $x}\np\n",
++            "puts $x",
++        ),
++        (
++            "proc p {} {set x 1; switch [unset x] {default {}}; puts $x}\np\n",
++            "puts $x",
++        ),
++        (
++            "proc p {} {set x 1; puts [string length [unset x]]; puts $x}\np\n",
++            "puts $x",
++        ),
++        (
++            "proc p {} {set x 1; puts [unset x] $x}\np\n",
++            "[unset x] $x",
++        ),
++        ("set x 1\nputs [unset x]\nputs $x\n", "puts $x"),
++        (
++            "proc p {} {puts [unset ::g]}\nset g 1\np\nputs $g\n",
++            "puts $g",
++        ),
++    ];
++    let existence = [
++        "proc p {} {set x 1; puts [unset x]; if {[info exists x]} {puts yes} else {puts no}}\np\n",
++        "proc p {} {set x 1; set r [unset x]; if {[info exists x]} {puts yes} else {puts no}}\np\n",
++    ];
++    let controls = [
++        "proc p {} {set x 1; puts [unset x]; set rc [catch {set x} m]; puts [list $rc $m]}\np\n",
++        "proc p {} {set x 1; puts [catch {error stop; unset x}]; puts $x}\np\n",
++        "proc p {} {set x 1; puts [expr {0 && [unset x]}]; puts $x}\np\n",
++        "proc p {} {set a(k) 1; puts [array unset a]; puts [info exists a(k)]}\np\n",
++        "proc p {} {set d {k 1 j 2}; puts [dict unset d k]; puts $d}\np\n",
++    ];
++    for (program, read) in hosts {
++        let optimised = statements_of(&opt_under(program, "8.6"));
++        assert!(optimised.contains(read), "{program}---\n{optimised}");
++    }
++    for program in existence {
++        let optimised = statements_of(&opt_under(program, "8.6"));
++        assert!(optimised.contains("puts no"), "{program}---\n{optimised}");
++    }
++    for (series, tclsh) in tclshs_from("8.4") {
++        assert_eq!(
++            run_tclsh(&tclsh, source),
++            Some((false, "\n".to_owned())),
++            "tclsh{series}"
++        );
++        let programs = hosts.iter().map(|(program, _)| *program);
++        for program in programs.chain(existence).chain(controls) {
++            rewrite_behaves_alike(program, series, &tclsh);
++        }
++    }
++}
+diff --git a/rust/tcl-compiler/src/ir_helpers.rs b/rust/tcl-compiler/src/ir_helpers.rs
+index 59880e8b71..47f1acff60 100644
+--- a/rust/tcl-compiler/src/ir_helpers.rs
++++ b/rust/tcl-compiler/src/ir_helpers.rs
+@@ -1007,6 +1007,8 @@ impl CommandWord {
+ /// or substitution prevents naming the target safely.
+ #[derive(Debug, Default)]
+ pub(crate) struct VariableWriteEffects {
++    /// The cells the commands write or destroy: either ends the value the
++    /// place held before them.
+     pub names: Vec<String>,
+     /// The subset of [`Self::names`] the writing command reads before it
+     /// writes (`[incr n]`, `[append s x]`). The store feeding one of these is
+@@ -1079,16 +1081,9 @@ pub(crate) fn destroyed_variables(
+         .skip(1)
+         .map(CommandWord::invocation_word)
+         .collect();
+-    let words = InvocationWords::structured(head.invocation_word(), &args);
+-    let destroys = registry
+-        .resolve_structured_invocation(words, registry.own_surface_query())
+-        .resolved()
+-        .is_some_and(|call| call.semantics.traits.contains(Traits::DESTROYS_VARIABLE));
+-    if destroys {
+-        registry.variable_read_projection(words).literal_names
+-    } else {
+-        Vec::new()
+-    }
++    registry
++        .variable_destroy_projection(InvocationWords::structured(head.invocation_word(), &args))
++        .literal_names
+ }
+ 
+ /// Project variable writes from recursively recovered command substitutions.
+@@ -1107,14 +1102,31 @@ pub(crate) fn variable_write_effects_from_commands<'a>(
+             .skip(1)
+             .map(CommandWord::invocation_word)
+             .collect();
+-        let projection = registry
+-            .variable_write_projection(InvocationWords::structured(head.invocation_word(), &args));
++        let invocation = InvocationWords::structured(head.invocation_word(), &args);
++        let projection = registry.variable_write_projection(invocation);
+         out.opaque |= projection.opaque_variable_frame;
+         for name in projection.read_before_write_names {
+             if !out.read_names.contains(&name) {
+                 out.read_names.push(name);
+             }
+         }
++        // An unbind ends the value its target held, so it defines the place as
++        // the statement form does, after reading its existence: `set x 1; puts
++        // [unset x]; puts $x` raises, and the store stays. Consumers widen the
++        // place, so an `unset` a catch or a short circuit may skip is no
++        // definite kill. A computed target is the dynamic-name owner's, as for
++        // the statement form.
++        for name in registry
++            .variable_destroy_projection(invocation)
++            .literal_names
++        {
++            if !out.read_names.contains(&name) {
++                out.read_names.push(name.clone());
++            }
++            if !out.names.contains(&name) {
++                out.names.push(name);
++            }
++        }
+         // A conditional writer (`regexp`, `scan`, `binary scan`) leaves each
+         // target it does not reach as it was, so the store feeding one is
+         // observed, not overwritten: the nested twin of the SSA's rule for
+@@ -2174,6 +2186,22 @@ mod tests {
+         assert!(!effects.opaque);
+     }
+ 
++    /// An unbind defines its targets after reading their existence (#2263);
++    /// a computed target stays the dynamic-name owner's.
++    #[test]
++    fn variable_write_effects_define_and_read_an_unbinds_targets() {
++        let registry = CommandRegistry::build_default();
++        let commands =
++            tokenise_command_words("unset -nocomplain a; ::unset b", LexerConfig::default());
++        let effects = variable_write_effects_from_commands(&commands, &registry);
++        assert_eq!(effects.names, ["a", "b"]);
++        assert_eq!(effects.read_names, ["a", "b"]);
++        assert!(!effects.opaque);
++        let computed = tokenise_command_words("unset $n", LexerConfig::default());
++        let effects = variable_write_effects_from_commands(&computed, &registry);
++        assert!(effects.names.is_empty() && !effects.opaque);
++    }
++
+     #[test]
+     fn collect_expr_command_nodes() {
+         let expr = ExprNode::Command {
+diff --git a/rust/tcl-registry/src/invocation_words.rs b/rust/tcl-registry/src/invocation_words.rs
+index f4926416a9..f5dafb4f97 100644
+--- a/rust/tcl-registry/src/invocation_words.rs
++++ b/rust/tcl-registry/src/invocation_words.rs
+@@ -394,6 +394,19 @@ pub struct VariableReadProjection {
+     pub opaque_variable_frame: bool,
+ }
+ 
++/// Registry-owned projection of the variable cells an invocation destroys:
++/// the targets of a [`Traits::DESTROYS_VARIABLE`](crate::Traits::DESTROYS_VARIABLE)
++/// command (`unset x`). [`VariableWriteProjection`] leaves them out, an unbind
++/// being no value definition, yet the value the place held ends there.
++#[derive(Debug, Clone, PartialEq, Eq, Default)]
++pub struct VariableDestroyProjection {
++    /// Statically known literal variable names destroyed by the invocation.
++    pub literal_names: Vec<String>,
++    /// Whether the invocation may destroy a cell that cannot be named — a
++    /// substituted or `{*}`-expanded name word, or a computed head.
++    pub opaque_variable_frame: bool,
++}
++
+ impl<'w> InvocationWords<'w> {
+     /// Construct an all-literal invocation without allocating.
+     #[must_use]
+diff --git a/rust/tcl-registry/src/lib.rs b/rust/tcl-registry/src/lib.rs
+index 048b65cecf..40687572e9 100644
+--- a/rust/tcl-registry/src/lib.rs
++++ b/rust/tcl-registry/src/lib.rs
+@@ -304,7 +304,8 @@ pub use hover::{ArgValue, CallbackTaintInput, ScriptTiming, VariableScope};
+ pub use intrinsic::{IntrinsicFamily, IntrinsicId, intrinsic_table_hash};
+ pub use invocation_words::{
+     CommandPrefixArguments, InvocationArgument, InvocationArguments, InvocationWord,
+-    InvocationWordKind, InvocationWords, VariableReadProjection, VariableWriteProjection,
++    InvocationWordKind, InvocationWords, VariableDestroyProjection, VariableReadProjection,
++    VariableWriteProjection,
+ };
+ pub use literal_validation::{
+     LiteralArgumentIssue, LiteralArgumentIssueReason, LiteralArgumentValidation,
+diff --git a/rust/tcl-registry/src/registry.rs b/rust/tcl-registry/src/registry.rs
+index f17d8423df..2c85a28838 100644
+--- a/rust/tcl-registry/src/registry.rs
++++ b/rust/tcl-registry/src/registry.rs
+@@ -41,7 +41,8 @@ use crate::forms::CommandForm;
+ use crate::hooks::{AnalyserHookId, CodegenHookId, InlineCodegenHookId, LoweringHookId};
+ use crate::hover::CallbackTaintInput;
+ use crate::invocation_words::{
+-    CommandPrefixArguments, InvocationWord, VariableReadProjection, VariableWriteProjection,
++    CommandPrefixArguments, InvocationWord, VariableDestroyProjection, VariableReadProjection,
++    VariableWriteProjection,
+ };
+ use crate::lifecycle::{Lifecycle, LifecycleState};
+ use crate::resolved_invocation::{
+@@ -5237,6 +5238,7 @@ impl CommandRegistry {
+     /// observed. [`Self::variable_write_projection`] leaves a destroy out, a
+     /// destroy being no value definition, so without this a nested `[unset
+     /// x]` observed nothing and the store before it was deleted as dead.
++    /// Those targets are exactly [`Self::variable_destroy_projection`]'s.
+     #[must_use]
+     pub fn variable_read_projection(&self, words: InvocationWords<'_>) -> VariableReadProjection {
+         let Some(name) = words.head_literal() else {
+@@ -5260,25 +5262,76 @@ impl CommandRegistry {
+         } else {
+             ArgRole::VarRead
+         };
+-        let args = words.arguments();
+-        let Some(indices) = self.arg_indices_for_role_words(name, args, role) else {
+-            return VariableReadProjection {
++        let (literal_names, opaque_variable_frame) =
++            self.named_variable_cells(name, words.arguments(), role);
++        VariableReadProjection {
++            literal_names,
++            opaque_variable_frame,
++        }
++    }
++
++    /// Project the variable cells source-aware invocation words destroy: the
++    /// [`ArgRole::VarWrite`] targets of a [`Traits::DESTROYS_VARIABLE`]
++    /// invocation (`unset x`), which [`Self::variable_write_projection`]
++    /// leaves out and [`Self::variable_read_projection`] reports as the
++    /// existence reads they are. Resolved the same way as both, so an alias or
++    /// renamed spelling answers like the command it reaches; a computed head
++    /// may dispatch a destroyer, so it is opaque.
++    #[must_use]
++    pub fn variable_destroy_projection(
++        &self,
++        words: InvocationWords<'_>,
++    ) -> VariableDestroyProjection {
++        let Some(name) = words.head_literal() else {
++            return VariableDestroyProjection {
+                 literal_names: Vec::new(),
+-                opaque_variable_frame: self.may_have_arg_role(name, role),
++                opaque_variable_frame: true,
+             };
+         };
+-        let mut projection = VariableReadProjection::default();
++        let destroys = self
++            .resolve_structured_invocation(words, self.own_surface_query())
++            .resolved()
++            .is_some_and(|invocation| {
++                invocation
++                    .semantics
++                    .traits
++                    .contains(Traits::DESTROYS_VARIABLE)
++            });
++        if !destroys {
++            return VariableDestroyProjection::default();
++        }
++        let (literal_names, opaque_variable_frame) =
++            self.named_variable_cells(name, words.arguments(), ArgRole::VarWrite);
++        VariableDestroyProjection {
++            literal_names,
++            opaque_variable_frame,
++        }
++    }
++
++    /// The literal names at `role`'s positions of `args`, each once, and
++    /// whether a position holds a name only the runtime knows.
++    fn named_variable_cells(
++        &self,
++        name: &str,
++        args: InvocationArguments<'_>,
++        role: ArgRole,
++    ) -> (Vec<String>, bool) {
++        let Some(indices) = self.arg_indices_for_role_words(name, args, role) else {
++            return (Vec::new(), self.may_have_arg_role(name, role));
++        };
++        let mut names: Vec<String> = Vec::new();
++        let mut opaque = false;
+         for index in indices {
+             match args.literal_at(index) {
+                 Some(variable) if !variable.is_empty() => {
+-                    if !projection.literal_names.iter().any(|f| f == variable) {
+-                        projection.literal_names.push(variable.to_owned());
++                    if !names.iter().any(|f| f == variable) {
++                        names.push(variable.to_owned());
+                     }
+                 }
+-                _ => projection.opaque_variable_frame = true,
++                _ => opaque = true,
+             }
+         }
+-        projection
++        (names, opaque)
+     }
+ 
+     /// Project the variable-cell writes of source-aware invocation words.
+@@ -12253,6 +12306,66 @@ mod tests {
+         );
+     }
+ 
++    /// The destroy projection names a destroyer's targets, the same names the
++    /// read projection reports as its existence reads (#2263); `dict unset`
++    /// and `array unset` are writes, not destroys, and a substituted target
++    /// or a computed head is opaque.
++    #[test]
++    fn variable_destroy_projection_names_only_a_destroyers_targets() {
++        use crate::InvocationWord::{Dynamic, Literal};
++        let reg = CommandRegistry::build_default();
++        for (head, arguments, expected) in [
++            ("unset", vec![Literal("x")], vec!["x"]),
++            ("::unset", vec![Literal("x")], vec!["x"]),
++            (
++                "unset",
++                vec![
++                    Literal("-nocomplain"),
++                    Literal("--"),
++                    Literal("a"),
++                    Literal("b"),
++                    Literal("a"),
++                ],
++                vec!["a", "b"],
++            ),
++        ] {
++            let words = InvocationWords::structured(Literal(head), &arguments);
++            let destroyed = reg.variable_destroy_projection(words);
++            assert_eq!(destroyed.literal_names, expected, "{head}");
++            assert!(!destroyed.opaque_variable_frame, "{head}");
++            assert_eq!(
++                reg.variable_read_projection(words).literal_names,
++                destroyed.literal_names,
++                "{head}"
++            );
++        }
++        for (head, arguments) in [
++            ("dict", vec![Literal("unset"), Literal("d"), Literal("k")]),
++            ("array", vec![Literal("unset"), Literal("a")]),
++            ("info", vec![Literal("exists"), Literal("x")]),
++            ("set", vec![Literal("x"), Literal("1")]),
++        ] {
++            assert_eq!(
++                reg.variable_destroy_projection(InvocationWords::structured(
++                    Literal(head),
++                    &arguments
++                )),
++                VariableDestroyProjection::default(),
++                "{head}"
++            );
++        }
++        let computed = [Dynamic];
++        let projection = reg
++            .variable_destroy_projection(InvocationWords::structured(Literal("unset"), &computed));
++        assert!(projection.literal_names.is_empty());
++        assert!(projection.opaque_variable_frame);
++        let no_arguments: [crate::InvocationWord<'_>; 0] = [];
++        assert!(
++            reg.variable_destroy_projection(InvocationWords::structured(Dynamic, &no_arguments))
++                .opaque_variable_frame
++        );
++    }
++
+     #[test]
+     fn literal_adapter_matches_the_structured_literal_view() {
+         let reg = CommandRegistry::build_default();

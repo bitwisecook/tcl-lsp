@@ -1,0 +1,14 @@
+{
+ "file": "tmp/tcllib-2.0/modules/struct/prioqueue.tcl",
+ "diag": false,
+ "diag_diff": "--- base\n+++ fix\n@@ -3,11 +3,4 @@\n     \"file\": \"/home/user/tcl-lsp/tmp/tcllib-2.0/modules/struct/prioqueue.tcl\",\n     \"diagnostics\": [\n-      {\n-        \"line\": 60,\n-        \"column\": 13,\n-        \"severity\": \"hint\",\n-        \"code\": \"W214\",\n-        \"message\": \"Parameter 'x' of proc '::struct::prioqueue::K' is unused\"\n-      },\n       {\n         \"line\": 60,\n",
+ "diag_codes": [
+  1,
+  1
+ ],
+ "diag_stderr": [
+  "diagnostics=20 across 1 input(s)\n",
+  "diagnostics=19 across 1 input(s)\n"
+ ],
+ "opt": true
+}

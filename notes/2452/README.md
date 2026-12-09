@@ -31,3 +31,5 @@ Test `value_transfers_cli.rs::diag_reads_a_proven_loop_bound_and_step`; docs `sc
   (3m44s); `make prep-pr` passed (3m41s), clean tree. The four `_check-vsix-web-assets ... Error 1` lines in the
   log are the contract test's expected negatives (the same four appear in #2555's passing run).
 - Pushed `claude/group10-2452` at b03ca033 (base rust ad097fb3); PR #2824 into rust.
+
+2026-12-09 03:1x: #2821 (serde off the yanked 1.0.229) merged into rust at 03:08Z; merged rust c15ee09e into the PR branch (no rebase), PR #2824 head 933682fb.

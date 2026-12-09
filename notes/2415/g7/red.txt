@@ -1,0 +1,27 @@
+failures:
+
+---- opt_keeps_the_store_an_upvar_callee_reads_in_a_condition stdout ----
+
+thread 'opt_keeps_the_store_an_upvar_callee_reads_in_a_condition' (5188) panicked at rust/tcl-cli/tests/value_transfers_cli.rs:2014:5:
+assertion `left == right` failed: tclsh8.4:
+proc bump {name {by 1}} {upvar 1 $name v; incr v $by}
+set n 1
+if {[bump n] == 2} {puts yes} else {puts no}
+puts $n
+
+---
+proc bump {name {by 1}} {upvar 1 n v; incr v $by}
+
+if {[bump n] == 2} {puts yes} else {puts no}
+puts $n
+
+
+  left: Some((true, "yes\n2\n"))
+ right: Some((false, ""))
+failures:
+    opt_keeps_the_store_an_upvar_callee_reads_in_a_condition
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 46 filtered out; finished in 1.86s
+
+error: test failed, to rerun pass `-p tcl-cli --test value_transfers_cli`
+exit=101

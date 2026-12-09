@@ -114,3 +114,10 @@ make prep-pr                                                     exit 0
 ```
 
 PR waits on #2813 (#2127), whose commit this branch sits on.
+
+## PR
+
+PR #2861 (head ec1f004f78): d8391f9f07 on 7e6d4e5a1d (#2127), with rust
+cbf5aa4a2c merged in. Merge after #2813. Post-merge gates, one Cargo command at
+a time: tcl-cmd-core 206, tcl-dialect 207, tcl-vm 1758, tcl-compiler 10527,
+runtime 1033, all passing; command-backing OK; rust-check and prep-pr exit 0.

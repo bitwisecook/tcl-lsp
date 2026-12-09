@@ -1,0 +1,36 @@
+== top
+FILE                                                   DIALECT  LINE1:COL1  LINE0:COL0  SEVERITY  CODE           MESSAGE
+/tmp/claude-0/s/428506627600/scratchpad/r2415/top.tcl  tcl8.6   -           -           -         optimiser(27)  [suppressed: optimiser-off] optimiser not run on this surface
+/tmp/claude-0/s/428506627600/scratchpad/r2415/top.tcl  tcl9.0   -           -           -         optimiser(27)  [suppressed: optimiser-off] optimiser not run on this surface
+
+FILE                                                   DIALECT  RUN_EXIT  DIAGNOSTICS  SUPPRESSED  SHOWN
+/tmp/claude-0/s/428506627600/scratchpad/r2415/top.tcl  tcl8.6   0         0            1           1
+/tmp/claude-0/s/428506627600/scratchpad/r2415/top.tcl  tcl9.0   0         0            1           1
+(each count is from parsed JSON with the input present in the output; 0 is a real zero)
+== proc
+FILE                                                    DIALECT  LINE1:COL1  LINE0:COL0  SEVERITY  CODE           MESSAGE
+/tmp/claude-0/s/428506627600/scratchpad/r2415/proc.tcl  tcl8.6   -           -           -         optimiser(27)  [suppressed: optimiser-off] optimiser not run on this surface
+/tmp/claude-0/s/428506627600/scratchpad/r2415/proc.tcl  tcl9.0   -           -           -         optimiser(27)  [suppressed: optimiser-off] optimiser not run on this surface
+
+FILE                                                    DIALECT  RUN_EXIT  DIAGNOSTICS  SUPPRESSED  SHOWN
+/tmp/claude-0/s/428506627600/scratchpad/r2415/proc.tcl  tcl8.6   0         0            1           1
+/tmp/claude-0/s/428506627600/scratchpad/r2415/proc.tcl  tcl9.0   0         0            1           1
+(each count is from parsed JSON with the input present in the output; 0 is a real zero)
+== twice
+FILE                                                     DIALECT  LINE1:COL1  LINE0:COL0  SEVERITY  CODE           MESSAGE
+/tmp/claude-0/s/428506627600/scratchpad/r2415/twice.tcl  tcl8.6   -           -           -         optimiser(27)  [suppressed: optimiser-off] optimiser not run on this surface
+/tmp/claude-0/s/428506627600/scratchpad/r2415/twice.tcl  tcl9.0   -           -           -         optimiser(27)  [suppressed: optimiser-off] optimiser not run on this surface
+
+FILE                                                     DIALECT  RUN_EXIT  DIAGNOSTICS  SUPPRESSED  SHOWN
+/tmp/claude-0/s/428506627600/scratchpad/r2415/twice.tcl  tcl8.6   0         0            1           1
+/tmp/claude-0/s/428506627600/scratchpad/r2415/twice.tcl  tcl9.0   0         0            1           1
+(each count is from parsed JSON with the input present in the output; 0 is a real zero)
+== catchif
+FILE                                                       DIALECT  LINE1:COL1  LINE0:COL0  SEVERITY  CODE           MESSAGE
+/tmp/claude-0/s/428506627600/scratchpad/r2415/catchif.tcl  tcl8.6   -           -           -         optimiser(27)  [suppressed: optimiser-off] optimiser not run on this surface
+/tmp/claude-0/s/428506627600/scratchpad/r2415/catchif.tcl  tcl9.0   -           -           -         optimiser(27)  [suppressed: optimiser-off] optimiser not run on this surface
+
+FILE                                                       DIALECT  RUN_EXIT  DIAGNOSTICS  SUPPRESSED  SHOWN
+/tmp/claude-0/s/428506627600/scratchpad/r2415/catchif.tcl  tcl8.6   0         0            1           1
+/tmp/claude-0/s/428506627600/scratchpad/r2415/catchif.tcl  tcl9.0   0         0            1           1
+(each count is from parsed JSON with the input present in the output; 0 is a real zero)

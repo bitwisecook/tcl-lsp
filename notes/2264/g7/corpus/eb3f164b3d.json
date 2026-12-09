@@ -1,0 +1,14 @@
+{
+ "file": "tmp/tcllib-2.0/modules/struct/queue_tcl.tcl",
+ "diag": false,
+ "diag_diff": "--- base\n+++ fix\n@@ -47,11 +47,4 @@\n       {\n         \"line\": 373,\n-        \"column\": 29,\n-        \"severity\": \"hint\",\n-        \"code\": \"W214\",\n-        \"message\": \"Parameter 'x' of proc '::struct::queue::I::K' is unused\"\n-      },\n-      {\n-        \"line\": 373,\n         \"column\": 31,\n         \"severity\": \"hint\",\n",
+ "diag_codes": [
+  1,
+  1
+ ],
+ "diag_stderr": [
+  "diagnostics=8 across 1 input(s)\n",
+  "diagnostics=7 across 1 input(s)\n"
+ ],
+ "opt": true
+}

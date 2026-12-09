@@ -74,3 +74,14 @@ expects the measured model. `cargo test -p tcl-compiler` 10522 / 0; `cargo test 
 
 Fresh probe after the fix: `w232.irul` (index 3) has no W232; `w232-control.irul` (index 4) has `W232 4:37 string
 index: '4' resolves to 4 (string has 4 characters)`.
+
+## CI follow-up (commit 57a569f587)
+
+CI `rust-tests-shard (5/5)` on 3509fbf96c failed two `tcl-registry` tests (shards 1–4 green): with the F5 model now
+8.4's, `TargetSemantics::of` keeps the base's character-model answer, so `😀` counts 4 under `f5-irules`/`f5-iapps`
+instead of declining. Red locally: `cargo test -p tcl-registry --lib value_transfer::const_ops::tests` → FAILED
+`a_declared_base_release_is_the_release` (left `Some(BmpCharsElseUtf8Bytes)`, right `None`) and
+`character_counts_need_a_release_only_off_the_basic_plane` (left `Ok(..)`, right `Err(ReleaseAmbiguous(CharacterModel))`).
+Tests updated to the measured counts; `value-evaluation.md` and the KCS fold-by-dialect page drop "no TMOS measurement
+settles yet". Green: 17 passed; `cargo test -p tcl-registry --no-fail-fast` 1470 passed / 0 failed; `make rust-check`
+exit 0; `make prep-pr` exit 0. Lesson: the crate suites run were the touched crates; `tcl-registry` reads the model too.
