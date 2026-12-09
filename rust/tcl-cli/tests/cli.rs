@@ -2052,6 +2052,47 @@ fn diag_dict_body_binds_the_keys_its_dictionary_holds_when_it_runs() {
     }
 }
 
+/// A `proc` whose namespace does not exist raises `unknown namespace`, so a
+/// call after it still runs whatever the name meant before. Fed to tclsh 8.4.20
+/// to 9.1.0 on standard input, which goes on after the error, the program
+/// below prints `invalid command name "ip::version"`; `tcl opt` had folded
+/// the call to `puts shadowed` (O103, #2424). With `namespace eval ip {}`
+/// first, the fold is right and stays.
+#[test]
+fn opt_keeps_a_call_to_a_proc_whose_namespace_is_missing() {
+    let source = "proc ip::version {a} {return shadowed}\nputs [ip::version 1.2.3.4]\n";
+    for dialect in ["tcl8.4", "tcl8.6", "tcl9.0"] {
+        let out = String::from_utf8(run_tcl(&[
+            "opt",
+            "--profile",
+            "full",
+            "--dialect",
+            dialect,
+            "--source",
+            source,
+        ]))
+        .expect("utf-8 output");
+        assert!(
+            out.contains("puts [ip::version 1.2.3.4]"),
+            "{dialect}: {out}"
+        );
+        assert!(!out.contains("O103"), "{dialect}: {out}");
+    }
+
+    let source = format!("namespace eval ip {{}}\n{source}");
+    let out = String::from_utf8(run_tcl(&[
+        "opt",
+        "--profile",
+        "full",
+        "--dialect",
+        "tcl8.6",
+        "--source",
+        &source,
+    ]))
+    .expect("utf-8 output");
+    assert!(out.contains("puts shadowed"), "{out}");
+}
+
 /// The store a `dict with` or `dict update` reads stays live however the
 /// invocation is spelled. Pinned Tcl 8.5–9.1 run every form; deleting the
 /// store made the optimised script fail with `can't read "d"` (#2247).
