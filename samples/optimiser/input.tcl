@@ -1,5 +1,6 @@
 # Sample Tcl code exercising all optimisation passes.
 # Used to demonstrate what each profile produces.
+# tcl-dialect: tcl8.6
 # Run: tcl opt --profile PROFILE samples/optimiser/input.tcl
 #      (PROFILE is one of readability / standard / full / aggressive; each
 #      committed profile_*.tcl carries this header, so follow it with that

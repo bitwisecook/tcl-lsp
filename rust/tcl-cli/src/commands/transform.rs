@@ -24,8 +24,9 @@ use std::path::Path;
 
 use anyhow::Context;
 use tcl_cli_support::{
-    OutputTarget, combine_sources, combine_texts, combined_effective_dialect, read_input_documents,
-    registry_for_dialect, write_highlighted_output, write_text_output,
+    OutputTarget, combine_sources, combine_texts, combined_effective_dialect,
+    combined_rewrite_dialect, read_input_documents, registry_for_dialect, write_highlighted_output,
+    write_text_output,
 };
 use tcl_lsp_core::formatting::{FormatterConfig, IndentStyle, formatting_with};
 use tcl_lsp_core::minify::{
@@ -178,7 +179,7 @@ pub fn run_opt(
     let mut total_rewrites = 0usize;
 
     for document in &documents {
-        let dialect = document.effective_dialect(explicit_dialect);
+        let dialect = document.rewrite_dialect(explicit_dialect);
         let registry = registry_for_dialect(dialect.name);
         let source = document.analysis_source();
         let policy = layers
@@ -327,7 +328,7 @@ pub fn run_minify(
         isolated,
     } = options;
     let documents = read_input_documents(&input.inputs, &input.source, !input.no_recursive)?;
-    let dialect = combined_effective_dialect(&documents, input.dialect_profile()?);
+    let dialect = combined_rewrite_dialect(&documents, input.dialect_profile()?);
     let source = combine_sources(&documents);
     let registry = registry_for_dialect(dialect.name);
 

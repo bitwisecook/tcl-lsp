@@ -234,6 +234,11 @@ for p in readability standard full aggressive; do
 done
 ```
 
+The input names its release with a `# tcl-dialect: tcl8.6` directive. With
+no release named, `tcl opt` rewrites only what every release agrees on, so
+O119 would pack into `foreach {…} {…} {break}` and O122 would decline:
+`lassign` arrives in 8.5.
+
 The committed outputs are exactly what that loop produces;
 `samples_optimiser_profiles_are_regenerated` in `rust/tcl-cli/tests/cli.rs`
 fails if they drift.

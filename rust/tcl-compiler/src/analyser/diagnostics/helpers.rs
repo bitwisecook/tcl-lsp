@@ -705,7 +705,7 @@ pub(super) fn call_steps(
                 module,
                 &fu.name,
                 &statement.statement,
-                &config,
+                (&config, registry.profile()),
             ) {
                 let Some(symbol) = fu.ssa.var_symbol(&place) else {
                     continue;

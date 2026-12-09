@@ -176,6 +176,38 @@ impl ConstSubstCtx<'_> {
         self.fold_at_depth(inner, 0)
     }
 
+    /// Whether every release the registry stands for has the command and the
+    /// subcommand. `resolve_call` gates the command by the registry's own
+    /// release but selects a subcommand whatever its window, and one that
+    /// release lacks (`string cat` before 8.6) raises there (#2430). A profile
+    /// that names no release asks whether *some* release has the command; the
+    /// fold needs every release to: `dict` and `lreverse` arrive in 8.5,
+    /// `string cat` in 8.6 (#2431).
+    fn every_release_has(&self, spec: &CommandSpec, sub: Option<&SubCommand>) -> bool {
+        let surface = self.registry.own_surface_query();
+        if let (Some(sub), Some(query)) = (sub, surface.as_ref())
+            && !sub
+                .surface
+                .or(spec.surface)
+                .is_none_or(|gate| tcl_dialect::model::surface_admits(gate, Some(query)))
+        {
+            return false;
+        }
+        self.registry
+            .profile()
+            .and_then(tcl_dialect::DialectProfile::release_ladder)
+            .is_none_or(|ladder| {
+                [spec.surface, sub.and_then(|sub| sub.surface)]
+                    .into_iter()
+                    .flatten()
+                    .all(|gate| {
+                        ladder.iter().all(|release| {
+                            tcl_dialect::model::surface_admits(gate, Some(&release.surface_query()))
+                        })
+                    })
+            })
+    }
+
     fn fold_at_depth(&self, inner: &str, depth: u32) -> Option<ResolvedConstSubst> {
         if depth > MAX_CONST_SUBST_DEPTH {
             return None;
@@ -190,15 +222,7 @@ impl ConstSubstCtx<'_> {
         let surface = self.registry.own_surface_query();
         let resolved = self.registry.resolve_call(head, &arg_refs, surface)?;
         let spec = resolved.spec;
-        // `resolve_call` gates the command by the registry's own release but
-        // selects a subcommand whatever its window, and one that release
-        // lacks (`string cat` before 8.6) raises there (#2430).
-        if let (Some(sub), Some(query)) = (resolved.sub, surface.as_ref())
-            && !sub
-                .surface
-                .or(spec.surface)
-                .is_none_or(|gate| tcl_dialect::model::surface_admits(gate, Some(query)))
-        {
+        if !self.every_release_has(spec, resolved.sub) {
             return None;
         }
         if let Some(context) = self.availability {
@@ -335,6 +359,11 @@ impl ConstSubstCtx<'_> {
                         return None; // multi-token word — not a clean literal
                     }
                     let text = sm.token_text(*tok);
+                    if tok.kind == TokenType::Esc
+                        && crate::value_transfer::escapes_read_apart(text, self.registry.profile())
+                    {
+                        return None;
+                    }
                     words.push(
                         crate::value_transfer::literal_token_value(text, tok.kind, &config)?
                             .into_owned(),
@@ -576,6 +605,29 @@ mod tests {
                 folded,
                 "{release}: {inner}"
             );
+        }
+    }
+
+    /// #2431: the release-less `tcl` registry folds a command only where every
+    /// release has it and reads its escapes alike.
+    #[test]
+    fn a_release_less_registry_folds_only_what_every_release_has() {
+        let trust = |_: &str| true;
+        let lookup = |_: &str| None;
+        let commands = tcl_registry::model::ingress::static_context_for("tcl").commands();
+        let c = ctx(commands, &trust, &lookup);
+        for (inner, folded) in [
+            ("string cat a b", None),
+            ("string reverse abc", None),
+            ("dict create a 1", None),
+            ("lrepeat 2 x", None),
+            ("lreverse {a b}", None),
+            (r#"string length "\x41424344""#, None),
+            (r#"string length "\x41""#, Some("1")),
+            ("string toupper abc", Some("ABC")),
+            ("llength [list a b c]", Some("3")),
+        ] {
+            assert_eq!(c.fold_cmd_subst(inner).as_deref(), folded, "{inner}");
         }
     }
 
