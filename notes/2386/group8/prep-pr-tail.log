@@ -1,0 +1,40 @@
+
+
+running 1 test
+test smoke_pkga_round_trips_through_the_vm ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 10 filtered out; finished in 0.11s
+
+
+running 1 test
+test smoke_a_pack_program_cannot_load_or_reach_a_shimmed_command ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.11s
+
+
+running 1 test
+test smoke_completion_binary_exists ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 36 filtered out; finished in 0.14s
+
+
+running 14 tests
+test definition_smoke::definition_smoke ... ok
+test diagnostics_delivery_smoke::catch_body_diagnostics_are_delivered ... ok
+test completion_smoke::completion_smoke ... ok
+test diagnostics_delivery_smoke::code_lens_resolve_returns_show_references_command ... ok
+test document_symbols_smoke::document_symbol_includes_append_lappend_vars ... ok
+test document_symbols_smoke::document_symbol_smoke ... ok
+test folding_smoke::folding_smoke ... ok
+test diagnostics_delivery_smoke::pull_capable_client_still_gets_push_by_default ... ok
+test diagnostics_delivery_smoke::push_only_client_still_receives_one_push ... ok
+test inlay_hint_smoke::inlay_hints_default_off_returns_empty_list ... ok
+test hover_smoke::hover_smoke ... ok
+test hover_smoke::hover_on_a_tk_document_resolves_a_tk_command ... ok
+test signature_help_smoke::signature_help_smoke ... ok
+test diagnostics_delivery_smoke::rapid_edits_deliver_diagnostics_in_version_order_without_loss ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.06s
+
+make[1]: Leaving directory '/home/user/tcl-lsp'
+EXIT 0
