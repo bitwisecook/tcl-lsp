@@ -66,6 +66,14 @@ journal for coordinator recovery on Unix.
 [Estate plan example](../../design/f5/examples/checkout-estate.json) ·
 [Journal requirements](../../design/f5/bigip-estate-operations.md#journal-operation-and-recovery)
 
+### Preview an application rollout
+
+Run `f5-query application-plan path/to/release.json` to preview a blue/green
+or canary rollout. The output shows the traffic weights before and after
+each stage and the estate dependencies. The command operates on the local
+manifest and needs no appliance connection.
+[Application rollout example](../../design/f5/bigip-application-rollouts.md#preview-an-offline-rollout)
+
 ### Observe iRule performance
 
 Use `f5-query profile timing /Common/example --host bigip.example.net` to

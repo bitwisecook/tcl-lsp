@@ -559,6 +559,12 @@ pub enum Command {
         manifest: PathBuf,
     },
 
+    /// Preview a blue/green or canary application rollout from a JSON manifest.
+    ApplicationPlan {
+        /// Release policy and estate topology.
+        manifest: PathBuf,
+    },
+
     /// Pull SCF or UCS from a live BIG-IP device (REST or SSH).
     // Help strings are clap-visible plain text (the env-var names carry
     // underscores), so no Markdown backticks.

@@ -146,8 +146,10 @@ validated where present.
 
 ## Allocate traffic across deployments
 
-Estate offers a verified allocation operation on an existing application
-entry point. Each allocation names the split point and its authority,
+Estate models a checked allocation operation on an existing application
+entry point. The offline slice plans existing LTM site listeners with
+separate downstream deployment pools and exercises changes only with
+fixtures. Each allocation names the split point and its authority,
 explicit downstream deployment endpoints, scope, traffic unit, selection
 policy, desired weights or cohorts, and a restore allocation. Deployment
 endpoints identify downstream virtual servers, pools or origin sets

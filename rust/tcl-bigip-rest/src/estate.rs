@@ -18,12 +18,14 @@
 
 //! Plans and coordinates application changes across BIG-IP authorities.
 
+mod allocation;
 mod coordinator;
 #[cfg(unix)]
 mod journal;
 mod plan;
 mod retirement;
 
+pub use allocation::{Allocation, WeightedTarget};
 pub use coordinator::{Backend, Coordinator, Error, Journal, JournalStore, Mode, StepState};
 pub use plan::{
     Authority, AuthorityKind, Manifest, Object, Plan, PlanError, PlanStep, PreviewAction,

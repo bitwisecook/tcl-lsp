@@ -286,3 +286,25 @@ fn profiler_replays_a_capture_without_credentials() {
     assert_eq!(result["data"]["instructions"][0]["opcode"], "push1");
     assert_eq!(result["data"]["instructions"][0]["line"], 4);
 }
+
+#[test]
+fn application_plan_prints_an_offline_release_without_configuration_values() {
+    let manifest = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../docs/design/f5/examples/checkout-release.json");
+    let (out, err, code) = run(&["application-plan", manifest.to_str().unwrap()], &[]);
+    assert_eq!(code, 0, "{err}");
+    let result: serde_json::Value = serde_json::from_str(&out).unwrap();
+    assert_eq!(result["application"], "checkout");
+    let stages = result["stages"].as_array().unwrap();
+    assert_eq!(stages.len(), 2);
+    assert_eq!(
+        stages[0]["allocations"]["east"]["after"][1]["basis_points"],
+        500
+    );
+    assert_eq!(
+        stages[1]["allocations"]["east"]["before"][1]["basis_points"],
+        500
+    );
+    assert_eq!(stages[1]["promotion"], true);
+    assert!(!out.contains("192.0.2.21"));
+}

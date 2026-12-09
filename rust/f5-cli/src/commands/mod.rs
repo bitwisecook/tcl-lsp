@@ -20,6 +20,7 @@
 //!
 //! The handlers here need only file I/O plus the `tcl-bigip` parser.
 
+pub mod application_plan;
 pub mod cleanup;
 pub mod convert;
 pub mod diff;

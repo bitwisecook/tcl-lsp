@@ -21,6 +21,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use super::allocation::Baseline;
 use crate::lifecycle::{Change, CheckedChange, Kind, ObjectId, Observation};
 
 #[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
@@ -84,6 +85,8 @@ pub enum PlanError {
 pub struct Plan {
     pub(crate) manifest: Manifest,
     pub(crate) steps: Vec<PlanStep>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub(super) baselines: Vec<Baseline>,
 }
 
 impl Plan {
@@ -108,9 +111,18 @@ impl Plan {
                 return Err(invalid(format!("duplicate object {:?}", object.id)));
             }
         }
-        let steps = order(&objects, &manifest.publication)?;
+        let steps = order(&objects, &BTreeSet::from([&manifest.publication]))?;
         validate_publication(&manifest, &objects)?;
-        Ok(Self { manifest, steps })
+        Ok(Self {
+            manifest,
+            steps,
+            baselines: Vec::new(),
+        })
+    }
+
+    #[must_use]
+    pub fn revision(&self) -> &str {
+        &self.manifest.revision
     }
 
     #[must_use]
@@ -126,6 +138,10 @@ impl Plan {
             .iter()
             .map(|step| {
                 let (action, reason) = match observed.get(&step.object.id) {
+                    Some(observation) if !self.allocation_matches(step, observation) => (
+                        PreviewAction::Blocked,
+                        Some("serving allocation differs from the stage baseline"),
+                    ),
                     Some(observation)
                         if observation.usable() && observation.matches(&step.object.desired) =>
                     {
@@ -260,9 +276,9 @@ fn validate_object(manifest: &Manifest, object: &Object) -> Result<(), PlanError
     Ok(())
 }
 
-fn order(
+pub(super) fn order(
     objects: &BTreeMap<ObjectId, &Object>,
-    activation: &ObjectId,
+    activation: &BTreeSet<&ObjectId>,
 ) -> Result<Vec<PlanStep>, PlanError> {
     let mut pending = BTreeMap::new();
     let mut consumers = BTreeMap::<_, Vec<_>>::new();
@@ -277,20 +293,20 @@ fn order(
     }
     let mut ready: BTreeSet<_> = pending
         .iter()
-        .filter_map(|(&id, &count)| (count == 0).then_some(id))
+        .filter_map(|(&id, &count)| (count == 0).then_some((activation.contains(id), id)))
         .collect();
     let mut steps = Vec::new();
-    while let Some(id) = ready.pop_first() {
+    while let Some((activate, id)) = ready.pop_first() {
         pending.remove(id);
         steps.push(PlanStep {
             object: objects[id].clone(),
-            activation: id == activation,
+            activation: activate,
         });
         for consumer in consumers.get(id).into_iter().flatten() {
             if let Some(count) = pending.get_mut(*consumer) {
                 *count -= 1;
                 if *count == 0 {
-                    ready.insert(consumer);
+                    ready.insert((activation.contains(consumer), consumer));
                 }
             }
         }

@@ -2001,6 +2001,12 @@ The client-side and server-side tuples of a BIG-IP connection. Each leg
 reports cumulative bytes and packets in both directions.
 [Connection evidence](design/f5/bigip-21-rest-api-roles.md#step-4-network-observations)
 
+### Application traffic allocation
+
+The planned split of traffic at a named ingress across downstream
+deployments. A rollout stage records the expected allocation and desired
+weights by scope. [Application rollouts](design/f5/bigip-application-rollouts.md)
+
 ### Estate journal
 
 The encrypted record of a BIG-IP estate plan's intent, observations and

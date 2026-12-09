@@ -1238,6 +1238,10 @@ Use `f5-query estate-plan` to preview a multi-appliance BIG-IP deployment
 from a JSON manifest. The estate library can recover encrypted local
 checkpoints across coordinator restarts. [Estate planning](docs/design/f5/bigip-estate-operations.md#use-the-estate-planner)
 
+Use `f5-query application-plan` to preview blue/green and progressive
+traffic shifts from an application manifest offline.
+[Application rollouts](docs/design/f5/bigip-application-rollouts.md#preview-an-offline-rollout)
+
 The native CLI uses the shared iControl REST library for live BIG-IP
 fetch, pull and push. [REST architecture](docs/design/f5/bigip-rest-workspace-sync.md)
 

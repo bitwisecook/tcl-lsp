@@ -7,6 +7,27 @@ allocate traffic, verify convergence, drain and retire resources. The
 estate operations also support direct operator use and other application
 policies. [Estate operations](bigip-estate-operations.md#allocate-traffic-across-deployments)
 
+## Preview an offline rollout
+
+Run `f5-query application-plan docs/design/f5/examples/checkout-release.json`.
+The manifest contains an estate topology, blue and green revisions, and
+one existing LTM listener with separate downstream pools per selected
+site. Each canary stage lists the new green weight in basis points for
+the scopes it changes. Omitted scopes retain their prior weights. The
+final stage sends all selected traffic to green. The blue/green strategy
+plans one promotion from an all-blue baseline.
+[Example input](examples/checkout-release.json)
+
+The output shows each stage's scope, expected and desired weights,
+ordered estate steps, and promotion status. Each stage borrows its
+downstream dependencies and changes only its selected listeners. The
+fixture coordinator checks the expected serving baseline and verifies
+dependencies before shifting traffic. Rollback restores the observed
+allocation for that stage and keeps its downstream paths available
+while traffic drains. Stage plans assume the previous stage has verified.
+Native traffic allocation, telemetry-driven promotion and durable
+application-layer release control are future work.
+
 ## Application and release model
 
 | Entity | Meaning |

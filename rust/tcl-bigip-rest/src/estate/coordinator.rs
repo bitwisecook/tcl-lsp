@@ -22,6 +22,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::lifecycle::{Change, CheckedChange, ObjectId, Observation, WriteResult};
 
+use super::allocation::Baseline;
 use super::{Authority, Manifest, Plan, PlanStep};
 
 /// Implementations must verify the designated writer, authority health and
@@ -109,6 +110,8 @@ pub struct Journal {
     manifest: Manifest,
     mode: Mode,
     steps: Vec<StepState>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    baselines: Vec<Baseline>,
 }
 
 impl Journal {
@@ -118,6 +121,7 @@ impl Journal {
             manifest: plan.manifest.clone(),
             mode: Mode::Apply,
             steps: vec![StepState::Pending; plan.steps.len()],
+            baselines: plan.baselines.clone(),
         }
     }
 
@@ -136,7 +140,9 @@ impl Journal {
     }
 
     pub(super) fn matches_plan(&self, plan: &Plan) -> bool {
-        self.manifest == plan.manifest && self.steps.len() == plan.steps.len()
+        self.manifest == plan.manifest
+            && self.steps.len() == plan.steps.len()
+            && self.baselines == plan.baselines
     }
 
     #[must_use]
@@ -293,6 +299,12 @@ impl<'a, B: Backend, S: JournalStore> Coordinator<'a, B, S> {
                 .backend
                 .observe(authority, &step.object.id)
                 .map_err(|why| blocked(step, why))?;
+            if !self.plan.allocation_matches(step, &observed) {
+                return Err(blocked(
+                    step,
+                    "serving allocation differs from the stage baseline",
+                ));
+            }
             if !observed.usable() || !observed.matches(&step.object.desired) {
                 self.qualify(step, &observed)?;
             }
