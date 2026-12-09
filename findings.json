@@ -1641,5 +1641,12 @@
     "owner": "unowned (found by group 13 on #2423)",
     "title": "O103 folds a procedure as pure when its body calls a subcommand the active dialect does not have (`binary encode` under tcl8.4/tcl8.5), turning a runtime error into a constant",
     "evidence": "2026-12-09 group 13, while testing the #2870 nested-ensemble fix. notes/2423/group13/nested/n7.tcl: `proc f {} {binary encode base64 abc; return ok}; puts [f]`. tcl built from rust c15ee09e: `tcl opt --profile full --dialect tcl8.4` and `--dialect tcl8.5` both rewrite to `puts ok` (O103), n7-dialects.txt. tclsh 8.4.20 and 8.5.19 raise `bad option \"encode\": must be format or scan` (exit 1, no stdout). `tcl diag --dialect tcl8.5` on the call alone (n12.tcl) reports W002 `'binary encode' is disabled in the active dialect profile (available in: Tcl 8.6, Tcl 9.0, Tcl 9.1)`, so the surface fact exists but the purity summary ignores it. The SubCommand spec has `pure: true` and `surface: TCL86_PLUS`. Owner: the pure-call / pure-proc summary should treat a call outside the dialect surface as raising, not pure. Not caused by #2870."
+  },
+  {
+    "key": "C209",
+    "status": "reproduced",
+    "owner": "unowned (found by group 14 on #2611)",
+    "title": "A call to a namespace's own ensemble from inside a proc of that namespace (`proc tool::main {} { tool work }`) is not resolved, so renaming the subcommand leaves the call broken",
+    "evidence": "2026-12-09 group 14 (PR #2811, second Codex finding). notes/2611/group14/codex2/ctl.tcl: `namespace eval tool { proc work {} {return 1}; namespace export wo*; namespace ensemble create }`, `proc tool::main {} { tool work }`, `puts [tool::main]`. tclsh 8.5.19, 8.6.18, 9.0.5 and 9.1.0 print 1 (`tool` resolves through ::tool::tool to the global ::tool ensemble). On a fresh server built from a5546437 and from its parent, rename work->job at the proc edits only 1:9 and leaves `tool work` at 5:26 (nsproc-green-e2e.txt is the run on a5546437; the run on its parent's definition.rs failed the same way. Draft tests fp_rename_refuses_without_the_body_export_2611 and tn_a_body_export_outlives_a_later_top_level_clear_2611 in the proc tool::main form: no refusal, edits {(1,9)}), so the renamed program fails with `unknown subcommand \"work\"` on 8.6.18, 9.0.5 and 9.1.0 (ctl-procrenamed.tcl). The same call from a global `proc main` is resolved. Owner: ensemble dispatch resolution for a call whose command word resolves through the namespace path to an ensemble (references, rename, definition). Not caused by #2811."
   }
 ]
