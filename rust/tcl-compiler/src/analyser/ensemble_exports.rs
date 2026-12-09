@@ -155,7 +155,7 @@ impl Analyser {
         }
         let literals: Vec<(String, Span)> = in_force
             .iter()
-            .filter(|(p, _)| !p.contains(['*', '?', '[', ']', '\\']))
+            .filter(|(p, _)| tcl_syntax::glob::is_literal(p))
             .map(|(p, span)| ((*p).to_owned(), *span))
             .collect();
         let patterns: Vec<&str> = in_force.iter().map(|(p, _)| *p).collect();
