@@ -432,15 +432,20 @@ fn not_integer(interp: &mut Interp, bytes: &[u8]) -> Code {
 
 /// Map a `-code` word (`ok`/`error`/`return`/`break`/`continue` or any integer)
 /// to a [`Code`]; `None` for an unrecognised spelling. A non-0..4 integer maps to
-/// [`Code::Other`] (`TclGetCompletionCodeFromObj`).
-fn parse_code(b: &[u8]) -> Option<Code> {
+/// [`Code::Other`] (`TclGetCompletionCodeFromObj`). `held` is the wide integer
+/// the word's object already holds, which C reads before its spelling.
+fn parse_code(b: &[u8], held: Option<i64>) -> Option<Code> {
     match b {
         b"ok" => Some(Code::Ok),
         b"error" => Some(Code::Error),
         b"return" => Some(Code::Return),
         b"break" => Some(Code::Break),
         b"continue" => Some(Code::Continue),
-        _ => crate::interp::parse_completion_int(b).map(Code::from_int),
+        _ => match held {
+            Some(wide) => tcl_syntax::value::narrow_to_c_int(wide).ok(),
+            None => crate::interp::parse_completion_int(b),
+        }
+        .map(Code::from_int),
     }
 }
 
@@ -497,6 +502,7 @@ pub(crate) fn ret(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     // `-code` and `-level` merge last-wins across the flags and any `-options`
     // dict, and are validated once merged (`TclMergeReturnOptions`).
     let mut code_word: Option<Vec<u8>> = None;
+    let mut code_held: Option<i64> = None;
     let mut level_word: Option<Vec<u8>> = None;
     let mut errorcode: Option<Vec<u8>> = None;
     let mut errorinfo: Option<Vec<u8>> = None;
@@ -511,7 +517,10 @@ pub(crate) fn ret(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             return interp.set_error(message.as_bytes());
         }
         match opt.as_slice() {
-            b"-code" => code_word = Some(obj_bytes(argv[i + 1])),
+            b"-code" => {
+                code_word = Some(obj_bytes(argv[i + 1]));
+                code_held = crate::typed_value::held_wide(argv[i + 1]);
+            }
             b"-level" => level_word = Some(obj_bytes(argv[i + 1])),
             b"-errorcode" => {
                 let value = obj_bytes(argv[i + 1]);
@@ -540,7 +549,10 @@ pub(crate) fn ret(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
                 let mut j = 0;
                 while j + 1 < d.len() {
                     match d[j].as_slice() {
-                        b"-code" => code_word = Some(d[j + 1].clone()),
+                        b"-code" => {
+                            code_word = Some(d[j + 1].clone());
+                            code_held = None;
+                        }
                         b"-level" => level_word = Some(d[j + 1].clone()),
                         b"-errorcode" => errorcode = Some(d[j + 1].clone()),
                         b"-errorinfo" => errorinfo = Some(d[j + 1].clone()),
@@ -559,7 +571,7 @@ pub(crate) fn ret(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     }
     let code = match code_word {
         None => Code::Ok,
-        Some(word) => match parse_code(&word) {
+        Some(word) => match parse_code(&word, code_held) {
             Some(code) => code,
             None => {
                 let mut m = b"bad completion code \"".to_vec();

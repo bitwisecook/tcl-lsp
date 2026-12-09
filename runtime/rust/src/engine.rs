@@ -37,7 +37,9 @@ use tcl_engine_api::{
     Budget, BudgetKind, CommandRegistrar, CompileUnit, CompletionCode, Engine, EngineError,
     HostCommand, HostOutcome, Value,
 };
-use tcl_syntax::number::{runtime_syntax, set_runtime_syntax, NumberSyntax};
+use tcl_syntax::number::{
+    restore_runtime_numbers, runtime_numbers, set_runtime_release, RuntimeNumbers,
+};
 
 use crate::budget::LimitKind;
 use crate::interp::{new_string, obj_bytes, Code, Interp, ObjCommand, Param};
@@ -85,9 +87,9 @@ impl RuntimeEngine {
     /// A fresh engine over a new interpreter at the runtime's default release.
     #[must_use]
     pub fn new() -> Self {
-        // Creating the interpreter installs its release's numeral grammar for
-        // the whole thread; the caller's comes back when the guard drops.
-        let _grammar = GrammarGuard::keep();
+        // Creating the interpreter installs its release's numbers for the
+        // whole thread; the caller's come back when the guard drops.
+        let _numbers = NumbersGuard::keep();
         Self {
             interp: Interp::new(),
             release: None,
@@ -109,8 +111,8 @@ impl RuntimeEngine {
         self.release
     }
 
-    fn claim_grammar(&self) -> GrammarGuard {
-        GrammarGuard::claim(self.interp.runtime_version().number_syntax())
+    fn claim_numbers(&self) -> NumbersGuard {
+        NumbersGuard::claim(self.interp.runtime_version())
     }
 
     /// Resume a panic a host command raised during the evaluation that just
@@ -176,7 +178,7 @@ impl Engine for RuntimeEngine {
     /// a body when it runs it, so a body that does not parse fails its first
     /// invocation rather than its compilation.
     fn compile(&mut self, unit: CompileUnit<'_>) -> Result<Self::Handle, EngineError> {
-        let _grammar = self.claim_grammar();
+        let _numbers = self.claim_numbers();
         self.units += 1;
         let procedure = format!("::spectcl::unit::{}", self.units);
         let parameters = unit
@@ -213,7 +215,7 @@ impl Engine for RuntimeEngine {
                 code: None,
             });
         }
-        let _grammar = self.claim_grammar();
+        let _numbers = self.claim_numbers();
         let mut words = Vec::with_capacity(arguments.len() + 1);
         words.push(new_string(handle.procedure.as_bytes()));
         words.extend(arguments.iter().map(to_obj));
@@ -264,7 +266,7 @@ impl Engine for RuntimeEngine {
                 "pinning a release after a unit was compiled",
             ));
         }
-        let _grammar = GrammarGuard::keep();
+        let _numbers = NumbersGuard::keep();
         self.interp.set_dialect_profile(resolved);
         self.release = Some(resolved.name);
         Ok(())
@@ -534,29 +536,30 @@ fn list_of(elements: &[*mut TclObj]) -> *mut TclObj {
     crate::list::new_list_obj(elements)
 }
 
-/// Hands the thread back the numeral grammar it had when dropped: the
-/// interpreter installs its release's grammar for the whole thread, so an
-/// engine operation claims the engine's for its duration and restores the
-/// caller's on every exit path, a resumed panic included.
-struct GrammarGuard(NumberSyntax);
+/// Hands the thread back the numeral grammar and release it had when
+/// dropped: the interpreter installs its release's numbers for the whole
+/// thread, so an engine operation claims the engine's release for its
+/// duration and restores the caller's on every exit path, a resumed panic
+/// included. The release goes with the grammar because 8.5 and 8.6 share one.
+struct NumbersGuard(RuntimeNumbers);
 
-impl GrammarGuard {
-    /// Install `syntax` for the guard's lifetime.
-    fn claim(syntax: NumberSyntax) -> Self {
-        let saved = runtime_syntax();
-        set_runtime_syntax(syntax);
+impl NumbersGuard {
+    /// Install `release` for the guard's lifetime.
+    fn claim(release: tcl_dialect::TclVersion) -> Self {
+        let saved = runtime_numbers();
+        set_runtime_release(release);
         Self(saved)
     }
 
     /// Keep whatever the guarded operation installs, restoring the caller's
-    /// grammar afterwards.
+    /// numbers afterwards.
     fn keep() -> Self {
-        Self(runtime_syntax())
+        Self(runtime_numbers())
     }
 }
 
-impl Drop for GrammarGuard {
+impl Drop for NumbersGuard {
     fn drop(&mut self) {
-        set_runtime_syntax(self.0);
+        restore_runtime_numbers(self.0);
     }
 }

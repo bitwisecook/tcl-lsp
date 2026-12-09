@@ -29,6 +29,10 @@ first time the loop is reached — a variable that holds `0`, the first test of 
 analyser knows (`set start 20; for {set i $start} {$i < 10} …`) — the loop is
 just as dead.
 
+Only the first test decides this. A loop whose first test is true runs its
+body at least once, even when the body moves the counter past its bound:
+`for {set i 0} {$i < 3} {incr i} {set i 5}` runs once and draws no W240.
+
 ## Example that triggers it
 
 ```tcl

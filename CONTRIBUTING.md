@@ -56,7 +56,8 @@ Models used so far: Claude Opus 4.6, Gemini 3.1 Pro, GPT-5.3-Codex.
   (`rust/xtask/src/util.rs`), and a generated file with no generator in the
   repository carries it by hand. `cargo xtask licence-headers` checks every
   Rust, TypeScript, JavaScript, Kotlin, Python, shell, C, CSS, and Emacs Lisp
-  file, and every Tcl file marked `@generated` or "do not edit"; a file under
+  file, and every Tcl file marked `@generated` or "do not edit", and holds an
+  AGPL Rust file to the whole notice, not just its SPDX line; a file under
   another licence names it in its own SPDX line, as the GPL-3.0 Zed extension
   does. Hand-written Tcl, mostly test input and probe corpora, is not checked.
   Never add it to vendored or third-party code, which keeps its own original

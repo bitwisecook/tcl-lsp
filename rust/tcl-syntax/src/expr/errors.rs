@@ -63,6 +63,19 @@ pub enum OperandDesc {
 }
 
 impl OperandDesc {
+    /// How 8.4 describes an operand whose text `strtod` reads only with
+    /// `ERANGE`, `value` being what it rounded to
+    /// ([`crate::number::refused_range_double`]): a subnormal is a
+    /// floating-point value, an underflow to zero or an overflow no number.
+    #[must_use]
+    pub fn for_c84_range_error(value: f64) -> Self {
+        if value == 0.0 || value.is_infinite() {
+            OperandDesc::NonNumericString
+        } else {
+            OperandDesc::FloatingPointValue
+        }
+    }
+
     /// The description as it appears inside the message (and, except for
     /// [`Self::List`], inside the error code).
     #[must_use]
