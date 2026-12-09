@@ -949,7 +949,7 @@
   },
   "2218": {
     "status": "other chat",
-    "note": "Reopened bug/compiler. Fresh CLI still emits O115 for reported dynamic command head. A Tcl harness calls the proc with a command that rebinds expr, then exercises the rewrite. Output changes on both pinned releases. Explicit rename and proc-install controls suppress O115. Shared module boundary must account for potentially invoked rebindings. 2026-12-08: handed to a separate agent (notes/handoff/2026-12-08-parallel-groups-2.md group 8). Owner: group 8 agent (claimed 2026-12-08, session_017u5g3HJ9ATqUKVm2wX2mTo). Group 8: claimed; queued."
+    "note": "Reopened bug/compiler. Fresh CLI still emits O115 for reported dynamic command head. A Tcl harness calls the proc with a command that rebinds expr, then exercises the rewrite. Output changes on both pinned releases. Explicit rename and proc-install controls suppress O115. Shared module boundary must account for potentially invoked rebindings. 2026-12-08: handed to a separate agent (notes/handoff/2026-12-08-parallel-groups-2.md group 8). Owner: group 8 agent (claimed 2026-12-08, session_017u5g3HJ9ATqUKVm2wX2mTo). Group 8: claimed; queued. 2026-12-09 group 8: reproduced in-file: a computed head that runs rename (top-level {*}$c, called {*}$cmd, $a $b $c) leaves O115 on; tclsh 8.5–9.1 print <[expr {$x * 2}]>, rewrite <$x * 2>. Issue's uncalled g prints alike. notes/2218/group8."
   },
   "2262": {
     "status": "other chat",
@@ -1193,7 +1193,7 @@
   },
   "2339": {
     "status": "other chat",
-    "note": "DCE retains the exact substituted assignment target but stale value folding still changes zero/nonzero observation and a returned counter on all five pinned Tcl releases. Braced literal and combined effect controls agree. Shared ordered assignment-target effect handling needs review. 2026-12-08: handed to a separate agent (notes/handoff/2026-12-08-parallel-groups-2.md group 8). Owner: group 8 agent (claimed 2026-12-08, session_017u5g3HJ9ATqUKVm2wX2mTo). Group 8: claimed; queued."
+    "note": "DCE retains the exact substituted assignment target but stale value folding still changes zero/nonzero observation and a returned counter on all five pinned Tcl releases. Braced literal and combined effect controls agree. Shared ordered assignment-target effect handling needs review. 2026-12-08: handed to a separate agent (notes/handoff/2026-12-08-parallel-groups-2.md group 8). Owner: group 8 agent (claimed 2026-12-08, session_017u5g3HJ9ATqUKVm2wX2mTo). Group 8: claimed; queued. 2026-12-09 group 8: reproduced on rust 19214ec9+#2386 binary: 7 of 11 target-word programs DIFF on 8.4–9.1 (if fold, returned counter, expr value, top level O102, quoted target, nested, overwritten store); braced/value/incr-target controls MATCH. Cause: evaluated_command_substitution_surfaces never reads an assignment's target word. Fix drafted (claude/adoring-planck-olsw6e-2339). notes/2339/group8."
   },
   "2292": {
     "status": "other chat",
