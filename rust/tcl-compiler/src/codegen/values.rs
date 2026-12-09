@@ -588,6 +588,15 @@ impl CodegenCtx<'_> {
         }
     }
 
+    /// Claim the local slot [`Self::store_var`] stores `name` into, where it
+    /// stores into one.
+    pub(crate) fn intern_store_slot(&mut self, name: &str) {
+        if self.compiles_locals() && !is_qualified(name) {
+            let base = split_array_ref(name).map_or(name, |(base, _)| base);
+            self.lvt.intern(base);
+        }
+    }
+
     /// Emit store instructions for a variable reference.
     ///
     /// Caller must have pushed the value on TOS.  For proc bodies, uses

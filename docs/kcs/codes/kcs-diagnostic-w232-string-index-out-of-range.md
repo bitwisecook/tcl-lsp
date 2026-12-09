@@ -47,6 +47,7 @@ itself, as in `string index [string repeat a 3] 9`, is not checked
 set first [string index "abc" -1]      ;# negative literal -> ""
 set last  [string index "abc" end-5]   ;# only 3 chars -> ""
 set mid   [string range "abc" end-99 -50]
+set tail  [string range "abc" 3 end]   ;# starts past the end -> ""
 set same  [string replace "abc" -1 -1 X]
 set front [string insert "abc" -5 X]   ;# clamps to start
 ```

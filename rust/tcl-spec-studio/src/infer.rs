@@ -833,16 +833,20 @@ mod tests {
             "{writes:?}"
         );
 
-        let reads = infer_from_body("x", "return [set ::seen]", "tcl9.0");
-        assert!(
-            reads
-                .side_effects
-                .iter()
-                .any(|effect| effect.target == SideEffectTarget::Variable
-                    && effect.reads
-                    && !effect.writes),
-            "{reads:?}"
-        );
+        // The command form and the substituted forms read the same state (#2332).
+        for body in ["return [set ::seen]", "return $::seen", "return ${::ns::v}"] {
+            let reads = infer_from_body("x", body, "tcl9.0");
+            assert!(!reads.pure, "{body}: {reads:?}");
+            assert!(
+                reads
+                    .side_effects
+                    .iter()
+                    .any(|effect| effect.target == SideEffectTarget::Variable
+                        && effect.reads
+                        && !effect.writes),
+                "{body}: {reads:?}"
+            );
+        }
 
         let calls = infer_from_body("cb x", "$cb [$cb $x]", "tcl9.0");
         assert_eq!(calls.callback_slots, vec![0], "{calls:?}");

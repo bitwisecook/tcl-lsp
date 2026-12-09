@@ -945,6 +945,30 @@ fn str_map_matches_string_map_command() {
     assert_eq!(ok_str(&c), cmd);
 }
 
+// `strrepeat`.
+
+/// `strrepeat` (`string count` with the count on top) is `string repeat`: a
+/// count that is no integer is refused rather than read as none, and a
+/// product past the widest size is refused before anything is allocated.
+#[test]
+fn str_repeat_runs_string_repeat() {
+    let repeat = |s: &str, count: &str| {
+        let mut a = Asm::new();
+        a.push(s).push(count).op(Op::STR_REPEAT, &[]);
+        run_fresh(a).1
+    };
+    assert_eq!(ok_str(&repeat("ab", "3")), "ababab");
+    let c = repeat("ab", "1x");
+    assert_eq!(err_str(&c), "expected integer but got \"1x\"");
+    assert_eq!(err_code(&c), "TCL VALUE NUMBER");
+    let c = repeat("abc", "6148914691236517206");
+    assert_eq!(
+        err_str(&c),
+        "max size for a Tcl value (9223372036854775807 bytes) exceeded"
+    );
+    assert_eq!(err_code(&c), "TCL MEMORY");
+}
+
 // iRules dialect operators.
 
 /// The dialect string tests (`contains` / `starts_with` / `ends_with` /
