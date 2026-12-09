@@ -1467,7 +1467,7 @@
     "key": "C180",
     "status": "reproduced",
     "title": "W105 never fires for an unbraced body of proc, namespace eval, foreach, switch, catch, apply or oo::define",
-    "evidence": "Found under C140 (group 1). `tcl diag --code W105` on notes/c140/hooks.tcl (fresh, C140 branch): `proc p {} \"puts $x\"`, `namespace eval ns \"puts $x\"`, `foreach i $x \"puts $i\"`, `switch $x a \"puts $x\"`, `catch \"puts $x\"`, `apply [list {} \"puts $x\"]`, `oo::define C \"...; puts $x\"` draw no W105 at top level or inside `[...]`; `uplevel 1` and `interp eval {}` do. Their analyser hooks own the body walk and never call emit_w105_unbraced_body. C140 keeps nested parity with top level, so it does not change this. Whether a definition-time proc body should warn is a policy question. Not fixed."
+    "evidence": "Found under C140 (group 1). `tcl diag --code W105` on notes/c140/hooks.tcl (fresh, C140 branch): `proc p {} \"puts $x\"`, `namespace eval ns \"puts $x\"`, `foreach i $x \"puts $i\"`, `switch $x a \"puts $x\"`, `catch \"puts $x\"`, `apply [list {} \"puts $x\"]`, `oo::define C \"...; puts $x\"` draw no W105 at top level or inside `[...]`; `uplevel 1` and `interp eval {}` do. Their analyser hooks own the body walk and never call emit_w105_unbraced_body. C140 keeps nested parity with top level, so it does not change this. Whether a definition-time proc body should warn is a policy question. Not fixed. Owner: group 1 agent (claimed 2026-12-09; user decision: proc bodies should warn)."
   },
   {
     "key": "C181",
@@ -1562,5 +1562,11 @@
     "status": "reproduced",
     "title": "The per-unit lattice folds a builtin the document stubs for itself: under `# tcl-lsp: stub split {args}`, `set l [split a,b,c ,]; lindex $l 9` draws W230 from a value the stubbed command never proved",
     "evidence": "Found by group 10 (2026-12-09) answering Codex's P2 on PR #2883 (#2438). tcl diag --show-suppressed on notes/2438/w2438_stub.tcl, binary built from claude/group10-2437 (rust c15ee09e + #2437): W116 at 2:1 (stub shadows built-in) and W230 at 7:11 for `lindex $l 9` after `set l [split a,b,c ,]`. The driver's binding check (`LatticeDriver::trusted`) asks only the module's command mutations, and a stub is not one. #2883 makes SubstitutionRoutes (the proven-word reading of a whole-word substitution) refuse declared names at any depth; the CU lattice itself, and so every variable read W230/W232/O-codes take from it, still folds them. Owner: the shared lattice's trust fact (sccp BuiltinFoldInputs / ModuleCommandMutations), not group 10."
+  },
+  {
+    "key": "C196",
+    "status": "open",
+    "title": "native_integer_proof BindingSafeDirectCaller trusts a lone unit's own call sites for a variable operand",
+    "evidence": "2026-12-09 group 8 (found while fixing #2134 test fallout): after #2134 a unit with no host call-site evidence seeds no parameter, so the literal-caller path (param_constants_by_proc) no longer applies in codegen, but the variable-operand BindingSafeDirectCaller path still proves an operand from the unit's own direct callers. Any script that sources a compiled file can call the procedure with another value. Not reproduced; needs a native-add differential (WASM/bytecode) before filing."
   }
 ]
