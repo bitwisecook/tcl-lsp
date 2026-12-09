@@ -1522,5 +1522,12 @@
     "status": "reproduced",
     "title": "The VS Code extension tests write the developer's real global config.ini, which then changes tcl opt's default profile",
     "evidence": "Found by group 13 (2026-12-09). editors/vscode/src/test/commandExecution.test.ts 'tcl-lsp.exportConfig returns configuration object' runs the real server with no XDG_CONFIG_HOME isolation (the Rust e2e harness sets it in tests/e2e/common/mod.rs), so export_config_command writes ~/.config/tcl-lsp/config.ini with the editor's settings, including [optimiser] profile = readability. Afterwards `tcl opt` without --profile on any file reads that global profile and drops O103: `proc f {a} {return shadowed}; puts [f 1]` stays unfolded until the file is removed, then folds (documented default full). Seen after a test-ext partition run at 01:15Z; the stray file is kept at the group 13 scratchpad. Not filed yet."
+  },
+  {
+    "key": "C190",
+    "status": "reproduced",
+    "title": "runtime/rust: an upvar to an array element neither creates a missing array nor refuses writes after the array is unset",
+    "evidence": "Found by group 11 (2026-12-09) while fixing the Codex P2 on PR #2800 (notes/2311/group11/review-elem/elem-hold.tcl). (1) `upvar #0 ::x::d(k) dl` with no ::x::d: C creates the array, so `namespace eval ::x {set d(k)}` fails `can't read \"d(k)\": no such element in array` on 8.4.20-9.1.0; run_script on rust c15ee09e0a gives `0 global` on 8.x and `no such variable` on 9.x, and after #2800 `no such variable` on all releases (namespace which now matches C). (2) `upvar #0 ::x::e(k) el; unset ::x::e; set el again`: C refuses `can't set \"el\": upvar refers to element in deleted array` on all five releases; run_script writes `again` and re-creates ::x::e. Separately, C tclsh 9.0.5 and 9.1.0 segfault reading an element alias after its whole array is unset (`set link`), so probes avoid that read.",
+    "owner": "group 11 agent"
   }
 ]
