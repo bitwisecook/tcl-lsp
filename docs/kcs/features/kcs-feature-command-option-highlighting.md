@@ -39,6 +39,13 @@ There are three layers, most-precise first.
    string.  Value-taking options colour their value too — an enum value as an
    enum member, otherwise an option value.
 
+   An imported command resolves where Tcl would run it. `namespace import
+   ::tcltest::*` written inside `namespace eval ::suite { … }` colours the
+   `test -body` / `-result` options of later `test` calls in `::suite` only.
+   The import follows Tcl's rules: without `-force` it does not replace a
+   command already defined there, a later `proc test` replaces it, and
+   `namespace forget test` removes it.
+
 2. **Object-method options.** For a handle bound by a constructor
    (`set chart [ticklecharts::chart new]`, then `$chart Xaxis -name {v}`), the
    handle's class is tracked from the `new` call, the method is resolved

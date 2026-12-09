@@ -163,6 +163,17 @@ impl BindingBaseline {
         }
     }
 
+    /// The namespaces a fresh interpreter holds: those of the registry's
+    /// shipped commands and of the commands the document declares, with
+    /// their ancestors (`::` is implicit).
+    fn interpreter_namespaces(&self) -> Arc<BTreeSet<String>> {
+        let mut namespaces = self.semantics.interpreter_namespaces().clone();
+        for name in self.declared.keys() {
+            insert_namespace_lineage(&mut namespaces, &procedure_namespace(name));
+        }
+        Arc::new(namespaces)
+    }
+
     /// Whether the fresh interpreter binds `key`, a normalised qualified
     /// name: one the registry ships for the dialect, or one the document
     /// declares as a plain call.
@@ -340,6 +351,13 @@ pub struct ModuleCommandBindings {
     /// source-order view advances. User calls join this proven effect state
     /// instead of inventing whole-domain mutation for every retained body.
     source_order_user_call_effects: Option<Arc<Self>>,
+    /// Namespaces other than `::` that exist on every path here: the fresh
+    /// interpreter's, and those a `namespace eval` or a `rename` into a
+    /// qualified name created since, less any `namespace delete` removed.
+    /// Joins intersect. `proc` raises `unknown namespace` when its name's
+    /// namespace is missing, so a definition outside this set is at most a
+    /// may-definition (#2424).
+    existing_namespaces: Arc<BTreeSet<String>>,
 }
 
 impl PartialEq for ModuleCommandBindings {
@@ -361,6 +379,7 @@ impl PartialEq for ModuleCommandBindings {
             && self.proc_rebound_names == other.proc_rebound_names
             && self.has_redefined_procedures == other.has_redefined_procedures
             && self.source_order_user_call_effects == other.source_order_user_call_effects
+            && self.existing_namespaces == other.existing_namespaces
     }
 }
 
@@ -400,9 +419,15 @@ impl ModuleCommandBindings {
     }
 
     /// Apply the closed module effects after a retained user call.
+    ///
+    /// The effects' namespace set is the meet of every observed state, so
+    /// joining it would forget what this point created. The call keeps this
+    /// point's namespaces instead, less any a procedure may delete.
     pub(crate) fn mark_source_order_user_procedure_call(&mut self) {
         if let Some(effects) = self.source_order_user_call_effects.clone() {
+            let namespaces = self.namespaces_surviving(&effects);
             self.join(&effects);
+            self.existing_namespaces = namespaces;
         } else {
             self.mark_opaque_binding_mutation();
         }
@@ -476,6 +501,8 @@ impl ModuleCommandBindings {
             && self.rebound_names == other.rebound_names
             && self.proc_rebound_names == other.proc_rebound_names
             && self.has_redefined_procedures == other.has_redefined_procedures
+            && (Arc::ptr_eq(&self.existing_namespaces, &other.existing_namespaces)
+                || self.existing_namespaces == other.existing_namespaces)
     }
 
     fn non_binding_observation_stamp(&self) -> NonBindingObservationStamp {
@@ -517,6 +544,7 @@ impl std::hash::Hash for ModuleCommandBindings {
         self.proc_rebound_names.hash(state);
         self.has_redefined_procedures.hash(state);
         self.source_order_user_call_effects.hash(state);
+        self.existing_namespaces.hash(state);
     }
 }
 
@@ -672,6 +700,133 @@ impl ModuleCommandBindings {
         insert_rebound_candidates(name, namespace, &mut self.proc_rebound_names);
     }
 
+    /// Whether `namespace` (canonical) exists on every path to this state.
+    fn namespace_exists(&self, namespace: &str) -> bool {
+        namespace == "::" || self.existing_namespaces.contains(namespace)
+    }
+
+    /// Whether `name`, invoked from `namespace`, may resolve to no command.
+    fn may_be_unbound(
+        &self,
+        name: &str,
+        namespace: &crate::ir_helpers::ExecutionNamespace,
+    ) -> bool {
+        let Some(namespace) = namespace.for_head(name) else {
+            return true;
+        };
+        let keys = self.source_keys(name, namespace);
+        keys.len() != 1
+            || keys.iter().any(|key| {
+                let unbound = |set: &BTreeSet<MayBinding>| {
+                    set.iter()
+                        .any(|binding| !matches!(binding, MayBinding::Target(_)))
+                };
+                self.bindings.get(key).map_or_else(
+                    || unbound(&Self::unmodified_bindings(key, &self.baseline)),
+                    unbound,
+                )
+            })
+    }
+
+    /// The namespaces known to exist here that survive a call with
+    /// `effects`: a call creates none that is counted, and may delete those
+    /// its procedures name (with all below them), or any when one is unnamed.
+    /// A deleted name is recorded qualified from `::` even when it was
+    /// relative, so a namespace ending in it, or below one that does, goes too.
+    fn namespaces_surviving(&self, effects: &Self) -> Arc<BTreeSet<String>> {
+        let resolution = &effects.namespace_resolution;
+        if resolution.dynamic {
+            return Arc::default();
+        }
+        let survives = |namespace: &String| {
+            !resolution.opaque_namespaces.iter().any(|gone| {
+                gone == "::"
+                    || namespace.ends_with(gone.as_str())
+                    || namespace.contains(&format!("{gone}::"))
+            })
+        };
+        if self.existing_namespaces.iter().all(survives) {
+            return Arc::clone(&self.existing_namespaces);
+        }
+        Arc::new(
+            self.existing_namespaces
+                .iter()
+                .filter(|namespace| survives(namespace))
+                .cloned()
+                .collect(),
+        )
+    }
+
+    /// Forget the namespaces created since `entry`. A region that may be
+    /// skipped, repeated, or run in another interpreter leaves only those that
+    /// existed on entry known to exist; that alone changes no binding.
+    fn keep_namespaces_of(&mut self, entry: &Self) {
+        if !Arc::ptr_eq(&self.existing_namespaces, &entry.existing_namespaces)
+            && !self
+                .existing_namespaces
+                .is_subset(&entry.existing_namespaces)
+        {
+            self.existing_namespaces = Arc::new(
+                self.existing_namespaces
+                    .intersection(&entry.existing_namespaces)
+                    .cloned()
+                    .collect(),
+            );
+        }
+    }
+
+    /// Track which namespaces exist: an `Ensure` creates its namespace and
+    /// every missing ancestor; a `Delete` removes its namespace and all below
+    /// it, and one whose namespace cannot be named may remove any.
+    fn record_namespace_existence(
+        &mut self,
+        transition: &NamespaceTransition,
+        namespace: &crate::ir_helpers::ExecutionNamespace,
+    ) {
+        let (target, created) = match transition {
+            NamespaceTransition::Ensure { namespace } => (namespace, true),
+            NamespaceTransition::Delete { namespace } => (namespace, false),
+            _ => return,
+        };
+        let named = match target {
+            tcl_registry::NamespaceTransitionTarget::Current => match namespace {
+                crate::ir_helpers::ExecutionNamespace::Exact(current) => Some(nqn(current)),
+                crate::ir_helpers::ExecutionNamespace::RuntimeSelected => None,
+            },
+            tcl_registry::NamespaceTransitionTarget::Named(subject) => literal_subject(subject)
+                .and_then(|name| match namespace {
+                    _ if name.starts_with("::") => Some(nqn(name)),
+                    crate::ir_helpers::ExecutionNamespace::Exact(current) => {
+                        qualified_namespace(current, name)
+                    }
+                    crate::ir_helpers::ExecutionNamespace::RuntimeSelected => None,
+                }),
+        };
+        match (named, created) {
+            (Some(name), true) => {
+                if !self.namespace_exists(&name) {
+                    insert_namespace_lineage(Arc::make_mut(&mut self.existing_namespaces), &name);
+                }
+            }
+            (None, true) => {}
+            (Some(name), false) => {
+                let below = format!("{name}::");
+                if self
+                    .existing_namespaces
+                    .iter()
+                    .any(|existing| *existing == name || existing.starts_with(&below))
+                {
+                    Arc::make_mut(&mut self.existing_namespaces)
+                        .retain(|existing| *existing != name && !existing.starts_with(&below));
+                }
+                if name == "::" {
+                    self.existing_namespaces = Arc::default();
+                }
+            }
+            (None, false) => self.existing_namespaces = Arc::default(),
+        }
+    }
+
     /// Build the closed may-binding state for every retained executable root.
     #[must_use]
     pub(crate) fn analyse(module: &Module, registry: &CommandRegistry) -> Self {
@@ -693,8 +848,10 @@ impl ModuleCommandBindings {
         for discarded_module in &discarded.modules {
             procedure_bodies.extend(discarded_module.procedures.keys().cloned());
         }
+        let baseline = Arc::new(BindingBaseline::for_module(registry, module));
         let state = Self {
-            baseline: Arc::new(BindingBaseline::for_module(registry, module)),
+            existing_namespaces: baseline.interpreter_namespaces(),
+            baseline,
             opaque_domain: opaque_binding_mutation,
             opaque_binding_mutation,
             opaque_except_computed_heads: opaque_binding_mutation,
@@ -818,6 +975,7 @@ impl ModuleCommandBindings {
             initial.namespace_resolution = NamespaceResolutionProjection::default();
             initial.rebound_names.clear();
             initial.proc_rebound_names.clear();
+            initial.existing_namespaces = initial.baseline.interpreter_namespaces();
         }
         Self::source_binding_timeline_from_initial(
             script,
@@ -1691,6 +1849,19 @@ impl ModuleCommandBindings {
             self.has_redefined_procedures = true;
             changed = true;
         }
+        if !Arc::ptr_eq(&self.existing_namespaces, &other.existing_namespaces)
+            && self.existing_namespaces != other.existing_namespaces
+        {
+            let common: BTreeSet<String> = self
+                .existing_namespaces
+                .intersection(&other.existing_namespaces)
+                .cloned()
+                .collect();
+            if common.len() != self.existing_namespaces.len() {
+                self.existing_namespaces = Arc::new(common);
+                changed = true;
+            }
+        }
         if !Arc::ptr_eq(&self.bindings, &other.bindings) && self.bindings != other.bindings {
             let keys: BTreeSet<String> = self
                 .bindings
@@ -1879,6 +2050,14 @@ fn procedure_declaration(
             .map(str::to_owned)
     });
     Some((name.to_owned(), body))
+}
+
+/// Insert `namespace` (canonical) and every ancestor below `::`.
+fn insert_namespace_lineage(namespaces: &mut BTreeSet<String>, namespace: &str) {
+    let mut current = namespace;
+    while !current.is_empty() && current != "::" && namespaces.insert(current.to_owned()) {
+        current = tcl_syntax::naming::key_holder_and_tail(current).0;
+    }
 }
 
 fn procedure_namespace(qname: &str) -> String {
@@ -2364,6 +2543,9 @@ fn collect_binding_states(
             ) {
                 observe_binding_state(observed, current);
             }
+            if conditional_substitutions && let Some(before) = &source_order_entry {
+                current.keep_namespaces_of(before);
+            }
             if conditional_substitutions
                 && source_order_entry
                     .as_ref()
@@ -2494,12 +2676,17 @@ fn collect_binding_states(
                         | Statement::Foreach { .. }
                 )
             {
-                if matches!(
+                let looped = matches!(
                     stmt,
                     Statement::For { .. } | Statement::While { .. } | Statement::Foreach { .. }
-                ) && source_order_entry
-                    .as_ref()
-                    .is_some_and(|before| !before.same_state(current))
+                );
+                if looped && let Some(before) = &source_order_entry {
+                    current.keep_namespaces_of(before);
+                }
+                if looped
+                    && source_order_entry
+                        .as_ref()
+                        .is_some_and(|before| !before.same_state(current))
                 {
                     // One source pass cannot close a loop-carried command
                     // binding state. Publish an explicitly opaque region
@@ -2968,9 +3155,18 @@ fn apply_declared_binding_transitions(
     ) {
         bindings.mark_opaque_resolution();
     }
+    // `rename` creates the target's namespace only once it has found the
+    // command to move; from a name that may be unbound, Tcl raises first.
+    let creation_may_fail = transitions.command_bindings().any(|transition| {
+        matches!(transition, CommandBindingTransition::Move { from, .. }
+            if from.literal().is_none_or(|from| bindings.may_be_unbound(from, namespace)))
+    });
     for fact in transitions.facts() {
         if let StateTransition::Namespace(transition) = &fact.transition {
             bindings.namespace_resolution.record(transition, namespace);
+            if !(creation_may_fail && matches!(transition, NamespaceTransition::Ensure { .. })) {
+                bindings.record_namespace_existence(transition, namespace);
+            }
         }
     }
     if transitions.facts().iter().any(|fact| {
@@ -3448,7 +3644,10 @@ fn command_bindings_unchanged_by_script(
                 &execution_namespace,
             )
         };
-        outcome.post.same_state(bindings) && outcome.observed.same_state(bindings)
+        let (mut post, mut observed) = (outcome.post, outcome.observed);
+        post.keep_namespaces_of(bindings);
+        observed.keep_namespaces_of(bindings);
+        post.same_state(bindings) && observed.same_state(bindings)
     })
 }
 
@@ -3761,7 +3960,19 @@ fn apply_may_binding_transition(
                 } else {
                     MayBinding::Unknown
                 };
-                bindings.replace(key, BTreeSet::from([binding]));
+                if *kind == CommandBindingDefinitionKind::Procedure
+                    && !bindings.namespace_exists(&procedure_namespace(&key))
+                {
+                    // `proc` raises `unknown namespace` here when the
+                    // namespace is missing, leaving the old binding (#2424).
+                    let mut may = bindings.bindings.get(&key).cloned().unwrap_or_else(|| {
+                        ModuleCommandBindings::unmodified_bindings(&key, &bindings.baseline)
+                    });
+                    may.insert(binding);
+                    bindings.replace(key, may);
+                } else {
+                    bindings.replace(key, BTreeSet::from([binding]));
+                }
             } else {
                 bindings.mark_opaque_binding_mutation();
             }
@@ -3870,6 +4081,7 @@ fn collect_namespace_resolution(
         NamespaceTransition::Import {
             namespace,
             patterns,
+            ..
         }
         | NamespaceTransition::Forget {
             namespace,
@@ -5429,6 +5641,43 @@ mod tests {
         (cu, reg)
     }
 
+    /// `namespace eval a::b` creates `::a` and `::a::b`; `namespace delete
+    /// ::a` removes both and nothing beside them; a deletion whose namespace
+    /// cannot be named may remove any (#2424).
+    #[test]
+    fn namespace_existence_follows_creation_and_deletion() {
+        use tcl_registry::NamespaceTransitionTarget::Named;
+        let site = crate::ir::ExecutionNamespace::exact("::");
+        let literal = |name: &str| Named(TransitionSubject::Literal(name.to_owned()));
+        let mut bindings = ModuleCommandBindings::default();
+        for namespace in [literal("a::b"), literal("::c")] {
+            bindings.record_namespace_existence(&NamespaceTransition::Ensure { namespace }, &site);
+        }
+        assert!(
+            ["::a", "::a::b", "::c"]
+                .iter()
+                .all(|ns| bindings.namespace_exists(ns))
+        );
+        bindings.record_namespace_existence(
+            &NamespaceTransition::Delete {
+                namespace: literal("::a"),
+            },
+            &site,
+        );
+        assert!(!bindings.namespace_exists("::a") && !bindings.namespace_exists("::a::b"));
+        assert!(bindings.namespace_exists("::c") && bindings.namespace_exists("::"));
+        bindings.record_namespace_existence(
+            &NamespaceTransition::Delete {
+                namespace: Named(TransitionSubject::Unknown {
+                    argument_index: 1,
+                    word_kind: tcl_registry::InvocationWordKind::Dynamic,
+                }),
+            },
+            &site,
+        );
+        assert!(!bindings.namespace_exists("::c"));
+    }
+
     /// A `namespace import` that shadows a proc declared in the same
     /// namespace must distrust that binding — tclsh answers `EVIL` for the
     /// sheet below, so folding `::ns::answer` with the declared body is
@@ -5458,6 +5707,36 @@ mod tests {
         assert!(
             m.trusts_proc_binding("::lib::helper"),
             "the imported-from namespace still folds"
+        );
+    }
+
+    /// An iRules `when` body runs in the namespace the `when` sits in (BIG-IP
+    /// 21.1: `[namespace current]` in `RULE_INIT` is `::`), not one derived
+    /// from its synthetic `::when::EVENT` name. Its typed-lowering sites were
+    /// recorded there, so they stay exact and one handler's `set` leaves every
+    /// other body's command bindings closed (#2356).
+    #[test]
+    fn an_irules_handler_runs_in_the_namespace_it_was_lowered_in() {
+        let mut reg = CommandRegistry::build_default();
+        reg.load_irules();
+        let profile =
+            tcl_registry::model::ingress::resolve_environment("f5-irules").analyser_profile();
+        let source = "when HTTP_REQUEST { log local0. [expr {2 * 3}] }\n\
+                      when CLIENT_ACCEPTED { set v 1 }\n";
+        let cu = CompilationUnit::build_for_profile(source, &reg, false, profile);
+        let handler = &cu.ir_module.procedures["::when::CLIENT_ACCEPTED"].body;
+        assert!(
+            cu.ir_module
+                .executable_script_roots()
+                .into_iter()
+                .any(|(script, namespace)| std::ptr::eq(script, handler)
+                    && namespace == crate::ir::ExecutionNamespace::exact("::")),
+            "the handler body is a root executing in ::"
+        );
+        let bindings = ModuleCommandBindings::analyse(&cu.ir_module, &reg);
+        assert!(
+            !bindings.has_opaque_domain(),
+            "a handler's typed `set` must not widen the module's bindings"
         );
     }
 

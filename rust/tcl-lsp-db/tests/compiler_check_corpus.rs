@@ -378,6 +378,26 @@ fn memo_checked(
 /// unfolded on the memoised path exactly as on the whole-module one, and a
 /// callback an edit adds anywhere re-keys every procedure's lattice, so a
 /// warm memo never serves the fold the callback has since made wrong.
+/// The taint solve is keyed by the SSA symbols of the unit that interned
+/// them, and another build of the same text may number them differently, so
+/// the memoised path reads the solve with its own unit: `argv`'s taint never
+/// lands on `argc` (#2243). Each fresh database builds afresh.
+#[test]
+fn compiler_check_memo_reads_taints_with_their_own_unit() {
+    let dialect = "tcl8.6";
+    let src = "if {$argv0 ne {}} {lassign $argv server user pass; if {$argc > 3} {puts big}}\n";
+    for _ in 0..12 {
+        let db = TclDatabase::default();
+        let file = SourceFile::new(&db, src.to_owned(), dialect.to_owned(), None);
+        let got = memo_checked(&db, file, dialect, src);
+        assert!(
+            got.checks.iter().all(|check| check.code.as_str() != "T100"),
+            "{:?}",
+            got.checks
+        );
+    }
+}
+
 #[test]
 fn compiler_check_memo_matches_uncached_for_hidden_writes() {
     use tcl_compiler::compiler_checks::DiagCode;

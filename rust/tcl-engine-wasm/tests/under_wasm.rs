@@ -52,14 +52,6 @@ use tcl_registry::value_transfer::{BudgetLimit, DeclineReason, ImplementationBud
 
 include!("../../tcl-cshim/tests/vectors/pkga.rs");
 
-/// The two vectors the runtime answers differently from C Tcl, under WASM as
-/// natively (`runtime/rust/tests/pkga_extension.rs` says why): the script, and
-/// the code, result and `errorCode` the runtime gives.
-const DIVERGENCES: &[(&str, i64, &str, &str)] = &[
-    ("pkga_calc join a\\u0000b c", 0, "a+c", ""),
-    ("pkga_calc fail x\\u0000y", 1, "x", "PKGA FAIL x"),
-];
-
 /// An extension that reads the clock, randomness and the environment through
 /// WASI itself, ends the process, and fills most of its stack: what it answers
 /// is what the host hands every module.
@@ -351,8 +343,7 @@ fn growing_the_memory_past_the_value_size_budget_is_that_budget() {
 }
 
 /// Every vector `tclsh9.0` answered for `pkga.c` is answered the same under
-/// WASM, but the two the runtime answers differently natively too, which it
-/// answers as it does natively.
+/// WASM.
 #[test]
 fn every_vector_answers_under_wasm_as_natively() {
     let Some(built) = built() else {
@@ -368,13 +359,8 @@ fn every_vector_answers_under_wasm_as_natively() {
              return [list $code $::r $::errorCode]",
         ))
         .expect("compiles");
-    let diverges = |script: &str| DIVERGENCES.iter().any(|row| row.0 == script);
-    let rows = CASES
-        .iter()
-        .filter(|row| !diverges(row.0))
-        .chain(DIVERGENCES);
     let mut differ = Vec::new();
-    for &(script, code, result, error_code) in rows {
+    for &(script, code, result, error_code) in CASES {
         let answer = engine
             .invoke(&handle, &[Value::string(script)])
             .expect("the vector runs");

@@ -19,22 +19,22 @@ Every site outside `tcl-registry` that compares a word the registry declares —
 | Axis | Until | Site | Waiver | Reason |
 |---|---|---|---|---|
 | irreducible | never | `rust/tcl-bigip/src/f5_trailer.rs:581` | site | the keys of the data schema's `ip_fields` table, not a Tcl command word: `offset` coincides with `grapheme`'s subcommand by spelling only |
-| irreducible | never | `rust/tcl-bigip/src/validator/datagroup_enumeration.rs:102` | site | only this exact option form has been reviewed |
-| irreducible | never | `rust/tcl-bigip/src/validator/datagroup_enumeration.rs:134` | site | select the registry-resolved names operation that constructs the list |
-| irreducible | never | `rust/tcl-bigip/src/validator/datagroup_enumeration.rs:158` | site | string is a BIG-IP data-group value type, not a Tcl command |
-| irreducible | never | `rust/tcl-bigip/src/validator/datagroup_enumeration.rs:171` | site | type is a BIG-IP config property; duplicates make the model ambiguous |
+| irreducible | never | `rust/tcl-bigip/src/validator/datagroup_enumeration.rs:116` | site | only this exact option form has been reviewed |
+| irreducible | never | `rust/tcl-bigip/src/validator/datagroup_enumeration.rs:148` | site | select the registry-resolved names operation that constructs the list |
+| irreducible | never | `rust/tcl-bigip/src/validator/datagroup_enumeration.rs:172` | site | string is a BIG-IP data-group value type, not a Tcl command |
+| irreducible | never | `rust/tcl-bigip/src/validator/datagroup_enumeration.rs:185` | site | type is a BIG-IP config property; duplicates make the model ambiguous |
 | irreducible | never | `rust/tcl-bigip/src/validator/datagroup_prefix.rs:102` | site | accept one terminator in the measured form |
 | irreducible | never | `rust/tcl-bigip/src/validator/datagroup_prefix.rs:127` | site | select the registry-resolved search direction for the measured behavior |
 | irreducible | never | `rust/tcl-bigip/src/validator/datagroup_prefix.rs:146` | site | string is a BIG-IP data-group value type, not a Tcl command word |
 | irreducible | never | `rust/tcl-bigip/src/validator/pool_reselection.rs:55` | site | a BIG-IP configuration value for fallback persistence |
 | irreducible | never | `rust/tcl-bigip/src/validator/pool_reselection.rs:128` | site | a BIG-IP pool configuration value for service-down-action |
 | irreducible | never | `rust/tcl-bigip/src/validator/response_commitment.rs:136` | site | context all is a BIG-IP profile attachment property, not a Tcl command |
-| irreducible | never | `rust/tcl-bigip/src/validator/uri_datagroup.rs:106` | site | only the value-returning source form is in scope |
-| irreducible | never | `rust/tcl-bigip/src/validator/uri_datagroup.rs:111` | site | consume exactly one literal option terminator |
-| irreducible | never | `rust/tcl-bigip/src/validator/uri_datagroup.rs:128` | site | look up this requested registry-declared flag's version |
-| irreducible | never | `rust/tcl-bigip/src/validator/uri_datagroup.rs:149` | site | select the registry-resolved match direction this check requires |
-| irreducible | never | `rust/tcl-bigip/src/validator/uri_datagroup.rs:181` | site | a BIG-IP data-group type, not a Tcl command word |
-| irreducible | never | `rust/tcl-bigip/src/validator/uri_datagroup.rs:198` | site | count duplicate BIG-IP config type properties |
+| irreducible | never | `rust/tcl-bigip/src/validator/uri_datagroup.rs:120` | site | only the value-returning source form is in scope |
+| irreducible | never | `rust/tcl-bigip/src/validator/uri_datagroup.rs:125` | site | consume exactly one literal option terminator |
+| irreducible | never | `rust/tcl-bigip/src/validator/uri_datagroup.rs:142` | site | look up this requested registry-declared flag's version |
+| irreducible | never | `rust/tcl-bigip/src/validator/uri_datagroup.rs:163` | site | select the registry-resolved match direction this check requires |
+| irreducible | never | `rust/tcl-bigip/src/validator/uri_datagroup.rs:195` | site | a BIG-IP data-group type, not a Tcl command word |
+| irreducible | never | `rust/tcl-bigip/src/validator/uri_datagroup.rs:212` | site | count duplicate BIG-IP config type properties |
 | irreducible | never | `rust/tcl-cli/src/commands/http.rs:82` | site | HTTP Host header |
 | irreducible | never | `rust/tcl-cli/src/commands/http.rs:85` | site | HTTP Origin header |
 | irreducible | never | `rust/tcl-cli/src/commands/index.rs:197` | site | index producer metadata kind |
@@ -78,9 +78,9 @@ Every site outside `tcl-registry` that compares a word the registry declares —
 | irreducible | never | `rust/tcl-lsp-core/src/semantic_tokens.rs:3231` | site | same population gap as `formatting/keywords.rs`'s `scan_options`: only `switch` and `regexp` have `OptionEffectKind::EndsOptions` populated on a "--" row today, so reading `spec`'s own row here would stop recognising "--" for every other command's options |
 | irreducible | never | `rust/tcl-lsp-core/src/workspace_index/persistence.rs:266` | site | index verification mode |
 | irreducible | never | `rust/tcl-lsp-core/src/workspace_index/persistence/inspection.rs:394` | site | decoded record fields for callable definitions |
-| irreducible | never | `rust/tcl-lsp-core/src/workspace_index/schema.rs:1138` | site | literal wrapper shapes for storage layout only |
-| irreducible | never | `rust/tcl-lsp-core/src/workspace_index/schema.rs:1140` | site | literal wrapper shapes for storage layout only |
-| irreducible | never | `rust/tcl-lsp-core/src/workspace_index/schema.rs:1142` | site | literal wrapper shapes for storage layout only |
+| irreducible | never | `rust/tcl-lsp-core/src/workspace_index/schema.rs:1141` | site | literal wrapper shapes for storage layout only |
+| irreducible | never | `rust/tcl-lsp-core/src/workspace_index/schema.rs:1143` | site | literal wrapper shapes for storage layout only |
+| irreducible | never | `rust/tcl-lsp-core/src/workspace_index/schema.rs:1145` | site | literal wrapper shapes for storage layout only |
 | irreducible | never | `rust/tcl-mcp/src/datagroup.rs:103` | site | dispatch to one of this tool's two bespoke heuristics, each shaped for exactly one command's own syntax; no registry fact picks between them more abstractly than their names, and every other command answers `None` here |
 | irreducible | never | `rust/tcl-mcp/src/datagroup.rs:104` | site | dispatch to one of this tool's two bespoke heuristics, each shaped for exactly one command's own syntax; no registry fact picks between them more abstractly than their names, and every other command answers `None` here |
 | irreducible | never | `rust/tcl-mcp/src/datagroup.rs:264` | site | `op` is the parsed expr comparison operator's own text (`eq`/`ne`/`==`/`!=`), never a command name; it coincides with the bare `::tcl::mathop::ne` registration only by spelling |
@@ -178,7 +178,6 @@ Every other scanned file with an unwaived site, and its count, which is the pin 
 | `rust/tcl-compiler/src/optimiser/profiles.rs` | 1 |
 | `rust/tcl-compiler/src/optimiser/propagation.rs` | 5 |
 | `rust/tcl-compiler/src/place_bridge.rs` | 3 |
-| `rust/tcl-compiler/src/realm.rs` | 1 |
 | `rust/tcl-compiler/src/regex_source.rs` | 2 |
 | `rust/tcl-compiler/src/scan_predicate.rs` | 2 |
 | `rust/tcl-compiler/src/segmenter.rs` | 2 |

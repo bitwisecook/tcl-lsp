@@ -70,7 +70,7 @@ upstream than `tcl.tk` / SourceForge on every cold session. The hook exports
 | Wasmtime CLI release and tarball SHA-256s (remote and laptop) | `scripts/dev/wasmtime-release.sh`, keyed by asset name; record each hash's source beside it |
 | Binaryen, wasi-sdk, tcllib, Python (remote) | variables at the top of `.claude/hooks/session-start.sh` |
 | wasi-sdk, tcllib (laptop) | variables near the top of `scripts/dev/ensure-test-deps.sh` |
-| Rust dependencies, including standalone WASM/VM/editor/Python crates | every tracked `Cargo.lock`; manifests beside each lockfile |
+| Rust dependencies, including standalone WASM/VM/editor/Python crates | every tracked `Cargo.lock`; manifests beside each lockfile. `make check-host-lockfiles` (in `xtask-check`) runs `cargo metadata --locked` beside each, so a lockfile its manifests have moved past fails before anything builds |
 | npm dependencies and npm CLI | the three application `package.json` / `package-lock.json` pairs |
 | Python lint/typecheck/test tooling | `Makefile` `RUFF_VERSION`, `TY_VERSION`, `PYRIGHT_VERSION`, `PYTEST_VERSION` |
 | Python packaging tools | `rust/bigip-report-gen/python/deploy/*-build-requirements.in` and their hashed `.txt` locks |
