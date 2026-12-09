@@ -309,6 +309,17 @@ fn fold_constant_branches(ctx: &mut PassContext<'_>, fu: &FunctionUnit) {
         if is_switch_dispatch(condition, cb) {
             continue;
         }
+        // The entry test of a rotated `for` shares this word and holds there:
+        // a false decision after a pass leaves the word undecided.
+        if !cb.value
+            && fu
+                .cfg
+                .condition_owners
+                .get(span)
+                .is_some_and(|owner| owner.true_at_entry)
+        {
+            continue;
+        }
 
         // `span` is carried by `fu.cfg`'s terminator, so it is relative to the
         // unit's `base_offset` (0 for a real-position build, the body offset for
@@ -1203,6 +1214,40 @@ mod tests {
                 .iter()
                 .any(|o| o.code == DiagCode::O101 && o.replacement.contains('1')),
             "expected an O101 fold via run_passes, got {:?}",
+            ctx.optimisations,
+        );
+    }
+
+    #[test]
+    fn a_false_test_after_the_step_of_a_rotated_for_keeps_its_word() {
+        let cu = CompilationUnit::build_for(
+            "for {set i 0} {$i < 1} {incr i} {set r q}\nputs $r",
+            &registry(),
+            false,
+        );
+        assert!(
+            cu.top_level
+                .cfg
+                .condition_owners
+                .values()
+                .any(|owner| owner.true_at_entry),
+            "{:?}",
+            cu.top_level.cfg.condition_owners
+        );
+        assert!(
+            cu.top_level
+                .sccp
+                .constant_branches
+                .iter()
+                .any(|branch| branch.span.is_some() && !branch.value),
+            "{:?}",
+            cu.top_level.sccp.constant_branches
+        );
+        let mut ctx = build_ctx(&cu.source);
+        super::super::run_passes(&mut ctx, &cu, &[PassId::BranchFolding]);
+        assert!(
+            ctx.optimisations.iter().all(|o| o.code != DiagCode::O101),
+            "{:?}",
             ctx.optimisations,
         );
     }
