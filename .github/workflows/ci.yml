@@ -583,6 +583,21 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
+      # Only the VS Code commands partition needs the real CLI for report parity.
+      # Reuse this job's shared Cargo dependencies and transfer one extra binary.
+      - name: Build report parity CLI (ci profile)
+        if: env.RUN_EXT == 'true'
+        run: cargo build -p tcl-cli --bin tcl --profile ci
+
+      - name: Upload report parity CLI
+        if: env.RUN_EXT == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tcl-report-parity-cli
+          path: target/ci/tcl
+          if-no-files-found: error
+          retention-days: 1
+
       - name: Report sccache statistics
         if: always() && env.RUN_EXT == 'true'
         continue-on-error: true
@@ -765,12 +780,24 @@ jobs:
         if: env.RUN_EXT == 'true'
         run: chmod +x target/release/tcl-lsp-server
 
+      - name: Download report parity CLI
+        if: env.RUN_EXT == 'true' && matrix.partition.index == 3
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: tcl-report-parity-cli
+          path: target/release
+
+      - name: Make report parity CLI executable
+        if: env.RUN_EXT == 'true' && matrix.partition.index == 3
+        run: chmod +x target/release/tcl
+
       - name: Run extension tests
         if: env.RUN_EXT == 'true'
         # Pre-set so `make test-ext` honours it and skips its own
         # `make rust-server` build (see the Makefile recipe's comment).
         env:
           TCL_LSP_SERVER_BIN: ${{ github.workspace }}/target/release/tcl-lsp-server
+          TCL_REPORT_TEST_CLI: ${{ github.workspace }}/target/release/tcl
         run: make test-ext-partition
 
       - name: Upload single-root partition metadata

@@ -86,6 +86,11 @@ unknown after them, and nothing is inlined.
 - Skipped when the constant value contains metacharacters that would change meaning in the target context.
 - Skipped when the read has more than one reaching definition, or a barrier sits between the definition and the read.
 - A parameter is a constant only where every caller passes the same value, read as Tcl passes it: `p "a\tb"` passes three characters, the quotes of a nested `[p "ab"]` are no part of the value, and a call with an expanded `{*}` argument passes nothing known. A loop that may rewrite the parameter, including a `while` or `for` whose condition is a command substitution, leaves it no constant inside the loop or after it (#2386).
+- Skipped under Tcl 8.4–8.6, and in a file that names no release, when the
+  rewrite would write a non-ASCII character into the source: those releases
+  read a script in the system encoding, so the character can read back as
+  other bytes than the program computed. See
+  [the optimiser feature](../features/kcs-feature-optimiser.md#non-ascii-values-and-the-script-encoding).
 
 ## How to disable
 

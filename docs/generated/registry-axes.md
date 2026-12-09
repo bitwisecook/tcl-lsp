@@ -156,7 +156,7 @@ Every other scanned file with an unwaived site, and its count, which is the pin 
 | `rust/tcl-compiler/src/cfg_builder/upvar_info.rs` | 1 |
 | `rust/tcl-compiler/src/codegen/cmd_subst.rs` | 19 |
 | `rust/tcl-compiler/src/codegen/control_flow.rs` | 3 |
-| `rust/tcl-compiler/src/codegen/emitter/bytecoded.rs` | 13 |
+| `rust/tcl-compiler/src/codegen/emitter/bytecoded.rs` | 11 |
 | `rust/tcl-compiler/src/codegen/emitter/loop_blocks.rs` | 2 |
 | `rust/tcl-compiler/src/codegen/emitter/ordering.rs` | 2 |
 | `rust/tcl-compiler/src/codegen/emitter/try_blocks.rs` | 2 |
