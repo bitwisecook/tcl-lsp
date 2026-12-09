@@ -358,6 +358,9 @@ fn w105_brace_fix_only_where_the_body_runs_in_its_own_frame() {
         ("namespace eval ns \"puts $x\"\n", false),
         ("after 10 \"puts $x\"\n", false),
         ("set y [proc p {} \"puts $x\"]\n", false),
+        ("proc p {} \"return }\"\n", false),
+        ("eval \"puts {\"\n", false),
+        ("proc p {} \"return \\}\"\n", true),
     ] {
         let result = Analyser::new().analyse(source, "tcl8.6");
         let w105: Vec<_> = result
