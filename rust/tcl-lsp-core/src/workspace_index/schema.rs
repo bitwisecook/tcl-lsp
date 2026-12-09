@@ -688,6 +688,7 @@ row!(StoredClass for WorkspaceClass {
     bare_word_construction: bool,
     constructor_spans: Vec<Span>,
     record: Arc<ClassDef>,
+    object_methods: Vec<String>,
 } uri = (),);
 
 row!(StoredMethod for WorkspaceMethod {

@@ -233,6 +233,14 @@ pub struct WorkspaceClass {
     /// checks (W308, method arity, properties) can read the class as its
     /// own file wrote it — see [`WorkspaceIndex::foreign_class_defs`].
     pub record: Arc<ClassDef>,
+    /// The `oo::objdefine` methods this record's document installs on the
+    /// class object, filed under its qualified name or a relative spelling.
+    /// The analyser keys them by receiver rather than by class, so
+    /// [`Self::record`] does not carry them; they are what
+    /// [`WorkspaceIndex::class_object_may_answer`] reads for the
+    /// single-document guard's per-object half.  A relative spelling may
+    /// name another object, which only makes a consumer abstain.
+    pub object_methods: Vec<String>,
 }
 
 impl WorkspaceClass {
@@ -1686,6 +1694,7 @@ impl DocumentRecords {
                     .constructs_named_instance(),
                 constructor_spans: class_def.constructors.iter().map(|c| c.name_span).collect(),
                 record: Arc::new(class_def.clone()),
+                object_methods: class_object_method_names(analysis, &class_def.qualified_name),
             });
         }
     }
@@ -2130,6 +2139,56 @@ impl IncrementalSettledTargets {
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .settled_documents
     }
+}
+
+/// The workspace classes whose own object may answer a manufacturer word, as
+/// [`WorkspaceIndex::classes_answering_manufacturers`] found them.
+#[derive(Debug, Default, Clone, PartialEq, Eq)]
+pub struct AnsweredManufacturers {
+    /// Each class's words a class-side or metaclass method answers.
+    by_word: HashMap<String, HashSet<String>>,
+    /// Classes with a class-side mixin or filter, which may answer any word.
+    any_word: HashSet<String>,
+}
+
+impl AnsweredManufacturers {
+    /// Whether `class_q`'s own object may answer `word`, so `[class_q word]`
+    /// makes no instance of it.
+    #[must_use]
+    pub fn contains(&self, class_q: &str, word: &str) -> bool {
+        self.any_word.contains(class_q)
+            || self
+                .by_word
+                .get(class_q)
+                .is_some_and(|words| words.contains(word))
+    }
+}
+
+/// Whether `class`'s record gives the class object a mixin (`self mixin M`)
+/// or a filter: either may take any `class word …` call before the family's
+/// manufacturer. Neither is read, as in the single-document
+/// [`tcl_compiler::analyser::AnalysisResult::class_object_may_answer`].
+fn class_side_intercepts(class: &WorkspaceClass) -> bool {
+    !class.record.class_filters.is_empty() || !class.record.class_object_relations.is_empty()
+}
+
+/// The sorted names of the `oo::objdefine` methods `analysis` files under
+/// `class_q` or one of its relative spellings, for
+/// [`WorkspaceClass::object_methods`].
+fn class_object_method_names(analysis: &AnalysisResult, class_q: &str) -> Vec<String> {
+    let spellings = std::iter::once(class_q).chain(
+        class_q
+            .match_indices("::")
+            .map(|(at, _)| &class_q[at + 2..]),
+    );
+    let mut names: Vec<String> = spellings
+        .filter_map(|key| analysis.object_methods.get(key))
+        .flatten()
+        .map(|record| record.def.name.clone())
+        .collect();
+    names.sort_unstable();
+    names.dedup();
+    names
 }
 
 /// The owner-resolved class edges [`WorkspaceIndex::class_edges`] builds once
@@ -5217,6 +5276,143 @@ impl WorkspaceIndex {
             .contains(qualified_name.trim_start_matches("::"))
     }
 
+    /// Whether a method on class `class_q`'s own object may answer `word`
+    /// before the family's manufacturer: a class-side method of that name
+    /// (an own `self method`, an inherited `classmethod`), an instance method
+    /// of a workspace metaclass, or any class-side mixin or filter, or any
+    /// mixin or filter in the metaclass's chain, which may answer every word.
+    #[must_use]
+    pub fn class_object_may_answer(&self, class_q: &str, word: &str) -> bool {
+        self.class_object_may_answer_over(&self.class_edges(), class_q, word)
+    }
+
+    /// [`Self::class_object_may_answer`] over edge maps the caller already
+    /// has, so a bulk query resolves the workspace's class edges once.
+    fn class_object_may_answer_over(&self, edges: &ClassEdges, class_q: &str, word: &str) -> bool {
+        let answers = |receiver: &str, side| {
+            !self
+                .dispatch_chain_over(edges, receiver, word, MethodAccess::Internal, side)
+                .is_empty()
+        };
+        let classes = self.classes_named(class_q);
+        classes.iter().any(|class| {
+            class_side_intercepts(class)
+                || class.object_methods.iter().any(|name| name == word)
+                || self.metaclass_intercepts(edges, class)
+        }) || answers(class_q, MemberSide::ClassObject)
+            || classes.iter().any(|class| {
+                self.classes_named(&class.metaclass)
+                    .iter()
+                    .any(|meta| answers(&meta.qualified_name, MemberSide::Instance))
+            })
+    }
+
+    /// Whether `class`'s metaclass, a superclass of it or a mixin in its
+    /// chain declares a mixin or filter, which may take any call on the
+    /// class object. Neither is read, as in the single-document
+    /// [`tcl_compiler::analyser::AnalysisResult::class_object_may_answer`].
+    fn metaclass_intercepts(&self, edges: &ClassEdges, class: &WorkspaceClass) -> bool {
+        if class.metaclass.is_empty() {
+            return false;
+        }
+        self.classes_named(&class.metaclass).iter().any(|meta| {
+            std::iter::once(meta.qualified_name.clone())
+                .chain(edges.linearise(&meta.qualified_name).0)
+                .any(|link| {
+                    self.classes_named(&link).iter().any(|record| {
+                        !record.record.mixins.is_empty() || !record.record.filters.is_empty()
+                    })
+                })
+        })
+    }
+
+    /// Every workspace class whose own object may answer a manufacturer word
+    /// ([`Self::class_object_may_answer`]).
+    ///
+    /// The class edges are resolved once for every class. One member fold
+    /// finds which classes declare each word, and only a class with a
+    /// metaclass, or whose linearisation reaches such a declarer, is asked
+    /// the full dispatch question. A class-side mixin or filter answers
+    /// every word, so it needs no fold, and so does one in a metaclass's
+    /// chain. When no class has one and none names a method like a
+    /// manufacturer, the query is those two passes.
+    #[must_use]
+    pub fn classes_answering_manufacturers(
+        &self,
+        is_manufacturer: impl Fn(&str) -> bool,
+    ) -> AnsweredManufacturers {
+        let mut out = AnsweredManufacturers::default();
+        let edges = std::cell::OnceCell::new();
+        for class in self.classes() {
+            if class_side_intercepts(class)
+                || (!class.metaclass.is_empty()
+                    && self.metaclass_intercepts(edges.get_or_init(|| self.class_edges()), class))
+            {
+                out.any_word.insert(class.qualified_name.clone());
+            }
+            for name in class
+                .object_methods
+                .iter()
+                .filter(|name| is_manufacturer(name))
+            {
+                out.by_word
+                    .entry(class.qualified_name.clone())
+                    .or_default()
+                    .insert(name.clone());
+            }
+        }
+        let retractions = self.retraction_index();
+        let mut declarers: HashMap<&str, HashSet<&str>> = HashMap::new();
+        for declaring in self.classes() {
+            for member in declaring
+                .methods
+                .iter()
+                .filter_map(|method| effective_member(&retractions, declaring, method))
+                .filter(|member| is_manufacturer(member.name))
+            {
+                declarers
+                    .entry(member.name)
+                    .or_default()
+                    .insert(declaring.qualified_name.as_str());
+            }
+        }
+        if declarers.is_empty() {
+            return out;
+        }
+        let edges = edges.get_or_init(|| self.class_edges());
+        let mut with_metaclass: HashMap<&str, bool> = HashMap::new();
+        for class in self.classes() {
+            *with_metaclass
+                .entry(class.qualified_name.as_str())
+                .or_default() |= !class.metaclass.is_empty();
+        }
+        for (class_q, has_metaclass) in with_metaclass {
+            if out.any_word.contains(class_q) {
+                continue;
+            }
+            let linearisation = edges.linearise(class_q).0;
+            for (word, owners) in &declarers {
+                let reaches = linearisation.iter().any(|c| owners.contains(c.as_str()));
+                if (has_metaclass || reaches)
+                    && self.class_object_may_answer_over(edges, class_q, word)
+                {
+                    out.by_word
+                        .entry(class_q.to_owned())
+                        .or_default()
+                        .insert((*word).to_owned());
+                }
+            }
+        }
+        out
+    }
+
+    /// The `::`-stripped names [`Self::workspace_command_exists`] answers for,
+    /// as one shared view a caller can hand to a worker thread.
+    #[must_use]
+    pub fn workspace_command_names(&self) -> Arc<HashSet<String>> {
+        self.defined_command_names(true)
+    }
+
     /// [`Self::workspace_command_exists`], but a proc, or an `interp alias` /
     /// `rename` / `namespace import` link, whose own declaration is nested
     /// inside another proc's or class's body (so it exists only
@@ -6693,6 +6889,89 @@ mod tests {
                 .is_empty(),
             "a receiver dispatching into another family must not join this one",
         );
+    }
+
+    /// #2596: the bulk query answers exactly what the per-class query does.
+    /// tclsh 8.6.18, 9.0.5 and 9.1.0: `Kid new` and `Made new` run the
+    /// override, `Mixed new` runs its class-side mixin's, `Filtered new` its
+    /// class-side filter and `Objed new` its `oo::objdefine` method; `Sub
+    /// new`, `Inst new`, `Plain new`, `M new` and `Odd new` construct.
+    #[test]
+    fn classes_answering_manufacturers_matches_the_per_class_query() {
+        let own = analyse(
+            "oo::class create ::Kid { self method new {} {} }\n\
+             oo::class create ::Sub { superclass ::Kid }\n",
+        );
+        let meta = analyse(
+            "oo::class create ::Meta { superclass oo::class; method new {} {} }\n\
+             ::Meta create ::Made {}\n",
+        );
+        let inst = analyse("oo::class create ::Inst { method new {} {} }\n");
+        let plain = analyse("oo::class create ::Plain {}\n");
+        let mixed = analyse(
+            "oo::class create ::M { method new {} {} }\n\
+             oo::class create ::Mixed { self mixin ::M }\n",
+        );
+        let filtered =
+            analyse("oo::class create ::Filtered { self { method swap args {}; filter swap } }\n");
+        let objed = analyse(
+            "oo::class create ::Objed {}\n\
+             oo::objdefine Objed method new {} {}\n\
+             oo::class create ::Odd {}\n\
+             oo::objdefine Odd method make {} {}\n",
+        );
+        let meta_mixed = analyse(
+            "oo::class create ::MM {}\n\
+             oo::class create ::MMeta { superclass oo::class; mixin ::MM }\n\
+             ::MMeta create ::MMade {}\n",
+        );
+        let meta_filtered = analyse(
+            "oo::class create ::FBase { superclass oo::class; method swap args {}; filter swap }\n\
+             oo::class create ::FMeta { superclass ::FBase }\n\
+             ::FMeta create ::FMade {}\n",
+        );
+        let index = WorkspaceIndex::from_documents([
+            ("file:///own.tcl", &own),
+            ("file:///meta.tcl", &meta),
+            ("file:///inst.tcl", &inst),
+            ("file:///plain.tcl", &plain),
+            ("file:///mixed.tcl", &mixed),
+            ("file:///filtered.tcl", &filtered),
+            ("file:///objed.tcl", &objed),
+            ("file:///meta-mixed.tcl", &meta_mixed),
+            ("file:///meta-filtered.tcl", &meta_filtered),
+        ]);
+        let answered = index.classes_answering_manufacturers(|word| word == "new");
+        for (class, answers) in [
+            ("::Kid", true),
+            ("::Sub", false),
+            ("::Meta", false),
+            ("::Made", true),
+            ("::Inst", false),
+            ("::Plain", false),
+            ("::M", false),
+            ("::Mixed", true),
+            ("::Filtered", true),
+            ("::Objed", true),
+            ("::Odd", false),
+            ("::MM", false),
+            ("::MMeta", false),
+            ("::MMade", true),
+            ("::FBase", false),
+            ("::FMeta", false),
+            ("::FMade", true),
+        ] {
+            assert_eq!(answered.contains(class, "new"), answers, "{class}");
+            assert_eq!(
+                answered.contains(class, "new"),
+                index.class_object_may_answer(class, "new"),
+                "{class}",
+            );
+        }
+        let alone = WorkspaceIndex::from_documents([("file:///meta-filtered.tcl", &meta_filtered)]);
+        let answered = alone.classes_answering_manufacturers(|word| word == "new");
+        assert!(answered.contains("::FMade", "new"));
+        assert!(alone.class_object_may_answer("::FMade", "new"));
     }
 
     #[test]
