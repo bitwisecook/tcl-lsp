@@ -101,12 +101,12 @@ pub(crate) fn wide_int(obj: *mut TclObj) -> Result<i64, TypedError> {
 
 /// The double a double read (`Tcl_GetDoubleFromObj`) takes from the number
 /// `obj` already holds, with no string read: a held double, or a held wide
-/// integer widened as the release widens it
-/// ([`tcl_syntax::number::wide_for_double_read`]).
+/// integer where the release widens it
+/// ([`tcl_syntax::number::double_read_widens_held_int`]).
 pub(crate) fn held_number_double(obj: *mut TclObj) -> Option<f64> {
     let type_ptr = obj::obj_type_ptr(obj);
     if type_ptr == &obj::TCL_INT_TYPE {
-        Some(tcl_syntax::number::wide_for_double_read(obj::wide_of(obj)) as f64)
+        tcl_syntax::number::double_read_widens_held_int().then(|| obj::wide_of(obj) as f64)
     } else if type_ptr == &obj::TCL_DOUBLE_TYPE {
         Some(obj::double_of(obj))
     } else {

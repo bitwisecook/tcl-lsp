@@ -253,10 +253,17 @@ fn binary_format(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     let mut held = |arg: usize, element: Option<usize>| {
         let obj = argv[3 + arg];
         let obj = match element {
-            None => obj,
-            Some(index) => crate::list::with_list_rep(obj, |elems| elems.get(index).copied())??,
+            None => Some(obj),
+            Some(index) => {
+                crate::list::with_list_rep(obj, |elems| elems.get(index).copied()).flatten()
+            }
         };
-        crate::typed_value::held_number_double(obj)
+        obj.map_or_else(tcl_cmd_core::binary::Held::default, |obj| {
+            tcl_cmd_core::binary::Held {
+                double: crate::typed_value::held_number_double(obj),
+                wide: (obj::obj_type_ptr(obj) == &obj::TCL_INT_TYPE).then(|| obj::wide_of(obj)),
+            }
+        })
     };
     match tcl_cmd_core::binary::format_with(&fmt, &refs, &mut held) {
         Ok(out) => {

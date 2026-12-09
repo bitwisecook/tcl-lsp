@@ -243,66 +243,69 @@ fn int64_min_is_spelled_as_each_release_spells_it() {
     }
 }
 
-/// The witness for #2485's double reads and sorts: a held `INT64_MIN` read as
-/// a double and as a sort key.
+/// The witness for #2485's double reads, binary fields and sorts: a computed
+/// `INT64_MIN` (spelled `-8` on 8.4 and 8.5) and a literal one an integer
+/// read has cached (spelled in full everywhere).
 const WIDE_MIN_READS_SCRIPT: &str = r"proc wmin {} {set n -9223372036854775807; incr n -1; return $n}
+proc lmin {} {set n -9223372036854775808; lsort -integer [list $n]; return $n}
+proc hex {b} {binary scan $b H* h; return $h}
 set out {}
-lappend out [format %.0f [wmin]]
-binary scan [binary format d [wmin]] d back
-lappend out [format %.0f $back]
-binary scan [binary format d1 [list [wmin]]] d back
-lappend out [format %.0f $back]
-lappend out [lsort -integer [list [wmin] -9]]
-lappend out [lsort -integer -decreasing -unique [list -9 [wmin] -8]]
-lappend out [lsort -real [list [wmin] -9]]
-lappend out [lsort -real -unique [list -8 [wmin]]]
+foreach p {wmin lmin} {
+    lappend out [list $p [format %.0f [$p]] [hex [binary format d [$p]]] [hex [binary format d1 [list [$p]]]]]
+    lappend out [list $p [hex [binary format w [$p]]] [hex [binary format W1 [list [$p]]]] [hex [binary format i [$p]]] [hex [binary format c1 [list [$p]]]]]
+    lappend out [list $p [lsort -integer [list [$p] -9]] [lsort -integer -decreasing -unique [list -9 [$p] -8]]]
+    lappend out [list $p [lsort -real [list [$p] -9]] [lsort -real -unique [list -8 [$p]]]]
+}
 lappend out [lsort -real {0x10 1}]
 lappend out [lsort -integer {1 3000000000 -5}]
 puts [join $out \n]
 ";
 
-/// A double read of a held `INT64_MIN` parses its `-8` spelling on 8.4 and
-/// widens the held integer from 8.5; an integer sort key is the held integer
-/// on every release (#2485). Measured on tclsh 8.4.20, 8.5.19, 8.6.18, 9.0.5
-/// and 9.1.0.
+/// A double read of a held integer parses its spelling on 8.4 and widens the
+/// held integer from 8.5; an integer read (a `binary format` integer field, an
+/// `lsort -integer` key) takes the held integer on every release (#2485).
+/// Measured on tclsh 8.4.20, 8.5.19, 8.6.18, 9.0.5 and 9.1.0.
 #[test]
 fn int64_min_reads_as_each_release_reads_it() {
     for (releases, expected) in [
         (
             &["8.4"][..],
-            r"-8
--8
--8
--8 -9
--8 -9 -8
--9 -8
--8
+            r"wmin -8 00000000000020c0 00000000000020c0
+wmin 0000000000000080 8000000000000000 00000000 00
+wmin {-8 -9} {-8 -9 -8}
+wmin {-9 -8} -8
+lmin -9223372036854775808 000000000000e0c3 000000000000e0c3
+lmin 0000000000000080 8000000000000000 00000000 00
+lmin {-9223372036854775808 -9} {-8 -9 -9223372036854775808}
+lmin {-9223372036854775808 -9} {-9223372036854775808 -8}
 1 0x10
 -5 1 3000000000
 ",
         ),
         (
             &["8.5"][..],
-            r"-9223372036854775808
--9223372036854775808
--9223372036854775808
--8 -9
--8 -9 -8
--8 -9
--8 -8
+            r"wmin -9223372036854775808 000000000000e0c3 000000000000e0c3
+wmin 0000000000000080 8000000000000000 00000000 00
+wmin {-8 -9} {-8 -9 -8}
+wmin {-8 -9} {-8 -8}
+lmin -9223372036854775808 000000000000e0c3 000000000000e0c3
+lmin 0000000000000080 8000000000000000 00000000 00
+lmin {-9223372036854775808 -9} {-8 -9 -9223372036854775808}
+lmin {-9223372036854775808 -9} {-9223372036854775808 -8}
 1 0x10
 -5 1 3000000000
 ",
         ),
         (
             &["8.6", "9.0", "9.1"][..],
-            r"-9223372036854775808
--9223372036854775808
--9223372036854775808
--9223372036854775808 -9
--8 -9 -9223372036854775808
--9223372036854775808 -9
--9223372036854775808 -8
+            r"wmin -9223372036854775808 000000000000e0c3 000000000000e0c3
+wmin 0000000000000080 8000000000000000 00000000 00
+wmin {-9223372036854775808 -9} {-8 -9 -9223372036854775808}
+wmin {-9223372036854775808 -9} {-9223372036854775808 -8}
+lmin -9223372036854775808 000000000000e0c3 000000000000e0c3
+lmin 0000000000000080 8000000000000000 00000000 00
+lmin {-9223372036854775808 -9} {-8 -9 -9223372036854775808}
+lmin {-9223372036854775808 -9} {-9223372036854775808 -8}
 1 0x10
 -5 1 3000000000
 ",

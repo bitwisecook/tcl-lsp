@@ -243,19 +243,13 @@ pub fn print_wide(i: i64) -> String {
     }
 }
 
-/// The integer a double read (`Tcl_GetDoubleFromObj`) widens from a held
-/// wide integer under the runtime's release: the integer itself, except a
-/// garbled `INT64_MIN` ([`print_wide`]) where the release reads the spelling
-/// ([`tcl_dialect::TclVersion::double_reads_int_spelling`]).
+/// Whether a double read (`Tcl_GetDoubleFromObj`) under the runtime's
+/// release widens a held integer. 8.4 parses the object's spelling instead
+/// ([`tcl_dialect::TclVersion::double_reads_int_spelling`]): `-8` for a
+/// computed `INT64_MIN` ([`print_wide`]), a literal's own digits otherwise.
 #[must_use]
-pub fn wide_for_double_read(i: i64) -> i64 {
-    let reads_spelling =
-        ambient::release().is_some_and(|r| r.garbles_wide_min() && r.double_reads_int_spelling());
-    if i == i64::MIN && reads_spelling {
-        -8
-    } else {
-        i
-    }
+pub fn double_read_widens_held_int() -> bool {
+    !ambient::release().is_some_and(tcl_dialect::TclVersion::double_reads_int_spelling)
 }
 
 /// What a double's printed digits read back as once C has converted the
@@ -1787,9 +1781,9 @@ mod tests {
 mod dialect_tests {
     use super::{
         DoubleReadBack, Number, NumberSyntax, Numbers, ParseFlags, double_read_back,
-        is_expr_number, is_out_of_range_double, parse, parse_whole_with, print_wide,
-        refused_range_double, runtime_syntax, set_runtime_release, set_runtime_syntax,
-        wide_for_double_read,
+        double_read_widens_held_int, is_expr_number, is_out_of_range_double, parse,
+        parse_whole_with, print_wide, refused_range_double, runtime_syntax, set_runtime_release,
+        set_runtime_syntax,
     };
     use tcl_dialect::TclVersion;
 
@@ -2058,23 +2052,21 @@ mod dialect_tests {
         set_runtime_syntax(NumberSyntax::Tcl90);
     }
 
-    /// 8.4's double read of a held `INT64_MIN` parses its `-8` spelling; 8.5
-    /// widens the held integer though it prints `-8` too (#2485).
+    /// 8.4's double read parses a held integer's spelling; 8.5 widens the
+    /// held integer (#2485).
     #[test]
-    fn wide_for_double_read_takes_the_spelling_only_on_8_4() {
+    fn only_8_4_double_reads_parse_a_held_integer() {
         set_runtime_syntax(NumberSyntax::Tcl85);
-        assert_eq!(wide_for_double_read(i64::MIN), i64::MIN);
-        for (release, min) in [
-            (TclVersion::V8_4, -8),
-            (TclVersion::V8_5, i64::MIN),
-            (TclVersion::V8_6, i64::MIN),
-            (TclVersion::V9_0, i64::MIN),
-            (TclVersion::V9_1, i64::MIN),
+        assert!(double_read_widens_held_int());
+        for (release, widens) in [
+            (TclVersion::V8_4, false),
+            (TclVersion::V8_5, true),
+            (TclVersion::V8_6, true),
+            (TclVersion::V9_0, true),
+            (TclVersion::V9_1, true),
         ] {
             set_runtime_release(release);
-            assert_eq!(wide_for_double_read(i64::MIN), min, "{release:?}");
-            assert_eq!(wide_for_double_read(i64::MIN + 1), i64::MIN + 1);
-            assert_eq!(wide_for_double_read(i64::MAX), i64::MAX);
+            assert_eq!(double_read_widens_held_int(), widens, "{release:?}");
         }
         set_runtime_syntax(NumberSyntax::Tcl90);
     }

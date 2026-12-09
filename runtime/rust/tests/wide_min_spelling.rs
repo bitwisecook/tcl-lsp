@@ -118,60 +118,62 @@ fn int64_min_is_spelled_as_each_release_spells_it() {
 }
 
 const READS_SCRIPT: &str = r"proc wmin {} {set n -9223372036854775807; incr n -1; return $n}
+proc lmin {} {set n -9223372036854775808; lsort -integer [list $n]; return $n}
+proc hex {b} {binary scan $b H* h; return $h}
 set out {}
-lappend out [format %.0f [wmin]]
-binary scan [binary format d [wmin]] d back
-lappend out [format %.0f $back]
-binary scan [binary format d1 [list [wmin]]] d back
-lappend out [format %.0f $back]
-lappend out [lsort -integer [list [wmin] -9]]
-lappend out [lsort -integer -decreasing -unique [list -9 [wmin] -8]]
-lappend out [lsort -real [list [wmin] -9]]
-lappend out [lsort -real -unique [list -8 [wmin]]]
+foreach p {wmin lmin} {
+    lappend out [list $p [format %.0f [$p]] [hex [binary format d [$p]]] [hex [binary format d1 [list [$p]]]]]
+    lappend out [list $p [hex [binary format w [$p]]] [hex [binary format W1 [list [$p]]]] [hex [binary format i [$p]]] [hex [binary format c1 [list [$p]]]]]
+    lappend out [list $p [lsort -integer [list [$p] -9]] [lsort -integer -decreasing -unique [list -9 [$p] -8]]]
+    lappend out [list $p [lsort -real [list [$p] -9]] [lsort -real -unique [list -8 [$p]]]]
+}
 lappend out [lsort -real {0x10 1}]
 lappend out [lsort -integer {1 3000000000 -5}]
 join $out \n
 ";
 
-/// A double read of a held `INT64_MIN` parses its `-8` spelling on 8.4 and
-/// widens the held integer from 8.5; an integer sort key is the held integer
-/// on every release.
+/// A double read of a held integer parses its spelling on 8.4 and widens the
+/// held integer from 8.5; an integer read (a `binary format` integer field, an
+/// `lsort -integer` key) takes the held integer on every release.
 #[test]
 fn int64_min_reads_as_each_release_reads_it() {
     for (releases, expected) in [
         (
             &[TclVersion::V8_4][..],
-            r"-8
--8
--8
--8 -9
--8 -9 -8
--9 -8
--8
+            r"wmin -8 00000000000020c0 00000000000020c0
+wmin 0000000000000080 8000000000000000 00000000 00
+wmin {-8 -9} {-8 -9 -8}
+wmin {-9 -8} -8
+lmin -9223372036854775808 000000000000e0c3 000000000000e0c3
+lmin 0000000000000080 8000000000000000 00000000 00
+lmin {-9223372036854775808 -9} {-8 -9 -9223372036854775808}
+lmin {-9223372036854775808 -9} {-9223372036854775808 -8}
 1 0x10
 -5 1 3000000000",
         ),
         (
             &[TclVersion::V8_5][..],
-            r"-9223372036854775808
--9223372036854775808
--9223372036854775808
--8 -9
--8 -9 -8
--8 -9
--8 -8
+            r"wmin -9223372036854775808 000000000000e0c3 000000000000e0c3
+wmin 0000000000000080 8000000000000000 00000000 00
+wmin {-8 -9} {-8 -9 -8}
+wmin {-8 -9} {-8 -8}
+lmin -9223372036854775808 000000000000e0c3 000000000000e0c3
+lmin 0000000000000080 8000000000000000 00000000 00
+lmin {-9223372036854775808 -9} {-8 -9 -9223372036854775808}
+lmin {-9223372036854775808 -9} {-9223372036854775808 -8}
 1 0x10
 -5 1 3000000000",
         ),
         (
             &[TclVersion::V8_6, TclVersion::V9_0, TclVersion::V9_1][..],
-            r"-9223372036854775808
--9223372036854775808
--9223372036854775808
--9223372036854775808 -9
--8 -9 -9223372036854775808
--9223372036854775808 -9
--9223372036854775808 -8
+            r"wmin -9223372036854775808 000000000000e0c3 000000000000e0c3
+wmin 0000000000000080 8000000000000000 00000000 00
+wmin {-9223372036854775808 -9} {-8 -9 -9223372036854775808}
+wmin {-9223372036854775808 -9} {-9223372036854775808 -8}
+lmin -9223372036854775808 000000000000e0c3 000000000000e0c3
+lmin 0000000000000080 8000000000000000 00000000 00
+lmin {-9223372036854775808 -9} {-8 -9 -9223372036854775808}
+lmin {-9223372036854775808 -9} {-9223372036854775808 -8}
 1 0x10
 -5 1 3000000000",
         ),

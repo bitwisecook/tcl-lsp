@@ -295,11 +295,11 @@ impl Value {
 
     /// The double a double read takes from the number this value already
     /// holds, with no string read: a held double, or a held wide integer
-    /// widened as [`Self::as_double`] widens it.
+    /// where the release widens it ([`number::double_read_widens_held_int`]).
     pub(crate) fn held_number_double(&self) -> Option<f64> {
         match &*self.0.intrep.borrow() {
             IntRep::Double(f) => Some(*f),
-            IntRep::Int(n) => Some(number::wide_for_double_read(*n) as f64),
+            IntRep::Int(n) if number::double_read_widens_held_int() => Some(*n as f64),
             _ => None,
         }
     }
@@ -434,10 +434,14 @@ impl Value {
     /// The value as a double (`Tcl_GetDoubleFromObj`).
     pub fn as_double(&self) -> Result<f64, TclError> {
         match &*self.0.intrep.borrow() {
-            IntRep::Int(n) => return Ok(number::wide_for_double_read(*n) as f64),
+            IntRep::Int(n) if number::double_read_widens_held_int() => return Ok(*n as f64),
             IntRep::Double(f) => return Ok(*f),
             IntRep::Bool(b) => return Ok(f64::from(i32::from(*b))),
-            IntRep::Str | IntRep::List(_) | IntRep::ParsedList(_) | IntRep::Dict(_) => {}
+            IntRep::Int(_)
+            | IntRep::Str
+            | IntRep::List(_)
+            | IntRep::ParsedList(_)
+            | IntRep::Dict(_) => {}
         }
         let s = self.to_str();
         if let Some(value) = number::refused_range_double(&s, number::runtime_syntax()) {

@@ -702,12 +702,14 @@ impl TclVersion {
     }
 
     /// Whether a double read (`Tcl_GetDoubleFromObj`) of a held integer parses
-    /// its string rep, so a held `INT64_MIN` reads as the `-8` it is spelled
-    /// ([`Self::garbles_wide_min`]): 8.4's `SetDoubleFromAny` takes the
-    /// string, 8.5 widens the held integer. Measured on a computed `INT64_MIN`:
+    /// its string rep: 8.4's `SetDoubleFromAny` `strtod`s the spelling, 8.5
+    /// widens the held integer. So a computed `INT64_MIN` reads as the `-8`
+    /// it is spelled ([`Self::garbles_wide_min`]) while a literal one an
+    /// integer read has cached keeps its digits. Measured on tclsh 8.4.20:
     /// `format %.0f` and `binary format d` give `-8`, and `lsort -real [list
-    /// $n -9]` gives `-9 -8`, on tclsh 8.4.20; the digits and `-8 -9` on
-    /// 8.5.19.
+    /// $n -9]` gives `-9 -8`, for a computed `$n`, and the digits for a
+    /// literal after `lsort -integer [list $n]`; 8.5.19 gives the digits
+    /// and `-8 -9` for both.
     #[must_use]
     pub const fn double_reads_int_spelling(self) -> bool {
         matches!(self, Self::V8_4)
