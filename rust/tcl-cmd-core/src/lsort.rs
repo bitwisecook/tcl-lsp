@@ -37,6 +37,8 @@
 //!
 //! Semantics follow tclsh 9.0.
 
+use std::cmp::Ordering;
+
 use tcl_dialect::TclVersion;
 use tcl_syntax::list::split_list;
 use tcl_syntax::value::{ValueError, ValueOps};
@@ -45,22 +47,35 @@ use crate::index;
 use crate::prefix::OptionTable;
 use crate::sort::{self, SortMode};
 
-// C's `switches[]` in `Tcl_LsortObjCmd` (`tclCmdIL.c`), resolved with
-// abbreviations allowed (flags 0), so `lsort -uniq …`/`lsort -decr …` work
-// like tclsh and a shared prefix (`-d`, `-in`, the empty word) is an
-// ambiguous option.
-const OPT_ASCII: usize = 0;
-const OPT_COMMAND: usize = 1;
-const OPT_DECREASING: usize = 2;
-const OPT_DICTIONARY: usize = 3;
-const OPT_INCREASING: usize = 4;
-const OPT_INDEX: usize = 5;
-const OPT_INDICES: usize = 6;
-const OPT_INTEGER: usize = 7;
-const OPT_NOCASE: usize = 8;
-const OPT_REAL: usize = 9;
-const OPT_STRIDE: usize = 10;
-const OPT_UNIQUE: usize = 11;
+// C's `switches[]` in `Tcl_LsortObjCmd` (`tclCmdIL.c`) for each release,
+// resolved with abbreviations allowed (flags 0), so `lsort -uniq …`/`lsort
+// -decr …` work like tclsh and a shared prefix (`-d`, `-in`, the empty word)
+// is an ambiguous option. `-indices` and `-nocase` arrive in 8.5, `-stride`
+// in 8.6.
+const OPT_NAMES_8_4: [&str; 9] = [
+    "-ascii",
+    "-command",
+    "-decreasing",
+    "-dictionary",
+    "-increasing",
+    "-index",
+    "-integer",
+    "-real",
+    "-unique",
+];
+const OPT_NAMES_8_5: [&str; 11] = [
+    "-ascii",
+    "-command",
+    "-decreasing",
+    "-dictionary",
+    "-increasing",
+    "-index",
+    "-indices",
+    "-integer",
+    "-nocase",
+    "-real",
+    "-unique",
+];
 const OPT_NAMES: [&str; 12] = [
     "-ascii",
     "-command",
@@ -75,7 +90,26 @@ const OPT_NAMES: [&str; 12] = [
     "-stride",
     "-unique",
 ];
+const OPTIONS_8_4: OptionTable<'static> = OptionTable::abbreviating("option", &OPT_NAMES_8_4);
+const OPTIONS_8_5: OptionTable<'static> = OptionTable::abbreviating("option", &OPT_NAMES_8_5);
 const OPTIONS: OptionTable<'static> = OptionTable::abbreviating("option", &OPT_NAMES);
+
+/// The option names `lsort` accepts under `release`, in C's table order.
+#[must_use]
+pub fn option_names(release: TclVersion) -> &'static [&'static str] {
+    options(release).names()
+}
+
+/// The `lsort` option table for `release`.
+fn options(release: TclVersion) -> &'static OptionTable<'static> {
+    if release < TclVersion::V8_5 {
+        &OPTIONS_8_4
+    } else if release < TclVersion::V8_6 {
+        &OPTIONS_8_5
+    } else {
+        &OPTIONS
+    }
+}
 
 /// An `lsort` failure: the message, and the `-errorcode` C sets where this
 /// core knows it.
@@ -179,19 +213,20 @@ pub fn prepare<O: ValueOps>(
     let mut cmd_prefix: Option<O::Value> = None;
 
     let last = args.len() - 1; // the list
+    let table = options(release);
     let mut i = 0;
     while i < last {
         let opt = ops.as_bytes(&args[i]);
-        match OPTIONS.index_of(&opt).map_err(LsortError::msg)? {
-            OPT_ASCII => mode = SortMode::Ascii,
-            OPT_DICTIONARY => mode = SortMode::Dictionary,
-            OPT_INTEGER => mode = SortMode::Integer,
-            OPT_REAL => mode = SortMode::Real,
-            OPT_NOCASE => nocase = true,
-            OPT_INCREASING => increasing = true,
-            OPT_DECREASING => increasing = false,
-            OPT_INDICES => indices_out = true,
-            OPT_INDEX => {
+        match table.names()[table.index_of(&opt).map_err(LsortError::msg)?] {
+            "-ascii" => mode = SortMode::Ascii,
+            "-dictionary" => mode = SortMode::Dictionary,
+            "-integer" => mode = SortMode::Integer,
+            "-real" => mode = SortMode::Real,
+            "-nocase" => nocase = true,
+            "-increasing" => increasing = true,
+            "-decreasing" => increasing = false,
+            "-indices" => indices_out = true,
+            "-index" => {
                 if i + 1 >= last {
                     return Err(needs_value(b"-index", b"list index"));
                 }
@@ -199,7 +234,7 @@ pub fn prepare<O: ValueOps>(
                 index::check_index_path(&index_path)?;
                 i += 1;
             }
-            OPT_STRIDE => {
+            "-stride" => {
                 if i + 1 >= last {
                     return Err(needs_value(b"-stride", b"stride length"));
                 }
@@ -214,7 +249,7 @@ pub fn prepare<O: ValueOps>(
                 }
                 i += 1;
             }
-            OPT_COMMAND => {
+            "-command" => {
                 if i + 1 >= last {
                     return Err(needs_value(b"-command", b"comparison command"));
                 }
@@ -222,7 +257,7 @@ pub fn prepare<O: ValueOps>(
                 cmd_prefix = Some(args[i + 1].clone());
                 i += 1;
             }
-            OPT_UNIQUE => unique = true,
+            "-unique" => unique = true,
             _ => unreachable!("the option table is closed"),
         }
         i += 1;
@@ -282,46 +317,47 @@ pub fn prepare<O: ValueOps>(
         }));
     }
 
-    // Non-command: extract the key *bytes*, validate, sort, unique, build.
-    let mut items: Vec<(usize, Vec<u8>)> = Vec::with_capacity(logical);
+    // Non-command: extract the keys, read each as its mode's type, sort,
+    // unique, build. A numeric key sorts by its typed read, which widens a
+    // held integer rather than reading its spelling (8.4 and 8.5 spell a
+    // held `INT64_MIN` `-8`).
+    let mut keys: Vec<(usize, O::Value)> = Vec::with_capacity(logical);
+    let mut ints: Vec<i64> = Vec::new();
     for l in 0..logical {
         let base = l * group;
         let key = index::drill(ops, &elems[base + group_offset], key_path, release)?;
         // An `-integer` key is a wide read: a beyond-wide one is C's overflow.
         if mode == SortMode::Integer {
-            ops.as_int(&key)?;
+            ints.push(ops.as_int(&key)?);
         }
-        items.push((base, ops.as_bytes(&key).to_vec()));
+        keys.push((base, key));
     }
-    // Validate real keys up front (Tcl errors on the first non-number); the
-    // integer ones were read as they were extracted.
-    if mode == SortMode::Real
-        && let Some((_, k)) = items.iter().find(|(_, k)| sort::parse_real(k).is_none())
-    {
-        return Err(not_real(k));
-    }
-    items.sort_by(|a, b| {
-        let ord = sort::key_compare(mode, nocase, &a.1, &b.1);
-        if increasing { ord } else { ord.reverse() }
-    });
-    if unique {
-        // Keep the *last* of each equal run (C's `MergeLists` keeps the right
-        // element), so two inputs that compare equal but render differently
-        // yield the later one — `lsort -nocase -unique {A a}` → `a`,
-        // `lsort -integer -unique {01 1}` → `1`. `Vec::dedup_by` keeps the
-        // first, which is the wrong end.
-        let mut deduped: Vec<(usize, Vec<u8>)> = Vec::with_capacity(items.len());
-        for it in items.drain(..) {
-            if let Some(prev) = deduped.last()
-                && sort::key_compare(mode, nocase, &prev.1, &it.1).is_eq()
-            {
-                deduped.pop();
+    let bases = match mode {
+        SortMode::Integer => {
+            let items = keys.iter().map(|(base, _)| *base).zip(ints).collect();
+            sorted_bases(items, increasing, unique, i64::cmp)
+        }
+        SortMode::Real => {
+            // Validated up front (Tcl errors on the first non-number), after
+            // every key is extracted.
+            let mut items = Vec::with_capacity(keys.len());
+            for (base, key) in &keys {
+                items.push((*base, real_key(ops, key)?));
             }
-            deduped.push(it);
+            sorted_bases(items, increasing, unique, |a: &f64, b: &f64| {
+                a.partial_cmp(b).unwrap_or(Ordering::Equal)
+            })
         }
-        items = deduped;
-    }
-    let bases: Vec<usize> = items.iter().map(|(b, _)| *b).collect();
+        SortMode::Ascii | SortMode::Dictionary => {
+            let items = keys
+                .iter()
+                .map(|(base, key)| (*base, ops.as_bytes(key).to_vec()))
+                .collect();
+            sorted_bases(items, increasing, unique, |a: &Vec<u8>, b: &Vec<u8>| {
+                sort::key_compare(mode, nocase, a, b)
+            })
+        }
+    };
     Ok(Lsort::Done(build_result(
         ops,
         &bases,
@@ -329,6 +365,51 @@ pub fn prepare<O: ValueOps>(
         group,
         indices_out,
     )))
+}
+
+/// A `-real` key's double: its typed read (`Tcl_GetDoubleFromObj`), whose
+/// range refusal stands (8.4 refuses the spelling `1e-320`, not the double a
+/// computation holds). A spelling the read refuses otherwise sorts as the
+/// float it parses as, or is the not-a-number error.
+fn real_key<O: ValueOps>(ops: &mut O, key: &O::Value) -> Result<f64, LsortError> {
+    match ops.as_double(key) {
+        Ok(f) => Ok(f),
+        Err(error @ ValueError::FloatRange(..)) => Err(error.into()),
+        Err(_) => {
+            let spelling = ops.as_bytes(key);
+            sort::parse_real(&spelling).ok_or_else(|| not_real(&spelling))
+        }
+    }
+}
+
+/// Sort `items` by `cmp` (stable), then `-unique` keeping the *last* of each
+/// equal run (C's `MergeLists` keeps the right element), so two inputs that
+/// compare equal but render differently yield the later one — `lsort -nocase
+/// -unique {A a}` → `a`, `lsort -integer -unique {01 1}` → `1`. Returns each
+/// survivor's base index.
+fn sorted_bases<K>(
+    mut items: Vec<(usize, K)>,
+    increasing: bool,
+    unique: bool,
+    cmp: impl Fn(&K, &K) -> Ordering,
+) -> Vec<usize> {
+    items.sort_by(|a, b| {
+        let ord = cmp(&a.1, &b.1);
+        if increasing { ord } else { ord.reverse() }
+    });
+    if !unique {
+        return items.into_iter().map(|(base, _)| base).collect();
+    }
+    let mut deduped: Vec<(usize, K)> = Vec::with_capacity(items.len());
+    for it in items {
+        if let Some(prev) = deduped.last()
+            && cmp(&prev.1, &it.1).is_eq()
+        {
+            deduped.pop();
+        }
+        deduped.push(it);
+    }
+    deduped.into_iter().map(|(base, _)| base).collect()
 }
 
 /// Run the `-command` stable merge sort over `cmp` (which returns the comparison

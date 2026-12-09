@@ -600,12 +600,104 @@ pub struct EffectiveRegistrySemantics {
     commands: FxHashMap<&'static str, EffectiveCommandSemantics>,
     binding_names: BTreeSet<String>,
     unresolved_command_handlers: BTreeSet<String>,
+    /// The namespaces and ensemble implementation namespaces a fresh
+    /// interpreter holds, seeded together so the two agree.
+    topology: NamespaceTopology,
+    binding_fingerprint: u64,
+}
+
+/// The registry-derived namespace topology of a fresh interpreter: which
+/// namespaces exist before a script runs, and which of them hold the
+/// commands an ensemble dispatches to. One seed builds both, so every
+/// implementation namespace a builtin ensemble reads from (`::tcl::string`,
+/// `::tcl::binary::encode`) is also a namespace that exists.
+#[derive(Debug, Default)]
+struct NamespaceTopology {
     /// Canonical namespaces a fresh interpreter already holds, because a
-    /// builtin it ships lives there (`::tcl::mathfunc` from 8.5), with their
+    /// builtin it ships lives there (`::tcl::mathfunc` from 8.5) or a core
+    /// ensemble keeps its implementation there (`::tcl::string`), with their
     /// ancestors. A package's commands, an autoloaded library procedure, or a
     /// name the registry knows only for analysis (`regex::quote`) do not count.
     interpreter_namespaces: BTreeSet<String>,
-    binding_fingerprint: u64,
+    /// Canonical implementation namespace to the ensemble whose subcommands
+    /// are its commands (`::tcl::dict` to `::dict`, `::tcl::binary::encode`
+    /// to `::binary`'s `encode`).
+    ensembles_by_implementation: FxHashMap<String, EnsembleImplementation>,
+}
+
+/// The ensemble an implementation namespace backs.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct EnsembleImplementation {
+    /// The canonical top-level ensemble command (`::binary`).
+    ensemble: String,
+    /// For a nested ensemble, the top-level subcommand it implements
+    /// (`encode`); `None` when the namespace's commands are the top-level
+    /// subcommands themselves.
+    nested: Option<&'static str>,
+}
+
+impl NamespaceTopology {
+    /// Record that `namespace` exists in a fresh interpreter, with every
+    /// ancestor but `::`.
+    fn add_namespace(&mut self, namespace: &str) {
+        let mut holder = namespace;
+        while !holder.is_empty()
+            && holder != "::"
+            && self.interpreter_namespaces.insert(holder.to_owned())
+        {
+            holder = tcl_syntax::naming::key_holder_and_tail(holder).0;
+        }
+    }
+
+    /// Record that `namespace`'s commands implement `ensemble` (or its
+    /// `nested` subcommand). An earlier, spec-declared mapping wins.
+    fn add_implementation(
+        &mut self,
+        namespace: String,
+        ensemble: String,
+        nested: Option<&'static str>,
+    ) {
+        self.ensembles_by_implementation
+            .entry(namespace)
+            .or_insert(EnsembleImplementation { ensemble, nested });
+    }
+
+    /// Seed Tcl's core ensembles, whether or not the registry carries their
+    /// implementation spellings as commands of their own: each maps its
+    /// subcommands to the commands of those names in `::tcl::<ensemble>`
+    /// (`proc ::tcl::string::length` changes what `string length` runs),
+    /// and a nested one to its own namespace (`::tcl::binary::encode`).
+    /// Each namespace exists from its own release, even where the public
+    /// command is not yet an ensemble (`::tcl::clock` on 8.5).
+    fn seed_core_ensembles(
+        &mut self,
+        commands: &FxHashMap<&'static str, EffectiveCommandSemantics>,
+        query: Option<&SurfaceQuery<'_>>,
+    ) {
+        use crate::private_tcl_namespaces::{NESTED_CORE_ENSEMBLES, PRIVATE_TCL_NAMESPACES};
+        for private in PRIVATE_TCL_NAMESPACES {
+            if !commands.contains_key(private.namespace) {
+                continue;
+            }
+            let namespace = format!("::tcl::{}", private.namespace);
+            if surface_admits(private.namespace_surface, query) {
+                self.add_namespace(&namespace);
+            }
+            if surface_admits(private.ensemble_surface, query) {
+                self.add_implementation(namespace, format!("::{}", private.namespace), None);
+            }
+        }
+        for nested in NESTED_CORE_ENSEMBLES {
+            if commands.contains_key(nested.ensemble) && surface_admits(nested.surface, query) {
+                self.add_namespace(nested.namespace);
+                self.add_implementation(
+                    nested.namespace.to_owned(),
+                    format!("::{}", nested.ensemble),
+                    Some(nested.subcommand),
+                );
+            }
+        }
+    }
 }
 
 impl EffectiveRegistrySemantics {
@@ -629,7 +721,7 @@ impl EffectiveRegistrySemantics {
     /// something creates `::ip`.
     #[must_use]
     pub const fn interpreter_namespaces(&self) -> &BTreeSet<String> {
-        &self.interpreter_namespaces
+        &self.topology.interpreter_namespaces
     }
 
     /// Stable fingerprint of the command-binding domain.
@@ -2861,8 +2953,7 @@ impl CommandRegistry {
             let mut commands = FxHashMap::default();
             let mut binding_names = BTreeSet::new();
             let mut unresolved_command_handlers = BTreeSet::new();
-            let mut interpreter_namespaces = BTreeSet::new();
-
+            let mut topology = NamespaceTopology::default();
             for (&name, specs) in &self.by_name {
                 let canonical = tcl_syntax::naming::normalise_qualified_name(name);
                 binding_names.insert(canonical.clone());
@@ -2879,20 +2970,25 @@ impl CommandRegistry {
                 let Some(spec) = selected else {
                     continue;
                 };
-                if matches!(
+                let shipped = matches!(
                     spec.runtime_backing,
                     crate::runtime_backing::RuntimeBacking::ShippedBuiltin { .. }
                 ) && spec
                     .owning_package()
-                    .is_none_or(|package| self.is_ambient_package(package))
-                {
-                    let canonical = tcl_syntax::naming::normalise_qualified_name(name);
-                    let mut holder = tcl_syntax::naming::key_holder_and_tail(&canonical).0;
-                    while !holder.is_empty()
-                        && holder != "::"
-                        && interpreter_namespaces.insert(holder.to_owned())
-                    {
-                        holder = tcl_syntax::naming::key_holder_and_tail(holder).0;
+                    .is_none_or(|package| self.is_ambient_package(package));
+                let canonical = tcl_syntax::naming::normalise_qualified_name(name);
+                if shipped {
+                    topology.add_namespace(tcl_syntax::naming::key_holder_and_tail(&canonical).0);
+                }
+                if let Some(namespace) = spec.implementation_namespace {
+                    let namespace = tcl_syntax::naming::normalise_qualified_name(namespace);
+                    // The implementation commands carry the namespace too;
+                    // only a command outside it is the ensemble.
+                    if tcl_syntax::naming::key_holder_and_tail(&canonical).0 != namespace {
+                        if shipped {
+                            topology.add_namespace(&namespace);
+                        }
+                        topology.add_implementation(namespace, canonical, None);
                     }
                 }
                 commands.insert(
@@ -2904,6 +3000,8 @@ impl CommandRegistry {
                 );
             }
 
+            topology.seed_core_ensembles(&commands, query.as_ref());
+
             let mut hasher = std::collections::hash_map::DefaultHasher::new();
             binding_names.hash(&mut hasher);
             unresolved_command_handlers.hash(&mut hasher);
@@ -2911,10 +3009,46 @@ impl CommandRegistry {
                 commands,
                 binding_names,
                 unresolved_command_handlers,
-                interpreter_namespaces,
+                topology,
                 binding_fingerprint: hasher.finish(),
             })
         }))
+    }
+
+    /// The ensemble that runs the command `name` as one of its subcommands,
+    /// canonical: `::tcl::dict::size` gives `::dict` and
+    /// `::tcl::string::length` gives `::string`, so whatever rebinds the
+    /// implementation command changes what the ensemble spelling runs too
+    /// (tclsh 8.5 to 9.1 run a `proc ::tcl::dict::size` for `dict size`).
+    ///
+    /// The tail must be one of the ensemble's subcommands: the core
+    /// ensembles dispatch through a fixed map, so `::tcl::dict::mycustom`
+    /// never becomes `dict mycustom`.
+    #[must_use]
+    pub fn ensemble_implemented_by(&self, name: &str) -> Option<String> {
+        let canonical = tcl_syntax::naming::normalise_qualified_name(name);
+        let (holder, tail) = tcl_syntax::naming::key_holder_and_tail(&canonical);
+        if tail.is_empty() {
+            return None;
+        }
+        let semantics = self.effective_semantics();
+        let implementation = semantics.topology.ensembles_by_implementation.get(holder)?;
+        let spec = self.get(&implementation.ensemble)?;
+        let dispatches = match implementation.nested {
+            None => spec.subcommand(tail).is_some(),
+            // A nested ensemble's own subcommands are the closed first
+            // argument of the top-level subcommand where the spec closes it
+            // (`binary encode base64`); otherwise any tail may be one.
+            Some(subcommand) => spec.subcommand(subcommand).is_some_and(|sub| {
+                !sub.closed_value_args.contains(&0)
+                    || sub
+                        .arg_values
+                        .iter()
+                        .filter(|(index, _)| *index == 0)
+                        .any(|(_, values)| values.iter().any(|value| value.value == tail))
+            }),
+        };
+        dispatches.then(|| implementation.ensemble.clone())
     }
 
     /// Discard derived command facts after a mutation to the command
@@ -11040,6 +11174,108 @@ mod tests {
                 );
             }
         }
+    }
+
+    /// An implementation command names the ensemble that dispatches to it,
+    /// for the spec-declared `::tcl::dict` and the core ensembles alike
+    /// (tclsh 8.5 to 9.1 run a `proc ::tcl::string::length` for
+    /// `string length`), but only on a subcommand the ensemble maps (#2423).
+    #[test]
+    fn an_implementation_command_names_its_ensemble() {
+        let registry = crate::model::ingress::static_context_for("tcl8.6").commands();
+        for (name, ensemble) in [
+            ("::tcl::dict::size", Some("::dict")),
+            ("tcl::dict::size", Some("::dict")),
+            ("::tcl::string::length", Some("::string")),
+            ("::tcl::info::exists", Some("::info")),
+            // Nested ensembles map to the top-level command, but only on a
+            // format the nested ensemble dispatches (#2423).
+            ("::tcl::binary::encode::base64", Some("::binary")),
+            ("tcl::binary::decode::hex", Some("::binary")),
+            ("::tcl::binary::encode::rot13", None),
+            ("::oo::InfoObject::isa", Some("::info")),
+            ("::oo::InfoClass::methods", Some("::info")),
+            ("::tcl::dict::mycustom", None),
+            ("::tcl::chan::memchan", None),
+            ("::oo::Helpers::link", None),
+            ("::n::size", None),
+            ("::dict", None),
+            ("size", None),
+        ] {
+            assert_eq!(
+                registry.ensemble_implemented_by(name).as_deref(),
+                ensemble,
+                "{name}"
+            );
+        }
+    }
+
+    /// Every implementation namespace an ensemble dispatches to is a
+    /// namespace the fresh interpreter holds, from the same seed, and only
+    /// on the releases where tclsh has it: 8.5 has `::tcl::string` and
+    /// `::tcl::clock` but no `::tcl::array` and no nested ensembles, 8.4
+    /// has neither, and on 8.5 `clock` is not yet an ensemble.
+    #[test]
+    fn ensemble_implementation_namespaces_are_interpreter_namespaces() {
+        for (dialect, present, absent) in [
+            (
+                "tcl8.6",
+                &[
+                    "::tcl::string",
+                    "::tcl::info",
+                    "::tcl::array",
+                    "::tcl::binary::encode",
+                    "::oo::InfoObject",
+                ][..],
+                &[][..],
+            ),
+            (
+                "tcl8.5",
+                &["::tcl::string", "::tcl::dict", "::tcl::clock"][..],
+                &["::tcl::array", "::tcl::binary", "::tcl::binary::encode"][..],
+            ),
+            (
+                "tcl8.4",
+                &[][..],
+                &["::tcl::string", "::tcl::dict", "::tcl::clock"][..],
+            ),
+        ] {
+            let registry = crate::model::ingress::static_context_for(dialect).commands();
+            let semantics = registry.effective_semantics();
+            let namespaces = semantics.interpreter_namespaces();
+            for namespace in semantics.topology.ensembles_by_implementation.keys() {
+                assert!(
+                    namespaces.contains(namespace),
+                    "{dialect} {namespace}: {namespaces:?}"
+                );
+            }
+            for name in present {
+                assert!(
+                    namespaces.contains(*name),
+                    "{dialect} {name}: {namespaces:?}"
+                );
+            }
+            for name in absent {
+                assert!(
+                    !namespaces.contains(*name),
+                    "{dialect} {name}: {namespaces:?}"
+                );
+            }
+        }
+        let tcl85 = crate::model::ingress::static_context_for("tcl8.5").commands();
+        assert_eq!(
+            tcl85
+                .ensemble_implemented_by("::tcl::string::length")
+                .as_deref(),
+            Some("::string")
+        );
+        assert_eq!(tcl85.ensemble_implemented_by("::tcl::clock::format"), None);
+        assert_eq!(
+            tcl85.ensemble_implemented_by("::tcl::binary::encode::base64"),
+            None
+        );
+        let tcl84 = crate::model::ingress::static_context_for("tcl8.4").commands();
+        assert_eq!(tcl84.ensemble_implemented_by("::tcl::string::length"), None);
     }
 
     #[test]

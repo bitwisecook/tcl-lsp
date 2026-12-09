@@ -772,7 +772,7 @@ pub(crate) fn instance_class_solve_count() -> usize {
 }
 
 /// Function-local receiver facts plus interpreter-global instance commands
-/// proven to exist at this procedure's earliest execution phase. The top-level
+/// the load leaves at its runs of this procedure, joined. The top-level
 /// function keeps only its local, source-ordered facts to avoid retroactively
 /// typing an earlier call.
 pub(crate) fn instance_classes_for_function(

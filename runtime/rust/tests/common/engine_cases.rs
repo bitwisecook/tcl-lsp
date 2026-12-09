@@ -57,6 +57,7 @@ macro_rules! engine_cases {
             a_whitelisted_ensembles_subcommands_run_wherever_they_are_called,
             return_is_an_ordinary_early_exit,
             set_release_pins_the_numeral_grammar,
+            engines_sharing_a_grammar_keep_their_own_release,
             confine_stores_refuses_every_store_outside_the_activation,
             confine_stores_refuses_creation_and_unset_outside_the_activation,
             a_confined_engine_reads_no_host_environment,
@@ -640,6 +641,33 @@ pub(crate) fn set_release_pins_the_numeral_grammar<E: Engine>(new: &dyn Fn() -> 
             Err(EngineError::Unsupported("pinning a release")),
             "{name:?}"
         );
+    }
+}
+
+/// 8.5 and 8.6 share a numeral grammar but not `INT64_MIN`'s spelling (`-8`
+/// on 8.5; tclsh 8.5.19 and 8.6.18), so an engine keeps its own release
+/// beside one pinned to the other on the same thread.
+pub(crate) fn engines_sharing_a_grammar_keep_their_own_release<E: Engine>(new: &dyn Fn() -> E) {
+    let body = "set n -9223372036854775807; incr n -1; return x$n";
+    let mut engines: Vec<(&str, E)> = ["tcl8.6", "tcl8.5"]
+        .into_iter()
+        .map(|profile| {
+            let mut engine = new();
+            engine
+                .set_release(profile)
+                .expect("a catalogue profile pins");
+            (profile, engine)
+        })
+        .collect();
+    for _ in 0..2 {
+        for (profile, engine) in &mut engines {
+            let want = if *profile == "tcl8.5" {
+                "x-8"
+            } else {
+                "x-9223372036854775808"
+            };
+            assert_eq!(run(engine, body), Ok(want.to_owned()), "{profile}");
+        }
     }
 }
 
