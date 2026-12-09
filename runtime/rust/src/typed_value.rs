@@ -99,6 +99,27 @@ pub(crate) fn wide_int(obj: *mut TclObj) -> Result<i64, TypedError> {
     read_wide_int(obj)
 }
 
+/// The wide integer `obj` already holds, read without its spelling, which
+/// 8.4 and 8.5 garble at `INT64_MIN` (`-8`).
+pub(crate) fn held_wide(obj: *mut TclObj) -> Option<i64> {
+    (obj::obj_type_ptr(obj) == &obj::TCL_INT_TYPE).then(|| obj::wide_of(obj))
+}
+
+/// The double a double read (`Tcl_GetDoubleFromObj`) takes from the number
+/// `obj` already holds, with no string read: a held double, or a held wide
+/// integer where the release widens it
+/// ([`tcl_syntax::number::double_read_widens_held_int`]).
+pub(crate) fn held_number_double(obj: *mut TclObj) -> Option<f64> {
+    let type_ptr = obj::obj_type_ptr(obj);
+    if type_ptr == &obj::TCL_INT_TYPE {
+        tcl_syntax::number::double_read_widens_held_int().then(|| obj::wide_of(obj) as f64)
+    } else if type_ptr == &obj::TCL_DOUBLE_TYPE {
+        Some(obj::double_of(obj))
+    } else {
+        None
+    }
+}
+
 /// The refusal every integer read makes of an object already holding a
 /// double, before any reparse of its spelling (`tclObj.c`).
 pub(crate) fn held_double(obj: *mut TclObj) -> Option<TypedError> {

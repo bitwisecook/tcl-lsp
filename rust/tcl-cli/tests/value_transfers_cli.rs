@@ -2376,6 +2376,33 @@ fn opt_writes_no_literal_for_int64_min_where_the_release_prints_minus_eight() {
     }
 }
 
+/// 8.5's `format %d` takes its digits from that same spelling, so the folder
+/// writes `-8` for a literal `INT64_MIN` there and the digits elsewhere
+/// (#2485).
+#[test]
+fn opt_formats_int64_min_as_the_release_formats_it() {
+    let source = "puts [format %d -9223372036854775808]\n\
+                  puts [format \"%05d %x\" -9223372036854775808 -9223372036854775808]\n";
+    let digits = "puts -9223372036854775808\nputs {-9223372036854775808 8000000000000000}";
+    for (series, folded) in [
+        ("8.4", digits),
+        ("8.5", "puts -8\nputs {-0008 8000000000000000}"),
+        ("8.6", digits),
+        ("9.0", "puts 0\nputs {00000 0}"),
+    ] {
+        let optimised = statements_of(&opt_under(source, series));
+        assert!(optimised.contains(folded), "tcl{series}:\n{optimised}");
+    }
+    for (series, tclsh) in tclshs_from("8.4") {
+        let optimised = statements_of(&opt_under(source, series));
+        assert_eq!(
+            run_tclsh(&tclsh, &optimised),
+            run_tclsh(&tclsh, source),
+            "tclsh{series}:\n{optimised}"
+        );
+    }
+}
+
 /// A procedure a condition calls with a variable's name reads and writes
 /// that variable through `upvar` (#2415): `if {[bump n] == 2}` sees the `1`
 /// stored before it under tclsh 8.4 to 9.1, so `tcl opt` keeps `set n 1` and

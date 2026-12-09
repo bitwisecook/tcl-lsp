@@ -246,9 +246,16 @@ fn binary_format(rest: &[Value]) -> Completion<Value> {
     let fmt_bytes = value_to_bytes(fmt);
     let arg_bytes: Vec<Vec<u8>> = args.iter().map(value_to_bytes).collect();
     let refs: Vec<&[u8]> = arg_bytes.iter().map(Vec::as_slice).collect();
+    let held_of = |v: &Value| tcl_cmd_core::binary::Held {
+        double: v.held_number_double(),
+        wide: v.held_int(),
+    };
     let mut held = |arg: usize, element: Option<usize>| match element {
-        None => args[arg].double_rep(),
-        Some(index) => args[arg].list_items_rep()?.get(index)?.double_rep(),
+        None => held_of(&args[arg]),
+        Some(index) => args[arg]
+            .list_items_rep()
+            .and_then(|items| items.get(index).map(held_of))
+            .unwrap_or_default(),
     };
     match tcl_cmd_core::binary::format_with(&fmt_bytes, &refs, &mut held) {
         Ok(out) => ok(bytes_to_value(&out)),

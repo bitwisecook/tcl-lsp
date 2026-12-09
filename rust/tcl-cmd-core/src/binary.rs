@@ -614,20 +614,33 @@ fn alloc_field(n: usize, fill: u8) -> Result<Vec<u8>, CmdError> {
 /// The cursor model (`@`/`x`/`X`) and every type code are handled here; the
 /// runtime adapter only converts its argument values to/from bytes.
 pub fn format(fmt: &[u8], args: &[&[u8]]) -> Result<Vec<u8>, CmdError> {
-    format_with(fmt, args, &mut |_, _| None)
+    format_with(fmt, args, &mut |_, _| Held::default())
 }
 
-/// [`format`], a float field reading first the double its argument already
-/// holds, as `Tcl_GetDoubleFromObj` does before any spelling: `held(arg,
-/// None)` for an uncounted field's whole argument, `held(arg, Some(i))` for
-/// the `i`th element of a counted one. 8.4 refuses the spelling of a double
-/// it would hold (`1e-320`) and prints it in twelve digits, so the spelling
-/// alone does not give the value.
+/// What a `binary format` argument already holds, read before its spelling:
+/// the double a float field's `Tcl_GetDoubleFromObj` takes from it, and the
+/// integer an integer field's `Tcl_GetLongFromObj`/`Tcl_GetWideIntFromObj`
+/// takes.
+#[derive(Debug, Default, Clone, Copy, PartialEq)]
+pub struct Held {
+    /// The double a float field reads.
+    pub double: Option<f64>,
+    /// The integer an integer field reads.
+    pub wide: Option<i64>,
+}
+
+/// [`format`], each numeric field reading first the number its argument
+/// already holds ([`Held`]), as C's typed reads do before any spelling:
+/// `held(arg, None)` for an uncounted field's whole argument, `held(arg,
+/// Some(i))` for the `i`th element of a counted one. 8.4 refuses the spelling
+/// of a double it would hold (`1e-320`) and prints it in twelve digits, and
+/// 8.4 and 8.5 spell a held `INT64_MIN` `-8`, so the spelling alone does not
+/// give the value.
 #[allow(clippy::too_many_lines)] // one match arm per Tcl field type — a flat dispatch reads best
 pub fn format_with(
     fmt: &[u8],
     args: &[&[u8]],
-    held: &mut dyn FnMut(usize, Option<usize>) -> Option<f64>,
+    held: &mut dyn FnMut(usize, Option<usize>) -> Held,
 ) -> Result<Vec<u8>, CmdError> {
     let mut ai = 0usize;
     let mut out: Vec<u8> = Vec::new();
@@ -680,14 +693,20 @@ pub fn format_with(
                 if matches!(count, Count::None) {
                     // No count: the value is a *single* integer, not a list whose
                     // first element is taken (C: `binary format c {1 2}` errors).
-                    let v = parse_wide(arg).ok_or_else(|| int_value_error(arg))?;
+                    let v = match held(ai - 1, None).wide {
+                        Some(v) => v,
+                        None => parse_wide(arg).ok_or_else(|| int_value_error(arg))?,
+                    };
                     put(&mut out, &mut cur, &int_bytes(v, size, end));
                 } else {
                     let elems = split_field(arg)?;
                     let n = field_count(&count, elems.len())?;
-                    for e in &elems[..n] {
-                        let v = parse_wide(e.as_bytes())
-                            .ok_or_else(|| int_value_error(e.as_bytes()))?;
+                    for (index, e) in elems[..n].iter().enumerate() {
+                        let v = match held(ai - 1, Some(index)).wide {
+                            Some(v) => v,
+                            None => parse_wide(e.as_bytes())
+                                .ok_or_else(|| int_value_error(e.as_bytes()))?,
+                        };
                         put(&mut out, &mut cur, &int_bytes(v, size, end));
                     }
                 }
@@ -699,7 +718,7 @@ pub fn format_with(
                 let n = field_count(&count, elems.len())?;
                 for (index, e) in elems[..n].iter().enumerate() {
                     let element = (!matches!(count, Count::None)).then_some(index);
-                    let v = match held(ai - 1, element) {
+                    let v = match held(ai - 1, element).double {
                         Some(v) => v,
                         None => float_field_value(e)?,
                     };
