@@ -714,6 +714,36 @@ fn row(file: &str, code: &str, line: u64, column: u64) -> (String, String, u64, 
     (file.to_owned(), code.to_owned(), line, column)
 }
 
+/// The procedure a `subst -nocommands` factory call materialises exists once
+/// that call has run: tclsh 8.4 to 9.1 print `8080` for `factory.tcl`, so its
+/// call is no unknown command (#2143). A call before the factory runs, and a
+/// command nothing defines, still fail in tclsh and keep W123.
+#[test]
+fn diag_knows_the_procedure_a_factory_call_materialises() {
+    let scratch = Scratch::new("factory-materialised-proc");
+    let factory = "proc Configure {name default d} {\n  proc $name {x} [subst -nocommands {return $default}]\n}\n";
+    scratch.write(
+        "factory.tcl",
+        &format!("{factory}Configure port 8080 {{the port}}\nputs [port ignored]\n"),
+    );
+    scratch.write(
+        "missing.tcl",
+        &format!("{factory}puts [port 1]\nConfigure port 8080 {{the port}}\nputs [nosuch 1]\n"),
+    );
+    let rows = diag_rows_in(&scratch, &["factory.tcl"]);
+    assert!(
+        !rows.iter().any(|(_, code, _, _)| code == "W123"),
+        "{rows:?}"
+    );
+    assert!(rows.contains(&row("factory.tcl", "W214", 4, 1)), "{rows:?}");
+    let unknown: Vec<_> = diag_rows_in(&scratch, &["missing.tcl"])
+        .into_iter()
+        .filter(|(_, code, _, _)| code == "W123")
+        .map(|(_, _, line, column)| (line, column))
+        .collect();
+    assert_eq!(unknown, [(4, 7), (6, 7)]);
+}
+
 #[test]
 fn diag_resolves_literal_regex_arguments_and_flags() {
     let scratch = Scratch::new("regex-compile-diagnostics");

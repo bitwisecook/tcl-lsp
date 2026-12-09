@@ -118,6 +118,21 @@ A name vacated by a `rename` is still flagged even though the command survives
 under its new name. `rename Dog Cat` moves the class to `Cat`; `Dog new`
 afterwards fails with `invalid command name "Dog"`.
 
+A procedure that a factory call creates from a `subst -nocommands` template is
+known once that call has run (#2143):
+
+```tcl
+proc Configure {name default} {
+    proc $name {x} [subst -nocommands {return $default}]
+}
+Configure port 8080
+puts [port ignored]
+```
+
+Nothing is flagged on `port`; tclsh prints `8080`. A call to `port` written
+before the `Configure` line is still flagged, because it really fails with
+`invalid command name "port"`. A call inside a procedure body is not.
+
 ## Commands defined in another file
 
 The check reads one file at a time, so a `proc` that lives in a sibling

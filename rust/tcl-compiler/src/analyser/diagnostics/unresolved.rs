@@ -171,6 +171,52 @@ fn widening_hint(name: &str) -> String {
 }
 
 impl Analyser {
+    /// Retract the `W123` of a call to a proc the compiler *materialised*
+    /// (#2143): `specialise_factories` turns a literal `Configure port 8080`
+    /// of a `proc $name {..} [subst -nocommands ..]` factory into the child
+    /// `::port` in `cu.ir_module.procedures`, but the source walk that
+    /// recorded the call (and emitted the W123) only knows the procs written
+    /// in the source (`all_procs`). A name the module proves and the walk
+    /// does not is a materialised child.
+    ///
+    /// A call inside a definition body is judged by the child's existence
+    /// alone; a load-time call only once it is textually after the factory
+    /// call that makes the child (`Procedure::span` is that call), because
+    /// before it the command really is missing.
+    fn settle_w123_materialised_procs(&mut self, cu: &crate::compilation_unit::CompilationUnit) {
+        if self.result.unresolved_command_sites.is_empty() {
+            return;
+        }
+        let proved: Vec<(tcl_lexer::Span, String)> = self
+            .result
+            .unresolved_command_sites
+            .iter()
+            .filter(|(site, name)| {
+                let qualified = tcl_syntax::naming::qualify("::", name);
+                !self.result.all_procs.contains_key(&qualified)
+                    && cu
+                        .ir_module
+                        .procedures
+                        .get(&qualified)
+                        .is_some_and(|child| {
+                            self.result
+                                .offset_is_inside_any_definition_body(site.start())
+                                || site.start() >= child.span.end()
+                        })
+            })
+            .cloned()
+            .collect();
+        if proved.is_empty() {
+            return;
+        }
+        self.result
+            .unresolved_command_sites
+            .retain(|site| !proved.contains(site));
+        self.result.diagnostics.retain(|d| {
+            d.code != DiagCode::W123 || !proved.iter().any(|(site, _)| *site == d.span)
+        });
+    }
+
     /// End each `W123` whose call widens with the sentence that says so
     /// ([`widening_hint`]), decided by the fact the widening reads: the flow
     /// graph of `cu` puts the marker for a call to code the module cannot see
@@ -178,7 +224,10 @@ impl Analyser {
     /// level, in a `namespace eval` body and in a procedure's own frame
     /// alike. A report whose call no marker covers — one the graph does not
     /// lower where it is written, as an `uplevel #0` body's — ends as it was.
+    /// A call to a materialised procedure is no longer a W123 to end
+    /// ([`Self::settle_w123_materialised_procs`]).
     pub(super) fn settle_w123_widening(&mut self, cu: &crate::compilation_unit::CompilationUnit) {
+        self.settle_w123_materialised_procs(cu);
         if self.result.unresolved_command_sites.is_empty() {
             return;
         }
