@@ -34,9 +34,17 @@ fn assert_absent(source: &str, codes: &[DiagCode], names: &[&str]) {
 }
 
 fn compiler_findings(source: &str, codes: &[DiagCode]) -> Vec<crate::compiler_checks::Diagnostic> {
-    let profile = tcl_dialect::DialectProfile::find("tcl8.6").unwrap();
+    compiler_findings_for("tcl8.6", source, codes)
+}
+
+fn compiler_findings_for(
+    dialect: &str,
+    source: &str,
+    codes: &[DiagCode],
+) -> Vec<crate::compiler_checks::Diagnostic> {
+    let profile = tcl_dialect::DialectProfile::find(dialect).unwrap();
     let registry =
-        tcl_registry::model::ingress::resolve_environment("tcl8.6").default_context_registry();
+        tcl_registry::model::ingress::resolve_environment(dialect).default_context_registry();
     let registry = registry.commands();
     let unit = crate::compilation_unit::CompilationUnit::build_for_profile(
         source, registry, false, profile,
@@ -54,8 +62,7 @@ fn assert_no_compiler_findings(source: &str, codes: &[DiagCode]) {
 
 #[test]
 fn normalised_file_path_2555() {
-    assert_absent(
-        r#"set targetdir [file normalize [if {[llength $argv] >= 1} {
+    let source = r#"set targetdir [file normalize [if {[llength $argv] >= 1} {
     lindex $argv 0
 } else {
     file join [file dirname [info script]] grill
@@ -65,10 +72,26 @@ file mkdir $targetdir
 set foobar [open [file join $targetdir foo_bar.txt] w]
 puts $foobar "foo bar"
 close $foobar
-"#,
-        &[DiagCode::W103],
-        &[],
-    );
+"#;
+    assert_absent(source, &[DiagCode::W103], &[]);
+    assert_no_compiler_findings(source, &[DiagCode::T100]);
+    for source in [
+        "open [file normalize [gets stdin]]",
+        "set p [file normalize [gets stdin]]; open $p",
+        "set p [file normalize [gets stdin]]; open [file join $p a.b-c_d] w",
+        "set p [gets stdin]; open [file join [file normalize $p] out.txt]",
+    ] {
+        assert_no_compiler_findings(source, &[DiagCode::T100]);
+    }
+    for source in [
+        "proc file {sub path} {return $path}\nset raw [gets stdin]\nopen [file normalize $raw] w",
+        "namespace eval app {\n    proc file {sub path} {return $path}\n    proc run {} {\n        set raw [gets stdin]\n        open [file normalize $raw] w\n    }\n}",
+    ] {
+        assert!(
+            !compiler_findings(source, &[DiagCode::T100]).is_empty(),
+            "{source}"
+        );
+    }
 }
 
 #[test]
@@ -81,6 +104,9 @@ fn tcl84_keeps_open_warning_after_normalisation_2555() {
         result.diagnostics
     );
     assert_absent(source, &[DiagCode::W103], &[]);
+    let source = "set base [file normalize [gets stdin]]; open [file join $base output.txt]";
+    assert!(!compiler_findings_for("tcl8.4", source, &[DiagCode::T100]).is_empty());
+    assert_no_compiler_findings(source, &[DiagCode::T100]);
 }
 
 #[test]
@@ -346,6 +372,15 @@ fn diagnostics_still_report_genuine_problems() {
 
     for (code, src) in [
         (DiagCode::T100, "set raw [gets stdin]; expr {$raw + 1}"),
+        (DiagCode::T100, "set raw [gets stdin]; open $raw"),
+        (
+            DiagCode::T100,
+            "set raw [gets stdin]; open [file join $raw out.txt]",
+        ),
+        (
+            DiagCode::T100,
+            "set base [file normalize [gets stdin]]; set tail [gets stdin]; open [file join $base $tail]",
+        ),
         (
             DiagCode::S102,
             r#"proc g {items} {set acc {}; foreach x $items {lappend acc $x; set acc "$acc,"}; return $acc}"#,
@@ -375,19 +410,58 @@ fn hexadecimal_conversion_has_advice_without_a_brace_edit_2507() {
     assert_eq!(warnings[2].fixes.len(), 1, "{warnings:?}");
 }
 
+/// The whole-file walk and the per-item one the language server runs agree:
+/// an imported `test` runs its `-setup`, `-body` and `-cleanup` scripts in one
+/// frame, a `catch` in the body included (`MpfitClassTest-9`), while a name no
+/// script sets is still read before it is set.
 #[test]
 fn tcltest_setup_body_and_cleanup_share_variables_2286() {
-    let source = "package require tcltest
+    let shared = "package require tcltest
 namespace import ::tcltest::*
         test shared-1 {} -setup {set prepared 1; set result {}} \
         -body {lappend result $prepared} -cleanup {set value $result; unset prepared result}
 ";
+    let caught = "package require tcltest
+namespace import ::tcltest::*
+test caught-1 {} -setup {
+    set pdata [dict create x 1]
+} -body {
+    catch {set optimizer [Mpfit new -pdata $pdata]} errorStr
+    return $errorStr
+} -result {} -cleanup {
+    unset pdata errorStr
+}
+";
+    let missing = caught.replace("-pdata $pdata", "-pdata $missing");
+    let w210 = |source: &str, dialect: &str, per_item: bool| -> Vec<String> {
+        let mut analyser = Analyser::new();
+        let result = if per_item {
+            analyser.analyse_per_item(source, dialect)
+        } else {
+            analyser.analyse(source, dialect)
+        };
+        result
+            .diagnostics
+            .into_iter()
+            .filter(|d| d.code == DiagCode::W210)
+            .map(|d| d.message)
+            .collect()
+    };
     for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
-        let diagnostics = Analyser::new().analyse(source, dialect).diagnostics;
-        assert!(
-            diagnostics.iter().all(|d| d.code != DiagCode::W210),
-            "{dialect}: {diagnostics:?}"
-        );
+        for per_item in [false, true] {
+            for source in [shared, caught] {
+                assert_eq!(
+                    w210(source, dialect, per_item),
+                    Vec::<String>::new(),
+                    "{dialect} per_item={per_item}: {source}"
+                );
+            }
+            assert_eq!(
+                w210(&missing, dialect, per_item),
+                ["Variable 'missing' is read before it is set"],
+                "{dialect} per_item={per_item}"
+            );
+        }
     }
 }
 

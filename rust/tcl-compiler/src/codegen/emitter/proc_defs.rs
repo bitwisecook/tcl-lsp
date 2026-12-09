@@ -126,6 +126,7 @@ mod tests {
             params: Vec::new(),
             span: Span::new(0, 0),
             body: Script::new(),
+            execution_namespace: "::".into(),
             params_raw: params.into(),
             body_source: Some(body.into()),
             body_offset: 0,

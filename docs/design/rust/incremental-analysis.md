@@ -139,6 +139,11 @@ resolves it once the file's facts are merged:
 - **W120** (missing `package require`) anchors at each command's *source-earliest*
   invocation rather than the first in walk order, which makes it independent of
   whole-file-DFS versus per-item shell order.
+- **Command identities.** The shell reads the document's command bindings
+  (`head_identities`: imports, renames, aliases) from the top-level
+  segmentation, as `analyse` does, so a bare imported `test` is
+  `tcltest::test` on both walks and W210 sees its `-setup` and `-body` scripts
+  share a frame (#2286).
 - **W210 / W211** (global read-before-set, set-but-unused) span procedures: a
   top-level read is suppressed when a helper proc writes that global, so
   `globals_written_by_procs` is merged from the grafted bodies before the

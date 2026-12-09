@@ -906,8 +906,10 @@ impl<'a> CfgBuilder<'a> {
         }
         self.alias_observed_vars
             .extend(self.direct_upvar_effects(stmt).defs);
-        self.alias_observed_vars
-            .extend(self.upvar_effects_from_commands(&embedded.commands).defs);
+        self.alias_observed_vars.extend(
+            self.upvar_effects_from_commands(embedded.all_commands())
+                .defs,
+        );
     }
 
     /// Whether the call statement `stmt` itself runs code the module cannot
@@ -1250,7 +1252,7 @@ impl<'a> CfgBuilder<'a> {
                 .union(crate::dynamic_names::DynamicNameBarrier::OPAQUE_SCRIPT);
         }
         let direct = self.direct_upvar_effects(stmt);
-        let embedded = self.upvar_effects_from_commands(&embedded.commands);
+        let embedded = self.upvar_effects_from_commands(embedded.all_commands());
         self.caller_frame_barrier = self
             .caller_frame_barrier
             .union(direct.frame_barrier)
@@ -1530,7 +1532,7 @@ impl<'a> CfgBuilder<'a> {
         );
         let mut embedded_extras: Vec<String> = Vec::new();
         let mut embedded_opaque_global = embedded.opaque;
-        let upvar = self.upvar_effects_from_commands(&embedded.commands);
+        let upvar = self.upvar_effects_from_commands(embedded.all_commands());
         embedded_opaque_global |= upvar.opaque_arguments;
         for d in upvar.defs {
             if !embedded_extras.contains(&d) {
@@ -1662,9 +1664,12 @@ impl<'a> CfgBuilder<'a> {
             .collect()
     }
 
-    fn upvar_effects_from_commands(
+    /// The caller-frame effects of the procedures `commands` reach: every
+    /// command a statement may run in this frame, a protected script's
+    /// included ([`crate::ir_helpers::EvaluatedCommandSubstitutions::all_commands`]).
+    fn upvar_effects_from_commands<'w>(
         &self,
-        commands: &[Vec<crate::ir_helpers::CommandWord>],
+        commands: impl IntoIterator<Item = &'w Vec<crate::ir_helpers::CommandWord>>,
     ) -> ResolvedUpvarEffects {
         let mut combined = ResolvedUpvarEffects::default();
         for words in commands {
@@ -1757,8 +1762,12 @@ impl<'a> CfgBuilder<'a> {
             Some(&resolve),
             Some(&observe),
         );
-        let upvar = self.upvar_effects_from_commands(&embedded.commands);
+        let upvar = self.upvar_effects_from_commands(embedded.all_commands());
         let opaque_upvar = upvar.opaque_arguments;
+        // A callee in the condition can read the cell it aliases before it
+        // writes it, as one in a statement's words can
+        // ([`Self::record_alias_observed`]), without a read before set.
+        self.alias_observed_vars.extend(upvar.defs.iter().cloned());
         for name in upvar.defs {
             if !defs.contains(&name) {
                 defs.push(name);
@@ -3270,14 +3279,12 @@ fn detect_upvar_procs_with_bindings(
     let rules = tcl_syntax::word_rules::WordValueRules::of_dialect_name(module.dialect.as_deref());
     let mut own: Vec<(&String, &crate::ir::Procedure, UpvarInfo)> = Vec::new();
     for (qname, proc) in entries {
-        let (holder, _) = tcl_syntax::naming::key_holder_and_tail(qname);
-        let namespace = if holder.is_empty() { "::" } else { holder };
         let mut info = upvar_info::collect_upvar_targets_with_bindings(
             &proc.body,
             &proc.params,
             registry,
             command_bindings,
-            namespace,
+            &proc.execution_namespace,
         );
         info.param_defaults = upvar_info::name_param_defaults(&info, &proc.params_raw, rules);
         own.push((qname, proc, info));
@@ -3652,11 +3659,13 @@ fn build_cfg_inner_with_context(
         .with_invocation_namespace(crate::ir::ExecutionNamespace::exact(top_namespace.clone()))
         .with_source_binding_timeline(top_timeline.clone())
         .with_top_level_proc_body(module.top_level_kind == crate::ir::TopLevelKind::ProcedureBody);
-    let top_cfg = top_builder.build_top_level_function(&module.top_level);
+    let mut top_cfg = top_builder.build_top_level_function(&module.top_level);
+    top_cfg.root_frame =
+        top_namespace == "::" && module.top_level_kind == crate::ir::TopLevelKind::Script;
 
     let mut proc_cfgs = HashMap::new();
     for (qname, proc) in &module.procedures {
-        let namespace = crate::ir::ExecutionNamespace::exact(command_namespace(qname));
+        let namespace = crate::ir::ExecutionNamespace::exact(proc.execution_namespace.as_str());
         let timeline = top_timeline
             .entry_after(proc.span, command_bindings)
             .map_or_else(
@@ -3769,6 +3778,32 @@ pub fn build_cfg_function_with_upvars_and_config(
         script,
         crate::ir::ExecutionNamespace::exact(command_namespace(name)),
         inline_loops,
+        registry,
+        plain_command_dispatch,
+        context,
+        false,
+        None,
+        config,
+    )
+}
+
+/// Build one procedure's CFG as the whole-module build does, resolving its
+/// commands in the procedure's [`crate::ir::Procedure::execution_namespace`].
+#[must_use]
+pub fn build_cfg_procedure_with_upvars_and_config(
+    qname: &str,
+    execution_namespace: &str,
+    body: &Script,
+    registry: &CommandRegistry,
+    plain_command_dispatch: bool,
+    context: CfgContext,
+    config: tcl_lexer::LexerConfig,
+) -> Function {
+    build_cfg_function_with_upvars_inner(
+        qname,
+        body,
+        crate::ir::ExecutionNamespace::exact(execution_namespace),
+        true,
         registry,
         plain_command_dispatch,
         context,
