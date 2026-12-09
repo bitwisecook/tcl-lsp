@@ -2700,7 +2700,7 @@ fn collect_binding_states(
                 .into_iter()
                 .flatten()
             {
-                match command_binding_site_target(site, current, namespace) {
+                match command_binding_site_target(site, current, namespace, context.registry) {
                     SiteTarget::TheBuiltin => continue,
                     // A typed statement whose head the module bound to one
                     // of its procedures calls it, as a direct call would
@@ -2870,6 +2870,7 @@ fn command_binding_site_target(
     site: &crate::ir::CommandBindingSite,
     bindings: &ModuleCommandBindings,
     namespace: &crate::ir_helpers::ExecutionNamespace,
+    registry: &CommandRegistry,
 ) -> SiteTarget {
     let source_namespace = if site.binding.name.starts_with("::") {
         "::"
@@ -2883,20 +2884,21 @@ fn command_binding_site_target(
         }
         namespace
     };
-    if bindings.target_may_be_unknown(&site.binding.name, source_namespace) {
-        return SiteTarget::Unknown;
-    }
-    let targets = bindings.targets(&site.binding.name, source_namespace);
-    let mut targets = targets.iter();
-    let (Some(target), None) = (targets.next(), targets.next()) else {
-        return SiteTarget::Unknown;
-    };
-    if !target.registry_backed {
-        SiteTarget::UserProcedure
-    } else if target.prepended.is_empty() && nqn(&target.command) == nqn(&site.binding.identity) {
-        SiteTarget::TheBuiltin
-    } else {
-        SiteTarget::Unknown
+    let verdict = bindings.resolve_head(
+        crate::realm::HeadSpelling::Literal(&site.binding.name),
+        &crate::ir::ExecutionNamespace::exact(source_namespace),
+        registry,
+    );
+    match verdict {
+        crate::realm::HeadVerdict::UserProc(_) => SiteTarget::UserProcedure,
+        crate::realm::HeadVerdict::Builtin(command)
+        | crate::realm::HeadVerdict::Stubbed(command)
+        | crate::realm::HeadVerdict::EnsembleImplementation { key: command, .. }
+            if command == nqn(&site.binding.identity) =>
+        {
+            SiteTarget::TheBuiltin
+        }
+        _ => SiteTarget::Unknown,
     }
 }
 
