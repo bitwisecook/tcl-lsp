@@ -491,16 +491,21 @@ fn the_completion_test_reaches_every_surface() {
     let forwarded = one_statement_per_spelling(|variable, spelling| {
         format!("set {variable} [{spelling} acme]; puts ${variable}")
     });
-    let optimised = run_tcl_in(
-        &workspace,
-        &["opt", "--source", &forwarded, "--profile", "full"],
-    );
+    let opt_with = |extra: &[&str]| {
+        let head = ["opt", "--source", forwarded.as_str(), "--profile", "full"];
+        run_tcl_in(&workspace, &[head.as_slice(), extra].concat())
+    };
+    let optimised = opt_with(&["--dialect", "tcl8.6"]);
     assert_eq!(
         optimised.matches("puts tenant:acme").count(),
         3,
         "{optimised}"
     );
     assert!(optimised.contains("O100"), "{optimised}");
+    // The body's `string cat` raises before 8.6, so with no release named
+    // the rewrite has no answer every release shares (#2373).
+    let unnamed = opt_with(&[]);
+    assert_eq!(unnamed.trim_end(), forwarded, "{unnamed}");
 
     let bare = scratch_workspace("bare", None);
     let explored = run_tcl_in(
@@ -2300,5 +2305,90 @@ fn opt_folds_format_g_whatever_tcl_precision_holds() {
     }
     for (series, tclsh) in tclshs_from("8.4") {
         rewrite_behaves_alike(source, series, &tclsh);
+    }
+}
+
+/// `tcl opt --profile full` over `source` under `dialect`, or under the
+/// dialect `opt` settles on when none is named.
+fn opt_in(source: &str, dialect: Option<&str>) -> String {
+    let mut args = vec!["opt", "--source", source, "--profile", "full"];
+    if let Some(dialect) = dialect {
+        args.extend(["--dialect", dialect]);
+    }
+    run_tcl(&args)
+}
+
+/// `tcl minify --aggressive` over `source` under `dialect`, or under the
+/// dialect it settles on when none is named.
+fn minify_in(source: &str, dialect: Option<&str>) -> String {
+    let mut args = vec!["minify", "--aggressive", "--source", source];
+    if let Some(dialect) = dialect {
+        args.extend(["--dialect", dialect]);
+    }
+    run_tcl(&args)
+}
+
+/// #2431, #2234, #2373: a profile that names no release (`tcl`, and the
+/// one `opt` settles on for a source that names none) stands for every
+/// release, so it folds only what each release answers alike. Some release
+/// answers each kept witness apart (an 8.5 or 9.0 operator, numeral,
+/// command or subcommand, `\x` reading two digits from 8.6, a double 8.4
+/// prints in twelve digits), so the rewrite keeps it. It keeps an `if` test
+/// they answer apart too, and every tclsh from 8.4 runs that rewrite, its
+/// aggressive minification and each folded control's as it runs the source.
+#[test]
+fn a_release_less_rewrite_keeps_what_the_releases_answer_apart() {
+    let kept = [
+        "puts [expr {0o17 + 1_000}]",
+        "puts [expr {2**3}]",
+        "puts [expr {\"a\" in {a b}}]",
+        "puts [expr {\"a\" lt \"b\"}]",
+        "puts [string cat a b]",
+        "puts [string reverse abc]",
+        "puts [dict create a 1]",
+        "puts [lrepeat 2 x]",
+        "puts [lreverse {a b}]",
+        "puts [string length \"\\x41424344\"]",
+        "puts [expr {0.1 + 0.2}]",
+        "set z \"\\x41424344\"; puts [string length $z]",
+        "proc p {} {return [expr {10000000000000002.0}]}; puts [p]",
+    ];
+    // The test the releases answer apart stays; the value it reads may not.
+    let tested = [(
+        "proc q {x} { if {$x == \"1_000\"} { set y $x; puts \"<$y>\" } else { puts no } }\nq 1000",
+        "== \"1_000\"} {",
+    )];
+    let folded = [
+        ("puts [expr {1 + 2}]", "puts 3"),
+        ("puts [string length abc]", "puts 3"),
+    ];
+    let tclshs = tclshs_from("8.4");
+    let runs_alike = |source: &str, optimised: &str, dialect: Option<&str>| {
+        for (series, tclsh) in &tclshs {
+            assert_eq!(
+                run_tclsh(tclsh, source),
+                run_tclsh(tclsh, optimised),
+                "tclsh{series} {dialect:?}:\n{source}"
+            );
+        }
+    };
+    for dialect in [Some("tcl"), None] {
+        for source in kept {
+            let optimised = statements_of(&opt_in(&format!("{source}\n"), dialect));
+            assert_eq!(optimised, source, "{dialect:?}");
+        }
+        for (source, test) in tested {
+            let source = format!("{source}\n");
+            let optimised = statements_of(&opt_in(&source, dialect));
+            assert!(optimised.contains(test), "{dialect:?}:\n{optimised}");
+            runs_alike(&source, &optimised, dialect);
+            runs_alike(&source, &minify_in(&source, dialect), dialect);
+        }
+        for (source, expected) in folded {
+            let source = format!("{source}\n");
+            let optimised = statements_of(&opt_in(&source, dialect));
+            assert_eq!(optimised.trim_end(), expected, "{dialect:?}");
+            runs_alike(&source, &optimised, dialect);
+        }
     }
 }

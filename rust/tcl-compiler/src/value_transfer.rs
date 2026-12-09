@@ -744,8 +744,9 @@ pub(crate) fn call_literal_words(
     args: &[String],
     tokens: Option<&CommandTokens>,
     config: &LexerConfig,
+    profile: Option<&tcl_dialect::DialectProfile>,
 ) -> Option<Vec<Option<String>>> {
-    let cooked = call_arguments(args, tokens, config);
+    let cooked = call_arguments(args, tokens, config, profile);
     if cooked
         .iter()
         .any(|word| word.kind == InvocationWordKind::Expanded)
@@ -787,7 +788,7 @@ pub(crate) fn summary_steps(
     let Some(callee) = module.resolve(command, function, FoldTrust::ObservedBindings) else {
         return Vec::new();
     };
-    let Some(words) = call_literal_words(args, tokens.as_ref(), config) else {
+    let Some(words) = call_literal_words(args, tokens.as_ref(), config, None) else {
         return Vec::new();
     };
     let words: Vec<Option<&str>> = words.iter().map(Option::as_deref).collect();
@@ -1462,7 +1463,12 @@ impl<'a> LatticeDriver<'a> {
             return None;
         }
         let defs = named_defs(stmt_ssa, ssa);
-        let cooked = call_arguments(args, tokens.as_ref(), &self.lexer_config);
+        let cooked = call_arguments(
+            args,
+            tokens.as_ref(),
+            &self.lexer_config,
+            self.context.profile,
+        );
         if cooked
             .iter()
             .any(|word| word.kind == InvocationWordKind::Expanded)
@@ -1840,6 +1846,9 @@ impl<'a> LatticeDriver<'a> {
     /// [`literal_token_value`] for the typed statements, which carry their
     /// word's text rather than its value.
     pub(crate) fn literal_value<'t>(&self, text: &'t str, kind: TokenType) -> Option<Cow<'t, str>> {
+        if kind == TokenType::Esc && escapes_read_apart(text, self.context.profile) {
+            return None;
+        }
         literal_token_value(text, kind, &self.lexer_config)
     }
 
@@ -2276,7 +2285,8 @@ impl<'a> LatticeDriver<'a> {
             if tokens.argv.len() != args.len() + 1 || !self.trusted(head) {
                 continue;
             }
-            let cooked = call_arguments(args, Some(tokens), &self.lexer_config);
+            let cooked =
+                call_arguments(args, Some(tokens), &self.lexer_config, self.context.profile);
             let texts: Vec<&str> = cooked.iter().map(|arg| arg.text.as_ref()).collect();
             let words: Vec<InvocationWord<'_>> = cooked.iter().map(ArgWord::word).collect();
             let Some(resolved) = self.resolve(head, &words) else {
@@ -3458,7 +3468,12 @@ impl<'a> LatticeDriver<'a> {
             return DefValues::PerDef(widened(&defs));
         }
         let Some(groups) = foreach_groups else {
-            let cooked = evaluation_arguments(args, tokens.as_ref(), &self.lexer_config);
+            let cooked = evaluation_arguments(
+                args,
+                tokens.as_ref(),
+                &self.lexer_config,
+                self.context.profile,
+            );
             return self.evaluate_source_call(head, &cooked, &defs, (uses, values, ssa), true);
         };
         // Extra definitions mirror qualified binders in the namespace frame.
@@ -3525,7 +3540,12 @@ impl<'a> LatticeDriver<'a> {
         if !self.trusted(head) {
             return None;
         }
-        let cooked = evaluation_arguments(args, tokens.as_ref(), &self.lexer_config);
+        let cooked = evaluation_arguments(
+            args,
+            tokens.as_ref(),
+            &self.lexer_config,
+            self.context.profile,
+        );
         let texts: Vec<&str> = cooked.iter().map(|arg| arg.text.as_ref()).collect();
         let surface = self.registry.own_surface_query();
         let traits = self.registry.invocation_traits(head, &texts, surface);
@@ -3581,7 +3601,12 @@ impl<'a> LatticeDriver<'a> {
             } => {
                 let head = stmt_ssa.statement.canonical_command_or_source();
                 self.trusted(head).then(|| {
-                    let cooked = call_arguments(args, tokens.as_ref(), &self.lexer_config);
+                    let cooked = call_arguments(
+                        args,
+                        tokens.as_ref(),
+                        &self.lexer_config,
+                        self.context.profile,
+                    );
                     self.evaluate_source_call(
                         head,
                         &cooked,
@@ -3971,7 +3996,12 @@ impl<'a> LatticeDriver<'a> {
                 }
                 // A quoted-opening token counts its `"` as a delimiter byte.
                 let quoted = token.kind == TokenType::Esc && token.content_offset > 0;
-                ArgWord::of_token(text, (token.kind, quoted), single, &self.lexer_config)
+                ArgWord::of_token(
+                    text,
+                    (token.kind, quoted),
+                    single,
+                    (&self.lexer_config, self.context.profile),
+                )
             })
             .collect()
     }
@@ -4775,7 +4805,7 @@ pub fn proven_word_value(
     let Statement::Call { args, tokens, .. } = call else {
         return None;
     };
-    let arguments = call_arguments(args, tokens.as_ref(), &config);
+    let arguments = call_arguments(args, tokens.as_ref(), &config, None);
     let argument = arguments.get(word.checked_sub(1)?)?;
     let written = if at.defs.is_empty() {
         HashSet::new()
@@ -4908,7 +4938,7 @@ pub fn proven_return_word_value(
         return None;
     }
     let versions = &fu.ssa.blocks.get(&block)?.exit_versions;
-    let arguments = call_arguments(tokens.argv_texts.get(1..)?, Some(tokens), &config);
+    let arguments = call_arguments(tokens.argv_texts.get(1..)?, Some(tokens), &config, None);
     proven_argument(
         arguments.get(word.checked_sub(1)?)?,
         versions,
@@ -4950,7 +4980,7 @@ pub fn proven_substituted_word_value(
             (&fu.ssa.blocks.get(&block)?.exit_versions, HashSet::new())
         }
     };
-    let arguments = call_arguments(tokens.argv_texts.get(1..)?, Some(tokens), &config);
+    let arguments = call_arguments(tokens.argv_texts.get(1..)?, Some(tokens), &config, None);
     proven_argument(
         arguments.get(word.checked_sub(1)?)?,
         versions,
@@ -5675,6 +5705,27 @@ pub(crate) fn literal_token_value<'t>(
     }
 }
 
+/// Whether a bare or quoted word decodes apart under the releases a profile
+/// that names none stands for
+/// ([`tcl_dialect::DialectProfile::release_ladder`]): `\x41424344` is one
+/// character to 8.4 and 8.5 and seven from 8.6, so neither is its value
+/// (#2431).
+pub(crate) fn escapes_read_apart(
+    text: &str,
+    profile: Option<&tcl_dialect::DialectProfile>,
+) -> bool {
+    text.contains('\\')
+        && profile
+            .and_then(tcl_dialect::DialectProfile::release_ladder)
+            .is_some_and(|ladder| {
+                let mut reads = ladder
+                    .iter()
+                    .map(|release| tcl_lexer::backslash_subst_in(text, release.grammar.escapes));
+                let first = reads.next();
+                reads.any(|read| Some(read) != first)
+            })
+}
+
 /// The value of a word a case-list statement recorded as `text`, when the
 /// source states one: a braced word is its content with backslash-newlines
 /// collapsed; a bare or quoted word with nothing to substitute is its escapes
@@ -5756,10 +5807,13 @@ impl<'t> ArgWord<'t> {
         text: &'t str,
         (kind, quoted): (TokenType, bool),
         single: bool,
-        config: &LexerConfig,
+        (config, profile): (&LexerConfig, Option<&tcl_dialect::DialectProfile>),
     ) -> Self {
         if kind == TokenType::Expand {
             return Self::spelled(text, InvocationWordKind::Expanded, OperandSource::Unknown);
+        }
+        if kind == TokenType::Esc && escapes_read_apart(text, profile) {
+            return Self::spelled(text, InvocationWordKind::Dynamic, OperandSource::Unknown);
         }
         match literal_token_value(text, kind, config).filter(|_| single) {
             Some(value) => Self {
@@ -5813,6 +5867,7 @@ fn call_arguments<'t>(
     args: &'t [String],
     tokens: Option<&CommandTokens>,
     config: &LexerConfig,
+    profile: Option<&tcl_dialect::DialectProfile>,
 ) -> Vec<ArgWord<'t>> {
     let source = tokens.filter(|tokens| {
         tokens.synthetic.is_none()
@@ -5852,7 +5907,7 @@ fn call_arguments<'t>(
                     text,
                     (tokens.argv_kinds[at], quoted),
                     tokens.single_token_word[at],
-                    config,
+                    (config, profile),
                 )
             } else {
                 ArgWord::spelled(text, InvocationWordKind::Dynamic, OperandSource::Unknown)
@@ -5867,10 +5922,11 @@ fn evaluation_arguments<'t>(
     args: &'t [String],
     tokens: Option<&CommandTokens>,
     config: &LexerConfig,
+    profile: Option<&tcl_dialect::DialectProfile>,
 ) -> Vec<ArgWord<'t>> {
     use crate::ir::WordExpr;
 
-    let cooked = call_arguments(args, tokens, config);
+    let cooked = call_arguments(args, tokens, config, profile);
     let Some(tokens) = tokens.filter(|tokens| {
         tokens.argv_texts.get(1..) == Some(args) && tokens.words().len() == args.len() + 1
     }) else {

@@ -1004,6 +1004,7 @@ impl<'a> ModuleProcedures<'a> {
                         args,
                         tokens.as_ref(),
                         &inputs.config,
+                        inputs.registry.profile(),
                     )
                 {
                     let site = (id == cfg.entry).then_some((id, index));
