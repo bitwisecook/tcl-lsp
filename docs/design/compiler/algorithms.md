@@ -105,7 +105,10 @@ as published, extended with a `ConstSet` (small finite value-set) kind for Tcl's
 common multi-valued constants; `join` widens a set past its size cap to
 `Overdefined`.  Two Tcl-critical soundness rules:
 (1) a **`Statement::Barrier`** widens every tracked value to `Overdefined` (an
-unknown command may mutate anything); (2) **externally-mutable names** (global /
+unknown command may mutate anything), save the earlier versions of a name the
+barrier defines itself: every later read sees its new version, so they keep
+what the name held as it started, the dictionary `dict with` binds its keys
+from; (2) **externally-mutable names** (global /
 namespace / `upvar`-aliased / traced — `sccp::is_externally_mutable` plus the
 whole-module `TraceInputs`) are forced `Overdefined` and never folded,
 because they are shared state writable from other scopes, traces, and source
