@@ -261,7 +261,7 @@ fn binary_format(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         obj.map_or_else(tcl_cmd_core::binary::Held::default, |obj| {
             tcl_cmd_core::binary::Held {
                 double: crate::typed_value::held_number_double(obj),
-                wide: (obj::obj_type_ptr(obj) == &obj::TCL_INT_TYPE).then(|| obj::wide_of(obj)),
+                wide: crate::typed_value::held_wide(obj),
             }
         })
     };
