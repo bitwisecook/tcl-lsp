@@ -1,0 +1,5 @@
+test realm::tests::imports_follow_command_table_changes_2287 ... FAILED
+  left: Rebound
+ right: Command("tcltest::test")
+test result: FAILED. 27 passed; 1 failed; 0 ignored; 0 measured; 6970 filtered out; finished in 0.20s
+error: test failed, to rerun pass `-p tcl-compiler --lib`

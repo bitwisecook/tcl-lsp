@@ -1,0 +1,152 @@
+diff --git a/runtime/rust/src/interp.rs b/runtime/rust/src/interp.rs
+index 53166a9fff..1f56a3d131 100644
+--- a/runtime/rust/src/interp.rs
++++ b/runtime/rust/src/interp.rs
+@@ -12222,6 +12252,9 @@ mod tests {
+     fn a_shadowing_definition_drops_the_guard_only_for_calls_from_its_namespace() {
+         leak_free(|i| {
+             i.register_guarded_builtin(b"guarded", guarded_builtin, GUARDED_IDENTITY);
++            // Creating the namespace moves the lookup domains; defining in it
++            // does not.
++            ok(i, b"namespace eval ns {}");
+             let domains = GuardDomains::one(GuardDomain::CommandEnvironment);
+             let token = i
+                 .prepare_command_guard(b"guarded", GUARDED_IDENTITY, domains)
+@@ -12292,6 +12325,60 @@ mod tests {
+         });
+     }
+ 
++    /// The three lookup domains move together on each namespace event the VM
++    /// moves them on, and `UnknownHandling` alone when the `::unknown` command
++    /// is defined, renamed or deleted (#2292). The same rows run in `tcl-vm`.
++    #[test]
++    fn lookup_events_move_the_namespace_and_unknown_handling_domains() {
++        const LOOKUP: [GuardDomain; 3] = [
++            GuardDomain::CommandEnvironment,
++            GuardDomain::Namespace,
++            GuardDomain::UnknownHandling,
++        ];
++        const UNKNOWN: &[GuardDomain] = &[GuardDomain::UnknownHandling];
++        const NONE: &[GuardDomain] = &[];
++        let rows: [(&[u8], &[u8], &[GuardDomain]); 11] = [
++            (b"", b"namespace eval created {}", &LOOKUP),
++            (b"", b"namespace eval src {}", NONE),
++            (b"", b"namespace delete src", &LOOKUP),
++            (b"", b"namespace export guarded", &LOOKUP),
++            (b"", b"namespace path ::src", &LOOKUP),
++            (b"", b"namespace import src::p", &LOOKUP),
++            (
++                b"namespace import src::p",
++                b"namespace forget src::p",
++                &LOOKUP,
++            ),
++            (b"", b"namespace unknown handler", &LOOKUP),
++            (b"", b"proc unknown args {return 0}", UNKNOWN),
++            (b"proc unknown args {}", b"rename unknown {}", UNKNOWN),
++            (b"proc unknown args {}", b"rename unknown moved", UNKNOWN),
++        ];
++        let mut wrong = Vec::new();
++        for (prepare, event, moved) in rows {
++            leak_free(|i| {
++                i.register_guarded_builtin(b"guarded", guarded_builtin, GUARDED_IDENTITY);
++                ok(i, b"namespace eval src {proc p {} {}; namespace export p}");
++                ok(i, prepare);
++                let tokens = LOOKUP.map(|domain| {
++                    i.prepare_command_guard(b"guarded", GUARDED_IDENTITY, GuardDomains::one(domain))
++                        .expect("the lookup domains are guardable")
++                });
++                ok(i, event);
++                let event = String::from_utf8_lossy(event);
++                assert!(i.attested_identities(b"guarded").is_some(), "{event}");
++                for (domain, token) in LOOKUP.into_iter().zip(tokens) {
++                    let kept = i.check_command_guard(token, b"guarded");
++                    if kept == moved.contains(&domain) {
++                        let verb = if kept { "kept" } else { "moved" };
++                        wrong.push(format!("{domain:?} {verb} across {event}"));
++                    }
++                }
++            });
++        }
++        assert!(wrong.is_empty(), "{wrong:#?}");
++    }
++
+     /// The sweep reads the generation the interpreter is pinned to and nothing
+     /// an overlay installed: a pack's command is no runtime implementation, and
+     /// only the runtime may attest.
+diff --git a/rust/tcl-vm/src/interp.rs b/rust/tcl-vm/src/interp.rs
+index 10d8bed5ce..abd555381d 100644
+--- a/rust/tcl-vm/src/interp.rs
++++ b/rust/tcl-vm/src/interp.rs
+@@ -15293,6 +15323,63 @@ mod family_b_tests {
+         );
+     }
+ 
++    /// The three lookup domains move together on each namespace event the
++    /// WASM runtime moves them on, and `UnknownHandling` alone when the
++    /// `::unknown` command is defined, renamed or deleted (#2292). The same
++    /// rows run in `runtime/rust`.
++    #[test]
++    fn lookup_events_move_the_namespace_and_unknown_handling_domains() {
++        const LOOKUP: [GuardDomain; 3] = [
++            GuardDomain::CommandEnvironment,
++            GuardDomain::Namespace,
++            GuardDomain::UnknownHandling,
++        ];
++        const UNKNOWN: &[GuardDomain] = &[GuardDomain::UnknownHandling];
++        const NONE: &[GuardDomain] = &[];
++        let rows: [(&str, &str, &[GuardDomain]); 11] = [
++            ("", "namespace eval created {}", &LOOKUP),
++            ("", "namespace eval src {}", NONE),
++            ("", "namespace delete src", &LOOKUP),
++            ("", "namespace export guarded", &LOOKUP),
++            ("", "namespace path ::src", &LOOKUP),
++            ("", "namespace import src::p", &LOOKUP),
++            (
++                "namespace import src::p",
++                "namespace forget src::p",
++                &LOOKUP,
++            ),
++            ("", "namespace unknown handler", &LOOKUP),
++            ("", "proc unknown args {return 0}", UNKNOWN),
++            ("proc unknown args {}", "rename unknown {}", UNKNOWN),
++            ("proc unknown args {}", "rename unknown moved", UNKNOWN),
++        ];
++        let mut wrong = Vec::new();
++        for (prepare, event, moved) in rows {
++            let mut vm = Vm::new();
++            vm.set_compiler(Box::new(BytecodeCompileService::default()));
++            vm.register_guarded_builtin("guarded", guarded_builtin, GUARDED_IDENTITY);
++            eval_value(
++                &mut vm,
++                "namespace eval src {proc p {} {}; namespace export p}",
++            );
++            eval_value(&mut vm, prepare);
++            let tokens = LOOKUP.map(|domain| {
++                vm.prepare_command_guard("guarded", GUARDED_IDENTITY, GuardDomains::one(domain))
++                    .expect("the lookup domains are guardable")
++            });
++            eval_value(&mut vm, event);
++            assert!(vm.attested_identities("guarded").is_some(), "{event}");
++            for (domain, token) in LOOKUP.into_iter().zip(tokens) {
++                let kept = vm.check_command_guard(token, "guarded");
++                if kept == moved.contains(&domain) {
++                    let verb = if kept { "kept" } else { "moved" };
++                    wrong.push(format!("{domain:?} {verb} across {event}"));
++                }
++            }
++        }
++        assert!(wrong.is_empty(), "{wrong:#?}");
++    }
++
+     thread_local! {
+         static PROBED_TOKEN: std::cell::Cell<Option<GuardToken>> =
+             const { std::cell::Cell::new(None) };
+@@ -15318,6 +15405,8 @@ mod family_b_tests {
+         vm.set_compiler(Box::new(BytecodeCompileService::default()));
+         vm.register_guarded_builtin("guarded", guarded_builtin, GUARDED_IDENTITY);
+         vm.register("probe", probe_guarded);
++        // Creating the namespace moves the lookup domains; defining in it does not.
++        eval_value(&mut vm, "namespace eval ns {}");
+         let domains = GuardDomains::one(GuardDomain::CommandEnvironment);
+         let token = vm
+             .prepare_command_guard("guarded", GUARDED_IDENTITY, domains)

@@ -91,3 +91,6 @@ Suites, one command at a time on rust f427bca5 + the change (`scripts/dev/agent-
 `cargo test -p tcl-cli --no-fail-fast` 349 / 0. `cargo xtask value-transfers` regenerated `docs/generated/value-transfers.md`.
 `make rust-check` exit 0; `make prep-pr` exit 0, tree unchanged. (A first run was lost to a container restart and re-run
 in full.)
+
+Exact-head review: Codex summary comment 7536312149 on 750d5c4 — "Completed", `has_any_findings: false`
+(2026-12-09T00:52Z). CI at that point: cargo-deny pending; the base-wide yanked-serde failure (fix in #2821) applies here too.
