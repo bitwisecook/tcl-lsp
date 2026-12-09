@@ -3577,18 +3577,21 @@ impl Analyser {
             return Some(std::sync::Arc::clone(trust));
         }
         let registry = self.registry.as_deref()?;
-        let trust = std::sync::Arc::new(crate::lowering::scan_source_command_mutations(
-            &self.source,
-            registry,
-            self.lexer_config(),
-            // `None`, not `Some(plain_tcl)`, when the analysis named no
-            // dialect: an unstated dialect is not the same input as an
-            // explicit plain-Tcl one, and `Lowerer::dialect` feeds numeral
-            // source selection. `self.profile` is always populated (it
-            // defaults to the plain fallback), so gate on the recorded
-            // spelling the way the pre-refactor `&str` boundary did.
-            (!self.result.dialect.is_empty()).then_some(self.profile),
-        ));
+        let trust = std::sync::Arc::new(
+            crate::lowering::scan_source_command_mutations(
+                &self.source,
+                registry,
+                self.lexer_config(),
+                // `None`, not `Some(plain_tcl)`, when the analysis named no
+                // dialect: an unstated dialect is not the same input as an
+                // explicit plain-Tcl one, and `Lowerer::dialect` feeds numeral
+                // source selection. `self.profile` is always populated (it
+                // defaults to the plain fallback), so gate on the recorded
+                // spelling the way the pre-refactor `&str` boundary did.
+                (!self.result.dialect.is_empty()).then_some(self.profile),
+            )
+            .with_document_declarations(self.command_surface(registry)),
+        );
         self.command_trust = Some(std::sync::Arc::clone(&trust));
         Some(trust)
     }

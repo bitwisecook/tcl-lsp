@@ -4800,6 +4800,25 @@ mod tests {
         assert_eq!(folds("tcl8.6", escaped), vec!["\"\\x413\"".to_string()]);
     }
 
+    /// A builtin the document declares for itself (`# tcl-lsp: stub`) is the
+    /// document's command, so no fold reads it as the builtin (#2438).
+    #[test]
+    fn o129_leaves_a_builtin_the_document_declares() {
+        let fold = |src: &str| -> Vec<String> {
+            crate::optimiser::optimise_with_dialect(src, &registry(), None)
+                .into_iter()
+                .filter(|o| o.code == DiagCode::O129)
+                .map(|o| o.replacement)
+                .collect()
+        };
+        let src = "puts [split a,b,c ,]\n";
+        assert_eq!(fold(src), ["{a b c}"]);
+        let stubbed = format!(
+            "# tcl-lsp: stubs-begin\n# tcl-lsp: stub split {{args}}\n# tcl-lsp: stubs-end\n{src}"
+        );
+        assert_eq!(fold(&stubbed), Vec::<String>::new());
+    }
+
     #[test]
     fn o129_folds_pure_builtin_cmd_subst() {
         // A pure-builtin cmd-sub with constant
