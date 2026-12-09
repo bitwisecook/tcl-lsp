@@ -77,7 +77,7 @@ def backend(stop: threading.Event) -> None:
     while not stop.is_set():
         try:
             s, peer = ls.accept()
-        except socket.timeout:
+        except TimeoutError:
             continue
         threading.Thread(target=backend_conn, args=(s, peer), daemon=True).start()
     ls.close()

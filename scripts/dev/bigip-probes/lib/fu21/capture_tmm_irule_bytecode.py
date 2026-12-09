@@ -6,12 +6,12 @@ stdin. Writes JSON lines containing only matched records. Reads process
 memory without attaching a debugger or stopping TMM.
 """
 
-from collections import Counter
 import hashlib
 import json
 import os
 import struct
 import sys
+from collections import Counter
 
 TMM_SHA256 = "c512cab24c2b5430f9b9e29f74b8d051972810d937d6e83a3e129f8e3afb3ada"
 HEADER_SIZE = 168
@@ -29,7 +29,7 @@ def capture(pid, rules):
     with open(f"{proc}/maps") as maps:
         regions = []
         for line in maps:
-            address, perms, offset, device, inode, *path = line.split()
+            address, perms, offset, _device, _inode, *path = line.split()
             private_heap = perms == "rw-p" and (not path or path[0] == "[heap]")
             tmm_heap = (
                 perms == "rw-s" and path and path[0].startswith("/dev/mprov/tmm/")

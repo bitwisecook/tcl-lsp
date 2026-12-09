@@ -76,7 +76,7 @@ def collector(stop: threading.Event) -> None:
         while not stop.is_set():
             try:
                 d = s.recv(65536)
-            except socket.timeout:
+            except TimeoutError:
                 continue
             if not d:
                 break
@@ -97,7 +97,7 @@ def collector(stop: threading.Event) -> None:
     while not stop.is_set():
         try:
             s, _ = ls.accept()
-        except socket.timeout:
+        except TimeoutError:
             continue
         with rec_lock:
             raw_bytes["conns"] += 1
@@ -163,8 +163,10 @@ def main() -> None:
             (
                 "sys log-config destination remote-high-speed-log",
                 f"{N}hsl",
-                f"sys log-config destination remote-high-speed-log /Common/{N}hsl {{\n    pool-name /Common/{N}hsl_pool\n"
-                f"    protocol tcp\n}}\n",
+                (
+                    f"sys log-config destination remote-high-speed-log /Common/{N}hsl {{\n    pool-name /Common/{N}hsl_pool\n"
+                    f"    protocol tcp\n}}\n"
+                ),
             ),
             (
                 "sys log-config publisher",
@@ -174,15 +176,19 @@ def main() -> None:
             (
                 "ltm data-group internal",
                 f"{N}dg",
-                f'ltm data-group internal /Common/{N}dg {{\n    records {{\n        "/api/" {{ data base }}\n'
-                f'        "/api/v2/" {{ data specific }}\n        "/other/" {{ data other }}\n    }}\n    type string\n}}\n',
+                (
+                    f'ltm data-group internal /Common/{N}dg {{\n    records {{\n        "/api/" {{ data base }}\n'
+                    f'        "/api/v2/" {{ data specific }}\n        "/other/" {{ data other }}\n    }}\n    type string\n}}\n'
+                ),
             ),
             ("ltm data-group internal", f"{N}dg2", dg2()),
             (
                 "ltm rule",
                 f"{N}resp",
-                f"ltm rule /Common/{N}resp {{\nwhen HTTP_REQUEST priority 900 {{\n"
-                f"    HTTP::respond 200 content ok X-TMM [TMM::cmp_unit]\n}}\n}}\n",
+                (
+                    f"ltm rule /Common/{N}resp {{\nwhen HTTP_REQUEST priority 900 {{\n"
+                    f"    HTTP::respond 200 content ok X-TMM [TMM::cmp_unit]\n}}\n}}\n"
+                ),
             ),
             (
                 "ltm rule",
@@ -201,9 +207,11 @@ def main() -> None:
             (
                 "ltm virtual",
                 f"{N}vs",
-                f"ltm virtual /Common/{N}vs {{\n    destination 192.168.9.24:{VIP_PORT}\n    ip-protocol tcp\n"
-                f"    mask 255.255.255.255\n    profiles {{ /Common/tcp {{ }} /Common/http {{ }} }}\n"
-                f"    rules {{ /Common/{N}trace /Common/{N}resp }}\n    source 0.0.0.0/0\n}}\n",
+                (
+                    f"ltm virtual /Common/{N}vs {{\n    destination 192.168.9.24:{VIP_PORT}\n    ip-protocol tcp\n"
+                    f"    mask 255.255.255.255\n    profiles {{ /Common/tcp {{ }} /Common/http {{ }} }}\n"
+                    f"    rules {{ /Common/{N}trace /Common/{N}resp }}\n    source 0.0.0.0/0\n}}\n"
+                ),
             ),
         ]
     )

@@ -5,7 +5,7 @@ import argparse
 import json
 import re
 from collections import Counter
-from itertools import accumulate
+from itertools import accumulate, pairwise
 from pathlib import Path
 
 
@@ -13,7 +13,7 @@ def command_map(record):
     data = bytes.fromhex(record["command_map_hex"])
     offsets = record["command_map_offsets"] + [len(data)]
     streams = []
-    for index, (start, end) in enumerate(zip(offsets, offsets[1:])):
+    for index, (start, end) in enumerate(pairwise(offsets)):
         values = []
         while start < end:
             if data[start] == 0xFF:

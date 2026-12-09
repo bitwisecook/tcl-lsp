@@ -36,7 +36,7 @@ import threading
 import time
 
 import rest_api_roles as rr
-from lab import PREFIX, Run, ssh, write_conf
+from lab import PREFIX, Run, write_conf
 
 CASE = "FENCE-1"
 N = PREFIX + "fence_"
@@ -141,7 +141,7 @@ def terminal(r: Rest, t: str) -> str:
 
 
 def commands(r: Rest, t: str) -> list[tuple[int, str, str]]:
-    st, p = r.call(
+    _st, p = r.call(
         "GET",
         f"/mgmt/tm/transaction/{t}/commands",
         show=600,
@@ -219,12 +219,15 @@ def step_a(run: Run, a: Rest, b: Rest, trials: int = 5) -> None:
         res: dict[str, tuple] = {}
         gate = threading.Barrier(2)
 
-        def go(r, t, tag):
-            gate.wait()
+        def go(r, t, tag, barrier, receipts):
+            barrier.wait()
             t0 = time.time()
-            res[tag] = (commit(r, t, note=f"concurrent commit {tag}"), t0)
+            receipts[tag] = (commit(r, t, note=f"concurrent commit {tag}"), t0)
 
-        th = [threading.Thread(target=go, args=x) for x in ((a, ta, "A"), (b, tb, "B"))]
+        th = [
+            threading.Thread(target=go, args=(*args, gate, res))
+            for args in ((a, ta, "A"), (b, tb, "B"))
+        ]
         [x.start() for x in th]
         [x.join() for x in th]
         run.w(f"commit release skew: {abs(res['A'][1] - res['B'][1]) * 1000:.1f} ms")
@@ -241,7 +244,7 @@ def step_a(run: Run, a: Rest, b: Rest, trials: int = 5) -> None:
 # B ---------------------------------------------------------------------------------
 def step_b(run: Run, r: Rest) -> None:
     run.section("B: atomic rollback when a later command fails")
-    st, before, g0 = rule_get(r, RULE)
+    _st, before, g0 = rule_get(r, RULE)
     f = fence_name(f"/Common/{RULE}", "present", str(g0))
     own(run, "ltm data-group internal", f)
     own(run, "ltm rule", BAD)
@@ -495,7 +498,7 @@ def step_c(run: Run, a: Rest, b: Rest) -> None:
 # D ---------------------------------------------------------------------------------
 def step_d(run: Run, r: Rest, code: str, role: str) -> None:
     run.section("D: disconnected commit and reconciliation")
-    _, before, g0 = rule_get(r, RULE)
+    _, _before, g0 = rule_get(r, RULE)
     f = fence_name(f"/Common/{RULE}", "present", str(g0))
     own(run, "ltm data-group internal", f)
     t = begin(r)
@@ -632,9 +635,11 @@ def main() -> None:
     run.extra_cleanup.append(
         (
             "delete every probe fence and marker data-group by prefix",
-            f"for d in $(tmsh list ltm data-group internal one-line 2>/dev/null | grep -o '{N}[A-Za-z0-9_-]*'); do "
-            f"tmsh delete ltm data-group internal $d; done; "
-            f"tmsh list ltm data-group internal one-line 2>/dev/null | grep -c {N}",
+            (
+                f"for d in $(tmsh list ltm data-group internal one-line 2>/dev/null | grep -o '{N}[A-Za-z0-9_-]*'); do "
+                f"tmsh delete ltm data-group internal $d; done; "
+                f"tmsh list ltm data-group internal one-line 2>/dev/null | grep -c {N}"
+            ),
         )
     )
     run.w(f"management endpoint: {rr.MGMT}; fence kind {FENCE_KIND}")

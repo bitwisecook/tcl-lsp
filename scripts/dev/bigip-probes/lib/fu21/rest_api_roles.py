@@ -75,7 +75,7 @@ def tilde(path: str) -> str:
 class Echo(http.server.BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
 
-    def do_GET(self):  # noqa: N802
+    def do_GET(self):
         body = f"backend {self.path}\n".encode()
         self.send_response(200)
         self.send_header("Content-Length", str(len(body)))
@@ -216,9 +216,11 @@ def setup(run: Run) -> None:
         (
             "ltm virtual",
             VS,
-            f"ltm virtual /Common/{VS} {{\n    destination {VIP[0]}:{VIP[1]}\n    ip-protocol tcp\n"
-            f"    mask 255.255.255.255\n    pool /Common/{POOL}\n    profiles {{ /Common/tcp {{ }} /Common/http {{ }} }}\n"
-            f"    rules {{ /Common/{RULE0} }}\n    source 0.0.0.0/0\n    source-address-translation {{ type automap }}\n}}\n",
+            (
+                f"ltm virtual /Common/{VS} {{\n    destination {VIP[0]}:{VIP[1]}\n    ip-protocol tcp\n"
+                f"    mask 255.255.255.255\n    pool /Common/{POOL}\n    profiles {{ /Common/tcp {{ }} /Common/http {{ }} }}\n"
+                f"    rules {{ /Common/{RULE0} }}\n    source 0.0.0.0/0\n    source-address-translation {{ type automap }}\n}}\n"
+            ),
         ),
     ]
     for kind, name, text in objs:
@@ -228,9 +230,11 @@ def setup(run: Run) -> None:
     run.extra_cleanup.append(
         (
             "stop and delete any probe rule-profiler left by a role",
-            f"for p in $(tmsh list ltm rule-profiler one-line 2>/dev/null | grep -o '{N}rp_[a-z_]*'); do "
-            f"tmsh stop ltm rule-profiler $p; tmsh delete ltm rule-profiler $p; done; "
-            f"tmsh list ltm rule-profiler one-line 2>/dev/null | grep -c {N}rp_",
+            (
+                f"for p in $(tmsh list ltm rule-profiler one-line 2>/dev/null | grep -o '{N}rp_[a-z_]*'); do "
+                f"tmsh stop ltm rule-profiler $p; tmsh delete ltm rule-profiler $p; done; "
+                f"tmsh list ltm rule-profiler one-line 2>/dev/null | grep -c {N}rp_"
+            ),
         )
     )
 
@@ -291,7 +295,7 @@ def auth(r: Rest) -> None:
     if st == 200:
         r.password = new
     r.call("GET", "/mgmt/tm/sys/version", auth="basic")
-    st, p = r.call(
+    st, _p = r.call(
         "POST",
         "/mgmt/shared/authn/login",
         {"username": r.user, "password": r.password, "loginProviderName": "tmos"},
@@ -498,9 +502,8 @@ def step4(r: Rest) -> None:
             if not chunk:
                 break
             got += chunk
-        run.w(
-            f"client: second request on the held connection -> {got.split(b'\r\n', 1)[0]!r}"
-        )
+        status_line = got.split(b"\r\n", 1)[0]
+        run.w(f"client: second request on the held connection -> {status_line!r}")
     except OSError as e:
         run.w(f"client: second request on the held connection failed: {e!r}")
     th.join()

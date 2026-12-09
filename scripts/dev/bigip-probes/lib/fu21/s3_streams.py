@@ -24,7 +24,6 @@ import time
 import h2.config
 import h2.connection
 import h2.events
-
 from lab import PREFIX, Run, write_conf
 
 VIP = ("192.168.9.24", 19953)
@@ -99,7 +98,7 @@ def backend_serve(stop: threading.Event) -> None:
     while not stop.is_set():
         try:
             s, peer = ls.accept()
-        except socket.timeout:
+        except TimeoutError:
             continue
         cid += 1
         threading.Thread(target=backend_conn, args=(s, cid, peer), daemon=True).start()
@@ -226,12 +225,14 @@ def main() -> None:
         (
             "ltm virtual",
             f"{N}vs",
-            f"ltm virtual /Common/{N}vs {{\n    destination 192.168.9.24:{VIP[1]}\n    ip-protocol tcp\n"
-            f"    mask 255.255.255.255\n    pool /Common/{N}pool\n    profiles {{\n        /Common/tcp {{ }}\n"
-            f"        /Common/{N}cssl {{ context clientside }}\n        /Common/http {{ }}\n"
-            f"        /Common/{N}h2c {{ context clientside }}\n        /Common/{N}h2s {{ context serverside }}\n"
-            f"        /Common/httprouter {{ }}\n    }}\n    rules {{ /Common/{N}rule }}\n"
-            f"    source 0.0.0.0/0\n    source-address-translation {{ type automap }}\n}}\n",
+            (
+                f"ltm virtual /Common/{N}vs {{\n    destination 192.168.9.24:{VIP[1]}\n    ip-protocol tcp\n"
+                f"    mask 255.255.255.255\n    pool /Common/{N}pool\n    profiles {{\n        /Common/tcp {{ }}\n"
+                f"        /Common/{N}cssl {{ context clientside }}\n        /Common/http {{ }}\n"
+                f"        /Common/{N}h2c {{ context clientside }}\n        /Common/{N}h2s {{ context serverside }}\n"
+                f"        /Common/httprouter {{ }}\n    }}\n    rules {{ /Common/{N}rule }}\n"
+                f"    source 0.0.0.0/0\n    source-address-translation {{ type automap }}\n}}\n"
+            ),
         ),
     ]
     run.section("setup")

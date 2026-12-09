@@ -59,7 +59,7 @@ class Sink:
         while not self.stop.is_set():
             try:
                 s, _ = ls.accept()
-            except socket.timeout:
+            except TimeoutError:
                 continue
             threading.Thread(target=self._conn, args=(s,), daemon=True).start()
 
@@ -69,7 +69,7 @@ class Sink:
         while not self.stop.is_set():
             try:
                 d = s.recv(65536)
-            except socket.timeout:
+            except TimeoutError:
                 continue
             if not d:
                 break
@@ -161,13 +161,13 @@ class Lab:
         return st
 
     def notices(self, label: str) -> list[str]:
-        st, p = self.r.call(
+        _st, p = self.r.call(
             "GET",
             f"/mgmt/tm/sys/log/ltm/stats?options=range,{self.t0}",
             show=0,
             note=f"profiler notices ({label})",
         )
-        lines = [l for l in rr.log_lines(p) if "profiler" in l.lower()]
+        lines = [line for line in rr.log_lines(p) if "profiler" in line.lower()]
         self.run.block("\n".join(lines[-12:]) or "(none)")
         self.t0 = rr.utc_now(1)
         return lines
@@ -472,8 +472,10 @@ def main() -> None:
             (
                 "sys log-config destination remote-high-speed-log",
                 f"{N}hsl_{k}",
-                f"sys log-config destination remote-high-speed-log /Common/{N}hsl_{k} {{\n"
-                f"    pool-name /Common/{N}hsl_pool_{k}\n    protocol tcp\n}}\n",
+                (
+                    f"sys log-config destination remote-high-speed-log /Common/{N}hsl_{k} {{\n"
+                    f"    pool-name /Common/{N}hsl_pool_{k}\n    protocol tcp\n}}\n"
+                ),
             ),
             (
                 "sys log-config publisher",
@@ -485,15 +487,19 @@ def main() -> None:
         (
             "ltm rule",
             RULE,
-            f"ltm rule /Common/{RULE} {{\nwhen HTTP_REQUEST {{\n"
-            f"    HTTP::respond 200 content ok X-TMM [TMM::cmp_unit]\n}}\n}}\n",
+            (
+                f"ltm rule /Common/{RULE} {{\nwhen HTTP_REQUEST {{\n"
+                f"    HTTP::respond 200 content ok X-TMM [TMM::cmp_unit]\n}}\n}}\n"
+            ),
         ),
         (
             "ltm virtual",
             VS,
-            f"ltm virtual /Common/{VS} {{\n    destination {VIP[0]}:{VIP[1]}\n    ip-protocol tcp\n"
-            f"    mask 255.255.255.255\n    profiles {{ /Common/tcp {{ }} /Common/http {{ }} }}\n"
-            f"    rules {{ /Common/{RULE} }}\n    source 0.0.0.0/0\n}}\n",
+            (
+                f"ltm virtual /Common/{VS} {{\n    destination {VIP[0]}:{VIP[1]}\n    ip-protocol tcp\n"
+                f"    mask 255.255.255.255\n    profiles {{ /Common/tcp {{ }} /Common/http {{ }} }}\n"
+                f"    rules {{ /Common/{RULE} }}\n    source 0.0.0.0/0\n}}\n"
+            ),
         ),
     ]
     for kind, name, text in objs:
@@ -503,9 +509,11 @@ def main() -> None:
     run.extra_cleanup.append(
         (
             "stop and delete any probe rule-profiler by prefix",
-            f"for p in $(tmsh list ltm rule-profiler one-line 2>/dev/null | grep -o '{N}rp_[a-z0-9_]*'); do "
-            f"tmsh stop ltm rule-profiler $p; tmsh delete ltm rule-profiler $p; done; "
-            f"tmsh list ltm rule-profiler one-line 2>/dev/null | grep -c {N}",
+            (
+                f"for p in $(tmsh list ltm rule-profiler one-line 2>/dev/null | grep -o '{N}rp_[a-z0-9_]*'); do "
+                f"tmsh stop ltm rule-profiler $p; tmsh delete ltm rule-profiler $p; done; "
+                f"tmsh list ltm rule-profiler one-line 2>/dev/null | grep -c {N}"
+            ),
         )
     )
     r = rr.make_user(run, "pra", "resource-admin")

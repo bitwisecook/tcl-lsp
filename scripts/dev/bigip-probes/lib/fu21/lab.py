@@ -46,6 +46,7 @@ def utc() -> str:
 def ssh(cmd: str, timeout: int = 120) -> tuple[int, str]:
     p = subprocess.run(
         ["ssh", "-q", "-o", "LogLevel=ERROR", APPLIANCE, cmd],
+        check=False,
         capture_output=True,
         text=True,
         timeout=timeout,

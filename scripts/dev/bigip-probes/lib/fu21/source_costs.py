@@ -117,7 +117,7 @@ ORIGIN_LOG: list[tuple[str, float, float]] = []
 class Origin(http.server.BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
 
-    def do_GET(self):  # noqa: N802
+    def do_GET(self):
         t_recv = time.time()
         seg = self.path.split("/")
         TALLY[seg[1] if len(seg) > 1 else ""] += 1
@@ -159,7 +159,7 @@ class Sink:
         while not self.stop.is_set():
             try:
                 s, _ = self.ls.accept()
-            except socket.timeout:
+            except TimeoutError:
                 continue
             threading.Thread(target=self._conn, args=(s,), daemon=True).start()
 
@@ -169,7 +169,7 @@ class Sink:
         while not self.stop.is_set():
             try:
                 d = s.recv(65536)
-            except socket.timeout:
+            except TimeoutError:
                 continue
             if not d:
                 break
@@ -281,7 +281,7 @@ def get_one(port: int, path: str, headers=None, conn=None):
 
 
 def rule_snapshot(r: rr.Rest, name: str, label: str) -> tuple[str, int]:
-    st, p = r.call(
+    _st, p = r.call(
         "GET",
         f"/mgmt/tm/ltm/rule/~Common~{name}",
         show=2500,
@@ -297,13 +297,13 @@ def rule_snapshot(r: rr.Rest, name: str, label: str) -> tuple[str, int]:
 
 
 def rest_log(r: rr.Rest, since: str, tag: str) -> list[str]:
-    st, p = r.call(
+    _st, p = r.call(
         "GET",
         f"/mgmt/tm/sys/log/ltm/stats?options=range,{since}",
         show=0,
         note=f"read {tag} lines",
     )
-    return [l for l in rr.log_lines(p) if tag in l]
+    return [line for line in rr.log_lines(p) if tag in line]
 
 
 # S1/S2 --------------------------------------------------------------------------------------------
@@ -322,7 +322,7 @@ def capture_bytecode(run: Run, name: str) -> list[dict]:
         ],
         check=True,
     )
-    rc, out = ssh(
+    _rc, out = ssh(
         f"tmsh -q -c 'cd /; list ltm rule /Common/{name}' > /var/tmp/fu21_src1.scf; "
         f"python3 /var/tmp/fu21_capture.py $(pidof tmm.0 || pgrep -o -x tmm.0) < /var/tmp/fu21_src1.scf "
         f"> /var/tmp/fu21_src1.jsonl 2>/var/tmp/fu21_src1.err; echo rc=$?; cat /var/tmp/fu21_src1.err",
@@ -345,6 +345,7 @@ def capture_bytecode(run: Run, name: str) -> list[dict]:
             f"{base}.branch-rule.scf",
             f"{base}.branch-rule.jsonl",
         ],
+        check=False,
         capture_output=True,
         text=True,
     )
@@ -353,7 +354,7 @@ def capture_bytecode(run: Run, name: str) -> list[dict]:
     )
     run.block(p.stdout + p.stderr)
     run.w(f"  [rc={p.returncode}]")
-    return [json.loads(l) for l in jl.splitlines() if l.strip()]
+    return [json.loads(line) for line in jl.splitlines() if line.strip()]
 
 
 def listing(run: Run, rec: dict, spec) -> dict:
@@ -526,12 +527,11 @@ def cost_run(
         )
         t0 = rr.utc_now(60)  # this host runs ~17 s ahead of the appliance
         c = http.client.HTTPConnection(BIG, VIP_C, timeout=10)
-        tmms = Counter()
         for k in range(reqs):
             get_one(VIP_C, f"/c/{n}/{k}", conn=c)
         c.close()
         time.sleep(2)
-        st, p = r.call(
+        _st, p = r.call(
             "GET",
             sp,
             show=1200,
@@ -539,23 +539,25 @@ def cost_run(
         )
         e = next(iter(p["entries"].values()))["nestedStats"]["entries"]
         lines = rest_log(r, t0, "FU21SRC|cost|")
-        dts = [int(l.rsplit("|", 1)[1]) for l in lines if f"|cost|{n}|" in l][-reqs:]
+        dts = [int(line.rsplit("|", 1)[1]) for line in lines if f"|cost|{n}|" in line][
+            -reqs:
+        ]
         tm = Counter(
-            re.search(r"tmm(\d*)\[", l).group(1) or "0"
-            for l in lines
-            if f"|cost|{n}|" in l
+            re.search(r"tmm(\d*)\[", line).group(1) or "0"
+            for line in lines
+            if f"|cost|{n}|" in line
         )
-        row = dict(
-            n=n,
-            execs=e["totalExecutions"]["value"],
-            avg=e["avgCycles"]["value"],
-            minc=e["minCycles"]["value"],
-            maxc=e["maxCycles"]["value"],
-            us_mean=statistics.mean(dts) if dts else None,
-            us_med=statistics.median(dts) if dts else None,
-            logged=len(dts),
-            tmm=dict(tm),
-        )
+        row = {
+            "n": n,
+            "execs": e["totalExecutions"]["value"],
+            "avg": e["avgCycles"]["value"],
+            "minc": e["minCycles"]["value"],
+            "maxc": e["maxCycles"]["value"],
+            "us_mean": statistics.mean(dts) if dts else None,
+            "us_med": statistics.median(dts) if dts else None,
+            "logged": len(dts),
+            "tmm": dict(tm),
+        }
         rows.append(row)
         run.w(
             f"n={n}: executions {row['execs']}; cycles avg {row['avg']} min {row['minc']} max {row['maxc']}; "
@@ -622,10 +624,11 @@ def latency_run(run: Run, r: rr.Rest, count: int = 12) -> None:
     )
     p = subprocess.run(
         ["sudo", "-n", "tcpdump", "-r", pcap, "-nn", "-tt", "-A"],
+        check=False,
         capture_output=True,
         text=True,
     )
-    subprocess.run(["sudo", "-n", "rm", "-f", pcap])
+    subprocess.run(["sudo", "-n", "rm", "-f", pcap], check=False)
     pkts = []  # (time, src, dst, payload)
     cur = None
     for line in p.stdout.splitlines():
@@ -663,8 +666,8 @@ def latency_run(run: Run, r: rr.Rest, count: int = 12) -> None:
     )
     ev = defaultdict(dict)
     tup = defaultdict(dict)
-    for l in lines:
-        f = l.split("FU21SRC|lat|", 1)[1].split("|")
+    for line in lines:
+        f = line.split("FU21SRC|lat|", 1)[1].split("|")
         ev[f[2]][f[1]] = int(f[0]) / 1e6
         tup[f[2]][f[1]] = f[4]
     ogn = {a: (b, c) for a, b, c in ORIGIN_LOG}
@@ -767,19 +770,23 @@ def main() -> None:
     sink = Sink(HSL_P)
     run.w(f"origin on {HOST}:{ORIGIN}; profiler collector on {HOST}:{HSL_P}")
     run.section("setup (root over ssh/tmsh)")
-    pool = lambda name, port: (
-        "ltm pool",
-        name,
-        f"ltm pool /Common/{name} {{\n    members {{ {HOST}:{port} {{ address {HOST} }} }}\n}}\n",
-    )  # noqa: E731
+
+    def pool(name, port):
+        return (
+            "ltm pool",
+            name,
+            f"ltm pool /Common/{name} {{\n    members {{ {HOST}:{port} {{ address {HOST} }} }}\n}}\n",
+        )
 
     def vs(name, port, rule):
         return (
             "ltm virtual",
             name,
-            f"ltm virtual /Common/{name} {{\n    destination {BIG}:{port}\n    ip-protocol tcp\n"
-            f"    mask 255.255.255.255\n    pool /Common/{N}origin\n    profiles {{ /Common/tcp {{ }} /Common/http {{ }} }}\n"
-            f"    rules {{ /Common/{rule} }}\n    source 0.0.0.0/0\n    source-address-translation {{ type automap }}\n}}\n",
+            (
+                f"ltm virtual /Common/{name} {{\n    destination {BIG}:{port}\n    ip-protocol tcp\n"
+                f"    mask 255.255.255.255\n    pool /Common/{N}origin\n    profiles {{ /Common/tcp {{ }} /Common/http {{ }} }}\n"
+                f"    rules {{ /Common/{rule} }}\n    source 0.0.0.0/0\n    source-address-translation {{ type automap }}\n}}\n"
+            ),
         )
 
     objs = [
@@ -830,7 +837,7 @@ def main() -> None:
         for i in range(4):
             get_one(VIP_B, f"/warm/{i}")
         recs = capture_bytecode(run, f"{N}branch")
-        st, p = r.call(
+        _st, p = r.call(
             "GET",
             f"/mgmt/tm/ltm/rule/~Common~{N}branch",
             show=0,

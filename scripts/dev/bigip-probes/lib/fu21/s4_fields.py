@@ -153,10 +153,12 @@ def main() -> None:
         (
             "ltm virtual",
             f"{N}vs",
-            f"ltm virtual /Common/{N}vs {{\n    destination 192.168.9.24:{VIP_PORT}\n    ip-protocol tcp\n"
-            f"    mask 255.255.255.255\n    pool /Common/{N}pa\n    profiles {{ /Common/tcp {{ }} /Common/http {{ }} }}\n"
-            f"    rules {{ /Common/{N}rule }}\n    source 0.0.0.0/0\n"
-            f"    source-address-translation {{ type automap }}\n}}\n",
+            (
+                f"ltm virtual /Common/{N}vs {{\n    destination 192.168.9.24:{VIP_PORT}\n    ip-protocol tcp\n"
+                f"    mask 255.255.255.255\n    pool /Common/{N}pa\n    profiles {{ /Common/tcp {{ }} /Common/http {{ }} }}\n"
+                f"    rules {{ /Common/{N}rule }}\n    source 0.0.0.0/0\n"
+                f"    source-address-translation {{ type automap }}\n}}\n"
+            ),
         ),
     ]
     run.section("setup")
@@ -188,6 +190,7 @@ def main() -> None:
                     f"X-Lab-Mode: {mode}",
                     f"http://192.168.9.24:{VIP_PORT}/s4f/{mode}",
                 ],
+                check=False,
                 capture_output=True,
                 text=True,
             )

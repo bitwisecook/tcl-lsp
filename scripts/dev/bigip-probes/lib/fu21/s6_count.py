@@ -73,6 +73,7 @@ when HTTP_REQUEST {
 def req(run: Run, t0: float, op: str, st: str) -> None:
     p = subprocess.run(
         ["curl", "-sS", "-m", "5", f"http://192.168.9.24:{VIP_PORT}/s6/{op}?st={st}"],
+        check=False,
         capture_output=True,
         text=True,
     )
@@ -99,9 +100,11 @@ def main() -> None:
         (
             "ltm virtual",
             f"{N}vs",
-            f"ltm virtual /Common/{N}vs {{\n    destination 192.168.9.24:{VIP_PORT}\n    ip-protocol tcp\n"
-            f"    mask 255.255.255.255\n    profiles {{ /Common/tcp {{ }} /Common/http {{ }} }}\n"
-            f"    rules {{ /Common/{N}rule }}\n    source 0.0.0.0/0\n}}\n",
+            (
+                f"ltm virtual /Common/{N}vs {{\n    destination 192.168.9.24:{VIP_PORT}\n    ip-protocol tcp\n"
+                f"    mask 255.255.255.255\n    profiles {{ /Common/tcp {{ }} /Common/http {{ }} }}\n"
+                f"    rules {{ /Common/{N}rule }}\n    source 0.0.0.0/0\n}}\n"
+            ),
         ),
     ]:
         ok, _ = run.merge(kind, name, write_conf(CASE, f"{name}.conf", text))
@@ -111,7 +114,10 @@ def main() -> None:
     subtables: list[str] = []
 
     for rep in range(1, a.reps + 1):
-        st = lambda x: f"{N}r{rep}_{x}"  # noqa: E731
+
+        def st(suffix, repetition=rep):
+            return f"{N}r{repetition}_{suffix}"
+
         run.section(f"part 1 rep {rep}: count forms on empty and populated subtables")
         mark = run.log_mark()
         t0 = time.time()
