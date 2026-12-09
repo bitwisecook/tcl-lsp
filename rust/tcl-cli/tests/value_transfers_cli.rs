@@ -2621,8 +2621,9 @@ fn sharedvar_writes_survive_diag_and_opt() {
 /// nested substitution or an expression; an `incr` of a word that is not an
 /// integer; a call to a procedure that raises under its literal words; a
 /// builtin whose route proves nothing (`string index`); a loop whose pass
-/// raises; and an `upvar` into a missing namespace, onto a local that exists
-/// or at a level past the caller each keep the call, and tclsh 8.4 to 9.1
+/// raises; a `set` with too many words; and an `upvar` into a missing
+/// namespace, onto an element of a scalar, onto a local that exists or at a
+/// level past the caller each keep the call, and tclsh 8.4 to 9.1
 /// raise the same error before and after. A call the callee is proved to
 /// complete still folds, through an enumerated loop and an `upvar` too.
 #[test]
@@ -2639,6 +2640,9 @@ fn opt_folds_no_call_whose_callee_may_raise_before_its_return() {
         "proc b {m} {upvar 1 $m v; incr v}\nproc p {} {set n 1; b ::no::n; return 5}\nputs [p]\n",
         "proc b {m} {set v 0; upvar 1 $m v; incr v}\nproc p {} {set n 1; b n; return 5}\nputs [p]\n",
         "proc b {m} {upvar 2 $m v; incr v}\nproc p {} {set n 1; b n; return 5}\nputs [p]\n",
+        "proc b {m} {upvar 1 $m v; return 5}\nproc p {} {set n 1; b n(1); return 7}\nputs [p]\n",
+        "set g 1\nproc b {} {upvar #0 g(k) v; return 5}\nproc p {} {b; return 7}\nputs [p]\n",
+        "proc p {} {set x 1 2; return foo}\nputs [p]\n",
     ];
     let folded = [
         ("proc p {a} {incr a; return foo}\nputs [p 5]\n", "puts foo"),

@@ -3668,11 +3668,12 @@ impl<'a> LatticeDriver<'a> {
 
     /// Whether `stmt_ssa` links locals to variables of its caller's or the
     /// global frame and certainly completes: `upvar` with a literal `1` or
-    /// `#0` level and alias pairs after it, each other name exact and
-    /// unqualified, and each local a plain name the function wrote nothing
-    /// to before the statement (`unwritten`) that is unbound there or a
-    /// caller place the run links on entry. tclsh 8.4 to 9.1 raise for an
-    /// other name in a missing namespace, a local that already exists or
+    /// `#0` level and alias pairs after it, each other name exact,
+    /// unqualified and no element, and each local a plain name the function
+    /// wrote nothing to before the statement (`unwritten`) that is unbound
+    /// there or a caller place the run links on entry. tclsh 8.4 to 9.1 raise
+    /// for an other name in a missing namespace or an element of a scalar
+    /// (`upvar 1 n(1) v` where `n` holds `1`), a local that already exists or
     /// looks like an element, a bad level and an unpaired name.
     pub(crate) fn link_completes<S: std::hash::BuildHasher>(
         &self,
@@ -3722,7 +3723,7 @@ impl<'a> LatticeDriver<'a> {
             && !pairs.is_empty()
             && pairs.len() % 2 == 0
             && pairs.chunks(2).all(|pair| {
-                exact(&pair[0]).is_some_and(|other| !other.contains("::"))
+                exact(&pair[0]).is_some_and(|other| !other.contains("::") && !other.contains('('))
                     && literal(&pair[1]).is_some_and(|local| {
                         !local.is_empty()
                             && local
