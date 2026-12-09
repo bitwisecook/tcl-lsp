@@ -48,3 +48,13 @@ surface.tcl (12 rows), rows.tcl (8 rows), nocase84.tcl and unicode_esc.tcl (the 
 non-ASCII `-nocase` witnesses written with `É`/`é`): 20/20 SAME on 8.4.20–9.1.0.
 The same witnesses with literal É/é differ on 8.4–8.6 only because tclsh 8.x reads the script in
 the system encoding (C locale here) — the #2129 axis, not `-nocase`.
+
+## Rebased run (2026-12-09)
+
+Product commit 8de19fb886 on `rust` c15ee09e0a, PR #2876.
+- Failing first again on this base (`lsort.rs`/`lsearch.rs` from `origin/rust`, tests kept):
+  tclvm test failed on 8.4 (`0 A b` vs `1 bad option "-nocase"…`); runtime/rust both tests failed
+  (8.4 `(Ok, "A b")`).
+- Suites: tcl-cmd-core 203, tcl-vm 1752, tcl-vm-cli 44, runtime/rust (engine) 1031 passed.
+- Fresh tclvm vs tclsh 8.4.20–9.1.0 on surface/rows/nocase84/unicode_esc: 20/20 SAME.
+- `make rust-check`, `make prep-pr`: passed.

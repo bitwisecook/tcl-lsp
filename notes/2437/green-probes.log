@@ -1,0 +1,127 @@
+prune: removed 0 units; 30G free
+== green
+green exit 0
+test diag_reads_an_empty_lrepeat_only_where_the_release_returns_it ... ok
+test diag_counts_the_list_a_builder_returns ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 46 filtered out; finished in 57.85s
+== probe /home/user/tracker/notes/2437/w2437.tcl
+binary   /home/user/tcl-lsp/target/debug/tcl  mtime 2026-12-09T04:47:10Z  fresh (newest source rust/tcl-registry/src/value_transfer/builtins.rs 2026-12-09T04:40:54Z)
+run      /home/user/tcl-lsp/target/debug/tcl diag --json --dialect tcl8.6 --show-suppressed /home/user/tracker/notes/2437/w2437.tcl  -> exit 1
+positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units
+FILE                                     DIALECT  LINE1:COL1  LINE0:COL0  SEVERITY  CODE           MESSAGE
+/home/user/tracker/notes/2437/w2437.tcl  tcl8.6   2:11        1:10        warning   W230           Index '9' resolves to 9 (list has 3 elements); lindex silently returns empty string.
+/home/user/tracker/notes/2437/w2437.tcl  tcl8.6   3:17        2:16        warning   W230           Index '9' resolves to 9 (list has 3 elements); lindex silently returns empty string.
+/home/user/tracker/notes/2437/w2437.tcl  tcl8.6   -           -           -         optimiser(27)  [suppressed: optimiser-off] optimiser not run on this surface
+FILE                                     DIALECT  RUN_EXIT  DIAGNOSTICS  SUPPRESSED  SHOWN
+/home/user/tracker/notes/2437/w2437.tcl  tcl8.6   1         2            1           3
+(each count is from parsed JSON with the input present in the output; 0 is a real zero)
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-09T04:47:10Z  fresh (newest source rust/tcl-registry/src/value_transfer/builtins.rs 2026-12-09T04:40:54Z)
+root     /home/user/tracker/notes/2437
+file     w2437.tcl  (positionEncoding utf-16)
+2 diagnostic(s) (settled publishDiagnostics)
+FILE       LINE1:COL1  LINE0:COL0  SEVERITY  CODE  MESSAGE
+w2437.tcl  2:11        1:10        warning   W230  Index '9' resolves to 9 (list has 3 elements); lindex silently returns empty string.
+w2437.tcl  3:17        2:16        warning   W230  Index '9' resolves to 9 (list has 3 elements); lindex silently returns empty string.
+== probe /home/user/tracker/notes/2437/w2437_concat.tcl
+binary   /home/user/tcl-lsp/target/debug/tcl  mtime 2026-12-09T04:47:10Z  fresh (newest source rust/tcl-registry/src/value_transfer/builtins.rs 2026-12-09T04:40:54Z)
+run      /home/user/tcl-lsp/target/debug/tcl diag --json --dialect tcl8.6 --show-suppressed /home/user/tracker/notes/2437/w2437_concat.tcl  -> exit 1
+positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units
+FILE                                            DIALECT  LINE1:COL1  LINE0:COL0  SEVERITY  CODE           MESSAGE
+/home/user/tracker/notes/2437/w2437_concat.tcl  tcl8.6   2:11        1:10        warning   W230           Index '9' resolves to 9 (list has 3 elements); lindex silently returns empty string.
+/home/user/tracker/notes/2437/w2437_concat.tcl  tcl8.6   3:17        2:16        warning   W230           Index '9' resolves to 9 (list has 3 elements); lindex silently returns empty string.
+/home/user/tracker/notes/2437/w2437_concat.tcl  tcl8.6   -           -           -         optimiser(27)  [suppressed: optimiser-off] optimiser not run on this surface
+FILE                                            DIALECT  RUN_EXIT  DIAGNOSTICS  SUPPRESSED  SHOWN
+/home/user/tracker/notes/2437/w2437_concat.tcl  tcl8.6   1         2            1           3
+(each count is from parsed JSON with the input present in the output; 0 is a real zero)
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-09T04:47:10Z  fresh (newest source rust/tcl-registry/src/value_transfer/builtins.rs 2026-12-09T04:40:54Z)
+root     /home/user/tracker/notes/2437
+file     w2437_concat.tcl  (positionEncoding utf-16)
+2 diagnostic(s) (settled publishDiagnostics)
+FILE              LINE1:COL1  LINE0:COL0  SEVERITY  CODE  MESSAGE
+w2437_concat.tcl  2:11        1:10        warning   W230  Index '9' resolves to 9 (list has 3 elements); lindex silently returns empty string.
+w2437_concat.tcl  3:17        2:16        warning   W230  Index '9' resolves to 9 (list has 3 elements); lindex silently returns empty string.
+== probe /home/user/tracker/notes/2437/w2437_join.tcl
+binary   /home/user/tcl-lsp/target/debug/tcl  mtime 2026-12-09T04:47:10Z  fresh (newest source rust/tcl-registry/src/value_transfer/builtins.rs 2026-12-09T04:40:54Z)
+run      /home/user/tcl-lsp/target/debug/tcl diag --json --dialect tcl8.6 --show-suppressed /home/user/tracker/notes/2437/w2437_join.tcl  -> exit 1
+positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units
+FILE                                          DIALECT  LINE1:COL1  LINE0:COL0  SEVERITY  CODE           MESSAGE
+/home/user/tracker/notes/2437/w2437_join.tcl  tcl8.6   2:11        1:10        warning   W230           Index '9' resolves to 9 (list has 3 elements); lindex silently returns empty string.
+/home/user/tracker/notes/2437/w2437_join.tcl  tcl8.6   3:17        2:16        warning   W230           Index '9' resolves to 9 (list has 3 elements); lindex silently returns empty string.
+/home/user/tracker/notes/2437/w2437_join.tcl  tcl8.6   -           -           -         optimiser(27)  [suppressed: optimiser-off] optimiser not run on this surface
+FILE                                          DIALECT  RUN_EXIT  DIAGNOSTICS  SUPPRESSED  SHOWN
+/home/user/tracker/notes/2437/w2437_join.tcl  tcl8.6   1         2            1           3
+(each count is from parsed JSON with the input present in the output; 0 is a real zero)
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-09T04:47:10Z  fresh (newest source rust/tcl-registry/src/value_transfer/builtins.rs 2026-12-09T04:40:54Z)
+root     /home/user/tracker/notes/2437
+file     w2437_join.tcl  (positionEncoding utf-16)
+2 diagnostic(s) (settled publishDiagnostics)
+FILE            LINE1:COL1  LINE0:COL0  SEVERITY  CODE  MESSAGE
+w2437_join.tcl  2:11        1:10        warning   W230  Index '9' resolves to 9 (list has 3 elements); lindex silently returns empty string.
+w2437_join.tcl  3:17        2:16        warning   W230  Index '9' resolves to 9 (list has 3 elements); lindex silently returns empty string.
+== probe /home/user/tracker/notes/2437/w2437_lrepeat.tcl
+binary   /home/user/tcl-lsp/target/debug/tcl  mtime 2026-12-09T04:47:10Z  fresh (newest source rust/tcl-registry/src/value_transfer/builtins.rs 2026-12-09T04:40:54Z)
+run      /home/user/tcl-lsp/target/debug/tcl diag --json --dialect tcl8.6 --show-suppressed /home/user/tracker/notes/2437/w2437_lrepeat.tcl  -> exit 1
+positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units
+FILE                                             DIALECT  LINE1:COL1  LINE0:COL0  SEVERITY  CODE           MESSAGE
+/home/user/tracker/notes/2437/w2437_lrepeat.tcl  tcl8.6   2:11        1:10        warning   W230           Index '9' resolves to 9 (list has 3 elements); lindex silently returns empty string.
+/home/user/tracker/notes/2437/w2437_lrepeat.tcl  tcl8.6   3:17        2:16        warning   W230           Index '9' resolves to 9 (list has 3 elements); lindex silently returns empty string.
+/home/user/tracker/notes/2437/w2437_lrepeat.tcl  tcl8.6   -           -           -         optimiser(27)  [suppressed: optimiser-off] optimiser not run on this surface
+FILE                                             DIALECT  RUN_EXIT  DIAGNOSTICS  SUPPRESSED  SHOWN
+/home/user/tracker/notes/2437/w2437_lrepeat.tcl  tcl8.6   1         2            1           3
+(each count is from parsed JSON with the input present in the output; 0 is a real zero)
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-09T04:47:10Z  fresh (newest source rust/tcl-registry/src/value_transfer/builtins.rs 2026-12-09T04:40:54Z)
+root     /home/user/tracker/notes/2437
+file     w2437_lrepeat.tcl  (positionEncoding utf-16)
+2 diagnostic(s) (settled publishDiagnostics)
+FILE               LINE1:COL1  LINE0:COL0  SEVERITY  CODE  MESSAGE
+w2437_lrepeat.tcl  2:11        1:10        warning   W230  Index '9' resolves to 9 (list has 3 elements); lindex silently returns empty string.
+w2437_lrepeat.tcl  3:17        2:16        warning   W230  Index '9' resolves to 9 (list has 3 elements); lindex silently returns empty string.
+== probe /home/user/tracker/notes/2437/w2437_lreverse.tcl
+binary   /home/user/tcl-lsp/target/debug/tcl  mtime 2026-12-09T04:47:10Z  fresh (newest source rust/tcl-registry/src/value_transfer/builtins.rs 2026-12-09T04:40:54Z)
+run      /home/user/tcl-lsp/target/debug/tcl diag --json --dialect tcl8.6 --show-suppressed /home/user/tracker/notes/2437/w2437_lreverse.tcl  -> exit 1
+positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units
+FILE                                              DIALECT  LINE1:COL1  LINE0:COL0  SEVERITY  CODE           MESSAGE
+/home/user/tracker/notes/2437/w2437_lreverse.tcl  tcl8.6   2:11        1:10        warning   W230           Index '9' resolves to 9 (list has 3 elements); lindex silently returns empty string.
+/home/user/tracker/notes/2437/w2437_lreverse.tcl  tcl8.6   3:17        2:16        warning   W230           Index '9' resolves to 9 (list has 3 elements); lindex silently returns empty string.
+/home/user/tracker/notes/2437/w2437_lreverse.tcl  tcl8.6   -           -           -         optimiser(27)  [suppressed: optimiser-off] optimiser not run on this surface
+FILE                                              DIALECT  RUN_EXIT  DIAGNOSTICS  SUPPRESSED  SHOWN
+/home/user/tracker/notes/2437/w2437_lreverse.tcl  tcl8.6   1         2            1           3
+(each count is from parsed JSON with the input present in the output; 0 is a real zero)
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-09T04:47:10Z  fresh (newest source rust/tcl-registry/src/value_transfer/builtins.rs 2026-12-09T04:40:54Z)
+root     /home/user/tracker/notes/2437
+file     w2437_lreverse.tcl  (positionEncoding utf-16)
+2 diagnostic(s) (settled publishDiagnostics)
+FILE                LINE1:COL1  LINE0:COL0  SEVERITY  CODE  MESSAGE
+w2437_lreverse.tcl  2:11        1:10        warning   W230  Index '9' resolves to 9 (list has 3 elements); lindex silently returns empty string.
+w2437_lreverse.tcl  3:17        2:16        warning   W230  Index '9' resolves to 9 (list has 3 elements); lindex silently returns empty string.
+tcl-cmd-core exit 0
+  passed 204 failed 0
+real	0m4.307s
+tcl-registry exit 0
+  passed 1470 failed 0
+real	1m1.349s
+tcl-compiler exit 101
+  passed 8448 failed 1
+test variable_shape::fold_join_diverges_overdefined ... FAILED
+thread 'variable_shape::fold_join_diverges_overdefined' (20912) panicked at rust/tcl-compiler/tests/core_analyses.rs:697:9:
+real	1m52.701s
+tcl-vm exit 101
+  passed 1071 failed 5
+test index_and_split_use_the_legacy_supplementary_byte_units ... FAILED
+test regexp_matches_and_returns_indices_in_the_release_units ... FAILED
+test string_search_addresses_the_runtime_units ... FAILED
+test string_replace_splices_release_units ... FAILED
+test tcl86_indexed_surrogates_survive_string_and_list_round_trips ... FAILED
+thread 'index_and_split_use_the_legacy_supplementary_byte_units' (23799) panicked at rust/tcl-vm/tests/cross_version_vars_e2e.rs:113:9:
+thread 'regexp_matches_and_returns_indices_in_the_release_units' (23831) panicked at rust/tcl-vm/tests/cross_version_vars_e2e.rs:113:9:
+thread 'string_search_addresses_the_runtime_units' (23845) panicked at rust/tcl-vm/tests/cross_version_vars_e2e.rs:113:9:
+real	1m36.254s
+tcl-cli exit 0
+  passed 355 failed 0
+real	13m10.403s
+tcl-spectcl exit 101
+  passed 249 failed 1
+test cache::tests::evaluated_rows_replay_templated_packs_and_respect_trust ... FAILED
+thread 'cache::tests::evaluated_rows_replay_templated_packs_and_respect_trust' (30118) panicked at rust/tcl-spectcl/src/cache.rs:1200:9:
+real	0m17.873s
+PIPE DONE
