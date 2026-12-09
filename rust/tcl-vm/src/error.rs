@@ -79,3 +79,14 @@ impl TclError {
         Value::string(self.message.as_str())
     }
 }
+
+impl From<tcl_cmd_core::CmdError> for TclError {
+    fn from(error: tcl_cmd_core::CmdError) -> Self {
+        let (message, error_code) = error.into_parts();
+        Self {
+            message,
+            code: None,
+            error_code,
+        }
+    }
+}

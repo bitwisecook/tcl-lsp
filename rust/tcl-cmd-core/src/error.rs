@@ -148,14 +148,136 @@ impl CmdError {
         Self::with_error_code(message, "TCL ARGUMENT FORMAT")
     }
 
-    /// A trace-aware variable read whose selected cell disappeared.
+    /// A failed variable access, `can't <op> "<name>": <reason>`, with the
+    /// code of the stage that failed (`tclVar.c`): a lookup by name sets
+    /// `TCL LOOKUP VARNAME <base>`, or `TCL LOOKUP ELEMENT <key>` for an
+    /// unset of an absent element, and a compiled local's names no variable;
+    /// an access of a variable that was found, a compiled local scalar
+    /// included, sets `TCL READ|WRITE|UNSET VARNAME`. `key` is the element
+    /// word of a `base(key)` reference.
     #[must_use]
-    pub fn variable_read_missing(name: &str, reason: &str) -> Self {
+    pub fn variable(
+        op: VarOp,
+        base: &str,
+        key: Option<&str>,
+        miss: VarMiss,
+        lookup: VarLookup,
+    ) -> Self {
+        let name = match key {
+            Some(key) => format!("{base}({key})"),
+            None => base.to_owned(),
+        };
+        let message = format!("can't {} \"{name}\": {}", op.word(), miss.reason());
+        let code = match (miss, key) {
+            (VarMiss::Constant, _) if op != VarOp::Set => {
+                tcl_syntax::list::join_list(["TCL", op.code_word(), "CONST"])
+            }
+            (VarMiss::NoSuchElement, Some(key)) if op == VarOp::Unset => {
+                tcl_syntax::list::join_list(["TCL", "LOOKUP", "ELEMENT", key])
+            }
+            (
+                VarMiss::Undefined
+                | VarMiss::UndefinedElement
+                | VarMiss::IsArray
+                | VarMiss::NoSuchElement
+                | VarMiss::Constant,
+                _,
+            ) => tcl_syntax::list::join_list(["TCL", op.code_word(), "VARNAME"]),
+            (VarMiss::NoSuchVariable, None) if lookup == VarLookup::Slot => {
+                tcl_syntax::list::join_list(["TCL", op.code_word(), "VARNAME"])
+            }
+            (_, _) if lookup == VarLookup::Slot => "TCL LOOKUP VARNAME".to_owned(),
+            (_, _) => tcl_syntax::list::join_list(["TCL", "LOOKUP", "VARNAME", base]),
+        };
+        Self::with_error_code(message, code)
+    }
+
+    /// `could not find interpreter "<path>"`, a failed interpreter path lookup.
+    #[must_use]
+    pub fn interp_not_found(path: &str) -> Self {
         Self::with_error_code(
-            format!("can't read \"{name}\": {reason}"),
-            "TCL READ VARNAME",
+            format!("could not find interpreter \"{path}\""),
+            tcl_syntax::list::join_list(["TCL", "LOOKUP", "INTERP", path]),
         )
     }
+}
+
+/// The operation a variable access failed in.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum VarOp {
+    /// A read: `can't read`, `TCL READ`.
+    Read,
+    /// A write: `can't set`, `TCL WRITE`.
+    Set,
+    /// An unset: `can't unset`, `TCL UNSET`.
+    Unset,
+    /// `incr`'s own refusal: `can't incr`, `TCL WRITE`.
+    Incr,
+}
+
+impl VarOp {
+    const fn word(self) -> &'static str {
+        match self {
+            Self::Read => "read",
+            Self::Set => "set",
+            Self::Unset => "unset",
+            Self::Incr => "incr",
+        }
+    }
+
+    const fn code_word(self) -> &'static str {
+        match self {
+            Self::Read => "READ",
+            Self::Set | Self::Incr => "WRITE",
+            Self::Unset => "UNSET",
+        }
+    }
+}
+
+/// Why a variable access failed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum VarMiss {
+    /// No variable of the name: the lookup failed.
+    NoSuchVariable,
+    /// The variable was found (a compiled local, a link, a traced cell)
+    /// but holds no value.
+    Undefined,
+    /// The array holds no such element.
+    NoSuchElement,
+    /// The element was found (a traced cell) but holds no value.
+    UndefinedElement,
+    /// A scalar access of an array.
+    IsArray,
+    /// An element access of a scalar.
+    NotArray,
+    /// The qualified name's parent namespace does not exist.
+    ParentNamespace,
+    /// A write or unset of a constant (9.0), which a plain write reports as
+    /// `TCL WRITE VARNAME` and `incr` and `unset` as `TCL WRITE|UNSET CONST`.
+    Constant,
+}
+
+impl VarMiss {
+    const fn reason(self) -> &'static str {
+        match self {
+            Self::NoSuchVariable | Self::Undefined => "no such variable",
+            Self::NoSuchElement | Self::UndefinedElement => "no such element in array",
+            Self::IsArray => "variable is array",
+            Self::NotArray => "variable isn't array",
+            Self::ParentNamespace => "parent namespace doesn't exist",
+            Self::Constant => "variable is a constant",
+        }
+    }
+}
+
+/// How the failed access reached its variable: by name, or through a
+/// compiled local slot, whose lookup error names no variable.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum VarLookup {
+    /// A lookup by name.
+    Name,
+    /// A compiled local slot.
+    Slot,
 }
 
 impl core::fmt::Display for CmdError {
@@ -280,11 +402,104 @@ mod tests {
             CmdError::argument_format("bad shape").error_code(),
             Some("TCL ARGUMENT FORMAT")
         );
+    }
+
+    fn assert_variable_error(
+        (op, base, key, miss, lookup): (VarOp, &str, Option<&str>, VarMiss, VarLookup),
+        message: &str,
+        code: &str,
+    ) {
         assert_eq!(
-            CmdError::variable_read_missing("a(k)", "no such variable").into_parts(),
+            CmdError::variable(op, base, key, miss, lookup).into_parts(),
+            (message.to_owned(), Some(code.to_owned())),
+            "{op:?} {base} {key:?} {miss:?} {lookup:?}"
+        );
+    }
+
+    #[test]
+    fn a_failed_variable_lookup_carries_a_lookup_code() {
+        use VarLookup::{Name, Slot};
+        use VarMiss::{NoSuchElement, NoSuchVariable, NotArray, ParentNamespace};
+        use VarOp::{Read, Set, Unset};
+        assert_variable_error(
+            (Read, "my var", None, NoSuchVariable, Name),
+            "can't read \"my var\": no such variable",
+            "TCL LOOKUP VARNAME {my var}",
+        );
+        assert_variable_error(
+            (Unset, "a", Some("z y"), NoSuchElement, Slot),
+            "can't unset \"a(z y)\": no such element in array",
+            "TCL LOOKUP ELEMENT {z y}",
+        );
+        assert_variable_error(
+            (Read, "s", Some("k"), NotArray, Name),
+            "can't read \"s(k)\": variable isn't array",
+            "TCL LOOKUP VARNAME s",
+        );
+        assert_variable_error(
+            (Unset, "s", Some("k"), NotArray, Slot),
+            "can't unset \"s(k)\": variable isn't array",
+            "TCL LOOKUP VARNAME",
+        );
+        assert_variable_error(
+            (Set, "::n::v", Some("k"), ParentNamespace, Name),
+            "can't set \"::n::v(k)\": parent namespace doesn't exist",
+            "TCL LOOKUP VARNAME ::n::v",
+        );
+    }
+
+    #[test]
+    fn a_failed_access_of_a_found_variable_carries_its_operation_code() {
+        use VarLookup::{Name, Slot};
+        use VarMiss::{IsArray, NoSuchElement, Undefined, UndefinedElement};
+        use VarOp::{Read, Set, Unset};
+        assert_variable_error(
+            (Read, "q", None, Undefined, Slot),
+            "can't read \"q\": no such variable",
+            "TCL READ VARNAME",
+        );
+        assert_variable_error(
+            (Unset, "a", Some("z"), UndefinedElement, Name),
+            "can't unset \"a(z)\": no such element in array",
+            "TCL UNSET VARNAME",
+        );
+        assert_variable_error(
+            (Set, "a", None, IsArray, Name),
+            "can't set \"a\": variable is array",
+            "TCL WRITE VARNAME",
+        );
+        assert_variable_error(
+            (Read, "a", Some("z"), NoSuchElement, Name),
+            "can't read \"a(z)\": no such element in array",
+            "TCL READ VARNAME",
+        );
+    }
+
+    #[test]
+    fn a_constant_and_a_missing_interpreter_carry_their_codes() {
+        use VarLookup::{Name, Slot};
+        use VarMiss::Constant;
+        use VarOp::{Incr, Set, Unset};
+        assert_variable_error(
+            (Set, "c", None, Constant, Name),
+            "can't set \"c\": variable is a constant",
+            "TCL WRITE VARNAME",
+        );
+        assert_variable_error(
+            (Incr, "c", None, Constant, Slot),
+            "can't incr \"c\": variable is a constant",
+            "TCL WRITE CONST",
+        );
+        assert_variable_error(
+            (Unset, "c", None, Constant, Name),
+            "can't unset \"c\": variable is a constant",
+            "TCL UNSET CONST",
+        );
+        assert_eq!(
+            CmdError::interp_not_found("a z").into_parts(),
             (
-                "can't read \"a(k)\": no such variable".to_string(),
-                Some("TCL READ VARNAME".to_string())
+                "could not find interpreter \"a z\"".to_owned(),
+                Some("TCL LOOKUP INTERP {a z}".to_owned())
             )
         );
     }

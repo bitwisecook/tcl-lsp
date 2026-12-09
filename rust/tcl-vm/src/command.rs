@@ -288,9 +288,9 @@ pub(crate) fn cmd_set(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
             // the `$var` opcode path) — and a trace may create the variable
             // before the read resolves (tcltest's `SafeFetch` lazily
             // initialises a constraint this way).
-            match vm.read_var_traced(&n) {
-                Ok(Some(value)) => ok(value),
-                Ok(None) => err(vm.read_miss_msg(&n)),
+            match vm.read_var_traced_or_miss(&n) {
+                Ok(Ok(value)) => ok(value),
+                Ok(Err(miss)) => vm.traced_read_miss(&n, miss),
                 Err(c) => c,
             }
         }
@@ -758,7 +758,7 @@ fn interp_recursionlimit_cmd(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
     } else if let Some(r) = vm.child_recursion_limit_apply(&path, newlimit) {
         r
     } else {
-        return err(format!("could not find interpreter \"{path}\""));
+        return interp_not_found(&path);
     };
     // C answers a new limit with the word it was given.
     match result {
@@ -832,11 +832,14 @@ fn interp_delete_cmd(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
     for path in rest {
         let p = path.to_str();
         if p.is_empty() {
-            return err(format!("could not find interpreter \"{p}\""));
+            return err_with_code(
+                "cannot delete the current interpreter",
+                "TCL OPERATION INTERP DELETESELF",
+            );
         }
         match vm.resolve_interp_path(&p) {
             Ok(id) if !vm.delete_interp(id) => {
-                return err(format!("could not find interpreter \"{p}\""));
+                return interp_not_found(&p);
             }
             Ok(_) => {}
             Err(c) => return c,
@@ -854,7 +857,7 @@ fn interp_children_cmd(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
     };
     match vm.child_names(&path) {
         Some(names) => ok(Value::list(names.into_iter().map(Value::string).collect())),
-        None => err(format!("could not find interpreter \"{path}\"")),
+        None => interp_not_found(&path),
     }
 }
 
@@ -910,7 +913,7 @@ fn interp_hidden_cmd(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
     } else {
         match vm.child_hidden_names(&path) {
             Some(n) => n,
-            None => return err(format!("could not find interpreter \"{path}\"")),
+            None => return interp_not_found(&path),
         }
     };
     ok(Value::list(names.into_iter().map(Value::string).collect()))
@@ -954,7 +957,7 @@ fn interp_hidectl_cmd(vm: &mut Vm, hide: bool, rest: &[Value]) -> Completion<Val
     } else {
         match vm.child_hide(&path, &cmd, &token, hide) {
             Ok(true) => ok(Value::empty()),
-            Ok(false) => err(format!("could not find interpreter \"{path}\"")),
+            Ok(false) => interp_not_found(&path),
             Err(problem) => problem.into_completion(),
         }
     }
@@ -1022,7 +1025,7 @@ fn interp_invokehidden_cmd(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
     };
     let p = path.to_str();
     vm.invoke_hidden_in_child(&p, &cmd.to_str(), &tail[i + 1..])
-        .unwrap_or_else(|| err(format!("could not find interpreter \"{p}\"")))
+        .unwrap_or_else(|| interp_not_found(&p))
 }
 
 /// `interp`'s subcommand words, in C table order (`options[]`, `tclInterp.c`).
@@ -1169,7 +1172,7 @@ fn cmd_interp(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
                 } else {
                     match vm.child_is_safe(&p) {
                         Some(s) => ok(Value::bool(s)),
-                        None => err(format!("could not find interpreter \"{p}\"")),
+                        None => interp_not_found(&p),
                     }
                 }
             }
@@ -1195,7 +1198,7 @@ fn cmd_interp(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
                 if vm.child_mark_trusted(&p) {
                     ok(Value::empty())
                 } else {
-                    err(format!("could not find interpreter \"{p}\""))
+                    interp_not_found(&p)
                 }
             }
             _ => err("wrong # args: should be \"interp marktrusted path\""),
@@ -1556,6 +1559,11 @@ impl Vm {
         });
         completion_from_error_details(message, code, info, line)
     }
+}
+
+/// A failed interpreter path lookup (`could not find interpreter "…"`).
+pub(crate) fn interp_not_found(path: &str) -> Completion<Value> {
+    completion_from_cmd_error(CmdError::interp_not_found(path))
 }
 
 /// Convert a portable command-layer error without losing its Tcl identity.
@@ -2528,7 +2536,7 @@ fn missing_parent_ns(vm: &Vm, op: &str, name: &str) -> Option<Completion<Value>>
 /// cannot drift (`::missing::v(k)` reports detail `::missing::v`).
 fn lookup_var_error_code(name: &str) -> String {
     let base = tcl_syntax::naming::split_element_ref(name).map_or(name, |(base, _)| base);
-    format!("TCL LOOKUP VARNAME {base}")
+    tcl_syntax::list::join_list(["TCL", "LOOKUP", "VARNAME", base])
 }
 
 /// C's `MakeUpvar` refusal for a link *target name* that looks like an array

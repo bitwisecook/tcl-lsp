@@ -455,7 +455,7 @@ fn cmd_dict_with(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
     };
     let varname = dictvar.to_str().to_string();
     let Some(root_dict) = vm.get_var(&varname) else {
-        return err(format!("can't read \"{varname}\": no such variable"));
+        return vm.read_miss(&varname);
     };
     let leaf = match get_path(vm, &root_dict, keys) {
         Ok(v) => v,

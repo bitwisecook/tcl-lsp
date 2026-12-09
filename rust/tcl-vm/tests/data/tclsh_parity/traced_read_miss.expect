@@ -1,0 +1,140 @@
+==== 8.4 file ====
+elem-to-scalar: 1 {can't read "a(k)": no such element in array} NONE
+elem-to-scalar-stk: 1 {can't read "a(k)": no such element in array} NONE
+elem-to-scalar-local: 1 {can't read "a(k)": no such element in array} NONE
+elem-to-array: 1 {can't read "a(k)": no such element in array} NONE
+elem-to-array-stk: 1 {can't read "a(k)": no such element in array} NONE
+elem-to-array-local: 1 {can't read "a(k)": no such element in array} NONE
+elem-gone: 1 {can't read "a(k)": no such variable} NONE
+elem-gone-stk: 1 {can't read "a(k)": no such variable} NONE
+elem-gone-local: 1 {can't read "a(k)": no such variable} NONE
+scalar-to-array: 1 {can't read "x": variable is array} NONE
+scalar-to-array-local: 1 {can't read "x": variable is array} NONE
+scalar-gone: 1 {can't read "x": no such variable} NONE
+scalar-gone-local: 1 {can't read "x": no such variable} NONE
+==== 8.4 stdin ====
+elem-to-scalar: 1 {can't read "a(k)": no such element in array} NONE
+elem-to-scalar-stk: 1 {can't read "a(k)": no such element in array} NONE
+elem-to-scalar-local: 1 {can't read "a(k)": no such element in array} NONE
+elem-to-array: 1 {can't read "a(k)": no such element in array} NONE
+elem-to-array-stk: 1 {can't read "a(k)": no such element in array} NONE
+elem-to-array-local: 1 {can't read "a(k)": no such element in array} NONE
+elem-gone: 1 {can't read "a(k)": no such variable} NONE
+elem-gone-stk: 1 {can't read "a(k)": no such variable} NONE
+elem-gone-local: 1 {can't read "a(k)": no such variable} NONE
+scalar-to-array: 1 {can't read "x": variable is array} NONE
+scalar-to-array-local: 1 {can't read "x": variable is array} NONE
+scalar-gone: 1 {can't read "x": no such variable} NONE
+scalar-gone-local: 1 {can't read "x": no such variable} NONE
+==== 8.5 file ====
+elem-to-scalar: 1 {can't read "a(k)": no such element in array} NONE
+elem-to-scalar-stk: 1 {can't read "a(k)": no such element in array} NONE
+elem-to-scalar-local: 1 {can't read "a(k)": no such element in array} NONE
+elem-to-array: 1 {can't read "a(k)": no such element in array} NONE
+elem-to-array-stk: 1 {can't read "a(k)": no such element in array} NONE
+elem-to-array-local: 1 {can't read "a(k)": no such element in array} NONE
+elem-gone: 1 {can't read "a(k)": no such variable} NONE
+elem-gone-stk: 1 {can't read "a(k)": no such variable} NONE
+elem-gone-local: 1 {can't read "a(k)": no such variable} NONE
+scalar-to-array: 1 {can't read "x": variable is array} NONE
+scalar-to-array-local: 1 {can't read "x": variable is array} NONE
+scalar-gone: 1 {can't read "x": no such variable} NONE
+scalar-gone-local: 1 {can't read "x": no such variable} NONE
+==== 8.5 stdin ====
+elem-to-scalar: 1 {can't read "a(k)": no such element in array} NONE
+elem-to-scalar-stk: 1 {can't read "a(k)": no such element in array} NONE
+elem-to-scalar-local: 1 {can't read "a(k)": no such element in array} NONE
+elem-to-array: 1 {can't read "a(k)": no such element in array} NONE
+elem-to-array-stk: 1 {can't read "a(k)": no such element in array} NONE
+elem-to-array-local: 1 {can't read "a(k)": no such element in array} NONE
+elem-gone: 1 {can't read "a(k)": no such variable} NONE
+elem-gone-stk: 1 {can't read "a(k)": no such variable} NONE
+elem-gone-local: 1 {can't read "a(k)": no such variable} NONE
+scalar-to-array: 1 {can't read "x": variable is array} NONE
+scalar-to-array-local: 1 {can't read "x": variable is array} NONE
+scalar-gone: 1 {can't read "x": no such variable} NONE
+scalar-gone-local: 1 {can't read "x": no such variable} NONE
+==== 8.6 file ====
+elem-to-scalar: 1 {can't read "a(k)": no such element in array} {TCL READ VARNAME}
+elem-to-scalar-stk: 1 {can't read "a(k)": no such element in array} {TCL READ VARNAME}
+elem-to-scalar-local: 1 {can't read "a(k)": no such element in array} {TCL READ VARNAME}
+elem-to-array: 1 {can't read "a(k)": no such element in array} {TCL READ VARNAME}
+elem-to-array-stk: 1 {can't read "a(k)": no such element in array} {TCL READ VARNAME}
+elem-to-array-local: 1 {can't read "a(k)": no such element in array} {TCL READ VARNAME}
+elem-gone: 1 {can't read "a(k)": no such variable} {TCL READ VARNAME}
+elem-gone-stk: 1 {can't read "a(k)": no such variable} {TCL READ VARNAME}
+elem-gone-local: 1 {can't read "a(k)": no such variable} {TCL READ VARNAME}
+scalar-to-array: 1 {can't read "x": variable is array} {TCL READ VARNAME}
+scalar-to-array-local: 1 {can't read "x": variable is array} {TCL READ VARNAME}
+scalar-gone: 1 {can't read "x": no such variable} {TCL READ VARNAME}
+scalar-gone-local: 1 {can't read "x": no such variable} {TCL READ VARNAME}
+==== 8.6 stdin ====
+elem-to-scalar: 1 {can't read "a(k)": no such element in array} {TCL READ VARNAME}
+elem-to-scalar-stk: 1 {can't read "a(k)": no such element in array} {TCL READ VARNAME}
+elem-to-scalar-local: 1 {can't read "a(k)": no such element in array} {TCL READ VARNAME}
+elem-to-array: 1 {can't read "a(k)": no such element in array} {TCL READ VARNAME}
+elem-to-array-stk: 1 {can't read "a(k)": no such element in array} {TCL READ VARNAME}
+elem-to-array-local: 1 {can't read "a(k)": no such element in array} {TCL READ VARNAME}
+elem-gone: 1 {can't read "a(k)": no such variable} {TCL READ VARNAME}
+elem-gone-stk: 1 {can't read "a(k)": no such variable} {TCL READ VARNAME}
+elem-gone-local: 1 {can't read "a(k)": no such variable} {TCL READ VARNAME}
+scalar-to-array: 1 {can't read "x": variable is array} {TCL READ VARNAME}
+scalar-to-array-local: 1 {can't read "x": variable is array} {TCL READ VARNAME}
+scalar-gone: 1 {can't read "x": no such variable} {TCL READ VARNAME}
+scalar-gone-local: 1 {can't read "x": no such variable} {TCL READ VARNAME}
+==== 9.0 file ====
+elem-to-scalar: 1 {can't read "a(k)": no such element in array} {TCL READ VARNAME}
+elem-to-scalar-stk: 1 {can't read "a(k)": no such element in array} {TCL READ VARNAME}
+elem-to-scalar-local: 1 {can't read "a(k)": no such element in array} {TCL READ VARNAME}
+elem-to-array: 1 {can't read "a(k)": no such element in array} {TCL READ VARNAME}
+elem-to-array-stk: 1 {can't read "a(k)": no such element in array} {TCL READ VARNAME}
+elem-to-array-local: 1 {can't read "a(k)": no such element in array} {TCL READ VARNAME}
+elem-gone: 1 {can't read "a(k)": no such variable} {TCL READ VARNAME}
+elem-gone-stk: 1 {can't read "a(k)": no such variable} {TCL READ VARNAME}
+elem-gone-local: 1 {can't read "a(k)": no such variable} {TCL READ VARNAME}
+scalar-to-array: 1 {can't read "x": variable is array} {TCL READ VARNAME}
+scalar-to-array-local: 1 {can't read "x": variable is array} {TCL READ VARNAME}
+scalar-gone: 1 {can't read "x": no such variable} {TCL READ VARNAME}
+scalar-gone-local: 1 {can't read "x": no such variable} {TCL READ VARNAME}
+==== 9.0 stdin ====
+elem-to-scalar: 1 {can't read "a(k)": no such element in array} {TCL READ VARNAME}
+elem-to-scalar-stk: 1 {can't read "a(k)": no such element in array} {TCL READ VARNAME}
+elem-to-scalar-local: 1 {can't read "a(k)": no such element in array} {TCL READ VARNAME}
+elem-to-array: 1 {can't read "a(k)": no such element in array} {TCL READ VARNAME}
+elem-to-array-stk: 1 {can't read "a(k)": no such element in array} {TCL READ VARNAME}
+elem-to-array-local: 1 {can't read "a(k)": no such element in array} {TCL READ VARNAME}
+elem-gone: 1 {can't read "a(k)": no such variable} {TCL READ VARNAME}
+elem-gone-stk: 1 {can't read "a(k)": no such variable} {TCL READ VARNAME}
+elem-gone-local: 1 {can't read "a(k)": no such variable} {TCL READ VARNAME}
+scalar-to-array: 1 {can't read "x": variable is array} {TCL READ VARNAME}
+scalar-to-array-local: 1 {can't read "x": variable is array} {TCL READ VARNAME}
+scalar-gone: 1 {can't read "x": no such variable} {TCL READ VARNAME}
+scalar-gone-local: 1 {can't read "x": no such variable} {TCL READ VARNAME}
+==== 9.1 file ====
+elem-to-scalar: 1 {can't read "a(k)": no such element in array} {TCL READ VARNAME}
+elem-to-scalar-stk: 1 {can't read "a(k)": no such element in array} {TCL READ VARNAME}
+elem-to-scalar-local: 1 {can't read "a(k)": no such element in array} {TCL READ VARNAME}
+elem-to-array: 1 {can't read "a(k)": no such element in array} {TCL READ VARNAME}
+elem-to-array-stk: 1 {can't read "a(k)": no such element in array} {TCL READ VARNAME}
+elem-to-array-local: 1 {can't read "a(k)": no such element in array} {TCL READ VARNAME}
+elem-gone: 1 {can't read "a(k)": no such variable} {TCL READ VARNAME}
+elem-gone-stk: 1 {can't read "a(k)": no such variable} {TCL READ VARNAME}
+elem-gone-local: 1 {can't read "a(k)": no such variable} {TCL READ VARNAME}
+scalar-to-array: 1 {can't read "x": variable is array} {TCL READ VARNAME}
+scalar-to-array-local: 1 {can't read "x": variable is array} {TCL READ VARNAME}
+scalar-gone: 1 {can't read "x": no such variable} {TCL READ VARNAME}
+scalar-gone-local: 1 {can't read "x": no such variable} {TCL READ VARNAME}
+==== 9.1 stdin ====
+elem-to-scalar: 1 {can't read "a(k)": no such element in array} {TCL READ VARNAME}
+elem-to-scalar-stk: 1 {can't read "a(k)": no such element in array} {TCL READ VARNAME}
+elem-to-scalar-local: 1 {can't read "a(k)": no such element in array} {TCL READ VARNAME}
+elem-to-array: 1 {can't read "a(k)": no such element in array} {TCL READ VARNAME}
+elem-to-array-stk: 1 {can't read "a(k)": no such element in array} {TCL READ VARNAME}
+elem-to-array-local: 1 {can't read "a(k)": no such element in array} {TCL READ VARNAME}
+elem-gone: 1 {can't read "a(k)": no such variable} {TCL READ VARNAME}
+elem-gone-stk: 1 {can't read "a(k)": no such variable} {TCL READ VARNAME}
+elem-gone-local: 1 {can't read "a(k)": no such variable} {TCL READ VARNAME}
+scalar-to-array: 1 {can't read "x": variable is array} {TCL READ VARNAME}
+scalar-to-array-local: 1 {can't read "x": variable is array} {TCL READ VARNAME}
+scalar-gone: 1 {can't read "x": no such variable} {TCL READ VARNAME}
+scalar-gone-local: 1 {can't read "x": no such variable} {TCL READ VARNAME}
