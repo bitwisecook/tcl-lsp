@@ -3780,6 +3780,15 @@ struct CommandHeadContext<'a> {
     identities: &'a crate::realm::CommandBindingRealm,
 }
 
+impl<'a> CommandHeadContext<'a> {
+    /// The document's binding facts, or none without a function unit.
+    fn identities_of(context: Option<Self>) -> &'a crate::realm::CommandBindingRealm {
+        context.map_or(crate::realm::CommandBindingRealm::none(), |context| {
+            context.identities
+        })
+    }
+}
+
 #[derive(Clone, Copy)]
 struct SinkWarningContext<'a, H> {
     registry: &'a CommandRegistry,
@@ -3860,9 +3869,7 @@ fn emit_statement_warnings<S: std::hash::BuildHasher, H: std::hash::BuildHasher>
         return;
     }
 
-    let registry = context.registry;
     let dialect = context.dialect;
-    let shadowed_builtins = context.shadowed_builtins;
     let stmt = &ssa_stmt.statement;
 
     // Owned fallback for `AssignValue` — `parse_command_substitution`
@@ -3943,10 +3950,7 @@ fn emit_statement_warnings<S: std::hash::BuildHasher, H: std::hash::BuildHasher>
 
     let resolved_heads =
         resolve_taint_command_heads(written_command, stmt, tokens, dialect, command_head_ctx);
-    let identities = match command_head_ctx {
-        Some(head_context) => head_context.identities,
-        None => crate::realm::CommandBindingRealm::none(),
-    };
+    let identities = CommandHeadContext::identities_of(command_head_ctx);
     if resolved_heads.is_empty() {
         emit_dynamic_command_head_warning(written_command, tokens, ssa_stmt, taints, warnings, ssa);
         return;
@@ -3961,9 +3965,7 @@ fn emit_statement_warnings<S: std::hash::BuildHasher, H: std::hash::BuildHasher>
                 ssa_stmt,
                 &ssa_stmt.uses,
                 taints,
-                registry,
-                dialect,
-                shadowed_builtins,
+                context,
                 identities,
                 warnings,
                 ssa,
@@ -3987,9 +3989,7 @@ fn emit_statement_warnings<S: std::hash::BuildHasher, H: std::hash::BuildHasher>
             ssa_stmt,
             &ssa_stmt.uses,
             taints,
-            registry,
-            dialect,
-            shadowed_builtins,
+            context,
             identities,
             &mut candidates,
             ssa,
@@ -4749,13 +4749,13 @@ fn emit_resolved_statement_warnings<S: std::hash::BuildHasher, H: std::hash::Bui
     ssa_stmt: &SsaStatement,
     uses: &HashMap<Symbol, Version>,
     taints: &HashMap<ValueKey, TaintLattice, S>,
-    registry: &CommandRegistry,
-    dialect: Option<&'static tcl_dialect::DialectProfile>,
-    shadowed_builtins: &HashSet<String, H>,
+    context: &SinkWarningContext<'_, H>,
     identities: &crate::realm::CommandBindingRealm,
     warnings: &mut Vec<TaintWarning>,
     ssa: &SsaFunction,
 ) {
+    let (registry, dialect) = (context.registry, context.dialect);
+    let shadowed_builtins = context.shadowed_builtins;
     let stmt = &ssa_stmt.statement;
     let span = stmt.span();
 
