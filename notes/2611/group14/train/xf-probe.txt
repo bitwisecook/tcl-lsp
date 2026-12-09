@@ -1,0 +1,9 @@
+server   /home/user/wt-2611/target/debug/tcl-lsp-server  mtime 2026-12-09T11:19:13Z  fresh (newest source rust/tcl-lsp-core/src/rename.rs 2026-12-09T11:18:06Z)
+root     /tmp/claude-0/s/262437842216/scratchpad/r2611/train/xf
+file     a.tcl  (positionEncoding utf-16)
+position line0:col0 1:9 (0-based, given; 1-based 2:10) on 'work'
+status   OK
+prepareRename: {"file": "a.tcl", "line0": 1, "col0": 9, "end_line0": 1, "end_col0": 13, "text": "work"}
+1 location(s)
+FILE   START0  END0  DECL  TEXT
+a.tcl  1:9     1:13        'work' -> 'job'

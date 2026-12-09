@@ -1,0 +1,33 @@
+8.6.18 loadorder: w
+8.6.18 loadorder-renamed: unknown subcommand "job": namespace ::tool does not export any commands
+8.6.18 clearlater: w
+8.6.18 clearlater-renamed: unknown subcommand "job": namespace ::tool does not export any commands
+9.0.5 loadorder: w
+9.0.5 loadorder-renamed: unknown subcommand "job": namespace ::tool does not export any commands
+9.0.5 clearlater: w
+9.0.5 clearlater-renamed: unknown subcommand "job": namespace ::tool does not export any commands
+9.1.0 loadorder: w
+9.1.0 loadorder-renamed: unknown subcommand "job": namespace ::tool does not export any commands
+9.1.0 clearlater: w
+9.1.0 clearlater-renamed: unknown subcommand "job": namespace ::tool does not export any commands
+tclsh8.6 xf: w
+tclsh8.6 xf-renamed: unknown subcommand "job": namespace ::tool does not export any commands
+tclsh9.0 xf: w
+tclsh9.0 xf-renamed: unknown subcommand "job": namespace ::tool does not export any commands
+tclsh9.1 xf: w
+tclsh9.1 xf-renamed: unknown subcommand "job": namespace ::tool does not export any commands
+8.6.18 clear2: w
+8.6.18 clear2-job: unknown subcommand "job": namespace ::tool does not export any commands
+8.6.18 clear2-worker: w
+8.6.18 clear2-top: w
+8.6.18 clear2-top-job: w
+9.0.5 clear2: w
+9.0.5 clear2-job: unknown subcommand "job": namespace ::tool does not export any commands
+9.0.5 clear2-worker: w
+9.0.5 clear2-top: w
+9.0.5 clear2-top-job: w
+9.1.0 clear2: w
+9.1.0 clear2-job: unknown subcommand "job": namespace ::tool does not export any commands
+9.1.0 clear2-worker: w
+9.1.0 clear2-top: w
+9.1.0 clear2-top-job: w

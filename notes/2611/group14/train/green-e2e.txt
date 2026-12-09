@@ -1,0 +1,29 @@
+   Compiling tcl-compiler v0.1.0 (/home/user/wt-2611/rust/tcl-compiler)
+   Compiling tcl-version v0.1.0 (/home/user/wt-2611/rust/tcl-version)
+   Compiling tcl-irules v0.1.0 (/home/user/wt-2611/rust/tcl-irules)
+   Compiling tcl-sslictcl v0.1.0 (/home/user/wt-2611/rust/tcl-sslictcl)
+   Compiling tcl-engine-tclvm v0.1.0 (/home/user/wt-2611/rust/tcl-engine-tclvm)
+   Compiling tcl-spec-hooks v0.1.0 (/home/user/wt-2611/rust/tcl-spec-hooks)
+   Compiling tcl-diagram v0.1.0 (/home/user/wt-2611/rust/tcl-diagram)
+   Compiling tcl-bigip v0.1.0 (/home/user/wt-2611/rust/tcl-bigip)
+   Compiling tcl-lsp-core v0.1.0 (/home/user/wt-2611/rust/tcl-lsp-core)
+   Compiling tcl-bigip-query v0.1.0 (/home/user/wt-2611/rust/tcl-bigip-query)
+   Compiling tcl-spectcl v0.1.0 (/home/user/wt-2611/rust/tcl-spectcl)
+   Compiling f5-xc v0.1.0 (/home/user/wt-2611/rust/f5-xc)
+   Compiling tcl-lsp-db v0.1.0 (/home/user/wt-2611/rust/tcl-lsp-db)
+   Compiling tcl-explorer v0.1.0 (/home/user/wt-2611/rust/tcl-explorer)
+   Compiling tcl-lsp-server v0.1.0 (/home/user/wt-2611/rust/tcl-lsp-server)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 16s
+     Running tests/e2e.rs (target/debug/build/tcl-lsp-server/ac78e8cf925955de/out/e2e-ac78e8cf925955de)
+
+running 7 tests
+test rename_safety::fp_rename_refuses_a_name_the_ensemble_export_glob_no_longer_admits_2611 ... ok
+test rename_safety::fp_rename_refuses_after_a_later_clear_leaves_only_the_glob_2611 ... ok
+test rename_safety::tn_a_call_that_runs_before_the_clear_still_renames_2611 ... ok
+test issue1281_ensemble_rename::exported_ensemble_subcommand_navigates_and_renames_end_to_end_2611 ... ok
+test rename_safety::tp_rename_keeps_a_name_the_ensemble_export_glob_still_admits_2611 ... ok
+test rename_safety::tp_rename_rewrites_a_literal_ensemble_export_with_the_proc_2611 ... ok
+test rename_safety::tp_rename_the_glob_admits_after_a_later_clear_2611 ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 1782 filtered out; finished in 1.76s
+

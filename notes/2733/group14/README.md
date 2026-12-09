@@ -48,3 +48,10 @@ passed), `make rust-check` exit 0, `make prep-pr` exit 0 (first prep-pr run hit 
 tcl-lsp-core; rerun after freeing stale build outputs). gates.summary has the timings.
 PR #2849: https://github.com/bitwisecook/tcl-lsp/pull/2849 — `Refs #2733`, not Closes: namespaced/nested/OO
 procedure bodies, switch/catch/apply/uplevel/namespace eval bodies and `expr`-index substitutions remain.
+
+## 2026-12-09 11:35Z — merge-train review (10:15Z): MERGE AFTER FIX, needs #2859 first
+
+Both fixes (one array-index scanner `scan_array_index_observed(.., var_syntax, observe)`; `scope.rs` finding the
+index `(` with `bare_var_name_end(.., config.var_syntax)`) need #2859's `bare_var_name_end` and
+`VarSyntax::Tcl84`, which are not on rust (checked at 51f75ee9). Plan: once #2859 merges, merge rust into
+claude/group14-2733 (no rebase), apply both, and add `completion_item_body_analysis` to tail_profile.rs (nit).
