@@ -5,7 +5,7 @@
   },
   "2165": {
     "status": "other chat",
-    "note": "Owner: group 15 agent (session claude/determined-dijkstra-altm52), claimed 2026-12-08; prior status needs appliance. Group 15: 21.1 evidence answers ! and not (tight); harness fix on claude/group15-2165; ~ and unary -/+ asked as expr-other-prefix-operators-before-word-comparison. The issue asks for a real iRules precedence measurement."
+    "note": "Owner: group 15 agent (session claude/determined-dijkstra-altm52), claimed 2026-12-08; prior status needs appliance. Group 15: fix in PR #2848 (iRule harness groups ! and not tighter than a word comparison, from the 21.1 evidence); suites and gates green; ~ and unary -/+ asked in expr-other-prefix-operators-before-word-comparison.md.1 evidence answers ! and not (tight); harness fix on claude/group15-2165; ~ and unary -/+ asked as expr-other-prefix-operators-before-word-comparison. The issue asks for a real iRules precedence measurement."
   },
   "2265": {
     "status": "verified complete",
