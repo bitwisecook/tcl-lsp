@@ -534,6 +534,26 @@ impl ModuleCommandBindings {
         }
     }
 
+    /// The literal head of a recovered command (one a substitution, or a
+    /// replayed body, runs) and the namespace it resolves in, after the widening
+    /// its spelling needs: a computed head may name any command, and a relative
+    /// one in a frame chosen at run time may reach any binding.
+    fn recovered_head<'w>(
+        &mut self,
+        head: crate::realm::HeadSpelling<'w>,
+        namespace: &'w crate::ir_helpers::ExecutionNamespace,
+    ) -> Option<(&'w str, &'w str)> {
+        let crate::realm::HeadSpelling::Literal(name) = head else {
+            self.mark_computed_head_call();
+            return None;
+        };
+        let Some(command_namespace) = namespace.for_head(name) else {
+            self.mark_opaque_binding_mutation();
+            return None;
+        };
+        Some((name, command_namespace))
+    }
+
     /// Advance this source-order state past one recovered command, in Tcl's
     /// evaluation order: the registry binding transitions the command makes
     /// (`rename`, `interp alias`, an opaque readable-eval body), and the closed
@@ -551,15 +571,8 @@ impl ModuleCommandBindings {
         if self.source_order_user_call_effects.is_none() {
             self.source_order_user_call_effects = Some(self.source_order_call_boundary());
         }
-        let Some(head) = words
-            .first()
-            .and_then(crate::ir_helpers::CommandWord::literal)
-        else {
-            self.mark_computed_head_call();
-            return;
-        };
-        let Some(command_namespace) = namespace.for_head(head) else {
-            self.mark_opaque_binding_mutation();
+        let spelling = crate::realm::HeadSpelling::of_command_word(words.first());
+        let Some((head, command_namespace)) = self.recovered_head(spelling, namespace) else {
             return;
         };
         let skipped = conditional.then(|| self.clone());
@@ -2943,12 +2956,8 @@ fn apply_embedded_command_transition(
     let Some(head) = words.first() else {
         return;
     };
-    let Some(head_name) = head.literal() else {
-        bindings.mark_computed_head_call();
-        return;
-    };
-    let Some(command_namespace) = namespace.for_head(head_name) else {
-        bindings.mark_opaque_binding_mutation();
+    let spelling = crate::realm::HeadSpelling::of_command_word(Some(head));
+    let Some((head_name, command_namespace)) = bindings.recovered_head(spelling, namespace) else {
         return;
     };
     let source_may_be_unknown = bindings.target_may_be_unknown(head_name, command_namespace);

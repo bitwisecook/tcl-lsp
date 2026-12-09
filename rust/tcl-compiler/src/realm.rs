@@ -589,6 +589,15 @@ impl<'a> HeadSpelling<'a> {
         }
     }
 
+    /// The spelling of a recovered command's head word (one a substitution
+    /// runs). The word carries no parts, so a substituted head is
+    /// [`Self::Computed`] even where it ends in a literal `::name`, and a
+    /// command with no words names none.
+    pub(crate) fn of_command_word(word: Option<&'a crate::ir_helpers::CommandWord>) -> Self {
+        word.and_then(crate::ir_helpers::CommandWord::literal)
+            .map_or(Self::Computed, Self::Literal)
+    }
+
     /// Whether the head may name any command at all.
     #[must_use]
     pub const fn is_computed(self) -> bool {
