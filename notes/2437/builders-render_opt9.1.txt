@@ -1,0 +1,24 @@
+puts {{#} a}
+puts {{#x} {b c} a}
+puts {{#} b}
+puts {{a b}}
+puts {{#} #}
+puts {{a b} {a b}}
+puts {# a b}
+puts {a {b c} {#x}}
+puts {a b {#}}
+puts {{#} foo}
+
+
+# -------------
+# optimised: 10 rewrite(s)
+# O129  Fold constant builtin command substitution
+# O129  Fold constant builtin command substitution
+# O129  Fold constant builtin command substitution
+# O129  Fold constant builtin command substitution
+# O129  Fold constant builtin command substitution
+# O129  Fold constant builtin command substitution
+# O129  Fold constant builtin command substitution
+# O129  Fold constant builtin command substitution
+# O129  Fold constant builtin command substitution
+# O129  Fold constant builtin command substitution

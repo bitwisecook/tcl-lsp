@@ -1,0 +1,56 @@
+== unscoped --dialect tcl8.6
+$ tcl command-info lindex --dialect tcl8.6 --json  -> exit 0, AUDIT_OVERRIDE shown
+$ tcl diag --json --dialect tcl8.6 call.tcl  -> exit 1
+[
+  {
+    "file": "/home/user/tracker/audit/notes/2270/group13/ws-unscoped/call.tcl",
+    "diagnostics": [
+      {
+        "line": 1,
+        "column": 7,
+        "severity": "error",
+        "code": "E002",
+        "message": "Too few arguments for 'lindex': expected at least 7, got 2"
+      }
+    ]
+  }
+]
+diagnostics=1 across 1 input(s)
+== scoped --dialect tcl8.6
+$ tcl command-info lindex --dialect tcl8.6 --json  -> exit 0, AUDIT_OVERRIDE shown
+$ tcl diag --json --dialect tcl8.6 call.tcl  -> exit 1
+[
+  {
+    "file": "/home/user/tracker/audit/notes/2270/group13/ws-scoped/call.tcl",
+    "diagnostics": [
+      {
+        "line": 1,
+        "column": 7,
+        "severity": "error",
+        "code": "E002",
+        "message": "Too few arguments for 'lindex': expected at least 7, got 2"
+      }
+    ]
+  }
+]
+diagnostics=1 across 1 input(s)
+== ineligible --dialect tcl9.0
+$ tcl command-info lindex --dialect tcl9.0 --json  -> exit 0, AUDIT_OVERRIDE absent
+$ tcl diag --json --dialect tcl9.0 call.tcl  -> exit 0
+[
+  {
+    "file": "/home/user/tracker/audit/notes/2270/group13/ws-ineligible/call.tcl",
+    "diagnostics": []
+  }
+]
+diagnostics=0 across 1 input(s)
+== polite --dialect tcl8.6
+$ tcl command-info lindex --dialect tcl8.6 --json  -> exit 0, AUDIT_OVERRIDE absent
+$ tcl diag --json --dialect tcl8.6 call.tcl  -> exit 0
+[
+  {
+    "file": "/home/user/tracker/audit/notes/2270/group13/ws-polite/call.tcl",
+    "diagnostics": []
+  }
+]
+diagnostics=0 across 1 input(s)
