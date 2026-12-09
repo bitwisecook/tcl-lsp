@@ -1,0 +1,16 @@
+green v1.tcl lsp run 1: 0 T100 
+green v1.tcl lsp run 2: 0 T100 
+green v1.tcl lsp run 3: 0 T100 
+green v1.tcl cli: 0 T100
+green v2.tcl lsp run 1: 0 T100 
+green v2.tcl lsp run 2: 0 T100 
+green v2.tcl lsp run 3: 0 T100 
+green v2.tcl cli: 0 T100
+green v3.tcl lsp run 1: 0 T100 
+green v3.tcl lsp run 2: 0 T100 
+green v3.tcl lsp run 3: 0 T100 
+green v3.tcl cli: 0 T100
+green v4.tcl lsp run 1: 0 T100 
+green v4.tcl lsp run 2: 0 T100 
+green v4.tcl lsp run 3: 0 T100 
+green v4.tcl cli: 0 T100
