@@ -220,8 +220,25 @@ pub fn range_units(units: &[u32], lo: i64, hi: i64) -> TclText {
 
 /// `string reverse str`.
 pub fn reverse<O: ValueOps>(ops: &mut O, s: &O::Value) -> O::Value {
+    let model = ops.string_character_model();
+    if let Some(text) = reverse_byte_units(ops.as_character_text(s).as_bytes(), model) {
+        return ops.new_text(text);
+    }
     let out: String = ops.as_chars(s).chars().rev().collect();
     ops.new_string(out)
+}
+
+/// `string reverse` under 8.5, which reverses a supplementary character's
+/// four bytes as characters of their own (#2177). `None` where the release
+/// reverses whole characters.
+#[must_use]
+pub fn reverse_byte_units(bytes: &[u8], model: StringCharacterModel) -> Option<TclText> {
+    if model != StringCharacterModel::BmpCharsElseUtf8Bytes || bytes.is_ascii() {
+        return None;
+    }
+    let mut units = TclText::from_bytes(bytes.to_vec()).index_units(model);
+    units.reverse();
+    Some(TclText::from_codepoints(units))
 }
 
 /// `string repeat str count` — `count` (clamped at 0) copies, with the result
@@ -984,7 +1001,10 @@ pub fn string_match<O: ValueOps>(ops: &mut O, args: &[O::Value]) -> Result<O::Va
     } else {
         (ops.as_str(pat), ops.as_str(s))
     };
-    Ok(ops.new_bool(tcl_syntax::glob::string_case_match(&pattern, &text, nocase)))
+    let model = ops.string_character_model();
+    Ok(ops.new_bool(tcl_syntax::glob::string_case_match_in(
+        &pattern, &text, nocase, model,
+    )))
 }
 
 /// Whether `opt` is `-nocase` or an unambiguous prefix of it (`-n`, `-no`, …).
@@ -1229,6 +1249,9 @@ pub fn dispatch_canon<O: ValueOps>(
 /// `charIndex` (`StringStartCmd`/`StringEndCmd`). A "word" is a maximal run of
 /// word-characters, or a single non-word character. `start` selects `wordstart`
 /// (the index of the word's first char) vs `wordend` (one past its last char).
+/// Both address the release's character units (#2177): 8.4 and 8.5 walk a
+/// supplementary character's four bytes, 8.6 its two surrogate halves, which
+/// are no word characters.
 pub fn word_bound<O: ValueOps>(
     ops: &mut O,
     s: &O::Value,
@@ -1236,20 +1259,21 @@ pub fn word_bound<O: ValueOps>(
     start: bool,
     numbers: NumberSyntax,
 ) -> Result<O::Value, CmdError> {
-    let chars: Vec<char> = ops.as_str(s).chars().collect();
-    let index = index::resolve_with(&ops.as_str(idx), chars.len(), numbers)?;
+    let model = ops.string_character_model();
+    let units = ops.as_character_text(s).index_units(model);
+    let index = index::resolve_with(&ops.as_str(idx), units.len(), numbers)?;
     let result = if start {
-        word_start(&chars, index)
+        word_start(&units, index)
     } else {
-        word_end(&chars, index)
+        word_end(&units, index)
     };
     Ok(ops.new_int(i64::try_from(result).unwrap_or(i64::MAX)))
 }
 
 /// The start of the word containing (clamped) `index` — walk left over word
 /// chars. A non-word char at `index` is its own word start.
-fn word_start(chars: &[char], index: i64) -> usize {
-    let n = chars.len();
+fn word_start(units: &[u32], index: i64) -> usize {
+    let n = units.len();
     if n == 0 {
         return 0;
     }
@@ -1259,11 +1283,11 @@ fn word_start(chars: &[char], index: i64) -> usize {
         return 0;
     }
     let i = usize::try_from(i).unwrap_or(0);
-    if !is_word_char(chars[i]) {
+    if !is_word_unit(units[i]) {
         return i;
     }
     let mut j = i;
-    while j > 0 && is_word_char(chars[j - 1]) {
+    while j > 0 && is_word_unit(units[j - 1]) {
         j -= 1;
     }
     j
@@ -1271,17 +1295,22 @@ fn word_start(chars: &[char], index: i64) -> usize {
 
 /// The end (one past the last char) of the word containing (clamped) `index` —
 /// walk right over word chars. A non-word char advances exactly one.
-fn word_end(chars: &[char], index: i64) -> usize {
-    let n = chars.len();
+fn word_end(units: &[u32], index: i64) -> usize {
+    let n = units.len();
     if index >= i64::try_from(n).unwrap_or(i64::MAX) {
         return n;
     }
     let i = usize::try_from(index.max(0)).unwrap_or(0);
     let mut cur = i;
-    while cur < n && is_word_char(chars[cur]) {
+    while cur < n && is_word_unit(units[cur]) {
         cur += 1;
     }
     if cur == i { cur + 1 } else { cur }
+}
+
+/// [`is_word_char`] over a character unit: a surrogate half is none.
+fn is_word_unit(unit: u32) -> bool {
+    char::from_u32(unit).is_some_and(is_word_char)
 }
 
 /// `Tcl_UniCharIsWordChar`: letters and decimal digits (approximated by
@@ -1379,8 +1408,8 @@ pub fn dispatch<O: ValueOps>(
 mod tests {
     use super::*;
 
-    fn chars(s: &str) -> Vec<char> {
-        s.chars().collect()
+    fn units(s: &str) -> Vec<u32> {
+        s.chars().map(u32::from).collect()
     }
 
     /// A throwaway string-only `ValueOps` for the `first`/`last` index tests.
@@ -1638,7 +1667,7 @@ mod tests {
     #[test]
     fn word_start_finds_word_boundaries() {
         // Tcl `string wordstart` semantics. "abc def" = indices a0 b1 c2 ' '3 d4 e5 f6.
-        let c = chars("abc def");
+        let c = units("abc def");
         assert_eq!(word_start(&c, 1), 0); // inside "abc"
         assert_eq!(word_start(&c, 5), 4); // inside "def"
         assert_eq!(word_start(&c, 3), 3); // the space is its own word
@@ -1718,7 +1747,7 @@ mod tests {
     #[test]
     fn word_end_finds_word_boundaries() {
         // Tcl `string wordend` — end is one past the last word char.
-        let c = chars("abc def");
+        let c = units("abc def");
         assert_eq!(word_end(&c, 1), 3); // end of "abc" (exclusive)
         assert_eq!(word_end(&c, 4), 7); // end of "def"
         assert_eq!(word_end(&c, 3), 4); // a non-word char advances exactly one

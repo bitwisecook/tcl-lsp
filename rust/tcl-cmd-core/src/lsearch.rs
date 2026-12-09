@@ -404,7 +404,12 @@ pub fn lsearch<O: ValueOps, E: RegexEngine>(
                 SearchMode::Glob => {
                     let kb = ops.as_bytes(&key);
                     match (str_opt(&pattern), str_opt(&kb)) {
-                        (Some(p), Some(e)) => tcl_syntax::glob::string_case_match(p, e, o.nocase),
+                        (Some(p), Some(e)) => tcl_syntax::glob::utf_case_match_in(
+                            p,
+                            e,
+                            o.nocase,
+                            version.string_character_model(),
+                        ),
                         _ => false,
                     }
                 }

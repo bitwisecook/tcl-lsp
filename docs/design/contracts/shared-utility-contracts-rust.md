@@ -36,7 +36,7 @@ entry point, or gate moves without this contract being updated.
 | runtime command-table identity | `rust/tcl-core-types/src/lib.rs`; `rust/tcl-runtime-api/src/command_identity.rs` | `CommandSlot`; `StaticNamespacePath`; `StaticCommandSlot`; `display_namespace`; `display_command`; `encode_command_slot`; `CommandId`; `NsId`; `OoId` | invariant; written-name parsing remains selected at ingress by the document/runtime dialect | none |
 | lists | `rust/tcl-syntax/src/list.rs` | `find_element`; `split_list`; `list_element`; `join_list`; `append_list_element`; `junk_fragment` | invariant | none |
 | dicts | `rust/tcl-syntax/src/list.rs`; `rust/tcl-syntax/src/value.rs`; `rust/tcl-cmd-core/src/dict.rs` | `find_element`; `split_list`; `canonical_dict_slots`; `ValueOps::dict_pairs`; `ValueOps::dict_hash_bucket_count`; `ValueOps::new_dict_with_hash_bucket_count`; `worded_parse_error`; `dict::info`; `dict::key_not_known` | invariant | none |
-| glob matching | `rust/tcl-syntax/src/glob.rs` | `string_match`; `string_match_bytes`; `string_case_match` | invariant | none |
+| glob matching | `rust/tcl-syntax/src/glob.rs` | `string_match`; `string_match_bytes`; `string_case_match`; `string_case_match_in`; `utf_case_match_in` | the `_in` forms read the release's character units (#2177); the rest are invariant | none |
 | switch body grammar | `rust/tcl-syntax/src/switch_body.rs` | `tokenise_switch_body`; `parse_braced_pairs` | invariant | none |
 | word values (brace / list axes, braced-word recognition) | `rust/tcl-syntax/src/word_rules.rs` | `WordValueRules`; `collapse_braced_word`; `split_list`; `split_list_tolerant`; `split_word_names`; `whole_braced_word` | `LexerGrammar::brace_backslash_newline` and `list_parse` per dialect, carried together because a word-shaped list asks both; brace *balance* is release-invariant, so `whole_braced_word` takes no rules | none |
 | numbers | `rust/tcl-syntax/src/number.rs`; `rust/tcl-syntax/src/number/print_double.rs`; `rust/tcl-dialect/src/expr_number.rs`; `rust/tcl-dialect/src/grammar.rs` | `parse`; `parse_whole_with`; `is_expr_number`; `scan_expr_number`; `scan_nan_payload`; `NumberSyntax`; `format_double`; `format_double_as`; `spell_double`; `spell_wide`; `NumberSpelling` | `NumberSyntax` and expression-word grammar per release; `NumberSpelling` (double spelling, `tcl_precision`, the 8.4/8.5 `INT64_MIN` string rep) per release | `xtask-number-drift` |
@@ -256,7 +256,11 @@ the alias whose expression words a later sibling evaluates.
   spelling only when it reads back as the value, under a
   `tcl_dialect::NumberSpelling`.
 - `glob` — `string match` globbing (`string_match`,
-  `string_case_match`).
+  `string_case_match`). `string_case_match_in` reads a release's
+  `StringCharacterModel` units, as `string match` does;
+  `utf_case_match_in` reads them as `Tcl_StringCaseMatch` does for the glob
+  filters (`lsearch`, `switch`, `dict`, `array`): bytes on 8.4 and
+  8.5, scalars from 8.6.
 - `switch_body` — the one `switch` pattern/body-pair tokeniser (brace
   levels, comment rule, `-`-fallthrough), shared by the analyser,
   formatter, minifier, and semantic tokens.

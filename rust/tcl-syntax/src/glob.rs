@@ -31,6 +31,8 @@
 //! the next char to a literal). An unterminated `[` matches only if both pattern
 //! and string end together, exactly as the C does.
 
+use tcl_dialect::StringCharacterModel;
+
 /// Tcl `string match pattern text` (case-sensitive).
 #[must_use]
 pub fn string_match(pattern: &str, text: &str) -> bool {
@@ -233,6 +235,62 @@ pub fn string_case_match(pattern: &str, text: &str, nocase: bool) -> bool {
     let p: Vec<char> = pattern.chars().collect();
     let s: Vec<char> = text.chars().collect();
     do_match(&p, 0, &s, 0, nocase)
+}
+
+/// [`string_case_match`] over `model`'s character units, as `string match`
+/// reads its operands (`TclStringMatchObj`): 8.4 and 8.5 read a
+/// supplementary character as its four bytes and 8.6 as its two surrogate
+/// halves, so a `?` matches one of them (#2177).
+#[must_use]
+pub fn string_case_match_in(
+    pattern: &str,
+    text: &str,
+    nocase: bool,
+    model: StringCharacterModel,
+) -> bool {
+    let supplementary = |s: &str| s.chars().any(|c| u32::from(c) > 0xFFFF);
+    if model == StringCharacterModel::UnicodeScalars
+        || !(supplementary(pattern) || supplementary(text))
+    {
+        return string_case_match(pattern, text, nocase);
+    }
+    string_case_match(
+        &unit_chars(pattern, model),
+        &unit_chars(text, model),
+        nocase,
+    )
+}
+
+/// `Tcl_StringCaseMatch`, which `lsearch`, `switch` and the `dict` and
+/// `array` filters call on the UTF-8 string: 8.4 and 8.5 read a
+/// supplementary character as its four bytes, as `string match` does, but
+/// 8.6 reads it whole (`TclUtfToUCS4`) (#2177).
+#[must_use]
+pub fn utf_case_match_in(
+    pattern: &str,
+    text: &str,
+    nocase: bool,
+    model: StringCharacterModel,
+) -> bool {
+    let model = match model {
+        StringCharacterModel::BmpCharsElseUtf8Bytes => model,
+        _ => StringCharacterModel::UnicodeScalars,
+    };
+    string_case_match_in(pattern, text, nocase, model)
+}
+
+/// `text`'s character units under `model`, each as one `char`: a byte or a
+/// BMP character as itself, a surrogate half as a plane-15 private-use
+/// character, which no unit sequence otherwise holds.
+fn unit_chars(text: &str, model: StringCharacterModel) -> String {
+    crate::text::TclText::from_bytes(text.as_bytes().to_vec())
+        .indexed_units(model)
+        .map(|unit| {
+            char::from_u32(unit)
+                .or_else(|| char::from_u32(0xF_0000 + (unit - 0xD800)))
+                .unwrap_or(char::REPLACEMENT_CHARACTER)
+        })
+        .collect()
 }
 
 /// Single-code-point case fold (mirrors `Tcl_UniCharToLower`'s 1:1 mapping).
@@ -467,6 +525,27 @@ pub fn re_to_glob(re: &[u8]) -> Option<(Vec<u8>, bool)> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// U+1D11E under each release, as tclsh 8.4.20, 8.6.18 and 9.0.5 match
+    /// it: `string match` reads units, the glob filters read 8.6's whole.
+    #[test]
+    fn a_supplementary_character_matches_by_the_releases_units() {
+        let text = "a\u{1D11E}b";
+        let read = |pattern, model| {
+            (
+                string_case_match_in(pattern, text, false, model),
+                utf_case_match_in(pattern, text, false, model),
+            )
+        };
+        let bytes = StringCharacterModel::BmpCharsElseUtf8Bytes;
+        let utf16 = StringCharacterModel::Utf16CodeUnits;
+        let scalars = StringCharacterModel::UnicodeScalars;
+        assert_eq!(read("a????b", bytes), (true, true));
+        assert_eq!(read("a?b", bytes), (false, false));
+        assert_eq!(read("a??b", utf16), (true, false));
+        assert_eq!(read("a?b", utf16), (false, true));
+        assert_eq!(read("a?b", scalars), (true, true));
+    }
 
     #[test]
     fn literals_and_empty() {

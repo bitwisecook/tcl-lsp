@@ -245,10 +245,18 @@ fn compiled_string(
                 .and_then(|class| {
                     tcl_cmd_core::string_is::resolve_class(&class, interp.runtime_version()).ok()
                 });
-            if compiles && class.is_some_and(tcl_cmd_core::string_is::is_character_class) {
-                crate::list::read_as_string(argv[argv.len() - 1]);
-            }
-            None
+            let class = class
+                .filter(|&class| compiles && tcl_cmd_core::string_is::is_character_class(class))?;
+            let value = argv[argv.len() - 1];
+            crate::list::read_as_string(value);
+            let text = String::from_utf8_lossy(&obj_bytes(value)).into_owned();
+            let member = tcl_cmd_core::string_is::compiled_class_member(
+                class,
+                &text,
+                interp.runtime_version().string_character_model(),
+            ) && (argv.len() == 4 || !text.is_empty());
+            interp.set_result(obj::new_boolean_obj(i32::from(member)));
+            Some(Code::Ok)
         }
         // `INST_STR_EQ` for a literal pattern with no glob character, else
         // `INST_STR_MATCH`, which reads both by character only where either
@@ -273,7 +281,12 @@ fn compiled_string(
             }
             let pattern = String::from_utf8_lossy(&obj_bytes(pattern)).into_owned();
             let string = String::from_utf8_lossy(&obj_bytes(string)).into_owned();
-            let matched = tcl_syntax::glob::string_case_match(&pattern, &string, nocase);
+            let matched = tcl_syntax::glob::string_case_match_in(
+                &pattern,
+                &string,
+                nocase,
+                interp.runtime_version().string_character_model(),
+            );
             interp.set_result(obj::new_boolean_obj(i32::from(matched)));
             Some(Code::Ok)
         }
@@ -700,7 +713,10 @@ fn str_reverse(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         return interp.wrong_args(b"string reverse string");
     }
     let s = obj_bytes(argv[2]);
-    let out = if s.is_ascii() {
+    let model = interp.runtime_version().string_character_model();
+    let out = if let Some(text) = tcl_cmd_core::string::reverse_byte_units(&s, model) {
+        text.as_bytes().to_vec()
+    } else if s.is_ascii() {
         let mut v = s.clone();
         v.reverse();
         v
@@ -913,10 +929,11 @@ fn str_match(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     }
     let pat = obj_bytes(argv[argv.len() - 2]);
     let s = obj_bytes(argv[argv.len() - 1]);
-    let m = tcl_syntax::glob::string_case_match(
+    let m = tcl_syntax::glob::string_case_match_in(
         &String::from_utf8_lossy(&pat),
         &String::from_utf8_lossy(&s),
         nocase,
+        interp.runtime_version().string_character_model(),
     );
     interp.set_result_bytes(if m { b"1" } else { b"0" });
     Code::Ok
@@ -1041,6 +1058,7 @@ fn str_is(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         &s_str,
         strict,
         tcl_syntax::number::runtime_syntax(),
+        interp.runtime_version().string_character_model(),
     );
 
     if !ok {

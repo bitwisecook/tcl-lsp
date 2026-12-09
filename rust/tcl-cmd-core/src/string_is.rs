@@ -28,8 +28,9 @@
 
 use crate::error::CmdError;
 use crate::prefix::OptionTable;
-use tcl_dialect::TclVersion;
+use tcl_dialect::{StringCharacterModel, TclVersion};
 use tcl_syntax::number::{self, Number, NumberSyntax, ParseFlags};
+use tcl_syntax::text::TclText;
 
 /// Canonical class names, in the order Tcl lists them in error messages.
 pub const CLASSES: &[&str] = &[
@@ -138,11 +139,63 @@ pub fn is_character_class(class: &str) -> bool {
 ///
 /// `numbers` is the numeral grammar of the release being emulated: the numeric
 /// classes inherit every version difference in it, so `string is integer 08` is
-/// false up to 8.6 (invalid octal) and true from 9.0 (plain decimal).
+/// false up to 8.6 (invalid octal) and true from 9.0 (plain decimal). `model`
+/// is its character model, which decides what a character class tests and
+/// what its fail index counts ([`classified_chars`]).
 #[must_use]
-pub fn class_check(class: &str, s: &str, strict: bool, numbers: NumberSyntax) -> (bool, i64) {
+pub fn class_check(
+    class: &str,
+    s: &str,
+    strict: bool,
+    numbers: NumberSyntax,
+    model: StringCharacterModel,
+) -> (bool, i64) {
+    if is_character_class(class) && !s.is_empty() {
+        return char_class(class, &classified_chars(s, model));
+    }
     let chars: Vec<char> = s.chars().collect();
     class_check_chars(class, &chars, strict, numbers)
+}
+
+/// `INST_STR_CLASS`, the compiled character-class test, reads the value by
+/// the release's indexed units: Tcl 8.6 tests each UTF-16 unit, so a
+/// surrogate half is in no class, where `string is` itself reads the pair
+/// whole ([`classified_chars`]).
+#[must_use]
+pub fn compiled_class_member(class: &str, s: &str, model: StringCharacterModel) -> bool {
+    let units: Vec<Option<char>> = TclText::utf8(s)
+        .index_units(model)
+        .into_iter()
+        .map(char::from_u32)
+        .collect();
+    char_class(class, &units).0
+}
+
+/// The characters a character class tests under `model`, one per fail
+/// index (#2177): 8.4 and 8.5 read a supplementary character as its four
+/// bytes, each a character of its own; 8.6 reads it whole but classifies it
+/// by its low sixteen bits (`U+1D11E` as the Hangul `U+D11E`, a letter), so
+/// one whose low bits are a surrogate (`None`) is in no class; 9.0 reads
+/// scalars.
+fn classified_chars(s: &str, model: StringCharacterModel) -> Vec<Option<char>> {
+    let mut out = Vec::with_capacity(s.len());
+    for c in s.chars() {
+        let point = u32::from(c);
+        match model {
+            StringCharacterModel::BmpCharsElseUtf8Bytes if point > 0xFFFF => {
+                out.extend(
+                    c.encode_utf8(&mut [0; 4])
+                        .bytes()
+                        .map(|byte| Some(char::from(byte))),
+                );
+            }
+            StringCharacterModel::Utf16CodeUnits if point > 0xFFFF => {
+                out.push(char::from_u32(point & 0xFFFF));
+            }
+            _ => out.push(Some(c)),
+        }
+    }
+    out
 }
 
 /// Returns `(is_member, fail_index)`. `fail_index` is a character offset (or -1
@@ -177,12 +230,13 @@ fn class_check_chars(
         "boolean" | "true" | "false" => (check_boolean(chars, class), 0),
         "list" => scan_list(chars).0,
         "dict" => scan_dict(chars),
-        _ => char_class(class, chars),
+        _ => char_class(class, &chars.iter().copied().map(Some).collect::<Vec<_>>()),
     }
 }
 
-/// Per-character classes: returns the index of the first failing character.
-fn char_class(class: &str, chars: &[char]) -> (bool, i64) {
+/// Per-character classes: returns the index of the first failing character,
+/// where a `None` is in no class.
+fn char_class(class: &str, chars: &[Option<char>]) -> (bool, i64) {
     let pred: fn(char) -> bool = match class {
         "alnum" => |c| c.is_alphanumeric(),
         "alpha" => char::is_alphabetic,
@@ -201,7 +255,7 @@ fn char_class(class: &str, chars: &[char]) -> (bool, i64) {
         "xdigit" => |c| c.is_ascii_hexdigit(),
         _ => return (false, 0),
     };
-    match chars.iter().position(|&c| !pred(c)) {
+    match chars.iter().position(|&c| !c.is_some_and(pred)) {
         Some(idx) => (false, ci(idx)),
         None => (true, -1),
     }
@@ -418,12 +472,58 @@ fn scan_dict(chars: &[char]) -> (bool, i64) {
 
 #[cfg(test)]
 mod tests {
-    use super::{Width, class_check, integer_class_width, scan_integer};
+    use super::{Width, integer_class_width, scan_integer};
+    use tcl_dialect::StringCharacterModel;
     use tcl_syntax::number::NumberSyntax;
+
+    /// [`super::class_check`] over scalars, as 9.0 reads them.
+    fn class_check(class: &str, s: &str, strict: bool, numbers: NumberSyntax) -> (bool, i64) {
+        super::class_check(
+            class,
+            s,
+            strict,
+            numbers,
+            StringCharacterModel::UnicodeScalars,
+        )
+    }
 
     /// These expectations are 9.x semantics, so the helper pins that release.
     fn check(class: &str, s: &str, strict: bool) -> (bool, i64) {
         class_check(class, s, strict, NumberSyntax::Tcl90)
+    }
+
+    /// U+1D11E under each model, as tclsh 8.4.20, 8.6.18 and 9.0.5 class it
+    /// in `string is` and, from 8.6, in the compiled class test.
+    #[test]
+    fn a_supplementary_character_is_classed_by_the_releases_units() {
+        let read = |model| {
+            (
+                super::class_check("alpha", "a\u{1D11E}!", false, NumberSyntax::Tcl90, model),
+                super::compiled_class_member("alnum", "\u{1D11E}x", model),
+            )
+        };
+        assert_eq!(
+            read(StringCharacterModel::BmpCharsElseUtf8Bytes),
+            ((false, 2), false)
+        );
+        assert_eq!(
+            read(StringCharacterModel::Utf16CodeUnits),
+            ((false, 2), false)
+        );
+        assert_eq!(
+            read(StringCharacterModel::UnicodeScalars),
+            ((false, 1), false)
+        );
+        assert_eq!(
+            super::class_check(
+                "alnum",
+                "\u{1D11E}x",
+                false,
+                NumberSyntax::Tcl90,
+                StringCharacterModel::Utf16CodeUnits
+            ),
+            (true, -1)
+        );
     }
 
     #[test]

@@ -4707,9 +4707,10 @@ impl Vm {
                     (s.to_str(), pat.to_str())
                 };
                 let nocase = imm0(instr) != 0;
+                let model = self.runtime_version().string_character_model();
                 f.stack
-                    .push(Value::bool(tcl_syntax::glob::string_case_match(
-                        &pat, &s, nocase,
+                    .push(Value::bool(tcl_syntax::glob::string_case_match_in(
+                        &pat, &s, nocase, model,
                     )));
             }
             // C `INST_STR_UPPER`/`INST_STR_LOWER`/`INST_STR_TITLE`
@@ -5485,17 +5486,19 @@ impl Vm {
             // `[string is CLASS $str]` per-character class test — operand
             // [Imm(class-id)]; pops the string, pushes a boolean. Mirrors C Tcl's
             // `INST_STR_CLASS`: the empty string matches, otherwise every
-            // character must satisfy the class comparator. Shares the classifier
-            // with the `string is` command.
+            // character must satisfy the class comparator, reading the value by
+            // the release's indexed units.
             Op::STR_CLASS => {
                 let class_id = u8::try_from(imm0(instr)).unwrap_or(u8::MAX);
                 let Some(class) = tcl_bytecode::str_class_name(class_id) else {
                     return Tick::Return(err(format!("strclass: bad class id {class_id}")));
                 };
                 let s = pop(f).to_char_str();
-                let numbers = self.runtime_version().number_syntax();
-                let (member, _fail) =
-                    tcl_cmd_core::string_is::class_check(class, &s, false, numbers);
+                let member = tcl_cmd_core::string_is::compiled_class_member(
+                    class,
+                    &s,
+                    self.runtime_version().string_character_model(),
+                );
                 f.stack.push(Value::bool(member));
             }
             // `numericType` — pops a value, pushes its numeric-tower code (C Tcl
