@@ -978,6 +978,56 @@ fn diag_reads_the_decided_loop_header_and_the_dead_respond() {
     assert_eq!(irules(live), 1);
 }
 
+/// A `for` proven true at entry runs at least once, whatever its test
+/// after the step decides: a body that moves the counter past its bound
+/// runs once (no W240, no W242), and only the loop false at entry is W240.
+#[test]
+fn diag_reads_the_entry_test_of_a_rotated_for() {
+    let source = r"for {set i 0} {$i < 3} {incr i} {set i 5}
+puts $i
+for {set j 3} {$j < 3} {incr j} {error unexpected}
+puts $j
+for {set a 0} {$a < 3} {incr a} {set a 100}
+for {set b 0} {$b < 3} {incr b} {incr b 50}
+for {set c 0} {$c < 3} {incr c} {set d [incr c 5]}
+for {set e 0} {$e < 3} {incr e} {foreach e {100} {}}
+proc q {} { uplevel 1 {set f 100} }
+for {set f 0} {$f < 3} {incr f} {q}
+puts [list $a $b $c $d $e $f]
+proc maybe_break {stop} {
+    for {set count 0} {$count < 3} {incr count} {
+        if {$stop} break
+        set count 5
+    }
+    return $count
+}
+proc maybe_continue {skip} {
+    for {set count 0} {$count < 3} {incr count} {
+        set count 5
+        if {$skip} continue
+    }
+    return $count
+}
+puts [list [maybe_break 0] [maybe_break 1] [maybe_continue 0] [maybe_continue 1]]
+";
+    for (series, tclsh) in tclshs_from("8.4") {
+        assert_eq!(
+            run_tclsh(&tclsh, source),
+            Some((true, "6\n3\n101 51 6 5 101 101\n6 0 6 6\n".to_owned())),
+            "tclsh{series}"
+        );
+    }
+    for series in RELEASES {
+        let found = diagnostics_at(source, &format!("tcl{series}"), &["W242"]);
+        let loops: Vec<_> = found
+            .iter()
+            .filter(|(_, _, code)| matches!(code.as_str(), "W240" | "W241" | "W242"))
+            .map(|(line, column, code)| (*line, *column, code.as_str()))
+            .collect();
+        assert_eq!(loops, [(3, 15, "W240")], "tcl{series}: {found:?}");
+    }
+}
+
 /// A loop bound `$n` or step `$s` that nothing in the loop writes is read
 /// as the integer the unit proves it holds where the loop starts, as a
 /// literal is: each counter here moves away from its bound, so the loop
