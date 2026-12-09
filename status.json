@@ -1556,8 +1556,8 @@
     "note": "Merged 9906d6af4 anchors the synthesized child W214 at factory call 4:1. Fresh CLI and LSP still emit W123 for its call at line 5, while pinned Tcl 8.6/9.0 prints 8080. Truly missing command control still warns and errors. Reopened. 2026-12-08: handed to a separate agent (notes/handoff/2026-12-08-parallel-groups-2.md group 8). Owner: group 8 agent (claimed 2026-12-08, session_017u5g3HJ9ATqUKVm2wX2mTo). Group 8: claimed; queued. 2026-12-09 group 8: reproduced on rust 6ece234d+#2339 binary: W214 now at the factory call, but W123 'Unknown command port' at 5:7 (1-based) while tclsh 8.6/9.0 print 8080. Cause: W123 is emitted by the source walk (all_procs) before the unit's specialise_factories registers ::port. Draft: retract W123 for an IR-materialised proc called inside a body or after the factory call (notes/2143/group8)."
   },
   "2270": {
-    "status": "other chat",
-    "note": "Owner: group 13 agent (session claude/sleepy-edison-ggux2g), claimed 2026-12-08; prior status fixing. Frozen CLI command-info sees the shipped descriptor for unscoped override and the intended descriptor once the same override declares Tcl 8.6. Shared best_visible ranks scope ahead of override provenance. Reopened. Guarded trust-aware rank candidate in progress."
+    "status": "PR open",
+    "note": "Owner: group 13 agent (session claude/sleepy-edison-ggux2g), claimed 2026-12-08; prior status fixing. Frozen CLI command-info sees the shipped descriptor for unscoped override and the intended descriptor once the same override declares Tcl 8.6. Shared best_visible ranks scope ahead of override provenance. Reopened. Guarded trust-aware rank candidate in progress. PR #2874 (https://github.com/bitwisecook/tcl-lsp/pull/2874) head 8534f9a8 on rust c15ee09e, auto-merge on. Red: cli test fails with product reverted (exit 101); green exit 0. Suites: tcl-registry 1471/0, tcl-spectcl 482/1 (known cache.rs:1200 race fixed by #2830; serial rerun pending), tcl-cli 354/0. make rust-check exit 0, make prep-pr exit 0. Logs in notes/2270/group13/."
   },
   "2325": {
     "status": "verified complete",
