@@ -5,7 +5,7 @@
   },
   "2165": {
     "status": "other chat",
-    "note": "Owner: group 15 agent (session claude/determined-dijkstra-altm52), claimed 2026-12-08; prior status needs appliance. Group 15: fix in PR #2848 (iRule harness groups ! and not tighter than a word comparison, from the 21.1 evidence); suites and gates green; ~ and unary -/+ asked in expr-other-prefix-operators-before-word-comparison.md. The issue asks for a real iRules precedence measurement."
+    "note": "Owner: group 15 agent (session claude/determined-dijkstra-altm52), claimed 2026-12-08; prior status needs appliance. Group 15: PR #2848 green where CI ran; queued jobs cancelled externally twice (10:18/10:43Z, 12:48Z re-run); awaiting user re-run. The issue asks for a real iRules precedence measurement."
   },
   "2265": {
     "status": "verified complete",
