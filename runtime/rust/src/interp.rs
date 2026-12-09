@@ -2195,6 +2195,7 @@ impl Interp {
         expected: GuardIdentity,
         domains: GuardDomains,
     ) -> Result<GuardToken, GuardError> {
+        self.synchronise_unknown_binding_guards();
         if !domains.covers(tcl_registry::IntrinsicId::required_guard_domains(expected)) {
             return Err(GuardError::DomainsInsufficient);
         }
@@ -2217,9 +2218,21 @@ impl Interp {
             .prepare(expected, observed, domains)
     }
 
+    /// Show the guard manager the `::unknown` command's generation, so that
+    /// defining, renaming or deleting it moves `UnknownHandling`
+    /// ([`GuardManager::observe_unknown_binding`]).
+    fn synchronise_unknown_binding_guards(&self) {
+        let unknown = self
+            .namespaces
+            .borrow()
+            .command_generation(GLOBAL, b"unknown");
+        self.guards.borrow_mut().observe_unknown_binding(unknown);
+    }
+
     /// Re-check a guard against the current resolved implementation identity.
     #[must_use]
     pub fn check_command_guard(&self, token: GuardToken, name: &[u8]) -> bool {
+        self.synchronise_unknown_binding_guards();
         let Some(identities) = self.attested_identities(name) else {
             return false;
         };
@@ -2240,6 +2253,7 @@ impl Interp {
         name: &[u8],
         expected: GuardIdentity,
     ) -> bool {
+        self.synchronise_unknown_binding_guards();
         if !self
             .attested_identities(name)
             .is_some_and(|identities| identities.contains(&expected))
@@ -2297,15 +2311,16 @@ impl Interp {
     }
 
     /// Invalidate the guard domains that depend on the command lookup
-    /// environment: namespace structure and lifecycle, and interpreter topology.
+    /// environment: namespace structure and lifecycle, `namespace import` and
+    /// `forget`, and interpreter topology.
     ///
-    /// A command-table mutation does not come here. What a guard needs of its
-    /// command is decided when it is checked, by resolving the guarded name to
-    /// a token generation and finding an attestation there
+    /// Any other command-table mutation does not come here. What a guard needs
+    /// of its command is decided when it is checked, by resolving the guarded
+    /// name to a token generation and finding an attestation there
     /// ([`Self::attested_identities`]), so replacing, deleting, renaming,
     /// hiding, or aliasing one command invalidates that command's guards and no
     /// other's.
-    fn invalidate_command_environment(&self) {
+    pub(crate) fn invalidate_command_environment(&self) {
         let mut guards = self.guards.borrow_mut();
         guards.invalidate(GuardDomain::CommandEnvironment);
         guards.invalidate(GuardDomain::Namespace);
@@ -3914,6 +3929,14 @@ impl Interp {
             message.extend_from_slice(&dying_name);
             message.extend_from_slice(b"\": already exists");
             return self.set_error(&message);
+        }
+        if self
+            .namespaces
+            .borrow()
+            .find_namespace(self.current_ns.get(), name)
+            .is_none()
+        {
+            self.invalidate_command_environment();
         }
         let target = self
             .namespaces
@@ -12222,6 +12245,9 @@ mod tests {
     fn a_shadowing_definition_drops_the_guard_only_for_calls_from_its_namespace() {
         leak_free(|i| {
             i.register_guarded_builtin(b"guarded", guarded_builtin, GUARDED_IDENTITY);
+            // Creating the namespace moves the lookup domains; defining in it
+            // does not.
+            ok(i, b"namespace eval ns {}");
             let domains = GuardDomains::one(GuardDomain::CommandEnvironment);
             let token = i
                 .prepare_command_guard(b"guarded", GUARDED_IDENTITY, domains)
@@ -12290,6 +12316,60 @@ mod tests {
             ok(i, b"set o [C new]");
             assert!(moves(i, b"oo::copy $o"), "oo::copy");
         });
+    }
+
+    /// The three lookup domains move together on each namespace event the VM
+    /// moves them on, and `UnknownHandling` alone when the `::unknown` command
+    /// is defined, renamed or deleted (#2292). The same rows run in `tcl-vm`.
+    #[test]
+    fn lookup_events_move_the_namespace_and_unknown_handling_domains() {
+        const LOOKUP: [GuardDomain; 3] = [
+            GuardDomain::CommandEnvironment,
+            GuardDomain::Namespace,
+            GuardDomain::UnknownHandling,
+        ];
+        const UNKNOWN: &[GuardDomain] = &[GuardDomain::UnknownHandling];
+        const NONE: &[GuardDomain] = &[];
+        let rows: [(&[u8], &[u8], &[GuardDomain]); 11] = [
+            (b"", b"namespace eval created {}", &LOOKUP),
+            (b"", b"namespace eval src {}", NONE),
+            (b"", b"namespace delete src", &LOOKUP),
+            (b"", b"namespace export guarded", &LOOKUP),
+            (b"", b"namespace path ::src", &LOOKUP),
+            (b"", b"namespace import src::p", &LOOKUP),
+            (
+                b"namespace import src::p",
+                b"namespace forget src::p",
+                &LOOKUP,
+            ),
+            (b"", b"namespace unknown handler", &LOOKUP),
+            (b"", b"proc unknown args {return 0}", UNKNOWN),
+            (b"proc unknown args {}", b"rename unknown {}", UNKNOWN),
+            (b"proc unknown args {}", b"rename unknown moved", UNKNOWN),
+        ];
+        let mut wrong = Vec::new();
+        for (prepare, event, moved) in rows {
+            leak_free(|i| {
+                i.register_guarded_builtin(b"guarded", guarded_builtin, GUARDED_IDENTITY);
+                ok(i, b"namespace eval src {proc p {} {}; namespace export p}");
+                ok(i, prepare);
+                let tokens = LOOKUP.map(|domain| {
+                    i.prepare_command_guard(b"guarded", GUARDED_IDENTITY, GuardDomains::one(domain))
+                        .expect("the lookup domains are guardable")
+                });
+                ok(i, event);
+                let event = String::from_utf8_lossy(event);
+                assert!(i.attested_identities(b"guarded").is_some(), "{event}");
+                for (domain, token) in LOOKUP.into_iter().zip(tokens) {
+                    let kept = i.check_command_guard(token, b"guarded");
+                    if kept == moved.contains(&domain) {
+                        let verb = if kept { "kept" } else { "moved" };
+                        wrong.push(format!("{domain:?} {verb} across {event}"));
+                    }
+                }
+            });
+        }
+        assert!(wrong.is_empty(), "{wrong:#?}");
     }
 
     /// The sweep reads the generation the interpreter is pinned to and nothing
