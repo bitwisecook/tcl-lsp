@@ -22,3 +22,7 @@ Owner: group 2 agent.
 
 - 2310 tcl-cmd-core exit 0 203 passed 0 failed
 - 2310 tcl-vm exit 0 1752 passed 0 failed
+
+## Ready (2026-12-09 12:22 UTC)
+
+Head 2d61a40614: 32 checks success, 17 skipped, 0 failed. All required checks (pr-gate, rust-tests, rust-tests-heavy, lsp-e2e, cargo-deny, test-ext, python, runtime-rust-tests) pass. mergeable_state clean, 0 open threads, auto-merge off. Not merged: the user asked to pause before merging.
