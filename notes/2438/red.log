@@ -1,0 +1,49 @@
+== red on d653c3c9df with HEAD~1: rust/tcl-compiler/src/analyser/diagnostics/proven.rs rust/tcl-compiler/src/value_transfer.rs rust/tcl-lsp-core/src/hover.rs rust/tcl-lsp-core/src/inlay_hints.rs
+red test exit 101
+test analyser::diagnostics::tests::a_substituted_container_is_read_as_its_route_evaluates_it ... FAILED
+thread 'analyser::diagnostics::tests::a_substituted_container_is_read_as_its_route_evaluates_it' (22595) panicked at rust/tcl-compiler/src/analyser/diagnostics/tests.rs:2210:5:
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 7003 filtered out; finished in 0.18s
+== red probe /home/user/tracker/notes/2438/w2438.tcl
+binary   /home/user/tcl-lsp/target/debug/tcl  mtime 2026-12-09T05:48:35Z  fresh (newest source rust/tcl-lsp-core/src/inlay_hints.rs 2026-12-09T05:45:30Z)
+run      /home/user/tcl-lsp/target/debug/tcl diag --json --dialect tcl8.6 --show-suppressed /home/user/tracker/notes/2438/w2438.tcl  -> exit 0
+positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units
+FILE                                     DIALECT  LINE1:COL1  LINE0:COL0  SEVERITY  CODE           MESSAGE
+/home/user/tracker/notes/2438/w2438.tcl  tcl8.6   -           -           -         optimiser(27)  [suppressed: optimiser-off] optimiser not run on this surface
+FILE                                     DIALECT  RUN_EXIT  DIAGNOSTICS  SUPPRESSED  SHOWN
+/home/user/tracker/notes/2438/w2438.tcl  tcl8.6   0         0            1           1
+(each count is from parsed JSON with the input present in the output; 0 is a real zero)
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-09T05:48:34Z  fresh (newest source rust/tcl-lsp-core/src/inlay_hints.rs 2026-12-09T05:45:30Z)
+root     /home/user/tracker/notes/2438
+file     w2438.tcl  (positionEncoding utf-16)
+0 diagnostic(s) (settled publishDiagnostics)
+== red probe /home/user/tracker/notes/2438/w2438_more.tcl
+binary   /home/user/tcl-lsp/target/debug/tcl  mtime 2026-12-09T05:48:35Z  fresh (newest source rust/tcl-lsp-core/src/inlay_hints.rs 2026-12-09T05:45:30Z)
+run      /home/user/tcl-lsp/target/debug/tcl diag --json --dialect tcl8.6 --show-suppressed /home/user/tracker/notes/2438/w2438_more.tcl  -> exit 0
+positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units
+FILE                                          DIALECT  LINE1:COL1  LINE0:COL0  SEVERITY  CODE           MESSAGE
+/home/user/tracker/notes/2438/w2438_more.tcl  tcl8.6   -           -           -         optimiser(27)  [suppressed: optimiser-off] optimiser not run on this surface
+FILE                                          DIALECT  RUN_EXIT  DIAGNOSTICS  SUPPRESSED  SHOWN
+/home/user/tracker/notes/2438/w2438_more.tcl  tcl8.6   0         0            1           1
+(each count is from parsed JSON with the input present in the output; 0 is a real zero)
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-09T05:48:34Z  fresh (newest source rust/tcl-lsp-core/src/inlay_hints.rs 2026-12-09T05:45:30Z)
+root     /home/user/tracker/notes/2438
+file     w2438_more.tcl  (positionEncoding utf-16)
+0 diagnostic(s) (settled publishDiagnostics)
+== red probe /home/user/tracker/notes/2438/w2438_shadow_control.tcl
+binary   /home/user/tcl-lsp/target/debug/tcl  mtime 2026-12-09T05:48:35Z  fresh (newest source rust/tcl-lsp-core/src/inlay_hints.rs 2026-12-09T05:45:30Z)
+run      /home/user/tcl-lsp/target/debug/tcl diag --json --dialect tcl8.6 --show-suppressed /home/user/tracker/notes/2438/w2438_shadow_control.tcl  -> exit 1
+positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units
+FILE                                                    DIALECT  LINE1:COL1  LINE0:COL0  SEVERITY  CODE           MESSAGE
+/home/user/tracker/notes/2438/w2438_shadow_control.tcl  tcl8.6   2:10        1:9         warning   W113           Procedure 'list' shadows built-in command (tcl8.6)
+/home/user/tracker/notes/2438/w2438_shadow_control.tcl  tcl8.6   -           -           -         optimiser(27)  [suppressed: optimiser-off] optimiser not run on this surface
+FILE                                                    DIALECT  RUN_EXIT  DIAGNOSTICS  SUPPRESSED  SHOWN
+/home/user/tracker/notes/2438/w2438_shadow_control.tcl  tcl8.6   1         1            1           2
+(each count is from parsed JSON with the input present in the output; 0 is a real zero)
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-09T05:48:34Z  fresh (newest source rust/tcl-lsp-core/src/inlay_hints.rs 2026-12-09T05:45:30Z)
+root     /home/user/tracker/notes/2438
+file     w2438_shadow_control.tcl  (positionEncoding utf-16)
+1 diagnostic(s) (settled publishDiagnostics)
+FILE                      LINE1:COL1  LINE0:COL0  SEVERITY  CODE  MESSAGE
+w2438_shadow_control.tcl  2:10        1:9         warning   W113  Procedure 'list' shadows built-in command (tcl8.6)
+Updated 4 paths from the index
+restored: 0 changed

@@ -1,0 +1,67 @@
+prune: removed 549 units; 28G free
+== green
+green exit 0
+test analyser::diagnostics::tests::a_substituted_container_is_read_as_its_route_evaluates_it ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 7003 filtered out; finished in 0.31s
+== probe /home/user/tracker/notes/2438/w2438.tcl
+binary   /home/user/tcl-lsp/target/debug/tcl  mtime 2026-12-09T05:51:38Z  fresh (newest source rust/tcl-lsp-core/src/inlay_hints.rs 2026-12-09T05:48:49Z)
+run      /home/user/tcl-lsp/target/debug/tcl diag --json --dialect tcl8.6 --show-suppressed /home/user/tracker/notes/2438/w2438.tcl  -> exit 1
+positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units
+FILE                                     DIALECT  LINE1:COL1  LINE0:COL0  SEVERITY  CODE           MESSAGE
+/home/user/tracker/notes/2438/w2438.tcl  tcl8.6   1:21        0:20        warning   W230           Index '9' resolves to 9 (list has 3 elements); lindex silently returns empty string.
+/home/user/tracker/notes/2438/w2438.tcl  tcl8.6   2:27        1:26        warning   W230           Index '9' resolves to 9 (list has 3 elements); lindex silently returns empty string.
+/home/user/tracker/notes/2438/w2438.tcl  tcl8.6   -           -           -         optimiser(27)  [suppressed: optimiser-off] optimiser not run on this surface
+FILE                                     DIALECT  RUN_EXIT  DIAGNOSTICS  SUPPRESSED  SHOWN
+/home/user/tracker/notes/2438/w2438.tcl  tcl8.6   1         2            1           3
+(each count is from parsed JSON with the input present in the output; 0 is a real zero)
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-09T05:51:38Z  fresh (newest source rust/tcl-lsp-core/src/inlay_hints.rs 2026-12-09T05:48:49Z)
+root     /home/user/tracker/notes/2438
+file     w2438.tcl  (positionEncoding utf-16)
+2 diagnostic(s) (settled publishDiagnostics)
+FILE       LINE1:COL1  LINE0:COL0  SEVERITY  CODE  MESSAGE
+w2438.tcl  1:21        0:20        warning   W230  Index '9' resolves to 9 (list has 3 elements); lindex silently returns empty string.
+w2438.tcl  2:27        1:26        warning   W230  Index '9' resolves to 9 (list has 3 elements); lindex silently returns empty string.
+== probe /home/user/tracker/notes/2438/w2438_more.tcl
+binary   /home/user/tcl-lsp/target/debug/tcl  mtime 2026-12-09T05:51:38Z  fresh (newest source rust/tcl-lsp-core/src/inlay_hints.rs 2026-12-09T05:48:49Z)
+run      /home/user/tcl-lsp/target/debug/tcl diag --json --dialect tcl8.6 --show-suppressed /home/user/tracker/notes/2438/w2438_more.tcl  -> exit 1
+positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units
+FILE                                          DIALECT  LINE1:COL1  LINE0:COL0  SEVERITY  CODE           MESSAGE
+/home/user/tracker/notes/2438/w2438_more.tcl  tcl8.6   3:24        2:23        warning   W230           Index '9' resolves to 9 (list has 3 elements); lindex silently returns empty string.
+/home/user/tracker/notes/2438/w2438_more.tcl  tcl8.6   4:21        3:20        warning   W230           lrange slice is empty: first='5' resolves to 5, last='end' resolves to 2 (list has 3 elements).
+/home/user/tracker/notes/2438/w2438_more.tcl  tcl8.6   -           -           -         optimiser(27)  [suppressed: optimiser-off] optimiser not run on this surface
+FILE                                          DIALECT  RUN_EXIT  DIAGNOSTICS  SUPPRESSED  SHOWN
+/home/user/tracker/notes/2438/w2438_more.tcl  tcl8.6   1         2            1           3
+(each count is from parsed JSON with the input present in the output; 0 is a real zero)
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-09T05:51:38Z  fresh (newest source rust/tcl-lsp-core/src/inlay_hints.rs 2026-12-09T05:48:49Z)
+root     /home/user/tracker/notes/2438
+file     w2438_more.tcl  (positionEncoding utf-16)
+2 diagnostic(s) (settled publishDiagnostics)
+FILE            LINE1:COL1  LINE0:COL0  SEVERITY  CODE  MESSAGE
+w2438_more.tcl  3:24        2:23        warning   W230  Index '9' resolves to 9 (list has 3 elements); lindex silently returns empty string.
+w2438_more.tcl  4:21        3:20        warning   W230  lrange slice is empty: first='5' resolves to 5, last='end' resolves to 2 (list has 3 elements).
+== probe /home/user/tracker/notes/2438/w2438_shadow_control.tcl
+binary   /home/user/tcl-lsp/target/debug/tcl  mtime 2026-12-09T05:51:38Z  fresh (newest source rust/tcl-lsp-core/src/inlay_hints.rs 2026-12-09T05:48:49Z)
+run      /home/user/tcl-lsp/target/debug/tcl diag --json --dialect tcl8.6 --show-suppressed /home/user/tracker/notes/2438/w2438_shadow_control.tcl  -> exit 1
+positions: line1:col1 are 1-based (CLI), line0:col0 are 0-based (LSP); columns count UTF-16 code units
+FILE                                                    DIALECT  LINE1:COL1  LINE0:COL0  SEVERITY  CODE           MESSAGE
+/home/user/tracker/notes/2438/w2438_shadow_control.tcl  tcl8.6   2:10        1:9         warning   W113           Procedure 'list' shadows built-in command (tcl8.6)
+/home/user/tracker/notes/2438/w2438_shadow_control.tcl  tcl8.6   -           -           -         optimiser(27)  [suppressed: optimiser-off] optimiser not run on this surface
+FILE                                                    DIALECT  RUN_EXIT  DIAGNOSTICS  SUPPRESSED  SHOWN
+/home/user/tracker/notes/2438/w2438_shadow_control.tcl  tcl8.6   1         1            1           2
+(each count is from parsed JSON with the input present in the output; 0 is a real zero)
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-09T05:51:38Z  fresh (newest source rust/tcl-lsp-core/src/inlay_hints.rs 2026-12-09T05:48:49Z)
+root     /home/user/tracker/notes/2438
+file     w2438_shadow_control.tcl  (positionEncoding utf-16)
+1 diagnostic(s) (settled publishDiagnostics)
+FILE                      LINE1:COL1  LINE0:COL0  SEVERITY  CODE  MESSAGE
+w2438_shadow_control.tcl  2:10        1:9         warning   W113  Procedure 'list' shadows built-in command (tcl8.6)
+tcl-compiler exit 0
+  passed 10530 failed 0
+real	7m3.246s
+tcl-lsp-core exit 0
+  passed 3712 failed 0
+real	2m51.194s
+tcl-cli exit 0
+  passed 353 failed 0
+real	16m34.642s
+PIPE DONE

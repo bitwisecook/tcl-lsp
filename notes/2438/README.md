@@ -19,3 +19,14 @@ as the per-unit lattice. Line 3 also needs the `string repeat` route (#2437 fami
 
 2026-12-08: an opus subagent drafts the change edit-only on `claude/group10-2438` (branched from the #2387
 commit dd53ad47); not built yet.
+
+## Validation (commit 002a5352 on #2387 ac09fd2a, PR #2883)
+
+Restacked onto the current #2387 commit (from f30c82fd), moved into the main worktree. Never built before: compiled
+clean. Red (`red.log`, `red-test.log`, with #2387's proven.rs/value_transfer.rs/hover.rs/inlay_hints.rs): the test
+fails, CLI and settled LSP 0 diagnostics on `w2438.tcl` and `w2438_more.tcl`. Green (`green-test.log`,
+`green-probes.log`): W230 at 1:21, 2:27 (`w2438.tcl`) and 3:24, 4:21 (`w2438_more.tcl`) on both surfaces; `string
+repeat` and `lindex` containers silent (no route); shadow control W113 only. Suites (`suites.txt`, --no-fail-fast,
+C.UTF-8): tcl-compiler 10530, tcl-lsp-core 3712, tcl-cli 353. vt check OK. First rust-check: `clippy::similar_names`
+(`routes`/`routed` in a value_transfer unit test) -> renamed `count`; then rust-check and prep-pr pass.
+When #2387 (#2868) and #2437 (#2877) merge, merge rust in: the W230 KCS paragraph both rewrite will conflict.
