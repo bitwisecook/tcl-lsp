@@ -1,0 +1,108 @@
+# C93/C99 green run (implementation applied), 2026-12-08T23:24:14Z
+
+## c93-green-lexer
+test ranges::tests::array_index_observations_require_successful_outer_scan ... ok
+test ranges::tests::array_index_observes_complete_command_spans ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 480 filtered out; finished in 0.00s
+
+## c93-green-compiler
+test analyser::commands::event_substitution_capture_tests::original_event_substitution_positions_are_opt_in ... ok
+test analyser::commands::event_substitution_capture_tests::completed_event_shell_retains_the_same_positions ... ok
+test analyser::commands::event_substitution_capture_tests::deferred_i_rule_procedures_preserve_runtime_eval_evidence ... ok
+test analyser::commands::event_substitution_capture_tests::unfinished_original_event_retains_document_end ... ok
+test analyser::commands::event_substitution_capture_tests::tcl_proc_control_and_index_rows_are_opt_in_and_walk_independent ... ok
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 6995 filtered out; finished in 0.38s
+
+## c93-green-db
+test tests::event_substitution_rows_share_the_file_analysis_memo ... ok
+test tests::cross_file_arity_in_command_substitution ... ok
+test tests::proc_substitution_rows_share_the_deferred_body_memo ... ok
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 111 filtered out; finished in 0.16s
+
+## c93-green-server-lib
+test tests::proc_body_completion_reuses_file_analysis ... ok
+test tests::root_control_completion_reuses_file_analysis ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 659 filtered out; finished in 0.20s
+
+## c93-green-e2e (tests named in the red run + new 2733 cases)
+test completion::irule_array_index_inert_brackets_keep_ordinary_completion ... ok
+test completion::irule_clock_completes_inside_foreach_body_substitution ... ok
+test completion::irule_clock_completes_in_array_index ... ok
+test completion::irule_eval_in_array_index_keeps_ordinary_completion ... ok
+test completion::tcl_array_index_inert_brackets_keep_ordinary_completion ... ok
+test completion::tcl_grouped_computed_head_keeps_ordinary_completion ... ok
+test completion::tcl_proc_control_body_with_later_rebound_owner_keeps_ordinary_completion ... ok
+test completion::tcl_proc_body_with_rebound_definer_keeps_ordinary_completion ... ok
+test completion::tcl_root_control_body_with_later_rebound_owner_keeps_ordinary_completion ... ok
+test completion::tcl_string_completes_after_a_grouped_literal_head_in_substitution ... ok
+test completion::tcl_rebound_substitution_head_keeps_ordinary_completion ... ok
+test completion::tcl_string_completes_in_array_indices ... ok
+test completion::tcl_string_completes_inside_root_control_body_substitution ... ok
+test completion::tcl_string_completes_inside_proc_control_body_substitution ... ok
+test completion::tcl_string_completes_inside_substitution ... ok
+test completion::tcl_subcommands_complete_inside_root_and_proc_control_bodies ... ok
+test result: ok. 109 passed; 0 failed; 0 ignored; 0 measured; 1682 filtered out; finished in 54.72s
+
+# Post CompletionBodyKey rework: full-suite lines for the 2733 tests, 2026-12-09T00:26:14Z
+## tcl-lsp-db full suite (suite-db.log)
+test tests::body_edit_recomputes_one_item ... ok
+test tests::event_substitution_rows_share_the_file_analysis_memo ... ok
+test tests::method_body_edit_recomputes_one_item ... ok
+test tests::proc_substitution_rows_share_the_deferred_body_memo ... ok
+test tests::semantic_tokens_shares_incremental_analysis_with_diagnostics ... ok
+     Running tests/interned_gc.rs (/home/user/wt-2733/target/debug/build/tcl-lsp-db/8bff7e22823e51cb/out/interned_gc-8bff7e22823e51cb)
+test interned_slots_stay_bounded_across_an_edit_session ... ok
+test edit_session_memory_growth_plateaus ... ok
+test result: ok. 114 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 44.70s
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s
+test result: ok. 6 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.61s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.44s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 2 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.15s
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 31.72s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 31.47s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.01s
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+## tcl-lsp-server full suite (suite-server.log)
+test tests::proc_body_completion_reuses_file_analysis ... ok
+test tests::root_control_completion_reuses_file_analysis ... ok
+test completion::irule_array_index_inert_brackets_keep_ordinary_completion ... ok
+test completion::irule_clock_completes_inside_control_body_in_substitution ... ok
+test completion::irule_clock_completes_inside_control_body_substitution ... ok
+test completion::irule_clock_completes_inside_foreach_body_substitution ... ok
+test completion::irule_clock_completes_inside_nested_control_bodies ... ok
+test completion::irule_clock_completes_inside_multiline_substitution_2733 ... ok
+test completion::irule_clock_completes_in_array_index ... ok
+test completion::irule_clock_completes_inside_nested_substitution ... ok
+test completion::irule_clock_completes_inside_same_line_substitution_2733 ... ok
+test completion::irule_eval_in_array_index_keeps_ordinary_completion ... ok
+test completion::tcl_proc_control_body_with_later_rebound_owner_keeps_ordinary_completion ... ok
+test completion::tcl_proc_body_with_rebound_definer_keeps_ordinary_completion ... ok
+test completion::tcl_array_index_inert_brackets_keep_ordinary_completion ... ok
+test completion::tcl_root_control_body_with_later_rebound_owner_keeps_ordinary_completion ... ok
+test completion::tcl_rebound_substitution_head_keeps_ordinary_completion ... ok
+test completion::tcl_string_completes_in_array_indices ... ok
+test completion::tcl_string_completes_inside_proc_control_body_substitution ... ok
+test completion::tcl_string_completes_inside_root_control_body_substitution ... ok
+test completion::tcl_string_completes_inside_substitution ... ok
+test completion::tcl_subcommands_complete_inside_root_and_proc_control_bodies ... ok
+test result: ok. 661 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 65.13s
+test result: ok. 1786 passed; 0 failed; 5 ignored; 0 measured; 0 filtered out; finished in 932.67s
+test result: ok. 24 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.04s
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.32s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.01s
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+exit=0
+
+# Post-commit focused reruns on dbd2dca2
+test analyser::commands::event_substitution_capture_tests::completed_event_shell_retains_the_same_positions ... ok
+test analyser::commands::event_substitution_capture_tests::original_event_substitution_positions_are_opt_in ... ok
+test analyser::commands::event_substitution_capture_tests::deferred_i_rule_procedures_preserve_runtime_eval_evidence ... ok
+test analyser::commands::event_substitution_capture_tests::unfinished_original_event_retains_document_end ... ok
+test analyser::commands::event_substitution_capture_tests::tcl_proc_control_and_index_rows_are_opt_in_and_walk_independent ... ok
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 6995 filtered out; finished in 0.33s
+test ranges::tests::array_index_observations_require_successful_outer_scan ... ok
+test ranges::tests::array_index_observes_complete_command_spans ... ok
+test ranges::tests::array_index_source_mask_follows_the_release ... ok
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 479 filtered out; finished in 0.00s
