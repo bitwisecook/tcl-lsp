@@ -9,7 +9,6 @@
 
 # O114: incr idiom
 
-
 puts 1
 
 # O117: string length check -> eq ""
@@ -65,7 +64,6 @@ proc square {r} {
 
 # O104: string build chain
 proc build_banner {} {
-    
     return {Hello World}
 }
 
@@ -78,7 +76,6 @@ proc init_vars {} {
 # --- Dead code elimination (O107, O108, O109, O112, O126) ---
 
 # O109: dead store
-
 set stale 2
 puts 2
 
@@ -90,7 +87,6 @@ set unused_var [clock seconds]
 puts always
 
 # O108: aggressive DCE
-
 
 set rolling 5
 puts 5
