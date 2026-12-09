@@ -1788,13 +1788,14 @@ function drawWasmEdges(container) {
 //                position-relative so the absolutely-positioned SVG
 //                lines up with the endpoints.
 //   edges      — list of {from, to, fromId?, toId?, fromPos, toPos,
-//                kind?, directed?} descriptors.  ``from`` / ``to``
+//                kind?, directed?, label?} descriptors.  ``from`` / ``to``
 //                are DOM elements whose bounding rects we anchor to.
 //                ``fromPos`` / ``toPos`` are monotonic integers used
 //                for lane assignment (smallest span gets innermost
 //                lane).  ``kind`` controls the CSS modifier class
 //                and the arrowhead picker.  ``directed`` (default
 //                true) toggles the arrowhead at the ``to`` end.
+//                ``label`` is optional text centred on the edge.
 //   options    — renderer knobs; see below.
 //
 // Options:
@@ -1888,6 +1889,7 @@ function drawOrthogonalEdges(container, edges, options) {
   var exitX = g.exitX != null ? g.exitX : 0;
   var R = g.cornerRadius != null ? g.cornerRadius : 4;
   var minX = g.minX != null ? g.minX : 4;
+  var labels = [];
 
   for (var edge of edges) {
     var fromRect = edge.from.getBoundingClientRect();
@@ -1915,8 +1917,9 @@ function drawOrthogonalEdges(container, edges, options) {
       xTo = exitX;
     }
     var goingDown = y2 >= y1;
+    var straight = Math.abs(y2 - y1) < 2;
     var d;
-    if (Math.abs(y2 - y1) < 2) {
+    if (straight) {
       d = 'M ' + xFrom + ' ' + y1 + ' L ' + xTo + ' ' + y2;
     } else {
       var dy = goingDown ? 1 : -1;
@@ -1945,7 +1948,20 @@ function drawOrthogonalEdges(container, edges, options) {
       if (marker) path.setAttribute('marker-end', 'url(#' + markerPrefix + '-' + marker + ')');
     }
     svg.appendChild(path);
+    if (edge.label) {
+      var label = document.createElementNS(svgNs, 'text');
+      label.classList.add('oe-edge-label');
+      if (edge.kind) label.dataset.edgeKind = edge.kind;
+      label.setAttribute('x', straight ? (xFrom + xTo) / 2 : laneX);
+      label.setAttribute('y', (y1 + y2) / 2);
+      label.setAttribute('text-anchor', 'middle');
+      label.setAttribute('dominant-baseline', 'central');
+      label.setAttribute('aria-hidden', 'true');
+      label.textContent = edge.label;
+      labels.push(label);
+    }
   }
+  for (var label of labels) svg.appendChild(label);
   container.insertBefore(svg, container.firstChild);
 
   // Hover wiring — happens once per container.  Re-renders replace

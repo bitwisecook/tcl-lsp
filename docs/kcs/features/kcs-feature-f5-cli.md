@@ -95,7 +95,7 @@ Use **Open bytecode** to disassemble a captured handler without a trace.
 Select an opcode in the listing to jump to the mapped Tcl command range.
 Select Tcl text to highlight the corresponding opcodes, including ranges
 tracked through edits. Edited or lost ranges are marked in the listing.
-Open **Control-flow graph** on a replay to see the observed branch percentages.
+Open **Control-flow graph** on a replay to see percentages on the branch arrows.
 The CLI equivalent is `f5-query profile disassemble HANDLER.jsonl`.
 [Disassembly and source navigation](../../design/f5/bigip-irule-profiler-v1.md#disassemble-bytecode-and-navigate-to-source)
 

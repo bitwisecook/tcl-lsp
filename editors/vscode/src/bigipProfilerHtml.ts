@@ -34,6 +34,7 @@ declare function drawOrthogonalEdges(
     toId: string;
     kind: string;
     lane: number;
+    label?: string;
   }[],
   options: {
     svgClass: string;
@@ -437,7 +438,8 @@ function runProfiler(): void {
       graph.className = "profile-cfg";
       if (branches.length) {
         const note = document.createElement("p");
-        note.textContent = "Percentages use branch evaluations from exact replay paths.";
+        note.textContent =
+          "Arrow labels show percentages from uniquely resolved branch evaluations.";
         details.append(note);
       }
       details.append(graph);
@@ -449,12 +451,14 @@ function runProfiler(): void {
         edgeGroups.set(edge.from_pc, outgoing);
         lanes = Math.max(lanes, edge.lane + 1);
       }
-      const gutter = 18 + 8 * lanes;
-      graph.style.paddingInlineStart = `${gutter + 12}px`;
+      const laneWidth = branches.length ? 46 : 8;
+      const gutter = 24 + laneWidth * Math.max(0, lanes - 1);
+      graph.style.paddingInlineStart = `${gutter + (branches.length ? 26 : 12)}px`;
       const counters = new Map(branches.map((branch) => [branch.pc, branch]));
       const instructions = new Map(data.instructions.map((inst) => [inst.pc, inst]));
       const nodes = new Map<number, HTMLElement>();
       const branchBadges = new Map<number, HTMLElement>();
+      const edgeLabels = new Map<CfgEdge, string>();
       for (const block of flow.blocks) {
         const node = document.createElement("div");
         node.className = "profile-cfg-block";
@@ -489,7 +493,13 @@ function runProfiler(): void {
             if (branch) {
               const taken = BigInt(branch.taken);
               const fallthrough = BigInt(branch.fallthrough);
-              label = `${name} ${branchShare(edge.kind === "taken" ? taken : fallthrough, taken + fallthrough)} → PC ${edge.to_pc}`;
+              const total = taken + fallthrough;
+              if (total > 0n) {
+                edgeLabels.set(
+                  edge,
+                  branchShare(edge.kind === "taken" ? taken : fallthrough, total),
+                );
+              }
             }
           }
           const target = button(label, () => {
@@ -497,6 +507,10 @@ function runProfiler(): void {
             destination?.focus();
             destination?.scrollIntoView({ block: "nearest" });
           });
+          const share = edgeLabels.get(edge);
+          if (share) {
+            target.setAttribute("aria-label", `${label}, ${share}`);
+          }
           target.classList.add(`cfg-target-${edge.kind}`);
           node.append(target);
         }
@@ -514,6 +528,7 @@ function runProfiler(): void {
                 toId: String(edge.to_pc),
                 kind: edge.kind,
                 lane: edge.lane,
+                label: edgeLabels.get(edge),
               },
             ]
           : [];
@@ -537,7 +552,7 @@ function runProfiler(): void {
           markerForEdge: (edge) => edge.kind,
           gutter: {
             innerX: gutter,
-            laneWidth: 8,
+            laneWidth,
             minX: 4,
             anchorFromX: "left-of",
             anchorToX: "left-of",
@@ -1037,6 +1052,9 @@ export function profilerHtml(nonce: string): string {
   .profile-cfg-block:focus, .profile-cfg-block.oe-endpoint-highlight { outline: 1px solid var(--vscode-focusBorder); }
   .profile-cfg .profile-cfg-edges { position: absolute; inset: 0; width: auto; height: auto; padding: 0; overflow: visible; pointer-events: none; }
   .profile-cfg-edge { fill: none; stroke: var(--vscode-descriptionForeground); stroke-width: 1.5; pointer-events: stroke; }
+  .profile-cfg .oe-edge-label { font: 600 11px var(--vscode-font-family, sans-serif); fill: var(--vscode-foreground); stroke: var(--vscode-sideBar-background, var(--vscode-editor-background)); stroke-width: 4; stroke-linejoin: round; paint-order: stroke; }
+  .profile-cfg .oe-edge-label[data-edge-kind="taken"] { fill: var(--vscode-charts-green, #7bc783); }
+  .profile-cfg .oe-edge-label[data-edge-kind="fallthrough"] { fill: var(--vscode-charts-blue, #79baff); }
   .profile-cfg-edge.highlighted { stroke-width: 3; }
   .profile-cfg-edge-taken { stroke: var(--vscode-charts-green, #7bc783); }
   .profile-cfg-edge-fallthrough { stroke: var(--vscode-charts-blue, #79baff); }

@@ -1231,7 +1231,7 @@ See [KCS: Proc arg traits](docs/kcs/kcs-qa-when-is-a-proc-parameter-treated-as-a
 
 Use `f5-query profile` or **Open BIG-IP Profiler** in desktop VS Code
 to inspect iRule timing, step through captured frames and opcodes,
-disassemble captured bytecode, navigate between Tcl ranges and opcodes, and see branch percentages on a control-flow graph.
+disassemble captured bytecode, navigate between Tcl ranges and opcodes, and see branch percentages on control-flow arrows.
 [Read-only profiling](docs/design/f5/bigip-irule-profiler-v1.md#use-the-read-only-profiler)
 
 Use `f5-query estate-plan` to preview a multi-appliance BIG-IP deployment

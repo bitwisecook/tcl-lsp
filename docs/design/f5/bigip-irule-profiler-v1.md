@@ -111,7 +111,7 @@ excluded from selection in the linked file.
 
 Open **Control-flow graph** for basic blocks and explicit edges recovered
 from the deployed bytecode. This uses the Compiler Explorer's routing and
-arrow renderer. Replay labels each observed branch arm with its percentage
+arrow renderer. Replay labels each observed branch arrow with its percentage
 of exact-path evaluations, including zero when the other arm was observed.
 Missing branch observations have no percentage. Edits in a mapped branch
 range are marked against the captured percentages.
