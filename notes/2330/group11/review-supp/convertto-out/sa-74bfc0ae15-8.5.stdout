@@ -1,0 +1,10 @@
+len 4
+cp1252 f03f3f3f
+ebcdic 8c5f3820
+iso8859-2 3f9f9880
+koi8-r 3f3f3f3f
+ascii 3f3f3f3f
+iso8859-1 f09f9880
+identity err unknown encoding "identity"
+cp1252 mixed 61f03f3f3f62
+ebcdic mixed 818c5f382082
