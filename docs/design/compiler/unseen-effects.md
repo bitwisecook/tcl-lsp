@@ -100,13 +100,13 @@ sites the CFG builder marks.
 
 ## Head identity
 
-Whether a command head is a source of unseen code is decided by the CFG
-builder's `head_is_unseen` against the command-binding lattice, and recorded
-as a marker; `UnseenEffects` reads the markers and never re-derives it. Its
-only head question — whether a `Command` site's head is computed, for
-`UnseenSite::kind` reporting — goes through the one adapter
-`unseen_effects::head_is_unseen`, which delegates to the command-binding
-owner (S16's head resolver once it lands).
+Whether a command head is a source of unseen code is the head resolver's
+verdict (`ModuleCommandBindings::resolve_head(..).is_unseen()`: a computed
+head, an unknown command, or a rebinding nobody can name), applied by the CFG
+builder under the bindings in force at the call and recorded as a marker.
+`UnseenEffects` reads the markers and never re-derives a head's identity. Its
+only head question, which `UnseenKind` labels a site, asks the resolver's
+spelling (`crate::realm::HeadSpelling::of_statement(..).is_computed()`).
 
 ## Inventory
 
@@ -144,7 +144,7 @@ per-version half of the same fact, and `UnseenEffects` is the per-point half.
 
 | Site | PR | Why it stays | Feeds |
 |---|---|---|---|
-| `command_binding::statement_head_is_computed`, `literal_command_tail`, `apply_embedded_command_transition`, `mark_computed_head_call` | #2864 | head identity belongs to S16's resolver (`HeadIdentity`); `UnseenEffects` reads its verdict through the CFG markers and the `head_is_unseen` adapter | the binding lattice, then every trust consumer |
+| `command_binding::statement_head_is_computed`, `literal_command_tail`, `apply_embedded_command_transition`, `mark_computed_head_call` | #2864 | head identity belongs to the resolver (`crate::realm::HeadVerdict`); `UnseenEffects` reads its verdict through the CFG markers and labels a site with `HeadSpelling` | the binding lattice, then every trust consumer |
 | `cfg_builder::statement_has_literal_head`, `unwritten_instance_vars::statement_head_is_computed` | — | copies of the head test, folded into S16's resolver | CFG marking, W1xx instance-variable checks |
 | `unit_scope::UnitCallerView::declines_seeding` | #2884 | unseen **callers** of the unit, a module-scope fact decided before any unit is built; it has one owner and one (sound) answer, and feeds the SCCP seed both rewrites and diagnostics read | parameter seeding |
 | `native_integer_proof` `BindingSafeDirectCaller` | #2884 review | the same unseen-caller question in codegen; follow-up | codegen |

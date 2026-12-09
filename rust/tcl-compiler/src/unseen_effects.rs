@@ -42,6 +42,7 @@ use crate::ir_helpers::{
     CommandWord, evaluated_command_substitutions, expression_command_substitutions_with_replay,
     nested_bodies,
 };
+use crate::realm::HeadSpelling;
 
 /// Which unseen sites a consumer assumes reach the function's own frame.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -75,8 +76,8 @@ impl Policy {
 pub enum UnseenKind {
     /// A file the function sources: its code runs in the function's frame.
     SourcedFile,
-    /// The statement's own head is one the module cannot see the code of
-    /// ([`head_is_unseen`]).
+    /// The statement's own head is spelled at run time
+    /// ([`crate::realm::HeadSpelling::Computed`]).
     Head,
     /// Any other command the CFG builder marks: a literal head the command
     /// bindings cannot name, one a `rename` or an alias may have moved, or a
@@ -326,20 +327,11 @@ fn site_kind(
         .filter(|stmt| stmt.span() == span && stmt.synthetic_marker().is_none());
     if sources_a_file_beside(block, span, registry) {
         UnseenKind::SourcedFile
-    } else if hosts.any(|stmt| head_is_unseen(stmt, registry)) {
+    } else if hosts.any(|stmt| HeadSpelling::of_statement(stmt, registry).is_computed()) {
         UnseenKind::Head
     } else {
         UnseenKind::Command
     }
-}
-
-/// Whether `stmt`'s command head is one the module cannot see the code of.
-///
-/// The one place this module asks who a head is: an adapter over today's
-/// computed-head test until the command-binding owner's head resolver
-/// lands, when it becomes that resolver's verdict.
-fn head_is_unseen(stmt: &Statement, registry: &CommandRegistry) -> bool {
-    crate::command_binding::statement_head_is_computed(stmt, registry)
 }
 
 /// Whether the code the marker at `span` in `block` stands for sources a file
