@@ -2054,7 +2054,8 @@ fn cmd_encoding(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     };
     // `dirs` arrives in 8.5, so the table follows the emulated release.
     let subs = crate::environment::release_subcommands(
-        vm.runtime_version().dialect_profile_name(),
+        vm.command_surface_profile(),
+        vm.runtime_version(),
         "encoding",
         ENCODING_SUBS,
     );

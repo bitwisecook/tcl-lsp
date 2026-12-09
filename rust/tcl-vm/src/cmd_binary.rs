@@ -82,7 +82,8 @@ fn cmd_binary(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     // `encode`/`decode` (TIP 317) arrive in 8.6: under an earlier pin `binary
     // d` must not resolve to `decode`.
     let subs = crate::environment::release_subcommands(
-        vm.runtime_version().dialect_profile_name(),
+        vm.command_surface_profile(),
+        vm.runtime_version(),
         "binary",
         BINARY_SUBS,
     );

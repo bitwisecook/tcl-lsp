@@ -168,7 +168,8 @@ fn package_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         return interp.wrong_args(b"package subcommand ?arg ...?");
     }
     let options = crate::environment::release_subcommands(
-        interp.dialect_profile().name,
+        interp.dialect_profile(),
+        interp.runtime_version(),
         "package",
         PACKAGE_OPTIONS,
     );

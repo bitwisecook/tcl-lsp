@@ -378,3 +378,33 @@ fn representation_reports_the_value_as_each_release_does() {
         );
     }
 }
+
+/// `tk` runs on its 8.6 core, so a tk pin answers every subcommand gate as a
+/// tcl8.6 pin does, though its surface spans the whole release ladder: Tcl 9's
+/// `string insert`, `dict getdef`, `array for`, `array default`, `info
+/// cmdtype`, `chan isbinary`, `file home` and `package files` are not there,
+/// and `package f` is still `forget` (#2315).
+#[test]
+fn a_tk_pin_gates_subcommands_at_its_86_point() {
+    let mut tk = Interp::new();
+    tk.set_dialect_profile(tcl_dialect::DialectProfile::tk());
+    let mut release = at(TclVersion::V8_6);
+    for script in [
+        "string insert abc 1 X",
+        "dict getdef {a 1} a d",
+        "array for {k v} x {}",
+        "array default get x",
+        "info cmdtype set",
+        "chan isbinary stdout",
+        "file home",
+        "package files Tcl",
+        "package f Nope",
+        "string cat a b",
+    ] {
+        assert_eq!(
+            run(&mut tk, script),
+            run(&mut release, script),
+            "{script} under a tk pin"
+        );
+    }
+}
