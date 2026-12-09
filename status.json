@@ -817,7 +817,7 @@
   },
   "2324": {
     "status": "other chat",
-    "note": "Fresh Tk CLI resolves invalid method for both `$e bogus` and nested `puts [$e bogus]`; valid pinned Tcl/Tk calls succeed. Compiler CFG still inserts an unseen-call marker and opaque frame before exact nested computed receiver. Shared positioned receiver effect is missing. 2026-12-08: handed to a separate agent (notes/handoff/2026-12-08-parallel-groups-2.md group 8). Owner: group 8 agent (claimed 2026-12-08, session_017u5g3HJ9ATqUKVm2wX2mTo). Group 8: claimed; queued."
+    "note": "Fresh Tk CLI resolves invalid method for both `$e bogus` and nested `puts [$e bogus]`; valid pinned Tcl/Tk calls succeed. Compiler CFG still inserts an unseen-call marker and opaque frame before exact nested computed receiver. Shared positioned receiver effect is missing. 2026-12-08: handed to a separate agent (notes/handoff/2026-12-08-parallel-groups-2.md group 8). Owner: group 8 agent (claimed 2026-12-08, session_017u5g3HJ9ATqUKVm2wX2mTo). Group 8: claimed; queued. 2026-12-09 group 8: no wrong diagnostic or rewrite on rust 6ece234d: W001 for $e bogus and puts [$e bogus]; opt does not fold past either (sound). Remaining gap is precision only: nested computed head gets <unseen-call> plus a global-frame barrier; the receiver class is known only after the CFG. A sound fix needs a registry fact for widget methods that run callbacks (notes/2324/group8)."
   },
   "2545": {
     "status": "partly fixed",
@@ -825,7 +825,7 @@
   },
   "2551": {
     "status": "other chat",
-    "note": "Real Tcl 8.6 and 9.0 return bad direction sideways inside a caller-frame wrapper. Fresh CLI reports no direction diagnostic. The interpreter also proves the caller, own, and global frame controls. A registry-backed per-parameter script frame is still needed. 2026-12-08: handed to a separate agent (notes/handoff/2026-12-08-parallel-groups-2.md group 8). Owner: group 8 agent (claimed 2026-12-08, session_017u5g3HJ9ATqUKVm2wX2mTo). Group 8: claimed; queued."
+    "note": "Real Tcl 8.6 and 9.0 return bad direction sideways inside a caller-frame wrapper. Fresh CLI reports no direction diagnostic. The interpreter also proves the caller, own, and global frame controls. A registry-backed per-parameter script frame is still needed. 2026-12-08: handed to a separate agent (notes/handoff/2026-12-08-parallel-groups-2.md group 8). Owner: group 8 agent (claimed 2026-12-08, session_017u5g3HJ9ATqUKVm2wX2mTo). Group 8: claimed; queued. 2026-12-09 group 8: reproduced as missing analysis, not a wrong result: t {nosuchcmd 1} through an uplevel 1/eval/uplevel #0 wrapper gets no W123 (tclsh errors). The sideways symptom is close's own direction check (bare close stdout sideways is silent too). Needs a per-parameter script frame on ProcDef read by dispatch_body_arguments: feature-sized (notes/2551/group8)."
   },
   "2594": {
     "status": "verified complete",
@@ -917,7 +917,7 @@
   },
   "2207": {
     "status": "other chat",
-    "note": "Reopened bug/compiler. TclVM runtime output matches all five C releases, including assigned and conditional forms and real errors. Exact Tcl 9.0.4 disassembly still misses required local q for assignment/conditional catch and beginCatch4 for conditional catch. Standalone catch and info exists cases reach expected local slots and core opcodes after #2208/b89e4fa4f. 2026-12-08: handed to a separate agent (notes/handoff/2026-12-08-parallel-groups-2.md group 8). Owner: group 8 agent (claimed 2026-12-08, session_017u5g3HJ9ATqUKVm2wX2mTo). Group 8: claimed; queued."
+    "note": "Reopened bug/compiler. TclVM runtime output matches all five C releases, including assigned and conditional forms and real errors. Exact Tcl 9.0.4 disassembly still misses required local q for assignment/conditional catch and beginCatch4 for conditional catch. Standalone catch and info exists cases reach expected local slots and core opcodes after #2208/b89e4fa4f. 2026-12-08: handed to a separate agent (notes/handoff/2026-12-08-parallel-groups-2.md group 8). Owner: group 8 agent (claimed 2026-12-08, session_017u5g3HJ9ATqUKVm2wX2mTo). Group 8: claimed; queued. 2026-12-09 group 8: reproduced vs tclsh 8.5/8.6/9.0.5/9.1 disassembly: set rc [catch {set q $x}] lacks q; if {[catch …]} lacks q and beginCatch4 (condition pushed as literal); if {[info exists pub]} lacks slot/existScalar; puts [set q $x] lacks q. Causes in codegen expressions.rs ExprNode::Command, values.rs push_lit bracketed text, control_flow.rs emit_catch_inline (notes/2207/group8)."
   },
   "2305": {
     "status": "other chat",
@@ -1553,7 +1553,7 @@
   },
   "2143": {
     "status": "other chat",
-    "note": "Merged 9906d6af4 anchors the synthesized child W214 at factory call 4:1. Fresh CLI and LSP still emit W123 for its call at line 5, while pinned Tcl 8.6/9.0 prints 8080. Truly missing command control still warns and errors. Reopened. 2026-12-08: handed to a separate agent (notes/handoff/2026-12-08-parallel-groups-2.md group 8). Owner: group 8 agent (claimed 2026-12-08, session_017u5g3HJ9ATqUKVm2wX2mTo). Group 8: claimed; queued."
+    "note": "Merged 9906d6af4 anchors the synthesized child W214 at factory call 4:1. Fresh CLI and LSP still emit W123 for its call at line 5, while pinned Tcl 8.6/9.0 prints 8080. Truly missing command control still warns and errors. Reopened. 2026-12-08: handed to a separate agent (notes/handoff/2026-12-08-parallel-groups-2.md group 8). Owner: group 8 agent (claimed 2026-12-08, session_017u5g3HJ9ATqUKVm2wX2mTo). Group 8: claimed; queued. 2026-12-09 group 8: reproduced on rust 6ece234d+#2339 binary: W214 now at the factory call, but W123 'Unknown command port' at 5:7 (1-based) while tclsh 8.6/9.0 print 8080. Cause: W123 is emitted by the source walk (all_procs) before the unit's specialise_factories registers ::port. Draft: retract W123 for an IR-materialised proc called inside a body or after the factory call (notes/2143/group8)."
   },
   "2270": {
     "status": "other chat",
