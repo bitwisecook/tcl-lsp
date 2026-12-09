@@ -2261,79 +2261,176 @@ impl<'a> LatticeDriver<'a> {
 
     /// The template-word plan each call of `block` declares, over the
     /// settled lattice — a switch's proven value reads as its spelling —
-    /// with the template word's span. Only a trusted call to a command that
-    /// performs substitution is asked.
+    /// with the template word's span: a statement's own call, each command
+    /// substitution in its words, read at its uses but for a name a
+    /// substitution ahead of it writes ([`written_before`]), and each one in
+    /// the terminator's `return` value or condition, read at the block's exit
+    /// versions. Only a trusted call to a command that performs substitution
+    /// is asked.
     pub(crate) fn template_plans_in<S: std::hash::BuildHasher>(
         &self,
         ssa: &SsaFunction,
-        block: &crate::ssa::SsaBlock,
+        (cfg_block, block): (Option<&crate::cfg::Block>, &crate::ssa::SsaBlock),
         values: &HashMap<ValueKey, LatticeValue, S>,
     ) -> Vec<crate::sccp::TemplatePlanRecord> {
         let mut records = Vec::new();
         for stmt_ssa in &block.statements {
-            let Statement::Call {
+            if let Statement::Call {
                 command,
                 args,
                 tokens: Some(tokens),
                 foreach_groups: None,
                 ..
             } = &stmt_ssa.statement
+            {
+                let head = stmt_ssa.statement.canonical_command_or_source();
+                records.extend(self.template_plan(
+                    (head, command),
+                    (args, tokens),
+                    &stmt_ssa.uses,
+                    ssa,
+                    values,
+                ));
+            }
+            let (Statement::Call {
+                tokens: Some(tokens),
+                ..
+            }
+            | Statement::AssignValue {
+                tokens: Some(tokens),
+                ..
+            }) = &stmt_ssa.statement
             else {
                 continue;
             };
-            let head = stmt_ssa.statement.canonical_command_or_source();
-            if tokens.argv.len() != args.len() + 1 || !self.trusted(head) {
+            if tokens.synthetic.is_some() {
                 continue;
             }
-            let cooked =
-                call_arguments(args, Some(tokens), &self.lexer_config, self.context.profile);
-            let texts: Vec<&str> = cooked.iter().map(|arg| arg.text.as_ref()).collect();
-            let words: Vec<InvocationWord<'_>> = cooked.iter().map(ArgWord::word).collect();
-            let Some(resolved) = self.resolve(head, &words) else {
-                continue;
-            };
-            if !resolved
-                .semantics
-                .traits
-                .contains(tcl_registry::Traits::PERFORMS_SUBSTITUTION)
-            {
-                continue;
-            }
-            let Some(semantics) = resolved.semantics.value.semantics() else {
-                continue;
-            };
-            let inputs = LatticeInputs {
-                driver: self,
-                prior_writes: Vec::new(),
-                words: Words::Independent,
-                view: view_of(&resolved, &texts, &words, InvocationLayout::Source),
-                uses: &stmt_ssa.uses,
-                values,
-                ssa,
-                sources: cooked.iter().map(|arg| arg.source).collect(),
-            };
-            if let PlanAnswer::TemplateWord(plan) = semantics.structure(&inputs)
-                && let Some(&span) = tokens.argv.get(plan.operand.0 + 1)
-            {
-                // The spelling each switch reads as, when the lattice
-                // proves every one exactly.
-                let switches = (0..plan.operand.0)
-                    .map(
-                        |index| match inputs.operand(OperandId(index), FactDomain::ExactValue) {
-                            FactView::Exact(value, _) => String::from_utf8(value.bytes).ok(),
-                            _ => None,
-                        },
-                    )
+            let calls = crate::word_subst::lifted_calls(Some(tokens), self.lexer_config);
+            for call in &calls {
+                let Some(words) = &call.words else {
+                    continue;
+                };
+                let written =
+                    written_before(stmt_ssa, words.argv.last().map(|span| span.start()), &calls);
+                let uses: HashMap<Symbol, Version> = stmt_ssa
+                    .uses
+                    .iter()
+                    .filter(|(symbol, _)| !written.contains(symbol))
+                    .map(|(&symbol, &version)| (symbol, version))
                     .collect();
-                records.push(crate::sccp::TemplatePlanRecord {
-                    span,
-                    command: command.clone(),
-                    switches,
-                    plan,
-                });
+                records.extend(self.lifted_template_plan(call, words, &uses, ssa, values));
+            }
+        }
+        let surface = tcl_registry::model::DocumentCommandSurface::new(self.registry, None);
+        let calls = match cfg_block.and_then(|cfg_block| cfg_block.terminator.as_ref()) {
+            Some(crate::cfg::Terminator::Return { value_word, .. }) => {
+                crate::word_subst::lifted_calls_in_word(
+                    value_word.as_ref(),
+                    self.lexer_config,
+                    &surface,
+                )
+            }
+            Some(crate::cfg::Terminator::Branch {
+                condition,
+                condition_base: Some(base),
+                ..
+            }) => crate::word_subst::lifted_calls_in_expr(
+                condition,
+                Some(*base),
+                self.lexer_config,
+                &surface,
+            ),
+            _ => Vec::new(),
+        };
+        for call in &calls {
+            if let Some(words) = &call.words {
+                records.extend(self.lifted_template_plan(
+                    call,
+                    words,
+                    &block.exit_versions,
+                    ssa,
+                    values,
+                ));
             }
         }
         records
+    }
+
+    /// [`Self::template_plan`] of a command substitution, at `uses`.
+    fn lifted_template_plan<S: std::hash::BuildHasher>(
+        &self,
+        call: &crate::word_subst::LiftedCall,
+        words: &CommandTokens,
+        uses: &HashMap<Symbol, Version>,
+        ssa: &SsaFunction,
+        values: &HashMap<ValueKey, LatticeValue, S>,
+    ) -> Option<crate::sccp::TemplatePlanRecord> {
+        let args = words.argv_texts.get(1..)?;
+        self.template_plan(
+            (&call.command, &call.command),
+            (args, words),
+            uses,
+            ssa,
+            values,
+        )
+    }
+
+    /// The template-word plan of one call `head` names, spelled `command`,
+    /// with its switches read at `uses` over the settled lattice.
+    fn template_plan<S: std::hash::BuildHasher>(
+        &self,
+        (head, command): (&str, &str),
+        (args, tokens): (&[String], &CommandTokens),
+        uses: &HashMap<Symbol, Version>,
+        ssa: &SsaFunction,
+        values: &HashMap<ValueKey, LatticeValue, S>,
+    ) -> Option<crate::sccp::TemplatePlanRecord> {
+        if tokens.argv.len() != args.len() + 1 || !self.trusted(head) {
+            return None;
+        }
+        let cooked = call_arguments(args, Some(tokens), &self.lexer_config, self.context.profile);
+        let texts: Vec<&str> = cooked.iter().map(|arg| arg.text.as_ref()).collect();
+        let words: Vec<InvocationWord<'_>> = cooked.iter().map(ArgWord::word).collect();
+        let resolved = self.resolve(head, &words)?;
+        if !resolved
+            .semantics
+            .traits
+            .contains(tcl_registry::Traits::PERFORMS_SUBSTITUTION)
+        {
+            return None;
+        }
+        let semantics = resolved.semantics.value.semantics()?;
+        let inputs = LatticeInputs {
+            driver: self,
+            prior_writes: Vec::new(),
+            words: Words::Independent,
+            view: view_of(&resolved, &texts, &words, InvocationLayout::Source),
+            uses,
+            values,
+            ssa,
+            sources: cooked.iter().map(|arg| arg.source).collect(),
+        };
+        let PlanAnswer::TemplateWord(plan) = semantics.structure(&inputs) else {
+            return None;
+        };
+        let &span = tokens.argv.get(plan.operand.0 + 1)?;
+        // The spelling each switch reads as, when the lattice proves every
+        // one exactly.
+        let switches = (0..plan.operand.0)
+            .map(
+                |index| match inputs.operand(OperandId(index), FactDomain::ExactValue) {
+                    FactView::Exact(value, _) => String::from_utf8(value.bytes).ok(),
+                    _ => None,
+                },
+            )
+            .collect();
+        Some(crate::sccp::TemplatePlanRecord {
+            span,
+            command: command.to_owned(),
+            switches,
+            plan,
+        })
     }
 
     /// The selection each opaque case-list statement of `block` makes over
@@ -8739,6 +8836,48 @@ mod tests {
             .map(|read| (read.name.as_str(), read.span))
             .collect();
         assert_eq!(reads, [("b", Span::new(2, 4))]);
+    }
+
+    /// A `subst` in a command substitution records its plan as a statement's
+    /// own call does — in an assigned word, an argument, an `if` condition
+    /// and a `return` value — its switch read at the host as the lattice
+    /// proves it there. A substitution ahead of it in the same command that
+    /// writes the switch's variable leaves the switch unread: Tcl runs
+    /// `[set o -nocommands]` first, so the switch is not `-novariables`
+    /// (#2451).
+    #[test]
+    fn a_substituted_subst_call_records_its_template_plan() {
+        let source = "proc p {x} {\n    set opt -novariables\n    set o -novariables\n    \
+                      set r [subst $opt {a$x}]\n    puts [subst $opt {b$x}]\n    \
+                      if {[subst $opt {c$x}] ne {}} {puts y}\n    \
+                      set r [set o -nocommands][subst $o {d$x}]\n    \
+                      return [subst $opt {e$x}]\n}\n";
+        let registry = tcl_registry::model::ingress::static_context_for("tcl8.6").commands();
+        let unit = crate::compilation_unit::CompilationUnit::build_for_dialect(
+            source, registry, false, "tcl8.6",
+        );
+        let function = unit.procedures.get("::p").expect("the procedure");
+        let word = |text: &str| {
+            let start = source.find(text).expect("the word");
+            let at = |offset: usize| u32::try_from(offset).expect("a short source");
+            Span::new(at(start), at(start + text.len()))
+        };
+        let proven = Some(vec!["-novariables".to_owned()]);
+        assert_eq!(
+            function
+                .sccp
+                .template_plans
+                .iter()
+                .map(|record| (record.span, record.switches.clone()))
+                .collect::<Vec<_>>(),
+            [
+                (word("{a$x"), proven.clone()),
+                (word("{b$x"), proven.clone()),
+                (word("{c$x"), proven.clone()),
+                (word("{d$x"), None),
+                (word("{e$x"), proven),
+            ],
+        );
     }
 
     /// The selection records of `::p` in `source` under `dialect`.

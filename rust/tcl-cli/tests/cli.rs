@@ -1591,6 +1591,59 @@ fn diag_trusts_a_normalised_open_path_from_8_5() {
     }
 }
 
+/// A `subst` whose switch word the analyser proves is read as that switch
+/// wherever the call runs. Each of the issue's forms, a statement, an
+/// assigned word, a `return` value and an argument, warns of `[cmd]` alone and
+/// advises `-nocommands` at its template word, as tclsh 8.4 to 9.1 run each
+/// form with commands and without variables. The literal switch reads alike.
+/// A parameter switch stays unread (#2451).
+#[test]
+fn diag_reads_a_proven_subst_switch_in_a_command_substitution() {
+    let source = "proc f {x} { set opt -novariables; subst $opt $x }\n\
+                  proc g {x} { set opt -novariables; set r [subst $opt $x] }\n\
+                  proc p {t} { set opt -novariables; return [subst $opt $t] }\n\
+                  proc q {t} { set opt -novariables; puts [subst $opt $t] }\n\
+                  proc lit {t} { set r [subst -novariables $t] }\n\
+                  proc par {opt t} { set r [subst $opt $t] }\n";
+    for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
+        let report: serde_json::Value = serde_json::from_slice(&run_tcl_allow_failure(&[
+            "diag",
+            "--json",
+            "--dialect",
+            dialect,
+            "--source",
+            source,
+        ]))
+        .expect("diag JSON");
+        let rows: Vec<(u64, u64, bool)> = report[0]["diagnostics"]
+            .as_array()
+            .expect("diagnostics")
+            .iter()
+            .filter(|d| d["code"] == "W102")
+            .map(|d| {
+                let message = d["message"].as_str().expect("message");
+                (
+                    d["line"].as_u64().expect("line"),
+                    d["column"].as_u64().expect("column"),
+                    message.contains("Add -nocommands"),
+                )
+            })
+            .collect();
+        assert_eq!(
+            rows,
+            [
+                (1, 47, true),
+                (2, 54, true),
+                (3, 55, true),
+                (4, 53, true),
+                (5, 42, true),
+                (6, 38, false),
+            ],
+            "{dialect}"
+        );
+    }
+}
+
 /// The transform verbs auto-detect a document's dialect, so an iRule folds
 /// the same with and without an explicit `--dialect`.
 ///
