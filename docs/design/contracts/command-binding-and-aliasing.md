@@ -284,6 +284,27 @@ it reads the resolver instead of its own test.
 | `tcl-registry` `NamespaceTopology`, `ensemble_implemented_by`, `interpreter_namespaces` (#2867, #2870) | registry specs, `PRIVATE_TCL_NAMESPACES`, `NESTED_CORE_ENSEMBLES` | existing namespaces; implementation namespace to ensemble | the seed `EnsembleImplementation` reads |
 | `realm::qualified_namespace`, `command_binding::qualified_namespace`, `qualify_execution_name`, `join_ns` | enclosing namespace, written word | a qualified name | one qualification owner |
 
+Where each site stands:
+
+- **Read the resolver:**
+  - the statement walk (`HeadSpelling::of_statement`);
+  - the embedded walk and source-order replay (`HeadSpelling::of_command_word`
+    plus `ModuleCommandBindings::recovered_head`);
+  - typed-lowering sites (`resolve_head`);
+  - taint's nested heads (`CommandBindingRealm::verdict_at`);
+  - fold trust (`ModuleCommandMutations::builtin_verdict`, which `trusts`,
+    `observed_binding_is_the_builtin` and `LatticeDriver::trusted` answer
+    through).
+- **Already shared:** the binding projections share `untrusted_names_for`, and
+  the registry seeds share `NamespaceTopology`.
+- **One rule:** namespace qualification is `realm::qualify_namespace`.
+- **Not yet migrated:**
+  - `cfg_builder`'s unseen-call heads, which go with the S12 unseen-effects
+    policy;
+  - the narrower computed-head and stub tests in `unwritten_instance_vars`,
+    `interprocedural::transfer` and `irules_checks`, which answer different
+    questions (`DISAGREEMENTS.md` D4).
+
 ### Running bytecode across a rebinding, per release
 
 From 8.5 every compiled command starts with `INST_START_CMD`, so a rebinding
