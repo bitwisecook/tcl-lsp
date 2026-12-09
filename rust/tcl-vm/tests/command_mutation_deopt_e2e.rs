@@ -6,6 +6,14 @@
 // the Free Software Foundation, either version 3 of the License, or
 // (at your option) any later version.
 //
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU Affero General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+//
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 //! Runtime command-mutation invalidation.
@@ -2759,6 +2767,21 @@ fn active_constant_fold_replays_after_an_earlier_argument_mutates_its_binding() 
     // substitution must redispatch at its own boundary inside the same active
     // outer command.
     assert_eq!(eval_ok(&mut vm, "p"), "X REPLACED");
+}
+
+#[test]
+fn inline_expr_word_replays_after_an_earlier_argument_rebinds_expr() {
+    let (mut vm, _output) = vm();
+    eval_ok(&mut vm, "proc pair {a b} {return <$a><$b>}");
+    eval_ok(
+        &mut vm,
+        "proc p {x} {pair [proc ::expr args {return hijack}] [expr {1+$x}]}",
+    );
+
+    // tclsh 8.5.19-9.1.0: the braced `expr` word compiles inline behind its
+    // own `startCommand`, so the rebinding in the first word is seen there and
+    // only `expr {1+$x}` runs again, as the new command (#2490).
+    assert_eq!(eval_ok(&mut vm, "p 1"), "<><hijack>");
 }
 
 #[test]

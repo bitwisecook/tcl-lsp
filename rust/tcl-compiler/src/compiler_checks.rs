@@ -347,11 +347,11 @@ fn run_all_checks_with_solved_options(
 
     // Taint (per-function, reading the interprocedural `solved`) + iRules
     // module-level checks — the half that is not per-function-pure.
-    push_taint_and_module_checks_with_version(
+    push_taint_checks(cu, registry, dialect, solved, &mut out);
+    push_module_checks(
         cu,
         registry,
         dialect,
-        solved,
         generic_patterns,
         &mut out,
         bigip_version,
@@ -460,38 +460,18 @@ pub fn shimmer_family_checks<S: std::hash::BuildHasher>(
     out
 }
 
-/// Append the taint-family warnings (per function, reading the interprocedural
-/// `solved` taints) and the iRules module-level flow checks — the half of
-/// [`run_all_checks_with_solved`] that is *not* per-function-pure (taint already
-/// arrives pre-solved), so the per-procedure cache does not memoise it.
-pub fn push_taint_and_module_checks(
+/// Append the taint-family warnings, per function, reading the
+/// interprocedural `solved` taints — the half of
+/// [`run_all_checks_with_solved`] that is *not* per-function-pure (taint
+/// already arrives pre-solved), so the per-procedure cache does not memoise
+/// it. `solved` is keyed by the SSA symbols `cu` interned: a unit built
+/// separately from the same text may number them differently (#2243).
+pub fn push_taint_checks(
     cu: &CompilationUnit,
     registry: &CommandRegistry,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
     solved: &crate::taint_interproc::InterprocTaintResult,
-    generic_patterns: Option<&[String]>,
     out: &mut Vec<Diagnostic>,
-) {
-    push_taint_and_module_checks_with_version(
-        cu,
-        registry,
-        dialect,
-        solved,
-        generic_patterns,
-        out,
-        None,
-    );
-}
-
-/// Append module checks with an optional BIG-IP release.
-pub fn push_taint_and_module_checks_with_version(
-    cu: &CompilationUnit,
-    registry: &CommandRegistry,
-    dialect: Option<&'static tcl_dialect::DialectProfile>,
-    solved: &crate::taint_interproc::InterprocTaintResult,
-    generic_patterns: Option<&[String]>,
-    out: &mut Vec<Diagnostic>,
-    bigip_version: Option<&str>,
 ) {
     // The interprocedural solve produces colour-aware return summaries and
     // parameter entry taints; its `top_taints` / `proc_taints` supersede the bare
@@ -550,16 +530,6 @@ pub fn push_taint_and_module_checks_with_version(
             ) {
                 out.push(shift(fu, Diagnostic::from_taint(&w)));
             }
-            // IRULE3103 — `*::uri` getter + manual decomposition.
-            for w in find_uri_split_suggestions_for_function_with_version(
-                fu,
-                registry,
-                dialect,
-                cu,
-                bigip_version,
-            ) {
-                out.push(shift(fu, Diagnostic::from_taint(&w)));
-            }
         }
         for w in find_path_concat_warnings(
             &fu.cfg,
@@ -583,8 +553,32 @@ pub fn push_taint_and_module_checks_with_version(
             out.push(shift(fu, Diagnostic::from_taint(&w)));
         }
     }
+}
 
-    // iRules-dialect non-taint (module-level / control-flow) checks.
+/// Append the checks that read no taint: the iRules `*::uri` decomposition
+/// suggestion (IRULE3103) per function, under `bigip_version` when known,
+/// and the iRules module-level flow checks.
+pub fn push_module_checks(
+    cu: &CompilationUnit,
+    registry: &CommandRegistry,
+    dialect: Option<&'static tcl_dialect::DialectProfile>,
+    generic_patterns: Option<&[String]>,
+    out: &mut Vec<Diagnostic>,
+    bigip_version: Option<&str>,
+) {
+    if is_irules_dialect(dialect) {
+        for (_, fu) in cu.analysable_body_units_with_identity() {
+            for w in find_uri_split_suggestions_for_function_with_version(
+                fu,
+                registry,
+                dialect,
+                cu,
+                bigip_version,
+            ) {
+                out.push(shift(fu, Diagnostic::from_taint(&w)));
+            }
+        }
+    }
     push_irules_flow_checks(cu, registry, dialect, generic_patterns, out);
 }
 

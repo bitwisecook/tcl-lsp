@@ -45,22 +45,35 @@ use crate::index;
 use crate::prefix::OptionTable;
 use crate::sort::{self, SortMode};
 
-// C's `switches[]` in `Tcl_LsortObjCmd` (`tclCmdIL.c`), resolved with
-// abbreviations allowed (flags 0), so `lsort -uniq …`/`lsort -decr …` work
-// like tclsh and a shared prefix (`-d`, `-in`, the empty word) is an
-// ambiguous option.
-const OPT_ASCII: usize = 0;
-const OPT_COMMAND: usize = 1;
-const OPT_DECREASING: usize = 2;
-const OPT_DICTIONARY: usize = 3;
-const OPT_INCREASING: usize = 4;
-const OPT_INDEX: usize = 5;
-const OPT_INDICES: usize = 6;
-const OPT_INTEGER: usize = 7;
-const OPT_NOCASE: usize = 8;
-const OPT_REAL: usize = 9;
-const OPT_STRIDE: usize = 10;
-const OPT_UNIQUE: usize = 11;
+// C's `switches[]` in `Tcl_LsortObjCmd` (`tclCmdIL.c`) for each release,
+// resolved with abbreviations allowed (flags 0), so `lsort -uniq …`/`lsort
+// -decr …` work like tclsh and a shared prefix (`-d`, `-in`, the empty word)
+// is an ambiguous option. `-indices` and `-nocase` arrive in 8.5, `-stride`
+// in 8.6.
+const OPT_NAMES_8_4: [&str; 9] = [
+    "-ascii",
+    "-command",
+    "-decreasing",
+    "-dictionary",
+    "-increasing",
+    "-index",
+    "-integer",
+    "-real",
+    "-unique",
+];
+const OPT_NAMES_8_5: [&str; 11] = [
+    "-ascii",
+    "-command",
+    "-decreasing",
+    "-dictionary",
+    "-increasing",
+    "-index",
+    "-indices",
+    "-integer",
+    "-nocase",
+    "-real",
+    "-unique",
+];
 const OPT_NAMES: [&str; 12] = [
     "-ascii",
     "-command",
@@ -75,7 +88,26 @@ const OPT_NAMES: [&str; 12] = [
     "-stride",
     "-unique",
 ];
+const OPTIONS_8_4: OptionTable<'static> = OptionTable::abbreviating("option", &OPT_NAMES_8_4);
+const OPTIONS_8_5: OptionTable<'static> = OptionTable::abbreviating("option", &OPT_NAMES_8_5);
 const OPTIONS: OptionTable<'static> = OptionTable::abbreviating("option", &OPT_NAMES);
+
+/// The option names `lsort` accepts under `release`, in C's table order.
+#[must_use]
+pub fn option_names(release: TclVersion) -> &'static [&'static str] {
+    options(release).names()
+}
+
+/// The `lsort` option table for `release`.
+fn options(release: TclVersion) -> &'static OptionTable<'static> {
+    if release < TclVersion::V8_5 {
+        &OPTIONS_8_4
+    } else if release < TclVersion::V8_6 {
+        &OPTIONS_8_5
+    } else {
+        &OPTIONS
+    }
+}
 
 /// An `lsort` failure: the message, and the `-errorcode` C sets where this
 /// core knows it.
@@ -179,19 +211,20 @@ pub fn prepare<O: ValueOps>(
     let mut cmd_prefix: Option<O::Value> = None;
 
     let last = args.len() - 1; // the list
+    let table = options(release);
     let mut i = 0;
     while i < last {
         let opt = ops.as_bytes(&args[i]);
-        match OPTIONS.index_of(&opt).map_err(LsortError::msg)? {
-            OPT_ASCII => mode = SortMode::Ascii,
-            OPT_DICTIONARY => mode = SortMode::Dictionary,
-            OPT_INTEGER => mode = SortMode::Integer,
-            OPT_REAL => mode = SortMode::Real,
-            OPT_NOCASE => nocase = true,
-            OPT_INCREASING => increasing = true,
-            OPT_DECREASING => increasing = false,
-            OPT_INDICES => indices_out = true,
-            OPT_INDEX => {
+        match table.names()[table.index_of(&opt).map_err(LsortError::msg)?] {
+            "-ascii" => mode = SortMode::Ascii,
+            "-dictionary" => mode = SortMode::Dictionary,
+            "-integer" => mode = SortMode::Integer,
+            "-real" => mode = SortMode::Real,
+            "-nocase" => nocase = true,
+            "-increasing" => increasing = true,
+            "-decreasing" => increasing = false,
+            "-indices" => indices_out = true,
+            "-index" => {
                 if i + 1 >= last {
                     return Err(needs_value(b"-index", b"list index"));
                 }
@@ -199,7 +232,7 @@ pub fn prepare<O: ValueOps>(
                 index::check_index_path(&index_path)?;
                 i += 1;
             }
-            OPT_STRIDE => {
+            "-stride" => {
                 if i + 1 >= last {
                     return Err(needs_value(b"-stride", b"stride length"));
                 }
@@ -214,7 +247,7 @@ pub fn prepare<O: ValueOps>(
                 }
                 i += 1;
             }
-            OPT_COMMAND => {
+            "-command" => {
                 if i + 1 >= last {
                     return Err(needs_value(b"-command", b"comparison command"));
                 }
@@ -222,7 +255,7 @@ pub fn prepare<O: ValueOps>(
                 cmd_prefix = Some(args[i + 1].clone());
                 i += 1;
             }
-            OPT_UNIQUE => unique = true,
+            "-unique" => unique = true,
             _ => unreachable!("the option table is closed"),
         }
         i += 1;
@@ -284,6 +317,9 @@ pub fn prepare<O: ValueOps>(
 
     // Non-command: extract the key *bytes*, validate, sort, unique, build.
     let mut items: Vec<(usize, Vec<u8>)> = Vec::with_capacity(logical);
+    // A `-real` key's range refusal is its typed read's: 8.4 refuses the
+    // spelling `1e-320`, not the double a computation holds.
+    let mut range_errors = Vec::new();
     for l in 0..logical {
         let base = l * group;
         let key = index::drill(ops, &elems[base + group_offset], key_path, release)?;
@@ -291,14 +327,22 @@ pub fn prepare<O: ValueOps>(
         if mode == SortMode::Integer {
             ops.as_int(&key)?;
         }
+        if mode == SortMode::Real {
+            range_errors.push(sort::real_range_error(ops, &key));
+        }
         items.push((base, ops.as_bytes(&key).to_vec()));
     }
     // Validate real keys up front (Tcl errors on the first non-number); the
     // integer ones were read as they were extracted.
-    if mode == SortMode::Real
-        && let Some((_, k)) = items.iter().find(|(_, k)| sort::parse_real(k).is_none())
-    {
-        return Err(not_real(k));
+    if mode == SortMode::Real {
+        for ((_, k), range_error) in items.iter().zip(range_errors) {
+            if let Some(error) = range_error {
+                return Err(error.into());
+            }
+            if sort::parse_real(k).is_none() {
+                return Err(not_real(k));
+            }
+        }
     }
     items.sort_by(|a, b| {
         let ord = sort::key_compare(mode, nocase, &a.1, &b.1);
