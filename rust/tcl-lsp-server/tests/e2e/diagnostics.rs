@@ -2052,6 +2052,25 @@ fn puts_tainted_data_has_tight_argument_span() {
     );
 }
 
+/// Tcl sets `argc` to the integer count of `argv`'s words (8.4.20 through
+/// 9.1.0 print 3 for `tclsh x.tcl a b c`), so comparing it is no tainted
+/// numeric read even where `argv`'s words taint the branch's other variables.
+/// The settled publication reads the taint solve with the unit that numbered
+/// its symbols; each document is built afresh (#2243). A tainted `argc` still
+/// warns.
+#[test]
+fn startup_argc_stays_clean_beside_tainted_argv_words() {
+    let mut lsp = Lsp::tcl();
+    let src = "if {$argv0 ne {}} {\n    lassign $argv server user pass\n    if {$argc > 3} {puts big}\n}\n";
+    for _ in 0..12 {
+        let diags = lsp.open_ready(&unique_uri("tcl"), src);
+        assert!(!has_code(&diags, "T100"), "{diags:?}");
+    }
+    let tainted = "set argc [lindex $argv 0]\nif {$argc > 3} {puts big}\n";
+    let diags = lsp.open_ready(&unique_uri("tcl"), tainted);
+    assert!(has_code(&diags, "T100"), "{diags:?}");
+}
+
 // Arity checks apply beyond the builtin registry to same-file proc /
 // `interp alias` / `rename` calls: the call site itself must be checked, not
 // just out-of-range variable references inside the proc body (which fire
