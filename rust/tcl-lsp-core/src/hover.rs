@@ -655,6 +655,7 @@ fn proven_text_at_token(
             statement,
             word,
             (config, Some(context.profile)),
+            None,
         )?;
         value.as_str().ok().map(str::to_owned)
     })

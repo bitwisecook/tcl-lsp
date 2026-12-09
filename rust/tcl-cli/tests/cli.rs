@@ -692,6 +692,50 @@ fn aggressive_minify_preserves_braced_unicode_expression_variable() {
     }
 }
 
+#[test]
+fn compact_minify_keeps_tcl84_low_byte_variable_reads_2667() {
+    use tcl_dialect::TclVersion;
+    use tcl_test_support::{run_script_utf8, witness_tclsh};
+
+    // Tcl 8.4 reads `$م` as a variable before `تغير`, in words, quoted
+    // strings and expressions; later releases read the `$` as text.
+    let sources = [
+        "proc p {} {set متغير local; set م prefix; puts $متغير}; p\n",
+        "proc p {} {set م prefix; puts \"$متغير\"}; p\n",
+        "proc p {} {set م 2; puts [catch {expr {$م*3}} r]/$r}; p\n",
+    ];
+    for version in [
+        TclVersion::V8_4,
+        TclVersion::V8_5,
+        TclVersion::V8_6,
+        TclVersion::V9_0,
+        TclVersion::V9_1,
+    ] {
+        let dialect = format!("tcl{}", version.version_string());
+        let Some(tclsh) = witness_tclsh(version) else {
+            continue;
+        };
+        for source in sources {
+            let minified = run_tcl(&[
+                "minify",
+                "--compact",
+                "--dialect",
+                &dialect,
+                "--source",
+                source,
+            ]);
+            let original = run_script_utf8(&tclsh.path, source.as_bytes()).expect("run original");
+            let rewritten = run_script_utf8(&tclsh.path, &minified).expect("run minified");
+            assert_eq!(
+                rewritten,
+                original,
+                "{dialect}: {}",
+                String::from_utf8_lossy(&minified)
+            );
+        }
+    }
+}
+
 /// `tcl diag` over several inputs is a multi-file compilation, so a call in
 /// one file must be visible to another file's interprocedural constant seed.
 /// On its own, the library's two agreeing callers make `$mode eq "prod"`
