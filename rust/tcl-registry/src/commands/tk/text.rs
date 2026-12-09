@@ -471,6 +471,7 @@ static SUBCOMMANDS: [SubCommand; 27] = [
         arg_role_resolver_roles: &[ArgRole::Body],
         script_timing_resolver: Some(text_tag_script_timing),
         callback_taint_inputs: &[(3, USER_EVENT_INPUTS)],
+        plus_append_args: &[3],
         body_kind: BodyKind::Structural,
         traits: Traits::DEFERS_BODY,
         mutator: true,

@@ -127,6 +127,7 @@ pub const CLUSTERS: &[Cluster] = &[
             "script_timing",
             "script_timing_resolver",
             "callback_taint_inputs",
+            "plus_append_args",
         ],
     },
     Cluster {

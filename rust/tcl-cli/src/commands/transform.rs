@@ -191,8 +191,12 @@ pub fn run_opt(
         // Profile spec (`profile_spec`): only `aggressive` is multi-pass (max 5
         // iters); every other profile (including `full`) is a single pass.
         // Every pass applies only the rewrites the policy shows.
+        let file_path = document.path.as_deref().map(|p| p.display().to_string());
+        let (sidecar, _) =
+            tcl_compiler::analyser::utils::scan_sidecar_stubs(file_path.as_deref(), dialect.name);
         let out = optimise_under_policy(
             &source,
+            &sidecar,
             &registry,
             Some(dialect),
             policy.optimiser.profile.max_iterations(),
