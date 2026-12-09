@@ -31,7 +31,7 @@ use std::sync::Arc;
 use tcl_compiler::analyser::types::{
     AutoPathEntry, AutoPathForm, ClassCommandFallback, ClassDef, ClassFactory, DefinitionAbort,
     DefinitionAbortKind, FactoryMember, FactoryWord, ManufacturerSpec, MemberRetractionRecord,
-    MemberSide, MetaclassProvenance, MethodDef, PropertyDef, RenamedMember,
+    MemberSide, MetaclassProvenance, MethodDef, MixinSlot, PropertyDef, RenamedMember,
 };
 use tcl_compiler::analyser::{Item, ItemId, ItemKind, ItemSig, ItemTree};
 use tcl_compiler::auto_path_eval::{PathConstantValue, PathConstantWrite};
@@ -295,6 +295,8 @@ variants!(StoredMetaclassProvenance for MetaclassProvenance {
     StandIn,
     Observed,
 });
+
+variants!(StoredMixinSlot for MixinSlot { AsCreated, Written });
 
 variants!(StoredAutoPathForm for AutoPathForm {
     Append,
@@ -621,6 +623,7 @@ row!(StoredClassDef for ClassDef {
     metaclass_provenance: MetaclassProvenance,
     superclasses: Vec<String>,
     mixins: Vec<String>,
+    mixin_slot: MixinSlot,
     methods: HashMap<String, MethodDef>,
     class_methods: HashMap<String, MethodDef>,
     constructors: Vec<MethodDef>,
@@ -1167,6 +1170,7 @@ pub(super) fn trace(tracer: &mut serde_reflection::Tracer) -> serde_reflection::
     tracer.trace_simple_type::<StoredMemberSide>()?;
     tracer.trace_simple_type::<StoredClassCommandFallback>()?;
     tracer.trace_simple_type::<StoredMetaclassProvenance>()?;
+    tracer.trace_simple_type::<StoredMixinSlot>()?;
     tracer.trace_simple_type::<StoredAutoPathForm>()?;
     tracer.trace_simple_type::<StoredEnsembleSubcommandProvenance>()?;
     tracer.trace_simple_type::<StoredTokenType>()?;

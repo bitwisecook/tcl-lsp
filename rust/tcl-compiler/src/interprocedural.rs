@@ -939,20 +939,60 @@ pub(crate) fn global_instance_classes(
 /// [`global_instance_classes`] over the module's eager invocations, which a
 /// summary build computes once for this proof and the completion proof.
 ///
-/// A procedure the top-level script may run while it is still running may be
-/// called before a later constructor; one only a callback runs starts after
-/// direct top-level setup ([`EagerInvocations::named`]).
+/// A procedure the top-level script may run while it is still running reads
+/// the receivers as they stand at each such run, joined: a class one run
+/// sees is the receiver's class wherever the body reaches it, and receivers
+/// two runs see as different classes keep both, so neither is proven. One
+/// only a callback runs starts after direct top-level setup
+/// ([`EagerInvocations::runs`]).
 #[must_use]
 pub(crate) fn global_instance_classes_with(
     ir_module: &crate::ir::Module,
     registry: &tcl_registry::CommandRegistry,
     invocations: &EagerInvocations,
 ) -> HashMap<String, crate::taint::InstanceClassState> {
-    // Direct top-level constructors and lifecycle operations are unconditional;
-    // nested ones are may-execute invalidations. Processing both in source
-    // order means a later direct recreate restores a known receiver, while a
-    // conditional destroy/rename withdraws the proof instead of leaving a
-    // stale earlier class behind.
+    let runs: HashMap<&str, Vec<u32>> = ir_module
+        .procedures
+        .keys()
+        .map(|qname| (qname.as_str(), invocations.runs(qname).collect()))
+        .collect();
+    let mut horizons: Vec<u32> = runs.values().flatten().copied().collect();
+    horizons.push(u32::MAX);
+    let states = instance_classes_before(ir_module, registry, horizons);
+    runs.into_iter()
+        .map(|(qname, positions)| {
+            let mut classes = crate::taint::InstanceClassState::new();
+            let horizons = if positions.is_empty() {
+                vec![u32::MAX]
+            } else {
+                positions
+            };
+            for horizon in horizons {
+                for (receiver, class) in &states[&horizon] {
+                    classes
+                        .entry(receiver.clone())
+                        .or_default()
+                        .extend(class.iter().cloned());
+                }
+            }
+            (qname.to_owned(), classes)
+        })
+        .collect()
+}
+
+/// The receivers' classes the top level leaves before each of `horizons`, a
+/// source position (`u32::MAX` for the whole top level), in one pass.
+///
+/// Direct top-level constructors and lifecycle operations are unconditional;
+/// nested ones are may-execute invalidations. Processing the direct ones in
+/// source order means a later direct recreate restores a known receiver, while
+/// a nested destroy/rename ahead of the horizon withdraws the proof instead of
+/// leaving a stale earlier class behind.
+fn instance_classes_before(
+    ir_module: &crate::ir::Module,
+    registry: &tcl_registry::CommandRegistry,
+    mut horizons: Vec<u32>,
+) -> HashMap<u32, crate::taint::InstanceClassState> {
     let constructor = |statement: &crate::ir::Statement| {
         let crate::ir::Statement::Call { command, args, .. } = statement else {
             return None;
@@ -964,77 +1004,88 @@ pub(crate) fn global_instance_classes_with(
             return None;
         }
         Some((
-            statement.span().start(),
             name.clone(),
             spec.object_class.map(|class| class.class_name.to_owned()),
         ))
     };
-    ir_module
-        .procedures
-        .keys()
-        .map(|qname| {
-            let eager = invocations.named(qname);
-            let mut classes = crate::taint::InstanceClassState::new();
-            let direct_positions: HashSet<u32> = ir_module
-                .top_level
-                .statements
-                .iter()
-                .map(|statement| statement.span().start())
-                .collect();
+    horizons.sort_unstable();
+    horizons.dedup();
+    let direct_positions: HashSet<u32> = ir_module
+        .top_level
+        .statements
+        .iter()
+        .map(|statement| statement.span().start())
+        .collect();
 
-            // The top level executes in source order before a callback-only
-            // procedure and up to the first eager call for an eagerly-called
-            // procedure.  Apply both factories and registry lifecycle moves
-            // here, rather than retaining a constructor-only side table.
-            for statement in &ir_module.top_level.statements {
-                let position = statement.span().start();
-                if eager.is_some_and(|call| position >= call) {
-                    continue;
-                }
-                let crate::ir::Statement::Call { command, args, .. } = statement else {
-                    continue;
-                };
-                crate::taint::transfer_instance_lifecycle(&mut classes, command, args, registry);
-                if let Some((_, receiver, class)) = constructor(statement) {
-                    classes.remove(&receiver);
-                    if let Some(class) = class {
-                        classes.insert(receiver, HashSet::from([class]));
-                    }
+    // A nested factory/lifecycle operation may or may not run before the
+    // horizon. A conditional factory only kills the old name; a conditional
+    // rename, alias, or Tk teardown can touch any tracked receiver, so it
+    // clears the complete map.
+    let mut nested: Vec<(u32, Option<String>)> = Vec::new();
+    crate::ir::for_each_statement(&ir_module.top_level, &mut |statement| {
+        let position = statement.span().start();
+        if direct_positions.contains(&position) {
+            return;
+        }
+        let crate::ir::Statement::Call { command, args, .. } = statement else {
+            return;
+        };
+        if let Some((receiver, _)) = constructor(statement) {
+            nested.push((position, Some(receiver)));
+        } else if crate::alias::command_table_transitions(registry, command, args)
+            .touches_command_bindings()
+            || registry.get(command).is_some_and(|spec| {
+                spec.traits
+                    .contains(tcl_registry::Traits::FIRE_AND_FORGET_TEARDOWN)
+                    && spec.required_package == Some("Tk")
+            })
+        {
+            nested.push((position, None));
+        }
+    });
+    nested.sort_by_key(|(position, _)| *position);
+
+    // The top level executes in source order before a callback-only procedure
+    // and up to each eager run of an eagerly-run one. Apply both factories and
+    // registry lifecycle moves here, rather than retaining a constructor-only
+    // side table.
+    let mut classes = crate::taint::InstanceClassState::new();
+    let mut statements = ir_module.top_level.statements.iter().peekable();
+    let mut kills = nested.into_iter().peekable();
+    let (mut killed, mut cleared) = (HashSet::new(), false);
+    let mut states = HashMap::new();
+    for horizon in horizons {
+        while let Some(statement) =
+            statements.next_if(|statement| statement.span().start() < horizon)
+        {
+            let crate::ir::Statement::Call { command, args, .. } = statement else {
+                continue;
+            };
+            crate::taint::transfer_instance_lifecycle(&mut classes, command, args, registry);
+            if let Some((receiver, class)) = constructor(statement) {
+                classes.remove(&receiver);
+                if let Some(class) = class {
+                    classes.insert(receiver, HashSet::from([class]));
                 }
             }
-
-            // A nested factory/lifecycle operation may or may not run before
-            // the procedure.  A conditional factory only kills the old name;
-            // a conditional rename, alias, or Tk teardown can touch any
-            // tracked receiver, so clear the complete map conservatively.
-            crate::ir::for_each_statement(&ir_module.top_level, &mut |statement| {
-                let position = statement.span().start();
-                if direct_positions.contains(&position)
-                    || eager.is_some_and(|call| position >= call)
-                {
-                    return;
+        }
+        while let Some((_, receiver)) = kills.next_if(|(position, _)| *position < horizon) {
+            match receiver {
+                Some(receiver) => {
+                    killed.insert(receiver);
                 }
-                let crate::ir::Statement::Call { command, args, .. } = statement else {
-                    return;
-                };
-                if constructor(statement).is_some() {
-                    if let Some((_, receiver, _)) = constructor(statement) {
-                        classes.remove(&receiver);
-                    }
-                } else if crate::alias::command_table_transitions(registry, command, args)
-                    .touches_command_bindings()
-                    || registry.get(command).is_some_and(|spec| {
-                        spec.traits
-                            .contains(tcl_registry::Traits::FIRE_AND_FORGET_TEARDOWN)
-                            && spec.required_package == Some("Tk")
-                    })
-                {
-                    classes.clear();
-                }
-            });
-            (qname.clone(), classes)
-        })
-        .collect()
+                None => cleared = true,
+            }
+        }
+        let mut state = if cleared {
+            crate::taint::InstanceClassState::new()
+        } else {
+            classes.clone()
+        };
+        state.retain(|receiver, _| !killed.contains(receiver));
+        states.insert(horizon, state);
+    }
+    states
 }
 
 /// Global variables tainted by registry-declared instance configuration in a
@@ -1413,6 +1464,7 @@ fn scan_method_body_facts(
         declared,
     };
     scan_script(&body_def.body, ctx, facts, 0);
+    note_outer_reads(&body_def.body, ctx, facts);
     // Fall-through exit is non-constant (O103); see `scan_proc`.
     if !script_always_returns(&body_def.body, 0) {
         facts.returns.push(ReturnKind::Other);
@@ -1968,6 +2020,7 @@ fn scan_proc(scan: ProcScan<'_>) -> LocalFacts {
         declared,
     };
     scan_script(&proc.body, ctx, &mut facts, 0);
+    note_outer_reads(&proc.body, ctx, &mut facts);
     // If the body can fall off the end, its implicit exit returns the
     // result of the last command — not a constant. Record a non-constant
     // exit so `summarise_returns` won't fold a conditional `return CONST`
@@ -2789,6 +2842,80 @@ fn note_assign_global_write(name: &str, facts: &mut LocalFacts) {
         facts.mark_impure();
     }
     mark_upvar_alias_write(name, facts);
+}
+
+/// Record that `script` reads a variable outside the procedure's frame: a
+/// name the reference qualifies (`$::g`, `${::ns::v}`, `$::a(k)`, as a word,
+/// an expression operand or inside a substitution), or a local a scope alias
+/// linked to global or namespace scope (`global g` … `$g`). Such a read is a
+/// read of global state, as the command form (`set ::g`) already is through
+/// its side-effect classification, so the body is not pure (#2332). The
+/// reads are the statement-read owner's ([`crate::ssa::uses_of_classified`]),
+/// plus the condition and list words of the structured statements it leaves
+/// to the flow graph.
+fn note_outer_reads(script: &crate::ir::Script, ctx: ScanCtx<'_>, facts: &mut LocalFacts) {
+    let mut scanner = crate::var_refs::VarReferenceScanner::with_config(
+        crate::var_refs::VarScanOptions::default(),
+        tcl_lexer::LexerConfig::for_profile(ctx.dialect),
+    );
+    if script_reads_outer_state(script, ctx, &mut scanner, &facts.global_aliases, 0) {
+        facts.effect_reads |= EffectRegion::GLOBAL_STATE;
+        facts.mark_impure();
+    }
+}
+
+/// [`note_outer_reads`]' walk. Past [`MAX_INTERPROCEDURAL_WALK_DEPTH`] it
+/// answers no: [`scan_script`] has already marked that body impure.
+fn script_reads_outer_state(
+    script: &crate::ir::Script,
+    ctx: ScanCtx<'_>,
+    scanner: &mut crate::var_refs::VarReferenceScanner,
+    global_aliases: &HashSet<String>,
+    depth: u32,
+) -> bool {
+    use crate::ir::Statement;
+    if MAX_INTERPROCEDURAL_WALK_DEPTH.exceeded(depth) {
+        return false;
+    }
+    for stmt in &script.statements {
+        if !stmt.is_executable_invocation() {
+            continue;
+        }
+        // A name inside a brace-quoted word nothing evaluates here is no read.
+        let mut reads: Vec<String> = crate::ssa::uses_of_classified(stmt, scanner, ctx.registry)
+            .into_iter()
+            .filter(|(_, class)| *class != crate::ssa::UseClass::Quoted)
+            .map(|(name, _)| name)
+            .collect();
+        match stmt {
+            Statement::If { clauses, .. } => {
+                for clause in clauses {
+                    reads.extend(scanner.scan_expression(&clause.condition, ctx.registry));
+                }
+            }
+            Statement::For { condition, .. } | Statement::While { condition, .. } => {
+                reads.extend(scanner.scan_expression(condition, ctx.registry));
+            }
+            Statement::Foreach { iterators, .. } => {
+                for iterator in iterators.iter().filter(|iterator| !iterator.list_braced) {
+                    reads.extend(scanner.scan_word(&iterator.list_arg, ctx.registry));
+                }
+            }
+            _ => {}
+        }
+        if reads
+            .iter()
+            .any(|name| is_global_or_namespace(name) || global_aliases.contains(name))
+        {
+            return true;
+        }
+        for body in crate::ir_helpers::nested_bodies(stmt) {
+            if script_reads_outer_state(body, ctx, scanner, global_aliases, depth + 1) {
+                return true;
+            }
+        }
+    }
+    false
 }
 
 /// Scan every `[cmd …]` command substitution embedded in a value /
@@ -4357,6 +4484,48 @@ mod tests {
             let ia = build(src);
             let s = ia.procedures.get("::f").expect("::f summary");
             assert!(!s.writes_global, "unexpected writes_global for: {src}");
+        }
+    }
+
+    /// A read of a variable outside the frame is a read of global state in
+    /// every form, as the command form `set ::seen` already was, so the body
+    /// is not pure (#2332). tclsh 8.5 to 9.1 print `traced` then `ok` for
+    /// `set ::seen 0; proc x {} {return $::seen}; trace add variable ::seen
+    /// read {apply {args {puts traced}}}; proc main {} {set u [x]; return
+    /// ok}; puts [main]`, which an O103 fold of `[main]` printed as `ok`.
+    #[test]
+    fn a_read_outside_the_frame_is_a_global_read_in_every_form() {
+        for src in [
+            "proc ::f {} { return $::seen }",
+            "proc ::f {} { return ${::seen} }",
+            "proc ::f {} { return \"x$::seen\" }",
+            "proc ::f {} { return $::ns::v }",
+            "proc ::f {} { return $::arr(k) }",
+            "proc ::f {} { return [string length $::seen] }",
+            "proc ::f {} { set y [expr {$::seen + 1}]; return $y }",
+            "proc ::f {} { if {$::seen} { return 1 }; return 0 }",
+            "proc ::f {} { foreach e $::lst { return $e }; return 0 }",
+            "proc ::f {} { return [set ::seen] }",
+        ] {
+            let s = &build(src).procedures["::f"];
+            assert!(!s.pure, "{src}");
+            assert!(
+                s.effect_reads.contains(EffectRegion::GLOBAL_STATE),
+                "{src}: {:?}",
+                s.effect_reads
+            );
+        }
+        // The callers of such a body are not pure either.
+        let ia = build("proc ::x {} { return $::seen }\nproc ::main {} { set u [x]; return ok }");
+        assert!(!ia.procedures["::main"].pure);
+        // Reads of the frame's own scalars, and a braced word that reads
+        // nothing, stay pure.
+        for src in [
+            "proc ::f {x} { set y $x; return $y }",
+            "proc ::f {} { return {$::seen} }",
+        ] {
+            let s = &build(src).procedures["::f"];
+            assert!(s.pure, "{src}");
         }
     }
 

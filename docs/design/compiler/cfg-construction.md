@@ -105,7 +105,7 @@ terminator as the back-edge test.  The condition's `ConditionOwner`
 records the proof as `true_at_entry`: the branch bearing the condition's
 span is then the back-edge test alone, so a decision there holds only
 after a pass.  A false one leaves the source word undecided, so the
-optimiser keeps it.  SCCP
+optimiser keeps it, and W240 reads it as one pass rather than none.  SCCP
 prunes the zero-iteration header→`for_end` edge, so a body-assigned
 variable read after the loop is not a false read-before-set.
 

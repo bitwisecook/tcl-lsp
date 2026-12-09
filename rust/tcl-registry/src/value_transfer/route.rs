@@ -474,6 +474,16 @@ pub enum NativeEvalId {
     PathSplit,
     /// `split`: a string's pieces between separator characters, as a list.
     ListSplit,
+    /// `lrange`: a list's selected inclusive range.
+    ListRange,
+    /// `lreverse`: a list's elements in reverse order.
+    ListReverse,
+    /// `lrepeat`: a list of the elements repeated a count of times.
+    ListRepeat,
+    /// `concat`: the arguments trimmed and joined by single spaces.
+    Concat,
+    /// `join`: a list's elements joined by a separator.
+    ListJoin,
     /// `string first`: the index of a needle's first occurrence.
     StringFirst,
     /// `string match`: whether a string matches a glob pattern.
@@ -554,6 +564,11 @@ impl NativeEvalId {
         Self::PathRootname,
         Self::PathSplit,
         Self::ListSplit,
+        Self::ListRange,
+        Self::ListReverse,
+        Self::ListRepeat,
+        Self::Concat,
+        Self::ListJoin,
         Self::StringFirst,
         Self::StringMatch,
         Self::Base32Encode,
@@ -628,6 +643,11 @@ impl NativeEvalId {
             Self::PathRootname => "path-rootname",
             Self::PathSplit => "path-split",
             Self::ListSplit => "list-split",
+            Self::ListRange => "list-range",
+            Self::ListReverse => "list-reverse",
+            Self::ListRepeat => "list-repeat",
+            Self::Concat => "concat",
+            Self::ListJoin => "list-join",
             Self::StringFirst => "string-first",
             Self::StringMatch => "string-match",
             Self::Base32Encode => "base32-encode",
@@ -703,6 +723,11 @@ impl NativeEvalId {
             | Self::PathRootname
             | Self::PathSplit
             | Self::ListSplit
+            | Self::ListRange
+            | Self::ListReverse
+            | Self::ListRepeat
+            | Self::Concat
+            | Self::ListJoin
             | Self::StringFirst
             | Self::StringMatch
             | Self::Base32Encode
