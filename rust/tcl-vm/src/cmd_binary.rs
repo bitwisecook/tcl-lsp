@@ -246,7 +246,11 @@ fn binary_format(rest: &[Value]) -> Completion<Value> {
     let fmt_bytes = value_to_bytes(fmt);
     let arg_bytes: Vec<Vec<u8>> = args.iter().map(value_to_bytes).collect();
     let refs: Vec<&[u8]> = arg_bytes.iter().map(Vec::as_slice).collect();
-    match tcl_cmd_core::binary::format(&fmt_bytes, &refs) {
+    let mut held = |arg: usize, element: Option<usize>| match element {
+        None => args[arg].double_rep(),
+        Some(index) => args[arg].list_items_rep()?.get(index)?.double_rep(),
+    };
+    match tcl_cmd_core::binary::format_with(&fmt_bytes, &refs, &mut held) {
         Ok(out) => ok(bytes_to_value(&out)),
         Err(e) => crate::command::completion_from_cmd_error(e),
     }

@@ -616,3 +616,173 @@ foreach v {1e-320 1e-400 1e400} {
         ),
     );
 }
+
+/// A double a computation holds is its own value, which 8.4 reads without
+/// its spelling: `lsort`/`lsearch -real` and `binary format` take the
+/// subnormal `1e-300 * 1e-20` and the exact `0.1 + 0.2`, and refuse only
+/// what a list or string read has spelled. Measured on tclsh 8.4.20–9.1.0.
+#[test]
+fn a_held_double_is_read_without_its_spelling() {
+    let script = r#"set d [expr {1e-300 * 1e-20}]
+foreach s {
+    {lsort -real [list $d 1]}
+    {lsearch -exact -real [list $d 1] 1}
+    {lsearch -exact -real [list 1 2] $d}
+    {lsearch -sorted -real [list $d 1] 1}
+    {string length [binary format d $d]}
+    {string length [binary format d2 [list $d 1]]}
+    {string length [binary format d1 [expr {1e-300 * 1e-20}]]}
+    {binary scan [binary format d [expr {0.1 + 0.2}]] H* h; set h}
+} {
+    set rc [catch $s r]
+    puts "$s | $rc $r"
+}
+set e [expr {1e-300 * 1e-20}]
+string length $e
+puts "spelled | [catch {lsort -real [list $e 1]} r] $r"
+"#;
+    let answers = |sorted: &str, d1: &str, spelled: &str| {
+        format!(
+            r"lsort -real [list $d 1] | 0 {sorted}
+lsearch -exact -real [list $d 1] 1 | 0 1
+lsearch -exact -real [list 1 2] $d | 0 -1
+lsearch -sorted -real [list $d 1] 1 | 0 1
+string length [binary format d $d] | 0 8
+string length [binary format d2 [list $d 1]] | 0 16
+string length [binary format d1 [expr {{1e-300 * 1e-20}}]] | {d1}
+binary scan [binary format d [expr {{0.1 + 0.2}}]] H* h; set h | 0 343333333333d33f
+spelled | {spelled}
+"
+        )
+    };
+    let refused = "1 floating-point value too large to represent";
+    let tcl84 = answers("9.99988867183e-321 1", refused, refused);
+    assert_releases(&["8.4"], script, false, (&tcl84, "", 0));
+    let later = answers("1e-320 1", "0 8", "0 1e-320 1");
+    assert_releases(
+        &["8.5", "8.6", "9.0", "9.1"],
+        script,
+        false,
+        (&later, "", 0),
+    );
+}
+
+// Issue #2160: entering the inner foreach must initialise its own iterator.
+#[test]
+fn nested_foreach_enters_complex_inner_loop() {
+    let script = r#"proc parse {props sat_props} {
+    set snat_type ""
+    set snatpool ""
+    foreach {k v} $props {
+        switch -exact -- $k {
+            pool { set pool $v }
+            source-address-translation {
+                puts [list entered $sat_props]
+                foreach {sk sv} $sat_props {
+                    puts [list inner $sk $sv]
+                    if {$sk eq "type"} { set snat_type $sv }
+                    if {$sk eq "pool"} { set snatpool $sv }
+                }
+            }
+        }
+    }
+    return [list $snat_type $snatpool]
+}
+puts [parse {pool direct source-address-translation value} {type snat pool /Common/sp_out}]
+"#;
+    let expected = "entered {type snat pool /Common/sp_out}\ninner type snat\ninner pool /Common/sp_out\nsnat /Common/sp_out\n";
+    assert_releases(
+        &["8.4", "8.5", "8.6", "9.0", "9.1"],
+        script,
+        false,
+        (expected, "", 0),
+    );
+}
+
+// Issue #2160: the SCF loader keeps a virtual server's nested
+// `source-address-translation` settings.
+#[test]
+fn scf_loader_keeps_nested_source_address_translation() {
+    let loader = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../tcl-irule-test/tcl/scf_loader.tcl")
+        .canonicalize()
+        .expect("scf_loader.tcl");
+    let script = format!(
+        r"source {{{}}}
+set scf {{ltm snatpool /Common/sp_out {{
+    members {{
+        /Common/10.0.5.1 {{ }}
+        /Common/10.0.5.2 {{ }}
+    }}
+}}
+ltm virtual /Common/vs_http {{
+    destination /Common/10.0.0.1:80
+    pool /Common/web_pool
+    source-address-translation {{
+        pool /Common/sp_out
+        type snat
+    }}
+}}
+}}
+puts [list blocks [llength [::scf::_extract_blocks $scf]]]
+::scf::load_string $scf
+puts [list members [::scf::snatpool_members /Common/sp_out]]
+array set info [::scf::virtual_server_info /Common/vs_http]
+puts [list fields $info(snat_type) $info(snatpool)]
+",
+        loader.display()
+    );
+    let expected =
+        "blocks 2\nmembers {/Common/10.0.5.1 /Common/10.0.5.2}\nfields snat /Common/sp_out\n";
+    assert_releases(
+        &["8.4", "8.5", "8.6", "9.0", "9.1"],
+        &script,
+        false,
+        (expected, "", 0),
+    );
+}
+
+// Issue #2160: a `break` or `continue` laid out after an inner loop must not
+// reuse that loop's labels. The guards turn a re-executed `break` into a
+// failure instead of an endless loop.
+#[test]
+fn break_after_an_inner_loop_leaves_the_enclosing_loop() {
+    let script = r#"proc guard {} {
+    if {[incr ::passes] > 1} { puts runaway; exit 1 }
+}
+proc outer {} {
+    set out {}
+    foreach a {1 2 3} {
+        foreach q {1 2} { lappend out $a$q }
+        if {$a == 3} { guard; break }
+    }
+    return $out
+}
+proc after_loop {} {
+    foreach q {1 2} { lappend out $q }
+    guard
+    break
+}
+proc continue_after_inner {} {
+    set out {}
+    foreach a {1 2} {
+        foreach b {x y} { if {$b eq "y"} { lappend out y } }
+        if {$a == 1} { continue }
+        lappend out a$a
+    }
+    return $out
+}
+set ::passes 0
+puts [outer]
+set ::passes 0
+puts [list [catch after_loop r] $r]
+puts [continue_after_inner]
+"#;
+    let expected = "11 12 21 22 31 32\n1 {invoked \"break\" outside of a loop}\ny y a2\n";
+    assert_releases(
+        &["8.4", "8.5", "8.6", "9.0", "9.1"],
+        script,
+        false,
+        (expected, "", 0),
+    );
+}

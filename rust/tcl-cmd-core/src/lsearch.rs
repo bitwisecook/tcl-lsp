@@ -47,7 +47,7 @@
 
 use core::cmp::Ordering;
 
-use tcl_dialect::{NumberSyntax, TclVersion};
+use tcl_dialect::TclVersion;
 use tcl_syntax::value::{ValueError, ValueOps};
 
 use tcl_syntax::list::split_list;
@@ -332,14 +332,13 @@ pub fn lsearch<O: ValueOps, E: RegexEngine>(
     }
 
     let pattern = ops.as_bytes(&args[n - 1]).to_vec();
-    let syntax = version.number_syntax();
     // For numeric exact/sorted search, the pattern must parse as that type.
     if matches!(o.mode, SearchMode::Exact | SearchMode::Sorted) {
         if o.dtype == SortMode::Integer {
             ops.as_int(&args[n - 1])?;
         }
         if o.dtype == SortMode::Real {
-            if let Some(error) = sort::real_range_error(&pattern, syntax) {
+            if let Some(error) = sort::real_range_error(ops, &args[n - 1]) {
                 return Err(error.into());
             }
             if sort::parse_real(&pattern).is_none() {
@@ -371,7 +370,7 @@ pub fn lsearch<O: ValueOps, E: RegexEngine>(
             let mut mid = (lower + upper) / 2;
             mid -= mid % o.group as isize;
             let key = select_key(ops, &elems, mid as usize, group_offset, key_path, version)?;
-            let ord = elem_cmp(ops, o.dtype, o.nocase, syntax, &pattern, &key)?;
+            let ord = elem_cmp(ops, o.dtype, o.nocase, &pattern, &key)?;
             match ord {
                 Ordering::Equal => {
                     index = mid;
@@ -428,7 +427,7 @@ pub fn lsearch<O: ValueOps, E: RegexEngine>(
                     }
                 }
                 SearchMode::Exact | SearchMode::Sorted => {
-                    elem_cmp(ops, o.dtype, o.nocase, syntax, &pattern, &key)?.is_eq()
+                    elem_cmp(ops, o.dtype, o.nocase, &pattern, &key)?.is_eq()
                 }
             };
             if o.not {
@@ -481,7 +480,6 @@ fn elem_cmp<O: ValueOps>(
     ops: &mut O,
     dtype: SortMode,
     nocase: bool,
-    syntax: NumberSyntax,
     pattern: &[u8],
     obj: &O::Value,
 ) -> Result<Ordering, LsearchError> {
@@ -493,7 +491,7 @@ fn elem_cmp<O: ValueOps>(
             sort::parse_wide(pattern).unwrap_or(0).cmp(&o)
         }
         SortMode::Real => {
-            if let Some(error) = sort::real_range_error(&ob, syntax) {
+            if let Some(error) = sort::real_range_error(ops, obj) {
                 return Err(error.into());
             }
             let o = sort::parse_real(&ob).ok_or_else(|| not_real(&ob))?;
@@ -805,7 +803,6 @@ mod tests {
                 ops,
                 SortMode::Ascii,
                 true,
-                NumberSyntax::Tcl90,
                 pattern.as_bytes(),
                 &elem.to_owned(),
             ) else {
@@ -824,7 +821,6 @@ mod tests {
             &mut ops,
             SortMode::Ascii,
             false,
-            NumberSyntax::Tcl90,
             "\u{e9}".as_bytes(),
             &"\u{c9}".to_owned(),
         ) else {

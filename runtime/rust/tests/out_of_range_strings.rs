@@ -45,9 +45,13 @@ join $::out \n
 "#;
 
 fn run(version: TclVersion) -> String {
+    run_script(SCRIPT, version)
+}
+
+fn run_script(script: &str, version: TclVersion) -> String {
     let mut interp = Interp::new();
     interp.set_runtime_version(version);
-    assert_eq!(interp.eval_str(SCRIPT.as_bytes()), Code::Ok, "{version:?}");
+    assert_eq!(interp.eval_str(script.as_bytes()), Code::Ok, "{version:?}");
     String::from_utf8_lossy(&interp.result_bytes()).into_owned()
 }
 
@@ -121,5 +125,61 @@ fn later_releases_read_an_out_of_range_double_string_as_a_number() {
         TclVersion::V9_1,
     ] {
         assert_eq!(run(version), expected, "{version:?}");
+    }
+}
+
+/// A double a computation holds is its own value, which 8.4 reads without
+/// its spelling: `lsort`/`lsearch -real` and `binary format` take the
+/// subnormal `1e-300 * 1e-20` and the exact `0.1 + 0.2`, and refuse only
+/// what a list or string read has spelled. Measured on tclsh 8.4.20–9.1.0.
+#[test]
+fn a_held_double_is_read_without_its_spelling() {
+    const HELD: &str = r#"set d [expr {1e-300 * 1e-20}]
+foreach s {
+    {lsearch -exact -real [list $d 1] 1}
+    {lsearch -exact -real [list 1 2] $d}
+    {lsearch -sorted -real [list $d 1] 1}
+    {string length [binary format d $d]}
+    {string length [binary format d2 [list $d 1]]}
+    {string length [binary format d1 [expr {1e-300 * 1e-20}]]}
+    {binary scan [binary format d [expr {0.1 + 0.2}]] H* h; set h}
+    {llength [lsort -real [list $d 1]]}
+} {
+    lappend ::out "$s | [catch $s r] $r"
+}
+set e [expr {1e-300 * 1e-20}]
+string length $e
+lappend ::out "spelled | [catch {lsort -real [list $e 1]} r] $r"
+join $::out \n
+"#;
+    let answers = |d1: &str, spelled: &str| {
+        format!(
+            r"lsearch -exact -real [list $d 1] 1 | 0 1
+lsearch -exact -real [list 1 2] $d | 0 -1
+lsearch -sorted -real [list $d 1] 1 | 0 1
+string length [binary format d $d] | 0 8
+string length [binary format d2 [list $d 1]] | 0 16
+string length [binary format d1 [expr {{1e-300 * 1e-20}}]] | {d1}
+binary scan [binary format d [expr {{0.1 + 0.2}}]] H* h; set h | 0 343333333333d33f
+llength [lsort -real [list $d 1]] | 0 2
+spelled | {spelled}"
+        )
+    };
+    let refused = "1 floating-point value too large to represent";
+    assert_eq!(
+        run_script(HELD, TclVersion::V8_4),
+        answers(refused, refused)
+    );
+    for version in [
+        TclVersion::V8_5,
+        TclVersion::V8_6,
+        TclVersion::V9_0,
+        TclVersion::V9_1,
+    ] {
+        assert_eq!(
+            run_script(HELD, version),
+            answers("0 8", "0 1e-320 1"),
+            "{version:?}"
+        );
     }
 }
