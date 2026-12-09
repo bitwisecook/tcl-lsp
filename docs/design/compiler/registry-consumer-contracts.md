@@ -1547,8 +1547,11 @@ tclsh 9.1 raises.
   without an attestation, and renaming it back or exposing it restores one,
   since a generation follows its command. `bump_cmd_epoch` clears the
   command-resolution memo only; the guard domains a command-table mutation
-  cannot express (`namespace path`, safe and trusted interpreters, the
-  child-interpreter lifecycle) move through `invalidate_lookup_guards`. It
+  cannot express (namespace creation and deletion, `namespace path`,
+  `export`, `import`, `forget` and `unknown`, safe and trusted interpreters,
+  the child-interpreter lifecycle) move through `invalidate_lookup_guards`,
+  and every guard check or issue moves `UnknownHandling` when the `::unknown`
+  command's token is not the one the previous one saw. It
   is a different mechanism from the binding check, and neither depends on
   the other.
 - The WASM runtime attaches guard identities by a sweep after registration
@@ -1644,20 +1647,24 @@ falls back once `string` is rebound
 `guarded_boxed_intrinsic_runs_and_falls_back_against_the_real_runtime` in
 `rust/tcl-compiler/tests/wasm_real_link.rs`). The three domains that
 describe the lookup environment itself — `CommandEnvironment`, `Namespace` and
-`UnknownHandling` — move together, on namespace and interpreter events only,
-and never on a command's definition, rename, alias, import, hide or expose.
-The WASM runtime moves them on `namespace path`, `namespace export`,
-`namespace unknown`, `namespace delete`, a `namespace forget` that removes an
-imported command, the creation of a `TclOO` class or object, `oo::copy`'s copy
-of an object's namespace, `interp invokehidden` with `-namespace` or `-global`
-(whether or not the namespace it names exists yet), and the creation and
-deletion of a child interpreter; it leaves them alone when `namespace eval`
-creates a namespace,
-on `namespace import`, and when the `unknown` command is bound, renamed or
-deleted. The VM moves them on `namespace path`,
-on making an interpreter safe, on `interp marktrusted` and on deleting a child
-interpreter, and on nothing else, so a `namespace delete`, `namespace export`
-or `namespace unknown` leaves a VM token over them valid (issue #2292). A
+`UnknownHandling` — move together, on namespace and interpreter events, and
+never on a command's definition, rename, alias, hide or expose. Both runtimes
+move them on `namespace path`, `namespace export`, `namespace unknown`,
+`namespace delete`, a `namespace import` or `namespace forget` that binds or
+removes an imported command, and a `namespace eval` that creates a namespace.
+The WASM runtime also moves them on the creation of a `TclOO` class or
+object, `oo::copy`'s copy of an object's namespace, `interp invokehidden` with
+`-namespace` or `-global` (whether or not the namespace it names exists yet),
+and the creation and deletion of a child interpreter; the VM on every other
+namespace creation, on making an interpreter safe, on `interp marktrusted` and
+on deleting a child interpreter. The one command binding a lookup domain
+follows is `::unknown`'s: C runs it on a miss no `namespace unknown` handler
+takes (`TEOV_NotFound`), so each runtime compares its token at every guard
+check or issue with the one it saw last and moves `UnknownHandling` alone when
+it was defined, renamed or deleted in between.
+`lookup_events_move_the_namespace_and_unknown_handling_domains` runs the same
+ten events, and a `namespace eval` of an existing namespace that moves nothing,
+in each runtime. A
 trace registration moves its trace domain; the VM's interpreter and
 object-dispatch domains stay permanently poisoned. A profile pin keeps the
 attestations, and the identity's semantics key decides whether a token

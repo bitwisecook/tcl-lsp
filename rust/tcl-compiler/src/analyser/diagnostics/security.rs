@@ -1081,8 +1081,8 @@ cause code injection. Use braces: {cmd_name} {sub_name} $child {{...}}"
         // the non-pipeline channel openers.
         if args.is_empty()
             || arg_tokens.is_empty()
-            || !self.security_spec(cmd_name).is_some_and(|s| {
-                s.traits.contains(Traits::OPENS_CHANNEL) && !s.traits.contains(Traits::TAINT_SOURCE)
+            || !self.registry.as_deref().is_some_and(|registry| {
+                tcl_registry::taint::opens_command_pipeline(registry, cmd_name)
             })
         {
             return;
@@ -1186,15 +1186,11 @@ or use explicit I/O commands."
         cu: &crate::compilation_unit::CompilationUnit,
         registry: &tcl_registry::CommandRegistry,
     ) {
-        // Tcl 8.4 tilde expansion can carry the home directory's leading
-        // character into the normalised result.
-        if self.profile.runtime_base == Some(tcl_dialect::TclVersion::V8_4) {
-            return;
-        }
         let config = self.lexer_config();
+        let runtime = self.profile.runtime_base;
         let bindings = &self.head_identities;
         let source = &self.source;
-        let safe_path = |word: &str, offset: u32, colour| {
+        let transform = |word: &str, offset: u32| {
             let (head, args) =
                 crate::value_shapes::parse_command_substitution_with_spans_and_config(
                     word, config,
@@ -1202,47 +1198,30 @@ or use explicit I/O commands."
             let head_offset = offset.checked_add(u32::try_from(word.find(&head)?).ok()?)?;
             let resolved = bindings.resolve(&head, head_offset).spec_name();
             let refs: Vec<_> = args.iter().map(|(word, _)| word.as_str()).collect();
-            tcl_registry::taint::taint_transform_for_call(registry, resolved, &refs)
-                .filter(|actual| actual.contains(colour))?;
-            Some(args)
+            let colour = tcl_registry::taint::taint_transform_for_call(registry, resolved, &refs)?;
+            Some((colour, args))
         };
-        let normalised = |word: &str, offset| {
-            safe_path(word, offset, tcl_registry::TaintColour::PATH_NORMALISED).is_some()
+        let normalised_var = |word: &str, offset| {
+            reaching_path_assignment(cu, source, word, offset).is_some_and(|(value, start)| {
+                transform(value, start).is_some_and(|(colour, _)| {
+                    colour.contains(tcl_registry::TaintColour::PATH_NORMALISED)
+                })
+            })
         };
         self.result.diagnostics.retain(|finding| {
             if finding.code != DiagCode::W103 || finding.severity != Severity::Warning {
                 return true;
             }
             let span = tcl_lexer::word_span_at(source, finding.span);
-            let Some(word) = source.get(span.as_range()) else {
-                return true;
-            };
-            if normalised(word, span.start()) {
-                return false;
-            }
-            let (base, offset) = if let Some(args) =
-                safe_path(word, span.start(), tcl_registry::TaintColour::PATH_JOINED)
-            {
-                let [_, (base, base_span), relative @ ..] = args.as_slice() else {
-                    return true;
-                };
-                // An empty normalised base may leave a later component first.
-                if relative.iter().any(|(word, _)| {
-                    !word
-                        .bytes()
-                        .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-' | b'.'))
-                }) {
-                    return true;
-                }
-                if normalised(base, span.start() + base_span.start()) {
-                    return false;
-                }
-                (base.clone(), span.start() + base_span.start())
-            } else {
-                (word.to_owned(), span.start())
-            };
-            reaching_path_assignment(cu, source, &base, offset)
-                .is_none_or(|(value, start)| !normalised(value, start))
+            source.get(span.as_range()).is_none_or(|word| {
+                !crate::value_shapes::pipe_free_channel_path(
+                    word,
+                    span.start(),
+                    runtime,
+                    transform,
+                    normalised_var,
+                )
+            })
         });
     }
 

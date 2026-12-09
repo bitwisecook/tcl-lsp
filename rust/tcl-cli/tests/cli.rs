@@ -1373,6 +1373,36 @@ fn diag_reports_an_lset_at_the_length_only_before_8_6() {
     }
 }
 
+/// `open` runs a command only for a fileName that begins with `|`, which a
+/// `[file normalize]` result, or a literal relative name joined onto one,
+/// cannot carry from Tcl 8.5 on, so neither W103 nor T100 reports it there.
+/// Tcl 8.4 expands `~` from `HOME` while normalising, so both stay on, as
+/// they do for a path joined onto the raw argument or one passed through a
+/// user proc that replaced `file`.
+#[test]
+fn diag_trusts_a_normalised_open_path_from_8_5() {
+    let normalised = "set d [file normalize [lindex $argv 0]]\nset f [open [file join $d out.txt] w]\nclose $f\n";
+    let raw = "set d [lindex $argv 0]\nset f [open [file join $d out.txt] w]\nclose $f\n";
+    let replaced = "proc file {sub path} {return $path}\nset f [open [file normalize [lindex $argv 0]] w]\nclose $f\n";
+    for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
+        for (source, reported) in [
+            (normalised, dialect == "tcl8.4"),
+            (raw, true),
+            (replaced, true),
+        ] {
+            let messages =
+                diag_messages(&["diag", "--json", "--dialect", dialect, "--source", source]);
+            for code in ["W103 ", "T100 "] {
+                assert_eq!(
+                    messages.iter().any(|message| message.starts_with(code)),
+                    reported,
+                    "{dialect} {code}for {source:?}: {messages:?}"
+                );
+            }
+        }
+    }
+}
+
 /// The transform verbs auto-detect a document's dialect, so an iRule folds
 /// the same with and without an explicit `--dialect`.
 ///
@@ -2420,6 +2450,29 @@ impl Drop for Scratch {
     fn drop(&mut self) {
         std::fs::remove_dir_all(&self.0).ok();
     }
+}
+
+/// A `tcl` that `cargo test` spawns keeps its compiled packs out of the
+/// developer's cache: cargo's `[env]` names a cache directory in the checkout
+/// (#2547). Without it, one `tcl diag` of a one-line file wrote 7.2 MB of
+/// compiled packs under `$XDG_CACHE_HOME/tcl-lsp/spectcl`.
+#[test]
+fn a_spawned_tcl_keeps_its_pack_cache_out_of_the_user_cache() {
+    let scratch = Scratch::new("user-cache");
+    let source = scratch.write("a.tcl", "puts hi\n");
+    let user_cache = scratch.0.join("cache");
+    let output = tcl()
+        .env("XDG_CACHE_HOME", &user_cache)
+        .args(["diag", source.to_str().expect("utf-8 path")])
+        .output()
+        .expect("failed to spawn tcl binary");
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let packs = user_cache.join("tcl-lsp").join("spectcl");
+    assert!(!packs.exists(), "wrote {}", packs.display());
 }
 
 #[test]
