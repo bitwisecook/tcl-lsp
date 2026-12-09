@@ -94,3 +94,18 @@ Stash popped: all three pass. Unit tests:
 `tcl opt --profile full` on `probe/o2.tcl`, original vs rewrite under the
 same file name: 8.5 DIFF before (`puts -9223372036854775808`), SAME after
 (`puts -8`, `puts {-0008 8000000000000000 -8}`); 8.4, 8.6, 9.0, 9.1 SAME both.
+
+## Rebuilt on #2483's final head (2026-12-09)
+
+`claude/group9-2485` merged `origin/claude/group9-2483` 1eab8a5c55 (rust c15ee09e0a) as
+97807008a4; clippy follow-up 61fe98390d (`assigning_clones`, `semicolon_if_nothing_returned`
+in `tcl-cmd-core/src/format.rs`).
+- g.tcl: tclvm and run_script SAME on 8.4.20–9.1.0.
+- c2163.tcl (#2163's 8.5 case: `%d %ld %lld %x %u` over 2^63-1, 2^63, 2^64-1, 2^64, -2^63,
+  -2^63-1): tclvm and run_script SAME on all five releases; tclsh 8.5.19 prints
+  `format %d 9223372036854775808` as `-8`.
+- o2.tcl rewrite under the same file name: SAME on all five (with the path differing, 8.4's
+  error trace shows the file name, which is the only difference).
+- Suites: tcl-syntax 594, tcl-dialect 207, tcl-cmd-core 204, tcl-registry 1470, tcl-vm 1752,
+  tcl-vm-cli 46, tcl-cli 354, runtime/rust (engine) 1033 passed.
+- `make rust-check`, `make prep-pr`: passed.

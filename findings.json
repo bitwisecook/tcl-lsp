@@ -1534,6 +1534,20 @@
     "key": "C191",
     "status": "reproduced",
     "title": "cargo test -p tcl-spectcl --lib fails evaluated_rows_replay_templated_packs_and_respect_trust deterministically: pack-loading tests outside REDIRECT_LOCK write into the redirected cache dir",
-    "evidence": "Found by group 10 (2026-12-09) while validating #2437. On rust c15ee09e (and the #2437 branch) `cargo test -p tcl-spectcl --lib` fails cache::tests::evaluated_rows_replay_templated_packs_and_respect_trust at cache.rs:1200 (`assert!(cache_dir.entries().is_empty())`) 3/3 and 2/2 runs; the test passes alone. The redirect is process-global and only tests in cache.rs, pack.rs, hooks.rs, bundled.rs and install.rs take crate::cache::REDIRECT_LOCK; loader/export/golden tests that evaluate packs do not, so a parallel load writes a .pack entry into the test's redirected directory. CI runs tests under cargo nextest (one process per test), which hides it. Not filed yet."
+    "evidence": "Found by group 10 (2026-12-09) while validating #2437. On rust c15ee09e (and the #2437 branch) `cargo test -p tcl-spectcl --lib` fails cache::tests::evaluated_rows_replay_templated_packs_and_respect_trust at cache.rs:1200 (`assert!(cache_dir.entries().is_empty())`) 3/3 and 2/2 runs; the test passes alone. The redirect is process-global and only tests in cache.rs, pack.rs, hooks.rs, bundled.rs and install.rs take crate::cache::REDIRECT_LOCK; loader/export/golden tests that evaluate packs do not, so a parallel load writes a .pack entry into the test's redirected directory. CI runs tests under cargo nextest (one process per test), which hides it. Not filed yet. Group 13 note (2026-12-09): this is the race PR #2830 (#2547/#2302, head 406f2470, auto-merge on) fixes; its body records it failing in 2 of 3 runs on rust ad097fb3. Serially (`cargo test -p tcl-spectcl --lib -- --test-threads=1`) it passes: 250/0 on #2270's head 8534f9a8 (notes/2270/group13/spectcl-lib-serial.txt)."
+  },
+  {
+    "key": "C192",
+    "status": "reproduced",
+    "title": "# noqa, W115 and the comment code actions do not reach a script body a document's stub declares",
+    "evidence": "Found by group 13 (2026-12-09) answering the Codex P1 on PR #2880 (#2365). script_comment_facts walks only bodies the catalogue registry declares (CommentLineWalker read registry.arg_indices_for_role), so the body of `stub wrapper {script:body}` was data to it. #2880 adds document_script_comment_facts over DocumentCommandSurface and uses it for W153. parse_noqa_line_suppressions_for_dialect still walks the registry alone, and runs before ingest_stubs in analyse_document and the per-item walk, so a `# noqa: CODE` inside such a body is not read. tcl-lsp-core code_actions.rs:1073 and source_style.rs:288 likewise. AGENTS.md: a role a consumer reads from the registry it also reads from a stub. Fix: read noqa after the stub scan and pass the document surface to every script_comment_facts consumer. Not in #2880's scope.",
+    "owner": "group 13 agent"
+  },
+  {
+    "key": "C193",
+    "status": "reproduced",
+    "title": "Rename of a namespace variable through the LSP refuses beside a provably-constant `set $n` most of the time, though namespace_variable_rename_hazard's dominating-constant narrowing allows it; the answer flaps run to run",
+    "evidence": "Found by group 7 (2026-12-09) while validating #2259. rename_safety.rs documents that `namespace eval ::ns { variable v 1; proc p {} { set n other; set $n 2 } }` does not refuse a rename of `::ns::v` (unit test tn_a_dominating_constant_name_no_longer_refuses passes). Through tcl-lsp-server built from rust c15ee09e0 (tcl_probe.py lsp rename, workspace a.tcl = that line, b.tcl = `puts $::ns::v`): renaming from a.tcl refused 8/8 runs, from b.tcl refused 7/8 and allowed 1/8 (`cannot rename `::ns::v`: this document names a variable through a value computed at run time (`$n`)`). The same holds for `set n other; set $n 2` in a proc outside the namespace. Refusing is the safe side, so this is precision and determinism, not a wrong edit. Likely cause: the hazard reads `AnalysisResult::dynamic_variable_names` from whichever analysis `analysis_for` returns (Salsa cache or fresh), and the resolved value differs between them. Repro: notes/2259/g7/repros/narrowing-flap. Not filed yet.",
+    "owner": "group 7 agent"
   }
 ]
