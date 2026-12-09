@@ -1,0 +1,14 @@
+{
+ "file": "tmp/tcllib-2.0/modules/practcl/build/class/metaclass.tcl",
+ "diag": false,
+ "diag_diff": "--- base\n+++ fix\n@@ -37,11 +37,4 @@\n         \"code\": \"W210\",\n         \"message\": \"Variable 'define' is read before it is set\"\n-      },\n-      {\n-        \"line\": 4,\n-        \"column\": 1,\n-        \"severity\": \"warning\",\n-        \"code\": \"W210\",\n-        \"message\": \"Variable 'define(field)' is read before it is set\"\n       },\n       {\n",
+ "diag_codes": [
+  1,
+  1
+ ],
+ "diag_stderr": [
+  "diagnostics=14 across 1 input(s)\n",
+  "diagnostics=13 across 1 input(s)\n"
+ ],
+ "opt": true
+}

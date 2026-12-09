@@ -1,0 +1,13 @@
+   Compiling tcl-compiler v0.1.0 (/home/user/wt-2259/rust/tcl-compiler)
+   Compiling tcl-irules v0.1.0 (/home/user/wt-2259/rust/tcl-irules)
+   Compiling tcl-sslictcl v0.1.0 (/home/user/wt-2259/rust/tcl-sslictcl)
+   Compiling tcl-bigip v0.1.0 (/home/user/wt-2259/rust/tcl-bigip)
+   Compiling tcl-lsp-core v0.1.0 (/home/user/wt-2259/rust/tcl-lsp-core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 09s
+     Running unittests src/lib.rs (target/debug/build/tcl-lsp-core/1b2c32d4494c94c8/out/tcl_lsp_core-1b2c32d4494c94c8)
+
+running 1 test
+test rename_safety::tests::tp_a_constant_a_later_write_replaced_still_refuses ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2378 filtered out; finished in 0.15s
+

@@ -42,3 +42,11 @@ Base tcl-lsp-server (c15ee09e0), `tcl_probe.py lsp rename cx-append/b.tcl --at v
 - with a.tcl left to the workspace index: renames in 2/3 runs (2 locations), refuses in 1/3.
 
 So base already resolves `$n` to the stale `::ns::` in the full analysis. The PR's graft brings that resolution to an open document as well. Cause: only `set`-style value writes update or clear `const_strings` (handlers.rs `bind_value_word_assignment`); the role binder (`handle_var_binding_command`, `define_vars_from_list`) binds `append`/`lappend`/`incr`/`gets`/loop variables without clearing. Fix: clear the bound name's constant there (it runs before `set`'s own binding, so `set n v` still records its constant). Scope aliases need nothing: an alias over a local that holds a value is a Tcl error (`variable "n" already exists`). Test: `rename_safety::tests::tp_a_constant_a_later_write_replaced_still_refuses`.
+
+## Follow-up committed: 91b072565 (2026-12-09)
+
+- Codex P2 (comment 4853516229): `append`/`foreach` after `set n ::ns::` left a stale constant, so a computed `set $n` resolved and rename went ahead. Fixed in `analyser/handlers.rs` (`handle_var_binding_command` VarWrite arm and `define_vars_from_list` clear the constant).
+- Red: `followup/red-2259-followup.log` (panic at rename_safety.rs:1345). Green: `followup/green-2259-followup.log`.
+- Suites on 91b072565 (`followup/suites-91b072565.txt`): tcl-compiler 10530, tcl-lsp-core 3716, tcl-lsp-server 2483, tcl-cli 354, all 0 failed; `make rust-check` 0, `make prep-pr` 0.
+- Reply posted (https://github.com/bitwisecook/tcl-lsp/pull/2887#discussion_r4855603891), thread resolved, PR body updated, `@codex review` requested on 91b072565.
+- Corpus of 91b072565 against c15ee09e0 running (ci builds).
