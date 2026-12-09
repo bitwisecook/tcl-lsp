@@ -3608,15 +3608,12 @@ impl Vm {
             }
             Op::INCR_STK_IMM | Op::INCR_SCALAR_STK_IMM => {
                 let name = pop(f).to_str();
-                try_op!(self.incr_var(f, &name, i64::from(imm0(instr))));
+                try_op!(self.incr_var(f, &name, &Value::int(i64::from(imm0(instr)))));
             }
             Op::INCR_STK | Op::INCR_SCALAR_STK => {
                 let amount = pop(f);
                 let name = pop(f).to_str();
-                match amount.as_int() {
-                    Ok(a) => try_op!(self.incr_var(f, &name, a)),
-                    Err(e) => return Tick::Return(crate::command::completion_from_tcl_error(e)),
-                }
+                try_op!(self.incr_var(f, &name, &amount));
             }
 
             // Variables (LVT form, proc bodies)
@@ -3640,46 +3637,39 @@ impl Vm {
             Op::INCR_SCALAR1 => {
                 let name = lvt_name(imm0(instr));
                 let amount = pop(f);
-                match amount.as_int() {
-                    Ok(a) => try_op!(self.incr_var(f, &name, a)),
-                    Err(e) => return Tick::Return(crate::command::completion_from_tcl_error(e)),
-                }
+                try_op!(self.incr_var(f, &name, &amount));
             }
             Op::INCR_SCALAR1_IMM => {
                 let name = lvt_name(imm0(instr));
-                try_op!(self.incr_var(f, &name, i64::from(imm_at(instr, 1))));
+                try_op!(self.incr_var(f, &name, &Value::int(i64::from(imm_at(instr, 1)))));
             }
             Op::INCR_ARRAY_STK_IMM => {
                 // Stack: [name, key]; operand is the immediate increment.
                 let key = pop(f).to_str();
                 let name = pop(f).to_str();
-                try_op!(self.incr_var(f, &format!("{name}({key})"), i64::from(imm0(instr))));
+                let amount = Value::int(i64::from(imm0(instr)));
+                try_op!(self.incr_var(f, &format!("{name}({key})"), &amount));
             }
             Op::INCR_ARRAY_STK => {
                 // Stack: [name, key, amount].
                 let amount = pop(f);
                 let key = pop(f).to_str();
                 let name = pop(f).to_str();
-                match amount.as_int() {
-                    Ok(a) => try_op!(self.incr_var(f, &format!("{name}({key})"), a)),
-                    Err(e) => return Tick::Return(crate::command::completion_from_tcl_error(e)),
-                }
+                try_op!(self.incr_var(f, &format!("{name}({key})"), &amount));
             }
             Op::INCR_ARRAY1 => {
                 // Operand is the array's slot; stack: [key, amount].
                 let name = lvt_name(imm0(instr));
                 let amount = pop(f);
                 let key = pop(f).to_str();
-                match amount.as_int() {
-                    Ok(a) => try_op!(self.incr_var(f, &format!("{name}({key})"), a)),
-                    Err(e) => return Tick::Return(crate::command::completion_from_tcl_error(e)),
-                }
+                try_op!(self.incr_var(f, &format!("{name}({key})"), &amount));
             }
             Op::INCR_ARRAY1_IMM => {
                 // Operands [slot, increment]; the element key is on the stack.
                 let name = lvt_name(imm0(instr));
                 let key = pop(f).to_str();
-                try_op!(self.incr_var(f, &format!("{name}({key})"), i64::from(imm_at(instr, 1))));
+                let amount = Value::int(i64::from(imm_at(instr, 1)));
+                try_op!(self.incr_var(f, &format!("{name}({key})"), &amount));
             }
             Op::EXIST_SCALAR => {
                 // The slot name may be an `arr(key)` element reference baked
@@ -5492,9 +5482,8 @@ impl Vm {
                     return Tick::Return(err(format!("strclass: bad class id {class_id}")));
                 };
                 let s = pop(f).to_char_str();
-                let numbers = self.runtime_version().number_syntax();
                 let (member, _fail) =
-                    tcl_cmd_core::string_is::class_check(class, &s, false, numbers);
+                    tcl_cmd_core::string_is::class_check(class, &s, false, self.runtime_version());
                 f.stack.push(Value::bool(member));
             }
             // `numericType` — pops a value, pushes its numeric-tower code (C Tcl
@@ -5502,10 +5491,26 @@ impl Vm {
             // `TCL_NUMBER_INT` = 2, `TCL_NUMBER_BIG` = 3, `TCL_NUMBER_DOUBLE` = 4,
             // `TCL_NUMBER_NAN` = 5. The `string is integer/double` inline forms
             // test this against `<= 3` (integer) or `!= 0` (double/any numeric).
+            // 8.6 splits its integers by width instead: 1 for a C `int`, 2 for
+            // a wide integer and 3 past that, and tests `string is integer`
+            // against `== 1`.
             Op::NUMERIC_TYPE => {
                 use tcl_syntax::number::{Number, parse_whole};
                 let v = pop(f);
-                let code = match parse_whole(v.to_str().trim()) {
+                let text = v.to_str();
+                let release = self.runtime_version();
+                let code = match parse_whole(text.trim()) {
+                    Some(Number::Int(_) | Number::Big { .. })
+                        if release.numeric_type_tells_c_int() =>
+                    {
+                        if tcl_cmd_core::index::reads_as_c_int(&text, release) {
+                            1
+                        } else if tcl_cmd_core::index::reads_as_wide(&text, release) {
+                            2
+                        } else {
+                            3
+                        }
+                    }
                     Some(Number::Int(_)) => 2,
                     Some(Number::Big { .. }) => 3,
                     Some(Number::Double(_)) => 4,
@@ -7069,31 +7074,22 @@ impl Vm {
         })
     }
 
-    /// `incr` helper shared by the scalar/stk increment opcodes.
-    ///
-    /// The current cell is read exactly as before (scalar or `arr(key)`), but the
-    /// arithmetic goes through the shared [`tcl_syntax::value::ValueOps::int_add`]
-    /// seam — the same one `incr`'s command core uses — so the number-model
-    /// behaviour is identical across the compiled and dispatched paths: a sum
-    /// past `i64` promotes through the integer tower (`i128`, then an
-    /// arbitrary-precision bignum), matching tclsh, rather than wrapping (the
-    /// old `wrapping_add` bug) or erroring.
+    /// `incr` helper shared by the scalar/stk increment opcodes: the
+    /// command's [`incr_by`](Self::incr_by), so every path reads the
+    /// increment and the variable in the release's order and promotes a sum
+    /// past `i64` through the integer tower.
     fn incr_var(
         &mut self,
         f: &mut Frame,
         name: &str,
-        amount: i64,
+        amount: &Value,
     ) -> Result<(), Completion<Value>> {
         if self.is_constant(name) {
             return Err(err(format!(
                 "can't incr \"{name}\": variable is a constant"
             )));
         }
-        let cur = self.read_for_incr(name)?;
-        let inc = Value::int(amount);
-        let next = tcl_syntax::value::ValueOps::int_add(self, cur.as_ref(), &inc)
-            .map_err(|e| self.cmd_error(e.into()))?;
-        let stored = self.store_var_result(name, next)?;
+        let stored = self.incr_by(name, amount)?;
         f.stack.push(stored);
         Ok(())
     }

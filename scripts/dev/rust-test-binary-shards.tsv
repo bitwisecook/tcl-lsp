@@ -194,6 +194,7 @@
 3	tcl-vm::coro_error_trace_e2e	test	tcl-vm	coro_error_trace_e2e
 3	tcl-vm::cross_interp_alias_e2e	test	tcl-vm	cross_interp_alias_e2e
 3	tcl-vm::cross_version_info_surface_e2e	test	tcl-vm	cross_version_info_surface_e2e
+3	tcl-vm::cross_version_integer_reads_e2e	test	tcl-vm	cross_version_integer_reads_e2e
 3	tcl-vm::cross_version_lset_e2e	test	tcl-vm	cross_version_lset_e2e
 3	tcl-vm::embed_api_e2e	test	tcl-vm	embed_api_e2e
 3	tcl-vm::error_info_text_e2e	test	tcl-vm	error_info_text_e2e

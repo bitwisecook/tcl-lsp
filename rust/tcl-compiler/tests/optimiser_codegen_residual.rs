@@ -140,10 +140,18 @@ fn inline_ops(is_proc: bool, params: &[&str], text: &str) -> Vec<Op> {
 /// has the `string is` and `string replace` compile procedures the
 /// release-blind registry leaves unsettled.
 fn inline_ops_at_8_6(is_proc: bool, params: &[&str], text: &str) -> Vec<Op> {
+    inline_ops_for_8_6(is_proc, params, text, false)
+}
+
+/// [`inline_ops_at_8_6`], compiling for 8.6 as well when `release` is set.
+fn inline_ops_for_8_6(is_proc: bool, params: &[&str], text: &str, release: bool) -> Vec<Op> {
     let profile =
         tcl_dialect::DialectProfile::find("tcl8.6").expect("tcl8.6 is a catalogue profile");
     let reg = registry().project_for_profile(profile);
     let mut ctx = CodegenCtx::new(is_proc, params, &reg);
+    if release {
+        ctx.dialect = Some(profile);
+    }
     ctx.emit_inline_cmd_subst(text);
     ctx.instructions.iter().map(|i| i.op).collect()
 }
@@ -540,18 +548,18 @@ fn cmd_subst_string_is_alpha_class_branches() {
 #[test]
 fn cmd_subst_string_is_integer_strict_and_nonstrict() {
     // `string is integer` (non-`-strict`) emits the empty-string-membership
-    // dance (`STR_EQ` against "") plus the `NUMERIC_TYPE <= 3` integer test.
-    let nonstrict = inline_ops_at_8_6(true, &["x"], "[string is integer $x]");
+    // dance (`STR_EQ` against "") plus 8.6's `NUMERIC_TYPE == 1` C-int test.
+    let nonstrict = inline_ops_for_8_6(true, &["x"], "[string is integer $x]", true);
     assert!(
         nonstrict.contains(&Op::NUMERIC_TYPE) && nonstrict.contains(&Op::STR_EQ),
         "non-strict integer: empty-check + numeric-type: {nonstrict:?}",
     );
     // `-strict` drops the empty-string acceptance: a shorter `NUMERIC_TYPE`,
-    // `JUMP_FALSE1`, `LE`-3 sequence with no `STR_EQ`.
-    let strict = inline_ops_at_8_6(true, &["x"], "[string is integer -strict $x]");
+    // `JUMP_FALSE1`, `EQ`-1 sequence with no `STR_EQ`.
+    let strict = inline_ops_for_8_6(true, &["x"], "[string is integer -strict $x]", true);
     assert!(
         strict.contains(&Op::NUMERIC_TYPE)
-            && strict.contains(&Op::LE)
+            && strict.contains(&Op::EQ)
             && !strict.contains(&Op::STR_EQ),
         "strict integer omits the empty-string accept: {strict:?}",
     );

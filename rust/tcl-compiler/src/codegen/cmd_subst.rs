@@ -2322,14 +2322,21 @@ impl CodegenCtx<'_> {
             self.emit_cmd_subst_arg(&val_arg.0, val_arg.1);
             self.emit(Op::STR_CLASS, vec![Operand::Imm(i32::from(class_id))]);
         } else if class_name == "integer" {
+            // 8.6's `INST_NUM_TYPE` gives a C `int` its own code; 9.x's counts
+            // every integer up to `TCL_NUMBER_BIG`.
+            let (integer_code, integer_test) = if self.vm_release().numeric_type_tells_c_int() {
+                ("1", Op::EQ)
+            } else {
+                ("3", Op::LE)
+            };
             self.emit_cmd_subst_arg(&val_arg.0, val_arg.1);
             if strict {
                 self.emit(Op::NUMERIC_TYPE, vec![]);
                 self.emit(Op::DUP, vec![]);
                 let end_lbl = self.fresh_label("si_end");
                 self.emit(Op::JUMP_FALSE1, vec![Operand::Label(end_lbl.clone())]);
-                self.push_lit("3");
-                self.emit(Op::LE, vec![]);
+                self.push_lit(integer_code);
+                self.emit(integer_test, vec![]);
                 self.place_label(&end_lbl);
             } else {
                 self.emit(Op::DUP, vec![]);
@@ -2345,8 +2352,8 @@ impl CodegenCtx<'_> {
                 self.place_label(&has_type);
                 self.emit(Op::REVERSE, vec![Operand::Imm(2)]);
                 self.emit(Op::POP, vec![]);
-                self.push_lit("3");
-                self.emit(Op::LE, vec![]);
+                self.push_lit(integer_code);
+                self.emit(integer_test, vec![]);
                 self.place_label(&end_lbl);
             }
         } else if class_name == "double" {

@@ -69,10 +69,32 @@ pub(crate) fn int_add(a: Option<&Value>, b: &Value) -> Result<Value, ValueError>
     Ok(crate::expr::big_value(&(xb + yb)))
 }
 
+/// The operand `TclIncrObj` refuses of the stored value `current` (`None`,
+/// an absent variable, reads as zero) and `amount`, if either, with whether
+/// it is the increment: a non-number before a non-integer, the stored value
+/// before the increment at each step.
+pub(crate) fn incr_refused_operand<'v>(
+    current: Option<&'v Value>,
+    amount: &'v Value,
+) -> Option<(&'v Value, bool)> {
+    let integer = |v: &Value| crate::expr::value_as_bigint(v).is_some();
+    let number =
+        |v: &Value| integer(v) || tcl_syntax::number::parse_whole(v.to_str().trim()).is_some();
+    let operands = || {
+        current
+            .map(|v| (v, false))
+            .into_iter()
+            .chain(std::iter::once((amount, true)))
+    };
+    operands()
+        .find(|(v, _)| !number(v))
+        .or_else(|| operands().find(|(v, _)| !integer(v)))
+}
+
 /// Why `TclIncrObj` refuses a non-integer operand: it reads the value as a
 /// number first, so a number that is no integer is refused as the double it
 /// then holds (`TCL VALUE INTEGER`), and anything else as unparsable.
-fn incr_refusal(v: &Value) -> ValueError {
+pub(crate) fn incr_refusal(v: &Value) -> ValueError {
     let text = v.to_str().to_string();
     if v.as_double().is_ok() {
         ValueError::DoubleNotInteger(text)

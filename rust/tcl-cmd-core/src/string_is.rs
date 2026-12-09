@@ -27,6 +27,7 @@
 //! variable, and returns the boolean. (tclCmdMZ.c).
 
 use crate::error::CmdError;
+use crate::index;
 use crate::prefix::OptionTable;
 use tcl_dialect::TclVersion;
 use tcl_syntax::number::{self, Number, NumberSyntax, ParseFlags};
@@ -134,15 +135,16 @@ pub fn is_character_class(class: &str) -> bool {
     )
 }
 
-/// Classify `s` against `class` (canonical), returning `(is_member, fail_index)`.
+/// Classify `s` against `class` (canonical) as `release` does, returning
+/// `(is_member, fail_index)`.
 ///
-/// `numbers` is the numeral grammar of the release being emulated: the numeric
-/// classes inherit every version difference in it, so `string is integer 08` is
-/// false up to 8.6 (invalid octal) and true from 9.0 (plain decimal).
+/// The numeric classes read the release's numeral grammar, so `string is
+/// integer 08` is false up to 8.6 (invalid octal) and true from 9.0 (plain
+/// decimal), and its integer widths.
 #[must_use]
-pub fn class_check(class: &str, s: &str, strict: bool, numbers: NumberSyntax) -> (bool, i64) {
+pub fn class_check(class: &str, s: &str, strict: bool, release: TclVersion) -> (bool, i64) {
     let chars: Vec<char> = s.chars().collect();
-    class_check_chars(class, &chars, strict, numbers)
+    class_check_chars(class, &chars, strict, release)
 }
 
 /// Returns `(is_member, fail_index)`. `fail_index` is a character offset (or -1
@@ -151,7 +153,7 @@ fn class_check_chars(
     class: &str,
     chars: &[char],
     strict: bool,
-    numbers: NumberSyntax,
+    release: TclVersion,
 ) -> (bool, i64) {
     if chars.is_empty() {
         // The empty string is the valid empty list/dict even under `-strict`;
@@ -162,18 +164,10 @@ fn class_check_chars(
         return (!strict, 0);
     }
     match class {
-        // Which classes are bounded to a wide is release-dependent, and it is
-        // not a numeral-grammar question — pinned on tclsh 8.6.16 / 9.0.4 with
-        // `string is CLASS 99999999999999999999`:
-        //
-        //   class         8.6   9.0
-        //   wideinteger   0     0     always bounded
-        //   integer       0     1     unbounded from 9.0
-        //   entier        1     1     always unbounded
-        "wideinteger" => scan_integer(chars, Width::Wide, numbers),
-        "integer" => scan_integer(chars, integer_class_width(numbers), numbers),
-        "entier" => scan_integer(chars, Width::Unbounded, numbers),
-        "double" => scan_double(chars, numbers),
+        "wideinteger" => scan_integer(chars, Width::Wide, release),
+        "integer" => scan_integer(chars, integer_class_width(release), release),
+        "entier" => scan_integer(chars, Width::Unbounded, release),
+        "double" => scan_double(chars, release.number_syntax()),
         "boolean" | "true" | "false" => (check_boolean(chars, class), 0),
         "list" => scan_list(chars).0,
         "dict" => scan_dict(chars),
@@ -222,24 +216,31 @@ fn check_boolean(chars: &[char], class: &str) -> bool {
     }
 }
 
-/// How wide a value the class admits.
+/// How wide a value the class admits, as the release reads it. Measured on
+/// tclsh 8.4.20, 8.5.19, 8.6.18, 9.0.5 and 9.1.0, command and compiled form:
+///
+/// | class | before 9.0 | from 9.0 |
+/// |---|---|---|
+/// | `integer` | [`Width::CInt`] | [`Width::Unbounded`] |
+/// | `wideinteger` | magnitude ≤ 2^64 − 1 | a signed wide |
+/// | `entier` | any | any |
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Width {
-    /// Must fit a signed 64-bit integer (`wideinteger`, and `integer` before 9.0).
+    /// What `Tcl_GetIntFromObj` reads ([`index::reads_as_c_int`]):
+    /// `4294967296` is not one, `18446744073709551615` is one in 8.4 and 8.5.
+    CInt,
+    /// What `Tcl_GetWideIntFromObj` reads ([`index::reads_as_wide`]).
     Wide,
-    /// Any magnitude — the bignum rung is a member (`entier`, `integer` from 9.0).
+    /// Any magnitude — the bignum rung is a member.
     Unbounded,
 }
 
-/// Whether the `integer` class is bounded, which changed in 9.0 (see the table
-/// in [`class_check_chars`]). Keyed on the grammar enum because `Tcl90` *is* the
-/// "9.0 and later" variant; the boundedness itself is a class-semantics change,
-/// not a numeral-grammar one.
-fn integer_class_width(numbers: NumberSyntax) -> Width {
-    if numbers.is_tcl9_or_later() {
-        Width::Unbounded
+/// The `integer` class's width: a C `int` before 9.0, unbounded from it.
+fn integer_class_width(release: TclVersion) -> Width {
+    if release < TclVersion::V9_0 {
+        Width::CInt
     } else {
-        Width::Wide
+        Width::Unbounded
     }
 }
 
@@ -264,15 +265,17 @@ fn skip_trailing_ws(s: &str, off: usize) -> usize {
 }
 
 /// Scan a Tcl integer, returning `(valid, fail_index)`, reading the numeral
-/// under `numbers` — the emulated release's grammar.
+/// under `release`'s grammar and `width`.
 ///
 /// Delegates to the toolchain's one numeral parser, which makes this correct
 /// across releases for free: `08` is invalid octal up to 8.6 and decimal 8 from
 /// 9.0, `1_0` and `0d1` exist only from 9.0, `0o`/`0b` only from 8.5.
 ///
-/// **`Parsed.end` is C's `-failindex`.** The parser stops exactly where C stops
-/// for every failure class, so the reported index is simply where the parse ran
-/// out, after skipping trailing whitespace.
+/// **`Parsed.end` is C's `-failindex`** from 8.5 (`TclParseNumber`). The
+/// parser stops exactly where C stops for every failure class, so the reported
+/// index is where the parse ran out, after skipping trailing whitespace; a
+/// whole numeral the width refuses fails at -1. 8.4 reads the index with
+/// `strtol` instead ([`c_int_failindex_8_4`]).
 ///
 /// | input | stops at | `-failindex` |
 /// |---|---|---|
@@ -281,31 +284,89 @@ fn skip_trailing_ws(s: &str, off: usize) -> usize {
 /// | `1.5` (integer-only) | 1 — the fraction is trailing junk | 1 |
 /// | `12x` | 2 | 2 |
 /// | `12 x` | 2, then the space is skipped | 3 |
-fn scan_integer(chars: &[char], width: Width, numbers: NumberSyntax) -> (bool, i64) {
+/// | `99999999999999999999x` (wide) | 20 | 20 |
+/// | `99999999999999999999` (wide) | the end, but too wide | -1 |
+fn scan_integer(chars: &[char], width: Width, release: TclVersion) -> (bool, i64) {
     let s: String = chars.iter().collect();
+    if width == Width::CInt && release == TclVersion::V8_4 {
+        return if index::reads_as_c_int(&s, release) {
+            (true, -1)
+        } else {
+            (false, c_int_failindex_8_4(&s))
+        };
+    }
     let flags = ParseFlags {
         integer_only: true,
-        ..ParseFlags::for_syntax(numbers)
+        ..ParseFlags::for_syntax(release.number_syntax())
     };
     let Some(parsed) = number::parse(&s, flags) else {
         return (false, 0);
     };
-    match parsed.number {
-        // A magnitude past a wide belongs only to the unbounded classes. C
-        // reports -1 rather than an index: the numeral parsed fine, it just
-        // does not fit.
-        Number::Big { .. } if width == Width::Wide => return (false, -1),
-        Number::Int(_) | Number::Big { .. } => {}
-        // `Inf`/`NaN` are doubles, never integers, and C reports index 0 — no
-        // integer began here at all, rather than one that stopped early.
-        Number::Double(_) | Number::Nan { .. } => return (false, 0),
+    // `Inf`/`NaN` are doubles, never integers, and C reports index 0 — no
+    // integer began here at all, rather than one that stopped early.
+    if matches!(parsed.number, Number::Double(_) | Number::Nan { .. }) {
+        return (false, 0);
     }
     let end = skip_trailing_ws(&s, parsed.end);
-    if end == s.len() {
-        (true, -1)
-    } else {
-        (false, char_index_of(&s, end))
+    if end != s.len() {
+        return (false, char_index_of(&s, end));
     }
+    let fits = match width {
+        Width::CInt => index::reads_as_c_int(&s, release),
+        Width::Wide => index::reads_as_wide(&s, release),
+        Width::Unbounded => true,
+    };
+    (fits, -1)
+}
+
+/// 8.4's `-failindex` for a word `Tcl_GetIntFromObj` refused
+/// (`Tcl_StringObjCmd`): `strtol(s, &stop, 0)` on the 64-bit `long`, then -1
+/// if that overflowed or left C `int`, 0 if it read nothing, else `stop` and
+/// any whitespace after it. So `4294967296x` and `2147483648x` fail at -1,
+/// where 8.5 reports 10.
+fn c_int_failindex_8_4(s: &str) -> i64 {
+    let b = s.as_bytes();
+    let mut i = 0;
+    while b
+        .get(i)
+        .is_some_and(|c| matches!(c, b' ' | b'\t' | b'\n' | b'\r' | 0x0b | 0x0c))
+    {
+        i += 1;
+    }
+    let negative = b.get(i) == Some(&b'-');
+    if matches!(b.get(i), Some(b'+' | b'-')) {
+        i += 1;
+    }
+    let radix: u32 = if matches!(b.get(i..i + 2), Some(b"0x" | b"0X"))
+        && b.get(i + 2).is_some_and(u8::is_ascii_hexdigit)
+    {
+        i += 2;
+        16
+    } else if b.get(i) == Some(&b'0') {
+        8
+    } else {
+        10
+    };
+    let start = i;
+    let mut magnitude: u128 = 0;
+    while let Some(digit) = b.get(i).and_then(|&c| char::from(c).to_digit(radix)) {
+        magnitude = magnitude
+            .saturating_mul(u128::from(radix))
+            .saturating_add(u128::from(digit));
+        i += 1;
+    }
+    if i == start {
+        return 0;
+    }
+    let limit = if negative {
+        u128::from(i32::MIN.unsigned_abs())
+    } else {
+        u128::from(i32::MAX.unsigned_abs())
+    };
+    if magnitude > limit {
+        return -1;
+    }
+    char_index_of(s, skip_trailing_ws(s, i))
 }
 
 /// Scan a Tcl double (which also accepts every integer spelling), returning
@@ -418,12 +479,18 @@ fn scan_dict(chars: &[char]) -> (bool, i64) {
 
 #[cfg(test)]
 mod tests {
-    use super::{Width, class_check, integer_class_width, scan_integer};
+    use super::{Width, class_check, integer_class_width, scan_double, scan_integer};
+    use tcl_dialect::TclVersion;
     use tcl_syntax::number::NumberSyntax;
 
     /// These expectations are 9.x semantics, so the helper pins that release.
     fn check(class: &str, s: &str, strict: bool) -> (bool, i64) {
-        class_check(class, s, strict, NumberSyntax::Tcl90)
+        class_check(class, s, strict, TclVersion::V9_0)
+    }
+
+    /// `string is double` on a non-empty `s` under `numbers`, Jim's included.
+    fn double(s: &str, numbers: NumberSyntax) -> (bool, i64) {
+        scan_double(&s.chars().collect::<Vec<_>>(), numbers)
     }
 
     #[test]
@@ -480,12 +547,12 @@ mod tests {
         ];
         for (v, class, on_86, on_90) in matrix {
             assert_eq!(
-                class_check(class, v, false, NumberSyntax::Tcl85).0,
+                class_check(class, v, false, TclVersion::V8_6).0,
                 on_86,
                 "string is {class} {v} on 8.6"
             );
             assert_eq!(
-                class_check(class, v, false, NumberSyntax::Tcl90).0,
+                class_check(class, v, false, TclVersion::V9_0).0,
                 on_90,
                 "string is {class} {v} on 9.0"
             );
@@ -506,7 +573,7 @@ mod tests {
         ] {
             for v in values {
                 assert_eq!(
-                    class_check("double", v, false, numbers),
+                    double(v, numbers),
                     (true, -1),
                     "string is double {v} under {numbers:?}"
                 );
@@ -549,60 +616,180 @@ mod tests {
         for numbers in NumberSyntax::ALL.iter().copied() {
             let rejects = numbers.string_is_double_rejects_range_error();
             for v in range_errors {
-                for strict in [false, true] {
-                    let want = if rejects { (false, -1) } else { (true, -1) };
-                    assert_eq!(
-                        class_check("double", v, strict, numbers),
-                        want,
-                        "string is double {v} under {numbers:?}"
-                    );
-                }
+                let want = if rejects { (false, -1) } else { (true, -1) };
+                assert_eq!(
+                    double(v, numbers),
+                    want,
+                    "string is double {v} under {numbers:?}"
+                );
             }
             for v in in_range {
                 assert_eq!(
-                    class_check("double", v, false, numbers),
+                    double(v, numbers),
                     (true, -1),
                     "string is double {v} under {numbers:?}"
                 );
             }
         }
+        // `-strict` changes only the empty string.
+        assert_eq!(
+            class_check("double", "1e400", true, TclVersion::V8_4),
+            (false, -1)
+        );
         // 8.4 reports the range error ahead of trailing text; 8.5+ report the
         // junk's offset.
         assert_eq!(
-            class_check("double", "1e400x", false, NumberSyntax::Tcl84),
+            class_check("double", "1e400x", false, TclVersion::V8_4),
             (false, -1)
         );
         assert_eq!(
-            class_check("double", "1e400x", false, NumberSyntax::Tcl85),
+            class_check("double", "1e400x", false, TclVersion::V8_5),
             (false, 5)
         );
         // The integer classes never see a range error.
         assert_eq!(
-            class_check("integer", "1e400", false, NumberSyntax::Tcl84),
+            class_check("integer", "1e400", false, TclVersion::V8_4),
             (false, 1)
         );
     }
 
-    /// Which classes are bounded to a wide is a class-semantics change, not a
-    /// grammar one: `integer` became unbounded in 9.0, `entier` always was, and
+    /// Which classes are bounded is a class-semantics change, not a grammar
+    /// one: `integer` became unbounded in 9.0, `entier` always was, and
     /// `wideinteger` never is. `string is CLASS 99999999999999999999` on tclsh.
     #[test]
     fn integer_class_boundedness_follows_the_release() {
         const BIG: &str = "99999999999999999999";
-        assert!(!class_check("integer", BIG, false, NumberSyntax::Tcl85).0);
-        assert!(class_check("integer", BIG, false, NumberSyntax::Tcl90).0);
-        for numbers in NumberSyntax::ALL.iter().copied() {
+        assert!(!class_check("integer", BIG, false, TclVersion::V8_6).0);
+        assert!(class_check("integer", BIG, false, TclVersion::V9_0).0);
+        for release in TclVersion::ALL {
             assert!(
-                class_check("entier", BIG, false, numbers).0,
-                "entier is unbounded under {numbers:?}"
+                class_check("entier", BIG, false, release).0,
+                "entier is unbounded on {release:?}"
             );
             assert!(
-                !class_check("wideinteger", BIG, false, numbers).0,
-                "wideinteger is bounded under {numbers:?}"
+                !class_check("wideinteger", BIG, false, release).0,
+                "wideinteger is bounded on {release:?}"
             );
         }
-        assert_eq!(integer_class_width(NumberSyntax::Tcl85), Width::Wide);
-        assert_eq!(integer_class_width(NumberSyntax::Tcl90), Width::Unbounded);
+        assert_eq!(integer_class_width(TclVersion::V8_6), Width::CInt);
+        assert_eq!(integer_class_width(TclVersion::V9_0), Width::Unbounded);
+    }
+
+    /// Before 9.0 `string is integer` is `Tcl_GetIntFromObj`, and
+    /// `wideinteger` reads a bignum up to 2^64 − 1. Every row measured on
+    /// tclsh 8.4.20, 8.5.19, 8.6.18, 9.0.5 and 9.1.0 (#2333).
+    #[test]
+    fn integer_widths_follow_the_release() {
+        // (value, class, 8.4, 8.5, 8.6, 9.0 and 9.1)
+        let rows = [
+            ("4294967295", "integer", true, true, true, true),
+            ("-4294967295", "integer", true, true, true, true),
+            ("4294967296", "integer", false, false, false, true),
+            ("-4294967296", "integer", false, false, false, true),
+            (" 4294967296 ", "integer", false, false, false, true),
+            ("0x100000000", "integer", false, false, false, true),
+            ("9223372036854775807", "integer", false, false, false, true),
+            ("18446744073709551615", "integer", true, true, false, true),
+            ("-18446744073709551615", "integer", true, true, false, true),
+            ("0xffffffffffffffff", "integer", true, true, false, true),
+            ("18446744073709551616", "integer", false, false, false, true),
+            (
+                "9223372036854775808",
+                "wideinteger",
+                false,
+                true,
+                true,
+                false,
+            ),
+            (
+                "-18446744073709551615",
+                "wideinteger",
+                false,
+                true,
+                true,
+                false,
+            ),
+            (
+                "18446744073709551616",
+                "wideinteger",
+                false,
+                false,
+                false,
+                false,
+            ),
+            (
+                "9223372036854775807",
+                "wideinteger",
+                false,
+                true,
+                true,
+                true,
+            ),
+        ];
+        for (v, class, on_84, on_85, on_86, on_9) in rows {
+            for (release, want) in [
+                (TclVersion::V8_4, on_84),
+                (TclVersion::V8_5, on_85),
+                (TclVersion::V8_6, on_86),
+                (TclVersion::V9_0, on_9),
+                (TclVersion::V9_1, on_9),
+            ] {
+                if class == "wideinteger" && release == TclVersion::V8_4 {
+                    continue;
+                }
+                let got = class_check(class, v, false, release);
+                assert_eq!(got.0, want, "string is {class} {v:?} on {release:?}");
+                if !want {
+                    assert_eq!(got.1, -1, "-failindex of {class} {v:?} on {release:?}");
+                }
+            }
+        }
+    }
+
+    /// `-failindex` of an integer the width refuses: 8.4 reads it with
+    /// `strtol`, -1 for any leading value outside C `int`; 8.5 on report where
+    /// the numeral stopped, and -1 only for a whole one. Measured on tclsh.
+    #[test]
+    fn a_refused_integer_fails_where_its_release_stops() {
+        // (value, 8.4, 8.5 and 8.6, 9.0 and 9.1)
+        let rows = [
+            ("4294967296x", -1, 10, 10),
+            ("2147483648x", -1, 10, 10),
+            ("-2147483649x", -1, 11, 11),
+            ("2147483647x", 10, 10, 10),
+            ("12x", 2, 2, 2),
+            ("99999999999999999999x", -1, 20, 20),
+            ("0xffffffffg", -1, 10, 10),
+            (" 4294967296 x", -1, 12, 12),
+            ("4294967296.0", -1, 10, 10),
+            ("010x", 3, 3, 3),
+            ("08x", 1, 1, 2),
+            ("1e10", 1, 1, 1),
+            ("0b11", 1, -2, -2),
+        ];
+        for (v, on_84, on_8x, on_9) in rows {
+            for (release, want) in [
+                (TclVersion::V8_4, on_84),
+                (TclVersion::V8_5, on_8x),
+                (TclVersion::V8_6, on_8x),
+                (TclVersion::V9_0, on_9),
+                (TclVersion::V9_1, on_9),
+            ] {
+                let got = class_check("integer", v, false, release);
+                if want == -2 {
+                    assert_eq!(got, (true, -1), "string is integer {v:?} on {release:?}");
+                } else {
+                    assert_eq!(got, (false, want), "string is integer {v:?} on {release:?}");
+                }
+            }
+        }
+        for release in [TclVersion::V8_5, TclVersion::V8_6, TclVersion::V9_0] {
+            assert_eq!(
+                class_check("wideinteger", "99999999999999999999x", false, release),
+                (false, 20),
+                "wideinteger on {release:?}"
+            );
+        }
     }
 
     /// `-failindex` is the byte offset the numeral parser stopped at, converted
@@ -611,36 +798,33 @@ mod tests {
     fn failindex_is_where_the_numeral_parse_stopped() {
         let chars: Vec<char> = "12 x".chars().collect();
         assert_eq!(
-            scan_integer(&chars, Width::Unbounded, NumberSyntax::Tcl90),
+            scan_integer(&chars, Width::Unbounded, TclVersion::V9_0),
             (false, 3),
             "trailing whitespace is skipped before reporting"
         );
         for (v, want) in [("12x", 2), ("1.5", 1), ("0x", 1), ("0b2", 1), ("0o8", 1)] {
             let c: Vec<char> = v.chars().collect();
             assert_eq!(
-                scan_integer(&c, Width::Unbounded, NumberSyntax::Tcl90).1,
+                scan_integer(&c, Width::Unbounded, TclVersion::V9_0).1,
                 want,
                 "failindex for {v}"
             );
         }
         // Invalid octal before 9.0 stops just past the leading zero.
         let c: Vec<char> = "08".chars().collect();
-        assert_eq!(scan_integer(&c, Width::Unbounded, NumberSyntax::Tcl85).1, 1);
+        assert_eq!(scan_integer(&c, Width::Unbounded, TclVersion::V8_6).1, 1);
         // `Inf`/`NaN` are doubles: no integer began at all, so index 0.
         for v in ["Inf", "NaN"] {
             let c: Vec<char> = v.chars().collect();
             assert_eq!(
-                scan_integer(&c, Width::Unbounded, NumberSyntax::Tcl90),
+                scan_integer(&c, Width::Unbounded, TclVersion::V9_0),
                 (false, 0),
                 "{v} as an integer"
             );
         }
         // A past-wide magnitude parses but does not fit: -1, not an index.
         let c: Vec<char> = "99999999999999999999".chars().collect();
-        assert_eq!(
-            scan_integer(&c, Width::Wide, NumberSyntax::Tcl90),
-            (false, -1)
-        );
+        assert_eq!(scan_integer(&c, Width::Wide, TclVersion::V9_0), (false, -1));
     }
 
     /// Non-ASCII text must not panic the byte→char index conversion.
@@ -649,7 +833,7 @@ mod tests {
         let c: Vec<char> = "1é".chars().collect();
         // The `é` is two bytes but one character: the failure is at index 1.
         assert_eq!(
-            scan_integer(&c, Width::Unbounded, NumberSyntax::Tcl90),
+            scan_integer(&c, Width::Unbounded, TclVersion::V9_0),
             (false, 1)
         );
     }
