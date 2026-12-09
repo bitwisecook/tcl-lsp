@@ -956,8 +956,8 @@ fn scan_var_read_role_names(
                 // A brace-quoted word substitutes nothing: `{a($k)}` is the
                 // element whose key is the two characters `$k`.
                 if !words[idx + 1].braced
-                    && let Some(array) =
-                        crate::ir_helpers::computed_key_array(&words[idx + 1].spelt)
+                    && let Some(array) = crate::existence_query::element_key(&words[idx + 1].spelt)
+                        .and_then(crate::existence_query::ElementKey::computed_array)
                 {
                     result.insert(array.to_owned());
                     continue;
@@ -1288,6 +1288,14 @@ mod tests {
             assert!(vars.contains("a"), "{word}: {vars:?}");
             assert!(
                 !vars.iter().any(|name| name.starts_with("a(")),
+                "{word}: {vars:?}"
+            );
+        }
+        // A computed key under a qualified base decides no array (S14).
+        for word in ["[info exists ::env($k)]", "[info exists ns::a($k)]"] {
+            let vars = scanner.scan_word(word, &reg);
+            assert!(
+                !vars.contains("::env") && !vars.contains("ns::a"),
                 "{word}: {vars:?}"
             );
         }

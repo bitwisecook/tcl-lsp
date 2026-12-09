@@ -1111,21 +1111,13 @@ pub(crate) fn variable_read_effects_from_commands<'a>(
     out
 }
 
-/// [`computed_key_array`] of a recovered name word that substitutes.
+/// The array a recovered name word that substitutes reads as a whole: the
+/// [`crate::existence_query::ElementKey::Computed`] array of its spelling.
 fn computed_key_word_array(word: &CommandWord) -> Option<&str> {
     if word.expanded || word.braced_literal {
         return None;
     }
-    computed_key_array(&word.text)
-}
-
-/// The array a variable name reads some element of when only its key
-/// substitutes: `a($k)` and `a([lindex $l 0])` are elements of `a`, while
-/// `$n`, `a$i(k)` and `a(k)` are not (#2268).
-pub(crate) fn computed_key_array(name: &str) -> Option<&str> {
-    let (array, key) = crate::naming::split_element_ref(name)?;
-    (!array.is_empty() && !array.contains(['$', '[', '\\']) && key.contains(['$', '[']))
-        .then_some(array)
+    crate::existence_query::element_key(&word.text)?.computed_array()
 }
 
 /// The array an existence query under a computed key observes without
@@ -1136,7 +1128,7 @@ pub(crate) fn existence_query_key_array<'q>(
     query: &'q str,
     registry: &tcl_registry::CommandRegistry,
 ) -> Option<&'q str> {
-    let array = computed_key_array(query)?;
+    let array = crate::existence_query::element_key(query)?.computed_array()?;
     let (_, key) = crate::naming::split_element_ref(query)?;
     let key_reads_array = crate::var_refs::vars_in_word(key, registry)
         .iter()
@@ -2027,6 +2019,10 @@ mod tests {
             ("a([set a])", None),
             ("a($a(x))", None),
             ("a(k)", None),
+            // A qualified base names an array populated outside the
+            // function's view, so its computed key decides nothing (S14).
+            ("::env($k)", None),
+            ("ns::a($k)", None),
         ] {
             assert_eq!(existence_query_key_array(query, registry), array, "{query}");
         }
