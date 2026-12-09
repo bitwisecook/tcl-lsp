@@ -41,7 +41,7 @@
 //! of `tcllib-2.0/modules/virtchannel_base`), so "anything under
 //! `::tcl::chan` is private" is simply false there.
 
-use tcl_dialect::model::{SurfaceQuery, surface_admits};
+use tcl_dialect::model::{SpecSurface, SurfaceQuery, surface_admits};
 
 /// How far a private namespace's claim over its members reaches.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -67,6 +67,13 @@ pub struct PrivateTclNamespace {
     pub namespace: &'static str,
     /// How far this namespace's privacy claim reaches.
     pub tail_rule: TailRule,
+    /// The releases whose fresh interpreter already holds the namespace
+    /// (`::tcl::clock` from 8.5, before `clock` became an ensemble).
+    pub namespace_surface: &'static [SpecSurface],
+    /// The releases where the public command is an ensemble dispatching to
+    /// this namespace's commands, so rebinding `::tcl::<ns>::<sub>` changes
+    /// what `<ns> <sub>` runs. Live tclsh 8.5.19, 8.6.18, 9.0.4 and 9.1.0.
+    pub ensemble_surface: &'static [SpecSurface],
 }
 
 /// The 11 private `::tcl::` ensemble-backing sub-namespaces, confirmed
@@ -84,46 +91,116 @@ pub const PRIVATE_TCL_NAMESPACES: &[PrivateTclNamespace] = &[
     PrivateTclNamespace {
         namespace: "dict",
         tail_rule: TailRule::Whole,
+        namespace_surface: SpecSurface::TCL85_PLUS,
+        ensemble_surface: SpecSurface::TCL85_PLUS,
     },
     PrivateTclNamespace {
         namespace: "string",
         tail_rule: TailRule::Whole,
+        namespace_surface: SpecSurface::TCL85_PLUS,
+        ensemble_surface: SpecSurface::TCL85_PLUS,
     },
     PrivateTclNamespace {
         namespace: "array",
         tail_rule: TailRule::Whole,
+        namespace_surface: SpecSurface::TCL86_PLUS,
+        ensemble_surface: SpecSurface::TCL86_PLUS,
     },
     PrivateTclNamespace {
         namespace: "file",
         tail_rule: TailRule::Whole,
+        namespace_surface: SpecSurface::TCL86_PLUS,
+        ensemble_surface: SpecSurface::TCL86_PLUS,
     },
     PrivateTclNamespace {
         namespace: "info",
         tail_rule: TailRule::Whole,
+        namespace_surface: SpecSurface::TCL85_PLUS,
+        ensemble_surface: SpecSurface::TCL85_PLUS,
     },
     PrivateTclNamespace {
         namespace: "clock",
         tail_rule: TailRule::Whole,
+        namespace_surface: SpecSurface::TCL85_PLUS,
+        ensemble_surface: SpecSurface::TCL86_PLUS,
     },
     PrivateTclNamespace {
         namespace: "binary",
         tail_rule: TailRule::Whole,
+        namespace_surface: SpecSurface::TCL86_PLUS,
+        ensemble_surface: SpecSurface::TCL86_PLUS,
     },
     PrivateTclNamespace {
         namespace: "namespace",
         tail_rule: TailRule::Whole,
+        namespace_surface: SpecSurface::TCL86_PLUS,
+        ensemble_surface: SpecSurface::TCL86_PLUS,
     },
     PrivateTclNamespace {
         namespace: "encoding",
         tail_rule: TailRule::Whole,
+        namespace_surface: SpecSurface::TCL86_PLUS,
+        ensemble_surface: SpecSurface::TCL86_PLUS,
     },
     PrivateTclNamespace {
         namespace: "zlib",
         tail_rule: TailRule::Whole,
+        namespace_surface: SpecSurface::TCL86_PLUS,
+        ensemble_surface: SpecSurface::TCL90_PLUS,
     },
     PrivateTclNamespace {
         namespace: "chan",
         tail_rule: TailRule::EnsembleSubcommandsOnly,
+        namespace_surface: SpecSurface::TCL85_PLUS,
+        ensemble_surface: SpecSurface::TCL85_PLUS,
+    },
+];
+
+/// A core ensemble subcommand that is itself an ensemble, with the namespace
+/// holding its implementation commands. Rebinding one of them changes what
+/// the top-level command runs: under tclsh 8.6, after
+/// `proc ::tcl::binary::encode::base64 {s} {return HIJACK}`,
+/// `binary encode base64 abc` returns `HIJACK`, and `::oo::InfoObject::isa`
+/// likewise replaces `info object isa`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct NestedCoreEnsemble {
+    /// The canonical namespace holding the nested ensemble's commands.
+    pub namespace: &'static str,
+    /// The bare top-level ensemble command (`binary`).
+    pub ensemble: &'static str,
+    /// The top-level subcommand the nested ensemble implements (`encode`).
+    pub subcommand: &'static str,
+    /// The releases where the nesting holds. Live tclsh 8.5.19, 8.6.18,
+    /// 9.0.4 and 9.1.0: none before 8.6, and the same four through 9.1.
+    pub surface: &'static [SpecSurface],
+}
+
+/// Every nested core ensemble, from walking each ensemble's `-map` under
+/// live tclsh 8.6.18, 9.0.4 and 9.1.0 (8.5.19 has none).
+pub const NESTED_CORE_ENSEMBLES: &[NestedCoreEnsemble] = &[
+    NestedCoreEnsemble {
+        namespace: "::tcl::binary::encode",
+        ensemble: "binary",
+        subcommand: "encode",
+        surface: SpecSurface::TCL86_PLUS,
+    },
+    NestedCoreEnsemble {
+        namespace: "::tcl::binary::decode",
+        ensemble: "binary",
+        subcommand: "decode",
+        surface: SpecSurface::TCL86_PLUS,
+    },
+    NestedCoreEnsemble {
+        namespace: "::oo::InfoObject",
+        ensemble: "info",
+        subcommand: "object",
+        surface: SpecSurface::TCL86_PLUS,
+    },
+    NestedCoreEnsemble {
+        namespace: "::oo::InfoClass",
+        ensemble: "info",
+        subcommand: "class",
+        surface: SpecSurface::TCL86_PLUS,
     },
 ];
 

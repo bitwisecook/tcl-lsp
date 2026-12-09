@@ -239,16 +239,15 @@ A plain name in top-level code is the global of that name, and it is narrowed
 as a procedure's local is, on the same terms as the constant the analyser
 propagates for it: a call to a command the file does not define gives it a
 fresh, unknown value, and a name one of the file's procedures declares
-`global` is never narrowed. A write through the qualified spelling in the same
-code is not read as a write to the plain name, though, so a test of `z` made
-before `set ::z c` still holds for `z` after it, as the constant a `set z`
-before it gave still stands (#2370):
+`global` is never narrowed. Nor is a name the same top-level code also spells
+with `::`: in the root namespace `z` and `::z` are one variable, so a write
+through either spelling reaches a read through the other:
 
 ```tcl
 set z [gets stdin]
 if {$z eq "a"} {
     set ::z c
-    if {$z eq "c"} { puts changed }   ;# I230: always false, though tclsh prints changed
+    if {$z eq "c"} { puts changed }   ;# not decided: `set ::z c` wrote `z`
 }
 ```
 

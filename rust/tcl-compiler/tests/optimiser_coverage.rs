@@ -998,6 +998,66 @@ fn o103_alias_resolved_proc_replacement_is_not_folded_as_the_original() {
     assert!(optimised(src, TCL).contains("set value [p]"));
 }
 
+/// `proc` raises `unknown namespace` when its name's namespace is missing
+/// (tclsh 8.4.20 to 9.1.0), so the call is not folded to the body's answer
+/// unless every path to the definition created the namespace (#2424).
+#[test]
+fn o103_needs_the_procedures_namespace_to_exist() {
+    let call = "puts [ip::version 1.2.3.4]\n";
+    let define = "proc ip::version {a} {return shadowed}\n";
+    for prefix in [
+        "",
+        "if {$argc} {namespace eval ip {}}\n",
+        "while {$argc} {namespace eval ::ip {}; break}\n",
+        // `rename` raises before creating the target's namespace.
+        "rename nosuch ::ip::f\n",
+    ] {
+        let src = format!("{prefix}{define}{call}");
+        assert!(opt_absent(&src, TCL, "O103"), "{src}");
+    }
+    for src in [
+        // A relative name inside `namespace eval` is relative to that namespace.
+        "namespace eval ::q {proc r::s {} {return 1}}\nputs [::q::r::s]\n",
+        // The registry knows `regex::quote`, but Tcl ships no `::regex`.
+        "proc regex::quote {s} {return Q}\nputs [regex::quote a.b]\n",
+    ] {
+        assert!(opt_absent(src, TCL, "O103"), "{src}");
+    }
+    for prefix in [
+        "namespace eval ip {}\n",
+        "namespace eval ::ip::inner {}\n",
+        "proc f {} {}\nrename f ::ip::f\n",
+        // A call to a procedure that deletes no namespace keeps `::ip`.
+        "proc say {m} {puts $m}\nnamespace eval ::ip {}\nsay hi\n",
+    ] {
+        let src = format!("{prefix}{define}{call}");
+        assert!(optimised(&src, TCL).contains("puts shadowed"), "{src}");
+    }
+    // Creating a namespace in a loop, another interpreter or the caller's
+    // frame changes no command binding.
+    for prefix in [
+        "foreach k {a b} {namespace eval ::cfg {variable x 1}}\n",
+        "interp create kid\ninterp eval kid {namespace eval ::x {}}\n",
+        "proc s {} {uplevel 1 {namespace eval ::cfg {}}}\ns\n",
+    ] {
+        let src = format!("{prefix}proc f {{}} {{return 1}}\nputs [f]\n");
+        assert!(optimised(&src, TCL).contains("puts 1"), "{src}");
+    }
+    assert!(
+        optimised(
+            "namespace eval ::ip {\n    proc version {a} {return shadowed}\n}\nputs [ip::version 1.2.3.4]\n",
+            TCL
+        )
+        .contains("puts shadowed")
+    );
+
+    // The interpreter's own namespaces exist from the start: `::tcl::mathfunc`
+    // from 8.5, not in 8.4.
+    let src = "proc ::tcl::mathfunc::one {x} {return 1}\nputs [::tcl::mathfunc::one 2]\n";
+    assert!(optimised(src, TCL).contains("puts 1"), "{src}");
+    assert!(opt_absent(src, "tcl8.4", "O103"), "{src}");
+}
+
 // O104 — fold string build chains
 
 #[test]

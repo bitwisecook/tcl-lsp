@@ -85,6 +85,12 @@ unknown after them, and nothing is inlined.
 - Skipped when the variable is aliased (`global`, `variable`, `upvar`) or traced anywhere in its own procedure, or — for a top-level variable specifically — when *any* procedure in the file reassigns it via `global`. A top-level name already lives in the global frame, so a procedure elsewhere can rewrite it between the assignment and a later top-level use even though the top-level code itself never mentions `global`.
 - Skipped when the constant value contains metacharacters that would change meaning in the target context.
 - Skipped when the read has more than one reaching definition, or a barrier sits between the definition and the read.
+- Skipped under Tcl 8.4–8.6, and in a file that names no release, when the
+  rewrite would write a non-ASCII character into the source: those releases
+  read a script in the system encoding, so the character can read back as
+  other bytes than the program computed. See
+  [the optimiser feature](../features/kcs-feature-optimiser.md#non-ascii-values-and-the-script-encoding).
+
 - A parameter takes its callers' value only where a host enumerated every file that can call the procedure: the editor's project, or several files named on one `tcl diag` command line. `tcl opt` and a file on its own seed nothing from callers, because any script that sources the file can call its procedures afterwards with other values (#2134).
   - This is a deliberate limit, and it costs folds on files that really are the whole program (`tclsh main.tcl`). `tcl opt`, `tcl minify`, the explorer and MCP have no way to say a file is the whole program, so they never seed: the optimiser samples keep `passthrough`'s `return $x`, which they used to fold to `return 42` from its one call.
 
