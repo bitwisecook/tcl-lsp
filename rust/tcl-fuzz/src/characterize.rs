@@ -42,8 +42,9 @@ pub enum Classification {
     /// Each pair differs, so the result requires manual reduction.
     ThreeWayDivergence,
     /// At least one backend did not produce an ordinary completed outcome.
-    /// Timeouts and unavailable tools are reported separately rather than
-    /// being mistaken for semantic agreement.
+    /// Timeouts, unavailable tools and an oracle terminated by signal are
+    /// reported separately rather than being mistaken for semantic
+    /// agreement. An implementation terminated by signal is a divergence.
     Incomplete,
 }
 
@@ -72,17 +73,18 @@ pub fn classify(
     runtime_rust: &Outcome,
     compare_error_text: bool,
 ) -> Classification {
-    if !matches!(oracle, Outcome::Ran { .. })
-        || !matches!(tclvm, Outcome::Ran { .. })
-        || !matches!(runtime_rust, Outcome::Ran { .. })
-    {
+    let completed =
+        |outcome: &Outcome| matches!(outcome, Outcome::Ran { .. } | Outcome::Signalled { .. });
+    if !matches!(oracle, Outcome::Ran { .. }) || !completed(tclvm) || !completed(runtime_rust) {
         return Classification::Incomplete;
     }
 
     let same_vm = compare_outcomes(oracle, tclvm, compare_error_text) == Verdict::Match;
     let same_runtime = compare_outcomes(oracle, runtime_rust, compare_error_text) == Verdict::Match;
-    let implementations_match =
-        compare_outcomes(tclvm, runtime_rust, compare_error_text) == Verdict::Match;
+    let implementations_match = match (tclvm, runtime_rust) {
+        (Outcome::Signalled { .. }, Outcome::Signalled { .. }) => true,
+        _ => compare_outcomes(tclvm, runtime_rust, compare_error_text) == Verdict::Match,
+    };
 
     match (same_vm, same_runtime, implementations_match) {
         (true, true, _) => Classification::AllAgree,
@@ -143,6 +145,31 @@ mod tests {
                 false,
             ),
             Classification::Incomplete
+        );
+    }
+
+    #[test]
+    fn signal_terminated_oracle_is_incomplete_and_implementation_diverges() {
+        let killed = Outcome::Signalled {
+            signal: 11,
+            stdout: String::new(),
+            stderr: String::new(),
+        };
+        assert_eq!(
+            classify(&killed, &ran("ok"), &ran("ok"), false),
+            Classification::Incomplete
+        );
+        assert_eq!(
+            classify(&ran("ok"), &killed, &ran("ok"), false),
+            Classification::TclVmDiverges
+        );
+        assert_eq!(
+            classify(&ran("ok"), &ran("ok"), &killed, false),
+            Classification::RuntimeRustDiverges
+        );
+        assert_eq!(
+            classify(&ran("ok"), &killed, &killed, false),
+            Classification::SharedDivergence
         );
     }
 }
