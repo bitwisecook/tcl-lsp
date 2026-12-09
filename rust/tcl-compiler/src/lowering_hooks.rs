@@ -225,6 +225,14 @@ pub fn dispatch_lowering_hook(
         LoweringHookId::Return => {
             crate::lowering::hooks::control::try_lower_return(cmd, aliases, registry, context)
         }
+        // The one-word getter reads its variable. The generic lowering carries
+        // the registry's `VarRead` role onto the call, so the store feeding it
+        // stays live (#2264).
+        LoweringHookId::Set
+            if cmd.args.len() == 1 && !has_expansion(cmd) && cmd.arg_is_static_literal(0) =>
+        {
+            None
+        }
         LoweringHookId::Set => Some(lower_set(cmd, aliases, registry, context)),
         LoweringHookId::Incr => Some(crate::lowering::hooks::incr::try_lower_incr(
             cmd,

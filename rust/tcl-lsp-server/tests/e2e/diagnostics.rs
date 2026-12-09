@@ -6521,3 +6521,17 @@ ltm virtual /Common/v {
     assert_eq!(diag_range(&found[0]), ((2, column), (2, column + 7)));
     assert_eq!(found[0]["severity"], 4);
 }
+
+/// The store a procedure's one-word `set y` reads is used (#2264).
+#[test]
+fn a_one_word_set_uses_the_store_it_reads() {
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("tcl");
+    lsp.open_ready(&uri, "proc p {} { set y 5; set y }\nputs [p]\n");
+    let diags =
+        lsp.await_diagnostics_settled(&uri, Duration::from_secs(20), |d| !has_code(d, "W211"));
+    assert!(!has_code(&diags, "W211"), "{diags:?}");
+    let unused_uri = unique_uri("tcl");
+    let unused = lsp.open_ready(&unused_uri, "proc q {} { set unused 5; return ok }\n");
+    assert!(has_code(&unused, "W211"), "{unused:?}");
+}

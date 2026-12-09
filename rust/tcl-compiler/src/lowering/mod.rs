@@ -8084,6 +8084,19 @@ mod tests {
     }
 
     #[test]
+    fn one_word_set_carries_the_registry_read() {
+        for (source, read) in [("set y", "y"), ("::set y", "y"), ("set {$x}", "$x")] {
+            let module = lower_to_ir(source, &reg());
+            let statement = &module.top_level.statements[0];
+            assert!(
+                matches!(statement, Statement::Call { reads, defs, .. }
+                    if reads == &[read] && defs.is_empty()),
+                "{source}: {statement:?}"
+            );
+        }
+    }
+
+    #[test]
     fn registry_dispatch_unknown_command_falls_through_to_default() {
         // `lower_command` has no per-
         // name fallback — commands that aren't in the registry
