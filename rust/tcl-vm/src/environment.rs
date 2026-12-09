@@ -201,12 +201,11 @@ pub(crate) fn release_subcommands(
     // of the whole engine table answering (an iRules pin's `info`, `binary`
     // or `package` must not gain Tcl 9's subcommands).
     let gated = gate_profile(surface, release);
-    let (profile, spec) = match store_for_profile(gated).get(command) {
-        Some(spec) => (gated, Some(spec)),
-        None => {
-            let plain = profile_for_dialect(release.dialect_profile_name());
-            (plain, store_for_profile(plain).get(command))
-        }
+    let (profile, spec) = if let Some(spec) = store_for_profile(gated).get(command) {
+        (gated, Some(spec))
+    } else {
+        let plain = profile_for_dialect(release.dialect_profile_name());
+        (plain, store_for_profile(plain).get(command))
     };
     let point = surface_point(profile);
     let filtered: Vec<&'static str> = match spec {
