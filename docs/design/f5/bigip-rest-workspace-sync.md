@@ -319,8 +319,10 @@ Treat runtime log permissions independently from write permissions.
   collection, profiler and live edit operations. Compare identity,
   source digests, error classes and snapshot IDs.
 
-The roles run measured a direct virtual attachment PATCH. It did not
-exercise a rule-source PATCH or the transaction operations used by
-`ensure_*`. The minimum role for **Save to BIG-IP** is unknown.
-The 1,942-route discovery TSV has not been added to the repository.
-[Role transcript](bigip-21-rest-api-roles.md)
+The roles run measured a direct virtual attachment PATCH. The follow-up
+fencing run measured begin, enqueue, commit and discard with the protected
+rule-source PATCH. IRule Manager was the lowest tested role that committed
+the fenced rule-source operation on the standalone lab build. Direct
+rule-source PATCH and additional combinations of objects remain separate
+qualification cases. The 1,942-route discovery TSV is still pending.
+[Roles transcript](bigip-21-rest-api-roles.md) · [Fencing transcript](bigip-21-transaction-fencing.md)
