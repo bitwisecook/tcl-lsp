@@ -1,0 +1,56 @@
+     Running unittests src/lib.rs (target/debug/build/tcl-spectcl/1f4fd2675639c3b9/out/tcl_spectcl-1f4fd2675639c3b9)
+test cache::tests::evaluated_rows_replay_templated_packs_and_respect_trust ... FAILED
+test result: FAILED. 251 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.39s
+     Running tests/ambient_environment_floor.rs (target/debug/build/tcl-spectcl/a8c9010f950fcc47/out/ambient_environment_floor-a8c9010f950fcc47)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.35s
+     Running tests/codegen_stamps.rs (target/debug/build/tcl-spectcl/2f2614da9d99d861/out/codegen_stamps-2f2614da9d99d861)
+test result: ok. 29 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 207.14s
+     Running tests/disabled_command_wording.rs (target/debug/build/tcl-spectcl/346ccf399293bd27/out/disabled_command_wording-346ccf399293bd27)
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s
+     Running tests/eda_environment_packs.rs (target/debug/build/tcl-spectcl/bdabc1e62c361894/out/eda_environment_packs-bdabc1e62c361894)
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.47s
+     Running tests/eda_loadables.rs (target/debug/build/tcl-spectcl/91180a04d35f3a62/out/eda_loadables-91180a04d35f3a62)
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.39s
+     Running tests/environment_registration.rs (target/debug/build/tcl-spectcl/5f12bac649737f5b/out/environment_registration-5f12bac649737f5b)
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+     Running tests/eval_loader.rs (target/debug/build/tcl-spectcl/822c94cf69ce7585/out/eval_loader-822c94cf69ce7585)
+test result: ok. 27 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.29s
+     Running tests/export.rs (target/debug/build/tcl-spectcl/c82d480e9d760e71/out/export-c82d480e9d760e71)
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.79s
+     Running tests/golden_packs.rs (target/debug/build/tcl-spectcl/91bf8d6e93603ffc/out/golden_packs-91bf8d6e93603ffc)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.39s
+     Running tests/i6_security_floor.rs (target/debug/build/tcl-spectcl/bd4ff5ac3122ae75/out/i6_security_floor-bd4ff5ac3122ae75)
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s
+     Running tests/jim_document.rs (target/debug/build/tcl-spectcl/5f2448fa6364151e/out/jim_document-5f2448fa6364151e)
+test result: ok. 26 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.61s
+     Running tests/jim_generation_zero.rs (target/debug/build/tcl-spectcl/4c75e4e375775bf7/out/jim_generation_zero-4c75e4e375775bf7)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.11s
+     Running tests/jim_own_surface.rs (target/debug/build/tcl-spectcl/9641df9f769af02b/out/jim_own_surface-9641df9f769af02b)
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.41s
+     Running tests/jim_seed_after_publish.rs (target/debug/build/tcl-spectcl/17c6d554f6bb5b6d/out/jim_seed_after_publish-17c6d554f6bb5b6d)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+     Running tests/jim_surface_roster.rs (target/debug/build/tcl-spectcl/8888f66a39ba6cec/out/jim_surface_roster-8888f66a39ba6cec)
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+     Running tests/pack_formatting.rs (target/debug/build/tcl-spectcl/3505358d2627f505/out/pack_formatting-3505358d2627f505)
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.21s
+     Running tests/pack_is_real_tcl.rs (target/debug/build/tcl-spectcl/7c5577437d44f7f1/out/pack_is_real_tcl-7c5577437d44f7f1)
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+     Running tests/pack_source_e2e.rs (target/debug/build/tcl-spectcl/e24f29ff60f2663c/out/pack_source_e2e-e24f29ff60f2663c)
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.38s
+     Running tests/pack_torture.rs (target/debug/build/tcl-spectcl/ca58c832ce13034c/out/pack_torture-ca58c832ce13034c)
+test result: ok. 39 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.94s
+     Running tests/package_specs.rs (target/debug/build/tcl-spectcl/40f3bf3c75ea0a7a/out/package_specs-40f3bf3c75ea0a7a)
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+     Running tests/roster_reload_static_view.rs (target/debug/build/tcl-spectcl/b882a78d501bcc16/out/roster_reload_static_view-b882a78d501bcc16)
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.25s
+     Running tests/spec_corpus.rs (target/debug/build/tcl-spectcl/f9098a42e22fa247/out/spec_corpus-f9098a42e22fa247)
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.80s
+     Running tests/spectcl_dialect_analysis.rs (target/debug/build/tcl-spectcl/6942c4ffc8682cf2/out/spectcl_dialect_analysis-6942c4ffc8682cf2)
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+     Running tests/surface_roster_trust.rs (target/debug/build/tcl-spectcl/65465d0715178187/out/surface_roster_trust-65465d0715178187)
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+     Running tests/workspace_packs.rs (target/debug/build/tcl-spectcl/80e741f6700497a5/out/workspace_packs-80e741f6700497a5)
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.28s
+     Running tests/workspace_trust.rs (target/debug/build/tcl-spectcl/2b51188cc22b07bc/out/workspace_trust-2b51188cc22b07bc)
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.05s
+exit 101
