@@ -70,7 +70,7 @@ use crate::ir::Statement;
 use crate::sccp::{SccpResult, cfg_order};
 use crate::side_effects::classify_side_effects;
 
-use super::helpers::spans::full_rewrite_span;
+use super::helpers::spans::{full_rewrite_span, line_delete_span};
 use super::{Optimisation, PassContext};
 
 /// True when `text` (a Tcl word body) contains a command substitution
@@ -1396,7 +1396,7 @@ fn emit_dse_entries(
         ctx.report(Optimisation::new(
             e.code,
             e.msg,
-            full_rewrite_span(ctx.source, e.span),
+            line_delete_span(ctx.source, full_rewrite_span(ctx.source, e.span)),
             "",
         ));
         removed.insert(e.key);

@@ -78,7 +78,6 @@ proc init_vars {} {
 # --- Dead code elimination (O107, O108, O109, O112, O126) ---
 
 # O109: dead store
-
 set stale 2
 puts 2
 
@@ -90,7 +89,6 @@ set unused_var [clock seconds]
 puts always
 
 # O108: aggressive DCE
-
 
 set rolling 5
 puts 5
