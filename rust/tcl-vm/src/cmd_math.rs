@@ -116,6 +116,9 @@ fn num_err(message: String) -> Completion<Value> {
 
 /// Classify a typed value using Tcl's numeric tower, including NaN.
 fn read_number(v: &Value) -> Option<NumValue<BigInt>> {
+    if let Some(f) = v.double_rep() {
+        return Some(NumValue::Float(f));
+    }
     if let Ok(i) = v.as_int() {
         return Some(NumValue::Int(i));
     }
@@ -239,13 +242,13 @@ fn m_mathfunc(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
 /// 64-bit integer, a computed double, or text `strtod` reads in range, else
 /// `None`.
 fn classic_argument(v: &Value) -> Option<NumValue<BigInt>> {
-    if let Ok(i) = v.as_int() {
-        return Some(NumValue::Int(i));
-    }
-    // A computed double is used as it is; only text goes through `strtod`'s
-    // range check.
+    // A computed double is used as it is, unprinted; only text goes through
+    // `strtod`'s range check.
     if let Some(d) = v.double_rep() {
         return Some(NumValue::Float(d));
+    }
+    if let Ok(i) = v.as_int() {
+        return Some(NumValue::Int(i));
     }
     let s = v.to_str();
     match number::parse_whole(&s) {

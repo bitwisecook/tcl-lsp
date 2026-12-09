@@ -1464,6 +1464,44 @@ mod tests {
         assert!(current.fatal_tail.is_none());
     }
 
+    /// Two identical substitutions in one statement each carry the line they
+    /// are written on, not that of the first copy.
+    #[test]
+    fn identical_substitutions_keep_their_own_lines() {
+        let lines = |source: &str, op: tcl_bytecode::Op| -> Vec<u32> {
+            let module = BytecodeCompileService::default().compile(source).unwrap();
+            module.procedures["::s"]
+                .instructions
+                .iter()
+                .filter(|instruction| instruction.op == op && instruction.substitution_line != 0)
+                .map(|instruction| instruction.substitution_line)
+                .collect()
+        };
+        let pushed = lines(
+            "proc s {} {\n  list [set z 1\np] [set z 1\np]\n}",
+            tcl_bytecode::Op::PUSH1,
+        );
+        assert_eq!(pushed, [2, 3]);
+        let evaluated = lines(
+            "proc s {} {\n  set y [list [set z 1\np] [set z 1\np]]\n}",
+            tcl_bytecode::Op::EVAL_STK,
+        );
+        assert_eq!(evaluated, [2, 3]);
+
+        let module = BytecodeCompileService::default()
+            .compile("proc s {} {\n  set y [list [p {\n}] [p {\n}]]\n}")
+            .unwrap();
+        let mut stamped: Vec<u32> = module.procedures["::s"]
+            .instructions
+            .iter()
+            .filter_map(|instruction| instruction.error_info_command.as_ref())
+            .filter(|command| command.text == "p {\n}")
+            .map(|command| command.line)
+            .collect();
+        stamped.dedup();
+        assert_eq!(stamped, [2, 3]);
+    }
+
     #[test]
     fn catch_keeps_its_binding_and_exact_replay_boundary_after_cfg_lowering() {
         let source = "proc p {} {mutate; catch {error x} msg; return $msg}";

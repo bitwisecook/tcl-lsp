@@ -81,7 +81,11 @@ impl Asm {
     /// does (`resolve_layout`) so the executor's offset→index map is valid.
     fn build(mut self) -> FunctionAsm {
         let labels = HashMap::new();
-        let resolved = layout::resolve_layout(&mut self.instrs, &labels);
+        let resolved = layout::resolve_layout(
+            &mut self.instrs,
+            &labels,
+            tcl_bytecode::OperandEncoding::Narrow,
+        );
         FunctionAsm {
             name: "test".into(),
             literals: self.lits,
@@ -96,6 +100,7 @@ impl Asm {
             command_bindings: Vec::new(),
             procedure_bindings: Vec::new(),
             site_claims: Vec::new(),
+            encoding: tcl_bytecode::OperandEncoding::Narrow,
         }
     }
 }

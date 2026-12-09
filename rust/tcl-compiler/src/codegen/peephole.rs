@@ -50,6 +50,15 @@ impl CodegenCtx<'_> {
         if n >= 3 && self.instructions[n - 3].op == Op::REVERSE {
             return;
         }
+        // Nor after `reverse; store <resultVar>` — the same epilogue pop with
+        // the result variable stored, left by a `catch … var` that ends an
+        // `if` arm (the arm already took back the statement pop).
+        if n >= 4
+            && self.instructions[n - 4].op == Op::REVERSE
+            && self.instructions[n - 3].op != Op::POP
+        {
+            return;
+        }
 
         let done_old_idx = n - 1;
         let pop_idx = n - 2;
@@ -65,10 +74,27 @@ impl CodegenCtx<'_> {
         }
     }
 
-    /// Replace `push1 N; pop` with `nop; nop; nop`.
+    /// Drop a trailing `pop` so the value it discarded stays on the stack.
+    /// Labels placed after it (at the end of the stream) move back with it.
+    pub fn take_back_trailing_pop(&mut self) {
+        if self.instructions.last().is_none_or(|i| i.op != Op::POP) {
+            return;
+        }
+        let old_end = self.instructions.len();
+        self.instructions.pop();
+        let new_end = self.instructions.len();
+        for pos in self.label_positions.values_mut() {
+            if *pos == old_end {
+                *pos = new_end;
+            }
+        }
+    }
+
+    /// Replace `push1 N; pop` with a `nop` per byte they took (3, or 6
+    /// under Tcl 9.1's 5-byte `push`).
     ///
     /// tclsh constant-folds `expr` commands that aren't the script's
-    /// last statement into 3 nops.  Skip pairs inside a `startCommand`
+    /// last statement into those nops.  Skip pairs inside a `startCommand`
     /// wrapper — tclsh keeps those so the epoch check spans a real
     /// instruction sequence.
     pub fn fold_const_push_pop_nops(&mut self) {
@@ -93,17 +119,18 @@ impl CodegenCtx<'_> {
                 && !self.instructions[i].no_fold
                 && !after_start_cmd
             {
-                self.instructions[i] = Instruction::new(Op::NOP, vec![]);
-                self.instructions[i + 1] = Instruction::new(Op::NOP, vec![]);
-                self.instructions
-                    .insert(i + 2, Instruction::new(Op::NOP, vec![]));
+                let blanked = self.blanked_push_pop_len();
+                self.instructions.splice(
+                    i..i + 2,
+                    std::iter::repeat_with(|| Instruction::new(Op::NOP, vec![])).take(blanked),
+                );
                 // Shift labels past the insertion point.
                 for pos in self.label_positions.values_mut() {
                     if *pos > i + 1 {
-                        *pos += 1;
+                        *pos += blanked - 2;
                     }
                 }
-                i += 3;
+                i += blanked;
             } else {
                 i += 1;
             }

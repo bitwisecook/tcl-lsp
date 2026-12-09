@@ -34,7 +34,7 @@ use tcl_cmd_core::namespace::TclStringHashOrder;
 use tcl_core_types::RecursionLimit;
 use tcl_runtime_api::CommandEvaluation;
 use tcl_syntax::list;
-use tcl_syntax::number::{self, Number};
+use tcl_syntax::number::{self, DoubleReadBack, Number};
 use tcl_syntax::text::TclText;
 use tcl_syntax::value::canonical_dict_slots;
 
@@ -539,15 +539,34 @@ impl Value {
 
     /// The string as C's character-indexed reads take it (`Tcl_GetCharLength`,
     /// `Tcl_GetUnicodeFromObj`), which convert the value to a string: a
-    /// canonical list is no longer one, so a later evaluation compiles it.
+    /// canonical list is no longer one, so a later evaluation compiles it, and
+    /// a double reads as its printed digits from then on.
     pub(crate) fn to_char_str(&self) -> Rc<str> {
         self.to_char_text().to_unicode()
     }
 
     pub(crate) fn to_char_text(&self) -> TclText {
         self.forget_canonical_list();
-        self.0.string_typed.set(true);
-        self.to_text()
+        let text = self.to_text();
+        if !self.0.string_typed.replace(true) {
+            self.forget_double_digits(&text);
+        }
+        text
+    }
+
+    /// Keep what the digits a double printed to read back as
+    /// ([`number::double_read_back`]), as C's next numeric read parses them
+    /// once a character read has converted it to a string.
+    fn forget_double_digits(&self, printed: &TclText) {
+        let Some(f) = self.double_rep() else {
+            return;
+        };
+        let intrep = match number::double_read_back(f, printed.as_bytes()) {
+            Some(DoubleReadBack::Double(read)) => IntRep::Double(read),
+            Some(DoubleReadBack::Text) => IntRep::Str,
+            None => return,
+        };
+        *self.0.intrep.borrow_mut() = intrep;
     }
 
     /// The string of a value read as a regular expression, which C converts

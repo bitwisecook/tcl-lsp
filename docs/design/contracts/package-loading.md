@@ -457,6 +457,10 @@ spelled `exactly` in messages (`TclVersion::has_package_requirement_ranges`).
   `tcl-vm/tests/package_diagnostics_e2e.rs` and `runtime/rust/src/cmd_package.rs`
   — `package forget` and the per-release option table, checked against
   pinned-tclsh output in `runtime/rust/tests/fixtures/c101_package_forget/`.
+- `package_files_matches_pinned_tcl_releases` in the same two files — `package
+  files` (9.0+): the registering `info script` and each file `source` reads
+  while a selected loader runs, recorded at that boundary rather than by
+  scanning, against `runtime/rust/tests/fixtures/c102_package_files/expected/`.
 - `tcl-vm/tests/package_coro_e2e.rs` — coroutine suspension through package
   loading; `tcl-vm/tests/tcltest_load.rs` runs upstream package-3.54.
 

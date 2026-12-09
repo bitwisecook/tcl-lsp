@@ -3987,6 +3987,42 @@ impl CommandRegistry {
             .unwrap_or(&[])
     }
 
+    /// Whether the script at 0-based argument `index` may begin with `+` to
+    /// append to the script already stored there
+    /// ([`CommandSpec::plus_append_args`]), as Tk's `bind tag sequence
+    /// +script` does. A command or subcommand that does not declare the
+    /// position treats a leading `+` as ordinary script text.
+    #[must_use]
+    pub fn plus_appends_script(
+        &self,
+        name: &str,
+        args: &[&str],
+        index: usize,
+        dialect: Option<SurfaceQuery<'_>>,
+    ) -> bool {
+        let Some(resolved) = self.resolve_invocation(name, args, dialect) else {
+            return false;
+        };
+        let Some(spec) = (if dialect.is_none() {
+            self.get(resolved.canonical_command)
+        } else {
+            self.get_for_surface(resolved.canonical_command, dialect)
+        }) else {
+            return false;
+        };
+        let (table, offset) = match resolved
+            .subcommand
+            .resolved()
+            .and_then(|subcommand| spec.subcommand(subcommand.canonical_name))
+        {
+            Some(sub) => (sub.plus_append_args, 1usize),
+            None => (spec.plus_append_args, 0usize),
+        };
+        index
+            .checked_sub(offset)
+            .is_some_and(|relative| table.iter().any(|&at| usize::from(at) == relative))
+    }
+
     /// User-controlled values that a resolved instance method substitutes
     /// into argument `index` before evaluating its deferred callback.
     ///
@@ -10624,6 +10660,25 @@ mod tests {
                 .is_empty(),
             "the tag+sequence query form has no script",
         );
+    }
+
+    #[test]
+    fn plus_appends_only_where_tk_appends_a_binding() {
+        // Tk 8.6.18 / 9.0.5: `bind`, `canvas bind` and `text tag bind` append
+        // a `+script`; `ttk::treeview tag bind` stores the `+` and replaces.
+        let reg = CommandRegistry::build_default();
+        assert!(reg.plus_appends_script("bind", &[".b", "<Enter>", "+x"], 2, None));
+        assert!(reg.plus_appends_script("canvas", &["bind", "t", "<B>", "+x"], 3, None));
+        assert!(reg.plus_appends_script("text", &["tag", "bind", "t", "<B>", "+x"], 4, None));
+        assert!(!reg.plus_appends_script(
+            "ttk::treeview",
+            &["tag", "bind", "t", "<B>", "+x"],
+            4,
+            None
+        ));
+        assert!(!reg.plus_appends_script("bind", &[".b", "<Enter>", "+x"], 1, None));
+        assert!(!reg.plus_appends_script("eval", &["+x"], 0, None));
+        assert!(!reg.plus_appends_script("uplevel", &["1", "+x"], 1, None));
     }
 
     #[test]

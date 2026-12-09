@@ -24,6 +24,7 @@
 
 use tcl_bytecode::EnteredCommandSite;
 use tcl_cmd_core::index::IndexCompiler;
+use tcl_lexer::Span;
 use tcl_registry::hooks::InlineCodegenHookId;
 
 use crate::ir::CommandTokens;
@@ -59,6 +60,28 @@ impl CodegenCtx<'_> {
             .map_or(tcl_dialect::TclVersion::V9_0, |profile| {
                 profile.vm_runtime_version
             })
+    }
+
+    /// The operand widths the release compiles to.
+    pub(super) fn operand_encoding(&self) -> tcl_bytecode::OperandEncoding {
+        tcl_bytecode::OperandEncoding::for_release(self.vm_release())
+    }
+
+    /// How many `nop`s C's optimiser leaves where it blanks a discarded
+    /// `push ""; pop`: one per byte, so 3 for a 2-byte `push1` and 6 for
+    /// Tcl 9.1's 5-byte `push`.
+    pub(super) fn blanked_push_pop_len(&self) -> usize {
+        let encoding = self.operand_encoding();
+        usize::from(Op::PUSH1.encoded_size(encoding) + Op::POP.encoded_size(encoding))
+    }
+
+    /// Emit the `nop`s of a blanked `push ""; pop`, interning the `""` its
+    /// push held as C's literal table keeps it.
+    pub(super) fn emit_blanked_push_pop(&mut self) {
+        self.literals.intern("");
+        for _ in 0..self.blanked_push_pop_len() {
+            self.emit(Op::NOP, vec![]);
+        }
     }
 
     /// The index words of a command `compiler` compiles, each respelt where
@@ -324,6 +347,17 @@ pub fn is_pure_cmd_subst(value: &str) -> bool {
         i += 1;
     }
     false
+}
+
+/// Each of `parts`' source sites, where `tokens` spells those words.
+fn word_sites(tokens: Option<&CommandTokens>, parts: &[(String, bool)]) -> Vec<Option<Span>> {
+    tokens
+        .filter(|tokens| tokens.spells(parts.iter().map(|(word, _)| word.as_str())))
+        .map_or_default(|tokens| {
+            (0..parts.len())
+                .map(|index| tokens.substitution_site(index))
+                .collect()
+        })
 }
 
 /// Return `true` if `text` contains `;` or newline outside quotes/braces.
@@ -790,6 +824,12 @@ impl CodegenCtx<'_> {
     /// nested substitutions, braced args with `$`/`[`, interpolated
     /// strings, backslash escapes, and plain literals.
     pub fn emit_cmd_subst_arg(&mut self, arg: &str, braced: bool) {
+        self.emit_cmd_subst_arg_at(arg, braced, None);
+    }
+
+    /// [`Self::emit_cmd_subst_arg`] of a word written at `site`, so a
+    /// substitution it is reports its own line.
+    pub(crate) fn emit_cmd_subst_arg_at(&mut self, arg: &str, braced: bool, site: Option<Span>) {
         // `parse_cmd_parts` has already removed a braced word's grouping
         // braces, leaving its exact value here. Keep that value on the
         // compiler-owned verbatim literal path: an ordinary PUSH asks the VM
@@ -876,10 +916,10 @@ impl CodegenCtx<'_> {
                     "",
                 );
                 self.cmd_index += 1;
-                self.emit_inline_cmd_subst(arg);
+                self.emit_inline_cmd_subst_at(arg, site);
                 self.place_label(&sc_end);
             } else {
-                self.emit_inline_cmd_subst(arg);
+                self.emit_inline_cmd_subst_at(arg, site);
             }
         } else if arg.contains('$') || arg.contains('[') {
             // Interpolated string — delegate to emit_value with interpolation
@@ -1667,7 +1707,12 @@ impl CodegenCtx<'_> {
     /// `control_flow` emits inline) — falls back to the generic
     /// invoke.
     pub fn emit_inline_cmd_subst(&mut self, text: &str) {
-        self.emit_inline_cmd_subst_with_tokens(text, None);
+        self.emit_inline_cmd_subst_with_tokens(text, None, None);
+    }
+
+    /// [`Self::emit_inline_cmd_subst`] of a substitution written at `site`.
+    pub(crate) fn emit_inline_cmd_subst_at(&mut self, text: &str, site: Option<Span>) {
+        self.emit_inline_cmd_subst_with_tokens(text, None, site);
     }
 
     /// Emit one command substitution using an aligned canonical word snapshot
@@ -1680,13 +1725,14 @@ impl CodegenCtx<'_> {
         &mut self,
         text: &str,
         tokens: Option<&CommandTokens>,
+        site: Option<Span>,
     ) {
         let start = self.instructions.len();
-        self.emit_inline_cmd_subst_with_tokens_unstamped(text, tokens);
+        self.emit_inline_cmd_subst_with_tokens_unstamped(text, tokens, site);
         if has_command_separator(text) {
             self.stamp_substitution_script(start);
         } else {
-            self.stamp_substitution_error_info(start, text, tokens);
+            self.stamp_substitution_error_info(start, text, tokens, site);
         }
     }
 
@@ -1730,29 +1776,41 @@ impl CodegenCtx<'_> {
         }
     }
 
+    /// A substitution of several commands, evaluated as a script of its own
+    /// whose lines count from where its `[` is.
+    fn emit_cmd_subst_script(&mut self, text: &str, site: Option<Span>) {
+        let inner = if text.starts_with('[') && text.ends_with(']') {
+            &text[1..text.len() - 1]
+        } else {
+            text
+        };
+        self.push_lit(&format!("{{{inner}}}"));
+        let eval = self.emit(Op::EVAL_STK, vec![]);
+        self.instructions[eval].substitution_line = site.map_or_else(
+            || self.statement_line_of(text).unwrap_or(0),
+            |site| self.source_line(site),
+        );
+    }
+
     fn emit_inline_cmd_subst_with_tokens_unstamped(
         &mut self,
         text: &str,
         tokens: Option<&CommandTokens>,
+        site: Option<Span>,
     ) {
         // Multi-command scripts (a `;`/newline separator outside quotes/braces)
         // fall back to runtime eval — checked *before* the `{*}` form below so a
         // body that has both (`[set y 1; list {*}$a]`) runs as two commands
         // rather than being mis-parsed as one expanded command.
         if has_command_separator(text) {
-            let inner = if text.starts_with('[') && text.ends_with(']') {
-                &text[1..text.len() - 1]
-            } else {
-                text
-            };
-            self.push_lit(&format!("{{{inner}}}"));
-            self.emit(Op::EVAL_STK, vec![]);
+            self.emit_cmd_subst_script(text, site);
             return;
         }
         let Some((mut parts, expanded)) = self.cmd_subst_parts(text) else {
             return;
         };
         let tokens = if expanded { None } else { tokens };
+        let sites = word_sites(tokens, &parts);
         if parts.is_empty() {
             self.push_lit("");
             return;
@@ -1818,8 +1876,9 @@ impl CodegenCtx<'_> {
             }
             Some((InlineCodegenHookId::List, _)) if !args.is_empty() && !text.contains("{*}") => {
                 self.used_inline_cmd_subst = true;
-                for (a, b) in args {
-                    self.emit_cmd_subst_arg(a, *b);
+                for (index, (a, b)) in args.iter().enumerate() {
+                    let site = sites.get(index + 1).copied().flatten();
+                    self.emit_cmd_subst_arg_at(a, *b, site);
                 }
                 self.emit(Op::LIST, vec![Operand::Imm(bytecode_imm(args.len()))]);
             }

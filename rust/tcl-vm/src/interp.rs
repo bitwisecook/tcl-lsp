@@ -904,8 +904,8 @@ pub(crate) struct PendingControl {
 struct PackageState {
     /// Provided packages → version (`package provide`/`require`).
     packages: HashMap<String, String>,
-    /// Package name → version → loader script (`package ifneeded`).
-    package_ifneeded: HashMap<String, HashMap<String, String>>,
+    /// Package name → version → loader (`package ifneeded`).
+    package_ifneeded: HashMap<String, HashMap<String, PackageLoader>>,
     /// Selected package loaders currently being evaluated. Tcl uses the
     /// selected loader's required name/version as a circular-dependency guard;
     /// the stack matters because loaders may require other packages. A loader
@@ -914,10 +914,24 @@ struct PackageState {
     package_loading: Vec<(PackageLoadToken, String, String)>,
     /// The token the next selected loader receives.
     next_loading_token: u64,
+    /// Packages whose selected loaders are running, innermost last: the
+    /// package a file read by `source` is recorded for. Unlike
+    /// `package_loading`, `package forget` leaves an entry in place, so a
+    /// loader that forgets itself still records the files it sources later.
+    package_file_owners: Vec<(PackageLoadToken, String)>,
+    /// Files recorded for each package while its loader ran (`package files`).
+    package_files: HashMap<String, Vec<String>>,
     /// Libraries loaded into this interpreter, `(file name, prefix)` in the
     /// order they were loaded (`info loaded`). The file name is empty for one
     /// linked into the program.
     loaded_libraries: Vec<(String, String)>,
+}
+
+/// A `package ifneeded` script and the script file that registered it, which
+/// `package files` reports first when the loader is selected.
+struct PackageLoader {
+    script: String,
+    index: Option<String>,
 }
 
 /// Identifies one selected loader's circular-dependency marker, so its
@@ -4949,17 +4963,11 @@ impl Vm {
         }
     }
 
-    /// Sorted names of this interp's direct children (`interp children`).
-    pub(crate) fn child_names(&self) -> Vec<String> {
-        let mut names: Vec<String> = self.children.keys().cloned().collect();
-        names.sort();
-        names
-    }
-
-    /// `interp children path` — the direct child names of the named child interp
-    /// (one level down), or `None` when that child does not exist.
-    pub(crate) fn child_child_names(&self, name: &str) -> Option<Vec<String>> {
-        let id = self.child_id(name)?;
+    /// `interp children ?path?` — the sorted direct child names of the
+    /// interpreter at `path` (the current one when empty), or `None` when the
+    /// path names no interpreter.
+    pub(crate) fn child_names(&self, path: &str) -> Option<Vec<String>> {
+        let id = self.resolve_interp_path(path).ok()?;
         let mut names: Vec<String> = self.st_of(id)?.children.keys().cloned().collect();
         names.sort();
         Some(names)
@@ -4970,44 +4978,47 @@ impl Vm {
         self.state.is_safe
     }
 
-    /// Whether the named child is safe (`$child issafe` / `interp issafe path`).
-    pub(crate) fn child_is_safe(&self, name: &str) -> Option<bool> {
-        let id = self.child_id(name)?;
+    /// Whether the interpreter at `path` is safe (`interp issafe path`).
+    pub(crate) fn child_is_safe(&self, path: &str) -> Option<bool> {
+        let id = self.resolve_interp_path(path).ok()?;
         self.st_of(id).map(|st| st.is_safe)
     }
 
-    /// Get/set a child's recursion limit; `None` if the child does not exist.
+    /// Get/set the recursion limit of the interpreter at `path`; `None` if
+    /// the path names no interpreter.
     pub(crate) fn child_recursion_limit_apply(
         &mut self,
-        name: &str,
+        path: &str,
         newlimit: Option<&Value>,
     ) -> Option<Result<i64, TclError>> {
-        let id = self.child_id(name)?;
+        let id = self.resolve_interp_path(path).ok()?;
         Some(self.in_interp(id, |vm| vm.recursion_limit_apply(newlimit)))
     }
 
-    /// Sorted hidden-command names of a child (`interp hidden path`).
-    pub(crate) fn child_hidden_names(&self, name: &str) -> Option<Vec<String>> {
-        let id = self.child_id(name)?;
+    /// Sorted hidden-command names of the interpreter at `path`
+    /// (`interp hidden path`).
+    pub(crate) fn child_hidden_names(&self, path: &str) -> Option<Vec<String>> {
+        let id = self.resolve_interp_path(path).ok()?;
         let mut names: Vec<String> = self.st_of(id)?.hidden_commands.keys().cloned().collect();
         names.sort();
         Some(names)
     }
 
     /// `interp invokehidden path cmd ?arg ...?` — invoke a hidden command inside
-    /// the child. The command is temporarily restored to the child's visible
-    /// table for the call (then the previous binding is put back), so it runs in
-    /// the child without permanently un-hiding it. `None` if the child is gone.
+    /// the interpreter at `path`. The command is temporarily restored to its
+    /// visible table for the call (then the previous binding is put back), so
+    /// it runs there without permanently un-hiding it. `None` if the path names
+    /// no interpreter.
     pub(crate) fn invoke_hidden_in_child(
         &mut self,
-        name: &str,
+        path: &str,
         cmd: &str,
         args: &[Value],
     ) -> Option<Completion<Value>> {
-        if name.is_empty() {
+        if path.is_empty() {
             return Some(self.invoke_own_hidden(cmd, args));
         }
-        let id = self.child_id(name).filter(|&id| self.interp_alive(id))?;
+        let id = self.resolve_interp_path(path).ok()?;
         Some(self.in_interp(id, |vm| vm.invoke_own_hidden(cmd, args)))
     }
 
@@ -5035,28 +5046,21 @@ impl Vm {
         self.invoked_sidecar.take()
     }
 
-    /// `interp marktrusted path` — clear a child's safe flag (exposing every
-    /// hidden command). A no-op if the child does not exist.
-    pub(crate) fn child_mark_trusted(&mut self, name: &str) {
-        let Some(id) = self.child_id(name) else {
-            return;
+    /// `interp marktrusted path` — clear the safe flag of the interpreter at
+    /// `path`; hidden commands stay hidden, as in C Tcl. `false` if the path
+    /// names no interpreter.
+    pub(crate) fn child_mark_trusted(&mut self, path: &str) -> bool {
+        let Ok(id) = self.resolve_interp_path(path) else {
+            return false;
         };
         self.mark_interp_trusted(id);
+        true
     }
 
     fn mark_interp_trusted(&mut self, id: InterpId) {
-        let names: Vec<String> = self
-            .st_of(id)
-            .map_or_default(|state| state.hidden_commands.keys().cloned().collect());
         self.in_interp(id, |vm| {
             vm.bump_cmd_epoch();
             vm.invalidate_lookup_guards();
-            for name in names {
-                if !vm.commands.contains_key(&name) {
-                    vm.expose_own_command(&name, &name)
-                        .expect("a non-colliding hidden command exposes");
-                }
-            }
             vm.is_safe = false;
         });
     }
@@ -5490,17 +5494,17 @@ impl Vm {
         names
     }
 
-    /// `interp hide|expose path cmd ?token?` on a child. When hiding, the
-    /// command `cmd` is filed under `token`; when exposing, the hidden `cmd` is
-    /// restored as the command `token`.
+    /// `interp hide|expose path cmd ?token?` on the interpreter at `path`.
+    /// When hiding, the command `cmd` is filed under `token`; when exposing,
+    /// the hidden `cmd` is restored as the command `token`.
     pub(crate) fn child_hide(
         &mut self,
-        name: &str,
+        path: &str,
         cmd: &str,
         token: &str,
         hide: bool,
     ) -> Result<bool, CommandVisibilityError> {
-        let Some(id) = self.child_id(name) else {
+        let Ok(id) = self.resolve_interp_path(path) else {
             return Ok(false);
         };
         // Enter the child so public hide uses the same visibility-aware
@@ -8709,20 +8713,66 @@ impl Vm {
             .collect()
     }
 
+    /// Register a loader, remembering the current `info script` as the file
+    /// that registered it.
     pub(crate) fn set_package_ifneeded(&mut self, name: &str, version: &str, script: &str) {
+        let index = Some(self.current_script())
+            .filter(|path| !path.is_empty())
+            .map(str::to_owned);
         self.package_state
             .package_ifneeded
             .entry(name.to_owned())
             .or_default()
-            .insert(version.to_owned(), script.to_owned());
+            .insert(
+                version.to_owned(),
+                PackageLoader {
+                    script: script.to_owned(),
+                    index,
+                },
+            );
     }
 
     pub(crate) fn package_ifneeded(&self, name: &str, version: &str) -> Option<&str> {
+        self.package_ifneeded_loader(name, version)
+            .map(|loader| loader.script.as_str())
+    }
+
+    /// The selected loader's script and registering file.
+    pub(crate) fn package_ifneeded_with_index(
+        &self,
+        name: &str,
+        version: &str,
+    ) -> Option<(&str, Option<&str>)> {
+        self.package_ifneeded_loader(name, version)
+            .map(|loader| (loader.script.as_str(), loader.index.as_deref()))
+    }
+
+    fn package_ifneeded_loader(&self, name: &str, version: &str) -> Option<&PackageLoader> {
         self.package_state
             .package_ifneeded
             .get(name)
             .and_then(|versions| versions.get(version))
-            .map(String::as_str)
+    }
+
+    /// Record a file read for the innermost running loader's package, as C's
+    /// `TclPkgFileSeen` does. Outside a loader nothing is recorded.
+    pub(crate) fn note_package_file(&mut self, path: &str) {
+        let state = &mut self.package_state;
+        if let Some((_, owner)) = state.package_file_owners.last() {
+            state
+                .package_files
+                .entry(owner.clone())
+                .or_default()
+                .push(path.to_owned());
+        }
+    }
+
+    /// The files recorded for a package (`package files`).
+    pub(crate) fn package_files(&self, name: &str) -> &[String] {
+        self.package_state
+            .package_files
+            .get(name)
+            .map_or(&[], Vec::as_slice)
     }
 
     pub(crate) fn package_ifneeded_versions(&self, name: &str) -> Vec<String> {
@@ -8751,6 +8801,7 @@ impl Vm {
         state
             .package_loading
             .push((token, name.to_owned(), version.to_owned()));
+        state.package_file_owners.push((token, name.to_owned()));
         token
     }
 
@@ -8761,6 +8812,9 @@ impl Vm {
         self.package_state
             .package_loading
             .retain(|(loading, _, _)| *loading != token);
+        self.package_state
+            .package_file_owners
+            .retain(|(owner, _)| *owner != token);
     }
 
     /// Record that the library `prefix` is loaded into this interpreter, from
@@ -8781,6 +8835,7 @@ impl Vm {
     pub(crate) fn forget_package_completely(&mut self, name: &str) {
         self.package_state.packages.remove(name);
         self.package_state.package_ifneeded.remove(name);
+        self.package_state.package_files.remove(name);
         self.package_state
             .package_loading
             .retain(|(_, loading_name, _)| loading_name != name);
@@ -12563,6 +12618,33 @@ impl Vm {
             self.publish_swallowed_trace_error();
             None
         }
+    }
+
+    /// Read `name` for `incr`. Where the selected release creates an absent
+    /// cell this is [`read_for_update`](Self::read_for_update); before 8.5
+    /// `incr` fetches like `set name` (8.4's `TclIncrVar2`), so a missing
+    /// variable or element and a read-trace error both raise. The release
+    /// question is the registry's `safe_on_uninit` fact for `incr`, asked only
+    /// on a miss.
+    pub(crate) fn read_for_incr(&mut self, name: &str) -> Result<Option<Value>, Completion<Value>> {
+        match self.read_var_traced(name) {
+            Ok(Some(value)) => Ok(Some(value)),
+            missing if self.incr_creates_absent() => {
+                if missing.is_err() {
+                    self.publish_swallowed_trace_error();
+                }
+                Ok(None)
+            }
+            Ok(None) => Err(err(self.read_miss_msg(name))),
+            Err(completion) => Err(completion),
+        }
+    }
+
+    fn incr_creates_absent(&self) -> bool {
+        let rows = tcl_registry::default_registry()
+            .get("incr")
+            .and_then(|spec| spec.safe_on_uninit);
+        tcl_registry::value_transfer::creates_absent_in(rows, self.runtime_version())
     }
 
     /// [`read_for_update`](Self::read_for_update) for an already-split

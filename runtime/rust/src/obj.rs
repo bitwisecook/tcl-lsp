@@ -49,6 +49,7 @@ use core::ffi::{c_char, c_void};
 use std::alloc::{alloc, dealloc, realloc, Layout};
 
 use crate::counters;
+use tcl_syntax::number::DoubleReadBack;
 
 /// `Tcl_Size` — `ptrdiff_t` in `tcl.h` (Tcl 9 width-agnostic size type).
 pub type TclSize = isize;
@@ -372,6 +373,41 @@ pub(crate) fn cache_wide_rep(obj: *mut TclObj, value: TclWideInt) {
 pub(crate) fn cache_double_rep(obj: *mut TclObj, value: f64) {
     if may_cache_parsed_rep(obj) {
         change_type(obj, &TCL_DOUBLE_TYPE, value.to_bits());
+    }
+}
+
+/// Keep what the digits a double `obj` printed to read back as
+/// ([`tcl_syntax::number::double_read_back`]), as C's next numeric read
+/// parses them once a character read has converted it to a string.
+pub(crate) fn forget_double_digits(obj: *mut TclObj) {
+    if obj_type_ptr(obj) != &TCL_DOUBLE_TYPE {
+        return;
+    }
+    // SAFETY: `obj` is live; the slice borrows its string rep, which nothing
+    // changes before it is read.
+    let printed = unsafe {
+        let mut len: TclSize = 0;
+        let p = get_string(obj, &mut len);
+        if p.is_null() {
+            return;
+        }
+        core::slice::from_raw_parts(p as *const u8, len as usize)
+    };
+    match tcl_syntax::number::double_read_back(double_of(obj), printed) {
+        Some(DoubleReadBack::Double(read)) => {
+            // SAFETY: the double type was checked above; its rep is the bits.
+            unsafe { (*obj).internal_rep = read.to_bits() };
+        }
+        Some(DoubleReadBack::Text) => {
+            // SAFETY: the double rep owns nothing; a plain string's
+            // `internal_rep` is its buffer's capacity, the exact `length + 1`
+            // a typed object's string rep is allocated with.
+            unsafe {
+                (*obj).type_ptr = core::ptr::null();
+                (*obj).internal_rep = ((*obj).length as usize + 1) as u64;
+            }
+        }
+        None => {}
     }
 }
 

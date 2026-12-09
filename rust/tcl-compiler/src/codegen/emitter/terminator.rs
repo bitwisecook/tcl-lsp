@@ -347,7 +347,10 @@ impl CodegenCtx<'_> {
                     tcl_lexer::LexerConfig::for_profile(self.registry.profile()),
                 )
             });
-            self.emit_inline_cmd_subst_with_tokens(val, tokens.as_ref());
+            let site = value_word
+                .as_ref()
+                .and_then(crate::ir::WordExpr::command_substitution_site);
+            self.emit_inline_cmd_subst_with_tokens(val, tokens.as_ref(), site);
         } else {
             self.emit_return_word(val, value_word.as_ref(), *braced);
         }

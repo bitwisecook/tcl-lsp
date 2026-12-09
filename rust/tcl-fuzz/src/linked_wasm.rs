@@ -241,7 +241,7 @@ pub fn check(
     let _ = std::fs::remove_file(bootstrap_path);
 
     match (&oracle_outcome, &wasm_outcome) {
-        (Outcome::Ran { .. }, Outcome::Ran { .. }) => {
+        (Outcome::Ran { .. }, Outcome::Ran { .. } | Outcome::Signalled { .. }) => {
             if matches!(
                 compare_outcomes(&oracle_outcome, &wasm_outcome, true),
                 Verdict::Match
@@ -269,6 +269,7 @@ fn outcome_summary(outcome: &Outcome) -> String {
             stderr,
             errored,
         } => format!("ran (errored={errored}, stdout={stdout:?}, stderr={stderr:?})"),
+        Outcome::Signalled { signal, .. } => format!("terminated by signal {signal}"),
         Outcome::Timeout => "timed out".to_owned(),
         Outcome::Unavailable(message) => format!("unavailable: {message}"),
     }
