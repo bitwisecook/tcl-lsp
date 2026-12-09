@@ -153,6 +153,175 @@ fn tclvm_tcl84_accepts_an_unconstrained_ifneeded_version_mismatch() {
     assert_releases(&["8.4"], script, false, ("0 2.0 2.0 yes NONE\n", "", 0));
 }
 
+/// The witness for #2485: `INT64_MIN` computed, written as a literal, formatted
+/// and read back, and the literals past the wide range.
+const WIDE_MIN_SCRIPT: &str = r#"proc p {} {set a [expr {-9223372036854775807-1}]; return "$a [expr {$a + 0}] [format %d $a]"}
+set n [expr {-9223372036854775807-1}]
+set out [list [expr {-9223372036854775807-1}] [expr {-9223372036854775808}] \
+    [expr {wide(-9223372036854775807-1)}] [expr {~9223372036854775807}] \
+    [format "%d %i %05d %.3d %+d|%x %X %o %u" $n $n $n $n $n $n $n $n $n] \
+    [catch {format %ld $n} r]$r [catch {format "%lld %llx" $n $n} r]$r \
+    [list $n [expr {$n + 0}] [expr {$n == -8}] [string equal $n -8]] \
+    [expr {9223372036854775808}] [expr {18446744073709551615}] \
+    [catch {expr {18446744073709551616}} r]$r [p]]
+puts [join $out \n]
+"#;
+
+/// 8.4 and 8.5 spell a computed `INT64_MIN` `-8`, 8.4 reads a literal past
+/// the wide range modulo 2^64, and 8.5's `format %d` takes its digits from the
+/// same spelling (#2485). Measured on tclsh 8.4.20, 8.5.19, 8.6.18, 9.0.5 and
+/// 9.1.0.
+#[test]
+fn int64_min_is_spelled_as_each_release_spells_it() {
+    for (releases, expected) in [
+        (
+            &["8.4"][..],
+            r#"-8
+-8
+-8
+-8
+-9223372036854775808 -9223372036854775808 -9223372036854775808 -9223372036854775808 -9223372036854775808|8000000000000000 8000000000000000 1000000000000000000000 9223372036854775808
+0-9223372036854775808
+1bad field specifier "l"
+-8 -8 0 1
+-8
+-1
+1integer value too large to represent
+-8 -8 -9223372036854775808
+"#,
+        ),
+        (
+            &["8.5"][..],
+            r"-8
+-8
+-8
+-8
+-8 -8 -0008 -008 -8|8000000000000000 8000000000000000 1000000000000000000000 9223372036854775808
+0-8
+0-8 -8000000000000000
+-8 -8 0 1
+9223372036854775808
+18446744073709551615
+018446744073709551616
+-8 -8 -8
+",
+        ),
+        (
+            &["8.6"][..],
+            r"-9223372036854775808
+-9223372036854775808
+-9223372036854775808
+-9223372036854775808
+-9223372036854775808 -9223372036854775808 -9223372036854775808 -9223372036854775808 -9223372036854775808|8000000000000000 8000000000000000 1000000000000000000000 9223372036854775808
+0-9223372036854775808
+0-9223372036854775808 -8000000000000000
+-9223372036854775808 -9223372036854775808 0 0
+9223372036854775808
+18446744073709551615
+018446744073709551616
+-9223372036854775808 -9223372036854775808 -9223372036854775808
+",
+        ),
+        (
+            &["9.0", "9.1"][..],
+            r"-9223372036854775808
+-9223372036854775808
+-9223372036854775808
+-9223372036854775808
+0 0 00000 000 +0|0 0 0 0
+0-9223372036854775808
+0-9223372036854775808 -8000000000000000
+-9223372036854775808 -9223372036854775808 0 0
+9223372036854775808
+18446744073709551615
+018446744073709551616
+-9223372036854775808 -9223372036854775808 0
+",
+        ),
+    ] {
+        assert_releases(releases, WIDE_MIN_SCRIPT, false, (expected, "", 0));
+    }
+}
+
+/// The witness for #2485's double reads, binary fields and sorts: a computed
+/// `INT64_MIN` (spelled `-8` on 8.4 and 8.5) and a literal one an integer
+/// read has cached (spelled in full everywhere).
+const WIDE_MIN_READS_SCRIPT: &str = r"proc wmin {} {set n -9223372036854775807; incr n -1; return $n}
+proc lmin {} {set n -9223372036854775808; lsort -integer [list $n]; return $n}
+proc hex {b} {binary scan $b H* h; return $h}
+set out {}
+foreach p {wmin lmin} {
+    lappend out [list $p [format %.0f [$p]] [hex [binary format d [$p]]] [hex [binary format d1 [list [$p]]]]]
+    lappend out [list $p [hex [binary format w [$p]]] [hex [binary format W1 [list [$p]]]] [hex [binary format i [$p]]] [hex [binary format c1 [list [$p]]]]]
+    lappend out [list $p [lsort -integer [list [$p] -9]] [lsort -integer -decreasing -unique [list -9 [$p] -8]]]
+    lappend out [list $p [lsort -real [list [$p] -9]] [lsort -real -unique [list -8 [$p]]]]
+    lappend out [list $p [catch {return -code [$p]} r] $r]
+}
+lappend out [lsort -real {0x10 1}]
+lappend out [lsort -integer {1 3000000000 -5}]
+puts [join $out \n]
+";
+
+/// A double read of a held integer parses its spelling on 8.4 and widens the
+/// held integer from 8.5; an integer read (a `binary format` integer field, an
+/// `lsort -integer` key) takes the held integer on every release (#2485).
+/// Measured on tclsh 8.4.20, 8.5.19, 8.6.18, 9.0.5 and 9.1.0.
+#[test]
+fn int64_min_reads_as_each_release_reads_it() {
+    for (releases, expected) in [
+        (
+            &["8.4"][..],
+            r#"wmin -8 00000000000020c0 00000000000020c0
+wmin 0000000000000080 8000000000000000 00000000 00
+wmin {-8 -9} {-8 -9 -8}
+wmin {-9 -8} -8
+wmin 1 {bad completion code "-8": must be ok, error, return, break, continue, or an integer}
+lmin -9223372036854775808 000000000000e0c3 000000000000e0c3
+lmin 0000000000000080 8000000000000000 00000000 00
+lmin {-9223372036854775808 -9} {-8 -9 -9223372036854775808}
+lmin {-9223372036854775808 -9} {-9223372036854775808 -8}
+lmin 1 {bad completion code "-9223372036854775808": must be ok, error, return, break, continue, or an integer}
+1 0x10
+-5 1 3000000000
+"#,
+        ),
+        (
+            &["8.5"][..],
+            r#"wmin -9223372036854775808 000000000000e0c3 000000000000e0c3
+wmin 0000000000000080 8000000000000000 00000000 00
+wmin {-8 -9} {-8 -9 -8}
+wmin {-8 -9} {-8 -8}
+wmin 1 {bad completion code "-8": must be ok, error, return, break, continue, or an integer}
+lmin -9223372036854775808 000000000000e0c3 000000000000e0c3
+lmin 0000000000000080 8000000000000000 00000000 00
+lmin {-9223372036854775808 -9} {-8 -9 -9223372036854775808}
+lmin {-9223372036854775808 -9} {-9223372036854775808 -8}
+lmin 1 {bad completion code "-9223372036854775808": must be ok, error, return, break, continue, or an integer}
+1 0x10
+-5 1 3000000000
+"#,
+        ),
+        (
+            &["8.6", "9.0", "9.1"][..],
+            r#"wmin -9223372036854775808 000000000000e0c3 000000000000e0c3
+wmin 0000000000000080 8000000000000000 00000000 00
+wmin {-9223372036854775808 -9} {-8 -9 -9223372036854775808}
+wmin {-9223372036854775808 -9} {-9223372036854775808 -8}
+wmin 1 {bad completion code "-9223372036854775808": must be ok, error, return, break, continue, or an integer}
+lmin -9223372036854775808 000000000000e0c3 000000000000e0c3
+lmin 0000000000000080 8000000000000000 00000000 00
+lmin {-9223372036854775808 -9} {-8 -9 -9223372036854775808}
+lmin {-9223372036854775808 -9} {-9223372036854775808 -8}
+lmin 1 {bad completion code "-9223372036854775808": must be ok, error, return, break, continue, or an integer}
+1 0x10
+-5 1 3000000000
+"#,
+        ),
+    ] {
+        assert_releases(releases, WIDE_MIN_READS_SCRIPT, false, (expected, "", 0));
+    }
+}
+
 /// An error leaving the script `tclsh` is given reports its errorInfo, with
 /// the file frame, and exits 1.
 #[test]
@@ -424,5 +593,275 @@ z
 "#,
             0,
         ),
+    );
+}
+
+/// #2483: 8.4's `Tcl_GetDoubleFromObj` refuses a spelling `strtod` reads
+/// only with `ERANGE`, so `format`, `lsort -real`, `lsearch -real` and
+/// `binary format` raise the range error, arithmetic and math functions
+/// find no number and `<` compares strings, while the boolean read takes
+/// the rounded double. Later releases read each as a number. Measured on
+/// tclsh 8.4.20, 8.5.19, 8.6.18, 9.0.5 and 9.1.0.
+#[test]
+fn an_out_of_range_double_string_reads_as_the_release_reads_it() {
+    let script = r#"proc probe {x} {
+    foreach s {
+        {expr {$x * 1}} {expr {sin($x)}} {format %f $x} {lsort -real [list $x 1]}
+        {lsearch -exact -real [list $x 1] 1} {string length [binary format d $x]}
+        {expr {$x < 1}} {expr {!$x}}
+    } {
+        set ::errorCode NONE
+        set rc [catch $s r]
+        puts "$x | $s | $rc $r | $::errorCode"
+    }
+}
+foreach v {1e-320 1e-400 1e400} {
+    probe $v
+    puts "$v | top < | [expr {$v < 1}]"
+}
+"#;
+    assert_releases(
+        &["8.4"],
+        script,
+        false,
+        (
+            r#"1e-320 | expr {$x * 1} | 1 can't use floating-point value as operand of "*" | NONE
+1e-320 | expr {sin($x)} | 1 argument to math function didn't have numeric value | NONE
+1e-320 | format %f $x | 1 floating-point value too large to represent | ARITH OVERFLOW {floating-point value too large to represent}
+1e-320 | lsort -real [list $x 1] | 1 floating-point value too large to represent | ARITH OVERFLOW {floating-point value too large to represent}
+1e-320 | lsearch -exact -real [list $x 1] 1 | 1 floating-point value too large to represent | ARITH OVERFLOW {floating-point value too large to represent}
+1e-320 | string length [binary format d $x] | 1 floating-point value too large to represent | ARITH OVERFLOW {floating-point value too large to represent}
+1e-320 | expr {$x < 1} | 0 0 | NONE
+1e-320 | expr {!$x} | 0 0 | NONE
+1e-320 | top < | 0
+1e-400 | expr {$x * 1} | 1 can't use non-numeric string as operand of "*" | NONE
+1e-400 | expr {sin($x)} | 1 argument to math function didn't have numeric value | NONE
+1e-400 | format %f $x | 1 floating-point value too small to represent | ARITH UNDERFLOW {floating-point value too small to represent}
+1e-400 | lsort -real [list $x 1] | 1 floating-point value too small to represent | ARITH UNDERFLOW {floating-point value too small to represent}
+1e-400 | lsearch -exact -real [list $x 1] 1 | 1 floating-point value too small to represent | ARITH UNDERFLOW {floating-point value too small to represent}
+1e-400 | string length [binary format d $x] | 1 floating-point value too small to represent | ARITH UNDERFLOW {floating-point value too small to represent}
+1e-400 | expr {$x < 1} | 0 0 | NONE
+1e-400 | expr {!$x} | 0 1 | NONE
+1e-400 | top < | 0
+1e400 | expr {$x * 1} | 1 can't use non-numeric string as operand of "*" | NONE
+1e400 | expr {sin($x)} | 1 argument to math function didn't have numeric value | NONE
+1e400 | format %f $x | 1 floating-point value too large to represent | ARITH OVERFLOW {floating-point value too large to represent}
+1e400 | lsort -real [list $x 1] | 1 floating-point value too large to represent | ARITH OVERFLOW {floating-point value too large to represent}
+1e400 | lsearch -exact -real [list $x 1] 1 | 1 floating-point value too large to represent | ARITH OVERFLOW {floating-point value too large to represent}
+1e400 | string length [binary format d $x] | 1 floating-point value too large to represent | ARITH OVERFLOW {floating-point value too large to represent}
+1e400 | expr {$x < 1} | 0 0 | NONE
+1e400 | expr {!$x} | 0 0 | NONE
+1e400 | top < | 0
+"#,
+            "",
+            0,
+        ),
+    );
+    assert_releases(
+        &["8.5", "8.6", "9.0", "9.1"],
+        script,
+        false,
+        (
+            r"1e-320 | expr {$x * 1} | 0 1e-320 | NONE
+1e-320 | expr {sin($x)} | 0 1e-320 | NONE
+1e-320 | format %f $x | 0 0.000000 | NONE
+1e-320 | lsort -real [list $x 1] | 0 1e-320 1 | NONE
+1e-320 | lsearch -exact -real [list $x 1] 1 | 0 1 | NONE
+1e-320 | string length [binary format d $x] | 0 8 | NONE
+1e-320 | expr {$x < 1} | 0 1 | NONE
+1e-320 | expr {!$x} | 0 0 | NONE
+1e-320 | top < | 1
+1e-400 | expr {$x * 1} | 0 0.0 | NONE
+1e-400 | expr {sin($x)} | 0 0.0 | NONE
+1e-400 | format %f $x | 0 0.000000 | NONE
+1e-400 | lsort -real [list $x 1] | 0 1e-400 1 | NONE
+1e-400 | lsearch -exact -real [list $x 1] 1 | 0 1 | NONE
+1e-400 | string length [binary format d $x] | 0 8 | NONE
+1e-400 | expr {$x < 1} | 0 1 | NONE
+1e-400 | expr {!$x} | 0 1 | NONE
+1e-400 | top < | 1
+1e400 | expr {$x * 1} | 0 Inf | NONE
+1e400 | expr {sin($x)} | 1 domain error: argument not in valid range | ARITH DOMAIN {domain error: argument not in valid range}
+1e400 | format %f $x | 0 inf | NONE
+1e400 | lsort -real [list $x 1] | 0 1 1e400 | NONE
+1e400 | lsearch -exact -real [list $x 1] 1 | 0 1 | NONE
+1e400 | string length [binary format d $x] | 0 8 | NONE
+1e400 | expr {$x < 1} | 0 0 | NONE
+1e400 | expr {!$x} | 0 0 | NONE
+1e400 | top < | 0
+",
+            "",
+            0,
+        ),
+    );
+}
+
+/// A double a computation holds is its own value, which 8.4 reads without
+/// its spelling: `lsort`/`lsearch -real` and `binary format` take the
+/// subnormal `1e-300 * 1e-20` and the exact `0.1 + 0.2`, and refuse only
+/// what a list or string read has spelled. Measured on tclsh 8.4.20–9.1.0.
+#[test]
+fn a_held_double_is_read_without_its_spelling() {
+    let script = r#"set d [expr {1e-300 * 1e-20}]
+foreach s {
+    {lsort -real [list $d 1]}
+    {lsearch -exact -real [list $d 1] 1}
+    {lsearch -exact -real [list 1 2] $d}
+    {lsearch -sorted -real [list $d 1] 1}
+    {string length [binary format d $d]}
+    {string length [binary format d2 [list $d 1]]}
+    {string length [binary format d1 [expr {1e-300 * 1e-20}]]}
+    {binary scan [binary format d [expr {0.1 + 0.2}]] H* h; set h}
+} {
+    set rc [catch $s r]
+    puts "$s | $rc $r"
+}
+set e [expr {1e-300 * 1e-20}]
+string length $e
+puts "spelled | [catch {lsort -real [list $e 1]} r] $r"
+"#;
+    let answers = |sorted: &str, d1: &str, spelled: &str| {
+        format!(
+            r"lsort -real [list $d 1] | 0 {sorted}
+lsearch -exact -real [list $d 1] 1 | 0 1
+lsearch -exact -real [list 1 2] $d | 0 -1
+lsearch -sorted -real [list $d 1] 1 | 0 1
+string length [binary format d $d] | 0 8
+string length [binary format d2 [list $d 1]] | 0 16
+string length [binary format d1 [expr {{1e-300 * 1e-20}}]] | {d1}
+binary scan [binary format d [expr {{0.1 + 0.2}}]] H* h; set h | 0 343333333333d33f
+spelled | {spelled}
+"
+        )
+    };
+    let refused = "1 floating-point value too large to represent";
+    let tcl84 = answers("9.99988867183e-321 1", refused, refused);
+    assert_releases(&["8.4"], script, false, (&tcl84, "", 0));
+    let later = answers("1e-320 1", "0 8", "0 1e-320 1");
+    assert_releases(
+        &["8.5", "8.6", "9.0", "9.1"],
+        script,
+        false,
+        (&later, "", 0),
+    );
+}
+
+// Issue #2160: entering the inner foreach must initialise its own iterator.
+#[test]
+fn nested_foreach_enters_complex_inner_loop() {
+    let script = r#"proc parse {props sat_props} {
+    set snat_type ""
+    set snatpool ""
+    foreach {k v} $props {
+        switch -exact -- $k {
+            pool { set pool $v }
+            source-address-translation {
+                puts [list entered $sat_props]
+                foreach {sk sv} $sat_props {
+                    puts [list inner $sk $sv]
+                    if {$sk eq "type"} { set snat_type $sv }
+                    if {$sk eq "pool"} { set snatpool $sv }
+                }
+            }
+        }
+    }
+    return [list $snat_type $snatpool]
+}
+puts [parse {pool direct source-address-translation value} {type snat pool /Common/sp_out}]
+"#;
+    let expected = "entered {type snat pool /Common/sp_out}\ninner type snat\ninner pool /Common/sp_out\nsnat /Common/sp_out\n";
+    assert_releases(
+        &["8.4", "8.5", "8.6", "9.0", "9.1"],
+        script,
+        false,
+        (expected, "", 0),
+    );
+}
+
+// Issue #2160: the SCF loader keeps a virtual server's nested
+// `source-address-translation` settings.
+#[test]
+fn scf_loader_keeps_nested_source_address_translation() {
+    let loader = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../tcl-irule-test/tcl/scf_loader.tcl")
+        .canonicalize()
+        .expect("scf_loader.tcl");
+    let script = format!(
+        r"source {{{}}}
+set scf {{ltm snatpool /Common/sp_out {{
+    members {{
+        /Common/10.0.5.1 {{ }}
+        /Common/10.0.5.2 {{ }}
+    }}
+}}
+ltm virtual /Common/vs_http {{
+    destination /Common/10.0.0.1:80
+    pool /Common/web_pool
+    source-address-translation {{
+        pool /Common/sp_out
+        type snat
+    }}
+}}
+}}
+puts [list blocks [llength [::scf::_extract_blocks $scf]]]
+::scf::load_string $scf
+puts [list members [::scf::snatpool_members /Common/sp_out]]
+array set info [::scf::virtual_server_info /Common/vs_http]
+puts [list fields $info(snat_type) $info(snatpool)]
+",
+        loader.display()
+    );
+    let expected =
+        "blocks 2\nmembers {/Common/10.0.5.1 /Common/10.0.5.2}\nfields snat /Common/sp_out\n";
+    assert_releases(
+        &["8.4", "8.5", "8.6", "9.0", "9.1"],
+        &script,
+        false,
+        (expected, "", 0),
+    );
+}
+
+// Issue #2160: a `break` or `continue` laid out after an inner loop must not
+// reuse that loop's labels. The guards turn a re-executed `break` into a
+// failure instead of an endless loop.
+#[test]
+fn break_after_an_inner_loop_leaves_the_enclosing_loop() {
+    let script = r#"proc guard {} {
+    if {[incr ::passes] > 1} { puts runaway; exit 1 }
+}
+proc outer {} {
+    set out {}
+    foreach a {1 2 3} {
+        foreach q {1 2} { lappend out $a$q }
+        if {$a == 3} { guard; break }
+    }
+    return $out
+}
+proc after_loop {} {
+    foreach q {1 2} { lappend out $q }
+    guard
+    break
+}
+proc continue_after_inner {} {
+    set out {}
+    foreach a {1 2} {
+        foreach b {x y} { if {$b eq "y"} { lappend out y } }
+        if {$a == 1} { continue }
+        lappend out a$a
+    }
+    return $out
+}
+set ::passes 0
+puts [outer]
+set ::passes 0
+puts [list [catch after_loop r] $r]
+puts [continue_after_inner]
+"#;
+    let expected = "11 12 21 22 31 32\n1 {invoked \"break\" outside of a loop}\ny y a2\n";
+    assert_releases(
+        &["8.4", "8.5", "8.6", "9.0", "9.1"],
+        script,
+        false,
+        (expected, "", 0),
     );
 }

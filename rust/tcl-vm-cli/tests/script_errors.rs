@@ -6,6 +6,14 @@
 // the Free Software Foundation, either version 3 of the License, or
 // (at your option) any later version.
 //
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU Affero General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+//
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 //! An error that ends a script file, as `tclsh` reports it: the whole
@@ -228,6 +236,108 @@ fn a_command_that_does_not_parse_reports_where_in_the_file_it_is() {
                 "{release}: {source}"
             );
         }
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// #2125: `-nocase` (and `-indices`, `-index`, `-subindices`) arrive in 8.5,
+/// `-bisect` and `lsort -stride` in 8.6, `lsearch -stride` in 9.0. Each
+/// release accepts its own options, enumerates them when it rejects one and
+/// resolves an abbreviation among them (8.4 reads `-no` as `-not`).
+#[test]
+fn lsort_and_lsearch_take_the_options_of_their_release() {
+    let dir = scratch("list-options");
+    let path = write(
+        &dir,
+        "options.tcl",
+        concat!(
+            "foreach script {\n",
+            "    {lsort -nocase {b A}}\n",
+            "    {lsort -zzz {b a}}\n",
+            "    {lsort -stride 2 {b 1 a 2}}\n",
+            "    {lsearch -nocase {b A} a}\n",
+            "    {lsearch -no {b a} a}\n",
+            "    {lsearch -bisect {a b} a}\n",
+            "    {lsearch -stride 2 {b 1 a 2} a}\n",
+            "    {lsearch -zzz {b a} a}\n",
+            "} {\n",
+            "    set rc [catch $script result]\n",
+            "    puts \"$rc $result\"\n",
+            "}\n",
+        ),
+    );
+    for (release, stdout) in [
+        (
+            "8.4",
+            concat!(
+                "1 bad option \"-nocase\": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -integer, -real, or -unique\n",
+                "1 bad option \"-zzz\": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -integer, -real, or -unique\n",
+                "1 bad option \"-stride\": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -integer, -real, or -unique\n",
+                "1 bad option \"-nocase\": must be -all, -ascii, -decreasing, -dictionary, -exact, -glob, -increasing, -inline, -integer, -not, -real, -regexp, -sorted, or -start\n",
+                "0 0\n",
+                "1 bad option \"-bisect\": must be -all, -ascii, -decreasing, -dictionary, -exact, -glob, -increasing, -inline, -integer, -not, -real, -regexp, -sorted, or -start\n",
+                "1 bad option \"-stride\": must be -all, -ascii, -decreasing, -dictionary, -exact, -glob, -increasing, -inline, -integer, -not, -real, -regexp, -sorted, or -start\n",
+                "1 bad option \"-zzz\": must be -all, -ascii, -decreasing, -dictionary, -exact, -glob, -increasing, -inline, -integer, -not, -real, -regexp, -sorted, or -start\n",
+            ),
+        ),
+        (
+            "8.5",
+            concat!(
+                "0 A b\n",
+                "1 bad option \"-zzz\": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -indices, -integer, -nocase, -real, or -unique\n",
+                "1 bad option \"-stride\": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -indices, -integer, -nocase, -real, or -unique\n",
+                "0 1\n",
+                "1 ambiguous option \"-no\": must be -all, -ascii, -decreasing, -dictionary, -exact, -glob, -increasing, -index, -inline, -integer, -nocase, -not, -real, -regexp, -sorted, -start, or -subindices\n",
+                "1 bad option \"-bisect\": must be -all, -ascii, -decreasing, -dictionary, -exact, -glob, -increasing, -index, -inline, -integer, -nocase, -not, -real, -regexp, -sorted, -start, or -subindices\n",
+                "1 bad option \"-stride\": must be -all, -ascii, -decreasing, -dictionary, -exact, -glob, -increasing, -index, -inline, -integer, -nocase, -not, -real, -regexp, -sorted, -start, or -subindices\n",
+                "1 bad option \"-zzz\": must be -all, -ascii, -decreasing, -dictionary, -exact, -glob, -increasing, -index, -inline, -integer, -nocase, -not, -real, -regexp, -sorted, -start, or -subindices\n",
+            ),
+        ),
+        (
+            "8.6",
+            concat!(
+                "0 A b\n",
+                "1 bad option \"-zzz\": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -indices, -integer, -nocase, -real, -stride, or -unique\n",
+                "0 a 2 b 1\n",
+                "0 1\n",
+                "1 ambiguous option \"-no\": must be -all, -ascii, -bisect, -decreasing, -dictionary, -exact, -glob, -increasing, -index, -inline, -integer, -nocase, -not, -real, -regexp, -sorted, -start, or -subindices\n",
+                "0 0\n",
+                "1 bad option \"-stride\": must be -all, -ascii, -bisect, -decreasing, -dictionary, -exact, -glob, -increasing, -index, -inline, -integer, -nocase, -not, -real, -regexp, -sorted, -start, or -subindices\n",
+                "1 bad option \"-zzz\": must be -all, -ascii, -bisect, -decreasing, -dictionary, -exact, -glob, -increasing, -index, -inline, -integer, -nocase, -not, -real, -regexp, -sorted, -start, or -subindices\n",
+            ),
+        ),
+        (
+            "9.0",
+            concat!(
+                "0 A b\n",
+                "1 bad option \"-zzz\": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -indices, -integer, -nocase, -real, -stride, or -unique\n",
+                "0 a 2 b 1\n",
+                "0 1\n",
+                "1 ambiguous option \"-no\": must be -all, -ascii, -bisect, -decreasing, -dictionary, -exact, -glob, -increasing, -index, -inline, -integer, -nocase, -not, -real, -regexp, -sorted, -start, -stride, or -subindices\n",
+                "0 0\n",
+                "0 2\n",
+                "1 bad option \"-zzz\": must be -all, -ascii, -bisect, -decreasing, -dictionary, -exact, -glob, -increasing, -index, -inline, -integer, -nocase, -not, -real, -regexp, -sorted, -start, -stride, or -subindices\n",
+            ),
+        ),
+        (
+            "9.1",
+            concat!(
+                "0 A b\n",
+                "1 bad option \"-zzz\": must be -ascii, -command, -decreasing, -dictionary, -increasing, -index, -indices, -integer, -nocase, -real, -stride, or -unique\n",
+                "0 a 2 b 1\n",
+                "0 1\n",
+                "1 ambiguous option \"-no\": must be -all, -ascii, -bisect, -decreasing, -dictionary, -exact, -glob, -increasing, -index, -inline, -integer, -nocase, -not, -real, -regexp, -sorted, -start, -stride, or -subindices\n",
+                "0 0\n",
+                "0 2\n",
+                "1 bad option \"-zzz\": must be -all, -ascii, -bisect, -decreasing, -dictionary, -exact, -glob, -increasing, -index, -inline, -integer, -nocase, -not, -real, -regexp, -sorted, -start, -stride, or -subindices\n",
+            ),
+        ),
+    ] {
+        assert_eq!(
+            run(&path, release),
+            (stdout.to_owned(), String::new(), false),
+            "{release}"
+        );
     }
     let _ = std::fs::remove_dir_all(&dir);
 }
@@ -472,6 +582,42 @@ fn a_nested_error_logs_each_level_the_release_evaluates() {
                 );
             }
         }
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// #2430: `string cat` arrives in 8.6 and `string reverse` in 8.5. Before
+/// then the subcommand raises, so bytecode leaves the call to run rather
+/// than folding it to the later release's value.
+#[test]
+fn a_string_subcommand_the_release_lacks_raises_rather_than_folds() {
+    let dir = scratch("subcommand-surface");
+    let path = write(
+        &dir,
+        "surface.tcl",
+        concat!(
+            "proc p {} {\n",
+            "    if {[catch {set x [string cat a b c]}]} {set x abcdef}\n",
+            "    return [string length $x]\n",
+            "}\n",
+            "puts [p]\n",
+            "puts [catch {puts [string cat a b c]}]\n",
+            "puts [catch {puts [list [string cat a b c]]}]\n",
+            "puts [catch {puts [string reverse abc]}]\n",
+        ),
+    );
+    for (release, stdout) in [
+        ("8.4", "6\n1\n1\n1\n"),
+        ("8.5", "6\n1\n1\ncba\n0\n"),
+        ("8.6", "3\nabc\n0\nabc\n0\ncba\n0\n"),
+        ("9.0", "3\nabc\n0\nabc\n0\ncba\n0\n"),
+        ("9.1", "3\nabc\n0\nabc\n0\ncba\n0\n"),
+    ] {
+        assert_eq!(
+            run(&path, release),
+            (stdout.to_owned(), String::new(), false),
+            "{release}"
+        );
     }
     let _ = std::fs::remove_dir_all(&dir);
 }

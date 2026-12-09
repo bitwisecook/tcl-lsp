@@ -772,7 +772,7 @@ pub(crate) fn instance_class_solve_count() -> usize {
 }
 
 /// Function-local receiver facts plus interpreter-global instance commands
-/// proven to exist at this procedure's earliest execution phase. The top-level
+/// the load leaves at its runs of this procedure, joined. The top-level
 /// function keeps only its local, source-ordered facts to avoid retroactively
 /// typing an earlier call.
 pub(crate) fn instance_classes_for_function(
@@ -3780,6 +3780,15 @@ struct CommandHeadContext<'a> {
     identities: &'a crate::realm::CommandBindingRealm,
 }
 
+impl<'a> CommandHeadContext<'a> {
+    /// The document's binding facts, or none without a function unit.
+    fn identities_of(context: Option<Self>) -> &'a crate::realm::CommandBindingRealm {
+        context.map_or(crate::realm::CommandBindingRealm::none(), |context| {
+            context.identities
+        })
+    }
+}
+
 #[derive(Clone, Copy)]
 struct SinkWarningContext<'a, H> {
     registry: &'a CommandRegistry,
@@ -3860,9 +3869,7 @@ fn emit_statement_warnings<S: std::hash::BuildHasher, H: std::hash::BuildHasher>
         return;
     }
 
-    let registry = context.registry;
     let dialect = context.dialect;
-    let shadowed_builtins = context.shadowed_builtins;
     let stmt = &ssa_stmt.statement;
 
     // Owned fallback for `AssignValue` — `parse_command_substitution`
@@ -3943,6 +3950,7 @@ fn emit_statement_warnings<S: std::hash::BuildHasher, H: std::hash::BuildHasher>
 
     let resolved_heads =
         resolve_taint_command_heads(written_command, stmt, tokens, dialect, command_head_ctx);
+    let identities = CommandHeadContext::identities_of(command_head_ctx);
     if resolved_heads.is_empty() {
         emit_dynamic_command_head_warning(written_command, tokens, ssa_stmt, taints, warnings, ssa);
         return;
@@ -3957,9 +3965,8 @@ fn emit_statement_warnings<S: std::hash::BuildHasher, H: std::hash::BuildHasher>
                 ssa_stmt,
                 &ssa_stmt.uses,
                 taints,
-                registry,
-                dialect,
-                shadowed_builtins,
+                context,
+                identities,
                 warnings,
                 ssa,
             );
@@ -3982,9 +3989,8 @@ fn emit_statement_warnings<S: std::hash::BuildHasher, H: std::hash::BuildHasher>
             ssa_stmt,
             &ssa_stmt.uses,
             taints,
-            registry,
-            dialect,
-            shadowed_builtins,
+            context,
+            identities,
             &mut candidates,
             ssa,
         );
@@ -4743,12 +4749,13 @@ fn emit_resolved_statement_warnings<S: std::hash::BuildHasher, H: std::hash::Bui
     ssa_stmt: &SsaStatement,
     uses: &HashMap<Symbol, Version>,
     taints: &HashMap<ValueKey, TaintLattice, S>,
-    registry: &CommandRegistry,
-    dialect: Option<&'static tcl_dialect::DialectProfile>,
-    shadowed_builtins: &HashSet<String, H>,
+    context: &SinkWarningContext<'_, H>,
+    identities: &crate::realm::CommandBindingRealm,
     warnings: &mut Vec<TaintWarning>,
     ssa: &SsaFunction,
 ) {
+    let (registry, dialect) = (context.registry, context.dialect);
+    let shadowed_builtins = context.shadowed_builtins;
     let stmt = &ssa_stmt.statement;
     let span = stmt.span();
 
@@ -4806,12 +4813,18 @@ fn emit_resolved_statement_warnings<S: std::hash::BuildHasher, H: std::hash::Bui
         &ssa_stmt.quoted_uses,
     );
 
+    let shadowed = |head: &str| shadowed_builtins.contains(head);
     let sink_call = SinkCall {
         command,
         args: call_args,
         registry,
         tokens,
         braced_var,
+        nested_heads: Some(NestedHeads {
+            shadowed: &shadowed,
+            identities,
+            at: span.start(),
+        }),
     };
     // Primary sink classification (T100 code-exec / T101 + iRules output / log).
     if let Some((code, sink_label)) = classify_sink(registry, command, call_args, dialect) {
@@ -5373,6 +5386,7 @@ fn emit_branch_condition_nested_command_warnings<S: std::hash::BuildHasher>(
             registry: ctx.registry,
             tokens: None,
             braced_var,
+            nested_heads: None,
         };
         emit_sink_warnings(&env, fallback_span, code, &sink_label, &sink_call, warnings);
     }
@@ -5409,6 +5423,38 @@ struct SinkCall<'a> {
     /// [`tcl_lexer::braced_var_name_end`] — the position-aware sink filters
     /// below all key on variable *names* scanned out of `args`.
     braced_var: tcl_dialect::BracedVarStyle,
+    /// How a command substituted into one of `args` resolves; `None` when
+    /// the caller cannot tell.
+    nested_heads: Option<NestedHeads<'a>>,
+}
+
+/// The identity of a command written inside a sink call's word, read through
+/// the facts the call's own head resolves through.
+#[derive(Clone, Copy)]
+struct NestedHeads<'a> {
+    /// Whether a user proc shadows the builtin from the calling namespace.
+    shadowed: &'a dyn Fn(&str) -> bool,
+    /// The document's import / alias / rename / proc facts.
+    identities: &'a crate::realm::CommandBindingRealm,
+    /// The call's source offset.
+    at: u32,
+}
+
+impl<'a> NestedHeads<'a> {
+    /// The registry command `head` names, or `None` once a user proc or a
+    /// rebinding has taken it over.
+    fn resolve<'h>(&self, head: &'h str) -> Option<&'h str>
+    where
+        'a: 'h,
+    {
+        if (self.shadowed)(head) {
+            return None;
+        }
+        match self.identities.resolve(head, self.at) {
+            crate::realm::RealmBinding::Command(name) => Some(name),
+            crate::realm::RealmBinding::Rebound => None,
+        }
+    }
 }
 
 /// The tight span of the argument word that carries `name`, using the
@@ -5835,6 +5881,9 @@ fn emit_sink_warnings<S: std::hash::BuildHasher>(
         {
             continue;
         }
+        if code == DiagCode::T100 && channel_path_is_pipe_free(call, env) {
+            continue;
+        }
         // T104 / T105 mitigations: a
         // validated network address (IP / port / FQDN colour) clears
         // T104; a canonical list (`LIST_CANONICAL`) clears T105.
@@ -5859,6 +5908,44 @@ fn emit_sink_warnings<S: std::hash::BuildHasher>(
         });
         emitted.insert(sym);
     }
+}
+
+/// Whether the call opens a channel whose `fileName` cannot begin with `|`,
+/// so no tainted value in it can start a command pipeline.
+fn channel_path_is_pipe_free<S: std::hash::BuildHasher>(
+    call: &SinkCall<'_>,
+    env: &TaintScan<'_, S>,
+) -> bool {
+    let registry = call.registry;
+    let Some(word) = call.args.first() else {
+        return false;
+    };
+    if !tcl_registry::taint::opens_command_pipeline(registry, call.command) {
+        return false;
+    }
+    let config = tcl_lexer::LexerConfig::for_profile(registry.profile());
+    let transform = |word: &str, _| {
+        let (command, args) =
+            crate::value_shapes::parse_command_substitution_with_spans_and_config(word, config)?;
+        let command = call.nested_heads?.resolve(&command)?;
+        let refs: Vec<&str> = args.iter().map(|(word, _)| word.as_str()).collect();
+        let colour = tcl_registry::taint::taint_transform_for_call(registry, command, &refs)?;
+        Some((colour, args))
+    };
+    let normalised_var = |word: &str, _| {
+        crate::value_shapes::whole_word_scalar_var_name(word)
+            .and_then(|name| env.ssa.var_symbol(name))
+            .and_then(|sym| Some((sym, *env.uses.get(&sym)?)))
+            .and_then(|key| env.taints.get(&key))
+            .is_some_and(|taint| taint.colours.contains(TaintColour::PATH_NORMALISED))
+    };
+    crate::value_shapes::pipe_free_channel_path(
+        word,
+        0,
+        registry.profile().and_then(|profile| profile.runtime_base),
+        transform,
+        normalised_var,
+    )
 }
 
 /// Whether a brace-quoted occurrence is in a registry-declared Tcl body slot.
@@ -6046,6 +6133,7 @@ fn emit_option_injection<S: std::hash::BuildHasher>(
         registry,
         tokens: _,
         braced_var: _,
+        nested_heads: _,
     } = sink_call;
     let (uses, taints, ssa) = (env.uses, env.taints, env.ssa);
     let args_str: Vec<&str> = args.iter().map(String::as_str).collect();

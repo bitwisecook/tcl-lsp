@@ -27,9 +27,10 @@
 //!   `x` → `::a::x`).
 //! - `variable name ?value?…` links each tail to the *current* namespace's var
 //!   (or the named one if qualified), optionally initialising it.
-//! - `upvar ?level? otherVar localVar …` links `localVar` to `otherVar` in a
-//!   caller frame (`#N` absolute / `N` relative) or, when `otherVar` is
-//!   namespace-qualified, to that namespace var.
+//! - `upvar ?level? otherVar localVar …` links `localVar` to `otherVar` as
+//!   resolved in the variable context of a caller frame (`#N` absolute / `N`
+//!   relative): that frame's locals, or its namespace for a `namespace eval`
+//!   frame and for a qualified `otherVar`.
 //!
 //! At the global / `namespace eval` scope (no proc frame) `global`/`variable`
 //! are no-ops for the link (the var already lives in the right namespace table);
@@ -39,7 +40,7 @@
 
 use tcl_syntax::naming::is_qualified;
 
-use crate::frame::{split_array_ref, Link, VarHome};
+use crate::frame::split_array_ref;
 use crate::interp::{obj_bytes, Code, Interp};
 use crate::namespace::GLOBAL;
 use crate::obj::TclObj;
@@ -281,8 +282,8 @@ pub(crate) fn variable(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
 
 /// `upvar ?level? otherVar localVar ?otherVar localVar ...?` — link each
 /// `localVar` in the current frame to `otherVar`. The optional level is `#N`
-/// (absolute) or `N` (relative, default `1`); a namespace-qualified `otherVar`
-/// links to that namespace var regardless of level.
+/// (absolute) or `N` (relative, default `1`); the chosen frame supplies the
+/// variable and namespace context for `otherVar`.
 fn upvar(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     let usage = b"upvar ?level? otherVar localVar ?otherVar localVar ...?";
     if argv.len() < 3 {
@@ -305,43 +306,15 @@ fn upvar(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         Ok(FrameLevel::Default(_)) => return bad_level(interp, &obj_bytes(argv[1])),
         Err(code) => return code,
     };
-    // A *relative* `upvar 0` at namespace-eval scope (no proc frame) resolves an
-    // unqualified other-var against the current namespace, not the global frame
-    // — e.g. `upvar 0 Option(-debug) debug` inside `namespace eval`. (`#0` is
-    // absolute and always means the global level.)
-    let relative_here = level_word.is_some_and(|word| !obj_bytes(word).starts_with(b"#"))
-        && !interp.in_proc()
-        && interp.current_ns() != GLOBAL
-        && level == interp.current_level();
+    let relative_here = level == interp.current_level()
+        && level_word.is_some_and(|word| !obj_bytes(word).starts_with(b"#"));
 
     let mut i = pairs_start;
     while i + 1 < argv.len() {
         let other = obj_bytes(argv[i]);
         let local = obj_bytes(argv[i + 1]);
-        let (base, elem) = split_array_ref(&other);
-
-        let link = if is_qualified(&base) {
-            // A qualified other-var names a namespace var at any level.
-            match interp.resolve_var_target(interp.current_ns(), &base) {
-                Some((ns, simple)) => Link {
-                    home: VarHome::Namespace(ns),
-                    name: simple,
-                    elem,
-                },
-                None => return no_namespace(interp, b"access", &other),
-            }
-        } else {
-            // A frame-local other-var at the resolved level.
-            let home = if relative_here {
-                VarHome::Namespace(interp.current_ns())
-            } else {
-                VarHome::Frame(level)
-            };
-            Link {
-                home,
-                name: base,
-                elem,
-            }
+        let Some(link) = interp.upvar_target_at(level, relative_here, &other) else {
+            return no_namespace(interp, b"access", &other);
         };
         // C resolves the other-variable first, then rejects a namespace alias
         // to a procedure cell before inspecting the alias's element shape or
@@ -475,6 +448,25 @@ mod tests {
             );
             assert_eq!(i.result_bytes(), b"1");
             i.eval_str(b"unset -nocomplain ::foo::Opt ::bar::r");
+        });
+    }
+
+    #[test]
+    fn relative_upvar_zero_keeps_a_hidden_invocation_namespace() {
+        // `invokehidden -namespace` changes the namespace without pushing a
+        // frame, so a relative-zero target resolves in that namespace.
+        leak_free(|i| {
+            let code = i.eval_str(
+                b"set child [interp create]
+                  $child eval {namespace eval ns {set v scoped}; set v root}
+                  $child hide upvar
+                  $child invokehidden -namespace ::ns upvar 0 v link
+                  set seen [$child eval {namespace eval ::ns {set link}}]
+                  interp delete $child
+                  set seen",
+            );
+            assert_eq!(code, Code::Ok, "{:?}", i.result_bytes());
+            assert_eq!(i.result_bytes(), b"scoped");
         });
     }
 

@@ -176,6 +176,17 @@ struct Cell {
     /// Why a link occupies this frame cell. `TclOO`'s automatic instance
     /// projections participate in `info consts`; ordinary aliases do not.
     link_origin: FrameLinkOrigin,
+    /// The live aliases naming this cell, as the strong count beyond this
+    /// one: C's `Var.refCount`, which keeps an undefined target in its table
+    /// while any `upvar` still names it.
+    holders: Option<Rc<()>>,
+    /// The live aliases naming an element of this cell. C counts those on
+    /// the element, so unsetting the whole variable detaches them and the
+    /// name leaves the table.
+    element_holders: Option<Rc<()>>,
+    /// This cell's link's share of its target's `holders`, released with the
+    /// link.
+    hold: Option<Rc<()>>,
     /// **The per-cell trace bit**: whether a variable trace can observe this
     /// cell, together with the variable-trace epoch that answer was computed
     /// for.
@@ -236,6 +247,9 @@ impl VarTable {
             element_operation_refs: BTreeMap::new(),
             constant: false,
             link_origin: FrameLinkOrigin::Ordinary,
+            holders: None,
+            element_holders: None,
+            hold: None,
             traced: core::cell::Cell::new((0, false)),
         });
         self.slots.insert(name.to_vec(), slot);
@@ -281,6 +295,7 @@ impl VarTable {
         let slot = self.slot_for(name);
         let cell = &mut self.cells[slot];
         cell.link_origin = FrameLinkOrigin::Ordinary;
+        cell.hold = None;
         if cell.binding_id.is_none() {
             cell.binding_id = Some(fresh_var_id());
         }
@@ -301,9 +316,37 @@ impl VarTable {
         if cell.operation_refs == 0 {
             cell.binding_id = None;
         }
+        cell.hold = None;
+        cell.element_holders = None;
         cell.element_ids.clear();
         cell.element_operation_refs.clear();
         cell.var.take()
+    }
+
+    /// A new hold on `name`'s cell for an alias that names it, or one of its
+    /// elements when `element` is set, reserving the cell if it has none yet.
+    pub(crate) fn hold(&mut self, name: &[u8], element: bool) -> Rc<()> {
+        let slot = self.slot_for(name);
+        let cell = &mut self.cells[slot];
+        let holders = if element {
+            &mut cell.element_holders
+        } else {
+            &mut cell.holders
+        };
+        Rc::clone(holders.get_or_insert_with(Rc::default))
+    }
+
+    /// Whether name lookup finds a variable at `name`: one that is defined or
+    /// declared, or an undefined one an alias still holds.
+    pub(crate) fn holds(&self, name: &[u8]) -> bool {
+        self.slots.get(name).is_some_and(|slot| {
+            let cell = &self.cells[*slot];
+            cell.var.is_some()
+                || [&cell.holders, &cell.element_holders]
+                    .into_iter()
+                    .flatten()
+                    .any(|rc| Rc::strong_count(rc) > 1)
+        })
     }
 
     /// Identity of the variable currently bound at `name`.
@@ -641,19 +684,22 @@ impl VarTable {
 
     /// Install `link` under `name`, releasing any cell it replaces.
     pub(crate) fn insert_link(&mut self, name: &[u8], link: Link) {
-        self.insert_link_with_origin(name, link, FrameLinkOrigin::Ordinary);
+        self.insert_link_with_origin(name, link, FrameLinkOrigin::Ordinary, None);
     }
 
-    /// Install a link with its typed frame-binding origin.
+    /// Install a link with its typed frame-binding origin and its `hold` on
+    /// the target, if the target's table keeps one.
     pub(crate) fn insert_link_with_origin(
         &mut self,
         name: &[u8],
         link: Link,
         origin: FrameLinkOrigin,
+        hold: Option<Rc<()>>,
     ) {
         let slot = self.slot_for(name);
         let cell = &mut self.cells[slot];
         cell.link_origin = origin;
+        cell.hold = hold;
         if cell.binding_id.is_none() {
             cell.binding_id = Some(fresh_var_id());
         }

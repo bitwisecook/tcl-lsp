@@ -39,29 +39,6 @@ unsafe extern "C" {
 
 include!("../../../rust/tcl-cshim/tests/vectors/pkga.rs");
 
-/// Where the runtime's answer is not C Tcl's, what it is instead and why: the
-/// script, its code, result and `-errorcode` here, and the reason. C Tcl keeps
-/// a NUL in a value as the two bytes `C0 80`, so C code reading the value as a C
-/// string sees all of it; the runtime keeps it as one byte, so `strncpy` and
-/// `Tcl_AppendResult` over `Tcl_GetString` stop there. When the runtime's string
-/// representation changes, each row moves back to [`CASES`].
-const DIVERGENCES: &[(&str, i64, &str, &str, &str)] = &[
-    (
-        "pkga_calc join a\\u0000b c",
-        0,
-        "a+c",
-        "",
-        "`Tcl_AppendResult` reads `a\\0b` as the C string `a`",
-    ),
-    (
-        "pkga_calc fail x\\u0000y",
-        1,
-        "x",
-        "PKGA FAIL x",
-        "`strncpy` copies `x\\0y` up to its NUL, and the code is built from the copy",
-    ),
-];
-
 /// Run the entry point on `interp`, answering its code.
 fn init(interp: &mut Interp) -> c_int {
     // SAFETY: `Pkga_Init` is the extension built against the runtime's own
@@ -104,10 +81,6 @@ fn catching(interp: &mut Interp, script: &str) -> (i64, String, String) {
     (code, result, error_code)
 }
 
-fn diverges(script: &str) -> bool {
-    DIVERGENCES.iter().any(|row| row.0 == script)
-}
-
 /// Whether `script` calls `expr`, which a runtime built without the numeric
 /// tower does not have.
 fn needs_the_numeric_tower(script: &str) -> bool {
@@ -119,7 +92,7 @@ fn every_vector_answers_what_c_tcl_answers() {
     let mut interp = loaded();
     let mut differ = Vec::new();
     for &(script, code, result, error_code) in CASES {
-        if diverges(script) || needs_the_numeric_tower(script) {
+        if needs_the_numeric_tower(script) {
             continue;
         }
         let wanted = (code, result.to_owned(), error_code.to_owned());
@@ -137,24 +110,6 @@ fn every_vector_answers_what_c_tcl_answers() {
         CASES.len(),
         differ.join("\n")
     );
-}
-
-#[test]
-fn where_the_runtime_differs_the_difference_is_the_recorded_one() {
-    let mut interp = loaded();
-    for &(script, code, result, error_code, why) in DIVERGENCES {
-        let c_tcl = CASES
-            .iter()
-            .find(|row| row.0 == script)
-            .expect("a recorded difference is a vector");
-        let here = (code, result.to_owned(), error_code.to_owned());
-        assert_ne!(
-            (c_tcl.1, c_tcl.2.to_owned(), c_tcl.3.to_owned()),
-            here,
-            "{script}: not a difference"
-        );
-        assert_eq!(catching(&mut interp, script), here, "{script}: {why}");
-    }
 }
 
 #[test]

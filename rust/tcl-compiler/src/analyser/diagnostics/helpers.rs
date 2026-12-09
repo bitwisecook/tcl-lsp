@@ -285,6 +285,9 @@ pub(super) struct PhiUndefCtx<'a> {
     /// The definitions a route's outcome preserved, each with the version
     /// it read ([`crate::sccp::SccpResult::preserved`]).
     pub preserved: &'a std::collections::HashMap<crate::ssa::ValueKey, crate::ssa::Version>,
+    /// Where code the module cannot see runs that may set any name
+    /// ([`UndefSuppression::unseen_call_before`]).
+    pub unseen_calls: &'a [(BlockId, usize)],
 }
 
 /// The version whose binding a read of `version` reads: through the
@@ -505,6 +508,12 @@ impl PhiUndefIndex {
                 // to code the module cannot see leaves, read the binding of an
                 // earlier version.
                 let incoming = binding_origin(ctx.ssa, ctx.preserved, symbol, incoming);
+                // An entry binding that reaches the edge only after code the
+                // module cannot see may be one that code set, as a version-0
+                // read after it is.
+                if incoming == 0 && unseen_call_before(ctx.unseen_calls, ctx.ssa, pred, -1) {
+                    continue;
+                }
                 walk.take(
                     node,
                     (symbol, incoming),
@@ -725,13 +734,15 @@ pub(super) struct UndefIndexMaps {
 /// index, and the set of `unset`-killed versions for [`phi_can_undef`],
 /// restricted to `considered` (executable) blocks.
 pub(super) fn build_phi_undef_index(
-    ssa: &crate::ssa::SsaFunction,
+    fu: &crate::compilation_unit::FunctionUnit,
     considered: &HashSet<BlockId>,
     registry: Option<&tcl_registry::CommandRegistry>,
     steps: &CallStepMap,
 ) -> UndefIndexMaps {
+    use crate::compilation_unit::ExistencePoint;
     use crate::ir::Statement;
-    use tcl_registry::value_transfer::{BindingKind, Existence};
+    use tcl_registry::value_transfer::{BindingKind, DomainFact, Existence, FactView};
+    let ssa = &fu.ssa;
     let mut phi_def: PhiDefMap = FxHashMap::default();
     let mut phi_block: PhiBlockMap = FxHashMap::default();
     let mut killed: FxHashSet<(String, crate::ssa::Version)> = FxHashSet::default();
@@ -746,6 +757,17 @@ pub(super) fn build_phi_undef_index(
             phi_block.insert((phi_name, phi.version), bn);
         }
         for s in &sblock.statements {
+            // A definition the existence rung holds unbound where it is
+            // established — the variable of a `foreach` or `lmap` over a list
+            // it proved empty — binds nothing: it kills like an `unset`
+            // (#2441).
+            for (&symbol, &version) in &s.defs {
+                if fu.existence(symbol, ExistencePoint::Version(version))
+                    == FactView::Domain(DomainFact::Existence(Existence::Unbound))
+                {
+                    killed.insert((ssa.var_name(symbol).to_owned(), version));
+                }
+            }
             if crate::ssa::has_arm_may_defs(&s.statement) {
                 // A base the statement refreshes only for an element it may
                 // write reads its prior version for liveness alone: it stays
@@ -861,13 +883,18 @@ pub(super) struct UndefSuppression {
     /// marker for it ([`crate::ssa::is_unseen_call_marker`]). A name nothing in
     /// the function assigns may be one that code set, so a read of it that
     /// follows a marker is no read before it is set. Suppress-only.
-    unseen_call_sites: Vec<(BlockId, usize)>,
+    pub(super) unseen_call_sites: Vec<(BlockId, usize)>,
     /// Names written by a `Traits::SCRIPT_CONCATENATES_ARGS` call whose
     /// script the lowering left as an opaque barrier — `eval set l2 hello`
     /// really does set `l2` in the caller's own frame, but its words reach
     /// the IR as barrier arguments with no def attached, so a later
     /// `puts $l2` would look read-before-set.  Name-level, suppress-only.
     script_concat_writes: FxHashSet<String>,
+    /// Root-frame names also written through their other spelling
+    /// ([`crate::ssa::SsaFunction::root_frame_peers`]): `set ::g 5` binds the
+    /// `g` a later `$g` reads, under an SSA name the read does not carry.
+    /// Name-level, suppress-only.
+    root_frame_peers: HashSet<String>,
     /// `(name, version)` pairs killed by an `unset` — undef at their reads,
     /// so a direct read of one is read-before-set just like a version-0
     /// origin.
@@ -1004,13 +1031,7 @@ impl UndefSuppression {
         block: BlockId,
         index: i32,
     ) -> bool {
-        self.unseen_call_sites.iter().any(|&(site, at)| {
-            if site == block {
-                usize::try_from(index).map_or(true, |index| at < index)
-            } else {
-                crate::loops::dominates(ssa, site, block)
-            }
-        })
+        unseen_call_before(&self.unseen_call_sites, ssa, block, index)
     }
 
     /// The name-level suppressions, none of them a substitution's write.
@@ -1018,6 +1039,9 @@ impl UndefSuppression {
         if self.alias_tails.contains(name)
             || self.dict_vars.contains(name)
             || self.script_concat_writes.contains(name)
+            || self
+                .root_frame_peers
+                .contains(crate::naming::normalise_var_name(name))
         {
             return true;
         }
@@ -1025,6 +1049,23 @@ impl UndefSuppression {
             && !self.explicitly_defined.contains(name)
             && self.dict_with_known_keys.contains_key(name)
     }
+}
+
+/// Whether one of the unseen-call `sites` runs before the read at `index` of
+/// `block` ([`UndefSuppression::unseen_call_before`]).
+fn unseen_call_before(
+    sites: &[(BlockId, usize)],
+    ssa: &crate::ssa::SsaFunction,
+    block: BlockId,
+    index: i32,
+) -> bool {
+    sites.iter().any(|&(site, at)| {
+        if site == block {
+            usize::try_from(index).map_or(true, |index| at < index)
+        } else {
+            crate::loops::dominates(ssa, site, block)
+        }
+    })
 }
 
 /// Each `(block, statement)` in the blocks `considered` where code the module
@@ -1349,66 +1390,45 @@ fn literal_dictionary_builder(
     tcl_registry::const_fold::fold_list(&refs)
 }
 
+/// The value of the dictionary `name` as it reaches the body statement at
+/// `index` of `block`: the lattice's value of the version the statement
+/// reads, else that version's same-block literal definition. Nothing when
+/// neither is known, since a name-level search would read through the
+/// `dict unset` or `dict set` between them (#2246).
 fn dictionary_value_at_body(
     fu: &crate::compilation_unit::FunctionUnit,
-    block: BlockId,
-    preceding: &[crate::ir::Statement],
+    (block, index): (BlockId, usize),
     name: &str,
     registry: &tcl_registry::CommandRegistry,
 ) -> Option<String> {
     use crate::analyses::{ConstValue, LatticeValue};
     use crate::ir::Statement;
 
-    if let Some(symbol) = fu.ssa.var_symbol(name)
-        && let Some(body) = fu.ssa.blocks.get(&block)
-        && let Some(version) = body
-            .statements
-            .get(preceding.len())
-            .and_then(|stmt| stmt.uses.get(&symbol))
+    let symbol = fu.ssa.var_symbol(name)?;
+    let body = fu.ssa.blocks.get(&block)?;
+    let version = body.statements.get(index)?.uses.get(&symbol)?;
+    if let Some(LatticeValue::Const(ConstValue::String(value))) =
+        fu.sccp.values.get(&(symbol, *version))
     {
-        if let Some(LatticeValue::Const(ConstValue::String(value))) =
-            fu.sccp.values.get(&(symbol, *version))
-        {
-            return Some(value.clone());
-        }
-        if let Some(definition) = body.statements[..preceding.len()]
-            .iter()
-            .rev()
-            .find(|stmt| stmt.defs.get(&symbol) == Some(version))
-        {
-            match &definition.statement {
-                Statement::AssignConst { value, .. } => return Some(value.clone()),
-                Statement::AssignValue { value, .. } => {
-                    return literal_dictionary_builder(value, registry);
-                }
-                _ => {}
-            }
-        }
+        return Some(value.clone());
     }
-
-    // Qualified ensemble implementation calls may omit the SSA use.
-    for statement in preceding.iter().rev() {
-        match statement {
-            Statement::AssignConst {
-                name: binding,
-                value,
-                ..
-            } if crate::naming::normalise_var_name(binding) == name => {
-                return Some(value.clone());
-            }
-            Statement::Barrier { .. } => break,
-            _ => {}
-        }
+    let definition = body.statements[..index]
+        .iter()
+        .rev()
+        .find(|stmt| stmt.defs.get(&symbol) == Some(version))?;
+    match &definition.statement {
+        Statement::AssignConst { value, .. } => Some(value.clone()),
+        Statement::AssignValue { value, .. } => literal_dictionary_builder(value, registry),
+        _ => None,
     }
-    None
 }
 
 /// `dict with` / `dict update` key-aware suppression: record the dict-var
-/// names and, when the dict value is a same-block literal (or an
-/// interprocedurally-propagated SCCP const), the variables the registry's
-/// plan binds from it on entry — each key `dict with` finds, each `dict
-/// update` variable whose key the dictionary holds.  A value that resolves
-/// to neither marks the dict shape unknown.
+/// names and, when the dict value reaching the body is known
+/// ([`dictionary_value_at_body`]), the variables the registry's plan binds
+/// from it on entry — each key `dict with` finds, each `dict update`
+/// variable whose key the dictionary holds. An unknown value marks the dict
+/// shape unknown.
 fn harvest_dict_with_suppression(
     fu: &crate::compilation_unit::FunctionUnit,
     considered: &HashSet<BlockId>,
@@ -1443,8 +1463,7 @@ fn harvest_dict_with_suppression(
                 continue;
             }
             s.dict_vars.insert(dvar.clone());
-            let literal =
-                dictionary_value_at_body(fu, bn, &block.statements[..idx], &dvar, registry);
+            let literal = dictionary_value_at_body(fu, (bn, idx), &dvar, registry);
             let Some(binders) = literal
                 .as_deref()
                 .and_then(|literal| dict_body(registry, command, args, literal))
@@ -1518,7 +1537,8 @@ pub(super) fn build_undef_suppression(
         phi_block,
         killed,
         may_defs,
-    } = build_phi_undef_index(&fu.ssa, considered, registry, &call_steps);
+    } = build_phi_undef_index(fu, considered, registry, &call_steps);
+    let unseen_call_sites = collect_unseen_call_sites(fu, considered, initial_global, commands);
     // Phi versions that can reach an undef origin on some executable path —
     // a statement read of one is read-before-set. The per-use existence
     // guard + suppression set still apply in the emitter loop.
@@ -1536,6 +1556,7 @@ pub(super) fn build_undef_suppression(
         dialect,
         ssa: &fu.ssa,
         preserved: &fu.sccp.preserved,
+        unseen_calls: &unseen_call_sites,
     };
     let mut can_undef: FxHashSet<(String, crate::ssa::Version)> = FxHashSet::default();
     // One memo for the whole sweep and the loop-entry fixpoint below: both run
@@ -1577,8 +1598,9 @@ pub(super) fn build_undef_suppression(
         build_loop_entry_only_undef(fu, &can_undef, &undef_ctx, rules, &mut memo);
     let mut s = UndefSuppression {
         cmd_sub_writes: collect_expr_cmd_sub_writes(fu, considered, commands),
-        unseen_call_sites: collect_unseen_call_sites(fu, considered, initial_global, commands),
+        unseen_call_sites,
         script_concat_writes: collect_script_concat_writes(fu, considered, commands),
+        root_frame_peers: fu.ssa.root_frame_peers.clone(),
         killed,
         call_steps,
         can_undef,

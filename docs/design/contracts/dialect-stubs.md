@@ -34,7 +34,12 @@ stub expr-func sizeof 1
 
 Stub blocks are bracketed by `# tcl-lsp: stubs-begin` and
 `# tcl-lsp: stubs-end` markers.  Multiple blocks per file are supported.
-Stubs outside a block are ignored.
+A `# tcl-lsp: stub` declaration outside a block declares nothing and draws
+`W153` on its line (#2365): the one stub scan (`scan_document_stubs`) records
+each prefixed line the grammar accepts outside a block, and the analyser
+reports the ones the lexer confirms as comments (`document_script_comment_facts`,
+the walk `# noqa` reads, which also walks a body a stub declares), so the same
+text inside braced data stays silent.
 
 ```tcl
 # tcl-lsp: stubs-begin
@@ -144,10 +149,12 @@ claims a frame effect its author did not state. `W123` ends with a sentence
 that says so wherever the call widens — where the flow graph marks it as a call
 to code the module cannot see (`SyntheticMarker::UnseenCall`), the one fact
 the widening reads (`Analyser::settle_w123_widening`) — and names the
-declaration that keeps the variables. `tcl opt` does not read stub declarations
-yet (#2366): `optimise_source_multipass` builds its unit without the
-document's declared surface, so there a stubbed command is a call to code the
-module cannot see, whatever the stub states.
+declaration that keeps the variables. The optimiser reads the same
+declarations (#2366): `optimise_declaring` builds each pass's unit from the
+current text's inline block declared over the nearest sidecar
+(`declared_surface_over`), which `tcl opt` and the server's
+`tcl-lsp.optimiseDocument` read once per document, so a fact a stub states
+reaches a rewrite as it reaches `I230`.
 
 **A plain call is a named head.** A declaration names its command to the flow
 graph when it states its frame effect and states nothing else the flow graph

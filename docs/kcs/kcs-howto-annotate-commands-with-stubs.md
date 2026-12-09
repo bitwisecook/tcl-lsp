@@ -41,7 +41,8 @@ command as if it were built in.
 ### Inline stubs (one file)
 
 Wrap the declarations in a `# tcl-lsp: stubs-begin` / `# tcl-lsp: stubs-end`
-block. Stubs outside the markers are ignored.
+block. A `# tcl-lsp: stub` line outside the markers declares nothing and
+draws `W153`.
 
 ```tcl
 # tcl-lsp: stubs-begin
@@ -213,7 +214,9 @@ proc q {} {
 ```
 
 Without `-frame own`, or with `-frame caller`, `q` draws no `I230`: the call
-may have changed `g`.
+may have changed `g`. `tcl opt` and the editor's **Tcl: Apply All
+Optimisations** command read the same declarations, including the nearest
+sidecar, so with `-frame own` they remove the `else` branch.
 
 `-frame own` and `-frame none` take effect only on a plain stub: every
 argument a `value`, `name`, `pattern` or `channel`, and no flag but `-pure`
@@ -249,9 +252,6 @@ usually a mistake.
   analyser stops calling it unknown; it does not make tcl-lsp count the
   arguments you pass. Where a stub shadows a built-in command, it
   *suppresses* the built-in arity and subcommand checks instead.
-- **`tcl opt` does not read it yet** (#2366). The optimiser treats a stubbed
-  command as one it cannot see, whatever the stub states; `tcl diag` and the
-  editor read it.
 - **It does not carry types or options, and its only side effects are the
   ones its flags state.** The rest needs a real registry entry — see
   [how to add a library to the command registry](kcs-howto-add-command-registry-package.md).

@@ -166,6 +166,11 @@ static SUBCOMMANDS: &[SubCommand] = &[
     SubCommand {
         name: "exists",
         semantic_operation: Some(SemanticOperationId::Intrinsic(IntrinsicId::ArrayExists)),
+        // `TclCompileArrayExistsCmd` arrives in 8.6.
+        codegen_hook_windows: &[crate::stamp_window::StampWindow {
+            lifecycle: crate::lifecycle::Lifecycle::introduced_in("8.6"),
+            value: CodegenHookId::ArrayExists,
+        }],
         arity: Arity::exact(1),
         detail: "Returns 1 if arrayName is an array variable, 0 if there is no variable by that name or if it is a scalar variable.",
         synopsis: "array exists arrayName",

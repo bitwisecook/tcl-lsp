@@ -90,7 +90,6 @@ fn measured_21_1_regex_command_restrictions_use_compiled_pattern_facts() {
         "lsearch_code",
         "switch_words_code",
         "switch_list_code",
-        "lsearch_nocase_code",
     ] {
         assert_eq!(session.eval(&format!("set ::{var}")).unwrap(), "0", "{var}");
     }
@@ -98,15 +97,25 @@ fn measured_21_1_regex_command_restrictions_use_compiled_pattern_facts() {
     assert_eq!(session.eval("set ::lsearch_message").unwrap(), "0");
     assert_eq!(session.eval("set ::switch_words_hit").unwrap(), "1");
     assert_eq!(session.eval("set ::switch_list_hit").unwrap(), "1");
-    assert_eq!(session.eval("set ::lsearch_nocase_message").unwrap(), "0");
-    // The embedded stock runtime is Tcl 8.4, where switch -nocase is not
-    // available. Its native error must remain distinct from the measured
-    // BIG-IP 21.1 error; the system-Tcl 8.6 smoke covers the supported form.
-    assert_eq!(session.eval("set ::switch_nocase_code").unwrap(), "1");
-    assert_ne!(
-        session.eval("set ::switch_nocase_message").unwrap(),
-        "invalid switch: \"-nocase\""
-    );
+    // The embedded stock runtime is Tcl 8.4, where neither lsearch -nocase
+    // nor switch -nocase is available. Their native errors must remain
+    // distinct from the measured BIG-IP 21.1 error; the system-Tcl 8.6 smoke
+    // covers the supported forms.
+    for (code, message) in [
+        ("lsearch_nocase_code", "lsearch_nocase_message"),
+        ("switch_nocase_code", "switch_nocase_message"),
+    ] {
+        assert_eq!(
+            session.eval(&format!("set ::{code}")).unwrap(),
+            "1",
+            "{code}"
+        );
+        assert_ne!(
+            session.eval(&format!("set ::{message}")).unwrap(),
+            "invalid switch: \"-nocase\"",
+            "{message}"
+        );
+    }
 }
 
 #[test]

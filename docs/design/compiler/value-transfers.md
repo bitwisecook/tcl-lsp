@@ -1437,11 +1437,17 @@ document's initial global frame a registry special variable enters
 (`scan_module_global_names`) enters `MayBound`, and the rest enter
 `Unbound`; a `::when::*` handler in iRules enters every cross-event
 variable (`ConnectionScope::cross_event_defs`) as `MayBound`. A `Barrier` or `UpFrame` statement sets every place to
-`MayBound`, as it sets every value to `Overdefined`. A call to a command the
+`MayBound`, as it sets every value to `Overdefined` save the earlier versions
+of a name it defines itself, which no later read reaches. A call to a command the
 module cannot see (`SyntheticMarker::UnseenCall`) sets every place `MayBound`
 from there on, and gives each name live past it a fresh `Overdefined` version,
 because a plain top-level name is the global `::name` and a procedure's local
 is in the reach of a callee that runs `upvar 1`.
+A declaration whose plan links locals (`CommandSemantics::alias_frame`,
+`sharedvar`'s connection cell among them) also states
+`Traits::CREATES_SCOPE_ALIAS`, or `creates_scope_alias` on its subcommand,
+because that is the fact W211, W220 and store elimination read
+(`a_declaration_that_links_a_local_declares_the_alias`, #2413).
 The dynamic-name
 barrier is flow-sensitive here: a dynamic write
 (`DynamicNameBarrier::writes`) turns every `Unbound` place `MayBound`
@@ -1524,7 +1530,12 @@ the existence rung computes as it sweeps.
   this one fact: no match is a `Preserve`, so the prior fact stands —
   `SccpResult::preserved` names the version a preserved definition holds
   and the undef trace reads through it, so no private `regexp` / `scan`
-  no-match prover remains. A use
+  no-match prover remains. W210 reads no version-0 binding as undefined
+  after code the module cannot see that may set it, whether it is read
+  directly or as a merge operand whose edge that code precedes
+  (`unseen_call_before`; #2335). A definition the rung holds `Unbound`
+  where it is established — the variable of a `foreach` or `lmap` over a
+  list it proved empty — kills in that trace like an `unset` (#2441). A use
   that safely initialises (`use_site_safe_initialises`) is a cell update
   whose `creates_absent` admits the release.
 - **W213** (the `command == "unset"` site in `record_chain_w210_uses`):

@@ -341,6 +341,54 @@ fn widened_token_text(
     Some((text.to_owned(), span.end()))
 }
 
+/// Whether a channel-open `fileName` word is proven not to begin with `|`,
+/// the only spelling `open` runs as a command pipeline.
+///
+/// `file normalize` returns an absolute path or the empty string, and
+/// `file join` keeps such a base first when every later component is a
+/// literal relative name. Tcl 8.4 expands `~` from `HOME` verbatim while
+/// normalising, so nothing is proven there. `transform` reads a `[cmd …]`
+/// word at a source offset as the registry path transform its command
+/// applies and its argument words, spanned within that word;
+/// `normalised_var` says whether a `$name` word at an offset holds a
+/// normalised path.
+#[must_use]
+pub fn pipe_free_channel_path(
+    word: &str,
+    offset: u32,
+    runtime: Option<tcl_dialect::TclVersion>,
+    transform: impl Fn(&str, u32) -> Option<(tcl_registry::TaintColour, Vec<(String, Span)>)>,
+    normalised_var: impl Fn(&str, u32) -> bool,
+) -> bool {
+    use tcl_registry::TaintColour;
+    if runtime == Some(tcl_dialect::TclVersion::V8_4) {
+        return false;
+    }
+    let normalised = |word: &str, offset: u32| {
+        transform(word, offset)
+            .is_some_and(|(colour, _)| colour.contains(TaintColour::PATH_NORMALISED))
+            || normalised_var(word, offset)
+    };
+    if normalised(word, offset) {
+        return true;
+    }
+    let Some((colour, args)) = transform(word, offset) else {
+        return false;
+    };
+    let [_, (base, base_span), relative @ ..] = args.as_slice() else {
+        return false;
+    };
+    // An empty normalised base leaves the next component first.
+    colour.contains(TaintColour::PATH_JOINED)
+        && relative.iter().all(|(word, _)| {
+            word.bytes()
+                .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-' | b'.'))
+        })
+        && offset
+            .checked_add(base_span.start())
+            .is_some_and(|at| normalised(base, at))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
