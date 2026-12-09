@@ -2,9 +2,9 @@
 
 The release was published on 10 September 2026 at 19:16:09 UTC. The initial inventory has 412 issues, 49 open and 363 closed. Initial `rust` head is `5d64999c9`.
 
-**294 of 375 issues assigned here verified complete.** 75 issues are assigned to another chat, and 1 issue is excluded by request. 2 security issues are deferred. 0 issue has been handed off. The audit has added 253 findings.
+**294 of 376 issues assigned here verified complete.** 74 issues are assigned to another chat, and 1 issue is excluded by request. 2 security issues are deferred. 0 issue has been handed off. The audit has added 253 findings.
 
-0 issues have no individual review yet. 89 issues assigned here were open at the latest GitHub check.
+0 issues have no individual review yet. 90 issues assigned here were open at the latest GitHub check.
 
 `[ ]` means the individual review has not started. `[verified complete]` requires evidence the reported behaviour and its relevant controls pass through the affected product, the fix sits in the shared owning layer, and the fix is merged on `rust`. GitHub closure and labels must also be confirmed. Merge ancestry on its own keeps an issue `[investigating]`. `[behaviour verified]` records passing product and interpreter checks pending proof of the equivalent shared implementation on rust. The linked report is the source for issue scope.
 
@@ -21,7 +21,7 @@ Correctness fixes take priority. Standalone performance changes are queued for t
 | Status | Issues |
 | --- | ---: |
 | verified complete | 294 |
-| other chat | 75 |
+| other chat | 74 |
 | PR open | 43 |
 | fixing | 12 |
 | in review | 7 |
@@ -32,6 +32,7 @@ Correctness fixes take priority. Standalone performance changes are queued for t
 | security deferred | 2 |
 | blocked on #2269 | 1 |
 | closed not planned | 1 |
+| in progress | 1 |
 | merged | 1 |
 | partly fixed | 1 |
 | pr-open | 1 |
@@ -410,7 +411,7 @@ Correctness fixes take priority. Standalone performance changes are queued for t
 - [verified complete] [#2131](https://github.com/bitwisecook/tcl-lsp/issues/2131) `MathFuncSpec` carries no result classification, so `type_infer.rs` keeps a second name-keyed table of the same functions — Fresh product Explorer returns int/double/boolean/numeric classifications for matching math functions. Shared registry result classifications consumed by compiler in merged 6161601f2. Closed completed with enhancement/compiler.
 - [verified complete] [#2132](https://github.com/bitwisecook/tcl-lsp/issues/2132) O109 and W211 treat `info exists x` as no read: the store is deleted and the program's output changes — Exact info exists store preserved and prints yes. Array, qualified, global and incr controls match pinned Tcl. Merged #2220 projects registry reads into shared condition effects and liveness. Closed completed and labels checked.
 - [verified complete] [#2133](https://github.com/bitwisecook/tcl-lsp/issues/2133) S100 false positive: an `unset` on one path is reported as a string/int merge at the join — Exact loses S100 but keeps true W210 for x, while the actual string/int merge still emits S100 in fresh CLI/LSP. Both branch executions verified on pinned Tcl 8.6/9.0. Shared existence-lattice filter merged in 330b14bff. Closed completed and labels checked.
-- [other chat] [#2134](https://github.com/bitwisecook/tcl-lsp/issues/2134) O100 specialises a callee to its single call site: `upvar 1 $name v` becomes `upvar 1 n v` — Merged #2211 fixes a second caller hidden in a substitution. Fresh O100 still specialises a callable procedure to the single visible call. Pinned Tcl 9.0 original/rewrite later caller gives 2 9 versus 3 8. Reopened. Shared evidence needs an external-call closure proof. 2026-12-08: handed to a separate agent (notes/handoff/2026-12-08-parallel-groups-2.md group 8). Owner: group 8 agent (claimed 2026-12-08, session_017u5g3HJ9ATqUKVm2wX2mTo). Group 8: claimed; queued. 2026-12-08 group 8: second hidden-caller shape: a substitution inside a catch body script (notes/2134/group8). 2026-12-09 group 8: hunt of hidden-caller shapes on the #2390+#2394 build: 14 DIFF (catch/eval body nested substitutions, if-condition catch, after/after idle scripts, {*}$l, namespace inscope, apply, trace scripts); controls in notes/2134/group8/hunt/SUMMARY.md.
+- [in progress] [#2134](https://github.com/bitwisecook/tcl-lsp/issues/2134) O100 specialises a callee to its single call site: `upvar 1 $name v` becomes `upvar 1 n v` — Merged #2211 fixes a second caller hidden in a substitution. Fresh O100 still specialises a callable procedure to the single visible call. Pinned Tcl 9.0 original/rewrite later caller gives 2 9 versus 3 8. Reopened. Shared evidence needs an external-call closure proof. 2026-12-08: handed to a separate agent (notes/handoff/2026-12-08-parallel-groups-2.md group 8). Owner: group 8 agent (claimed 2026-12-08, session_017u5g3HJ9ATqUKVm2wX2mTo). Group 8: claimed; queued. 2026-12-08 group 8: second hidden-caller shape: a substitution inside a catch body script (notes/2134/group8). 2026-12-09 group 8: hunt of hidden-caller shapes on the #2390+#2394 build: 14 DIFF (catch/eval body nested substitutions, if-condition catch, after/after idle scripts, {*}$l, namespace inscope, apply, trace scripts); controls in notes/2134/group8/hunt/SUMMARY.md. 2026-12-09 group 8: branch claude/adoring-planck-olsw6e-2134 (176b8a70 on rust c15ee09e): UnitCallerView::declines_seeding declines whenever no host supplied cross-file call sites (tcl opt, lone tcl diag, editor file outside a project, MCP), keeping the unboundable package/export rule. Red on c15ee09e: value_transfers_cli opt_seeds_no_parameter_a_later_caller_can_pass (tclsh 2 9 original vs 3 8 rewrite, the issue's case) and cli diag_shares_call_sites_across_inputs; both green with the gate. Gated at the shared owner, not only the optimiser, because codegen's native_integer_proof also compiles a body from seeded caller literals. Full compiler suite: 23 tests relied on lone-file seeding (call_site_param_constants x8, native_integer_proof x4, W210/W307 interproc x7, O124 x2, O103 x2); being moved to closed-world (host evidence Some(empty)) builds or flipped.
 - [verified complete] [#2135](https://github.com/bitwisecook/tcl-lsp/issues/2135) `regexp_arg_roles` assigns `VarWrite` to every trailing word regardless of `-inline` or `-about` — Pinned Tcl 8.5/9.0 agree on inline, about, invalid inline capture and valid capture controls. Merged #2222 and e67ae23e5 share conditional roles and reserved words. Closed completed and labels checked.
 - [verified complete] [#2136](https://github.com/bitwisecook/tcl-lsp/issues/2136) `subst` declares no `reserved_trailing_words`, so a generic leading-option scan treats its string operand as an option candidate — Real unavailable -commands warns on 9.0, operand with same spelling does not; Tcl 9.1 recognises the option. Merged e67ae23e5 uses one reserved word in the subst registry for scanning and template effects. Closed completed and labels checked.
 - [verified complete] [#2137](https://github.com/bitwisecook/tcl-lsp/issues/2137) `semantic_operation` is classified `GapKind::DraftOpaque` in the studio although it is a plain enum the loader already parses in full — Fresh SpecTcl check marks semantic_operation as a set field with no unrenderable loss. Canonical export retains Intrinsic StringLength and Invoke. Shared studio projection in merged d2f1ece4e. Closed completed with bug/spectcl.
