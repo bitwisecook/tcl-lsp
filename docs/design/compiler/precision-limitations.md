@@ -288,24 +288,6 @@ the same body writes through its qualified spelling, and the narrowing reads
 the same set, so neither is less sound than the other; the fix is that entry,
 for both at once. Tracked as #2370.
 
-## Open — a procedure's implicit return value is not a recorded use
-
-Every Tcl command returns a value, and the last one a procedure body runs
-supplies the call's own result when nothing calls `return` explicitly.
-Nothing in the SSA records that implicit read: `proc p {} {set y 5; set y}`
-prints `5` under every release (`set y`, the bare form, reads `y`), but O126
-sees only that `y`'s one definition has no recorded use and removes
-`set y 5`, leaving `set y` to read an undefined `y` — the
-rewritten procedure raises `can't read "y"` where the original returns `5`.
-
-Why it has not been done: the CFG's terminator for a body with no explicit
-`return` does not carry an operand the way `Terminator::Return { value }`
-does for an explicit one, so there is no use site to attach; giving the
-implicit return path a value operand is a small CFG change with a
-correctness payoff (every procedure without a trailing `return`, which
-idiomatic Tcl leans on heavily) disproportionate to how the case was
-found — auditing existence-read positions. Tracked as #2264.
-
 ## Open — a procedure that calls one defined after it has no transfer summary
 
 A procedure's transfer summary (`interprocedural/transfer.rs`)
