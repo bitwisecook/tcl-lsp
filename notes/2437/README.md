@@ -74,3 +74,13 @@ pipeline now pins (GitHub runners default to a UTF-8 locale).
 Lead, unverified: `codegen/emitter/bytecoded.rs::concat_cmd` and `const_fold::fold_concat` trim with Rust `str::trim`
 (Unicode whitespace) where `CONCAT_TRIM_SET` is ASCII ` \f\v\r\t\n`; tclsh 9.0 keeps a leading U+3000.
 
+
+## Validation (commit 7b296eb9 on rust c15ee09e, PR #2877)
+
+- Red: `red.log`, `red-test.log` (both CLI tests fail; CLI and settled LSP 0 diagnostics on all five repros); trim core
+  test red on the old trim; O129 8.5 test red (`["{foo {#}}"]`).
+- Green: `green-test.log`, `green-probes.log`: CLI and settled LSP report W230 at 2:11 and 3:17 on all five repros.
+- Suites (`suites.txt`, `--no-fail-fast`, `C.UTF-8`): tcl-cmd-core 204, tcl-registry 1470, tcl-compiler 10529, tcl-vm
+  1752, tcl-cli 355, tcl-lsp-core 3712, tcl-spectcl 482 + the pre-existing C191 failure.
+- `cargo xtask value-transfers --check` OK; `make rust-check` and `make prep-pr` pass (the first rust-check caught
+  `clippy::similar_names` on `list`/`last` in `ListRangeSemantics`; renamed `container`).
