@@ -26,7 +26,9 @@
 //! reads it (`read`).
 
 use tcl_dialect::TclVersion;
-use tcl_syntax::value::ValueOps;
+use tcl_syntax::expr::errors::{IOVERFLOW_CODE, IOVERFLOW_MESSAGE, check_bad_octal};
+use tcl_syntax::list::quoted_head;
+use tcl_syntax::value::{ValueError, ValueOps};
 
 use crate::error::CmdError;
 use tcl_syntax::number::{Number, NumberSyntax, ParseFlags, Radix};
@@ -142,6 +144,99 @@ pub fn read_under(spec: &str, len: usize, release: TclVersion) -> IndexReading {
         release.number_syntax(),
         Range::of_release(release),
     )
+}
+
+/// A C `int` argument, such as `string repeat`'s count, as
+/// `Tcl_GetIntFromObj` reads `value` under `release`: from 9.0 the engine's
+/// own [`ValueOps::as_c_int`]; before it the integer an index word is read as
+/// ([`read`]), refused in the release's words (measured on tclsh 8.4.20,
+/// 8.5.19 and 8.6.18):
+///
+/// - a word that is no integer is `expected integer but got "…"`, quoting 50
+///   bytes in 8.4 (with `TclCheckBadOctal`'s note on a leading-zero numeral)
+///   and in 8.5 (under `TCL VALUE NUMBER`, but the whole word and no code for
+///   a value held as a double), and the whole word in 8.6 (`TCL VALUE
+///   INTEGER`), where a NaN is too large instead;
+/// - an integer past ±2^64 − 1 in 8.4 and 8.5, which read it as an unsigned
+///   `long`, or past ±`UINT_MAX` in 8.6 is `integer value too large to
+///   represent` (`ARITH IOVERFLOW`);
+/// - any other past ±`UINT_MAX` is 8.4's and 8.5's `integer value too large to
+///   represent as non-long integer`, under `ARITH IOVERFLOW` in 8.5.
+///
+/// # Errors
+/// The release's refusal of `value`.
+pub fn read_c_int<O: ValueOps>(
+    ops: &mut O,
+    value: &O::Value,
+    release: TclVersion,
+) -> Result<i32, CmdError> {
+    const NON_LONG: &str = "integer value too large to represent as non-long integer";
+    let range = Range::of_release(release);
+    if range == Range::Wide {
+        return Ok(ops.as_c_int(value)?);
+    }
+    let text = ops.as_str(value);
+    let Some(number) = whole_number(&text, release.number_syntax()) else {
+        return Err(no_c_int(ops, value, &text, release));
+    };
+    let reading = int_32(&number, range);
+    if let Some(int) = reading.on_this_host().and_then(|i| i32::try_from(i).ok()) {
+        return Ok(int);
+    }
+    let past_long = range == Range::Tcl86
+        || matches!(reading, IndexReading::HostLong(_))
+        || matches!(&number, Number::Big { radix, digits, .. }
+            if magnitude(*radix, digits).is_none_or(|m| m > u128::from(u64::MAX)));
+    Err(if past_long {
+        CmdError::with_error_code(IOVERFLOW_MESSAGE, IOVERFLOW_CODE)
+    } else if release == TclVersion::V8_4 {
+        CmdError::new(NON_LONG)
+    } else {
+        CmdError::with_error_code(NON_LONG, format!("ARITH IOVERFLOW {{{NON_LONG}}}"))
+    })
+}
+
+/// [`read_c_int`]'s refusal of a word that is no integer.
+fn no_c_int<O: ValueOps>(
+    ops: &mut O,
+    value: &O::Value,
+    text: &str,
+    release: TclVersion,
+) -> CmdError {
+    match release {
+        TclVersion::V8_4 => {
+            let note = if check_bad_octal(text, false) {
+                " (looks like invalid octal number)"
+            } else {
+                ""
+            };
+            CmdError::new(format!(
+                "expected integer but got {}{note}",
+                quoted_head(text)
+            ))
+        }
+        TclVersion::V8_5 if matches!(ops.as_int(value), Err(ValueError::DoubleNotInteger(_))) => {
+            CmdError::new(format!("expected integer but got \"{text}\""))
+        }
+        TclVersion::V8_5 => CmdError::with_error_code(
+            format!("expected integer but got {}", quoted_head(text)),
+            "TCL VALUE NUMBER",
+        ),
+        _ => {
+            let flags = ParseFlags::for_syntax(release.number_syntax());
+            if matches!(
+                tcl_syntax::number::parse_whole_with(text, flags),
+                Some(Number::Nan { .. })
+            ) {
+                CmdError::with_error_code(IOVERFLOW_MESSAGE, IOVERFLOW_CODE)
+            } else {
+                CmdError::with_error_code(
+                    format!("expected integer but got \"{text}\""),
+                    "TCL VALUE INTEGER",
+                )
+            }
+        }
+    }
 }
 
 /// Whether `release` reads `spec` apart when it is a literal its compiler

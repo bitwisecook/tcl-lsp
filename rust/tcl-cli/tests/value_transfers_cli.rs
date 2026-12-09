@@ -919,6 +919,44 @@ fn diag_reads_no_return_after_a_computed_upvar_target() {
     }
 }
 
+/// A loop bound `$n` or step `$s` that nothing in the loop writes is read
+/// as the integer the unit proves it holds where the loop starts, as a
+/// literal is: each counter here moves away from its bound, so the loop
+/// never ends. A guard stops each pass after 1000 under tclsh.
+#[test]
+fn diag_reads_a_proven_loop_bound_and_step() {
+    let source = r"proc p {} { set i 0; while {$i < 10} {incr i -1} }
+proc q {} { set i 0; set n 10; while {$i < $n} {incr i -1} }
+proc r {} { set i 0; set s -1; while {$i < 10} {incr i $s} }
+proc t {} { set n 10; set s -1; for {set i 0} {$n > $i} {incr i $s} {} }
+proc u {n} { set i 0; while {$i < $n} {incr i -1} }
+";
+    for series in RELEASES {
+        let found = diagnostics_at(source, &format!("tcl{series}"), &["W242"]);
+        let loops: Vec<_> = found
+            .iter()
+            .filter(|(_, _, code)| matches!(code.as_str(), "W240" | "W241" | "W242"))
+            .map(|(line, _, code)| (*line, code.as_str()))
+            .collect();
+        assert_eq!(
+            loops,
+            [(1, "W241"), (2, "W241"), (3, "W241"), (4, "W241")],
+            "tcl{series}: {found:?}"
+        );
+    }
+    let guarded = r"proc q {} { set i 0; set n 10; while {$i < $n} {incr i -1; if {$i < -1000} {return away}} }
+proc r {} { set i 0; set s -1; while {$i < 10} {incr i $s; if {$i < -1000} {return away}} }
+puts [list [q] [r]]
+";
+    for (series, tclsh) in tclshs_from("8.4") {
+        assert_eq!(
+            run_tclsh(&tclsh, guarded),
+            Some((true, "away away\n".to_owned())),
+            "tclsh{series}"
+        );
+    }
+}
+
 /// `tcl opt --profile full` over `source` under `series`' dialect: the
 /// rewritten program, with the report the verb appends as comments.
 fn opt_under(source: &str, series: &str) -> String {
