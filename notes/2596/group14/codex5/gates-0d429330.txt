@@ -1,0 +1,8 @@
+head 0d429330be
+red rc=101
+green rc=0
+== /home/user/tcl-lsp head 0d429330be
+tcl-lsp-core rc=0 passed 3713 failed 0
+tcl-lsp-server rc=0 passed 2496 failed 0
+rust-check rc=0
+prep-pr rc=0
