@@ -1,0 +1,59 @@
+   Compiling tcl-syntax v0.1.0 (/home/user/tcl-lsp/rust/tcl-syntax)
+   Compiling tcl-cmd-core v0.1.0 (/home/user/tcl-lsp/rust/tcl-cmd-core)
+   Compiling tcl-bytecode v0.1.0 (/home/user/tcl-lsp/rust/tcl-bytecode)
+   Compiling tcl-pkg-model v0.1.0 (/home/user/tcl-lsp/rust/tcl-pkg-model)
+   Compiling tcl-regex v0.1.0 (/home/user/tcl-lsp/rust/tcl-regex)
+   Compiling tcl-registry v0.1.0 (/home/user/tcl-lsp/rust/tcl-registry)
+   Compiling tcl-compiler v0.1.0 (/home/user/tcl-lsp/rust/tcl-compiler)
+   Compiling tcl-vm v0.1.0 (/home/user/tcl-lsp/rust/tcl-vm)
+   Compiling tcl-sslictcl v0.1.0 (/home/user/tcl-lsp/rust/tcl-sslictcl)
+   Compiling tcl-irules v0.1.0 (/home/user/tcl-lsp/rust/tcl-irules)
+   Compiling tcl-engine-tclvm v0.1.0 (/home/user/tcl-lsp/rust/tcl-engine-tclvm)
+   Compiling tcl-spec-hooks v0.1.0 (/home/user/tcl-lsp/rust/tcl-spec-hooks)
+   Compiling tcl-bigip v0.1.0 (/home/user/tcl-lsp/rust/tcl-bigip)
+   Compiling tcl-lsp-core v0.1.0 (/home/user/tcl-lsp/rust/tcl-lsp-core)
+   Compiling tcl-spectcl v0.1.0 (/home/user/tcl-lsp/rust/tcl-spectcl)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 43s
+     Running unittests src/lib.rs (/home/user/tcl-lsp/target/debug/build/tcl-compiler/7b193e10e9503ce8/out/tcl_compiler-7b193e10e9503ce8)
+
+running 1 test
+test analyser::diagnostics::tests::a_substituted_container_is_read_as_its_route_evaluates_it ... FAILED
+
+failures:
+
+---- analyser::diagnostics::tests::a_substituted_container_is_read_as_its_route_evaluates_it stdout ----
+
+thread 'analyser::diagnostics::tests::a_substituted_container_is_read_as_its_route_evaluates_it' (23192) panicked at rust/tcl-compiler/src/analyser/diagnostics/tests.rs:2232:9:
+assertion `left == right` failed: W232: # tcl-lsp: stubs-begin
+# tcl-lsp: stub split {args}
+# tcl-lsp: stubs-end
+string index [format %s [split abc ,]] 9
+
+  left: ["9"]
+ right: []
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std/src/panicking.rs:676:5
+   1: core::panicking::panic_fmt
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/panicking.rs:80:14
+   2: core::panicking::assert_failed_inner
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/panicking.rs:447:23
+   3: core::panicking::assert_failed::<alloc::vec::Vec<alloc::string::String>, &[&str]>
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/panicking.rs:407:5
+   4: tcl_compiler::analyser::diagnostics::tests::a_substituted_container_is_read_as_its_route_evaluates_it
+             at ./src/analyser/diagnostics/tests.rs:2232:9
+   5: tcl_compiler::analyser::diagnostics::tests::a_substituted_container_is_read_as_its_route_evaluates_it::{closure#0}
+             at ./src/analyser/diagnostics/tests.rs:2199:63
+   6: <tcl_compiler::analyser::diagnostics::tests::a_substituted_container_is_read_as_its_route_evaluates_it::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/ops/function.rs:250:5
+   7: <fn() -> core::result::Result<(), alloc::string::String> as core::ops::function::FnOnce<()>>::call_once
+             at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/ops/function.rs:250:5
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+
+
+failures:
+    analyser::diagnostics::tests::a_substituted_container_is_read_as_its_route_evaluates_it
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 7003 filtered out; finished in 0.32s
+
+error: test failed, to rerun pass `-p tcl-compiler --lib`
