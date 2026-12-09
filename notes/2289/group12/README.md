@@ -135,7 +135,7 @@ fallback asked only whether `New`'s own name occurred beyond its calls.
 - Two rows in `creator_that_may_run_first_keeps_the_child_2289`; with the fix
   reverted the test fails `left: [5] right: []`.
 - The KCS W140 page and name-resolution.md describe the caller case.
-- Thread answered (4851603522) and resolved; `@codex review` requested.
+- Thread answered (4851603522) and resolved. Codex review of 6797a07554: no findings.
 
 ```
 cargo test -p tcl-compiler --no-fail-fast    10531 passed, 0 failed
