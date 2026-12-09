@@ -368,5 +368,8 @@ fn constructor_substitution_receiver_across_a_line_continuation_2596() {
     assert_eq!(title, "1 reference");
     assert_eq!(lens_sites, expected);
     let edits = rename_edits(&lsp.rename(&uri, 1, 11, "hello"));
-    assert_eq!(apply_edits(src, &edits, &uri), src.replace("greet", "hello"));
+    assert_eq!(
+        apply_edits(src, &edits, &uri),
+        src.replace("greet", "hello")
+    );
 }
