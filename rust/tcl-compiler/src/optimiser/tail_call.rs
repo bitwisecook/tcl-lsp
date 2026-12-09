@@ -386,11 +386,8 @@ fn count_self_calls_in_stmt(
             clauses, else_body, ..
         } => {
             for c in clauses {
-                *count += count_expression_self_calls(
-                    &c.condition,
-                    source_slice(source, c.condition_span),
-                    self_names,
-                );
+                *count +=
+                    count_expression_self_calls(&c.condition, source, c.condition_span, self_names);
                 count_self_calls_in_script_impl(source, &c.body, self_names, count);
             }
             if let Some(eb) = else_body {
@@ -405,11 +402,7 @@ fn count_self_calls_in_stmt(
             condition_span,
             ..
         } => {
-            *count += count_expression_self_calls(
-                condition,
-                source_slice(source, *condition_span),
-                self_names,
-            );
+            *count += count_expression_self_calls(condition, source, *condition_span, self_names);
             count_self_calls_in_script_impl(source, init, self_names, count);
             count_self_calls_in_script_impl(source, next, self_names, count);
             count_self_calls_in_script_impl(source, body, self_names, count);
@@ -420,11 +413,7 @@ fn count_self_calls_in_stmt(
             condition_span,
             ..
         } => {
-            *count += count_expression_self_calls(
-                condition,
-                source_slice(source, *condition_span),
-                self_names,
-            );
+            *count += count_expression_self_calls(condition, source, *condition_span, self_names);
             count_self_calls_in_script_impl(source, body, self_names, count);
         }
         Statement::Foreach {
@@ -474,7 +463,7 @@ fn count_self_calls_in_stmt(
             *count += count_self_calls_in_span(source, *span, self_names);
         }
         Statement::ExprEval { expr, span, .. } => {
-            *count += count_expression_self_calls(expr, source_slice(source, *span), self_names);
+            *count += count_expression_self_calls(expr, source, *span, self_names);
         }
         // A braced `return {[f …]}` — the unbraced form is counted above —
         // is literal text, and an `AssignConst` value is a constant by
@@ -545,10 +534,11 @@ fn count_bracket_self_calls(text: &str, self_names: SelfNames<'_>) -> usize {
 
 /// [`count_bracket_self_calls`] over a parsed expression — a condition or a
 /// bare `expr` — whose braced source word the text walk keeps literal, bounded
-/// below by the mentions in its source `text`.
+/// below by the mentions in its source text at `span`.
 fn count_expression_self_calls(
     expr: &crate::ExprNode,
-    text: &str,
+    source: &str,
+    span: tcl_lexer::Span,
     self_names: SelfNames<'_>,
 ) -> usize {
     let walked = self_calls_among(
@@ -560,7 +550,10 @@ fn count_expression_self_calls(
         ),
         self_names,
     );
-    walked.max(command_start_mentions(text, self_names))
+    walked.max(command_start_mentions(
+        source_slice(source, span),
+        self_names,
+    ))
 }
 
 /// Every self-name in `text` where a command can start — after `[`, `;`,
