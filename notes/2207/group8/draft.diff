@@ -1,0 +1,66 @@
+diff --git a/rust/tcl-compiler/src/codegen/control_flow.rs b/rust/tcl-compiler/src/codegen/control_flow.rs
+index e10d57a1..79b4959c 100644
+--- a/rust/tcl-compiler/src/codegen/control_flow.rs
++++ b/rust/tcl-compiler/src/codegen/control_flow.rs
+@@ -1209,6 +1209,19 @@ impl CodegenCtx<'_> {
+         {
+             self.lvt.intern(rv);
+         }
++        // C allocates the options variable next, then the body's own locals
++        // (`catch {set q $x} m o` -> x, m, o, q). The body is compiled below
++        // by `emit_catch_body`, which dispatches generically for commands it
++        // does not specialise, so reserve their slots here.
++        if let Some(ov) = options_var
++            && self.is_proc
++            && !is_qualified(ov)
++        {
++            self.lvt.intern(ov);
++        }
++        if self.is_proc {
++            self.intern_script_locals(body);
++        }
+ 
+         // beginCatch4 with current nesting depth. The handler label rides
+         // out-of-band on the instruction (`Instruction::catch_target`, the
+diff --git a/rust/tcl-compiler/src/codegen/expressions.rs b/rust/tcl-compiler/src/codegen/expressions.rs
+index 8294cf65..bf8482bc 100644
+--- a/rust/tcl-compiler/src/codegen/expressions.rs
++++ b/rust/tcl-compiler/src/codegen/expressions.rs
+@@ -555,7 +555,15 @@ impl CodegenCtx<'_> {
+                 // would give `3`, and `expr {"set" in [info commands]}` would
+                 // work only while
+                 // `exprStk` handed an unparsable expression back unchanged).
+-                self.push_lit(text);
++                // A whole-word `[cmd …]` operand compiles inline, as C does
++                // (`beginCatch4` for `catch`, `existScalar` for `info exists`,
++                // and their locals in the LVT); anything else keeps the
++                // run-time substitution push.
++                if super::cmd_subst::is_pure_cmd_subst(text) {
++                    self.emit_inline_cmd_subst(text);
++                } else {
++                    self.push_lit(text);
++                }
+                 // Place the deferred `<cond>` startCommand
+                 // end label after the command-substitution instructions
+                 // so the startCommand covers the ExprCommand body.
+diff --git a/rust/tcl-compiler/src/codegen/values.rs b/rust/tcl-compiler/src/codegen/values.rs
+index ba4db9fb..0bc274e1 100644
+--- a/rust/tcl-compiler/src/codegen/values.rs
++++ b/rust/tcl-compiler/src/codegen/values.rs
+@@ -166,7 +166,15 @@ impl CodegenCtx<'_> {
+         {
+             for part in parts {
+                 if let super::helpers::SubstPart::Cmd(script) = part {
+-                    self.intern_script_locals(&script);
++                    // `Cmd` keeps its brackets. Lowered with them the text is
++                    // one command whose *head* is a substitution, and the
++                    // locals of the inner `set`/`catch`/`info exists` are not
++                    // found (`if {[catch {set q $x}]}` gave no slot for `q`).
++                    let inner = script
++                        .strip_prefix('[')
++                        .and_then(|s| s.strip_suffix(']'))
++                        .unwrap_or(&script);
++                    self.intern_script_locals(inner);
+                 }
+             }
+         }
