@@ -3886,8 +3886,9 @@ impl Analyser {
     /// * [`tcl_registry::ArgRole::NamespaceName`] words → `namespace_refs`, so
     ///   a namespace name is a navigable symbol rather than an inert word;
     /// * computed [`tcl_registry::ArgRole::VarWrite`] /
-    ///   [`tcl_registry::ArgRole::VarRead`] words → `dynamic_variable_names`,
-    ///   with what the constant lattice proves about the value.
+    ///   [`tcl_registry::ArgRole::VarRead`] / [`tcl_registry::ArgRole::VarCell`]
+    ///   words → `dynamic_variable_names`, with what the constant lattice
+    ///   proves about the value.
     fn record_arg_role_facts(
         &mut self,
         cmd_name: &str,
@@ -3983,7 +3984,8 @@ impl Analyser {
     ///
     /// Which argument of which command names a variable is the registry's
     /// answer ([`tcl_registry::ArgRole::VarWrite`] /
-    /// [`tcl_registry::ArgRole::VarRead`]); whether the word is computed is
+    /// [`tcl_registry::ArgRole::VarRead`] / [`tcl_registry::ArgRole::VarCell`]);
+    /// whether the word is computed is
     /// [`crate::dynamic_names::names_a_dynamic_variable`]'s.  No command name
     /// is matched here.
     ///
@@ -4010,7 +4012,11 @@ impl Analyser {
             return;
         };
         let arg_strs: Vec<&str> = args.iter().map(String::as_str).collect();
-        for (role, writes) in [(ArgRole::VarWrite, true), (ArgRole::VarRead, false)] {
+        for (role, writes) in [
+            (ArgRole::VarWrite, true),
+            (ArgRole::VarRead, false),
+            (ArgRole::VarCell, false),
+        ] {
             for idx in registry.arg_indices_for_role(cmd_name, &arg_strs, role) {
                 let (Some(word), Some(tok)) = (args.get(idx), arg_tokens.get(idx)) else {
                     continue;
