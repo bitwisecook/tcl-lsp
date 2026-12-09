@@ -460,6 +460,29 @@ fn root_frame_spellings_of_one_variable_see_each_others_writes() {
     );
 }
 
+/// A command substitution in an assignment's target word runs before the
+/// store, so its writes reach every later read (#2339). The braced target is
+/// the control: its `[incr i]` is literal text and never runs.
+#[test]
+fn opt_keeps_what_an_assignment_target_word_writes() {
+    let programs = [
+        "proc p {} {\n set i 0\n set a([incr i]) 5\n if {$i == 0} {return zero} else {return nonzero}\n}\nputs [p]\n",
+        "proc p {} {set i 0; set a([incr i]) 5; return $i}\nputs [p]\n",
+        "proc p {} {set i 0; set a([incr i]) [expr {1+1}]; return $i}\nputs [p]\n",
+        "proc p {} {set i 0; set \"a([incr i])\" 5; return $i}\nputs [p]\n",
+        "proc p {} {set i 0; set a([string length [incr i]]) 5; return $i}\nputs [p]\n",
+        "proc p {} {set i 0; set a([incr i]) 5; set a(x) 1; return $i}\nputs [p]\n",
+        "proc p {} {set i 0; set a(1) 0; incr a([incr i]); return $i/$a(1)}\nputs [p]\n",
+        "set i 0\nset a([incr i]) 5\nputs $i\n",
+        "proc p {} {set i 0; set {a([incr i])} 5; return $i}\nputs [p]\n",
+    ];
+    for (series, tclsh) in tclshs_from("8.4") {
+        for source in programs {
+            rewrite_behaves_alike(source, series, &tclsh);
+        }
+    }
+}
+
 /// The value-transfer design's executable example, whose one home is
 /// the compiler's test fixtures.
 const TENANT_PACK: &str =
@@ -1086,6 +1109,54 @@ fn diag_reads_no_return_after_a_computed_upvar_target() {
         };
         assert_eq!(w210(source), [], "{dialect}");
         assert_eq!(w210(control), [(5, 12)], "{dialect}");
+    }
+}
+
+/// A loop or `if` merge whose entry operand is a top-level name nothing has
+/// set, reached only after code the module cannot see (#2335): the code may
+/// have set the name, so a read of the merge draws no W210, as a read of the
+/// name straight after the code draws none. On 8.4 to 9.1, with `foo` a
+/// `proc foo {} { set ::g 7 }` the file does not hold, the loop prints 7 then
+/// 1 and the `if` prints 7; without that `foo`, each control below raises
+/// `can't read "g"` where it is reported.
+#[test]
+fn diag_reads_a_merge_after_code_the_module_cannot_see() {
+    let body = "while {1} {\n    puts $g\n    if {$g == 1} break\n    set g 1\n}\n";
+    let w210 = |source: &str, dialect: &str| {
+        diagnostics_at(source, dialect, &[])
+            .into_iter()
+            .filter(|(_, _, code)| code == "W210")
+            .map(|(line, column, _)| (line, column))
+            .collect::<Vec<_>>()
+    };
+    for dialect in ["tcl8.6", "tcl9.0"] {
+        for source in [
+            format!("foo\n{body}"),
+            "foo\nforeach i {1 2} {\n    puts $g\n    set g $i\n}\n".to_owned(),
+            "foo\nif {[llength $argv]} { set g 1 }\nputs $g\n".to_owned(),
+        ] {
+            assert_eq!(w210(&source, dialect), [], "{dialect}: {source}");
+        }
+        for (source, line) in [
+            (body.to_owned(), 2),
+            (
+                "while {1} {\n    puts $g\n    foo\n    if {$g == 1} break\n    set g 1\n}\n"
+                    .to_owned(),
+                2,
+            ),
+            (format!("foo\nunset -nocomplain g\n{body}"), 4),
+            (format!("if {{[llength $argv]}} foo\n{body}"), 3),
+            (
+                "foo\nif {[llength $argv]} { unset g }\nputs $g\n".to_owned(),
+                3,
+            ),
+        ] {
+            assert_eq!(
+                w210(&source, dialect).first().map(|&(at, _)| at),
+                Some(line),
+                "{dialect}: {source}"
+            );
+        }
     }
 }
 
@@ -2329,6 +2400,33 @@ fn opt_writes_no_literal_for_int64_min_where_the_release_prints_minus_eight() {
                 "tclsh{series}:\n{program}"
             );
         }
+    }
+}
+
+/// 8.5's `format %d` takes its digits from that same spelling, so the folder
+/// writes `-8` for a literal `INT64_MIN` there and the digits elsewhere
+/// (#2485).
+#[test]
+fn opt_formats_int64_min_as_the_release_formats_it() {
+    let source = "puts [format %d -9223372036854775808]\n\
+                  puts [format \"%05d %x\" -9223372036854775808 -9223372036854775808]\n";
+    let digits = "puts -9223372036854775808\nputs {-9223372036854775808 8000000000000000}";
+    for (series, folded) in [
+        ("8.4", digits),
+        ("8.5", "puts -8\nputs {-0008 8000000000000000}"),
+        ("8.6", digits),
+        ("9.0", "puts 0\nputs {00000 0}"),
+    ] {
+        let optimised = statements_of(&opt_under(source, series));
+        assert!(optimised.contains(folded), "tcl{series}:\n{optimised}");
+    }
+    for (series, tclsh) in tclshs_from("8.4") {
+        let optimised = statements_of(&opt_under(source, series));
+        assert_eq!(
+            run_tclsh(&tclsh, &optimised),
+            run_tclsh(&tclsh, source),
+            "tclsh{series}:\n{optimised}"
+        );
     }
 }
 
