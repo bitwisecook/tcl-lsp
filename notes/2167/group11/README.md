@@ -47,3 +47,23 @@ Conclusion: no shipped product surface discriminates. The evidence is the merged
 from `CommandRegistry::build_default()` and resolves through `tcl_registry::default_registry()`, whatever the
 caller's registry. `tcl registry-dump` does not serialise those traits under those names, so whether any
 shipped profile's sets differ is not yet measured.
+
+## Slot-resolution lead measured (2026-12-09)
+
+Worktree `claude/group11-2167-slots` off rust `19214ec986`. `slot-sweep/zz_slot_sweep.rs` (temporary
+integration test, not committed to the product) compares slot resolution under `build_default()` (the old
+answer) with each shipped profile's own registry (`static_context_for(D).commands()`), for every command in
+21 profiles: bare, each first-level subcommand, then 0 to 3 literal `x` words (303,316 call shapes).
+
+- Direct verdict (`assign_local_slots` with an eligible summary): 8 differences, all `send` under `expect`
+  and `f5-irules` (`slot-sweep/sweep-rows.tsv`). `build_default()` carries Tk's `send`
+  (`DYNAMIC_EVAL_BODY`), so the old answer took the proc out of slots; the profile's `send` names no local.
+  The old answer was the conservative one in every case.
+- Through the pipeline (`analyse_var_escape_cu_with_registry` under the profile): 0 differences. Each of
+  those procs already has `has_call_fallback`, so neither answer gives `x` a slot (`sweep.log`).
+
+So the default-registry read changes no product output. It is still the same defect class as #2167/#2179
+(a registry-aware entry point answering one step from the plain default), so the registry is now threaded
+through `populate_local_slots` → `assign_local_slots` → `call_disables_slots`. Test-first:
+`slot_resolution_answers_from_the_registry_it_is_given` fails on base (`slot-sweep/red.log`: Expect gives
+`None` for `x`, expected `Some(0)`) and passes with the change.

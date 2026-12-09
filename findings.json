@@ -1225,15 +1225,15 @@
   },
   {
     "key": "C139",
-    "status": "reproduced",
+    "status": "PR open",
     "title": "tcl-spectcl cache test fails in the full lib run on rust",
-    "evidence": "Found under #2288 (group 1). `cargo test -p tcl-spectcl --lib` on clean origin/rust d7c1f7b7 (separate worktree and target dir) fails `cache::tests::evaluated_rows_replay_templated_packs_and_respect_trust` at cache.rs:1200 (`assert!(cache_dir.entries().is_empty())`), 248 passed 1 failed on two consecutive runs; it passes alone and with only `cache::` tests, so shared cache state across tests is the likely cause. Not fixed here (outside C13). Owner: group 1 agent (claimed 2026-12-08 after #2288 merged). 2026-12-08: cause found — core_surfaces, discovery and loader::reference tests load packs without cache::REDIRECT_LOCK and write bundled-pack entries into the redirected directory; fix (shared cache::cache_guard) committed 3823b442, 5 parallel lib runs 250/250 (notes/c139/evidence.md). Gates and PR pending."
+    "evidence": "Found under #2288 (group 1). `cargo test -p tcl-spectcl --lib` on clean origin/rust d7c1f7b7 (separate worktree and target dir) fails `cache::tests::evaluated_rows_replay_templated_packs_and_respect_trust` at cache.rs:1200 (`assert!(cache_dir.entries().is_empty())`), 248 passed 1 failed on two consecutive runs; it passes alone and with only `cache::` tests, so shared cache state across tests is the likely cause. Not fixed here (outside C13). Owner: group 1 agent (claimed 2026-12-08 after #2288 merged). 2026-12-08: cause found — core_surfaces, discovery and loader::reference tests load packs without cache::REDIRECT_LOCK and write bundled-pack entries into the redirected directory; fix (shared cache::cache_guard) committed 3823b442, 5 parallel lib runs 250/250 (notes/c139/evidence.md). Gates and PR pending. PR https://github.com/bitwisecook/tcl-lsp/pull/2835 (3823b442); cargo test -p tcl-spectcl, make rust-check, make prep-pr exit 0."
   },
   {
     "key": "C140",
-    "status": "reproduced",
+    "status": "PR open",
     "title": "W105 is not reported for an unbraced body inside a command substitution",
-    "evidence": "Found under #2288 (group 1). `tcl diag` on `set s [eval \"puts $x\"]` and `set r [eval +$x]` reports W101 only; the same words at top level draw W105. Not investigated or fixed here (outside C13). Owner: group 1 agent (claimed 2026-12-08 after #2288 merged). 2026-12-08: cause — dispatch_nested_segment never emits W105; fix emits it at the generic body positions with top-level hook parity; failing tests then green, tcl-compiler and tcl-lsp-server suites exit 0, rewrite check on 5 pinned releases (notes/c140/evidence.md). Hook-family gap split to C180. Gates and PR pending."
+    "evidence": "Found under #2288 (group 1). `tcl diag` on `set s [eval \"puts $x\"]` and `set r [eval +$x]` reports W101 only; the same words at top level draw W105. Not investigated or fixed here (outside C13). Owner: group 1 agent (claimed 2026-12-08 after #2288 merged). 2026-12-08: cause — dispatch_nested_segment never emits W105; fix emits it at the generic body positions with top-level hook parity; failing tests then green, tcl-compiler and tcl-lsp-server suites exit 0, rewrite check on 5 pinned releases (notes/c140/evidence.md). Hook-family gap split to C180. Gates and PR pending. PR https://github.com/bitwisecook/tcl-lsp/pull/2836 (15e4e4ad + value-transfers regen); make rust-check, make prep-pr exit 0 (first rust-check failed too_many_lines, fixed by passing the segment to the helper)."
   },
   {
     "key": "C141",
@@ -1478,11 +1478,23 @@
   {
     "key": "C182",
     "status": "open",
+    "title": "Tcl 8.4/8.5 regex \\x escape takes every following hex digit; the shared Rust regex stops at two",
+    "evidence": "Found by group 11 (#2344 NUL probe, notes/2344/group11/out2). Pinned tclsh 8.4.20 and 8.5.19 read a regex `\\x` escape with all following hex digits: `regexp {^\\x041$} A` and `regexp {^a\\x00b$} \"a\\u000b\"` are 1, and `regexp {a\\x00b} \"a\\u0000b\"` is 0. 8.6.18 and 9.0.5 take at most two digits (0 1 0 0 for the four-row probe). The standalone runtime and TclVM from rust f427bca567 give the 8.6 answer on every release (0 1 0 0 on 8.4/8.5), so the shared tcl-regex escape parser lacks the 8.4/8.5 rule. Script: /tmp re-hex.tcl reproduced in notes/2344/group11/README.md. Unrelated to the stored-NUL change: base and fix give identical output. Owner: regex/tcl-regex."
+  },
+  {
+    "key": "C183",
+    "status": "open",
+    "title": "Channel input ignores -encoding in the standalone runtime and TclVM",
+    "evidence": "Found by group 11 while fixing #2330 (notes/2330/group11/channel-read-probe.tcl, channel-roundtrip-probe.tcl). Reading a UTF-8 file holding `café` after `fconfigure $f -encoding iso8859-1` gives 636166c383c2a9 in pinned tclsh 8.6.18 and 9.0.5 but 636166c3a9 in run_script and tclvm from rust f427bca567 (8.6 and 9.0). The standalone runtime's read/gets hand the file's raw bytes through (cmd_chan.rs read_cmd), so a Latin-1 file happens to read right and a cp1252 file (PR #2843) reads as Latin-1 (c280 for 0x80, C e282ac). TclVM decodes input as UTF-8 whatever -encoding or -translation says: a binary read of bytes 80 e9 gives two U+FFFD (C: 80 e9). Writes, source and encoding convertfrom/convertto do use the encoding. Owner: shared channel input decoding in tcl-cmd-core, with both runtimes' read/gets."
+  },
+  {
+    "key": "C184",
+    "status": "open",
     "title": "The VM lacks the ::tcl::array implementations of anymore, default, donesearch, nextelement, startsearch and statistics",
     "evidence": "Found during #2545. From 8.6 tclsh compiles `array <sub>` to an invoke of `::tcl::array::<sub>` (TclCompileEnsemble, tclEnsemble.c; arrayImplMap, tclVar.c), so the bytecode now names those commands. `array set a {x 1}; catch {array a} m; set m` (prefix `a` resolves to `anymore`): tclsh 8.6.18, 9.0.5 and 9.1.0 give `wrong # args: should be \"array anymore arrayName searchId\"`; the VM through `BytecodeCompileService` gives `invalid command name \"::tcl::array::anymore\"`. tclsh 8.5.19 has no `::tcl::array` namespace. VM runtime (command table), outside group 3."
   },
   {
-    "key": "C183",
+    "key": "C185",
     "status": "open",
     "title": "The VM's array ensemble resolves an ambiguous subcommand prefix",
     "evidence": "Found during #2545. `array set a {x 1}; catch {array n a} m; set m`: tclsh 8.6.18, 9.0.5 and 9.1.0 return 1 with `unknown or ambiguous subcommand \"n\": must be anymore, ...` (`n` prefixes both `names` and `nextelement`); the VM returns 0 with `x`, treating `n` as `names`. The bytecode invokes `::array` through `invokeReplace` as tclsh's does, so the dispatch is the runtime's. VM runtime (ensemble prefix matching), outside group 3."
