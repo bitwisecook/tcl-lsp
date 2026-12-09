@@ -1408,8 +1408,8 @@
     "note": "Fresh baseline folded the first builtin call through the later procedure and printed SHADOW twice. Corrected shared binding replay preserves foo then SHADOW. All 60 output, result, stderr and exit comparisons passed over five pinned Tcl releases on the reviewed head and the combined compiler/editor tree. Fresh CLI and LSP preserved W113. Full compiler, CLI and LSP database suites, both push gates, exact-head review and all applicable CI passed. [PR #2775](https://github.com/bitwisecook/tcl-lsp/pull/2775) merged reviewed 2a87e7011 on rust at c509f3bf8. GitHub closed the issue completed with bug and compiler labels. See [closure receipts](notes/2398/session/closure.md)."
   },
   "2413": {
-    "status": "other chat",
-    "note": "Owner: group 15 agent (session claude/determined-dijkstra-altm52), claimed 2026-12-08; prior status reproduced. Group 15: fix in PR #2816 (sharedvar declares CREATES_SCOPE_ALIAS); suites and gates green; awaiting review and CI. Exact and reversed/third-event variants remove both connection alias writes and produce W211/W220. sharedvar declares a connection scope alias but omits the trait the shared analyser and optimiser consult. Reopened. A TMM runtime is unavailable for the interpreter check."
+    "status": "verified complete",
+    "note": "Owner: group 15 agent (session claude/determined-dijkstra-altm52), claimed 2026-12-08; prior status reproduced. Group 15: merged in PR #2816 (merge 950b006eba; sharedvar declares CREATES_SCOPE_ALIAS); product commit c66aee4990 in rust; #2413 closed. Exact and reversed/third-event variants remove both connection alias writes and produce W211/W220. sharedvar declares a connection scope alias but omits the trait the shared analyser and optimiser consult. A TMM runtime is unavailable for the interpreter check."
   },
   "2427": {
     "status": "pr-open",
