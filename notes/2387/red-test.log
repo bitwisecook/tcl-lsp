@@ -1,0 +1,5 @@
+test analyser::diagnostics::tests::a_loop_exit_index_is_read_wherever_the_word_sits ... FAILED
+thread 'analyser::diagnostics::tests::a_loop_exit_index_is_read_wherever_the_word_sits' (8035) panicked at rust/tcl-compiler/src/analyser/diagnostics/tests.rs:2130:9:
+  left: ["set r [lindex $l $i]"]
+ right: ["$i", "set r [lindex $l $i]"]
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 7002 filtered out; finished in 0.29s
