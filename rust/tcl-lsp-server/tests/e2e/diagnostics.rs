@@ -1306,6 +1306,30 @@ fn unbraced_expr_inside_tcltest_body_is_w100() {
     assert!(has_code(&lsp.open_ready(&uri, src), "W100"));
 }
 
+/// An imported `test` runs `-setup` and `-body` in one frame, so the body's
+/// `catch` reads a name the setup set (`MpfitClassTest-9` in #2286; tclsh
+/// 8.6.18 / 9.0.5 pass it). The command line was already clean; the server's
+/// incremental walk did not resolve the bare `test`. A name no script sets
+/// still warns.
+#[test]
+fn imported_tcltest_body_reads_its_setup_end_to_end() {
+    let src = "package require tcltest\nnamespace import ::tcltest::*\n\
+               test caught-1 {} -setup {\n    set pdata [dict create x 1]\n} -body {\n    \
+               catch {set optimizer [Mpfit new -pdata $pdata]} errorStr\n    \
+               return $errorStr\n} -result {} -cleanup {\n    unset pdata errorStr\n}\n";
+    let mut lsp = Lsp::tcl();
+    let diags = lsp.open_ready(&unique_uri("tcl"), src);
+    assert!(!has_code(&diags, "W210"), "{:?}", codes(&diags));
+    let missing = src.replace("-pdata $pdata", "-pdata $missing");
+    let diags = lsp.open_ready(&unique_uri("tcl"), &missing);
+    assert_eq!(
+        on_line(&diags, "W210"),
+        BTreeSet::from([2]),
+        "{:?}",
+        codes(&diags)
+    );
+}
+
 // `file link -symbolic linkName target` is valid Tcl — the optional
 // `-linktype` flag precedes the two positionals — so the arity check must
 // skip declared option flags before counting positionals, or a valid call
@@ -2050,6 +2074,25 @@ fn puts_tainted_data_has_tight_argument_span() {
         range["end"]["character"], 7,
         "span must cover only `$x`: {diags:?}"
     );
+}
+
+/// Tcl sets `argc` to the integer count of `argv`'s words (8.4.20 through
+/// 9.1.0 print 3 for `tclsh x.tcl a b c`), so comparing it is no tainted
+/// numeric read even where `argv`'s words taint the branch's other variables.
+/// The settled publication reads the taint solve with the unit that numbered
+/// its symbols; each document is built afresh (#2243). A tainted `argc` still
+/// warns.
+#[test]
+fn startup_argc_stays_clean_beside_tainted_argv_words() {
+    let mut lsp = Lsp::tcl();
+    let src = "if {$argv0 ne {}} {\n    lassign $argv server user pass\n    if {$argc > 3} {puts big}\n}\n";
+    for _ in 0..12 {
+        let diags = lsp.open_ready(&unique_uri("tcl"), src);
+        assert!(!has_code(&diags, "T100"), "{diags:?}");
+    }
+    let tainted = "set argc [lindex $argv 0]\nif {$argc > 3} {puts big}\n";
+    let diags = lsp.open_ready(&unique_uri("tcl"), tainted);
+    assert!(has_code(&diags, "T100"), "{diags:?}");
 }
 
 // Arity checks apply beyond the builtin registry to same-file proc /
@@ -2986,6 +3029,27 @@ fn foreach_empty_literal_still_fires() {
     let uri = unique_uri("tcl");
     let src = "proc f {} {\n    foreach x {} { set y $x }\n    puts $y\n}\n";
     assert!(has_code(&lsp.open_ready(&uri, src), "W210"));
+}
+
+/// An empty literal never binds the loop variable either (#2441); one bound
+/// before the loop keeps its value.
+#[test]
+fn foreach_empty_literal_leaves_its_variable_unset() {
+    for (source, expected) in [
+        (
+            "proc f {} {\n    foreach x {} {}\n    if {[info exists x]} { puts yes }\n    puts $x\n}\n\
+             foreach y {} {}\nputs $y\n",
+            BTreeSet::from([3, 6]),
+        ),
+        (
+            "proc f {} {\n    set x 1\n    foreach x {} {}\n    puts $x\n}\n",
+            BTreeSet::new(),
+        ),
+    ] {
+        let mut lsp = Lsp::tcl();
+        let diags = lsp.open_ready(&unique_uri("tcl"), source);
+        assert_eq!(on_line(&diags, "W210"), expected, "{source}: {diags:?}");
+    }
 }
 
 // A for whose condition is true on entry runs its body (FP-RBS-18).

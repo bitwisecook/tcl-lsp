@@ -559,7 +559,7 @@ fn assign_local_slots_direct_api() {
     let summaries = analyse_var_escape(&module, true);
     let proc = module.procedures.get("::q").expect("proc ::q lowered");
     let summ = summary(&summaries, "::q");
-    let slots = assign_local_slots(&proc.body, summ, &proc.params);
+    let slots = assign_local_slots(&proc.body, summ, &proc.params, registry());
     assert_eq!(slots.get("p1"), Some(&0), "param claims slot 0");
     assert_eq!(slots.get("m"), Some(&1));
     assert_eq!(slots.get("n"), Some(&2));

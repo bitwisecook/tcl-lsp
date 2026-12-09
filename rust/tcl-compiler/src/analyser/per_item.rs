@@ -551,14 +551,18 @@ impl Analyser {
         let known: HashSet<&str> = self.recovery_known_commands.iter().collect();
         let config = self.lexer_config();
         let commands = crate::segmenter::segment_commands_local(source, config);
+        // The document's command identities, as `analyse` records them: the
+        // shell walk and the diagnostic tail resolve a head through them, so
+        // an imported `test` reaches `tcltest::test`'s scripts here too
+        // (#2286).
+        self.head_identities = crate::realm::document_realm_bindings_from_segments(
+            source,
+            &commands,
+            config,
+            self.registry.as_deref().expect("registry just stashed"),
+        );
         if self.capture_event_substitutions && self.profile.is_irules() {
-            let realm = crate::realm::document_realm_bindings_from_segments(
-                source,
-                &commands,
-                config,
-                self.registry.as_deref().expect("registry just stashed"),
-            );
-            self.original_event_bodies = self.event_body_spans(&commands, &realm);
+            self.original_event_bodies = self.event_body_spans(&commands, &self.head_identities);
         }
         let original_command_count = commands.len();
         (
@@ -2626,6 +2630,15 @@ mod tests {
         // full rebuild — still byte-identical. See `body_needs_enclosing_context`.
         eq("proc setup {} { namespace import -force ::tcltest::* }\n\
             proc p {cmd} { test t desc -body { {*}$cmd } -result {} }\n");
+    }
+
+    #[test]
+    fn top_level_import_resolves_the_shell_heads() {
+        // The shell resolves a bare imported head through the document's
+        // command identities, as the whole-file walk does: `test` is
+        // `tcltest::test`, whose scripts share the caller's frame (#2286).
+        eq("package require tcltest\nnamespace import ::tcltest::*\n\
+            test t-1 {} -setup {set pdata 1} -body {catch {puts [list $pdata]} e; return $e}\n");
     }
 
     #[test]

@@ -2673,7 +2673,7 @@ impl CompilationUnit {
     /// analyses (regex-source tracking). This is the drop-in replacement
     /// that closes that gap without reintroducing a guarded body (whose
     /// trivial lattices would contribute noise, not findings) — see
-    /// `compiler_checks::push_taint_and_module_checks`.
+    /// `compiler_checks::push_taint_checks`.
     pub fn analysable_body_function_units(&self) -> impl Iterator<Item = &FunctionUnit> {
         self.all_body_function_units()
             .filter(|fu| !fu.complexity_guarded)

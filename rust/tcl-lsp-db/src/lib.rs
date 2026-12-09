@@ -215,7 +215,7 @@ use tcl_compiler::unit_scope::CallSiteEvidence;
 // function the interprocedural fixpoint converges) — aliased to avoid clashing
 // with this crate's `ProcTaintSummary` (the *interproc-analysis* projection in
 // `TaintSummaryKey`).  Used to memoise the summary fixpoint per procedure.
-use tcl_compiler::taint_interproc::{InterprocTaintResult, ProcTaintSummary as ReturnTaintSummary};
+use tcl_compiler::taint_interproc::ProcTaintSummary as ReturnTaintSummary;
 
 use tcl_compiler::analyser::per_item::{BodyFragment, DeferredBody, analyse_proc_body_isolated};
 use tcl_compiler::analyser::{
@@ -2876,17 +2876,17 @@ pub fn function_checks<'db>(db: &'db dyn TclDb, key: FnLatticeKey<'db>) -> Arc<V
     ))
 }
 
-/// The checks-path memoised solve for one document: the interprocedural taint
-/// result **and** the rebased per-procedure non-taint checks, both
-/// gathered from a single re-derived [`build_unit_with_keys`] so the duplicate
-/// build is paid once for both halves.  `PartialEq` for salsa early-cutoff.
+/// The checks-path memoised solve for one document: the taint-family checks
+/// over the interprocedural taint solve **and** the rebased per-procedure
+/// non-taint checks, both gathered from a single re-derived
+/// [`build_unit_with_keys`] so the duplicate build is paid once for both
+/// halves.  `PartialEq` for salsa early-cutoff.
 #[derive(Clone, PartialEq)]
 pub struct CheckSolve {
-    /// Interprocedural taint solve (`proc_summary_cascade`-memoised summaries).
-    pub taints: InterprocTaintResult,
     /// Per-procedure non-taint checks (`function_checks`-memoised), already
-    /// rebased to each procedure's real position.
-    pub fn_checks: Vec<CompilerCheck>,
+    /// rebased to each procedure's real position, and the taint-family
+    /// checks over the solve (`proc_summary_cascade`-memoised summaries).
+    pub checks: Vec<CompilerCheck>,
     /// The document's optimisations, assembled from the per-procedure
     /// [`function_optimisations`] memo + the whole-module `finalise_optimisations`
     /// tail (or the whole-module `optimise_unit` fallback).  Byte-identical to a
@@ -2903,10 +2903,11 @@ pub struct CheckSolve {
 /// salsa returns must be `'static`; the duplicate build is mostly
 /// `function_lattice` cache hits, ~28 ms warm), then from that one build produces
 /// both:
-/// * the interprocedural taint solve via
+/// * the taint-family checks over the interprocedural taint solve via
 ///   [`tcl_compiler::taint_interproc::solve_interprocedural_taints_with`] with an
 ///   `infer` deferring to [`proc_summary_cascade`] (collapses the ~120 ms pass-1
-///   floor);
+///   floor). The solve is keyed by the SSA symbols this build interned, so it
+///   is read here, never against another build of the same text (#2243);
 /// * the per-procedure non-taint checks via [`function_checks`] (an
 ///   unchanged proc's checks are a cache hit), each rebased here by the
 ///   procedure's `body_offset` (`ir_module.procedures[qname].span.start()` — the
@@ -2965,47 +2966,7 @@ pub fn proc_taint_solve<'db>(
         file.text(db),
         unit_build_options(db, file, cfg, registry, external.as_deref(), &declared),
     );
-    let interproc = cu.interproc.as_ref();
-
-    let taints = tcl_compiler::taint_interproc::solve_interprocedural_taints_with(
-        &cu,
-        registry,
-        dialect_opt,
-        &mut |qname, params, fu, known, summaries| match memo_key(db, &lattice_keys, qname) {
-            // Memoised path: the proc has an offset-0 baseline key.
-            Some(lattice_key) => {
-                let body_source = cu
-                    .ir_module
-                    .procedures
-                    .get(qname)
-                    .and_then(|p| p.body_source.as_deref());
-                let deps_key = summary_deps_key(
-                    db,
-                    qname,
-                    fu,
-                    body_source,
-                    interproc,
-                    summaries,
-                    known,
-                    &dialect,
-                );
-                (*proc_summary_cascade(db, lattice_key, deps_key)).clone()
-            }
-            // Fallback (a proc without a memoised lattice — e.g. an unanalysable
-            // body — or whose lattice read another procedure): run the real
-            // inference directly, exactly as the bare solve.
-            None => tcl_compiler::taint_interproc::infer_proc_summary(
-                qname,
-                params,
-                fu,
-                registry,
-                interproc,
-                dialect_opt,
-                known,
-                summaries,
-            ),
-        },
-    );
+    let taints = solve_taints(db, &cu, &lattice_keys, registry, &dialect);
 
     // Per-procedure non-taint checks.  The memoised [`function_checks`] returns
     // **offset-0** spans (it runs on the offset-0 `function_lattice` unit), so
@@ -3081,6 +3042,13 @@ pub fn proc_taint_solve<'db>(
         }
     }
 
+    tcl_compiler::compiler_checks::push_taint_checks(
+        &cu,
+        registry,
+        dialect_opt,
+        &taints,
+        &mut fn_checks,
+    );
     let optimisations = solve_optimisations(
         db,
         &cu,
@@ -3089,8 +3057,7 @@ pub fn proc_taint_solve<'db>(
         tcl_lsp_core::stated_profile_for_dialect(&dialect),
     );
     Some(Arc::new(CheckSolve {
-        taints,
-        fn_checks,
+        checks: fn_checks,
         optimisations,
     }))
 }
@@ -3475,6 +3442,60 @@ fn module_has_trace_facts(module: &tcl_compiler::ir::Module) -> bool {
         || !module.traced_variables.is_empty()
         || module.has_dynamic_variable_trace
         || !module.deferred_writes.is_clear()
+}
+
+/// The interprocedural taint solve over `cu`. A procedure with an offset-0
+/// lattice key reads its summary through the memoised
+/// [`proc_summary_cascade`]; any other runs the bare inference. The result is
+/// keyed by the SSA symbols `cu` interned, so only `cu` may read it (#2243).
+fn solve_taints<'db>(
+    db: &'db dyn TclDb,
+    cu: &CompilationUnit,
+    lattice_keys: &HashMap<String, FnLatticeKey<'db>>,
+    registry: &CommandRegistry,
+    dialect: &str,
+) -> tcl_compiler::taint_interproc::InterprocTaintResult {
+    let interproc = cu.interproc.as_ref();
+    let dialect_opt = tcl_lsp_core::stated_profile_for_dialect(dialect);
+    tcl_compiler::taint_interproc::solve_interprocedural_taints_with(
+        cu,
+        registry,
+        dialect_opt,
+        &mut |qname, params, fu, known, summaries| match memo_key(db, lattice_keys, qname) {
+            // Memoised path: the proc has an offset-0 baseline key.
+            Some(lattice_key) => {
+                let body_source = cu
+                    .ir_module
+                    .procedures
+                    .get(qname)
+                    .and_then(|p| p.body_source.as_deref());
+                let deps_key = summary_deps_key(
+                    db,
+                    qname,
+                    fu,
+                    body_source,
+                    interproc,
+                    summaries,
+                    known,
+                    dialect,
+                );
+                (*proc_summary_cascade(db, lattice_key, deps_key)).clone()
+            }
+            // Fallback (a proc without a memoised lattice — e.g. an unanalysable
+            // body — or whose lattice read another procedure): run the real
+            // inference directly, exactly as the bare solve.
+            None => tcl_compiler::taint_interproc::infer_proc_summary(
+                qname,
+                params,
+                fu,
+                registry,
+                interproc,
+                dialect_opt,
+                known,
+                summaries,
+            ),
+        },
+    )
 }
 
 /// Assemble a document's optimisations from the per-procedure memo.
@@ -4224,24 +4245,21 @@ pub fn compiler_check_diagnostics(
     let Some(cu) = compilation_unit(db, file, cfg_key, overlay) else {
         return abstain_diagnostics();
     };
-    // Both halves of `run_all_checks` come from the memoised [`proc_taint_solve`]:
-    // the interprocedural taint solve (`solve.taints`)
-    // and the per-procedure non-taint checks (`solve.fn_checks`, already rebased),
-    // so an unchanged procedure contributes neither a re-solve nor a re-check.
-    // The remaining taint-family + iRules module checks (which read the solved
-    // taints) are appended over the shared build, then the combined set is sorted
-    // into the same deterministic order `run_all_checks` produces.  Byte-identical
-    // to the in-line build; guarded by the corpus differential.  Optimiser
-    // unchanged.
+    // The per-procedure non-taint checks and the taint-family checks come from
+    // the memoised [`proc_taint_solve`] (`solve.checks`, already rebased), so an
+    // unchanged procedure contributes neither a re-solve nor a re-check. The
+    // module checks, which read no taint, are appended over the shared build,
+    // then the combined set is sorted into the same deterministic order
+    // `run_all_checks` produces.  Byte-identical to the in-line build; guarded
+    // by the corpus differential.  Optimiser unchanged.
     let Some(solve) = proc_taint_solve(db, file, cfg_key, overlay) else {
         return abstain_diagnostics();
     };
-    let mut checks = solve.fn_checks.clone();
-    tcl_compiler::compiler_checks::push_taint_and_module_checks_with_version(
+    let mut checks = solve.checks.clone();
+    tcl_compiler::compiler_checks::push_module_checks(
         &cu,
         registry,
         dialect_opt,
-        &solve.taints,
         generic_patterns,
         &mut checks,
         bigip_version,

@@ -329,6 +329,44 @@ fn explore_sccp_prints_the_existence_branch_decided() {
     );
 }
 
+/// A `foreach` or `lmap` over a list the rung proves empty binds nothing, so
+/// a read after it is read before set — from the same fact that folds
+/// `[info exists x]` there (#2441); a loop that may run, and a name bound
+/// before the loop, stay clean.
+#[test]
+fn diag_reads_the_variable_of_a_loop_over_an_empty_list() {
+    let w210_lines = |source: &str, dialect: &str| -> Vec<u64> {
+        diagnostics_at(source, dialect, &[])
+            .into_iter()
+            .filter_map(|(line, _, code)| (code == "W210").then_some(line))
+            .collect()
+    };
+    let in_proc = |body: &str| format!("proc p {{c l}} {{\n    {body}\n}}\np 0 a\n");
+    for dialect in ["tcl8.6", "tcl9.0"] {
+        let report = "proc p {} {\n    foreach x {} {}\n    if {[info exists x]} { puts yes }\n    \
+                      puts $x\n}\nforeach y {} {}\nputs $y\n";
+        assert_eq!(w210_lines(report, dialect), [4, 7], "{dialect}: {report}");
+        for (body, expected) in [
+            ("foreach x {} {}; puts $x", &[2][..]),
+            ("lmap x {} {}; puts $x", &[2]),
+            ("foreach {x y} {} {}; puts $y", &[2]),
+            ("set e {}; foreach x $e {}; puts $x", &[2]),
+            ("foreach x {} {}; if {$c} {set x 1}; puts $x", &[2]),
+            ("set x 1; foreach x {} {}; puts $x", &[]),
+            ("foreach x {a} {}; puts $x", &[]),
+            ("foreach x $l {}; puts $x", &[]),
+            ("foreach x {} {}; set x 2; puts $x", &[]),
+        ] {
+            let source = in_proc(body);
+            assert_eq!(
+                w210_lines(&source, dialect),
+                expected,
+                "{dialect}: {source}"
+            );
+        }
+    }
+}
+
 /// `tcl opt --profile full --dialect tcl8.6` forwards program
 /// (3)'s constant return into its call site (O100 / O103).
 #[test]
@@ -372,6 +410,54 @@ fn opt_keeps_a_global_a_nested_increment_writes() {
     let out = run_tcl(&["opt", "--source", source, "--profile", "full"]);
     assert!(out.contains("set hits 0"), "{out}");
     assert!(out.contains("puts $hits"), "{out}");
+}
+
+/// #2305, #2370: at the top level of the root namespace `go`, `::go` and
+/// `::::go` name one variable, so a write through one spelling is seen by a
+/// read through another, by the constant and by a test's narrowing alike.
+/// `argv` is empty when tclsh runs the file, so each conditional write runs.
+#[test]
+fn root_frame_spellings_of_one_variable_see_each_others_writes() {
+    let programs = [
+        "set go 1\nif {[llength $argv] == 0} { set ::go 0 }\nif {$go} {puts a} else {puts b}\n",
+        "set go 1\nif {[llength $argv] == 0} { set ::::go 0 }\nif {$go} {puts a} else {puts b}\n",
+        "set go 1\nif {[llength $argv] == 0} { set go 0 }\nif {$::go} {puts a} else {puts b}\n",
+        "set z a\nset ::z c\nset w $z\nputs $w\n",
+        "set ::z a\nset z c\nset w $::z\nputs $w\n",
+        "set a(k) a\nset ::a(k) c\nputs $a(k)\n",
+        "proc foo {} {}\nset ::g 5\nfoo\nif {$g} {puts yes}\n",
+        "proc foo {} {}\nset g 5\nfoo\nputs $::g\n",
+        "set z [lindex $argv 0]\nif {$z eq \"\"} {\n    set ::z c\n    if {$z eq \"c\"} {puts changed} else {puts same}\n}\n",
+    ];
+    for (series, tclsh) in tclshs_from("8.4") {
+        for program in programs {
+            rewrite_behaves_alike(program, series, &tclsh);
+        }
+    }
+    for program in programs {
+        let found = diagnostics_at(program, "tcl8.6", &[]);
+        assert!(
+            !found
+                .iter()
+                .any(|(_, _, code)| ["I230", "W210", "W211"].contains(&code.as_str())),
+            "{program}\n{found:?}"
+        );
+    }
+
+    // Another namespace's variable and a procedure's local stay distinct.
+    let distinct = "set go 1\nif {[llength $argv] == 0} { set ::tcl::go 0 }\nif {$go} {puts a} else {puts b}\n";
+    let found = diagnostics_at(distinct, "tcl8.6", &[]);
+    assert!(
+        found
+            .iter()
+            .any(|(line, _, code)| *line == 3 && code == "I230"),
+        "{found:?}"
+    );
+    let local = "proc p {} {\n    set z a\n    set ::z c\n    set w $z\n    puts $w\n}\np\n";
+    assert!(
+        statements_of(&opt_under(local, "8.6")).contains("puts a"),
+        "{local}"
+    );
 }
 
 /// The value-transfer design's executable example, whose one home is
@@ -2030,6 +2116,69 @@ fn opt_writes_no_literal_for_int64_min_where_the_release_prints_minus_eight() {
     }
 }
 
+/// A procedure a condition calls with a variable's name reads and writes
+/// that variable through `upvar` (#2415): `if {[bump n] == 2}` sees the `1`
+/// stored before it under tclsh 8.4 to 9.1, so `tcl opt` keeps `set n 1` and
+/// `tcl diag` reports no W220 on it. The same holds for a callee in a `catch`
+/// script, in a condition or a command's words.
+#[test]
+fn opt_keeps_the_store_an_upvar_callee_reads_in_a_condition() {
+    const BUMP: &str = "proc bump {name {by 1}} {upvar 1 $name v; incr v $by}\n";
+    let programs = [
+        (
+            "set n 1\nif {[bump n] == 2} {puts yes} else {puts no}\nputs $n\n",
+            "yes\n2\n",
+        ),
+        (
+            "proc p {} {\n    set m 1\n    if {[bump m] == 2} {puts yes} else {puts no}\n    puts $m\n}\np\n",
+            "yes\n2\n",
+        ),
+        (
+            "set a 1\nset b 5\nif {[bump a] == 2 && [bump b] == 6} {puts yes}\nputs \"$a $b\"\n",
+            "yes\n2 6\n",
+        ),
+        (
+            "proc twice {name} {upvar 1 $name w; bump w; bump w}\nset n 1\nif {[twice n] == 3} {puts yes}\nputs $n\n",
+            "yes\n3\n",
+        ),
+        (
+            "set n 1\nif {[catch {bump n} msg]} {puts err} else {puts ok}\nputs $n\n",
+            "ok\n2\n",
+        ),
+        (
+            "set n 1\nset r [catch {bump n} msg]\nputs \"$r $n\"\n",
+            "0 2\n",
+        ),
+    ];
+    for (series, tclsh) in tclshs_from("8.4") {
+        let dialect = format!("tcl{series}");
+        for (program, printed) in programs {
+            let source = format!("{BUMP}{program}");
+            assert_eq!(
+                run_tclsh(&tclsh, &source),
+                Some((true, printed.to_owned())),
+                "tclsh{series}:\n{source}"
+            );
+            rewrite_behaves_alike(&source, series, &tclsh);
+            let found = diagnostics_at(&source, &dialect, &[]);
+            assert!(
+                !found.iter().any(|(_, _, code)| code == "W220"),
+                "{dialect}: {source}\n{found:?}"
+            );
+        }
+    }
+    // `incr` refuses the string, so `catch` returns 1 and the store is what
+    // the program prints last.
+    let refused = format!("{BUMP}set n foo\nif {{[catch {{bump n}} msg]}} {{puts err}}\nputs $n\n");
+    for (series, tclsh) in tclshs_from("8.4") {
+        assert_eq!(
+            run_tclsh(&tclsh, &refused),
+            Some((true, "err\nfoo\n".to_owned()))
+        );
+        rewrite_behaves_alike(&refused, series, &tclsh);
+    }
+}
+
 /// `source` and its `opt` rewrite under `tclsh`: both exit alike and print
 /// alike — a fold never turns the program's error into a value.
 fn rewrite_behaves_alike(source: &str, series: &str, tclsh: &str) -> String {
@@ -2386,5 +2535,59 @@ fn opt_folds_format_g_whatever_tcl_precision_holds() {
     }
     for (series, tclsh) in tclshs_from("8.4") {
         rewrite_behaves_alike(source, series, &tclsh);
+    }
+}
+
+/// #2413: `sharedvar` links a local to the cell both sides of the
+/// connection share, so neither write is unused or dead however the events
+/// are ordered or read. `tcl diag` reports no W211 or W220 for `mode`, and
+/// `tcl opt --profile full` keeps both `set mode` lines, in the issue's
+/// order, the reversed order and with a third event reading the cell. The
+/// handler's ordinary `set scratch 1`, which nothing reads, still draws W211
+/// and is still removed.
+#[test]
+fn sharedvar_writes_survive_diag_and_opt() {
+    const ACCEPTED: &str = "when CLIENT_ACCEPTED {\n    sharedvar mode\n    set mode 1\n    \
+                            set scratch 1\n}\n";
+    const CONNECTED: &str = "when SERVER_CONNECTED {\n    sharedvar mode\n    \
+                             if {$mode == 1} { log local0. \"one\" }\n    set mode 2\n}\n";
+    const REQUEST: &str =
+        "when HTTP_REQUEST {\n    sharedvar mode\n    log local0. \"mode $mode\"\n}\n";
+    for (label, source) in [
+        ("issue order", format!("{ACCEPTED}{CONNECTED}")),
+        ("reversed", format!("{CONNECTED}{ACCEPTED}")),
+        ("third event", format!("{ACCEPTED}{CONNECTED}{REQUEST}")),
+    ] {
+        let scratch_line = 1 + u64::try_from(
+            source[..source.find("set scratch").expect("scratch")]
+                .matches('\n')
+                .count(),
+        )
+        .expect("a line number");
+        let found = diagnostics_at(&source, "f5-irules", &[]);
+        let liveness: Vec<&(u64, u64, String)> = found
+            .iter()
+            .filter(|(_, _, code)| code == "W211" || code == "W220")
+            .collect();
+        assert_eq!(
+            liveness,
+            [&(scratch_line, 9, "W211".to_owned())],
+            "{label}: only the unread local is unused\n{source}"
+        );
+
+        let optimised = run_tcl(&[
+            "opt",
+            "--source",
+            &source,
+            "--profile",
+            "full",
+            "--dialect",
+            "f5-irules",
+        ]);
+        let statements = statements_of(&optimised);
+        assert!(statements.contains("set mode 1"), "{label}: {optimised}");
+        assert!(statements.contains("set mode 2"), "{label}: {optimised}");
+        assert!(!statements.contains("set scratch"), "{label}: {optimised}");
+        assert!(!optimised.contains("O109"), "{label}: {optimised}");
     }
 }

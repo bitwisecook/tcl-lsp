@@ -306,6 +306,27 @@ pub fn first_parse_error(words: &[Word<'_>], config: LexerConfig) -> Option<&'st
     })
 }
 
+/// C's `parsePtr->term` for the parse error `message` in `cmd`, as an offset
+/// in `src`: the construct that failed, however deeply it is nested, which is
+/// where the frame naming the command ends from 8.6
+/// ([`tcl_dialect::TclVersion::parse_error_frame_end`]).
+///
+/// The cut owner re-derives it from the command's source, a lex of that one
+/// command, so this is for the error path, once [`first_parse_error`] has found
+/// the failure. `None` where the owner does not find the same failure.
+#[must_use]
+pub fn parse_error_term(
+    src: &[u8],
+    cmd: &Command<'_>,
+    message: &str,
+    config: LexerConfig,
+) -> Option<usize> {
+    let text = std::str::from_utf8(src.get(cmd.start..cmd.end)?).ok()?;
+    tcl_lexer::first_parse_cut(text, config)
+        .filter(|cut| cut.command == 0 && cut.message == message)
+        .map(|cut| cmd.start + cut.term as usize)
+}
+
 /// The `[…]` recursion's memo, and how big it is allowed to get before it is
 /// dropped wholesale.
 ///
