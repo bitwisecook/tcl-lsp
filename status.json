@@ -893,7 +893,7 @@
   },
   "2268": {
     "status": "other chat",
-    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c). PR #2879 open (head 59afeaf09 on c15ee09e0, branch claude/group7-2268). Fix: var_refs scan_var_read_role_names spells pieces with segmenter::word_piece (a($k) stays a computed-key element); VariableReadProjection.unnamed_argument_indices lets variable_read_effects_from_commands read the array of a computed-key word (return [info exists a($k)]). Red/green through tcl diag; probes CLI+settled LSP; pairs 90/90 SAME 8.4.20-9.1.0; suites registry 1470, compiler 10529, cli 354, lsp-core 3712; rust-check + prep-pr exit=0; W211 KCS section added. Corpus running (notes/2268/g7)."
+    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c). PR #2879 (head 59afeaf09) has a regression found by the corpus: a computed-key existence check (info exists a($k)) now draws W210 on the array (cmdline, docstrip_util, me_cpucore, yaml tests), and dynamic-name W210 spellings changed (md5 R${i}). Follow-up commit in progress on g7-2268: computed_key_array shared by the existence-query matchers, token-text spelling kept outside computed keys, new CLI test. Do not merge 59afeaf09. notes/2268/g7/README.md, corpus-59afeaf09.txt."
   },
   "2269": {
     "status": "fixing",
