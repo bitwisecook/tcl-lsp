@@ -52,7 +52,9 @@ mod same_frame_links;
 
 /// The solver's decision at the loop header whose condition word spans
 /// `span` in `fu`, from its `Applied` branch fact: `None` where the unit did
-/// not decide it (the header is not reached, or its condition varies).
+/// not decide it (the header is not reached, or its condition varies). The
+/// branch of a rotated `for` that bears the span is the test after the step,
+/// its entry test being proven true, so a false decision there is one pass.
 fn header_fact(
     fu: &crate::compilation_unit::FunctionUnit,
     span: tcl_lexer::Span,
@@ -62,7 +64,15 @@ fn header_fact(
             && branch.span.map(|found| fu.abs_span(found)) == Some(span)
     })?;
     if !branch.value {
-        return Some(HeaderFact::Never);
+        let true_at_entry = branch
+            .span
+            .and_then(|found| fu.cfg.condition_owners.get(&found))
+            .is_some_and(|owner| owner.true_at_entry);
+        return Some(if true_at_entry {
+            HeaderFact::Once
+        } else {
+            HeaderFact::Never
+        });
     }
     Some(HeaderFact::Always {
         exits: loop_exit_is_executable(fu, &branch.taken_target, &branch.not_taken_target),
@@ -2081,7 +2091,7 @@ file; this call falls through to the 'unknown' handler."
             return;
         };
 
-        let maps = build_phi_undef_index(&fu.ssa, considered, Some(registry), &ctx.supp.call_steps);
+        let maps = build_phi_undef_index(fu, considered, Some(registry), &ctx.supp.call_steps);
         let phi_idx = PhiUndefIndex {
             phi_def: &maps.phi_def,
             phi_block: &maps.phi_block,
@@ -2213,12 +2223,15 @@ file; this call falls through to the 'unknown' handler."
         // (`DefKind::Parameter`) emitter handles them with the full suppression
         // set — this pass only covers the phi-from-undef / `unset`-killed
         // (version > 0) cases, which def-use can't express.  Skipping ver 0
-        // avoids double-firing.
+        // avoids double-firing. A write to a computed name — a caller-frame
+        // `upvar` whose target the callee computes, too — may define any
+        // local, so no `return` read is provably unset, as no statement read
+        // is (`emit_read_before_set_diagnostics`; #2576).
         let binding_version = fu
             .ssa
             .var_symbol(name)
             .map_or(ver, |symbol| fu.ssa.binding_version(symbol, ver));
-        if binding_version == 0 {
+        if binding_version == 0 || fu.dynamic_names.writes {
             return false;
         }
         let undef_ctx = super::helpers::PhiUndefCtx {
@@ -2235,6 +2248,7 @@ file; this call falls through to the 'unknown' handler."
             dialect: ctx.dialect,
             ssa: &fu.ssa,
             preserved: &fu.sccp.preserved,
+            unseen_calls: &ctx.supp.unseen_call_sites,
         };
         if !phi_can_undef(name, ver, &undef_ctx, memo) {
             return false;

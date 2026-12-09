@@ -2104,6 +2104,33 @@ fn an_index_site_is_reported_once() {
     }
 }
 
+/// A loop's counter is its exit value where the loop leaves to, inside a
+/// quoted word too, and a slice that starts past the end selects nothing
+/// whatever its last index is.
+#[test]
+fn a_loop_exit_index_is_read_wherever_the_word_sits() {
+    let looped = "set l {a b c}\nfor {set i 0} {$i < 5} {incr i} {}\n";
+    let rows: [(&str, DiagCode, &[&str]); 5] = [
+        (
+            "puts \"<[lindex $l $i]>\"\nset r [lindex $l $i]\n",
+            DiagCode::W230,
+            &["$i", "set r [lindex $l $i]"],
+        ),
+        (
+            "puts \"<[lrange $l $i end]>\"\n",
+            DiagCode::W230,
+            &["$i end"],
+        ),
+        ("set r [lrange $l $i end]\n", DiagCode::W230, &["$i end"]),
+        ("puts [lrange $l $i 1]\n", DiagCode::W230, &["$i 1"]),
+        ("puts [lrange $l 1 $i]\n", DiagCode::W230, &[]),
+    ];
+    for (tail, code, anchors) in rows {
+        let src = format!("{looped}{tail}");
+        assert_eq!(index_findings(&src, code), anchors, "{code}: {src}");
+    }
+}
+
 /// A call nested in a command substitution is checked over the value its
 /// host proves, wherever the host sits: a call's words, an assignment's, a
 /// branch condition or a `return` value.
@@ -5657,8 +5684,9 @@ fn memoized_compilation_unit_diagnostics_match_whole_file() {
                     // including the whole-unit `known_classes` /
                     // `traced_variables` fingerprints.
                     let key = format!(
-                        "{}\u{0}{:?}\u{0}{:?}\u{0}{:?}\u{0}{:?}\u{0}{:?}\u{0}{:?}",
+                        "{}\u{0}{}\u{0}{:?}\u{0}{:?}\u{0}{:?}\u{0}{:?}\u{0}{:?}\u{0}{:?}",
                         req.qname,
+                        req.execution_namespace,
                         req.body,
                         req.params,
                         req.param_constants,
@@ -5669,10 +5697,10 @@ fn memoized_compilation_unit_diagnostics_match_whole_file() {
                     if let Some(fu) = cache.get(&key) {
                         return fu.clone();
                     }
-                    let cfg = crate::cfg_builder::build_cfg_function_with_upvars_and_config(
+                    let cfg = crate::cfg_builder::build_cfg_procedure_with_upvars_and_config(
                         req.qname,
+                        req.execution_namespace,
                         req.body,
-                        true,
                         &registry,
                         req.plain_command_dispatch,
                         (
@@ -5788,10 +5816,10 @@ fn memoized_compilation_unit_shift_correctness() {
                 if let Some(fu) = cache.get(&key) {
                     return fu.clone();
                 }
-                let cfg = crate::cfg_builder::build_cfg_function_with_upvars_and_config(
+                let cfg = crate::cfg_builder::build_cfg_procedure_with_upvars_and_config(
                     req.qname,
+                    req.execution_namespace,
                     req.body,
-                    true,
                     &registry,
                     req.plain_command_dispatch,
                     (
@@ -16605,7 +16633,9 @@ fn w210_names_on_both_paths(src: &str) -> (Vec<String>, Vec<String>) {
 /// Code the module cannot see — a sourced file, a command it does not define, a
 /// computed head, the body of a `catch` that holds one — may set a global the
 /// file has not set by then, so a read of the name after it is no read before
-/// it is set. A read the code does not precede on every path is one (no code
+/// it is set, and nor is a read of a merge — a loop's header, the join after an
+/// `if` — whose entry operand is that name, reached only after the code
+/// (#2335). A read the code does not precede on every path is one (no code
 /// ahead of it, code after it, code on one branch only), and so is a read in a
 /// procedure after a call it is not handed by name: a callee the module cannot
 /// see reaches a local through `upvar 1` under the name it is given, which the
@@ -16624,6 +16654,9 @@ fn a_read_after_code_the_module_cannot_see_is_no_read_before_set() {
         "foo\nset a 1\nputs $g\n",
         "foo\nputs $g\nset g 1\n",
         "foo\nif {$argc} {puts $g}\n",
+        "foo\nwhile {1} {\n puts $g\n if {$g == 1} break\n set g 1\n}\n",
+        "foo\nforeach i {1 2} {\n puts $g\n set g $i\n}\n",
+        "foo\nif {$argc} {set g 1}\nputs $g\n",
         "proc p {} {\n source other.tcl\n puts $g\n}\n",
         "proc p {} {\n foo g\n puts $g\n}\n",
     ] {
@@ -16640,6 +16673,11 @@ fn a_read_after_code_the_module_cannot_see_is_no_read_before_set() {
         "if {$argc} {foo}\nputs $g\n",
         "if {$argc} {set g 1}\nfoo\nputs $g\n",
         "proc p {} {\n foo\n puts $g\n}\n",
+        "while {1} {\n puts $g\n foo\n if {$g == 1} break\n set g 1\n}\n",
+        "foo\nunset -nocomplain g\nwhile {1} {\n puts $g\n if {$g == 1} break\n set g 1\n}\n",
+        "if {$argc} {foo}\nwhile {1} {\n puts $g\n if {$g == 1} break\n set g 1\n}\n",
+        "foo\nif {$argc} {unset g}\nputs $g\n",
+        "proc p {} {\n foo\n while {1} {\n  puts $g\n  if {$g == 1} break\n  set g 1\n }\n}\n",
     ] {
         let (whole, per_item) = w210_names_on_both_paths(src);
         assert_eq!(whole.len(), 1, "whole file: {src}\n{whole:?}");

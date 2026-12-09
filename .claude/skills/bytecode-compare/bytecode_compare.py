@@ -41,6 +41,8 @@ Subcommands:
     refresh              Verify the goldens still match live codegen, then re-compare
     categories           Group differences by category
     versions <snippet>   Compare one snippet against all Tcl versions
+    export               Write the captured references, normalised, to the
+                         committed parity fixtures (ignores -v)
 """
 
 from __future__ import annotations
@@ -590,6 +592,57 @@ def parse_args() -> tuple[str, list[str]]:
     return version, remaining
 
 
+# Committed parity references, read by `codegen_tclsh_parity.rs` so the gate
+# needs no tclsh at test time.
+PARITY_DIR = (
+    REPO_ROOT / "rust" / "tcl-compiler" / "tests" / "fixtures" / "codegen" / "tclsh"
+)
+PARITY_VERSIONS = ["8.5", "8.6", "9.0", "9.1"]
+
+
+def normalised_sections(disasm_text: str) -> list[list[str]]:
+    """Each ByteCode body's normalised instructions: the top level first, then
+    the procedure bodies sorted by content."""
+    sections = []
+    for section in _split_bytecode_sections(disasm_text):
+        lines = [
+            normalise_instruction(raw.strip())
+            for raw in section.splitlines()
+            if _INSTR_RE.match(raw.rstrip())
+        ]
+        sections.append(lines)
+    return sections[:1] + sorted(sections[1:])
+
+
+def cmd_export() -> None:
+    PARITY_DIR.mkdir(parents=True, exist_ok=True)
+    for version in PARITY_VERSIONS:
+        out = [
+            f"# tclsh {version} disassembly of tests/fixtures/codegen/matching, normalised.",
+            "# Captured by scripts/capture/bytecode.sh; regenerate with",
+            "# python3 .claude/skills/bytecode-compare/bytecode_compare.py export",
+        ]
+        missing = []
+        for name in snippet_names():
+            path = ref_dir(version) / f"{name}.disasm"
+            if not path.exists():
+                missing.append(name)
+                continue
+            out.append(f"=== {name}")
+            for index, section in enumerate(normalised_sections(path.read_text())):
+                if index:
+                    out.append("--")
+                out.extend(section)
+        if missing:
+            print(
+                f"{version}: no capture for {', '.join(missing)}; run scripts/capture/bytecode.sh"
+            )
+            sys.exit(1)
+        target = PARITY_DIR / f"tclsh{version}.txt"
+        target.write_text("\n".join(out) + "\n")
+        print(f"wrote {target.relative_to(REPO_ROOT)}")
+
+
 # Main
 
 
@@ -621,6 +674,8 @@ def main() -> None:
             cmd_refresh(version)
         case "categories":
             cmd_categories(version)
+        case "export":
+            cmd_export()
         case "versions":
             if len(args) < 2:
                 print("Usage: bytecode_compare.py versions <snippet_name>")

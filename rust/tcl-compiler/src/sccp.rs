@@ -1089,7 +1089,7 @@ fn solve(inputs: &SolveInputs<'_>, round: &Round) -> Solved {
         .map_or_else(tcl_dialect::LexerGrammar::default, |p| p.grammar);
     seed_live_in_roots(cfg, ssa, &mut values, grammar);
 
-    let escaping = escaping_names(cfg, &trace, extra_escaping, inputs.module.owned);
+    let escaping = escaping_names(cfg, ssa, &trace, extra_escaping, inputs.module.owned);
     // Every command-specific answer below comes from the registry's
     // declaration for the resolved invocation, through one driver whose
     // context is this run's identity.
@@ -1267,6 +1267,7 @@ fn settled_result(
 /// callback script may reach.
 fn escaping_names(
     cfg: &CfgFunction,
+    ssa: &SsaFunction,
     trace: &TraceInputs<'_>,
     extra_escaping: &HashSet<String>,
     owned: Option<&HashSet<String>>,
@@ -1274,6 +1275,7 @@ fn escaping_names(
     let mut escaping = crate::var_observability::analyse_var_observability(cfg, trace.registry)
         .escaping_var_names_with_owned(owned);
     escaping.extend(extra_escaping.iter().cloned());
+    escaping.extend(ssa.root_frame_peers.iter().cloned());
     trace.extend_module_escaping(&mut escaping);
     escaping
 }

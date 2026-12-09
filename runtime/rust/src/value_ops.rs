@@ -211,13 +211,17 @@ impl ValueOps for Interp {
     }
 
     fn as_double(&mut self, v: &*mut TclObj) -> Result<f64, ValueError> {
-        // A held double is its own value (`Tcl_GetDoubleFromObj`), not its
-        // spelling, which 8.4 rounds to twelve digits.
-        if obj::obj_type_ptr(*v) == &obj::TCL_DOUBLE_TYPE && !obj::double_of(*v).is_nan() {
-            return Ok(obj::double_of(*v));
+        // A held number is its own value (`Tcl_GetDoubleFromObj`), not its
+        // spelling, which 8.4 rounds to twelve digits and 8.5 garbles at
+        // `INT64_MIN`.
+        if let Some(f) = crate::typed_value::held_number_double(*v).filter(|f| !f.is_nan()) {
+            return Ok(f);
         }
         let bytes = obj_bytes(*v);
         let s = String::from_utf8_lossy(&bytes);
+        if let Some(value) = number::refused_range_double(&s, number::runtime_syntax()) {
+            return Err(ValueError::float_range(value));
+        }
         match number::parse_whole(s.trim()) {
             Some(Number::Int(n)) => Ok(n as f64),
             Some(Number::Double(f)) => Ok(f),

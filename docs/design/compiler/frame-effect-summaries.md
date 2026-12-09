@@ -114,8 +114,12 @@ dispatches nothing and is excluded.
 
 - `CfgBuilder::apply_upvar_invalidation` — per-call-site defs widening +
   barriers (direct calls, embedded `[…]` substitutions, condition
-  substitutions, `return [callee …]`); an embedded substitution's names
-  ride the statement's word effects, a definition point the builder pairs
+  substitutions, `return [callee …]`). An assignment's target word is read
+  for substitutions as its value word is, unless it is braced: Tcl
+  substitutes `set a([incr i]) 5`'s target before the store
+  (`ir_helpers::evaluated_command_substitution_surfaces`). An embedded
+  substitution's names ride the statement's word effects, a definition
+  point the builder pairs
   with the statement (`<word-effects>`), or, for a control statement's
   words, one at the end of the block it dispatches from.
 - `Function::caller_frame_barrier` / `alias_observed_vars` — whole-function
