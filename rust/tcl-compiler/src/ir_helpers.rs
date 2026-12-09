@@ -2001,17 +2001,33 @@ fn word_substitutes(word: &WordExpr) -> bool {
     }
 }
 
+/// Which calls the module cannot see [`frame_unseen_call_sites`] counts inside
+/// a procedure (structural component S12). At the top level both policies
+/// count every such call: it can name a global.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum UnseenFramePolicy {
+    /// For a diagnostic, which trades soundness for precision: only a sourced
+    /// file, which runs in the procedure's own frame (W210).
+    Lenient,
+    /// For a rewrite, which must stay correct: every call. Any command the
+    /// module cannot see may run `uplevel 1 {trace add variable f write …}`
+    /// and so observe each later store of the procedure's frame (O109, O126;
+    /// #2142).
+    Sound,
+}
+
 /// Each `(block, statement)` of `blocks` in `cfg` where code the module
 /// cannot see runs that may reach any name of the function's frame
 /// ([`crate::ssa::is_unseen_call_marker`]): at the top level any such code,
-/// which can name a global; in a procedure a sourced file, which runs in the
-/// procedure's own frame. Shared by W210, which reads no name such code may
+/// which can name a global; in a procedure what `policy` counts
+/// ([`UnseenFramePolicy`]). Shared by W210, which reads no name such code may
 /// have set as unset, and the dead-store pass, which keeps a store a trace
 /// such code may have added observes.
 pub(crate) fn frame_unseen_call_sites(
     cfg: &crate::cfg::Function,
     blocks: impl IntoIterator<Item = crate::cfg::BlockId>,
     initial_global: bool,
+    policy: UnseenFramePolicy,
     registry: &CommandRegistry,
 ) -> Vec<(crate::cfg::BlockId, usize)> {
     let mut out = Vec::new();
@@ -2021,7 +2037,9 @@ pub(crate) fn frame_unseen_call_sites(
         };
         for (index, stmt) in block.statements.iter().enumerate() {
             if crate::ssa::is_unseen_call_marker(stmt)
-                && (initial_global || sources_a_file_beside(block, stmt.span(), registry))
+                && (initial_global
+                    || policy == UnseenFramePolicy::Sound
+                    || sources_a_file_beside(block, stmt.span(), registry))
             {
                 out.push((id, index));
             }
