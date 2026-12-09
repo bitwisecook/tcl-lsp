@@ -49,7 +49,10 @@ sites did before it existed:
   symlinked sources. A caller that *wants* the link target's kind asks
   `is_dir(path)` / `is_file(path)`, which go through `metadata` and do follow —
   which is what the package-database subdirectory walk needs, because C Tcl's
-  `auto_path` descends a symlinked package directory.
+  `auto_path` descends a symlinked package directory. The `.tclspec` manifest
+  hunt asks the same of an entry inside a `lib` directory beside a
+  `tclpkg.lock`, and of nothing else, because that is where `tcl pkg install`
+  links an installed package.
 
 ## Where the trait lives, and why
 
