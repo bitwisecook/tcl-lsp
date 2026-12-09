@@ -6279,7 +6279,8 @@ mod tests {
     /// A body runs only once its procedure is invoked, so a call to a
     /// procedure the file defines later is the module's own where the load
     /// cannot run the caller before the callee's definition (#2407). A run of
-    /// the caller before it, by name or by code no name shows, a definition the
+    /// the caller before it, by name, through a renamed or aliased command, or
+    /// by code no name shows, a definition the
     /// load may not surely run, a callback stored before the callee's
     /// definition (an event-loop entry may run it there), a trace or a rebound
     /// builtin keeps it unseen.
@@ -6309,6 +6310,8 @@ mod tests {
             format!("{twice}{caller}puts [c]\n{bump}"),
             format!("{twice}{caller}after 0 {{puts [c]}}\nupdate\n{bump}"),
             format!("{twice}eval $script\n{bump}"),
+            format!("{twice}{caller}proc runner {{}} {{c}}\nrename runner early\nearly\n{bump}"),
+            format!("{twice}{caller}interp alias {{}} early {{}} c\nearly\n{bump}"),
             format!("if {{$cond}} {{\n{twice}}}\n{bump}"),
             format!("{twice}trace add variable x write cb\n{bump}"),
             format!("{twice}proc incr {{args}} {{}}\n{bump}"),

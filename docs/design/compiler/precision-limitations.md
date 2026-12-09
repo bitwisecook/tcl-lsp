@@ -319,7 +319,8 @@ proc bump {name} {upvar 1 $name v; incr v}
 back summarise under mutual recursion. The call keeps the unseen-call marker
 (`SyntheticMarker::UnseenCall`), and the caller its widening, where the load
 may run the caller before the callee's definition (by name, or by code no
-name shows), where the caller's definition is one the load may not surely run
+name shows, which includes any command neither a module procedure nor one
+the registry describes: a renamed or aliased procedure runs as such), where the caller's definition is one the load may not surely run
 (nested, conditional), and in a module with any trace or any rebound builtin,
 whose callbacks or typed statements the eager walk does not see.
 

@@ -1616,6 +1616,9 @@ fn o103_summary_path_folds_a_computed_return() {
 /// the optimised program print `2` under every release. Where `update` runs
 /// a stored callback that calls `c` before `bump` exists, the first `twice x`
 /// fails inside `catch`, and tclsh prints `0` and then `2`: nothing folds.
+/// The same holds where a renamed wrapper runs `c` before `bump` exists. A
+/// call through such a wrapper that fails where tclsh fails it (`invalid
+/// command name "label"`) keeps the dead store that makes the call.
 #[test]
 fn opt_folds_through_a_call_to_a_procedure_defined_later() {
     let source = "proc twice {name} {upvar 1 $name w; bump w; bump w}\n\
@@ -1639,16 +1642,34 @@ fn opt_folds_through_a_call_to_a_procedure_defined_later() {
         proc c {} {set x 0; catch {twice x}; return $x}\n\
         after 0 {puts [c]}\nupdate\n\
         proc bump {name} {upvar 1 $name v; incr v}\nputs [c]\n";
-    for series in RELEASES {
-        let optimised = statements_of(&opt_under(early, series));
-        assert!(optimised.contains("return $x"), "tcl{series}: {optimised}");
-        for (_, tclsh) in tclshs.iter().filter(|(found, _)| *found == series) {
-            for text in [early, optimised.as_str()] {
-                assert_eq!(
-                    run_tclsh(tclsh, text),
-                    Some((true, "0\n2\n".to_owned())),
-                    "tclsh{series}:\n{text}"
-                );
+    let renamed = "proc twice {name} {upvar 1 $name w; bump w; bump w}\n\
+        proc c {} {set x 0; twice x; return $x}\n\
+        proc runner {} {puts [c]}\nrename runner early\ncatch {early}\n\
+        proc bump {name} {upvar 1 $name v; incr v}\nearly\n";
+    let undefined = "proc main {} {set a [label abc]; return 1}\n\
+        proc runner {} {main}\nrename runner early\n\
+        puts [catch {early} r]\nputs $r\n\
+        proc label {x} {return [string length $x]}\nputs [early]\n";
+    for (program, kept, printed) in [
+        (early, "return $x", "0\n2\n"),
+        (renamed, "puts [c]", "2\n"),
+        (
+            undefined,
+            "set a [label abc]",
+            "1\ninvalid command name \"label\"\n1\n",
+        ),
+    ] {
+        for series in RELEASES {
+            let optimised = statements_of(&opt_under(program, series));
+            assert!(optimised.contains(kept), "tcl{series}: {optimised}");
+            for (_, tclsh) in tclshs.iter().filter(|(found, _)| *found == series) {
+                for text in [program, optimised.as_str()] {
+                    assert_eq!(
+                        run_tclsh(tclsh, text),
+                        Some((true, printed.to_owned())),
+                        "tclsh{series}:\n{text}"
+                    );
+                }
             }
         }
     }

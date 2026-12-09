@@ -31,8 +31,10 @@
 //! first run of a procedure that names it. A callback a command stores runs
 //! after the load. A statement may also run a procedure no name shows: a
 //! computed head, a computed script run at once, a word the walk cannot
-//! read, or a sourced file; from the first such statement, or the first run
-//! of a procedure whose body holds one, any procedure may run.
+//! read, a sourced file, or a command neither a procedure of the module nor
+//! one the registry describes (a renamed or aliased procedure, an object, a
+//! command `unknown` supplies); from the first such statement, or the first
+//! run of a procedure whose body holds one, any procedure may run.
 
 use std::collections::{HashMap, HashSet};
 
@@ -469,10 +471,17 @@ impl Walk<'_> {
 
     /// What one command runs before it returns: the procedure it names, the
     /// procedure an invoker names, a sourced file, and each script or command
-    /// prefix it runs at once.
+    /// prefix it runs at once. A command neither a procedure of the module
+    /// nor one the registry describes may run any procedure: a procedure
+    /// renamed (`rename runner early`) or aliased, an object, or a command
+    /// the `unknown` handler or a package supplies.
     fn invocation(&self, call: &Invocation<'_>, caller: &str, depth: u32, reach: &mut Reach) {
-        if let Some(target) = super::resolve_internal_call(call.head, caller, self.known) {
-            reach.named.insert(target);
+        match super::resolve_internal_call(call.head, caller, self.known) {
+            Some(target) => {
+                reach.named.insert(target);
+            }
+            None if self.registry.get(call.command).is_none() => reach.unnamed = true,
+            None => {}
         }
         let args: Vec<&str> = call.args.iter().map(String::as_str).collect();
         let traits = self.registry.invocation_traits(call.command, &args, None);
