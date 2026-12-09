@@ -1,0 +1,176 @@
+==== 8.4 file ====
+ok e282acc5a0c3a9
+ok c281
+ok 808ae9
+ok 613f
+ok 81
+ok 414220
+ok c1c2406f
+ok 616122
+error {unknown encoding "koi8-ru"} NONE
+ok c384e280a2
+error {unknown encoding "CP1252"} NONE
+1
+0
+==== 8.4 stdin ====
+ok e282acc5a0c3a9
+ok c281
+ok 808ae9
+ok 613f
+ok 81
+ok 414220
+ok c1c2406f
+ok 616122
+error {unknown encoding "koi8-ru"} NONE
+ok c384e280a2
+error {unknown encoding "CP1252"} NONE
+1
+0
+==== 8.5 file ====
+ok e282acc5a0c3a9
+ok c281
+ok 808ae9
+ok 613f
+ok 81
+ok 414220
+ok c1c2406f
+ok 616122
+error {unknown encoding "koi8-ru"} {TCL LOOKUP ENCODING koi8-ru}
+ok c384e280a2
+error {unknown encoding "CP1252"} {TCL LOOKUP ENCODING CP1252}
+1
+0
+==== 8.5 stdin ====
+ok e282acc5a0c3a9
+ok c281
+ok 808ae9
+ok 613f
+ok 81
+ok 414220
+ok c1c2406f
+ok 616122
+error {unknown encoding "koi8-ru"} {TCL LOOKUP ENCODING koi8-ru}
+ok c384e280a2
+error {unknown encoding "CP1252"} {TCL LOOKUP ENCODING CP1252}
+1
+0
+==== 8.6 file ====
+ok e282acc5a0c3a9
+ok c281
+ok 808ae9
+ok 613f
+ok 81
+ok 414220
+ok c1c2406f
+ok 616122
+ok d0b0
+ok c384e280a2
+error {unknown encoding "CP1252"} {TCL LOOKUP ENCODING CP1252}
+1
+1
+==== 8.6 stdin ====
+ok e282acc5a0c3a9
+ok c281
+ok 808ae9
+ok 613f
+ok 81
+ok 414220
+ok c1c2406f
+ok 616122
+ok d0b0
+ok c384e280a2
+error {unknown encoding "CP1252"} {TCL LOOKUP ENCODING CP1252}
+1
+1
+==== 9.0 file ====
+ok e282acc5a0c3a9
+error {unexpected byte sequence starting at index 0: '\x81'} {TCL ENCODING ILLEGALSEQUENCE 0}
+ok 808ae9
+error {unexpected character at index 1: 'U+004E2D'} {TCL ENCODING ILLEGALSEQUENCE 1}
+error {unexpected character at index 0: 'U+000081'} {TCL ENCODING ILLEGALSEQUENCE 0}
+ok 414220
+error {unexpected character at index 3: 'U+004E2D'} {TCL ENCODING ILLEGALSEQUENCE 3}
+ok 616122
+ok d0b0
+ok c384e280a2
+error {unknown encoding "CP1252"} {TCL LOOKUP ENCODING CP1252}
+1
+1
+error {unexpected byte sequence starting at index 1: '\x81'} {TCL ENCODING ILLEGALSEQUENCE 1}
+error {unexpected byte sequence starting at index 0: '\x8A'} {TCL ENCODING ILLEGALSEQUENCE 0}
+error {unexpected character at index 1: 'U+004E2D'} {TCL ENCODING ILLEGALSEQUENCE 1}
+ok 61efbfbd
+ok efbfbd
+ok 613f
+ok 61c281
+ok c5a0
+ok 613f
+==== 9.0 stdin ====
+ok e282acc5a0c3a9
+error {unexpected byte sequence starting at index 0: '\x81'} {TCL ENCODING ILLEGALSEQUENCE 0}
+ok 808ae9
+error {unexpected character at index 1: 'U+004E2D'} {TCL ENCODING ILLEGALSEQUENCE 1}
+error {unexpected character at index 0: 'U+000081'} {TCL ENCODING ILLEGALSEQUENCE 0}
+ok 414220
+error {unexpected character at index 3: 'U+004E2D'} {TCL ENCODING ILLEGALSEQUENCE 3}
+ok 616122
+ok d0b0
+ok c384e280a2
+error {unknown encoding "CP1252"} {TCL LOOKUP ENCODING CP1252}
+1
+1
+error {unexpected byte sequence starting at index 1: '\x81'} {TCL ENCODING ILLEGALSEQUENCE 1}
+error {unexpected byte sequence starting at index 0: '\x8A'} {TCL ENCODING ILLEGALSEQUENCE 0}
+error {unexpected character at index 1: 'U+004E2D'} {TCL ENCODING ILLEGALSEQUENCE 1}
+ok 61efbfbd
+ok efbfbd
+ok 613f
+ok 61c281
+ok c5a0
+ok 613f
+==== 9.1 file ====
+ok e282acc5a0c3a9
+error {unexpected byte sequence starting at index 0: '\x81'} {TCL ENCODING ILLEGALSEQUENCE 0}
+ok 808ae9
+error {unexpected character at index 1: 'U+004E2D'} {TCL ENCODING ILLEGALSEQUENCE 1}
+error {unexpected character at index 0: 'U+000081'} {TCL ENCODING ILLEGALSEQUENCE 0}
+ok 414220
+error {unexpected character at index 3: 'U+004E2D'} {TCL ENCODING ILLEGALSEQUENCE 3}
+ok 616122
+ok d0b0
+ok c384e280a2
+error {unknown encoding "CP1252"} {TCL LOOKUP ENCODING CP1252}
+1
+1
+error {unexpected byte sequence starting at index 1: '\x81'} {TCL ENCODING ILLEGALSEQUENCE 1}
+error {unexpected byte sequence starting at index 0: '\x8A'} {TCL ENCODING ILLEGALSEQUENCE 0}
+error {unexpected character at index 1: 'U+004E2D'} {TCL ENCODING ILLEGALSEQUENCE 1}
+ok 61efbfbd
+ok efbfbd
+ok 613f
+ok 61c281
+ok c5a0
+ok 613f
+==== 9.1 stdin ====
+ok e282acc5a0c3a9
+error {unexpected byte sequence starting at index 0: '\x81'} {TCL ENCODING ILLEGALSEQUENCE 0}
+ok 808ae9
+error {unexpected character at index 1: 'U+004E2D'} {TCL ENCODING ILLEGALSEQUENCE 1}
+error {unexpected character at index 0: 'U+000081'} {TCL ENCODING ILLEGALSEQUENCE 0}
+ok 414220
+error {unexpected character at index 3: 'U+004E2D'} {TCL ENCODING ILLEGALSEQUENCE 3}
+ok 616122
+ok d0b0
+ok c384e280a2
+error {unknown encoding "CP1252"} {TCL LOOKUP ENCODING CP1252}
+1
+1
+error {unexpected byte sequence starting at index 1: '\x81'} {TCL ENCODING ILLEGALSEQUENCE 1}
+error {unexpected byte sequence starting at index 0: '\x8A'} {TCL ENCODING ILLEGALSEQUENCE 0}
+error {unexpected character at index 1: 'U+004E2D'} {TCL ENCODING ILLEGALSEQUENCE 1}
+ok 61efbfbd
+ok efbfbd
+ok 613f
+ok 61c281
+ok c5a0
+ok 613f

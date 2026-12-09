@@ -1831,6 +1831,55 @@ mod tests {
         std::fs::remove_dir_all(&root).unwrap();
     }
 
+    /// A single-byte table from C Tcl's catalogue reads a sourced file and
+    /// writes a channel, as pinned tclsh 8.5.19 to 9.1.0 do (#2330): 9.0 leaves
+    /// cp1252's 0x81 undefined, so strict reading fails there.
+    #[test]
+    fn source_and_channels_read_the_single_byte_tables() {
+        let root = std::env::temp_dir().join(format!("tclrt_source_table_{}", std::process::id()));
+        std::fs::create_dir_all(&root).unwrap();
+        let word = |name: &str| tcl_syntax::list::join_list([root.join(name).to_str().unwrap()]);
+        std::fs::write(root.join("cp1252.tcl"), b"set s \"\x80\x8a\xe9\"\n").unwrap();
+        std::fs::write(root.join("undefined.tcl"), b"set s \"\x81\"\n").unwrap();
+        for release in TclVersion::ALL {
+            let mut interp = Interp::new();
+            interp.set_runtime_version(release);
+            let out = word(&format!("out-{}.txt", release.version_string()));
+            let script = format!(
+                "set f [open {out} w]; fconfigure $f -encoding cp1252; \
+                 puts -nonewline $f \"\u{20ac}\u{e9}\"; set e [fconfigure $f -encoding]; close $f; set e"
+            );
+            assert_eq!(ok(&mut interp, script.as_bytes()), b"cp1252");
+            let written = std::fs::read(root.join(format!("out-{}.txt", release.version_string())));
+            assert_eq!(written.unwrap(), [0x80, 0xe9]);
+            if release == TclVersion::V8_4 {
+                continue;
+            }
+            let script = format!("source -encoding cp1252 {}", word("cp1252.tcl"));
+            assert_eq!(
+                ok(&mut interp, script.as_bytes()),
+                "\u{20ac}\u{160}\u{e9}".as_bytes()
+            );
+            let script = format!("source -encoding cp1252 {}", word("undefined.tcl"));
+            if release < TclVersion::V9_0 {
+                assert_eq!(ok(&mut interp, script.as_bytes()), "\u{81}".as_bytes());
+            } else {
+                assert_eq!(interp.eval_str(script.as_bytes()), Code::Error);
+                let path = root.join("undefined.tcl");
+                let message = format!(
+                    "couldn't read file \"{}\": invalid or incomplete multibyte or wide character",
+                    path.display()
+                );
+                assert_eq!(interp.result_bytes(), message.as_bytes());
+                assert_eq!(
+                    ok(&mut interp, b"set errorCode"),
+                    b"POSIX EILSEQ {invalid or incomplete multibyte or wide character}"
+                );
+            }
+        }
+        std::fs::remove_dir_all(&root).ok();
+    }
+
     #[test]
     fn source_decodes_in_channel_text_mode() {
         let root =
