@@ -90,6 +90,8 @@ const RELEASES: [(TclVersion, &str); 5] = [
 /// An `upvar` alias keeps its undefined target in the target's table, as C's
 /// `Var.refCount` does, until the last alias goes: the target blocks the 8.x
 /// alternate path and the global fallback, and `info vars` does not list it.
+/// An element alias holds the element, so unsetting the whole array releases
+/// the array name.
 const HELD_SCRIPT: &str = r#"
 set out {}
 proc row {label script} {
@@ -153,6 +155,32 @@ row global-held {
     proc g {} {global nog; namespace eval ::q {set nog viaq}; set nog}
     list [g] [info exists ::q::nog]
 }
+set ::ea(k) global
+namespace eval ::e {variable ea; array set ea {k local}}
+row element-array-unset {
+    upvar #0 ::e::ea(k) eal
+    unset ::e::ea
+    list [namespace which -variable ::e::ea] [info exists ::e::ea]
+}
+row element-array-fallback {namespace eval ::e {set ea(k)}}
+set ::eb(k) global
+namespace eval ::e {variable eb; array set eb {k local}}
+row element-unset {
+    upvar #0 ::e::eb(k) ebl
+    unset ::e::eb(k)
+    list [namespace which -variable ::e::eb] [array exists ::e::eb] [info exists ebl]
+}
+row element-whole-held {
+    namespace eval ::e {variable ec; array set ec {k local}}
+    upvar #0 ::e::ec(k) ecl
+    upvar #0 ::e::ec ecw
+    unset ::e::ec
+    list [namespace which -variable ::e::ec] [info exists ecw]
+}
+row element-fresh {
+    upvar #0 ::e::ed(k) edl
+    namespace which -variable ::e::ed
+}
 set out [join $out \n]
 "#;
 
@@ -166,7 +194,12 @@ const HELD_TCL8: &str = "review: 0 {local global 1}\n\
     which-released: 0 {::q::r {}}\n\
     unset-link: 0 {::q::s 0 {}}\n\
     redirect: 0 global\n\
-    global-held: 0 {viaq 0}";
+    global-held: 0 {viaq 0}\n\
+    element-array-unset: 0 {{} 0}\n\
+    element-array-fallback: 0 global\n\
+    element-unset: 0 {::e::eb 1 0}\n\
+    element-whole-held: 0 {::e::ec 0}\n\
+    element-fresh: 0 ::e::ed";
 
 const HELD_TCL9: &str = "review: 0 {local global 1}\n\
     info-vars-undefined: 0 {{} 0 0}\n\
@@ -178,7 +211,12 @@ const HELD_TCL9: &str = "review: 0 {local global 1}\n\
     which-released: 0 {::q::r {}}\n\
     unset-link: 0 {::q::s 0 {}}\n\
     redirect: 1 {can't read \"rel::t\": no such variable}\n\
-    global-held: 1 {can't read \"nog\": no such variable}";
+    global-held: 1 {can't read \"nog\": no such variable}\n\
+    element-array-unset: 0 {{} 0}\n\
+    element-array-fallback: 1 {can't read \"ea(k)\": no such variable}\n\
+    element-unset: 0 {::e::eb 1 0}\n\
+    element-whole-held: 0 {::e::ec 0}\n\
+    element-fresh: 0 ::e::ed";
 
 const HELD_RELEASES: [(TclVersion, &str); 5] = [
     (TclVersion::V8_4, HELD_TCL8),

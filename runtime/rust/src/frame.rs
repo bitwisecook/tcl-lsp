@@ -180,6 +180,10 @@ struct Cell {
     /// one: C's `Var.refCount`, which keeps an undefined target in its table
     /// while any `upvar` still names it.
     holders: Option<Rc<()>>,
+    /// The live aliases naming an element of this cell. C counts those on
+    /// the element, so unsetting the whole variable detaches them and the
+    /// name leaves the table.
+    element_holders: Option<Rc<()>>,
     /// This cell's link's share of its target's `holders`, released with the
     /// link.
     hold: Option<Rc<()>>,
@@ -244,6 +248,7 @@ impl VarTable {
             constant: false,
             link_origin: FrameLinkOrigin::Ordinary,
             holders: None,
+            element_holders: None,
             hold: None,
             traced: core::cell::Cell::new((0, false)),
         });
@@ -312,16 +317,23 @@ impl VarTable {
             cell.binding_id = None;
         }
         cell.hold = None;
+        cell.element_holders = None;
         cell.element_ids.clear();
         cell.element_operation_refs.clear();
         cell.var.take()
     }
 
-    /// A new hold on `name`'s cell for an alias that names it, reserving the
-    /// cell if it has none yet.
-    pub(crate) fn hold(&mut self, name: &[u8]) -> Rc<()> {
+    /// A new hold on `name`'s cell for an alias that names it, or one of its
+    /// elements when `element` is set, reserving the cell if it has none yet.
+    pub(crate) fn hold(&mut self, name: &[u8], element: bool) -> Rc<()> {
         let slot = self.slot_for(name);
-        Rc::clone(self.cells[slot].holders.get_or_insert_with(Rc::default))
+        let cell = &mut self.cells[slot];
+        let holders = if element {
+            &mut cell.element_holders
+        } else {
+            &mut cell.holders
+        };
+        Rc::clone(holders.get_or_insert_with(Rc::default))
     }
 
     /// Whether name lookup finds a variable at `name`: one that is defined or
@@ -330,10 +342,10 @@ impl VarTable {
         self.slots.get(name).is_some_and(|slot| {
             let cell = &self.cells[*slot];
             cell.var.is_some()
-                || cell
-                    .holders
-                    .as_ref()
-                    .is_some_and(|rc| Rc::strong_count(rc) > 1)
+                || [&cell.holders, &cell.element_holders]
+                    .into_iter()
+                    .flatten()
+                    .any(|rc| Rc::strong_count(rc) > 1)
         })
     }
 

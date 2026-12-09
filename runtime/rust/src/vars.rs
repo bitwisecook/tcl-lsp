@@ -1119,7 +1119,10 @@ fn link_local_with_origin(
 /// local has no search path to stay in.
 fn hold_target(ns: &mut Namespaces, target: &Link) -> Option<Rc<()>> {
     match target.home {
-        VarHome::Namespace(id) => Some(ns.var_table_mut(id).hold(&target.name)),
+        VarHome::Namespace(id) => Some(
+            ns.var_table_mut(id)
+                .hold(&target.name, target.elem.is_some()),
+        ),
         VarHome::Frame(_) => None,
     }
 }
