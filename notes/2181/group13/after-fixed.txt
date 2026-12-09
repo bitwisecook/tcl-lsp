@@ -1,0 +1,16 @@
+== fixed run 1
+early.brp (opened before pack load) dialect=bugrepro  diag v=1 []
+early-directive.tcl (opened before pack load) dialect=bugrepro  diag v=1 []
+late.brp (opened after pack load)  dialect=bugrepro  diag v=1 []
+early.brp (after an edit, v2)      dialect=bugrepro  diag v=2 []
+early-directive.tcl (after an edit, v2) dialect=bugrepro  diag v=2 []
+early.brp (closed and reopened, v3) dialect=bugrepro  diag v=3 []
+early-directive.tcl (closed and reopened, v3) dialect=bugrepro  diag v=3 []
+== fixed run 2
+early.brp (opened before pack load) dialect=bugrepro  diag v=1 []
+early-directive.tcl (opened before pack load) dialect=bugrepro  diag v=1 []
+late.brp (opened after pack load)  dialect=bugrepro  diag v=1 []
+early.brp (after an edit, v2)      dialect=bugrepro  diag v=2 []
+early-directive.tcl (after an edit, v2) dialect=bugrepro  diag v=2 []
+early.brp (closed and reopened, v3) dialect=bugrepro  diag v=3 []
+early-directive.tcl (closed and reopened, v3) dialect=bugrepro  diag v=3 []

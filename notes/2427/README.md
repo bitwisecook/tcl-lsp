@@ -43,4 +43,16 @@ known receiver can add `configure -textvariable` defs through `enrich_instance_t
   (T100 at 3:10, and 4:10 with `package require Tk`).
 - Not changed: a run the load makes through an unnamed (computed) call is still not a horizon, as before.
 
-Pending: red-first, suites (tcl-compiler, tcl-cli), gates, PR.
+## Validation (branch head 16efca5a on rust 6ece234d)
+
+- Red first (rust's `interprocedural.rs`, `interprocedural/eager.rs`, `taint.rs` on the head):
+  `cargo test -p tcl-cli --test cli diag_reports_the_receiver_a_later_run_reads` exit 101, rows W101 3:10, W120 6:1,
+  W302 5:1 and no T100 (`red-test.log`); fresh `tcl diag --dialect tcl8.6` and settled LSP: no T100 on
+  `i2427_issue.tcl`/`i2427_mixed.tcl`, T100 3:10 on `i2427_late.tcl`, none on `i2427_early.tcl` (`red-probes.log`).
+- Green: test passes (`green-test.log`); CLI and settled LSP T100 at 3:10 (issue), 4:10 (mixed), 3:10 (late), none
+  (early) (`green-probes.log`).
+- tclsh 8.4.20–9.1.0 Tk-free analogue: `oracle.log`.
+- `cargo test -p tcl-compiler` exit 0 (10528 passed, 6m15s); `cargo test -p tcl-cli` exit 0 (352 passed, 12m52s).
+- `make rust-check` exit 0 (6m23s), `make prep-pr` exit 0 (3m15s), clean tree.
+
+PR [bitwisecook/tcl-lsp#2858](https://github.com/bitwisecook/tcl-lsp/pull/2858).

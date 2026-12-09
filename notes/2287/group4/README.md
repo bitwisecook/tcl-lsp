@@ -57,3 +57,11 @@ Fresh token probe (wt-2287 probe copy, binary mtime 2026-12-08T21:56:21Z, stale 
 | moved | 22 decorator | 22 decorator | 8 | 22 |
 
 (fixed-original.json, fixed-moved.json; baseline moved was 22 string / 22 string / 2 / 22.)
+
+Gates: make rust-check failed first on clippy::type_complexity (boxed matcher in ImportScan::forget; rewritten as a
+plain closure over (written, scoped), realm unit tests 27 passed) and then on the registry-axes ratchet (`realm.rs`
+0 unwaived sites against a pin of 1: the removed pre-pass was its only site); pin removed and
+docs/generated/registry-axes.md regenerated. make rust-check exit 0, make prep-pr exit 0. KCS
+command-option-highlighting page describes scoped imports.
+
+Commit bf170a56 on claude/group4-2287, PR https://github.com/bitwisecook/tcl-lsp/pull/2828.

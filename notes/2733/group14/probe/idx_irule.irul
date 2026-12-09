@@ -1,0 +1,3 @@
+when CLIENT_DATA {
+    set v $a([clock s])
+}

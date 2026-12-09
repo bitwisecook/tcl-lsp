@@ -1,0 +1,86 @@
+=== proc_direct: 'proc p {} { set c [string le] }\n' @ line0=0 col0=28 (expect length) exit=0
+  server   /home/user/wt-2733/target/debug/tcl-lsp-server  mtime 2026-12-09T00:06:23Z  fresh (newest source rust/tcl-lsp-db/src/lib.rs 2026-12-08T23:58:57Z)
+  root     /tmp/claude-0/s/262437842216/scratchpad/r2733/proc_direct
+  file     t.tcl  (positionEncoding utf-16)
+  position line0:col0 0:28 (0-based, given; 1-based 1:29) on 'le'
+  1 item(s), isIncomplete=False
+  LABEL   KIND      DETAIL
+  length  Function  Return number of characters.
+=== root_if: 'if {1} { set c [string le] }\n' @ line0=0 col0=25 (expect length) exit=0
+  server   /home/user/wt-2733/target/debug/tcl-lsp-server  mtime 2026-12-09T00:06:23Z  fresh (newest source rust/tcl-lsp-db/src/lib.rs 2026-12-08T23:58:57Z)
+  root     /tmp/claude-0/s/262437842216/scratchpad/r2733/root_if
+  file     t.tcl  (positionEncoding utf-16)
+  position line0:col0 0:25 (0-based, given; 1-based 1:26) on 'le'
+  1 item(s), isIncomplete=False
+  LABEL   KIND      DETAIL
+  length  Function  Return number of characters.
+=== root_foreach: 'foreach x {1} { set c [clock s] }\n' @ line0=0 col0=30 (expect scan,seconds) exit=0
+  server   /home/user/wt-2733/target/debug/tcl-lsp-server  mtime 2026-12-09T00:06:23Z  fresh (newest source rust/tcl-lsp-db/src/lib.rs 2026-12-08T23:58:57Z)
+  root     /tmp/claude-0/s/262437842216/scratchpad/r2733/root_foreach
+  file     t.tcl  (positionEncoding utf-16)
+  position line0:col0 0:30 (0-based, given; 1-based 1:31) on 's'
+  2 item(s), isIncomplete=False
+  LABEL    KIND      DETAIL
+  scan     Function  Parse a date/time string.
+  seconds  Function  Return current time in seconds.
+=== root_while: 'while {1} { set c [string le]; break }\n' @ line0=0 col0=28 (expect length) exit=0
+  server   /home/user/wt-2733/target/debug/tcl-lsp-server  mtime 2026-12-09T00:06:23Z  fresh (newest source rust/tcl-lsp-db/src/lib.rs 2026-12-08T23:58:57Z)
+  root     /tmp/claude-0/s/262437842216/scratchpad/r2733/root_while
+  file     t.tcl  (positionEncoding utf-16)
+  position line0:col0 0:28 (0-based, given; 1-based 1:29) on 'le'
+  1 item(s), isIncomplete=False
+  LABEL   KIND      DETAIL
+  length  Function  Return number of characters.
+=== proc_if: 'proc p {} {\n    if {1} { set c [string le] }\n}\n' @ line0=1 col0=29 (expect length) exit=0
+  server   /home/user/wt-2733/target/debug/tcl-lsp-server  mtime 2026-12-09T00:06:23Z  fresh (newest source rust/tcl-lsp-db/src/lib.rs 2026-12-08T23:58:57Z)
+  root     /tmp/claude-0/s/262437842216/scratchpad/r2733/proc_if
+  file     t.tcl  (positionEncoding utf-16)
+  position line0:col0 1:29 (0-based, given; 1-based 2:30) on 'le'
+  1 item(s), isIncomplete=False
+  LABEL   KIND      DETAIL
+  length  Function  Return number of characters.
+=== idx_tcl: 'set v $a([string le])\n' @ line0=0 col0=19 (expect length) exit=0
+  server   /home/user/wt-2733/target/debug/tcl-lsp-server  mtime 2026-12-09T00:06:23Z  fresh (newest source rust/tcl-lsp-db/src/lib.rs 2026-12-08T23:58:57Z)
+  root     /tmp/claude-0/s/262437842216/scratchpad/r2733/idx_tcl
+  file     t.tcl  (positionEncoding utf-16)
+  position line0:col0 0:19 (0-based, given; 1-based 1:20) on 'le'
+  1 item(s), isIncomplete=False
+  LABEL   KIND      DETAIL
+  length  Function  Return number of characters.
+=== idx_quoted: 'set v "$a([string le])"\n' @ line0=0 col0=20 (expect length) exit=0
+  server   /home/user/wt-2733/target/debug/tcl-lsp-server  mtime 2026-12-09T00:06:23Z  fresh (newest source rust/tcl-lsp-db/src/lib.rs 2026-12-08T23:58:57Z)
+  root     /tmp/claude-0/s/262437842216/scratchpad/r2733/idx_quoted
+  file     t.tcl  (positionEncoding utf-16)
+  position line0:col0 0:20 (0-based, given; 1-based 1:21) on 'le'
+  1 item(s), isIncomplete=False
+  LABEL   KIND      DETAIL
+  length  Function  Return number of characters.
+=== idx_nested: 'set v $a([lindex [string le]])\n' @ line0=0 col0=27 (expect length) exit=0
+  server   /home/user/wt-2733/target/debug/tcl-lsp-server  mtime 2026-12-09T00:06:23Z  fresh (newest source rust/tcl-lsp-db/src/lib.rs 2026-12-08T23:58:57Z)
+  root     /tmp/claude-0/s/262437842216/scratchpad/r2733/idx_nested
+  file     t.tcl  (positionEncoding utf-16)
+  position line0:col0 0:27 (0-based, given; 1-based 1:28) on 'le'
+  1 item(s), isIncomplete=False
+  LABEL   KIND      DETAIL
+  length  Function  Return number of characters.
+=== idx_irule: 'when CLIENT_DATA {\n    set v $a([clock s])\n}\n' @ line0=1 col0=21 (expect scan,seconds) exit=0
+  server   /home/user/wt-2733/target/debug/tcl-lsp-server  mtime 2026-12-09T00:06:23Z  fresh (newest source rust/tcl-lsp-db/src/lib.rs 2026-12-08T23:58:57Z)
+  root     /tmp/claude-0/s/262437842216/scratchpad/r2733/idx_irule
+  file     t.irul  (positionEncoding utf-16)
+  position line0:col0 1:21 (0-based, given; 1-based 2:22) on 's'
+  2 item(s), isIncomplete=False
+  LABEL    KIND      DETAIL
+  scan     Function  Parse a date/time string.
+  seconds  Function  Return current time in seconds.
+=== neg_idx_escaped: 'set v $a(\\[string le\\])\n' @ line0=0 col0=20 (expect no length) exit=0
+  server   /home/user/wt-2733/target/debug/tcl-lsp-server  mtime 2026-12-09T00:06:23Z  fresh (newest source rust/tcl-lsp-db/src/lib.rs 2026-12-08T23:58:57Z)
+  root     /tmp/claude-0/s/262437842216/scratchpad/r2733/neg_idx_escaped
+  file     t.tcl  (positionEncoding utf-16)
+  position line0:col0 0:20 (0-based, given; 1-based 1:21) on 'le'
+  0 item(s), isIncomplete=False
+=== neg_idx_braced: 'set x {$a([string le])}\n' @ line0=0 col0=20 (expect no length) exit=0
+  server   /home/user/wt-2733/target/debug/tcl-lsp-server  mtime 2026-12-09T00:06:23Z  fresh (newest source rust/tcl-lsp-db/src/lib.rs 2026-12-08T23:58:57Z)
+  root     /tmp/claude-0/s/262437842216/scratchpad/r2733/neg_idx_braced
+  file     t.tcl  (positionEncoding utf-16)
+  position line0:col0 0:20 (0-based, given; 1-based 1:21) on 'le'
+  0 item(s), isIncomplete=False

@@ -1,0 +1,12 @@
+server   /home/user/tcl-lsp/target/debug/tcl-lsp-server  mtime 2026-12-08T23:25:42Z  fresh (newest source rust/tcl-compiler/src/analyser/diagnostics/release_diagnostic_reports.rs 2026-12-08T23:22:53Z)
+root     /home/user/tracker/notes/c140/fix
+file     orig.tcl  (positionEncoding utf-16)
+position line0:col0 1:12 (0-based, --at '"set r $x"' #1; 1-based 2:13) on '"'
+status   APPLIED
+quickfix  Rewrite to `eval [list …]` (passes each substituted word as one argument; no re-parsing)
+quickfix  Wrap code block in braces
+
+set x {[set pwned 1]}
+set s [eval {set r $x}]
+puts "s=$s pwned=[info exists pwned]"
+

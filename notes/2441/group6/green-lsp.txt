@@ -1,0 +1,6 @@
+f0.tcl     settled [('W210', 'line0:col0=3:9'), ('W210', 'line0:col0=6:5')] server /home/user/wt/g6-2441/target/debug/tcl-lsp-server mtime 2026-12-09T01:23:43Z stale False
+f1.tcl     settled [('W210', 'line0:col0=3:9')] server /home/user/wt/g6-2441/target/debug/tcl-lsp-server mtime 2026-12-09T01:23:43Z stale False
+f2.tcl     settled [] server /home/user/wt/g6-2441/target/debug/tcl-lsp-server mtime 2026-12-09T01:23:43Z stale False
+f5.tcl     settled [('W210', 'line0:col0=2:9')] server /home/user/wt/g6-2441/target/debug/tcl-lsp-server mtime 2026-12-09T01:23:43Z stale False
+f7.tcl     settled [('W210', 'line0:col0=3:9')] server /home/user/wt/g6-2441/target/debug/tcl-lsp-server mtime 2026-12-09T01:23:43Z stale False
+f9.tcl     settled [] server /home/user/wt/g6-2441/target/debug/tcl-lsp-server mtime 2026-12-09T01:23:43Z stale False
