@@ -1,0 +1,14 @@
+{
+ "file": "tmp/tcllib-2.0/modules/doctools2toc/structure.tcl",
+ "diag": false,
+ "diag_diff": "--- base\n+++ fix\n@@ -30,11 +30,4 @@\n         \"code\": \"W210\",\n         \"message\": \"Variable 'toc(items)' is read before it is set\"\n-      },\n-      {\n-        \"line\": 165,\n-        \"column\": 7,\n-        \"severity\": \"warning\",\n-        \"code\": \"W210\",\n-        \"message\": \"Variable 'toc(k)' is read before it is set\"\n       },\n       {\n",
+ "diag_codes": [
+  1,
+  1
+ ],
+ "diag_stderr": [
+  "diagnostics=27 across 1 input(s)\n",
+  "diagnostics=26 across 1 input(s)\n"
+ ],
+ "opt": true
+}
