@@ -2420,6 +2420,13 @@ fn opt_keeps_the_store_a_one_word_set_reads() {
         ("proc p {} { set y 5; if {1} { set y } }\nputs [p]\n", "5\n"),
         ("proc p {} { set y 5; incr y }\nputs [p]\n", "6\n"),
         ("proc p {n} { set y 5; set $n }\nputs [p y]\n", "5\n"),
+        // A computed key of a bareword array reads the array, so every
+        // element store stays live (S14).
+        ("proc p {k} { set a(x) 1; set a($k) }\nputs [p x]\n", "1\n"),
+        (
+            "proc p {k} { set a(x) 1; set a([string trim $k]) }\nputs [p x]\n",
+            "1\n",
+        ),
     ];
     for (series, tclsh) in tclshs_from("8.4") {
         for (source, printed) in programs {
@@ -2435,6 +2442,11 @@ fn opt_keeps_the_store_a_one_word_set_reads() {
         assert!(
             !found.iter().any(|(_, _, code)| code == "W211"),
             "{dialect}: {found:?}"
+        );
+        let computed = diagnostics_at(programs[7].0, &dialect, &[]);
+        assert!(
+            !computed.iter().any(|(_, _, code)| code == "W211"),
+            "{dialect}: {computed:?}"
         );
         let unused = diagnostics_at("proc q {} { set unused 5; return ok }\n", &dialect, &[]);
         assert!(
