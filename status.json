@@ -820,8 +820,8 @@
     "note": "Fresh Tk CLI resolves invalid method for both `$e bogus` and nested `puts [$e bogus]`; valid pinned Tcl/Tk calls succeed. Compiler CFG still inserts an unseen-call marker and opaque frame before exact nested computed receiver. Shared positioned receiver effect is missing. 2026-12-08: handed to a separate agent (notes/handoff/2026-12-08-parallel-groups-2.md group 8). Owner: group 8 agent (claimed 2026-12-08, session_017u5g3HJ9ATqUKVm2wX2mTo). Group 8: claimed; queued. 2026-12-09 group 8: no wrong diagnostic or rewrite on rust 6ece234d: W001 for $e bogus and puts [$e bogus]; opt does not fold past either (sound). Remaining gap is precision only: nested computed head gets <unseen-call> plus a global-frame barrier; the receiver class is known only after the CFG. A sound fix needs a registry fact for widget methods that run callbacks (notes/2324/group8)."
   },
   "2545": {
-    "status": "partly fixed",
-    "note": "Owner: group 3 agent (session claude/beautiful-fermat-1r7ndj). 2026-12-08: capture fix merged via https://github.com/bitwisecook/tcl-lsp/pull/2792 (aeb727e5, ancestor of origin/rust bb9e91a8); issue stays open (Refs). Scoreboard (tcl dis --dialect vs parent-interpreter tclsh references, 72 snippets): 8.5 20, 8.6 48, 9.0 49, 9.1 48. Remaining: per-construct fixes (C131 compact pass is the largest 8.6+ group) and a gate with captured reference files. Evidence: notes/2545/README.md."
+    "status": "PR open",
+    "note": "Owner: group 3 agent (session claude/beautiful-fermat-1r7ndj). Capture fix merged via https://github.com/bitwisecook/tcl-lsp/pull/2792. 2026-12-09: construct fixes and the parity gate in https://github.com/bitwisecook/tcl-lsp/pull/2875 (head 5f3e8967, stacked on #2814/#2490): 8.6+ compaction pass, top-level foreach/lmap invoked, empty body, LVT order, 9.1 tailcall namespace, array ensemble. Scoreboard (codegen_tclsh_parity, 72 snippets): 8.5 28, 8.6 67, 9.0 68, 9.1 68. Pinned remainder in mismatches.txt; VM findings C184, C185. Evidence: notes/2545/README.md."
   },
   "2551": {
     "status": "other chat",
