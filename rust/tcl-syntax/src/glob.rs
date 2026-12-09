@@ -25,7 +25,8 @@
 //! pattern matching all funnel here so the glob dialect never drifts.
 //!
 //! Operates on Unicode scalar values (Tcl matches code points and case-folds
-//! per code point), consistent with the crate's UTF-8-internal invariant.
+//! per code point), consistent with the crate's UTF-8-internal invariant, or
+//! on a release's 16-bit character units ([`string_case_match_in`]).
 //! Special characters: `*` (any run), `?` (one char), `[...]` (set, with `a-z`
 //! ranges — reversed `z-a` too — and no negation, matching Tcl), and `\` (escape
 //! the next char to a literal). An unterminated `[` matches only if both pattern
@@ -109,27 +110,16 @@ impl<'a> GlobClass<'a> {
 
 /// A literal code point or an inclusive range in a Tcl bracket expression.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum ClassMember {
-    Literal(char),
-    Range(char, char),
+pub enum ClassMember<U = char> {
+    Literal(U),
+    Range(U, U),
 }
 
 impl ClassMember {
     /// Whether the member admits this code point in a case-sensitive match.
     #[must_use]
     pub fn contains(self, ch: char) -> bool {
-        self.matches_folded(ch, false)
-    }
-
-    fn matches_folded(self, ch: char, nocase: bool) -> bool {
-        match self {
-            Self::Literal(literal) => fold(literal, nocase) == ch,
-            Self::Range(start, end) => {
-                let start = fold(start, nocase);
-                let end = fold(end, nocase);
-                (start.min(end)..=start.max(end)).contains(&ch)
-            }
-        }
+        member_matches(self, ch, false)
     }
 
     fn byte_len(self) -> usize {
@@ -140,14 +130,55 @@ impl ClassMember {
     }
 }
 
-fn next_class_member(
-    chars: &mut std::iter::Peekable<impl Iterator<Item = char>>,
-) -> Option<ClassMember> {
-    if chars.peek() == Some(&']') {
+fn member_matches<U: GlobUnit>(member: ClassMember<U>, ch: U, nocase: bool) -> bool {
+    match member {
+        ClassMember::Literal(literal) => literal.folded(nocase) == ch,
+        ClassMember::Range(start, end) => {
+            let start = start.folded(nocase);
+            let end = end.folded(nocase);
+            (start.min(end)..=start.max(end)).contains(&ch)
+        }
+    }
+}
+
+/// A unit the matcher reads: a scalar, or a release's 16-bit character unit
+/// (#2177), which a bracket range compares by value, as
+/// `Tcl_UniCharCaseMatch` does, and which folds as the BMP character it is.
+trait GlobUnit: Copy + Ord {
+    fn ascii(byte: u8) -> Self;
+    fn folded(self, nocase: bool) -> Self;
+}
+
+impl GlobUnit for char {
+    fn ascii(byte: u8) -> Self {
+        Self::from(byte)
+    }
+
+    fn folded(self, nocase: bool) -> Self {
+        fold(self, nocase)
+    }
+}
+
+impl GlobUnit for u16 {
+    fn ascii(byte: u8) -> Self {
+        Self::from(byte)
+    }
+
+    fn folded(self, nocase: bool) -> Self {
+        char::from_u32(u32::from(self))
+            .and_then(|ch| Self::try_from(u32::from(fold(ch, nocase))).ok())
+            .unwrap_or(self)
+    }
+}
+
+fn next_class_member<U: GlobUnit>(
+    chars: &mut std::iter::Peekable<impl Iterator<Item = U>>,
+) -> Option<ClassMember<U>> {
+    if chars.peek() == Some(&U::ascii(b']')) {
         return None;
     }
     let start = chars.next()?;
-    if chars.next_if_eq(&'-').is_some() {
+    if chars.next_if_eq(&U::ascii(b'-')).is_some() {
         // The range endpoint may itself be `]`. A dangling range at EOF
         // contributes no member, even if preceding members matched.
         Some(ClassMember::Range(start, chars.next()?))
@@ -254,11 +285,13 @@ pub fn string_case_match_in(
     {
         return string_case_match(pattern, text, nocase);
     }
-    string_case_match(
-        &unit_chars(pattern, model),
-        &unit_chars(text, model),
-        nocase,
-    )
+    let units = |s: &str| -> Vec<u16> {
+        crate::text::TclText::from_bytes(s.as_bytes().to_vec())
+            .indexed_units(model)
+            .map(|unit| u16::try_from(unit).unwrap_or(0xFFFD))
+            .collect()
+    };
+    do_match(&units(pattern), 0, &units(text), 0, nocase)
 }
 
 /// `Tcl_StringCaseMatch`, which `lsearch`, `switch` and the `dict` and
@@ -277,20 +310,6 @@ pub fn utf_case_match_in(
         _ => StringCharacterModel::UnicodeScalars,
     };
     string_case_match_in(pattern, text, nocase, model)
-}
-
-/// `text`'s character units under `model`, each as one `char`: a byte or a
-/// BMP character as itself, a surrogate half as a plane-15 private-use
-/// character, which no unit sequence otherwise holds.
-fn unit_chars(text: &str, model: StringCharacterModel) -> String {
-    crate::text::TclText::from_bytes(text.as_bytes().to_vec())
-        .indexed_units(model)
-        .map(|unit| {
-            char::from_u32(unit)
-                .or_else(|| char::from_u32(0xF_0000 + (unit - 0xD800)))
-                .unwrap_or(char::REPLACEMENT_CHARACTER)
-        })
-        .collect()
 }
 
 /// Single-code-point case fold (mirrors `Tcl_UniCharToLower`'s 1:1 mapping).
@@ -312,36 +331,36 @@ fn fold(c: char, nocase: bool) -> char {
 /// "try to extend the current match" path and the "resume after a `*`" path
 /// without duplicating the atom semantics (which must stay byte-identical to
 /// `Tcl_StringCaseMatch`).
-fn match_one(p: &[char], pi: usize, sc: char, nocase: bool) -> Option<usize> {
+fn match_one<U: GlobUnit>(p: &[U], pi: usize, sc: U, nocase: bool) -> Option<usize> {
     let pc = p[pi];
 
     // `?` — any single char.
-    if pc == '?' {
+    if pc == U::ascii(b'?') {
         return Some(pi + 1);
     }
 
     // `[...]` — a set, possibly with `a-z`/reversed `z-a` ranges.
-    if pc == '[' {
+    if pc == U::ascii(b'[') {
         let mut members = p[pi + 1..].iter().copied().peekable();
-        let ch1 = fold(sc, nocase);
+        let ch1 = sc.folded(nocase);
         let mut matched = false;
         // Scan members until the closing `]`. A member match doesn't stop the
         // scan early — we still walk to `]` so the returned index is correct.
         while let Some(member) = next_class_member(&mut members) {
-            matched |= member.matches_folded(ch1, nocase);
+            matched |= member_matches(member, ch1, nocase);
         }
         if !matched {
             return None;
         }
         // At EOF an unclosed class has consumed the rest of the pattern.
-        let _ = members.next_if_eq(&']');
+        let _ = members.next_if_eq(&U::ascii(b']'));
         return Some(p.len() - members.len());
     }
 
     // `\` — strip it and match the next char literally (the escaped char folds
     // like any other). A trailing `\` (nothing to escape) cannot match.
     let mut pj = pi;
-    if pc == '\\' {
+    if pc == U::ascii(b'\\') {
         pj += 1;
         if pj >= p.len() {
             return None;
@@ -349,7 +368,7 @@ fn match_one(p: &[char], pi: usize, sc: char, nocase: bool) -> Option<usize> {
     }
 
     // Ordinary (or escaped) character: fold-compare one char from each side.
-    if fold(p[pj], nocase) == fold(sc, nocase) {
+    if p[pj].folded(nocase) == sc.folded(nocase) {
         Some(pj + 1)
     } else {
         None
@@ -365,7 +384,7 @@ fn match_one(p: &[char], pi: usize, sc: char, nocase: bool) -> Option<usize> {
 /// compiler's glob folding). This is the classic backtracking wildcard match: on
 /// a literal mismatch we rewind only to the most recent `*` and let it swallow
 /// one more string char, never re-exploring earlier `*`s.
-fn do_match(p: &[char], mut pi: usize, s: &[char], mut si: usize, nocase: bool) -> bool {
+fn do_match<U: GlobUnit>(p: &[U], mut pi: usize, s: &[U], mut si: usize, nocase: bool) -> bool {
     // The single resume point: `star_pat` is the pattern index just after the
     // last `*` we committed to, and `star_str` is the string index it was first
     // tried at; on a mismatch we backtrack there with `star_str` advanced by one.
@@ -373,10 +392,10 @@ fn do_match(p: &[char], mut pi: usize, s: &[char], mut si: usize, nocase: bool) 
     let mut star_str = 0usize;
 
     loop {
-        let advanced = if pi < p.len() && p[pi] == '*' {
+        let advanced = if pi < p.len() && p[pi] == U::ascii(b'*') {
             // Collapse a `*` run and record the single resume point. A trailing
             // `*` matches the remaining string outright.
-            while pi < p.len() && p[pi] == '*' {
+            while pi < p.len() && p[pi] == U::ascii(b'*') {
                 pi += 1;
             }
             if pi >= p.len() {
@@ -545,6 +564,24 @@ mod tests {
         assert_eq!(read("a??b", utf16), (true, false));
         assert_eq!(read("a?b", utf16), (false, true));
         assert_eq!(read("a?b", scalars), (true, true));
+        for (model, inside) in [
+            (bytes, (false, false)),
+            (utf16, (true, false)),
+            (scalars, (false, false)),
+        ] {
+            assert_eq!(read("a[\u{D7FF}-\u{E000}]*", model), inside, "{model:?}");
+            assert_eq!(
+                read("a[\u{E000}-\u{1D11E}]*", model),
+                (true, true),
+                "{model:?}"
+            );
+        }
+        assert!(string_case_match_in(
+            "*\u{FF41}",
+            "\u{10000}\u{FF21}",
+            true,
+            utf16
+        ));
     }
 
     #[test]

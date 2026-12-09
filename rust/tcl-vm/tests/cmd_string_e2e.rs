@@ -189,7 +189,8 @@ array set A [list $t 1]
 lappend out [lsearch -glob [list $t] a????b] [lsearch -glob [list $t] a?b] \
     [switch -glob -- $t a?b {set x 1} a??b {set x 2} a????b {set x 4} default {set x 0}] \
     [llength [array names A a?b]] [llength [array names A a????b]] [llength [array get A a????b]] \
-    [if {[catch {llength [dict keys [dict create $t 1] a?b]} r]} {set r -} else {set r}]
+    [if {[catch {llength [dict keys [dict create $t 1] a?b]} r]} {set r -} else {set r}] \
+    [string match "a\[\ud7ff-\ue000\]*" $s] [string match "a\[\ue000-$g\]*" $s]
 "#;
 
 /// [`CHARACTER_UNITS`] under each release, measured on tclsh 8.4.20, 8.5.19,
@@ -204,15 +205,15 @@ fn string_and_regsub_commands_read_the_releases_character_units() {
     const TCL9: &str = "{3 1 1 0 1 1 0 0} 0 1 0 1 1 0 0 ZZZ 61f09d849e5a \
                         615bf09d849e627cf09d849e5d f09d849ef09d849e62 61f09d849e5a";
     for (version, want, tail) in [
-        (TclVersion::V8_4, TCL8, "- 0 -1 4 0 1 2 -"),
+        (TclVersion::V8_4, TCL8, "- 0 -1 4 0 1 2 - 0 1"),
         (
             TclVersion::V8_5,
             TCL8,
-            "62c29ec284c29dc3b061 0 -1 4 0 1 2 0",
+            "62c29ec284c29dc3b061 0 -1 4 0 1 2 0 0 1",
         ),
-        (TclVersion::V8_6, TCL86, "62f09d849e61 -1 0 1 1 0 0 1"),
-        (TclVersion::V9_0, TCL9, "62f09d849e61 -1 0 1 1 0 0 1"),
-        (TclVersion::V9_1, TCL9, "62f09d849e61 -1 0 1 1 0 0 1"),
+        (TclVersion::V8_6, TCL86, "62f09d849e61 -1 0 1 1 0 0 1 1 1"),
+        (TclVersion::V9_0, TCL9, "62f09d849e61 -1 0 1 1 0 0 1 0 1"),
+        (TclVersion::V9_1, TCL9, "62f09d849e61 -1 0 1 1 0 0 1 0 1"),
     ] {
         let want = format!("{want} {tail}");
         let (ok, ours, _) =
