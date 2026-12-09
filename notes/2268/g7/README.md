@@ -77,3 +77,36 @@ set-read and ctl-literal-y:
 - `docs/kcs/codes/kcs-diagnostic-w211-variable-set-not-used.md` gains "An element read under a computed key". Example checked: `repros/kcs-computed.tcl` no W211 on the fix (`tcl-fix-2268-debug`), `2:9 W211 seen(x)` on base (`tcl-ci-base-2415`, c15ee09e0); `repros/kcs-literal.tcl` keeps `2:9 W211` on the fix.
 - `make rust-check` exit=0, `make prep-pr` exit=0 (`gates.txt`).
 - Commit 59afeaf09 on c15ee09e0 (origin/rust unchanged); PR #2879 (claude/group7-2268), subscribed. Corpus running.
+
+## Corpus on 59afeaf09: regression found (2026-12-09)
+
+`corpus-59afeaf09.txt`: 20 files differ in `tcl diag`, 1 in `tcl opt`.
+
+- **Intended.** These false diagnostics go away, mostly ones that named a mangled element:
+  - W211 on `state(directory)` and `state(file)` in mime/mbot/mbox.tcl;
+  - W210 on `toc(k)` (doctools2toc/structure.tcl), `define(field)` (practcl metaclass.tcl), `coro_queue(coroname)` (tool), `prefix(handle)` (yaml.tcl) and `fieldTag` (winFCmd.test 9.0.5 and 9.1.0).
+- **Regression.** An existence check under a computed key now draws W210 on the array:
+  - `[info exists multi($opt)]` (cmdline.tcl:800, 824) and `![info exists T($term)]` (docstrip_util.tcl:421);
+  - `[info exists ncc($cl,$sym)]` (me_cpucore.tcl:611);
+  - `info exists msubs($i)` (yaml rb.test and yaml.test: W210 moved from the guarded value read to the check);
+  - `symbol($sym)` (pt_peg_from_peg.tcl) and `names($name)` (sak.tcl), whose W210 name changed to the array.
+
+  Why: the computed-key read names the array `a`, but `is_existence_query_word` and `query_observes_name` match the query word (`a($k)`) only by exact spelling. Repros: `repros/regression` (`w1`, `v6` and others; `w3` shows the scalar `while {[info exists x]}` W210 that exists on base too).
+- **Spelling change on dynamic names.** `[set R$i]` was spelled `Ri` and is now `R${i}` (md5.tcl); `[subst $ctx](mech)` changed the same way (saslclient.tcl). Both are false positives on base as well, but the PR claimed these names were unchanged.
+- **opt.** simulation/random.tcl differs only inside a top-level `if {0} {…}` (line 511): base empties the dead `if`'s branches, the fix deletes the dead `if`. No behaviour change.
+
+Fix in progress on g7-2268 as a follow-up commit (no force-push):
+- `ir_helpers::computed_key_array(name)`;
+- `is_existence_query_word` and `query_observes_name` accept a computed-key query for its array;
+- `scan_var_read_role_names` keeps the token-text spelling except for a computed-key element;
+- CLI test `a_computed_key_existence_check_is_no_read_before_set`.
+
+## Follow-up (2026-12-09, uncommitted on g7-2268 while suites run)
+
+Product changes: `ir_helpers::computed_key_array`, used by `variable_read_effects_from_commands`, `is_existence_query_word` and `var_refs::query_observes_name`. `scan_var_read_role_names` keeps the token-text spelling and reads the array only for a word whose key alone substitutes (`ScannedWord { text, spelt, braced }`).
+
+Red/green through the CLI: `cargo test -p tcl-cli --test value_transfers_cli a_computed_key_existence_check` with the compiler changes stashed (PR head 59afeaf09 product) fails at value_transfers_cli.rs:2386 ("an existence check reads nothing unset", red-followup.log). With them, every existence check passes. The first run's control (`if {$k eq "m"} {set a(m) 1}; puts $a($k)` with `p m`) was wrong: the analyser proves `k` is `m` and base reports nothing there either. The control is now `proc p {k} { puts $a($k) }`, which keeps W210 on base, 59afeaf09 and the follow-up.
+
+Probes with the follow-up debug build against base c15ee09e0 (`tcl diag`):
+- Fixed: repros w4, w5, v6; docstrip_util.tcl, me_cpucore.tcl, md5.tcl (old `Ri` spelling back) and yaml rb.test now match base; sak.tcl and pt_peg_from_peg.tcl lose their W210.
+- Remaining: `while {[info exists multi($opt)]} {break}` (repro w1, w6) and cmdline.tcl:800 still draw W210 'multi'. The `while` there is lowered as `barrier frozen while (cmd-subst condition)`, and no existence exemption looks inside a barrier. The scalar form (`barrier/scalar.tcl`, `barrier/scalar-cond.tcl`) already draws W210 on base, so it is the same gap, recorded as finding C198 for the W210 existence harvest owner (group 6). The CLI test now uses `foreach j {1} {if {[info exists a($k)]} {break}}` for the loop case (no barrier).

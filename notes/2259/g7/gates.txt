@@ -1,0 +1,14 @@
+# #2259 gates on wt-2259 (546067f5e)
+tcl-registry exit=0 passed=1471 failed=0
+tcl-compiler exit=0 passed=10530 failed=0
+tcl-lsp-core exit=0 passed=3715 failed=0
+tcl-lsp-server exit=0 passed=2483 failed=0
+tcl-cli exit=0 passed=354 failed=0
+tcl-spectcl exit=101 passed=482 failed=1
+tcl-spec-studio exit=0 passed=342 failed=0
+rust-check exit=0
+prep-pr exit=2
+prep-pr exit=2
+prep-pr exit=0
+tcl-spectcl failure: cache::tests::evaluated_rows_replay_templated_packs_and_respect_trust (C191, pre-existing under cargo test)
+prep-pr: first attempts failed on node_modules truncated by the disk-full event (vscode-textmate missing types; esbuild/@types/node missing); fixed by reinstalling; final prep-pr exit=0

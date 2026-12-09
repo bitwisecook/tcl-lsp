@@ -1,0 +1,14 @@
+case-framecaller-proc: diag=[] opt exit 0 keeps_other=1 tclcmp(8.4..9.1, prelude proc db_query) exit 0
+case-framecaller-top: diag=[] opt exit 0 keeps_other=1 tclcmp(8.4..9.1, prelude proc db_query) exit 0
+case-framenone-proc: diag=['I230'] opt exit 0 keeps_other=0 tclcmp(8.4..9.1, prelude proc db_query) exit 0
+case-framenone-top: diag=['I230'] opt exit 0 keeps_other=0 tclcmp(8.4..9.1, prelude proc db_query) exit 0
+case-framenonepure-proc: diag=['I230'] opt exit 0 keeps_other=0 tclcmp(8.4..9.1, prelude proc db_query) exit 0
+case-framenonepure-top: diag=['I230'] opt exit 0 keeps_other=0 tclcmp(8.4..9.1, prelude proc db_query) exit 0
+case-frameown-proc: diag=['I230'] opt exit 0 keeps_other=0 tclcmp(8.4..9.1, prelude proc db_query) exit 0
+case-frameown-top: diag=['I230'] opt exit 0 keeps_other=0 tclcmp(8.4..9.1, prelude proc db_query) exit 0
+case-frameownpure-proc: diag=['I230'] opt exit 0 keeps_other=0 tclcmp(8.4..9.1, prelude proc db_query) exit 0
+case-frameownpure-top: diag=['I230'] opt exit 0 keeps_other=0 tclcmp(8.4..9.1, prelude proc db_query) exit 0
+case-none-proc: diag=['W112'] opt exit 0 keeps_other=1 tclcmp(8.4..9.1, prelude proc db_query) exit 0
+case-none-top: diag=['W112'] opt exit 0 keeps_other=1 tclcmp(8.4..9.1, prelude proc db_query) exit 0
+case-pure-proc: diag=[] opt exit 0 keeps_other=1 tclcmp(8.4..9.1, prelude proc db_query) exit 0
+case-pure-top: diag=[] opt exit 0 keeps_other=1 tclcmp(8.4..9.1, prelude proc db_query) exit 0

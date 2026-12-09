@@ -1,0 +1,7 @@
+head dba3d928 base c15ee09e
+clean(+5m): 33G free
+build ok 2026-12-09 07:27:51.715528149 +0000
+suite tcl-cli exit 0: 354 passed, 0 failed, 0 ignored
+rust-check exit 0
+clean(+3m): 40G free
+prep-pr exit 0
