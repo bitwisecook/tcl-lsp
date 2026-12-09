@@ -79,7 +79,7 @@ puts [fact 40]    ;# left as written: 40 nested calls
 
 ## Safety conditions
 
-- Skipped when the proc has observable side effects.
+- Skipped when the proc has observable side effects, reading a variable outside its frame among them: `$::g`, `${::ns::v}` or `global g` … `$g` reads state a trace can watch and a later call can find changed, as `set ::g` does (#2332).
 - Skipped when any argument is not a compile-time constant, or the call passes
   a number of arguments the proc's parameters do not accept: such a call can
   raise, or change a variable, before the proc runs.

@@ -174,17 +174,22 @@ fn inherited_mixed_in_and_later_defined_properties_count() {
 
 #[test]
 fn guards_abstain() {
-    // An objdefined receiver may carry its own properties; a user-written
-    // `configure`, an external ancestor, a substituted option word and the
-    // accessor's own wrong-# -args shape are not judged. `cget` is no TclOO
-    // built-in and stays W308 (tclsh: unknown method "cget").
+    // An objdefined receiver may carry its own properties; a `configure` that
+    // can run before the generated one, an external ancestor, a substituted
+    // option word and the accessor's own wrong-# -args shape are not judged.
+    // `cget` is no TclOO built-in and stays W308 (tclsh: unknown method
+    // "cget"). tclsh 9.0.5 / 9.1.0: `[M new] configure -zz 1` on each of
+    // `Mixed`, `Replaced` and `Cleared` returns the written `configure`'s
+    // result — `mixin M` supplies one ahead of the support mixin, `mixin N`
+    // replaces the support mixin and `mixin -clear` removes it.
     let src = "oo::configurable create U { property a }\n\
                set u [U new]\n\
                oo::objdefine $u property own\n\
                $u configure -own 1\n\
-               oo::configurable create W { property a; method configure args { return c } }\n\
-               [W new] configure -zz 1\n\
-               set w [W new]\n\
+               oo::class create M { method configure args { return m } }\n\
+               oo::class create N { method other {} {} }\n\
+               oo::configurable create Mixed { property a; mixin M }\n\
+               set w [Mixed new]\n\
                $w configure -zz 1\n\
                oo::configurable create X { superclass ::ext::Base; property a }\n\
                set x [X new]\n\
@@ -193,6 +198,40 @@ fn guards_abstain() {
                set opt -a\n\
                $v configure $opt 1\n\
                $v configure -a 1 -zz\n\
-               $v cget -a\n";
-    assert_on(&TCL9, src, &[("W308", 16, 4, "cget")]);
+               $v cget -a\n\
+               oo::configurable create Replaced { property a; mixin N; method configure args { return r } }\n\
+               set r [Replaced new]\n\
+               $r configure -zz 1\n\
+               oo::configurable create Cleared { property a; method configure args { return c } }\n\
+               oo::define Cleared { mixin -clear }\n\
+               set c [Cleared new]\n\
+               $c configure -zz 1\n";
+    assert_on(&TCL9, src, &[("W308", 17, 4, "cget")]);
+}
+
+#[test]
+fn a_written_configure_behind_the_support_mixin_is_still_judged() {
+    // `oo::configurable` supplies `configure` through the support mixin it
+    // installs on each class it creates, and class mixins precede every
+    // class's own methods, so a `configure` written on the class, a
+    // configurable subclass or a plain subclass never runs. tclsh 9.0.5 /
+    // 9.1.0: each call below fails with bad property "-zz": must be -a.
+    let src = "oo::configurable create W { property a; method configure args { return c } }\n\
+               set w [W new]\n\
+               $w configure -zz 1\n\
+               oo::configurable create S { superclass W; method configure args { return s } }\n\
+               set s [S new]\n\
+               $s configure -zz 1\n\
+               oo::class create P { superclass W; method configure args { return p } }\n\
+               set p [P new]\n\
+               $p configure -zz 1\n";
+    assert_on(
+        &TCL9,
+        src,
+        &[
+            ("W127", 3, 14, "must be -a"),
+            ("W127", 6, 14, "must be -a"),
+            ("W127", 9, 14, "must be -a"),
+        ],
+    );
 }

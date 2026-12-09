@@ -120,8 +120,8 @@ pub fn full_rewrite_span(source: &str, span: Span) -> Span {
 ///
 /// Distinct from [`statement_delete_rewrite_range`], which takes the separator
 /// between two statements and is bounded by where the next one starts. This
-/// one is for a caller that knows the statement owns its line and does not
-/// track a successor.
+/// one does not track a successor: a statement that shares its line with
+/// another command or a comment keeps its exact span, so the line survives.
 #[must_use]
 pub fn line_delete_span(source: &str, span: Span) -> Span {
     let bytes = source.as_bytes();
@@ -136,11 +136,15 @@ pub fn line_delete_span(source: &str, span: Span) -> Span {
     while matches!(bytes.get(end), Some(b' ' | b'\t')) {
         end += 1;
     }
-    if end < bytes.len() && bytes[end] == b'\n' {
-        end += 1;
-    } else if end + 1 < bytes.len() && bytes[end] == b'\r' && bytes[end + 1] == b'\n' {
-        end += 2;
+    if start > 0 && bytes[start - 1] != b'\n' {
+        return span;
     }
+    end += match &bytes[end..] {
+        [] => 0,
+        [b'\n', ..] => 1,
+        [b'\r', b'\n', ..] => 2,
+        _ => return span,
+    };
     Span::new(
         u32::try_from(start).unwrap_or(span.start()),
         u32::try_from(end).unwrap_or(span.end()),
@@ -246,6 +250,21 @@ mod tests {
             );
             assert_eq!(&source[deleted.end() as usize..], "  puts $a\n");
         }
+    }
+
+    #[test]
+    fn line_delete_span_keeps_a_line_shared_with_another_command() {
+        let source = "  puts a; set b 1\n  set c 1; # note\n";
+        assert_eq!(&source[10..17], "set b 1");
+        assert_eq!(
+            line_delete_span(source, Span::new(10, 17)),
+            Span::new(10, 17)
+        );
+        assert_eq!(&source[20..27], "set c 1");
+        assert_eq!(
+            line_delete_span(source, Span::new(20, 27)),
+            Span::new(20, 27)
+        );
     }
 
     #[test]

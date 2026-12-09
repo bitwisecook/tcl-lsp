@@ -105,7 +105,7 @@ pub fn analyse_var_escape(
     if interprocedural {
         result = solve_interprocedural_escape(&result);
     }
-    populate_local_slots(&result, Some(module))
+    populate_local_slots(&result, Some(module), default_registry())
 }
 
 /// Registry-aware form of [`analyse_var_escape`]. This is the production
@@ -130,7 +130,7 @@ pub fn analyse_var_escape_with_registry(
     if interprocedural {
         result = solve_interprocedural_escape_with_registry(&result, registry);
     }
-    populate_local_slots(&result, Some(module))
+    populate_local_slots(&result, Some(module), registry)
 }
 
 /// Per-proc escape summaries from a [`CompilationUnit`] (the flow-sensitive
@@ -183,7 +183,7 @@ pub fn analyse_var_escape_cu_with_registry(
     if interprocedural {
         result = solve_interprocedural_escape_with_registry(&result, registry);
     }
-    populate_local_slots(&result, Some(&cu.ir_module))
+    populate_local_slots(&result, Some(&cu.ir_module), registry)
 }
 
 #[cfg(test)]

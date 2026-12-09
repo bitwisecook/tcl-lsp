@@ -971,10 +971,10 @@ fn rebased_units(base: &str, shifted: &str) -> (CompilationUnit, CompilationUnit
                 if let Some(fu) = cache.get(&key) {
                     return fu.clone();
                 }
-                let cfg = tcl_compiler::cfg_builder::build_cfg_function_with_upvars_and_config(
+                let cfg = tcl_compiler::cfg_builder::build_cfg_procedure_with_upvars_and_config(
                     req.qname,
+                    req.execution_namespace,
                     req.body,
-                    true,
                     registry,
                     req.plain_command_dispatch,
                     (
@@ -1507,10 +1507,10 @@ fn memoised_unit(
         &mut |req: &tcl_compiler::compilation_unit::LatticeRequest<'_>| -> FunctionUnit {
             hits += 1;
             contexts.push(req.analysis_context.clone());
-            let cfg = tcl_compiler::cfg_builder::build_cfg_function_with_upvars_and_config(
+            let cfg = tcl_compiler::cfg_builder::build_cfg_procedure_with_upvars_and_config(
                 req.qname,
+                req.execution_namespace,
                 req.body,
-                true,
                 &registry,
                 req.plain_command_dispatch,
                 (
