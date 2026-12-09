@@ -99,6 +99,27 @@ pub(crate) fn wide_int(obj: *mut TclObj) -> Result<i64, TypedError> {
     read_wide_int(obj)
 }
 
+/// The wide integer `obj` already holds, read without its spelling, which
+/// 8.4 and 8.5 garble at `INT64_MIN` (`-8`).
+pub(crate) fn held_wide(obj: *mut TclObj) -> Option<i64> {
+    (obj::obj_type_ptr(obj) == &obj::TCL_INT_TYPE).then(|| obj::wide_of(obj))
+}
+
+/// The double a double read (`Tcl_GetDoubleFromObj`) takes from the number
+/// `obj` already holds, with no string read: a held double, or a held wide
+/// integer where the release widens it
+/// ([`tcl_syntax::number::double_read_widens_held_int`]).
+pub(crate) fn held_number_double(obj: *mut TclObj) -> Option<f64> {
+    let type_ptr = obj::obj_type_ptr(obj);
+    if type_ptr == &obj::TCL_INT_TYPE {
+        tcl_syntax::number::double_read_widens_held_int().then(|| obj::wide_of(obj) as f64)
+    } else if type_ptr == &obj::TCL_DOUBLE_TYPE {
+        Some(obj::double_of(obj))
+    } else {
+        None
+    }
+}
+
 /// The refusal every integer read makes of an object already holding a
 /// double, before any reparse of its spelling (`tclObj.c`).
 pub(crate) fn held_double(obj: *mut TclObj) -> Option<TypedError> {
@@ -230,7 +251,13 @@ pub(crate) fn boolean(obj: *mut TclObj) -> Result<bool, TypedError> {
         // the tower produces: a bignum is non-zero by construction, and no
         // integer rounds to zero under widening.
         Some(value) => Ok(value != 0.0),
-        None => Err(TypedError::expected("boolean value", obj)),
+        // 8.4 refuses a range spelling as a number but its boolean read
+        // takes the double `strtod` rounded it to.
+        None => {
+            tcl_syntax::number::refused_range_double(&text, tcl_syntax::number::runtime_syntax())
+                .map(|value| value != 0.0)
+                .ok_or_else(|| TypedError::expected("boolean value", obj))
+        }
     }
 }
 
@@ -350,5 +377,10 @@ fn big_magnitude_as_double(radix: tcl_syntax::number::Radix, digits: &str) -> f6
 fn parse_string_rep(obj: *mut TclObj) -> Option<tcl_syntax::number::Number> {
     let bytes = obj::bytes_of(obj);
     let text = core::str::from_utf8(&bytes).ok()?;
+    if tcl_syntax::number::refused_range_double(text, tcl_syntax::number::runtime_syntax())
+        .is_some()
+    {
+        return None;
+    }
     tcl_syntax::number::parse_whole(text)
 }

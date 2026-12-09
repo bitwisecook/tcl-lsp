@@ -3249,14 +3249,12 @@ fn detect_upvar_procs_with_bindings(
     let rules = tcl_syntax::word_rules::WordValueRules::of_dialect_name(module.dialect.as_deref());
     let mut own: Vec<(&String, &crate::ir::Procedure, UpvarInfo)> = Vec::new();
     for (qname, proc) in entries {
-        let (holder, _) = tcl_syntax::naming::key_holder_and_tail(qname);
-        let namespace = if holder.is_empty() { "::" } else { holder };
         let mut info = upvar_info::collect_upvar_targets_with_bindings(
             &proc.body,
             &proc.params,
             registry,
             command_bindings,
-            namespace,
+            &proc.execution_namespace,
         );
         info.param_defaults = upvar_info::name_param_defaults(&info, &proc.params_raw, rules);
         own.push((qname, proc, info));
@@ -3637,7 +3635,7 @@ fn build_cfg_inner_with_context(
 
     let mut proc_cfgs = HashMap::new();
     for (qname, proc) in &module.procedures {
-        let namespace = crate::ir::ExecutionNamespace::exact(command_namespace(qname));
+        let namespace = crate::ir::ExecutionNamespace::exact(proc.execution_namespace.as_str());
         let timeline = top_timeline
             .entry_after(proc.span, command_bindings)
             .map_or_else(
@@ -3750,6 +3748,32 @@ pub fn build_cfg_function_with_upvars_and_config(
         script,
         crate::ir::ExecutionNamespace::exact(command_namespace(name)),
         inline_loops,
+        registry,
+        plain_command_dispatch,
+        context,
+        false,
+        None,
+        config,
+    )
+}
+
+/// Build one procedure's CFG as the whole-module build does, resolving its
+/// commands in the procedure's [`crate::ir::Procedure::execution_namespace`].
+#[must_use]
+pub fn build_cfg_procedure_with_upvars_and_config(
+    qname: &str,
+    execution_namespace: &str,
+    body: &Script,
+    registry: &CommandRegistry,
+    plain_command_dispatch: bool,
+    context: CfgContext,
+    config: tcl_lexer::LexerConfig,
+) -> Function {
+    build_cfg_function_with_upvars_inner(
+        qname,
+        body,
+        crate::ir::ExecutionNamespace::exact(execution_namespace),
+        true,
         registry,
         plain_command_dispatch,
         context,

@@ -148,7 +148,9 @@ behaves on real data. Two cases still fire:
 
 - A **provably empty** loop never runs its body, so the variable is definitely
   unset: `foreach x {} { set y $x }; puts $y`, or a `while 0` / a `for` whose
-  condition is false on entry.
+  condition is false on entry. A `foreach` or `lmap` over a provably empty list
+  never binds its own loop variable either: `foreach x {} {}; puts $x` is
+  flagged, unless `x` was set before the loop.
 - A read **inside** the loop body, *before* the body's own assignment, is a
   first-iteration read-before-set: `foreach x $items { puts $y; set y $x }`.
 
@@ -333,6 +335,19 @@ call, is not flagged:
 ```tcl
 source other.tcl
 puts $g            ;# not flagged — other.tcl may have set g
+```
+
+That stays true where the file sets the name only after the call, on some
+paths: in the loop the read sits in, or in one branch of an `if`. On the other
+paths the name still holds whatever the call left:
+
+```tcl
+foo                ;# defined in another file
+while {1} {
+    puts $g        ;# not flagged — foo may have set g
+    if {$g == 1} break
+    set g 1
+}
 ```
 
 The same holds after a `catch` whose body runs such a call. Inside a procedure

@@ -41,7 +41,8 @@ command as if it were built in.
 ### Inline stubs (one file)
 
 Wrap the declarations in a `# tcl-lsp: stubs-begin` / `# tcl-lsp: stubs-end`
-block. Stubs outside the markers are ignored.
+block. A `# tcl-lsp: stub` line outside the markers declares nothing and
+draws `W153`.
 
 ```tcl
 # tcl-lsp: stubs-begin

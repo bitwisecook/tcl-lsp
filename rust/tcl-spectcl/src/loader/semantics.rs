@@ -48,7 +48,7 @@
 
 use tcl_registry::hover::OptionSpec;
 use tcl_registry::pack_hooks::{
-    EVALUATE_NATIVE, FACTS_NATIVE, HookInput, HookInputs, SEMANTICS_NATIVE,
+    EVALUATE_NATIVE, FACTS_NATIVE, HookInput, HookInputs, SEMANTICS_NATIVE, native_field_id,
 };
 use tcl_registry::types::TclType;
 use tcl_registry::value_transfer::{
@@ -62,7 +62,7 @@ use tcl_registry::value_transfer::{
 
 use super::{
     HookDecl, HookFamily, HookOwner, HookSource, Log, Stmt, Word, block, enum_by_name, leak_one,
-    leak_slice, leak_str, list_words, next_text,
+    leak_slice, leak_str, list_words, native_hook, next_text,
 };
 
 /// The vocabulary the three statements and the two option flags arrived in.
@@ -350,55 +350,35 @@ pub(super) fn rebind(
     }
 }
 
-/// `FIELD -native ID`: the id rule. A short id — one that does not spell
-/// `SCOPE::FIELD` — is a notice naming the full spelling; a full id `table`
-/// does not hold is a notice too, and either way nothing installs beyond
-/// what `table` itself names.
+/// `FIELD -native ID`: the loader's one id rule ([`native_hook`]) — a short
+/// id, one that does not spell `SCOPE::FIELD`, is a notice naming the full
+/// spelling; a full id `table` does not hold is a notice too, and either way
+/// nothing installs beyond what `table` itself names.
 fn native_id<T: Copy>(
     stmt: &Stmt,
     field: &str,
-    flag: &str,
     scope: &Scope<'_>,
     table: &[(&'static str, T)],
     log: &mut Log,
 ) -> Option<T> {
     let id = stmt.word_text(2);
-    let full = format!("{}::{field}", scope.path);
     if id.is_empty() {
-        log.say(stmt.line, format!("`{field} {flag}` needs an id: `{full}`"));
-        return None;
-    }
-    if id != full {
+        let full = native_field_id(scope.path, field);
         log.say(
             stmt.line,
-            format!(
-                "`{field} {flag} {id}` is not this scope's id; spell it `{full}` — \
-                 the statement installs nothing"
-            ),
+            format!("`{field} -native` needs an id: `{full}`"),
         );
         return None;
     }
-    let found = table
-        .iter()
-        .find(|(key, _)| *key == full)
-        .map(|(_, value)| *value);
-    if found.is_none() {
-        log.say(
-            stmt.line,
-            format!(
-                "`{field} {flag} {id}` names nothing this build ships; the statement installs \
-                 nothing"
-            ),
-        );
-    }
-    found
+    native_hook(scope.path, field, id, table, stmt.line, log)
 }
 
 fn read_semantics(stmt: &Stmt, scope: &Scope<'_>, log: &mut Log) -> Option<Structure> {
     match (stmt.words.len(), stmt.word_text(1)) {
         (2, "none") if !stmt.words[1].braced => Some(Structure::Abstain),
-        (3, "-native") => native_id(stmt, "semantics", "-native", scope, SEMANTICS_NATIVE, log)
-            .map(Structure::Block),
+        (3, "-native") => {
+            native_id(stmt, "semantics", scope, SEMANTICS_NATIVE, log).map(Structure::Block)
+        }
         (2, _) if stmt.words[1].braced => {
             let structure = structure_block(&stmt.words[1], log)?;
             Some(Structure::Block(structure))
@@ -636,8 +616,9 @@ fn read_evaluate(stmt: &Stmt, scope: &Scope<'_>, log: &mut Log) -> Option<Evalua
         (2, "none") => Some(Evaluation::Route(EvalRoute::None {
             reason: NoRouteReason::Declared,
         })),
-        (3, "-native") => native_id(stmt, "evaluate", "-native", scope, EVALUATE_NATIVE, log)
-            .map(Evaluation::Route),
+        (3, "-native") => {
+            native_id(stmt, "evaluate", scope, EVALUATE_NATIVE, log).map(Evaluation::Route)
+        }
         (3, "-direct") => {
             let name = stmt.word_text(2);
             let id = enum_by_name(NativeEvalId::ALL, name, "direct evaluator", stmt.line, log)?;
@@ -1006,7 +987,7 @@ fn read_facts(stmt: &Stmt, scope: &Scope<'_>, log: &mut Log) {
     match (stmt.words.len(), stmt.word_text(1)) {
         (2, "none") if !stmt.words[1].braced => {}
         (3, "-native") => {
-            let _ = native_id(stmt, "facts", "-native", scope, FACTS_NATIVE, log);
+            let _ = native_id(stmt, "facts", scope, FACTS_NATIVE, log);
         }
         (2, _) if stmt.words[1].braced => {
             for row in block(&stmt.words[1]) {
@@ -1524,7 +1505,7 @@ speclib probe 2.2 {
         };
         let table: &[(&'static str, u8)] = &[("demo::semantics", 42)];
         assert_eq!(
-            native_id(&stmt, "semantics", "-native", &scope, table, &mut log),
+            native_id(&stmt, "semantics", &scope, table, &mut log),
             Some(42)
         );
         assert!(log.notices.is_empty(), "{:?}", log.notices);

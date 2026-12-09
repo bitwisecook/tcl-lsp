@@ -1495,6 +1495,36 @@ mod object_instance_taint_sources {
     }
 
     #[test]
+    fn a_caught_early_call_does_not_withdraw_the_receiver_from_a_later_call() {
+        let body = "proc read_input {} {\n    set value [.user get]\n    eval $value\n}\n";
+        let late = format!("{body}catch {{read_input}}\nentry .user\nread_input");
+        assert!(
+            of_code(&late, D, "T100")
+                .iter()
+                .any(|warning| warning.variable == "value"),
+            "the run after the constructor reads the entry"
+        );
+
+        let nested = format!(
+            "{body}proc start {{}} {{\n    read_input\n}}\ncatch {{start}}\nentry .user\nstart"
+        );
+        assert!(
+            of_code(&nested, D, "T100")
+                .iter()
+                .any(|warning| warning.variable == "value"),
+            "a run through another procedure is a run too"
+        );
+
+        let relabelled = format!(
+            "{body}label .user\ncatch {{read_input}}\ndestroy .user\nentry .user\nread_input"
+        );
+        assert!(
+            of_code(&relabelled, D, "T100").is_empty(),
+            "runs that see the receiver as different classes abstain"
+        );
+    }
+
+    #[test]
     fn receiver_rebinding_and_branch_joins_use_reaching_classes() {
         assert!(
             of_code(
