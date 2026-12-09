@@ -15,10 +15,11 @@ The result of each case below in TMM (iRule `RULE_INIT` or `HTTP_REQUEST`, logge
 
 ```tcl
 set م prefix
-set a [list $متغير]          ;# 8.4.20: prefixتغير   8.5+: $متغير
-set b [list $é]              ;# é is U+00E9, low byte 0xE9: 8.4.20: $é (not alnum)
-set c [subst {$متغير}]       ;# 8.4.20: prefixتغير
-set d [catch {expr {$م*3}} r]/$r   ;# 8.4.20: 0/... with `set م 2`
+puts [list $متغير]               ;# 8.4.20: prefixتغير    8.5.19: {$متغير}
+puts [list $é]                   ;# é is U+00E9, low byte 0xE9 (not alnum): {$é} on both
+puts [subst {$متغير}]            ;# 8.4.20: prefixتغير    8.5.19: $متغير
+set م 2
+puts [catch {expr {$م*3}} r]/$r  ;# 8.4.20: 0/6           8.5.19: 1/invalid character "$" ...
 ```
 
 Report the returned strings exactly (UTF-8 bytes if the log mangles them).
