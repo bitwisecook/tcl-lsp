@@ -100,3 +100,13 @@ Fix in progress on g7-2268 as a follow-up commit (no force-push):
 - `is_existence_query_word` and `query_observes_name` accept a computed-key query for its array;
 - `scan_var_read_role_names` keeps the token-text spelling except for a computed-key element;
 - CLI test `a_computed_key_existence_check_is_no_read_before_set`.
+
+## Follow-up (2026-12-09, uncommitted on g7-2268 while suites run)
+
+Product changes: `ir_helpers::computed_key_array`, used by `variable_read_effects_from_commands`, `is_existence_query_word` and `var_refs::query_observes_name`. `scan_var_read_role_names` keeps the token-text spelling and reads the array only for a word whose key alone substitutes (`ScannedWord { text, spelt, braced }`).
+
+Red/green through the CLI: `cargo test -p tcl-cli --test value_transfers_cli a_computed_key_existence_check` with the compiler changes stashed (PR head 59afeaf09 product) fails at value_transfers_cli.rs:2386 ("an existence check reads nothing unset", red-followup.log). With them, every existence check passes. The first run's control (`if {$k eq "m"} {set a(m) 1}; puts $a($k)` with `p m`) was wrong: the analyser proves `k` is `m` and base reports nothing there either. The control is now `proc p {k} { puts $a($k) }`, which keeps W210 on base, 59afeaf09 and the follow-up.
+
+Probes with the follow-up debug build against base c15ee09e0 (`tcl diag`):
+- Fixed: repros w4, w5, v6; docstrip_util.tcl, me_cpucore.tcl, md5.tcl (old `Ri` spelling back) and yaml rb.test now match base; sak.tcl and pt_peg_from_peg.tcl lose their W210.
+- Remaining: `while {[info exists multi($opt)]} {break}` (repro w1, w6) and cmdline.tcl:800 still draw W210 'multi'. The `while` there is lowered as `barrier frozen while (cmd-subst condition)`, and no existence exemption looks inside a barrier. The scalar form (`barrier/scalar.tcl`, `barrier/scalar-cond.tcl`) already draws W210 on base, so it is the same gap, recorded as finding C198 for the W210 existence harvest owner (group 6). The CLI test now uses `foreach j {1} {if {[info exists a($k)]} {break}}` for the loop case (no barrier).

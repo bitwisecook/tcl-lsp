@@ -1574,5 +1574,11 @@
     "status": "reproduced",
     "title": "prepareRename refuses an inherited or pure-consumer method call site that rename itself handles",
     "evidence": "2026-12-09 group 14 (found while fixing #2596): fresh LSP, `oo::class create Base { method greet {} {} }; oo::class create Kid { superclass Base }; set v [Kid new]; puts [$v greet]` answers prepareRename null at the `greet` call (line0 7, col0 10), and so does `puts [$k greet]` in a document that only uses classes declared in another file; textDocument/rename at the same positions returns the correct edits. rename.rs prepare_rename looks the method up only on the receiver class's own table, not its dispatch chain, and has no workspace tier. Editors that honour prepareRename refuse the rename there. Not fixed in the #2596 change (receiver shape unrelated). See notes/2596/group14/README.md."
+  },
+  {
+    "key": "C198",
+    "status": "reproduced",
+    "title": "W210 fires on an existence check inside a `while` whose condition substitutes a command: the loop is one frozen barrier, and the existence exemptions never look inside it",
+    "evidence": "Found by group 7 (2026-12-09) validating the #2268 follow-up. Base rust c15ee09e0 (ci build): notes/2268/g7/barrier/scalar.tcl `proc p {opt} { if {$opt eq \"m\"} { set x 1 }; while {[set err [gets stdin l]]} { if {[info exists x]} { break } } }` -> 3:5 W210 'x'; scalar-cond.tcl `while {[info exists x]} { break }` -> 3:5 W210 'x'. tclsh runs both cleanly. `tcl explore --show ssa` lowers the loop to `barrier frozen while (cmd-subst condition)`, whose uses carry every name the condition and body read; `is_existence_query_word` and `tolerates_absent_read` (analyser/diagnostics/dataflow.rs) inspect only the statement's own words and `[...]` substitutions, and `<cond>` is skipped as synthetic, so nothing exempts the read. A `while` with no command substitution in its condition (`while {$k ne \"\"} {...}`) is lowered and clean. #2268 makes a computed-key check (`info exists multi($opt)`) read the array, so the same gap now reaches array.tcl and tcllib cmdline.tcl:800 (W210 'multi'). Owner: the W210 existence harvest (group 6)."
   }
 ]

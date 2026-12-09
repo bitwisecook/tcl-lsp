@@ -893,7 +893,7 @@
   },
   "2268": {
     "status": "other chat",
-    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c). PR #2879 (head 59afeaf09) has a regression found by the corpus: a computed-key existence check (info exists a($k)) now draws W210 on the array (cmdline, docstrip_util, me_cpucore, yaml tests), and dynamic-name W210 spellings changed (md5 R${i}). Follow-up commit in progress on g7-2268: computed_key_array shared by the existence-query matchers, token-text spelling kept outside computed keys, new CLI test. Do not merge 59afeaf09. notes/2268/g7/README.md, corpus-59afeaf09.txt."
+    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c). PR #2879 (head 59afeaf09) has a corpus regression: a computed-key existence check (info exists a($k)) draws W210 on the array, and dynamic-name W210 spellings changed. Follow-up on g7-2268 (suites running): computed_key_array shared by the existence matchers, old spelling outside computed keys; CLI test red on 59afeaf09 and green with the follow-up. Fixes docstrip_util, me_cpucore, md5, yaml rb.test, sak, pt_peg; a computed-key check inside a frozen `while` barrier (cmdline.tcl:800) still draws W210, the same gap the scalar form has on base (C198, group 6). Do not merge 59afeaf09. notes/2268/g7/README.md."
   },
   "2269": {
     "status": "fixing",
@@ -1009,7 +1009,7 @@
   },
   "2259": {
     "status": "other chat",
-    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c). PR #2887 open (head 546067f5e on c15ee09e0, branch claude/group7-2259): ArgRole::VarCell on upvar / namespace upvar otherVar + per_item graft of dynamic_variable_names (fixes C193). Red/green through LSP rename + semantic tokens; suites pass (spectcl C191 pre-existing); rust-check + prep-pr exit=0. Corpus running. notes/2259/g7."
+    "note": "Owner: group 7 agent (session claude/cool-gauss-erld7c). PR #2887 open (head 546067f5e on c15ee09e0, branch claude/group7-2259): ArgRole::VarCell on upvar / namespace upvar otherVar + per_item graft of dynamic_variable_names (fixes C193). Red/green through LSP rename + semantic tokens; suites pass (spectcl C191 pre-existing); rust-check + prep-pr exit=0. Codex P2 on 546067f5e (per_item.rs:1039): `append n v` leaves `set n ::ns::`'s constant, so the grafted resolution lets a rename of ::ns::v through. Reproduced on base through the workspace index (2/3 runs rename with a.tcl unopened). Follow-up in progress: the role binder clears a bound name's constant; rename_safety test added. Corpus of 546067f5e stopped at 200/2118 (0 differing); rerun on the follow-up head. notes/2259/g7."
   },
   "2266": {
     "status": "verified complete",
