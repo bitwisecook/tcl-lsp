@@ -2422,6 +2422,29 @@ impl Drop for Scratch {
     }
 }
 
+/// A `tcl` that `cargo test` spawns keeps its compiled packs out of the
+/// developer's cache: cargo's `[env]` names a cache directory in the checkout
+/// (#2547). Without it, one `tcl diag` of a one-line file wrote 7.2 MB of
+/// compiled packs under `$XDG_CACHE_HOME/tcl-lsp/spectcl`.
+#[test]
+fn a_spawned_tcl_keeps_its_pack_cache_out_of_the_user_cache() {
+    let scratch = Scratch::new("user-cache");
+    let source = scratch.write("a.tcl", "puts hi\n");
+    let user_cache = scratch.0.join("cache");
+    let output = tcl()
+        .env("XDG_CACHE_HOME", &user_cache)
+        .args(["diag", source.to_str().expect("utf-8 path")])
+        .output()
+        .expect("failed to spawn tcl binary");
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let packs = user_cache.join("tcl-lsp").join("spectcl");
+    assert!(!packs.exists(), "wrote {}", packs.display());
+}
+
 #[test]
 #[cfg(not(target_family = "wasm"))]
 fn index_overview_and_inspection_show_one_saved_database_at_a_time() {
