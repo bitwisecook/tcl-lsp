@@ -1,0 +1,10 @@
+ltm rule /Common/__tcl_lsp_bytecode_golden_probe {
+when RULE_INIT {
+    set text [format "golden%sprobe" "-"]
+    set a [expr {$text contains "en-pr"}]
+    set b [expr {$text starts_with "golden"}]
+    set c [expr {$text ends_with "probe"}]
+    set d [expr {$text matches_regex {^golden(?=-)-probe$}}]
+    log local0. "tcl-lsp-bytecode-golden probe: $a $b $c $d"
+}
+}

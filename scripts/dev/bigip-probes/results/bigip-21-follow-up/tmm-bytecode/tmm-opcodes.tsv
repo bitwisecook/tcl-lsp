@@ -1,0 +1,103 @@
+opcode	mnemonic	instruction_bytes	inline_operands	declared_stack_delta
+0x00	done	1		-1
+0x01	push1	2	uint1	1
+0x02	push4	5	uint4	1
+0x03	pop	1		-1
+0x04	dup	1		1
+0x05	concat1	2	uint1	variable
+0x06	invokeStk1	2	uint1	variable
+0x07	invokeStk4	5	uint4	variable
+0x08	evalStk	1		0
+0x09	exprStk	1		0
+0x0A	loadScalar1	2	uint1	1
+0x0B	loadScalar4	5	uint4	1
+0x0C	loadScalarStk	1		0
+0x0D	loadArray1	2	uint1	0
+0x0E	loadArray4	5	uint4	0
+0x0F	loadArrayStk	1		-1
+0x10	loadStk	1		0
+0x11	storeScalar1	2	uint1	0
+0x12	storeScalar4	5	uint4	0
+0x13	storeScalarStk	1		-1
+0x14	storeArray1	2	uint1	-1
+0x15	storeArray4	5	uint4	-1
+0x16	storeArrayStk	1		-2
+0x17	storeStk	1		-1
+0x18	incrScalar1	2	uint1	0
+0x19	incrScalarStk	1		-1
+0x1A	incrArray1	2	uint1	-1
+0x1B	incrArrayStk	1		-2
+0x1C	incrStk	1		-1
+0x1D	incrScalar1Imm	3	uint1,int1	1
+0x1E	incrScalarStkImm	2	int1	0
+0x1F	incrArray1Imm	3	uint1,int1	0
+0x20	incrArrayStkImm	2	int1	-1
+0x21	incrStkImm	2	int1	0
+0x22	jump1	2	int1	0
+0x23	jump4	5	int4	0
+0x24	jumpTrue1	2	int1	-1
+0x25	jumpTrue4	5	int4	-1
+0x26	jumpFalse1	2	int1	-1
+0x27	jumpFalse4	5	int4	-1
+0x28	lor	1		-1
+0x29	land	1		-1
+0x2A	bitor	1		-1
+0x2B	bitxor	1		-1
+0x2C	bitand	1		-1
+0x2D	eq	1		-1
+0x2E	neq	1		-1
+0x2F	lt	1		-1
+0x30	gt	1		-1
+0x31	le	1		-1
+0x32	ge	1		-1
+0x33	lshift	1		-1
+0x34	rshift	1		-1
+0x35	add	1		-1
+0x36	sub	1		-1
+0x37	mult	1		-1
+0x38	div	1		-1
+0x39	mod	1		-1
+0x3A	uplus	1		0
+0x3B	uminus	1		0
+0x3C	bitnot	1		0
+0x3D	not	1		0
+0x3E	callBuiltinFunc1	2	uint1	1
+0x3F	callFunc1	2	uint1	variable
+0x40	tryCvtToNumeric	1		0
+0x41	break	1		0
+0x42	continue	1		0
+0x43	foreach_start4	5	uint4	0
+0x44	foreach_step4	5	uint4	1
+0x45	beginCatch4	5	uint4	0
+0x46	endCatch	1		0
+0x47	pushResult	1		1
+0x48	pushReturnCode	1		1
+0x49	streq	1		-1
+0x4A	strneq	1		-1
+0x4B	strcmp	1		-1
+0x4C	strlen	1		0
+0x4D	strindex	1		-1
+0x4E	strmatch	2	int1	-1
+0x4F	list	5	uint4	variable
+0x50	listindex	1		-1
+0x51	listlength	1		0
+0x52	appendScalar1	2	uint1	0
+0x53	appendScalar4	5	uint4	0
+0x54	appendArray1	2	uint1	-1
+0x55	appendArray4	5	uint4	-1
+0x56	appendArrayStk	1		-2
+0x57	appendStk	1		-1
+0x58	lappendScalar1	2	uint1	0
+0x59	lappendScalar4	5	uint4	0
+0x5A	lappendArray1	2	uint1	-1
+0x5B	lappendArray4	5	uint4	-1
+0x5C	lappendArrayStk	1		-2
+0x5D	lappendStk	1		-1
+0x5E	lindexMulti	5	uint4	variable
+0x5F	over	5	uint4	1
+0x60	lsetList	1		-2
+0x61	lsetFlat	5	uint4	variable
+0x62	contains	1		-1
+0x63	starts_with	1		-1
+0x64	ends_with	1		-1
+0x65	matches_regex	1		-1

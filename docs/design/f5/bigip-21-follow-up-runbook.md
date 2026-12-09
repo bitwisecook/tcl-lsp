@@ -84,6 +84,10 @@ The 2026-12-08 comparisons used probe-owned names, collision checks, teardown at
 
 The iControl REST access an editor integration needs (rule attach, legacy timing counters, profiler lifecycle and retrieval, and flow data) was measured per role on 2026-12-08. [REST minimum privilege](bigip-21-rest-api-roles.md)
 
+The same day, queued REST transactions were tested against a competing writer, and resident TMM bytecode was captured with its source map. [REST transactions](bigip-21-rest-transactions.md) · [TMM bytecode](bigip-21-tmm-bytecode.md)
+
+On 2026-12-09 the editor-integration gaps were probed over REST: cooperative transaction fencing, the managed profiler lifecycle, and source costs, branch percentages and cross-leg latency. [Transaction fencing](bigip-21-transaction-fencing.md) · [Profiler lifecycle](bigip-21-profiler-lifecycle.md) · [Source costs](bigip-21-source-costs.md)
+
 ## Rule loading
 
 ### LOAD-1 · Measure the rule-source limit
