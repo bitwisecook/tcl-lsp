@@ -102,3 +102,7 @@ Exact-head review: Codex summary comment 7536312149 on 750d5c4 — "Completed", 
 User instruction (2026-12-09 ~10:04Z): when all group 15 PRs are ready, pause; do not merge and do not enable auto-merge. auto_merge is null on #2816, #2826, #2840, #2848.
 
 Ready 2026-12-09T12:56Z: #2840 head 81832872a2 — 49/49 checks green (all eight required), mergeable_state clean, Codex no findings, auto_merge null. Awaiting user to merge.
+
+## Merged
+
+#2840 merged by bitwisecook at 2026-12-09T12:56:33Z (merge commit a494d33a5b). `git merge-base --is-ancestor 750d5c4e76 origin/rust` and `... 81832872a2 origin/rust` both true. #2356 itself has been closed (completed) since 2026-11-08, before this audit, so the PR's Fixes line did not change its state; the PR cross-references it. Verified complete.
