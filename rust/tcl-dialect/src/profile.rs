@@ -88,7 +88,7 @@ const GRAMMAR_TCL84: LexerGrammar = LexerGrammar {
     word_separators: WordSeparators::Tcl,
     brace_backslash_newline: BraceBackslashNewline::Folds,
     quote_termination: QuoteTermination::Strict,
-    var_syntax: VarSyntax::Tcl,
+    var_syntax: VarSyntax::Tcl84,
     list_parse: ListParse::Strict,
 };
 
