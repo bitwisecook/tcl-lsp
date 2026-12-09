@@ -2760,6 +2760,50 @@ fn boolean_argument_role_is_declared_and_consistent() {
     assert!(!ArgRole::Value.consumes_boolean());
 }
 
+fn check_callbacks(
+    path: &str,
+    roles: &[(u8, ArgRole)],
+    callbacks: &[(u8, &'static [tcl_registry::CallbackTaintInput])],
+    has_role_resolver: bool,
+    can_defer: bool,
+) {
+    for (index, inputs) in callbacks {
+        assert!(
+            !inputs.is_empty(),
+            "{path} argument {index} has an empty callback-input row"
+        );
+        assert!(
+            has_role_resolver
+                || roles
+                    .iter()
+                    .any(|(candidate, role)| { candidate == index && role.has_script_timing() }),
+            "{path} argument {index} has callback inputs but is not executable"
+        );
+        assert!(
+            can_defer,
+            "{path} argument {index} has callback inputs but cannot be deferred"
+        );
+    }
+}
+
+// A `+` append prefix is script syntax: its index must be a body.
+fn check_plus_appends(
+    path: &str,
+    roles: &[(u8, ArgRole)],
+    plus_append_args: &[u8],
+    resolver_roles: &[ArgRole],
+) {
+    for index in plus_append_args {
+        assert!(
+            resolver_roles.contains(&ArgRole::Body)
+                || roles
+                    .iter()
+                    .any(|(candidate, role)| candidate == index && *role == ArgRole::Body),
+            "{path} argument {index} appends with `+` but is not a body"
+        );
+    }
+}
+
 /// Option and positional callback metadata must be internally meaningful in
 /// every shipped spec. The `SpecTcl` loader rejects the same contradictions for
 /// packs; this sweep keeps hand-written Rust declarations equally honest.
@@ -2802,32 +2846,6 @@ fn callback_and_variable_option_metadata_is_well_formed() {
         }
     }
 
-    fn check_callbacks(
-        path: &str,
-        roles: &[(u8, ArgRole)],
-        callbacks: &[(u8, &'static [tcl_registry::CallbackTaintInput])],
-        has_role_resolver: bool,
-        can_defer: bool,
-    ) {
-        for (index, inputs) in callbacks {
-            assert!(
-                !inputs.is_empty(),
-                "{path} argument {index} has an empty callback-input row"
-            );
-            assert!(
-                has_role_resolver
-                    || roles.iter().any(|(candidate, role)| {
-                        candidate == index && role.has_script_timing()
-                    }),
-                "{path} argument {index} has callback inputs but is not executable"
-            );
-            assert!(
-                can_defer,
-                "{path} argument {index} has callback inputs but cannot be deferred"
-            );
-        }
-    }
-
     for dialect in LOADABLE_DIALECTS {
         let registry = registry_for_dialect(dialect);
         let names: Vec<String> = registry.command_names().map(str::to_owned).collect();
@@ -2836,6 +2854,12 @@ fn callback_and_variable_option_metadata_is_well_formed() {
                 continue;
             };
             check_options(spec.name, spec.options);
+            check_plus_appends(
+                spec.name,
+                spec.arg_roles,
+                spec.plus_append_args,
+                spec.arg_role_resolver_roles,
+            );
             check_callbacks(
                 spec.name,
                 spec.arg_roles,
@@ -2850,6 +2874,12 @@ fn callback_and_variable_option_metadata_is_well_formed() {
             ) {
                 let path = format!("{} {}", spec.name, sub.name);
                 check_options(&path, sub.options);
+                check_plus_appends(
+                    &path,
+                    sub.arg_roles,
+                    sub.plus_append_args,
+                    sub.arg_role_resolver_roles,
+                );
                 check_callbacks(
                     &path,
                     sub.arg_roles,

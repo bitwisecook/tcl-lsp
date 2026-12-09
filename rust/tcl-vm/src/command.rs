@@ -306,8 +306,8 @@ pub(crate) fn cmd_set(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
 /// as a script in the current context.
 ///
 /// Both runtimes use the shared source option parser and channel decoder.
-/// Tcl 9's `-nopkg` suppresses package bookkeeping that this VM does not
-/// otherwise perform, so it takes the same read path.
+/// A file read inside a selected package loader is recorded for
+/// `package files` before it is decoded, unless Tcl 9's `-nopkg` is given.
 fn cmd_source(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     let version = vm.runtime_version();
     let parsed = match tcl_registry::commands::tcl::parse_source_args(version, args.len(), || {
@@ -325,6 +325,9 @@ fn cmd_source(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         Ok(bytes) => bytes,
         Err(error) => return err(format!("couldn't read file \"{path}\": {}", error.reason())),
     };
+    if !parsed.nopkg {
+        vm.note_package_file(&path);
+    }
     let encoding = parsed.encoding.map(|at| args[at].to_str());
     let contents = match tcl_cmd_core::channel::decode_source_text(
         &bytes,
@@ -672,14 +675,14 @@ fn cmd_rename(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
 const CREATE_OPTIONS: tcl_cmd_core::prefix::OptionTable<'static> =
     tcl_cmd_core::prefix::OptionTable::abbreviating("option", &["-safe", "--"]);
 
-/// `interp create ?-safe? ?--? ?name?` — make a child interpreter.
+/// `interp create ?-safe? ?--? ?path?` — make a child interpreter.
 fn interp_create_cmd(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
     // C's "weird historical rule": `-safe` is accepted anywhere before `--`
     // (`interp create a -safe` is valid), and the path is the lone non-option
     // word — so scan all args rather than stopping at the first non-flag.
     let mut safe = false;
     let mut last = false;
-    let mut name: Option<String> = None;
+    let mut name: Option<Value> = None;
     let mut i = 0;
     while i < rest.len() {
         let a = rest[i].to_str();
@@ -701,17 +704,43 @@ fn interp_create_cmd(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
             return err("wrong # args: should be \"interp create ?-safe? ?--? ?path?\"");
         }
         if let Some(n) = rest.get(i) {
-            name = Some(n.to_str().to_string());
+            name = Some(n.clone());
         }
         i += 1;
     }
-    if let Some(n) = name.as_ref().filter(|n| vm.child_exists(n)) {
-        return err(format!(
-            "interpreter named \"{n}\" already exists, cannot create"
-        ));
-    }
-    match vm.create_child(name, safe) {
-        Ok(name) => ok(Value::string(name)),
+    let Some(path) = name else {
+        return match vm.create_child(None, safe) {
+            Ok(name) => ok(Value::string(name)),
+            Err(completion) => completion,
+        };
+    };
+    // C (`CreateChild`, `tclInterp.c`) creates the last path element beneath
+    // the interpreter its leading elements name, but a one-element path names
+    // the child by the whole word, so `[list {a b}]` creates `{a b}`.
+    let elements = match path.as_list() {
+        Ok(elements) => elements,
+        Err(e) => return completion_from_tcl_error(e),
+    };
+    let (parent, leaf) = match elements.split_last() {
+        Some((leaf, parents)) if !parents.is_empty() => {
+            let parent_path = Value::list(parents.to_vec());
+            match vm.resolve_interp_path(&parent_path.to_str()) {
+                Ok(id) => (id, leaf.to_str().to_string()),
+                Err(completion) => return completion,
+            }
+        }
+        _ => (vm.cur_interp(), path.to_str().to_string()),
+    };
+    let created = vm.in_interp(parent, |vm| {
+        if vm.child_exists(&leaf) {
+            return Err(err(format!(
+                "interpreter named \"{leaf}\" already exists, cannot create"
+            )));
+        }
+        vm.create_child(Some(leaf), safe)
+    });
+    match created {
+        Ok(_) => ok(path),
         Err(completion) => completion,
     }
 }
@@ -816,22 +845,20 @@ fn interp_delete_cmd(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
     ok(Value::empty())
 }
 
-/// `interp bgerror path ?cmdPrefix?` — get/set the background-error handler.
-/// `interp children ?path?` — children of the current interp, or (one level
-/// down) of the named child.
+/// `interp children ?path?` — children of the current or named interp.
 fn interp_children_cmd(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
-    let names = match rest {
-        [] => vm.child_names(),
-        [path] if path.to_str().is_empty() => vm.child_names(),
-        [path] => match vm.child_child_names(&path.to_str()) {
-            Some(names) => names,
-            None => return err(format!("could not find interpreter \"{}\"", path.to_str())),
-        },
+    let path = match rest {
+        [] => String::new(),
+        [path] => path.to_str().to_string(),
         _ => return err("wrong # args: should be \"interp children ?path?\""),
     };
-    ok(Value::list(names.into_iter().map(Value::string).collect()))
+    match vm.child_names(&path) {
+        Some(names) => ok(Value::list(names.into_iter().map(Value::string).collect())),
+        None => err(format!("could not find interpreter \"{path}\"")),
+    }
 }
 
+/// `interp bgerror path ?cmdPrefix?` — get/set the background-error handler.
 fn interp_bgerror_cmd(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
     let (path, bargs) = match rest {
         [path] | [path, _] => (path.to_str(), &rest[1..]),
@@ -1115,7 +1142,7 @@ fn cmd_interp(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
             [] => ok(Value::int(1)),
             [path] => {
                 let p = path.to_str();
-                ok(Value::bool(p.is_empty() || vm.child_exists(&p)))
+                ok(Value::bool(vm.resolve_interp_path(&p).is_ok()))
             }
             _ => err("wrong # args: should be \"interp exists ?path?\""),
         },
@@ -1164,8 +1191,12 @@ fn cmd_interp(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
                 if vm.is_safe() {
                     return err("permission denied: safe interpreter cannot mark trusted");
                 }
-                vm.child_mark_trusted(&path.to_str());
-                ok(Value::empty())
+                let p = path.to_str();
+                if vm.child_mark_trusted(&p) {
+                    ok(Value::empty())
+                } else {
+                    err(format!("could not find interpreter \"{p}\""))
+                }
             }
             _ => err("wrong # args: should be \"interp marktrusted path\""),
         },
@@ -1287,10 +1318,13 @@ fn cmd_incr(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         [name, inc] => (name.to_str(), inc.clone()),
         _ => return err("wrong # args: should be \"incr varName ?increment?\""),
     };
-    // `read_for_update`/`store_var_result` parse `base(key)` themselves; an
-    // unset variable — or one whose read trace errored — reads as `None`, which
-    // `int_add` treats as zero.
-    let cur = vm.read_for_update(&name);
+    // `read_for_incr`/`store_var_result` parse `base(key)` themselves; where
+    // the release creates an absent cell, an unset variable — or one whose
+    // read trace errored — reads as `None`, which `int_add` treats as zero.
+    let cur = match vm.read_for_incr(&name) {
+        Ok(cur) => cur,
+        Err(e) => return e,
+    };
     let sum = match tcl_syntax::value::ValueOps::int_add(vm, cur.as_ref(), &amount) {
         Ok(v) => v,
         Err(e) => return completion_from_cmd_error(e.into()),

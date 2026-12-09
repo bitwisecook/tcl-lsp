@@ -77,6 +77,7 @@ pub use answers::{
     TaintTransfer, TemplateWordPlan, TransferAnswer, TypeFacts, ValueShape, VariableRead,
     validate_outcome,
 };
+pub use cell_update::creates_absent_in;
 pub use const_ops::{ConstOps, ConstValue, Needs, Representation, TargetSemantics, WorkUnits};
 pub use context::{AnalysisContext, BindingEvidence, BindingIdentity, Budget, EvaluatorGeneration};
 pub use declaration::{

@@ -661,7 +661,7 @@ fn cmd_subst_array_names_size_and_exists() {
     let reg = registry();
     let mut ctx = CodegenCtx::new(true, &["a"], &reg);
     let tokens = command_tokens("array exists a");
-    ctx.emit_inline_cmd_subst_with_tokens("[array exists a]", Some(&tokens));
+    ctx.emit_inline_cmd_subst_with_tokens("[array exists a]", Some(&tokens), None);
     let exists: Vec<Op> = ctx
         .instructions
         .iter()

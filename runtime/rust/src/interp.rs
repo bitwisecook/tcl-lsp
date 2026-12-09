@@ -4643,6 +4643,36 @@ impl Interp {
         }
     }
 
+    /// Read a variable for `incr`. Where the selected release creates an
+    /// absent cell this is [`read_for_update`](Self::read_for_update); before
+    /// 8.5 `incr` fetches like `set name` (8.4's `TclIncrVar2`), so a missing
+    /// variable or element and a read-trace error both raise. The release
+    /// question is the registry's `safe_on_uninit` fact for `incr`.
+    pub(crate) fn read_for_incr(
+        &mut self,
+        base: &[u8],
+        elem: Option<&[u8]>,
+    ) -> Result<Option<*mut TclObj>, Code> {
+        let rows = tcl_registry::default_registry()
+            .get("incr")
+            .and_then(|spec| spec.safe_on_uninit);
+        if tcl_registry::value_transfer::creates_absent_in(rows, self.runtime_version()) {
+            return Ok(self.read_for_update(base, elem));
+        }
+        if let Some(code) = self.fire_read_trace(base, elem) {
+            return Err(code);
+        }
+        let value = match elem {
+            Some(k) => self.var_get_elem(base, k),
+            None => self.var_get(base),
+        };
+        if value.is_none() {
+            let msg = self.read_miss_msg(base, elem);
+            return Err(self.set_error(&msg));
+        }
+        Ok(value)
+    }
+
     /// `lappend`'s name for [`read_for_update`](Self::read_for_update).
     pub(crate) fn lappend_read(&mut self, base: &[u8], elem: Option<&[u8]>) -> Option<*mut TclObj> {
         self.read_for_update(base, elem)
@@ -11081,11 +11111,7 @@ impl Interp {
         rel.extend_from_slice(fname);
         let cmd = self.resolve_dispatchable(self.current_ns.get(), &rel);
         let Some(cmd) = cmd else {
-            let mut m = b"invalid command name \"tcl::mathfunc::".to_vec();
-            m.extend_from_slice(fname);
-            m.push(b'"');
-            let error_code = error_code_list(&[b"TCL", b"LOOKUP", b"COMMAND", &rel]);
-            return self.error_with_code(&m, &error_code);
+            return self.invalid_command(&rel);
         };
         // Build [name, args…], each owned (+1), and invoke the resolved command
         // directly (already resolved above; no second resolution).
@@ -11159,12 +11185,14 @@ impl Interp {
         code
     }
 
-    /// The `invalid command name "X"` error (the resolver miss; `unknown` later).
+    /// The `invalid command name "X"` error once resolution and `unknown` have
+    /// both missed, with C's `TCL LOOKUP COMMAND X` from the releases that set it.
     pub(crate) fn invalid_command(&mut self, name: &[u8]) -> Code {
         let mut msg = b"invalid command name \"".to_vec();
         msg.extend_from_slice(name);
         msg.push(b'"');
-        self.error(&msg)
+        let error_code = error_code_list(&[b"TCL", b"LOOKUP", b"COMMAND", name]);
+        self.error_with_code(&msg, &error_code)
     }
 
     /// C's `Tcl_FindCommand` + `TCL_LEAVE_ERR_MSG` miss (`unknown command "X"`,

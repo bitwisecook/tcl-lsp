@@ -137,8 +137,8 @@ struct ForeachData {
     complex: HashMap<String, ComplexForeach>,
     /// `foreach_end` block name → its header block name (complex only).
     end_to_header: HashMap<String, String>,
-    /// Body blocks belonging to a complex foreach loop.
-    complex_body_blocks: HashSet<String>,
+    /// Body block name → owning complex foreach header.
+    complex_body_owners: HashMap<String, String>,
     /// Body blocks of *collecting* (simple `lmap`) loops — their trailing `POP`
     /// is stripped and an `LMAP_COLLECT` appended (only simple `lmap` lowers
     /// inline; a branching `lmap` body stays on the runtime builtin).
@@ -205,7 +205,7 @@ fn setup_foreach(
         .collect();
     // Redirect loop context: body blocks of a complex foreach route
     // continue → step_label, break → break_label.
-    let mut complex_body_blocks: HashSet<String> = HashSet::new();
+    let mut complex_body_owners = HashMap::new();
     for (hdr, ci) in &complex {
         for bb in &ci.body_blocks {
             if let Some((cont, _brk)) = loop_ctx.get(bb)
@@ -215,7 +215,7 @@ fn setup_foreach(
                     bb.clone(),
                     (Some(ci.step_label.clone()), ci.break_label.clone()),
                 );
-                complex_body_blocks.insert(bb.clone());
+                complex_body_owners.insert(bb.clone(), hdr.clone());
             }
         }
     }
@@ -255,7 +255,7 @@ fn setup_foreach(
         simple_control,
         complex,
         end_to_header,
-        complex_body_blocks,
+        complex_body_owners,
         collect_bodies,
         collect_ends,
     }
@@ -316,13 +316,13 @@ fn emit_block_prologue(
             _ => None,
         };
         if let Some(t) = &target {
-            if t.starts_with("exit_") {
+            // A loop that ends an `if`/`switch` arm hands its `""` to the
+            // join as the arm's value; only before a popping statement does
+            // the push/pop pair fold to nops.
+            if t.starts_with("exit_") || starts_with_any(t, VALUE_JOIN_PREFIXES) {
                 ctx.push_lit("");
             } else {
-                ctx.literals.intern("");
-                ctx.emit(Op::NOP, vec![]);
-                ctx.emit(Op::NOP, vec![]);
-                ctx.emit(Op::NOP, vec![]);
+                ctx.emit_blanked_push_pop();
             }
         } else {
             ctx.push_lit("");
@@ -341,15 +341,12 @@ fn emit_block_prologue(
         place_label_before_trailing_pop(ctx, &lbl);
     }
 
-    // Empty loop body: emit 3 nops.
+    // Empty loop body: its blanked `push ""; pop`.
     if starts_with_any(bname, LOOP_BODY_PREFIXES)
         && blk.statements.is_empty()
         && matches!(blk.terminator, Some(Terminator::Goto { .. }))
     {
-        ctx.literals.intern("");
-        ctx.emit(Op::NOP, vec![]);
-        ctx.emit(Op::NOP, vec![]);
-        ctx.emit(Op::NOP, vec![]);
+        ctx.emit_blanked_push_pop();
     }
 
     is_loop_end
@@ -448,7 +445,7 @@ fn emit_foreach_body(
     bname: &str,
     blk: &crate::cfg::Block,
 ) -> bool {
-    if !fe.bodies.contains(bname) || fe.complex_body_blocks.contains(bname) {
+    if !fe.bodies.contains(bname) || fe.complex_body_owners.contains_key(bname) {
         return false;
     }
     let collects = fe.collect_bodies.contains(bname);
@@ -707,6 +704,7 @@ fn emit_block_terminator(
 fn preserve_value_join_result(
     ctx: &mut CodegenCtx,
     cfg: &CfgFunction,
+    state: &GenerateState,
     blk: &crate::cfg::Block,
     is_loop_end: bool,
 ) {
@@ -723,9 +721,37 @@ fn preserve_value_join_result(
     if has_executable_statement && ctx.instructions.last().is_some_and(|i| i.op == Op::POP) {
         ctx.instructions.pop();
     } else if !has_executable_statement && !is_loop_end {
-        // Else-less if: false path needs an empty-string result.
-        ctx.push_lit("");
+        if continues_command_value(cfg, state, blk) {
+            // The arm ends in a nested structured command (`if`, `switch`,
+            // `catch`, an inlined `eval` body): its value, just popped as a
+            // statement value, is the arm's value.
+            ctx.take_back_trailing_pop();
+        } else {
+            // Else-less if: false path needs an empty-string result.
+            ctx.push_lit("");
+        }
     }
+}
+
+/// Whether `blk` is the continuation of a structured command lowered inline
+/// — a nested `if`/`switch` join, a `catch` end, or an inline-block
+/// continuation — so the command's own value was the last thing pushed (and
+/// popped) before it.
+fn continues_command_value(
+    cfg: &CfgFunction,
+    state: &GenerateState,
+    blk: &crate::cfg::Block,
+) -> bool {
+    starts_with_any(&blk.name, VALUE_JOIN_PREFIXES)
+        || state
+            .catch_region_info
+            .values()
+            .any(|info| info.catch_end == blk.name)
+        || cfg.block_id(&blk.name).is_some_and(|id| {
+            cfg.command_boundary_continuations
+                .values()
+                .any(|c| *c == id)
+        })
 }
 
 /// Emit one CFG block (the body of the main block-order loop). Skips
@@ -784,10 +810,15 @@ fn emit_block(
     }
 
     // Update loop context for break/continue compilation. The continue
-    // target is `None` for a `for`-step block (continue propagates out).
+    // target is `None` for a `for`-step block (continue propagates out). A
+    // block outside every loop clears both, so a `break` laid out after a
+    // loop completes with its code instead of reusing that loop's labels.
     if let Some((cont, brk)) = loop_ctx.get(bname) {
         ctx.continue_target.clone_from(cont);
         ctx.break_target = Some(brk.clone());
+    } else {
+        ctx.continue_target = None;
+        ctx.break_target = None;
     }
 
     let is_loop_end = emit_block_prologue(ctx, cfg, state, fe, bname, blk);
@@ -805,14 +836,17 @@ fn emit_block(
     emit_inline_block_command_boundary(ctx, cfg, state, bname);
 
     // If/switch arms preserve their final executable value for the join.
-    preserve_value_join_result(ctx, cfg, blk, is_loop_end);
+    preserve_value_join_result(ctx, cfg, state, blk, is_loop_end);
 
     // Complex foreach: suppress back-edge Gotos from body blocks
     // to the foreach header. Fall through to foreach_step/foreach_end
     // at the foreach_end block, or jump to step label if not adjacent.
-    if fe.complex_body_blocks.contains(bname)
+    // A block owned by the outer loop can enter an inner foreach. Only
+    // edges back to the source block's own header may skip FOREACH_START.
+    if let Some(owner) = fe.complex_body_owners.get(bname)
         && let Some(Terminator::Goto { target, .. }) = &blk.terminator
-        && let Some(info) = fe.complex.get(cfg.block_name(*target))
+        && cfg.block_name(*target) == owner
+        && let Some(info) = fe.complex.get(owner)
     {
         let next_peek = block_order.get(i + 1).map(String::as_str);
         if next_peek != Some(info.end.as_str()) {
@@ -986,8 +1020,9 @@ fn finalize_function(
     ctx.strip_nodedup_tags();
 
     // Layout pass.
-    optimise_jumps(&mut ctx.instructions, &ctx.label_positions, 10);
-    let labels = resolve_layout(&mut ctx.instructions, &ctx.label_positions);
+    let encoding = ctx.operand_encoding();
+    optimise_jumps(&mut ctx.instructions, &ctx.label_positions, 10, encoding);
+    let labels = resolve_layout(&mut ctx.instructions, &ctx.label_positions, encoding);
 
     // Mark actual source-command entry independently of diagnostic metadata.
     // START_CMD owns its own replay/continuation path and deliberately does not
@@ -1179,6 +1214,7 @@ fn finalize_function(
         site_claims: std::mem::take(&mut ctx.site_claim_requirements)
             .into_iter()
             .collect(),
+        encoding,
     }
 }
 

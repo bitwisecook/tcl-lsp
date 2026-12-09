@@ -37,6 +37,7 @@ use crate::parsing::syntax::segment::segments_from_tree;
 use crate::segmenter::SegmentedCommand;
 use crate::signature_scan::command_prefix::CommandPrefixWords;
 
+use super::diagnostics::BodyPosition;
 use super::state::Analyser;
 use super::types::{CodeFix, Severity};
 
@@ -155,6 +156,8 @@ struct WordFacts<'a> {
     single: &'a [bool],
     /// Whether each word is a `{*}` expansion.
     expanded: &'a [bool],
+    /// Each word's lexical fragments; empty when the caller has none.
+    fragments: &'a [Vec<crate::segmenter::WordFragment>],
 }
 
 /// What the registry may read of one dispatched source word: an expansion
@@ -245,8 +248,8 @@ impl SourceCall<'_> {
 }
 
 /// One resolved analyser-hook dispatch: the hook the head resolved to, plus
-/// the composed traits (`spec.traits | sub.traits`) and the clause plan of the
-/// concrete spec / subcommand it resolved to.
+/// the composed traits (`spec.traits | sub.traits`) and the first operand
+/// position of the concrete spec / subcommand that stamped the hook.
 ///
 /// Carrying them alongside the hook is what lets a handler ask a registry
 /// question about *its own invocation* without re-fetching a spec by literal
@@ -254,6 +257,7 @@ impl SourceCall<'_> {
 pub(super) struct ResolvedAnalyserHook {
     pub(super) hook: tcl_registry::hooks::AnalyserHookId,
     pub(super) traits: tcl_registry::Traits,
+    argument_offset: usize,
 }
 
 /// Shared core registry standing in for [`Analyser::registry`] when a
@@ -676,6 +680,7 @@ impl Analyser {
             &cmd.argv,
             &cmd.single_token_word,
             cmd.expand_word.as_deref().unwrap_or(&[]),
+            &cmd.word_fragments,
             scope_path,
         );
         self.event_control_owner = previous_owner;
@@ -749,6 +754,7 @@ impl Analyser {
             &cmd.argv,
             &cmd.single_token_word,
             &[],
+            &cmd.word_fragments,
             scope_path,
         );
         self.record_arg_var_reads(&cmd, scope_path);
@@ -1162,6 +1168,7 @@ impl Analyser {
         arg_tokens_in: &[Token],
         single_token_word: &[bool],
         arg_expand_in: &[bool],
+        word_fragments: &[Vec<crate::segmenter::WordFragment>],
         scope_path: &[usize],
     ) {
         if argv_texts.is_empty() || arg_tokens_in.is_empty() {
@@ -1369,6 +1376,7 @@ impl Analyser {
         let words = WordFacts {
             single: arg_single,
             expanded: arg_expand_in.get(1..).unwrap_or(&[]),
+            fragments: word_fragments.get(1..).unwrap_or(&[]),
         };
         self.dispatch_command_handlers(cmd_name, args, arg_tokens, words, cmd_tok, scope_path);
     }
@@ -1566,7 +1574,7 @@ impl Analyser {
             &descriptor_name,
             args,
             arg_tokens,
-            arg_single,
+            words,
             cmd_tok,
             scope_path,
         );
@@ -1687,12 +1695,12 @@ impl Analyser {
         }
     }
 
-    /// [`Self::resolve_analyser_hook`] plus the traits and the clause plan of
-    /// the concrete spec / subcommand the head resolved to — one resolution,
-    /// every fact.
+    /// [`Self::resolve_analyser_hook`] plus the traits and the first operand
+    /// position of the concrete spec / subcommand the head resolved to — one
+    /// resolution, every fact.
     ///
     /// A handler reached through hook dispatch must read its command's traits
-    /// and clause structure from *this* resolution rather than re-fetching a
+    /// and operand layout from *this* resolution rather than re-fetching a
     /// spec by literal name: the name test puts per-command knowledge back in
     /// the analyser, and it silently diverges the moment a dialect variant (or
     /// a subcommand) shares the hook. Traits are composed
@@ -1720,6 +1728,9 @@ impl Analyser {
             tcl_registry::model::resolve_call_in_context(&registry, context, cmd_name, &arg_strs)?;
         Some(ResolvedAnalyserHook {
             hook: resolved.analyser_hook?,
+            argument_offset: usize::from(
+                resolved.sub.is_some_and(|sub| sub.analyser_hook.is_some()),
+            ),
             traits: resolved.spec.traits
                 | resolved
                     .sub
@@ -1787,8 +1798,11 @@ impl Analyser {
     ) -> bool {
         use tcl_registry::hooks::AnalyserHookId as Hook;
         let arg_single = words.single;
-        let Some(ResolvedAnalyserHook { hook, .. }) =
-            self.resolve_analyser_hook_call(cmd_name, args)
+        let Some(ResolvedAnalyserHook {
+            hook,
+            argument_offset,
+            ..
+        }) = self.resolve_analyser_hook_call(cmd_name, args)
         else {
             // No stamped family — the definition-grammar-driven definers
             // (TclOO metaclass create, snit::type/widget, itcl::class) get
@@ -1867,7 +1881,13 @@ impl Analyser {
                 false
             }
             Hook::DictWith => {
-                self.handle_dict_with_command(args, arg_tokens, scope_path);
+                if !words.expanded.iter().any(|&expanded| expanded)
+                    && let Some((operands, operand_tokens)) = args
+                        .get(argument_offset..)
+                        .zip(arg_tokens.get(argument_offset..))
+                {
+                    self.handle_dict_with_command(operands, operand_tokens, scope_path);
+                }
                 false
             }
             Hook::NamespaceEnsemble => {
@@ -2795,10 +2815,11 @@ impl Analyser {
         cmd_name: &str,
         args: &[String],
         arg_tokens: &[Token],
-        arg_single: &[bool],
+        words: WordFacts<'_>,
         cmd_tok: Token,
         scope_path: &[usize],
     ) {
+        let arg_single = words.single;
         // Current namespace for the imported-command fallback below: the
         // *command-resolution* namespace, since that is the one whose imports
         // an unqualified call actually consults — the lexical walk skips proc
@@ -2866,9 +2887,7 @@ impl Analyser {
                 })
         }) {
             let first = body_indices[0];
-            self.dispatch_concatenated_script(
-                cmd_name, args, arg_tokens, arg_single, first, scope_path,
-            );
+            self.dispatch_concatenated_script(cmd_name, args, arg_tokens, words, first, scope_path);
             return;
         }
         // Scoped command environment for this command's body args, if any — the
@@ -2905,8 +2924,7 @@ impl Analyser {
         let control_owner = self.written_control_owner(cmd_tok, body_cmd, spec_traits);
         self.bind_clause_loop_variables(plan.as_ref(), args, arg_tokens, scope_path);
         for idx in body_indices.into_iter().filter(|_| valid_irules_event) {
-            if let (Some(body_text), Some(body_tok)) = (args.get(idx), arg_tokens.get(idx).copied())
-            {
+            if let (Some(_), Some(body_tok)) = (args.get(idx), arg_tokens.get(idx).copied()) {
                 let (conditional, control_flow) = body_depths(plan.as_ref(), idx, spec_traits);
                 if conditional {
                     self.conditional_depth += 1;
@@ -2923,7 +2941,12 @@ impl Analyser {
                     self.set_event_control_body(control_owner.filter(|_| capture_body), body_tok);
                 self.dispatch_one_body_argument(
                     cmd_name,
-                    body_text,
+                    BodyPosition {
+                        command: body_cmd,
+                        args,
+                        index: idx,
+                        fragments: words.fragments.get(idx).map_or(&[], Vec::as_slice),
+                    },
                     body_tok,
                     is_single_token,
                     scope_path,
@@ -3358,7 +3381,7 @@ impl Analyser {
         cmd_name: &str,
         args: &[String],
         arg_tokens: &[Token],
-        arg_single: &[bool],
+        facts: WordFacts<'_>,
         first: usize,
         scope_path: &[usize],
     ) {
@@ -3374,9 +3397,14 @@ impl Analyser {
         // `eval $cmd arg` stays exempt exactly as `eval $cmd` is.
         self.emit_w105_unbraced_body(
             cmd_name,
-            &words[0],
+            BodyPosition {
+                command: cmd_name,
+                args,
+                index: first,
+                fragments: facts.fragments.get(first).map_or(&[], Vec::as_slice),
+            },
             *first_tok,
-            arg_single.get(first).copied().unwrap_or(false),
+            facts.single.get(first).copied().unwrap_or(false),
         );
         let Some((script, span)) = super::utils::concat_script_window(words, tokens, &self.source)
         else {
@@ -3413,13 +3441,16 @@ impl Analyser {
     fn dispatch_one_body_argument(
         &mut self,
         cmd_name: &str,
-        body_text: &str,
+        body: BodyPosition<'_>,
         body_tok: Token,
         is_single_token: bool,
         scope_path: &[usize],
         body_scope: Option<&'static tcl_registry::scoped::ScopedCommandEnv>,
     ) {
-        self.emit_w105_unbraced_body(cmd_name, body_text, body_tok, is_single_token);
+        let Some(body_text) = body.args.get(body.index).map(String::as_str) else {
+            return;
+        };
+        self.emit_w105_unbraced_body(cmd_name, body, body_tok, is_single_token);
         // A bareword body (`if {$cond} mymod::foo`, `uplevel 1
         // mymod::qux`) is a single, statically-known zero-arg command
         // call — a legitimate alternative form real Tcl accepts
@@ -3445,6 +3476,7 @@ impl Analyser {
                 &[body_tok],
                 &[true],
                 &[false],
+                &[],
                 scope_path,
             );
         }
@@ -7126,6 +7158,7 @@ mod tests {
             &[true, true, true],
             &[],
             &[],
+            &[],
         );
         assert!(a.result.global_scope.variables.contains_key("x"));
     }
@@ -7149,6 +7182,7 @@ mod tests {
             &[true, true, true, true],
             &[],
             &[],
+            &[],
         );
         assert!(a.result.all_procs.contains_key("::foo"));
     }
@@ -7170,6 +7204,7 @@ mod tests {
                 str_tok(span(19, 21)),
             ],
             &[true, true, true, true],
+            &[],
             &[],
             &[],
         );
@@ -7196,6 +7231,7 @@ mod tests {
             &[true, true, true, true],
             &[],
             &[],
+            &[],
         );
         assert!(a.result.global_scope.variables.contains_key("i"));
     }
@@ -7213,6 +7249,7 @@ mod tests {
             &[true, true, true],
             &[],
             &[],
+            &[],
         );
         assert!(a.result.global_scope.variables.contains_key("x"));
         assert!(a.result.global_scope.variables.contains_key("y"));
@@ -7227,6 +7264,7 @@ mod tests {
             &[true, true],
             &[],
             &[],
+            &[],
         );
         // No handler matched; no procs, vars, classes, or aliases
         // recorded.
@@ -7237,7 +7275,7 @@ mod tests {
     #[test]
     fn process_empty_argv_is_no_op() {
         let mut a = Analyser::new();
-        a.process_command(&[], &[], &[], &[], &[]);
+        a.process_command(&[], &[], &[], &[], &[], &[]);
         // No panic, no state mutation.
     }
 
@@ -7268,6 +7306,7 @@ mod tests {
                 esc_tok(span(25, 28)),
             ],
             &[true, true, true, true, true, true],
+            &[],
             &[],
             &[],
         );

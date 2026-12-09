@@ -1284,3 +1284,33 @@ fn foreach_generated_ensemble_subcommands_navigate_and_outline_923_idx43() {
         "the outline must not show the unsubstituted placeholder: {symbols}",
     );
 }
+
+/// A known key's variable inside a `dict with` body is defined at the
+/// dictionary word, under either spelling. A computed dictionary name or a key
+/// path names no statically known keys, so nothing is defined (#2247).
+#[test]
+fn dict_with_body_key_jumps_to_the_dictionary_for_both_spellings() {
+    for head in ["::tcl::dict::with", "dict with"] {
+        for (operands, expected) in [("d", Some("d")), ("$target", None), ("d alpha", None)] {
+            let mut lsp = Lsp::tcl();
+            let uri = unique_uri("tcl");
+            let line = format!("{head} {operands} {{puts $alpha}}");
+            let src = format!("set target d\nset d {{alpha 1 beta 2}}\n{line}\n");
+            lsp.open_ready(&uri, &src);
+            let at = u32::try_from(line.find("$alpha").unwrap() + 1).unwrap();
+            let locs = locations(&lsp.definition(&uri, 2, at));
+            let found: Vec<_> = locs
+                .iter()
+                .map(|loc| {
+                    let start = &loc.range["start"];
+                    let column = usize::try_from(start["character"].as_u64().unwrap()).unwrap();
+                    (start["line"].as_u64().unwrap(), &line[column..=column])
+                })
+                .collect();
+            match expected {
+                Some(word) => assert_eq!(found, [(2, word)], "{line}"),
+                None => assert!(found.is_empty(), "{line}: {found:?}"),
+            }
+        }
+    }
+}

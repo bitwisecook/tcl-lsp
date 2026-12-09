@@ -224,6 +224,25 @@ impl WordExpr {
         }
     }
 
+    /// Where this word starts (its `[`) when it is one whole command
+    /// substitution written in the source.
+    #[must_use]
+    pub fn command_substitution_site(&self) -> Option<Span> {
+        match self {
+            Self::CommandSubstitution { source, .. } if source.provenance == Provenance::Source => {
+                Some(source.span)
+            }
+            _ => None,
+        }
+    }
+
+    /// Where this word starts when it was written in the source.
+    #[must_use]
+    pub fn source_span(&self) -> Option<Span> {
+        let source = self.source();
+        (source.provenance == Provenance::Source).then_some(source.span)
+    }
+
     /// Recover the compatibility argv text used by existing consumers.
     #[must_use]
     pub fn legacy_text(&self) -> String {
@@ -395,8 +414,8 @@ pub enum SyntheticMarker {
     /// `defs` are the variables the condition's own substitutions write, so a
     /// value-motion pass cannot carry a stale value across the branch.
     Condition,
-    /// An empty `for` init / next clause. Codegen emits the three `nop`s
-    /// tclsh's bytecode has there, so the clause keeps its place in the
+    /// An empty `for` init / next clause. Codegen emits the blanked
+    /// `push ""; pop` tclsh's bytecode has there, so the clause keeps its place in the
     /// instruction stream.
     EmptyClause,
     /// What the `[…]` substitutions in a statement's words do to the frame —
@@ -636,6 +655,25 @@ impl CommandTokens {
     #[must_use]
     pub fn words(&self) -> &[WordExpr] {
         &self.word_exprs
+    }
+
+    /// [`WordExpr::command_substitution_site`] of word `index`.
+    #[must_use]
+    pub fn substitution_site(&self, index: usize) -> Option<Span> {
+        self.word_exprs.get(index)?.command_substitution_site()
+    }
+
+    /// Whether the snapshot spells exactly the words `words`, so its word
+    /// facts describe them.
+    #[must_use]
+    pub fn spells<'a>(&self, words: impl ExactSizeIterator<Item = &'a str>) -> bool {
+        self.words_align_with_argv_text()
+            && self.argv_texts.len() == words.len()
+            && self
+                .argv_texts
+                .iter()
+                .zip(words)
+                .all(|(word, text)| word == text)
     }
 
     /// Whether the structured compatibility view still aligns with argv text.

@@ -2619,6 +2619,7 @@ mod tests {
         let mut r = AnalysisResult::default();
         r.diagnostics.push(Diagnostic {
             irules_advisory: None,
+            subject: None,
             code: DiagCode::W210,
             message: "Variable read before set".to_string(),
             severity: tcl_compiler::analyser::Severity::Warning,
@@ -2651,6 +2652,7 @@ mod tests {
         let mut r = AnalysisResult::default();
         r.diagnostics.push(Diagnostic {
             irules_advisory: None,
+            subject: None,
             code: DiagCode::W210,
             message: "msg".to_string(),
             severity: tcl_compiler::analyser::Severity::Warning,
@@ -2680,6 +2682,7 @@ mod tests {
         let mut r = AnalysisResult::default();
         r.diagnostics.push(Diagnostic {
             irules_advisory: None,
+            subject: None,
             code: DiagCode::W210,
             message: "Variable read before set".to_string(),
             severity: tcl_compiler::analyser::Severity::Warning,
@@ -2730,6 +2733,7 @@ mod tests {
         let mut r = AnalysisResult::default();
         r.diagnostics.push(Diagnostic {
             irules_advisory: None,
+            subject: None,
             code: DiagCode::W210,
             message: "msg".to_string(),
             severity: tcl_compiler::analyser::Severity::Warning,

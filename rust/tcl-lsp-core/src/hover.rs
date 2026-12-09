@@ -842,7 +842,7 @@ fn format_hover_for_command(
 
 /// Return a literal token's Tcl word text under the cursor. Token spans are
 /// absolute source byte ranges, so this remains correct across lines and
-/// continuation commands (unlike the former line splitter). Bare words are
+/// continuation commands. Bare words are
 /// valid format and pattern arguments too (`binary format c2s value`), and
 /// are deliberately preserved rather than requiring quote/braces delimiters.
 fn literal_at_token(
@@ -878,26 +878,6 @@ fn literal_at_token(
         return None;
     }
     source.get(content_start..content_end).map(str::to_owned)
-}
-
-/// The format-string hovers: when the cursor sits on the format-string
-/// argument of a known format-bearing command, render a table of the
-/// specifiers it contains.  Covers `clock format` / `clock scan`, `format` /
-/// `scan`, `binary format` / `binary scan`, and `regsub`'s subspec.
-#[cfg(test)]
-#[allow(dead_code)]
-fn format_string_hover(source: &str, line: u32, character: u32) -> Option<Hover> {
-    if let Some(text) = clock_format_string_at_position(source, line, character) {
-        return Some(Hover::markdown(clock_format_hover_text(&text)));
-    }
-    if let Some(text) = sprintf_format_string_at_position(source, line, character) {
-        return Some(Hover::markdown(sprintf_format_hover_text(&text)));
-    }
-    if let Some(ctx) = binary_format_context_at_position(source, line, character) {
-        return Some(Hover::markdown(binary_format_hover_text(&ctx)));
-    }
-    let text = regsub_subspec_at_position(source, line, character)?;
-    Some(Hover::markdown(regsub_hover_text(&text)))
 }
 
 /// [`hover`] resolving prefix-abbreviated subcommands and option / special-
@@ -1723,59 +1703,6 @@ fn sprintf_format_hover_text(text: &str) -> String {
     parts.join("\n")
 }
 
-/// Detect when the cursor sits on a `format` / `scan`
-/// format-string argument and return the literal text.
-/// `format <fmtString> ?arg arg ...?` — the first arg is the
-/// format.  Single-line context only.
-#[cfg(test)]
-fn sprintf_format_string_at_position(source: &str, line: u32, character: u32) -> Option<String> {
-    let line_text = source.split('\n').nth(line as usize)?;
-    let tokens: Vec<&str> = line_text.split_whitespace().collect();
-    if tokens.is_empty() {
-        return None;
-    }
-    if tokens[0] != "format" && tokens[0] != "scan" {
-        return None;
-    }
-    string_literal_with_percent_at(line_text, character)
-}
-
-/// Find a `"..."` or `{...}` literal that contains `character`
-/// AND has at least one `%` in it.  Helper shared between
-/// `clock_format_string_at_position` and
-/// `sprintf_format_string_at_position`.
-#[cfg(test)]
-fn string_literal_with_percent_at(line_text: &str, character: u32) -> Option<String> {
-    let chars: Vec<char> = line_text.chars().collect();
-    let col = utf16_col_to_char_col(line_text, character).min(chars.len());
-    let mut i = 0;
-    while i < chars.len() {
-        let opener = chars[i];
-        let closer = match opener {
-            '"' => '"',
-            '{' => '}',
-            _ => {
-                i += 1;
-                continue;
-            }
-        };
-        let start = i + 1;
-        let mut end = start;
-        while end < chars.len() && chars[end] != closer {
-            end += 1;
-        }
-        if start <= col && col <= end {
-            let literal: String = chars[start..end].iter().collect();
-            if literal.contains('%') {
-                return Some(literal);
-            }
-            return None;
-        }
-        i = end + 1;
-    }
-    None
-}
-
 /// `binary format` / `binary scan` specifier table.
 const BINARY_SPEC_DESC: &[(char, &str)] = &[
     ('a', "Byte string, padded with nulls"),
@@ -2141,134 +2068,6 @@ fn center(s: &str, width: usize) -> String {
     out
 }
 
-/// Detect when the cursor sits on a `binary format` /
-/// `binary scan` format-string argument and capture the
-/// surrounding command's argument list.  Returns the format
-/// text plus the `format`/`scan` subcommand and the trailing
-/// argument tokens (best-effort, single-line).
-#[cfg(test)]
-fn binary_format_context_at_position(
-    source: &str,
-    line: u32,
-    character: u32,
-) -> Option<BinaryContext> {
-    let line_text = source.split('\n').nth(line as usize)?;
-    let tokens: Vec<&str> = line_text.split_whitespace().collect();
-    if tokens.len() < 3 {
-        return None;
-    }
-    if tokens[0] != "binary" || (tokens[1] != "format" && tokens[1] != "scan") {
-        return None;
-    }
-    let subcmd = tokens[1].to_string();
-    // The format string is argv[2] for `format`, argv[3] for `scan`.  It is
-    // usually a braced/quoted literal, but a bare word (`binary format c2s …`)
-    // is just as valid — fall back to the whitespace-token at the cursor when
-    // it sits at the format-arg index.
-    let fmt_idx = if subcmd == "scan" { 3 } else { 2 };
-    let text = string_literal_at(line_text, character).or_else(|| {
-        word_token_at(line_text, character)
-            .filter(|(idx, _)| *idx == fmt_idx)
-            .map(|(_, w)| w)
-    })?;
-    // `binary format FORMAT VAL ...`   — format is argv[2]
-    // `binary scan STRING FORMAT VAR ...` — format is argv[3]
-    let skip = if subcmd == "scan" { 4 } else { 3 };
-    let args = binary_trailing_args(line_text, skip);
-    Some(BinaryContext { text, subcmd, args })
-}
-
-/// Return `(token_index, token_text)` for the whitespace-delimited token that
-/// contains `character` (UTF-16 column), or `None` when the cursor is on
-/// whitespace / past the end.
-#[cfg(test)]
-fn word_token_at(line_text: &str, character: u32) -> Option<(usize, String)> {
-    let chars: Vec<char> = line_text.chars().collect();
-    let col = utf16_col_to_char_col(line_text, character).min(chars.len());
-    let mut idx = 0;
-    let mut i = 0;
-    while i < chars.len() {
-        if chars[i].is_whitespace() {
-            i += 1;
-            continue;
-        }
-        let start = i;
-        while i < chars.len() && !chars[i].is_whitespace() {
-            i += 1;
-        }
-        if start <= col && col <= i {
-            return Some((idx, chars[start..i].iter().collect()));
-        }
-        idx += 1;
-    }
-    None
-}
-
-/// Recover the trailing argument tokens (variable names for
-/// `scan`, value expressions for `format`) that follow the
-/// format-string argument.  Skips over braced / quoted literal
-/// groupings so the format string itself doesn't bleed into
-/// the args list — `binary format {a4 i} val` correctly yields
-/// `["val"]` rather than `["{a4", "i}", "val"]`.  The first
-/// `skip` argv positions (incl. the format string itself) are
-/// dropped.
-#[cfg(test)]
-fn binary_trailing_args(line_text: &str, skip: usize) -> Vec<String> {
-    let chars: Vec<char> = line_text.chars().collect();
-    let mut tokens: Vec<String> = Vec::new();
-    let mut i = 0;
-    while i < chars.len() {
-        if chars[i].is_whitespace() {
-            i += 1;
-            continue;
-        }
-        let mut token = String::new();
-        match chars[i] {
-            '{' => {
-                let mut depth = 1;
-                i += 1;
-                token.push('{');
-                while i < chars.len() && depth > 0 {
-                    if chars[i] == '{' {
-                        depth += 1;
-                    } else if chars[i] == '}' {
-                        depth -= 1;
-                    }
-                    token.push(chars[i]);
-                    i += 1;
-                }
-            }
-            '"' => {
-                let mut escaped = false;
-                i += 1;
-                token.push('"');
-                while i < chars.len() {
-                    let c = chars[i];
-                    token.push(c);
-                    i += 1;
-                    if escaped {
-                        escaped = false;
-                        continue;
-                    }
-                    if c == '\\' {
-                        escaped = true;
-                    } else if c == '"' {
-                        break;
-                    }
-                }
-            }
-            _ => {
-                while i < chars.len() && !chars[i].is_whitespace() {
-                    token.push(chars[i]);
-                    i += 1;
-                }
-            }
-        }
-        tokens.push(token);
-    }
-    tokens.into_iter().skip(skip).collect()
-}
-
 /// `regsub` backref description table.
 fn regsub_backref_desc(c: char) -> Option<&'static str> {
     match c {
@@ -2320,12 +2119,6 @@ fn replacement_references_for_literal(
     })
 }
 
-/// Render the regsub substitution-spec hover markdown.
-#[cfg(test)]
-fn regsub_hover_text(text: &str) -> String {
-    regsub_hover_text_from_refs(&scan_regsub_backrefs(text))
-}
-
 fn regsub_hover_text_from_refs(refs: &[String]) -> String {
     let mut parts: Vec<String> = vec!["**Substitution spec** (regsub)\n".to_string()];
     if refs.is_empty() {
@@ -2347,85 +2140,6 @@ fn regsub_hover_text_from_refs(refs: &[String]) -> String {
         }
     }
     parts.join("\n")
-}
-
-/// Detect when the cursor sits on the substitution-spec
-/// argument of a `regsub` invocation and return the literal
-/// text.  `regsub ?switches? exp string subSpec ?varName?`
-/// — `subSpec` is the 4th positional arg (after switches).
-/// Single-line only.
-#[cfg(test)]
-fn regsub_subspec_at_position(source: &str, line: u32, character: u32) -> Option<String> {
-    let line_text = source.split('\n').nth(line as usize)?;
-    let tokens: Vec<&str> = line_text.split_whitespace().collect();
-    if tokens.is_empty() || tokens[0] != "regsub" {
-        return None;
-    }
-    // The substitution spec contains backslash sequences,
-    // typically as a quoted or braced literal.  Any literal
-    // string containing `\\<digit-or-&>` overlapping the cursor
-    // counts as the subspec — a loose detection that does not
-    // do precise arg-position resolution.
-    let chars: Vec<char> = line_text.chars().collect();
-    let col = utf16_col_to_char_col(line_text, character).min(chars.len());
-    let mut i = 0;
-    while i < chars.len() {
-        let opener = chars[i];
-        let closer = match opener {
-            '"' => '"',
-            '{' => '}',
-            _ => {
-                i += 1;
-                continue;
-            }
-        };
-        let start = i + 1;
-        let mut end = start;
-        while end < chars.len() && chars[end] != closer {
-            end += 1;
-        }
-        if start <= col && col <= end {
-            let literal: String = chars[start..end].iter().collect();
-            if scan_regsub_backrefs(&literal).is_empty() {
-                return None;
-            }
-            return Some(literal);
-        }
-        i = end + 1;
-    }
-    None
-}
-
-/// Helper: find any `"..."` / `{...}` literal containing the
-/// cursor.  Shared between hover providers that need
-/// literal-context detection but don't care whether the
-/// literal contains `%`.
-#[cfg(test)]
-fn string_literal_at(line_text: &str, character: u32) -> Option<String> {
-    let chars: Vec<char> = line_text.chars().collect();
-    let col = utf16_col_to_char_col(line_text, character).min(chars.len());
-    let mut i = 0;
-    while i < chars.len() {
-        let opener = chars[i];
-        let closer = match opener {
-            '"' => '"',
-            '{' => '}',
-            _ => {
-                i += 1;
-                continue;
-            }
-        };
-        let start = i + 1;
-        let mut end = start;
-        while end < chars.len() && chars[end] != closer {
-            end += 1;
-        }
-        if start <= col && col <= end {
-            return Some(chars[start..end].iter().collect());
-        }
-        i = end + 1;
-    }
-    None
 }
 
 /// Glob metacharacter descriptions.
@@ -2520,33 +2234,6 @@ fn glob_hover_text(text: &str) -> String {
         }
     }
     parts.join("\n")
-}
-
-/// Detect when the cursor sits on a glob pattern.  Recognises
-/// `string match <pat> ...`, `glob <pat>...`, and `lsearch
-/// -glob <pat> ...` — three common entry points for glob
-/// matching in Tcl.  Single-line only.
-#[cfg(test)]
-#[allow(dead_code)]
-fn glob_pattern_at_position(source: &str, line: u32, character: u32) -> Option<String> {
-    let line_text = source.split('\n').nth(line as usize)?;
-    let tokens: Vec<&str> = line_text.split_whitespace().collect();
-    if tokens.is_empty() {
-        return None;
-    }
-    let is_glob_command = matches!(tokens[0], "glob")
-        || (tokens.len() >= 2 && tokens[0] == "string" && tokens[1] == "match")
-        || (tokens.len() >= 2 && tokens[0] == "lsearch" && tokens.contains(&"-glob"));
-    if !is_glob_command {
-        return None;
-    }
-    let literal = string_literal_at(line_text, character)?;
-    // Require at least one glob metacharacter or `\` escape so
-    // we don't fire on literal strings.
-    if !literal.chars().any(|c| matches!(c, '*' | '?' | '[' | '\\')) {
-        return None;
-    }
-    Some(literal)
 }
 
 /// Regex metacharacter descriptions.
@@ -2682,31 +2369,6 @@ fn regex_hover_text(text: &str, version: TclVersion, flags: RegexFlags) -> Strin
     parts.join("\n")
 }
 
-/// Detect when the cursor sits on a regex pattern.
-/// Recognises `regexp <pat> ...`, `regsub <pat> ...` (the
-/// pattern arg, not the subspec), and `lsearch -regexp <pat>
-/// ...`.  Single-line only.
-#[cfg(test)]
-#[allow(dead_code)]
-fn regex_pattern_at_position(source: &str, line: u32, character: u32) -> Option<String> {
-    let line_text = source.split('\n').nth(line as usize)?;
-    let tokens: Vec<&str> = line_text.split_whitespace().collect();
-    if tokens.is_empty() {
-        return None;
-    }
-    let is_regex_command = matches!(tokens[0], "regexp" | "regsub")
-        || (tokens.len() >= 2 && tokens[0] == "lsearch" && tokens.contains(&"-regexp"));
-    if !is_regex_command {
-        return None;
-    }
-    let literal = string_literal_at(line_text, character)?;
-    // An explicit `regexp` / `regsub` / `lsearch -regexp` pattern argument
-    // hovers even with no metacharacters — `regex_hover_text` renders the
-    // "Literal string (no metacharacters)" note.  (The `regsub` replacement
-    // spec is handled by the earlier `regsub_subspec_at_position` branch.)
-    Some(literal)
-}
-
 /// Format hover markdown for an IPv4 / IPv6 literal at the
 /// cursor's word.
 ///
@@ -2790,28 +2452,6 @@ fn classify_ipv6(addr: std::net::Ipv6Addr) -> &'static str {
     } else {
         "Global unicast"
     }
-}
-
-/// Detect when the cursor sits on a `clock format` /
-/// `clock scan` format-string argument and return the
-/// literal text.  Single-line only — multi-line literals
-/// are not handled.
-#[cfg(test)]
-fn clock_format_string_at_position(source: &str, line: u32, character: u32) -> Option<String> {
-    let line_text = source.split('\n').nth(line as usize)?;
-    // Tokenise the line on whitespace — the first two tokens
-    // must be `clock format` or `clock scan` for the hover to
-    // fire.  This is the same single-line context detection
-    // used by `signature_help` / `completion`; multi-line
-    // command segments are not handled.
-    let tokens: Vec<&str> = line_text.split_whitespace().collect();
-    if tokens.len() < 3 {
-        return None;
-    }
-    if tokens[0] != "clock" || (tokens[1] != "format" && tokens[1] != "scan") {
-        return None;
-    }
-    string_literal_with_percent_at(line_text, character)
 }
 
 /// The `[start, end)` char-index bounds of the bare Tcl word around `col`
@@ -4817,26 +4457,84 @@ mod tests {
     }
 
     #[test]
-    fn clock_format_string_at_position_detects_braced_literal() {
-        let src = "clock format $time -format {%Y-%m-%d}\n";
-        // Cursor inside the `{...}` literal.
-        let found = clock_format_string_at_position(src, 0, 30);
-        assert_eq!(found.as_deref(), Some("%Y-%m-%d"));
+    fn registry_hover_handles_literal_format_arguments() {
+        for (src, needle, expected) in [
+            (
+                "clock format $time -format {%Y-%m-%d}\n",
+                "%Y",
+                "| `%Y` | 4-digit year |",
+            ),
+            (
+                "::clock format $time -format \"%Y\"\n",
+                "%Y",
+                "| `%Y` | 4-digit year |",
+            ),
+            (
+                "format {%d items} $count\n",
+                "%d",
+                "| `%d` | Signed decimal integer |",
+            ),
+            (
+                "::format \"%d\" 42\n",
+                "%d",
+                "| `%d` | Signed decimal integer |",
+            ),
+        ] {
+            let mut analyser = tcl_compiler::analyser::Analyser::new();
+            let analysis = analyser.analyse(src, "tcl8.6");
+            let col = u32::try_from(src.find(needle).expect("format literal")).unwrap();
+            let found = hover(src, 0, col, &analysis, None).expect("embedded format hover");
+            assert!(found.value.contains(expected), "{src}: {}", found.value);
+        }
+        let src = "puts \"%Y %d\"\n";
+        let mut analyser = tcl_compiler::analyser::Analyser::new();
+        let analysis = analyser.analyse(src, "tcl8.6");
+        for col in [6, 9] {
+            let found = hover(src, 0, col, &analysis, None);
+            assert!(
+                found
+                    .as_ref()
+                    .is_none_or(|hover| !hover.value.contains("format string")),
+                "{found:?}"
+            );
+        }
     }
 
     #[test]
-    fn clock_format_string_at_position_detects_quoted_literal() {
-        let src = "clock format $time -format \"%Y\"\n";
-        // Cursor inside the `"..."` literal.
-        let found = clock_format_string_at_position(src, 0, 30);
-        assert_eq!(found.as_deref(), Some("%Y"));
+    fn registry_hover_labels_binary_arguments() {
+        for (src, needle, expected) in [
+            ("binary format {a4 i} val 1\n", "a4", "| `a4` | val |"),
+            (
+                "::binary scan $buf \"cI\" byte word\n",
+                "cI",
+                "| `c` | byte |",
+            ),
+            (
+                "::binary scan $buf \"cI\" byte word\n",
+                "cI",
+                "| `I` | word |",
+            ),
+        ] {
+            let mut analyser = tcl_compiler::analyser::Analyser::new();
+            let analysis = analyser.analyse(src, "tcl8.6");
+            let col = u32::try_from(src.find(needle).expect("binary literal")).unwrap();
+            let found = hover(src, 0, col, &analysis, None).expect("embedded binary hover");
+            assert!(found.value.contains(expected), "{src}: {}", found.value);
+        }
     }
 
     #[test]
-    fn clock_format_string_at_position_skips_non_clock_commands() {
-        let src = "puts \"%Y\"\n";
-        let found = clock_format_string_at_position(src, 0, 7);
-        assert!(found.is_none(), "{found:?}");
+    fn registry_hover_uses_the_regsub_replacement_role() {
+        let src = r"::regsub {foo} {bar} {\1-baz} out";
+        let mut analyser = tcl_compiler::analyser::Analyser::new();
+        let analysis = analyser.analyse(src, "tcl8.6");
+        let col = u32::try_from(src.find(r"\1").expect("replacement literal")).unwrap();
+        let found = hover(src, 0, col, &analysis, None).expect("substitution-spec hover");
+        assert!(
+            found.value.contains("First capture group"),
+            "{}",
+            found.value
+        );
     }
 
     #[test]
@@ -5063,27 +4761,6 @@ mod tests {
     }
 
     #[test]
-    fn sprintf_format_string_at_position_detects_braced_literal() {
-        let src = "format {%d items} $count\n";
-        let found = sprintf_format_string_at_position(src, 0, 10);
-        assert_eq!(found.as_deref(), Some("%d items"));
-    }
-
-    #[test]
-    fn sprintf_format_string_at_position_detects_quoted_literal() {
-        let src = "format \"%d\" 42\n";
-        let found = sprintf_format_string_at_position(src, 0, 9);
-        assert_eq!(found.as_deref(), Some("%d"));
-    }
-
-    #[test]
-    fn sprintf_format_string_at_position_skips_non_format_commands() {
-        let src = "puts \"%d\"\n";
-        let found = sprintf_format_string_at_position(src, 0, 7);
-        assert!(found.is_none(), "{found:?}");
-    }
-
-    #[test]
     fn hover_fires_for_sprintf_specifier() {
         let src = "format {%d items} $count\n";
         let mut a = tcl_compiler::analyser::Analyser::new();
@@ -5203,26 +4880,6 @@ mod tests {
     fn binary_format_hover_no_specifiers_returns_friendly_message() {
         let text = binary_format_hover_text(&binary_ctx("ZZZ"));
         assert!(text.contains("No specifiers found"), "{text}");
-    }
-
-    #[test]
-    fn binary_format_context_at_position_detects_braced_literal() {
-        let src = "binary format {a4 i} val\n";
-        let ctx = binary_format_context_at_position(src, 0, 17).expect("found ctx");
-        assert_eq!(ctx.text, "a4 i");
-        assert_eq!(ctx.subcmd, "format");
-        assert_eq!(ctx.args, vec!["val"]);
-    }
-
-    #[test]
-    fn binary_format_context_extracts_scan_var_names() {
-        // Quoted format string with two trailing var names — the
-        // hover should pick up both as the scan target labels.
-        let src = "binary scan $buf \"cI\" byte word\n";
-        let ctx = binary_format_context_at_position(src, 0, 19).expect("found ctx");
-        assert_eq!(ctx.text, "cI");
-        assert_eq!(ctx.subcmd, "scan");
-        assert_eq!(ctx.args, vec!["byte", "word"]);
     }
 
     #[test]
@@ -5384,23 +5041,15 @@ mod tests {
 
     #[test]
     fn regsub_hover_renders_backref_table() {
-        let text = regsub_hover_text("prefix \\1 suffix");
+        let text = regsub_hover_text_from_refs(&scan_regsub_backrefs("prefix \\1 suffix"));
         assert!(text.contains("**Substitution spec**"), "{text}");
         assert!(text.contains("| `\\1` | First capture group |"), "{text}");
     }
 
     #[test]
     fn regsub_hover_handles_no_backrefs() {
-        let text = regsub_hover_text("plain text");
+        let text = regsub_hover_text_from_refs(&scan_regsub_backrefs("plain text"));
         assert!(text.contains("No backreferences found"), "{text}");
-    }
-
-    #[test]
-    fn regsub_subspec_at_position_finds_subspec_literal() {
-        let src = "regsub foo bar {\\1-baz} out\n";
-        // Cursor inside the subspec literal.
-        let found = regsub_subspec_at_position(src, 0, 18);
-        assert_eq!(found.as_deref(), Some("\\1-baz"));
     }
 
     #[test]

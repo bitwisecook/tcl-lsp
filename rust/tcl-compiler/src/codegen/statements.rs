@@ -114,7 +114,7 @@ impl CodegenCtx<'_> {
         if !stmt.is_executable_invocation() {
             return;
         }
-        // An empty `for` clause is three `nop`s inside the `for` command, not
+        // An empty `for` clause is blanked `nop`s inside the `for` command, not
         // a command of its own: Tcl gives it no startCommand. As the init
         // clause it still opens the `for`'s startCommand, which then starts
         // one command rather than two.
@@ -363,7 +363,7 @@ impl CodegenCtx<'_> {
                 if !guaranteed_numeric {
                     self.emit(Op::TRY_CVT_TO_NUMERIC, vec![]);
                 }
-                self.stamp_substitution_error_info(expr_start, fallback_value.trim(), None);
+                self.stamp_substitution_error_info(expr_start, fallback_value.trim(), None, None);
                 self.place_label(&inner_end);
                 self.store_var(name);
                 self.emit(Op::POP, vec![]);
@@ -446,7 +446,11 @@ impl CodegenCtx<'_> {
             // established specialised hook.  Carry source tokens only as an
             // optional fact for its `info` / `array` local-name decision.
             let nested = self.nested_command_tokens(value_word);
-            self.emit_inline_cmd_subst_with_tokens(value, nested.as_ref());
+            self.emit_inline_cmd_subst_with_tokens(
+                value,
+                nested.as_ref(),
+                value_word.and_then(WordExpr::command_substitution_site),
+            );
         } else {
             self.emit_value_interpolated_from_word(value, value_word);
         }
@@ -479,14 +483,12 @@ impl CodegenCtx<'_> {
         // name (`invalid command name "<global-frame-script>"`).
         if let Some(marker) = tokens.and_then(|t| t.synthetic) {
             if marker == crate::ir::SyntheticMarker::EmptyClause {
-                // tclsh's bytecode keeps three `nop`s where a `for` clause is
-                // empty; match it so the instruction stream stays byte-true.
-                // They are compiler control, never a replayable command.
+                // tclsh's bytecode keeps the blanked `push ""; pop` where a
+                // `for` clause is empty; match it so the instruction stream
+                // stays byte-true. They are compiler control, never a
+                // replayable command.
                 self.set_control_source_span(self.current_span);
-                self.literals.intern("");
-                self.emit(Op::NOP, vec![]);
-                self.emit(Op::NOP, vec![]);
-                self.emit(Op::NOP, vec![]);
+                self.emit_blanked_push_pop();
             }
             return;
         }
@@ -815,7 +817,18 @@ impl CodegenCtx<'_> {
         // above (`push_word_value`). Substituting a finished value strips a
         // brace layer that was never source: `set v "{}"` stored the empty
         // string where both oracles store the two-byte `{}`.
+        let push = self.instructions.len();
         self.push_word_value(value);
+        // The word's own line, so a substitution in it names its own copy
+        // rather than the first like it in the statement.
+        if let Some(line) = word
+            .and_then(WordExpr::source_span)
+            .map(|span| self.source_line(span))
+            && let Some(instruction) = self.instructions.get_mut(push)
+            && instruction.substitution_line != 0
+        {
+            instruction.substitution_line = line;
+        }
     }
 
     /// Whether a `set x VALUE` value should inline-compile its command
@@ -891,7 +904,7 @@ impl CodegenCtx<'_> {
         let start = self.instructions.len();
         let emitted = self.try_emit_whole_cmd_subst_with_tokens_unstamped(value, tokens);
         if emitted {
-            self.stamp_substitution_error_info(start, value.trim(), tokens);
+            self.stamp_substitution_error_info(start, value.trim(), tokens, None);
         }
         emitted
     }
@@ -919,15 +932,8 @@ impl CodegenCtx<'_> {
             return false;
         };
         let args = &parts[1..];
-        let source_aware = tokens.is_some_and(|tokens| {
-            tokens.words_align_with_argv_text()
-                && tokens.argv_texts.len() == parts.len()
-                && tokens
-                    .argv_texts
-                    .iter()
-                    .zip(&parts)
-                    .all(|(word, (text, _))| word == text)
-        });
+        let source_aware =
+            tokens.is_some_and(|tokens| tokens.spells(parts.iter().map(|(word, _)| word.as_str())));
         let source_aware_introspection = source_aware
             && match self.inline_cmd_subst_hook_candidate(&head.0, args) {
                 Some(tcl_registry::hooks::InlineCodegenHookId::InfoExists) => args.len() == 2,
@@ -937,7 +943,7 @@ impl CodegenCtx<'_> {
                 _ => false,
             };
         if source_aware && source_aware_introspection {
-            self.emit_inline_cmd_subst_with_tokens(value, tokens);
+            self.emit_inline_cmd_subst_with_tokens(value, tokens, None);
             return true;
         }
         if self.try_emit_compiled_index_command(&head.0, args) {

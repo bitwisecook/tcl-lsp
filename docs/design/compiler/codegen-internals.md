@@ -17,6 +17,17 @@ front end produces a `CompilationUnit`; bytecode consumers use the emitter in
 5. `tcl-bytecode::layout::resolve_layout` resolves symbolic labels and jump
    offsets. The resulting `FunctionAsm` retains instructions, literals, local
    variables, source spans, and error regions.
+   Instruction sizes follow the target release's `OperandEncoding`
+   (`OperandEncoding::for_release`, from
+   `TclVersion::emits_wide_instructions_only`). Tcl 9.1 emits only the
+   four-byte operand forms, so a `Wide` layout sizes `push1`, `jump1`,
+   `incrScalar1Imm` and the other one-byte forms as 9.1's `push`, `jump` and
+   `incrScalarImm`. It shortens no jump, and the push/pop fold blanks six
+   `nop`s rather than three. The encoding is stamped on the `FunctionAsm`.
+   The disassembler (`format.rs`) and the explorer's asm view read it for
+   each instruction's name, size and 9.1's named flag operands (`silent=no`,
+   `millis`, `singleIdx`). The opcodes themselves are unchanged, and the VM
+   executes by instruction index.
 6. `rust/tcl-compiler/src/codegen/peephole.rs` applies bytecode-local rewrites
    after emission. Formatting and disassembly are provided by
    `rust/tcl-bytecode/src/format.rs`.

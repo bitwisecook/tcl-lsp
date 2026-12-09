@@ -2668,9 +2668,11 @@ fn list_built_self_reference_spans(
 }
 
 /// Resolve registry-declared callback argument positions and extract their
-/// typed static prefix target.  This is intentionally independent of a
-/// particular method name so cursor navigation and call hierarchy can use the
-/// exact same source classification as references/rename/code-lens.
+/// typed static prefix target, plus the method a self-method prefix builder
+/// (`callback m`, `mymethod m`) names itself.  This is intentionally
+/// independent of a particular method name so cursor navigation and call
+/// hierarchy can use the exact same source classification as
+/// references/rename/code-lens.
 fn callback_targets_from_command(
     ctx: MyMethodScan<'_>,
     cmd: &tcl_compiler::segmenter::SegmentedCommand,
@@ -2687,6 +2689,28 @@ fn callback_targets_from_command(
         .resolved;
     let args: Vec<&str> = cmd.texts.iter().skip(1).map(String::as_str).collect();
     let mut out = Vec::new();
+    // `callback m` / `mymethod m` build a prefix that can only invoke `m` on
+    // the current object, so the builder names the method wherever its value
+    // goes — a callback slot, a variable, a `return` (#2589). Unlike
+    // `[list [self] m]`, its words are never inert data. The registry decides
+    // whether the builder exists in this dialect.
+    if positions_are_literal_through(cmd, 2)
+        && ctx
+            .registry
+            .resolve_invocation(
+                resolved,
+                &args,
+                Some(crate::document_context_for_profile(ctx.dialect).authoring_query()),
+            )
+            .is_some_and(|invocation| {
+                invocation
+                    .semantics
+                    .traits
+                    .contains(tcl_registry::Traits::BUILDS_SELF_METHOD_PREFIX)
+            })
+    {
+        out.extend(self_method_prefix_target(cmd));
+    }
     let mut callback_indices = ctx
         .registry
         .arg_indices_for_role(resolved, &args, ArgRole::Body);
