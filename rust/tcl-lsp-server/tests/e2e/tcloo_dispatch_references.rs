@@ -528,3 +528,30 @@ fn consumer_class_side_manufacturer_override_constructs_nothing_2596() {
         XF_SELF_NEW_CONSUMER_SRC
     );
 }
+
+const INDIRECT_HEAD_SRC: &str = "oo::class create Actual { method greet {} { return a } }\noo::class create Kid { method greet {} { return k } }\nputs [[Kid new] greet]\nrename Kid Saved\ninterp alias {} Kid {} Actual\nputs [[Kid new] greet]\nputs [[Saved new] greet]\n";
+
+/// A constructor head follows the `rename` / `interp alias` in effect at the
+/// call: tclsh 8.6.18, 9.0.5 and 9.1.0 print `k a k`, and still do after
+/// `Kid::greet` is renamed with the edits asserted here.
+#[test]
+fn constructor_substitution_heads_follow_rename_and_alias_2596() {
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("tcl");
+    lsp.open_ready(&uri, INDIRECT_HEAD_SRC);
+    assert_eq!(
+        sites(&lsp.references(&uri, 1, 30, false)),
+        at(&uri, &[(2, 16), (6, 18)])
+    );
+    assert_eq!(
+        sites(&lsp.references(&uri, 0, 33, false)),
+        at(&uri, &[(5, 16)])
+    );
+    assert_eq!(sites(&lsp.definition(&uri, 5, 17)), at(&uri, &[(0, 33)]));
+    assert_eq!(sites(&lsp.definition(&uri, 6, 19)), at(&uri, &[(1, 30)]));
+    let renamed = "oo::class create Actual { method greet {} { return a } }\noo::class create Kid { method hello {} { return k } }\nputs [[Kid new] hello]\nrename Kid Saved\ninterp alias {} Kid {} Actual\nputs [[Kid new] greet]\nputs [[Saved new] hello]\n";
+    for (line, character) in [(1, 30), (6, 19)] {
+        let edits = rename_edits(&lsp.rename(&uri, line, character, "hello"));
+        assert_eq!(apply_edits(INDIRECT_HEAD_SRC, &edits, &uri), renamed);
+    }
+}

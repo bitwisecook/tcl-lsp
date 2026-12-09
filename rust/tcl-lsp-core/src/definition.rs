@@ -1664,7 +1664,10 @@ pub type WorkspaceCommands<'a> = &'a dyn Fn(&str, &str) -> Option<WorkspaceComma
 ///
 /// `C` resolves as Tcl looks up a written command at `offset`: the current
 /// namespace, its `namespace path`, then the global namespace, with an
-/// explicit import of the class honoured.  `workspace` says what the other
+/// explicit import of the class honoured and the `rename` / `interp alias`
+/// in effect there followed ([`command_indirection`]), so after `rename Kid
+/// Saved; interp alias {} Kid {} Actual` the head `Kid` makes an `::Actual`
+/// and `Saved` a `::Kid`.  `workspace` says what the other
 /// files define.  Without it only the candidate Tcl tries first is settled —
 /// a later one is reached only when no file defines the earlier ones, which
 /// one document cannot know — so `[Kid new]` inside `namespace eval other`
@@ -1706,18 +1709,24 @@ pub(crate) fn constructed_class_among(
             || analysis.all_procs.contains_key(candidate)
             || aliases.contains_key(candidate)
     };
+    let rebound = |candidate: &str| command_indirection(analysis, candidate, offset);
     let word = words.first()?;
     let mut candidates =
         tcl_syntax::naming::command_resolution_candidates(&ns, path, &command).into_iter();
     let found = match workspace {
         None => candidates
             .next()
-            .filter(|candidate| is_local_command(candidate))?,
+            .filter(|candidate| is_local_command(candidate) || rebound(candidate).is_some())?,
         Some(other_files) => candidates.find(|candidate| {
-            is_local_command(candidate) || other_files(candidate, word).is_some()
+            is_local_command(candidate)
+                || rebound(candidate).is_some()
+                || other_files(candidate, word).is_some()
         })?,
     };
-    let class_q = aliases.get(&found).cloned().unwrap_or(found);
+    let class_q = match rebound(&found) {
+        Some(hop) => hop.target,
+        None => aliases.get(&found).cloned().unwrap_or(found),
+    };
     let is_class = is_local_class(&class_q)
         || workspace.is_some_and(|other_files| {
             other_files(&class_q, word) == Some(WorkspaceCommand::Class)
