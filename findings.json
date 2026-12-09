@@ -1480,5 +1480,11 @@
     "status": "open",
     "title": "Tcl 8.4/8.5 regex \\x escape takes every following hex digit; the shared Rust regex stops at two",
     "evidence": "Found by group 11 (#2344 NUL probe, notes/2344/group11/out2). Pinned tclsh 8.4.20 and 8.5.19 read a regex `\\x` escape with all following hex digits: `regexp {^\\x041$} A` and `regexp {^a\\x00b$} \"a\\u000b\"` are 1, and `regexp {a\\x00b} \"a\\u0000b\"` is 0. 8.6.18 and 9.0.5 take at most two digits (0 1 0 0 for the four-row probe). The standalone runtime and TclVM from rust f427bca567 give the 8.6 answer on every release (0 1 0 0 on 8.4/8.5), so the shared tcl-regex escape parser lacks the 8.4/8.5 rule. Script: /tmp re-hex.tcl reproduced in notes/2344/group11/README.md. Unrelated to the stored-NUL change: base and fix give identical output. Owner: regex/tcl-regex."
+  },
+  {
+    "key": "C183",
+    "status": "reproduced",
+    "title": "W140 never fires for an interp eval inside a command substitution",
+    "evidence": "Found during #2289 (group 12, notes/2289/group12/witness w17, w18). Two scripts: `puts [interp eval ghost {set x VALUE}]` with no creation anywhere, and `proc New {} { interp create vectorCoreChild }` followed by `puts [interp eval vectorCoreChild {set x VALUE}]`. Pinned tclsh 8.4.20, 8.5.19, 8.6.18, 9.0.5 and 9.1.0 raise `could not find interpreter` on both. `tcl diag --json --dialect tcl8.6` draws no W140 on either, both with the #2289 fix (rust 14ab98ca7d + patch) and at 79857da256, while the same evals outside the brackets draw W140. The eval inside `[...]` never reaches handle_interp_eval_command's existence check. Pre-existing and not changed by #2289."
   }
 ]
