@@ -2653,11 +2653,12 @@ fn ends_in_a_literal_command_tail(word: &crate::ir::WordExpr) -> bool {
     let crate::ir::WordExpr::Template { parts, .. } = word else {
         return false;
     };
-    matches!(
-        parts.last(),
-        Some(crate::ir::WordPart::Text { text, .. })
-            if text.rsplit_once("::").is_some_and(|(_, tail)| !tail.is_empty() && !tail.contains('\\'))
-    )
+    let Some(crate::ir::WordPart::Text { text, .. }) = parts.last() else {
+        return false;
+    };
+    let text = text.as_bytes();
+    let tail = tcl_syntax::naming::written_command_tail(text);
+    tcl_syntax::naming::is_qualified(text) && !tail.is_empty() && !tail.contains(&b'\\')
 }
 
 fn apply_embedded_command_transition(
