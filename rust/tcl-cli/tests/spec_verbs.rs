@@ -647,6 +647,72 @@ fn spec_export_json_reports_the_expansion_and_its_notices() {
     assert!(value["notices"].is_array(), "{stdout}");
 }
 
+/// One unresolvable `-native ID` per hook family, lines 4 to 14 — a short id
+/// or one that names nothing shipped — and two shipped ids at `bind`'s own
+/// scope, which load silently.
+const NATIVE_IDS: &str = "speclib natives 2.2 {
+command probe::bad {
+    arity 0..; arg_role_resolver_roles Body
+    arg_role_resolver -native probe::bad::arg_role_resolver
+    command_prefix_resolver -native no::such::id
+    script_timing_resolver -native bind
+    const_fold -native probe::bad::const_fold
+    const_fold_versioned -native string::is
+    taint_sink_gate -native probe::bad::taint_sink_gate
+    context_gate -native return::context_gate
+    literal_argument_validator -native probe::bad::literal_argument_validator
+    clause_shape_check -native probe::bad::clause_shape_check
+    constraints -native probe::bad::constraints
+    option -x -takes value -arity-hook -native probe::bad::x::arity
+}
+command bind {
+    arity 1..; arg_role_resolver_roles Body
+    script_timing_resolver -native bind::script_timing_resolver
+    arg_role_resolver -native bind::arg_role_resolver
+}
+}
+";
+
+/// Every hook family's `-native ID` is checked as `const_fold`'s always was
+/// (#2130): before, only the two `const_fold` lines said anything and the
+/// rest silently installed a placeholder.
+#[test]
+fn spec_export_json_reports_an_unresolved_native_id_in_every_hook_family() {
+    let tree = Tree::new("export-native-ids");
+    let pack = tree.path().join("natives.tclspec");
+    std::fs::write(&pack, NATIVE_IDS).expect("write pack");
+
+    let (stdout, stderr, code) = run(&["spec", "export", &pack.to_string_lossy(), "--json"]);
+    assert_eq!(code, 0, "stderr: {stderr}");
+    let value: serde_json::Value = serde_json::from_str(&stdout).expect("JSON");
+    let notices = value["notices"].as_array().expect("notices");
+    let mut lines: Vec<u64> = notices
+        .iter()
+        .map(|notice| notice["line"].as_u64().expect("a line"))
+        .collect();
+    lines.sort_unstable();
+    assert_eq!(lines, (4..=14).collect::<Vec<u64>>(), "{stdout}");
+    let reason = |line: u64| {
+        notices
+            .iter()
+            .find(|notice| notice["line"].as_u64() == Some(line))
+            .and_then(|notice| notice["reason"].as_str())
+            .unwrap_or_default()
+    };
+    assert!(
+        reason(4).contains("names nothing this build ships"),
+        "{stdout}"
+    );
+    assert!(
+        reason(6).contains("spell it `probe::bad::script_timing_resolver`"),
+        "{stdout}"
+    );
+    assert!(
+        reason(14).contains("spell it `probe::bad::-x::options.arity_hook`"),
+        "{stdout}"
+    );
+}
+
 #[test]
 fn spec_export_reports_a_pack_whose_evaluation_failed() {
     let tree = Tree::new("export-denied");

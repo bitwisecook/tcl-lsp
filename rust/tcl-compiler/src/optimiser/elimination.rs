@@ -70,7 +70,7 @@ use crate::ir::Statement;
 use crate::sccp::{SccpResult, cfg_order};
 use crate::side_effects::classify_side_effects;
 
-use super::helpers::spans::full_rewrite_span;
+use super::helpers::spans::{full_rewrite_span, line_delete_span};
 use super::{Optimisation, PassContext};
 
 /// True when `text` (a Tcl word body) contains a command substitution
@@ -1208,11 +1208,14 @@ fn emit_dead_stores_and_unused(
 }
 
 /// Whether a store to `var` is observed in a way the SSA records no use for:
-/// the empty name's by-name reads (`[set {}]`, #2260), and a scalar a later
+/// the empty name's by-name reads (`[set {}]`, #2260), a scalar a later
 /// element store of the same base observes, since that store raises while
-/// the name is a scalar (`set y 0; set y(c) 3`, #2350, #2351).
+/// the name is a scalar (`set y 0; set y(c) 3`, #2350, #2351), and a
+/// root-frame name read through its other spelling (`set g 5; puts $::g`,
+/// #2305).
 pub(crate) fn store_observed_outside_ssa(fu: &FunctionUnit, var: &str) -> bool {
     crate::naming::normalise_var_name(var).is_empty()
+        || fu.ssa.has_root_frame_peer(var)
         || (!var.contains('(')
             && fu
                 .def_use
@@ -1271,7 +1274,8 @@ impl StoreObservers {
 /// Whether the store `chain` defines is one the name-level SSA cannot call
 /// dead: a synthetic may-def (base refresh / element fan) is no write the user
 /// made; a scope alias is visible in other scopes (policy sets hold *base*
-/// names, so an element symbol `a(k)` checks its base too); a call to a
+/// names, so an element symbol `a(k)` checks its base too), as a root-frame
+/// name is through its other spelling (#2305); a call to a
 /// command the module cannot see may read the name the store leaves, as it may
 /// read a `::`-qualified one; and a write trace such code added before the
 /// store fires on it.
@@ -1291,7 +1295,8 @@ pub(super) fn store_is_seen_elsewhere(
         &chain.definition.block,
         chain.definition.statement_index,
         var,
-    ) || observers.scope_aliases.contains(var)
+    ) || fu.ssa.has_root_frame_peer(var)
+        || observers.scope_aliases.contains(var)
         || observers.scope_aliases.contains(var_base)
         || fu.cfg.alias_observed_vars.contains(var)
         || fu.cfg.alias_observed_vars.contains(var_base)
@@ -1445,7 +1450,7 @@ fn emit_dse_entries(
         ctx.report(Optimisation::new(
             e.code,
             e.msg,
-            full_rewrite_span(ctx.source, e.span),
+            line_delete_span(ctx.source, full_rewrite_span(ctx.source, e.span)),
             "",
         ));
         removed.insert(e.key);

@@ -344,6 +344,10 @@ pub struct Function {
     /// procedure body. Like C Tcl's `CompileEnv.procPtr == NULL`, the role is
     /// structural, so a procedure named `::top` keeps its procedure role.
     pub top_level: bool,
+    /// Whether this body runs in the global frame with `::` current, where a
+    /// bare `x` and `::x` name one variable: a top-level script in the root
+    /// namespace, not a procedure body analysed as one (#2305).
+    pub(crate) root_frame: bool,
     /// Id of the entry block.
     pub entry: BlockId,
     /// All blocks in the function, keyed by block id.
@@ -466,6 +470,7 @@ impl Function {
         let mut f = Self {
             name: name.into(),
             top_level: false,
+            root_frame: false,
             entry: BlockId(0),
             blocks: HashMap::new(),
             loop_nodes: HashMap::new(),

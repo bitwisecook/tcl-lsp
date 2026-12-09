@@ -1,4 +1,4 @@
-ByteCode ::top, 12 instructions, 22 bytes, 7 literals, 0 variables
+ByteCode ::top, 13 instructions, 31 bytes, 7 literals, 0 variables
   Literals:
     0: "array"
     1: "set"
@@ -14,9 +14,10 @@ ByteCode ::top, 12 instructions, 22 bytes, 7 literals, 0 variables
     (6) push1 3	# "x 1"
     (8) invokeStk1 4	# array
     (10) pop
-    (11) push1 4	# "::tcl::array::for"
-    (13) push1 5	# "k v"
-    (15) push1 2	# "a"
-    (17) push1 6	# " lappend out $v "
-    (19) invokeStk1 4
-    (21) done
+    (11) startCommand +19 1	# next cmd at pc 30, 1 cmds start here
+    (20) push1 4	# "::tcl::array::for"
+    (22) push1 5	# "k v"
+    (24) push1 2	# "a"
+    (26) push1 6	# " lappend out $v "
+    (28) invokeStk1 4
+    (30) done

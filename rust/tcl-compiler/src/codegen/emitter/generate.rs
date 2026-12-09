@@ -975,8 +975,9 @@ fn emit_function_tail(ctx: &mut CodegenCtx, cfg: &CfgFunction, state: &mut Gener
     // Flush any remaining proc defs.
     ctx.flush_proc_defs(&mut state.pending_proc_defs);
 
-    // Empty proc body: push "" as the implicit return value.
-    if ctx.is_proc && ctx.instructions.is_empty() {
+    // An empty script or body yields "" (`TclCompileScript` pushes it when no
+    // command compiled to anything).
+    if ctx.instructions.is_empty() {
         ctx.push_lit("");
     }
 

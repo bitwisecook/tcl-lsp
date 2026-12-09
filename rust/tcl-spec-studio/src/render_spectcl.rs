@@ -44,7 +44,7 @@
 //!    its documented spelling, and why the value did not survive — see
 //!    [`GAPS`]. A field whose value *names engine code* is emitted in the
 //!    documented `-native ID` form, which is not a loss: the loader installs
-//!    its family's abstention either way, and the draft records both the same.
+//!    the shipped function the id names, and the draft records both the same.
 //!
 //! ## What round-trips
 //!
@@ -73,6 +73,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 
 use serde_json::Value;
+
+use tcl_registry::pack_hooks::{self, HookFamily};
 
 use crate::draft::{self, Draft, OPTION_DEPRECATION_FIX_HOOK_KEY, SOURCE_DIALECT_KEY};
 
@@ -1719,12 +1721,14 @@ impl Ctx<'_> {
         value.is_some() && value != self.defaults.get(key)
     }
 
-    fn native(&self, field: &str) -> Vec<String> {
-        vec![
-            field.to_owned(),
-            "-native".to_owned(),
-            format!("{}::{field}", self.scope),
-        ]
+    /// `FIELD -native ID` for one of this scope's hook fields, the id spelled
+    /// by the registry's one grammar.
+    fn native(&self, family: HookFamily) -> String {
+        format!(
+            "{} -native {}",
+            family.field(),
+            pack_hooks::native_id(&self.scope, family)
+        )
     }
 }
 
@@ -2016,13 +2020,15 @@ fn vocabulary_todo(out: &mut Out, ctx: &Ctx<'_>, draft: &Draft, key: &str, since
 
 /// Emit a hook field in the documented `-native ID` form.
 ///
-/// Not a loss: the loader installs the family's abstention for a `-native`
-/// hook exactly as it does for a Tcl body, and seeding records the reloaded
-/// field the same way it recorded the shipped one — "set, expression not
-/// recovered".
-fn native_hook(out: &mut Out, ctx: &Ctx<'_>, draft: &Draft, key: &str) {
-    if unrecovered(draft, key) {
-        out.line(&ctx.native(key).join(" "));
+/// Not a loss: the id is the one the shipped spec's hook is indexed under
+/// ([`pack_hooks::shipped_native`]), so the loader installs that very
+/// function — or, for an id two shipped specs carry with different functions,
+/// the family's abstention, without a notice — and seeding records the
+/// reloaded field the same way it recorded the shipped one — "set, expression
+/// not recovered".
+fn native_hook(out: &mut Out, ctx: &Ctx<'_>, draft: &Draft, family: HookFamily) {
+    if unrecovered(draft, family.field()) {
+        out.line(&ctx.native(family));
     }
 }
 
@@ -2046,7 +2052,10 @@ fn catalogue_hook(out: &mut Out, ctx: &Ctx<'_>, draft: &Draft, key: &str) {
 /// this function reads back rather than a reconstruction from `CommandSpec`.
 fn semantics_block(out: &mut Out, ctx: &Ctx<'_>, draft: &Draft) {
     if unrecovered(draft, "semantics") {
-        out.line(&ctx.native("semantics").join(" "));
+        out.line(&format!(
+            "semantics -native {}",
+            pack_hooks::native_field_id(&ctx.scope, "semantics")
+        ));
         return;
     }
     if !ctx.set(draft, "semantics") {
@@ -2409,10 +2418,9 @@ fn option_row(out: &mut Out, ctx: &mut Ctx<'_>, option: &Value) {
             "Hook" => {
                 row.push("-arity-hook".to_owned());
                 row.push("-native".to_owned());
-                row.push(format!(
-                    "{}::{}::arity",
-                    ctx.scope,
-                    name.trim_start_matches('-')
+                row.push(pack_hooks::native_id(
+                    &format!("{}::{name}", ctx.scope),
+                    HookFamily::OptionArity,
                 ));
             }
             _ => {}
@@ -2735,20 +2743,20 @@ fn command_body(out: &mut Out, ctx: &mut Ctx<'_>, draft: &Draft) {
     // The clause grammar, then the hooks.
     clause_grammar_block(out, ctx, draft);
     out.gap();
-    native_hook(out, ctx, draft, "arg_role_resolver");
+    native_hook(out, ctx, draft, HookFamily::ArgRoleResolver);
     if ctx.resolver_capabilities {
         set_word(out, ctx, draft, "arg_role_resolver_roles");
     } else {
         vocabulary_todo(out, ctx, draft, "arg_role_resolver_roles", "2.1");
     }
-    native_hook(out, ctx, draft, "command_prefix_resolver");
-    native_hook(out, ctx, draft, "script_timing_resolver");
-    native_hook(out, ctx, draft, "clause_shape_check");
-    native_hook(out, ctx, draft, "const_fold");
-    native_hook(out, ctx, draft, "const_fold_versioned");
+    native_hook(out, ctx, draft, HookFamily::CommandPrefixResolver);
+    native_hook(out, ctx, draft, HookFamily::ScriptTimingResolver);
+    native_hook(out, ctx, draft, HookFamily::ClauseShapeCheck);
+    native_hook(out, ctx, draft, HookFamily::ConstFold);
+    native_hook(out, ctx, draft, HookFamily::ConstFoldVersioned);
     semantics_block(out, ctx, draft);
-    native_hook(out, ctx, draft, "literal_argument_validator");
-    native_hook(out, ctx, draft, "context_gate");
+    native_hook(out, ctx, draft, HookFamily::LiteralArgumentValidator);
+    native_hook(out, ctx, draft, HookFamily::ContextGate);
     catalogue_hook(out, ctx, draft, "lowering_hook");
     catalogue_hook(out, ctx, draft, "codegen_hook");
     hook_window_rows(out, ctx, draft, "codegen_hook");
@@ -2785,7 +2793,7 @@ fn command_body(out: &mut Out, ctx: &mut Ctx<'_>, draft: &Draft) {
     enum_word(out, ctx, draft, "taint_transform_when");
     set_word(out, ctx, draft, "taint_double_encode_colour");
     set_word(out, ctx, draft, "taint_sink_safe_colour");
-    native_hook(out, ctx, draft, "taint_sink_gate");
+    native_hook(out, ctx, draft, HookFamily::TaintSinkGate);
     text_list(out, ctx, draft, "credential_options");
     text_list(out, ctx, draft, "sensitive_headers");
     if ctx.set(draft, "setter_constraints") {
@@ -3829,18 +3837,18 @@ fn subcommand_block(out: &mut Out, parent: &mut Ctx<'_>, sub: &Draft, keyword: &
     }
 
     clause_grammar_block(out_body, ctx, sub);
-    native_hook(out_body, ctx, sub, "arg_role_resolver");
+    native_hook(out_body, ctx, sub, HookFamily::ArgRoleResolver);
     if ctx.resolver_capabilities {
         set_word(out_body, ctx, sub, "arg_role_resolver_roles");
     } else {
         vocabulary_todo(out_body, ctx, sub, "arg_role_resolver_roles", "2.1");
     }
-    native_hook(out_body, ctx, sub, "command_prefix_resolver");
-    native_hook(out_body, ctx, sub, "script_timing_resolver");
-    native_hook(out_body, ctx, sub, "const_fold");
-    native_hook(out_body, ctx, sub, "const_fold_versioned");
+    native_hook(out_body, ctx, sub, HookFamily::CommandPrefixResolver);
+    native_hook(out_body, ctx, sub, HookFamily::ScriptTimingResolver);
+    native_hook(out_body, ctx, sub, HookFamily::ConstFold);
+    native_hook(out_body, ctx, sub, HookFamily::ConstFoldVersioned);
     semantics_block(out_body, ctx, sub);
-    native_hook(out_body, ctx, sub, "literal_argument_validator");
+    native_hook(out_body, ctx, sub, HookFamily::LiteralArgumentValidator);
     catalogue_hook(out_body, ctx, sub, "lowering_hook");
     catalogue_hook(out_body, ctx, sub, "codegen_hook");
     hook_window_rows(out_body, ctx, sub, "codegen_hook");

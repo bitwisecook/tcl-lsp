@@ -706,6 +706,40 @@ pub(crate) struct EvaluatedCommandSubstitutionSurfaces<'a> {
     pub conditional: bool,
 }
 
+/// The variable-name word of an assignment statement, when Tcl substitutes it
+/// (a braced name is literal text).
+fn substituted_target_word(stmt: &Statement) -> Option<&str> {
+    match stmt {
+        Statement::AssignConst {
+            name,
+            name_braced: false,
+            ..
+        }
+        | Statement::AssignExpr {
+            name,
+            name_braced: false,
+            ..
+        }
+        | Statement::AssignValue {
+            name,
+            name_braced: false,
+            ..
+        }
+        | Statement::Incr {
+            name,
+            name_braced: false,
+            ..
+        } => Some(name),
+        _ => None,
+    }
+}
+
+/// Whether an assignment's target word runs a command substitution before
+/// the store (`set a([incr i]) v`).
+pub(crate) fn target_word_runs_commands(stmt: &Statement) -> bool {
+    substituted_target_word(stmt).is_some_and(|name| name.contains('['))
+}
+
 fn push_command_substitution_text<'a>(text: &'a str, out: &mut Vec<&'a str>) {
     if text.contains('[') {
         out.push(text);
@@ -826,6 +860,11 @@ pub(crate) fn evaluated_command_substitution_surfaces<'a>(
     let mut texts = Vec::new();
     let mut opaque = false;
     let mut conditional = false;
+    // Tcl substitutes the target word before the value word, so a
+    // `set a([incr i]) 5` runs its `incr` ahead of the store (#2339).
+    if let Some(name) = substituted_target_word(stmt) {
+        push_command_substitution_text(name, &mut texts);
+    }
     match stmt {
         Statement::AssignExpr { expr, .. } | Statement::ExprEval { expr, .. } => {
             collect_expr_command_surface_refs(

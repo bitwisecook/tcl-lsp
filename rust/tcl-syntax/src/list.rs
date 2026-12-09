@@ -589,12 +589,19 @@ pub fn describe_bad_value(s: &str) -> String {
     if max_list_length(s) > 1 && split_list(s).is_ok() {
         "a list".to_string()
     } else {
-        let mut end = s.len().min(50);
-        while !s.is_char_boundary(end) {
-            end -= 1;
-        }
-        format!("\"{}\"", &s[..end])
+        quoted_head(s)
     }
+}
+
+/// `s` quoted and cut to its first 50 bytes at a character boundary, as C
+/// quotes a bad value (`%.50s`, `Tcl_AppendLimitedToObj(..., 50, "")`).
+#[must_use]
+pub fn quoted_head(s: &str) -> String {
+    let mut end = s.len().min(50);
+    while !s.is_char_boundary(end) {
+        end -= 1;
+    }
+    format!("\"{}\"", &s[..end])
 }
 
 // Join — `Tcl_Merge` / `Tcl_ScanElement` + `Tcl_ConvertElement`.
