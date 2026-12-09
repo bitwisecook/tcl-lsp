@@ -87,8 +87,7 @@ namespace eval ::tmm::expr_ops {
     # equivalent to, so `not` needs no entry of its own.  `~` and unary `-`
     # and `+` are not measured against a custom comparison, so their tokens
     # pass through as before (asked in evidence/bigip/questions/
-    # expr-other-prefix-operators-before-word-comparison.md on the
-    # bigip-21-question-answers branch).
+    # expr-other-prefix-operators-before-word-comparison.md).
     variable _tight_prefix_symbols {!}
 
     # The symbol `token` stands for when it is a measured tight prefix
