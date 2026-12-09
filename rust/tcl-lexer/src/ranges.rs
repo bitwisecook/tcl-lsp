@@ -116,6 +116,23 @@ pub fn scan_array_index(
     syntax: ArrayIndexSyntax,
     braced_var: BracedVarStyle,
 ) -> ArrayIndexScan {
+    scan_array_index_observed(source, open_parenthesis, syntax, braced_var, |_, _| {})
+}
+
+/// Scan an array index while observing complete command substitutions.
+///
+/// The callback receives half-open source byte offsets including both brackets.
+/// Observations are provisional: callers must discard them if the final scan
+/// is unterminated or reports an invalid source byte. Substitutions nested in
+/// an observed command belong to that command's own script walk.
+#[must_use]
+pub fn scan_array_index_observed(
+    source: &[u8],
+    open_parenthesis: usize,
+    syntax: ArrayIndexSyntax,
+    braced_var: BracedVarStyle,
+    mut observe: impl FnMut(usize, usize),
+) -> ArrayIndexScan {
     if source.get(open_parenthesis) != Some(&b'(') {
         return ArrayIndexScan {
             end: ArrayIndexEnd::Unterminated,
@@ -145,6 +162,7 @@ pub fn scan_array_index(
                         invalid: first_invalid,
                     };
                 };
+                observe(position, end);
                 position = end;
             }
             b'$' => {
@@ -911,6 +929,52 @@ fn variable_name_end(bytes: &[u8], dollar: usize, stack: &mut Vec<Nesting>) -> O
 mod tests {
     use super::*;
     use crate::{Lexer, SourceMap, Span, TokenType};
+
+    #[test]
+    fn array_index_observes_complete_command_spans() {
+        for (source, expected) in [
+            ("$a([string le])", vec!["[string le]"]),
+            ("$a($b([clock s]))", vec!["[clock s]"]),
+            ("$a([list {]}]x[set k])", vec!["[list {]}]", "[set k]"]),
+            (r"$a(\[clock s])", vec![]),
+        ] {
+            let mut spans = Vec::new();
+            let result = scan_array_index_observed(
+                source.as_bytes(),
+                2,
+                ArrayIndexSyntax::Tcl9,
+                BracedVarStyle::Tcl9Nesting,
+                |start, end| spans.push(&source[start..end]),
+            );
+            assert_eq!(result.end, ArrayIndexEnd::Closed(source.len()));
+            assert_eq!(result.invalid, None);
+            assert_eq!(spans, expected, "{source}");
+        }
+    }
+
+    #[test]
+    fn array_index_observations_require_successful_outer_scan() {
+        for (source, expected) in [
+            ("$a([set k]", vec![(3, 10)]),
+            ("$a([set k]{)", vec![(3, 10)]),
+            ("$a([set k", vec![]),
+        ] {
+            let mut spans = Vec::new();
+            let result = scan_array_index_observed(
+                source.as_bytes(),
+                2,
+                ArrayIndexSyntax::Tcl9,
+                BracedVarStyle::Tcl9Nesting,
+                |start, end| spans.push((start, end)),
+            );
+            assert!(
+                result.invalid.is_some() || result.end == ArrayIndexEnd::Unterminated,
+                "{source}"
+            );
+            // Even earlier complete observations are provisional on failure.
+            assert_eq!(spans, expected, "{source}");
+        }
+    }
 
     #[test]
     fn array_index_source_mask_follows_the_release() {

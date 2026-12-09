@@ -1846,6 +1846,7 @@ impl Analyser {
                 namespace,
                 scope_name: method_qn,
                 params: mb.params.clone(),
+                completion_owner: None,
                 // The shell walk above already seeded these with their real
                 // declaration spans; the graft keeps the shell's span, so
                 // the deferred body pass only needs the names.

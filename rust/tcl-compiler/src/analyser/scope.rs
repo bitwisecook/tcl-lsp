@@ -899,15 +899,20 @@ impl Analyser {
                 .arg_indices_for_role(cmd_name, &post, tcl_registry::ArgRole::Expr)
                 .into_iter()
                 .collect();
-            // Top-level command-substitution tokens.
+            // Top-level command-substitution tokens, and — for capture only —
+            // those written in an array index.
+            let mut capture_revoked = false;
             for tok in &cmd.all_tokens {
-                if tok.kind == tcl_lexer::TokenType::Cmd {
-                    let event_sites = event_region_end.map(|region_end| EventSubstitutionCapture {
+                let event_sites = event_region_end
+                    .filter(|_| matches!(tok.kind, TokenType::Cmd | TokenType::Var))
+                    .map(|region_end| EventSubstitutionCapture {
                         region_end,
                         remaining_depth: crate::depth_guard::MAX_BRACKET_TEXT_DEPTH.0,
                         owners: control_body_owners.cloned(),
                         sites: &mut self.result.event_substitution_commands,
+                        revoked: &mut capture_revoked,
                     });
+                if tok.kind == TokenType::Cmd {
                     collect_cmd_subst_reads(
                         &self.source,
                         *tok,
@@ -916,6 +921,15 @@ impl Analyser {
                         &mut extra,
                         event_sites,
                         &mut runtime_eval,
+                    );
+                } else if let Some(capture) = event_sites {
+                    capture_array_index_substitutions(
+                        &self.source,
+                        *tok,
+                        registry,
+                        lexer_config,
+                        capture,
+                        runtime_eval,
                     );
                 }
             }
@@ -939,6 +953,8 @@ impl Analyser {
             collect_name_role_reads(cmd, registry, &mut extra);
             if runtime_eval == Some(true) {
                 self.result.irules_runtime_eval_seen = true;
+                self.clear_event_substitution_commands();
+            } else if capture_revoked {
                 self.clear_event_substitution_commands();
             }
             for site in extra {
@@ -2302,6 +2318,9 @@ struct EventSubstitutionCapture<'a> {
     remaining_depth: u32,
     owners: Option<Arc<[Span]>>,
     sites: &'a mut Vec<super::types::EventSubstitutionCommand>,
+    /// Set when only the capture walk found evidence that withdraws it — an
+    /// iRules runtime eval written in an array index.
+    revoked: &'a mut bool,
 }
 
 impl EventSubstitutionCapture<'_> {
@@ -2311,6 +2330,7 @@ impl EventSubstitutionCapture<'_> {
             remaining_depth: self.remaining_depth,
             owners: self.owners.clone(),
             sites: self.sites,
+            revoked: self.revoked,
         }
     }
 
@@ -2324,7 +2344,88 @@ impl EventSubstitutionCapture<'_> {
             remaining_depth,
             owners: Some(extend_control_body_owners(self.owners.as_deref(), owner)),
             sites: self.sites,
+            revoked: self.revoked,
         })
+    }
+}
+
+/// The complete command substitutions written in a `$name(index)` token, as
+/// `Cmd` tokens whose `end` is the closing bracket (the #527 convention).
+///
+/// The structural scan is the lexer's own; a scan that is unterminated,
+/// rejects an index byte, or ends anywhere but the token's end yields none.
+fn array_index_substitutions(
+    source: &str,
+    var: Token,
+    config: tcl_lexer::LexerConfig,
+) -> Vec<Token> {
+    let bytes = source.as_bytes();
+    let dollar = var.span.start() as usize;
+    if var.content_offset != 1
+        || bytes.get(dollar) != Some(&b'$')
+        || config.var_syntax.index_parens_nest()
+    {
+        return Vec::new();
+    }
+    let open = tcl_core_types::naming::scan_var_name_end_with(
+        bytes,
+        dollar + 1,
+        config.var_syntax.name_allows_high_bytes(),
+    );
+    if bytes.get(open) != Some(&b'(') {
+        return Vec::new();
+    }
+    let mut substitutions = Vec::new();
+    let scan = tcl_lexer::scan_array_index_observed(
+        bytes,
+        open,
+        config.array_index,
+        config.braced_var,
+        |start, end| {
+            if let (Ok(start), Ok(close)) = (u32::try_from(start), u32::try_from(end - 1)) {
+                substitutions.push(Token::with_content_offset(
+                    TokenType::Cmd,
+                    Span::new(start, close),
+                    1,
+                ));
+            }
+        },
+    );
+    if scan.invalid.is_some()
+        || scan.end != tcl_lexer::ArrayIndexEnd::Closed(var.span.end() as usize)
+    {
+        return Vec::new();
+    }
+    substitutions
+}
+
+/// Capture the substitutions written in an array index. The capture walk is
+/// the only one that looks there, so the variable reads it finds are
+/// discarded (an analysis that captures records the same facts as one that
+/// does not) and an iRules runtime eval it finds withdraws the capture
+/// instead of changing the analysis.
+fn capture_array_index_substitutions(
+    source: &str,
+    var: Token,
+    registry: &tcl_registry::CommandRegistry,
+    lexer_config: tcl_lexer::LexerConfig,
+    mut capture: EventSubstitutionCapture<'_>,
+    runtime_eval: Option<bool>,
+) {
+    let mut index_eval = runtime_eval.map(|_| false);
+    for substitution in array_index_substitutions(source, var, lexer_config) {
+        collect_cmd_subst_reads(
+            source,
+            substitution,
+            registry,
+            lexer_config,
+            &mut Vec::new(),
+            Some(capture.reborrow()),
+            &mut index_eval,
+        );
+    }
+    if index_eval == Some(true) {
+        *capture.revoked = true;
     }
 }
 
@@ -2513,9 +2614,21 @@ fn collect_script_command_reads(
     }
     let head_span = cmd.argv.first().map(|t| t.span);
     for tok in &cmd.all_tokens {
-        if tok.kind == tcl_lexer::TokenType::Var && Some(tok.span) != head_span {
-            if let Some(name) = var_name_from_span(source, tok.span) {
+        if tok.kind == tcl_lexer::TokenType::Var {
+            if Some(tok.span) != head_span
+                && let Some(name) = var_name_from_span(source, tok.span)
+            {
                 out.push(VarReadSite::substituted(name, tok.span));
+            }
+            if let Some(capture) = event_sites.as_mut() {
+                capture_array_index_substitutions(
+                    source,
+                    *tok,
+                    registry,
+                    lexer_config,
+                    capture.reborrow(),
+                    *runtime_eval,
+                );
             }
         } else if tok.kind == tcl_lexer::TokenType::Cmd {
             collect_cmd_subst_reads(

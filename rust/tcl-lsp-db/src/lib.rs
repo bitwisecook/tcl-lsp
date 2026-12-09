@@ -98,11 +98,11 @@
 //! Two caps, sized by what the key counts:
 //!
 //! * **512** on the per-*item* queries (`item_body_analysis`,
-//!   `function_lattice`, `lower_proc_body`, `taint_cascade`,
-//!   `proc_summary_cascade`, `function_checks`, `proc_taint_solve`,
-//!   `function_optimisations`, `compilation_unit`).  Their keys are interned
-//!   per procedure body, so the live set is roughly *procedures per file ×
-//!   open files*; 512 covers a realistic working set (say twenty open
+//!   `completion_item_body_analysis`, `function_lattice`, `lower_proc_body`,
+//!   `taint_cascade`, `proc_summary_cascade`, `function_checks`,
+//!   `proc_taint_solve`, `function_optimisations`, `compilation_unit`).  Their
+//!   keys are interned per procedure body, so the live set is roughly
+//!   *procedures per file × open files*; 512 covers a realistic working set (say twenty open
 //!   documents of twenty-five procedures) without holding a browsed-and-closed
 //!   file's bodies for the session.
 //! * **64** on the per-*file* queries (`file_analysis_incremental`,
@@ -125,12 +125,13 @@
 //! # The interned garbage collector is load-bearing
 //!
 //! `lru = N` above bounds *memo payloads*.  It does **not** bound the
-//! **interned tables**, and six of this crate's interned structs key on
+//! **interned tables**, and seven of this crate's interned structs key on
 //! content that changes on every keystroke inside a procedure body:
 //!
 //! | Interned struct | The per-revision field |
 //! |---|---|
 //! | [`ItemBodyKey`] | `body_text` — the procedure/method body source |
+//! | [`CompletionBodyKey`] | `body` — the [`ItemBodyKey`] it wraps |
 //! | [`FnLatticeKey`] | `body` — the whole post-inline procedure IR |
 //! | [`ProcBodyKey`] | `body_text` |
 //! | [`OptDepsKey`] | `body_source` + `proc_body_source` |
@@ -1990,6 +1991,40 @@ pub struct ItemBodyKey<'db> {
 // LRU-capped: per-item key, see the crate docs' "Deep-memo eviction".
 #[salsa::tracked(lru = 512, returns(clone))]
 pub fn item_body_analysis<'db>(db: &'db dyn TclDb, key: ItemBodyKey<'db>) -> Arc<BodyFragment> {
+    isolated_body_fragment(db, key, false)
+}
+
+/// A procedure body whose isolated analysis also captures substitution
+/// geometry for completion (an original, global, single-segment Tcl `proc`
+/// body). Its own key and memo leave [`ItemBodyKey`] — and every other body's
+/// interned footprint — exactly as it was.
+///
+/// **Per-revision key — reclaimed by salsa's interned garbage collector.** It
+/// wraps the body's [`ItemBodyKey`], so it is re-minted whenever that is, and
+/// is bounded the same way: interned at `Durability::LOW` from inside
+/// [`file_analysis_incremental`]. Pinned by `tests/interned_gc.rs`.
+#[salsa::interned]
+pub struct CompletionBodyKey<'db> {
+    #[returns(copy)]
+    pub body: ItemBodyKey<'db>,
+}
+
+/// [`item_body_analysis`] with body-relative substitution rows, which the
+/// graft roots at the definer head and shifts to the body's position.
+// LRU-capped: per-item key, see the crate docs' "Deep-memo eviction".
+#[salsa::tracked(lru = 512, returns(clone))]
+pub fn completion_item_body_analysis<'db>(
+    db: &'db dyn TclDb,
+    key: CompletionBodyKey<'db>,
+) -> Arc<BodyFragment> {
+    isolated_body_fragment(db, key.body(db), true)
+}
+
+fn isolated_body_fragment(
+    db: &dyn TclDb,
+    key: ItemBodyKey<'_>,
+    capture_substitutions: bool,
+) -> Arc<BodyFragment> {
     let _hooks = DiagnosticHookUse::observe(db);
     // The isolated analysis works at offset 0 and ignores `body_tok` / scope
     // path (the aggregator supplies the real position when grafting), so a
@@ -2001,6 +2036,9 @@ pub fn item_body_analysis<'db>(db: &'db dyn TclDb, key: ItemBodyKey<'db>) -> Arc
     let body = DeferredBody {
         body_text: Arc::clone(key.body_text(db)),
         body_tok: tcl_lexer::Token::new(tcl_lexer::TokenType::Str, tcl_lexer::Span::new(0, 0)),
+        // Only presence is read by the isolated pass; the graft supplies the
+        // real head.
+        completion_owner: capture_substitutions.then_some(tcl_lexer::Span::empty(0)),
         scope_path: Vec::new(),
         is_method: key.is_method(db),
         oo_global_resolution: key.oo_global_resolution(db),
@@ -4010,7 +4048,12 @@ pub fn file_analysis_incremental(
         // Owned for the same reason as the lattice memo: `graft_proc_body`
         // rebases the offset-0 fragment to the body's real span and then moves
         // its fields into the shell, so the fragment cannot be shared.
-        (*item_body_analysis(db, key)).clone()
+        let fragment = if body.completion_owner.is_some() {
+            completion_item_body_analysis(db, CompletionBodyKey::new(db, key))
+        } else {
+            item_body_analysis(db, key)
+        };
+        (*fragment).clone()
     };
     let mut result = analyser.analyse_per_item_with(&text, &dialect, &mut body_fn);
     let sites = std::mem::take(&mut result.event_substitution_commands);
@@ -5152,6 +5195,65 @@ mod tests {
             let warm = std::mem::take(&mut *log.lock().unwrap());
             assert!(warm.is_empty(), "{warm:?}");
         }
+    }
+
+    #[test]
+    fn proc_substitution_rows_share_the_deferred_body_memo() {
+        use salsa::Setter as _;
+
+        let log = Arc::new(Mutex::new(Vec::new()));
+        let sink = Arc::clone(&log);
+        let mut db = TclDatabase::with_event_logger(move |event| sink.lock().unwrap().push(event));
+        let config = cfg(&db);
+        let generation = db.registry("tcl").generation();
+        let source = "proc example {} {\n    if {1} {set c [string le]}\n}\n";
+        let file = SourceFile::new(&db, source.to_owned(), "tcl".to_owned(), None);
+
+        log.lock().unwrap().clear();
+        let analysis = file_analysis_incremental(&db, file, config);
+        let first = file_event_substitutions(&db, file, config, generation);
+        let [site] = first.as_ref() else {
+            panic!("expected one deferred-body substitution, got {first:?}");
+        };
+        assert_eq!(&source[site.head.as_range()], "string");
+        assert_eq!(&source[site.first_argument.unwrap().as_range()], "le");
+        let cold = std::mem::take(&mut *log.lock().unwrap());
+        for query_name in ["file_analysis_incremental", "completion_item_body_analysis"] {
+            assert_eq!(
+                cold.iter()
+                    .filter(|query| query.contains(query_name))
+                    .count(),
+                1,
+                "{cold:?}"
+            );
+        }
+
+        let warm_analysis = file_analysis_incremental(&db, file, config);
+        let warm_sites = file_event_substitutions(&db, file, config, generation);
+        assert!(Arc::ptr_eq(&analysis, &warm_analysis));
+        assert!(Arc::ptr_eq(&first, &warm_sites));
+        assert!(log.lock().unwrap().is_empty());
+
+        let prefix = "# shifted\n";
+        let shifted = format!("{prefix}{source}");
+        file.set_text(&mut db).to(shifted.clone());
+        log.lock().unwrap().clear();
+        let new_sites = file_event_substitutions(&db, file, config, generation);
+        let [new_site] = new_sites.as_ref() else {
+            panic!("expected the same substitution after shifting, got {new_sites:?}");
+        };
+        assert_eq!(&shifted[new_site.head.as_range()], "string");
+        assert_eq!(
+            new_site.head.start() as usize,
+            site.head.start() as usize + prefix.len()
+        );
+        let after_shift = std::mem::take(&mut *log.lock().unwrap());
+        assert!(
+            after_shift
+                .iter()
+                .all(|query| !query.contains("body_analysis")),
+            "{after_shift:?}"
+        );
     }
 
     /// End-to-end through the query graph: `lib.tcl` has no
