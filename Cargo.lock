@@ -4762,6 +4762,7 @@ name = "tcl-bigip-rest"
 version = "0.1.0"
 dependencies = [
  "base64 0.23.1",
+ "hex",
  "httpdate",
  "redb",
  "ring",

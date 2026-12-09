@@ -862,6 +862,9 @@ pub enum ProfileCommand {
         /// The input file contains newest-first lines.
         #[arg(long, requires = "file")]
         newest_first: bool,
+        /// Captured deployed-handler bytecode record from the same capture.
+        #[arg(long, requires = "file")]
+        bytecode: Option<PathBuf>,
         #[command(flatten)]
         connection: ProfileConnection,
     },

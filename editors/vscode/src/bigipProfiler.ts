@@ -50,6 +50,27 @@ async function profileArgs(action: Action): Promise<string[] | undefined> {
     if (!order) {
       return undefined;
     }
+    const mode = await vscode.window.showQuickPick(
+      ["Replay trace", "Replay with deployed bytecode"],
+      {
+        placeHolder: "Open capture",
+      },
+    );
+    if (!mode) {
+      return undefined;
+    }
+    const bytecode =
+      mode === "Replay with deployed bytecode"
+        ? (
+            await vscode.window.showOpenDialog({
+              canSelectMany: false,
+              openLabel: "Use matching bytecode",
+            })
+          )?.[0]
+        : undefined;
+    if (mode === "Replay with deployed bytecode" && bytecode?.scheme !== "file") {
+      return undefined;
+    }
     return [
       "profile",
       "replay",
@@ -62,6 +83,7 @@ async function profileArgs(action: Action): Promise<string[] | undefined> {
       "--event",
       event,
       ...(order === "Newest first" ? ["--newest-first"] : []),
+      ...(bytecode ? ["--bytecode", bytecode.fsPath] : []),
     ];
   }
   if (!vscode.workspace.isTrusted) {
@@ -96,6 +118,11 @@ async function profileArgs(action: Action): Promise<string[] | undefined> {
 interface SourceTiming {
   source_matches?: boolean;
   timing: { events: { event: string; executions: string | null; avg_cycles: string | null }[] };
+}
+
+interface CapturedHandler {
+  handler_source: string;
+  lines: { line: number; instructions: string }[];
 }
 
 async function eventDecorations(
@@ -147,6 +174,13 @@ export function openBigipProfiler(): void {
   const decoration = vscode.window.createTextEditorDecorationType({
     after: { color: new vscode.ThemeColor("editorCodeLens.foreground"), margin: "0 0 0 12px" },
   });
+  let captured: { uri: vscode.Uri; handler: CapturedHandler } | undefined;
+  const sourceScheme = `bigip-profiler-${randomBytes(12).toString("hex")}`;
+  const provider = vscode.workspace.registerTextDocumentContentProvider(sourceScheme, {
+    provideTextDocumentContent(uri) {
+      return captured?.uri.toString() === uri.toString() ? captured.handler.handler_source : "";
+    },
+  });
   const clearSource = () => sourceEditor?.setDecorations(decoration, []);
   const edits = vscode.workspace.onDidChangeTextDocument(({ document }) => {
     if (document === sourceEditor?.document) {
@@ -178,11 +212,43 @@ export function openBigipProfiler(): void {
   panel.onDidDispose(() => {
     request++;
     child?.kill();
+    provider.dispose();
     edits.dispose();
     decoration.dispose();
   });
   panel.webview.onDidReceiveMessage(async (message: { action?: string }) => {
     const action = message?.action;
+    if (action === "source" && captured) {
+      const { uri, handler } = captured;
+      try {
+        const document = await vscode.workspace.openTextDocument(uri);
+        const editor = await vscode.window.showTextDocument(document, {
+          viewColumn: sourceEditor?.viewColumn ?? vscode.ViewColumn.One,
+          preview: true,
+        });
+        if (
+          captured?.uri === uri &&
+          document.lineCount === handler.handler_source.split("\n").length
+        ) {
+          editor.setDecorations(
+            decoration,
+            handler.lines.flatMap(({ line, instructions }) =>
+              Number.isInteger(line) && line > 0 && line <= document.lineCount
+                ? [
+                    {
+                      range: document.lineAt(line - 1).range,
+                      renderOptions: { after: { contentText: `  ${instructions} instructions` } },
+                    },
+                  ]
+                : [],
+            ),
+          );
+        }
+      } catch {
+        void panel.webview.postMessage({ status: "Unable to open the captured handler." });
+      }
+      return;
+    }
     if (action === "stop") {
       stop("Stopped");
       return;
@@ -209,6 +275,7 @@ export function openBigipProfiler(): void {
     if (canVerifySource) {
       args.push("--source", document.uri.fsPath);
     }
+    captured = undefined;
     let annotation = 0;
     void panel.webview.postMessage({ reset: true, status: "Reading…" });
     const running = spawn("f5-query", args, { windowsHide: true });
@@ -237,6 +304,17 @@ export function openBigipProfiler(): void {
         const value = JSON.parse(line);
         if (value?.schema_version !== 1 || value.kind !== action || !value.data) {
           throw new Error("Unexpected profiler output.");
+        }
+        if (action === "replay" && typeof value.data.attribution?.handler_source === "string") {
+          const { handler_source, ...attribution } = value.data.attribution;
+          captured = {
+            uri: vscode.Uri.from({
+              scheme: sourceScheme,
+              path: `/${current}/Captured handler.tcl`,
+            }),
+            handler: { handler_source, lines: attribution.lines },
+          };
+          value.data.attribution = { ...attribution, source_available: true };
         }
         void panel.webview.postMessage({ observation: value, status: "Observation received" });
         if (canVerifySource && document.version === sourceVersion) {

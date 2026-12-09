@@ -1995,6 +1995,13 @@ marks frames for which the capture contains no matched exit. Individual
 opcode occurrences identify their capture line and enclosing frame.
 [Trace reconstruction](design/f5/bigip-irule-profiler-v1.md#metrics-and-attribution)
 
+### iRule branch attribution
+
+Reconstruction of the branch targets taken by a captured handler. The
+profiler matches its opcode records against the matching deployed
+bytecode and reports branch shares for uniquely resolved event paths.
+[Profiler attribution](design/f5/bigip-irule-profiler-v1.md#attribute-a-saved-trace-to-handler-bytecode)
+
 ### BIG-IP connection legs
 
 The client-side and server-side tuples of a BIG-IP connection. Each leg

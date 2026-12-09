@@ -18,7 +18,10 @@
 
 //! Read-only profiling observations and transformations.
 
+mod attribution;
 mod replay;
+
+pub use attribution::{Attribution, BytecodeError, attribute};
 
 pub use replay::{
     Frame, Occurrence, OpcodeOccurrence, RecordOrder, Replay, ReplayScope, StackCount, replay,

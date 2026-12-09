@@ -190,3 +190,36 @@ fn replay_counts_completed_scoped_frames_in_either_delivery_order() {
     assert_eq!(result.opcode_stacks.len(), 0);
     assert_eq!(result.instructions.len(), 3);
 }
+
+#[test]
+fn matched_bytecode_recovers_both_branch_arms_and_the_fused_loop_jump() {
+    use tcl_bigip_rest::profile::attribute;
+
+    let scope = ReplayScope {
+        virtual_path: "/Common/__tcl_lsp_probe_fu21_s1_vs_b",
+        rule: "/Common/__tcl_lsp_probe_fu21_s1_branch",
+        event: "HTTP_REQUEST",
+    };
+    let capture = include_str!("branch-trace.txt");
+    let bytecode = include_str!(
+        "../../../../scripts/dev/bigip-probes/results/bigip-21-follow-up/SRC-1-costs-20261209T080316Z.branch-rule.jsonl"
+    );
+    let trace = replay(capture, &scope, RecordOrder::OldestFirst);
+    assert_eq!(trace.incomplete_events, 0);
+    let attribution = serde_json::to_value(attribute(&trace, bytecode).unwrap()).unwrap();
+    assert_eq!(attribution["exact"], 2);
+    assert_eq!(attribution["ambiguous"], 0);
+    let branches = attribution["branches"].as_array().unwrap();
+    assert_eq!(branches[0]["pc"], 22);
+    assert_eq!(branches[0]["taken"], "1");
+    assert_eq!(branches[0]["fallthrough"], "1");
+    assert_eq!(branches[1]["pc"], 67);
+    assert_eq!(branches[1]["taken"], "6");
+    assert_eq!(branches[1]["fallthrough"], "2");
+    assert_eq!(attribution["lines"][0]["line"], 1);
+    let truncated: String = capture.lines().take(12).collect::<Vec<_>>().join("\n");
+    let trace = replay(&truncated, &scope, RecordOrder::OldestFirst);
+    let attribution = serde_json::to_value(attribute(&trace, bytecode).unwrap()).unwrap();
+    assert_eq!(attribution["exact"], 0);
+    assert_eq!(attribution["incomplete"], 1);
+}

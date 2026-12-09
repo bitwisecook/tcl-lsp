@@ -74,6 +74,8 @@ pub struct StackCount {
 #[derive(Debug, Serialize)]
 pub struct Replay {
     pub frames: Vec<Occurrence>,
+    #[serde(skip)]
+    pub(crate) complete_events: Vec<usize>,
     pub instructions: Vec<OpcodeOccurrence>,
     pub command_stacks: Vec<StackCount>,
     pub opcode_stacks: Vec<StackCount>,
@@ -168,6 +170,7 @@ impl<'a> Record<'a> {
 pub fn replay(log: &str, scope: &ReplayScope<'_>, order: RecordOrder) -> Replay {
     let mut output = Replay {
         frames: Vec::new(),
+        complete_events: Vec::new(),
         instructions: Vec::new(),
         command_stacks: Vec::new(),
         opcode_stacks: Vec::new(),
@@ -289,9 +292,9 @@ impl Event {
         }
         let has_rule = self.open.iter().any(|&index| {
             let frame = &self.frames[index];
-            frame.frame == Frame::Rule && frame.subject == rule
+            matches!(frame.frame, Frame::Rule | Frame::RuleVm) && frame.subject == rule
         });
-        if matches!(record.kind, Kind::Entry(Frame::Rule))
+        if matches!(record.kind, Kind::Entry(Frame::Rule | Frame::RuleVm))
             && (self.foreign_depth != 0 || record.subject != rule)
         {
             self.invalid |= has_rule;
@@ -300,7 +303,7 @@ impl Event {
             return;
         }
         if self.foreign_depth != 0 && !matches!(record.kind, Kind::Exit(Frame::Event)) {
-            if matches!(record.kind, Kind::Exit(Frame::Rule)) {
+            if matches!(record.kind, Kind::Exit(Frame::Rule | Frame::RuleVm)) {
                 self.foreign_depth -= 1;
             }
             *unattributed += 1;
@@ -373,6 +376,7 @@ fn finish(
     if !closed || event.invalid || !event.open.is_empty() || event.foreign_depth != 0 {
         result.incomplete_events += 1;
     } else {
+        result.complete_events.push(result.frames.len());
         for (stack, count) in event.commands {
             *commands.entry(stack).or_default() += count;
         }

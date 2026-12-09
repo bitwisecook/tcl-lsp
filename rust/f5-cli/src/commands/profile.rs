@@ -31,7 +31,7 @@ use serde_json::json;
 use tcl_bigip_rest::{
     api::Api,
     appliance::Appliance,
-    profile::{RecordOrder, ReplayScope, TimingSample, replay},
+    profile::{RecordOrder, ReplayScope, TimingSample, attribute, replay},
     transport::Client,
 };
 
@@ -65,6 +65,7 @@ pub(crate) fn run(command: &ProfileCommand) -> anyhow::Result<u8> {
             file,
             since,
             newest_first,
+            bytecode,
             connection,
         } => {
             let (log, order) = if let Some(path) = file {
@@ -89,7 +90,14 @@ pub(crate) fn run(command: &ProfileCommand) -> anyhow::Result<u8> {
                 rule,
                 event,
             };
-            let mut data = serde_json::to_value(replay(&log, &scope, order))?;
+            let replay = replay(&log, &scope, order);
+            let mut data = serde_json::to_value(&replay)?;
+            if let Some(bytecode) = bytecode {
+                data["attribution"] = serde_json::to_value(
+                    attribute(&replay, &read_profile_file(bytecode)?)
+                        .context("attributing the trace to deployed handler bytecode")?,
+                )?;
+            }
             data["scope"] = serde_json::to_value(scope)?;
             data["input_order"] = json!(match order {
                 RecordOrder::OldestFirst => "oldest_first",

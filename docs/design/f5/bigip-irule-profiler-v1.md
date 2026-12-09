@@ -21,7 +21,7 @@ order, counters and saved configuration alone. [REST API role evidence](bigip-21
 | Export | Save or reopen a versioned v1 JSON session. Export a filtered sequence as Mermaid or complete, count-weighted stacks as folded text. Label the weight unit in the export UI and file name. |
 
 Live streaming, packet-timed ladders, Stevens charts, verified source-line costs,
-exact branch percentages, request latency percentiles and wait attribution
+request latency percentiles and wait attribution
 require additional telemetry. Those views remain design concepts. Source
 deployment and attachment mutation belong to a separate workflow. The role
 probe verified list replacement and restoration, and concurrent-write
@@ -51,15 +51,34 @@ a client–BIG-IP–backend connection diagram, VM command and opcode flame grap
 When a saved source file exactly matches the deployed revision, VS Code
 can annotate unique event symbols with execution count and average cycles.
 The overlay clears on local edits or when the source or revision no longer
-matches. Managed capture creation, resets, packet latency, per-line costs,
-and dynamic branch attribution remain gated by the evidence described
-below.
+matches. Managed capture creation, resets, packet latency and per-line
+costs remain gated by the evidence described below.
 [REST observations](../../../rust/tcl-bigip-rest/src/profile.rs) ·
 [Profiler panel](../../../editors/vscode/src/bigipProfiler.ts)
 
 ![Opcode counts and a nested event sequence in the BIG-IP Profiler](images/bigip-profiler-replay.png)
 
 ![Directional counters for a client and its backend connection](images/bigip-profiler-connections.png)
+
+### Attribute a saved trace to handler bytecode
+
+In **Open trace**, choose **Replay with deployed bytecode** and select the
+bytecode record captured for the same deployed handler. The replay displays
+handler-relative instruction counts, conditional branch PCs, target PCs
+and exact-path coverage. Branch shares use the evaluations in the
+reconstructed paths. Ambiguous, unmatched and incomplete events are
+counted separately. Select **Open captured handler** to see inline instruction
+counts in a read-only Tcl document. The CLI accepts the same record as `--bytecode FILE`
+alongside `--file`.
+
+This importer uses the 21.1.0.1 build 0.0.26 opcode table. It records a
+digest of the embedded handler body and expects the operator to pair
+it with the matching capture. Automatic acquisition and verification
+against an open source document still require a REST provenance path.
+The trace provides execution counts and order. Event timing and
+instrumented regions provide duration. [Source attribution lab evidence](bigip-21-source-costs.md)
+
+![Handler-line counts and branch shares in the BIG-IP Profiler](images/bigip-profiler-attribution.png)
 
 ## Editor workflow
 

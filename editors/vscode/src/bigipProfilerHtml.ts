@@ -52,7 +52,25 @@ interface TimingObservation {
   }[];
 }
 
+interface Attribution {
+  source_available?: boolean;
+  exact: number;
+  ambiguous: number;
+  unmatched: number;
+  incomplete: number;
+  lines: { line: number; instructions: string }[];
+  branches: {
+    pc: number;
+    line: number | null;
+    target_pc: number;
+    fallthrough_pc: number;
+    taken: string;
+    fallthrough: string;
+  }[];
+}
+
 interface ReplayObservation {
+  attribution?: Attribution;
   command_stacks: CountStack[];
   opcode_stacks: CountStack[];
   frames: TraceFrame[];
@@ -261,7 +279,53 @@ function runProfiler(): void {
     paragraph(
       `${data.incomplete_events} incomplete events · ${data.malformed_lines.length} malformed records · ${data.unattributed_records} unattributed records · ${data.capture_notices.length} capture notices`,
     );
+    if (data.attribution) {
+      renderAttribution(data.attribution);
+    }
     renderSequence(data);
+  }
+
+  function renderAttribution(data: Attribution): void {
+    const title = document.createElement("h2");
+    title.textContent = "Captured handler attribution";
+    content.append(title);
+    if (data.source_available) {
+      const open = document.createElement("button");
+      open.textContent = "Open captured handler";
+      open.addEventListener("click", () => vscode.postMessage({ action: "source" }));
+      content.append(open);
+    }
+    paragraph(
+      `${data.exact} exact · ${data.ambiguous} ambiguous · ${data.unmatched} unmatched · ${data.incomplete} incomplete events`,
+    );
+    if (data.branches.length) {
+      content.append(
+        table(
+          ["Handler line", "Branch PC", "Taken target", "Fall-through", "Taken share"],
+          data.branches.map((branch) => {
+            const taken = BigInt(branch.taken);
+            const total = taken + BigInt(branch.fallthrough);
+            const share =
+              total > 0n ? (Number((taken * 1000n) / total) / 10).toFixed(1) + "%" : "—";
+            return [
+              show(branch.line),
+              show(branch.pc),
+              `PC ${branch.target_pc} · ${branch.taken}`,
+              `PC ${branch.fallthrough_pc} · ${branch.fallthrough}`,
+              share,
+            ];
+          }),
+        ),
+      );
+    }
+    if (data.lines.length) {
+      content.append(
+        table(
+          ["Handler line", "Mapped instruction executions"],
+          data.lines.map((row) => [show(row.line), row.instructions]),
+        ),
+      );
+    }
   }
 
   function renderSequence(data: ReplayObservation): void {

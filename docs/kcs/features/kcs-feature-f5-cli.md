@@ -86,6 +86,11 @@ on PATH. Select an event occurrence in **Open trace** to step through
 nested frame entries, exits and recorded opcodes in replay order. **Read connections** shows each BIG-IP leg with its directional
 packet and byte counters. [Profiler usage](../../design/f5/bigip-irule-profiler-v1.md#use-the-read-only-profiler)
 
+To see handler-line counts and branch shares, choose **Replay with
+deployed bytecode** in the editor or pass `--bytecode` with `profile replay
+--file`. Pair a saved capture with its matching deployed-handler bytecode
+record. [Offline instruction attribution](../../design/f5/bigip-irule-profiler-v1.md#attribute-a-saved-trace-to-handler-bytecode)
+
 ### Analyse
 
 | Verb | Purpose |
