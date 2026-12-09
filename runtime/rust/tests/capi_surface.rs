@@ -29,10 +29,10 @@ use tcl_runtime::capi::{
     tcl_test_double_free_count, tcl_test_finalize, tcl_test_reset_counters,
     TclHost_AppendResultString, TclHost_SetResultString, Tcl_CreateObjCommand,
     Tcl_GetDoubleFromObj, Tcl_GetIndexFromObjStruct, Tcl_GetIntFromObj, Tcl_GetLongFromObj,
-    Tcl_GetString, Tcl_GetWideIntFromObj, Tcl_ListObjAppendElement, Tcl_ListObjGetElements,
-    Tcl_ListObjLength, Tcl_NewIntObj, Tcl_NewListObj, Tcl_NewLongObj, Tcl_NewStringObj,
-    Tcl_NumUtfChars, Tcl_PkgProvideEx, Tcl_ResetResult, Tcl_SetObjErrorCode, Tcl_SetObjResult,
-    Tcl_UtfNcmp, Tcl_WrongNumArgs,
+    Tcl_GetString, Tcl_GetStringFromObj, Tcl_GetWideIntFromObj, Tcl_ListObjAppendElement,
+    Tcl_ListObjGetElements, Tcl_ListObjLength, Tcl_NewIntObj, Tcl_NewListObj, Tcl_NewLongObj,
+    Tcl_NewStringObj, Tcl_NumUtfChars, Tcl_PkgProvideEx, Tcl_ResetResult, Tcl_SetObjErrorCode,
+    Tcl_SetObjResult, Tcl_UtfNcmp, Tcl_WrongNumArgs,
 };
 use tcl_runtime::interp::{Code, Interp};
 use tcl_runtime::obj::{self, TclObj};
@@ -664,5 +664,94 @@ fn an_error_code_object_is_released_once_it_is_stated() {
         }
     }
     assert_eq!(tcl_test_finalize(), 0, "the fresh code was freed");
+    assert_eq!(tcl_test_double_free_count(), 0);
+}
+
+/// `rep value` — what C reads of `value`'s string representation: its bytes
+/// in hex, its length and `strlen` of it.
+unsafe extern "C" fn rep(
+    _: *mut c_void,
+    interp: *mut Interp,
+    _: c_int,
+    objv: *const *mut TclObj,
+) -> c_int {
+    let mut length = 0;
+    // SAFETY: the interpreter and the word are live for the call.
+    let bytes = unsafe { Tcl_GetStringFromObj(*objv.add(1), &mut length) };
+    // SAFETY: C Tcl's contract: `length` bytes and a terminator.
+    let (stored, terminated) = unsafe {
+        (
+            std::slice::from_raw_parts(bytes.cast::<u8>(), length as usize),
+            CStr::from_ptr(bytes).to_bytes().len(),
+        )
+    };
+    let hex: String = stored.iter().map(|byte| format!("{byte:02x}")).collect();
+    let answer = std::ffi::CString::new(format!("{hex} {length} {terminated}")).expect("ascii");
+    // SAFETY: as above; the answer is terminated.
+    unsafe { TclHost_SetResultString(interp, answer.as_ptr()) };
+    TCL_OK
+}
+
+/// `cnew hex` — a value made by `Tcl_NewStringObj` from exactly those bytes.
+unsafe extern "C" fn cnew(
+    _: *mut c_void,
+    interp: *mut Interp,
+    _: c_int,
+    objv: *const *mut TclObj,
+) -> c_int {
+    // SAFETY: the word is live for the call.
+    let hex = text(unsafe { *objv.add(1) });
+    let bytes: Vec<u8> = (0..hex.len())
+        .step_by(2)
+        .map(|at| u8::from_str_radix(&hex[at..at + 2], 16).expect("hex"))
+        .collect();
+    // SAFETY: the bytes are live for the call; the interpreter is live.
+    unsafe {
+        Tcl_SetObjResult(
+            interp,
+            Tcl_NewStringObj(bytes.as_ptr().cast::<c_char>(), bytes.len() as isize),
+        );
+    }
+    TCL_OK
+}
+
+/// C Tcl stores a NUL inside a value as `C0 80`, so C code reading the string
+/// representation sees all of it, whichever command made the value (#2344).
+/// `Tcl_NewStringObj` keeps exactly the bytes it is given, and either spelling
+/// reads as a NUL.
+#[test]
+fn c_reads_a_nul_inside_a_value_as_c_tcl_stores_it() {
+    tcl_test_reset_counters();
+    {
+        let mut interp = Interp::new();
+        register(&mut interp, c"rep", rep);
+        register(&mut interp, c"cnew", cnew);
+        for (script, answer) in [
+            ("rep a\\u0000b", "61c08062 4 4"),
+            ("rep [list a\\u0000b c]", "61c080622063 6 6"),
+            ("rep [binary format c 0]", "c080 2 2"),
+            ("rep [format %c 0]", "c080 2 2"),
+            ("rep [string repeat \\u0000 2]", "c080c080 4 4"),
+            (
+                "rep [encoding convertfrom utf-8 [binary format c 0]]",
+                "c080 2 2",
+            ),
+            ("set v x; append v \\u0000; rep $v", "78c080 3 3"),
+            ("rep [cnew 610062]", "610062 3 1"),
+            (
+                "set c [cnew 61c08062]; list [string length $c] [string equal $c a\\u0000b] \\
+                 [binary encode hex [encoding convertto utf-8 $c]]",
+                "3 1 610062",
+            ),
+            ("string length [cnew 610062]", "3"),
+        ] {
+            assert_eq!(
+                run(&mut interp, script),
+                (Code::Ok, answer.to_owned()),
+                "{script}"
+            );
+        }
+    }
+    assert_eq!(tcl_test_finalize(), 0, "nothing is left allocated");
     assert_eq!(tcl_test_double_free_count(), 0);
 }

@@ -1903,13 +1903,7 @@ pub(super) fn emit_wasm(
 /// table. A WASM site records no pack claim — a guarded fast path is checked
 /// against the live command on every call — so the module's packs are none.
 fn module_manifest(unit: &CompilationUnit) -> tcl_runtime_api::ArtefactIdentityManifest {
-    let profile = unit
-        .ir_module
-        .dialect
-        .as_deref()
-        .map_or_else(tcl_dialect::DialectProfile::plain_tcl, |name| {
-            crate::environment_ingress::resolve_environment(name).analyser_profile()
-        });
+    let profile = crate::codegen::emitter::module_profile(unit.ir_module.dialect.as_deref());
     tcl_registry::model::runtime_context_for_profile(profile)
         .identity(&[], tcl_registry::intrinsic_table_hash())
 }

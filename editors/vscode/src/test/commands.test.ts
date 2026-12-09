@@ -17,8 +17,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import * as assert from "assert";
+import * as fs from "fs";
+import { execFileSync } from "child_process";
 import * as vscode from "vscode";
+import { LanguageClient } from "vscode-languageclient/node";
 import { activate, getDocUri, scaledTimeout } from "./helper";
+
+interface TclLspApi {
+  getClient(): LanguageClient;
+}
 
 suite("Command Registration", () => {
   const allCommands = [
@@ -83,15 +90,73 @@ suite("Command Registration", () => {
     const editor = await vscode.window.showTextDocument(source);
     editor.selection = new vscode.Selection(2, 6, 2, 6);
     const report = (await vscode.commands.executeCommand("tclLsp.generateIssueReport")) as
-      { markdown: string; bundle: { request: { file: string; position: unknown } } } | undefined;
+      | {
+          markdown: string;
+          bundle: { request: { file: string; position: unknown } };
+          notice: string;
+        }
+      | undefined;
     assert.ok(report, "the command returns the report it opened");
-    assert.deepStrictEqual(report.bundle.request.position, { line: 2, character: 6 });
-    const opened = vscode.window.activeTextEditor?.document;
-    assert.ok(opened, "the report is open");
-    assert.strictEqual(opened.isUntitled, true, "the report is not written anywhere");
-    assert.strictEqual(opened.languageId, "markdown");
-    assert.strictEqual(opened.getText(), report.markdown);
-    await vscode.commands.executeCommand("workbench.action.revertAndCloseActiveEditor");
+    try {
+      assert.deepStrictEqual(report.bundle.request.position, { line: 2, character: 6 });
+      const opened = vscode.window.activeTextEditor?.document;
+      assert.ok(opened, "the report is open");
+      assert.strictEqual(opened.isUntitled, true, "the report is not written anywhere");
+      assert.strictEqual(opened.languageId, "markdown");
+      assert.strictEqual(opened.getText(), report.markdown);
+      assert.match(report.notice, /review it before posting/i);
+      assert.match(report.notice, /source/i);
+    } finally {
+      await vscode.commands.executeCommand("workbench.action.revertAndCloseActiveEditor");
+    }
+  });
+
+  // The file names its dialect, so a session dialect an earlier test set
+  // cannot make the two surfaces resolve it differently. Both diagnose the
+  // revision before reporting it: the CLI host pulls once it has opened the
+  // file, and so does this test.
+  test("generateIssueReport gives the CLI's bundle for the same file and position", async function () {
+    this.timeout(scaledTimeout(60_000));
+    const cli = process.env.TCL_REPORT_TEST_CLI;
+    assert.ok(cli && fs.existsSync(cli), "Set TCL_REPORT_TEST_CLI to the built tcl CLI binary");
+    const root = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
+    assert.ok(root, "the test workspace must be open");
+    const source = await vscode.workspace.openTextDocument(getDocUri("dialect-directive84.tcl"));
+    const editor = await vscode.window.showTextDocument(source);
+    editor.selection = new vscode.Selection(1, 1, 1, 1);
+    const client = (
+      vscode.extensions.getExtension("bitwisecook.tcl-lsp")?.exports as TclLspApi
+    ).getClient();
+    await client.sendRequest("textDocument/diagnostic", {
+      textDocument: { uri: source.uri.toString() },
+    });
+    const report = (await vscode.commands.executeCommand("tclLsp.generateIssueReport")) as
+      { bundle: Record<string, unknown> } | undefined;
+    assert.ok(report, "the command returns the report it opened");
+    try {
+      const markdown = execFileSync(cli, ["report", `${source.uri.fsPath}:2:2`, "--root", root], {
+        cwd: root,
+        encoding: "utf8",
+      });
+      const match = markdown.match(/\n## Bundle\n\s*```json\n([\s\S]*?)\n```/);
+      assert.ok(match, "the CLI must emit a JSON bundle");
+      const cliBundle = JSON.parse(match[1]) as Record<string, unknown>;
+      const editorBundle = { ...report.bundle };
+      assert.ok("generatedAt" in cliBundle && "generatedAt" in editorBundle);
+      delete cliBundle.generatedAt;
+      delete editorBundle.generatedAt;
+      assert.strictEqual(
+        (editorBundle.environment as { dialect: { tier: string } }).dialect.tier,
+        "directive",
+      );
+      assert.deepStrictEqual(
+        editorBundle,
+        cliBundle,
+        "every bundle field except generatedAt must match",
+      );
+    } finally {
+      await vscode.commands.executeCommand("workbench.action.revertAndCloseActiveEditor");
+    }
   });
 
   test("toggleDiagnostics toggles the feature setting", async () => {

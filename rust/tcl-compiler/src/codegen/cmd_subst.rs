@@ -1788,9 +1788,30 @@ impl CodegenCtx<'_> {
         // here would leave a dialect-only operator (`$x contains "a"`)
         // unrecognised and push it as a raw string.
         let node = self.parse_compile_expr(&word.0);
-        if !self.emit_expr(&node) {
+        if !self.emit_compiled_expr(&node) {
             self.emit(Op::TRY_CVT_TO_NUMERIC, vec![]);
         }
+    }
+
+    /// Emit a braced expression as `TclCompileExprCmd` compiles it: an
+    /// operation that must fail compiles to the error it raises, raised where
+    /// the command runs (`TclCompileSyntaxError`: `push message; push
+    /// options; syntax`), a fold failure, so `errorInfo` already holds the
+    /// message when the command is logged. A release that does not fold
+    /// (8.4) and a statement evaluated directly run the operation instead.
+    /// True when the value needs no `tryCvtToNumeric`.
+    pub(super) fn emit_compiled_expr(&mut self, node: &crate::expr_ast::ExprNode) -> bool {
+        if self.vm_release().raises_folded_expr_errors()
+            && !self.in_direct_statement()
+            && let Some((message, options)) = super::control_flow::detect_const_expr_error(node)
+        {
+            self.push_lit(&message);
+            self.push_lit(&options);
+            let syntax = self.emit(Op::SYNTAX, vec![Operand::Imm(1), Operand::Imm(0)]);
+            self.instructions[syntax].error_origin = tcl_bytecode::ErrorOrigin::ConstantFold;
+            return true;
+        }
+        self.emit_expr(node)
     }
 
     /// A substitution of several commands, evaluated as a script of its own

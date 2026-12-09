@@ -101,7 +101,7 @@ pub static TCL_DOUBLE_TYPE: TclObjType = TclObjType {
 extern "C" fn int_update_string(obj: *mut TclObj) {
     // SAFETY: `obj` is a live int object whose string rep needs generating.
     unsafe {
-        let s = itoa((*obj).wide());
+        let s = tcl_syntax::number::print_wide((*obj).wide());
         set_owned_string(obj, s.as_ptr(), s.len());
     }
 }
@@ -314,13 +314,15 @@ pub(crate) fn invalidate_string(obj: *mut TclObj) {
     unsafe { free_string_buffer(obj) }
 }
 
-/// Set `obj`'s string rep to a copy of `bytes` (for `update_string_proc` impls).
+/// Set `obj`'s string rep to `bytes` in C's stored form (for
+/// `update_string_proc` impls).
 ///
 /// # Safety
 /// `obj` must be live.
 pub(crate) unsafe fn set_string_rep(obj: *mut TclObj, bytes: &[u8]) {
+    let stored = tcl_syntax::utf::stored_form(bytes);
     // SAFETY: forwarded — `obj` live, slice readable.
-    unsafe { set_owned_string(obj, bytes.as_ptr(), bytes.len()) }
+    unsafe { set_owned_string(obj, stored.as_ptr(), stored.len()) }
 }
 
 /// Read a `TCL_INT_TYPE` object's wide value from its internal rep.
@@ -411,18 +413,21 @@ pub(crate) fn forget_double_digits(obj: *mut TclObj) {
     }
 }
 
-/// Copy `obj`'s string rep (shimmering via `update_string_proc` if needed).
+/// Copy `obj`'s value (shimmering via `update_string_proc` if needed): its
+/// string rep with each stored `C0 80` read back as the NUL it is.
 pub(crate) fn bytes_of(obj: *mut TclObj) -> Vec<u8> {
     // SAFETY: `obj` is a live object; `get_string` returns a borrowed pointer
     // into its (possibly just-generated) string rep, copied immediately.
-    unsafe {
+    let mut bytes = unsafe {
         let mut len: TclSize = 0;
         let p = get_string(obj, &mut len);
         if p.is_null() {
             return Vec::new();
         }
         core::slice::from_raw_parts(p as *const u8, len as usize).to_vec()
-    }
+    };
+    tcl_syntax::utf::restore_nuls(&mut bytes);
+    bytes
 }
 
 /// Allocate an owned, NUL-terminated buffer holding `src[..len]` and attach it
@@ -533,11 +538,13 @@ pub unsafe fn new_string_obj(bytes: *const c_char, length: TclSize) -> *mut TclO
     obj
 }
 
-/// A fresh (`rc 0`) string object holding `bytes` (the internal byte-slice
-/// constructor the value-type modules use).
+/// A fresh (`rc 0`) string object holding the value `bytes` in C's stored
+/// form (the internal byte-slice constructor the value-type modules use).
+/// [`new_string_obj`] is C's `Tcl_NewStringObj`, which stores what it is given.
 pub(crate) fn new_string_bytes(bytes: &[u8]) -> *mut TclObj {
-    // SAFETY: `bytes` is a valid readable slice.
-    unsafe { new_string_obj(bytes.as_ptr() as *const c_char, bytes.len() as TclSize) }
+    let stored = tcl_syntax::utf::stored_form(bytes);
+    // SAFETY: `stored` is a valid readable slice.
+    unsafe { new_string_obj(stored.as_ptr() as *const c_char, stored.len() as TclSize) }
 }
 
 /// `Tcl_IsShared` — does more than one reference hold `obj`? Mutation in place is
@@ -591,6 +598,8 @@ pub(crate) fn string_append_inplace(obj: *mut TclObj, piece: &[u8]) {
     if piece.is_empty() {
         return;
     }
+    let stored = tcl_syntax::utf::stored_form(piece);
+    let piece: &[u8] = &stored;
     // SAFETY: caller guarantees a live, unshared, plain-string `obj` whose
     // buffer was allocated by `set_owned_string` (capacity in `internal_rep`).
     unsafe {
@@ -744,24 +753,4 @@ unsafe fn libc_strlen(s: *const c_char) -> usize {
         }
         n
     }
-}
-
-/// Decimal formatting of a signed 64-bit integer (Tcl's int string rep).
-fn itoa(v: TclWideInt) -> Vec<u8> {
-    if v == 0 {
-        return vec![b'0'];
-    }
-    let neg = v < 0;
-    let mut buf = Vec::new();
-    // Work in u128 so i64::MIN's magnitude does not overflow.
-    let mut n = (v as i128).unsigned_abs();
-    while n > 0 {
-        buf.push(b'0' + (n % 10) as u8);
-        n /= 10;
-    }
-    if neg {
-        buf.push(b'-');
-    }
-    buf.reverse();
-    buf
 }

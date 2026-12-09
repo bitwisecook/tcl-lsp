@@ -703,6 +703,47 @@ fn caller_frame_definition(
         .map_or_default(|binding| vec![span_to_range(source, line_index, binding.arg_span)])
 }
 
+/// Go-to-definition when the receiver names a class object: a written class
+/// command or a `[self class]` / `[info object class $o]` substitution.
+fn class_object_method_definition(
+    analysis: &AnalysisResult,
+    source: &str,
+    line_index: &LineIndex,
+    inst: &str,
+    method: &str,
+    is_dollar: bool,
+    cursor: u32,
+) -> Option<Vec<LspRange>> {
+    let substituted = class_object_receiver_class(analysis, inst, cursor);
+    let written = || {
+        (!is_dollar)
+            .then(|| crate::references::class_object_command(analysis, inst, cursor))
+            .flatten()
+    };
+    if let Some(class_q) = substituted.clone().or_else(written)
+        && let Some((_, record)) =
+            crate::references::class_object_method(analysis, source, &class_q, method)
+    {
+        return Some(
+            if record.def.visibility == DeclaredMemberVisibility::Public.as_str() {
+                vec![span_to_range(source, line_index, record.def.name_span)]
+            } else {
+                Vec::new()
+            },
+        );
+    }
+    let class_q = substituted?;
+    Some(method_dispatch_definition(
+        analysis,
+        source,
+        line_index,
+        &class_q,
+        method,
+        true,
+        MethodBucket::Class,
+    ))
+}
+
 /// Go-to-definition for an instance-method call site (`$obj method` /
 /// `[$obj method]` / `my method`).  Extracted from [`definition`] to keep
 /// that function within the line budget.
@@ -780,16 +821,10 @@ fn instance_method_definition(
     let cursor = byte_offset_at(line_index, source, line, character);
     // `[self class] m` / `[info object class $o] m` — an external call on the
     // class object the substitution names (#2599).
-    if let Some(class_q) = class_object_receiver_class(analysis, &inst, cursor) {
-        return Some(method_dispatch_definition(
-            analysis,
-            source,
-            line_index,
-            &class_q,
-            &method,
-            true,
-            MethodBucket::Class,
-        ));
+    if let Some(found) = class_object_method_definition(
+        analysis, source, line_index, &inst, &method, is_dollar, cursor,
+    ) {
+        return Some(found);
     }
     let class_q = receiver_instance_class_at(analysis, &inst, is_dollar, cursor)?;
     let bucket = receiver_method_bucket(analysis, &inst, is_dollar);
@@ -3867,30 +3902,56 @@ pub(crate) fn exported_at_import(
     word: &str,
     import_at: u32,
 ) -> bool {
-    let mut events = analysis
-        .namespace_exports
-        .iter()
-        .filter(|e| e.ns == source_ns)
-        .map(|e| crate::namespace_import::ExportEvent {
-            pattern: &e.pattern,
-            clears: e.clears,
-            // No enclosing-body span: the index stores none per export row
-            // either, so both tiers rank a `-clear` against a pattern by
-            // position alone. Symmetric, and the safe direction — a
-            // body-local export the tombstone cannot be proven to follow
-            // keeps the name exported.
-            at: RunPoint {
-                uri: ctx.uri(),
-                at: e.range.start(),
-                enclosing_body: None,
-            },
-        });
     crate::namespace_import::exported_at_import_site(
-        &mut events,
+        &mut document_export_events(analysis, ctx, source_ns),
         word,
         &RunOrder::default(),
         in_document_point(analysis, ctx, import_at),
     )
+}
+
+/// The `namespace export` patterns of `ns` that may be in force at `at` in
+/// this document, each marked with whether it surely is:
+/// [`exported_at_import`]'s fold with the name left out, for a caller that
+/// matches several names against one point.
+///
+/// Load order, not byte offset, decides what is in force, so a call in a
+/// body written above `namespace export wo*` still sees it, and a later
+/// top-level `-clear` revokes a top-level pattern before the body runs but
+/// not one the body itself exports.  An export or `-clear` in another proc's
+/// body is only possible
+/// ([`crate::namespace_import::exports_in_effect_surely`]).
+pub(crate) fn exports_in_effect_at<'a>(
+    analysis: &'a AnalysisResult,
+    ctx: CallResolution<'a>,
+    ns: &str,
+    at: u32,
+) -> Vec<(&'a str, bool)> {
+    crate::namespace_import::exports_in_effect_surely(
+        &mut document_export_events(analysis, ctx, ns),
+        &RunOrder::default(),
+        in_document_point(analysis, ctx, at),
+    )
+}
+
+fn document_export_events<'a>(
+    analysis: &'a AnalysisResult,
+    ctx: CallResolution<'a>,
+    ns: &str,
+) -> impl Iterator<Item = crate::namespace_import::ExportEvent<'a>> {
+    analysis
+        .namespace_exports
+        .iter()
+        .filter(move |e| e.ns == ns)
+        .map(move |e| crate::namespace_import::ExportEvent {
+            pattern: &e.pattern,
+            clears: e.clears,
+            // The body span is what lets a top-level `-clear` written below a
+            // proc body rank before the body's own exports: the whole file
+            // loads before any body runs. The index stores no span per export
+            // row, so the cross-file tier still ranks by position alone.
+            at: in_document_point(analysis, ctx, e.range.start()),
+        })
 }
 
 /// Whether the call at `call_off` in `namespace` reaches `def_qualified`

@@ -12,7 +12,7 @@ ByteCode ::top, 6 instructions, 11 bytes, 4 literals, 0 variables
     (8) invokeStk1 4	# proc
     (10) done
 
-ByteCode ::p, 28 instructions, 101 bytes, 3 literals, 4 variables
+ByteCode ::p, 25 instructions, 74 bytes, 3 literals, 4 variables
   Literals:
     0: "a 1 b 2"
     1: "a"
@@ -26,28 +26,25 @@ ByteCode ::p, 28 instructions, 101 bytes, 3 literals, 4 variables
     (0) push1 0	# "a 1 b 2"
     (2) storeScalar1 %v0	# var "d"
     (4) pop
-    (5) startCommand +83 1	# next cmd at pc 88, 1 cmds start here
-    (14) push1 1	# "a"
-    (16) push1 2	# "b"
-    (18) list 2
-    (23) dictUpdateStart 0 0	# var "d"
-    (32) beginCatch4 0
-    (37) startCommand +14 1	# next cmd at pc 51, 1 cmds start here
-    (46) loadScalar1 %v1	# var "x"
-    (48) loadScalar1 %v2	# var "y"
-    (50) add
-    (51) storeScalar1 %v3	# var "z"
-    (53) endCatch
-    (54) reverse 2
-    (59) dictUpdateEnd 0 0	# var "d"
-    (68) jump1 +20	# pc 88
-    (70) pushResult
-    (71) pushReturnOpts
-    (72) endCatch
-    (73) reverse 3
-    (78) dictUpdateEnd 0 0	# var "d"
-    (87) returnStk
-    (88) startCommand +12 1	# next cmd at pc 100, 1 cmds start here
-    (97) loadScalar1 %v0	# var "d"
-    (99) done
-    (100) done
+    (5) push1 1	# "a"
+    (7) push1 2	# "b"
+    (9) list 2
+    (14) dictUpdateStart %v0 0	# var "d"
+    (23) beginCatch4 0
+    (28) loadScalar1 %v1	# var "x"
+    (30) loadScalar1 %v2	# var "y"
+    (32) add
+    (33) storeScalar1 %v3	# var "z"
+    (35) endCatch
+    (36) reverse 2
+    (41) dictUpdateEnd %v0 0	# var "d"
+    (50) jump1 +20	# pc 70
+    (52) pushResult
+    (53) pushReturnOpts
+    (54) endCatch
+    (55) reverse 3
+    (60) dictUpdateEnd %v0 0	# var "d"
+    (69) returnStk
+    (70) loadScalar1 %v0	# var "d"
+    (72) done
+    (73) done

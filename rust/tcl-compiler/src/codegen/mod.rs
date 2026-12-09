@@ -849,6 +849,34 @@ impl<'r> CodegenCtx<'r> {
         end
     }
 
+    /// Begin a compiled nested command as C's `TclCompileScript` does: where
+    /// no instruction has been emitted yet, or the last one is already a
+    /// `startCommand`, the command starts on that instruction (C's
+    /// `atCmdStart`), so it gets no marker of its own and the one there counts
+    /// it. Otherwise it opens a [consumed inline
+    /// command](Self::begin_consumed_inline_command). Nothing has run between
+    /// a shared start and this command, so replaying from there is exact.
+    /// `word` is the substitution as written; its bracket interior is what a
+    /// replay evaluates.
+    pub(crate) fn begin_nested_compiled_command(&mut self, word: &str) -> Option<String> {
+        let word = word.trim();
+        let text = word
+            .strip_prefix('[')
+            .and_then(|inner| inner.strip_suffix(']'))
+            .unwrap_or(word);
+        match self.instructions.last_mut() {
+            None => None,
+            Some(last) if last.op == Op::START_CMD => {
+                if let Some(Operand::Imm(count)) = last.operands.get_mut(1) {
+                    *count += 1;
+                }
+                self.cmd_index += 1;
+                None
+            }
+            Some(_) => Some(self.begin_consumed_inline_command(text)),
+        }
+    }
+
     /// The surface text of the construct at `current_span`, for `errorInfo`.
     /// Empty when no span is set or no source was supplied.
     ///

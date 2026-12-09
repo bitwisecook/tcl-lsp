@@ -352,20 +352,21 @@ impl CodegenCtx<'_> {
                 let name = target.name.as_str();
                 if needs_stk_var_ref(name, self.compiles_locals()) {
                     self.push_var_ref(name, target.key_is_literal);
+                } else {
+                    // `TclPushVarName` claims the target's local slot before
+                    // the value word compiles.
+                    self.intern_store_slot(name);
                 }
-                let inner_end = self.fresh_label("cmd_end");
-                self.emit_comment(
-                    Op::START_CMD,
-                    vec![Operand::Label(inner_end.clone()), Operand::Imm(1)],
-                    "",
-                );
+                let inner_end = self.begin_nested_compiled_command(fallback_value);
                 let expr_start = self.instructions.len();
-                let guaranteed_numeric = self.emit_expr(expr);
+                let guaranteed_numeric = self.emit_compiled_expr(expr);
                 if !guaranteed_numeric {
                     self.emit(Op::TRY_CVT_TO_NUMERIC, vec![]);
                 }
                 self.stamp_substitution_error_info(expr_start, fallback_value.trim(), None, None);
-                self.place_label(&inner_end);
+                if let Some(inner_end) = inner_end {
+                    self.place_label(&inner_end);
+                }
                 self.store_var(name);
                 self.emit(Op::POP, vec![]);
                 true
@@ -393,7 +394,7 @@ impl CodegenCtx<'_> {
                 ..
             } => {
                 self.require_command_binding(command_binding);
-                let guaranteed_numeric = self.emit_expr(expr);
+                let guaranteed_numeric = self.emit_compiled_expr(expr);
                 if !guaranteed_numeric {
                     self.emit(Op::TRY_CVT_TO_NUMERIC, vec![]);
                 }
@@ -986,6 +987,25 @@ impl CodegenCtx<'_> {
             return true;
         }
         if self.try_emit_compiled_index_command(&head.0, args) {
+            return true;
+        }
+        // A braced `[expr {…}]` compiles inline wherever its word is
+        // compiled (`TclCompileExprCmd`), behind the nested `startCommand` C
+        // emits for it. The marker replays the bracket interior alone if
+        // `expr` is rebound while the outer command is active; 8.4 has no
+        // such marker, so there the word stays an invoke. Only a procedure
+        // body: top-level replay of a nested marker ends an enclosing loop.
+        if self.is_proc
+            && self.vm_release().revalidates_running_bytecode()
+            && matches!(args, [(_, true)])
+            && self.inline_cmd_subst_hook_candidate(&head.0, args)
+                == Some(tcl_registry::hooks::InlineCodegenHookId::Expr)
+        {
+            let end = self.begin_nested_compiled_command(value);
+            self.emit_inline_cmd_subst_with_tokens(value, tokens, None);
+            if let Some(end) = end {
+                self.place_label(&end);
+            }
             return true;
         }
         // A source snapshot may be unavailable for a compatibility caller.
@@ -1596,6 +1616,15 @@ mod tests {
             fallback_value: "[expr {42}]".into(),
         };
         let mut ugi = false;
+        ctx.emit_stmt(&stmt, &mut ugi);
+        assert!(
+            !opcodes(&ctx).contains(&Op::START_CMD),
+            "a command at pc 0 starts there (C's `atCmdStart`)"
+        );
+        assert!(opcodes(&ctx).contains(&Op::STORE_SCALAR1));
+
+        let mut ctx = CodegenCtx::new(true, &["x"], &registry);
+        ctx.emit(Op::PUSH1, vec![Operand::Imm(0)]);
         ctx.emit_stmt(&stmt, &mut ugi);
         assert!(opcodes(&ctx).contains(&Op::START_CMD));
         assert!(opcodes(&ctx).contains(&Op::STORE_SCALAR1));
