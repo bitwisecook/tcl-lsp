@@ -71,3 +71,9 @@ set-read and ctl-literal-y:
 - Base server, built from this worktree with the product patch reversed (probe-lsp-base-c15ee09e0.txt): W211 at
   1:18 on all six shapes, and on the control. The probe calls this binary STALE only because the patch was
   re-applied after it was copied.
+
+## KCS, gates, PR (2026-12-09)
+
+- `docs/kcs/codes/kcs-diagnostic-w211-variable-set-not-used.md` gains "An element read under a computed key". Example checked: `repros/kcs-computed.tcl` no W211 on the fix (`tcl-fix-2268-debug`), `2:9 W211 seen(x)` on base (`tcl-ci-base-2415`, c15ee09e0); `repros/kcs-literal.tcl` keeps `2:9 W211` on the fix.
+- `make rust-check` exit=0, `make prep-pr` exit=0 (`gates.txt`).
+- Commit 59afeaf09 on c15ee09e0 (origin/rust unchanged); PR #2879 (claude/group7-2268), subscribed. Corpus running.

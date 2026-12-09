@@ -54,3 +54,12 @@ here). Everything was rerun there.
   above.
 - Commit ca510166609ec8ed8f29fd0e673292029fd0dc24, pushed as claude/group7-2415.
 - PR https://github.com/bitwisecook/tcl-lsp/pull/2869, subscribed. A corpus with `ci` pair builds is running.
+
+## Corpus (2026-12-09)
+
+`corpus-c15ee09e0.txt`: 2118 files; `tcl opt` 0 differ; `tcl diag` 2 differ, both losing a false W210:
+
+- `zip/decode.tcl:655` `fd`: `LocateEndCore $path fd` (callee `upvar 1 $fdv fd; set fd [open …]`) inside `catch` in an `if` condition: the issue's shape. `repros/corpus-zip-locateend.tcl`: base `6:15 W210`, fix none; tclsh 8.4.20/8.5.19/8.6.18/9.0.5/9.1.0 print `1 boom` (fd set).
+- `pt/pt_peg_from_peg.tcl:83` `ei`/`ec`: `set fail [catch {set ast [$i parse $c]} msg]`; a computed command in the catch body may set any caller variable, as rust already treats `set r [$i parse x]`. `repros/corpus-catch-computed.tcl`: base `3:10 W210`, fix none; `repros/corpus-catch-computed-runtime.tcl` prints `hi` on all five.
+
+Posted: https://github.com/bitwisecook/tcl-lsp/pull/2869#issuecomment-7542094562; PR body corpus line updated.
