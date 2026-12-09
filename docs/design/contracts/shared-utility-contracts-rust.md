@@ -251,7 +251,9 @@ the alias whose expression words a later sibling evaluates.
   `TCL_PARSE_INTEGER_ONLY` etc.), `is_expr_number` (which delegates its
   boundary question below), `format_double` (`Tcl_PrintDouble` from 8.5,
   C Tcl's power-of-two misprint included) and `format_double_as` (8.4's and
-  Jim's `%.12g` too), and `spell_double` / `spell_wide`, the predicates a
+  Jim's `%.12g` too), `refused_range_double` (8.4's double read, which
+  refuses a spelling `strtod` reads only with `ERANGE`), and
+  `spell_double` / `spell_wide`, the predicates a
   folder asks before writing a computed number as source text: the release's
   spelling only when it reads back as the value, under a
   `tcl_dialect::NumberSpelling`.
