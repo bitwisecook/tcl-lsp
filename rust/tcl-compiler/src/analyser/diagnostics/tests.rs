@@ -6699,6 +6699,43 @@ fn opaque_switch_recovers_exhaustive_arm_defs() {
     );
 }
 
+/// The opaque-`switch` may-definitions take the guard exemption only as the
+/// phis do: an `unset` inside `if {[info exists y]}` leaves the version the
+/// `switch` reads unbound, so the may-definition an arm makes is undefined
+/// when no arm runs (tclsh 8.4-9.1 raise `can't read "y"` for `f b` below),
+/// while without the `unset` the guard still proves it bound (#2371).
+#[test]
+fn guarded_opaque_switch_may_def_after_unset_can_be_undef() {
+    let registry = tcl_registry::CommandRegistry::build_default();
+    let y_can_undef = |body: &str| -> bool {
+        let source = format!(
+            "proc f {{x}} {{\n    set y 0\n    if {{[info exists y]}} {{\n{body}        switch -glob $x {{a* {{set y 1}}}}\n        puts $y\n    }}\n}}\n"
+        );
+        let cu = crate::compilation_unit::CompilationUnit::build_for(&source, &registry, false);
+        let fu = cu.function("::f").expect("procedure analysed");
+        let considered: HashSet<crate::cfg::BlockId> = if fu.sccp.executable_blocks.is_empty() {
+            fu.ssa.blocks.keys().copied().collect()
+        } else {
+            fu.sccp.executable_blocks.clone()
+        };
+        let supp = build_undef_suppression(
+            fu,
+            &considered,
+            false,
+            &HashSet::new(),
+            UndefSuppressionSemantics {
+                dialect: None,
+                registry: Some(&registry),
+                rules: tcl_syntax::word_rules::WordValueRules::default(),
+                module: None,
+            },
+        );
+        supp.can_undef.iter().any(|(name, _)| name == "y")
+    };
+    assert!(y_can_undef("        unset y\n"));
+    assert!(!y_can_undef(""));
+}
+
 /// Helper: does the analyser emit a W210 for a read of `var` in `src`?
 #[cfg(test)]
 fn w210_fires_for(src: &str, var: &str) -> bool {
