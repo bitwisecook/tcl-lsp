@@ -1,0 +1,7 @@
+files 2118
+build base (c15ee09e) exit 0
+build head (8b6f4ef9) exit 0
+ran base in 1006s: diag rc  334 0; 1779 1; 5 124; opt rc  2115 0; 3 124;
+ran head in 1024s: diag rc  334 0; 1779 1; 5 124; opt rc  2115 0; 3 124;
+compare exit 0
+== DONE 2867corpus
