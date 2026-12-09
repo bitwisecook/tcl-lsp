@@ -329,6 +329,44 @@ fn explore_sccp_prints_the_existence_branch_decided() {
     );
 }
 
+/// A `foreach` or `lmap` over a list the rung proves empty binds nothing, so
+/// a read after it is read before set — from the same fact that folds
+/// `[info exists x]` there (#2441); a loop that may run, and a name bound
+/// before the loop, stay clean.
+#[test]
+fn diag_reads_the_variable_of_a_loop_over_an_empty_list() {
+    let w210_lines = |source: &str, dialect: &str| -> Vec<u64> {
+        diagnostics_at(source, dialect, &[])
+            .into_iter()
+            .filter_map(|(line, _, code)| (code == "W210").then_some(line))
+            .collect()
+    };
+    let in_proc = |body: &str| format!("proc p {{c l}} {{\n    {body}\n}}\np 0 a\n");
+    for dialect in ["tcl8.6", "tcl9.0"] {
+        let report = "proc p {} {\n    foreach x {} {}\n    if {[info exists x]} { puts yes }\n    \
+                      puts $x\n}\nforeach y {} {}\nputs $y\n";
+        assert_eq!(w210_lines(report, dialect), [4, 7], "{dialect}: {report}");
+        for (body, expected) in [
+            ("foreach x {} {}; puts $x", &[2][..]),
+            ("lmap x {} {}; puts $x", &[2]),
+            ("foreach {x y} {} {}; puts $y", &[2]),
+            ("set e {}; foreach x $e {}; puts $x", &[2]),
+            ("foreach x {} {}; if {$c} {set x 1}; puts $x", &[2]),
+            ("set x 1; foreach x {} {}; puts $x", &[]),
+            ("foreach x {a} {}; puts $x", &[]),
+            ("foreach x $l {}; puts $x", &[]),
+            ("foreach x {} {}; set x 2; puts $x", &[]),
+        ] {
+            let source = in_proc(body);
+            assert_eq!(
+                w210_lines(&source, dialect),
+                expected,
+                "{dialect}: {source}"
+            );
+        }
+    }
+}
+
 /// `tcl opt --profile full --dialect tcl8.6` forwards program
 /// (3)'s constant return into its call site (O100 / O103).
 #[test]

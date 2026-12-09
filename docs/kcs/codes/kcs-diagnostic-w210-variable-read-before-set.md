@@ -139,7 +139,9 @@ behaves on real data. Two cases still fire:
 
 - A **provably empty** loop never runs its body, so the variable is definitely
   unset: `foreach x {} { set y $x }; puts $y`, or a `while 0` / a `for` whose
-  condition is false on entry.
+  condition is false on entry. A `foreach` or `lmap` over a provably empty list
+  never binds its own loop variable either: `foreach x {} {}; puts $x` is
+  flagged, unless `x` was set before the loop.
 - A read **inside** the loop body, *before* the body's own assignment, is a
   first-iteration read-before-set: `foreach x $items { puts $y; set y $x }`.
 

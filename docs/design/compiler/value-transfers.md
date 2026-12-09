@@ -1524,7 +1524,9 @@ the existence rung computes as it sweeps.
   this one fact: no match is a `Preserve`, so the prior fact stands —
   `SccpResult::preserved` names the version a preserved definition holds
   and the undef trace reads through it, so no private `regexp` / `scan`
-  no-match prover remains. A use
+  no-match prover remains. A definition the rung holds `Unbound` where
+  it is established — the variable of a `foreach` or `lmap` over a list
+  it proved empty — kills in that trace like an `unset` (#2441). A use
   that safely initialises (`use_site_safe_initialises`) is a cell update
   whose `creates_absent` admits the release.
 - **W213** (the `command == "unset"` site in `record_chain_w210_uses`):
