@@ -1,0 +1,15 @@
+## red compiler (per_item.rs fix reverted, tests kept)
+test analyser::per_item::tests::top_level_import_resolves_the_shell_heads ... FAILED
+test analyser::diagnostics::release_diagnostic_reports::tcltest_setup_body_and_cleanup_share_variables_2286 ... FAILED
+thread 'analyser::per_item::tests::top_level_import_resolves_the_shell_heads' (19821) panicked at rust/tcl-compiler/src/analyser/per_item.rs:2319:9:
+test t-1 {} -setup {set pdata 1} -body {catch {puts [list $pdata]} e; return $e}
+thread 'analyser::diagnostics::release_diagnostic_reports::tcltest_setup_body_and_cleanup_share_variables_2286' (19820) panicked at rust/tcl-compiler/src/analyser/diagnostics/release_diagnostic_reports.rs:418:17:
+  left: ["Variable 'prepared' is read before it is set"]
+ right: []
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 7000 filtered out; finished in 0.28s
+
+## red lsp
+test diagnostics::imported_tcltest_body_reads_its_setup_end_to_end ... FAILED
+thread 'diagnostics::imported_tcltest_body_reads_its_setup_end_to_end' (30761) panicked at rust/tcl-lsp-server/tests/e2e/diagnostics.rs:1322:5:
+{"W210"}
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1782 filtered out; finished in 0.62s

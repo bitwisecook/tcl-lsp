@@ -1,0 +1,11 @@
+t9.tcl                 tcl8.6  -                        tclsh=ok 
+t9.tcl                 tcl9.0  -                        tclsh=ok 
+m0.tcl                 tcl8.6  -                        tclsh=ok 
+m0.tcl                 tcl9.0  -                        tclsh=ok 
+m1.tcl                 tcl8.6  W210@3:1                 tclsh=ok 
+m1.tcl                 tcl9.0  W210@3:1                 tclsh=ok 
+q0.tcl                 tcl8.6  -                        tclsh=ok 
+q0.tcl                 tcl9.0  -                        tclsh=ok 
+v8.tcl                 tcl8.6  -                        tclsh=ok 
+v8.tcl                 tcl9.0  -                        tclsh=ok 
+binary /home/user/wt/g6-2286/target/debug/tcl
