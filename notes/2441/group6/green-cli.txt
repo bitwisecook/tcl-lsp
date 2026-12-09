@@ -1,0 +1,23 @@
+f0.tcl                 tcl8.6  W210@4:10,W210@7:6       tclsh=error can't read "y": no such variable
+f0.tcl                 tcl9.0  W210@4:10,W210@7:6       tclsh=error can't read "y": no such variable
+f1.tcl                 tcl8.6  W210@4:10                tclsh=error can't read "x": no such variable
+f1.tcl                 tcl9.0  W210@4:10                tclsh=error can't read "x": no such variable
+f10.tcl                tcl8.6  -                        tclsh=ok 
+f10.tcl                tcl9.0  -                        tclsh=ok 
+f2.tcl                 tcl8.6  -                        tclsh=ok 
+f2.tcl                 tcl9.0  -                        tclsh=ok 
+f3.tcl                 tcl8.6  -                        tclsh=ok 
+f3.tcl                 tcl9.0  -                        tclsh=ok 
+f4.tcl                 tcl8.6  -                        tclsh=ok 
+f4.tcl                 tcl9.0  -                        tclsh=ok 
+f5.tcl                 tcl8.6  W210@3:10                tclsh=error can't read "x": no such variable
+f5.tcl                 tcl9.0  W210@3:10                tclsh=error can't read "x": no such variable
+f6.tcl                 tcl8.6  W210@3:10                tclsh=error can't read "y": no such variable
+f6.tcl                 tcl9.0  W210@3:10                tclsh=error can't read "y": no such variable
+f7.tcl                 tcl8.6  W210@4:10                tclsh=error can't read "x": no such variable
+f7.tcl                 tcl9.0  W210@4:10                tclsh=error can't read "x": no such variable
+f8.tcl                 tcl8.6  W210@4:10                tclsh=error can't read "x": no such variable
+f8.tcl                 tcl9.0  W210@4:10                tclsh=error can't read "x": no such variable
+f9.tcl                 tcl8.6  -                        tclsh=ok 
+f9.tcl                 tcl9.0  -                        tclsh=ok 
+binary /home/user/wt/g6-2441/target/debug/tcl

@@ -1,0 +1,45 @@
+tcl: /home/user/tcl-lsp/target/debug/tcl built from origin/rust 6ece234d, mtime 2026-12-09 01:54:44.319964085 +0000
+
+     1	speclib scope2130 2.2 {
+     2	command probe::cfold {
+     3	    arity 1
+     4	    const_fold -native probe::cfold::const_fold
+     5	}
+     6	command probe::cshort {
+     7	    arity 1
+     8	    const_fold -native string::range
+     9	}
+    10	command probe::timing {
+    11	    arity 1
+    12	    script_timing_resolver -native probe::timing::script_timing_resolver
+    13	}
+    14	command probe::tshort {
+    15	    arity 1
+    16	    script_timing_resolver -native bind
+    17	}
+    18	command probe::prefix {
+    19	    arity 1
+    20	    command_prefix_resolver -native no::such::id
+    21	}
+    22	command probe::roles {
+    23	    arity 1
+    24	    arg_role_resolver -native probe::roles::arg_role_resolver
+    25	    arg_role_resolver_roles Body
+    26	}
+    27	command probe::gates {
+    28	    arity 1
+    29	    taint_sink_gate -native probe::gates::taint_sink_gate
+    30	    context_gate -native probe::gates::context_gate
+    31	    literal_argument_validator -native probe::gates::literal_argument_validator
+    32	    clause_shape_check -native probe::gates::clause_shape_check
+    33	}
+    34	command probe::opt {
+    35	    arity 0..
+    36	    option -x -takes value -arity-hook -native probe::opt::x::arity
+    37	}
+    38	}
+
+$ tcl spec export unknown-native.tclspec --json  -> exit 0
+  line 4: `const_fold -native probe::cfold::const_fold` names nothing this build ships; the statement installs nothing
+  line 8: `const_fold -native string::range` is not this scope's id; spell it `probe::cshort::const_fold` — the statement installs nothing
+  (2 notices)
