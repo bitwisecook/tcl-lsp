@@ -3962,17 +3962,24 @@ fn widen_at_barrier(
     // against tclsh 8.6/9.0: `set n 5; uplevel #0 {set n 99};
     // puts [expr {$n + 1}]` prints `100`; before this widening,
     // the optimiser proposed folding to the stale `6`.
-    let keys: Vec<ValueKey> = values.keys().copied().collect();
+    //
+    // The earlier versions of a name the statement itself defines keep
+    // their values: every read after the statement reads its new version,
+    // so they only say what the name held as the statement started — the
+    // dictionary a `dict with` binds its keys from (#2246).
+    let redefined = |key: &ValueKey| stmt_ssa.defs.get(&key.0).is_some_and(|&ver| ver != key.1);
+    let keys: Vec<ValueKey> = values
+        .keys()
+        .copied()
+        .filter(|key| key.1 != 0 && !redefined(key))
+        .collect();
     for k in keys {
-        if k.1 == 0 {
-            continue;
-        }
         if set_value(values, k, &LatticeValue::Overdefined) {
             changed = true;
         }
     }
     // A widened value states nothing of its type either.
-    driver.forget_folded();
+    driver.forget_folded_except(redefined);
     // A barrier also *defines* variables of its own (e.g. `dict for {x
     // y} …` defines `x`/`y`). Those defs are opaque — the barrier can
     // set them to anything — so set each to `Overdefined`. Without this
@@ -6222,6 +6229,26 @@ mod tests {
             "set done 0\nproc p {} {namespace eval :: {set done 1}}\np\nif {$done eq 0} {puts zero} else {puts changed}",
         );
         assert!(cu.top_level.sccp.constant_branches.is_empty());
+    }
+
+    /// A barrier widens every value but the earlier versions of the name it
+    /// defines, which reads after it never see: `dict with` reads the
+    /// dictionary the `dict unset` left (#2246).
+    #[test]
+    fn a_barrier_keeps_the_versions_of_the_name_it_defines() {
+        let cu = cu(
+            "proc p {} {set d {a 1}; set n 2; dict unset d a; dict with d {puts $n}; return $d}",
+        );
+        let p = cu.function("::p").expect("procedure analysed");
+        let value = |name: &str, version: u32| {
+            let symbol = p.ssa.var_symbol(name).expect("symbol");
+            p.sccp.values.get(&(symbol, version)).cloned()
+        };
+        let text = |value: &str| Some(LatticeValue::Const(ConstValue::String(value.into())));
+        assert_eq!(value("d", 1), text("a 1"));
+        assert_eq!(value("d", 2), text(""));
+        assert_eq!(value("d", 3), Some(LatticeValue::Overdefined));
+        assert_eq!(value("n", 1), Some(LatticeValue::Overdefined));
     }
 
     #[test]

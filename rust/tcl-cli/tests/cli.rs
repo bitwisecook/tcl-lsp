@@ -2013,6 +2013,41 @@ fn diag_dict_with_counts_its_dictionary_as_used() {
     }
 }
 
+/// A dictionary body binds the keys its dictionary holds when it runs, after
+/// any `dict unset` or `dict set` before it. Pinned Tcl 8.5–9.1 raise `can't
+/// read` for each W210 case and run the others (#2246).
+#[test]
+fn diag_dict_body_binds_the_keys_its_dictionary_holds_when_it_runs() {
+    let w210_lines = |source: &str| -> Vec<u64> {
+        tcl_diag_rows("dict-body-keys", source)
+            .into_iter()
+            .filter_map(|(code, line)| (code == "W210").then_some(line))
+            .collect()
+    };
+    let top_level = "set d {a 1}\ndict unset d a\ndict with d {puts $a}\n";
+    assert_eq!(w210_lines(top_level), [3], "{top_level}");
+    for (update, body, warns) in [
+        ("dict unset d a", "dict with d {puts $a}", true),
+        (
+            "::tcl::dict::unset d a",
+            "::tcl::dict::with d {puts $a}",
+            true,
+        ),
+        ("dict unset d a", "dict update d a v {puts $v}", true),
+        ("dict set d b 2", "dict with d {puts \"$a $b\"}", false),
+        (
+            "dict set d b 2",
+            "::tcl::dict::update d b v {puts $v}",
+            false,
+        ),
+    ] {
+        let source =
+            format!("proc p {{}} {{\n    set d {{a 1}}\n    {update}\n    {body}\n}}\np\n");
+        let expected: &[u64] = if warns { &[4] } else { &[] };
+        assert_eq!(w210_lines(&source), expected, "{source}");
+    }
+}
+
 /// The store a `dict with` or `dict update` reads stays live however the
 /// invocation is spelled. Pinned Tcl 8.5–9.1 run every form; deleting the
 /// store made the optimised script fail with `can't read "d"` (#2247).
