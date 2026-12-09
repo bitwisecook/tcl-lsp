@@ -1,0 +1,10 @@
+# after: debug tcl at 07f05667
+== autoload: report exit 0
+   replay exit 0
+   no differences
+== abs: report exit 0
+   replay exit 0
+   no differences
+== local: report exit 0
+   replay exit 0
+   no differences

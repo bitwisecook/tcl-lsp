@@ -1,0 +1,1193 @@
+==> SKIP_TCLSH=1 — skipping tclsh
+==> SKIP_TCLLIB=1 — skipping tcllib source
+==> SKIP_PYTHON_TK=1 — skipping python tk
+==> SKIP_NODE=1 — skipping node
+==> SKIP_KOTLINC=1 — skipping kotlinc
+==> rustup + Rust 1.100.1 (>= 1.100.1) + wasm32-wasip2/unknown targets already present
+==> SKIP_WASMTIME=1 — skipping wasmtime
+==> SKIP_BINARYEN=1 — skipping Binaryen
+==> SKIP_WASI_SDK=1 — skipping wasi-sdk
+==> SKIP_TSHARK=1 — skipping tshark
+==> SKIP_EMACS=1 — skipping emacs
+==> SKIP_XVFB=1 — skipping xvfb
+==> SKIP_OPENSSL=1 — skipping openssl
+==> SKIP_PING=1 — skipping ping
+==> SKIP_RGXG=1 — skipping rgxg
+==> SKIP_UV=1 — skipping uv
+==> ensure-test-deps: all dependencies satisfied
+==> Ensuring wasm32-unknown-unknown target (compiler-explorer WASM)
+    note: wasm-pack not found — 'cargo install wasm-pack' for 'make explorer-wasm'
+==> Checking top-level Rust workspace (fmt + clippy)
+   Compiling serde_core v1.0.229
+   Compiling syn v3.0.10
+   Compiling syn v2.0.119
+    Checking subtle v2.6.1
+    Checking cmov v0.5.4
+    Checking ctutils v0.4.9
+    Checking rand_core v0.10.1
+   Compiling getrandom v0.4.4
+   Compiling serde v1.0.229
+   Compiling tcl-dialect v0.1.0 (/home/user/wt-2342/rust/tcl-dialect)
+    Checking bitflags v2.13.2
+    Checking memchr v2.8.4
+    Checking tcl-core-types v0.1.0 (/home/user/wt-2342/rust/tcl-core-types)
+    Checking jiff v1.1.0
+    Checking aho-corasick v1.1.5
+    Checking regex-automata v0.4.19
+    Checking tcl-platform v0.1.0 (/home/user/wt-2342/rust/tcl-platform)
+    Checking foldhash v0.2.0
+    Checking allocator-api2 v0.2.22
+    Checking equivalent v1.0.3
+    Checking hashbrown v0.17.2
+    Checking regex v1.13.2
+   Compiling libc v0.2.191
+    Checking indexmap v2.14.2
+    Checking itoa v1.0.19
+   Compiling zeroize_derive v1.5.0
+   Compiling serde_derive v1.0.229
+   Compiling thiserror-impl v2.0.21
+    Checking zeroize v1.9.2
+    Checking hybrid-array v0.4.15
+   Compiling jobserver v0.1.35
+   Compiling cc v1.13.0
+    Checking crypto-common v0.2.2
+    Checking block-buffer v0.12.1
+    Checking thiserror v2.0.21
+    Checking block-padding v0.4.2
+    Checking inout v0.2.6
+    Checking tcl-lexer v0.1.0 (/home/user/wt-2342/rust/tcl-lexer)
+    Checking cipher v0.5.2
+    Checking digest v0.11.3
+    Checking sha2 v0.11.3
+    Checking chacha20 v0.10.2
+    Checking rand v0.10.4
+    Checking sha1 v0.11.0
+    Checking md-5 v0.11.0
+    Checking cobs v0.3.0
+   Compiling zmij v1.0.23
+    Checking smallvec v1.16.6
+    Checking num-bigint v0.5.1
+    Checking tcl-runtime-api v0.1.0 (/home/user/wt-2342/rust/tcl-runtime-api)
+    Checking postcard v1.2.0
+   Compiling serde_json v1.0.157
+    Checking cpubits v0.1.1
+    Checking hmac v0.13.0
+    Checking base64ct v1.8.3
+    Checking nix v0.32.0
+    Checking pem-rfc7468 v1.0.0
+    Checking universal-hash v0.6.1
+    Checking aes v0.9.4
+    Checking tcl-syntax v0.1.0 (/home/user/wt-2342/rust/tcl-syntax)
+    Checking tcl-host-native v0.1.0 (/home/user/wt-2342/rust/tcl-host-native)
+    Checking polyval v0.7.3
+    Checking der v0.8.3
+    Checking crypto-bigint v0.7.12
+    Checking ghash v0.6.0
+    Checking pbkdf2 v0.13.0
+    Checking ctr v0.10.1
+    Checking aead v0.6.1
+    Checking aes-gcm v0.11.1
+    Checking salsa20 v0.11.0
+   Compiling displaydoc v0.2.7
+    Checking tcl-cmd-core v0.1.0 (/home/user/wt-2342/rust/tcl-cmd-core)
+    Checking tcl-bytecode v0.1.0 (/home/user/wt-2342/rust/tcl-bytecode)
+    Checking spki v0.8.1
+    Checking scrypt v0.12.0
+    Checking cbc v0.2.1
+   Compiling heck v0.5.0
+    Checking once_cell v1.21.4
+    Checking pkcs5 v0.8.1
+    Checking signature v3.0.0
+    Checking ff v0.14.0
+    Checking pkcs8 v0.11.0
+    Checking group v0.14.0
+    Checking base64 v0.23.1
+    Checking base16ct v1.0.0
+    Checking sec1 v0.8.1
+    Checking hkdf v0.13.0
+    Checking untrusted v0.9.0
+   Compiling num-conv v0.2.2
+   Compiling time-core v0.1.9
+   Compiling time-macros v0.2.32
+    Checking powerfmt v0.2.1
+    Checking elliptic-curve v0.14.3
+    Checking primefield v0.14.0
+    Checking wnaf v0.14.1
+    Checking rfc6979 v0.6.0
+    Checking tcl-regex v0.1.0 (/home/user/wt-2342/rust/tcl-regex)
+    Checking deranged v0.5.9
+    Checking minimal-lexical v0.2.1
+    Checking nom v7.1.3
+    Checking tcl-registry v0.1.0 (/home/user/wt-2342/rust/tcl-registry)
+    Checking ecdsa v0.17.0
+    Checking time v0.3.55
+    Checking primeorder v0.14.0
+   Compiling synstructure v0.13.2
+    Checking percent-encoding v2.3.2
+    Checking rusticata-macros v4.1.0
+   Compiling asn1-rs-impl v0.2.0
+    Checking crypto-primes v0.7.2
+   Compiling asn1-rs-derive v0.6.0
+    Checking pkcs1 v0.8.0
+   Compiling ring v0.17.14
+    Checking asn1-rs v0.7.2
+   Compiling oid-registry v0.8.1
+    Checking rsa v0.10.0
+    Checking p256 v0.14.0
+    Checking p384 v0.14.0
+    Checking num-bigint v0.4.8
+    Checking getrandom v0.2.17
+    Checking data-encoding v2.11.1
+    Checking der-parser v10.0.0
+   Compiling ref-cast v1.0.27
+    Checking lazy_static v1.5.1
+   Compiling ref-cast-impl v1.0.27
+    Checking x509-parser v0.18.1
+    Checking borrow-or-share v0.2.4
+    Checking hex v0.4.3
+   Compiling rustix v1.1.6
+    Checking fluent-uri v0.4.1
+    Checking linux-raw-sys v0.12.1
+   Compiling strum_macros v0.28.0
+    Checking uuid v1.29.3
+    Checking purl v0.1.6
+    Checking spdx v0.13.7
+   Compiling cyclonedx-bom-macros v0.1.0
+    Checking strum v0.28.0
+    Checking ordered-float v5.5.1
+    Checking base64 v0.22.1
+    Checking xml-rs v0.8.29
+    Checking ipnet v2.12.3
+    Checking tcl-userdirs v0.1.0 (/home/user/wt-2342/rust/tcl-userdirs)
+   Compiling redb v5.0.1
+    Checking cyclonedx-bom v0.9.0
+    Checking lz4_flex v0.14.2
+   Compiling typeid v1.0.3
+    Checking tcl-pkg-model v0.1.0 (/home/user/wt-2342/rust/tcl-pkg-model)
+   Compiling thiserror v1.0.69
+   Compiling thiserror-impl v1.0.69
+    Checking erased-discriminant v1.0.1
+    Checking serde-reflection v0.7.0
+    Checking tcl-cache v0.1.0 (/home/user/wt-2342/rust/tcl-cache)
+    Checking tcl-engine-api v0.1.0 (/home/user/wt-2342/rust/tcl-engine-api)
+    Checking tcl-test-support v0.1.0 (/home/user/wt-2342/rust/tcl-test-support)
+    Checking scopeguard v1.2.0
+   Compiling crossbeam-utils v0.8.23
+   Compiling parking_lot_core v0.9.12
+    Checking lock_api v0.4.14
+    Checking either v1.19.0
+   Compiling crossbeam-epoch v0.9.21
+   Compiling crossbeam-deque v0.8.8
+   Compiling rayon-core v1.13.0
+    Checking log v0.4.35
+    Checking bytes v1.12.2
+    Checking rayon v1.12.0
+   Compiling pkg-config v0.3.34
+    Checking parking_lot v0.12.5
+    Checking temp-env v0.3.6
+    Checking pin-project-lite v0.2.19
+   Compiling crc32fast v1.5.6
+   Compiling cmake v0.1.58
+   Compiling dunce v1.0.5
+   Compiling fs_extra v1.3.0
+   Compiling aws-lc-sys v0.47.0
+    Checking socket2 v0.6.5
+   Compiling aws-lc-rs v1.19.0
+    Checking untrusted v0.7.1
+    Checking rustls-pki-types v1.16.0
+   Compiling rustls v0.23.48
+    Checking simd-adler32 v0.3.10
+    Checking adler2 v2.0.1
+    Checking miniz_oxide v0.9.1
+    Checking zlib-rs v0.6.9
+    Checking flate2 v1.1.11
+   Compiling tcl-version v0.1.0 (/home/user/wt-2342/rust/tcl-version)
+    Checking futures-core v0.3.34
+    Checking openssl-probe v0.2.2
+    Checking rustls-native-certs v0.8.5
+    Checking dns-lookup v4.0.2
+   Compiling httparse v1.10.1
+    Checking bumpalo v3.20.4
+    Checking errno v0.3.15
+   Compiling filetime v0.2.30
+    Checking signal-hook-registry v1.4.9
+   Compiling tokio-macros v2.7.2
+    Checking mio v1.2.5
+    Checking futures-sink v0.3.34
+    Checking futures-channel v0.3.34
+    Checking tokio v1.54.1
+    Checking tcl-compiler v0.1.0 (/home/user/wt-2342/rust/tcl-compiler)
+    Checking tcl-vm v0.1.0 (/home/user/wt-2342/rust/tcl-vm)
+    Checking xattr v1.7.0
+   Compiling futures-macro v0.3.34
+    Checking futures-io v0.3.34
+    Checking slab v0.4.12
+    Checking fnv v1.0.7
+    Checking futures-task v0.3.34
+    Checking futures-util v0.3.34
+    Checking tar v0.4.46
+    Checking http v1.6.0
+   Compiling anyhow v1.0.105
+   Compiling rustversion v1.0.23
+    Checking futures-executor v0.3.34
+    Checking futures v0.3.34
+    Checking tokio-util v0.7.20
+   Compiling enumflags2_derive v0.7.12
+    Checking utf8parse v0.2.2
+    Checking hashbrown v0.14.5
+    Checking enumflags2 v0.7.12
+    Checking anstyle-parse v1.0.1
+   Compiling constant_time_eq v0.6.2
+    Checking dashmap v6.2.1
+    Checking anstyle-query v1.1.6
+    Checking colorchoice v1.0.6
+    Checking is_terminal_polyfill v1.70.2
+    Checking anstyle v1.0.15
+    Checking winnow v1.0.5
+    Checking anstream v1.0.1
+    Checking landlock v0.4.8
+    Checking toml_parser v1.1.7+spec-1.1.0
+    Checking serde_spanned v1.1.3
+    Checking toml_datetime v1.1.3+spec-1.1.0
+    Checking wait-timeout v0.2.1
+    Checking seccompiler v0.5.0
+    Checking toml_writer v1.2.0+spec-1.1.0
+    Checking toml v1.2.3+spec-1.1.0
+    Checking ureq-proto v0.7.2
+    Checking zopfli v0.8.4
+    Checking webpki-roots v1.0.12
+    Checking typed-path v0.13.0
+    Checking utf8-zero v0.8.1
+    Checking byteorder v1.5.1
+    Checking tcl-sandbox v0.1.0 (/home/user/wt-2342/rust/tcl-sandbox)
+    Checking terminal_size v0.4.4
+    Checking clap_lex v1.1.2
+    Checking strsim v0.11.1
+    Checking clap_builder v4.6.10
+    Checking zip v9.9.0
+   Compiling clap_derive v4.6.9
+    Checking bytecount v0.6.9
+    Checking unicode-width v0.2.3
+    Checking papergrid v0.18.0
+    Checking tracing-core v0.1.36
+   Compiling tracing-attributes v0.1.31
+    Checking clap v4.6.10
+    Checking rtoolbox v0.0.6
+    Checking rpassword v7.5.5
+    Checking tabled v0.22.0
+    Checking tracing v0.1.44
+   Compiling portable-atomic v1.15.0
+    Checking lock_api v0.5.0
+    Checking parking_lot_core v0.10.0
+    Checking hashlink v0.12.2
+    Checking parking_lot v0.13.0
+    Checking crossbeam-queue v0.3.14
+   Compiling salsa-macros v0.28.7
+    Checking thin-vec v0.2.21
+    Checking boxcar v0.2.14
+    Checking salsa-macro-rules v0.28.7
+    Checking intrusive-collections v0.10.3
+    Checking inventory v0.3.25
+    Checking clap_complete v4.6.12
+    Checking ripemd v0.2.0
+    Checking salsa v0.28.7
+    Checking tower-service v0.3.3
+    Checking tcl-f5mku v0.1.0 (/home/user/wt-2342/rust/tcl-f5mku)
+    Checking hashbrown v0.16.1
+    Checking sync_wrapper v1.0.3
+    Checking tower-layer v0.3.3
+   Compiling semver v1.0.28
+   Compiling rustc_version v0.4.1
+    Checking tower v0.5.3
+    Checking sponge-cursor v0.1.0
+    Checking keccak v0.2.2
+   Compiling curve25519-dalek v5.1.0
+    Checking ls-types v0.0.6
+    Checking shake v0.1.0
+    Checking ssh-encoding v0.4.0-rc.2
+   Compiling nix v0.31.4
+    Checking module-lattice v0.2.4
+   Compiling curve25519-dalek-derive v0.1.1
+   Compiling vcpkg v0.2.15
+   Compiling libsqlite3-sys v0.40.0
+    Checking tcl-sslictcl v0.1.0 (/home/user/wt-2342/rust/tcl-sslictcl)
+    Checking tcl-irules v0.1.0 (/home/user/wt-2342/rust/tcl-irules)
+    Checking tcl-engine-tclvm v0.1.0 (/home/user/wt-2342/rust/tcl-engine-tclvm)
+    Checking tcl-spec-hooks v0.1.0 (/home/user/wt-2342/rust/tcl-spec-hooks)
+    Checking tcl-diagram v0.1.0 (/home/user/wt-2342/rust/tcl-diagram)
+    Checking blowfish v0.10.0
+    Checking ed25519 v3.0.0
+    Checking poly1305 v0.9.1
+    Checking blake2 v0.11.0
+    Checking argon2 v0.6.0
+    Checking tcl-bigip v0.1.0 (/home/user/wt-2342/rust/tcl-bigip)
+    Checking ssh-cipher v0.4.0-rc.0
+    Checking ed25519-dalek v3.0.0
+    Checking bcrypt-pbkdf v0.11.0
+    Checking tower-lsp-server v0.23.0
+    Checking ml-dsa v0.1.2
+    Checking rustls-webpki v0.103.17
+    Checking sha3 v0.12.0
+    Checking p521 v0.14.0
+    Checking tcl-lsp-core v0.1.0 (/home/user/wt-2342/rust/tcl-lsp-core)
+    Checking tcl-bigip-query v0.1.0 (/home/user/wt-2342/rust/tcl-bigip-query)
+    Checking ureq v3.6.0
+    Checking tcl-bigip-io v0.1.0 (/home/user/wt-2342/rust/tcl-bigip-io)
+    Checking tcl-pkg v0.1.0 (/home/user/wt-2342/rust/tcl-pkg)
+    Checking tcl-irule-test v0.1.0 (/home/user/wt-2342/rust/tcl-irule-test)
+    Checking kem v0.3.0
+    Checking ml-kem v0.3.4
+   Compiling enum_dispatch v0.3.13
+    Checking ssh-key v0.7.0-rc.13
+    Checking russh-cryptovec v0.66.0
+    Checking russh-util v0.66.0
+   Compiling delegate v0.13.5
+    Checking serde_bytes v0.11.19
+    Checking hex-literal v1.1.0
+    Checking md5 v0.8.1
+    Checking russh-sftp v4.0.0
+   Compiling regex-syntax v0.8.12
+    Checking russh v0.66.1
+   Compiling fallible-streaming-iterator v0.1.9
+   Compiling fallible-iterator v0.3.0
+    Checking tcl-spectcl v0.1.0 (/home/user/wt-2342/rust/tcl-spectcl)
+    Checking tcl-lsp-db v0.1.0 (/home/user/wt-2342/rust/tcl-lsp-db)
+    Checking f5-xc v0.1.0 (/home/user/wt-2342/rust/f5-xc)
+   Compiling rusqlite v0.43.0
+    Checking tcl-spec-studio v0.1.0 (/home/user/wt-2342/rust/tcl-spec-studio)
+    Checking tcl-explorer v0.1.0 (/home/user/wt-2342/rust/tcl-explorer)
+    Checking tcl-lsp-server v0.1.0 (/home/user/wt-2342/rust/tcl-lsp-server)
+    Checking tcl-cli-support v0.1.0 (/home/user/wt-2342/rust/tcl-cli-support)
+    Checking bpf-tcl-ir v0.1.0 (/home/user/wt-2342/rust/bpf-tcl-ir)
+   Compiling tcl-cli v0.1.0 (/home/user/wt-2342/rust/tcl-cli)
+    Checking combine v4.6.9
+    Checking f5-cli v0.1.0 (/home/user/wt-2342/rust/f5-cli)
+    Checking bpf-tcl-codegen v0.1.0 (/home/user/wt-2342/rust/bpf-tcl-codegen)
+   Compiling synstructure v0.14.0
+   Compiling wasmtime-internal-core v51.0.1
+   Compiling cranelift-srcgen v0.138.1
+   Compiling version_check v0.9.5
+   Compiling generic-array v0.14.7
+    Checking rbpf v0.4.3
+   Compiling cranelift-assembler-x64-meta v0.138.1
+    Checking bpf-tcl v0.1.0 (/home/user/wt-2342/rust/bpf-tcl)
+   Compiling zerofrom-derive v0.1.8
+   Compiling libm v0.2.16
+    Checking zerofrom v0.1.8
+   Compiling yoke-derive v0.8.4
+   Compiling pulley-macros v51.0.1
+    Checking stable_deref_trait v1.2.1
+   Compiling cranelift-bitset v0.138.1
+   Compiling cranelift-isle v0.138.1
+    Checking yoke v0.8.4
+   Compiling zerovec-derive v0.11.7
+   Compiling pulley-interpreter v51.0.1
+   Compiling target-lexicon v0.13.6
+   Compiling cranelift-codegen-shared v0.138.1
+    Checking zerovec v0.11.9
+    Checking block-buffer v0.10.4
+    Checking crypto-common v0.1.7
+    Checking cranelift-entity v0.138.1
+   Compiling cranelift-codegen-meta v0.138.1
+   Compiling cranelift-assembler-x64 v0.138.1
+    Checking cranelift-bforest v0.138.1
+    Checking digest v0.10.7
+    Checking gimli v0.33.0
+    Checking cpufeatures v0.2.17
+    Checking arbitrary v1.5.0
+    Checking cranelift-control v0.138.1
+    Checking sha2 v0.10.9
+   Compiling cranelift-codegen v0.138.1
+    Checking regalloc2 v0.15.4
+   Compiling pulldown-cmark v0.13.6
+    Checking wasmparser v0.263.0
+    Checking tinystr v0.8.5
+    Checking http-body v1.1.0
+    Checking mcf v0.6.0
+   Compiling async-trait v0.1.92
+    Checking termcolor v1.4.1
+    Checking litemap v0.8.3
+    Checking pulldown-cmark-escape v0.11.0
+    Checking unicase v2.10.0
+   Compiling bigip-report-gen-rust v0.1.0 (/home/user/wt-2342/rust/bigip-report-gen/rust)
+    Checking leb128fmt v0.1.0
+    Checking utf_types v1.0.0
+    Checking password-hash v0.6.1
+    Checking writeable v0.6.4
+    Checking utf8_iter v1.1.0
+    Checking icu_locale_core v2.4.0
+    Checking sha-crypt v0.6.0
+    Checking wasm-encoder v0.263.0
+    Checking potential_utf v0.1.6
+    Checking zerotrie v0.2.5
+    Checking object v0.40.0
+    Checking minijinja v3.1.0
+    Checking wasmprinter v0.263.0
+   Compiling wasmtime-internal-versioned-export-macros v51.0.1
+    Checking wasmtime-internal-component-util v51.0.1
+   Compiling icu_normalizer_data v2.4.0
+   Compiling wasmtime-internal-unwinder v51.0.1
+   Compiling icu_properties_data v2.4.0
+    Checking icu_provider v2.4.0
+    Checking icu_collections v2.4.0
+   Compiling tcl-cshim v0.1.0 (/home/user/wt-2342/rust/tcl-cshim)
+   Compiling tcl-runtime v0.1.0 (/home/user/wt-2342/runtime/rust)
+   Compiling wasmtime-internal-cranelift v51.0.1
+   Compiling ident_case v1.0.1
+   Compiling darling_core v0.24.1
+    Checking wasmtime-environ v51.0.1
+   Compiling wasmtime v51.0.1
+    Checking http-body-util v0.1.5
+    Checking itertools v0.14.0
+    Checking icu_properties v2.4.0
+    Checking icu_normalizer v2.4.0
+   Compiling darling_macro v0.24.1
+    Checking wasmtime-internal-jit-icache-coherence v51.0.1
+    Checking memfd v0.6.6
+   Compiling serde_derive_internals v0.30.0
+   Compiling proc-macro2 v1.0.107
+    Checking httpdate v1.0.3
+    Checking atomic-waker v1.1.2
+    Checking hyper v1.13.0
+   Compiling schemars_derive v1.2.3
+   Compiling darling v0.24.1
+    Checking idna_adapter v1.2.2
+    Checking mime v0.3.18
+    Checking unicode-ident v1.0.27
+   Compiling quote v1.0.47
+   Compiling rmcp v3.12.1
+    Checking dyn-clone v1.0.20
+   Compiling rmcp-macros v3.12.1
+    Checking schemars v1.2.3
+    Checking axum-core v0.5.6
+    Checking idna v1.1.0
+    Checking hyper-util v0.1.21
+    Checking sse-stream v0.2.6
+    Checking tokio-stream v0.1.19
+    Checking form_urlencoded v1.2.3
+    Checking serde_path_to_error v0.1.20
+   Compiling pastey v0.2.3
+    Checking matchit v0.8.4
+    Checking url v2.5.9
+    Checking axum v0.8.9
+    Checking jsonwebtoken v12.0.0
+    Checking cranelift-frontend v0.138.1
+    Checking cranelift-native v0.138.1
+    Checking unicode-xid v0.2.6
+    Checking rustc_lexer v0.1.0
+    Checking tcl-debugger v0.1.0 (/home/user/wt-2342/rust/tcl-debugger)
+    Checking cargo-config2 v0.1.46
+    Checking xtask v0.1.0 (/home/user/wt-2342/rust/xtask)
+    Checking tcl-engine-wasm v0.1.0 (/home/user/wt-2342/rust/tcl-engine-wasm)
+    Checking tcl-fuzz v0.1.0 (/home/user/wt-2342/rust/tcl-fuzz)
+    Checking tcl-mcp v0.1.0 (/home/user/wt-2342/rust/tcl-mcp)
+    Checking tcl-vm-cli v0.1.0 (/home/user/wt-2342/rust/tcl-vm-cli)
+    Finished `dev` profile [unoptimized] target(s) in 2m 44s
+==> Checking tcl-bigip-query's offline x509 feature set (clippy + test)
+    Checking libc v0.2.191
+    Checking zeroize v1.9.2
+    Checking subtle v2.6.1
+   Compiling getrandom v0.4.4
+    Checking hybrid-array v0.4.15
+    Checking ctutils v0.4.9
+    Checking der v0.8.3
+    Checking ff v0.14.0
+    Checking tcl-lexer v0.1.0 (/home/user/wt-2342/rust/tcl-lexer)
+    Checking block-buffer v0.12.1
+   Compiling syn v2.0.119
+    Checking tcl-syntax v0.1.0 (/home/user/wt-2342/rust/tcl-syntax)
+    Checking crypto-common v0.2.2
+    Checking crypto-bigint v0.7.12
+    Checking digest v0.11.3
+    Checking sha2 v0.11.3
+    Checking spki v0.8.1
+    Checking group v0.14.0
+    Checking tcl-runtime-api v0.1.0 (/home/user/wt-2342/rust/tcl-runtime-api)
+    Checking pkcs8 v0.11.0
+    Checking sec1 v0.8.1
+    Checking nom v7.1.3
+    Checking tcl-platform v0.1.0 (/home/user/wt-2342/rust/tcl-platform)
+    Checking hmac v0.13.0
+    Checking md-5 v0.11.0
+    Checking sha1 v0.11.0
+    Checking tcl-cmd-core v0.1.0 (/home/user/wt-2342/rust/tcl-cmd-core)
+    Checking rusticata-macros v4.1.0
+    Checking signature v3.0.0
+   Compiling displaydoc v0.2.7
+    Checking primefield v0.14.0
+   Compiling synstructure v0.13.2
+    Checking elliptic-curve v0.14.3
+    Checking wnaf v0.14.1
+    Checking rfc6979 v0.6.0
+   Compiling ring v0.17.14
+   Compiling serde_json v1.0.157
+    Checking hashbrown v0.17.2
+   Compiling asn1-rs-impl v0.2.0
+   Compiling asn1-rs-derive v0.6.0
+    Checking tcl-regex v0.1.0 (/home/user/wt-2342/rust/tcl-regex)
+    Checking indexmap v2.14.2
+    Checking asn1-rs v0.7.2
+    Checking tcl-registry v0.1.0 (/home/user/wt-2342/rust/tcl-registry)
+    Checking primeorder v0.14.0
+    Checking ecdsa v0.17.0
+    Checking tcl-bytecode v0.1.0 (/home/user/wt-2342/rust/tcl-bytecode)
+    Checking getrandom v0.2.17
+    Checking der-parser v10.0.0
+    Checking oid-registry v0.8.1
+    Checking crypto-primes v0.7.2
+    Checking pkcs1 v0.8.0
+   Compiling ref-cast-impl v1.0.27
+    Checking x509-parser v0.18.1
+    Checking ref-cast v1.0.27
+    Checking p384 v0.14.0
+    Checking p256 v0.14.0
+    Checking rsa v0.10.0
+    Checking fluent-uri v0.4.1
+    Checking parking_lot_core v0.9.12
+    Checking parking_lot v0.12.5
+    Checking temp-env v0.3.6
+    Checking tcl-compiler v0.1.0 (/home/user/wt-2342/rust/tcl-compiler)
+    Checking tcl-sslictcl v0.1.0 (/home/user/wt-2342/rust/tcl-sslictcl)
+    Checking tcl-irules v0.1.0 (/home/user/wt-2342/rust/tcl-irules)
+    Checking tcl-bigip v0.1.0 (/home/user/wt-2342/rust/tcl-bigip)
+    Checking tcl-bigip-query v0.1.0 (/home/user/wt-2342/rust/tcl-bigip-query)
+    Finished `dev` profile [unoptimized] target(s) in 47.29s
+   Compiling libc v0.2.191
+   Compiling getrandom v0.4.4
+   Compiling getrandom v0.2.17
+   Compiling parking_lot_core v0.9.12
+   Compiling ring v0.17.14
+   Compiling crypto-common v0.2.2
+   Compiling crypto-bigint v0.7.12
+   Compiling parking_lot v0.12.5
+   Compiling temp-env v0.3.6
+   Compiling digest v0.11.3
+   Compiling sha2 v0.11.3
+   Compiling hmac v0.13.0
+   Compiling md-5 v0.11.0
+   Compiling sha1 v0.11.0
+   Compiling tcl-cmd-core v0.1.0 (/home/user/wt-2342/rust/tcl-cmd-core)
+   Compiling signature v3.0.0
+   Compiling x509-parser v0.18.1
+   Compiling primefield v0.14.0
+   Compiling elliptic-curve v0.14.3
+   Compiling wnaf v0.14.1
+   Compiling rfc6979 v0.6.0
+   Compiling ecdsa v0.17.0
+   Compiling primeorder v0.14.0
+   Compiling tcl-regex v0.1.0 (/home/user/wt-2342/rust/tcl-regex)
+   Compiling crypto-primes v0.7.2
+   Compiling p384 v0.14.0
+   Compiling tcl-registry v0.1.0 (/home/user/wt-2342/rust/tcl-registry)
+   Compiling rsa v0.10.0
+   Compiling p256 v0.14.0
+   Compiling tcl-compiler v0.1.0 (/home/user/wt-2342/rust/tcl-compiler)
+   Compiling tcl-irules v0.1.0 (/home/user/wt-2342/rust/tcl-irules)
+   Compiling tcl-sslictcl v0.1.0 (/home/user/wt-2342/rust/tcl-sslictcl)
+   Compiling tcl-bigip v0.1.0 (/home/user/wt-2342/rust/tcl-bigip)
+   Compiling tcl-bigip-query v0.1.0 (/home/user/wt-2342/rust/tcl-bigip-query)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 00s
+     Running tests/x509_only.rs (target/debug/build/tcl-bigip-query/e7968176eabc9b42/out/x509_only-e7968176eabc9b42)
+
+running 4 tests
+test pure_x509_builtins_are_registered_without_network_probes ... ok
+test x509_parse_dispatches_through_the_x509_only_registry ... ok
+test x509_projection_and_equality_dispatch_without_probes ... ok
+test cert_load_dispatches_to_the_real_x509_implementation ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+==> Checking runtime/rust (fmt + clippy)
+cd /home/user/wt-2342/runtime/rust && cargo fmt --check && cargo clippy --locked --all-targets --features engine -- -D warnings -A clippy::assert_is_empty
+   Compiling tcl-dialect v0.1.0 (/home/user/wt-2342/rust/tcl-dialect)
+   Compiling serde_core v1.0.229
+   Compiling serde v1.0.229
+    Checking tcl-core-types v0.1.0 (/home/user/wt-2342/rust/tcl-core-types)
+    Checking tcl-platform v0.1.0 (/home/user/wt-2342/rust/tcl-platform)
+    Checking sha2 v0.11.3
+   Compiling crc32fast v1.5.6
+    Checking unicode-segmentation v1.13.3 (/home/user/wt-2342/rust/vendor/unicode-segmentation)
+    Checking simd-adler32 v0.3.10
+    Checking miniz_oxide v0.9.1
+   Compiling tcl-runtime v0.1.0 (/home/user/wt-2342/runtime/rust)
+    Checking tcl-lexer v0.1.0 (/home/user/wt-2342/rust/tcl-lexer)
+    Checking flate2 v1.1.11
+    Checking tcl-host-native v0.1.0 (/home/user/wt-2342/rust/tcl-host-native)
+    Checking tcl-syntax v0.1.0 (/home/user/wt-2342/rust/tcl-syntax)
+    Checking tcl-engine-api v0.1.0 (/home/user/wt-2342/rust/tcl-engine-api)
+    Checking tcl-test-support v0.1.0 (/home/user/wt-2342/rust/tcl-test-support)
+    Checking tcl-runtime-api v0.1.0 (/home/user/wt-2342/rust/tcl-runtime-api)
+    Checking tcl-cmd-core v0.1.0 (/home/user/wt-2342/rust/tcl-cmd-core)
+    Checking tcl-regex v0.1.0 (/home/user/wt-2342/rust/tcl-regex)
+    Checking tcl-registry v0.1.0 (/home/user/wt-2342/rust/tcl-registry)
+    Finished `dev` profile [unoptimized] target(s) in 26.89s
+==> Checking C Tcl reference toolchain ownership
+reference Tcl toolchain shell regression: ok
+   Compiling tcl-test-support v0.1.0 (/home/user/wt-2342/rust/tcl-test-support)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.46s
+     Running unittests src/lib.rs (target/debug/build/tcl-test-support/0660cfa25c4e4e76/out/tcl_test_support-0660cfa25c4e4e76)
+
+running 8 tests
+test tests::reference_release_facts_cover_every_dialect_axis ... ok
+test tests::patchlevel_is_read_from_the_c_header ... ok
+test tests::source_tree_validation_canonicalizes_a_relative_root ... ok
+test tests::the_required_releases_are_the_ones_named ... ok
+test tests::upstream_definition_is_bounded_by_its_adjacent_marker ... ok
+test tests::source_tree_validation_checks_release_and_layout ... ok
+test tests::explicit_source_tree_requires_the_pinned_patchlevel ... ok
+test tests::environment_source_tree_override_requires_the_pinned_patchlevel ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+   Doc-tests tcl_test_support
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+==> Checking SpecTcl compatibility path ownership
+spectcl-compat-path: invalid shipped-pack directory on row 1 in /tmp/tmp.nczq4U7tvW: specs/
+SpecTcl compatibility path classifier tests passed
+SpecTcl compatibility target contract tests passed
+SpecTcl compatibility cache contract tests passed
+SpecTcl compatibility path tests passed
+==> Checking pr-gate overlap and fail-closed wiring
+pr-gate path contract: pr-gate must aggregate channel, rust-check, spectcl-compat and web-frontends
+pr-gate path contract: rust-check must not have a job-level skip
+pr-gate path contract: rust-check must not ignore failures at job level
+pr-gate path contract: channel must not ignore failures at job level
+pr-gate path contract: spectcl-compat must not ignore failures at job level
+pr-gate path contract: web-frontends must not ignore failures at job level
+pr-gate path contract: channel steps must not ignore failures
+pr-gate path contract: spectcl-compat may ignore only its two cache telemetry steps
+pr-gate path contract: web-frontends steps must not ignore failures
+pr-gate path contract: channel steps must remain unconditional
+pr-gate path contract: spectcl-compat gate must retain its exact path and green-result condition
+pr-gate path contract: spectcl-compat gate must run the unchanged compatibility target
+pr-gate path contract: web-frontends must retain its exact path, tag and green-result condition
+pr-gate path contract: all six conditional web-frontends steps must use the exact run condition
+pr-gate path contract: web-frontends must retain the complete report validation command
+pr-gate path contract: pr-gate must always run to propagate failed prerequisites
+pr-gate path contract: pr-gate must define exactly one job-level condition
+pr-gate path contract: aggregate step must not be conditional
+pr-gate path contract: aggregate step must not ignore failures
+pr-gate path contract: pr-gate must not ignore failures at job level
+pr-gate path contract: rust-check fast-gate step must preserve pre-release and already-green skips
+pr-gate path contract: rust-check steps must not ignore failures
+pr-gate path contract: rust-check fast-gate step must define exactly one condition
+pr-gate path contract: rust-check fast-gate step must run the unchanged make rust-check contract
+pr-gate path contract: aggregate run must begin with the four-result failure condition
+pr-gate path contract: aggregate step must define exactly four operative result bindings
+pr-gate path contract: create-release must retain the exact stable release-gate dependency set
+pr-gate path contract: rust-check must depend only on channel so its work overlaps prerequisites
+pr-gate overlap and fail-closed contract tests passed
+==> Checking standalone runtime CI path ownership
+standalone runtime path classifier tests passed
+standalone runtime make-target contract tests passed
+standalone runtime CI wiring contract tests passed
+==> Checking Python CI path and cache ownership
+Python CI path and cache contracts passed (26 local packages)
+==> Checking self-hosted Rust test scheduling
+binary-aware five-way Rust test scheduling contract passed
+nextest binary shard verifier tests: ok (coverage, assignments, filters, metadata)
+==> Checking persistent Tank Cargo target safety
+persistent-cargo-target state=new target=/tmp/tcl-lsp-persistent-target.OpXibs/targets/1a27be2f6994b980a10aa2710ac1295c32a38f3d7005a0e1460a44c744fc0fc8 target_bytes=8192 free_kb=25116508 janitor_removed=0 janitor_locked=0 janitor_unsafe=0 janitor_inspected=0
+persistent-cargo-target state=reused target=/tmp/tcl-lsp-persistent-target.OpXibs/targets/1a27be2f6994b980a10aa2710ac1295c32a38f3d7005a0e1460a44c744fc0fc8 target_bytes=8192 free_kb=25116500 janitor_removed=0 janitor_locked=0 janitor_unsafe=0 janitor_inspected=1
+persistent Cargo target contract passed
+==> Checking root Rust test path ownership
+cargo metadata closure contract passed (54 local packages)
+root Rust test path and changed-file contracts passed
+==> Checking native LSP e2e archive path ownership
+lsp-e2e cargo metadata closure contract passed (34 local packages)
+lsp-e2e path closure contract passed
+==> Checking native lsp-e2e archive/partition scheduling
+lsp-e2e archive/partition workflow contract passed
+WASI LTO workflow contract passed
+==> Checking exact-tree green-result reuse
+exact-tree green-result reuse contract passed
+==> Checking monitoring workflow triggers
+monitoring workflow trigger contract passed
+==> Checking targeted Cargo smoke ownership
+   Compiling cfg-if v1.0.5
+   Compiling libc v0.2.191
+   Compiling subtle v2.6.1
+   Compiling zeroize_derive v1.5.0
+   Compiling syn v3.0.10
+   Compiling rand_core v0.10.1
+   Compiling typenum v1.20.1
+   Compiling zeroize v1.9.2
+   Compiling num-traits v0.2.19
+   Compiling hybrid-array v0.4.15
+   Compiling cmov v0.5.4
+   Compiling ctutils v0.4.9
+   Compiling const-oid v0.10.3
+   Compiling block-buffer v0.12.1
+   Compiling serde_core v1.0.229
+   Compiling bitflags v2.13.2
+   Compiling getrandom v0.4.4
+   Compiling memchr v2.8.4
+   Compiling crypto-common v0.2.2
+   Compiling tcl-dialect v0.1.0 (/home/user/wt-2342/rust/tcl-dialect)
+   Compiling digest v0.11.3
+   Compiling num-integer v0.1.47
+   Compiling cpufeatures v0.3.1
+   Compiling tcl-core-types v0.1.0 (/home/user/wt-2342/rust/tcl-core-types)
+   Compiling sha2 v0.11.3
+   Compiling num-bigint v0.5.1
+   Compiling thiserror-impl v2.0.21
+   Compiling serde_derive v1.0.229
+   Compiling thiserror v2.0.21
+   Compiling tcl-lexer v0.1.0 (/home/user/wt-2342/rust/tcl-lexer)
+   Compiling jiff-core v1.1.0
+   Compiling base64ct v1.8.3
+   Compiling tcl-syntax v0.1.0 (/home/user/wt-2342/rust/tcl-syntax)
+   Compiling pem-rfc7468 v1.0.0
+   Compiling jiff v1.1.0
+   Compiling cpubits v0.1.1
+   Compiling crypto-bigint v0.7.12
+   Compiling serde v1.0.229
+   Compiling der v0.8.3
+   Compiling tcl-runtime-api v0.1.0 (/home/user/wt-2342/rust/tcl-runtime-api)
+   Compiling tcl-platform v0.1.0 (/home/user/wt-2342/rust/tcl-platform)
+   Compiling tinyvec v1.13.3
+   Compiling unicode-normalization v0.1.26
+   Compiling sha1 v0.11.0
+   Compiling md-5 v0.11.0
+   Compiling unicode-segmentation v1.13.3 (/home/user/wt-2342/rust/vendor/unicode-segmentation)
+   Compiling spki v0.8.1
+   Compiling cobs v0.3.0
+   Compiling tcl-cmd-core v0.1.0 (/home/user/wt-2342/rust/tcl-cmd-core)
+   Compiling aho-corasick v1.1.5
+   Compiling ff v0.14.0
+   Compiling equivalent v1.0.3
+   Compiling hashbrown v0.17.2
+   Compiling postcard v1.2.0
+   Compiling rustc-hash v2.1.4
+   Compiling group v0.14.0
+   Compiling pkcs8 v0.11.0
+   Compiling indexmap v2.14.2
+   Compiling regex-automata v0.4.19
+   Compiling hmac v0.13.0
+   Compiling untrusted v0.9.0
+   Compiling minimal-lexical v0.2.1
+   Compiling base16ct v1.0.0
+   Compiling rustix v1.1.6
+   Compiling serde_json v1.0.157
+   Compiling nom v7.1.3
+   Compiling tcl-regex v0.1.0 (/home/user/wt-2342/rust/tcl-regex)
+   Compiling regex v1.13.2
+   Compiling tcl-registry v0.1.0 (/home/user/wt-2342/rust/tcl-registry)
+   Compiling sec1 v0.8.1
+   Compiling tcl-bytecode v0.1.0 (/home/user/wt-2342/rust/tcl-bytecode)
+   Compiling deranged v0.5.9
+   Compiling linux-raw-sys v0.12.1
+   Compiling xxhash-rust v0.8.21
+   Compiling powerfmt v0.2.1
+   Compiling time v0.3.55
+   Compiling elliptic-curve v0.14.3
+   Compiling rusticata-macros v4.1.0
+   Compiling unicode-general-category v1.1.0
+   Compiling primefield v0.14.0
+   Compiling displaydoc v0.2.7
+   Compiling signature v3.0.0
+   Compiling asn1-rs v0.7.2
+   Compiling wnaf v0.14.1
+   Compiling rfc6979 v0.6.0
+   Compiling base64 v0.23.1
+   Compiling ecdsa v0.17.0
+   Compiling primeorder v0.14.0
+   Compiling num-bigint v0.4.8
+   Compiling getrandom v0.2.17
+   Compiling aws-lc-rs v1.19.0
+   Compiling ring v0.17.14
+   Compiling nix v0.32.0
+   Compiling der-parser v10.0.0
+   Compiling oid-registry v0.8.1
+   Compiling pkcs1 v0.8.0
+   Compiling crypto-primes v0.7.2
+   Compiling ref-cast-impl v1.0.27
+   Compiling rustls-pki-types v1.16.0
+   Compiling lazy_static v1.5.1
+   Compiling simd-adler32 v0.3.10
+   Compiling data-encoding v2.11.1
+   Compiling ref-cast v1.0.27
+   Compiling tcl-host-native v0.1.0 (/home/user/wt-2342/rust/tcl-host-native)
+   Compiling x509-parser v0.18.1
+   Compiling crc32fast v1.5.6
+   Compiling p384 v0.14.0
+   Compiling rsa v0.10.0
+   Compiling p256 v0.14.0
+   Compiling aws-lc-sys v0.47.0
+   Compiling borrow-or-share v0.2.4
+   Compiling adler2 v2.0.1
+   Compiling miniz_oxide v0.9.1
+   Compiling fluent-uri v0.4.1
+   Compiling typeid v1.0.3
+   Compiling thiserror-impl v1.0.69
+   Compiling tcl-userdirs v0.1.0 (/home/user/wt-2342/rust/tcl-userdirs)
+   Compiling httparse v1.10.1
+   Compiling ipnet v2.12.3
+   Compiling zlib-rs v0.6.9
+   Compiling rustls v0.23.48
+   Compiling erased-discriminant v1.0.1
+   Compiling redb v5.0.1
+   Compiling thiserror v1.0.69
+   Compiling rustls-webpki v0.103.17
+   Compiling tcl-pkg-model v0.1.0 (/home/user/wt-2342/rust/tcl-pkg-model)
+   Compiling enumflags2_derive v0.7.12
+   Compiling winnow v1.0.5
+   Compiling flate2 v1.1.11
+   Compiling utf8parse v0.2.2
+   Compiling bytes v1.12.2
+   Compiling tcl-engine-api v0.1.0 (/home/user/wt-2342/rust/tcl-engine-api)
+   Compiling lz4_flex v0.14.2
+   Compiling anstyle-parse v1.0.1
+   Compiling toml_parser v1.1.7+spec-1.1.0
+   Compiling tcl-cache v0.1.0 (/home/user/wt-2342/rust/tcl-cache)
+   Compiling http v1.6.0
+   Compiling enumflags2 v0.7.12
+   Compiling serde-reflection v0.7.0
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling serde_spanned v1.1.3
+   Compiling anstyle-query v1.1.6
+   Compiling colorchoice v1.0.6
+   Compiling bumpalo v3.20.4
+   Compiling anstyle v1.0.15
+   Compiling toml_writer v1.2.0+spec-1.1.0
+   Compiling is_terminal_polyfill v1.70.2
+   Compiling anstream v1.0.1
+   Compiling toml v1.2.3+spec-1.1.0
+   Compiling zopfli v0.8.4
+   Compiling ureq-proto v0.7.2
+   Compiling constant_time_eq v0.6.2
+   Compiling landlock v0.4.8
+   Compiling filetime v0.2.30
+   Compiling webpki-roots v1.0.12
+   Compiling xattr v1.7.0
+   Compiling seccompiler v0.5.0
+   Compiling wait-timeout v0.2.1
+   Compiling unicode-width v0.2.3
+   Compiling typed-path v0.13.0
+   Compiling percent-encoding v2.3.2
+   Compiling bytecount v0.6.9
+   Compiling fnv v1.0.7
+   Compiling utf8-zero v0.8.1
+   Compiling ureq v3.6.0
+   Compiling zip v9.9.0
+   Compiling tcl-compiler v0.1.0 (/home/user/wt-2342/rust/tcl-compiler)
+   Compiling tcl-vm v0.1.0 (/home/user/wt-2342/rust/tcl-vm)
+   Compiling papergrid v0.18.0
+   Compiling tcl-sandbox v0.1.0 (/home/user/wt-2342/rust/tcl-sandbox)
+   Compiling tar v0.4.46
+   Compiling proc-macro2 v1.0.107
+   Compiling terminal_size v0.4.4
+   Compiling socket2 v0.6.5
+   Compiling rtoolbox v0.0.6
+   Compiling clap_lex v1.1.2
+   Compiling tcl-runtime v0.1.0 (/home/user/wt-2342/runtime/rust)
+   Compiling openssl-probe v0.2.2
+   Compiling clap_derive v4.6.9
+   Compiling rustls-native-certs v0.8.5
+   Compiling clap_builder v4.6.10
+   Compiling rpassword v7.5.5
+   Compiling dns-lookup v4.0.2
+   Compiling quote v1.0.47
+   Compiling tcl-pkg v0.1.0 (/home/user/wt-2342/rust/tcl-pkg)
+   Compiling tabled v0.22.0
+   Compiling unicode-xid v0.2.6
+   Compiling rustc_lexer v0.1.0
+   Compiling clap v4.6.10
+   Compiling anyhow v1.0.105
+   Compiling cargo-config2 v0.1.46
+   Compiling tcl-test-support v0.1.0 (/home/user/wt-2342/rust/tcl-test-support)
+   Compiling tcl-sslictcl v0.1.0 (/home/user/wt-2342/rust/tcl-sslictcl)
+   Compiling tcl-irules v0.1.0 (/home/user/wt-2342/rust/tcl-irules)
+   Compiling tcl-engine-tclvm v0.1.0 (/home/user/wt-2342/rust/tcl-engine-tclvm)
+   Compiling tcl-spec-hooks v0.1.0 (/home/user/wt-2342/rust/tcl-spec-hooks)
+   Compiling tcl-bigip v0.1.0 (/home/user/wt-2342/rust/tcl-bigip)
+   Compiling tcl-lsp-core v0.1.0 (/home/user/wt-2342/rust/tcl-lsp-core)
+   Compiling tcl-bigip-query v0.1.0 (/home/user/wt-2342/rust/tcl-bigip-query)
+   Compiling tcl-spectcl v0.1.0 (/home/user/wt-2342/rust/tcl-spectcl)
+   Compiling tcl-spec-studio v0.1.0 (/home/user/wt-2342/rust/tcl-spec-studio)
+   Compiling tcl-cli-support v0.1.0 (/home/user/wt-2342/rust/tcl-cli-support)
+   Compiling xtask v0.1.0 (/home/user/wt-2342/rust/xtask)
+    Finished `dev` profile [unoptimized] target(s) in 1m 28s
+     Running `target/debug/xtask smoke-targets check`
+targeted Cargo smoke ownership contract passed
+==> Checking wasm32 C compiler bootstrap
+wasm32 C compiler bootstrap regression: ok
+==> Checking the SessionStart hook's Wasmtime pin and failure report
+test-session-start: ok
+==> Checking macOS runner Homebrew cleanup
+==> Removing unused runner Homebrew tap aws/tap
+Homebrew macOS runner cleanup regression: ok
+==> Checking release attestation action
+release sign-and-upload action regression: ok
+==> Checking retired release asset names
+retired release asset name gate: ok
+==> Checking release dependency graph
+release dependency graph contract passed
+make[1]: Entering directory '/home/user/wt-2342'
+ERROR: prepared VSIX web assets have no active private state
+make[1]: *** [/home/user/wt-2342/Makefile:2122: _check-vsix-web-assets] Error 1
+make[1]: Leaving directory '/home/user/wt-2342'
+make[1]: Entering directory '/home/user/wt-2342'
+mkdir: cannot create directory '/tmp/tmp.p0s89xkB76/build/stamps/vsix-package.lock': File exists
+ERROR: another VSIX package invocation owns /tmp/tmp.p0s89xkB76/build/stamps/vsix-package.lock
+    pid=999999
+    host=fixture
+    started_utc=1970-01-01T00:00:00Z
+Inspect that owner first. If it is no longer live, remove only its owner file and empty lock directory.
+make[1]: *** [/home/user/wt-2342/Makefile:2253: package-vsix] Error 1
+make[1]: Leaving directory '/home/user/wt-2342'
+make[1]: Entering directory '/home/user/wt-2342'
+==> Recorded private shared VSIX web assets
+make[1]: Leaving directory '/home/user/wt-2342'
+make[1]: Entering directory '/home/user/wt-2342'
+==> Private shared VSIX web assets are fresh
+make[1]: Leaving directory '/home/user/wt-2342'
+make[1]: Entering directory '/home/user/wt-2342'
+ERROR: shared VSIX web assets changed after preparation
+make[1]: *** [/home/user/wt-2342/Makefile:2122: _check-vsix-web-assets] Error 1
+make[1]: Leaving directory '/home/user/wt-2342'
+make[1]: Entering directory '/home/user/wt-2342'
+==> Recorded private shared VSIX web assets
+make[1]: Leaving directory '/home/user/wt-2342'
+make[1]: Entering directory '/home/user/wt-2342'
+ERROR: shared VSIX web assets changed after preparation
+make[1]: *** [/home/user/wt-2342/Makefile:2122: _check-vsix-web-assets] Error 1
+make[1]: Leaving directory '/home/user/wt-2342'
+make[1]: Entering directory '/home/user/wt-2342'
+==> Recorded private shared VSIX web assets
+make[1]: Leaving directory '/home/user/wt-2342'
+make[1]: Entering directory '/home/user/wt-2342'
+ERROR: shared VSIX web assets changed after preparation
+make[1]: *** [/home/user/wt-2342/Makefile:2122: _check-vsix-web-assets] Error 1
+make[1]: Leaving directory '/home/user/wt-2342'
+make[1]: Entering directory '/home/user/wt-2342'
+==> Shared VSIX web payload parity: passed (2 archives)
+make[1]: Leaving directory '/home/user/wt-2342'
+make[1]: Entering directory '/home/user/wt-2342'
+ERROR: shared web payload differs in /tmp/tmp.p0s89xkB76/parity/second.vsix
+make[1]: *** [/home/user/wt-2342/Makefile:2139: _check-vsix-web-assets-parity] Error 1
+make[1]: Leaving directory '/home/user/wt-2342'
+==> VSIX web-asset stale-source contract: passed
+==> Checking installed workflows match their canonical sources (cargo xtask)
+cd /home/user/wt-2342/ && cargo xtask workflow-sync --check
+    Finished `dev` profile [unoptimized] target(s) in 0.20s
+     Running `target/debug/xtask workflow-sync --check`
+workflow-sync: 2 workflow pair(s) in sync
+==> Checking docs links + index coverage (cargo xtask)
+cd /home/user/wt-2342/ && cargo xtask kcs-index-links
+    Finished `dev` profile [unoptimized] target(s) in 0.19s
+     Running `target/debug/xtask kcs-index-links`
+KCS docs checks passed.
+==> Checking code files carry a licence header (cargo xtask)
+cd /home/user/wt-2342/ && cargo xtask licence-headers
+    Finished `dev` profile [unoptimized] target(s) in 0.18s
+     Running `target/debug/xtask licence-headers`
+OK: all 4242 checked code file(s) carry a licence header.
+==> Checking generated DiagCode tables are in sync (cargo xtask)
+cd /home/user/wt-2342/ && cargo xtask diag-tables --check
+    Finished `dev` profile [unoptimized] target(s) in 0.18s
+     Running `target/debug/xtask diag-tables --check`
+OK: all generated code tables are in sync with DiagCode::ALL.
+==> Checking every non-reserved diagnostic code has a producer (cargo xtask)
+cd /home/user/wt-2342/ && cargo xtask diag-emission-check
+    Finished `dev` profile [unoptimized] target(s) in 0.19s
+     Running `target/debug/xtask diag-emission-check`
+diag-emission-check: OK (233 non-internal, non-reserved code(s) each have at least one construction site under rust/f5-xc/src, rust/tcl-bigip/src, rust/tcl-compiler/src, rust/tcl-lsp-core/src, rust/tcl-lsp-server/src, rust/tcl-sslictcl/src)
+==> Checking generated editor catalogs are in sync (cargo xtask)
+cd /home/user/wt-2342/ && cargo xtask gen-editor-catalogs --check
+    Finished `dev` profile [unoptimized] target(s) in 0.19s
+     Running `target/debug/xtask gen-editor-catalogs --check`
+OK: all generated editor catalogs are in sync with the registry.
+==> Checking the bundled-pack environment seed against specs/ (cargo xtask)
+cd /home/user/wt-2342/ && cargo xtask gen-bundled-environments --check
+    Finished `dev` profile [unoptimized] target(s) in 0.19s
+     Running `target/debug/xtask gen-bundled-environments --check`
+  6 bundled environment block(s) across 8 pack(s)
+OK: rust/tcl-dialect/src/model/bundled_environments.rs matches the bundled packs' environment blocks.
+==> Checking generated editor dialect lists (cargo xtask)
+cd /home/user/wt-2342/ && cargo xtask gen-editor-dialects --check
+    Finished `dev` profile [unoptimized] target(s) in 0.19s
+     Running `target/debug/xtask gen-editor-dialects --check`
+  21 selectable environments
+OK: editor dialect projections match the selectable environments.
+==> Checking generated iRule-test data is in sync (cargo xtask)
+cd /home/user/wt-2342/ && cargo xtask gen-irule-test-data --check
+    Finished `dev` profile [unoptimized] target(s) in 0.19s
+     Running `target/debug/xtask gen-irule-test-data --check`
+OK: generated iRule-test data is in sync with tcl-registry.
+==> Checking generated Zed highlight queries are in sync (cargo xtask)
+cd /home/user/wt-2342/ && cargo xtask gen-zed-queries --check
+    Finished `dev` profile [unoptimized] target(s) in 0.27s
+     Running `target/debug/xtask gen-zed-queries --check`
+  tcl      169 commands (5 control, 42 keyword, 122 builtin)
+  expect   202 commands (5 control, 42 keyword, 155 builtin)
+  iapps    210 commands (5 control, 42 keyword, 163 builtin)
+  irules  1021 commands (1 control, 10 keyword, 1010 builtin)
+OK: all Zed query files are in sync with the registry.
+==> Checking generated TextMate grammar keyword lists are in sync (cargo xtask)
+cd /home/user/wt-2342/ && cargo xtask gen-tmlanguage-keywords --check
+    Finished `dev` profile [unoptimized] target(s) in 0.22s
+     Running `target/debug/xtask gen-tmlanguage-keywords --check`
+  tcl-family   181 commands (24 control, 32 other-keyword, 125 builtin)
+OK: all TextMate-family grammar keyword lists are in sync with the registry.
+==> Checking generated diagnosticCatalog.ts is in sync (cargo xtask)
+cd /home/user/wt-2342/ && cargo xtask gen-editor-settings --check
+    Finished `dev` profile [unoptimized] target(s) in 0.19s
+     Running `target/debug/xtask gen-editor-settings --check`
+OK: editors/vscode/src/generated/diagnosticCatalog.ts is in sync with the DiagCode catalogue.
+==> Checking generated package.json sections are in sync (cargo xtask)
+cd /home/user/wt-2342/ && cargo xtask gen-vscode-package --check
+    Finished `dev` profile [unoptimized] target(s) in 0.18s
+     Running `target/debug/xtask gen-vscode-package --check`
+OK: editors/vscode/package.json and editors/vscode/src/generated/featureDefaults.ts are in sync with the registries.
+==> Checking generated JetBrains files are in sync (cargo xtask)
+cd /home/user/wt-2342/ && cargo xtask gen-jetbrains-catalog --check
+    Finished `dev` profile [unoptimized] target(s) in 0.18s
+     Running `target/debug/xtask gen-jetbrains-catalog --check`
+OK: JetBrains generated files are in sync with the DiagCode catalogue.
+==> Checking generated MCP/AI diagnostic files are in sync (cargo xtask)
+cd /home/user/wt-2342/ && cargo xtask gen-ai-diagnostics --check
+    Finished `dev` profile [unoptimized] target(s) in 0.22s
+     Running `target/debug/xtask gen-ai-diagnostics --check`
+OK: MCP/AI diagnostic catalogues, prompt files and the MCP KCS tool table are in sync.
+==> Checking shared semantic-owner contract (cargo xtask)
+cd /home/user/wt-2342/ && cargo xtask owner-resolution
+    Finished `dev` profile [unoptimized] target(s) in 0.20s
+     Running `target/debug/xtask owner-resolution`
+owner-resolution: OK (51 owner row(s) resolve to live source and gates)
+==> Checking dialect catalogue callers against the allowlist (cargo xtask)
+cd /home/user/wt-2342/ && cargo xtask catalogue-callers --check
+    Finished `dev` profile [unoptimized] target(s) in 0.18s
+     Running `target/debug/xtask catalogue-callers --check`
+catalogue-callers: OK (27 file(s) enumerate the dialect catalogue, all on the allowlist)
+==> Checking for name-resolution drift (cargo xtask)
+cd /home/user/wt-2342/ && cargo xtask resolution-drift
+    Finished `dev` profile [unoptimized] target(s) in 0.25s
+     Running `target/debug/xtask resolution-drift`
+resolution-drift: OK (no namespace-blind `.name ==` scans over all_procs/all_classes)
+==> Checking for retired dialect/registry API uses (cargo xtask)
+cd /home/user/wt-2342/ && cargo xtask retired-api-gate
+    Finished `dev` profile [unoptimized] target(s) in 0.18s
+     Running `target/debug/xtask retired-api-gate`
+retired-api-gate: OK (no retired dialect/registry API spellings, and every centralised answer stays with its owner)
+==> Checking shipped spec-pack golden snapshots (cargo xtask)
+cd /home/user/wt-2342/ && cargo xtask pack-goldens --check
+    Finished `dev` profile [unoptimized] target(s) in 0.18s
+     Running `target/debug/xtask pack-goldens --check`
+pack-goldens: OK (25 shipped packs match their golden snapshots)
+==> Checking for numeric-grammar drift (cargo xtask)
+cd /home/user/wt-2342/ && cargo xtask number-drift
+    Finished `dev` profile [unoptimized] target(s) in 0.24s
+     Running `target/debug/xtask number-drift`
+number-drift: OK (no hand-rolled Tcl radix-prefix recognition outside tcl_syntax::number; expr lexeme boundaries use tcl_dialect::scan_expr_number)
+==> Checking for command/word segmentation drift (cargo xtask)
+cd /home/user/wt-2342/ && cargo xtask segmentation-drift
+    Finished `dev` profile [unoptimized] target(s) in 0.20s
+     Running `target/debug/xtask segmentation-drift`
+segmentation-drift: OK (no private command-terminator scan, word-start state machine, or parse-failure classifier outside the boundary and cut owners; the owner/scanner corpus differential is wired)
+==> Checking value-transfer ownership and the generated inventory (cargo xtask)
+cd /home/user/wt-2342/ && cargo xtask value-transfers --check
+    Finished `dev` profile [unoptimized] target(s) in 0.20s
+     Running `target/debug/xtask value-transfers --check`
+value-transfers: OK (30 file(s) clean, 20 site(s) waived, 53 site(s) pinned across 26 ratcheted file(s), 6600 inventory row(s))
+==> Checking registry-axis ownership and the generated ledger (cargo xtask)
+cd /home/user/wt-2342/ && cargo xtask registry-axes --check
+    Finished `dev` profile [unoptimized] target(s) in 0.19s
+     Running `target/debug/xtask registry-axes --check`
+registry-axes: OK (7809 vocabulary word(s), 22 file(s) clean, 74 site(s) waived, 808 site(s) pinned across 142 ratcheted file(s))
+==> Checking WASM command backing coverage is in sync (cargo xtask)
+cd /home/user/wt-2342/ && cargo xtask command-backing --check
+    Finished `dev` profile [unoptimized] target(s) in 0.18s
+     Running `target/debug/xtask command-backing --check`
+OK: all 393 core registry commands declare a backing the WASM runtime bears out.
+==> Checking executable/callback surface inventory + coverage manifest (cargo xtask)
+cd /home/user/wt-2342/ && cargo xtask callback-inventory --check
+    Finished `dev` profile [unoptimized] target(s) in 0.19s
+     Running `target/debug/xtask callback-inventory --check`
+==> Checking the dialect audit matches the registry option surface (cargo xtask)
+cd /home/user/wt-2342/ && cargo xtask audit-option-dialects --check
+    Finished `dev` profile [unoptimized] target(s) in 0.21s
+     Running `target/debug/xtask audit-option-dialects --check`
+audit-option-surface: OK (114 probed options all declared in the registry, 0 tracked gap(s))
+==> Checking embedded SslicTcl source data (offline)
+cd /home/user/wt-2342/ && cargo xtask sslictcl-data check 
+    Finished `dev` profile [unoptimized] target(s) in 0.26s
+     Running `target/debug/xtask sslictcl-data check`
+sslictcl-data: checking deterministic generated output with rust/tcl-sslictcl/scripts/generate-source-data.sh
+SslicTcl trust data: 629 anchors; 231 material exceptions from Observatory 4497c0a43a810c9ddd2c249ae61fecc10ce4c7a6
+sslictcl-data: source data is valid and offline-readable
+==> Checking embedded Tcl standard-library provenance (cargo xtask)
+cd /home/user/wt-2342/ && cargo xtask runtime-stdlib
+    Finished `dev` profile [unoptimized] target(s) in 0.27s
+     Running `target/debug/xtask runtime-stdlib`
+runtime stdlib: Tcl 9.0.5 · 14 embedded files · provenance 561e628a0899512d2c80cea9f4448fa83380fdd6
+==> Checking editor extension/language lists against the environment registry (cargo xtask)
+cd /home/user/wt-2342/ && cargo xtask gen-editor-extensions --check
+    Finished `dev` profile [unoptimized] target(s) in 0.24s
+     Running `target/debug/xtask gen-editor-extensions --check`
+gen-editor-extensions: 21 languages, 26 extensions — in sync
+==> Checking generated editor configuration regions (cargo xtask)
+cd /home/user/wt-2342/ && cargo xtask gen-editor-configs --check
+    Finished `dev` profile [unoptimized] target(s) in 0.19s
+     Running `target/debug/xtask gen-editor-configs --check`
+OK: editor configuration regions match the environment registry.
+==> Checking generated environment documentation and the prompt manifest (cargo xtask)
+cd /home/user/wt-2342/ && cargo xtask gen-environment-docs --check
+    Finished `dev` profile [unoptimized] target(s) in 0.19s
+     Running `target/debug/xtask gen-environment-docs --check`
+OK: environment documentation and the prompt manifest match the registry.
+==> Checking f5-query builtins reference doc coverage (cargo xtask)
+cd /home/user/wt-2342/ && cargo xtask f5-query-builtins-doc --check
+    Finished `dev` profile [unoptimized] target(s) in 0.24s
+     Running `target/debug/xtask f5-query-builtins-doc --check`
+OK: docs/references/f5_query/builtins.md documents exactly the 267 builtins the registry dispatches.
+==> Checking BIG-IP object-spec data consistency (cargo xtask)
+cd /home/user/wt-2342/ && cargo xtask bigip-data-schema --check
+    Finished `dev` profile [unoptimized] target(s) in 0.20s
+     Running `target/debug/xtask bigip-data-schema --check`
+OK: rust/tcl-registry/src/bigip/data is internally consistent (798 kinds, 79 known reference gaps).
+==> Running the C-API ownership checker's own regression tests
+python3 /home/user/wt-2342/scripts/check_c_api_ownership.py --self-test
+ok: _self_test_finds_a_plain_export
+ok: _self_test_finds_an_unsafe_export
+ok: _self_test_finds_an_export_behind_an_intervening_attribute
+ok: _self_test_finds_an_export_behind_several_intervening_attributes
+ok: _self_test_does_not_attach_no_mangle_across_real_code
+ok: _self_test_classifies_a_prefixless_real_api_name_as_api
+ok: _self_test_doc_rows_handle_a_combined_heading_cell
+ok: _self_test_doc_rows_ignore_tables_before_subsystems
+ok: _self_test_tcl_source_stays_unconfigured_when_trees_are_present
+ok: _self_test_tcl_source_env_var_opts_in_explicitly
+ok: _self_test_tcl_source_explicit_flag_wins_over_env_var
+
+self-test: 11/11 passed
+==> Checking C-API ownership contract coverage (offline)
+python3 /home/user/wt-2342/scripts/check_c_api_ownership.py 
+note: header-declaration cross-check skipped (opt-in only — pass --tcl-source PATH, or set CHECK_C_API_OWNERSHIP_TCL_SOURCE, to a fetched Tcl source tree, ideally tcl9.0.x to match the contract's transcription source; a tmp/tclX.Y.Z tree existing is not enough on its own, by design — see the module docstring); the capi.rs <-> doc check above still ran and is the enforced half.
+OK: 35 C-API export(s) in capi.rs each have an ownership row.
+==> Running the C header checker's own regression tests
+python3 /home/user/wt-2342/scripts/check_c_extension_wasm.py --self-test
+ok: _self_test_a_leg_declares_the_shared_part_and_its_own
+ok: _self_test_a_major_version_selects_the_eight_dot_x_branch
+ok: _self_test_neither_host_takes_the_else_branch
+ok: _self_test_the_directives_the_header_could_use_are_read
+ok: _self_test_an_expression_the_header_does_not_write_is_an_error
+ok: _self_test_an_unbalanced_conditional_is_an_error
+ok: _self_test_compare_names_both_directions_of_drift
+ok: _self_test_shim_exports_are_the_export_names
+ok: _self_test_the_shipped_header_has_the_two_legs_it_documents
+
+self-test: 9/9 passed
+==> Checking the authored C header against both hosts
+python3 /home/user/wt-2342/scripts/check_c_extension_wasm.py
+OK: the header's WASM leg declares 33 function(s), each exported by the runtime, and its native leg 36, each exported by the shim; wasm32 compiles passed
+==> Checking for dialect-grammar drift (cargo xtask)
+cd /home/user/wt-2342/ && cargo xtask dialect-drift
+    Finished `dev` profile [unoptimized] target(s) in 0.21s
+     Running `target/debug/xtask dialect-drift`
+dialect-drift: OK (no default-grammar re-lex, name-resolved grammar or bare document list split outside the owners; document text reads under the ingress-resolved grammar)
+ok: every xtask gate is reachable from xtask-check

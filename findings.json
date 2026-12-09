@@ -1261,9 +1261,9 @@
   },
   {
     "key": "C147",
-    "status": "fix committed",
+    "status": "PR open",
     "title": "O100 caller-uniform seeding reads a quoted argument's raw spelling instead of its value",
-    "evidence": "Found by the group 8 agent while scoping #2390 (rust 79857da2 + #2390 draft; seeding code untouched). `proc p {a} {puts [string length $a]}; p \"\\{\"` prints 1 under tclsh 8.6.18/9.0.5; `tcl opt --profile full` rewrites the body to `puts 2` (O129 after the seed), printing 2. `puts [p \"a\\tb\"]` prints 3 then 6; `proc p {a} {lindex $a 0; return foo}; puts [p \"\\{\"]` becomes `lindex {\"\\{\"} 0` and stops raising. The seed takes the quoted word's spelling, escapes and quotes included, where #2386's fix decodes braced spellings. Owner: the caller-uniform seed (compilation_unit.rs encode_param_constants / lifted_argument_values). Queued with #2386 (group 8). Repros: notes/2390/group8/o100q3.tcl, o100q4.tcl, adj2.tcl. 2026-12-09: wider than recorded (nested quotes kept, {*} expansion seeded as one argument); fixed with #2386 in efb33bc1 (unit_scope::received_arguments); notes/2386/group8/c147."
+    "evidence": "Found by the group 8 agent while scoping #2390 (rust 79857da2 + #2390 draft; seeding code untouched). `proc p {a} {puts [string length $a]}; p \"\\{\"` prints 1 under tclsh 8.6.18/9.0.5; `tcl opt --profile full` rewrites the body to `puts 2` (O129 after the seed), printing 2. `puts [p \"a\\tb\"]` prints 3 then 6; `proc p {a} {lindex $a 0; return foo}; puts [p \"\\{\"]` becomes `lindex {\"\\{\"} 0` and stops raising. The seed takes the quoted word's spelling, escapes and quotes included, where #2386's fix decodes braced spellings. Owner: the caller-uniform seed (compilation_unit.rs encode_param_constants / lifted_argument_values). Queued with #2386 (group 8). Repros: notes/2390/group8/o100q3.tcl, o100q4.tcl, adj2.tcl. 2026-12-09: wider than recorded (nested quotes kept, {*} expansion seeded as one argument); fixed with #2386 in efb33bc1 (unit_scope::received_arguments); notes/2386/group8/c147. PR #2850 (with #2386)."
   },
   {
     "key": "C148",
@@ -1504,5 +1504,17 @@
     "status": "reproduced",
     "title": "W140 never fires for an interp eval inside a command substitution",
     "evidence": "Found during #2289 (group 12, notes/2289/group12/witness w17, w18). Two scripts: `puts [interp eval ghost {set x VALUE}]` with no creation anywhere, and `proc New {} { interp create vectorCoreChild }` followed by `puts [interp eval vectorCoreChild {set x VALUE}]`. Pinned tclsh 8.4.20, 8.5.19, 8.6.18, 9.0.5 and 9.1.0 raise `could not find interpreter` on both. `tcl diag --json --dialect tcl8.6` draws no W140 on either, both with the #2289 fix (rust 14ab98ca7d + patch) and at 79857da256, while the same evals outside the brackets draw W140. The eval inside `[...]` never reaches handle_interp_eval_command's existence check. Pre-existing and not changed by #2289."
+  },
+  {
+    "key": "C187",
+    "status": "reproduced",
+    "title": "A user ::tcl::mathfunc function that writes the caller's frame is folded past by O100/O103",
+    "evidence": "Found during #2408 triage (group 8, notes/2408/group8/repro/mf2408.tcl, mf2408b.tcl). The prebuilt rust 709c27f2+#2339 CLI rewrites the program so it prints 1 where pinned tclsh prints 99: the mathfunc body writes the calling frame (upvar/uplevel) and the optimiser treats the expression as effect-free. Not #2408 (outputs there agree); not filed yet."
+  },
+  {
+    "key": "C188",
+    "status": "reproduced",
+    "title": "A rebound unknown reached through a library proc (parray) is folded past by O100",
+    "evidence": "Found during #2408 triage (group 8, notes/2408/group8/repro/unk2408.tcl). The rewrite prints 1 where pinned tclsh prints 99: parray's autoload goes through the module's own unknown, which writes the caller frame. Independent of transfer summaries; not filed yet."
   }
 ]

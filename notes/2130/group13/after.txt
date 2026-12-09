@@ -1,0 +1,19 @@
+tcl: /home/user/tcl-lsp/target/debug/tcl built from claude/group13-2130 b764a61b, mtime 2026-12-09 01:58:11.151971482 +0000
+
+$ tcl spec export unknown-native.tclspec --json  -> exit 0
+  line 4: `const_fold -native probe::cfold::const_fold` names nothing this build ships; the statement installs nothing
+  line 8: `const_fold -native string::range` is not this scope's id; spell it `probe::cshort::const_fold` — the statement installs nothing
+  line 12: `script_timing_resolver -native probe::timing::script_timing_resolver` names nothing this build ships; the statement installs nothing
+  line 16: `script_timing_resolver -native bind` is not this scope's id; spell it `probe::tshort::script_timing_resolver` — the statement installs nothing
+  line 20: `command_prefix_resolver -native no::such::id` is not this scope's id; spell it `probe::prefix::command_prefix_resolver` — the statement installs nothing
+  line 24: `arg_role_resolver -native probe::roles::arg_role_resolver` names nothing this build ships; the statement installs nothing
+  line 29: `taint_sink_gate -native probe::gates::taint_sink_gate` names nothing this build ships; the statement installs nothing
+  line 30: `context_gate -native probe::gates::context_gate` names nothing this build ships; the statement installs nothing
+  line 31: `literal_argument_validator -native probe::gates::literal_argument_validator` names nothing this build ships; the statement installs nothing
+  line 32: `clause_shape_check -native probe::gates::clause_shape_check` names nothing this build ships; the statement installs nothing
+  line 36: `options.arity_hook -native probe::opt::x::arity` is not this scope's id; spell it `probe::opt::-x::options.arity_hook` — the statement installs nothing
+  (11 notices)
+
+Positive control: ids the shipped specs carry
+$ tcl spec export shipped-native.tclspec --json  -> exit 0
+  (0 notices)
