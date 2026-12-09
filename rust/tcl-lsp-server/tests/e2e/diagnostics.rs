@@ -5987,6 +5987,30 @@ fn dict_body_binds_the_keys_its_dictionary_holds_when_it_runs() {
     }
 }
 
+/// An `[info exists x]` guard does not cover a read after an `unset` in its
+/// body, inside the body or after it (#2371).
+#[test]
+fn existence_guard_does_not_cover_a_later_unset() {
+    for (source, expected) in [
+        (
+            "proc p {} {\n    set x 1\n    if {[info exists x]} {\n        unset x\n        puts $x\n    }\n}\n",
+            BTreeSet::from([4]),
+        ),
+        (
+            "proc p {} {\n    set x 1\n    if {[info exists x]} {\n        unset x\n    }\n    puts $x\n}\n",
+            BTreeSet::from([5]),
+        ),
+        (
+            "proc p {} {\n    set x 1\n    if {[info exists x]} {\n        puts $x\n    }\n}\n",
+            BTreeSet::new(),
+        ),
+    ] {
+        let mut lsp = Lsp::tcl();
+        let diags = lsp.open_ready(&unique_uri("tcl"), source);
+        assert_eq!(on_line(&diags, "W210"), expected, "{source}: {diags:?}");
+    }
+}
+
 /// A direct call into a private `::tcl::` implementation
 /// namespace is flagged W143 with a concrete public-command suggestion.
 #[test]

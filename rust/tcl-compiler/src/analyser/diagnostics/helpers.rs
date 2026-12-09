@@ -499,9 +499,19 @@ impl PhiUndefIndex {
                     continue;
                 }
                 // An existence guard whose region holds the predecessor proves
-                // the variable defined there; that incoming cannot be undef
-                // regardless of its SSA version.
-                if ctx.sccp.guarded(ctx.ssa, name, pred) {
+                // the variable defined there, unless the rung holds it unbound
+                // at the predecessor's exit after a test that found it possibly
+                // bound: the guard proves the version it tested, not the one an
+                // `unset` in its region leaves (#2371).
+                let unbound = Some(tcl_registry::value_transfer::Existence::Unbound);
+                if ctx.sccp.guarded(ctx.ssa, name, pred)
+                    && (ctx.sccp.existence_at_exit(pred, symbol) != unbound
+                        || ctx
+                            .sccp
+                            .guard_tests(ctx.ssa, name, pred)
+                            .into_iter()
+                            .all(|test| ctx.sccp.existence_at_exit(test, symbol) == unbound))
+                {
                     continue;
                 }
                 // A definition a route preserved, and the fresh version a call
