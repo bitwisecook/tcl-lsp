@@ -121,6 +121,20 @@ impl LoweringCommand<'_> {
             Some(ArgTokenKind::Str | ArgTokenKind::Esc)
         ) && self.single_token_word.get(idx + 1).copied().unwrap_or(true)
     }
+
+    /// Whether **argument** `idx` (0-based) spells an element of a bareword
+    /// array under a key that substitutes (`a($k)`, `a([f])`):
+    /// [`crate::existence_query::ElementKey::Computed`]. A brace-quoted word
+    /// substitutes nothing, so `{a($k)}` is the literal element it spells.
+    #[must_use]
+    pub fn arg_is_computed_element_key(&self, idx: usize) -> bool {
+        !self.arg_is_braced_literal(idx)
+            && self.args.get(idx).is_some_and(|arg| {
+                crate::existence_query::element_key(arg)
+                    .and_then(crate::existence_query::ElementKey::computed_array)
+                    .is_some()
+            })
+    }
 }
 
 /// Simplified token kind for hook arg inspection.
@@ -227,9 +241,15 @@ pub fn dispatch_lowering_hook(
         }
         // The one-word getter reads its variable. The generic lowering carries
         // the registry's `VarRead` role onto the call, so the store feeding it
-        // stays live (#2264).
+        // stays live (#2264). That holds for a literal name and for a computed
+        // key of a bareword array (`set a($k)`, S14), which reads the array the
+        // SSA fans over its known elements, as `$a($k)` does. Any other
+        // substituted name (`set $n`, `set a$i(k)`, `set ::env($k)`) names no
+        // local the call could read, so it keeps the hook's lowering.
         LoweringHookId::Set
-            if cmd.args.len() == 1 && !has_expansion(cmd) && cmd.arg_is_static_literal(0) =>
+            if cmd.args.len() == 1
+                && !has_expansion(cmd)
+                && (cmd.arg_is_static_literal(0) || cmd.arg_is_computed_element_key(0)) =>
         {
             None
         }

@@ -1140,6 +1140,36 @@ fn diag_reads_an_element_no_write_made() {
     assert_eq!(w210_lines(default, "tcl9.0"), [0_u64; 0], "{default}");
 }
 
+/// #2845 with #2879: an existence query under a computed key reads the array
+/// as a whole and is no read before set, so a later read of a literal
+/// element no write made draws W210 on that read alone. Pinned tclsh
+/// 8.4-9.1 run `info exists a($k)` and raise `can't read "a(j)": no such
+/// element in array` at the last line.
+#[test]
+fn diag_reads_an_element_no_write_made_after_a_computed_key_query() {
+    let w210_lines = |source: &str, dialect: &str| -> Vec<u64> {
+        diagnostics_at(source, dialect, &[])
+            .into_iter()
+            .filter_map(|(line, _, code)| (code == "W210").then_some(line))
+            .collect()
+    };
+    for dialect in ["tcl8.6", "tcl9.0"] {
+        for (query, expected) in [
+            ("info exists a($k)", &[4][..]),
+            ("set e [info exists a($k)]", &[4]),
+            ("if {[info exists a($k)]} {}", &[4]),
+        ] {
+            let source =
+                format!("proc p {{k}} {{\n    set a(x) 1\n    {query}\n    puts $a(j)\n}}\np x\n");
+            assert_eq!(
+                w210_lines(&source, dialect),
+                expected,
+                "{dialect}: {source}"
+            );
+        }
+    }
+}
+
 /// The reporter's follow-up in #2576: `ldset`'s `upvar` target is a loop
 /// variable over the list it is handed, so the call may write any variable of
 /// `infoErrorProc`, and W210 is silent for the whole procedure — at
@@ -2499,6 +2529,13 @@ fn opt_keeps_the_store_a_one_word_set_reads() {
         ("proc p {} { set y 5; if {1} { set y } }\nputs [p]\n", "5\n"),
         ("proc p {} { set y 5; incr y }\nputs [p]\n", "6\n"),
         ("proc p {n} { set y 5; set $n }\nputs [p y]\n", "5\n"),
+        // A computed key of a bareword array reads the array, so every
+        // element store stays live (S14).
+        ("proc p {k} { set a(x) 1; set a($k) }\nputs [p x]\n", "1\n"),
+        (
+            "proc p {k} { set a(x) 1; set a([string trim $k]) }\nputs [p x]\n",
+            "1\n",
+        ),
     ];
     for (series, tclsh) in tclshs_from("8.4") {
         for (source, printed) in programs {
@@ -2514,6 +2551,11 @@ fn opt_keeps_the_store_a_one_word_set_reads() {
         assert!(
             !found.iter().any(|(_, _, code)| code == "W211"),
             "{dialect}: {found:?}"
+        );
+        let computed = diagnostics_at(programs[7].0, &dialect, &[]);
+        assert!(
+            !computed.iter().any(|(_, _, code)| code == "W211"),
+            "{dialect}: {computed:?}"
         );
         let unused = diagnostics_at("proc q {} { set unused 5; return ok }\n", &dialect, &[]);
         assert!(
@@ -3530,6 +3572,7 @@ fn opt_folds_no_substitution_that_leaves_its_script() {
 /// alike before and after; a loop that leaves the parameter alone still
 /// folds it.
 #[test]
+#[ignore = "moves to closed-world surface; see #2850/#2884"]
 fn opt_seeds_parameters_with_what_the_callee_receives() {
     let frozen = [
         "while {[llength $l]} {set l [lrange $l 1 end]}",
