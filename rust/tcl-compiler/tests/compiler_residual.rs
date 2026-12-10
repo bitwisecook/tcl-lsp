@@ -111,6 +111,13 @@ fn proc_ctx<'r>(reg: &'r CommandRegistry, params: &[&str]) -> CodegenCtx<'r> {
     CodegenCtx::new(true, params, reg)
 }
 
+/// [`proc_ctx`] compiling for 8.6, the release `registry_at_8_6` projects.
+fn proc_ctx_at_8_6<'r>(reg: &'r CommandRegistry, params: &[&str]) -> CodegenCtx<'r> {
+    let mut ctx = proc_ctx(reg, params);
+    ctx.dialect = tcl_dialect::DialectProfile::find("tcl8.6");
+    ctx
+}
+
 fn ctx_ops(ctx: &CodegenCtx) -> Vec<Op> {
     ctx.instructions.iter().map(|i| i.op).collect()
 }
@@ -254,18 +261,23 @@ fn string_compare_nocase_uses_invoke_replace() {
 #[test]
 fn string_is_integer_non_strict_lowers_to_numeric_type_chain() {
     // `string is integer $v` (no -strict): the non-strict integer arm emits the
-    // numericType/empty-string/LE(3) chain (treats "" as a member). This is the
+    // numericType/empty-string chain (treats "" as a member). This is the
     // longest of the `emit_inline_string_is` arms and is not exercised elsewhere.
+    // 8.6 ends it `push 1; eq` (a C `int`), 9.x `push 3; le`, as their
+    // disassembly shows.
     // tclsh: string is integer 42  →  1 ;  string is integer ""  →  1   (8.6 + 9.0)
     let reg = registry_at_8_6();
-    let mut ctx = proc_ctx(&reg, &["v"]);
+    let mut ctx = proc_ctx_at_8_6(&reg, &["v"]);
     ctx.emit_inline_cmd_subst("[string is integer $v]");
     let ops = ctx_ops(&ctx);
     assert!(
         ops.contains(&Op::NUMERIC_TYPE),
         "integer test uses NUMERIC_TYPE: {ops:?}"
     );
-    assert!(ops.contains(&Op::LE), "the <=3 type-class check: {ops:?}");
+    assert!(
+        ops.contains(&Op::EQ) && !ops.contains(&Op::LE),
+        "8.6's ==1 C-int check: {ops:?}"
+    );
     assert!(
         !ops.contains(&Op::STR_CLASS),
         "integer is not a STR_CLASS class"
@@ -276,14 +288,15 @@ fn string_is_integer_non_strict_lowers_to_numeric_type_chain() {
 #[test]
 fn string_is_integer_strict_uses_shorter_chain() {
     // `-strict` integer: the empty string is NOT a member, so the strict arm
-    // emits a shorter numericType + LE chain (no empty-string STR_EQ branch).
+    // emits a shorter numericType + EQ chain (no empty-string STR_EQ branch),
+    // 8.6 testing its C-`int` code 1.
     // tclsh: string is integer -strict ""  →  0   (8.6 + 9.0)
     let reg = registry_at_8_6();
-    let mut ctx = proc_ctx(&reg, &["v"]);
+    let mut ctx = proc_ctx_at_8_6(&reg, &["v"]);
     ctx.emit_inline_cmd_subst("[string is integer -strict $v]");
     let ops = ctx_ops(&ctx);
     assert!(ops.contains(&Op::NUMERIC_TYPE));
-    assert!(ops.contains(&Op::LE));
+    assert!(ops.contains(&Op::EQ) && !ops.contains(&Op::LE), "{ops:?}");
     // Strict form does not need the empty-string STR_EQ that the non-strict
     // form carries.
     assert!(
@@ -619,6 +632,79 @@ fn catch_body_introspection_keeps_source_word_slot_rules() {
         braced_ops.contains(&Op::EXIST_SCALAR),
         "catch braced info exists: {braced_ops:?}"
     );
+}
+
+#[test]
+fn a_condition_compiles_catch_and_info_exists_in_place_only_from_static_words() {
+    // #2207: in a procedure, C compiles a whole-word `catch` or `info exists`
+    // condition operand in place. A name a word substitutes, an element, a
+    // qualified name and a dynamic result variable keep the run-time
+    // substitution and claim no slot; so does every operand at the top level.
+    let catch_ops = proc_ops("proc p {x} {if {[catch {set q $x}]} {}}", "::p");
+    assert!(catch_ops.contains(&Op::BEGIN_CATCH4), "{catch_ops:?}");
+    let exists = proc_asm(
+        "proc p {} {if {[info exists pub]} {return 1}; return 0}",
+        "::p",
+    );
+    assert!(
+        exists.instructions.iter().any(|i| i.op == Op::EXIST_SCALAR),
+        "{:?}",
+        exists.instructions
+    );
+    assert_eq!(exists.lvt.entries(), ["pub"]);
+    for source in [
+        "proc p {n} {if {[info exists $n]} {}}",
+        "proc p {} {if {[info exists a(k)]} {}}",
+        "proc p {} {if {[info exists ::g]} {}}",
+        "proc p {n} {if {[catch {set q 1} $n]} {}}",
+    ] {
+        let asm = proc_asm(source, "::p");
+        let ops: Vec<Op> = asm.instructions.iter().map(|i| i.op).collect();
+        assert!(
+            !ops.contains(&Op::EXIST_SCALAR) && !ops.contains(&Op::BEGIN_CATCH4),
+            "{source}: {ops:?}"
+        );
+        assert!(
+            asm.lvt
+                .entries()
+                .iter()
+                .all(|name| !name.contains(['$', '(', ':'])),
+            "{source}: {:?}",
+            asm.lvt.entries()
+        );
+    }
+    let reg = registry();
+    let ir = lower_to_ir(
+        "if {[catch {set q 1}]} {}\nif {[info exists pub]} {}\n",
+        &reg,
+    );
+    let top = codegen_module(&build_cfg(&ir, false), &ir, &reg).top_level;
+    let ops: Vec<Op> = top.instructions.iter().map(|i| i.op).collect();
+    assert!(
+        !ops.contains(&Op::BEGIN_CATCH4) && !ops.contains(&Op::EXIST_STK),
+        "top level: {ops:?}"
+    );
+}
+
+#[test]
+fn nested_in_place_catches_compile_each_body_once() {
+    // An in-place `catch` reserves its body's locals by compiling the body and
+    // then emits it; each nested body is compiled once, not once per level
+    // above it, so a deep nest costs no doubling per level.
+    let mut body = "set x 1".to_owned();
+    for depth in 0..32 {
+        body = format!("set r{depth} [expr {{[catch {{{body}}}]}}]");
+    }
+    let started = std::time::Instant::now();
+    let asm = proc_asm(&format!("proc p {{}} {{{body}}}"), "::p");
+    assert!(started.elapsed().as_secs() < 20, "{:?}", started.elapsed());
+    let catches = asm
+        .instructions
+        .iter()
+        .filter(|i| i.op == Op::BEGIN_CATCH4)
+        .count();
+    assert_eq!(catches, 32);
+    assert_eq!(asm.lvt.entries().len(), 33, "{:?}", asm.lvt.entries());
 }
 
 #[test]

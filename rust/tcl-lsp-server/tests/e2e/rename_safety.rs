@@ -381,6 +381,42 @@ fn fp_namespace_variable_rename_refuses_beside_a_computed_variable_name() {
     );
 }
 
+// FP guard, issue #2259: a computed `upvar` otherVar (a registry
+// `ArgRole::VarCell` word) can link the cell being renamed just as `set $n`
+// can name it, with no word to rewrite.
+//
+// Oracle (8.6.18 / 9.0.5): `namespace eval mypkg {variable version 1}; proc p
+// {v} {upvar #0 $v local; return $local}; p ::mypkg::version` -> 1; after a
+// rename that rewrites only the declaration, the same call fails with
+// `can't read "local": no such variable`.
+#[test]
+fn fp_namespace_variable_rename_refuses_beside_a_computed_upvar_cell() {
+    let mut lsp = Lsp::tcl();
+    let decl = unique_uri("tcl");
+    lsp.open_ready(
+        &decl,
+        "namespace eval mypkg {\n\
+         \x20   variable version 1\n\
+         }\n\
+         proc p {v} {\n\
+         \x20   upvar #0 $v local\n\
+         \x20   return $local\n\
+         }\n",
+    );
+    let user = unique_uri("tcl");
+    lsp.open_ready(&user, "puts $::mypkg::version\n");
+
+    let err = lsp.rename_error(&user, 0, 20, "release");
+    let message = err
+        .get("message")
+        .and_then(Value::as_str)
+        .unwrap_or_default();
+    assert!(
+        message.contains("computed at run time"),
+        "the refusal must say why, got {err}"
+    );
+}
+
 // TN: the refusal is **per site**.  A dynamic variable name
 // written under a *different*, statically-spelled namespace cannot name a
 // cell in `::mypkg`, so it must not block the rename — the gate must not
