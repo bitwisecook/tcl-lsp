@@ -1,0 +1,102 @@
+# W210 read verdict: one decision per read
+
+W210 warns that a read may find its variable absent. W213 warns that an
+`unset` without `-nocomplain` may find no variable to destroy. Both are one
+question about one read, and one function answers it:
+`Analyser::read_verdict` in
+`rust/tcl-compiler/src/analyser/diagnostics/dataflow/read_verdict.rs`.
+
+Before this, the question had two answers. The def-use pass
+(`emit_read_before_set_diagnostics` with `record_chain_w210_uses`) decided
+statement reads, and a second pass (`emit_return_phi_undef_w210` with
+`return_read_fires_w210`) decided `return` value reads with its own copy of
+the name rules. Each fix landed in one of them: #2827 (an `unset` after an
+`info exists` guard), #2845 (a literal element no write made), #2863 (the
+variable of a loop over an empty list), #2871 (a merge after code the module
+cannot see) and #2885 (a computed `upvar` target, which the `return` pass
+had missed). The two copies drifted; #2885 was a drift.
+
+## Shape
+
+- `ReadFrame` — what the verdict reads about the function, built once by the
+  dispatcher (`emit_cfg_ssa_diagnostics_for_function_full`): the frame
+  (initial global or a procedure), its global and scope aliases, its
+  parameters, the names bound at entry (`extra_known_defined`), the
+  executable blocks, the `UndefSuppression` facts, and code the module
+  cannot see as `FunctionUnit::unseen_effects` reads it under
+  `Policy::Lenient` ([unseen-effects.md](unseen-effects.md)).
+- `Read` — one read: name, SSA version, block and statement index (-1 for a
+  terminator), the statement or terminator, its span, its `UseClass`, and
+  the def-use chain that recorded it (`None` for a `return` value, which the
+  chains do not record).
+- `Verdict` — `Silent`, `ReadBeforeSet(Existence)` (W210), or
+  `Destroys(Existence)` (W213).
+
+`emit_read_before_set_diagnostics` is the only emitter. It enumerates every
+read the chains record and every name a `return` value reads, puts each to
+the verdict, and anchors the diagnostics: W210 once per variable at its
+earliest statement read, else at its first `return` read; W213 at each
+destroying read.
+
+## The rules, in order
+
+1. **Computed-name writes.** A function that writes a name it computes
+   (`set $n v`, a callee's `upvar` to a computed target) may define any
+   local: every read is silent (`UnseenView::may_write_by_name`).
+2. **Not a read.** A brace-quoted mention (`UseClass::Quoted`) reads nothing.
+3. **Undef origin.** The read's version must reach one: the entry binding
+   (a chain whose definition is `DefKind::Parameter`), an `unset`-killed
+   version, a literal element the rung holds unbound
+   (`existence_query::element_key`, #2845, with no `array default`), or a
+   phi that can reach one (`UndefSuppression::can_undef` for a chain read,
+   `phi_can_undef` for a `return` read whose binding is not the entry one).
+   A version with none is read only through a same-frame link fact.
+4. **Frame-bound names.** Silent for a parameter, a scope alias, a
+   qualified name, a name bound at entry, a `dict with` key or alias tail
+   (`UndefSuppression::suppresses_read`), an element of an array something
+   may fill. An `unset` of the version and a same-frame link fact override
+   the conservative ones. A lazily read startup binding (`tcl_precision` on
+   8.x) is silent after `unset`.
+5. **Writes on the path.** Silent where the path writes the name out of
+   SSA's sight: past a preserved definition on a route the solver never
+   runs, after a loop that may run and assigns it each pass, after an `expr`
+   substitution or a known `dict with` key that writes it, and, for the
+   entry version, after code the module cannot see that runs first on every
+   path (`ran_before_must`, #2871).
+6. **Links and elements.** A link-only read reports only where the link
+   fact is `Unbound`; a literal-element read only where the rung holds the
+   element `Unbound` and no whole-array or computed write may define it; a
+   whole-array read of an element's base is no read of the element.
+7. **The statement tolerates absence.** A body-local write in an opaque
+   script, a synthesised effect statement, the existence query's own word,
+   an absent-tolerant argument (`Traits::TOLERATES_ABSENT_VAR_READ`), an
+   `expr` guard, or the region of an `info exists` guard — unless the rung
+   holds the place unbound there after the guard's test found it possibly
+   bound, as after an `unset` in the guarded body (#2371, #2827).
+8. **Destroying reads.** A `Traits::DESTROYS_VARIABLE` command is W213's:
+   nothing with `-nocomplain`, nothing for an eager startup binding, nothing
+   for a lazy one an earlier read in the block materialised.
+9. **Self-initialising reads.** `lappend`, `dict set`, an `incr` of its own
+   target, an embedded cell update, and a startup binding read nothing
+   absent.
+10. **The rung has the last word.** The read reports only where
+    `FunctionUnit::existence` holds the place `Unbound` or `MayBound` before
+    the statement (or at the block's exit for a terminator); `Pending` and
+    `Unavailable` report nothing.
+
+Rules 1–7 only silence and 8 decides W213, so their relative order matters
+only at 8: every silencing rule above it also silences W213.
+
+## Inputs the verdict does not compute
+
+- Existence facts: `FunctionUnit::existence` and the solver's guard regions
+  (`SccpResult::guarded`, `guard_tests`).
+- Element keys: `existence_query::element_key` (#2879).
+- Unseen code: `FunctionUnit::unseen_effects` (S12). A name handed to a
+  callee the module cannot see is answered per name by
+  `interprocedural::collect_opaque_callee_name_args`, folded into
+  `extra_known_defined` by the dispatcher, as
+  [unseen-effects.md](unseen-effects.md) prescribes for `Policy::Lenient`.
+- Names bound at entry: the dispatcher's `extra_known_defined` (procedures of
+  the module that write a global, method instance variables, a
+  `pkgIndex.tcl` `dir`, cross-event names of an iRule).
