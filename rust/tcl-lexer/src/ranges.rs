@@ -51,7 +51,7 @@
 //! [`Span`]: crate::Span
 //! [`SourceMap`]: crate::SourceMap
 
-use tcl_dialect::{ArrayIndexSyntax, BracedVarStyle};
+use tcl_dialect::{ArrayIndexSyntax, BracedVarStyle, VarSyntax};
 
 use crate::source_map::SourceMap;
 use crate::substitution::backslash_escape_end;
@@ -88,63 +88,35 @@ pub enum ArrayIndexEnd {
     Unterminated,
 }
 
-/// Result of [`scan_array_index`].
+/// Result of [`scan_array_index_observed`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ArrayIndexScan {
     /// Where the structural scan ended.
     pub end: ArrayIndexEnd,
     /// The first raw source byte rejected by the release grammar, if any.
     pub invalid: Option<usize>,
+    /// Where a lenient tokeniser resumes: one past the `)` when closed;
+    /// otherwise the end of the source, or under `JimTcl` one past the last
+    /// `)` seen, which is `JimParseVar`'s own recovery.
+    pub resume: usize,
 }
 
-/// Scan the `$name(index)` beginning at `open_parenthesis`.
+/// Scan the `$name(index)` whose `(` is at `open_parenthesis`, reporting each
+/// complete command substitution written at index level to `observe`.
 ///
-/// This is the single structural owner used by the main lexer, expression
-/// lexer, and runtimes. The index ends at the first token-level `)`, not the
-/// first byte with that value: escapes, complete `[…]` command substitutions,
-/// `${…}` references, and nested `$name(…)` references are skipped as units.
-/// Only raw bytes left at index token level are passed to
-/// [`ArrayIndexSyntax::rejects_literal`].
+/// This is the single owner of where an array index ends, for the main lexer,
+/// the expression lexer, the word decomposer both runtimes share, and the
+/// analyser. Under C Tcl the index ends at the first token-level `)`: escapes,
+/// complete `[…]` command substitutions, `${…}` references and nested
+/// `$name(…)` references, the empty name's included, are stepped over as
+/// units. The scan runs on the explicit stack [`command_substitution_end`]
+/// uses, so no depth of nesting can exhaust the native one. Only raw bytes at
+/// index level, outside every command substitution, are passed to
+/// [`ArrayIndexSyntax::rejects_literal`]. Under `JimTcl`
+/// ([`VarSyntax::index_parens_nest`]) parens nest and only a backslash hides a
+/// byte.
 ///
-/// The nested-variable scan is iterative. A depth counter records which `)`
-/// closes a nested array reference, avoiding the native-stack recursion and
-/// consumer-specific depth caps the previous three scanners carried.
-#[must_use]
-pub fn scan_array_index(
-    source: &[u8],
-    open_parenthesis: usize,
-    syntax: ArrayIndexSyntax,
-    braced_var: BracedVarStyle,
-) -> ArrayIndexScan {
-    scan_array_index_with_var_syntax(
-        source,
-        open_parenthesis,
-        syntax,
-        braced_var,
-        tcl_dialect::VarSyntax::Tcl,
-    )
-}
-
-pub(crate) fn scan_array_index_with_var_syntax(
-    source: &[u8],
-    open_parenthesis: usize,
-    syntax: ArrayIndexSyntax,
-    braced_var: BracedVarStyle,
-    var_syntax: tcl_dialect::VarSyntax,
-) -> ArrayIndexScan {
-    scan_array_index_observed(
-        source,
-        open_parenthesis,
-        syntax,
-        braced_var,
-        var_syntax,
-        |_, _| {},
-    )
-}
-
-/// Scan an array index while observing complete command substitutions.
-///
-/// The callback receives half-open source byte offsets including both brackets.
+/// `observe` receives half-open source byte offsets including both brackets.
 /// Observations are provisional: callers must discard them if the final scan
 /// is unterminated or reports an invalid source byte. Substitutions nested in
 /// an observed command belong to that command's own script walk.
@@ -154,86 +126,146 @@ pub fn scan_array_index_observed(
     open_parenthesis: usize,
     syntax: ArrayIndexSyntax,
     braced_var: BracedVarStyle,
-    var_syntax: tcl_dialect::VarSyntax,
+    var_syntax: VarSyntax,
     mut observe: impl FnMut(usize, usize),
 ) -> ArrayIndexScan {
     if source.get(open_parenthesis) != Some(&b'(') {
         return ArrayIndexScan {
             end: ArrayIndexEnd::Unterminated,
             invalid: None,
+            resume: source.len(),
         };
     }
-    let mut position = open_parenthesis + 1;
-    let mut nested_indices: u32 = 0;
-    let mut first_invalid = None;
-    while position < source.len() {
-        match source[position] {
-            b')' if nested_indices == 0 => {
-                return ArrayIndexScan {
-                    end: ArrayIndexEnd::Closed(position + 1),
-                    invalid: first_invalid,
-                };
-            }
-            b')' => {
-                nested_indices -= 1;
-                position += 1;
-            }
-            b'\\' => position = (position + 2).min(source.len()),
-            b'[' => {
-                let Some(end) = command_substitution_end_bytes(source, position) else {
-                    return ArrayIndexScan {
-                        end: ArrayIndexEnd::Unterminated,
-                        invalid: first_invalid,
-                    };
-                };
-                observe(position, end);
-                position = end;
-            }
-            b'$' => {
-                let after_dollar = position + 1;
-                if source.get(after_dollar) == Some(&b'{') {
-                    match braced_var_name_end(source, after_dollar + 1, braced_var) {
-                        BracedVarEnd::Closed(close) => position = close + 1,
-                        BracedVarEnd::Unterminated => {
-                            return ArrayIndexScan {
-                                end: ArrayIndexEnd::Unterminated,
-                                invalid: first_invalid,
-                            };
-                        }
-                    }
-                    continue;
-                }
-                position = bare_var_name_end(source, after_dollar, var_syntax);
-                if position > after_dollar && source.get(position) == Some(&b'(') {
-                    nested_indices += 1;
-                    position += 1;
-                }
-            }
-            byte => {
-                if first_invalid.is_none() && syntax.rejects_literal(byte) {
-                    first_invalid = Some(position);
-                }
-                position += 1;
-            }
-        }
+    if var_syntax.index_parens_nest() {
+        return jim_paren_scan(source, open_parenthesis);
     }
+    let grammar = VarGrammar {
+        array_index: Some(syntax),
+        braced_var,
+        var_syntax,
+    };
+    let mut scan = NestedScan::new(
+        source,
+        open_parenthesis + 1,
+        Nesting::Index,
+        grammar,
+        Continuation::Script,
+    );
+    let (end, resume) = match scan.run(&mut |_| false, &mut observe) {
+        SubstitutionEnd::Closed(end) => (ArrayIndexEnd::Closed(end), end),
+        SubstitutionEnd::Ghost(_) | SubstitutionEnd::Unterminated => {
+            (ArrayIndexEnd::Unterminated, source.len())
+        }
+    };
     ArrayIndexScan {
-        end: ArrayIndexEnd::Unterminated,
-        invalid: first_invalid,
+        end,
+        invalid: scan.invalid,
+        resume,
     }
 }
 
-/// One past the bare variable name at `start` under the selected grammar.
+/// `JimParseVar`'s paren scan (`jim.c:1698-1727`), shared by `$name(index)`
+/// and `$(expr)` sugar, from the `(` at `open_parenthesis`.
+///
+/// Parens nest and a backslash hides the next byte; `[…]`, `{…}` and quotes
+/// are not recognised, so a `)` inside a nested command substitution still
+/// closes the body. When the input runs out while nested, Jim takes the body
+/// to end just past the last `)` seen, so `$a((b)` is the index `(b`.
+pub(crate) fn jim_paren_scan(source: &[u8], open_parenthesis: usize) -> ArrayIndexScan {
+    let mut depth: u32 = 0;
+    let mut last_close = None;
+    let mut pos = open_parenthesis;
+    while let Some(&byte) = source.get(pos) {
+        match byte {
+            b'\\' if pos + 1 < source.len() => {
+                pos += 2;
+                continue;
+            }
+            b'(' => depth += 1,
+            b')' => {
+                last_close = Some(pos);
+                depth -= 1;
+                if depth == 0 {
+                    return ArrayIndexScan {
+                        end: ArrayIndexEnd::Closed(pos + 1),
+                        invalid: None,
+                        resume: pos + 1,
+                    };
+                }
+            }
+            _ => {}
+        }
+        pos += 1;
+    }
+    ArrayIndexScan {
+        end: ArrayIndexEnd::Unterminated,
+        invalid: None,
+        resume: last_close.map_or(source.len(), |close| close + 1),
+    }
+}
+
+/// One past the bare variable name at `start` under `syntax`: the single owner
+/// of where a `$name` ends.
+///
+/// A name is a run of name characters and namespace separators. The name
+/// characters are ASCII alphanumerics and `_` (`TclIsBareword`); under `JimTcl`
+/// also every byte >= 0x80 (`JimParseVar`, `jim.c:1691`), which consumes a
+/// whole UTF-8 sequence without decoding it; under Tcl 8.4 any character
+/// whose decoded low byte is one of them. Two or more colons are one
+/// separator and the whole run is consumed (`$a:::b` names `a:::b`, `$a::`
+/// names `a::`); a lone colon ends the name (`$host:$port`). Tcl 8.4.20
+/// through 9.1.0 agree on the separator rule.
 #[must_use]
-pub fn bare_var_name_end(source: &[u8], start: usize, syntax: tcl_dialect::VarSyntax) -> usize {
-    if syntax == tcl_dialect::VarSyntax::Tcl84 {
-        tcl_core_types::naming::scan_var_name_end_tcl84(source, start)
+pub fn bare_var_name_end(source: &[u8], start: usize, syntax: VarSyntax) -> usize {
+    let mut pos = start;
+    while let Some(&byte) = source.get(pos) {
+        let width = name_char_width(&source[pos..], syntax);
+        if width != 0 {
+            pos += width;
+        } else if byte == b':' && source.get(pos + 1) == Some(&b':') {
+            pos += 2;
+            while source.get(pos) == Some(&b':') {
+                pos += 1;
+            }
+        } else {
+            break;
+        }
+    }
+    pos
+}
+
+/// The width of the name character starting `source`, or 0 when none does.
+fn name_char_width(source: &[u8], syntax: VarSyntax) -> usize {
+    if syntax.name_tests_low_byte() {
+        return tcl84_name_char_width(source);
+    }
+    let byte = source[0];
+    usize::from(
+        byte.is_ascii_alphanumeric()
+            || byte == b'_'
+            || (syntax.name_allows_high_bytes() && byte >= 0x80),
+    )
+}
+
+/// The width of one Tcl 8.4 name character under the C locale. Tcl decodes up
+/// to three bytes and tests the low byte of the resulting code unit, so `Ł`
+/// (U+0141) continues a name and `é` (U+00E9) does not.
+fn tcl84_name_char_width(source: &[u8]) -> usize {
+    let (low, width) = match (source[0], source.get(1), source.get(2)) {
+        (lead @ 0xc0..=0xdf, Some(&second), _) if second & 0xc0 == 0x80 => {
+            (((lead & 0x03) << 6) | (second & 0x3f), 2)
+        }
+        (0xe0..=0xef, Some(&second), Some(&third))
+            if second & 0xc0 == 0x80 && third & 0xc0 == 0x80 =>
+        {
+            (((second & 0x03) << 6) | (third & 0x3f), 3)
+        }
+        (lead, _, _) => (lead, 1),
+    };
+    if low.is_ascii_alphanumeric() || low == b'_' {
+        width
     } else {
-        tcl_core_types::naming::scan_var_name_end_with(
-            source,
-            start,
-            syntax.name_allows_high_bytes(),
-        )
+        0
     }
 }
 
@@ -732,102 +764,20 @@ pub(crate) fn scan_command_substitution(
     if bytes.get(open_bracket) != Some(&b'[') {
         return SubstitutionEnd::Unterminated;
     }
-    let mut stack = vec![Nesting::Script {
-        command_start: true,
-    }];
-    let mut pos = open_bracket + 1;
-    let mut asked = None;
-    while let Some(top) = stack.last_mut() {
-        if asked != Some(pos) {
-            asked = Some(pos);
-            if ghost(pos) {
-                while let Some(frame) = stack.pop() {
-                    if matches!(frame, Nesting::Script { .. }) {
-                        break;
-                    }
-                }
-                if stack.is_empty() {
-                    return SubstitutionEnd::Ghost(pos);
-                }
-                continue;
-            }
-        }
-        let Some(&byte) = bytes.get(pos) else {
-            return SubstitutionEnd::Unterminated;
-        };
-        match top {
-            Nesting::Script { command_start } => {
-                if is_word_space(byte) || (*command_start && matches!(byte, b'\n' | b';')) {
-                    pos += 1;
-                    continue;
-                }
-                if let Some(width) = continuation_width(bytes, pos, continuation) {
-                    pos += width;
-                    continue;
-                }
-                match byte {
-                    b'#' if *command_start => pos = comment_end(bytes, pos, continuation),
-                    b']' => {
-                        stack.pop();
-                        pos += 1;
-                    }
-                    b'\n' | b';' => {
-                        *command_start = true;
-                        pos += 1;
-                    }
-                    b'{' => {
-                        *command_start = false;
-                        match braced_word_end(bytes, pos) {
-                            Some(end) => pos = end,
-                            None => return SubstitutionEnd::Unterminated,
-                        }
-                    }
-                    b'"' => {
-                        *command_start = false;
-                        pos += 1;
-                        stack.push(Nesting::Quoted);
-                    }
-                    _ => {
-                        *command_start = false;
-                        stack.push(Nesting::Bare);
-                    }
-                }
-            }
-            Nesting::Bare => {
-                if is_word_space(byte)
-                    || matches!(byte, b'\n' | b';' | b']')
-                    || continuation_width(bytes, pos, continuation).is_some()
-                {
-                    stack.pop();
-                } else {
-                    match word_char_end(bytes, pos, &mut stack) {
-                        Some(end) => pos = end,
-                        None => return SubstitutionEnd::Unterminated,
-                    }
-                }
-            }
-            Nesting::Quoted | Nesting::Index => {
-                let closer = if matches!(top, Nesting::Quoted) {
-                    b'"'
-                } else {
-                    b')'
-                };
-                if byte == closer {
-                    stack.pop();
-                    pos += 1;
-                } else {
-                    match word_char_end(bytes, pos, &mut stack) {
-                        Some(end) => pos = end,
-                        None => return SubstitutionEnd::Unterminated,
-                    }
-                }
-            }
-        }
-    }
-    SubstitutionEnd::Closed(pos)
+    NestedScan::new(
+        bytes,
+        open_bracket + 1,
+        Nesting::Script {
+            command_start: true,
+        },
+        VarGrammar::SCRIPT,
+        continuation,
+    )
+    .run(ghost, &mut |_, _| {})
 }
 
 /// What the scan of a command substitution is inside.
+#[derive(Clone, Copy)]
 enum Nesting {
     /// A script, at the start of a command or between the words of one.
     Script { command_start: bool },
@@ -837,6 +787,241 @@ enum Nesting {
     Quoted,
     /// An array variable's index, which `)` ends.
     Index,
+}
+
+/// The `$` grammar a nested scan reads references with.
+#[derive(Clone, Copy)]
+struct VarGrammar {
+    /// The raw-byte mask of an array index, checked only when the scan's root
+    /// is one.
+    array_index: Option<ArrayIndexSyntax>,
+    braced_var: BracedVarStyle,
+    var_syntax: VarSyntax,
+}
+
+impl VarGrammar {
+    /// [`command_substitution_end`] is release-blind: it reads `${…}` by the
+    /// 9.x rule and bare names by the modern one.
+    const SCRIPT: Self = Self {
+        array_index: None,
+        braced_var: BracedVarStyle::Tcl9Nesting,
+        var_syntax: VarSyntax::Tcl,
+    };
+}
+
+/// The stack machine behind [`command_substitution_end`] and
+/// [`scan_array_index_observed`]: one walk over scripts, words and indices.
+struct NestedScan<'a> {
+    bytes: &'a [u8],
+    pos: usize,
+    stack: Vec<Nesting>,
+    grammar: VarGrammar,
+    continuation: Continuation,
+    /// The `Script` frames on the stack. An index byte is checked against the
+    /// release mask only when none is.
+    scripts: usize,
+    /// The `[` of the outermost open command substitution inside an index.
+    outer_script: Option<usize>,
+    /// The first index byte the release mask rejects.
+    invalid: Option<usize>,
+}
+
+impl<'a> NestedScan<'a> {
+    fn new(
+        bytes: &'a [u8],
+        pos: usize,
+        root: Nesting,
+        grammar: VarGrammar,
+        continuation: Continuation,
+    ) -> Self {
+        Self {
+            bytes,
+            pos,
+            stack: vec![root],
+            grammar,
+            continuation,
+            scripts: usize::from(matches!(root, Nesting::Script { .. })),
+            outer_script: None,
+            invalid: None,
+        }
+    }
+
+    /// Walk until the root frame closes. `observe` receives each complete
+    /// command substitution opened outside every other one.
+    fn run(
+        &mut self,
+        ghost: &mut dyn FnMut(usize) -> bool,
+        observe: &mut dyn FnMut(usize, usize),
+    ) -> SubstitutionEnd {
+        let mut asked = None;
+        while let Some(&top) = self.stack.last() {
+            if asked != Some(self.pos) {
+                asked = Some(self.pos);
+                if ghost(self.pos) {
+                    while let Some(frame) = self.pop() {
+                        if matches!(frame, Nesting::Script { .. }) {
+                            break;
+                        }
+                    }
+                    if self.stack.is_empty() {
+                        return SubstitutionEnd::Ghost(self.pos);
+                    }
+                    continue;
+                }
+            }
+            let Some(&byte) = self.bytes.get(self.pos) else {
+                return SubstitutionEnd::Unterminated;
+            };
+            let stepped = match top {
+                Nesting::Script { command_start } => self.script_step(byte, command_start, observe),
+                Nesting::Bare => self.bare_step(byte),
+                Nesting::Quoted => self.delimited_step(byte, b'"'),
+                Nesting::Index => self.delimited_step(byte, b')'),
+            };
+            if stepped.is_none() {
+                return SubstitutionEnd::Unterminated;
+            }
+        }
+        SubstitutionEnd::Closed(self.pos)
+    }
+
+    fn pop(&mut self) -> Option<Nesting> {
+        let frame = self.stack.pop()?;
+        if matches!(frame, Nesting::Script { .. }) {
+            self.scripts -= 1;
+        }
+        Some(frame)
+    }
+
+    fn set_command_start(&mut self, value: bool) {
+        if let Some(Nesting::Script { command_start }) = self.stack.last_mut() {
+            *command_start = value;
+        }
+    }
+
+    fn script_step(
+        &mut self,
+        byte: u8,
+        command_start: bool,
+        observe: &mut dyn FnMut(usize, usize),
+    ) -> Option<()> {
+        if is_word_space(byte) || (command_start && matches!(byte, b'\n' | b';')) {
+            self.pos += 1;
+            return Some(());
+        }
+        if let Some(width) = continuation_width(self.bytes, self.pos, self.continuation) {
+            self.pos += width;
+            return Some(());
+        }
+        match byte {
+            b'#' if command_start => {
+                self.pos = comment_end(self.bytes, self.pos, self.continuation)
+            }
+            b']' => {
+                self.pop();
+                self.pos += 1;
+                if self.scripts == 0
+                    && let Some(open) = self.outer_script.take()
+                {
+                    observe(open, self.pos);
+                }
+            }
+            b'\n' | b';' => {
+                self.set_command_start(true);
+                self.pos += 1;
+            }
+            b'{' => {
+                self.set_command_start(false);
+                self.pos = braced_word_end(self.bytes, self.pos)?;
+            }
+            b'"' => {
+                self.set_command_start(false);
+                self.pos += 1;
+                self.stack.push(Nesting::Quoted);
+            }
+            _ => {
+                self.set_command_start(false);
+                self.stack.push(Nesting::Bare);
+            }
+        }
+        Some(())
+    }
+
+    fn bare_step(&mut self, byte: u8) -> Option<()> {
+        if is_word_space(byte)
+            || matches!(byte, b'\n' | b';' | b']')
+            || continuation_width(self.bytes, self.pos, self.continuation).is_some()
+        {
+            self.stack.pop();
+            return Some(());
+        }
+        self.word_char(byte)
+    }
+
+    fn delimited_step(&mut self, byte: u8, closer: u8) -> Option<()> {
+        if byte == closer {
+            self.stack.pop();
+            self.pos += 1;
+            return Some(());
+        }
+        self.word_char(byte)
+    }
+
+    /// Step over the unit of a bare or quoted word, or of an array index,
+    /// that starts at `self.pos`: an escape, a character, or a substitution,
+    /// whose nesting it pushes.
+    fn word_char(&mut self, byte: u8) -> Option<()> {
+        match byte {
+            b'\\' => self.pos = (self.pos + 2).min(self.bytes.len()),
+            b'[' => {
+                if self.scripts == 0 {
+                    self.outer_script = Some(self.pos);
+                }
+                self.scripts += 1;
+                self.stack.push(Nesting::Script {
+                    command_start: true,
+                });
+                self.pos += 1;
+            }
+            b'$' => self.variable()?,
+            _ => {
+                if self.scripts == 0
+                    && self.invalid.is_none()
+                    && self
+                        .grammar
+                        .array_index
+                        .is_some_and(|syntax| syntax.rejects_literal(byte))
+                {
+                    self.invalid = Some(self.pos);
+                }
+                self.pos += 1;
+            }
+        }
+        Some(())
+    }
+
+    /// Step over the name of the variable whose `$` is at `self.pos`, as
+    /// `Tcl_ParseVarName` reads it: a `${…}` name runs to its `}`
+    /// ([`braced_var_name_end`]), and a name followed by `(` opens an index,
+    /// the empty name included. A `$` that opens no name is itself text.
+    fn variable(&mut self) -> Option<()> {
+        let start = self.pos + 1;
+        if self.bytes.get(start) == Some(&b'{') {
+            let BracedVarEnd::Closed(close) =
+                braced_var_name_end(self.bytes, start + 1, self.grammar.braced_var)
+            else {
+                return None;
+            };
+            self.pos = close + 1;
+            return Some(());
+        }
+        self.pos = bare_var_name_end(self.bytes, start, self.grammar.var_syntax);
+        if self.bytes.get(self.pos) == Some(&b'(') {
+            self.stack.push(Nesting::Index);
+            self.pos += 1;
+        }
+        Some(())
+    }
 }
 
 /// Whether `byte` separates the words of a command (`TYPE_SPACE`).
@@ -896,60 +1081,57 @@ fn braced_word_end(bytes: &[u8], mut pos: usize) -> Option<usize> {
     None
 }
 
-/// One past the unit of a bare or quoted word, or of an array index, that
-/// starts at `pos`: an escape, a character, or a substitution, whose
-/// nesting it pushes on `stack`.
-fn word_char_end(bytes: &[u8], pos: usize, stack: &mut Vec<Nesting>) -> Option<usize> {
-    match bytes[pos] {
-        b'\\' => Some((pos + 2).min(bytes.len())),
-        b'[' => {
-            stack.push(Nesting::Script {
-                command_start: true,
-            });
-            Some(pos + 1)
-        }
-        b'$' => variable_name_end(bytes, pos, stack),
-        _ => Some(pos + 1),
-    }
-}
-
-/// One past the name of the variable whose `$` is at `dollar`, as
-/// `Tcl_ParseVarName` reads it: a `${…}` name runs to its `}` (9.x's
-/// nesting rule, [`braced_var_name_end`]), and a name followed by `(` opens
-/// an index, pushed on `stack`. A `$` that opens no name is itself text.
-fn variable_name_end(bytes: &[u8], dollar: usize, stack: &mut Vec<Nesting>) -> Option<usize> {
-    let mut pos = dollar + 1;
-    if bytes.get(pos) == Some(&b'{') {
-        return match braced_var_name_end(bytes, pos + 1, BracedVarStyle::Tcl9Nesting) {
-            BracedVarEnd::Closed(close) => Some(close + 1),
-            BracedVarEnd::Unterminated => None,
-        };
-    }
-    while pos < bytes.len() {
-        let byte = bytes[pos];
-        if byte.is_ascii_alphanumeric() || byte == b'_' || byte >= 0x80 {
-            pos += 1;
-        } else if byte == b':' && bytes.get(pos + 1) == Some(&b':') {
-            pos += 2;
-            while bytes.get(pos) == Some(&b':') {
-                pos += 1;
-            }
-        } else {
-            break;
-        }
-    }
-    // An empty name before `(` is the array with the empty name.
-    if bytes.get(pos) == Some(&b'(') {
-        stack.push(Nesting::Index);
-        pos += 1;
-    }
-    Some(pos)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::{Lexer, SourceMap, Span, TokenType};
+
+    /// The bare-name rule per `VarSyntax`. Colon runs: tclsh 8.4.20 through
+    /// 9.1.0 read `$a:::b` as `a:::b` and `$foo:::` through the run. Bytes
+    /// >= 0x80: `JimParseVar` (`jim.c:1691`) continues a name on any, 8.5.19
+    /// onwards on none, and 8.4.20 on a character whose low byte is a name
+    /// byte (`Ł`, U+0141, but not `é`, U+00E9).
+    #[test]
+    fn bare_var_name_end_by_syntax() {
+        use VarSyntax::{Jim, Tcl, Tcl84};
+        for syntax in [Tcl, Tcl84, Jim] {
+            for (src, end) in [
+                ("a:::b".as_bytes(), 5),
+                (b"::a:::b", 7),
+                (b"foo:::", 6),
+                (b"a:::b(x)", 5),
+                (b"a:b", 1),
+                ("a::é".as_bytes(), if syntax == Jim { 5 } else { 3 }),
+            ] {
+                assert_eq!(bare_var_name_end(src, 0, syntax), end, "{syntax:?} {src:?}");
+            }
+        }
+        for (src, tcl, tcl84, jim) in [("Łb", 0, 3, 3), ("éb", 0, 0, 3), ("aŁ", 1, 3, 3)] {
+            let end = |syntax| bare_var_name_end(src.as_bytes(), 0, syntax);
+            assert_eq!((end(Tcl), end(Tcl84), end(Jim)), (tcl, tcl84, jim), "{src}");
+        }
+    }
+
+    /// `JimTcl` index parens nest, and out of input it ends the index just
+    /// past the last `)` seen (`JimParseVar`, `jim.c:1698-1727`).
+    #[test]
+    fn jim_index_parens_nest() {
+        let scan = |source: &str| {
+            scan_array_index_observed(
+                source.as_bytes(),
+                2,
+                ArrayIndexSyntax::Tcl8,
+                BracedVarStyle::FirstClose,
+                VarSyntax::Jim,
+                |_, _| unreachable!("Jim does not substitute in the scan"),
+            )
+        };
+        assert_eq!(scan("$d(a(b))").end, ArrayIndexEnd::Closed(8));
+        let recovered = scan("$a((b)");
+        assert_eq!(recovered.end, ArrayIndexEnd::Unterminated);
+        assert_eq!(recovered.resume, 6);
+        assert_eq!(scan("$a(b").resume, 4);
+    }
 
     #[test]
     fn array_index_observes_complete_command_spans() {
@@ -965,7 +1147,7 @@ mod tests {
                 2,
                 ArrayIndexSyntax::Tcl9,
                 BracedVarStyle::Tcl9Nesting,
-                tcl_dialect::VarSyntax::Tcl,
+                VarSyntax::Tcl,
                 |start, end| spans.push(&source[start..end]),
             );
             assert_eq!(result.end, ArrayIndexEnd::Closed(source.len()));
@@ -987,7 +1169,7 @@ mod tests {
                 2,
                 ArrayIndexSyntax::Tcl9,
                 BracedVarStyle::Tcl9Nesting,
-                tcl_dialect::VarSyntax::Tcl,
+                VarSyntax::Tcl,
                 |start, end| spans.push((start, end)),
             );
             assert!(
@@ -1002,7 +1184,14 @@ mod tests {
     #[test]
     fn array_index_source_mask_follows_the_release() {
         let scan = |source: &str, syntax| {
-            scan_array_index(source.as_bytes(), 2, syntax, BracedVarStyle::Tcl9Nesting)
+            scan_array_index_observed(
+                source.as_bytes(),
+                2,
+                syntax,
+                BracedVarStyle::Tcl9Nesting,
+                VarSyntax::Tcl,
+                |_, _| {},
+            )
         };
 
         // Tcl 9's `TYPE_BAD_ARRAY_INDEX` rejects all of these literal bytes,

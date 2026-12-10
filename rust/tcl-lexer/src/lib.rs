@@ -90,8 +90,8 @@ pub use parse_cut::{
 pub use ranges::{
     ArrayIndexEnd, ArrayIndexScan, BracedVarEnd, INVALID_CHARACTER_IN_ARRAY_INDEX,
     MISSING_CLOSE_BRACE_FOR_VAR, bare_var_name_end, braced_var_name_end, close_quote_offset,
-    command_substitution_end, scan_array_index, scan_array_index_observed, word_append_offset,
-    word_closer_offset, word_closer_offset_at, word_end_position, word_span, word_span_at,
+    command_substitution_end, scan_array_index_observed, word_append_offset, word_closer_offset,
+    word_closer_offset_at, word_end_position, word_span, word_span_at,
 };
 pub use script::{CommandSpan, WordKind, WordSpan, group_commands};
 pub use source_map::SourceMap;
@@ -112,7 +112,7 @@ pub use substitution::{
 pub use tcl_dialect::{ArrayIndexSyntax, BraceLineContinuation, BracedVarStyle, EscapeSyntax};
 pub use tokens::{ByteCol, SourcePosition, Token, TokenType, Utf16Col, Utf16Position};
 // The word-component decomposer's model, re-exported flat so a consumer that
-// already imports `tcl_lexer::{braced_var_name_end, scan_array_index}` gets its
+// already imports `tcl_lexer::{braced_var_name_end, scan_array_index_observed}` gets its
 // neighbour the same way.  The module itself stays public for the constants
 // and the doc entry point.
 pub use word_parts::{

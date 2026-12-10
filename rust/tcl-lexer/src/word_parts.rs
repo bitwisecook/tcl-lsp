@@ -31,7 +31,7 @@
 //! ## Why it lives in `tcl-lexer`
 //!
 //! Its neighbours are already here: [`crate::braced_var_name_end`] (the
-//! release-variant `${…}` close rule), [`crate::scan_array_index`] (the
+//! release-variant `${…}` close rule), [`crate::scan_array_index_observed`] (the
 //! release-variant `$name(index)` scan), [`crate::command_substitution_end`]
 //! (the brace/quote/comment-aware `]` search) and
 //! [`crate::close_quote_offset`]. This crate sits below `tcl-syntax`, both
@@ -383,7 +383,7 @@ pub fn quoted_word_close(source: &str, open_quote: usize) -> Result<usize, &'sta
 ///
 /// The variable and index grammar is resolved through the shared lexical owners:
 /// [`braced_var_name_end`] for the `${…}` close rule (8.x stops at the first
-/// literal `}`; 9.x counts nesting and skips `\X`) and [`crate::scan_array_index`]
+/// literal `}`; 9.x counts nesting and skips `\X`) and [`crate::scan_array_index_observed`]
 /// for which raw bytes an index accepts.
 pub fn scan_var_ref(
     src: &[u8],
@@ -433,22 +433,20 @@ fn scan_var_ref_at(
         };
     }
     let start = at + 1;
-    let var_syntax = if config.var_syntax == tcl_dialect::VarSyntax::Tcl84 {
-        config.var_syntax
-    } else {
-        tcl_dialect::VarSyntax::Tcl
-    };
+    // This decomposer models C Tcl's `Tcl_ParseVarName`; Jim's extensions
+    // are not part of it.
+    let var_syntax = config.var_syntax.tcl_core();
     let name_end = crate::ranges::bare_var_name_end(src, start, var_syntax);
-    if name_end == start {
-        return Ok(None);
-    }
     if src.get(name_end) == Some(&b'(') {
-        let scan = crate::ranges::scan_array_index_with_var_syntax(
+        // An empty name before `(` is the array with the empty name: tclsh
+        // 8.4.20 through 9.1.0 read `$(k)` as its element `k`.
+        let scan = crate::ranges::scan_array_index_observed(
             src,
             name_end,
             config.array_index,
             config.braced_var,
             var_syntax,
+            |_, _| {},
         );
         if scan.invalid.is_some() {
             return Err(ParseFault::at(INVALID_CHARACTER_IN_ARRAY_INDEX, name_end));
@@ -472,6 +470,9 @@ fn scan_var_ref_at(
                 )
             }
         };
+    }
+    if name_end == start {
+        return Ok(None);
     }
     Ok(Some(RawVarRef {
         name: &src[start..name_end],
@@ -513,12 +514,6 @@ fn command_subst_close_at(
         Some(end) => Ok(end),
         None => Err(error_inside_unterminated_bracket(src, at, flags, config)),
     }
-}
-
-/// Is `c` a valid first byte of a bare `$name`? A `$` not followed by one of
-/// these (or `{`) is a literal `$` in Tcl (`Tcl_ParseVarName`).
-fn is_var_name_byte(c: u8) -> bool {
-    c.is_ascii_alphanumeric() || c == b'_' || c == b':'
 }
 
 /// Whether any byte of `src` could start a substitution `flags` has enabled —
@@ -806,12 +801,10 @@ fn starts_var_ref(
 ) -> bool {
     match src.get(at + 1) {
         Some(b'{') => true,
-        Some(&c) => {
+        Some(b'(') => flags.bare_var_refs,
+        Some(_) => {
             flags.bare_var_refs
-                && (is_var_name_byte(c)
-                    || (syntax == tcl_dialect::VarSyntax::Tcl84
-                        && !c.is_ascii()
-                        && tcl_core_types::naming::tcl84_var_name_char_width(&src[at + 1..]) != 0))
+                && crate::ranges::bare_var_name_end(src, at + 1, syntax.tcl_core()) > at + 1
         }
         None => false,
     }

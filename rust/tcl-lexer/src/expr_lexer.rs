@@ -570,36 +570,24 @@ impl<'s> Inner<'s> {
                 }
             }
         } else {
-            // A bare `$name` consumes alphanumerics / `_`, and `:` only as part
-            // of a `::` namespace-separator pair — a *single* colon ends the
-            // name, exactly like the main lexer's `parse_var`. Accepting a lone
-            // `:` made `expr {$x>0?$y:$z}` lex `$y:` as one variable, swallowing
-            // the ternary separator so the whole expr degraded to Raw.
-            // C Tcl 8.4 reads the name through `Tcl_ParseVarName`'s low-byte
-            // rule (#2667); later releases keep the ASCII loop.
-            if self.var_syntax == tcl_dialect::VarSyntax::Tcl84 {
-                self.i = crate::ranges::bare_var_name_end(self.b, self.i, self.var_syntax);
-            }
-            while self.i < self.b.len() {
-                let c = self.b[self.i];
-                if c.is_ascii_alphanumeric() || c == b'_' {
-                    self.i += 1;
-                } else if c == b':' && self.i + 1 < self.b.len() && self.b[self.i + 1] == b':' {
-                    self.i += 2;
-                } else {
-                    break;
-                }
-            }
+            // The bare name and its index end where every other surface ends
+            // them: a lone `:` ends the name, so `expr {$x>0?$y:$z}` keeps its
+            // ternary separator, and a colon run after `::` is consumed.
+            self.i = crate::ranges::bare_var_name_end(self.b, self.i, self.var_syntax);
             if self.i < self.b.len() && self.b[self.i] == b'(' {
                 let open = self.i;
-                let scan = crate::scan_array_index(self.b, open, self.array_index, self.braced_var);
-                self.i = match scan.end {
-                    crate::ArrayIndexEnd::Closed(end) => end,
-                    crate::ArrayIndexEnd::Unterminated => {
-                        self.report(open, Some("missing close-parenthesis in array index"));
-                        self.b.len()
-                    }
-                };
+                let scan = crate::ranges::scan_array_index_observed(
+                    self.b,
+                    open,
+                    self.array_index,
+                    self.braced_var,
+                    self.var_syntax,
+                    |_, _| {},
+                );
+                self.i = scan.resume;
+                if scan.end == crate::ArrayIndexEnd::Unterminated {
+                    self.report(open, Some("missing close-parenthesis in array index"));
+                }
                 if let Some(invalid) = scan.invalid {
                     self.report(invalid, Some(crate::INVALID_CHARACTER_IN_ARRAY_INDEX));
                 }
