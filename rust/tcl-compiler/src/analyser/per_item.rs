@@ -1075,6 +1075,9 @@ impl Analyser {
         self.result.auto_path_entries.extend(r.auto_path_entries);
         self.result.qualified_var_refs.extend(r.qualified_var_refs);
         self.result.namespace_refs.extend(r.namespace_refs);
+        self.result
+            .dynamic_variable_names
+            .extend(r.dynamic_variable_names);
         self.result.regex_patterns.extend(r.regex_patterns);
         self.result
             .namespace_overrides
@@ -1850,6 +1853,9 @@ fn rebase_fragment(frag: &mut BodyFragment, d: u32, line_delta: i32) {
     for x in &mut r.namespace_refs {
         x.span = shift(x.span, d);
     }
+    for x in &mut r.dynamic_variable_names {
+        x.span = shift(x.span, d);
+    }
     for x in &mut r.regex_patterns {
         x.range = shift(x.range, d);
     }
@@ -2091,6 +2097,11 @@ fn rebase_result_names(r: &mut AnalysisResult, fix: &impl Fn(&mut String)) {
     }
     for nref in &mut r.namespace_refs {
         fix(&mut nref.qualified_name);
+    }
+    for site in &mut r.dynamic_variable_names {
+        if let Some(resolved) = &mut site.resolved {
+            fix(resolved);
+        }
     }
     fix_string_keys(&mut r.instance_classes, fix);
     for cls in r.instance_classes.values_mut() {
@@ -2442,6 +2453,19 @@ mod tests {
     #[test]
     fn a_caller_frame_upvar_defines_no_global_cell() {
         fast_path("proc setdef {d} { upvar 1 $d dst; set dst 1 }\nproc build {} { setdef opts }\n");
+    }
+
+    /// A computed variable name in a body (`set $n`, `upvar #0 $v local`)
+    /// reaches the shell with the value the body's constants prove, as the
+    /// whole-file walk records it: the rename hazard reads these sites, and a
+    /// graft that dropped them answered differently from `analyse` (#2259).
+    #[test]
+    fn a_body_computed_variable_name_survives_the_graft() {
+        fast_path(
+            "namespace eval ::ns { variable v 1 }\n\
+             proc p {} { set n other; set $n 2 }\n\
+             proc q {v} { upvar #0 $v local; return $local }\n",
+        );
     }
 
     // Tk activation gate.  The gate decides whether a document
