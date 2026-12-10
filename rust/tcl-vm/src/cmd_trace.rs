@@ -52,10 +52,9 @@ pub(crate) fn register(vm: &mut Vm) {
 /// legacy forms are gated to `SpecSurface::TCL8X`, so 9.0+ sees only
 /// `add`/`info`/`remove` (C drops them behind `TCL_REMOVE_OBSOLETE_TRACES`).
 fn visible_options(vm: &Vm) -> Vec<&'static str> {
-    // The profile the VM exposes commands under resolves through the one
-    // ingress seam; the option table is gated on the resolved environment's
-    // document authoring mask, the same mask a `profile.surface_query()` read
-    // would hand back.
+    // The one subcommand gate profile resolves through the ingress seam; the
+    // option table is gated on the resolved environment's document authoring
+    // mask, the same mask a `profile.surface_query()` read would hand back.
     let profile =
         crate::environment::gate_profile(vm.command_surface_profile(), vm.runtime_version());
     let dialect = Some(crate::environment::surface_point(profile));
