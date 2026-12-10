@@ -62,14 +62,13 @@ impl SourceReading {
         }
     }
 
-    /// How `profile` reads source; with none, as the permissive default
-    /// grammar does, not known to be UTF-8.
+    /// How `profile` reads source; with none, as the permissive `tcl` sink
+    /// every unset dialect resolves to ([`DialectProfile::plain_tcl`]) does:
+    /// under every release on the ladder.
     #[must_use]
     pub fn of(profile: Option<&DialectProfile>) -> Self {
-        let mut reading = Self::of_grammar(EscapeSyntax::of_profile(profile));
-        let Some(profile) = profile else {
-            return reading;
-        };
+        let profile = profile.unwrap_or_else(DialectProfile::plain_tcl);
+        let mut reading = Self::of_grammar(profile.grammar.escapes);
         if let Some(release) = profile.runtime_version() {
             if release.reads_source_as_utf8() {
                 reading.encoding = SourceEncoding::Utf8;
@@ -182,8 +181,7 @@ mod tests {
             ]
         );
         assert!(tcl.escapes_may_read_apart());
-        assert_eq!(SourceReading::of(None).encoding(), SourceEncoding::System);
-        assert!(!SourceReading::of(None).escapes_may_read_apart());
+        assert_eq!(SourceReading::of(None), tcl);
     }
 
     /// A vendor profile reads as the release it runs on: iRules on its

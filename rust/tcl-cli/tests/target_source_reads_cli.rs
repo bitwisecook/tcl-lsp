@@ -305,7 +305,7 @@ fn non_ascii_source_reads_in_the_system_encoding_before_9_0() {
 /// 8.4.20–8.6.18 in the C locale.
 #[test]
 fn a_computed_non_ascii_value_is_written_only_where_source_is_utf8() {
-    let source = format!("puts [string index \"{BS}u00e9x\" 0]\n");
+    let source = format!("puts [string range \"{BS}u00e9x\" 0 0]\n");
     for dialect in [
         Some("tcl8.4"),
         Some("tcl8.5"),

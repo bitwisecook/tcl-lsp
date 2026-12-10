@@ -387,16 +387,16 @@ impl LexerConfig {
     }
 
     /// This config reading source as `profile`'s target does
-    /// ([`Self::source`]); unchanged when there is none, or when the profile's
+    /// ([`Self::source`], [`tcl_dialect::SourceReading::of`]: with no profile,
+    /// as the permissive `tcl` sink does); unchanged when that reading's
     /// grammar is not the one this config lexes with.
     #[must_use]
     pub fn reading_as(self, profile: Option<&tcl_dialect::DialectProfile>) -> Self {
-        match profile {
-            Some(profile) if profile.grammar.escapes == self.escapes => Self {
-                source: profile.source_reading(),
-                ..self
-            },
-            _ => self,
+        let source = tcl_dialect::SourceReading::of(profile);
+        if source.escapes() == self.escapes {
+            Self { source, ..self }
+        } else {
+            self
         }
     }
 
