@@ -857,6 +857,13 @@ const REGEXP_OPTIONS: OptionTable<'static> = OptionTable::exact_only("option", &
 const REGEXP_ABBREVIATING_OPTIONS: OptionTable<'static> =
     OptionTable::abbreviating("option", &REGEXP_NAMES);
 
+/// The option names `regexp` accepts, in C's table order: the same in every
+/// release, though 9.0 alone resolves them by unique prefix.
+#[must_use]
+pub fn regexp_option_names() -> &'static [&'static str] {
+    &REGEXP_NAMES
+}
+
 /// Drive `regexp` over the engine `E` and value-ops `O` for `version`. `args`
 /// is the command's arguments **without** the command name.
 ///
@@ -1210,6 +1217,12 @@ const REGSUB_NAMES_9: [&str; 9] = [
 const REGSUB_OPTIONS_8_4: OptionTable<'static> = OptionTable::exact_only("switch", &REGSUB_NAMES_8);
 const REGSUB_OPTIONS_8_6: OptionTable<'static> = OptionTable::exact_only("option", &REGSUB_NAMES_8);
 const REGSUB_OPTIONS_9_0: OptionTable<'static> = OptionTable::exact_only("option", &REGSUB_NAMES_9);
+
+/// The option names `regsub` accepts under `version`, in C's table order.
+#[must_use]
+pub fn regsub_option_names(version: TclVersion) -> &'static [&'static str] {
+    regsub_options(version).names()
+}
 
 /// The `regsub` option table for `version`.
 fn regsub_options(version: TclVersion) -> &'static OptionTable<'static> {

@@ -636,7 +636,7 @@ fn ns_ensemble_create(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     };
     for pair in args.as_chunks::<2>().0 {
         let word = pair[0].to_str();
-        let resolved = match CreateOption::resolve(word.as_bytes()) {
+        let resolved = match CreateOption::resolve(word.as_bytes(), vm.runtime_version()) {
             Ok(resolved) => resolved,
             Err(error) => return vm.cmd_error(error),
         };
@@ -715,14 +715,14 @@ fn ns_ensemble_configure(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     let def = token.config();
     if rest.is_empty() {
         let mut pairs: Vec<Value> = Vec::new();
-        for option in ConfigOption::all() {
+        for &option in ConfigOption::all(vm.runtime_version()) {
             pairs.push(Value::string(option.name()));
             pairs.push(ensemble_option_value(vm, &def, option));
         }
         return ok(Value::list(pairs));
     }
     if let [only] = rest {
-        return match ConfigOption::resolve(only.to_str().as_bytes()) {
+        return match ConfigOption::resolve(only.to_str().as_bytes(), vm.runtime_version()) {
             Ok(option) => ok(ensemble_option_value(vm, &def, option)),
             Err(error) => vm.cmd_error(error),
         };
@@ -737,10 +737,11 @@ fn ns_ensemble_configure(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     // configuring an ensemble from outside its namespace resolves relative
     // targets against the caller.
     for pair in rest.as_chunks::<2>().0 {
-        let resolved = match ConfigOption::resolve(pair[0].to_str().as_bytes()) {
-            Ok(resolved) => resolved,
-            Err(error) => return vm.cmd_error(error),
-        };
+        let resolved =
+            match ConfigOption::resolve(pair[0].to_str().as_bytes(), vm.runtime_version()) {
+                Ok(resolved) => resolved,
+                Err(error) => return vm.cmd_error(error),
+            };
         let Some(shared) = resolved.shared() else {
             return err_with_code("option -namespace is read-only", "TCL ENSEMBLE READ_ONLY");
         };
