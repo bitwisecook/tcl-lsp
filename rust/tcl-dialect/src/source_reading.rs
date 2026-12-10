@@ -67,7 +67,7 @@ impl SourceReading {
     /// under every release on the ladder.
     #[must_use]
     pub fn of(profile: Option<&DialectProfile>) -> Self {
-        let profile = profile.unwrap_or_else(DialectProfile::plain_tcl);
+        let profile = profile.unwrap_or(DialectProfile::plain_tcl());
         let mut reading = Self::of_grammar(profile.grammar.escapes);
         if let Some(release) = profile.runtime_version() {
             if release.reads_source_as_utf8() {
