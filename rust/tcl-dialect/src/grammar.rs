@@ -1079,6 +1079,8 @@ pub enum VarSyntax {
     /// first `)`, and a bare name is ASCII alphanumerics plus `_`.
     #[default]
     Tcl,
+    /// C Tcl 8.4 decodes a character and tests its low byte for bare names.
+    Tcl84,
     /// `JimParseVar`: `$(...)` is expression sugar, index parens nest, and a
     /// name may contain any byte >= 0x80.
     Jim,

@@ -651,7 +651,7 @@ fn proven_text_at_token(
     function_units_in_order(unit).into_iter().find_map(|fu| {
         let (statement, word) = fu.word_at(token.span)?;
         let (value, _folded) =
-            tcl_compiler::value_transfer::proven_word_value(fu, statement, word, config)?;
+            tcl_compiler::value_transfer::proven_word_value(fu, statement, word, config, None)?;
         value.as_str().ok().map(str::to_owned)
     })
 }
