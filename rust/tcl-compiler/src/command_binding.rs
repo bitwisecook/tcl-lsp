@@ -5029,6 +5029,24 @@ impl ModuleCommandMutations {
         crate::realm::HeadVerdict::Builtin(key)
     }
 
+    /// [`Self::builtin_verdict`] for a document whose own declarations
+    /// (`surface`) are in force: a command the document declares for itself is
+    /// [`crate::realm::HeadVerdict::Stubbed`], so it is not trusted as the
+    /// builtin.
+    #[must_use]
+    pub fn document_verdict(
+        &self,
+        command_name: &str,
+        stance: crate::sccp::FoldTrust,
+        surface: &tcl_registry::model::DocumentCommandSurface<'_>,
+    ) -> crate::realm::HeadVerdict {
+        let verdict = self.builtin_verdict(command_name, stance);
+        if verdict.trusted() && surface.declares(command_name) {
+            return crate::realm::HeadVerdict::Stubbed(nqn(command_name));
+        }
+        verdict
+    }
+
     /// The **named-subject** half of [`Self::trusts`]: whether the module's
     /// own observed bindings leave `command_name` denoting its registry
     /// builtin — no shadowing `proc`, no `rename` or alias onto it, no
@@ -7945,6 +7963,30 @@ mod head_verdict_tests {
         );
         assert_eq!(identity, HeadVerdict::Stubbed("::db_bind".into()));
         assert!(!identity.trusted() && !identity.is_unseen());
+    }
+
+    /// The whole-module summary's verdict under the document's own
+    /// declarations: a builtin the document stubs is the document's.
+    #[test]
+    fn a_builtin_the_document_declares_is_stubbed_in_the_summary() {
+        let registry = CommandRegistry::build_default();
+        let source = "# tcl-lsp: stubs-begin\n# tcl-lsp: stub puts {spec} -frame own\n\
+                      # tcl-lsp: stubs-end\nputs hi\n";
+        let declared = crate::analyser::utils::document_declared_surface(source, None, "tcl8.6");
+        let mutations = scan_module_command_mutations(&lower(source, &registry), &registry);
+        let surface = tcl_registry::model::DocumentCommandSurface::new(&registry, Some(&declared));
+        let stance = crate::sccp::FoldTrust::WholeModule;
+        let puts = mutations.document_verdict("puts", stance, &surface);
+        assert_eq!(puts, HeadVerdict::Stubbed("::puts".into()));
+        assert!(!puts.trusted());
+        assert_eq!(
+            mutations.document_verdict("expr", stance, &surface),
+            HeadVerdict::Builtin("::expr".into())
+        );
+        assert_eq!(
+            mutations.document_verdict("expr", stance, &surface),
+            mutations.builtin_verdict("expr", stance)
+        );
     }
 
     #[test]
