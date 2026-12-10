@@ -44,7 +44,7 @@ entry point, or gate moves without this contract being updated.
 | C Tcl UTF-8 character reads | `rust/tcl-syntax/src/utf.rs` | `decode`; `decode_with`; `count_chars`; `compare_chars`; `compare_chars_with`; `NUM_UTF_CHARS_VECTORS`; `UTF_NCMP_VECTORS` | Tcl 9.0 `Tcl_UtfToUniChar` (naked trail bytes `0x80..=0x9F` read as cp1252; cut-short and overlong sequences one character per byte); Tcl 8.6 reads differently and is not emulated | none |
 | boolean words | `rust/tcl-syntax/src/boolean.rs` | `parse_boolean_word`; `truthiness_with` | fixed boolean vocabulary; number axis per release | none |
 | quotes / braces / word spans | `rust/tcl-lexer/src/ranges.rs` | `close_quote_offset`; `word_closer_offset`; `word_span_at`; `braced_var_name_end` | `${...}` close rule per release (`BracedVarStyle`); tmsh brace mode per dialect | none |
-| array-index source scan | `rust/tcl-lexer/src/ranges.rs`; `rust/tcl-dialect/src/grammar.rs` | `scan_array_index`; `ArrayIndexSyntax` | `LexerGrammar::array_index` per release | none |
+| variable names and array indices | `rust/tcl-lexer/src/ranges.rs`; `rust/tcl-dialect/src/grammar.rs` | `bare_var_name_end`; `scan_array_index_observed`; `var_ref_extent`; `whole_var_ref`; `VarRefExtent`; `VarRefFault`; `ArrayIndexSyntax`; `VarSyntax` | `LexerGrammar::var_syntax` (8.4 low-byte names, Jim high bytes and nesting index), `array_index` (9.x source mask) and `braced_var` per release | none |
 | word substitution components | `rust/tcl-lexer/src/word_parts.rs` | `decompose`; `decompose_spanned`; `scan_var_ref`; `command_subst_close`; `quoted_word_close`; `SubstFlags`; `WordPart`; `SpannedPart`; `WordBody`; `VarRef`; `RawVarRef`; `MISSING_QUOTE`; `MISSING_CLOSE_BRACKET`; `MISSING_CLOSE_BRACE`; `MISSING_PAREN`; `EXTRA_AFTER_CLOSE_BRACE` | `LexerConfig` per emulated release (`${...}` close rule, array-index source mask, escape grammar); compiled-word vs source-word `$` spelling | none |
 | indices | `rust/tcl-cmd-core/src/index.rs` | `read_with`, `read_under`, `encode`; `drill`; `check_index_path`; `bad_index_under`; `read_c_int`; `reads_as_c_int`; `reads_as_wide` | grammar- or release-parameterised, inheriting the number axis and reading each integer in the release's range, as `read_c_int` reads a C `int` argument (`Tcl_GetIntFromObj`) with the release's refusals, `reads_as_c_int` answers whether the release's `Tcl_GetIntFromObj` accepts a word (8.4 and 8.5 also take an unsigned-long magnitude up to `UINT_MAX`), and `reads_as_wide` whether its `Tcl_GetWideIntFromObj` does (an unsigned wide before 9.0, a signed wide from 9.0); a literal word compiled (8.6's `TclIndexEncode`) or read as its command runs | none |
 | `uplevel`/`upvar` levels | `rust/tcl-cmd-core/src/frame.rs` | `frame::frame_level`; `frame::bad_level`; `frame::FrameLevel`; `frame::BadLevel` | invariant; each integer read is the engine's own (`ValueOps::as_c_int`/`as_int`) | none |
@@ -412,6 +412,39 @@ the alias whose expression words a later sibling evaluates.
 
 ### `tcl-lexer` — source-text decoding
 
+- `ranges::bare_var_name_end`, `ranges::scan_array_index_observed` and
+  `ranges::var_ref_extent` / `whole_var_ref` — the **only** scanner of where
+  a `$` reference's name and array index end. Before it, the lexer,
+  the expression lexer, the word decomposer, hover, minify, completion and
+  about ninety analyser, compiler and tooling sites each decided this, and
+  they disagreed: some took a single `:` into a name, some took `::` in
+  pairs instead of the whole colon run, some ended an index at the first
+  byte `)`, some ended `${…}` at the last `}` of the word. The rule, pinned
+  against tclsh 8.4.20–9.1.0 in `tests/var_scan_oracle.rs`:
+
+  - A bare name is ASCII alphanumerics and `_`, plus namespace separators:
+    two or more colons are one separator and the whole run is consumed, a
+    lone `:` ends the name. `VarSyntax::name_tests_low_byte` (8.4) tests a
+    decoded character's low byte instead, and `VarSyntax::name_allows_high_bytes`
+    (Jim) accepts every byte from 0x80.
+  - An index ends at the first token-level `)`. Escapes, complete `[…]`,
+    `${…}` and nested `$name(…)` references — the empty name's included,
+    so `$a($(k))` keeps its inner `)` — are units. The scan runs on the
+    same explicit stack as `command_substitution_end`, so there is one
+    index rule and no recursion. Under 9.x (`ArrayIndexSyntax::Tcl9`) a raw
+    `(`, `{`, `"` or `}` at index level is `invalid character in array
+    index`. `VarSyntax::index_parens_nest` (Jim) nests parens instead.
+  - `var_ref_extent` composes the two (and `braced_var_name_end`) into a
+    reference's name, index and end, with C's `VarRefFault`; a consumer
+    that reads `$` references from text calls it, and one that asks
+    whether a word *is* a reference calls `whole_var_ref`. Neither strips a
+    `$`, a `{` or a `(` by hand.
+
+  `VarSyntax` methods replace every comparison against `VarSyntax::Tcl84`;
+  `VarSyntax::tcl_core` maps Jim onto modern Tcl for the word decomposer,
+  which models `Tcl_ParseVarName` alone. `command_substitution_end` stays
+  release-blind (9.x `${…}`, modern names), as before.
+
 - `backslash_subst` (re-exported as `tcl_syntax::backslash::decode`) —
   the one byte-exact `TclParseBackslash` port, shared by the
   LSP/compiler token pipeline and both runtimes.
@@ -532,7 +565,7 @@ the alias whose expression words a later sibling evaluates.
   behaviour difference is enumerated rather than assumed.
 
   The module sits in `tcl-lexer` because its dependencies already do —
-  `braced_var_name_end`, `scan_array_index`, `command_substitution_end`,
+  `braced_var_name_end`, `scan_array_index_observed`, `command_substitution_end`,
   `close_quote_offset`, `backslash_subst_in` — and because the crate is
   below `tcl-syntax`, both runtimes and the compiler, so every consumer
   reaches it without inverting an edge.
