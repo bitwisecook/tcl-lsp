@@ -14,35 +14,40 @@ ad-hoc copies and the two policies its consumers choose between.
 
 ## The fact and the policies
 
-`FunctionUnit::unseen` (`crate::unseen_effects::UnseenEffects`) is computed
-once per function, beside `dynamic_names`, from the CFG builder's
+`FunctionUnit::unseen_effects` (`crate::unseen_effects::UnseenEffects`) is
+computed once per function, beside `dynamic_names`, from the CFG builder's
 `SyntheticMarker::UnseenCall` markers and the function's computed-name
 barrier. It holds:
 
-- each **site** — a `(block, statement)` where unseen code may run — with its
-  kind:
+- each **site** (`UnseenSite`): a `(block, statement)` where unseen code may
+  run, with its kind:
   - `SourcedFile`: a file the function sources. Its code runs in the
     function's own frame.
-  - `Command`: anything else the CFG builder marks — a computed head, a
-    literal head the module cannot name, a head a `rename` or an alias may
-    have moved, an embedded `[…]` command of any of those kinds. Its code
-    runs in a frame of its own and reaches this one through `uplevel` /
-    `upvar` (or, at the top level, by global name).
+  - `Head`: a call whose head is spelled at run time (`$cmd …`).
+  - `Command`: anything else the CFG builder marks: a literal head the
+    module cannot name, a head a `rename` or an alias may have moved, an
+    embedded `[…]` command of any of those kinds.
+
+  A `Head` or `Command` site's code runs in a frame of its own and reaches
+  this one through `uplevel` / `upvar` (or, at the top level, by global
+  name).
 - the function's own **by-name** accesses (`set $n v`, `[set $n]`,
   `unset $n`, and a callee's opaque caller-frame effect), as
   `DynamicNameBarrier`. These are written in the function's text, so both
   policies read them the same way.
+- whether nothing was read at all: a complexity-guarded unit's fact is
+  `UnseenEffects::unknown()`, under which every query answers that unseen
+  code may run anywhere and do anything.
 
 Every site may do anything: install a variable trace, rebind or delete a
-command, and read, write or unset any variable of every frame it reaches
-(`UnseenSite::powers`). What differs is which frames a consumer assumes it
-reaches:
+command, and read, write or unset any variable of every frame it reaches.
+What differs is which frames a consumer assumes it reaches:
 
 | Site | Frame it runs in | Reaches the current frame | Global / namespace |
 |---|---|---|---|
 | `SourcedFile` | the current frame | directly | by name |
-| `Command`, at the top level | its own | directly: the current frame is the global one | by name |
-| `Command`, in a procedure | its own | only through `uplevel 1` / `upvar 1` | by name |
+| `Head` / `Command`, at the top level | its own | directly: the current frame is the global one | by name |
+| `Head` / `Command`, in a procedure | its own | only through `uplevel 1` / `upvar 1` | by name |
 
 `Policy` names the assumption, and every consumer passes one explicitly:
 
@@ -55,20 +60,26 @@ reaches:
   (`interprocedural::collect_opaque_callee_name_args`) already answers. For
   diagnostics, where a false positive costs more than a missed warning.
 
-The queries, on the view `UnseenEffects::view(policy)`:
+The queries, on the view `UnseenEffects::view(policy)` (the function's own
+frame) or `view_in_frame(policy, global)` (a frame a caller knows better, as
+W210's `BodyFrame` does), optionally narrowed with `within(blocks)`:
 
 | Query | Quantifier | Meaning |
 |---|---|---|
 | `sites()` | — | the counted sites |
-| `runs_at(block, index)` | — | may unseen code run at this statement |
+| `may_run()` | function-wide | may unseen code run anywhere in the function |
+| `runs_in(blocks)` | — | may unseen code run in one of these blocks |
 | `ran_before_may(block, index)` | reachability (≥ 1 edge) | on **some** path, a counted site ran before this point: a trace it added may fire here |
 | `ran_before_must(ssa, block, index)` | dominance | on **every** path a counted site ran before this point: a name it may have set reads as possibly set |
-| `may_read_by_name()` / `may_write_by_name()` / `may_destroy_by_name()` | function-wide | the function's own computed-name accesses |
+| `may_read_by_name()` / `may_write_by_name()` | function-wide | the function's own computed-name accesses |
 
 `ran_before_may` and `ran_before_must` answer different questions and must
 not be swapped: a rewrite that keeps a store a trace may observe needs the
 "may" form, and a diagnostic that stays silent on a read the code may have
 satisfied uses the "must" form.
+
+The explorer's semantic view lists each function's sites with the policies
+that count them (`unseenEffects`).
 
 ### Why `Sound` counts every command in a procedure
 
@@ -117,7 +128,7 @@ feeds a rewrite or a diagnostic. "Migrated" names the policy it now passes.
 
 | Site | What it answers | Used by |
 |---|---|---|
-| `cfg_builder::CfgBuilder::{call_is_unseen, head_is_unseen, command_reaches_unseen, embedded_reaches_unseen}` → `Statement::unseen_call_marker` | where unseen code runs, under the bindings in force there; marks a procedure body as the top level | every consumer below, through the markers |
+| `cfg_builder::CfgBuilder::{call_is_unseen, head_is_unseen, command_reaches_unseen, embedded_reaches_unseen}` → `Statement::unseen_call_marker` | where unseen code runs, under the bindings in force there; marks a procedure body as the top level. A call to a document-declared stub is such code unless the stub is plain and states `-frame own` or `-frame none`; an `-extension` stub always is ([stubs](../../kcs/kcs-howto-annotate-commands-with-stubs.md)) | every consumer below, through the markers |
 | `cfg_builder::CfgBuilder::record_caller_frame_barrier` → `cfg::Function::caller_frame_barrier[_except_computed_heads]` | a known callee's opaque caller-frame effect | `dynamic_names`, `unwritten_instance_vars` |
 | `dynamic_names::dynamic_name_barrier` → `FunctionUnit::dynamic_names` | computed-name reads / writes / destroys in the function | `UnseenEffects` (by-name), SCCP trace input, `dynamic_barrier_blocks_value_motion` |
 | `ssa::SsaFunction::{unseen_call_versions, value_clobbers}`, `slot_allocation::unseen_call_live_names` | every marker reads and may overwrite every name live across it | SCCP `clobber_at_unseen_call`, type inference, taint, provenance, W211, W220, O109 / O126 |
@@ -138,7 +149,38 @@ per-version half of the same fact, and `UnseenEffects` is the per-point half.
 | `dataflow::emit_dead_store_diagnostics` (`fu.dynamic_names.reads`) | — | may a computed-name read observe any store | function-wide | W220 | `Policy::Lenient`, `may_read_by_name` |
 | `dataflow::emit_unused_variable_diagnostics` (`fu.dynamic_names.reads`) | — | as above | function-wide | W211 | `Policy::Lenient`, `may_read_by_name` |
 | `optimiser::elimination::emit_dead_stores_and_unused` (`fu.dynamic_names.reads`) | — | as above | function-wide | O109, O126 | `Policy::Sound`, `may_read_by_name` |
-| `dataflow::loop_writes` (`fu.dynamic_names.writes`, any marker in the loop) | — | may unseen code write a loop variable | every marker | W240 / W241 / W242 | `Policy::Sound` view of the loop's blocks (it already counted every marker), `may_write_by_name` |
+| `dataflow::loop_writes` (`fu.dynamic_names.writes`, any marker in the loop) | — | may unseen code write a loop variable | every marker | W240 / W241 / W242 | `Policy::Sound`, `runs_in` the loop's blocks and `may_write_by_name`: the one diagnostic that reads `Sound` (below) |
+| `tcl-lsp-core::minify::compact_names` (no unseen-code check) | — | may code the analyser cannot see reach a frame whose variables are renamed | nothing: renamed beside unseen code — **unsound** | `tcl minify --compact`, `--aggressive` | `Policy::Sound`, `may_run` over every unit, built with the document's stub declarations: any site bars variable renaming in every scope |
+
+### The one diagnostic under `Sound`
+
+`loop_writes` claims that **nothing** writes a loop's variable, and a
+`Lenient` reading would make W241 call `proc p {} {set i 0; while {$i < 10}
+{foo}}` provably infinite, which it does not call today: no per-name
+abstention answers `foo` running `uplevel 1 {incr i}`. It keeps the set of
+sites it always counted, every marker in the loop, so its results do not
+change; it states `Policy::Sound` with that reason.
+
+### Rewrites made more conservative
+
+Each was unsound before S12, as tclsh 8.4.20, 8.5.19, 8.6.18, 9.0.5 and
+9.1.0 show, and has a test:
+
+- **O109 / O126** keep a store any `Sound` site may have traced (#2881):
+  `value_transfers_cli::opt_keeps_a_store_an_unseen_commands_trace_observes`
+  runs the rewrite under every pinned tclsh;
+  `optimiser::a_store_after_an_unseen_command_may_fire_its_trace` covers the
+  branch and loop shapes.
+- **`minify --compact`** renames no variable while any `Sound` site exists:
+  with `foo` defined elsewhere as `uplevel 1 {set longname 2}`,
+  `proc p {} {set longname 1; foo; return $longname}` returns 2, and returned
+  1 once renamed; so do a computed `$c` head and a top-level `foo` that adds
+  an execution trace (`minify::tests::compact_unseen_code_blocks_all_scopes`),
+  a call to `upvar` after `rename upvar peek` (it reaches `unknown`) and to
+  `peek` after `rename $old peek`
+  (`minify::tests::rename_barriers_follow_the_resolved_head`), and a stubbed
+  command that states no frame effect (`stub_arg_roles`). An `-extension`
+  stub fences too, whatever its other flags, as the stub contract has it.
 
 ### Related, left with their owners
 
