@@ -2060,7 +2060,11 @@ fn encoding_command() {
         run("encoding system ascii; encoding system {}; encoding system").1,
         "iso8859-1"
     );
-    assert_eq!(run("encoding names").1, "utf-8 unicode ascii iso8859-1");
+    assert!(
+        run("encoding names")
+            .1
+            .starts_with("utf-8 unicode ascii iso8859-1 cp1250 ")
+    );
     assert_eq!(run("encoding convertto utf-8 abc").1, "abc");
     assert_eq!(run("encoding convertfrom utf-8 hello").1, "hello");
     assert_eq!(run("encoding convertto abc").1, "abc"); // no encoding arg
