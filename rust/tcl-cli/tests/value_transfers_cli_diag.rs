@@ -1102,3 +1102,68 @@ fn diag_seeds_no_procedure_only_its_own_library_calls() {
     let entered = diag_beside("library-entered", libraries[2].0, "puts [b]\n");
     assert!(entered.contains("I230"), "{entered}");
 }
+
+/// The shapes #2845, #2871 and #2885 fixed that had no test of their own.
+/// Pinned tclsh 8.4.20, 8.5.19, 8.6.18, 9.0.5 and 9.1.0 agree on each, with
+/// `foo` defined outside the file as `proc foo {} { set ::g 7 }`:
+///
+/// - a `global` array and a helper that `uplevel 1 {set a(j) 1}`s both print
+///   `1` (#2845);
+/// - the loop that sets `g` on one branch before the read, after `foo`,
+///   prints `7` then `1`; the same loop in a procedure after `foo` raises
+///   `can't read "g": no such variable` at `puts $g` (#2871);
+/// - after `ldset`, whose `upvar` target is computed, the `return $msg`,
+///   `puts $msg` and `set r $msg; return $r` forms all run (a2, a5, a6 of
+///   #2885). a3, which hands `ldset` only `opts`, raises `can't read "msg"`
+///   on its second call, and stays silent by design: the computed target may
+///   write any local, and W210 does not read which names the helper is given.
+#[test]
+fn w210_shapes_the_five_fixes_left_untested() {
+    let w210 = |source: &str, dialect: &str| -> Vec<(u64, u64)> {
+        diagnostics_at(source, dialect, &[])
+            .into_iter()
+            .filter(|(_, _, code)| code == "W210")
+            .map(|(line, column, _)| (line, column))
+            .collect()
+    };
+    let ldset = "proc ldset {varList to default} {\n    foreach var $varList {\n        \
+                 upvar $var variable\n        set variable $default\n    }\n}\n";
+    let info_error = |names: &str, tail: &str| {
+        format!(
+            "{ldset}proc infoErrorProc {{body}} {{\n    ldset {{{names}}} -to {{}}\n    \
+             if {{[llength $opts]}} {{\n        append msg \"some text\"\n    }}\n    \
+             {tail}\n}}\nputs [infoErrorProc \"a\\nb\"]\nputs [infoErrorProc {{}}]\n"
+        )
+    };
+    let cases: Vec<(String, &[(u64, u64)])> = vec![
+        (
+            "set a(j) 1\nproc p {} {\n    global a\n    set a(k) 1\n    puts $a(j)\n}\np\n".into(),
+            &[],
+        ),
+        (
+            "proc h {} { uplevel 1 {set a(j) 1} }\nproc p {} {\n    set a(k) 1\n    h\n    \
+             puts $a(j)\n}\np\n"
+                .into(),
+            &[],
+        ),
+        (
+            "foo\nforeach i {1 2} {\n    if {$i == 2} { set g 1 }\n    puts $g\n}\n".into(),
+            &[],
+        ),
+        (
+            "proc p {} {\n    foo\n    while {1} {\n        puts $g\n        \
+             if {$g == 1} break\n        set g 1\n    }\n}\np\n"
+                .into(),
+            &[(4, 14)],
+        ),
+        (info_error("opts msg", "return $msg"), &[]),
+        (info_error("opts msg", "puts $msg"), &[]),
+        (info_error("opts msg", "set r $msg; return $r"), &[]),
+        (info_error("opts", "return $msg"), &[]),
+    ];
+    for dialect in ["tcl8.6", "tcl9.0"] {
+        for (source, expected) in &cases {
+            assert_eq!(w210(source, dialect), *expected, "{dialect}: {source}");
+        }
+    }
+}

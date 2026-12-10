@@ -1521,8 +1521,7 @@ the existence rung computes as it sweeps.
 
 **Consumers.**
 
-- **W210** (`emit_read_before_set_diagnostics`,
-  `record_chain_w210_uses`, `emit_return_phi_undef_w210`): a value read
+- **W210** (`read_verdict`, [w210-read-verdict.md](w210-read-verdict.md)): a value read
   at a place whose fact is `Unbound` reports; a read at `MayBound`
   reports as may-undefined; a read at `Bound(_)` is
   silent. The version-0 origin, `whole_unset_names`, `phi_can_undef`, the
@@ -1540,7 +1539,7 @@ the existence rung computes as it sweeps.
   that trace like an `unset` (#2441). A use
   that safely initialises (`use_site_safe_initialises`) is a cell update
   whose `creates_absent` admits the release.
-- **W213** (the `command == "unset"` site in `record_chain_w210_uses`):
+- **W213** (the destroying-read arm of `read_verdict`):
   an `unset` of an `Unbound` place reports as definite, of a `MayBound`
   place as "may not exist", of a `Bound` place not at all; the
   `-nocomplain` form never reports, because its completion domain has no
@@ -3062,7 +3061,7 @@ unit-level lattice evaluates.
 - `rust/tcl-cmd-core/src/switch.rs`, `regex.rs` — `parse_options`, `select`, `RegexpResult::Count`
 - `rust/tcl-cmd-core/src/case.rs` — `select`, `splits_as_list`: `case`'s selection
 - `rust/tcl-registry/src/value_transfer/selection.rs` — `SwitchSemantics`, `CaseSemantics`, the `Selection` transfer
-- `rust/tcl-compiler/src/analyser/diagnostics/dataflow.rs` — `emit_read_before_set_diagnostics`, `record_chain_w210_uses`, `emit_unused_variable_diagnostics`, `existence_query_vars`, `is_existence_query_word`
+- `rust/tcl-compiler/src/analyser/diagnostics/dataflow.rs` — `emit_read_before_set_diagnostics`, `emit_unused_variable_diagnostics`; `dataflow/read_verdict.rs` — `read_verdict`, `existence_query_vars`, `is_existence_query_word`
 - `rust/tcl-compiler/src/analyser/diagnostics/helpers.rs` — `whole_unset_names`, `phi_can_undef`
 - `rust/tcl-compiler/src/analyser/diagnostics/security.rs` — `emit_w102_subst_injection`, `substitution_narrowing_switches`
 - `rust/tcl-registry/src/substitution.rs`, `value_transfer/template.rs` — `SubstitutionKinds`, `TemplateWordPlan`

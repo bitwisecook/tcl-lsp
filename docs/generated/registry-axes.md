@@ -12,7 +12,7 @@ Every site outside `tcl-registry` that compares a word the registry declares —
 | subcommands | 1 |
 | clause_grammar | 0 |
 | definition_body | 0 |
-| options | 1 |
+| options | 2 |
 | special_vars | 0 |
 | irreducible | 72 |
 
@@ -90,12 +90,13 @@ Every site outside `tcl-registry` that compares a word the registry declares —
 | irreducible | never. | `rust/tcl-compiler/src/uri_split.rs:197` | site | component labels describe the inferred request target field |
 | irreducible | never. | `rust/tcl-compiler/src/uri_split.rs:879` | site | this message names the two operands resolved by the component proof |
 | irreducible | never. | `rust/tcl-compiler/src/uri_split.rs:906` | site | whole-query extraction has accessor-specific wording |
+| options | an option descriptor states which form raises on an absent target | `rust/tcl-compiler/src/analyser/diagnostics/dataflow/read_verdict.rs:482` | site | the unbind's quiet form, as `UnbindSemantics` reads it |
 | options | option effects describe class results | `rust/tcl-bigip/src/validator/datagroup_prefix.rs:97` | site | restrict advice to the measured value-returning form |
 | subcommands | timer cancellation is represented in the registry | `rust/tcl-irules/src/timer_context.rs:84` | site | the iRules timer spec models body roles but has no cancellation subcommand row |
 
 ## The ratchet
 
-The files the gate holds clean, with every site waived or gone: `rust/tcl-compiler/src/analyser/class_hierarchy.rs`, `rust/tcl-compiler/src/analyser/commands.rs`, `rust/tcl-compiler/src/analyser/diagnostics/var_command/properties.rs`, `rust/tcl-compiler/src/analyser/diagnostics/var_command/visibility.rs`, `rust/tcl-compiler/src/analyser/param_traits.rs`, `rust/tcl-compiler/src/analyser/recovery.rs`, `rust/tcl-compiler/src/cfg_builder/cfg_lower.rs`, `rust/tcl-compiler/src/executable_ir.rs`, `rust/tcl-compiler/src/signature_scan/walker.rs`, `rust/tcl-compiler/src/var_escape/slot_resolution.rs`, `rust/tcl-compiler/src/var_scoping.rs`, `rust/tcl-lsp-core/src/definition.rs`, `rust/tcl-lsp-core/src/formatting/config.rs`, `rust/tcl-lsp-core/src/formatting/docstring.rs`, `rust/tcl-lsp-core/src/formatting/engine.rs`, `rust/tcl-lsp-core/src/formatting/keywords.rs`, `rust/tcl-lsp-core/src/minify.rs`, `rust/tcl-lsp-core/src/oo_dispatch.rs`, `rust/tcl-lsp-core/src/refactor/datagroup.rs`, `rust/tcl-lsp-core/src/refactor/if_to_switch.rs`, `rust/tcl-lsp-core/src/semantic_tokens.rs`, `rust/tcl-lsp-core/src/workspace_index.rs`, `rust/tcl-mcp/src/datagroup.rs`.
+The files the gate holds clean, with every site waived or gone: `rust/tcl-compiler/src/analyser/class_hierarchy.rs`, `rust/tcl-compiler/src/analyser/commands.rs`, `rust/tcl-compiler/src/analyser/diagnostics/dataflow/read_verdict.rs`, `rust/tcl-compiler/src/analyser/diagnostics/var_command/properties.rs`, `rust/tcl-compiler/src/analyser/diagnostics/var_command/visibility.rs`, `rust/tcl-compiler/src/analyser/param_traits.rs`, `rust/tcl-compiler/src/analyser/recovery.rs`, `rust/tcl-compiler/src/cfg_builder/cfg_lower.rs`, `rust/tcl-compiler/src/executable_ir.rs`, `rust/tcl-compiler/src/signature_scan/walker.rs`, `rust/tcl-compiler/src/var_escape/slot_resolution.rs`, `rust/tcl-compiler/src/var_scoping.rs`, `rust/tcl-lsp-core/src/definition.rs`, `rust/tcl-lsp-core/src/formatting/config.rs`, `rust/tcl-lsp-core/src/formatting/docstring.rs`, `rust/tcl-lsp-core/src/formatting/engine.rs`, `rust/tcl-lsp-core/src/formatting/keywords.rs`, `rust/tcl-lsp-core/src/minify.rs`, `rust/tcl-lsp-core/src/oo_dispatch.rs`, `rust/tcl-lsp-core/src/refactor/datagroup.rs`, `rust/tcl-lsp-core/src/refactor/if_to_switch.rs`, `rust/tcl-lsp-core/src/semantic_tokens.rs`, `rust/tcl-lsp-core/src/workspace_index.rs`, `rust/tcl-mcp/src/datagroup.rs`.
 
 Every other scanned file with an unwaived site, and its count, which is the pin in `rust/xtask/src/registry_axes.rs`. The count may only fall: the change that removes or waives a file's sites lowers its pin.
 
@@ -139,7 +140,7 @@ Every other scanned file with an unwaived site, and its count, which is the pin 
 | `rust/tcl-cli/src/lib.rs` | 1 |
 | `rust/tcl-compiler/src/analyser/bounds_checks.rs` | 27 |
 | `rust/tcl-compiler/src/analyser/class_lattice.rs` | 5 |
-| `rust/tcl-compiler/src/analyser/diagnostics/dataflow.rs` | 7 |
+| `rust/tcl-compiler/src/analyser/diagnostics/dataflow.rs` | 6 |
 | `rust/tcl-compiler/src/analyser/diagnostics/fp/sh.rs` | 1 |
 | `rust/tcl-compiler/src/analyser/diagnostics/helpers.rs` | 1 |
 | `rust/tcl-compiler/src/analyser/diagnostics/security.rs` | 2 |

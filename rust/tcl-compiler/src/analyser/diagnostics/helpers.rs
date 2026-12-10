@@ -881,9 +881,9 @@ pub(super) fn build_phi_undef_index(
     }
 }
 
-/// Name-level suppression context for the `return`-value phi-from-undef W210
-/// pass, harvested from `dict with` / `dict update` and qualified `variable`
-/// declarations.
+/// Name-level suppression facts and undef-origin indices the W210 read
+/// verdict reads, harvested from `dict with` / `dict update`, qualified
+/// `variable` declarations, `unset`s and the phi graph.
 #[derive(Default)]
 pub(super) struct UndefSuppression {
     /// A `dict with` / `dict update` is present (enables the key-aware gate).
@@ -920,10 +920,12 @@ pub(super) struct UndefSuppression {
     /// so a direct read of one is read-before-set just like a version-0
     /// origin.
     pub(super) killed: FxHashSet<(String, crate::ssa::Version)>,
-    /// The step each definition of a call to a procedure of the module takes
-    /// from its summary ([`CallStepMap`]), which both read-before-set passes
-    /// read.
-    pub(super) call_steps: CallStepMap,
+    /// The phi operands, the block of each phi, and the opaque `switch`
+    /// may-definitions [`phi_can_undef`] answers from, kept so the read
+    /// verdict queries the same index this suppression was built over.
+    pub(super) phi_def: PhiDefMap,
+    pub(super) phi_block: PhiBlockMap,
+    pub(super) may_defs: MayDefMap,
     /// Phi versions that can be undefined on some executable path
     /// (a one-branch `set y 1` merge, or a try-handler merge). A statement
     /// read of one is read-before-set; the def-use pass can't express this
@@ -1482,7 +1484,9 @@ pub(super) fn build_undef_suppression(
         script_concat_writes: collect_script_concat_writes(fu, considered, commands),
         root_frame_peers: crate::optimiser::store_observers::root_frame_peers(&fu.cfg, &fu.ssa),
         killed,
-        call_steps,
+        phi_def,
+        phi_block,
+        may_defs,
         can_undef,
         preserved_undef,
         loop_entry_only_undef,

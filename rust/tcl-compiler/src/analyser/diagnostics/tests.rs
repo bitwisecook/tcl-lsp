@@ -7667,8 +7667,8 @@ fn method_body_instance_variable_read_does_not_false_positive_w210() {
 #[test]
 fn method_body_own_parameter_read_does_not_false_positive_w210() {
     // FP guard — a method's *own* declared parameter must not flag W210
-    // either. `emit_read_before_set_diagnostics` / `emit_return_phi_undef_w210`
-    // both special-case a real parameter via a separate `ir_module.procedures`
+    // either. The read verdict (`read_verdict`) special-cases a real
+    // parameter via a separate `ir_module.procedures`
     // lookup keyed by the function's qualified name, which a method's
     // qualified name is never in (methods live in `ir_module.methods`, a
     // different map) — so without also folding `MethodDef::params` into the
