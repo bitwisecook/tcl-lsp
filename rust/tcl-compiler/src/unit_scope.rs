@@ -71,7 +71,7 @@ use tcl_registry::{ArgRole, CommandRegistry, Traits};
 
 use crate::cfg::{CfgModule, Function as CfgFunction};
 use crate::interprocedural::command_prefix_head;
-use crate::ir::{Module as IrModule, Statement};
+use crate::ir::{CommandTokens, Module as IrModule, Statement};
 use crate::naming::is_dynamic_word;
 use crate::value_shapes::{
     is_pure_var_ref, parse_command_substitution_with_config, whole_word_scalar_var_name,
@@ -255,16 +255,18 @@ impl CallSiteEvidence {
         out
     }
 
-    /// Record one call: `args` as written, at `arg_count` words.
-    fn record_call(&mut self, qname: String, args: &[String]) {
+    /// Record one call: the value each argument position receives, `None`
+    /// where its word substitutes ([`received_arguments`]).
+    fn record_call(&mut self, qname: String, args: &[Option<String>]) {
         let evidence = self.by_callee.entry(qname).or_default();
         evidence.arg_counts.insert(args.len());
         for (index, arg) in args.iter().enumerate() {
             let slot = evidence.slots.entry(index).or_default();
-            if arg.contains(['$', '[']) {
-                slot.unknown = true;
-            } else {
-                slot.values.insert(arg.clone());
+            match arg {
+                Some(value) => {
+                    slot.values.insert(value.clone());
+                }
+                None => slot.unknown = true,
             }
         }
     }
@@ -704,12 +706,17 @@ fn resolve_via_namespace_import<S: std::hash::BuildHasher>(
 /// [`tcl_registry::model::DocumentCommandSurface::arg_indices_for_role`] and
 /// the shared [`crate::segmenter`] rather than hand-rolling a second "which
 /// commands embed scripts" list here.
+///
+/// `args` are the call's words as a statement spells them, which the role
+/// queries and the walk of a script body read; `received` is what the callee
+/// receives at each position ([`received_arguments`]), `None` where an
+/// expansion leaves the positions unknown.
 fn record_call_site_evidence(
     out: &mut CallSiteEvidence,
     ctx: &CallSiteScanCtx<'_, impl std::hash::BuildHasher>,
     caller: &CallerFrame<'_>,
     command: &str,
-    args: &[String],
+    (args, received): (&[String], Option<&[Option<String>]>),
     depth: u32,
 ) {
     // A dispatched command word (`$cmd args`) is resolved by *value*, not
@@ -719,14 +726,14 @@ fn record_call_site_evidence(
     // dispatch reach a proc this scan had already seeded from its literal call
     // sites, silently unsoundly.  A word whose value set is not enumerable
     // withdraws every seed instead.
-    record_invocation(out, ctx, caller, command, IndirectArgs::Words(args));
+    record_invocation(out, ctx, caller, command, IndirectArgs::of(received));
     if is_dynamic_word(command) {
         // Which of a computed head's arguments carry scripts, callbacks, or a
         // callee name is unknowable; the dispatch itself is already accounted
         // for above.
         return;
     }
-    record_indirect_callers(out, ctx, caller, command, args);
+    record_indirect_callers(out, ctx, caller, command, (args, received));
     if MAX_CALL_SITE_BODY_DEPTH.exceeded(depth + 1) {
         return;
     }
@@ -823,17 +830,25 @@ fn record_call_site_evidence(
         {
             continue;
         }
-        let nested = crate::segmenter::segment_commands_with_offset_and_config(
-            body_text,
-            0,
-            tcl_lexer::LexerConfig::from_grammar(ctx.dialect.grammar),
-        );
+        let config = tcl_lexer::LexerConfig::from_grammar(ctx.dialect.grammar);
+        let nested =
+            crate::segmenter::segment_commands_with_offset_and_config(body_text, 0, config);
+        let map = tcl_lexer::SourceMap::new(body_text);
         for cmd in &nested {
             let name = cmd.name();
             if name.is_empty() {
                 continue;
             }
-            record_call_site_evidence(out, ctx, caller, name, cmd.args(), depth + 1);
+            let tokens = CommandTokens::from_segmented(&map, config, cmd);
+            let received = received_arguments(Some(&tokens), cmd.args(), (config, ctx.dialect));
+            record_call_site_evidence(
+                out,
+                ctx,
+                caller,
+                name,
+                (cmd.args(), received.as_deref()),
+                depth + 1,
+            );
         }
     }
 }
@@ -844,10 +859,20 @@ fn record_call_site_evidence(
 /// callback prefix, whose arguments the runtime appends).
 #[derive(Clone, Copy)]
 enum IndirectArgs<'a> {
-    /// The callee receives exactly these argument words.
-    Words(&'a [String]),
-    /// The runtime appends arguments this scan cannot see.
+    /// The callee receives exactly these argument values, `None` where a
+    /// word substitutes.
+    Words(&'a [Option<String>]),
+    /// The runtime appends arguments this scan cannot see, or an expansion
+    /// leaves their positions unknown.
     Unknowable,
+}
+
+impl<'a> IndirectArgs<'a> {
+    /// The arguments a call's `received` values give, unknowable where an
+    /// expansion leaves their positions unknown.
+    fn of(received: Option<&'a [Option<String>]>) -> Self {
+        received.map_or(Self::Unknowable, Self::Words)
+    }
 }
 
 /// Attribute one invocation of `word` (a command name, possibly dispatched
@@ -978,7 +1003,7 @@ fn record_unresolved_word_dispatch(
     match args {
         IndirectArgs::Words(words) => {
             let mut dispatched = Vec::with_capacity(words.len() + 1);
-            dispatched.push(word.to_owned());
+            dispatched.push(Some(word.to_owned()));
             dispatched.extend_from_slice(words);
             out.record_call(handler.to_owned(), &dispatched);
         }
@@ -1023,7 +1048,7 @@ fn record_indirect_callers(
     ctx: &CallSiteScanCtx<'_, impl std::hash::BuildHasher>,
     caller: &CallerFrame<'_>,
     command: &str,
-    args: &[String],
+    (args, received): (&[String], Option<&[Option<String>]>),
 ) {
     let caller_qname = caller.resolve_as;
     let arg_strs: Vec<&str> = args.iter().map(String::as_str).collect();
@@ -1035,9 +1060,10 @@ fn record_indirect_callers(
         .registry
         .get(command.strip_prefix("::").unwrap_or(command))
         .is_some_and(|spec| spec.traits.contains(Traits::INVOKES_USER_PROC))
-        && let Some((name, rest)) = args.split_first()
+        && let Some(name) = args.first()
     {
-        record_invocation(out, ctx, caller, name, IndirectArgs::Words(rest));
+        let rest = received.and_then(|received| received.get(1..));
+        record_invocation(out, ctx, caller, name, IndirectArgs::of(rest));
     }
     for idx in ctx
         .surface()
@@ -1599,7 +1625,15 @@ fn scan_cfg_callers<'a>(
                         .as_ref()
                         .is_none_or(|tokens| tokens.synthetic.is_none())
                 {
-                    record_call_site_evidence(out, ctx, &caller, command, args, 0);
+                    let received = received_arguments(tokens.as_ref(), args, (config, ctx.dialect));
+                    record_call_site_evidence(
+                        out,
+                        ctx,
+                        &caller,
+                        command,
+                        (args, received.as_deref()),
+                        0,
+                    );
                 }
                 // A command substitution nested in a word is a call site too.
                 // Enumerating only the statements that *are* a command let
@@ -1618,8 +1652,7 @@ fn scan_cfg_callers<'a>(
                     config,
                     &ctx.surface(),
                 ) {
-                    let args = lifted_argument_values(&lifted);
-                    record_call_site_evidence(out, ctx, &caller, &lifted.command, &args, 0);
+                    record_lifted_call(out, ctx, &caller, config, &lifted);
                 }
                 record_surface_call_sites(out, ctx, &caller, config, stmt);
             }
@@ -1628,10 +1661,102 @@ fn scan_cfg_callers<'a>(
     }
 }
 
-/// A nested call's argument words as the values the callee receives: a
-/// lifted call keeps each word as spelled, so a braced literal still carries
-/// its braces, which a statement's own arguments never do (#2386).
-fn lifted_argument_values(lifted: &crate::word_subst::LiftedCall) -> Vec<String> {
+/// Record the call a command substitution makes: its words as a statement
+/// spells them ([`lifted_argument_words`]) and the values its callee
+/// receives ([`received_arguments`]).
+fn record_lifted_call(
+    out: &mut CallSiteEvidence,
+    ctx: &CallSiteScanCtx<'_, impl std::hash::BuildHasher>,
+    caller: &CallerFrame<'_>,
+    config: tcl_lexer::LexerConfig,
+    lifted: &crate::word_subst::LiftedCall,
+) {
+    let args = lifted_argument_words(lifted);
+    let received = received_arguments(lifted.words.as_ref(), &lifted.args, (config, ctx.dialect));
+    record_call_site_evidence(
+        out,
+        ctx,
+        caller,
+        &lifted.command,
+        (&args, received.as_deref()),
+        0,
+    );
+}
+
+/// What the callee of a call whose words after the head are `args` receives
+/// at each position: a literal word's value, decoded as Tcl substitutes it
+/// ([`crate::registry_invocation::effective_invocation_word`]), and `None`
+/// where a word substitutes. `None` for the whole call where a word expands,
+/// so neither the count nor the positions are known.
+///
+/// A word's spelling is not its value: a quoted `"a\tb"` is three
+/// characters, and a nested call keeps the quotes and braces a statement's
+/// own arguments drop. Read as spelled, they seeded the callee with the wrong
+/// constant (#2386). Without `tokens` in step with `args`, only a word that
+/// has nothing to quote, escape or substitute is its own value.
+///
+/// An escape is read by the target's rules: where the releases `profile`
+/// stands for read a word's escapes apart
+/// ([`crate::value_transfer::escapes_read_apart`]), the callee receives no
+/// one value. `p "\x41424344"` passes `D` to 8.4 and 8.5 and `A424344` from
+/// 8.6, so a release-less profile seeds `p` with neither.
+fn received_arguments(
+    tokens: Option<&CommandTokens>,
+    args: &[String],
+    (config, profile): (tcl_lexer::LexerConfig, &tcl_dialect::DialectProfile),
+) -> Option<Vec<Option<String>>> {
+    use crate::registry_invocation::{EffectiveInvocationWord, effective_invocation_word};
+    let Some(words) = tokens
+        .map(CommandTokens::words)
+        .filter(|words| words.len() == args.len() + 1)
+    else {
+        if tokens.is_some_and(CommandTokens::has_argument_expansion) {
+            return None;
+        }
+        return Some(
+            args.iter()
+                .map(|arg| (!arg.contains(['$', '[', '\\', '"', '{'])).then(|| arg.clone()))
+                .collect(),
+        );
+    };
+    let rules = tcl_syntax::word_rules::WordValueRules::from_config(&config);
+    words[1..]
+        .iter()
+        .map(
+            |word| match effective_invocation_word(word, config.escapes, rules) {
+                EffectiveInvocationWord::Literal(value) => {
+                    Some((!escapes_read_apart_in(word, profile)).then_some(value))
+                }
+                EffectiveInvocationWord::Expanded => None,
+                EffectiveInvocationWord::Dynamic | EffectiveInvocationWord::Opaque => Some(None),
+            },
+        )
+        .collect()
+}
+
+/// Whether `word` is a bare or quoted literal whose escapes the releases
+/// `profile` stands for read apart. A braced word has no escapes to read.
+fn escapes_read_apart_in(
+    word: &crate::ir::WordExpr,
+    profile: &tcl_dialect::DialectProfile,
+) -> bool {
+    let crate::ir::WordExpr::Template { parts, .. } = word else {
+        return false;
+    };
+    let raw: String = parts
+        .iter()
+        .filter_map(|part| match part {
+            crate::ir::WordPart::Text { text, .. } => Some(text.as_str()),
+            _ => None,
+        })
+        .collect();
+    crate::value_transfer::escapes_read_apart(&raw, Some(profile))
+}
+
+/// A nested call's argument words as a statement's own arguments spell them,
+/// for the role queries and the walk of a script body: a braced literal
+/// without its braces.
+fn lifted_argument_words(lifted: &crate::word_subst::LiftedCall) -> Vec<String> {
     if lifted.arg_words.len() != lifted.args.len() {
         return lifted.args.clone();
     }
@@ -1685,8 +1810,7 @@ fn record_surface_call_sites(
         _ => return,
     };
     for lifted in lifted {
-        let args = lifted_argument_values(&lifted);
-        record_call_site_evidence(out, ctx, caller, &lifted.command, &args, 0);
+        record_lifted_call(out, ctx, caller, config, &lifted);
     }
 }
 
@@ -1734,8 +1858,7 @@ fn record_terminator_call_sites(
         Some(crate::cfg::Terminator::Goto { .. }) | None => return,
     };
     for lifted in lifted {
-        let args = lifted_argument_values(&lifted);
-        record_call_site_evidence(out, ctx, caller, &lifted.command, &args, 0);
+        record_lifted_call(out, ctx, caller, config, &lifted);
     }
 }
 

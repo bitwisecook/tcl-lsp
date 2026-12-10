@@ -2306,11 +2306,38 @@ impl<'a> CfgBuilder<'a> {
         });
     }
 
+    /// What the scripts a frozen loop runs may write, stated ahead of its
+    /// condition and its barrier (#2386). The condition and the body run again
+    /// after each pass, so every read in them, and every read after the loop,
+    /// sees either what the frame held or what an earlier pass wrote: the
+    /// marker's may-definitions, never the version the loop was entered with.
+    /// A caller's seed for a parameter the body rewrites
+    /// (`while {[llength $l]} {set l [lrange $l 1 end]}`) is then no constant
+    /// inside the loop or after it.
+    fn push_frozen_loop_script_effects(&mut self, span: Span, scripts: &[&Script], current: &str) {
+        let mut written = BTreeSet::new();
+        for script in scripts {
+            crate::ssa::nested_writes(script, self.registry, &mut written);
+        }
+        for effect in self.opaque_script_effects(
+            span,
+            scripts,
+            written,
+            false,
+            "a command a frozen loop runs may write any name",
+        ) {
+            self.block_mut(current).statements.push(effect);
+        }
+    }
+
     /// Lower a `for`, or freeze it as an opaque barrier when its condition is a
     /// command substitution (`for {…} [cond] {…} {…}`).
     fn lower_for_or_frozen(&mut self, stmt: &Statement, current: &str) -> Option<String> {
         if let Statement::For {
+            init,
             condition,
+            next,
+            body,
             raw_args,
             raw_tokens,
             span,
@@ -2319,6 +2346,7 @@ impl<'a> CfgBuilder<'a> {
             && matches!(condition, ExprNode::Command { .. })
             && !raw_args.is_empty()
         {
+            self.push_frozen_loop_script_effects(*span, &[init, body, next], current);
             self.push_frozen_loop_barrier(
                 "for",
                 condition,
@@ -2338,6 +2366,7 @@ impl<'a> CfgBuilder<'a> {
     fn lower_while_or_frozen(&mut self, stmt: &Statement, current: &str) -> String {
         if let Statement::While {
             condition,
+            body,
             raw_args,
             raw_tokens,
             span,
@@ -2346,6 +2375,7 @@ impl<'a> CfgBuilder<'a> {
             && matches!(condition, ExprNode::Command { .. })
             && !raw_args.is_empty()
         {
+            self.push_frozen_loop_script_effects(*span, &[body], current);
             self.push_frozen_loop_barrier(
                 "while",
                 condition,
