@@ -610,8 +610,7 @@ impl Analyser {
             // forgotten.  The returned count is added to ``cmd_idx``
             // so we skip past the consumed orphans.
             let consumed = self.recover_missing_open_brace(&mut cmd, &body_commands, cmd_idx);
-            let unchanged =
-                capture_substitutions && !self.original_event_bodies.is_empty() && &cmd == cmd_ref;
+            let unchanged = capture_substitutions && !self.event_capture_revoked && &cmd == cmd_ref;
             self.process_body_command(
                 &cmd,
                 scope_path,
@@ -621,6 +620,20 @@ impl Analyser {
             cmd_idx += 1 + consumed;
         }
         self.body_depth -= 1;
+    }
+
+    /// Open the capture scope of one written body: substitutions captured in
+    /// it carry `owners` as the written heads that must still be trusted.
+    /// Returns the enclosing scope for the caller to restore.
+    pub(super) fn replace_event_control_body(
+        &mut self,
+        body: Token,
+        owners: Option<Arc<[tcl_lexer::Span]>>,
+    ) -> Option<(tcl_lexer::Span, Arc<[tcl_lexer::Span]>)> {
+        std::mem::replace(
+            &mut self.event_control_body,
+            owners.map(|owners| (body.span, owners)),
+        )
     }
 
     fn is_original_event_body(&self, body: Token) -> bool {
@@ -713,7 +726,7 @@ impl Analyser {
         // Record every `$var` substitution in arg positions so
         // `VarDef.references` carries the read spans the LSP
         // providers consume.
-        let event_region_end = event_region_end.filter(|_| !self.original_event_bodies.is_empty());
+        let event_region_end = event_region_end.filter(|_| !self.event_capture_revoked);
         self.record_arg_var_reads_with_event_capture(
             cmd,
             scope_path,
@@ -1853,9 +1866,15 @@ impl Analyser {
         match hook {
             // Early-return families: the handler owns the whole command
             // (including its body walk) when it returns `true`.
-            Hook::Proc => {
-                self.handle_proc_command(cmd_name, args, arg_tokens, arg_single, scope_path)
-            }
+            Hook::Proc => self.handle_proc_command_with_completion_owner(
+                cmd_name,
+                args,
+                arg_tokens,
+                arg_single,
+                scope_path,
+                self.completion_root_head
+                    .filter(|head| *head == cmd_tok.span),
+            ),
             Hook::OptProc => self.handle_opt_proc_command(args, arg_tokens, arg_single, scope_path),
             // `interp eval path { … }` — the child interpreter's script is
             // analysed in an isolated scope; a `{}`/multi-word/dynamic shape
@@ -1872,7 +1891,18 @@ impl Analyser {
             // variable set.  Only the `#0` form is consumed; other
             // levels fall through to the generic body recursion.
             Hook::Uplevel => self.handle_uplevel_command(args, arg_tokens, scope_path),
-            Hook::Foreach => self.handle_foreach_command(cmd_name, args, arg_tokens, scope_path),
+            // The handler walks its own body, so it opens the same capture
+            // scope the generic body walk would.
+            Hook::Foreach => {
+                let body =
+                    self.hooked_control_body(cmd_name, args, arg_tokens, arg_single, cmd_tok);
+                let enclosing = body.map(|(owner, body)| self.set_event_control_body(owner, body));
+                let handled = self.handle_foreach_command(cmd_name, args, arg_tokens, scope_path);
+                if let Some(enclosing) = enclosing {
+                    self.event_control_body = enclosing;
+                }
+                handled
+            }
             Hook::Switch => self.handle_switch_command(cmd_name, args, arg_tokens, scope_path),
             Hook::Catch => self.handle_catch_command(args, arg_tokens, scope_path),
             // apply {{params} body} — owns its body walk (binds params,
@@ -2952,10 +2982,7 @@ impl Analyser {
                     self.control_flow_body_depth += 1;
                 }
                 let is_single_token = arg_single.get(idx).copied().unwrap_or(false);
-                let capture_body = control_flow
-                    && is_single_token
-                    && body_scope.is_none()
-                    && scope_path.is_empty();
+                let capture_body = control_flow && is_single_token && body_scope.is_none();
                 let previous_control_body =
                     self.set_event_control_body(control_owner.filter(|_| capture_body), body_tok);
                 self.dispatch_one_body_argument(body_text, body_tok, scope_path, body_scope);
@@ -3015,6 +3042,43 @@ impl Analyser {
                 && self.source.get(owner.as_range()) == Some(body_cmd)
                 && traits.contains(tcl_registry::Traits::CONTROL_FLOW)
         })
+    }
+
+    /// The written owner and body word of a command whose hook walks its own
+    /// single control-flow body: the one `Body` operand the registry's clause
+    /// plan (or traits) runs as control flow. `None` while nothing captures.
+    fn hooked_control_body(
+        &self,
+        cmd_name: &str,
+        args: &[String],
+        arg_tokens: &[Token],
+        arg_single: &[bool],
+        cmd_tok: Token,
+    ) -> Option<(Option<tcl_lexer::Span>, Token)> {
+        self.event_control_owner?;
+        let registry = self.registry.as_deref()?;
+        let words: Vec<&str> = args.iter().map(String::as_str).collect();
+        let traits = registry.invocation_traits(
+            cmd_name,
+            &words,
+            Some(self.analysis_context().context().authoring_query()),
+        );
+        let plan = self.clause_plan_in_context(registry, cmd_name, &words);
+        let [body] = self.command_surface(registry).arg_indices_for_role(
+            cmd_name,
+            &words,
+            tcl_registry::arg_role::ArgRole::Body,
+        )[..] else {
+            return None;
+        };
+        let body_tok = *arg_tokens.get(body)?;
+        let control_flow =
+            body_depths(plan.as_ref(), body, traits).1 && arg_single.get(body) == Some(&true);
+        Some((
+            self.written_control_owner(cmd_tok, cmd_name, traits)
+                .filter(|_| control_flow),
+            body_tok,
+        ))
     }
 
     fn set_event_control_body(
@@ -3155,6 +3219,7 @@ impl Analyser {
     }
 
     pub(super) fn clear_event_substitution_commands(&mut self) {
+        self.event_capture_revoked = true;
         self.original_event_bodies.clear();
         self.result.event_substitution_commands.clear();
     }
@@ -7890,6 +7955,98 @@ mod event_substitution_capture_tests {
         assert!(incremental.irules_runtime_eval_seen);
         assert!(full.event_substitution_commands.is_empty());
         assert!(incremental.event_substitution_commands.is_empty());
+    }
+
+    const TCL_SOURCE: &str = "proc p {} {\n    if {1} {set c [string le]}\n}\n\
+        foreach x {1} {set v $a([clock s])}\n\
+        set inert {set c [string le]}\n\
+        set escaped $a(\\[string le\\])\n";
+
+    fn sorted_rows(
+        analysis: &mut crate::analyser::AnalysisResult,
+    ) -> Vec<crate::analyser::EventSubstitutionCommand> {
+        let mut rows = std::mem::take(&mut analysis.event_substitution_commands);
+        rows.sort_unstable_by_key(|row| row.head.start());
+        rows
+    }
+
+    #[test]
+    fn tcl_proc_control_and_index_rows_are_opt_in_and_walk_independent() {
+        let plain_full = Analyser::new().analyse(TCL_SOURCE, "tcl8.6");
+        let plain_incremental = Analyser::new().analyse_per_item(TCL_SOURCE, "tcl8.6");
+        let mut full = Analyser::new()
+            .with_event_substitution_commands()
+            .analyse(TCL_SOURCE, "tcl8.6");
+        let mut incremental = Analyser::new()
+            .with_event_substitution_commands()
+            .analyse_per_item(TCL_SOURCE, "tcl8.6");
+        let rows = sorted_rows(&mut full);
+        assert_eq!(sorted_rows(&mut incremental), rows);
+        assert_eq!(full, plain_full);
+        assert_eq!(incremental, plain_incremental);
+        let written = |span: tcl_lexer::Span| &TCL_SOURCE[span.as_range()];
+        let summary: Vec<_> = rows
+            .iter()
+            .map(|row| {
+                (
+                    written(row.head),
+                    row.first_argument.map(written),
+                    row.control_body_owners
+                        .as_deref()
+                        .unwrap_or_default()
+                        .iter()
+                        .map(|owner| written(*owner))
+                        .collect::<Vec<_>>(),
+                )
+            })
+            .collect();
+        assert_eq!(
+            summary,
+            [
+                ("string", Some("le"), vec!["proc", "if"]),
+                ("clock", Some("s"), vec!["foreach"]),
+            ]
+        );
+    }
+
+    /// Tcl 8.4 reads `$مk(…)` as a variable (its name test takes the low
+    /// byte of U+0645, `E`), so the `[clock s]` sits in an array index there
+    /// and in plain word text from 8.5 on. Both walks must find it: the index
+    /// walk locates the `(` with the release's own name rule.
+    #[test]
+    fn a_tcl84_non_ascii_array_index_substitution_is_captured() {
+        const SOURCE: &str = "foreach x {1} {set v $\u{645}k([clock s])}\n";
+        for dialect in ["tcl8.4", "tcl8.6"] {
+            let mut full = Analyser::new()
+                .with_event_substitution_commands()
+                .analyse(SOURCE, dialect);
+            let mut incremental = Analyser::new()
+                .with_event_substitution_commands()
+                .analyse_per_item(SOURCE, dialect);
+            let rows = sorted_rows(&mut full);
+            assert_eq!(sorted_rows(&mut incremental), rows, "{dialect}");
+            let written = |span: tcl_lexer::Span| &SOURCE[span.as_range()];
+            let summary: Vec<_> = rows
+                .iter()
+                .map(|row| {
+                    (
+                        written(row.head),
+                        row.first_argument.map(written),
+                        row.control_body_owners
+                            .as_deref()
+                            .unwrap_or_default()
+                            .iter()
+                            .map(|owner| written(*owner))
+                            .collect::<Vec<_>>(),
+                    )
+                })
+                .collect();
+            assert_eq!(
+                summary,
+                [("clock", Some("s"), vec!["foreach"])],
+                "{dialect}"
+            );
+        }
     }
 
     #[test]
