@@ -137,9 +137,9 @@ enum InlineSpec {
     /// v1 / v2 — splice these body statements verbatim.
     Verbatim(Script, ProcedureDefinitionIdentity),
     /// v3 — parameterised; rewrite per call site from this proc, whose
-    /// `params_raw` is parsed under the **module's** word-value rules
-    /// ([`WordValueRules`]) rather than a re-derived C Tcl default.
-    Parameterised(Procedure, WordValueRules),
+    /// `params_raw` and `$` references are read under the **module's**
+    /// grammar rather than a re-derived C Tcl default.
+    Parameterised(Procedure, tcl_lexer::LexerConfig),
 }
 
 impl InlineSpec {
@@ -722,7 +722,9 @@ fn build_inlinable_map(
     // The module's own dialect, resolved once here — the lowered module names
     // it, and this is the only point in the inliner's recursion that still
     // holds the module.
-    let word_rules = WordValueRules::of_dialect_name(module.dialect.as_deref());
+    let config = tcl_lexer::LexerConfig::from_grammar(tcl_dialect::grammar_of_dialect_name(
+        module.dialect.as_deref(),
+    ));
     let mut map = HashMap::new();
     for (qname, proc) in &module.procedures {
         if module.redefined_procedures.contains(qname) {
@@ -771,7 +773,7 @@ fn build_inlinable_map(
         if v3_eligible(proc, qname, summaries, registry) {
             map.insert(
                 qname.clone(),
-                InlineSpec::Parameterised(proc.clone(), word_rules),
+                InlineSpec::Parameterised(proc.clone(), config),
             );
         }
     }
@@ -1773,7 +1775,9 @@ fn splice_call_site(
                     .collect(),
             })
         }
-        InlineSpec::Parameterised(proc, rules) => splice_v3(call, proc, *rules, counter, site.tail),
+        InlineSpec::Parameterised(proc, config) => {
+            splice_v3(call, proc, *config, counter, site.tail)
+        }
     }?;
     // A definition in the global namespace resolved each command it names there. A
     // caller in another namespace would resolve the same spelling from its own
@@ -1798,7 +1802,7 @@ fn splice_call_site(
 fn splice_v3(
     call: &Statement,
     proc: &Procedure,
-    rules: WordValueRules,
+    config: tcl_lexer::LexerConfig,
     counter: &mut usize,
     tail: Tail,
 ) -> Option<InlineExpansion> {
@@ -1821,7 +1825,7 @@ fn splice_v3(
         return None;
     }
 
-    let (cid, mut rename, bindings) = build_param_bindings(call, proc, rules, counter)?;
+    let (cid, mut rename, bindings) = build_param_bindings(call, proc, config, counter)?;
 
     // Mangle every locally-written variable too.
     for name in collect_local_names(&proc.body) {
@@ -1830,7 +1834,13 @@ fn splice_v3(
             .or_insert_with(|| format!("__inline_{cid}__{name}"));
     }
 
-    let renamed_body = rename::rewrite_script(&proc.body, &rename);
+    let renamed_body = rename::rewrite_script(
+        &proc.body,
+        &rename::Renaming {
+            names: &rename,
+            config,
+        },
+    );
 
     let mut out = bindings;
     if body_has_non_trailing_return {
@@ -2220,9 +2230,10 @@ fn substitute_irreturn_stmt(stmt: &Statement, result_var: &str) -> Statement {
 fn build_param_bindings(
     call: &Statement,
     proc: &Procedure,
-    rules: WordValueRules,
+    config: tcl_lexer::LexerConfig,
     counter: &mut usize,
 ) -> Option<(usize, HashMap<String, String>, Vec<Statement>)> {
+    let rules = WordValueRules::from_config(&config);
     let Statement::Call {
         args, tokens, span, ..
     } = call
@@ -2286,7 +2297,7 @@ fn build_param_bindings(
                 // collapse inside `[list …]` — `[list ]` is a zero-element
                 // list, dropping the original one-element value. Decline so
                 // the call falls back to runtime dispatch with correct arity.
-                if w.is_empty() || !list_clean_for_splice(w) {
+                if w.is_empty() || !list_clean_for_splice(w, config.braced_var) {
                     return None;
                 }
             }
@@ -2446,43 +2457,37 @@ fn parse_params_with_defaults(
 }
 
 /// Return True iff `text` can be safely spliced verbatim into a Tcl
-/// `[list <e1> <e2> …]` synth as a single element.
-fn list_clean_for_splice(text: &str) -> bool {
-    if text.is_empty() {
-        return true;
-    }
-    let chars: Vec<char> = text.chars().collect();
-    let n = chars.len();
+/// `[list <e1> <e2> …]` synth as a single element. A `${…}` name ends where
+/// [`tcl_lexer::braced_var_name_end`] closes it under `braced_var`.
+fn list_clean_for_splice(text: &str, braced_var: tcl_dialect::BracedVarStyle) -> bool {
+    let bytes = text.as_bytes();
+    let n = bytes.len();
     let mut i = 0;
     while i < n {
-        let ch = chars[i];
-        if ch == '\\' && i + 1 < n {
-            i += 2;
+        let ch = bytes[i];
+        if ch == b'\\' && i + 1 < n {
+            i += 1 + text[i + 1..].chars().next().map_or(0, char::len_utf8);
             continue;
         }
-        if ch == '$' && i + 1 < n && chars[i + 1] == '{' {
-            let mut j = i + 2;
-            while j < n && chars[j] != '}' {
-                j += 1;
+        if ch == b'$' && bytes.get(i + 1) == Some(&b'{') {
+            match tcl_lexer::braced_var_name_end(bytes, i + 2, braced_var) {
+                tcl_lexer::BracedVarEnd::Closed(close) => i = close + 1,
+                tcl_lexer::BracedVarEnd::Unterminated => return false,
             }
-            if j >= n {
-                return false; // unbalanced ${
-            }
-            i = j + 1;
             continue;
         }
-        if ch == '[' {
+        if ch == b'[' {
             let mut depth = 1;
             let mut j = i + 1;
             while j < n && depth > 0 {
-                let c2 = chars[j];
-                if c2 == '\\' && j + 1 < n {
+                let c2 = bytes[j];
+                if c2 == b'\\' && j + 1 < n {
                     j += 2;
                     continue;
                 }
-                if c2 == '[' {
+                if c2 == b'[' {
                     depth += 1;
-                } else if c2 == ']' {
+                } else if c2 == b']' {
                     depth -= 1;
                 }
                 j += 1;
@@ -2493,13 +2498,13 @@ fn list_clean_for_splice(text: &str) -> bool {
             i = j;
             continue;
         }
-        if ch.is_whitespace() {
+        let Some(c) = text[i..].chars().next() else {
+            break;
+        };
+        if c.is_whitespace() || matches!(c, '{' | '}' | '"') {
             return false;
         }
-        if ch == '{' || ch == '}' || ch == '"' {
-            return false;
-        }
-        i += 1;
+        i += c.len_utf8();
     }
     true
 }
@@ -2628,3 +2633,26 @@ fn walk_local_writes(script: &Script, names: &mut HashSet<String>, depth: u32) {
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod splice_tests {
+    use super::list_clean_for_splice;
+    use tcl_dialect::BracedVarStyle;
+
+    /// `${a{b}c}` closes at its last `}` under 9.x but at the first under 8.x,
+    /// leaving the text `c}` (Tcl 8.4.20–8.6 against 9.0–9.1), so only 9.x
+    /// can splice it as one list element.
+    #[test]
+    fn braced_name_close_follows_the_release() {
+        assert!(list_clean_for_splice(
+            "${a{b}c}",
+            BracedVarStyle::Tcl9Nesting
+        ));
+        assert!(!list_clean_for_splice(
+            "${a{b}c}",
+            BracedVarStyle::FirstClose
+        ));
+        assert!(list_clean_for_splice("${a}é", BracedVarStyle::FirstClose));
+        assert!(!list_clean_for_splice("${a", BracedVarStyle::Tcl9Nesting));
+    }
+}

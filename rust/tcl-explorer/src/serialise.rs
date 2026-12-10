@@ -44,7 +44,7 @@ use tcl_compiler::interprocedural::InterproceduralAnalysis;
 use tcl_compiler::interval_bounds::{
     BoundsRelease, find_divide_by_zero_with, find_interval_bounds_with,
 };
-use tcl_compiler::intervals::compute_intervals;
+use tcl_compiler::intervals::compute_intervals_with;
 use tcl_compiler::ir::{Module, Script, Statement};
 use tcl_compiler::irules_checks::{
     find_collect_flow_warnings, find_hoistable_set_warnings, find_http_flow_warnings,
@@ -1439,12 +1439,21 @@ pub fn serialise_optimiser_passes(result: &ExplorerResult, li: &LineIndex, sourc
 /// (non-top) ranges are emitted; `lo`/`hi` are `null` for ±infinity.
 #[must_use]
 pub fn serialise_intervals(result: &ExplorerResult) -> Value {
+    let profile = crate::environment::profile_for_dialect(&result.dialect);
+    let numbers = tcl_dialect::NumberSyntax::of_profile(Some(profile));
+    let config = tcl_lexer::LexerConfig::from_grammar(profile.grammar);
     let funcs: Vec<Value> = result
         .all_snapshots()
         .iter()
         .map(|snap| {
             let ssa = &snap.unit.ssa;
-            let intervals = compute_intervals(&snap.unit.cfg, ssa, &snap.unit.sccp.values);
+            let intervals = compute_intervals_with(
+                &snap.unit.cfg,
+                ssa,
+                &snap.unit.sccp.values,
+                numbers,
+                config,
+            );
             let mut keys: Vec<_> = intervals.keys().collect();
             keys.sort_by(|a, b| ssa.var_name(a.0).cmp(ssa.var_name(b.0)).then(a.1.cmp(&b.1)));
             let entries: Vec<Value> = keys
@@ -2673,7 +2682,7 @@ pub fn serialise_bounds(result: &ExplorerResult) -> Value {
                 &snap.unit.ssa,
                 (&snap.unit.sccp, &snap.unit.types),
                 &snap.unit.sccp.executable_blocks,
-             numbers,
+             (numbers, tcl_lexer::LexerConfig::from_grammar(grammar)),
             )
             .iter()
             .map(|d| json!({ "code": "W233", "op": d.op }))

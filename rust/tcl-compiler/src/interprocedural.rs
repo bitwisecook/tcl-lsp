@@ -2177,7 +2177,8 @@ fn scan_call_facts(command: &str, args: &[String], ctx: ScanCtx<'_>, facts: &mut
     if let Some(method) = args.first()
         && !ctx.object_types.is_empty()
     {
-        let receiver = extract_var_name(command).unwrap_or(command);
+        let receiver = extract_var_name(command, tcl_lexer::LexerConfig::for_profile(ctx.dialect))
+            .unwrap_or(command);
         if let Some(classes) = ctx.object_types.get(receiver) {
             for class in classes {
                 for (idx, _appended) in
@@ -2249,9 +2250,10 @@ fn scan_call_facts(command: &str, args: &[String], ctx: ScanCtx<'_>, facts: &mut
     // appears in an argument text is "used"; when the
     // call resolves to another internal proc, classify
     // it as ForwardedToCallee.
+    let config = tcl_lexer::LexerConfig::for_profile(ctx.dialect);
     for arg in args {
         for param in params {
-            if text_references_name(arg, param) {
+            if text_references_name(arg, param, config) {
                 let trait_kind = if internal_target.is_some() {
                     ProcArgTrait::ForwardedToCallee
                 } else {
@@ -2268,13 +2270,12 @@ fn scan_call_facts(command: &str, args: &[String], ctx: ScanCtx<'_>, facts: &mut
 }
 
 /// Extract a bare scalar variable name from a `$var` / `${var}` word —
-/// the whole word must be exactly one scalar variable substitution (no
-/// array index, conventional name shape).
-fn extract_var_name(text: &str) -> Option<&str> {
-    let name = text
-        .strip_prefix("${")
-        .and_then(|s| s.strip_suffix('}'))
-        .or_else(|| text.strip_prefix('$'))?;
+/// the whole word must be exactly one scalar variable substitution
+/// ([`tcl_lexer::whole_var_ref`] under `config`; no array index,
+/// conventional name shape).
+fn extract_var_name(text: &str, config: tcl_lexer::LexerConfig) -> Option<&str> {
+    let extent = tcl_lexer::whole_var_ref(text, config).filter(|extent| extent.index.is_none())?;
+    let name = extent.name_in(text);
     let first = name.chars().next()?;
     if !(first.is_alphabetic() || first == '_') {
         return None;
@@ -2306,12 +2307,14 @@ fn handle_upvar_aliases(
     let (level, pairs) = effect.resolve_in(args, ctx.registry);
     let caller_frame = level.is_caller_frame();
     let mut names_only = caller_frame && !pairs.is_empty() && pairs.len().is_multiple_of(2);
+    let config = tcl_lexer::LexerConfig::for_profile(ctx.dialect);
     for [other_var, my_var] in pairs.as_chunks::<2>().0 {
         facts.linked_locals.insert(my_var.clone());
-        names_only &= extract_var_name(other_var).is_some_and(|name| ctx.params.contains(name))
+        names_only &= extract_var_name(other_var, config)
+            .is_some_and(|name| ctx.params.contains(name))
             && is_plain_local_name(my_var)
             && !ctx.params.contains(my_var);
-        if let Some(other_vn) = extract_var_name(other_var)
+        if let Some(other_vn) = extract_var_name(other_var, config)
             && ctx.params.contains(other_vn)
         {
             facts
@@ -2325,7 +2328,7 @@ fn handle_upvar_aliases(
                     .insert(my_var.clone(), other_vn.to_owned());
             }
         }
-        if let Some(my_vn) = extract_var_name(my_var)
+        if let Some(my_vn) = extract_var_name(my_var, config)
             && ctx.params.contains(my_vn)
         {
             facts
@@ -3098,51 +3101,25 @@ fn scan_source_for_calls(source: &str, ctx: ScanCtx<'_>, facts: &mut LocalFacts,
 /// Scan a raw Tcl source word for `$name` / `${name}`
 /// references of the given variable name. Used for param-trait
 /// observation in call arguments (where we only have text, not
-/// parsed expressions).
-fn text_references_name(text: &str, name: &str) -> bool {
-    let bytes = text.as_bytes();
-    let mut i = 0;
-    while i < bytes.len() {
-        if bytes[i] != b'$' {
-            i += 1;
+/// parsed expressions). Each reference is [`tcl_lexer::var_ref_extent`]'s
+/// under `config`; a bare reference's index is scanned on, so the
+/// references inside it count.
+fn text_references_name(text: &str, name: &str, config: tcl_lexer::LexerConfig) -> bool {
+    let mut at = 0;
+    while let Some(pos) = text[at..].find('$') {
+        let dollar = at + pos;
+        at = dollar + 1;
+        let Some(extent) = tcl_lexer::var_ref_extent(text.as_bytes(), dollar, config) else {
             continue;
-        }
-        i += 1;
-        if i >= bytes.len() {
-            break;
-        }
-        if bytes[i] == b'{' {
-            i += 1;
-            let start = i;
-            while i < bytes.len() && bytes[i] != b'}' {
-                i += 1;
-            }
-            if let Ok(n) = std::str::from_utf8(&bytes[start..i])
-                && n == name
-            {
-                return true;
-            }
-            if i < bytes.len() {
-                i += 1;
-            }
-            continue;
-        }
-        let start = i;
-        while i < bytes.len() {
-            let b = bytes[i];
-            if b.is_ascii_alphanumeric() || b == b'_' {
-                i += 1;
-            } else if b == b':' && i + 1 < bytes.len() && bytes[i + 1] == b':' {
-                i += 2;
-            } else {
-                break;
-            }
-        }
-        if let Ok(n) = std::str::from_utf8(&bytes[start..i])
-            && n == name
-        {
+        };
+        if extent.name_in(text) == name {
             return true;
         }
+        at = if extent.braced {
+            extent.end
+        } else {
+            extent.name.end.max(at)
+        };
     }
     false
 }
@@ -3244,17 +3221,12 @@ fn classify_return(
         return ReturnKind::Literal(ExactValue::from_literal(&text));
     }
     // Passthrough of `$param`.
-    if let Some(name) = raw.strip_prefix('$')
-        && params.contains(name)
-    {
-        return ReturnKind::Passthrough(name.to_owned());
+    match tcl_lexer::whole_var_ref(raw, *config) {
+        Some(extent) if extent.index.is_none() && params.contains(extent.name_in(raw)) => {
+            ReturnKind::Passthrough(extent.name_in(raw).to_owned())
+        }
+        _ => ReturnKind::Other,
     }
-    if let Some(name) = raw.strip_prefix("${").and_then(|s| s.strip_suffix('}'))
-        && params.contains(name)
-    {
-        return ReturnKind::Passthrough(name.to_owned());
-    }
-    ReturnKind::Other
 }
 
 fn classify_return_expr(node: &crate::expr_ast::ExprNode, params: &HashSet<String>) -> ReturnKind {
@@ -3810,7 +3782,7 @@ fn return_value(
     var_value(
         fu,
         bn,
-        crate::value_shapes::whole_word_scalar_var_name(word)?,
+        crate::value_shapes::whole_word_scalar_var_name_with_config(word, config)?,
         result,
     )
 }
@@ -3989,6 +3961,33 @@ mod tests {
 
     fn known_set(names: &[&str]) -> HashSet<String> {
         names.iter().map(|s| (*s).to_string()).collect()
+    }
+
+    /// A run of colons continues a name whole (`$p:::x` names `p:::x`, not
+    /// `p::`), a lone `:` ends it, and `${a{b}c}` names `a{b}c` under 9.x
+    /// and `a{b` under 8.x (Tcl 8.4.20 through 9.1.0).
+    #[test]
+    fn text_references_name_reads_the_owner_extent() {
+        let tcl9 = tcl_lexer::LexerConfig::for_dialect("tcl9.0");
+        let tcl86 = tcl_lexer::LexerConfig::for_dialect("tcl8.6");
+        assert!(!text_references_name("$p:::x", "p::", tcl9));
+        assert!(text_references_name("$p:::x", "p:::x", tcl9));
+        assert!(text_references_name("$p:x", "p", tcl9));
+        assert!(text_references_name("$a($p)", "p", tcl9));
+        assert!(text_references_name("${a{b}c}", "a{b}c", tcl9));
+        assert!(text_references_name("${a{b}c}", "a{b", tcl86));
+        assert!(!text_references_name("${a{b}c}", "a{b", tcl9));
+    }
+
+    /// `extract_var_name` takes one whole reference: `$aé` reads `a` then
+    /// the text `é` from Tcl 8.5 through 9.1.0, so it names no variable.
+    #[test]
+    fn extract_var_name_takes_one_whole_reference() {
+        let config = tcl_lexer::LexerConfig::default();
+        assert_eq!(extract_var_name("$aé", config), None);
+        assert_eq!(extract_var_name("${a}x${b}", config), None);
+        assert_eq!(extract_var_name("$ns::a", config), Some("ns::a"));
+        assert_eq!(extract_var_name("${a}", config), Some("a"));
     }
 
     /// The call-graph edges recorded for `caller` in `src`, sorted.

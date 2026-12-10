@@ -15608,7 +15608,10 @@ impl Backend {
         analysis: &AnalysisResult,
         pos: Position,
     ) -> Vec<String> {
-        if core_hover::find_var_at_position(source, pos.line, pos.character).is_some() {
+        let config = tcl_lexer::LexerConfig::from_grammar(
+            tcl_lsp_core::profile_for_dialect(&analysis.dialect).grammar,
+        );
+        if core_hover::find_var_at_position(source, pos.line, pos.character, config).is_some() {
             return Vec::new();
         }
         let Some(offset) = line_col_to_byte_offset(source, pos.line, pos.character) else {
@@ -25604,6 +25607,9 @@ fn push_context_code_actions(
     actions.extend(core_code_actions::context_diagnostic_actions(
         source,
         context_diags,
+        tcl_lexer::LexerConfig::for_profile(Some(tcl_lsp_core::profile_for_dialect(
+            &analysis.dialect,
+        ))),
     ));
 }
 

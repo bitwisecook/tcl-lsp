@@ -117,13 +117,17 @@ impl Analyser {
         arg_tokens: &[Token],
         arg_expand_in: &[bool],
     ) {
-        let (receiver, is_dollar) = if let Some(rest) = cmd_name.strip_prefix('$') {
-            (
-                rest.strip_prefix('{')
-                    .and_then(|r| r.strip_suffix('}'))
-                    .unwrap_or(rest),
-                true,
-            )
+        let (receiver, is_dollar) = if cmd_name.starts_with('$') {
+            // Only one whole reference names a receiver; a bare one keeps its
+            // index spelled.
+            let Some(extent) = tcl_lexer::whole_var_ref(cmd_name, self.lexer_config()) else {
+                return;
+            };
+            if extent.braced {
+                (extent.name_in(cmd_name), true)
+            } else {
+                (&cmd_name[extent.name.start..], true)
+            }
         } else if super::super::tk_checks::is_widget_path(cmd_name) {
             (cmd_name, false)
         } else {
@@ -318,6 +322,17 @@ mod tests {
     fn w001_fires_for_unknown_widget_subcommand_var() {
         let src = "set lb [listbox .l]\n$lb bogus\n";
         assert!(has(src, "W001"), "{:?}", codes(src));
+    }
+
+    /// The receiver is one whole reference: `${lb}` names `lb`, while
+    /// `${lb}x` is a reference and text (Tcl 8.4.20 through 9.1.0) and names
+    /// no tracked widget.
+    #[test]
+    fn w001_receiver_is_one_whole_reference() {
+        let src = "set lb [listbox .l]\n${lb} bogus\n";
+        assert!(has(src, "W001"), "{:?}", codes(src));
+        let src = "set lb [listbox .l]\n${lb}x bogus\n";
+        assert!(!has(src, "W001"), "{:?}", codes(src));
     }
 
     #[test]

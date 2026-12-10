@@ -610,6 +610,18 @@ impl<'a> HeadSpelling<'a> {
         }
     }
 
+    /// The spelling of a head known only by its source text: a `$` or `[`
+    /// anywhere in it makes it [`Self::Computed`], otherwise it is
+    /// [`Self::Literal`].
+    #[must_use]
+    pub fn of_text(text: &'a str) -> Self {
+        if text.contains(['$', '[']) {
+            Self::Computed
+        } else {
+            Self::Literal(text)
+        }
+    }
+
     /// The spelling of a recovered command's head word (one a substitution
     /// runs). The word carries no parts, so a substituted head is
     /// [`Self::Computed`] even where it ends in a literal `::name`, and a
@@ -2060,6 +2072,19 @@ mod qualification_tests {
 
     /// `namespace eval WORD {namespace current}` inside `ENCLOSING`, as tclsh
     /// 8.4.20, 8.5.19, 8.6.18, 9.0.5 and 9.1.0 answer it.
+    #[test]
+    fn a_head_known_by_its_text_is_computed_on_any_substitution() {
+        use super::HeadSpelling;
+        assert_eq!(
+            HeadSpelling::of_text("::expr"),
+            HeadSpelling::Literal("::expr")
+        );
+        assert_eq!(HeadSpelling::of_text(""), HeadSpelling::Literal(""));
+        assert!(HeadSpelling::of_text("$cmd").is_computed());
+        assert!(HeadSpelling::of_text("${ns}::x").is_computed());
+        assert!(HeadSpelling::of_text("[pick]").is_computed());
+    }
+
     #[test]
     fn qualification_follows_tclsh_colon_runs() {
         for (enclosing, word, current) in [

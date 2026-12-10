@@ -1191,15 +1191,17 @@ impl<'a> CfgBuilder<'a> {
     /// ([`CODE_RUNNING_TRAITS`]), which the graph never lowers. A head whose
     /// namespace the builder does not know is taken to.
     fn head_is_unseen(&self, bindings: &ModuleCommandBindings, head: &str, args: &[&str]) -> bool {
+        let verdict = bindings.resolve_head(
+            crate::realm::HeadSpelling::Literal(head),
+            &self.invocation_namespace,
+            self.registry,
+        );
+        if verdict.is_unseen() {
+            return true;
+        }
         let Some(namespace) = self.invocation_namespace.for_head(head) else {
             return true;
         };
-        if bindings.has_unnameable_rebinding_subject()
-            || bindings.may_dispatch_unresolved(head, namespace)
-            || bindings.target_resolution_may_be_unknown(head, namespace)
-        {
-            return true;
-        }
         let own = tcl_syntax::naming::normalise_qualified_name(head);
         bindings.targets(head, namespace).iter().any(|target| {
             if !target.registry_backed
@@ -6556,6 +6558,37 @@ mod tests {
             let cfg = build_cfg(&module, false);
             assert!(unseen(&cfg.procedures["::p"]), "proc: {src}");
         }
+    }
+
+    /// The CFG reads who a head is from `resolve_head`: with a user `unknown`
+    /// in the module, an ensemble implementation the registry ships is still
+    /// the builtin (tclsh 8.5.19 to 9.1.0 print `5` and never run `unknown`),
+    /// while an absent command is dispatched to `unknown`, unseen.
+    #[test]
+    fn an_ensemble_implementation_is_seen_beside_a_user_unknown() {
+        let unseen = |func: &Function| {
+            calls_in_order(func)
+                .iter()
+                .any(|(command, _)| *command == "<unseen-call>")
+        };
+        let build = |call: &str| {
+            let module = lower_module(&format!(
+                "proc unknown {{args}} {{ return 0 }}\nproc p {{}} {{\n{call}\n}}"
+            ));
+            build_cfg(&module, false).procedures["::p"].clone()
+        };
+        assert!(!unseen(&build("::tcl::string::length hello")));
+        assert!(unseen(&build("missing hello")));
+        // Tcl 8.4 has no `::tcl::string::length`: tclsh 8.4.20 runs `unknown`.
+        let registry = static_context_for("tcl8.4").commands();
+        let config = tcl_lexer::LexerConfig::for_profile(registry.profile());
+        let module = crate::lowering::lower_to_ir_with(
+            crate::lowering::Lowerer::with_config(registry, config)
+                .with_dialect(registry.profile()),
+            "proc unknown {args} { return 0 }\nproc p {} {\n::tcl::string::length hello\n}",
+        );
+        let p = build_cfg_with_registry(&module, false, registry).procedures["::p"].clone();
+        assert!(unseen(&p), "tcl8.4");
     }
 
     /// A command the document declares as a plain call that states its frame

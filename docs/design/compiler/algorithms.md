@@ -152,7 +152,7 @@ Model for Static Analysis of Programs by Construction or Approximation of
 Fixpoints," *POPL* 1977, pp. 238–252 (introduces the widening/narrowing
 framework that guarantees termination over infinite-height domains).
 
-**Where.** `rust/tcl-compiler/src/intervals.rs` (`Interval`, `widen`, `compute_intervals`,
+**Where.** `rust/tcl-compiler/src/intervals.rs` (`Interval`, `widen`, `compute_intervals_with`,
 `refine_interval`).
 
 **Adaptation.** A small integer-interval domain runs **after** SCCP (it reads,

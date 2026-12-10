@@ -104,7 +104,7 @@ where
         "seconds" => nullary(ops, rest, "seconds", now.secs),
         "milliseconds" => nullary(ops, rest, "milliseconds", now.millis),
         "microseconds" => nullary(ops, rest, "microseconds", now.micros),
-        "clicks" => clicks(ops, rest, now),
+        "clicks" => clicks(ops, rest, now, release),
         "format" => format(ops, rest, now, clock, release),
         "add" => add(ops, rest, now, clock, release),
         // Unreachable: `CLOCK_SUBS` has exactly the seven arms here.
@@ -136,17 +136,47 @@ where
     Ok(ops.new_int(val))
 }
 
+// `clock clicks`'s switches: 8.4's C `Tcl_ClockObjCmd` knows only
+// `-milliseconds` and calls it a switch; 8.5 adds `-microseconds`.
+//
+//   tclsh8.4.20: clock clicks -microseconds -> bad switch "-microseconds":
+//       must be -milliseconds
+//   tclsh8.5.19: clock clicks -bogus -> bad option "-bogus": must be
+//       -milliseconds or -microseconds
+const CLICKS_8_4: OptionTable = OptionTable::abbreviating("switch", &["-milliseconds"]);
+const CLICKS: OptionTable =
+    OptionTable::abbreviating("option", &["-milliseconds", "-microseconds"]);
+
+fn clicks_options(release: TclVersion) -> &'static OptionTable<'static> {
+    if release < TclVersion::V8_5 {
+        &CLICKS_8_4
+    } else {
+        &CLICKS
+    }
+}
+
+/// The option names `clock sub` accepts under `release`, or `None` for a
+/// subcommand this core dispatches without options.
+#[must_use]
+pub fn option_names(sub: &str, release: TclVersion) -> Option<&'static [&'static str]> {
+    match sub {
+        "clicks" => Some(clicks_options(release).names()),
+        "format" => Some(ClockOp::Format.allowed(release)),
+        "scan" => Some(ClockOp::Scan.allowed(release)),
+        "add" => Some(ClockOp::Add.allowed(release)),
+        _ => None,
+    }
+}
+
 /// `clock clicks ?-milliseconds|-microseconds?` — a high-resolution counter
 /// (microseconds by default).
-fn clicks<O, V>(ops: &mut O, rest: &[V], now: &Now) -> Result<V, CmdError>
+fn clicks<O, V>(ops: &mut O, rest: &[V], now: &Now, release: TclVersion) -> Result<V, CmdError>
 where
     O: ValueOps<Value = V>,
 {
-    const SWITCHES: OptionTable =
-        OptionTable::abbreviating("option", &["-milliseconds", "-microseconds"]);
     let val = match rest {
         [] => now.micros,
-        [opt] => match SWITCHES.index_of_cmd(ops.as_str(opt).as_bytes())? {
+        [opt] => match clicks_options(release).index_of_in(ops.as_str(opt).as_bytes(), release)? {
             0 => now.millis,
             _ => now.micros,
         },
@@ -189,12 +219,66 @@ impl ClockOp {
         }
     }
 
-    /// The option list a rejected option word's message enumerates.
-    fn choices(self) -> &'static str {
-        match self {
-            ClockOp::Format => "-format, -gmt, -locale, or -timezone",
-            ClockOp::Scan => "-base, -format, -gmt, -locale, -timezone or -validate",
-            ClockOp::Add => "-gmt, -locale, or -timezone",
+    /// The options this command takes under `release`. 8.4's C clock knows
+    /// only `-format`/`-gmt` (format) and `-base`/`-gmt` (scan); 8.5's script
+    /// clock adds `-locale`/`-timezone` and `clock add`; 9.0 adds `clock scan
+    /// -validate`. `clock add` is not in 8.4, so 8.4 keeps 8.5's table for it.
+    fn allowed(self, release: TclVersion) -> &'static [&'static str] {
+        match (self, release) {
+            (ClockOp::Format, TclVersion::V8_4) => &["-format", "-gmt"],
+            (ClockOp::Scan, TclVersion::V8_4) => &["-base", "-gmt"],
+            (ClockOp::Format, _) => &["-format", "-gmt", "-locale", "-timezone"],
+            (ClockOp::Scan, TclVersion::V8_5 | TclVersion::V8_6) => {
+                &["-base", "-format", "-gmt", "-locale", "-timezone"]
+            }
+            (ClockOp::Scan, _) => &[
+                "-base",
+                "-format",
+                "-gmt",
+                "-locale",
+                "-timezone",
+                "-validate",
+            ],
+            (ClockOp::Add, _) => &["-gmt", "-locale", "-timezone"],
+        }
+    }
+
+    /// The error a word outside [`Self::allowed`] raises under `release`:
+    ///
+    ///   tclsh8.4.20: clock format 0 -bogus 1 -> bad switch "-bogus": must
+    ///       be -format or -gmt (no error code)
+    ///   tclsh8.5.19: clock scan 0 -bogus x -> bad switch "-bogus", must be
+    ///       -base, -format, -gmt, -locale or -timezone (CLOCK badSwitch)
+    ///   tclsh8.6.18: clock add 0 -bogus x -> bad option "-bogus", must be
+    ///       -gmt, -locale or -timezone (CLOCK badOption)
+    ///   tclsh9.0.5: clock scan 0 -bogus x -> bad option "-bogus": must be
+    ///       -base, -format, -gmt, -locale, -timezone or -validate
+    fn rejection(self, release: TclVersion, word: &str) -> CmdError {
+        let (separator, choices) = match (self, release) {
+            (ClockOp::Format, TclVersion::V8_4) => (":", "-format or -gmt"),
+            (ClockOp::Scan, TclVersion::V8_4) => (":", "-base or -gmt"),
+            (ClockOp::Format, _) => (":", "-format, -gmt, -locale, or -timezone"),
+            (ClockOp::Scan, TclVersion::V8_5 | TclVersion::V8_6) => {
+                (",", "-base, -format, -gmt, -locale or -timezone")
+            }
+            (ClockOp::Add, TclVersion::V8_4 | TclVersion::V8_5 | TclVersion::V8_6) => {
+                (",", "-gmt, -locale or -timezone")
+            }
+            (ClockOp::Scan, _) => (":", "-base, -format, -gmt, -locale, -timezone or -validate"),
+            (ClockOp::Add, _) => (":", "-gmt, -locale, or -timezone"),
+        };
+        let (noun, code) = match release {
+            TclVersion::V8_4 => ("switch", None),
+            TclVersion::V8_5 => ("switch", Some("badSwitch")),
+            _ => ("option", Some("badOption")),
+        };
+        let message = format!("bad {noun} \"{word}\"{separator} must be {choices}");
+        match code {
+            Some(code) => CmdError::with_error_code(
+                message,
+                tcl_syntax::list::join_list(["CLOCK", code, word]),
+            ),
+            None => CmdError::new(message),
         }
     }
 }
@@ -247,7 +331,13 @@ fn bad_option(message: impl Into<String>, word: &str) -> CmdError {
 /// C's `ClockParseFmtScnArgs`. `rest[0]` is the clock value (format/add) or
 /// the input string (scan); the option words sit at the odd positions, and
 /// `clock add` passes over any that read as wide integers (its counts).
-fn parse_args<O, V>(ops: &mut O, rest: &[V], op: ClockOp, now: i64) -> Result<ClockArgs, CmdError>
+fn parse_args<O, V>(
+    ops: &mut O,
+    rest: &[V],
+    op: ClockOp,
+    now: i64,
+    release: TclVersion,
+) -> Result<ClockArgs, CmdError>
 where
     O: ValueOps<Value = V>,
 {
@@ -266,29 +356,17 @@ where
         validate: true,
     };
     let mut base = (op != ClockOp::Scan).then_some(0);
-    let mut saw: u32 = if op == ClockOp::Scan {
-        0
-    } else {
-        1 << OPT_BASE
-    };
+    let mut saw: u32 = 0;
     for i in (1..rest.len()).step_by(2) {
         if op == ClockOp::Add && ops.as_int(&rest[i]).is_ok() {
             continue;
         }
         let word = ops.as_str(&rest[i]).to_string();
-        let bad_msg = || {
-            bad_option(
-                format!("bad option \"{word}\": must be {}", op.choices()),
-                &word,
-            )
-        };
-        let Ok(index) = OPTIONS.index_of_cmd(word.as_bytes()) else {
-            return Err(bad_msg());
+        let index = match OPTIONS.index_of_cmd(word.as_bytes()) {
+            Ok(index) if op.allowed(release).contains(&OPTIONS.names()[index]) => index,
+            _ => return Err(op.rejection(release, &word)),
         };
         if saw & (1 << index) != 0 {
-            if index == OPT_BASE && op != ClockOp::Scan {
-                return Err(bad_msg());
-            }
             return Err(bad_option(
                 format!("bad option \"{word}\": doubly present"),
                 &word,
@@ -296,15 +374,13 @@ where
         }
         let value = &rest[i + 1];
         match index {
-            OPT_FORMAT if op == ClockOp::Add => return Err(bad_msg()),
             OPT_FORMAT => args.format = Some(ops.as_str(value).to_string()),
             OPT_GMT => args.gmt = ops.as_bool(value)?,
             OPT_BASE => base = Some(i + 1),
-            OPT_VALIDATE if op != ClockOp::Scan => return Err(bad_msg()),
             OPT_VALIDATE => args.validate = ops.as_bool(value)?,
             OPT_TIMEZONE => args.timezone = Some(ops.as_str(value).to_string()),
             OPT_LOCALE => args.locale = Some(ops.as_str(value).to_string()),
-            _ => return Err(bad_msg()),
+            _ => return Err(op.rejection(release, &word)),
         }
         saw |= 1 << index;
     }
@@ -351,7 +427,7 @@ fn format<O, V>(
 where
     O: ValueOps<Value = V>,
 {
-    let args = parse_args(ops, rest, ClockOp::Format, now.secs)?;
+    let args = parse_args(ops, rest, ClockOp::Format, now.secs, release)?;
     let zone = args.zone(clock)?;
     let fmt = args.format.as_deref().unwrap_or(DEFAULT_FORMAT);
     let reading = zone.at(args.base);
@@ -462,7 +538,7 @@ fn add<O, V>(
 where
     O: ValueOps<Value = V>,
 {
-    let args = parse_args(ops, rest, ClockOp::Add, now.secs)?;
+    let args = parse_args(ops, rest, ClockOp::Add, now.secs, release)?;
     let zone = args.zone(clock)?;
     let mut t = args.base;
     for i in (1..rest.len()).step_by(2) {
@@ -591,7 +667,7 @@ fn scan<O, V>(
 where
     O: ValueOps<Value = V>,
 {
-    let args = parse_args(ops, rest, ClockOp::Scan, now.secs)?;
+    let args = parse_args(ops, rest, ClockOp::Scan, now.secs, release)?;
     let zone = args.zone(clock)?;
     let input = ops.as_str(&rest[0]).to_string();
     let Some(fmt) = args.format else {
@@ -1159,6 +1235,40 @@ mod tests {
 
     fn gmt() -> Reading {
         Zone::gmt().at(0)
+    }
+
+    #[test]
+    fn tcl_8_4_options_are_c_clocks() {
+        // tclsh 8.4.20: clock format 0 -locale C -> bad switch "-locale":
+        // must be -format or -gmt; clock scan 1970 -format %Y -> bad switch
+        // "-format": must be -base or -gmt; clock clicks -microseconds ->
+        // bad switch "-microseconds": must be -milliseconds. None sets an
+        // error code.
+        let v84 = TclVersion::V8_4;
+        assert_eq!(option_names("format", v84), Some(&["-format", "-gmt"][..]));
+        assert_eq!(option_names("scan", v84), Some(&["-base", "-gmt"][..]));
+        assert_eq!(option_names("clicks", v84), Some(&["-milliseconds"][..]));
+        assert_eq!(
+            ClockOp::Format.rejection(v84, "-locale").into_parts(),
+            (
+                "bad switch \"-locale\": must be -format or -gmt".to_owned(),
+                None
+            )
+        );
+        assert_eq!(
+            ClockOp::Scan.rejection(v84, "-format").message(),
+            "bad switch \"-format\": must be -base or -gmt"
+        );
+        let err = clicks_options(v84)
+            .index_of_in(b"-microseconds", v84)
+            .unwrap_err();
+        assert_eq!(
+            err.into_parts(),
+            (
+                "bad switch \"-microseconds\": must be -milliseconds".to_owned(),
+                None
+            )
+        );
     }
 
     #[test]

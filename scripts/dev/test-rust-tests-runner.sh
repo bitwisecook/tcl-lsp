@@ -258,6 +258,9 @@ END {
          "concurrency must retain direct trust guards")
     need(index(values[shard_job ".env.RUNNER_MODE"], "matrix.tank_capable") != 0 && index(values[shard_job ".env.RUNNER_MODE"], "needs.channel.outputs.rust_tests_runner") != 0,
          "job steps must receive the actual matrix runner mode")
+    need(index(values[shard_job ".env.TANK_ROUTE"], "needs.channel.outputs.rust_tests_runner") != 0 && index(values[shard_job ".env.TANK_ROUTE"], "runner_policy_changed") != 0 && index(values[shard_job ".env.TANK_ROUTE"], "github.event.pull_request.head.repo.full_name") != 0,
+        "Tank routing must use the same trusted-runner decision as RUNNER_MODE")
+    need(index(values[shard_job ".env.TANK_ROUTE"], "matrix.") == 0, "Tank routing must not depend on the shard")
     need(index(values[shard_job ".runs-on"], "env.RUNNER_MODE") == 0, "runs-on must not use job-level env")
     need(index(values[shard_job ".concurrency.group"], "env.RUNNER_MODE") == 0, "concurrency must not use job-level env")
     need(values[shard_job ".concurrency.queue"] == "max" && values[shard_job ".concurrency.cancel-in-progress"] == "false", "Tank concurrency must retain every pending suite without cancellation")
@@ -271,7 +274,9 @@ END {
     # Tank target alone enforces a 20 GiB free-space floor, which failed a
     # v2.2.5 re-tag for a shard that was never going to run a test.
     not_green_tag = " && !(startsWith(github.ref, '\''refs/tags/'\'') && needs.channel.outputs.already_green == '\''true'\'')"
-    active = changed not_green_tag " && (needs.channel.outputs.already_green != '\''true'\'' || matrix.shard == '\''1/5'\'')"
+    # When shard 1 runs on Tank it runs every partition, so shards 2-5 no-op.
+    tank_owns = " && (matrix.shard == '\''1/5'\'' || env.TANK_ROUTE != '\''tank'\'')"
+    active = changed not_green_tag " && (needs.channel.outputs.already_green != '\''true'\'' || matrix.shard == '\''1/5'\'')" tank_owns
     preflight = step(shard_job, "name", "Verify canonical Rust homes")
     need(preflight >= 0 && values[shard_job ".steps." preflight ".if"] == active, "canonical-home preflight must be path- and warm-path-gated")
     contains(shard_job ".steps." preflight ".run", "test ! -L \"$root\"", "canonical-home preflight must reject a symlinked root")
@@ -299,6 +304,7 @@ END {
     need(nextest >= 0, "Rust shards must retain the broad nextest step")
     contains(shard_job ".steps." nextest ".run", "if [ \"$RUST_TESTS_RUNNER\" = tank ]; then", "nextest must branch on the actual per-shard runner mode")
     contains(shard_job ".steps." nextest ".run", "rust-test-binary-shard.sh run \"$SHARD\" $extra", "nextest must use the reviewed binary-aware selection")
+    contains(shard_job ".steps." nextest ".run", "rust-test-binary-shard.sh run \"all/${SHARD#*/}\" $extra", "Tank must run every partition")
     contains(shard_job ".steps." nextest ".run", "cargo nextest run --no-run --workspace --exclude tcl-irule-test --exclude f5-cli --exclude tcl-lsp-server --exclude tcl-fuzz --exclude tcl-engine-wasm --all-features", "already-green must warm the complete root workspace")
     contains(shard_job ".steps." nextest ".run", "persistent-cargo-target.sh with-lock", "Tank nextest must hold the persistent target lock")
     need(index(values[shard_job ".steps." nextest ".if"], "matrix.shard == '\''1/5'\''") != 0, "already-green warm compilation must be restricted to shard 1")
@@ -488,9 +494,9 @@ esac
 # Keep the stable aggregate alive for unrelated changes and already-green tags.
 # For an already-green merge push, the matrix remains allocated but only shard
 # 1 may warm the cache; shards 2–5 must skip every expensive setup/report step.
-require_path_gate_count "        if: needs.channel.outputs.rust_tests_changed == 'true' && needs.channel.outputs.docs_only != 'true' && needs.channel.outputs.already_green != 'true'" 2
-require_path_gate_count "        if: needs.channel.outputs.rust_tests_changed == 'true' && !(startsWith(github.ref, 'refs/tags/') && needs.channel.outputs.already_green == 'true') && (needs.channel.outputs.already_green != 'true' || matrix.shard == '1/5')" 5
-require_path_gate_count "        if: needs.channel.outputs.rust_tests_changed == 'true' && needs.channel.outputs.docs_only != 'true' && !(startsWith(github.ref, 'refs/tags/') && needs.channel.outputs.already_green == 'true') && (needs.channel.outputs.already_green != 'true' || matrix.shard == '1/5')" 1
+require_path_gate_count "        if: needs.channel.outputs.rust_tests_changed == 'true' && needs.channel.outputs.docs_only != 'true' && needs.channel.outputs.already_green != 'true' && (matrix.shard == '1/5' || env.TANK_ROUTE != 'tank')" 2
+require_path_gate_count "        if: needs.channel.outputs.rust_tests_changed == 'true' && !(startsWith(github.ref, 'refs/tags/') && needs.channel.outputs.already_green == 'true') && (needs.channel.outputs.already_green != 'true' || matrix.shard == '1/5') && (matrix.shard == '1/5' || env.TANK_ROUTE != 'tank')" 5
+require_path_gate_count "        if: needs.channel.outputs.rust_tests_changed == 'true' && needs.channel.outputs.docs_only != 'true' && !(startsWith(github.ref, 'refs/tags/') && needs.channel.outputs.already_green == 'true') && (needs.channel.outputs.already_green != 'true' || matrix.shard == '1/5') && (matrix.shard == '1/5' || env.TANK_ROUTE != 'tank')" 1
 case "$(cat "$WORKFLOW")" in
     *'if [ "$rust_tests_changed" = "true" ]; then
               docs_only=false'*) ;;

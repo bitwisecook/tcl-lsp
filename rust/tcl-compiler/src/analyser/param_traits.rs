@@ -500,7 +500,7 @@ fn scan_deep<'p>(
             // to `argList`'s names in order (`apply {argList body} a1 a2 …`).
             for (param_name, actual) in lambda_param_names.iter().copied().zip(&cmd_args[idx + 1..])
             {
-                let Some(outer_name) = extract_var_name(actual) else {
+                let Some(outer_name) = extract_var_name(actual, ctx.config) else {
                     continue;
                 };
                 let Some(outer_param) = ctx.param_set.get(outer_name).copied() else {
@@ -518,48 +518,22 @@ fn scan_deep<'p>(
 }
 
 /// Extract a bare variable name from ``$var`` or ``${var}``.
-/// Returns `None` when the text isn't a simple variable
-/// reference.
-///
-/// The `${…}` scan here is deliberately **not** threaded through
-/// [`tcl_lexer::braced_var_name_end`], and that is not the gap it looks
-/// like: the identifier gate below accepts only `[A-Za-z_][A-Za-z0-9_:]*`, and
-/// the two release rules can only disagree about a name containing `{`, `}`,
-/// or `\` — every one of which this rejects, under either rule. The two
-/// spellings therefore answer identically on every input, so threading a style
-/// through the six callers this reaches could not change an answer. Do not
-/// "restore consistency" by adding the parameter; add a counterexample first.
-fn extract_var_name(text: &str) -> Option<&str> {
-    let bytes = text.as_bytes();
-    if bytes.len() < 2 || bytes[0] != b'$' {
-        return None;
-    }
-    let (name_start, name_end) = if bytes[1] == b'{' {
-        // ``${name}`` — find the closing ``}``.
-        let close = text[2..].find('}')?;
-        (2, 2 + close)
-    } else {
-        (1, bytes.len())
-    };
-    let name = &text[name_start..name_end];
-    if name.is_empty() {
-        return None;
-    }
-    // Verify identifier-like content (alphanumerics, underscore,
-    // colons for namespace-qualified names).
-    let mut iter = name.chars();
-    let first = iter.next().unwrap();
-    if !first.is_ascii_alphabetic() && first != '_' {
-        return None;
-    }
-    if !iter.all(|c| c.is_ascii_alphanumeric() || c == '_' || c == ':') {
-        return None;
-    }
-    // Reject anything past the closing ``}`` for the braced form.
-    if bytes[1] == b'{' && name_end + 1 < bytes.len() {
-        return None;
-    }
-    Some(name)
+/// Returns `None` when the text isn't exactly one such reference or the name
+/// is not identifier-like (`[A-Za-z_][A-Za-z0-9_:]*`).
+fn extract_var_name(text: &str, config: LexerConfig) -> Option<&str> {
+    let extent = tcl_lexer::whole_var_ref(text, config).filter(|e| e.index.is_none())?;
+    let name = extent.name_in(text);
+    is_identifier_like(name).then_some(name)
+}
+
+/// Whether `name` starts with a letter or `_` and continues with ASCII
+/// alphanumerics, `_` and `:`.
+fn is_identifier_like(name: &str) -> bool {
+    let mut bytes = name.bytes();
+    bytes
+        .next()
+        .is_some_and(|b| b.is_ascii_alphabetic() || b == b'_')
+        && bytes.all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b':')
 }
 
 /// Resolve a command's per-arg roles over the document's one command
@@ -626,7 +600,7 @@ fn scan_command<'p>(
     // `{$cmd}` is a literal command name.  Resolves value-copies, so
     // `set c $cmd; $c …` also marks `cmd`.
     if head_is_var
-        && let Some(vn) = extract_var_name(cmd_name)
+        && let Some(vn) = extract_var_name(cmd_name, ctx.config)
         && let Some(p) = lookup_param(vn, param_set, aliases)
         && let Some(set) = traits.get_mut(p)
     {
@@ -664,9 +638,9 @@ impl Call<'_> {
     }
 
     /// The parameter a bare `$param` word at `index` names.
-    fn param_at<'p>(self, index: usize, param_set: &HashSet<&'p str>) -> Option<&'p str> {
-        let name = extract_var_name(self.args.get(index)?)?;
-        param_set.get(name).copied()
+    fn param_at<'p>(self, index: usize, ctx: &ScanCtx<'p, '_>) -> Option<&'p str> {
+        let name = extract_var_name(self.args.get(index)?, ctx.config)?;
+        ctx.param_set.get(name).copied()
     }
 }
 
@@ -678,7 +652,7 @@ fn mark_param_at<'p>(
     traits: &mut HashMap<&'p str, HashSet<ProcArgTrait>>,
     kind: ProcArgTrait,
 ) {
-    if let Some(p) = call.param_at(index, ctx.param_set)
+    if let Some(p) = call.param_at(index, ctx)
         && let Some(set) = traits.get_mut(p)
     {
         set.insert(kind);
@@ -708,7 +682,7 @@ fn record_alias_pairs<'p>(
     } else {
         return;
     };
-    record_upvar_pairs(pairs, ctx.param_set, traits, aliases);
+    record_upvar_pairs(pairs, ctx, traits, aliases);
 }
 
 /// A loop over lists (`LOOP_LIST_HEADER`) iterates the word after each of
@@ -770,7 +744,7 @@ fn track_writes<'p>(
             match call
                 .args
                 .last()
-                .and_then(|value| extract_var_name(value))
+                .and_then(|value| extract_var_name(value, ctx.config))
                 .and_then(|vn| lookup_param(vn, ctx.param_set, aliases))
             {
                 Some(p) => {
@@ -814,14 +788,14 @@ fn apply_arg_role_traits<'p>(
             // the whole argument *is* the param's value, evaluated as a script /
             // expression.
             Some(ArgRole::Body) => {
-                if let Some(p) = resolve_param(arg, param_set, aliases)
+                if let Some(p) = resolve_param(arg, ctx, aliases)
                     && let Some(set) = traits.get_mut(p)
                 {
                     set.insert(ProcArgTrait::Body);
                 }
             }
             Some(ArgRole::Expr) => {
-                if let Some(p) = resolve_param(arg, param_set, aliases)
+                if let Some(p) = resolve_param(arg, ctx, aliases)
                     && let Some(set) = traits.get_mut(p)
                 {
                     set.insert(ProcArgTrait::Expr);
@@ -838,7 +812,7 @@ fn apply_arg_role_traits<'p>(
             Some(ArgRole::VarWrite | ArgRole::VarRead)
                 if !braced.get(idx).copied().unwrap_or(false) =>
             {
-                for var_name in var_substitutions(arg, ctx.config.braced_var) {
+                for var_name in var_substitutions(arg, ctx.config) {
                     if let Some(p) = lookup_param(var_name, param_set, aliases)
                         && let Some(set) = traits.get_mut(p)
                     {
@@ -852,7 +826,7 @@ fn apply_arg_role_traits<'p>(
             // name) flowing there means the param's value is a command name.
             // Braced words are literal — no substitution.
             Some(ArgRole::CommandPrefix) if !braced.get(idx).copied().unwrap_or(false) => {
-                for var_name in var_substitutions(arg, ctx.config.braced_var) {
+                for var_name in var_substitutions(arg, ctx.config) {
                     if let Some(p) = lookup_param(var_name, param_set, aliases)
                         && let Some(set) = traits.get_mut(p)
                     {
@@ -868,12 +842,8 @@ fn apply_arg_role_traits<'p>(
 /// Resolve a bare `$param` / `${param}` argument to the param it references,
 /// following an `upvar` alias.  `None` when the argument is not a simple
 /// variable reference or names no known param.
-fn resolve_param<'p>(
-    arg: &str,
-    param_set: &HashSet<&'p str>,
-    aliases: &Aliases<'p>,
-) -> Option<&'p str> {
-    lookup_param(extract_var_name(arg)?, param_set, aliases)
+fn resolve_param<'p>(arg: &str, ctx: &ScanCtx<'p, '_>, aliases: &Aliases<'p>) -> Option<&'p str> {
+    lookup_param(extract_var_name(arg, ctx.config)?, ctx.param_set, aliases)
 }
 
 /// Map a bare variable name to the param it references — directly, via an
@@ -896,61 +866,45 @@ fn lookup_param<'p>(
 /// the param(s) whose value flows into a (possibly compound) dynamic variable
 /// name such as `${v}($k)` (both `v` and `k`), `arr($k)` (just `k`), or the
 /// segmenter's normalised `${gas(idx)}` form (just `gas`).  Best-effort and
-/// highlighting-grade: a leading `\$` is skipped, and a name must start with a
-/// letter or `_` (so `$1` backrefs and `$` alone are ignored).
-fn var_substitutions(text: &str, braced_var: tcl_dialect::BracedVarStyle) -> Vec<&str> {
+/// highlighting-grade: a backslash escapes the byte after it (so `\$x` is
+/// literal and `\\$x` reads `x`), and a name must start with a letter or `_`
+/// (so `$1` backrefs and `$` alone are ignored).
+fn var_substitutions(text: &str, config: LexerConfig) -> Vec<&str> {
     let bytes = text.as_bytes();
     let mut out = Vec::new();
     let mut i = 0;
     while i < bytes.len() {
-        if bytes[i] != b'$' || (i > 0 && bytes[i - 1] == b'\\') {
-            i += 1;
-            continue;
-        }
-        if bytes.get(i + 1) == Some(&b'{') {
-            // `${…}` — the braced content is the variable name, but the
-            // segmenter normalises an element ref to `${gas(idx)}`, so take only
-            // the leading identifier as the name.  Advance past `${` (not past
-            // the closer) so any `$k` *inside* the braces (`${arr($k)}`) or
-            // after them (`${v}($k)`) is still scanned.
-            // The closer comes from the shared owner under this document's
-            // release rule; a first-`}` scan took the leading identifier of
-            // `a{b` where the lexer spans `a{b}c`.
-            if let tcl_lexer::BracedVarEnd::Closed(close) =
-                tcl_lexer::braced_var_name_end(bytes, i + 2, braced_var)
-            {
-                push_leading_ident(&text[i + 2..close], &mut out);
+        match bytes[i] {
+            b'\\' => i += 2,
+            b'$' => {
+                let Some(extent) = tcl_lexer::var_ref_extent(bytes, i, config) else {
+                    i += 1;
+                    continue;
+                };
+                let name = extent.name_in(text);
+                if extent.braced {
+                    // The segmenter normalises an element ref to
+                    // `${gas(idx)}`, so take only the part before `(` as the
+                    // name.  Resume just inside the braces so a `$k` inside
+                    // (`${arr($k)}`) or after them (`${v}($k)`) is still
+                    // scanned.
+                    let name = name.split_once('(').map_or(name, |(head, _)| head);
+                    if extent.is_complete() && is_identifier_like(name) {
+                        out.push(name);
+                    }
+                    i = extent.name.start;
+                } else {
+                    // Resume at the index, whose own `$k` is scanned next.
+                    if is_identifier_like(name) {
+                        out.push(name);
+                    }
+                    i = extent.name.end;
+                }
             }
-            i += 2;
-        } else {
-            let mut j = i + 1;
-            while j < bytes.len()
-                && (bytes[j].is_ascii_alphanumeric() || bytes[j] == b'_' || bytes[j] == b':')
-            {
-                j += 1;
-            }
-            push_leading_ident(&text[i + 1..j], &mut out);
-            i = j.max(i + 1);
+            _ => i += 1,
         }
     }
     out
-}
-
-/// Push the leading identifier of `content` (up to the first non-`[A-Za-z0-9_:]`
-/// character) onto `out`, when it starts with a letter or `_`.  Used to peel the
-/// array *name* off an element reference (`gas(idx)` → `gas`).
-fn push_leading_ident<'a>(content: &'a str, out: &mut Vec<&'a str>) {
-    let end = content
-        .find(|c: char| !(c.is_ascii_alphanumeric() || c == '_' || c == ':'))
-        .unwrap_or(content.len());
-    let name = &content[..end];
-    if name
-        .bytes()
-        .next()
-        .is_some_and(|b| b.is_ascii_alphabetic() || b == b'_')
-    {
-        out.push(name);
-    }
 }
 
 /// Record the callee-local dynamic-name use of a param — its **value**
@@ -1048,7 +1002,7 @@ pub fn caller_frame_upvar_params(
         }
         let mut i = 0;
         while i + 1 < pairs.len() {
-            if let Some(vn) = extract_var_name(&pairs[i])
+            if let Some(vn) = extract_var_name(&pairs[i], env.config)
                 && let Some(p) = param_set.get(vn)
             {
                 out.insert((*p).to_string());
@@ -1174,7 +1128,7 @@ fn is_literal_caller_frame_name(word: &str) -> bool {
 /// a `DynamicNameLocal` use (never a caller-frame `VarWrite`).
 fn record_upvar_pairs<'p>(
     pairs: &[String],
-    param_set: &HashSet<&'p str>,
+    ctx: &ScanCtx<'p, '_>,
     traits: &mut HashMap<&'p str, HashSet<ProcArgTrait>>,
     aliases: &mut Aliases<'p>,
 ) {
@@ -1184,16 +1138,16 @@ fn record_upvar_pairs<'p>(
         let my_var = &pairs[i + 1];
         i += 2;
 
-        if let Some(other_vn) = extract_var_name(other_var)
-            && let Some(p) = param_set.get(other_vn).copied()
+        if let Some(other_vn) = extract_var_name(other_var, ctx.config)
+            && let Some(p) = ctx.param_set.get(other_vn).copied()
         {
             if let Some(set) = traits.get_mut(p) {
                 set.insert(ProcArgTrait::VarRead);
             }
             aliases.upvar.insert(my_var.clone(), p);
         }
-        if let Some(my_vn) = extract_var_name(my_var)
-            && let Some(p) = param_set.get(my_vn).copied()
+        if let Some(my_vn) = extract_var_name(my_var, ctx.config)
+            && let Some(p) = ctx.param_set.get(my_vn).copied()
             && let Some(set) = traits.get_mut(p)
         {
             mark_dynamic_name_local(set);
@@ -1251,11 +1205,37 @@ mod tests {
 
     #[test]
     fn extract_var_name_simple() {
-        assert_eq!(extract_var_name("$foo"), Some("foo"));
-        assert_eq!(extract_var_name("${foo}"), Some("foo"));
-        assert_eq!(extract_var_name("foo"), None);
-        assert_eq!(extract_var_name("$"), None);
-        assert_eq!(extract_var_name("$1abc"), None);
+        let config = LexerConfig::default();
+        assert_eq!(extract_var_name("$foo", config), Some("foo"));
+        assert_eq!(extract_var_name("${foo}", config), Some("foo"));
+        assert_eq!(extract_var_name("foo", config), None);
+        assert_eq!(extract_var_name("$", config), None);
+        assert_eq!(extract_var_name("$1abc", config), None);
+    }
+
+    /// Tcl 8.4.20 through 9.1.0 read `$a:b` as `$a` then text `:b`, and
+    /// `${a}x${b}` as two references, so neither word is one variable.
+    #[test]
+    fn extract_var_name_needs_one_whole_reference() {
+        let config = LexerConfig::default();
+        assert_eq!(extract_var_name("$a:b", config), None);
+        assert_eq!(extract_var_name("${a}x${b}", config), None);
+        assert_eq!(extract_var_name("$a(i)", config), None);
+        assert_eq!(extract_var_name("$a::b", config), Some("a::b"));
+        assert_eq!(extract_var_name("${a:b}", config), Some("a:b"));
+    }
+
+    /// An escaped backslash leaves the `$` after it live in every Tcl release
+    /// (`\\$x` substitutes `x`), and `$a:b` reads only `a` (8.4.20–9.1.0).
+    #[test]
+    fn var_substitutions_walks_escapes_and_ends_names_by_the_lexer() {
+        assert_eq!(var_substitutions_default("\\\\$x"), vec!["x"]);
+        assert_eq!(var_substitutions_default("\\$x$y"), vec!["y"]);
+        assert_eq!(var_substitutions_default("$a:$b"), vec!["a", "b"]);
+    }
+
+    fn var_substitutions_default(text: &str) -> Vec<&str> {
+        var_substitutions(text, LexerConfig::default())
     }
 
     #[test]
@@ -1632,34 +1612,13 @@ mod tests {
 
     #[test]
     fn var_substitutions_finds_compound_components() {
-        assert_eq!(
-            var_substitutions("$v", tcl_dialect::BracedVarStyle::default()),
-            vec!["v"]
-        );
-        assert_eq!(
-            var_substitutions("${v}($k)", tcl_dialect::BracedVarStyle::default()),
-            vec!["v", "k"]
-        );
-        assert_eq!(
-            var_substitutions("$v($k)", tcl_dialect::BracedVarStyle::default()),
-            vec!["v", "k"]
-        );
-        assert_eq!(
-            var_substitutions("arr($k)", tcl_dialect::BracedVarStyle::default()),
-            vec!["k"]
-        );
-        assert_eq!(
-            var_substitutions("literal", tcl_dialect::BracedVarStyle::default()),
-            Vec::<&str>::new()
-        );
-        assert_eq!(
-            var_substitutions("\\$escaped", tcl_dialect::BracedVarStyle::default()),
-            Vec::<&str>::new()
-        );
-        assert_eq!(
-            var_substitutions("$1backref", tcl_dialect::BracedVarStyle::default()),
-            Vec::<&str>::new()
-        );
+        assert_eq!(var_substitutions_default("$v"), vec!["v"]);
+        assert_eq!(var_substitutions_default("${v}($k)"), vec!["v", "k"]);
+        assert_eq!(var_substitutions_default("$v($k)"), vec!["v", "k"]);
+        assert_eq!(var_substitutions_default("arr($k)"), vec!["k"]);
+        assert_eq!(var_substitutions_default("literal"), Vec::<&str>::new());
+        assert_eq!(var_substitutions_default("\\$escaped"), Vec::<&str>::new());
+        assert_eq!(var_substitutions_default("$1backref"), Vec::<&str>::new());
     }
 
     #[test]

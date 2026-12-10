@@ -31,7 +31,7 @@
 //! ## Why it lives in `tcl-lexer`
 //!
 //! Its neighbours are already here: [`crate::braced_var_name_end`] (the
-//! release-variant `${…}` close rule), [`crate::scan_array_index`] (the
+//! release-variant `${…}` close rule), [`crate::scan_array_index_observed`] (the
 //! release-variant `$name(index)` scan), [`crate::command_substitution_end`]
 //! (the brace/quote/comment-aware `]` search) and
 //! [`crate::close_quote_offset`]. This crate sits below `tcl-syntax`, both
@@ -95,8 +95,8 @@ use tcl_dialect::EscapeSyntax;
 
 use crate::lexer::LexerConfig;
 use crate::ranges::{
-    ArrayIndexEnd, BracedVarEnd, INVALID_CHARACTER_IN_ARRAY_INDEX, MISSING_CLOSE_BRACE_FOR_VAR,
-    braced_var_name_end, close_quote_offset, command_substitution_end_bytes,
+    INVALID_CHARACTER_IN_ARRAY_INDEX, MISSING_CLOSE_BRACE_FOR_VAR, VarRefFault, close_quote_offset,
+    command_substitution_end_bytes,
 };
 use crate::substitution::backslash_subst_in;
 
@@ -383,7 +383,7 @@ pub fn quoted_word_close(source: &str, open_quote: usize) -> Result<usize, &'sta
 ///
 /// The variable and index grammar is resolved through the shared lexical owners:
 /// [`braced_var_name_end`] for the `${…}` close rule (8.x stops at the first
-/// literal `}`; 9.x counts nesting and skips `\X`) and [`crate::scan_array_index`]
+/// literal `}`; 9.x counts nesting and skips `\X`) and [`crate::scan_array_index_observed`]
 /// for which raw bytes an index accepts.
 pub fn scan_var_ref(
     src: &[u8],
@@ -421,63 +421,42 @@ fn scan_var_ref_at(
     config: LexerConfig,
 ) -> Result<Option<RawVarRef<'_>>, ParseFault> {
     debug_assert_eq!(src.get(at), Some(&b'$'), "caller must point at a `$`");
-    if src.get(at + 1) == Some(&b'{') {
-        let name_start = at + 2;
-        return match braced_var_name_end(src, name_start, config.braced_var) {
-            BracedVarEnd::Closed(end) => Ok(Some(RawVarRef {
-                name: &src[name_start..end],
-                index: None,
-                next: end + 1,
-            })),
-            BracedVarEnd::Unterminated => Err(ParseFault::at(MISSING_CLOSE_BRACE_FOR_VAR, at + 1)),
-        };
-    }
-    let start = at + 1;
-    let var_syntax = if config.var_syntax == tcl_dialect::VarSyntax::Tcl84 {
-        config.var_syntax
-    } else {
-        tcl_dialect::VarSyntax::Tcl
+    // This decomposer models C Tcl's `Tcl_ParseVarName`; Jim's extensions
+    // are not part of it.
+    let config = LexerConfig {
+        var_syntax: config.var_syntax.tcl_core(),
+        ..config
     };
-    let name_end = crate::ranges::bare_var_name_end(src, start, var_syntax);
-    if name_end == start {
+    let Some(extent) = crate::ranges::var_ref_extent(src, at, config) else {
         return Ok(None);
-    }
-    if src.get(name_end) == Some(&b'(') {
-        let scan = crate::ranges::scan_array_index_with_var_syntax(
-            src,
-            name_end,
-            config.array_index,
-            config.braced_var,
-            var_syntax,
-        );
-        if scan.invalid.is_some() {
-            return Err(ParseFault::at(INVALID_CHARACTER_IN_ARRAY_INDEX, name_end));
+    };
+    let open = extent.name.end;
+    match extent.fault {
+        None => {
+            return Ok(Some(RawVarRef {
+                name: &src[extent.name],
+                index: extent.index.map(|index| &src[index]),
+                next: extent.end,
+            }));
         }
-        return match scan.end {
-            ArrayIndexEnd::Closed(end) => Ok(Some(RawVarRef {
-                name: &src[start..name_end],
-                index: Some(&src[name_end + 1..end - 1]),
-                next: end,
-            })),
-            // An index can be unterminated because a construct *inside* it
-            // is: C reports that inner error, not the missing `)`.
-            // `subst {$a([foo)}` is `missing close-bracket` on 8.6.16/9.0.4.
-            ArrayIndexEnd::Unterminated => {
-                // Tcl_ParseVarName enables every substitution in an index.
-                Err(
-                    error_inside_unterminated(&src[name_end + 1..], SubstFlags::default(), config)
-                        .map_or(ParseFault::at(MISSING_PAREN, name_end), |inner| {
-                            inner.shifted(name_end + 1)
-                        }),
-                )
-            }
-        };
+        Some(VarRefFault::UnclosedName) => {
+            return Err(ParseFault::at(MISSING_CLOSE_BRACE_FOR_VAR, at + 1));
+        }
+        Some(VarRefFault::InvalidIndexByte(_)) => {
+            return Err(ParseFault::at(INVALID_CHARACTER_IN_ARRAY_INDEX, open));
+        }
+        Some(VarRefFault::UnclosedIndex) => {}
     }
-    Ok(Some(RawVarRef {
-        name: &src[start..name_end],
-        index: None,
-        next: name_end,
-    }))
+    // An index can be unterminated because a construct *inside* it is: C
+    // reports that inner error, not the missing `)`. `subst {$a([foo)}` is
+    // `missing close-bracket` on 8.6.16/9.0.4. Tcl_ParseVarName enables every
+    // substitution in an index.
+    Err(
+        error_inside_unterminated(&src[open + 1..], SubstFlags::default(), config)
+            .map_or(ParseFault::at(MISSING_PAREN, open), |inner| {
+                inner.shifted(open + 1)
+            }),
+    )
 }
 
 /// Where the `[` command substitution at `at` closes — one byte **past** the
@@ -513,12 +492,6 @@ fn command_subst_close_at(
         Some(end) => Ok(end),
         None => Err(error_inside_unterminated_bracket(src, at, flags, config)),
     }
-}
-
-/// Is `c` a valid first byte of a bare `$name`? A `$` not followed by one of
-/// these (or `{`) is a literal `$` in Tcl (`Tcl_ParseVarName`).
-fn is_var_name_byte(c: u8) -> bool {
-    c.is_ascii_alphanumeric() || c == b'_' || c == b':'
 }
 
 /// Whether any byte of `src` could start a substitution `flags` has enabled —
@@ -806,12 +779,10 @@ fn starts_var_ref(
 ) -> bool {
     match src.get(at + 1) {
         Some(b'{') => true,
-        Some(&c) => {
+        Some(b'(') => flags.bare_var_refs,
+        Some(_) => {
             flags.bare_var_refs
-                && (is_var_name_byte(c)
-                    || (syntax == tcl_dialect::VarSyntax::Tcl84
-                        && !c.is_ascii()
-                        && tcl_core_types::naming::tcl84_var_name_char_width(&src[at + 1..]) != 0))
+                && crate::ranges::bare_var_name_end(src, at + 1, syntax.tcl_core()) > at + 1
         }
         None => false,
     }

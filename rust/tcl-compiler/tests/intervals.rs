@@ -20,7 +20,7 @@
 //!   * Interval-driven dynamic bounds checks (W230 lindex / W231 lset / W232
 //!     string index / W233 divide-by-zero).
 //!   * The CFG-driven integer interval lattice (arithmetic, join/meet/widen,
-//!     `compute_intervals`, guard narrowing).
+//!     `compute_intervals_with`, guard narrowing).
 //!
 //! ## Two observation surfaces
 //!
@@ -32,11 +32,11 @@
 //!   the analyser pass, so `Analyser::analyse` alone surfaces them. `count(src,
 //!   code)` counts diagnostics of one code.
 //!
-//! * **Lattice surface** (`compute_intervals` / guard narrowing). The
+//! * **Lattice surface** (`compute_intervals_with` / guard narrowing). The
 //!   lowering bundle (`lower_to_ir` → `build_cfg` →
-//!   `build_ssa` → `_sccp` → `compute_intervals`) is
+//!   `build_ssa` → `_sccp` → `compute_intervals_with`) is
 //!   reachable from a built `CompilationUnit`: `fu.cfg`, `fu.ssa`,
-//!   `fu.sccp.values`, fed to the public `compute_intervals` /
+//!   `fu.sccp.values`, fed to the public `compute_intervals_with` /
 //!   `refine_interval` (which reads `fu.sccp`'s range refinements). An SSA
 //!   value `(name, version)` is
 //!   keyed by an interned `(Symbol, Version)`; resolve a name with
@@ -64,7 +64,7 @@
 //!   `#[cfg(test)]` module (`add_sub_intervals`, `intersect_uses_none_as_identity`,
 //!   `join_absorbs_bottom_and_widens_to_inf`, …). Where a lattice fact is
 //!   *observable end-to-end* (a constant-fold value, a widened loop bound) it is
-//!   covered here through `compute_intervals`.
+//!   covered here through `compute_intervals_with`.
 //!
 //! ## Divergences (sound but less aggressive — captured at the actual verdict)
 //!
@@ -151,10 +151,16 @@ fn func(src: &str) -> (CompilationUnit, String) {
     )
 }
 
-/// `compute_intervals` over `::f`, plus a name→Symbol resolver bound to it.
+/// `compute_intervals_with` over `::f`, plus a name→Symbol resolver bound to it.
 /// Look up an interval as `iv[("name", version)]`.
 fn intervals_of(fu: &FunctionUnit) -> impl Fn(&str, u32) -> Option<Interval> + '_ {
-    let iv = compute_intervals_with(&fu.cfg, &fu.ssa, &fu.sccp.values, numbers());
+    let iv = compute_intervals_with(
+        &fu.cfg,
+        &fu.ssa,
+        &fu.sccp.values,
+        numbers(),
+        tcl_lexer::LexerConfig::for_dialect(D),
+    );
     move |name: &str, version: u32| {
         let sym = fu.ssa.var_symbol(name)?;
         iv.get(&(sym, version)).copied()
@@ -759,7 +765,13 @@ mod interval_fixpoint_soundness {
         let src = "proc f {} { set i 0\n while {$i < 5} { incr i }\n return $i }";
         let (cu, key) = func(src);
         let fu = cu.procedures.get(&key).expect("::f lowered");
-        let iv = compute_intervals_with(&fu.cfg, &fu.ssa, &fu.sccp.values, numbers());
+        let iv = compute_intervals_with(
+            &fu.cfg,
+            &fu.ssa,
+            &fu.sccp.values,
+            numbers(),
+            tcl_lexer::LexerConfig::for_dialect(D),
+        );
         assert!(!iv.is_empty(), "a counting loop must yield interval facts");
         for &interval in iv.values() {
             assert!(
@@ -779,9 +791,9 @@ mod interval_fixpoint_soundness {
     }
 }
 
-// compute_intervals (lattice surface, end-to-end).
+// compute_intervals_with (lattice surface, end-to-end).
 //
-// These drive the public `compute_intervals` directly. The constant
+// These drive the public `compute_intervals_with` directly. The constant
 // values are Tcl-grounded; the widened loop-bound shape is structural.
 mod compute_intervals_suite {
     use super::*;
@@ -864,7 +876,13 @@ mod guard_narrowing {
         let src = "proc f {} { set i 0\n while {$i < 10} { puts $i\n incr i } }";
         let (cu, key) = func(src);
         let fu = cu.procedures.get(&key).unwrap();
-        let iv = compute_intervals_with(&fu.cfg, &fu.ssa, &fu.sccp.values, numbers());
+        let iv = compute_intervals_with(
+            &fu.cfg,
+            &fu.ssa,
+            &fu.sccp.values,
+            numbers(),
+            tcl_lexer::LexerConfig::for_dialect(D),
+        );
         let (body, version) = body_read(fu);
         let r = refine_interval(&iv, &fu.ssa, (&fu.sccp, &fu.types), body, "i", version);
         assert_eq!(
@@ -887,7 +905,13 @@ mod guard_narrowing {
         let src = "proc f {l} { set i 0\n while {$i < [llength $l]} { puts $i\n incr i } }";
         let (cu, key) = func(src);
         let fu = cu.procedures.get(&key).unwrap();
-        let iv = compute_intervals_with(&fu.cfg, &fu.ssa, &fu.sccp.values, numbers());
+        let iv = compute_intervals_with(
+            &fu.cfg,
+            &fu.ssa,
+            &fu.sccp.values,
+            numbers(),
+            tcl_lexer::LexerConfig::for_dialect(D),
+        );
         let (body, version) = body_read(fu);
         let sym = fu.ssa.var_symbol("i").expect("i interned");
         let base = iv.get(&(sym, version)).copied().expect("the φ's interval");
@@ -905,7 +929,7 @@ mod guard_narrowing {
 //
 // The raw operators are private to `intervals.rs` (covered by its in-crate
 // `#[cfg(test)]` module). Their *observable* algebra surfaces end-to-end through
-// `compute_intervals`: a constant fold exercises `add` over point intervals, the
+// `compute_intervals_with`: a constant fold exercises `add` over point intervals, the
 // loop widening exercises `widen`/`join`, and the `set j [expr {$i + $n}]` fold
 // proves `add(const, const)` == const. These cover the
 // integration-reachable slice of the interval arithmetic.
@@ -998,7 +1022,13 @@ mod dialect_numerals {
         let numbers = numbers_for_dialect(Some(
             tcl_registry::model::ingress::resolve_environment(dialect).analyser_profile(),
         ));
-        let iv = compute_intervals_with(&fu.cfg, &fu.ssa, &fu.sccp.values, numbers);
+        let iv = compute_intervals_with(
+            &fu.cfg,
+            &fu.ssa,
+            &fu.sccp.values,
+            numbers,
+            tcl_lexer::LexerConfig::for_dialect(dialect),
+        );
         // A spelling that is not a numeral for this release may not even parse
         // to a comparison — `$i < 0xZZ` leaves no `Binary`-guarded branch to
         // narrow at, which is itself "no bound proved".
@@ -1093,6 +1123,7 @@ mod dialect_numerals {
                 numbers_for_dialect(Some(
                     tcl_registry::model::ingress::resolve_environment(dialect).analyser_profile(),
                 )),
+                tcl_lexer::LexerConfig::for_dialect(dialect),
             );
             let sym = fu.ssa.var_symbol("x")?;
             iv.get(&(sym, 1)).copied()

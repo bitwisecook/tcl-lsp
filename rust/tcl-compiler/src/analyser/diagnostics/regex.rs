@@ -624,7 +624,8 @@ impl Analyser {
         // Each layer has a single input word. Case folding and default
         // whitespace trimming preserve the ASCII authority separators.
         for _ in 0..8 {
-            if let Some(name) = crate::value_provenance::pure_copy_source(text) {
+            if let Some(name) = crate::value_provenance::pure_copy_source(text, self.lexer_config())
+            {
                 return Some(HostSubject::Scalar(name));
             }
             let (head, args) =

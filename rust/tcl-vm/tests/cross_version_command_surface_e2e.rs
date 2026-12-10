@@ -2022,6 +2022,27 @@ fn a_module_compiled_for_tk_states_tk_and_runs_under_a_tk_pin() {
     );
 }
 
+/// `incr` of an element of a scalar in a procedure looks the variable up
+/// before it reads a bad increment from 8.5 (tclsh 8.5.19, 8.6.18, 9.0.4,
+/// 9.1.0: `can't read "s(k)": variable isn't array` for `incr s(k) abc`).
+/// 8.4 reads the increment first; that order is #2861's, pinned in its
+/// `cross_version_integer_reads_e2e` vectors.
+#[test]
+fn incr_of_a_scalar_element_looks_the_variable_up_first() {
+    let src = "proc p {} {\nset s 1\nset r {}\n\
+               lappend r [catch {incr s(k) abc} m]:$m\n\
+               lappend r [catch {incr s(k) 1} m]:$m\n\
+               return [join $r |]\n}\nputs [p]\n";
+    let lookup = "1:can't read \"s(k)\": variable isn't array";
+    for version in [TclVersion::V8_5, TclVersion::V8_6, TclVersion::V9_0] {
+        assert_eq!(
+            vm_output(src, version),
+            format!("{lookup}|{lookup}"),
+            "{version:?}"
+        );
+    }
+}
+
 /// The subcommand list a "must be ..." refusal names, or `None` where the
 /// answer is no such refusal.
 fn refusal_table(out: &str) -> Option<Vec<String>> {
@@ -2142,27 +2163,6 @@ fn a_broadened_surface_gates_subcommands_at_the_emulated_release() {
         assert!(
             !code.is_ok(),
             "{words:?} ran on a broadened 8.4 VM: {message}"
-        );
-    }
-}
-
-/// `incr` of an element of a scalar in a procedure looks the variable up
-/// before it reads a bad increment from 8.5 (tclsh 8.5.19, 8.6.18, 9.0.4,
-/// 9.1.0: `can't read "s(k)": variable isn't array` for `incr s(k) abc`).
-/// 8.4 reads the increment first; that order is #2861's, pinned in its
-/// `cross_version_integer_reads_e2e` vectors.
-#[test]
-fn incr_of_a_scalar_element_looks_the_variable_up_first() {
-    let src = "proc p {} {\nset s 1\nset r {}\n\
-               lappend r [catch {incr s(k) abc} m]:$m\n\
-               lappend r [catch {incr s(k) 1} m]:$m\n\
-               return [join $r |]\n}\nputs [p]\n";
-    let lookup = "1:can't read \"s(k)\": variable isn't array";
-    for version in [TclVersion::V8_5, TclVersion::V8_6, TclVersion::V9_0] {
-        assert_eq!(
-            vm_output(src, version),
-            format!("{lookup}|{lookup}"),
-            "{version:?}"
         );
     }
 }

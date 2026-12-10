@@ -192,7 +192,7 @@ impl CodegenCtx<'_> {
                 self.push_word_value(&backslash_subst_in(inner, self.escapes));
                 return false;
             }
-            match super::helpers::parse_subst_template(inner, self.escapes, self.braced_var) {
+            match super::helpers::parse_subst_template(inner, self.word_config()) {
                 Some(parts) => self.emit_subst_parts(&parts),
                 // Unparseable template (e.g. a bare `$` with no name): literal.
                 None => self.push_lit(&backslash_subst_in(inner, self.escapes)),
@@ -487,11 +487,8 @@ impl CodegenCtx<'_> {
             }
 
             ExprNode::Var { text, name, .. } => {
-                let var_ref = if text.contains('(') {
-                    text.trim_start_matches('$')
-                } else {
-                    name.as_str()
-                };
+                let var_ref = tcl_lexer::whole_var_ref(text, self.lexer_config())
+                    .map_or(name.as_str(), |extent| extent.variable_in(text));
                 self.load_var(var_ref);
                 false
             }

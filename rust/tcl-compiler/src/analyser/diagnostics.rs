@@ -442,21 +442,6 @@ impl Analyser {
         self.result.object_handle_facts = crate::object_types::object_handle_facts(cu, registry);
     }
 
-    /// **W140.** Whether a load-time `interp eval` may follow its child's
-    /// creation in a procedure body reads the module's load order; the loop
-    /// checks read which writes unseen code may make.
-    fn settle_load_order_facts(
-        &mut self,
-        cu: &crate::compilation_unit::CompilationUnit,
-        registry: &tcl_registry::CommandRegistry,
-    ) {
-        if !self.pending_w140.is_empty() && !self.dynamic_interp_ops {
-            let invocations = crate::interprocedural::EagerInvocations::of(&cu.ir_module, registry);
-            self.flush_w140_diagnostics(Some(&invocations));
-        }
-        self.loop_unseen_writes = super::bounds_checks::ModuleUnseenWrites::of(&cu.ir_module);
-    }
-
     /// The variables the package loader sets before a `pkgIndex.tcl` body runs.
     /// Matches the basename exactly, so `notpkgIndex.tcl` gets none.
     fn pkgindex_implicit_vars(&self) -> HashSet<String> {
@@ -486,7 +471,13 @@ impl Analyser {
     ) {
         self.settle_cu_derived_facts(cu, registry);
         self.settle_w123_widening(cu);
-        self.settle_load_order_facts(cu, registry);
+        // **W140.** Whether a load-time `interp eval` may follow its child's
+        // creation in a procedure body reads the module's load order.
+        if !self.pending_w140.is_empty() && !self.dynamic_interp_ops {
+            let invocations = crate::interprocedural::EagerInvocations::of(&cu.ir_module, registry);
+            self.flush_w140_diagnostics(Some(&invocations));
+        }
+        self.loop_unseen_writes = super::bounds_checks::ModuleUnseenWrites::of(&cu.ir_module);
 
         // **W128.** Flag calls to commands renamed or
         // deleted earlier in the file via the flow-sensitive
@@ -950,8 +941,8 @@ impl Analyser {
             },
             |r| r,
         );
-        let scope_aliases =
-            crate::optimiser::elimination::scan_scope_aliases(&function_unit.cfg, scan_registry);
+        let observed =
+            crate::optimiser::store_observers::ObservedNames::of(function_unit, scan_registry);
         let global_aliases = crate::optimiser::elimination::scan_global_scope_aliases(
             &function_unit.cfg,
             scan_registry,
@@ -986,11 +977,11 @@ impl Analyser {
         // [`BodyFrame`]).
         let ir_proc = frame.procedure();
         let initial_global = frame.is_initial_global();
-        self.emit_dead_store_diagnostics(function_unit, &defined, &scope_aliases, cross_event_vars);
+        self.emit_dead_store_diagnostics(function_unit, &defined, &observed, cross_event_vars);
         self.emit_unused_variable_diagnostics(
             function_unit,
             &defined,
-            &scope_aliases,
+            &observed,
             &textually_referenced,
         );
         self.emit_possible_paste_error_diagnostics(function_unit);
@@ -1021,7 +1012,7 @@ impl Analyser {
             initial_global,
             global_aliases: &global_aliases,
             defined_vars: &defined,
-            scope_aliases: &scope_aliases,
+            scope_aliases: observed.scope_aliases(),
             extra_known_defined,
             params: ir_proc.map_or_default(|p| p.params.iter().map(String::as_str).collect()),
             considered: &considered,

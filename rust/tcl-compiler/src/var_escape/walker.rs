@@ -782,7 +782,10 @@ pub fn analyse_script_with_registry<I: IntoIterator<Item = String>>(
     registry: &tcl_registry::CommandRegistry,
 ) -> ProcEscapeSummary {
     let known = collect_known_names(params, body);
-    let mut state = EscapeState::new(known);
+    let mut state = EscapeState::new(
+        known,
+        tcl_lexer::LexerConfig::for_profile(registry.profile()),
+    );
     walk(&body.statements, &mut state, 0, registry);
     let frame_needed =
         state.dynamic_barrier() || state.tags.values().any(|t| *t == EscapeTag::Frame);

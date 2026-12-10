@@ -153,7 +153,7 @@ per-version half of the same fact, and `UnseenEffects` is the per-point half.
 | Site | PR | Question | Assumed | Feeds | After S12 |
 |---|---|---|---|---|---|
 | `ir_helpers::frame_unseen_call_sites`, `ir_helpers::UnseenFramePolicy` | #2881 | which markers reach the frame | top level: all; procedure: sourced file only (`Lenient`) or every marker (`Sound`, #2881's rework) | W210 **and** O109 / O126 | deleted; `UnseenEffects::view(policy).sites()`, and `unseen_effects::Policy` supersedes `UnseenFramePolicy` |
-| `optimiser::elimination::StoreObservers::{of, unseen_code_ran_before}` | #2881 | may a trace added by unseen code observe this store (may, reachability) | the W210 site set — **unsound** in a procedure, until #2881's rework took `Sound` with its own reachability walk | O109, O126 (`emit_dead_stores_and_unused`), the manager's const-dead-store coupling | `Policy::Sound`, `clearing` the quiet callees, `ran_before_may` |
+| `optimiser::StoreObservers::{of, traced_unseen_before, unseen_observes_move}` (S17 moved it to `optimiser/store_observers.rs`) | #2881 | may a trace added by unseen code observe this store (may, reachability); may unseen code run between a store and where a rewrite moves it | the W210 site set — **unsound** in a procedure, until #2881's rework took `Sound` with its own reachability walk | O109, O126 (`emit_dead_stores_and_unused`), the manager's const-dead-store coupling, O104 / O130 chain folding and O125 code sinking (S17) | `Policy::Sound`, `clearing` the quiet callees, `ran_before_may` |
 | `analyser::diagnostics::helpers::{collect_unseen_call_sites, unseen_call_before}`, `UndefSuppression::unseen_call_sites`, `PhiUndefCtx::unseen_calls` | #2871 | did unseen code run before this read on every path (must, dominance) | the W210 site set, restricted to the considered blocks | W210 statement reads, phi incoming, `return` reads | `Policy::Lenient`, `ran_before_must` |
 | `dataflow::return_read_fires_w210` (`fu.dynamic_names.writes`) | #2885 | may a computed-name write have set this `return` read | function-wide | W210 | `Policy::Lenient`, `may_write_by_name` |
 | `dataflow::emit_read_before_set_diagnostics` (`fu.dynamic_names.writes`) | — | as above, statement reads | function-wide | W210 | `Policy::Lenient`, `may_write_by_name` |
@@ -189,8 +189,8 @@ Each was unsound before S12, as tclsh 8.4.20, 8.5.19, 8.6.18, 9.0.5 and
 9.1.0 show, and has a test:
 
 - **O109 / O126** keep a store any `Sound` site may have traced (#2881,
-  whose rework on `stack/wave2` made the same change):
-  `value_transfers_cli::opt_keeps_a_store_an_unseen_commands_trace_observes`
+  whose rework made the same change):
+  `value_transfers_cli_opt::opt_keeps_a_store_an_unseen_commands_trace_observes`
   runs the rewrite under every pinned tclsh;
   `optimiser::a_store_after_a_sourced_file_may_fire_its_trace` has `foo`
   itself, and `optimiser::a_store_after_an_unseen_command_may_fire_its_trace`
@@ -214,7 +214,7 @@ Each was unsound before S12, as tclsh 8.4.20, 8.5.19, 8.6.18, 9.0.5 and
 | `cfg_builder::statement_has_literal_head`, `unwritten_instance_vars::statement_head_is_computed` | — | copies of the head test, folded into S16's resolver | CFG marking, W1xx instance-variable checks |
 | `unit_scope::UnitCallerView::declines_seeding` | #2884 | unseen **callers** of the unit, a module-scope fact decided before any unit is built; it has one owner and one (sound) answer, and feeds the SCCP seed both rewrites and diagnostics read | parameter seeding |
 | `native_integer_proof` `BindingSafeDirectCaller` | #2884 review | the same unseen-caller question in codegen; follow-up | codegen |
-| `elimination::store_observed_outside_ssa`, `SsaFunction::has_root_frame_peer` in `store_is_seen_elsewhere` | #2852 | root-frame aliasing, not unseen code; S17 (`StoreObservers` as the one store-observer owner) | O109, O126, W211, W220 |
+| `optimiser::store_observers::{ObservedNames, root_frame_peers}` (S17: replaces `elimination::store_observed_outside_ssa`, `store_is_seen_elsewhere`, `SsaFunction::root_frame_peers`) | #2852, #2869 | root-frame aliasing and alias-observed links, not unseen code; one owner with `StoreObservers` | O104, O109, O125, O126, O130, W211, W220, and `VarObservability`'s readers |
 | `FunctionUnit::dynamic_barrier_blocks_value_motion` | — | already one function-wide owner over `dynamic_names`; reads the same by-name fact | O102, O104, O119, O125, O130, IRULE3103 |
 | `same_frame_links` (`dynamic_names.destroys`), `irules_checks` (`dynamic_names.is_clear()`), `uri_split` (any marker), `unresolved` (marker spans), `interprocedural::collect_opaque_callee_name_args` (marker after a call) | — | whole-function abstentions or span lookups that already count every marker; no frame-reach policy to choose | W2xx link checks, IRULE checks, W123 |
 

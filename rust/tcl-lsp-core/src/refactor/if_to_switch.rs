@@ -33,7 +33,7 @@ struct EqTest {
 
 /// Parse an equality condition `$var eq "value"` / `"value" eq $var`
 /// (including negated string comparisons).
-fn parse_eq_test(condition: &str) -> Option<EqTest> {
+fn parse_eq_test(condition: &str, config: LexerConfig) -> Option<EqTest> {
     let mut cond = condition.trim();
 
     // Strip outer braces: `{ $x eq "foo" }`.
@@ -54,7 +54,7 @@ fn parse_eq_test(condition: &str) -> Option<EqTest> {
         }
     }
 
-    if let Some((var, op, value)) = split_var_op_value(cond) {
+    if let Some((var, op, value)) = split_var_op_value(cond, config) {
         // registry-axis-ok: irreducible — `op` is the parsed expr comparison
         // operator's own text (`eq`/`ne`), never a command name; it
         // coincides with the bare `::tcl::mathop::ne` registration only by
@@ -66,7 +66,7 @@ fn parse_eq_test(condition: &str) -> Option<EqTest> {
             negated: negated ^ is_ne,
         });
     }
-    if let Some((value, op, var)) = split_value_op_var(cond) {
+    if let Some((value, op, var)) = split_value_op_var(cond, config) {
         // registry-axis-ok: irreducible — same expr-operator text, not a
         // command name; until never
         let is_ne = op == "ne";
@@ -87,13 +87,13 @@ fn parse_eq_test(condition: &str) -> Option<EqTest> {
 const OPS: &[&str] = &["eq", "ne"];
 
 /// Split `$var OP value` / `"$var" OP value` → `(var, op, value)`.
-fn split_var_op_value(cond: &str) -> Option<(String, String, String)> {
+fn split_var_op_value(cond: &str, config: LexerConfig) -> Option<(String, String, String)> {
     for op in OPS {
         let needle = format!(" {op} ");
         if let Some(pos) = cond.find(&needle) {
             let lhs = cond[..pos].trim();
             let value = cond[pos + needle.len()..].to_owned();
-            if let Some(var) = parse_var_word(lhs) {
+            if let Some(var) = parse_var_word(lhs, config) {
                 return Some((var, (*op).to_owned(), value));
             }
         }
@@ -102,7 +102,7 @@ fn split_var_op_value(cond: &str) -> Option<(String, String, String)> {
 }
 
 /// Split `value OP $var` / `value OP "$var"` → `(value, op, var)`.
-fn split_value_op_var(cond: &str) -> Option<(String, String, String)> {
+fn split_value_op_var(cond: &str, config: LexerConfig) -> Option<(String, String, String)> {
     for op in OPS {
         let needle = format!(" {op} ");
         // Use the *last* occurrence so a value containing the operator
@@ -111,7 +111,7 @@ fn split_value_op_var(cond: &str) -> Option<(String, String, String)> {
         if let Some(pos) = cond.rfind(&needle) {
             let value = cond[..pos].trim().to_owned();
             let rhs = cond[pos + needle.len()..].trim();
-            if let Some(var) = parse_var_word(rhs) {
+            if let Some(var) = parse_var_word(rhs, config) {
                 return Some((value, (*op).to_owned(), var));
             }
         }
@@ -120,21 +120,17 @@ fn split_value_op_var(cond: &str) -> Option<(String, String, String)> {
 }
 
 /// Parse a `$var` / `${var}` / `"$var"` / `"${var}"` word to its bare
-/// variable name (`[A-Za-z0-9_]+`), or `None`.  Matches the shape
-/// `\$\{?(\w+)\}?` (optionally wrapped in double quotes).
-fn parse_var_word(word: &str) -> Option<String> {
+/// variable name, or `None`: the word must be one whole scalar reference
+/// whose name is plain word characters.
+fn parse_var_word(word: &str, config: LexerConfig) -> Option<String> {
     let mut w = word.trim();
     if w.len() >= 2 && w.starts_with('"') && w.ends_with('"') {
         w = &w[1..w.len() - 1];
     }
-    let w = w.strip_prefix('$')?;
-    let w = w.strip_prefix('{').unwrap_or(w);
-    let w = w.strip_suffix('}').unwrap_or(w);
-    if !w.is_empty() && w.chars().all(|c| c.is_alphanumeric() || c == '_') {
-        Some(w.to_owned())
-    } else {
-        None
-    }
+    let extent = tcl_lexer::whole_var_ref(w, config).filter(|e| e.index.is_none())?;
+    let name = extent.name_in(w);
+    (!name.is_empty() && name.chars().all(|c| c.is_alphanumeric() || c == '_'))
+        .then(|| name.to_owned())
 }
 
 /// Remove surrounding double quotes if present.
@@ -201,7 +197,7 @@ pub fn if_to_switch(
         }
         let condition = args[clause.operand(ArgRole::Expr)?];
 
-        let parsed = parse_eq_test(condition)?;
+        let parsed = parse_eq_test(condition, config)?;
         match &target_var {
             None => target_var = Some(parsed.var.clone()),
             Some(v) if *v != parsed.var => return None,
@@ -438,5 +434,16 @@ mod tests {
             if_to_switch(source, 0, &without_grammar, &li, LexerConfig::default()).is_none(),
             "a command without a clause grammar is never converted"
         );
+    }
+
+    /// The variable word must be one whole reference: `$x}` reads `x` then
+    /// the text `}`, and `${x}y` reads `x` then `y` (tclsh 8.4.20–9.1.0).
+    #[test]
+    fn variable_word_is_one_whole_reference() {
+        let config = LexerConfig::default();
+        assert_eq!(parse_var_word("$x", config).as_deref(), Some("x"));
+        assert_eq!(parse_var_word("\"${x}\"", config).as_deref(), Some("x"));
+        assert_eq!(parse_var_word("$x}", config), None);
+        assert_eq!(parse_var_word("${x}y", config), None);
     }
 }

@@ -42,10 +42,13 @@ fn reaching_path_assignment<'a>(
     source: &str,
     word: &str,
     offset: u32,
+    config: tcl_lexer::LexerConfig,
 ) -> Option<(&'a str, u32)> {
-    let name = word.strip_prefix('$').filter(|name| {
-        !name.is_empty() && name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
-    })?;
+    // One whole bare `$name` reference to a plain local.
+    let name = tcl_lexer::whole_var_ref(word, config)
+        .filter(|extent| !extent.braced && extent.index.is_none())
+        .map(|extent| extent.name_in(word))
+        .filter(|name| name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_'))?;
     if cu.ir_module.has_dynamic_variable_trace || cu.ir_module.traced_variables.contains(name) {
         return None;
     }
@@ -1202,11 +1205,13 @@ or use explicit I/O commands."
             Some((colour, args))
         };
         let normalised_var = |word: &str, offset| {
-            reaching_path_assignment(cu, source, word, offset).is_some_and(|(value, start)| {
-                transform(value, start).is_some_and(|(colour, _)| {
-                    colour.contains(tcl_registry::TaintColour::PATH_NORMALISED)
-                })
-            })
+            reaching_path_assignment(cu, source, word, offset, config).is_some_and(
+                |(value, start)| {
+                    transform(value, start).is_some_and(|(colour, _)| {
+                        colour.contains(tcl_registry::TaintColour::PATH_NORMALISED)
+                    })
+                },
+            )
         };
         self.result.diagnostics.retain(|finding| {
             if finding.code != DiagCode::W103 || finding.severity != Severity::Warning {
@@ -1271,7 +1276,7 @@ or use explicit I/O commands."
         );
         // A quoted/literal token (not a single `$var` / `[cmd]` word) only
         // counts when the raw source carries a *live* (unescaped) `[`/`$`.
-        if !is_subst_token && !raw_has_live_substitution(raw) {
+        if !is_subst_token && !raw_has_live_substitution(raw, self.lexer_config()) {
             return;
         }
         // Bare `$var` / `${var}` is the canonical idiom — a `Var` word has
@@ -1288,7 +1293,7 @@ or use explicit I/O commands."
             .strip_prefix('"')
             .and_then(|s| s.strip_suffix('"'))
             .unwrap_or(text);
-        if crate::value_shapes::is_pure_var_ref(inner) {
+        if crate::value_shapes::is_pure_var_ref(inner, self.lexer_config()) {
             return;
         }
         if self.is_regex_quoting_substitution(inner) {
@@ -1913,12 +1918,11 @@ fn w127_suggestion_fix(
 }
 
 /// True when the **source** slice `raw` (backslashes intact) carries a
-/// *live* substitution: an unescaped `[`, or a `$` that actually
-/// introduces a variable name (`[A-Za-z0-9_]`, `{`, or `:`).  A `\[` /
-/// `\$` is a literal regex character, and a `$` before a quote / end /
-/// punctuation (the `(.*)$` end-anchor) is a literal dollar — neither
-/// counts.
-fn raw_has_live_substitution(raw: &str) -> bool {
+/// *live* substitution: an unescaped `[`, or a `$` that starts a variable
+/// reference under `config`.  A `\\[` / `\\$` is a literal regex character,
+/// and a `$` before a quote / end / punctuation (the `(.*)$` end-anchor) is
+/// a literal dollar — neither counts.
+fn raw_has_live_substitution(raw: &str, config: tcl_lexer::LexerConfig) -> bool {
     let b = raw.as_bytes();
     let n = b.len();
     let mut i = 0;
@@ -1929,13 +1933,7 @@ fn raw_has_live_substitution(raw: &str) -> bool {
                 continue;
             }
             b'[' => return true,
-            b'$' => {
-                if let Some(&c) = b.get(i + 1)
-                    && (c.is_ascii_alphanumeric() || matches!(c, b'_' | b'{' | b':'))
-                {
-                    return true;
-                }
-            }
+            b'$' if tcl_lexer::var_ref_extent(b, i, config).is_some() => return true,
             _ => {}
         }
         i += 1;
@@ -1989,4 +1987,22 @@ templating.",
 string will be evaluated. {advice}"
     );
     crate::analyser::types::Diagnostic::new(DiagCode::W102, span, message, Severity::Warning)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::raw_has_live_substitution;
+
+    /// `$(k)` reads the empty-named array in Tcl 8.4.20 through 9.1.0, so it
+    /// is live; `$:x` is a literal `$` (a lone colon starts no name), and an
+    /// escaped `\$x` stays literal.
+    #[test]
+    fn live_dollar_is_a_reference_start() {
+        let config = tcl_lexer::LexerConfig::default();
+        assert!(raw_has_live_substitution("\"a$(k)\"", config));
+        assert!(raw_has_live_substitution("\"$::x\"", config));
+        assert!(!raw_has_live_substitution("\"$:x\"", config));
+        assert!(!raw_has_live_substitution("\"(.*)$\"", config));
+        assert!(!raw_has_live_substitution("\"\\$x\"", config));
+    }
 }

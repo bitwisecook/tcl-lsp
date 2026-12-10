@@ -53,6 +53,7 @@ pub mod handlers;
 pub mod indirection;
 pub mod irules_event_checks;
 pub mod item_tree;
+pub mod namespace_exports;
 pub mod oo;
 pub mod param_traits;
 pub mod per_item;

@@ -53,7 +53,12 @@ pub fn type_definition(
     //    `instance_classes` first, then the object-type lattice's
     //    scope-keyed singleton at the cursor, the same accessor precedence
     //    every dispatch consumer uses.
-    if let Some(var_name) = find_var_at_position(source, line, character) {
+    if let Some(var_name) = find_var_at_position(
+        source,
+        line,
+        character,
+        tcl_lexer::LexerConfig::from_grammar(crate::profile_for_dialect(&analysis.dialect).grammar),
+    ) {
         let cursor = byte_offset_at(&line_index, source, line, character);
         if let Some(class_q) =
             crate::definition::receiver_instance_class_at(analysis, &var_name, true, cursor)

@@ -912,7 +912,7 @@ pub(super) struct UndefSuppression {
     /// `puts $l2` would look read-before-set.  Name-level, suppress-only.
     script_concat_writes: FxHashSet<String>,
     /// Root-frame names also written through their other spelling
-    /// ([`crate::ssa::SsaFunction::root_frame_peers`]): `set ::g 5` binds the
+    /// ([`crate::optimiser::store_observers::root_frame_peers`]): `set ::g 5` binds the
     /// `g` a later `$g` reads, under an SSA name the read does not carry.
     /// Name-level, suppress-only.
     root_frame_peers: HashSet<String>,
@@ -1482,7 +1482,7 @@ pub(super) fn build_undef_suppression(
     let mut s = UndefSuppression {
         cmd_sub_writes: collect_expr_cmd_sub_writes(fu, considered, commands),
         script_concat_writes: collect_script_concat_writes(fu, considered, commands),
-        root_frame_peers: fu.ssa.root_frame_peers.clone(),
+        root_frame_peers: crate::optimiser::store_observers::root_frame_peers(&fu.cfg, &fu.ssa),
         killed,
         phi_def,
         phi_block,

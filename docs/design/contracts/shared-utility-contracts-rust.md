@@ -37,6 +37,7 @@ entry point, or gate moves without this contract being updated.
 | lists | `rust/tcl-syntax/src/list.rs` | `find_element`; `split_list`; `list_element`; `join_list`; `append_list_element`; `junk_fragment` | invariant | none |
 | dicts | `rust/tcl-syntax/src/list.rs`; `rust/tcl-syntax/src/value.rs`; `rust/tcl-cmd-core/src/dict.rs` | `find_element`; `split_list`; `canonical_dict_slots`; `ValueOps::dict_pairs`; `ValueOps::dict_hash_bucket_count`; `ValueOps::new_dict_with_hash_bucket_count`; `worded_parse_error`; `dict::info`; `dict::key_not_known` | invariant | none |
 | glob matching | `rust/tcl-syntax/src/glob.rs` | `string_match`; `string_match_bytes`; `string_case_match`; `string_case_match_in`; `utf_case_match_in` | the `_in` forms read the release's character units (#2177); the rest are invariant | none |
+| namespace exports in force | `rust/tcl-compiler/src/analyser/namespace_exports.rs` | `ExportTimeline`; `ExportEvent`; `ExportSet`; `in_force`; `in_force_surely`; `exports`; `admits`; `names_one_command`; `accepts_pattern`; `RecordingOrder`; `DocumentOrder`; `Surely`; `document_events`; `exported_at`; `surely_exported_at`; `in_force_surely_at` | `NamespaceExportCmd` / `Tcl_Export` are the same in 8.4.20 to 9.1.0; the timeline is the caller's: walk order (analyser ensemble table), document load order (arity checks, same-document LSP tier), the workspace `source` graph (`tcl_lsp_core::source_graph::RunOrder`) | none |
 | switch body grammar | `rust/tcl-syntax/src/switch_body.rs` | `tokenise_switch_body`; `parse_braced_pairs` | invariant | none |
 | word values (brace / list axes, braced-word recognition) | `rust/tcl-syntax/src/word_rules.rs` | `WordValueRules`; `collapse_braced_word`; `split_list`; `split_list_tolerant`; `split_word_names`; `whole_braced_word` | `LexerGrammar::brace_backslash_newline` and `list_parse` per dialect, carried together because a word-shaped list asks both; brace *balance* is release-invariant, so `whole_braced_word` takes no rules | none |
 | numbers | `rust/tcl-syntax/src/number.rs`; `rust/tcl-syntax/src/number/print_double.rs`; `rust/tcl-dialect/src/expr_number.rs`; `rust/tcl-dialect/src/grammar.rs` | `parse`; `parse_whole_with`; `scan_c_long_prefix`; `is_expr_number`; `scan_expr_number`; `scan_nan_payload`; `NumberSyntax`; `format_double`; `format_double_as`; `spell_double`; `spell_wide`; `print_wide`; `double_read_widens_held_int`; `NumberSpelling`; `refused_range_double` | `NumberSyntax` and expression-word grammar per release, with 8.4's double read refusing a spelling out of the double range; `NumberSpelling` (double spelling, `tcl_precision`, the 8.4/8.5 `INT64_MIN` string rep) per release, and the runtime release's `INT64_MIN` string rep | `xtask-number-drift` |
@@ -44,13 +45,13 @@ entry point, or gate moves without this contract being updated.
 | C Tcl UTF-8 character reads | `rust/tcl-syntax/src/utf.rs` | `decode`; `decode_with`; `count_chars`; `compare_chars`; `compare_chars_with`; `NUM_UTF_CHARS_VECTORS`; `UTF_NCMP_VECTORS` | Tcl 9.0 `Tcl_UtfToUniChar` (naked trail bytes `0x80..=0x9F` read as cp1252; cut-short and overlong sequences one character per byte); Tcl 8.6 reads differently and is not emulated | none |
 | boolean words | `rust/tcl-syntax/src/boolean.rs` | `parse_boolean_word`; `truthiness_with` | fixed boolean vocabulary; number axis per release | none |
 | quotes / braces / word spans | `rust/tcl-lexer/src/ranges.rs` | `close_quote_offset`; `word_closer_offset`; `word_span_at`; `braced_var_name_end` | `${...}` close rule per release (`BracedVarStyle`); tmsh brace mode per dialect | none |
-| array-index source scan | `rust/tcl-lexer/src/ranges.rs`; `rust/tcl-dialect/src/grammar.rs` | `scan_array_index`; `ArrayIndexSyntax` | `LexerGrammar::array_index` per release | none |
+| variable names and array indices | `rust/tcl-lexer/src/ranges.rs`; `rust/tcl-dialect/src/grammar.rs` | `bare_var_name_end`; `scan_array_index_observed`; `var_ref_extent`; `whole_var_ref`; `VarRefExtent`; `VarRefFault`; `ArrayIndexSyntax`; `VarSyntax` | `LexerGrammar::var_syntax` (8.4 low-byte names, Jim high bytes and nesting index), `array_index` (9.x source mask) and `braced_var` per release | none |
 | word substitution components | `rust/tcl-lexer/src/word_parts.rs` | `decompose`; `decompose_spanned`; `scan_var_ref`; `command_subst_close`; `quoted_word_close`; `SubstFlags`; `WordPart`; `SpannedPart`; `WordBody`; `VarRef`; `RawVarRef`; `MISSING_QUOTE`; `MISSING_CLOSE_BRACKET`; `MISSING_CLOSE_BRACE`; `MISSING_PAREN`; `EXTRA_AFTER_CLOSE_BRACE` | `LexerConfig` per emulated release (`${...}` close rule, array-index source mask, escape grammar); compiled-word vs source-word `$` spelling | none |
 | indices | `rust/tcl-cmd-core/src/index.rs` | `read_with`, `read_under`, `encode`; `drill`; `check_index_path`; `bad_index_under`; `read_c_int`; `reads_as_c_int`; `reads_as_wide` | grammar- or release-parameterised, inheriting the number axis and reading each integer in the release's range, as `read_c_int` reads a C `int` argument (`Tcl_GetIntFromObj`) with the release's refusals, `reads_as_c_int` answers whether the release's `Tcl_GetIntFromObj` accepts a word (8.4 and 8.5 also take an unsigned-long magnitude up to `UINT_MAX`), and `reads_as_wide` whether its `Tcl_GetWideIntFromObj` does (an unsigned wide before 9.0, a signed wide from 9.0); a literal word compiled (8.6's `TclIndexEncode`) or read as its command runs | none |
 | `uplevel`/`upvar` levels | `rust/tcl-cmd-core/src/frame.rs` | `frame::frame_level`; `frame::bad_level`; `frame::FrameLevel`; `frame::BadLevel` | invariant; each integer read is the engine's own (`ValueOps::as_c_int`/`as_int`) | none |
 | path names | `rust/tcl-cmd-core/src/path.rs`; `rust/tcl-cmd-core/src/path/canonical.rs`; `rust/tcl-platform/src/lib.rs` | `PathReading`; `PathType`; `path_type`; `split`; `join`; `dirname`; `tail`; `extension`; `rootname`; `home_user`; `home_directory`; `tilde_expand`; `translate`; `normalize`; `part_name`; `Env::user_home` | per release (`PathReading`): a leading `//host` and the zipfs volume are roots from 9.0, a `~user` is a home directory before it, and `join` hands back a name already in its final form from 8.5 (8.5 alone keeping a leading `//`); a home from the host's `Env` | none |
 | binary field grammar | `rust/tcl-cmd-core/src/binary.rs` | `specifiers`; `Specifier`; `is_specifier`; `signedness_available`; `specifier_min_version` | field letters per release (`t n m r R q Q` are 8.5+); the TIP 275 unsigned suffix (`u` only, after any field letter) per resolved release | none |
-| option words / subcommands | `rust/tcl-cmd-core/src/prefix.rs`; `rust/tcl-cmd-core/src/ensemble.rs`; `rust/tcl-registry/src/hover.rs`; `rust/tcl-registry/src/spec.rs` | `OptionTable`; `OptionSpec`; `SubCommand`; `first_positional_index`; `ensemble::EnsembleToken`; `ensemble::InvocationLayout`; `ensemble::invocation_layout`; `ensemble::UNKNOWN_DELETED_MESSAGE`; `ensemble::UNKNOWN_DELETED_ERROR_CODE`; `ensemble::CREATE_OPTIONS`; `ensemble::CONFIG_OPTIONS`; `ensemble::SUBCOMMANDS`; `ensemble::resolve_subcommand`; `ensemble::subcommand_choices`; `ensemble::unknown_subcommand_message`; `ensemble::validate_map_targets` | option surface per release/dialect; ensemble token lifecycle and invocation layout invariant | `xtask-option-registry-drift` |
+| option words / subcommands | `rust/tcl-cmd-core/src/prefix.rs`; `rust/tcl-cmd-core/src/ensemble.rs`; `rust/tcl-registry/src/hover.rs`; `rust/tcl-registry/src/spec.rs` | `OptionTable`; `OptionSpec`; `SubCommand`; `first_positional_index`; `ensemble::EnsembleToken`; `ensemble::InvocationLayout`; `ensemble::invocation_layout`; `ensemble::UNKNOWN_DELETED_MESSAGE`; `ensemble::UNKNOWN_DELETED_ERROR_CODE`; `ensemble::CREATE_OPTIONS`; `ensemble::CONFIG_OPTIONS`; `ensemble::create_options`; `ensemble::config_options`; `ensemble::SUBCOMMANDS`; `ensemble::resolve_subcommand`; `ensemble::subcommand_choices`; `ensemble::unknown_subcommand_message`; `ensemble::validate_map_targets` | option surface per release/dialect; ensemble token lifecycle and invocation layout invariant | `xtask-option-registry-drift` |
 | trace argument decoding | `rust/tcl-cmd-core/src/trace.rs` | `TraceKind`; `resolve_option`; `resolve_type`; `parse_ops`; `parse_legacy_variable_ops`; `legacy_ops_letters`; `callback_op_word` | option surface per release (the 8.x-only `variable`/`vdelete`/`vinfo` forms) | none |
 | sort numeric parsing | `rust/tcl-cmd-core/src/sort.rs` | `parse_wide`; `parse_real`; `real_range_error` | `NumberSyntax` per release | none |
 | command errors | `rust/tcl-cmd-core/src/error.rs` | `CmdError`; `wrong_args`; `bad_choice`; `with_error_details`; `variable`; `interp_not_found`; `VarOp`; `VarMiss`; `VarLookup` | message invariant; each runtime gates the error code by release (`TclVersion::release_error_code`) | none |
@@ -122,7 +123,7 @@ the alias whose expression words a later sibling evaluates.
 - The output witnesses — the programs the value-transfer tests run before and
   after `tcl opt`, in `tcl-compiler`'s `value_transfer_witnesses.rs`,
   `tcl-registry`'s `differential_fold.rs` and `tcl-cli`'s
-  `value_transfers_cli.rs` — find each release's interpreter through one
+  `value_transfers_cli_*.rs` — find each release's interpreter through one
   helper, `witness_tclsh`, over `locate_tclsh`. A release it does not find
   fails the test when `TCL_LSP_REQUIRE_TCLSH` names it (a comma-separated
   list, `9.0` or `8.6,9.0`, or any value naming none for every release), and
@@ -412,6 +413,39 @@ the alias whose expression words a later sibling evaluates.
 
 ### `tcl-lexer` — source-text decoding
 
+- `ranges::bare_var_name_end`, `ranges::scan_array_index_observed` and
+  `ranges::var_ref_extent` / `whole_var_ref` — the **only** scanner of where
+  a `$` reference's name and array index end. Before it, the lexer,
+  the expression lexer, the word decomposer, hover, minify, completion and
+  about ninety analyser, compiler and tooling sites each decided this, and
+  they disagreed: some took a single `:` into a name, some took `::` in
+  pairs instead of the whole colon run, some ended an index at the first
+  byte `)`, some ended `${…}` at the last `}` of the word. The rule, pinned
+  against tclsh 8.4.20–9.1.0 in `tests/var_scan_oracle.rs`:
+
+  - A bare name is ASCII alphanumerics and `_`, plus namespace separators:
+    two or more colons are one separator and the whole run is consumed, a
+    lone `:` ends the name. `VarSyntax::name_tests_low_byte` (8.4) tests a
+    decoded character's low byte instead, and `VarSyntax::name_allows_high_bytes`
+    (Jim) accepts every byte from 0x80.
+  - An index ends at the first token-level `)`. Escapes, complete `[…]`,
+    `${…}` and nested `$name(…)` references — the empty name's included,
+    so `$a($(k))` keeps its inner `)` — are units. The scan runs on the
+    same explicit stack as `command_substitution_end`, so there is one
+    index rule and no recursion. Under 9.x (`ArrayIndexSyntax::Tcl9`) a raw
+    `(`, `{`, `"` or `}` at index level is `invalid character in array
+    index`. `VarSyntax::index_parens_nest` (Jim) nests parens instead.
+  - `var_ref_extent` composes the two (and `braced_var_name_end`) into a
+    reference's name, index and end, with C's `VarRefFault`; a consumer
+    that reads `$` references from text calls it, and one that asks
+    whether a word *is* a reference calls `whole_var_ref`. Neither strips a
+    `$`, a `{` or a `(` by hand.
+
+  `VarSyntax` methods replace every comparison against `VarSyntax::Tcl84`;
+  `VarSyntax::tcl_core` maps Jim onto modern Tcl for the word decomposer,
+  which models `Tcl_ParseVarName` alone. `command_substitution_end` stays
+  release-blind (9.x `${…}`, modern names), as before.
+
 - `backslash_subst` (re-exported as `tcl_syntax::backslash::decode`) —
   the one byte-exact `TclParseBackslash` port, shared by the
   LSP/compiler token pipeline and both runtimes.
@@ -532,7 +566,7 @@ the alias whose expression words a later sibling evaluates.
   behaviour difference is enumerated rather than assumed.
 
   The module sits in `tcl-lexer` because its dependencies already do —
-  `braced_var_name_end`, `scan_array_index`, `command_substitution_end`,
+  `braced_var_name_end`, `scan_array_index_observed`, `command_substitution_end`,
   `close_quote_offset`, `backslash_subst_in` — and because the crate is
   below `tcl-syntax`, both runtimes and the compiler, so every consumer
   reaches it without inverting an edge.
@@ -1131,15 +1165,11 @@ helper without reading the rationale:
   `{`/`}`/`"`, so the optimiser only folds provably-simple lists. Using
   the canonical `tcl_syntax::list::split_list` would fold **more**
   (changing optimiser output); the policy is local on purpose.
-- `rust/tcl-compiler/src/codegen/values.rs::is_bare_var_name` — the
-  looser codegen-side contract: the run of characters a `$name`
-  reference consumes (alphanumerics, `_`, **any** `:`), used to decide
-  substitution shape — not the stricter `::`-segmented
-  `tcl_syntax::naming::is_bare_var_name` that quick fixes use to keep
-  `${x}` ↔ `$x` rewrites meaning-preserving. It is `pub(crate)`, and
-  `native_lowering::cells` is the **single owner** of everything built on
-  it: `whole_reference` (given a word, the exact variable name it refers
-  to, or `None` when the word is not one simple reference),
+- `rust/tcl-compiler/src/native_lowering/cells.rs` is the **single owner**
+  of the cell questions built on a reference spelling: `whole_reference`
+  (given a word, the exact variable name it refers to, or `None` when the
+  word is not one simple reference — the bare arm is
+  `tcl_lexer::whole_var_ref` under the document's `LexerConfig`),
   `variable_word_place` (which cell that word reads), and `cell_place`
   (which cell a statically spelled *name* word denotes). The wasm
   backend's `AssignConst` gate, its leaf-invocation planner
@@ -1149,8 +1179,9 @@ helper without reading the rationale:
   The braced and bare spellings are validated **differently** and must
   stay that way: `${…}` accepts any non-empty name verbatim (braces are
   Tcl's own escape for a name the bare charset cannot express), while a
-  bare `$name` must be a whole `is_bare_var_name` run. Routing the braced
-  arm through the charset check as well changes behaviour, not just
+  bare `$name` must be one whole reference as `whole_var_ref` reads
+  it. Routing the braced arm through the charset check as well changes
+  behaviour, not just
   duplication — pinned by
   `whole_reference_accepts_any_non_empty_braced_name`.
   The element split those helpers apply is never hand-rolled either: it

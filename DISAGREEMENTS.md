@@ -9,8 +9,9 @@ rules, none is fixed on this branch:
 - Otherwise each driver keeps its existing behaviour, and the difference is
   recorded below as a proposed follow-up issue.
 
-The one exception is D3, where the statement walk's existing rule was adopted
-because it is the one tclsh agrees with.
+The exceptions are D3, where the statement walk's existing rule was adopted
+because it is the one tclsh agrees with, and D4 and D5, which were merged on
+request, accepting the behaviour changes they describe.
 
 Every repro was run on tclsh 8.4.20, 8.5.19, 8.6.18, 9.0.5 and 9.1.0
 (`tmp/tcl*/unix/tclsh`). The analyser side was checked with `tcl opt` built
@@ -94,21 +95,79 @@ from this branch.
   spellings, and no existing test covers them.
 - **Proposed follow-up:** none.
 
-## D4. Three more computed-head tests, not yet merged
+## D4. The last computed-head and rebinding tests (merged, behaviour changed)
 
-- **`unwritten_instance_vars::statement_head_is_computed` (#2607)** reads the
-  first argv token kind (`Var` or `Cmd`), and treats a statement without
-  tokens as computed.
-- **The `callee` scan in `interprocedural::transfer`** tests the head text for
-  `$` or `[`.
-- **The `irules_checks` copy-propagation gate** applies the stub rule again:
-  `trusts(name) && !surface.declares(name)`, beside `with_document_declarations`.
+Merged without a change: the `irules_checks` copy gate reads
+`ModuleCommandMutations::document_verdict`, and `interprocedural::transfer`'s
+`callee` and taint's head collection read `HeadSpelling::of_text`.
 
-Each answers a narrower question than `HeadSpelling`. The first and second
-differ on `{*}$cmd` and on synthetic statements; the third also distrusts a
-declared command that is not a builtin. Replacing them changes which
-statements they consider, so they were left alone.
+Merged with a change:
 
-- **Proposed follow-up:** "Route the remaining computed-head and stub tests
-  through HeadSpelling / HeadVerdict". Each needs a test of the
-  `{*}$cmd`, `${ns}::x` and stubbed-non-builtin cases first.
+- **`unwritten_instance_vars`** read the first argv token kind (`Var` or
+  `Cmd`) and took a statement without tokens as computed. It now reads
+  `HeadSpelling::of_statement`, so a tokenless or synthetic statement is its
+  literal `command`, and `${ns}::x` is a qualified tail rather than computed.
+  The run-time-name case stays silent (pinned in
+  `computed_head_calls_that_may_write_by_data_abstain`):
+
+  ```tcl
+  oo::class create C {
+      variable v
+      method s {ns n} { ${ns}::set $n 1 }
+      method get {} { return $v }
+  }
+  set o [C new]
+  $o s "" [format %c 118]
+  puts [$o get]
+  ```
+
+  tclsh 8.6.18, 9.0.5 and 9.1.0 print `1`; the analyser reports nothing.
+- **`interprocedural::transfer`'s `rebinds_builtin`** (the callee test and
+  `typed_heads_stand`) asked only about a shadowing `proc`, `rename` or alias
+  and an unnameable subject. It now reads
+  `builtin_verdict(.., ObservedBindings).trusted()`, which also distrusts a
+  name in a namespace with an import the scan cannot enumerate.
+
+**Gap found, not fixed.** `import_shadowed` asks about the namespace a name is
+spelt in, not the one it is called from. A bare `incr` in `::a`, after an
+import the scan cannot enumerate, is still trusted, though Tcl runs the
+imported one:
+
+```tcl
+namespace eval ::ext { namespace export *; proc incr {args} { return shadowed } }
+namespace eval ::a {
+    namespace import ::ext::*
+    proc user {} { set y 0; incr y; return $y }
+}
+puts [::a::user]
+```
+
+tclsh 8.4.20 to 9.1.0 print `0`: `incr y` ran `::ext::incr`.
+
+- **Proposed follow-up:** "Ask ModuleCommandMutations::builtin_verdict about
+  the calling namespace", with this repro under `package require ext` as the
+  test.
+
+## D5. `cfg_builder` asked about `unknown` before the ensemble rule (merged, behaviour changed)
+
+`cfg_builder::head_is_unseen` marked a call unseen when
+`may_dispatch_unresolved` held, before anything else. It now reads
+`resolve_head`, which first answers `EnsembleImplementation` for an unbound
+head the registry knows as an ensemble's implementation, and only then asks
+about `unknown`. With a user `unknown` in the module, a direct call of
+`::tcl::string::length` is now a seen builtin (pinned in
+`an_ensemble_implementation_is_seen_beside_a_user_unknown`).
+
+```tcl
+proc unknown {args} { puts "unknown called: $args"; return 0 }
+puts [::tcl::string::length hello]
+```
+
+| tclsh | output |
+|---|---|
+| 8.4.20 | `unknown called: ::tcl::string::length hello` then `0` |
+| 8.5.19, 8.6.18, 9.0.5, 9.1.0 | `5` |
+
+The new answer matches tclsh on every release: from 8.5 the call is a seen
+builtin, and under `tcl8.4`, whose registry has no `::tcl::string::length`, it
+stays an unseen call (both pinned in the same test). No follow-up is needed.

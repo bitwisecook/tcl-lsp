@@ -2045,3 +2045,19 @@ fn incr_of_an_absent_cell_follows_the_selected_release() {
         assert_vm_and_tclsh(script, version, later);
     }
 }
+
+/// A braced element read inside a compiled `expr` reads the element, in
+/// every release: tclsh 8.4.20–9.1.0 print `6 6` here.
+#[test]
+fn compiled_expr_reads_a_braced_element() {
+    let script = "set a(b) 5\nputs [list [expr {${a(b)} + 1}] [expr {$a(b) + 1}]]\n";
+    for version in [
+        TclVersion::V8_4,
+        TclVersion::V8_5,
+        TclVersion::V8_6,
+        TclVersion::V9_0,
+        TclVersion::V9_1,
+    ] {
+        assert_vm_and_tclsh(script, version, "6 6");
+    }
+}

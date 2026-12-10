@@ -400,7 +400,10 @@ impl<'a> ByteCorruption<'a> {
         if a.is_empty() {
             return None;
         }
-        if is_pure_var_ref(a) {
+        if is_pure_var_ref(
+            a,
+            tcl_lexer::LexerConfig::for_profile(self.registry.profile()),
+        ) {
             let name = crate::naming::element_var_name(a);
             let sym = ssa.var_symbol(name)?;
             let ver = uses.get(&sym).copied().unwrap_or(0);
@@ -541,7 +544,10 @@ impl<'a> ByteCorruption<'a> {
             return;
         }
 
-        if is_pure_var_ref(val) {
+        if is_pure_var_ref(
+            val,
+            tcl_lexer::LexerConfig::for_profile(self.registry.profile()),
+        ) {
             let src = normalise_var_name(val);
             if let Some(src_sym) = ssa.var_symbol(src) {
                 let src_ver = uses.get(&src_sym).copied().unwrap_or(0);
@@ -679,8 +685,10 @@ impl<'a> ByteCorruption<'a> {
         if let ByteArrayEffect::Rebinarifies { value_arg } = ce.effect {
             if let Some(arg) = args.get(ce.operand_start + usize::from(value_arg)) {
                 let a = arg.trim();
-                if is_pure_var_ref(a)
-                    && let Some(sym) = ssa.var_symbol(normalise_var_name(a))
+                if is_pure_var_ref(
+                    a,
+                    tcl_lexer::LexerConfig::for_profile(self.registry.profile()),
+                ) && let Some(sym) = ssa.var_symbol(normalise_var_name(a))
                 {
                     let v = uses.get(&sym).copied().unwrap_or(0);
                     if v > 0
@@ -743,7 +751,10 @@ impl<'a> ByteCorruption<'a> {
             let info = self.arg_byte_prov(&args[data_idx], uses, ssa);
             if let Some(info) = info.filter(|i| i.state == ByteProv::Damaged) {
                 let data_arg = args[data_idx].trim();
-                let data_var = if is_pure_var_ref(data_arg) {
+                let data_var = if is_pure_var_ref(
+                    data_arg,
+                    tcl_lexer::LexerConfig::for_profile(self.registry.profile()),
+                ) {
                     normalise_var_name(data_arg).to_owned()
                 } else {
                     String::new()

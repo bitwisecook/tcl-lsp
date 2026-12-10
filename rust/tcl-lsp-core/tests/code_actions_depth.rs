@@ -924,7 +924,11 @@ fn context_t106_removes_redundant_encoder_wrapper() {
         message: "redundant encoder applied to already-safe $clean".to_string(),
         range: cursor(0, 0),
     }];
-    let actions = context_diagnostic_actions(src, &diags);
+    let actions = context_diagnostic_actions(
+        src,
+        &diags,
+        tcl_lexer::LexerConfig::for_dialect("f5-irules"),
+    );
     let unwrap =
         find(&actions, "Remove redundant encoder").expect("a T106 redundant-encoder removal");
     assert_eq!(unwrap.kind, ActionKind::QuickFix);
@@ -954,7 +958,11 @@ fn context_t100_subst_offers_nocommands_fix() {
         message: "Tainted variable $tainted flows into subst; possible code injection".to_string(),
         range: cursor(0, 9),
     }];
-    let actions = context_diagnostic_actions(src, &diags);
+    let actions = context_diagnostic_actions(
+        src,
+        &diags,
+        tcl_lexer::LexerConfig::for_dialect("f5-irules"),
+    );
     let fix = find(&actions, "-nocommands").expect("a T100 subst -nocommands fix");
     assert_eq!(fix.kind, ActionKind::QuickFix);
     assert_eq!(fix.edits.len(), 1);
@@ -984,7 +992,11 @@ fn context_t100_non_subst_sink_offers_no_fix() {
         message: "Tainted variable $tainted flows into eval; possible code injection".to_string(),
         range: cursor(0, 5),
     }];
-    let actions = context_diagnostic_actions(src, &diags);
+    let actions = context_diagnostic_actions(
+        src,
+        &diags,
+        tcl_lexer::LexerConfig::for_dialect("f5-irules"),
+    );
     assert!(
         find(&actions, "-nocommands").is_none(),
         "eval sink must not offer the subst-only fix: {actions:?}"
@@ -1007,7 +1019,11 @@ fn context_irule3001_wraps_tainted_var_with_html_encode() {
         message: "reflected XSS: tainted $userdata reaches the response body".to_string(),
         range: selection(1, 0, 38),
     }];
-    let actions = context_diagnostic_actions(src, &diags);
+    let actions = context_diagnostic_actions(
+        src,
+        &diags,
+        tcl_lexer::LexerConfig::for_dialect("f5-irules"),
+    );
     let wrap = find(&actions, "html_encode").expect("an IRULE3001 html_encode wrap");
     assert_eq!(wrap.kind, ActionKind::QuickFix);
     assert!(
@@ -1052,7 +1068,11 @@ fn context_irule3001_skips_helper_when_already_defined() {
         message: "XSS: $userdata".to_string(),
         range: selection(2, 0, 38),
     }];
-    let actions = context_diagnostic_actions(src, &diags);
+    let actions = context_diagnostic_actions(
+        src,
+        &diags,
+        tcl_lexer::LexerConfig::for_dialect("f5-irules"),
+    );
     let wrap = find(&actions, "html_encode").expect("an IRULE3001 wrap");
     assert_eq!(
         wrap.edits.len(),
@@ -1084,7 +1104,11 @@ fn context_collect_bootstrap_for_irule1005() {
         message: "HTTP_REQUEST_DATA fires without a prior HTTP::collect".to_string(),
         range: selection(0, 5, 22),
     }];
-    let actions = context_diagnostic_actions(src, &diags);
+    let actions = context_diagnostic_actions(
+        src,
+        &diags,
+        tcl_lexer::LexerConfig::for_dialect("f5-irules"),
+    );
     let boot = find(&actions, "collect' bootstrap").expect("an IRULE1005 collect-bootstrap action");
     assert_eq!(boot.kind, ActionKind::QuickFix);
     assert_eq!(boot.edits.len(), 1);
@@ -1129,7 +1153,11 @@ fn context_collect_bootstrap_for_irule1006_converts_utf16_columns() {
         range: selection(1, 7, 20),
     }];
 
-    let actions = context_diagnostic_actions(src, &diags);
+    let actions = context_diagnostic_actions(
+        src,
+        &diags,
+        tcl_lexer::LexerConfig::for_dialect("f5-irules"),
+    );
     let boot = find(&actions, "HTTP::collect").expect("UTF-16 payload range keeps bootstrap");
     assert!(
         boot.edits[0].new_text.contains("HTTP::collect"),
@@ -1155,7 +1183,11 @@ fn context_collect_bootstrap_never_anchors_at_invalid_nested_handler() {
         range: selection(2, 16, 27),
     }];
 
-    let actions = context_diagnostic_actions(src, &diags);
+    let actions = context_diagnostic_actions(
+        src,
+        &diags,
+        tcl_lexer::LexerConfig::for_dialect("f5-irules"),
+    );
     assert!(
         !actions.is_empty()
             && actions
@@ -1177,11 +1209,19 @@ fn context_actions_empty_for_unrelated_code() {
         range: cursor(0, 0),
     }];
     assert!(
-        context_diagnostic_actions(src, &diags).is_empty(),
+        context_diagnostic_actions(
+            src,
+            &diags,
+            tcl_lexer::LexerConfig::for_dialect("f5-irules")
+        )
+        .is_empty(),
         "unhandled context diagnostic -> no actions",
     );
     // Empty diag list is also a no-op (no panic).
-    assert!(context_diagnostic_actions(src, &[]).is_empty());
+    assert!(
+        context_diagnostic_actions(src, &[], tcl_lexer::LexerConfig::for_dialect("f5-irules"))
+            .is_empty()
+    );
 }
 
 // profiles_action — iRules `# Profiles:` header (insert / update / no-op)
@@ -1405,6 +1445,7 @@ fn out_of_range_positions_never_panic() {
             message: "$missing".to_string(),
             range: cursor(999, 999),
         }],
+        tcl_lexer::LexerConfig::for_dialect("f5-irules"),
     );
 }
 
@@ -1505,7 +1546,11 @@ fn context_t101_strip_crlf_fix_clears_its_own_diagnostic() {
         .expect("puts of a tainted value raises T101");
 
     let diag = as_context_diagnostic(t101, src);
-    let actions = context_diagnostic_actions(src, std::slice::from_ref(&diag));
+    let actions = context_diagnostic_actions(
+        src,
+        std::slice::from_ref(&diag),
+        tcl_lexer::LexerConfig::for_dialect("tcl8.6"),
+    );
     let fix = find(&actions, "Sanitise").expect("a T101 CR/LF-stripping quick fix");
     assert_eq!(fix.kind, ActionKind::QuickFix);
     assert!(
@@ -1554,7 +1599,11 @@ fn context_t103_regex_quote_fix_clears_its_own_diagnostic() {
         .expect("a tainted regexp pattern raises T103");
 
     let diag = as_context_diagnostic(t103, src);
-    let actions = context_diagnostic_actions(src, std::slice::from_ref(&diag));
+    let actions = context_diagnostic_actions(
+        src,
+        std::slice::from_ref(&diag),
+        tcl_lexer::LexerConfig::for_dialect("tcl8.6"),
+    );
     let fix = find(&actions, "regex::quote").expect("a T103 regex::quote quick fix");
     assert_eq!(fix.kind, ActionKind::QuickFix);
     assert!(

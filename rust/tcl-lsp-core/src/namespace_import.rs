@@ -60,9 +60,10 @@
 //!
 //! # One entry point, two tiers
 //!
-//! [`exported_at_import_site`] is the single decision function. The
-//! same-document resolver (`definition.rs` / `references.rs`) and the
-//! cross-document one (`workspace_index.rs`) both call it, so they cannot
+//! [`tcl_compiler::analyser::namespace_exports`] is the single owner of the
+//! export half. The same-document resolver (`definition.rs` /
+//! `references.rs`), the cross-document one (`workspace_index.rs`) and the
+//! analyser itself all fold export events with it, so they cannot
 //! disagree about the semantics — the same "one entry point" discipline
 //! `qualified_variable_cell_at` uses. It gates **every** `namespace import`,
 //! glob or exact: an exact `namespace import ::src::p` of a name `::src` has
@@ -143,7 +144,6 @@
 //! 9.0.4 and 8.6.14; the transcripts sit on the individual items.
 
 use crate::source_graph::{RunOrder, RunPoint};
-use tcl_syntax::glob::string_match;
 
 /// What is known about "had `source_ns` exported this name when the import
 /// ran?" — three-valued, because *absence of an export record* is only
@@ -220,26 +220,13 @@ pub trait NamespaceExportOracle {
     fn exported_at(&self, source_ns: &str, name: &str, import_site: RunPoint<'_>) -> ExportVerdict;
 }
 
-/// One `namespace export` event as either tier sees it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct ExportEvent<'a> {
-    /// The exported glob pattern exactly as written, relative to the
-    /// exporting namespace. Empty (and ignored) when [`Self::clears`].
-    pub pattern: &'a str,
-    /// `true` for a `namespace export -clear` tombstone.
-    pub clears: bool,
-    /// Where the event sits in the workspace's execution timeline. Ordering it
-    /// against anything else is [`RunOrder`]'s job — within one document
-    /// always, and across documents wherever the `source` graph proves a load
-    /// order.
-    pub at: RunPoint<'a>,
-}
-
 /// Whether `later` is **known** to have run strictly after `earlier`.
 ///
-/// The one direction both folds below need, stated once over
+/// The one direction the alias fold below needs, stated once over
 /// [`RunOrder::has_run`] so the gate ("had this run by the query point?") and
 /// the ranking ("which of these two ran later?") cannot mean different things.
+/// The export fold states the same rule over the same order
+/// ([`tcl_compiler::analyser::namespace_exports::in_force`]).
 /// `has_run(later, earlier) == Some(false)` reads "at the moment `earlier`
 /// ran, `later` had not" — which is precisely "`later` came after".
 ///
@@ -253,155 +240,6 @@ fn ran_after(order: &RunOrder, later: RunPoint<'_>, earlier: RunPoint<'_>) -> bo
 /// *yes* when the two have no static order.
 fn in_effect_at(order: &RunOrder, event: RunPoint<'_>, query: Option<RunPoint<'_>>) -> bool {
     query.is_none_or(|q| order.has_run(event, q).unwrap_or(true))
-}
-
-/// Whether the source namespace exported `name` **at the point the import
-/// ran** — the per-import-site snapshot.
-///
-/// `events` are that namespace's export events, in any order; `order` is the
-/// workspace's [`RunOrder`] and `import_site` the position of the import being
-/// judged.
-///
-/// The rule, applied to the events in effect at `import_site`:
-///
-/// `name` is exported when some visible pattern event glob-matches it (Tcl's
-/// own `Tcl_StringMatch` semantics, via [`tcl_syntax::glob::string_match`] —
-/// export patterns are glob patterns: `namespace export get*` exports `getX`
-/// and not `setX`, and `namespace export {p[ab]}` exports `pa`/`pb` and not
-/// `pc`, oracle-verified) and **no visible `-clear` tombstone is known to have
-/// run after it**.
-///
-/// That is a *latest-wins* rule stated over a partial order rather than a
-/// total one, which is what lets cross-document events participate at all
-/// (design §6.1): two events the gate admits still have to be ranked against
-/// each other, and a partial order has no `max`. A pattern survives unless
-/// some tombstone provably follows it, so an unrankable tombstone revokes
-/// nothing — the same abstention the old unordered encoding expressed, now
-/// stated once instead of as a special case.
-///
-/// An export pattern is a name pattern, not a reference to a command, so
-/// nothing here requires the command to exist: `namespace export p` written
-/// before `proc p` still exports `p` (oracle-verified). Whether the command
-/// exists is the caller's own lookup, which it does afterwards.
-///
-/// One pass to collect the visible events, then an `O(patterns × clears)`
-/// check over them — both sets are a namespace's own `namespace export`
-/// statements, so in practice one or two of each, and the `Vec`s stay
-/// unallocated when nothing is visible.
-///
-/// Stated over [`exports_in_effect`], which is the whole rule *except* the
-/// name: `name` enters only at the final glob match. Callers that ask about
-/// many names at one import site should hoist that half themselves rather
-/// than call this in a loop — see [`exports_in_effect`].
-#[must_use]
-pub fn exported_at_import_site(
-    events: &mut dyn Iterator<Item = ExportEvent<'_>>,
-    name: &str,
-    order: &RunOrder,
-    import_site: RunPoint<'_>,
-) -> bool {
-    exports_in_effect(events, order, import_site)
-        .iter()
-        .any(|pattern| string_match(pattern, name))
-}
-
-/// The export **patterns** in force at `import_site` — [`exported_at_import_site`]
-/// with the name left out, so a caller asking about many names at one site
-/// pays for the timeline once instead of once per name.
-///
-/// Every visible non-`-clear` pattern that no visible tombstone is *known* to
-/// follow, in recorded order. That is exactly the set
-/// [`exported_at_import_site`] would glob-match `name` against: the name only
-/// ever filtered which patterns were collected, never which tombstones applied
-/// (a `-clear` clears the slot, not one name), so pulling it out of the walk
-/// cannot change an answer.
-///
-/// # Why this exists
-///
-/// The workspace tier ranks every export row against the import with
-/// [`RunOrder`], which is a `HashMap` walk over document URIs. Asking per
-/// *call site* makes that walk run once per (invocation × in-scope import ×
-/// export row) — 26 s to answer one `textDocument/references` on a corpus
-/// where 88 load-level `namespace import`s meet 38 `namespace export`
-/// rows. An import's site does not move between edits, so the
-/// timeline half is decided once per recorded import at index-build time and
-/// only the glob match stays on the per-call path.
-#[must_use]
-pub fn exports_in_effect<'e>(
-    events: &mut dyn Iterator<Item = ExportEvent<'e>>,
-    order: &RunOrder,
-    import_site: RunPoint<'_>,
-) -> Vec<&'e str> {
-    let (patterns, clears) = visible_exports(events, order, import_site);
-    patterns
-        .into_iter()
-        .filter(|&(_, p)| !clears.iter().any(|&c| ran_after(order, c, p)))
-        .map(|(pattern, _)| pattern)
-        .collect()
-}
-
-/// Every export pattern that **may** be in force at `query`, each paired
-/// with whether it **surely** is.
-///
-/// For a gate that must prove a change safe, which reads both ends of the
-/// timeline at once ([`RunOrder::surely_ran`]):
-///
-/// - a pattern may be in force unless a `-clear` that surely ran by `query`
-///   surely ran after it;
-/// - it surely is when its own `namespace export` surely ran by `query` and
-///   every `-clear` that may have run by then surely ran before it.
-///
-/// An export or a `-clear` in another proc's body may or may not have run,
-/// so it can make a pattern possible but never sure.  Under `namespace
-/// export wo*`, tclsh 8.5.19 to 9.1.0 do not export `job` through the `*` of
-/// a `proc widen {} { namespace eval tool { namespace export * } }` that is
-/// never called, and a `-clear` in such a proc leaves `wo*` exporting.
-#[must_use]
-pub fn exports_in_effect_surely<'e>(
-    events: &mut dyn Iterator<Item = ExportEvent<'e>>,
-    order: &RunOrder,
-    query: RunPoint<'_>,
-) -> Vec<(&'e str, bool)> {
-    let (patterns, clears) = visible_exports(events, order, query);
-    patterns
-        .into_iter()
-        .filter(|&(_, p)| {
-            !clears
-                .iter()
-                .any(|&c| order.surely_ran(c, query) && order.surely_ran(p, c))
-        })
-        .map(|(pattern, p)| {
-            let sure = order.surely_ran(p, query)
-                && clears.iter().all(|&clear| order.surely_ran(clear, p));
-            (pattern, sure)
-        })
-        .collect()
-}
-
-/// What [`visible_exports`] collects: each pattern with where it ran, and the
-/// `-clear`s.
-type Visible<'e> = (Vec<(&'e str, RunPoint<'e>)>, Vec<RunPoint<'e>>);
-
-/// The export patterns and `-clear`s that may have run by `query`, the
-/// events both [`exports_in_effect`] forms fold.
-fn visible_exports<'e>(
-    events: &mut dyn Iterator<Item = ExportEvent<'e>>,
-    order: &RunOrder,
-    query: RunPoint<'_>,
-) -> Visible<'e> {
-    let mut patterns: Vec<(&'e str, RunPoint<'e>)> = Vec::new();
-    let mut clears: Vec<RunPoint<'e>> = Vec::new();
-    for ev in events {
-        if !in_effect_at(order, ev.at, Some(query)) {
-            continue;
-        }
-        if ev.clears {
-            clears.push(ev.at);
-        } else {
-            patterns.push((ev.pattern, ev.at));
-        }
-    }
-    (patterns, clears)
 }
 
 /// The **load-order** position of a statement in its own document: `false`
@@ -442,7 +280,8 @@ fn visible_exports<'e>(
 /// resolver by sorting its slot log with it (`definition::slot_events`), the
 /// cross-document one by comparing two sites with it
 /// (`WildcardImportIndex::conflicting_alias_at`) — so neither can drift from
-/// the other, exactly as they share [`exported_at_import_site`] and
+/// the other, exactly as they share the export fold
+/// ([`tcl_compiler::analyser::namespace_exports::exports`]) and
 /// [`alias_live_at`].
 ///
 /// Oracle for every row, byte-identical on tclsh 8.6.14 and 9.0.4:
@@ -465,7 +304,8 @@ pub fn load_order(at: u32, body_local: bool) -> (bool, u32) {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AliasEventKind {
     /// A `namespace import` **installed** the alias. The caller has already
-    /// applied the export snapshot ([`exported_at_import_site`]) and the
+    /// applied the export snapshot
+    /// ([`tcl_compiler::analyser::namespace_exports::exports`]) and the
     /// pattern match, so this event says only "an import ran here".
     Install,
     /// The alias was **removed**: a `namespace forget`, or the deletion of
@@ -475,7 +315,8 @@ pub enum AliasEventKind {
 
 /// One event on an import edge's own lifecycle, as either tier sees it.
 ///
-/// The installing/removing counterpart of [`ExportEvent`], on the same kind of
+/// The installing/removing counterpart of
+/// [`tcl_compiler::analyser::namespace_exports::ExportEvent`], on the same kind of
 /// ordered, append-only log and read by the same "latest visible event wins"
 /// rule.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -520,7 +361,9 @@ pub struct AliasEvent<'a> {
 ///
 /// # The rule
 ///
-/// Symmetric with [`exported_at_import_site`], and for the same reason: an
+/// Symmetric with the export fold
+/// ([`tcl_compiler::analyser::namespace_exports::in_force`]), and for the same
+/// reason: an
 /// install survives unless some in-effect [`AliasEventKind::Remove`] is *known*
 /// to have run after it, and an install after a removal reinstates the alias (a
 /// re-import after a forget genuinely does — oracle: re-running `namespace
@@ -568,8 +411,8 @@ pub struct AliasEvent<'a> {
 /// there yet. Callers that have already proven an import matches (pattern,
 /// export snapshot, conflict rule) pass it as an [`AliasEventKind::Install`].
 ///
-/// The same shape and the same cost as [`exported_at_import_site`], which it
-/// runs beside: one pass to collect the visible events, then an
+/// The same shape and the same cost as the export fold it runs beside
+/// ([`tcl_compiler::analyser::namespace_exports::exports`]): one pass to collect the visible events, then an
 /// `O(installs × removals)` check over two sets that hold a handful of
 /// elements each.
 #[must_use]
@@ -598,6 +441,32 @@ pub fn alias_live_at(
 mod tests {
     use super::*;
     use crate::source_graph::RunEdge;
+    use tcl_compiler::analyser::namespace_exports::{in_force, in_force_surely};
+    use tcl_syntax::glob::string_match;
+
+    type ExportEvent<'a> = tcl_compiler::analyser::namespace_exports::ExportEvent<'a, RunPoint<'a>>;
+
+    /// [`tcl_compiler::analyser::namespace_exports::exports`] at an import.
+    fn exported_at_import_site<'e>(
+        events: impl IntoIterator<Item = ExportEvent<'e>>,
+        name: &str,
+        order: &RunOrder,
+        site: RunPoint<'e>,
+    ) -> bool {
+        tcl_compiler::analyser::namespace_exports::exports(events, name, order, site)
+    }
+
+    /// The patterns [`in_force`] keeps, without their points.
+    fn exports_in_effect<'e>(
+        events: impl IntoIterator<Item = ExportEvent<'e>>,
+        order: &RunOrder,
+        site: RunPoint<'e>,
+    ) -> Vec<&'e str> {
+        in_force(events, order, site)
+            .into_iter()
+            .map(|(p, _)| p)
+            .collect()
+    }
 
     /// The document every ordered event in these tests lives in — the
     /// single-document case both tiers spend almost all their time in.
@@ -694,13 +563,13 @@ mod tests {
         // `namespace export a b; namespace export -clear p` → exactly `p`.
         let evs = [ev("a", 5), ev("b", 7), clear(20), ev("p", 27)];
         assert!(exported_at_import_site(
-            &mut evs.into_iter(),
+            evs.into_iter(),
             "p",
             &unlinked(),
             at(DOC, 40)
         ));
         assert!(!exported_at_import_site(
-            &mut evs.into_iter(),
+            evs.into_iter(),
             "a",
             &unlinked(),
             at(DOC, 40)
@@ -711,13 +580,13 @@ mod tests {
     fn exports_are_additive_across_calls() {
         let evs = [ev("a", 5), ev("b", 20)];
         assert!(exported_at_import_site(
-            &mut evs.into_iter(),
+            evs.into_iter(),
             "a",
             &unlinked(),
             at(DOC, 40)
         ));
         assert!(exported_at_import_site(
-            &mut evs.into_iter(),
+            evs.into_iter(),
             "b",
             &unlinked(),
             at(DOC, 40)
@@ -729,26 +598,26 @@ mod tests {
         let events = [ev("p", 10), clear(30), ev("p", 37), ev("q", 39)];
         // First import at 20: `p` yes, `q` no.
         assert!(exported_at_import_site(
-            &mut events.into_iter(),
+            events.into_iter(),
             "p",
             &unlinked(),
             at(DOC, 20)
         ));
         assert!(!exported_at_import_site(
-            &mut events.into_iter(),
+            events.into_iter(),
             "q",
             &unlinked(),
             at(DOC, 20)
         ));
         // Second import at 50: both.
         assert!(exported_at_import_site(
-            &mut events.into_iter(),
+            events.into_iter(),
             "p",
             &unlinked(),
             at(DOC, 50)
         ));
         assert!(exported_at_import_site(
-            &mut events.into_iter(),
+            events.into_iter(),
             "q",
             &unlinked(),
             at(DOC, 50)
@@ -759,26 +628,26 @@ mod tests {
     fn glob_patterns_use_tcl_semantics() {
         let events = [ev("get*", 10)];
         assert!(exported_at_import_site(
-            &mut events.into_iter(),
+            events.into_iter(),
             "getX",
             &unlinked(),
             at(DOC, 20)
         ));
         assert!(!exported_at_import_site(
-            &mut events.into_iter(),
+            events.into_iter(),
             "setX",
             &unlinked(),
             at(DOC, 20)
         ));
         let cc = [ev("p[ab]", 10)];
         assert!(exported_at_import_site(
-            &mut cc.into_iter(),
+            cc.into_iter(),
             "pa",
             &unlinked(),
             at(DOC, 20)
         ));
         assert!(!exported_at_import_site(
-            &mut cc.into_iter(),
+            cc.into_iter(),
             "pc",
             &unlinked(),
             at(DOC, 20)
@@ -848,7 +717,7 @@ mod tests {
             },
         ];
         assert!(!exported_at_import_site(
-            &mut evs.into_iter(),
+            evs.into_iter(),
             "p",
             &unlinked(),
             at(DOC, 0)
@@ -867,7 +736,7 @@ mod tests {
             },
         ];
         assert!(exported_at_import_site(
-            &mut evs.into_iter(),
+            evs.into_iter(),
             "p",
             &unlinked(),
             at(DOC, 0)
@@ -998,7 +867,7 @@ mod tests {
             },
         ];
         assert!(!exported_at_import_site(
-            &mut evs.into_iter(),
+            evs.into_iter(),
             "p",
             &order,
             at(DOC, 0)
@@ -1029,7 +898,7 @@ mod tests {
             },
         ]);
         assert!(exported_at_import_site(
-            &mut evs.into_iter(),
+            evs.into_iter(),
             "p",
             &order,
             at(DOC, 0)
@@ -1326,31 +1195,25 @@ mod tests {
         let top = at(DOC, 100);
         let mut evs = [ev("wo*", 10), in_body(ev("*", 30), (20, 40))].into_iter();
         assert_eq!(
-            exports_in_effect_surely(&mut evs, &order, top),
+            in_force_surely(&mut evs, &order, top),
             vec![("wo*", true), ("*", false)],
         );
         let mut evs = [ev("*", 10), in_body(clear(30), (20, 40))].into_iter();
-        assert_eq!(
-            exports_in_effect_surely(&mut evs, &order, top),
-            vec![("*", false)],
-        );
+        assert_eq!(in_force_surely(&mut evs, &order, top), vec![("*", false)],);
         let mut evs = [ev("*", 10), clear(30)].into_iter();
         assert_eq!(
-            exports_in_effect_surely(&mut evs, &order, top),
+            in_force_surely(&mut evs, &order, top),
             Vec::<(&str, bool)>::new(),
         );
         let mut evs = [in_body(clear(30), (20, 40)), ev("*", 50)].into_iter();
-        assert_eq!(
-            exports_in_effect_surely(&mut evs, &order, top),
-            vec![("*", false)],
-        );
+        assert_eq!(in_force_surely(&mut evs, &order, top), vec![("*", false)],);
         let own_body = RunPoint {
             enclosing_body: Some(tcl_lexer::Span::new(20, 60)),
             ..at(DOC, 50)
         };
         let mut evs = [ev("wo*", 10), in_body(ev("*", 30), (20, 60))].into_iter();
         assert_eq!(
-            exports_in_effect_surely(&mut evs, &order, own_body),
+            in_force_surely(&mut evs, &order, own_body),
             vec![("wo*", true), ("*", true)],
         );
     }
