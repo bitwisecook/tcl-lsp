@@ -256,16 +256,29 @@ impl<'a> UnseenView<'a> {
             .filter(move |&site| self.counts(site))
     }
 
-    /// Whether unseen code this view counts may run anywhere in the function.
-    #[must_use]
-    pub fn may_run(self) -> bool {
-        self.effects.unknown || self.sites().next().is_some()
+    /// Every site in the blocks this view is restricted to, whichever frame
+    /// its code reaches: the policies differ in what such code reaches, not
+    /// in where it runs.
+    fn running(self) -> impl Iterator<Item = UnseenSite> + 'a {
+        self.effects.sites.iter().copied().filter(move |site| {
+            self.within
+                .is_none_or(|blocks| blocks.contains(&site.block))
+        })
     }
 
-    /// Whether a counted site lies in one of `blocks`.
+    /// Whether unseen code may run anywhere in the function, whichever frame
+    /// it reaches.
+    #[must_use]
+    pub fn may_run(self) -> bool {
+        self.effects.unknown || self.running().next().is_some()
+    }
+
+    /// Whether unseen code may run in one of `blocks`, whichever frame it
+    /// reaches. Running alone may end a loop there: a command that names no
+    /// variable of the frame can `return -code break` or raise.
     #[must_use]
     pub fn runs_in(self, blocks: &HashSet<BlockId>) -> bool {
-        self.effects.unknown || self.sites().any(|site| blocks.contains(&site.block))
+        self.effects.unknown || self.running().any(|site| blocks.contains(&site.block))
     }
 
     /// Whether, on **some** path, a counted site runs before statement
@@ -668,6 +681,24 @@ mod tests {
                 .view(Policy::Lenient)
                 .ran_before_may(block, index)
         );
+    }
+
+    /// Where unseen code runs is no policy question: in a procedure the
+    /// lenient view counts no command's site, yet the command still runs, and
+    /// may end a loop it runs in (`return -code break`, an error).
+    #[test]
+    fn running_is_the_same_under_both_policies() {
+        let cu = unit("proc p {} {set i 0; while {$i < 10} {foo}}\nproc q {} {set i 0}\n");
+        let p = procedure(&cu, "::p");
+        let blocks: HashSet<BlockId> = p.cfg.blocks.keys().copied().collect();
+        assert!(kinds(p, Policy::Lenient).is_empty());
+        for policy in [Policy::Sound, Policy::Lenient] {
+            let view = p.unseen_effects.view(policy);
+            assert!(view.may_run(), "{policy:?}");
+            assert!(view.runs_in(&blocks), "{policy:?}");
+            let q = procedure(&cu, "::q");
+            assert!(!q.unseen_effects.view(policy).may_run(), "{policy:?}");
+        }
     }
 
     /// A restriction to blocks leaves out the sites outside them.

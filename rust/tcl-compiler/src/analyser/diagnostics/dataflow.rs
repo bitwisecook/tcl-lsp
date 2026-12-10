@@ -127,10 +127,9 @@ fn loop_blocks(
 /// call states — and, as unseen, code the module cannot see running in the
 /// blocks, a write to a computed name in the function, and a callback script
 /// or variable trace of the module that names it. The unseen code is read
-/// under [`Policy::Sound`], the one diagnostic that does: the verdict claims
-/// that nothing writes the name, and no per-name abstention answers a
-/// command in a procedure that reaches the frame with `uplevel 1`
-/// (`docs/design/compiler/unseen-effects.md`).
+/// under [`Policy::Lenient`]; where it runs is no policy question, and any
+/// such code in the loop may end it with `return -code break` or an error,
+/// whatever frame it reaches (`docs/design/compiler/unseen-effects.md`).
 fn loop_writes(
     fu: &crate::compilation_unit::FunctionUnit,
     blocks: &HashSet<crate::cfg::BlockId>,
@@ -145,7 +144,7 @@ fn loop_writes(
     let definitions = statements
         .filter(|statement| symbol.is_some_and(|symbol| statement.defs.contains_key(&symbol)))
         .count();
-    let unseen_code = fu.unseen_effects.view(Policy::Sound);
+    let unseen_code = fu.unseen_effects.view(Policy::Lenient);
     crate::analyser::bounds_checks::LoopWrites {
         definitions,
         unseen: unseen_code.may_write_by_name()

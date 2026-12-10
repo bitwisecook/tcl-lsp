@@ -67,8 +67,8 @@ W210's `BodyFrame` does), optionally narrowed with `within(blocks)`:
 | Query | Quantifier | Meaning |
 |---|---|---|
 | `sites()` | — | the counted sites |
-| `may_run()` | function-wide | may unseen code run anywhere in the function |
-| `runs_in(blocks)` | — | may unseen code run in one of these blocks |
+| `may_run()` | function-wide | may unseen code run anywhere in the function, whatever frame it reaches (the same under both policies) |
+| `runs_in(blocks)` | — | may unseen code run in one of these blocks, whatever frame it reaches (the same under both policies) |
 | `ran_before_may(block, index)` | reachability (≥ 1 edge) | on **some** path, a counted site ran before this point: a trace it added may fire here |
 | `ran_before_must(ssa, block, index)` | dominance | on **every** path a counted site ran before this point: a name it may have set reads as possibly set |
 | `may_read_by_name()` / `may_write_by_name()` | function-wide | the function's own computed-name accesses |
@@ -160,17 +160,28 @@ per-version half of the same fact, and `UnseenEffects` is the per-point half.
 | `dataflow::emit_dead_store_diagnostics` (`fu.dynamic_names.reads`) | — | may a computed-name read observe any store | function-wide | W220 | `Policy::Lenient`, `may_read_by_name` |
 | `dataflow::emit_unused_variable_diagnostics` (`fu.dynamic_names.reads`) | — | as above | function-wide | W211 | `Policy::Lenient`, `may_read_by_name` |
 | `optimiser::elimination::emit_dead_stores_and_unused` (`fu.dynamic_names.reads`) | — | as above | function-wide | O109, O126 | `Policy::Sound`, `may_read_by_name` |
-| `dataflow::loop_writes` (`fu.dynamic_names.writes`, any marker in the loop) | — | may unseen code write a loop variable | every marker | W240 / W241 / W242 | `Policy::Sound`, `runs_in` the loop's blocks and `may_write_by_name`: the one diagnostic that reads `Sound` (below) |
+| `dataflow::loop_writes` (`fu.dynamic_names.writes`, any marker in the loop) | — | may unseen code write a loop variable or end the loop | every marker | W240 / W241 / W242 | `Policy::Lenient`, `runs_in` the loop's blocks (no policy question, below) and `may_write_by_name` |
 | `tcl-lsp-core::minify::compact_names` (no unseen-code check) | — | may code the analyser cannot see reach a frame whose variables are renamed | nothing: renamed beside unseen code — **unsound** | `tcl minify --compact`, `--aggressive` | `Policy::Sound`, `may_run` over every unit, built with the document's stub declarations: any site bars variable renaming in every scope |
 
-### The one diagnostic under `Sound`
+### Where unseen code runs is no policy question
 
-`loop_writes` claims that **nothing** writes a loop's variable, and a
-`Lenient` reading would make W241 call `proc p {} {set i 0; while {$i < 10}
-{foo}}` provably infinite, which it does not call today: no per-name
-abstention answers `foo` running `uplevel 1 {incr i}`. It keeps the set of
-sites it always counted, every marker in the loop, so its results do not
-change; it states `Policy::Sound` with that reason.
+The policies differ in which frames a site's code reaches, not in where it
+runs, so `may_run` and `runs_in` count every site under both. Running alone
+can decide a diagnostic: a command that names no variable of the frame can
+still end a loop it runs in. On tclsh 8.4.20, 8.5.19, 8.6.18, 9.0.5 and
+9.1.0,
+
+```tcl
+proc foo {} {global n; if {[incr n] == 3} {return -code break}}
+set n 0
+proc p {} {set i 0; while {$i < 10} {foo}; return "ended i=$i"}
+puts [p]
+```
+
+prints `ended i=0`, and a `foo` that raises ends the loop too. So
+`loop_writes` (W240 to W242) reads `Policy::Lenient` and still keeps W241
+and W242 away from a loop any unseen code runs in, as it always did: its
+results do not change.
 
 ### Rewrites made more conservative
 
