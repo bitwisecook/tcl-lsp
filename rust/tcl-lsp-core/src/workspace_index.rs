@@ -86,6 +86,7 @@ use crate::workspace_symbols::{
     IndexedWorkspaceSymbol, WorkspaceSymbolKind, matches_query, namespace_of,
 };
 use tcl_compiler::analyser::class_hierarchy::{build_tail_index, resolve_class_name};
+use tcl_compiler::analyser::namespace_exports::{self, ExportEvent, ExportSet};
 use tcl_compiler::analyser::{
     AnalysisResult, ClassDef, MemberRetractionRecord, MemberSide, WorkspaceClassDefs,
 };
@@ -1057,7 +1058,7 @@ impl WorkspaceNamespaceExport {
     /// Whether this pattern exports a command with the given bare name.
     #[must_use]
     pub fn matches(&self, name: &str) -> bool {
-        !self.clears && tcl_syntax::glob::string_match(&self.pattern, name)
+        !self.clears && namespace_exports::admits(&self.pattern, name)
     }
 }
 
@@ -3994,7 +3995,7 @@ impl WorkspaceIndex {
     /// the one the author is editing.  It is deliberately a thin reading of
     /// the same chain fold the cross-file tier resolves through — one decision
     /// function, so the two tiers cannot diverge (the established
-    /// `exported_at_import_site` pattern).
+    /// `namespace_exports` pattern).
     ///
     /// `false` is an abstention as well as a "not suppressed": a class the
     /// index holds no record of, or whose hierarchy the shared linearisation
@@ -5667,9 +5668,8 @@ impl WorkspaceIndex {
 }
 
 /// The names a source namespace had exported by the time one recorded import
-/// ran — the word-independent half of
-/// [`crate::namespace_import::exported_at_import_site`], decided once per
-/// import at index-build time.
+/// ran — [`tcl_compiler::analyser::namespace_exports::in_force`] at the
+/// import, decided once per import at index-build time.
 ///
 /// An import's position is fixed by the source text, so which export rows are
 /// visible from it, and which of those a `-clear` tombstone revokes, cannot
@@ -5680,62 +5680,29 @@ impl WorkspaceIndex {
 /// a hash probe plus a glob match against however few non-literal patterns
 /// remain.
 ///
-/// Splitting literal patterns out is the same reasoning one level down:
-/// `namespace export Resistor R Capacitor C …` is the common shape, and a
-/// pattern with no metacharacter matches exactly its own text
-/// ([`tcl_syntax::glob::is_literal`]), so it belongs in a set rather than in a
-/// linear glob scan.
-#[derive(Debug, Default)]
-struct ExportGate<'a> {
-    /// Surviving patterns with no glob metacharacter: an exact-name set.
-    literal: HashSet<&'a str>,
-    /// Surviving patterns that need `Tcl_StringMatch` semantics (`*`, `b*`,
-    /// `{p[ab]}`, …), in recorded order.
-    globs: Vec<&'a str>,
-}
-
-impl<'a> ExportGate<'a> {
-    /// The gate for `source_ns` as seen from the import at `site`, or an empty
-    /// gate when the namespace has no export rows at all.
-    fn decide(
-        exports_by_ns: &std::collections::HashMap<&'a str, Vec<&'a WorkspaceNamespaceExport>>,
-        order: &crate::source_graph::RunOrder,
-        source_ns: &str,
-        site: ImportSite<'_>,
-    ) -> Self {
-        let Some(exports) = exports_by_ns.get(source_ns) else {
-            return Self::default();
-        };
-        let mut events = export_events(exports.iter().copied());
-        let surviving =
-            crate::namespace_import::exports_in_effect(&mut events, order, site.point());
-        let (literal, globs) = surviving
-            .into_iter()
-            .partition::<Vec<_>, _>(|p| tcl_syntax::glob::is_literal(p));
-        Self {
-            literal: literal.into_iter().collect(),
-            globs,
-        }
-    }
-
-    /// Whether the gate lets `name` through — the answer
-    /// [`crate::namespace_import::exported_at_import_site`] would give for the
-    /// same name at the same site.
-    fn covers(&self, name: &str) -> bool {
-        self.literal.contains(name)
-            || self
-                .globs
-                .iter()
-                .any(|pattern| tcl_syntax::glob::string_match(pattern, name))
-    }
+/// The result is an [`ExportSet`], which splits literal patterns into a hash
+/// set: `namespace export Resistor R Capacitor C …` is the common shape.
+fn exports_at_import<'a>(
+    exports_by_ns: &std::collections::HashMap<&'a str, Vec<&'a WorkspaceNamespaceExport>>,
+    order: &crate::source_graph::RunOrder,
+    source_ns: &str,
+    site: ImportSite<'_>,
+) -> ExportSet<'a> {
+    let Some(exports) = exports_by_ns.get(source_ns) else {
+        return ExportSet::default();
+    };
+    namespace_exports::in_force(export_events(exports.iter().copied()), order, site.point())
+        .into_iter()
+        .map(|(pattern, _)| pattern)
+        .collect()
 }
 
 /// One recorded wildcard `namespace import NS::*`, with its export gate
-/// already decided — see [`ExportGate`].
+/// already decided — see [`exports_at_import`].
 #[derive(Debug)]
 struct GlobImportRow<'a> {
     imp: &'a WorkspaceGlobImport,
-    exported: ExportGate<'a>,
+    exported: ExportSet<'a>,
     /// The command table a fresh interpreter running *this import's document*
     /// holds — the other half of the import-conflict rule, and dialect-correct
     /// because it is resolved from that document's own analysed dialect.
@@ -5747,7 +5714,7 @@ struct GlobImportRow<'a> {
 /// names its imports can actually admit.
 ///
 /// Scanning every row in the namespace on every call, applying
-/// `string_match(tail_pattern, word)` and `ExportGate::covers(word)` to each,
+/// `string_match(tail_pattern, word)` and `ExportSet::admits(word)` to each,
 /// costs ~140 rows per call on a large corpus — 28 369 calls scanning
 /// 3 987 739 rows, and ~390 ms of the ~420 ms a `textDocument/references`
 /// takes after an edit.
@@ -5789,10 +5756,10 @@ impl<'a> NamespaceImports<'a> {
             if row.imp.forced {
                 forced.push(idx);
             }
-            if !row.exported.globs.is_empty() {
+            if row.exported.has_globs() {
                 glob_gated.push(idx);
             }
-            for name in &row.exported.literal {
+            for name in row.exported.literal_names() {
                 // The tail pattern is the other half of the admission test,
                 // and it is decidable here because the name is known.
                 if tcl_syntax::glob::string_match(&row.imp.tail_pattern, name) {
@@ -5822,7 +5789,7 @@ impl<'a> NamespaceImports<'a> {
             .to_vec();
         idx.extend(self.glob_gated.iter().copied().filter(|&i| {
             let row = &self.rows[i as usize];
-            tcl_syntax::glob::string_match(&row.imp.tail_pattern, word) && row.exported.covers(word)
+            tcl_syntax::glob::string_match(&row.imp.tail_pattern, word) && row.exported.admits(word)
         }));
         // A row carrying both literal and glob patterns can arrive twice.
         idx.sort_unstable();
@@ -5871,7 +5838,7 @@ struct ExactImportRow<'a> {
     /// does not duplicate it.
     uri: &'a str,
     gate: &'a WorkspaceImportGate,
-    exported: ExportGate<'a>,
+    exported: ExportSet<'a>,
 }
 
 impl<'a> ExactImportRow<'a> {
@@ -5931,12 +5898,7 @@ impl<'a> WildcardImportIndex<'a> {
                 .or_default()
                 .push(GlobImportRow {
                     imp,
-                    exported: ExportGate::decide(
-                        &exports_by_ns,
-                        &order,
-                        &imp.source_ns,
-                        imp.site(),
-                    ),
+                    exported: exports_at_import(&exports_by_ns, &order, &imp.source_ns, imp.site()),
                     registry: index.registry_for(&imp.uri),
                 });
         }
@@ -5951,7 +5913,7 @@ impl<'a> WildcardImportIndex<'a> {
                     .push(ExactImportRow {
                         uri,
                         gate,
-                        exported: ExportGate::decide(
+                        exported: exports_at_import(
                             &exports_by_ns,
                             &order,
                             &gate.source_ns,
@@ -6038,7 +6000,7 @@ impl<'a> WildcardImportIndex<'a> {
                     && (!self
                         .observable
                         .contains(row.imp.source_ns.trim_start_matches("::"))
-                        || row.exported.covers(name))
+                        || row.exported.admits(name))
                     && self.alias_live_at(ns, &row.imp.source_ns, name, row.site(), call)
             })
         })
@@ -6248,7 +6210,7 @@ impl<'a> WildcardImportIndex<'a> {
         // `import_hop`'s own admission walk, since this runs once per row
         // `import_hop` admits.
         //
-        // `other_exported.covers(name)` stays in the conjunction below: it is
+        // `other_exported.admits(name)` stays in the conjunction below: it is
         // redundant for the glob arm, but the exact arm chained onto it is
         // *not* filtered by the gate, so the test still has work to do there.
         let mut earlier = self
@@ -6268,7 +6230,7 @@ impl<'a> WildcardImportIndex<'a> {
         earlier.any(|(other_source, other_site, other_exported)| {
             self.order.cmp_run(other_site.point(), site.point()) == Some(std::cmp::Ordering::Less)
                 && !ns_eq(other_source, source_ns)
-                && other_exported.covers(name)
+                && other_exported.admits(name)
                 && self.alias_live_at(ns, other_source, name, other_site, call)
         })
     }
@@ -6336,34 +6298,36 @@ impl<'a> WildcardImportIndex<'a> {
     /// namespace has actually exported — `Tcl_Export`, `tclNamesp.c`), taken
     /// per import site rather than against the workspace's final export state.
     ///
-    /// Delegates to [`crate::namespace_import::exported_at_import_site`] — the
-    /// same function the same-document resolver
-    /// (`definition::exported_at_import`) calls, so the two tiers cannot
-    /// disagree about what an import site sees. The only tier-specific part
-    /// is which events are *ordered* against the import: those in the
-    /// import's own document, compared by offset. An export in another
-    /// document has no static order relative to this import (nothing fixes
-    /// which file loads first), so it is passed unordered and the shared
-    /// function abstains toward continuing to resolve.
+    /// Folded by [`tcl_compiler::analyser::namespace_exports::exports`], the
+    /// owner the same-document resolver and the analyser use too, so no tier
+    /// can disagree about what an import site sees. Events in other documents
+    /// are ordered by the [`crate::source_graph::RunOrder`] where the `source`
+    /// graph proves an order, and abstain toward resolving where it does not.
     fn exports_name_at(&self, ns: &str, name: &str, site: ImportSite<'_>) -> bool {
         self.exports_by_ns.get(ns).is_some_and(|exports| {
-            exported_at_site(exports.iter().copied(), name, &self.order, site.point())
+            namespace_exports::exports(
+                export_events(exports.iter().copied()),
+                name,
+                &*self.order,
+                site.point(),
+            )
         })
     }
 }
 
-/// A namespace's indexed export rows as [`crate::namespace_import::ExportEvent`]s
-/// — the one place `WorkspaceNamespaceExport` is turned into one.
+/// A namespace's indexed export rows as
+/// [`tcl_compiler::analyser::namespace_exports::ExportEvent`]s — the one place
+/// `WorkspaceNamespaceExport` is turned into one.
 ///
 /// No enclosing-body span: the index stores none per export row, so this
 /// tier ranks a `-clear` against a pattern by position alone. The
 /// same-document fold places each export in its proc body, so a top-level
 /// `-clear` written below a body does not revoke what the body exports; this
 /// tier still lets it.
-fn export_events<'e>(
+fn export_events<'e: 'p, 'p>(
     exports: impl Iterator<Item = &'e WorkspaceNamespaceExport>,
-) -> impl Iterator<Item = crate::namespace_import::ExportEvent<'e>> {
-    exports.map(|e| crate::namespace_import::ExportEvent {
+) -> impl Iterator<Item = ExportEvent<'e, RunPoint<'p>>> {
+    exports.map(|e| ExportEvent {
         pattern: e.pattern.as_str(),
         clears: e.clears,
         at: RunPoint {
@@ -6372,22 +6336,6 @@ fn export_events<'e>(
             enclosing_body: None,
         },
     })
-}
-
-/// [`crate::namespace_import::exported_at_import_site`] over a namespace's
-/// indexed export rows.
-///
-/// Shared by the per-call wildcard walk ([`WildcardImportIndex::exports_name_at`])
-/// and the standalone [`NamespaceExportSnapshot`] the single-document tier
-/// borrows, so the two cannot answer the same question differently.
-fn exported_at_site<'e>(
-    exports: impl Iterator<Item = &'e WorkspaceNamespaceExport>,
-    name: &str,
-    order: &crate::source_graph::RunOrder,
-    site: RunPoint<'_>,
-) -> bool {
-    let mut events = export_events(exports);
-    crate::namespace_import::exported_at_import_site(&mut events, name, order, site)
 }
 
 /// The workspace's `namespace export` records, plus the run order and the
@@ -6428,7 +6376,12 @@ impl crate::namespace_import::NamespaceExportOracle for NamespaceExportSnapshot 
             return ExportVerdict::Unknown;
         }
         let exported = self.exports_by_ns.get(ns).is_some_and(|exports| {
-            exported_at_site(exports.iter(), name, &self.order, import_site)
+            namespace_exports::exports(
+                export_events(exports.iter()),
+                name,
+                &*self.order,
+                import_site,
+            )
         });
         if exported {
             ExportVerdict::Exported
@@ -8475,7 +8428,7 @@ mod tests {
 
     // Per-import-site export snapshots, cross-document tier.
     // The workspace resolver applies the same shared decision function the
-    // same-document one does (`namespace_import::exported_at_import_site`),
+    // same-document one does (`analyser::namespace_exports`),
     // so the two tiers cannot disagree — but only events in the *import's own
     // document* are ordered against it; another file's load order is not a
     // static fact.
@@ -11669,7 +11622,7 @@ mod tests {
     //
     // Nothing about an import's position depends on the call being resolved,
     // so that whole question is decided once per recorded import at
-    // index-build time (`ExportGate`), leaving a hash probe and a glob match
+    // index-build time (`exports_at_import`), leaving a hash probe and a glob match
     // on the per-call path.
 
     /// A workspace of that shape, sized so a per-call gate costs seconds and
@@ -11743,7 +11696,7 @@ mod tests {
     /// TP/TN on the hoisted export gate itself, through the public answer: an
     /// exported name really does resolve through a wildcard import, and an
     /// unexported sibling really does not.  This is the behaviour the
-    /// `ExportGate` precomputation must preserve exactly — the perf tests
+    /// `exports_at_import` precomputation must preserve exactly — the perf tests
     /// above would happily pass on a gate that answered "no" to everything.
     #[test]
     fn the_precomputed_export_gate_still_admits_exactly_what_is_exported() {
@@ -11767,7 +11720,7 @@ mod tests {
         );
     }
 
-    /// FN guard for the literal/glob split inside [`ExportGate`]: a *glob*
+    /// FN guard for the literal/glob split inside [`ExportSet`]: a *glob*
     /// export pattern must keep working, since only metacharacter-free
     /// patterns may take the hash-set path.
     #[test]
@@ -12004,7 +11957,7 @@ mod tests {
                 .rows
                 .iter()
                 .filter(|row| tcl_syntax::glob::string_match(&row.imp.tail_pattern, word))
-                .filter(|row| row.exported.covers(word))
+                .filter(|row| row.exported.admits(word))
                 .map(|row| (row.imp.uri.as_str(), row.imp.at))
                 .collect();
             let admitted: Vec<_> = imports

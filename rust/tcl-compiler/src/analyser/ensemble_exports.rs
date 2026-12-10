@@ -52,11 +52,8 @@ use tcl_lexer::Span;
 use crate::signature_scan::types::EnsembleSubcommandProvenance;
 
 use super::Analyser;
+use super::namespace_exports::{self, ExportEvent, ExportSet, RecordingOrder};
 use super::types::EnsembleSubcommandTarget;
-
-/// `(tail, qualified name)` of each exported proc, and `(pattern, span)` of
-/// each literal export pattern in force — see [`Analyser::exported_procs`].
-type ExportedProcs = (Vec<(String, String)>, Vec<(String, Span)>);
 
 impl Analyser {
     /// Decide, once a `namespace ensemble create|configure` has been read,
@@ -111,7 +108,34 @@ impl Analyser {
         if keys.is_empty() {
             return;
         }
-        let (exported, literal_exports) = self.exported_procs(ns);
+        let records = &self.result.namespace_exports;
+        let in_force = namespace_exports::in_force(
+            records
+                .iter()
+                .enumerate()
+                .filter(|(_, e)| e.ns == ns)
+                .map(|(i, e)| ExportEvent::of(e, i)),
+            &RecordingOrder,
+            RecordingOrder::NOW,
+        );
+        let literal_exports: Vec<(String, Span)> = in_force
+            .iter()
+            .filter(|(p, _)| namespace_exports::names_one_command(p))
+            .map(|&(p, i)| (p.to_owned(), records[i].range))
+            .collect();
+        let set: ExportSet<'_> = in_force.iter().map(|&(p, _)| p).collect();
+        let prefix = format!("{}::", ns.trim_end_matches(':'));
+        let mut exported: Vec<(String, String)> = self
+            .result
+            .all_procs
+            .keys()
+            .filter_map(|q| {
+                let tail = q.strip_prefix(&prefix)?;
+                (!tail.is_empty() && !tail.contains("::") && set.admits(tail))
+                    .then(|| (tail.to_owned(), q.clone()))
+            })
+            .collect();
+        exported.sort();
         for (pattern, span) in literal_exports {
             if let Some((_, target)) = exported.iter().find(|(tail, _)| *tail == pattern)
                 && self.export_word_references.insert(span.start())
@@ -135,46 +159,5 @@ impl Analyser {
                     });
             }
         }
-    }
-
-    /// `(tail, qualified name)` of every proc directly in `ns` that one of
-    /// the namespace's export patterns in force matches, and the
-    /// `(pattern, span)` of each of those patterns that is a literal name.
-    /// A `-clear` revokes every earlier pattern of the namespace.
-    fn exported_procs(&self, ns: &str) -> ExportedProcs {
-        let mut in_force: Vec<(&str, Span)> = Vec::new();
-        for export in self.result.namespace_exports.iter().filter(|e| e.ns == ns) {
-            if export.clears {
-                in_force.clear();
-            } else {
-                in_force.push((&export.pattern, export.range));
-            }
-        }
-        if in_force.is_empty() {
-            return (Vec::new(), Vec::new());
-        }
-        let literals: Vec<(String, Span)> = in_force
-            .iter()
-            .filter(|(p, _)| tcl_syntax::glob::is_literal(p))
-            .map(|(p, span)| ((*p).to_owned(), *span))
-            .collect();
-        let patterns: Vec<&str> = in_force.iter().map(|(p, _)| *p).collect();
-        let prefix = format!("{}::", ns.trim_end_matches(':'));
-        let mut out: Vec<(String, String)> = self
-            .result
-            .all_procs
-            .keys()
-            .filter_map(|q| {
-                let tail = q.strip_prefix(&prefix)?;
-                (!tail.is_empty()
-                    && !tail.contains("::")
-                    && patterns
-                        .iter()
-                        .any(|p| tcl_syntax::glob::string_match(p, tail)))
-                .then(|| (tail.to_owned(), q.clone()))
-            })
-            .collect();
-        out.sort();
-        (out, literals)
     }
 }
