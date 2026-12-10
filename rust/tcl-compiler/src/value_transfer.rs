@@ -4126,10 +4126,14 @@ impl<'a> LatticeDriver<'a> {
             return None;
         }
         // In value position a nested invocation runs under the effect-free
-        // policy: an outcome with stores has no definition to land on here.
+        // policy: an outcome with stores has no definition to land on here,
+        // and one that completes otherwise than normally — a `return`,
+        // `break` or error — leaves the script rather than giving a value.
         let folded = match &run.answer {
             LiftedAnswer::Evaluated(outcomes)
-                if outcomes.iter().all(|outcome| !outcome.has_stores()) =>
+                if outcomes
+                    .iter()
+                    .all(|outcome| !outcome.has_stores() && outcome.completion.is_normal()) =>
             {
                 Some(lattice_of_outcomes(outcomes, result_of))
                     .filter(|folded| *folded != LatticeValue::Overdefined)
