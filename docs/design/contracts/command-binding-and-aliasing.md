@@ -298,18 +298,22 @@ Where each site stands:
 - **Already shared:** the binding projections share `untrusted_names_for`, and
   the registry seeds share `NamespaceTopology`.
 - **One rule:** namespace qualification is `realm::qualify_namespace`.
-- **Shared prefix:** `cfg_builder::head_is_unseen` and `resolve_head` share
-  `ModuleCommandBindings::head_target_is_unnameable` (the
-  `Rebound { resolvable: false }` rule). The rest of `head_is_unseen` asks
-  whether a target runs code, which a verdict does not carry, and it checks
-  `may_dispatch_unresolved` before the ensemble-implementation rule
-  (`DISAGREEMENTS.md` D5).
+- **CFG unseen heads:** `cfg_builder::head_is_unseen` takes a head as unseen
+  whenever `resolve_head` answers `is_unseen()`. Its only own question is
+  whether a registry target reached through an alias or rename runs code,
+  which a verdict does not carry.
 - **Stub and text spellings:** the `irules_checks` copy gate reads
   `ModuleCommandMutations::document_verdict`; `interprocedural::transfer` and
   taint's head collection read `HeadSpelling::of_text`.
-- **Not migrated:** `unwritten_instance_vars::statement_head_is_computed`,
-  which answers differently from `HeadSpelling::of_statement` on tokenless,
-  synthetic and `${ns}::x` heads (`DISAGREEMENTS.md` D4).
+- **Rebound builtins:** `interprocedural::transfer`'s callee test and
+  `typed_heads_stand` read `builtin_verdict(.., ObservedBindings).trusted()`;
+  `rebinds_builtin` is deleted.
+- **Computed heads:** `unwritten_instance_vars` reads
+  `HeadSpelling::of_statement`; its own `statement_head_is_computed` is
+  deleted.
+
+The last three were merged with the behaviour changes `DISAGREEMENTS.md` D4
+and D5 describe.
 
 ### Running bytecode across a rebinding, per release
 

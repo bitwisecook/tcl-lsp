@@ -9,8 +9,9 @@ rules, none is fixed on this branch:
 - Otherwise each driver keeps its existing behaviour, and the difference is
   recorded below as a proposed follow-up issue.
 
-The one exception is D3, where the statement walk's existing rule was adopted
-because it is the one tclsh agrees with.
+The exceptions are D3, where the statement walk's existing rule was adopted
+because it is the one tclsh agrees with, and D4 and D5, which were merged on
+request, accepting the behaviour changes they describe.
 
 Every repro was run on tclsh 8.4.20, 8.5.19, 8.6.18, 9.0.5 and 9.1.0
 (`tmp/tcl*/unix/tclsh`). The analyser side was checked with `tcl opt` built
@@ -94,40 +95,68 @@ from this branch.
   spellings, and no existing test covers them.
 - **Proposed follow-up:** none.
 
-## D4. One computed-head test and one rebinding test, not merged
+## D4. The last computed-head and rebinding tests (merged, behaviour changed)
 
-Merged since the first draft: the `irules_checks` copy gate reads
-`ModuleCommandMutations::document_verdict` (a declared builtin is `Stubbed`),
-and `interprocedural::transfer`'s `callee` and taint's head collection read
-`HeadSpelling::of_text`. Both give the same answers as before.
+Merged without a change: the `irules_checks` copy gate reads
+`ModuleCommandMutations::document_verdict`, and `interprocedural::transfer`'s
+`callee` and taint's head collection read `HeadSpelling::of_text`.
 
-Not merged:
+Merged with a change:
 
-- **`unwritten_instance_vars::statement_head_is_computed` (#2607)** reads the
-  first argv token kind (`Var` or `Cmd`), and treats a statement without
-  tokens as computed. `HeadSpelling::of_statement` reads a tokenless or
-  synthetic statement as its literal `command`, and `${ns}::x` as a qualified
-  tail. Switching would let clause 3 of the unwritten-instance-variable check
-  consider statements it now skips.
-- **`interprocedural::transfer`'s `rebinds_builtin(head)`** asks only about a
-  shadowing `proc`, `rename` or alias and an unnameable subject.
-  `builtin_verdict` also answers `Rebound` for a name a `namespace import`
-  may shadow, so `!builtin_verdict(..).trusted()` would drop callees the
-  summary records today.
+- **`unwritten_instance_vars`** read the first argv token kind (`Var` or
+  `Cmd`) and took a statement without tokens as computed. It now reads
+  `HeadSpelling::of_statement`, so a tokenless or synthetic statement is its
+  literal `command`, and `${ns}::x` is a qualified tail rather than computed.
+  The run-time-name case stays silent (pinned in
+  `computed_head_calls_that_may_write_by_data_abstain`):
 
-- **Proposed follow-up:** "Route `unwritten_instance_vars` and the
-  `interprocedural::transfer` rebinding test through HeadSpelling /
-  HeadVerdict". Each needs a test of the `{*}$cmd`, `${ns}::x`, synthetic and
-  imported-name cases first.
+  ```tcl
+  oo::class create C {
+      variable v
+      method s {ns n} { ${ns}::set $n 1 }
+      method get {} { return $v }
+  }
+  set o [C new]
+  $o s "" [format %c 118]
+  puts [$o get]
+  ```
 
-## D5. `cfg_builder` asks about `unknown` before the ensemble rule
+  tclsh 8.6.18, 9.0.5 and 9.1.0 print `1`; the analyser reports nothing.
+- **`interprocedural::transfer`'s `rebinds_builtin`** (the callee test and
+  `typed_heads_stand`) asked only about a shadowing `proc`, `rename` or alias
+  and an unnameable subject. It now reads
+  `builtin_verdict(.., ObservedBindings).trusted()`, which also distrusts a
+  name in a namespace with an import the scan cannot enumerate.
 
-`cfg_builder::head_is_unseen` marks a call unseen when
-`may_dispatch_unresolved` holds, before anything else. `resolve_head` first
-answers `EnsembleImplementation` for an unbound head that the registry knows
-as an ensemble's implementation, and only then asks about `unknown`. With a
-user `unknown` in the module, a direct call of `::tcl::string::length` is an
-unseen call to the CFG but a trusted builtin to the resolver.
+**Gap found, not fixed.** `import_shadowed` asks about the namespace a name is
+spelt in, not the one it is called from. A bare `incr` in `::a`, after an
+import the scan cannot enumerate, is still trusted, though Tcl runs the
+imported one:
+
+```tcl
+namespace eval ::ext { namespace export *; proc incr {args} { return shadowed } }
+namespace eval ::a {
+    namespace import ::ext::*
+    proc user {} { set y 0; incr y; return $y }
+}
+puts [::a::user]
+```
+
+tclsh 8.4.20 to 9.1.0 print `0`: `incr y` ran `::ext::incr`.
+
+- **Proposed follow-up:** "Ask ModuleCommandMutations::builtin_verdict about
+  the calling namespace", with this repro under `package require ext` as the
+  test.
+
+## D5. `cfg_builder` asked about `unknown` before the ensemble rule (merged, behaviour changed)
+
+`cfg_builder::head_is_unseen` marked a call unseen when
+`may_dispatch_unresolved` held, before anything else. It now reads
+`resolve_head`, which first answers `EnsembleImplementation` for an unbound
+head the registry knows as an ensemble's implementation, and only then asks
+about `unknown`. With a user `unknown` in the module, a direct call of
+`::tcl::string::length` is now a seen builtin (pinned in
+`an_ensemble_implementation_is_seen_beside_a_user_unknown`).
 
 ```tcl
 proc unknown {args} { puts "unknown called: $args"; return 0 }
@@ -139,12 +168,6 @@ puts [::tcl::string::length hello]
 | 8.4.20 | `unknown called: ::tcl::string::length hello` then `0` |
 | 8.5.19, 8.6.18, 9.0.5, 9.1.0 | `5` |
 
-From 8.5 the resolver is right and the CFG is only conservative (it loses
-precision, it reports nothing false). On 8.4 the command does not exist, so the
-resolver's answer depends on the registry not knowing `::tcl::string::length`
-as an 8.4 implementation. Both behaviours are kept; the shared prefix
-(`head_target_is_unnameable`) is the only part merged.
-
-- **Proposed follow-up:** "Let `head_is_unseen` read `resolve_head` for the
-  head and keep only its code-running test", with an 8.4 test for the ensemble
-  case first.
+The new answer matches tclsh on every release: from 8.5 the call is a seen
+builtin, and under `tcl8.4`, whose registry has no `::tcl::string::length`, it
+stays an unseen call (both pinned in the same test). No follow-up is needed.
