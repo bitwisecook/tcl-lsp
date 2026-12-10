@@ -81,6 +81,9 @@ pub(crate) fn string_is(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
         ));
     }
     let s = rest[i].to_str();
+    // The emulated release: the numeric classes read its numeral grammar
+    // (`string is integer 08` is false up to 8.6, true from 9.0) and its
+    // integer widths.
     let (member, fail) = class_check(class, &s, strict, vm.runtime_version());
     if !member
         && let Some(var) = fail_var

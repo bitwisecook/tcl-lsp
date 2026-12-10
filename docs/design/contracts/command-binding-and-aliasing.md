@@ -190,7 +190,17 @@ redefinition.
     namespace topology, so every namespace an ensemble dispatches into also
     exists before a script runs (on the releases where tclsh has it). A dynamic
     (statically unknown target) rebinding anywhere sets
-    `dynamic`, which makes both queries answer `false` for every name.
+    `dynamic`, which makes both queries answer `false` for every name; a
+    computed command word is one, whether it heads a statement (`$cmd …`,
+    `{*}$cmd`, `$obj method`) or a substitution (`[$cmd]`), since it may
+    name `rename` (#2218). A statement's word that ends in a literal
+    `::name` (`${ns}::setdef`) names only a command with that tail and is
+    resolved as before, which the constant head fold relies on, unless the
+    builtin `::name` called with the statement's arguments may change a
+    binding: `${ns}::rename ::expr ::realexpr` is `::rename` where `ns` is
+    empty, so it counts as computed. Such a word can still reach an unknown
+    `X::name` through the unknown handler, a gap the literal spelling
+    `tc::nosuch` does not have.
     `distrust_all()` is the sound stand-in for a consumer with no
     whole-module view at all, and `CommandTrustSnapshot` is the canonical
     hashable form so the fact can ride inside a memoisation key.

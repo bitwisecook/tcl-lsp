@@ -302,6 +302,24 @@ TMM and scriptd are **behaviourally identical** on every case probed: a tmsh cli
 script reproduces both R2 (`list {a}b` → `a b`) and N1 (`while {$n<30}` ⏎ `{…}` →
 `n=31`).
 
+### String character counts
+
+BIG-IP 21.1.0.1 counts characters like stock 8.4.20 in every context
+([#2151](https://github.com/bitwisecook/tcl-lsp/issues/2151); question
+[string-character-model](../../../evidence/bigip/questions/string-character-model.md)).
+A tmsh cli script, an iApp and iCall decode `\xF0\x9F\x98\x80` with
+`encoding convertfrom utf-8` and report `4 240` for `string length` and the
+first `scan %c`; `中` is one character, 20013. TMM has no `encoding`, so the
+same character arrives as a request header value: `😀` is 4 characters, first
+240, bytelength 4; `é` is 1 (233); `中` is 1 (20013)
+([string-length-header-astral](../../../evidence/tcl/bigip-bq-string-length-header-astral.md)).
+A 4-byte literal in rule source loads and also counts 4.
+
+So every F5 core answers `StringCharacterModel::BmpCharsElseUtf8Bytes`:
+`CoreProfileId::character_model` for `Family::F5Tcl` and `Family::F5Irules`,
+and `DialectProfile::character_model` for `f5-irules`, `f5-tmsh` and
+`f5-iapps`, which reads its core's answer.
+
 ### No 8.5 features anywhere
 
 25 features were probed in the tmsh and iApp interpreters against both stock
@@ -370,6 +388,27 @@ Every R-rule and N-rule row is identical across `TmmIRule`, `TmshCliScript` and
 word-form `expr` operators are **not** an iRules-only extension — they are
 present in the tmsh and iApp interpreters too. Numeral handling is 8.4
 throughout (`0b101` fails everywhere except host 8.5).
+
+### Prefix operators before a word comparison
+
+`!` and `not` bind tighter than a word comparison in TMM on BIG-IP 21.1.0.1
+([#2165](https://github.com/bitwisecook/tcl-lsp/issues/2165); question
+[expr-prefix-operator-grouping](../../../evidence/bigip/questions/expr-prefix-operator-grouping.md),
+[transcript](../../../evidence/tcl/bigip-bq-expr-prefix-before-word-comparison.md)), on every
+TMM:
+
+| `RULE_INIT` expression | TMM |
+| --- | --- |
+| `! "abc" contains "z"` | error `can't use non-numeric string as operand of "!"` |
+| `not 1 starts_with ""` | `1` |
+| `! ("abc" contains "z")` | `1` |
+| `(! "abc") contains "z"` | error `can't use non-numeric string as operand of "!"` |
+
+So `! A contains B` is `(! A) contains B`, the compiler's `UNARY_BP` grouping,
+and `tcl-irule-test`'s `expr_ops.tcl` groups `!` and `not` the same way. `~`
+and unary `-` and `+` are not measured against a word comparison; the harness
+leaves them to plain Tcl until they are (question
+[expr-other-prefix-operators-before-word-comparison](../../../evidence/bigip/questions/expr-other-prefix-operators-before-word-comparison.md)).
 
 ### Where the contexts genuinely differ
 

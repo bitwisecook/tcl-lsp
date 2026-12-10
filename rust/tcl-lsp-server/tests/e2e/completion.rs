@@ -890,6 +890,88 @@ when CLIENT_DATA {
     assert_irule_clock_subcommands(source, 8, 15);
 }
 
+const TCL_ROOT_CONTROL_SUBSTITUTION: &str = "if {1} {set c [string le]}\n";
+
+#[test]
+fn tcl_string_completes_inside_root_control_body_substitution() {
+    let mut lsp = irule_completion_server_2733();
+    let uri = unique_uri("tcl");
+    lsp.open_ready(&uri, TCL_ROOT_CONTROL_SUBSTITUTION);
+    let items = by_label(&mut lsp, &uri, 0, 24);
+    assert_eq!(
+        items.keys().map(String::as_str).collect::<Vec<_>>(),
+        ["length"],
+        "{items:?}"
+    );
+}
+
+#[test]
+fn tcl_subcommands_complete_inside_root_and_proc_control_bodies() {
+    let mut lsp = irule_completion_server_2733();
+    let clock: &[&str] = &["scan", "seconds"];
+    let string: &[&str] = &["length"];
+    for (source, line, column, expected) in [
+        ("foreach x {1} {set c [clock s]}\n", 0, 29, clock),
+        ("while {1} {set c [string le]; break}\n", 0, 27, string),
+        (
+            "for {set i 0} {$i < 1} {incr i} {set c [string le]}\n",
+            0,
+            49,
+            string,
+        ),
+        ("if {$x} {} else {set c [string le]}\n", 0, 33, string),
+        (
+            "if {1} {\n    foreach x {1} {\n        set c [string le]\n    }\n}\n",
+            2,
+            24,
+            string,
+        ),
+        ("proc p {} {set c [string le]}\n", 0, 27, string),
+        (
+            "proc p {} {\n    foreach x {1} {set c [clock s]}\n}\n",
+            1,
+            33,
+            clock,
+        ),
+    ] {
+        let uri = unique_uri("tcl");
+        lsp.open_ready(&uri, source);
+        let items = by_label(&mut lsp, &uri, line, column);
+        assert_eq!(
+            items.keys().map(String::as_str).collect::<Vec<_>>(),
+            expected,
+            "{source:?}: {items:?}"
+        );
+    }
+}
+
+#[test]
+fn tcl_proc_body_with_rebound_definer_keeps_ordinary_completion() {
+    let mut lsp = irule_completion_server_2733();
+    for tail in [
+        "rename proc {}\n",
+        "proc proc {name params body} {return}\n",
+    ] {
+        let uri = unique_uri("tcl");
+        let source = format!("proc p {{}} {{set c [string le]}}\n{tail}");
+        lsp.open_ready(&uri, &source);
+        let items = by_label(&mut lsp, &uri, 0, 27);
+        assert!(!items.contains_key("length"), "{source:?}: {items:?}");
+    }
+}
+
+#[test]
+fn tcl_root_control_body_with_later_rebound_owner_keeps_ordinary_completion() {
+    let mut lsp = irule_completion_server_2733();
+    let uri = unique_uri("tcl");
+    let source = format!(
+        "{TCL_ROOT_CONTROL_SUBSTITUTION}rename if {{}}\nproc if {{condition body}} {{return}}\n"
+    );
+    lsp.open_ready(&uri, &source);
+    let items = by_label(&mut lsp, &uri, 0, 24);
+    assert!(!items.contains_key("length"), "{items:?}");
+}
+
 #[test]
 fn tcl_string_completes_inside_substitution() {
     let mut lsp = irule_completion_server_2733();
@@ -901,6 +983,83 @@ fn tcl_string_completes_inside_substitution() {
         ["length"],
         "{items:?}"
     );
+}
+
+#[test]
+fn tcl_string_completes_in_array_indices() {
+    let mut lsp = irule_completion_server_2733();
+    for (source, column) in [
+        ("set c $a([string le])\n", 19),
+        ("set c \"$a([string le])\"\n", 20),
+        ("set c $a($b([string le]))\n", 22),
+        ("set c $a([lindex [string le]])\n", 27),
+        ("proc p {} {set c $a([string le])}\n", 30),
+        ("if {1} {set c $a([string le])}\n", 27),
+    ] {
+        let uri = unique_uri("tcl");
+        lsp.open_ready(&uri, source);
+        let items = by_label(&mut lsp, &uri, 0, column);
+        assert_eq!(
+            items.keys().map(String::as_str).collect::<Vec<_>>(),
+            ["length"],
+            "{source:?}: {items:?}"
+        );
+    }
+}
+
+#[test]
+fn tcl_array_index_inert_brackets_keep_ordinary_completion() {
+    let mut lsp = irule_completion_server_2733();
+    for source in ["set c $a(\\[string le\\])\n", "set x {$a([string le])}\n"] {
+        let uri = unique_uri("tcl");
+        lsp.open_ready(&uri, source);
+        let items = by_label(&mut lsp, &uri, 0, 20);
+        assert!(!items.contains_key("length"), "{source:?}: {items:?}");
+    }
+}
+
+#[test]
+fn irule_clock_completes_in_array_index() {
+    for (line, column) in [
+        ("    set c $a([clock s])", 21),
+        ("    set c \"$a([clock s])\"", 22),
+        ("    set c $a([list [clock s]])", 27),
+    ] {
+        let source = format!("when CLIENT_DATA {{\n{line}\n}}\n");
+        assert_irule_clock_subcommands(&source, 1, column);
+    }
+}
+
+#[test]
+fn irule_array_index_inert_brackets_keep_ordinary_completion() {
+    let mut lsp = irule_completion_server_2733();
+    for line in [r"    set c $a(\[clock s])", "    set c {$a([clock s])}"] {
+        let uri = unique_uri("irule");
+        let source = format!("when CLIENT_DATA {{\n{line}\n}}\n");
+        lsp.open_ready_lang(&uri, &source, "tcl-irule");
+        let items = by_label(&mut lsp, &uri, 1, 22);
+        assert!(!items.contains_key("seconds"), "{line:?}: {items:?}");
+        assert_ne!(
+            items.get("scan").and_then(|item| item["detail"].as_str()),
+            Some("Parse a date/time string."),
+            "{line:?}: {items:?}"
+        );
+    }
+}
+
+#[test]
+fn irule_eval_in_array_index_keeps_ordinary_completion() {
+    let mut lsp = irule_completion_server_2733();
+    for line in [
+        "    set v $a([eval {rename clock {}}])",
+        "    set v [list $a([eval {rename clock {}}])]",
+    ] {
+        let uri = unique_uri("irule");
+        let source = format!("when CLIENT_DATA {{\n{line}\n    set c [clock s]\n}}\n");
+        lsp.open_ready_lang(&uri, &source, "tcl-irule");
+        let items = by_label(&mut lsp, &uri, 2, 18);
+        assert!(!items.contains_key("seconds"), "{line:?}: {items:?}");
+    }
 }
 
 #[test]
@@ -939,6 +1098,35 @@ fn tcl_rebound_substitution_head_keeps_ordinary_completion() {
     }
 }
 
+const TCL_PROC_CONTROL_SUBSTITUTION: &str =
+    "proc example {} {\n    if {1} {set c [string le]}\n}\n";
+
+#[test]
+fn tcl_string_completes_inside_proc_control_body_substitution() {
+    let mut lsp = irule_completion_server_2733();
+    let uri = unique_uri("tcl");
+    lsp.open_ready(&uri, TCL_PROC_CONTROL_SUBSTITUTION);
+    let items = by_label(&mut lsp, &uri, 1, 28);
+    assert_eq!(
+        items.keys().map(String::as_str).collect::<Vec<_>>(),
+        ["length"],
+        "{items:?}"
+    );
+    assert_eq!(by_label(&mut lsp, &uri, 1, 28), items);
+}
+
+#[test]
+fn tcl_proc_control_body_with_later_rebound_owner_keeps_ordinary_completion() {
+    let mut lsp = irule_completion_server_2733();
+    let uri = unique_uri("tcl");
+    let source = format!(
+        "{TCL_PROC_CONTROL_SUBSTITUTION}rename if {{}}\nproc if {{condition body}} {{return}}\n"
+    );
+    lsp.open_ready(&uri, &source);
+    let items = by_label(&mut lsp, &uri, 1, 28);
+    assert!(!items.contains_key("length"), "{items:?}");
+}
+
 #[test]
 fn irule_clock_completes_inside_nested_substitution() {
     let source = "when CLIENT_DATA {\n    set c [list [clock s]]\n}\n";
@@ -955,6 +1143,12 @@ fn irule_clock_completes_after_braced_bracket_data() {
 fn irule_clock_completes_inside_control_body_substitution() {
     let source = "when CLIENT_DATA {\n    if {1} {set c [clock s]}\n}\n";
     assert_irule_clock_subcommands(source, 1, 26);
+}
+
+#[test]
+fn irule_clock_completes_inside_foreach_body_substitution() {
+    let source = "when CLIENT_DATA {\n    foreach x {1} {set c [clock s]}\n}\n";
+    assert_irule_clock_subcommands(source, 1, 33);
 }
 
 #[test]

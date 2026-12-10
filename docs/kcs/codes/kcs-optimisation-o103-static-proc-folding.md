@@ -101,6 +101,13 @@ puts [fact 40]    ;# left as written: 40 nested calls
   as `bump n` after `set n $x`, has no value every caller shares; a call to
   it with constant arguments is still run with them, and folds where it
   completes.
+- Skipped unless the analyser proves every command on the way to the
+  `return` completes: each variable it substitutes must be set (a read of
+  `$undefined`, or of a parameter the procedure `unset`, raises), each `if`
+  condition must be decided, and the command must be a plain `set`, an `expr`
+  or another command whose result the analyser computes. A command it cannot
+  evaluate, such as `string index abc $a` with `a` not an index, keeps the
+  call.
 - Skipped when the proc's bare name is anywhere `rename`d over, `rename`d away, or shadowed by an `interp alias` — the call site can no longer be trusted to run that proc's body.
 - A proc with no explicit `return` still folds when it falls through: the value is whatever Tcl's "result of the last command executed" rule would leave (the `double` example above relies on exactly this).
 - Skipped under Tcl 8.4–8.6, and in a file that names no release, when the

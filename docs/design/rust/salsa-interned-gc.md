@@ -20,13 +20,14 @@ restore a KB-per-keystroke leak of the [#1035](#related-issues) class. This
 document is the written form of that invariant; the code and tests that pin it
 are listed under [Where it is enforced](#where-it-is-enforced).
 
-## The six per-revision interned keys
+## The seven per-revision interned keys
 
 All are defined in `rust/tcl-lsp-db/src/lib.rs`.
 
 | Interned struct | Field that changes per revision | What the stale memo retains |
 |---|---|---|
 | `ItemBodyKey` | `body_text: Arc<str>` | the body's isolated `AnalysisResult` |
+| `CompletionBodyKey` | `body: ItemBodyKey` (wrapped for a body that captures completion geometry) | the same isolated result, with its substitution rows |
 | `FnLatticeKey` | `body: Script` (the whole procedure IR) | the offset-0 `FunctionUnit` (CFG, SSA, types, taints) |
 | `ProcBodyKey` | `body_text: String` | the lowered `Arc<Script>` |
 | `OptDepsKey` | `body_source`, `proc_body_source` | the procedure's optimisation set |
@@ -70,7 +71,7 @@ From `salsa-0.28.2/src/interned.rs`:
    `Configuration::REVISIONS` to `IMMORTAL` and makes `is_reusable` return
    `false` for the whole ingredient. Every interned struct in this crate carries
    `<'db>`, so all of them stay collectable; dropping the lifetime from one of
-   the six per-revision keys would disable the collector for it as surely as a
+   the seven per-revision keys would disable the collector for it as surely as a
    durability bump.
 
 The consequence worth stating plainly: **`lru = N` is not what keeps a typing
@@ -108,7 +109,7 @@ lattice memos.
 1. `SourceFile`, `AnalyserConfig`, and `Project` stay at salsa's default
    `Durability::LOW`. No `Setter::with_durability`, no input-builder
    `durability` / `<field>_durability` call.
-2. Anything that interns one of the six per-revision keys runs inside a tracked
+2. Anything that interns one of the seven per-revision keys runs inside a tracked
    query. `memoised_compilation_unit` is `pub(crate)` for this reason; the
    sanctioned entry point is the tracked `compilation_unit` query.
 3. A new interned struct whose key contains per-revision content joins the
@@ -126,7 +127,7 @@ All three tests live in `rust/tcl-lsp-db/tests/interned_gc.rs`.
 | `raising_input_durability_disables_the_collector` | test-time | the first test going vacuous — it asserts the leaking session really does break that test's bound — and any change to salsa's "`LOW` only" collection policy that would make the durability rule stop mattering |
 | `no_input_durability_is_raised` | test-time | a `with_durability` / builder-`durability` call site in `tcl-lsp-db` or `tcl-lsp-server`, i.e. the hazard-1 shape written where the behavioural tests cannot see it |
 | `edit_session_memory_growth_plateaus` (`rust/tcl-lsp-db/tests/memory_growth.rs`) | test-time | the aggregate retained-bytes plateau (the #1035 regression class), of which this invariant is one contributor |
-| Doc comments at the six struct definitions and the three inputs | doc-only | a reviewer reaching the definition site with no context |
+| Doc comments at the seven struct definitions and the three inputs | doc-only | a reviewer reaching the definition site with no context |
 
 ### What the behavioural tests measure
 

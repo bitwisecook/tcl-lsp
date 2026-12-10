@@ -18,9 +18,10 @@
 
 //! Guardrail for the **interned garbage collector** invariant.
 //!
-//! Six interned structs in this crate key on content that changes as a
-//! procedure body is edited — `ItemBodyKey`, `FnLatticeKey`, `ProcBodyKey`,
-//! `OptDepsKey`, `TaintSummaryKey`, and `SummaryDepsKey`. A typing session
+//! Seven interned structs in this crate key on content that changes as a
+//! procedure body is edited — `ItemBodyKey`, `CompletionBodyKey`,
+//! `FnLatticeKey`, `ProcBodyKey`, `OptDepsKey`, `TaintSummaryKey`, and
+//! `SummaryDepsKey`. A typing session
 //! therefore mints brand-new interned ids for them continuously, each holding
 //! a body's worth of `Arc` payload in its memo table — the exact shape of an
 //! unbounded interning leak.
@@ -78,7 +79,7 @@
 //!
 //! [`interned_slots_stay_bounded_across_an_edit_session`] drives a short typing
 //! session and one four times longer through the production queries, and
-//! asserts the live slot count of every one of the six ingredients does not
+//! asserts the live slot count of every one of the seven ingredients does not
 //! scale with the session.
 //!
 //! [`raising_input_durability_disables_the_collector`] drives the *same* two
@@ -109,8 +110,9 @@ use tcl_lsp_db::{
 /// Names are salsa's `IngredientInfo::debug_name`, i.e. the struct name; a
 /// rename that is not mirrored here fails both tests rather than silently
 /// dropping coverage.
-const PER_REVISION_INTERNED: [&str; 6] = [
+const PER_REVISION_INTERNED: [&str; 7] = [
     "ItemBodyKey",
+    "CompletionBodyKey",
     "FnLatticeKey",
     "ProcBodyKey",
     "OptDepsKey",
@@ -118,12 +120,18 @@ const PER_REVISION_INTERNED: [&str; 6] = [
     "SummaryDepsKey",
 ];
 
-/// The four of [`PER_REVISION_INTERNED`] keyed on body *text* or body IR, so
+/// The five of [`PER_REVISION_INTERNED`] keyed on body *text* or body IR, so
 /// the corpus below re-keys all of them on every single edit. The other two are
 /// keyed on the interprocedural *projections*, which move less often by design
 /// (that firewall is the point of them), so they accumulate more slowly and
 /// carry no per-edit lower bound.
-const BODY_KEYED_INTERNED: [&str; 4] = ["ItemBodyKey", "FnLatticeKey", "ProcBodyKey", "OptDepsKey"];
+const BODY_KEYED_INTERNED: [&str; 5] = [
+    "ItemBodyKey",
+    "CompletionBodyKey",
+    "FnLatticeKey",
+    "ProcBodyKey",
+    "OptDepsKey",
+];
 
 /// Worker procedures in the corpus. Each edit rewrites every worker body, so
 /// one edit produces `WORKERS` cold interns of each body-keyed ingredient.
@@ -141,28 +149,32 @@ const LONG_SESSION: u32 = SHORT_SESSION * 4;
 ///
 /// A healthy working set is bounded by the *program*, not by how long the user
 /// has been typing, so it barely moves; a leak grows with the edit count.
-/// Measured on this corpus, slots after 24 -> 96 edits:
+/// Measured on this corpus (a four-CPU host), slots after 24 -> 96 edits:
 ///
 /// | ingredient | healthy (`LOW`) | leaking (`HIGH`) |
 /// |---|---|---|
-/// | `ItemBodyKey`     | 54 -> 64 (1.19x) | 116 -> 404 (3.48x) |
-/// | `FnLatticeKey`    | 50 -> 63 (1.26x) | 116 -> 404 (3.48x) |
-/// | `TaintSummaryKey` | 23 -> 23 (1.00x) |  24 ->  24 (1.00x) |
-/// | `SummaryDepsKey`  | 31 -> 31 (1.00x) |  32 ->  32 (1.00x) |
+/// | `ItemBodyKey`       | 56 -> 67 (1.20x) | 116 -> 404 (3.48x) |
+/// | `CompletionBodyKey` | 31 -> 42 (1.35x) | 100 -> 388 (3.88x) |
+/// | `FnLatticeKey`      | 57 -> 76 (1.33x) | 116 -> 404 (3.48x) |
+/// | `TaintSummaryKey`   | 24 -> 24 (1.00x) |  24 ->  24 (1.00x) |
+/// | `SummaryDepsKey`    | 32 -> 32 (1.00x) |  32 ->  32 (1.00x) |
 ///
 /// `2` sits with a wide margin either side. The two summary ingredients are
 /// bounded under *both* conditions — their keys are the interprocedural
 /// projections, whose set the corpus fixes — so they carry the invariant
-/// trivially and the four body-keyed ones are what discriminates.
+/// trivially and the five body-keyed ones are what discriminates.
 /// `raising_input_durability_disables_the_collector` asserts exactly that.
 const SLOT_GROWTH_BOUND: usize = 2;
 
 /// The corpus at revision `edit` — a small Tcl module shaped so every one of the
-/// six ingredients is actually re-keyed as the session runs:
+/// seven ingredients is actually re-keyed as the session runs:
 ///
 /// * each **worker** body embeds `edit`, so its text, IR, and optimiser
 ///   dependencies are new every revision (`ItemBodyKey`, `ProcBodyKey`,
 ///   `FnLatticeKey`, `OptDepsKey`);
+/// * the workers are global, single-segment procedures with a command
+///   substitution, so the editor analysis captures their completion geometry
+///   and wraps each body key in a new `CompletionBodyKey` too;
 /// * each worker's `return` alternates between a parameter and a local, which
 ///   flips its `return_passthrough_param`, and each **caller** calls a rotating
 ///   worker, which moves its `calls` set — between them that shifts the
@@ -187,7 +199,7 @@ fn corpus(edit: u32) -> String {
         };
         write!(
             src,
-            "proc ::bench::w{worker} {{a b}} {{\n\
+            "proc w{worker} {{a b}} {{\n\
              \x20   set probe_v {edit:08}\n\
              \x20   set total [expr {{$a * {worker} + $b}}]\n\
              \x20   if {{$total > 10}} {{\n\
@@ -204,7 +216,7 @@ fn corpus(edit: u32) -> String {
         write!(
             src,
             "proc ::bench::c{caller} {{a}} {{\n\
-             \x20   set r [::bench::w{callee} $a {caller}]\n\
+             \x20   set r [w{callee} $a {caller}]\n\
              \x20   puts \"c{caller} $r\"\n\
              \x20   return $r\n\
              }}\n\n"
@@ -245,7 +257,7 @@ impl Session {
         self.reuses.get(ingredient).copied().unwrap_or(0)
     }
 
-    /// The measured numbers for the six tracked ingredients, for failure
+    /// The measured numbers for the seven tracked ingredients, for failure
     /// messages.
     fn summary(&self) -> String {
         PER_REVISION_INTERNED
