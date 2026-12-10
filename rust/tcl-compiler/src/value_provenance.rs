@@ -173,20 +173,17 @@ fn pre_invocation_operand_version(
 
 /// The variable name a pure single-`$var` copy reads, when `value` is
 /// exactly one scalar substitution (`$name` / `${name}`) and nothing
-/// else.  An array element (`$a(k)`), a compound word, or any extra
-/// text disqualifies it.
+/// else.  An array element (`$a(k)`, `${a(k)}`), a name of other than name
+/// characters, a compound word, or any extra text disqualifies it. The
+/// reference is [`tcl_lexer::whole_var_ref`]'s under the default grammar:
+/// the analyser callers hold no dialect.
 pub(crate) fn pure_copy_source(value: &str) -> Option<&str> {
-    let rest = value.strip_prefix('$')?;
-    let name = rest
-        .strip_prefix('{')
-        .and_then(|inner| inner.strip_suffix('}'))
-        .unwrap_or(rest);
-    // The unbraced form must consume the whole word with name
-    // characters only; the braced form must not be an array element.
+    let extent = tcl_lexer::whole_var_ref(value, tcl_lexer::LexerConfig::default())?;
+    let name = extent.name_in(value);
     let plain = name
-        .chars()
-        .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == ':');
-    (!name.is_empty() && plain && !name.contains('(')).then_some(name)
+        .bytes()
+        .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b':');
+    (extent.index.is_none() && !name.is_empty() && plain).then_some(name)
 }
 
 /// Fold a `[list W1 W2 ...]` value to its space-joined string when every
@@ -524,5 +521,10 @@ mod tests {
         assert_eq!(pure_copy_source("${a(k)}"), None);
         assert_eq!(pure_copy_source("$"), None);
         assert_eq!(pure_copy_source("plain"), None);
+        // `${a}x${b}` is two references and text (Tcl 8.4.20 through 9.1.0).
+        assert_eq!(pure_copy_source("${a}x${b}"), None);
+        // A lone `:` ends a bare name: `$a:b` reads `a`, then text.
+        assert_eq!(pure_copy_source("$a:b"), None);
+        assert_eq!(pure_copy_source("$a:::b"), Some("a:::b"));
     }
 }

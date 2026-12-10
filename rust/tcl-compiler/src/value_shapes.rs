@@ -20,59 +20,6 @@
 
 use tcl_lexer::{Lexer, Span, TokenType};
 
-/// Scan one Tcl variable reference starting at `text[at]`, returning the
-/// byte index just past its end, or `None` when `text[at..]` does not
-/// start with a valid reference.
-///
-/// Handles the three forms from the Tcl 9.0 `Tcl_ParseVar` spec:
-///
-/// - `$name` — bare name in `[A-Za-z0-9_:]`; `::` runs stay part of the
-///   name (namespace-qualified).
-/// - `${name}` — braced; any character except `}` (escapes inside the
-///   braces are taken literally).
-/// - `$name(index)` — array element. The index runs to the matching `)`,
-///   with backslash-escaped close parens taken literally (so `$a(x\)y)`
-///   is one reference whose index text is `x\)y`).
-fn scan_pure_var_ref(text: &str, at: usize) -> Option<usize> {
-    let bytes = text.as_bytes();
-    if bytes.get(at) != Some(&b'$') {
-        return None;
-    }
-    let mut i = at + 1;
-    // Braced form `${...}`.
-    if bytes.get(i) == Some(&b'{') {
-        let mut j = i + 1;
-        while j < bytes.len() && bytes[j] != b'}' {
-            j += 1;
-        }
-        if j >= bytes.len() {
-            return None;
-        }
-        return Some(j + 1);
-    }
-    // Bare name: alphanumeric + `_` + `:`.
-    let name_start = i;
-    while i < bytes.len() && (bytes[i].is_ascii_alphanumeric() || matches!(bytes[i], b'_' | b':')) {
-        i += 1;
-    }
-    if i == name_start {
-        return None;
-    }
-    // Optional array index `(index)` — backslash-escape aware.
-    if bytes.get(i) == Some(&b'(') {
-        let mut j = i + 1;
-        while j < bytes.len() {
-            match bytes[j] {
-                b'\\' if j + 1 < bytes.len() => j += 2, // skip escaped char
-                b')' => return Some(j + 1),
-                _ => j += 1,
-            }
-        }
-        return None; // unterminated index
-    }
-    Some(i)
-}
-
 /// Return `true` when `text` is exactly one variable reference (`$x` /
 /// `${x}` / `$ns::x` / `$arr(idx)`) with no surrounding or concatenated
 /// syntax.
@@ -80,9 +27,12 @@ fn scan_pure_var_ref(text: &str, at: usize) -> Option<usize> {
 /// The check gates the uplevel/safe-eval idioms: `uplevel 1 $body` is
 /// single-substitution-safe only when `$body` is one pure reference;
 /// anything else double-substitutes the composed value.
+///
+/// The reference is [`tcl_lexer::whole_var_ref`]'s, read under the default
+/// grammar: the callers hold no dialect.
 #[must_use]
 pub fn is_pure_var_ref(text: &str) -> bool {
-    scan_pure_var_ref(text, 0) == Some(text.len())
+    tcl_lexer::whole_var_ref(text, tcl_lexer::LexerConfig::default()).is_some()
 }
 
 /// Grammar of a static variable-name word (identifier-only, plus the
@@ -92,7 +42,7 @@ pub fn is_pure_var_ref(text: &str) -> bool {
 /// consumer needs when it is about to write a name back into source (the
 /// optimiser's propagation and pattern-recognition passes) or to index a
 /// name-keyed table, and is deliberately stricter than the `Tcl_ParseVar`
-/// grammar [`scan_pure_var_ref`] models — Tcl itself accepts `$1abc`,
+/// grammar [`tcl_lexer::whole_var_ref`] reads — Tcl itself accepts `$1abc`,
 /// which this rejects.
 ///
 /// ```
@@ -126,8 +76,7 @@ pub fn is_static_var_word(text: &str) -> bool {
 ///
 /// The one place that answers "is this whole word just a variable, and which
 /// one" for value-set style analyses; a consumer re-deriving it would drift on
-/// the array/brace/concatenation edges [`scan_pure_var_ref`] already models
-/// against the Tcl 9.0 `Tcl_ParseVar` spec.
+/// the array/brace/concatenation edges [`tcl_lexer::whole_var_ref`] owns.
 ///
 /// ```
 /// use tcl_compiler::value_shapes::whole_word_scalar_var_name;
@@ -140,14 +89,9 @@ pub fn is_static_var_word(text: &str) -> bool {
 /// ```
 #[must_use]
 pub fn whole_word_scalar_var_name(text: &str) -> Option<&str> {
-    if !is_pure_var_ref(text) {
-        return None;
-    }
-    let inner = match text.strip_prefix("${") {
-        Some(rest) => rest.strip_suffix('}')?,
-        None => text.strip_prefix('$')?,
-    };
-    (!inner.is_empty() && !inner.contains('(')).then_some(inner)
+    let extent = tcl_lexer::whole_var_ref(text, tcl_lexer::LexerConfig::default())?;
+    let name = extent.name_in(text);
+    (extent.index.is_none() && !name.is_empty() && !name.contains('(')).then_some(name)
 }
 
 /// Return `true` when `text` is a braced array-shaped var ref `${a(1)}`.
@@ -447,6 +391,21 @@ mod tests {
         assert!(!is_pure_var_ref("$x_$y"));
         // Unterminated array index is not a pure reference.
         assert!(!is_pure_var_ref("$arr(idx"));
+    }
+
+    /// A lone `:` ends a bare name (`$a:b` reads `a`, then text) while a run
+    /// of two or more colons continues it (`$a:::b` names `a:::b`), Tcl 8.4.20
+    /// through 9.1.0; `$(k)` is the empty-named array's element.
+    #[test]
+    fn pure_var_follows_the_separator_rule() {
+        assert!(!is_pure_var_ref("$a:b"));
+        assert!(is_pure_var_ref("$a:::b"));
+        assert!(is_pure_var_ref("$a::"));
+        assert!(is_pure_var_ref("$(k)"));
+        assert!(is_pure_var_ref("$a([list p)])"));
+        assert_eq!(whole_word_scalar_var_name("$a:::b"), Some("a:::b"));
+        assert_eq!(whole_word_scalar_var_name("$a:b"), None);
+        assert_eq!(whole_word_scalar_var_name("$(k)"), None);
     }
 
     #[test]

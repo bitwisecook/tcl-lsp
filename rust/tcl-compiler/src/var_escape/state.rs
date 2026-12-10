@@ -245,13 +245,14 @@ impl EscapeState {
     /// or when the tracked value isn't a valid Tcl identifier.
     #[must_use]
     pub fn resolve_literal(&self, token: &str) -> Option<String> {
-        if token.is_empty() || !token.starts_with('$') {
-            return None;
-        }
-        let inner = if let Some(rest) = token.strip_prefix("${") {
-            rest.strip_suffix('}')?
+        // The whole token must be one reference; its key is the name, with
+        // a bare reference's index as written. The walkers hold no dialect,
+        // so the default grammar reads it.
+        let extent = tcl_lexer::whole_var_ref(token, tcl_lexer::LexerConfig::default())?;
+        let inner = if extent.braced {
+            extent.name_in(token)
         } else {
-            &token[1..]
+            &token[extent.name.start..]
         };
         if inner.is_empty() || inner.contains('[') || inner.contains(']') || inner.contains('$') {
             return None;
@@ -339,6 +340,20 @@ mod tests {
         s.note_literal_assign("n", "real");
         assert_eq!(s.resolve_literal("${$inner}"), None);
         assert_eq!(s.resolve_literal("${[cmd]}"), None);
+    }
+
+    /// The token must be one whole reference: `$n:x` reads `n` then the
+    /// text `:x` (a lone `:` ends a bare name, Tcl 8.4.20 through 9.1.0) and
+    /// `${n}x${m}` is two references, so neither resolves to `n`'s literal.
+    #[test]
+    fn resolve_literal_takes_one_whole_reference() {
+        let mut s = EscapeState::default();
+        s.note_literal_assign("n", "real");
+        s.note_literal_assign("n:x", "other");
+        s.note_literal_assign("n}x${m", "other");
+        assert_eq!(s.resolve_literal("$n:x"), None);
+        assert_eq!(s.resolve_literal("${n}x${m}"), None);
+        assert_eq!(s.resolve_literal("${n:x}"), Some("other".into()));
     }
 
     #[test]

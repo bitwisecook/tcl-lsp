@@ -231,11 +231,13 @@ impl ScopedValueTable {
 /// `.replace` on `${x}` produces `$x@3@3` because the emitted
 /// `$x@3` contains a second `$x` substring.
 ///
-/// A variable reference begins at `$`:
-/// - `${name}` — braced form; `name` is everything up to the
-///   closing `}`.
-/// - `$name` — bare form; `name` matches the Tcl identifier
-///   grammar (`[A-Za-z0-9_:]+`).
+/// Each reference's extent is [`tcl_lexer::var_ref_extent`]'s under the
+/// document's grammar. A name this misread would not merely go unversioned:
+/// the reference would be copied through verbatim, so two occurrences at
+/// *different* SSA versions would produce the same key and GVN would treat
+/// them as redundant — an unsound CSE, not a lost one. A bare reference's
+/// index is scanned on as text, so the references inside it are versioned
+/// too; an unterminated `${` is a literal `$`.
 ///
 /// Names that are not present in `uses` are left unchanged.
 #[must_use]
@@ -243,7 +245,7 @@ pub fn canonicalise_word<S: std::hash::BuildHasher>(
     text: &str,
     uses: &HashMap<crate::ssa::Symbol, u32, S>,
     ssa: &SsaFunction,
-    braced_var: tcl_dialect::BracedVarStyle,
+    config: tcl_lexer::LexerConfig,
 ) -> String {
     use std::fmt::Write as _;
     if uses.is_empty() {
@@ -251,64 +253,31 @@ pub fn canonicalise_word<S: std::hash::BuildHasher>(
     }
     let bytes = text.as_bytes();
     let mut out = String::with_capacity(text.len());
+    let mut copied = 0;
     let mut i = 0;
     while i < bytes.len() {
-        if bytes[i] != b'$' {
-            out.push(char::from(bytes[i]));
+        let extent = (bytes[i] == b'$')
+            .then(|| tcl_lexer::var_ref_extent(bytes, i, config))
+            .flatten()
+            .filter(|extent| !extent.braced || extent.is_complete());
+        let Some(extent) = extent else {
             i += 1;
             continue;
-        }
-        // At `$` — inspect the next char.
-        if i + 1 < bytes.len() && bytes[i + 1] == b'{' {
-            // `${name}` — the name starts just past the `${`, and its closer
-            // comes from the shared owner under this document's release rule.
-            // A name this misreads is not merely unversioned: the reference is
-            // then copied through verbatim, so two occurrences at *different*
-            // SSA versions produce the same key and GVN treats them as
-            // redundant — an unsound CSE, not a lost one.
-            let start = i + 2;
-            if let tcl_lexer::BracedVarEnd::Closed(j) =
-                tcl_lexer::braced_var_name_end(bytes, start, braced_var)
-            {
-                let name = &text[start..j];
-                if let Some(ver) = ssa.var_symbol(name).and_then(|s| uses.get(&s)) {
-                    let _ = write!(out, "${name}@{ver}");
-                } else {
-                    out.push_str(&text[i..=j]);
-                }
-                i = j + 1;
-                continue;
-            }
-            // No closing brace — treat as a bare `$` and move on.
-            out.push('$');
-            i += 1;
-            continue;
-        }
-        // Bare `$name` — scan identifier characters.
-        let start = i + 1;
-        let mut j = start;
-        while j < bytes.len() {
-            let b = bytes[j];
-            let is_ident = b.is_ascii_alphanumeric() || b == b'_' || b == b':';
-            if !is_ident {
-                break;
-            }
-            j += 1;
-        }
-        if j == start {
-            // Lone `$` with no name — pass through.
-            out.push('$');
-            i += 1;
-            continue;
-        }
-        let name = &text[start..j];
-        if let Some(ver) = ssa.var_symbol(name).and_then(|s| uses.get(&s)) {
-            let _ = write!(out, "${name}@{ver}");
+        };
+        let name = extent.name_in(text);
+        let end = if extent.braced {
+            extent.end
         } else {
-            out.push_str(&text[i..j]);
+            extent.name.end
+        };
+        if let Some(ver) = ssa.var_symbol(name).and_then(|s| uses.get(&s)) {
+            out.push_str(&text[copied..i]);
+            let _ = write!(out, "${name}@{ver}");
+            copied = end;
         }
-        i = j;
+        i = end.max(i + 1);
     }
+    out.push_str(&text[copied..]);
     out
 }
 
@@ -320,13 +289,13 @@ pub fn build_call_key<S: std::hash::BuildHasher>(
     args: &[String],
     uses: &HashMap<crate::ssa::Symbol, u32, S>,
     ssa: &SsaFunction,
-    braced_var: tcl_dialect::BracedVarStyle,
+    config: tcl_lexer::LexerConfig,
 ) -> ExprKey {
     let mut parts: ExprKey = Vec::with_capacity(2 + args.len());
     parts.push("call".into());
     parts.push(command.to_owned());
     for arg in args {
-        parts.push(canonicalise_word(arg, uses, ssa, braced_var));
+        parts.push(canonicalise_word(arg, uses, ssa, config));
     }
     parts
 }
@@ -1059,7 +1028,7 @@ fn statement_occurrences_for_gvn(
                 args,
                 &stmt_ssa.uses,
                 ssa,
-                tcl_dialect::BracedVarStyle::of_profile(dialect),
+                tcl_lexer::LexerConfig::for_profile(dialect),
             );
             // Two occurrences may only match when the world state their
             // dispatch and result depend on carries the same versions.
@@ -1100,7 +1069,7 @@ fn statement_occurrences_for_gvn(
                     &args,
                     &stmt_ssa.uses,
                     ssa,
-                    tcl_dialect::BracedVarStyle::of_profile(dialect),
+                    tcl_lexer::LexerConfig::for_profile(dialect),
                 ),
                 span,
                 expression_text: format_expression_text(&cmd, &args),
@@ -2114,10 +2083,6 @@ pub fn find_loop_invariants_for_cu(
 mod tests {
     use tcl_dialect::model::{Family, SurfaceQuery};
 
-    /// The default document's `${…}` close rule — these unit tests build no
-    /// dialect profile, so they exercise the same style the lexer would use.
-    const STYLE: tcl_dialect::BracedVarStyle = tcl_dialect::BracedVarStyle::Tcl9Nesting;
-
     use super::*;
     use crate::semantic_analysis::ExecutableAnalysisAvailability;
 
@@ -2566,7 +2531,10 @@ mod tests {
     fn canonicalise_empty_uses_returns_input() {
         let ssa = bare_ssa();
         let uses = HashMap::new();
-        assert_eq!(canonicalise_word("foo", &uses, &ssa, STYLE), "foo");
+        assert_eq!(
+            canonicalise_word("foo", &uses, &ssa, tcl_lexer::LexerConfig::default()),
+            "foo"
+        );
     }
 
     #[test]
@@ -2574,8 +2542,14 @@ mod tests {
         let mut ssa = bare_ssa();
         let mut uses = HashMap::new();
         uses.insert(ssa.intern_var("x"), 3);
-        assert_eq!(canonicalise_word("$x", &uses, &ssa, STYLE), "$x@3");
-        assert_eq!(canonicalise_word("${x}", &uses, &ssa, STYLE), "$x@3");
+        assert_eq!(
+            canonicalise_word("$x", &uses, &ssa, tcl_lexer::LexerConfig::default()),
+            "$x@3"
+        );
+        assert_eq!(
+            canonicalise_word("${x}", &uses, &ssa, tcl_lexer::LexerConfig::default()),
+            "$x@3"
+        );
     }
 
     /// The `${…}` closer follows the release rule, so a
@@ -2586,9 +2560,26 @@ mod tests {
     /// `ExprKey`s match and GVN reports the second as redundant — a CSE that
     /// reuses a stale value: `set {a{b}c} 7; subst {${a{b}c}}` is `7`
     /// on tclsh 9.0.4 and `can't read "a{b"` on 8.6.16.
+    /// A lone `:` ends a bare name and a run of colons continues it, whole
+    /// (Tcl 8.4.20 through 9.1.0), and a non-ASCII letter ends it from 8.5:
+    /// `$a:b` versions `a`, `$a:::b` versions `a:::b`, and `$aé` keeps the
+    /// `é` as text.
+    #[test]
+    fn canonicalise_word_reads_the_owner_name() {
+        let mut ssa = bare_ssa();
+        let mut uses = HashMap::new();
+        uses.insert(ssa.intern_var("a"), 2);
+        uses.insert(ssa.intern_var("a:::b"), 7);
+        let config = tcl_lexer::LexerConfig::default();
+        assert_eq!(canonicalise_word("$a:b", &uses, &ssa, config), "$a@2:b");
+        assert_eq!(canonicalise_word("$a:::b", &uses, &ssa, config), "$a:::b@7");
+        assert_eq!(canonicalise_word("$aé", &uses, &ssa, config), "$a@2é");
+    }
+
     #[test]
     fn canonicalise_braced_var_follows_the_release_rule() {
-        use tcl_dialect::BracedVarStyle::{FirstClose, Tcl9Nesting};
+        let tcl9 = tcl_lexer::LexerConfig::for_dialect("tcl9.0");
+        let tcl86 = tcl_lexer::LexerConfig::for_dialect("tcl8.6");
         let mut ssa = bare_ssa();
         let mut uses = HashMap::new();
         let nested = ssa.intern_var("a{b}c");
@@ -2597,13 +2588,10 @@ mod tests {
         uses.insert(first, 9);
 
         // 9.x: the whole name is `a{b}c`, so the reference carries its version.
-        assert_eq!(
-            canonicalise_word("${a{b}c}", &uses, &ssa, Tcl9Nesting),
-            "$a{b}c@4"
-        );
+        assert_eq!(canonicalise_word("${a{b}c}", &uses, &ssa, tcl9), "$a{b}c@4");
         // 8.x: the name ends at the first `}` and `c}` is ordinary word text.
         assert_eq!(
-            canonicalise_word("${a{b}c}", &uses, &ssa, FirstClose),
+            canonicalise_word("${a{b}c}", &uses, &ssa, tcl86),
             "$a{b@9c}"
         );
 
@@ -2612,8 +2600,8 @@ mod tests {
         let mut other = HashMap::new();
         other.insert(nested, 5);
         assert_ne!(
-            canonicalise_word("${a{b}c}", &uses, &ssa, Tcl9Nesting),
-            canonicalise_word("${a{b}c}", &other, &ssa, Tcl9Nesting),
+            canonicalise_word("${a{b}c}", &uses, &ssa, tcl9),
+            canonicalise_word("${a{b}c}", &other, &ssa, tcl9),
         );
     }
 
@@ -2625,7 +2613,12 @@ mod tests {
         let mut uses = HashMap::new();
         uses.insert(ssa.intern_var("long"), 1);
         uses.insert(ssa.intern_var("longname"), 2);
-        let out = canonicalise_word("$longname$long", &uses, &ssa, STYLE);
+        let out = canonicalise_word(
+            "$longname$long",
+            &uses,
+            &ssa,
+            tcl_lexer::LexerConfig::default(),
+        );
         assert_eq!(out, "$longname@2$long@1");
     }
 
@@ -2633,7 +2626,10 @@ mod tests {
     fn canonicalise_ignores_unmentioned_variables() {
         let ssa = bare_ssa();
         let uses = HashMap::new();
-        assert_eq!(canonicalise_word("$x", &uses, &ssa, STYLE), "$x");
+        assert_eq!(
+            canonicalise_word("$x", &uses, &ssa, tcl_lexer::LexerConfig::default()),
+            "$x"
+        );
     }
 
     #[test]
@@ -2642,7 +2638,13 @@ mod tests {
         let mut uses = HashMap::new();
         uses.insert(ssa.intern_var("x"), 3);
         let args = vec!["$x".into(), "literal".into()];
-        let key = build_call_key("llength", &args, &uses, &ssa, STYLE);
+        let key = build_call_key(
+            "llength",
+            &args,
+            &uses,
+            &ssa,
+            tcl_lexer::LexerConfig::default(),
+        );
         assert_eq!(
             key,
             vec![

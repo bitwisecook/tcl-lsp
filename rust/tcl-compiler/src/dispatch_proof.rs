@@ -861,10 +861,20 @@ struct VariableReference<'a> {
 /// evaluate (a nested `[...]`, or a `$` inside the name text), which callers
 /// must treat as an unknown variable reference.
 fn parse_variable_reference(spelling: &str) -> Option<VariableReference<'_>> {
-    let name = spelling.strip_prefix('$').unwrap_or(spelling);
-    let name = match name.strip_prefix('{') {
-        Some(inner) => inner.strip_suffix('}')?,
-        None => name,
+    let name = if spelling.starts_with('$') {
+        // One whole reference, read under the default grammar: the world
+        // track holds no dialect. A bare reference keeps its index spelled.
+        let extent = tcl_lexer::whole_var_ref(spelling, tcl_lexer::LexerConfig::default())?;
+        if extent.braced {
+            extent.name_in(spelling)
+        } else {
+            &spelling[extent.name.start..]
+        }
+    } else {
+        match spelling.strip_prefix('{') {
+            Some(inner) => inner.strip_suffix('}')?,
+            None => spelling,
+        }
     };
     if name.is_empty() || name.contains('[') || name.contains(']') {
         return None;
@@ -2799,6 +2809,21 @@ mod tests {
         );
         assert!(parse_variable_reference("$").is_none());
         assert!(parse_variable_reference("${unclosed").is_none());
+    }
+
+    /// The spelling must be one whole reference: `${a}x${b}` is two and
+    /// text, `$a:b` reads `a` then `:b`, and the index of `$a([list p)])`
+    /// runs to its own `)` (Tcl 8.4.20 through 9.1.0).
+    #[test]
+    fn variable_reference_is_one_whole_reference() {
+        assert!(parse_variable_reference("${a}x${b}").is_none());
+        assert!(parse_variable_reference("$a:b").is_none());
+        let qualified = parse_variable_reference("$a:::b").expect("qualified parses");
+        assert_eq!(qualified.base, "a:::b");
+        assert!(parse_variable_reference("$a([list p)])").is_none());
+        let element = parse_variable_reference("$a(k)").expect("element parses");
+        assert_eq!(element.base, "a");
+        assert!(matches!(element.element, ElementAccess::Known("k")));
     }
 
     #[test]

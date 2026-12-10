@@ -1353,6 +1353,11 @@ impl<'a> LatticeDriver<'a> {
         }
     }
 
+    /// The grammar the run's words were written under.
+    pub(crate) const fn lexer_config(&self) -> LexerConfig {
+        self.lexer_config
+    }
+
     /// Say which function the run analyses and what it reads of the module
     /// ([`crate::sccp::ModuleRun`]). The module's summary revision rides the
     /// context's seeds revision.
@@ -3989,9 +3994,9 @@ impl<'a> LatticeDriver<'a> {
         if binders.len() != plan.binders.len() || binders.is_empty() {
             return (Vec::new(), MAY_BIND);
         }
-        let rules = self.policy.word_rules;
+        let (rules, config) = (self.policy.word_rules, self.lexer_config);
         let elements = extract_foreach_elements(list, rules)
-            .or_else(|| resolve_foreach_list_via_lattice(list, uses, values, ssa, rules))
+            .or_else(|| resolve_foreach_list_via_lattice(list, uses, values, ssa, rules, config))
             .or_else(|| {
                 // `foreach v [list a b c]` — fold the command substitution
                 // to a constant list string, then split into elements.
@@ -5325,7 +5330,7 @@ fn proven_substitution(
             _ => None,
         }
     };
-    if let Some(name) = simple_var_ref_name(text, config.braced_var) {
+    if let Some(name) = simple_var_ref_name(text, config) {
         let (value, key) = read(name)?;
         return Some((value, fu.sccp.folded_types.get(&key).cloned()));
     }
@@ -5569,7 +5574,7 @@ fn detached_word(
     if single && let Some(value) = literal_token_value(text, kind, &config) {
         return Some(ExactValue::from_literal(&value));
     }
-    if let Some(name) = simple_var_ref_name(text, config.braced_var) {
+    if let Some(name) = simple_var_ref_name(text, config) {
         return constants.get(name).cloned();
     }
     let WordBody::Parts(parts) = decompose(text.as_bytes(), SubstFlags::default(), config) else {
@@ -6791,7 +6796,7 @@ impl<S1: std::hash::BuildHasher, S2: std::hash::BuildHasher> AnalysisInputs
                     Words::Independent => self.substituted(operand.text),
                     Words::Ordered(evaluated) => self.ordered_word(evaluated, id),
                 },
-                _ => simple_var_ref_name(operand.text, self.driver.lexer_config.braced_var)
+                _ => simple_var_ref_name(operand.text, self.driver.lexer_config)
                     .map_or(FactView::Top(DeclineReason::NotExact), |name| {
                         self.named_fact(name)
                     }),
@@ -7011,7 +7016,7 @@ impl<S1: std::hash::BuildHasher, S2: std::hash::BuildHasher> LatticeInputs<'_, S
     /// later part sees them.
     fn substituted_in(&self, text: &str, state: &mut EvaluationState) -> FactView {
         use tcl_lexer::word_parts::{SubstFlags, WordBody, WordPart as Part, decompose};
-        if let Some(name) = simple_var_ref_name(text, self.driver.lexer_config.braced_var) {
+        if let Some(name) = simple_var_ref_name(text, self.driver.lexer_config) {
             return self.read(state, name);
         }
         let parts = match decompose(
@@ -7374,7 +7379,10 @@ impl AnalysisInputs for StateInputs<'_> {
                 _ => FactView::Top(DeclineReason::Unavailable(AnalysisTier::Fast)),
             };
         }
-        match simple_var_ref_name(operand.text, self.driver.context.grammar.braced_var) {
+        match simple_var_ref_name(
+            operand.text,
+            LexerConfig::from_grammar(self.driver.context.grammar),
+        ) {
             Some(name) => self.variable(name, domain),
             None if domain == FactDomain::ExactValue => self
                 .substituted(operand.text)
@@ -7775,7 +7783,9 @@ impl LatticeDriver<'_> {
                 .map(|value| ExactValue::from_literal(&value))
                 .ok_or(DeclineReason::NotExact);
         }
-        if let Some(name) = simple_var_ref_name(text, self.context.grammar.braced_var) {
+        if let Some(name) =
+            simple_var_ref_name(text, LexerConfig::from_grammar(self.context.grammar))
+        {
             // `${a(k)}` reads the element, never the scalar `a`.
             return match state.get(name) {
                 Some(Slot::Value(value)) => Ok(value.clone()),
@@ -7972,19 +7982,13 @@ pub(crate) fn place_named(name: &str) -> PlaceRef {
 }
 
 /// The name a `$var` / `${var}` word reads, or `None` for any other shape:
-/// a bare `$name` of name characters, or one `${…}` reference whose closer
-/// — located by the variable-name owner under `style`, the document's
-/// release rule — is the word's last byte.
-fn simple_var_ref_name(text: &str, style: tcl_dialect::BracedVarStyle) -> Option<&str> {
-    if text.starts_with("${") {
-        // `${a} + ${b}` starts and ends like one braced reference and is not.
-        return crate::naming::split_braced_var_ref(text, style)
-            .and_then(|(name, rest)| rest.is_empty().then_some(name));
-    }
-    let name = text.strip_prefix('$')?;
-    name.bytes()
-        .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b':')
-        .then_some(name)
+/// the word must be one whole reference ([`tcl_lexer::whole_var_ref`] under
+/// the document's grammar) and not a bare `$name(index)`. A braced
+/// `${a(k)}` names its element literally and is kept.
+fn simple_var_ref_name(text: &str, config: LexerConfig) -> Option<&str> {
+    tcl_lexer::whole_var_ref(text, config)
+        .filter(|extent| extent.index.is_none())
+        .map(|extent| extent.name_in(text))
 }
 
 /// The variable a branch condition's `Raw` operand reads (§ `switch`, step
@@ -7993,12 +7997,17 @@ fn simple_var_ref_name(text: &str, style: tcl_dialect::BracedVarStyle) -> Option
 /// `}` or `\`, the three characters on which the release close rules and
 /// the name readers can disagree — so a backslash-bearing `${…}` subject,
 /// which `Raw` exists to carry intact under either rule, stays `Raw` and
-/// decides nothing. Any other `Raw` text is never read as a variable.
+/// decides nothing. Any other `Raw` text is never read as a variable. Only
+/// the `${…}` rule reaches here, so the rest of the grammar is the default.
 pub(crate) fn whole_variable_operand(
     text: &str,
     style: tcl_dialect::BracedVarStyle,
 ) -> Option<&str> {
-    simple_var_ref_name(text, style).filter(|name| !name.contains(['{', '}', '\\']))
+    let config = LexerConfig {
+        braced_var: style,
+        ..LexerConfig::default()
+    };
+    simple_var_ref_name(text, config).filter(|name| !name.contains(['{', '}', '\\']))
 }
 
 /// Inputs for a structure-only question over source words: literal words
@@ -10024,19 +10033,32 @@ mod tests {
     /// under 9.x and `${a{b}` followed by `c}` under 8.x.
     #[test]
     fn a_simple_reference_is_one_reference_only() {
-        use tcl_dialect::BracedVarStyle::{FirstClose, Tcl9Nesting};
-        for style in [Tcl9Nesting, FirstClose] {
-            assert_eq!(simple_var_ref_name("$a", style), Some("a"));
-            assert_eq!(simple_var_ref_name("${a b}", style), Some("a b"));
-            assert_eq!(simple_var_ref_name("$::ns::v", style), Some("::ns::v"));
-            assert_eq!(simple_var_ref_name("${a} + ${b}", style), None);
-            assert_eq!(simple_var_ref_name("$a + $b", style), None);
-            assert_eq!(simple_var_ref_name("a", style), None);
+        let tcl9 = LexerConfig::for_dialect("tcl9.0");
+        let tcl86 = LexerConfig::for_dialect("tcl8.6");
+        for config in [tcl9, tcl86] {
+            assert_eq!(simple_var_ref_name("$a", config), Some("a"));
+            assert_eq!(simple_var_ref_name("${a b}", config), Some("a b"));
+            assert_eq!(simple_var_ref_name("$::ns::v", config), Some("::ns::v"));
+            assert_eq!(simple_var_ref_name("${a} + ${b}", config), None);
+            assert_eq!(simple_var_ref_name("$a + $b", config), None);
+            assert_eq!(simple_var_ref_name("a", config), None);
         }
-        assert_eq!(simple_var_ref_name("${a{b}c}", Tcl9Nesting), Some("a{b}c"));
-        assert_eq!(simple_var_ref_name("${a{b}c}", FirstClose), None);
-        assert_eq!(simple_var_ref_name("${a\\}", FirstClose), Some("a\\"));
-        assert_eq!(simple_var_ref_name("${a\\}", Tcl9Nesting), None);
+        assert_eq!(simple_var_ref_name("${a{b}c}", tcl9), Some("a{b}c"));
+        assert_eq!(simple_var_ref_name("${a{b}c}", tcl86), None);
+        assert_eq!(simple_var_ref_name("${a\\}", tcl86), Some("a\\"));
+        assert_eq!(simple_var_ref_name("${a\\}", tcl9), None);
+    }
+
+    /// A lone `:` ends a bare name and a run of colons continues it, whole
+    /// (Tcl 8.4.20 through 9.1.0): `$a:b` is a reference and text, `$a:::b`
+    /// names `a:::b`; a bare array element reads no scalar.
+    #[test]
+    fn a_simple_reference_follows_the_separator_rule() {
+        let config = LexerConfig::default();
+        assert_eq!(simple_var_ref_name("$a:b", config), None);
+        assert_eq!(simple_var_ref_name("$a:::b", config), Some("a:::b"));
+        assert_eq!(simple_var_ref_name("$a(k)", config), None);
+        assert_eq!(simple_var_ref_name("${a(k)}", config), Some("a(k)"));
     }
 
     /// A `Raw` operand reads a variable only when it is one reference whose

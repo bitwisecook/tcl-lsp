@@ -245,22 +245,18 @@ struct Candidate {
 }
 
 /// The scalar variable name if `arg` is exactly `$name` / `${name}`.  Returns
-/// `None` for `end`, `end-1`, `$arr(i)`, `[expr …]`, composites.
+/// `None` for `end`, `end-1`, `$arr(i)`, `[expr …]`, composites. The
+/// reference is [`tcl_lexer::whole_var_ref`]'s under the default grammar:
+/// the analyser caller holds no dialect.
 pub(crate) fn plain_var_name(arg: &str) -> Option<String> {
     let s = arg.trim();
-    let mut s = s.strip_prefix('$')?;
-    if let Some(inner) = s.strip_prefix('{').and_then(|r| r.strip_suffix('}')) {
-        s = inner;
-    }
-    if s.is_empty() {
-        return None;
-    }
-    if s.bytes()
-        .any(|b| matches!(b, b'(' | b'[' | b'$' | b' ' | b'\t' | b')' | b']'))
-    {
-        return None;
-    }
-    Some(s.to_owned())
+    let extent = tcl_lexer::whole_var_ref(s, tcl_lexer::LexerConfig::default())?;
+    let name = extent.name_in(s);
+    let plain = !name.is_empty()
+        && !name
+            .bytes()
+            .any(|b| matches!(b, b'(' | b'[' | b'$' | b' ' | b'\t' | b')' | b']'));
+    (extent.index.is_none() && plain).then(|| name.to_owned())
 }
 
 /// Element count of a static Tcl list literal, or `None` if not literal.
@@ -1118,6 +1114,19 @@ fn statement_span(stmt: &Statement) -> Option<Span> {
 #[cfg(test)]
 mod tests {
     use crate::analyser::Analyser;
+
+    /// Only a word that is one whole reference names a variable: `${a}x${b}`
+    /// is two references and text, `$i:j` reads `i` then `:j` (a lone `:`
+    /// ends a bare name, Tcl 8.4.20 through 9.1.0).
+    #[test]
+    fn plain_var_name_takes_one_whole_reference() {
+        use super::plain_var_name;
+        assert_eq!(plain_var_name(" $i "), Some("i".to_owned()));
+        assert_eq!(plain_var_name("${i}"), Some("i".to_owned()));
+        assert_eq!(plain_var_name("${a}x${b}"), None);
+        assert_eq!(plain_var_name("$i:j"), None);
+        assert_eq!(plain_var_name("$a(i)"), None);
+    }
 
     /// `walk_eager` recurses once per
     /// `ExprNode` level, so it needs a depth cap. A tree built

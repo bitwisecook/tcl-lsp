@@ -243,6 +243,10 @@ fn split_interpolation_segments(
         return None;
     }
 
+    let config = tcl_lexer::LexerConfig {
+        braced_var,
+        ..tcl_lexer::LexerConfig::default()
+    };
     let bytes = word.as_bytes();
     let mut segments: Vec<Segment<'_>> = Vec::new();
     let mut i = 0;
@@ -252,43 +256,16 @@ fn split_interpolation_segments(
             if literal_start < i {
                 segments.push(Segment::Literal(&word[literal_start..i]));
             }
-            i += 1;
-            // ``${var}`` form — the name starts just past the `${`, and its
-            // closer comes from the shared owner under this document's release
-            // rule. Reading it with a fixed first-`}` scan would resolve a
-            // *different* variable than the one the lexer spanned, and the
-            // folded string is written back into a diagnostic.
-            if i < bytes.len() && bytes[i] == b'{' {
-                i += 1;
-                let tcl_lexer::BracedVarEnd::Closed(close) =
-                    tcl_lexer::braced_var_name_end(bytes, i, braced_var)
-                else {
-                    return None;
-                };
-                segments.push(Segment::Var(&word[i..close]));
-                i = close + 1;
-                literal_start = i;
-                continue;
-            }
-            // Bare ``$name`` — accumulate identifier characters.
-            let name_start = i;
-            while i < bytes.len() {
-                let c = bytes[i];
-                if c.is_ascii_alphanumeric() || c == b'_' || c == b':' {
-                    i += 1;
-                } else {
-                    break;
-                }
-            }
-            if i == name_start {
-                // ``$`` not followed by an identifier — reject.
-                return None;
-            }
-            // Reject array-indexed reads — this keeps the matcher simple.
-            if i < bytes.len() && bytes[i] == b'(' {
-                return None;
-            }
-            segments.push(Segment::Var(&word[name_start..i]));
+            // The reference's extent comes from the shared owner under this
+            // document's `${…}` rule. Reading it with a fixed first-`}` scan
+            // would resolve a *different* variable than the one the lexer
+            // spanned, and the folded string is written back into a
+            // diagnostic. A `$` naming nothing, an unterminated `${`, and an
+            // array-indexed read are all rejected.
+            let extent = tcl_lexer::var_ref_extent(bytes, i, config)
+                .filter(|extent| extent.is_complete() && extent.index.is_none())?;
+            segments.push(Segment::Var(extent.name_in(word)));
+            i = extent.end;
             literal_start = i;
             continue;
         }
@@ -600,6 +577,27 @@ mod tests {
                 resolver(&[("x", "impl")])
             ),
             Some("foo_impl".to_string())
+        );
+    }
+
+    /// A lone `:` ends a bare name and a run of colons continues it (Tcl
+    /// 8.4.20 through 9.1.0): `$a:b` folds `a` then the text `:b`, and
+    /// `$ns::x` folds the qualified `ns::x`.
+    #[test]
+    fn fold_interpolation_reads_the_owner_name() {
+        let vars = |name: &str| match name {
+            "a" => Some("A".to_owned()),
+            "ns::x" => Some("X".to_owned()),
+            _ => None,
+        };
+        let style = tcl_dialect::BracedVarStyle::default();
+        assert_eq!(
+            fold_interpolation_single("$a:b", style, vars),
+            Some("A:b".to_owned())
+        );
+        assert_eq!(
+            fold_interpolation_single("$ns::x/", style, vars),
+            Some("X/".to_owned())
         );
     }
 

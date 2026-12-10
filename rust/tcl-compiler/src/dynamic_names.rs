@@ -330,14 +330,9 @@ fn name_word_pattern(word: &str, braced_var: tcl_dialect::BracedVarStyle) -> Vec
                 push_wildcard(&mut pieces, &mut literal);
             }
             b'$' => {
-                i += 1;
-                while i < bytes.len()
-                    && (bytes[i].is_ascii_alphanumeric()
-                        || bytes[i] == b'_'
-                        || (bytes[i] == b':' && bytes.get(i + 1) == Some(&b':')))
-                {
-                    i += if bytes[i] == b':' { 2 } else { 1 };
-                }
+                // Only the `${…}` rule reaches here, so the bare name's end
+                // is read under the default name grammar.
+                i = tcl_lexer::bare_var_name_end(bytes, i + 1, LexerConfig::default().var_syntax);
                 push_wildcard(&mut pieces, &mut literal);
             }
             b'[' => {
@@ -975,6 +970,16 @@ mod braced_var_close_rule_tests {
         // With the 8.x remainder actually present in the cell name, the
         // narrower pattern does match — the literal run is the whole bound.
         assert!(can_spell("${a{b}c}", "::xc}", FirstClose));
+    }
+
+    /// A run of colons continues a bare name whole: `$a:::b` is one
+    /// substitution naming `a:::b` (Tcl 8.4.20 through 9.1.0), not `$a::`
+    /// followed by the literal `:b`, so it can spell any cell.
+    #[test]
+    fn bare_wildcard_takes_the_whole_colon_run() {
+        assert!(can_spell("$a:::b", "::v", Tcl9Nesting));
+        // A lone `:` ends the name, so `:b` stays a literal bound.
+        assert!(!can_spell("$a:b", "::v", Tcl9Nesting));
     }
 }
 

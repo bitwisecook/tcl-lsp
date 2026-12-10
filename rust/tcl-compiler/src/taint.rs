@@ -947,21 +947,9 @@ pub(crate) struct TaintCtx<'a> {
 }
 
 impl TaintCtx<'_> {
-    /// This document's `${…}` close rule, for the shared owner
-    /// [`tcl_lexer::braced_var_name_end`].
-    ///
-    /// Taint is keyed by variable *name*, so a scan that recovers the wrong
-    /// name tracks the wrong cell: the tainted value's colour is dropped and
-    /// the security diagnostics that depend on it (T1xx, W201) go quiet on a
-    /// sink they should flag. With no explicit dialect the document was lexed
-    /// under [`tcl_dialect::BracedVarStyle::default`].
-    pub(crate) fn braced_var(self) -> tcl_dialect::BracedVarStyle {
-        tcl_dialect::BracedVarStyle::of_profile(self.dialect)
-    }
-
     /// The document's lexer configuration, for the helpers that re-lex a
     /// word's own text (`interpolation_carve_out`'s literal-fragment scans).
-    /// Same reason as [`Self::braced_var`]: a re-lex under the default
+    /// Taint is keyed by variable *name*: a re-lex under the default
     /// grammar reads the document's bytes under rules it was not written
     /// in, and the colour that falls out is about a different word.
     pub(crate) fn lexer_config(self) -> tcl_lexer::LexerConfig {
@@ -1102,30 +1090,27 @@ fn word_taint_at<S: std::hash::BuildHasher>(
         }
 
         // Scan for $var references.
-        let mut rest = stripped;
-        while let Some(pos) = rest.find('$') {
-            rest = &rest[pos + 1..];
-            // ${name} form.
-            let raw_name = if rest.starts_with('{') {
-                // The name starts just past the `${`; an unterminated
-                // reference names nothing, so stop scanning this word.
-                match tcl_lexer::braced_var_name_end(rest.as_bytes(), 1, ctx.braced_var()) {
-                    tcl_lexer::BracedVarEnd::Closed(end) => {
-                        let n = &rest[1..end];
-                        rest = &rest[end + 1..];
-                        n
-                    }
-                    tcl_lexer::BracedVarEnd::Unterminated => break,
-                }
-            } else {
-                // $name — grab identifier chars (including :: for namespaces).
-                let end = rest
-                    .find(|c: char| !c.is_alphanumeric() && c != '_' && c != ':')
-                    .unwrap_or(rest.len());
-                let n = &rest[..end];
-                rest = &rest[end..];
-                n
+        let config = ctx.lexer_config();
+        let mut at = 0;
+        while let Some(pos) = stripped[at..].find('$') {
+            let dollar = at + pos;
+            at = dollar + 1;
+            let Some(extent) = tcl_lexer::var_ref_extent(stripped.as_bytes(), dollar, config)
+            else {
+                continue;
             };
+            if extent.braced {
+                // An unterminated reference names nothing, so stop scanning
+                // this word.
+                if !extent.is_complete() {
+                    break;
+                }
+                at = extent.end;
+            } else {
+                // The index is scanned on, so the references inside it count.
+                at = extent.name.end;
+            }
+            let raw_name = extent.name_in(stripped);
             if !raw_name.is_empty() {
                 let name = normalise_var_name(raw_name);
                 t = t.join(var_taint(name, uses, taints, ctx.ssa));
@@ -2170,9 +2155,9 @@ pub fn find_destructive_file_warnings<S: std::hash::BuildHasher, E: std::hash::B
     if destructive.is_empty() {
         return Vec::new();
     }
-    // The document's `${…}` close rule, threaded into the path-variable scan
-    // so the name W313 anchors on is the one the lexer spanned.
-    let braced_var = tcl_dialect::BracedVarStyle::of_profile(dialect);
+    // The document's grammar, threaded into the path-variable scan so the
+    // name W313 anchors on is the one the lexer spanned.
+    let lexer = tcl_lexer::LexerConfig::for_profile(dialect);
     let guard_map = compute_branch_guard_map(cfg, registry);
 
     let mut warnings: Vec<TaintWarning> = Vec::new();
@@ -2221,7 +2206,7 @@ pub fn find_destructive_file_warnings<S: std::hash::BuildHasher, E: std::hash::B
             let mut seen: FxHashSet<String> = FxHashSet::default();
             let mut ordered: Vec<(usize, String)> = Vec::new();
             for (idx, a) in args.iter().enumerate().skip(path_start) {
-                for name in arg_var_names_ordered(a, braced_var) {
+                for name in arg_var_names_ordered(a, lexer) {
                     if seen.insert(name.clone()) {
                         ordered.push((idx, name));
                     }
@@ -2298,15 +2283,15 @@ fn destructive_file_subs(registry: &CommandRegistry) -> HashSet<&'static str> {
 /// Variable names referenced (via `$name` / `${name}`) anywhere in `arg`.
 /// A lightweight VAR-token scan covering the path-argument shapes W313
 /// cares about (`$p`, `${p}`, `"$d/$f"`).
-fn arg_var_names(arg: &str, braced_var: tcl_dialect::BracedVarStyle) -> HashSet<String> {
-    arg_var_names_ordered(arg, braced_var).into_iter().collect()
+fn arg_var_names(arg: &str, lexer: tcl_lexer::LexerConfig) -> HashSet<String> {
+    arg_var_names_ordered(arg, lexer).into_iter().collect()
 }
 
 /// Variable names referenced in `arg`, in left-to-right source order with
 /// duplicates preserved.  Callers that need a deterministic *first* variable
 /// (e.g. W313's "first offending path variable") iterate this rather than the
 /// `HashSet` from [`arg_var_names`], whose order is nondeterministic.
-fn arg_var_names_ordered(arg: &str, braced_var: tcl_dialect::BracedVarStyle) -> Vec<String> {
+fn arg_var_names_ordered(arg: &str, lexer: tcl_lexer::LexerConfig) -> Vec<String> {
     let mut names = Vec::new();
     let bytes = arg.as_bytes();
     let mut i = 0;
@@ -2321,39 +2306,37 @@ fn arg_var_names_ordered(arg: &str, braced_var: tcl_dialect::BracedVarStyle) -> 
             i += 1 + esc_len;
             continue;
         }
-        if bytes[i] != b'$' {
+        // The reference's extent comes from the shared owner under this
+        // document's grammar. Taint is keyed by name, so recovering `a{b`
+        // where the lexer spanned `a{b}c` tracks a cell nothing writes — the
+        // tainted value's colour is lost and the sink goes unflagged.
+        let extent = (bytes[i] == b'$')
+            .then(|| tcl_lexer::var_ref_extent(bytes, i, lexer))
+            .flatten();
+        let Some(extent) = extent else {
             i += 1;
             continue;
-        }
-        // The `${…}` name starts just past the `${`; its closer comes from the
-        // shared owner under this document's release rule. Taint is keyed by
-        // name, so recovering `a{b` where the lexer spanned `a{b}c` tracks a
-        // cell nothing writes — the tainted value's colour is lost and the
-        // sink goes unflagged.
-        if bytes.get(i + 1) == Some(&b'{')
-            && let tcl_lexer::BracedVarEnd::Closed(end) =
-                tcl_lexer::braced_var_name_end(bytes, i + 2, braced_var)
-        {
-            names.push(
-                tcl_syntax::naming::normalise_var_name_for_style(&arg[i + 2..end], braced_var)
+        };
+        if extent.braced {
+            if extent.is_complete() {
+                names.push(
+                    tcl_syntax::naming::normalise_var_name_for_style(
+                        extent.name_in(arg),
+                        lexer.braced_var,
+                    )
                     .to_owned(),
-            );
-            i = end + 1;
+                );
+                i = extent.end;
+            } else {
+                i += 1;
+            }
             continue;
         }
-        let start = i + 1;
-        let mut j = start;
-        while j < bytes.len()
-            && (bytes[j].is_ascii_alphanumeric() || bytes[j] == b'_' || bytes[j] == b':')
-        {
-            j += 1;
+        if !extent.name.is_empty() {
+            names.push(normalise_var_name(extent.name_in(arg)).to_owned());
         }
-        if j > start {
-            names.push(normalise_var_name(&arg[start..j]).to_owned());
-            i = j;
-        } else {
-            i += 1;
-        }
+        // The index is scanned on, so the references inside it count.
+        i = extent.name.end.max(i + 1);
     }
     names
 }
@@ -2455,8 +2438,8 @@ fn guard_var_from_string_command(text: &str, config: tcl_lexer::LexerConfig) -> 
         return None;
     }
     match args[0].as_str() {
-        "match" if args.len() >= 3 => extract_var_name(args.last().unwrap()),
-        "first" if args.len() >= 3 => extract_var_name(&args[2]),
+        "match" if args.len() >= 3 => extract_var_name(args.last().unwrap(), config),
+        "first" if args.len() >= 3 => extract_var_name(&args[2], config),
         "equal" => {
             let mut skip_next = false;
             for arg in &args[1..] {
@@ -2471,7 +2454,7 @@ fn guard_var_from_string_command(text: &str, config: tcl_lexer::LexerConfig) -> 
                 if arg.starts_with('-') {
                     continue;
                 }
-                if let Some(name) = extract_var_name(arg) {
+                if let Some(name) = extract_var_name(arg, config) {
                     return Some(name);
                 }
             }
@@ -2481,20 +2464,14 @@ fn guard_var_from_string_command(text: &str, config: tcl_lexer::LexerConfig) -> 
     }
 }
 
-/// Extract a variable name from a `$name` / `${name}` word (identifier
-/// chars only — no `::` qualification).
-fn extract_var_name(arg: &str) -> Option<String> {
+/// Extract a variable name from a word that is one whole `$name` /
+/// `${name}` reference (a bare name unqualified and not an array element).
+fn extract_var_name(arg: &str, config: tcl_lexer::LexerConfig) -> Option<String> {
     let text = arg.trim();
-    if let Some(inner) = text.strip_prefix("${").and_then(|s| s.strip_suffix('}')) {
-        return Some(inner.to_owned());
-    }
-    if let Some(name) = text.strip_prefix('$')
-        && !name.is_empty()
-        && name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
-    {
-        return Some(name.to_owned());
-    }
-    None
+    let extent = tcl_lexer::whole_var_ref(text, config)?;
+    let name = extent.name_in(text);
+    (extent.braced || (extent.index.is_none() && !name.is_empty() && !name.contains(':')))
+        .then(|| name.to_owned())
 }
 
 /// True when block `id` executes a block-terminating command
@@ -4224,12 +4201,10 @@ fn emit_isolated_script_warnings<S: std::hash::BuildHasher, H: std::hash::BuildH
     context: &SinkWarningContext<'_, H>,
     command_head_ctx: Option<CommandHeadContext<'_>>,
 ) {
-    let names: FxHashSet<String> = arg_var_names(
-        script,
-        tcl_dialect::BracedVarStyle::of_profile(context.dialect),
-    )
-    .into_iter()
-    .collect();
+    let names: FxHashSet<String> =
+        arg_var_names(script, tcl_lexer::LexerConfig::for_profile(context.dialect))
+            .into_iter()
+            .collect();
     let mut outer_uses = uses_for_names_at_statement(&names, ssa_stmt, ssa);
     if let Some(head_context) = command_head_ctx {
         expand_constant_outer_uses(
@@ -4332,7 +4307,7 @@ fn expand_constant_outer_uses(
             for contributor in contributors {
                 discovered.extend(arg_var_names(
                     &contributor.value,
-                    tcl_dialect::BracedVarStyle::of_profile(dialect),
+                    tcl_lexer::LexerConfig::for_profile(dialect),
                 ));
             }
         }
@@ -4773,14 +4748,14 @@ fn emit_resolved_statement_warnings<S: std::hash::BuildHasher, H: std::hash::Bui
     // T103 (regexp pattern) → T106 (double-encode) → the sink loop
     // (T100/output/log, then T102, then T104/T105).
 
-    // The document's `${…}` close rule, carried into every name scan below so
-    // they read the same closer the lexer did.
-    let braced_var = tcl_dialect::BracedVarStyle::of_profile(dialect);
+    // The document's grammar, carried into every name scan below so they
+    // read the same references the lexer did.
+    let lexer = tcl_lexer::LexerConfig::for_profile(dialect);
     let env = TaintScan {
         uses,
         taints,
         ssa,
-        braced_var,
+        lexer,
         quoted_uses: Some(&ssa_stmt.quoted_uses),
     };
 
@@ -4819,7 +4794,7 @@ fn emit_resolved_statement_warnings<S: std::hash::BuildHasher, H: std::hash::Bui
         args: call_args,
         registry,
         tokens,
-        braced_var,
+        lexer,
         nested_heads: Some(NestedHeads {
             shadowed: &shadowed,
             identities,
@@ -4858,10 +4833,10 @@ struct TaintScan<'a, S> {
     uses: &'a HashMap<Symbol, u32>,
     taints: &'a HashMap<ValueKey, TaintLattice, S>,
     ssa: &'a SsaFunction,
-    /// The document's `${…}` close rule, for the shared owner
-    /// [`tcl_lexer::braced_var_name_end`] — carried here so every name scan
-    /// below reads the same closer the lexer did.
-    braced_var: tcl_dialect::BracedVarStyle,
+    /// The document's grammar, for the shared owner
+    /// [`tcl_lexer::var_ref_extent`] — carried here so every name scan below
+    /// reads the same references the lexer did.
+    lexer: tcl_lexer::LexerConfig,
     /// Uses mentioned only in brace-quoted words at this statement.
     quoted_uses: Option<&'a HashSet<Symbol>>,
 }
@@ -4891,7 +4866,7 @@ fn emit_regexp_pattern_warnings<S: std::hash::BuildHasher>(
     let Some(arg) = args.get(pattern_idx) else {
         return;
     };
-    let mut names: Vec<String> = arg_var_names(arg, env.braced_var).into_iter().collect();
+    let mut names: Vec<String> = arg_var_names(arg, env.lexer).into_iter().collect();
     names.sort_unstable();
     for var in names {
         let Some(sym) = ssa.var_symbol(&var) else {
@@ -4915,13 +4890,8 @@ fn emit_regexp_pattern_warnings<S: std::hash::BuildHasher>(
         // value carries it already or is quoted inline in the pattern slot.
         // Scoped to that slot: the same variable used elsewhere in the call is
         // not in a pattern position and has no bearing on this hazard.
-        let t = var_wrapper_colours(
-            registry,
-            env.braced_var,
-            &args[pattern_idx..=pattern_idx],
-            &var,
-        )
-        .map_or(t, |colours| t.shape_unproven().with(colours));
+        let t = var_wrapper_colours(registry, env.lexer, &args[pattern_idx..=pattern_idx], &var)
+            .map_or(t, |colours| t.shape_unproven().with(colours));
         if t.colours.intersects(TaintColour::REGEX_LITERAL) {
             continue;
         }
@@ -5218,7 +5188,7 @@ fn emit_numeric_coercion_warnings<S: std::hash::BuildHasher>(
             args: &call.args[slot..=slot],
             ..*call
         };
-        for name in arg_var_names_ordered(arg, env.braced_var) {
+        for name in arg_var_names_ordered(arg, env.lexer) {
             let Some(sym) = env.ssa.var_symbol(&name) else {
                 continue;
             };
@@ -5365,9 +5335,9 @@ fn emit_branch_condition_nested_command_warnings<S: std::hash::BuildHasher>(
         else {
             continue;
         };
-        let braced_var = tcl_dialect::BracedVarStyle::of_profile(ctx.dialect);
+        let lexer = tcl_lexer::LexerConfig::for_profile(ctx.dialect);
         let mut uses: HashMap<Symbol, u32> = HashMap::new();
-        for name in arg_var_names(&text, braced_var) {
+        for name in arg_var_names(&text, lexer) {
             if let Some(sym) = ctx.ssa.var_symbol(&name) {
                 let ver = ctx.ssa_block.exit_versions.get(&sym).copied().unwrap_or(0);
                 uses.insert(sym, ver);
@@ -5377,7 +5347,7 @@ fn emit_branch_condition_nested_command_warnings<S: std::hash::BuildHasher>(
             uses: &uses,
             taints: ctx.taints,
             ssa: ctx.ssa,
-            braced_var,
+            lexer,
             quoted_uses: None,
         };
         let sink_call = SinkCall {
@@ -5385,7 +5355,7 @@ fn emit_branch_condition_nested_command_warnings<S: std::hash::BuildHasher>(
             args: &call_args,
             registry: ctx.registry,
             tokens: None,
-            braced_var,
+            lexer,
             nested_heads: None,
         };
         emit_sink_warnings(&env, fallback_span, code, &sink_label, &sink_call, warnings);
@@ -5419,10 +5389,10 @@ struct SinkCall<'a> {
     /// [`sink_arg_span`]'s per-argument highlighting; `None` falls every hit
     /// back to the whole-statement span.
     tokens: Option<&'a CommandTokens>,
-    /// The document's `${…}` close rule, for the shared owner
-    /// [`tcl_lexer::braced_var_name_end`] — the position-aware sink filters
-    /// below all key on variable *names* scanned out of `args`.
-    braced_var: tcl_dialect::BracedVarStyle,
+    /// The document's grammar, for the shared owner
+    /// [`tcl_lexer::var_ref_extent`] — the position-aware sink filters below
+    /// all key on variable *names* scanned out of `args`.
+    lexer: tcl_lexer::LexerConfig,
     /// How a command substituted into one of `args` resolves; `None` when
     /// the caller cannot tell.
     nested_heads: Option<NestedHeads<'a>>,
@@ -5472,7 +5442,7 @@ fn sink_arg_span(call: &SinkCall<'_>, name: &str, fallback: Span) -> Span {
         return fallback;
     };
     for (i, arg) in call.args.iter().enumerate() {
-        if arg_var_names(arg, call.braced_var).contains(name)
+        if arg_var_names(arg, call.lexer).contains(name)
             && let Some(&arg_span) = tokens.argv.get(i + 1)
         {
             return arg_span;
@@ -5514,8 +5484,7 @@ fn positional_arg_strings(spec: &tcl_registry::CommandSpec, args: &[String]) -> 
 /// occupies a *non-dangerous* argument slot for `code` and so must not trip
 /// the sink.
 fn sink_var_position_safe(call: &SinkCall<'_>, code: DiagCode, name: &str) -> bool {
-    let (registry, command, args, braced_var) =
-        (call.registry, call.command, call.args, call.braced_var);
+    let (registry, command, args, lexer) = (call.registry, call.command, call.args, call.lexer);
     // A value that only reaches an `ArgRole::Channel` argument slot (e.g.
     // `puts`'s optional leading `channelId`) is a handle, not sink content
     // — regardless of which sink code classified the call. The position
@@ -5526,9 +5495,10 @@ fn sink_var_position_safe(call: &SinkCall<'_>, code: DiagCode, name: &str) -> bo
     let arg_refs: Vec<&str> = args.iter().map(String::as_str).collect();
     let channel_positions = registry.arg_indices_for_role(command, &arg_refs, ArgRole::Channel);
     if !channel_positions.is_empty()
-        && args.iter().enumerate().all(|(i, a)| {
-            channel_positions.contains(&i) || !arg_var_names(a, braced_var).contains(name)
-        })
+        && args
+            .iter()
+            .enumerate()
+            .all(|(i, a)| channel_positions.contains(&i) || !arg_var_names(a, lexer).contains(name))
     {
         return true;
     }
@@ -5540,7 +5510,7 @@ fn sink_var_position_safe(call: &SinkCall<'_>, code: DiagCode, name: &str) -> bo
         // `taint_network_sink_args`. `None`/`Some(&[])` (positions
         // unspecified) imposes no filter.
         DiagCode::T104 => {
-            var_only_in_safe_positions(spec, spec.taint_network_sink_args, args, name, braced_var)
+            var_only_in_safe_positions(spec, spec.taint_network_sink_args, args, name, lexer)
         }
         // T100 code injection — only the code-execution slot named by
         // `taint_code_sink_args` (`apply`'s lambda `func`, `open`'s
@@ -5551,7 +5521,7 @@ fn sink_var_position_safe(call: &SinkCall<'_>, code: DiagCode, name: &str) -> bo
         // one script) or `Some(&[])` imposes no filter, so every tainted
         // argument stays dangerous as before.
         DiagCode::T100 => {
-            var_only_in_safe_positions(spec, spec.taint_code_sink_args, args, name, braced_var)
+            var_only_in_safe_positions(spec, spec.taint_code_sink_args, args, name, lexer)
         }
         _ => false,
     }
@@ -5569,7 +5539,7 @@ fn var_only_in_safe_positions(
     positions: Option<&'static [u8]>,
     args: &[String],
     name: &str,
-    braced_var: tcl_dialect::BracedVarStyle,
+    lexer: tcl_lexer::LexerConfig,
 ) -> bool {
     let Some(positions) = positions else {
         return false;
@@ -5581,7 +5551,7 @@ fn var_only_in_safe_positions(
     let in_dangerous_slot = positions.iter().any(|&p| {
         positionals
             .get(p as usize)
-            .is_some_and(|s| arg_var_names(s, braced_var).contains(name))
+            .is_some_and(|s| arg_var_names(s, lexer).contains(name))
     });
     !in_dangerous_slot
 }
@@ -5594,7 +5564,7 @@ fn var_only_in_safe_positions(
 /// command. `[list $x …]` (variable head) and `[list]`-free args return
 /// `false`.
 fn list_wrapped_arg_command_is_literal(call: &SinkCall<'_>, name: &str) -> bool {
-    let (registry, args, braced_var) = (call.registry, call.args, call.braced_var);
+    let (registry, args, lexer) = (call.registry, call.args, call.lexer);
     for arg in args {
         let trimmed = arg.trim();
         let Some(inner) = trimmed.strip_prefix('[').and_then(|s| s.strip_suffix(']')) else {
@@ -5617,7 +5587,7 @@ fn list_wrapped_arg_command_is_literal(call: &SinkCall<'_>, name: &str) -> bool 
         }
         // `name` must actually flow through this list arg (and, since the
         // head is a literal, only at an argument position ≥ 1).
-        if arg_var_names(arg, braced_var).contains(name) {
+        if arg_var_names(arg, lexer).contains(name) {
             return true;
         }
     }
@@ -5661,23 +5631,23 @@ fn split_top_level_cmd_subs(arg: &str, config: tcl_lexer::LexerConfig) -> (Strin
 /// taint reaches the sink). Mirrors the carve-out the `expr`/`word_taint` path
 /// already applies, which `emit_sink_warnings` (iterating raw SSA uses) lacked.
 fn var_consumed_by_sanitiser(call: &SinkCall<'_>, name: &str) -> bool {
-    let (registry, args, braced_var) = (call.registry, call.args, call.braced_var);
+    let (registry, args, lexer) = (call.registry, call.args, call.lexer);
     let config = tcl_lexer::LexerConfig::for_profile(registry.profile());
     let mut seen = false;
     for arg in args {
-        if !arg_var_names(arg, braced_var).contains(name) {
+        if !arg_var_names(arg, lexer).contains(name) {
             continue;
         }
         seen = true;
         let (residual, subs) = split_top_level_cmd_subs(arg, config);
         // A bare reference outside any command substitution reaches the sink.
-        if arg_var_names(&residual, braced_var).contains(name) {
+        if arg_var_names(&residual, lexer).contains(name) {
             return false;
         }
         // Each top-level substitution that references `name` must be a sanitiser
         // (a sanitiser's result is a clean bounded value regardless of nesting).
         for sub in subs {
-            if !arg_var_names(sub, braced_var).contains(name) {
+            if !arg_var_names(sub, lexer).contains(name) {
                 continue;
             }
             let Some((cmd, sub_args)) = parse_command_substitution_with_config(sub, config) else {
@@ -5725,7 +5695,7 @@ fn var_consumed_by_sanitiser(call: &SinkCall<'_>, name: &str) -> bool {
 /// CR/LF-free value) reach its sink.
 fn var_wrapper_colours(
     registry: &CommandRegistry,
-    braced_var: tcl_dialect::BracedVarStyle,
+    lexer: tcl_lexer::LexerConfig,
     args: &[String],
     name: &str,
 ) -> Option<TaintColour> {
@@ -5733,16 +5703,16 @@ fn var_wrapper_colours(
     let mut colours = TaintColour::all();
     let mut wrapped = false;
     for arg in args {
-        if !arg_var_names(arg, braced_var).contains(name) {
+        if !arg_var_names(arg, lexer).contains(name) {
             continue;
         }
         let (residual, subs) = split_top_level_cmd_subs(arg, config);
         // A bare reference outside any substitution reaches the sink as-is.
-        if arg_var_names(&residual, braced_var).contains(name) {
+        if arg_var_names(&residual, lexer).contains(name) {
             return None;
         }
         for sub in subs {
-            if !arg_var_names(sub, braced_var).contains(name) {
+            if !arg_var_names(sub, lexer).contains(name) {
                 continue;
             }
             wrapped = true;
@@ -5839,7 +5809,7 @@ fn emit_sink_warnings<S: std::hash::BuildHasher>(
         // the mitigations below judge the wrapper's proofs rather than the
         // variable's — the same lattice the via-variable spelling would have
         // handed them.
-        let t = var_wrapper_colours(call.registry, call.braced_var, call.args, name)
+        let t = var_wrapper_colours(call.registry, call.lexer, call.args, name)
             .map_or(t, |colours| t.shape_unproven().with(colours));
         // Per-code mitigation suppression (T101, IRULE3001–3004).
         if sink_colour_mitigated(code, t) {
@@ -5981,7 +5951,7 @@ fn quoted_sink_use_is_evaluated(call: &SinkCall<'_>, name: &str) -> bool {
     indices.into_iter().any(|index| {
         call.args
             .get(index)
-            .is_some_and(|arg| arg_var_names(arg, call.braced_var).contains(name))
+            .is_some_and(|arg| arg_var_names(arg, call.lexer).contains(name))
     })
 }
 
@@ -6132,7 +6102,7 @@ fn emit_option_injection<S: std::hash::BuildHasher>(
         args,
         registry,
         tokens: _,
-        braced_var: _,
+        lexer: _,
         nested_heads: _,
     } = sink_call;
     let (uses, taints, ssa) = (env.uses, env.taints, env.ssa);
@@ -6169,7 +6139,7 @@ fn emit_option_injection<S: std::hash::BuildHasher>(
     let mut emitted: FxHashSet<Symbol> = FxHashSet::default();
     for i in ordered {
         let Some(arg) = args.get(i) else { continue };
-        let mut names: Vec<String> = arg_var_names(arg, env.braced_var).into_iter().collect();
+        let mut names: Vec<String> = arg_var_names(arg, env.lexer).into_iter().collect();
         names.sort_unstable();
         for var in names {
             let Some(sym) = ssa.var_symbol(&var) else {
@@ -7127,17 +7097,24 @@ mod tests {
         );
     }
 
+    /// `${a}x${b}` is two references and text, not one name `a}x${b`
+    /// (Tcl 8.4.20 through 9.1.0), so it names no single guard variable.
+    #[test]
+    fn extract_var_name_takes_one_whole_reference() {
+        let config = tcl_lexer::LexerConfig::default();
+        assert_eq!(extract_var_name("${a}x${b}", config), None);
+        assert_eq!(extract_var_name("$a(k)", config), None);
+        assert_eq!(extract_var_name("$ns::p", config), None);
+    }
+
     #[test]
     fn w313_helpers_parse_vars_and_guards() {
-        assert!(arg_var_names("$p", tcl_dialect::BracedVarStyle::default()).contains("p"));
-        assert!(
-            arg_var_names("${dir}/$file", tcl_dialect::BracedVarStyle::default()).contains("dir")
-        );
-        assert!(
-            arg_var_names("${dir}/$file", tcl_dialect::BracedVarStyle::default()).contains("file")
-        );
-        assert_eq!(extract_var_name("$p").as_deref(), Some("p"));
-        assert_eq!(extract_var_name("${p}").as_deref(), Some("p"));
+        assert!(arg_var_names("$p", tcl_lexer::LexerConfig::default()).contains("p"));
+        assert!(arg_var_names("${dir}/$file", tcl_lexer::LexerConfig::default()).contains("dir"));
+        assert!(arg_var_names("${dir}/$file", tcl_lexer::LexerConfig::default()).contains("file"));
+        let config = tcl_lexer::LexerConfig::default();
+        assert_eq!(extract_var_name("$p", config).as_deref(), Some("p"));
+        assert_eq!(extract_var_name("${p}", config).as_deref(), Some("p"));
         assert_eq!(
             guard_var_from_string_command(
                 "[string match \"$base/*\" $p]",
@@ -9324,21 +9301,58 @@ mod tests {
     /// `can't read "a{b"` on 8.6.16.
     #[test]
     fn arg_var_names_follows_the_release_close_rule() {
-        use tcl_dialect::BracedVarStyle::{FirstClose, Tcl9Nesting};
+        let tcl9 = tcl_lexer::LexerConfig::for_dialect("tcl9.0");
+        let tcl86 = tcl_lexer::LexerConfig::for_dialect("tcl8.6");
         assert_eq!(
-            arg_var_names("/tmp/${a{b}c}", Tcl9Nesting),
+            arg_var_names("/tmp/${a{b}c}", tcl9),
             HashSet::from(["a{b}c".to_owned()])
         );
         assert_eq!(
-            arg_var_names("/tmp/${a{b}c}", FirstClose),
+            arg_var_names("/tmp/${a{b}c}", tcl86),
             HashSet::from(["a{b".to_owned()])
         );
         // The scan resumes past the reference under either rule, so a second
         // ordinary reference in the same word is still collected.
         assert_eq!(
-            arg_var_names("${a{b}c}/$tail", Tcl9Nesting),
+            arg_var_names("${a{b}c}/$tail", tcl9),
             HashSet::from(["a{b}c".to_owned(), "tail".to_owned()])
         );
+    }
+
+    /// A lone `:` ends a bare name and a run of two or more colons continues
+    /// it, whole (Tcl 8.4.20 through 9.1.0): `$host:$port` reads `host` and
+    /// `port`, `$a:::b` reads `a:::b`. A non-ASCII letter ends the name from
+    /// 8.5 (`$aé` reads `a`).
+    #[test]
+    fn arg_var_names_follows_the_separator_rule() {
+        let config = tcl_lexer::LexerConfig::default();
+        assert_eq!(
+            arg_var_names_ordered("$host:$port", config),
+            vec!["host".to_owned(), "port".to_owned()]
+        );
+        assert_eq!(
+            arg_var_names_ordered("$a:::b", config),
+            vec!["a:::b".to_owned()]
+        );
+        assert_eq!(arg_var_names_ordered("$aé", config), vec!["a".to_owned()]);
+    }
+
+    /// An interpolated word reads `$a:b` as `a` then the text `:b`, and
+    /// ends a name at a non-ASCII letter (`$aé` reads `a`), Tcl 8.5 through
+    /// 9.1.0, so the tainted `a` reaches the sink through either spelling.
+    #[test]
+    fn interpolated_word_taint_reads_the_owner_name() {
+        let registry = CommandRegistry::build_default();
+        for word in ["\"$a:b\"", "\"$aé\""] {
+            let source = format!("set a [gets stdin]\nset y {word}\nputs $y\n");
+            let cu = crate::compilation_unit::CompilationUnit::build_for(&source, &registry, false)
+                .with_interprocedural(&registry, None);
+            let warnings = find_taint_warnings_for_cu(&cu, &registry, None);
+            assert!(
+                warnings.iter().any(|w| w.code == DiagCode::T101),
+                "expected T101 for {word}, got {warnings:?}"
+            );
+        }
     }
 
     /// Compare the path-argument scan with the shared variable scanner.
@@ -9350,7 +9364,7 @@ mod tests {
         fn agree_on_bare_var() {
             let registry = CommandRegistry::build_default();
             assert_eq!(
-                arg_var_names("$p", tcl_dialect::BracedVarStyle::default()),
+                arg_var_names("$p", tcl_lexer::LexerConfig::default()),
                 HashSet::from(["p".to_owned()])
             );
             assert_eq!(
@@ -9368,7 +9382,7 @@ mod tests {
             let registry = CommandRegistry::build_default();
             let want = HashSet::from(["dir".to_owned(), "file".to_owned()]);
             assert_eq!(
-                arg_var_names("${dir}/$file", tcl_dialect::BracedVarStyle::default()),
+                arg_var_names("${dir}/$file", tcl_lexer::LexerConfig::default()),
                 want
             );
             assert_eq!(
@@ -9385,7 +9399,7 @@ mod tests {
         fn agree_on_var_inside_command_substitution() {
             let registry = CommandRegistry::build_default();
             assert_eq!(
-                arg_var_names("[foo $x]", tcl_dialect::BracedVarStyle::default()),
+                arg_var_names("[foo $x]", tcl_lexer::LexerConfig::default()),
                 HashSet::from(["x".to_owned()])
             );
             assert_eq!(
@@ -9401,7 +9415,7 @@ mod tests {
             let registry = CommandRegistry::build_default();
             let expected = HashSet::from(["arr".to_owned(), "cmd".to_owned()]);
             assert_eq!(
-                arg_var_names("$arr($cmd)", tcl_dialect::BracedVarStyle::default()),
+                arg_var_names("$arr($cmd)", tcl_lexer::LexerConfig::default()),
                 expected
             );
             assert_eq!(
@@ -9422,7 +9436,7 @@ mod tests {
         fn escaped_dollar_is_not_a_reference() {
             let registry = CommandRegistry::build_default();
             assert!(
-                arg_var_names("\\$notavar", tcl_dialect::BracedVarStyle::default()).is_empty(),
+                arg_var_names("\\$notavar", tcl_lexer::LexerConfig::default()).is_empty(),
                 "an escaped \\$ must not be read as a variable reference"
             );
             assert!(crate::var_refs::vars_in_word("\\$notavar", &registry).is_empty());
@@ -9434,7 +9448,7 @@ mod tests {
         #[test]
         fn double_backslash_then_live_var_is_still_found() {
             assert_eq!(
-                arg_var_names("\\\\$foo", tcl_dialect::BracedVarStyle::default()),
+                arg_var_names("\\\\$foo", tcl_lexer::LexerConfig::default()),
                 HashSet::from(["foo".to_owned()])
             );
         }
@@ -9442,9 +9456,7 @@ mod tests {
         /// TN: plain literal text with no `$` sigil at all.
         #[test]
         fn no_dollar_sigil_is_empty() {
-            assert!(
-                arg_var_names("hello world", tcl_dialect::BracedVarStyle::default()).is_empty()
-            );
+            assert!(arg_var_names("hello world", tcl_lexer::LexerConfig::default()).is_empty());
         }
     }
 

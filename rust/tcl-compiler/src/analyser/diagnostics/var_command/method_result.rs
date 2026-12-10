@@ -74,8 +74,14 @@ impl Analyser {
         let Some(method) = args.first().copied() else {
             return MethodCallResult::NotAMethodCall;
         };
-        if let Some(var) = head.strip_prefix('$') {
-            let var = var.trim_start_matches('{').trim_end_matches('}');
+        if head.starts_with('$') {
+            // Only one whole scalar reference names a typed receiver.
+            let Some(var) = tcl_lexer::whole_var_ref(head, self.lexer_config())
+                .filter(|extent| extent.index.is_none())
+                .map(|extent| extent.name_in(head))
+            else {
+                return MethodCallResult::NotAMethodCall;
+            };
             let classes: HashSet<String> = all_object_types
                 .get(var)
                 .into_iter()

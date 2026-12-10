@@ -77,26 +77,15 @@ pub struct LoopSemantics<'a> {
 
 /// Extract a simple variable reference. `$name` / `${name}` with
 /// no surrounding text → `Some(normalised_name)`; anything else
-/// → `None`.
+/// → `None`. The reference is [`tcl_lexer::whole_var_ref`]'s under the
+/// default grammar: the optimiser caller holds no dialect.
 #[must_use]
 pub fn simple_var_ref(text: &str) -> Option<String> {
     let stripped = text.trim();
-    let name = if let Some(inner) = stripped
-        .strip_prefix("${")
-        .and_then(|s| s.strip_suffix('}'))
-    {
-        if !is_static_var_word(inner) {
-            return None;
-        }
-        inner
-    } else {
-        let rest = stripped.strip_prefix('$')?;
-        if !is_static_var_word(rest) {
-            return None;
-        }
-        rest
-    };
-    Some(normalise_var_name(name).to_owned())
+    let extent = tcl_lexer::whole_var_ref(stripped, tcl_lexer::LexerConfig::default())?;
+    let name = extent.name_in(stripped);
+    (extent.index.is_none() && is_static_var_word(name))
+        .then(|| normalise_var_name(name).to_owned())
 }
 
 // For-loop summaries
@@ -1069,6 +1058,11 @@ mod tests {
         assert_eq!(simple_var_ref("hello"), None);
         assert_eq!(simple_var_ref("$x extra"), None);
         assert_eq!(simple_var_ref("$1bad"), None);
+        // A lone `:` ends a bare name (`$a:b` reads `a`, then text) and a
+        // colon run continues it whole, Tcl 8.4.20 through 9.1.0.
+        assert_eq!(simple_var_ref("$a:b"), None);
+        assert_eq!(simple_var_ref("$a:::b"), Some("a:::b".into()));
+        assert_eq!(simple_var_ref("${a}x${b}"), None);
     }
 
     // summarise_static_for

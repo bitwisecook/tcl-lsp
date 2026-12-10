@@ -83,28 +83,20 @@ fn is_simple_path_segment(s: &str) -> bool {
             .all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '.' | '-'))
 }
 
-/// Return `true` when `s` is a pure `$name` / `${name}` reference with
-/// a conservative identifier body (first char alpha/`_`, then
-/// alphanumerics / `_` / `:`).
-fn is_simple_path_var(s: &str) -> bool {
-    let inner = if let Some(rest) = s.strip_prefix("${") {
-        match rest.strip_suffix('}') {
-            Some(i) => i,
-            None => return false,
-        }
-    } else if let Some(rest) = s.strip_prefix('$') {
-        rest
-    } else {
+/// Return `true` when `s` is one whole `$name` / `${name}` reference
+/// ([`tcl_lexer::whole_var_ref`] under `config`) with a conservative
+/// identifier body (first char alpha/`_`, then alphanumerics / `_` / `:`).
+fn is_simple_path_var(s: &str, config: tcl_lexer::LexerConfig) -> bool {
+    let Some(extent) = tcl_lexer::whole_var_ref(s, config) else {
         return false;
     };
-    let mut chars = inner.chars();
+    let mut chars = extent.name_in(s).chars();
     let Some(first) = chars.next() else {
         return false;
     };
-    if !(first.is_ascii_alphabetic() || first == '_') {
-        return false;
-    }
-    chars.all(|c| c.is_ascii_alphanumeric() || c == '_' || c == ':')
+    extent.index.is_none()
+        && (first.is_ascii_alphabetic() || first == '_')
+        && chars.all(|c| c.is_ascii_alphanumeric() || c == '_' || c == ':')
 }
 
 /// Conservative `[file join …]` replacement text. Returns `None` when
@@ -123,7 +115,7 @@ fn is_simple_path_var(s: &str) -> bool {
 /// too — `file join` emits forward slashes, so a `\`-separated value
 /// would not round-trip textually.
 #[must_use]
-pub fn build_file_join_fix(path_expr: &str) -> Option<String> {
+pub fn build_file_join_fix(path_expr: &str, config: tcl_lexer::LexerConfig) -> Option<String> {
     let mut text = path_expr.trim();
     if text.len() >= 2 && text.starts_with('"') && text.ends_with('"') {
         text = &text[1..text.len() - 1];
@@ -152,7 +144,7 @@ pub fn build_file_join_fix(path_expr: &str) -> Option<String> {
         return None;
     }
     for part in &parts {
-        if !is_simple_path_var(part) && !is_simple_path_segment(part) {
+        if !is_simple_path_var(part, config) && !is_simple_path_segment(part) {
             return None;
         }
     }
@@ -308,7 +300,7 @@ where
             // warning span, so it is only built when that span is the
             // value word's own token range — on the whole-statement
             // fallback the rewrite would swallow `set name` too.
-            let replacement = value_span.and_then(|_| build_file_join_fix(value));
+            let replacement = value_span.and_then(|_| build_file_join_fix(value, config));
             out.push(PathConcatWarning {
                 span: value_span.unwrap_or(*span),
                 variable: name.clone(),
@@ -356,7 +348,7 @@ mod tests {
     #[test]
     fn file_join_fix_simple_two_segments_keeps_absolute() {
         assert_eq!(
-            build_file_join_fix("/etc/hosts").as_deref(),
+            build_file_join_fix("/etc/hosts", tcl_lexer::LexerConfig::default()).as_deref(),
             Some("[file join /etc hosts]"),
         );
     }
@@ -364,7 +356,7 @@ mod tests {
     #[test]
     fn file_join_fix_with_var_segment() {
         assert_eq!(
-            build_file_join_fix("/var/log/$name").as_deref(),
+            build_file_join_fix("/var/log/$name", tcl_lexer::LexerConfig::default()).as_deref(),
             Some("[file join /var log $name]"),
         );
     }
@@ -372,7 +364,7 @@ mod tests {
     #[test]
     fn file_join_fix_relative_var_segments() {
         assert_eq!(
-            build_file_join_fix("$dir/$file").as_deref(),
+            build_file_join_fix("$dir/$file", tcl_lexer::LexerConfig::default()).as_deref(),
             Some("[file join $dir $file]"),
         );
     }
@@ -381,66 +373,83 @@ mod tests {
     /// literal) force the conservative `None` branch.
     #[test]
     fn file_join_fix_rejects_mixed_segment() {
-        assert!(build_file_join_fix("/var/log/$name.log").is_none());
+        assert!(
+            build_file_join_fix("/var/log/$name.log", tcl_lexer::LexerConfig::default()).is_none()
+        );
     }
 
     #[test]
     fn file_join_fix_strips_quotes() {
         assert_eq!(
-            build_file_join_fix("\"/tmp/$x\"").as_deref(),
+            build_file_join_fix("\"/tmp/$x\"", tcl_lexer::LexerConfig::default()).as_deref(),
             Some("[file join /tmp $x]"),
         );
     }
 
     #[test]
     fn file_join_fix_rejects_bracketed_subst() {
-        assert!(build_file_join_fix("/tmp/[cmd]").is_none());
+        assert!(build_file_join_fix("/tmp/[cmd]", tcl_lexer::LexerConfig::default()).is_none());
     }
 
     #[test]
     fn file_join_fix_rejects_whitespace() {
-        assert!(build_file_join_fix("/tmp/foo bar").is_none());
+        assert!(build_file_join_fix("/tmp/foo bar", tcl_lexer::LexerConfig::default()).is_none());
     }
 
     #[test]
     fn file_join_fix_rejects_single_segment() {
-        assert!(build_file_join_fix("foo").is_none());
+        assert!(build_file_join_fix("foo", tcl_lexer::LexerConfig::default()).is_none());
     }
 
     #[test]
     fn file_join_fix_rejects_semicolon() {
-        assert!(build_file_join_fix("/a/b;rm").is_none());
+        assert!(build_file_join_fix("/a/b;rm", tcl_lexer::LexerConfig::default()).is_none());
     }
 
     /// `file join` collapses empty segments, so consecutive or trailing
     /// separators would not round-trip — no fix.
     #[test]
     fn file_join_fix_rejects_consecutive_and_trailing_slashes() {
-        assert!(build_file_join_fix("/tmp//$x").is_none());
-        assert!(build_file_join_fix("$dir/$file/").is_none());
+        assert!(build_file_join_fix("/tmp//$x", tcl_lexer::LexerConfig::default()).is_none());
+        assert!(build_file_join_fix("$dir/$file/", tcl_lexer::LexerConfig::default()).is_none());
     }
 
     /// `file join` emits forward slashes, so a backslash-separated value is
     /// not rewritten.
     #[test]
     fn file_join_fix_rejects_backslash() {
-        assert!(build_file_join_fix("C:\\temp\\$x").is_none());
-        assert!(build_file_join_fix("$dir\\$file").is_none());
+        assert!(build_file_join_fix("C:\\temp\\$x", tcl_lexer::LexerConfig::default()).is_none());
+        assert!(build_file_join_fix("$dir\\$file", tcl_lexer::LexerConfig::default()).is_none());
     }
 
     /// A braced RHS substitutes nothing, so rewriting it into a live
     /// `[file join …]` would change semantics — no fix.
     #[test]
     fn file_join_fix_rejects_braced_value() {
-        assert!(build_file_join_fix("{/tmp/$x}").is_none());
+        assert!(build_file_join_fix("{/tmp/$x}", tcl_lexer::LexerConfig::default()).is_none());
     }
 
     /// Glob characters and protocol-like prefixes stay unfixed (the
     /// segment whitelists reject `*`, `?`, and `:`).
     #[test]
     fn file_join_fix_rejects_glob_and_protocol() {
-        assert!(build_file_join_fix("/tmp/*.log").is_none());
-        assert!(build_file_join_fix("http://$host/path").is_none());
+        assert!(build_file_join_fix("/tmp/*.log", tcl_lexer::LexerConfig::default()).is_none());
+        assert!(
+            build_file_join_fix("http://$host/path", tcl_lexer::LexerConfig::default()).is_none()
+        );
+    }
+
+    /// A segment must be one whole reference: `$a:b` reads `a` then the
+    /// text `:b` (a lone `:` ends a bare name, Tcl 8.4.20 through 9.1.0),
+    /// while `$ns::x` is the one qualified name.
+    #[test]
+    fn file_join_fix_takes_one_whole_reference_per_segment() {
+        let config = tcl_lexer::LexerConfig::default();
+        assert!(build_file_join_fix("/tmp/$a:b", config).is_none());
+        assert_eq!(
+            build_file_join_fix("/tmp/$ns::x", config).as_deref(),
+            Some("[file join /tmp $ns::x]")
+        );
     }
 
     // end-to-end detection tests
