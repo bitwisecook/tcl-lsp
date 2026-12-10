@@ -19,6 +19,27 @@ evidence, so an absence of contradicting evidence reads as agreement. Every
 bug in this area (issues #969, #976, #977, #978) has been an instance of
 that single failure, reached through a different kind of caller.
 
+## Who can claim every caller
+
+A compilation unit alone never can. A procedure is reachable by name from
+any script that runs after its definition, and a script that `source`s the
+file runs after it: `tcl opt` once rewrote `bump`'s `upvar 1 $name v` to
+`upvar 1 n v` from the file's one call `bump n`, and a later `bump m` then
+incremented `n` (#2134). A seed rewrites the procedure for every caller,
+seen or not, so it needs a host's claim that it enumerated every file that
+can call in:
+
+| Host | Evidence | Seed |
+|---|---|---|
+| The editor, a project member whose every `source` site is a literal path to a project file | the project's call sites (`tcl_lsp_db::file_external_call_sites`) | yes |
+| `tcl diag` with two or more Tcl inputs | every input's call sites; naming them together states they are one program | yes |
+| `tcl diag` or `tcl opt` with one input, `tcl opt` with several (each input is its own program), an editor file outside the project or with an uncovered `source`, MCP | none (`UnitBuildOptions::external_call_sites` is `None`) | no |
+
+`UnitCallerView::declines_seeding` is the gate: no host view, or a
+boundary no enumeration can bound (`package provide`, `namespace export`),
+and nothing is seeded. A caller outside the host's project is outside its
+claim; that is the residual every host-supplied seed carries.
+
 ## Ownership
 
 | Concern | Owner |
@@ -57,6 +78,27 @@ handle (issue #978).
 3. **An indirection** — a dispatched command word (`$cmd dev`), a callback
    prefix, a user-proc invoker, or a script the command receives as a
    *value* (`eval $script`, `apply $fn`).
+
+## What a caller passes
+
+The evidence records the **value** each argument position receives, never
+the word's spelling (`unit_scope.rs::received_arguments`). Each word is read
+from the call's source words by `registry_invocation::effective_invocation_word`,
+the decoder every invocation query shares. A braced word is its content
+with backslash-newlines collapsed. A bare or quoted word with nothing to
+substitute is its text with its escapes decoded: `p "a\tb"` passes three
+characters, not five. Its escapes are read by the target's rules: where
+the releases the profile stands for read them apart
+(`value_transfer.rs::escapes_read_apart`), the position is unknown. So
+`p "\x41424344"`, which passes `D` to 8.4 and 8.5 and `A424344` from 8.6,
+seeds nothing under a profile that names no release. A word that
+substitutes is an unknown value at its position. A call with an expanded
+word (`p {*}$xs`, `p {*}{1 2}`) has no
+known positions or count, so it is recorded like a callback prefix, as a
+caller whose arguments are unknown. A nested call (`set z [p "ab"]`) keeps
+the quotes and braces in its spelling that a statement's own arguments
+drop. Read as spelled, those words seeded the callee with the wrong
+constant (#2386).
 
 ## How an indirection is resolved
 
@@ -112,10 +154,29 @@ scan, while a literal seed survives it (`bump n` keeps `name = n`). The
 seeds are withdrawn where a dispatch word such as `$cmd` then cannot be
 enumerated, as an unenumerable dispatch word always withdraws them.
 
+### A procedure no scanned code enters
+
+A procedure is seeded only if code the evidence covers can enter it
+(`CallSiteEvidence::is_entered`): the unit's own, and in a project view
+(`tcl diag` over several inputs, the editor) every file the host enumerated.
+The evidence records which procedures call each callee, and whether code that
+runs without being called calls it: the top level, a body unit, a method or
+an iRules event handler (lowered as the procedure `::when::EVENT`). A
+procedure is entered when a chain of recorded calls reaches it from such code.
+A library whose procedures only call each other has no such chain. Self or
+mutual recursion, a cycle, or a procedure called only by one nothing calls are
+all entered from the script that loads the library, with arguments no scanned
+call names (#2522). `slice_for` answers the question over the whole project
+table, where the callers' own callers are still present, and the sliced callee
+carries the answer. Body units count as code that runs uncalled. That includes
+a static `uplevel` body inside a procedure, which runs only when its procedure
+does, so this view over-reports entry there.
+
 ## Known residual gaps
 
-- **Cross-file callers** of a plain (non-`package provide`) file that
-  another file `source`s and calls differently.
+- **Callers outside the host's project.** Where a host claims it
+  enumerated every caller (§ *Who can claim every caller*), a script
+  outside the project that sources a project file is outside that claim.
 - **`namespace ensemble configure -map`** redirection.
 - **The `unknown` handler.** A call to a command that exists nowhere is
   routed by Tcl to `unknown`, with the failed word and its arguments. A

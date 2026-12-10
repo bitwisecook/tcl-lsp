@@ -1718,6 +1718,28 @@ impl DialectProfile {
         self.evaluation_evidence == EvaluationEvidence::ReferenceToolchain
     }
 
+    /// The release profiles a fold under this profile must agree across: every
+    /// modelled Tcl release for a Tcl surface that names none (the permissive
+    /// `tcl` sink, the `tk` ingress), and `None` for a profile that names its
+    /// release or has no Tcl surface. Such a profile stands for whichever
+    /// release runs the script, so a fold holds only where each release's own
+    /// profile gives the same answer
+    /// (`docs/design/compiler/value-evaluation.md` § *Target semantics*).
+    #[must_use]
+    pub fn release_ladder(&self) -> Option<[&'static Self; 5]> {
+        (self.runtime_base.is_none()
+            && self.vendor_surface.is_none()
+            && self
+                .grammar_union
+                .contains(&SpecProvider::Core(Family::Tcl)))
+        .then(|| {
+            TclVersion::ALL.map(|release| {
+                Self::find(release.dialect_profile_name())
+                    .expect("every Tcl release has a catalogue profile")
+            })
+        })
+    }
+
     /// The version-aware *compile-time fold* projection: the profile's
     /// [`Self::evaluation_point`].
     #[must_use]
@@ -2623,6 +2645,24 @@ mod tests {
         }
         assert_eq!(DialectProfile::plain_tcl().evaluation_point(), None);
         assert_eq!(DialectProfile::tk().evaluation_point(), None);
+    }
+
+    /// Only a Tcl surface that names no release folds across the release
+    /// ladder, and the ladder is each release's own catalogue profile.
+    #[test]
+    fn only_a_release_less_tcl_surface_folds_across_the_release_ladder() {
+        for p in [DialectProfile::plain_tcl(), DialectProfile::tk()] {
+            let ladder = p.release_ladder().expect("a release-less Tcl surface");
+            let releases = ladder.map(|release| release.runtime_base);
+            assert_eq!(releases, TclVersion::ALL.map(Some), "{}", p.name);
+        }
+        for p in all_with_fallback() {
+            if p.runtime_base.is_some() || p.vendor_surface.is_some() {
+                assert!(p.release_ladder().is_none(), "{}", p.name);
+            }
+        }
+        let bigip = DialectProfile::find("f5-bigip").expect("catalogue profile");
+        assert!(bigip.release_ladder().is_none());
     }
 
     /// An evaluation point is the runtime base and nothing else, and a Tcl release

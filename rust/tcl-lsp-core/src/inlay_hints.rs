@@ -666,7 +666,11 @@ fn collect_format_string_hints(
             let Some(text) = cu.functions().find_map(|fu| {
                 let (statement, word) = fu.word_at(tok.span)?;
                 let (value, _folded) = tcl_compiler::value_transfer::proven_word_value(
-                    fu, statement, word, config, None,
+                    fu,
+                    statement,
+                    word,
+                    (config, Some(dialect)),
+                    None,
                 )?;
                 value.as_str().ok().map(str::to_owned)
             }) else {

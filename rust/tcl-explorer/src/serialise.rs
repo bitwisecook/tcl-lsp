@@ -3979,13 +3979,16 @@ mod tests {
     /// The interprocedural view surfaces the caller-uniform-literal SCCP
     /// seed, and stops surfacing it when a dynamic dispatch reaches the
     /// same procedure with a different literal — the one fact that explains
-    /// why a condition on a parameter did or did not fold.
+    /// why a condition on a parameter did or did not fold. The file is the
+    /// whole program, as on its own it seeds no parameter (#2134).
     #[test]
     fn interproc_view_shows_the_param_constant_seed_and_its_withdrawal() {
         const HELPER: &str = "proc helper {mode} {\n\
              if {$mode eq \"prod\"} { set x 1 } else { set x 2 }\n\
              }\nhelper prod\nhelper prod\n";
-        let seeded = serialise_result(&run_pipeline(HELPER, "tcl8.6"))["interprocedural"].clone();
+        let seeded = serialise_result(&crate::run_closed_world_pipeline(HELPER, "tcl8.6"))
+            ["interprocedural"]
+            .clone();
         let entry = seeded
             .as_array()
             .unwrap()
@@ -3995,7 +3998,9 @@ mod tests {
         assert_eq!(entry["paramConstants"], json!(["mode = prod"]));
 
         let src = format!("{HELPER}set cmd helper\n$cmd dev\n");
-        let withdrawn = serialise_result(&run_pipeline(&src, "tcl8.6"))["interprocedural"].clone();
+        let withdrawn =
+            serialise_result(&crate::run_closed_world_pipeline(&src, "tcl8.6"))["interprocedural"]
+                .clone();
         let entry = withdrawn
             .as_array()
             .unwrap()

@@ -139,6 +139,22 @@ impl InputDocument {
         ))
     }
 
+    /// The dialect a rewrite of this document is proven under: an explicit
+    /// `--dialect`, else the one the document gives away, else the release-less
+    /// `tcl` profile rather than [`Self::effective_dialect`]'s `tcl8.6`. A
+    /// document that names no release runs under whichever one loads it, and
+    /// the release-less profile folds only what every release agrees on, where
+    /// 8.6 alone would read `1_000` as a string (#2373).
+    #[must_use]
+    pub fn rewrite_dialect(
+        &self,
+        explicit: Option<&'static DialectProfile>,
+    ) -> &'static DialectProfile {
+        explicit
+            .or_else(|| self.detected_dialect())
+            .unwrap_or_else(|| crate::environment::profile_for_dialect("tcl"))
+    }
+
     /// The diagnostics route gives a recognised configuration filename priority
     /// over Tcl syntax in its embedded rules.
     #[must_use]
@@ -206,6 +222,20 @@ pub fn combined_effective_dialect(
         // The hardcoded `tcl8.6` invocation default — see
         // `InputDocument::effective_dialect`.
         .unwrap_or_else(|| crate::environment::profile_for_dialect("tcl8.6"))
+}
+
+/// [`combined_effective_dialect`] for a verb that rewrites its inputs:
+/// with no document giving a dialect away, the release-less `tcl` profile
+/// stands in for the `tcl8.6` fallback, as [`InputDocument::rewrite_dialect`]
+/// gives for one document (#2373).
+#[must_use]
+pub fn combined_rewrite_dialect(
+    documents: &[InputDocument],
+    explicit: Option<&'static DialectProfile>,
+) -> &'static DialectProfile {
+    explicit
+        .or_else(|| documents.iter().find_map(InputDocument::detected_dialect))
+        .unwrap_or_else(|| crate::environment::profile_for_dialect("tcl"))
 }
 
 /// Resolve an optional CLI dialect argument to its canonical profile.

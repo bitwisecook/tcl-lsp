@@ -153,6 +153,16 @@ pub(super) struct InterpState {
     /// command operand — its visible command set is unknowable, so the
     /// safe-context gate abstains entirely for its evaluation bodies.
     pub tainted: bool,
+    /// A creation that runs at load time made this interpreter. One inside
+    /// a procedure or method body runs only when called, so a load-time
+    /// `interp eval` cannot count on it (W140).
+    pub load_time: bool,
+    /// The path `interp eval` names this interpreter by. The map holds the
+    /// state under the command that handles it, which `rename c d` moves to
+    /// `d` while the path stays `c`: tclsh 8.4.20 to 9.1.0 then run `d eval`
+    /// and `interp eval c`, and fail `interp eval d` with `could not find
+    /// interpreter "d"` (W140).
+    pub path: String,
 }
 
 /// One child-interpreter evaluation context on the walk stack — the
@@ -276,6 +286,20 @@ pub(crate) enum ReceiverKind {
     /// Either, as far as this site can tell (`my m` / `[self] m` inside a
     /// method body, which may be a class-side method).
     Either,
+}
+
+/// One `interp eval` into a literal child the walk had not seen created.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PendingInterpEval {
+    /// Qualified interpreter key the eval names.
+    pub key: String,
+    /// The path word as written, for the message.
+    pub path: String,
+    /// Span of the path word.
+    pub span: Span,
+    /// The eval sits in a procedure or method body, so it runs at call
+    /// time and any creation in the document may precede it.
+    pub in_body: bool,
 }
 
 /// One entry in [`Analyser::var_command_sites`] —
@@ -925,8 +949,15 @@ pub struct Analyser {
     /// existence is then unknowable and the W140 unknown-interpreter
     /// diagnostic abstains file-wide.
     pub(super) dynamic_interp_ops: bool,
-    /// Named children created by a procedure that may execute in another body.
-    pub(super) possible_interp_creates: HashSet<String>,
+    /// Named children created inside a procedure or method body: key →
+    /// offsets of the creating commands. The body runs only when called.
+    pub(super) possible_interp_creates: HashMap<String, Vec<u32>>,
+    /// Every named child the document creates, wherever the creation sits.
+    pub(super) created_interp_keys: HashSet<String>,
+    /// `interp eval` sites into a literal child the walk had not seen
+    /// created. [`Self::flush_w140_diagnostics`] decides them once every
+    /// creation and call in the document is known.
+    pub(super) pending_w140: Vec<PendingInterpEval>,
     /// Per-interpreter **deletion epochs** (temporal identity): `interp
     /// delete` bumps the path's epoch, so a later
     /// re-creation of the same path is a *fresh* domain — its evaluation
@@ -1812,7 +1843,9 @@ impl Analyser {
             objdefine_unresolved_receiver: false,
             interpreters: HashMap::new(),
             dynamic_interp_ops: false,
-            possible_interp_creates: HashSet::new(),
+            possible_interp_creates: HashMap::new(),
+            created_interp_keys: HashSet::new(),
+            pending_w140: Vec::new(),
             interp_epochs: HashMap::new(),
             interp_path_stack: Vec::new(),
             safe_interp_stack: Vec::new(),
@@ -2208,6 +2241,24 @@ impl Analyser {
         cu: std::sync::Arc<crate::compilation_unit::CompilationUnit>,
     ) {
         self.cu_override = Some(cu);
+    }
+
+    /// [`Self::analyse`] with `source` as the whole program: the CFG/SSA tail
+    /// reads a closed-world unit through [`Self::set_cu_override`], the seam
+    /// a host holding every file of the program uses, so the file's own calls
+    /// seed its parameters, which a unit on its own never does (#2134).
+    #[cfg(test)]
+    pub(crate) fn analyse_whole_program(&mut self, source: &str, dialect: &str) -> AnalysisResult {
+        let registry = tcl_registry::model::ingress::static_context_for(dialect).commands();
+        let profile = crate::environment_ingress::resolve_environment(dialect).unit_profile();
+        self.set_cu_override(std::sync::Arc::new(
+            crate::compilation_unit::CompilationUnit::build_closed_world(
+                source,
+                registry,
+                Some(profile),
+            ),
+        ));
+        self.analyse(source, dialect)
     }
 
     /// Analyse a Tcl source for the given dialect, returning a
@@ -3434,6 +3485,9 @@ impl Analyser {
         self.emit_package_require_ordering_hints(&diag_registry);
         self.emit_variable_usage_diagnostics();
         self.emit_cfg_ssa_diagnostics_inner(source, reuse_bindings);
+        // The CFG pass decides W140 over the module's load order; this decides
+        // whatever it left, when the unit could not be built.
+        self.flush_w140_diagnostics(None);
         self.flush_loop_terminations();
         self.flush_objdefine_abort_diagnostics();
         self.emit_lexer_warning_diagnostics();
@@ -3618,6 +3672,8 @@ impl Analyser {
         self.event_capture_revoked = false;
         self.registry = None;
         self.possible_interp_creates.clear();
+        self.created_interp_keys.clear();
+        self.pending_w140.clear();
         self.context = None;
         self.environment = None;
         self.command_trust = None;
@@ -4685,10 +4741,11 @@ mod tests {
         // TN: `dict with d { $cmd hi }` where the caller passes `{cmd puts}` —
         // the dict-with unpacks `cmd` to the known command `puts`, so the
         // body's `$cmd hi` dispatch must not fire W307.  The literal is
-        // harvested from `d`'s call-site-propagated v0 SCCP const.
+        // harvested from `d`'s call-site-propagated v0 SCCP const, which only
+        // a whole-program unit seeds (#2134).
         let mut a = Analyser::new();
         let has_w307 = a
-            .analyse(
+            .analyse_whole_program(
                 "proc f {d} { dict with d { $cmd hi } }\nf {cmd puts}\n",
                 "tcl",
             )
@@ -4702,7 +4759,7 @@ mod tests {
         // TP control: a non-command unpacked value still fires.
         let mut b = Analyser::new();
         let has_w307 = b
-            .analyse(
+            .analyse_whole_program(
                 "proc f {d} { dict with d { $cmd hi } }\nf {cmd notACommand}\n",
                 "tcl",
             )

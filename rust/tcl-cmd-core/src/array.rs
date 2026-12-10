@@ -40,10 +40,10 @@ use tcl_runtime_api::{
     ArrayElementRead, ArrayInvalidation, ArrayReadMiss, ArrayTarget, Frames, VarStore,
     VarUnsetError,
 };
-use tcl_syntax::glob::string_match;
+use tcl_syntax::glob::utf_case_match_in;
 use tcl_syntax::value::ValueOps;
 
-use crate::error::CmdError;
+use crate::error::{CmdError, VarLookup, VarMiss, VarOp};
 
 /// Dispatch an `array` subcommand handled by the shared core. `rest` is the
 /// arguments after the subcommand (`rest[0]` is the array name). Returns `None`
@@ -164,11 +164,16 @@ where
 {
     let name = ops.as_str(name);
     let pattern = pattern.map(|p| ops.as_str(p).to_string());
+    let model = ops.string_character_model();
     let target = locate(ops, &name, located);
     let keys = ops.array_keys_at(&target).unwrap_or_default();
     let items: Vec<V> = keys
         .iter()
-        .filter(|k| pattern.as_deref().is_none_or(|p| string_match(p, k)))
+        .filter(|k| {
+            pattern
+                .as_deref()
+                .is_none_or(|p| utf_case_match_in(p, k, false, model))
+        })
         .map(|k| ops.new_str(k))
         .collect();
     ops.new_list(items)
@@ -188,13 +193,17 @@ where
 {
     let name = ops.as_str(name);
     let pattern = pattern.map(|p| ops.as_str(p).to_string());
+    let model = ops.string_character_model();
     let target = locate(ops, &name, located);
     let keys = ops.array_keys_at(&target).unwrap_or_default();
     let mut items: Vec<V> = Vec::with_capacity(keys.len() * 2);
     let mut pinned = Vec::with_capacity(keys.len());
     let mut read_miss = None;
     for k in &keys {
-        if pattern.as_deref().is_some_and(|p| !string_match(p, k)) {
+        if pattern
+            .as_deref()
+            .is_some_and(|p| !utf_case_match_in(p, k, false, model))
+        {
             continue;
         }
         match ops.array_read_elem_at(&target, k) {
@@ -228,13 +237,16 @@ where
                 for value in &pinned {
                     ops.unpin_value(value);
                 }
-                let reason = match invalidation {
-                    ArrayInvalidation::Unset => "no such variable",
-                    ArrayInvalidation::Retyped => "no such element in array",
+                let miss = match invalidation {
+                    ArrayInvalidation::Unset => VarMiss::Undefined,
+                    ArrayInvalidation::Retyped => VarMiss::NoSuchElement,
                 };
-                return Err(CmdError::variable_read_missing(
-                    &format!("{name}({k})"),
-                    reason,
+                return Err(CmdError::variable(
+                    VarOp::Read,
+                    &name,
+                    Some(k.as_str()),
+                    miss,
+                    VarLookup::Name,
                 ));
             }
         }
@@ -274,17 +286,21 @@ where
             if ops.array_keys_at(&target).is_some() {
                 ops.unset_command(here, &name)
                     .map_err(|error| match error {
-                        VarUnsetError::IsConstant => CmdError::with_error_code(
-                            format!("can't unset \"{name}\": variable is a constant"),
-                            "TCL UNSET CONST",
+                        VarUnsetError::IsConstant => CmdError::variable(
+                            VarOp::Unset,
+                            &name,
+                            None,
+                            VarMiss::Constant,
+                            VarLookup::Name,
                         ),
                     })?;
             }
         }
         Some(pattern) => {
+            let model = ops.string_character_model();
             let target = locate(ops, &name, located);
             for k in ops.array_keys_at(&target).unwrap_or_default() {
-                if string_match(&pattern, &k) {
+                if utf_case_match_in(&pattern, &k, false, model) {
                     ops.unset_elem_at(&target, &k);
                 }
             }

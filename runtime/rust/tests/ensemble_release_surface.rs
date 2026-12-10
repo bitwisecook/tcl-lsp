@@ -347,7 +347,9 @@ fn representation_reports_the_value_as_each_release_does() {
         assert_eq!(out.len(), 7, "{version:?}: {out:?}");
         assert_eq!(out[0], "1", "{version:?}: format-20.1");
         let head = |kind: &str| {
-            format!("value is a {kind} with a refcount of N, object pointer at P, internal representation ")
+            format!(
+                "value is a {kind} with a refcount of N, object pointer at P, internal representation "
+            )
         };
         assert!(
             out[1].starts_with(&format!("{}{double_rep},", head("double"))),
@@ -377,4 +379,100 @@ fn representation_reports_the_value_as_each_release_does() {
             "wrong # args: should be \"::tcl::unsupported::representation value\""
         );
     }
+}
+
+/// `tk` runs on its 8.6 core, so a tk pin answers every subcommand gate as a
+/// tcl8.6 pin does, though its surface spans the whole release ladder: Tcl 9's
+/// `string insert`, `dict getdef`, `array for`, `array default`, `info
+/// cmdtype`, `chan isbinary`, `file home` and `package files` are not there,
+/// and `package f` is still `forget` (#2315).
+#[test]
+fn a_tk_pin_gates_subcommands_at_its_86_point() {
+    let mut tk = Interp::new();
+    tk.set_dialect_profile(tcl_dialect::DialectProfile::tk());
+    let mut release = at(TclVersion::V8_6);
+    for script in [
+        "string insert abc 1 X",
+        "dict getdef {a 1} a d",
+        "array for {k v} x {}",
+        "array default get x",
+        "info cmdtype set",
+        "chan isbinary stdout",
+        "file home",
+        "package files Tcl",
+        "package f Nope",
+        "string cat a b",
+    ] {
+        assert_eq!(
+            run(&mut tk, script),
+            run(&mut release, script),
+            "{script} under a tk pin"
+        );
+    }
+}
+
+/// The subcommand list a "must be ..." refusal names, or `None` where the
+/// answer is no such refusal.
+fn refusal_table(out: &str) -> Option<Vec<String>> {
+    let (_, list) = out.split_once("must be ")?;
+    Some(
+        list.split(", ")
+            .map(|word| word.trim_start_matches("or ").to_string())
+            .collect(),
+    )
+}
+
+/// A vendor pin answers each ensemble gate from its own registry store, and
+/// where that store does not describe the command it answers under the plain
+/// release it emulates rather than with the engine's whole table: no table
+/// under an iRules or Cadence pin names a subcommand its release lacks, and
+/// iRules' `trace` has only the three legacy forms (#2315).
+#[test]
+fn vendor_pins_admit_no_subcommand_their_release_lacks() {
+    let resolve =
+        |name: &str| tcl_registry::model::ingress::resolve_environment(name).analyser_profile();
+    for vendor in [
+        tcl_dialect::DialectProfile::irules(),
+        resolve("cadence-eda-tcl"),
+    ] {
+        let mut pinned = Interp::new();
+        pinned.set_dialect_profile(vendor);
+        let mut release = at(vendor.vm_runtime_version);
+        for cmd in [
+            "string",
+            "dict",
+            "info",
+            "binary",
+            "encoding",
+            "file",
+            "package",
+            "array",
+            "chan",
+            "namespace",
+            "trace",
+        ] {
+            let script = format!("{cmd} zzbogus");
+            let (_, at_vendor) = run(&mut pinned, &script);
+            let (_, at_release) = run(&mut release, &script);
+            let (Some(vendor_table), Some(release_table)) =
+                (refusal_table(&at_vendor), refusal_table(&at_release))
+            else {
+                continue;
+            };
+            for sub in &vendor_table {
+                assert!(
+                    release_table.contains(sub),
+                    "{} admits `{cmd} {sub}`, which {:?} lacks: {at_vendor}",
+                    vendor.name,
+                    vendor.vm_runtime_version
+                );
+            }
+        }
+    }
+    let mut irules = Interp::new();
+    irules.set_dialect_profile(tcl_dialect::DialectProfile::irules());
+    assert_eq!(
+        refusal_table(&run(&mut irules, "trace zzbogus").1),
+        Some(vec!["variable".into(), "vdelete".into(), "vinfo".into()])
+    );
 }

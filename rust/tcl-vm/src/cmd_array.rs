@@ -68,7 +68,8 @@ fn cmd_array(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     // `for` is Tcl 9 (as is `default`, which this engine does not dispatch),
     // so under an earlier pin it must neither run nor claim the prefix `f`.
     let subs = crate::environment::release_subcommands(
-        vm.command_surface_profile().name,
+        vm.command_surface_profile(),
+        vm.runtime_version(),
         "array",
         ARRAY_SUBS,
     );
@@ -162,16 +163,17 @@ fn array_op_after_trace(
                 //   array set {a)b} {a 1}   -> 0:            (a `)` with no `(` is a name)
                 //   array set {a(b} {a 1}   -> 0:            (an unclosed `(` is a name)
                 //
-                // 8.6+ also carry `errorCode` `TCL LOOKUP VARNAME <name>` (8.4 /
-                // 8.5: `NONE`); the VM's shared `TCL LOOKUP VARNAME` spelling
-                // omits the trailing name element here as it does at its
-                // sibling site (`missing_parent_ns`).
+                // 8.6+ also carry `errorCode` `TCL LOOKUP VARNAME <name>`, the
+                // whole name as written (8.4 / 8.5: `NONE`).
                 let name = n.to_str();
                 if tcl_syntax::naming::split_element_ref(&name).is_some() {
-                    return crate::command::err_with_code(
-                        format!("can't set \"{name}\": variable isn't array"),
-                        "TCL LOOKUP VARNAME",
-                    );
+                    return vm.cmd_error(tcl_cmd_core::CmdError::variable(
+                        tcl_cmd_core::VarOp::Set,
+                        &name,
+                        None,
+                        tcl_cmd_core::VarMiss::NotArray,
+                        tcl_cmd_core::VarLookup::Name,
+                    ));
                 }
                 let items = match list.as_list() {
                     Ok(i) => i,

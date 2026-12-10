@@ -277,8 +277,12 @@ fn explore_uses_the_current_projects_active_spec_pack_registry() {
 #[test]
 fn cli_publishes_project_pack_hooks() {
     let project = spec_pack_project();
+    // The pack declares its commands from 8.6; with no release named the fold
+    // would have to hold on 8.4 and 8.5 too (#2373).
     let args = [
         "opt",
+        "--dialect",
+        "tcl8.6",
         "--source",
         "set length [::tcl_lsp_fixture::strlen abcde]",
     ];
@@ -734,24 +738,35 @@ fn compact_minify_keeps_tcl84_low_byte_variable_reads_2667() {
 
 /// `tcl diag` over several inputs is a multi-file compilation, so a call in
 /// one file must be visible to another file's interprocedural constant seed.
-/// On its own, the library's two agreeing callers make `$mode eq "prod"`
-/// fold (I230); adding the file that calls it with `dev` must retract that.
+/// The library's two callers agree, but on its own it cannot claim they are
+/// all its callers: a script that sources it can call the helper with anything
+/// (#2134). Named beside a file that calls it with `prod` too, the fold on
+/// `$mode eq "prod"` is expected (I230); beside one that passes `dev`, not.
 #[test]
 fn diag_shares_call_sites_across_inputs() {
     let lib = fixtures_dir().join("issue977Lib.tcl");
     let main = fixtures_dir().join("issue977Main.tcl");
-    let alone = String::from_utf8(run_tcl_allow_failure(&["diag", lib.to_str().unwrap()]))
-        .expect("utf-8 output");
+    let diag = |inputs: &[&std::path::Path]| {
+        let mut args = vec!["diag"];
+        args.extend(inputs.iter().map(|p| p.to_str().expect("utf-8 path")));
+        String::from_utf8(run_tcl_allow_failure(&args)).expect("utf-8 output")
+    };
+    let alone = diag(&[&lib]);
     assert!(
-        alone.contains("I230"),
-        "the library alone has only agreeing callers, so the fold is expected: {alone}"
+        !alone.contains("I230"),
+        "a file on its own does not hold every caller of its procedures: {alone}"
     );
-    let together = String::from_utf8(run_tcl_allow_failure(&[
-        "diag",
-        lib.to_str().unwrap(),
-        main.to_str().unwrap(),
-    ]))
-    .expect("utf-8 output");
+    let scratch = Scratch::new("issue977-agreeing");
+    let agreeing = scratch.write(
+        "agreeing.tcl",
+        "source issue977Lib.tcl\nissue977_helper prod\n",
+    );
+    let agreed = diag(&[&lib, &agreeing]);
+    assert!(
+        agreed.contains("I230"),
+        "every caller the two inputs hold passes \"prod\": {agreed}"
+    );
+    let together = diag(&[&lib, &main]);
     assert!(
         !together.contains("I230"),
         "issue977Main.tcl calls the helper with \"dev\": {together}"
@@ -2275,7 +2290,10 @@ fn diag_detects_the_dialect_of_a_cr_terminated_document() {
 /// second file is invisible and the fold the pair should retract survives.
 ///
 /// This is `diag_shares_call_sites_across_inputs` over the same fixtures with
-/// every `\n` rewritten to `\r`.
+/// every `\n` rewritten to `\r`. The library alone folds nothing, as no file
+/// on its own holds every caller (#2134); beside a file that also passes
+/// `prod`, its own agreeing calls fold only if its declarations and calls were
+/// read from the analysis form.
 #[test]
 fn diag_shares_call_sites_across_cr_terminated_inputs() {
     let lib = std::fs::read_to_string(fixtures_dir().join("issue977Lib.tcl")).expect("lib fixture");
@@ -2284,8 +2302,22 @@ fn diag_shares_call_sites_across_cr_terminated_inputs() {
 
     let alone = multi_file_diag_text("cr-alone", &[("issue977Lib.tcl", &lib.replace('\n', "\r"))]);
     assert!(
-        alone.contains("I230"),
-        "the library alone still has only agreeing callers: {alone}"
+        !alone.contains("I230"),
+        "a file on its own does not hold every caller of its procedures: {alone}"
+    );
+    let agreed = multi_file_diag_text(
+        "cr-agreeing",
+        &[
+            ("issue977Lib.tcl", &lib.replace('\n', "\r")),
+            (
+                "agreeing.tcl",
+                "source issue977Lib.tcl\rissue977_helper prod\r",
+            ),
+        ],
+    );
+    assert!(
+        agreed.contains("I230"),
+        "every caller the two CR-terminated inputs hold passes \"prod\": {agreed}"
     );
     let together = multi_file_diag_text(
         "cr-together",
@@ -4525,7 +4557,8 @@ fn opt_and_diag_decline_abs_of_the_most_negative_wide_in_every_dialect() {
 /// and the quotient of it by `-1` promote to a bignum, which only a target
 /// that widens (8.5 onward) folds; and `i64::MIN % -1` is `0` from 8.5 but a
 /// hardware divide trap that kills tclsh 8.4 and jimsh (`SIGFPE`, measured),
-/// so those never fold it to `0`.
+/// so those never fold it to `0`. With no release named 8.4 is one of the
+/// targets, so none of the three folds (#2373).
 #[test]
 fn opt_folds_the_wide_edges_only_where_the_release_computes_them() {
     for (expr, widened) in [
@@ -4537,10 +4570,7 @@ fn opt_folds_the_wide_edges_only_where_the_release_computes_them() {
         for dialect in FOLD_DIALECTS {
             let optimised =
                 run_on_source_without_panic(&["opt", "--profile", "full"], dialect, &program);
-            let folds = matches!(
-                dialect,
-                None | Some("tcl8.5" | "tcl8.6" | "tcl9.0" | "tcl9.1")
-            );
+            let folds = matches!(dialect, Some("tcl8.5" | "tcl8.6" | "tcl9.0" | "tcl9.1"));
             assert_eq!(
                 optimised.contains(&format!("puts {widened}\n")),
                 folds,
@@ -4555,7 +4585,8 @@ fn opt_folds_the_wide_edges_only_where_the_release_computes_them() {
 
 /// #2435: a decimal spelling outside the double range is a double from 8.5 and
 /// not on 8.4, whose `strtod` reports `ERANGE`. Jim refuses it too, but names
-/// no core release, so the fold declines there. Every row measured on tclsh
+/// no core release, so the fold declines there, as it does with no release
+/// named, where 8.4 is one of the targets (#2373). Every row measured on tclsh
 /// 8.4.20 / 8.5.19 / 8.6.18 / 9.0.4 / 9.1.0 and jimsh 0.84.
 #[test]
 fn opt_folds_string_is_double_range_errors_per_release() {
@@ -4569,9 +4600,9 @@ fn opt_folds_string_is_double_range_errors_per_release() {
                     optimised.contains("puts 0\n"),
                     "8.4 reads `{spelling}` as no double: {optimised}"
                 ),
-                Some("jim") => assert!(
+                None | Some("jim") => assert!(
                     optimised.contains(&format!("string is double {spelling}")),
-                    "Jim names no release to fold under: {optimised}"
+                    "{dialect:?} names no release to fold under: {optimised}"
                 ),
                 _ => assert!(
                     optimised.contains("puts 1\n"),

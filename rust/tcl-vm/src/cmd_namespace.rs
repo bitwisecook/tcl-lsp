@@ -142,8 +142,8 @@ fn cmd_namespace(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         return err("wrong # args: should be \"namespace subcommand ?arg ...?\"");
     };
     let sub_word = sub.to_str();
-    // The profile the VM exposes commands under decides, through the one
-    // ingress seam (`crate::environment`), and every availability question
+    // The one subcommand gate profile decides, through the ingress seam
+    // (`crate::environment::gate_profile`), and every availability question
     // below is answered under that environment's document authoring mask —
     // one resolution, not a `by_name` here and a mask read at each use.
     let profile =

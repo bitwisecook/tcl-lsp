@@ -89,7 +89,8 @@ fn cmd_dict(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     // must not resolve, and — the reason this matters for words that have
     // nothing to do with them — must not make `dict g` ambiguous either.
     let subs = crate::environment::release_subcommands(
-        vm.runtime_version().dialect_profile_name(),
+        vm.command_surface_profile(),
+        vm.runtime_version(),
         "dict",
         DICT_SUBS,
     );
@@ -454,7 +455,7 @@ fn cmd_dict_with(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
     };
     let varname = dictvar.to_str().to_string();
     let Some(root_dict) = vm.get_var(&varname) else {
-        return err(format!("can't read \"{varname}\": no such variable"));
+        return vm.read_miss(&varname);
     };
     let leaf = match get_path(vm, &root_dict, keys) {
         Ok(v) => v,
