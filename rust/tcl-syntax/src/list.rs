@@ -714,6 +714,15 @@ fn scan_element(b: &[u8], leading_hash_unsafe: bool) -> Quote {
     }
 }
 
+/// Whether `s` can be written as one braced word, `{s}`, that reads back as
+/// exactly `s`: its braces balance (a backslash-escaped brace does not count)
+/// and it ends in no backslash and holds no backslash-newline. The same
+/// decision `TclScanElement` makes before it falls back to escaping.
+#[must_use]
+pub fn brace_quotable(s: &str) -> bool {
+    scan_element(s.as_bytes(), false) != Quote::Escape
+}
+
 fn convert_element(b: &[u8], quote: Quote, leading_hash_unsafe: bool, out: &mut Vec<u8>) {
     // `TclConvertElement`: a leading `#` is forced into brace quoting unless we
     // are already in full-escape mode (where it becomes `\#`).
@@ -847,6 +856,22 @@ pub fn normalise_spacing(s: &str) -> Result<String, ListError> {
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn brace_quotable_follows_the_scan_rules() {
+        for (text, want) in [
+            ("puts $x", true),
+            ("return \\}", true),
+            ("a {b} c", true),
+            ("", true),
+            ("return }", false),
+            ("puts {", false),
+            ("x \\", false),
+            ("a \\\nb", false),
+        ] {
+            assert_eq!(brace_quotable(text), want, "{text:?}");
+        }
+    }
     use super::*;
 
     fn split(s: &str) -> Vec<String> {

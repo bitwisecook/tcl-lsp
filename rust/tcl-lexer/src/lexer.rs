@@ -951,10 +951,10 @@ impl<'src> Lexer<'src> {
         // ASCII ones") — `$café` names the variable `caf` and `é` is ordinary
         // word text, and a `$` before a non-ASCII letter is a literal `$`.
         let name_start = self.pos;
-        let name_end = tcl_core_types::naming::scan_var_name_end_with(
+        let name_end = crate::ranges::bare_var_name_end(
             self.source().as_bytes(),
             self.pos as usize,
-            self.config.var_syntax.name_allows_high_bytes(),
+            self.config.var_syntax,
         );
         self.pos = u32::try_from(name_end).expect("source offset fits u32");
         // `$arr(idx)` array-index form
@@ -1060,11 +1060,12 @@ impl<'src> Lexer<'src> {
     /// iterative owner shared with expression lexing and both runtimes.
     fn scan_array_index_body(&mut self) -> Result<(), LexError> {
         debug_assert_eq!(self.current_byte(), Some(b'('));
-        let scan = crate::scan_array_index(
+        let scan = crate::ranges::scan_array_index_with_var_syntax(
             self.source().as_bytes(),
             self.pos as usize,
             self.config.array_index,
             self.config.braced_var,
+            self.config.var_syntax,
         );
         if let Some(invalid) = scan.invalid {
             self.pos = u32::try_from(invalid).expect("source offset fits u32");
@@ -2035,6 +2036,25 @@ mod tests {
         // `$::global` — starts with `::` (double colon).
         let (rows, _) = var_token_text("$::global");
         assert_eq!(rows[0], (TokenType::Var, "::global".into()));
+    }
+
+    #[test]
+    fn tcl84_tokenises_the_legacy_prefix_without_splitting_utf8() {
+        let source = "puts $متغير";
+        let names = |dialect| {
+            let lexer = Lexer::with_config(source, LexerConfig::for_dialect(dialect));
+            let map = lexer.source_map().clone();
+            lexer
+                .tokenise_all()
+                .unwrap()
+                .into_iter()
+                .filter(|token| token.kind == TokenType::Var)
+                .map(|token| map.token_text(token).to_owned())
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(names("tcl8.4"), ["م"]);
+        assert!(names("tcl8.5").is_empty());
+        assert!(names("f5-irules").is_empty());
     }
 
     #[test]
