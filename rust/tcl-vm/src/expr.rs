@@ -1040,9 +1040,7 @@ impl ExprOps for ExprEval<'_> {
         match self.vm.read_var_traced(name) {
             Err(c) => Err(TclError::new(c.result.to_str().to_string())),
             Ok(Some(value)) => Ok(value),
-            Ok(None) => Err(TclError::new(format!(
-                "can't read \"{name}\": no such variable"
-            ))),
+            Ok(None) => Err(self.vm.read_miss_error(name).into()),
         }
     }
 

@@ -309,19 +309,35 @@ Why it has not been done: evaluating a statement's writes where its result
 is not known is a change to the pair's evaluation for every nested command,
 the registry's routes included, not the summary's.
 
-## Open — a module that rebinds any builtin summarises no procedure
+## Open — a rebinding no command word names summarises no procedure
 
-A module that rebinds a builtin — a `proc` named like one, a `rename` or an
-alias onto one, or a rebinding whose subject the scan cannot name — has no
-transfer summaries at all (`ModuleCommandMutations::rebinds_builtins`). The
-flow graph lowers a builtin to a typed statement (`set`, `incr`, `expr`) with
-no call in it, so a call to the module's replacement there is invisible to
-the summary's call walk, which could then miss a frame the replacement
-reaches. Every call to a procedure of such a module keeps the widening.
+A procedure that names a builtin the module rebinds — a `proc` named like
+one, a `rename` or an alias onto one — has no transfer summary, and neither
+has a caller of it. The flow graph lowers a builtin to a typed statement
+(`set`, `incr`, `expr`) with no call in it, so the summary reads the
+procedure's typed-lowering inventory (`cfg::Function::command_binding_sites`
+and the `expr` an `AssignExpr` fused) beside its calls, and a procedure that
+names no rebound builtin keeps its summary (#2408):
 
-Why it has not been done: telling which typed statements a rebinding moves
-is the lowering's question, answered per command; the conservative rule
-holds until a rebinding module motivates the precise one.
+```tcl
+proc incr {args} {puts shadowed; return 0}
+proc bump {name} {upvar 1 $name v; set v [expr {$v + 1}]}
+proc c {} {set x 0; bump x; return $x}
+proc user {} {set y 0; incr y; return $y}
+```
+
+`bump` and `c` are summarised and `puts [c]` folds to `puts 1`; `user` is
+not. The source binding timeline takes `user`'s `incr y` as a call to the
+module's `::incr`, as it takes a direct call, so `bump` in `c` still names
+`::bump` exactly ([compilation-unit contracts](compilation-unit-contracts.md)).
+A module whose rebinding no command word names — one whose subject the
+scan cannot spell (`rename $old {}`), or a math function, which `expr`
+reaches through its function-call production alone — still has no transfer
+summaries at all (`ModuleCommandMutations::rebinds_an_unnamed_builtin`).
+
+Why it has not been done: a math function's call is an `expr` operand, not
+a command the summary's call walk visits, and a subject the scan cannot
+spell may be any name.
 
 ## Open — a procedure that hands on a local linked to a place it cannot name has no transfer summary
 
