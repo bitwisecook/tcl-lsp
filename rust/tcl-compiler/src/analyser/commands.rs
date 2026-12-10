@@ -3647,12 +3647,20 @@ impl Analyser {
             // The handle is a bare object command (`objName method …`) or a
             // variable dispatch, whose head reconstructs as `$g` or `${g}` — map
             // all three to the `instance_classes` key (the bare name).
-            let receiver = cmd_name.strip_prefix('$').map_or(cmd_name, |v| {
-                v.strip_prefix('{')
-                    .and_then(|b| b.strip_suffix('}'))
-                    .unwrap_or(v)
-            });
-            if let Some(class) = self.result.instance_classes.get(receiver) {
+            let receiver = if cmd_name.starts_with('$') {
+                tcl_lexer::whole_var_ref(cmd_name, self.lexer_config()).map(|extent| {
+                    if extent.braced {
+                        extent.name_in(cmd_name)
+                    } else {
+                        &cmd_name[1..]
+                    }
+                })
+            } else {
+                Some(cmd_name)
+            };
+            if let Some(class) =
+                receiver.and_then(|receiver| self.result.instance_classes.get(receiver))
+            {
                 invs.extend(
                     crate::signature_scan::command_prefix::instance_method_command_prefix_invocations(
                         registry,
@@ -6059,7 +6067,8 @@ impl Analyser {
         let Some(&arg_tok) = arg_tokens.get(at) else {
             return;
         };
-        let Some((class_var, manufacturer_word, offset)) = class_var_head_constructor_subst(value)
+        let Some((class_var, manufacturer_word, offset)) =
+            class_var_head_constructor_subst(value, self.lexer_config())
         else {
             return;
         };
@@ -6156,6 +6165,7 @@ impl Analyser {
 /// like `${class}Suffix` is left alone.
 pub(in crate::analyser) fn class_var_head_constructor_subst(
     value: &str,
+    config: tcl_lexer::LexerConfig,
 ) -> Option<(String, String, u32)> {
     let inner = value.strip_prefix('[')?.strip_suffix(']')?;
     let lead = u32::try_from(inner.len() - inner.trim_start().len()).ok()?;
@@ -6168,11 +6178,13 @@ pub(in crate::analyser) fn class_var_head_constructor_subst(
     if subcmd.is_empty() || crate::naming::is_dynamic_word(subcmd) {
         return None;
     }
-    let var_name = head.strip_prefix('$')?;
-    if var_name.is_empty() || var_name.contains(['$', '[', ']', '{', '}', '(', ')']) {
-        return None;
-    }
-    Some((var_name.to_string(), subcmd.to_string(), 1 + lead))
+    let reference = tcl_lexer::whole_var_ref(head, config)
+        .filter(|extent| !extent.braced && extent.index.is_none())?;
+    Some((
+        reference.name_in(head).to_string(),
+        subcmd.to_string(),
+        1 + lead,
+    ))
 }
 
 /// Whether `name` is a concrete, bindable instance-command name in a
@@ -7179,6 +7191,23 @@ mod tests {
         for seg in crate::segmenter::segment_commands_with_offset_and_config(&nested, 0, config) {
             collect_segment_recursive(&sm, Some(&reg), seg, config, &mut out, 0);
         }
+    }
+
+    /// Tcl 8.4.20 through 9.1.0 read `$a:b` as `$a` then text `:b`, so that
+    /// head is no pure class-variable reference; `$ns::c` is one name.
+    #[test]
+    fn class_var_head_is_one_whole_bare_reference() {
+        let config = LexerConfig::default();
+        assert_eq!(
+            class_var_head_constructor_subst("[$ns::c new]", config),
+            Some(("ns::c".to_owned(), "new".to_owned(), 1))
+        );
+        assert_eq!(class_var_head_constructor_subst("[$a:b new]", config), None);
+        assert_eq!(class_var_head_constructor_subst("[${c} new]", config), None);
+        assert_eq!(
+            class_var_head_constructor_subst("[$c(i) new]", config),
+            None
+        );
     }
 
     #[test]

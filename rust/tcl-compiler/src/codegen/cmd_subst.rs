@@ -1995,8 +1995,7 @@ impl CodegenCtx<'_> {
                         );
                     }
                 } else {
-                    let var_ref = amt_str.strip_prefix('$').unwrap_or(amt_str);
-                    self.load_var(var_ref);
+                    self.emit_cmd_subst_arg(amt_str, args[1].1);
                     self.emit_comment(
                         Op::INCR_SCALAR1,
                         vec![Operand::Imm(slot)],
@@ -2032,8 +2031,7 @@ impl CodegenCtx<'_> {
                         self.emit(Op::INCR_STK, vec![]);
                     }
                 } else {
-                    let var_ref = amt_str.strip_prefix('$').unwrap_or(amt_str);
-                    self.load_var(var_ref);
+                    self.emit_cmd_subst_arg(amt_str, args[1].1);
                     self.emit(Op::INCR_STK, vec![]);
                 }
             }
@@ -2990,6 +2988,21 @@ mod tests {
         ctx.emit_inline_cmd_subst("[expr {$x+2}]");
         let ops: Vec<Op> = ctx.instructions.iter().map(|i| i.op).collect();
         assert!(ops.contains(&Op::ADD));
+    }
+
+    /// A non-literal `incr` amount is a word like any other: `${y}` reads `y`
+    /// (every release), and `$a:b` is `$a` then text `:b` (8.4.20–9.1.0), so
+    /// neither loads a variable spelled with the braces or the colon.
+    #[test]
+    fn inline_incr_amount_is_substituted_as_a_word() {
+        let registry = CommandRegistry::build_default();
+        let mut ctx = CodegenCtx::new(false, &[], &registry);
+        ctx.emit_inline_cmd_subst("[incr ::g ${y}]");
+        ctx.emit_inline_cmd_subst("[incr ::g $a:b]");
+        let literals = ctx.literals.entries();
+        assert!(literals.iter().any(|lit| lit == "y"));
+        assert!(literals.iter().any(|lit| lit == ":b"));
+        assert!(!literals.iter().any(|lit| lit == "{y}" || lit == "a:b"));
     }
 
     #[test]

@@ -42,7 +42,6 @@ use std::collections::BTreeMap;
 use tcl_lexer::Span;
 
 use super::ir::NativeValueId;
-use crate::codegen::values::is_bare_var_name;
 use crate::executable_ir::CellReference;
 use crate::ir::{Provenance, SourceSite};
 
@@ -104,15 +103,16 @@ pub(crate) fn has_substitution(text: &str) -> bool {
 /// The two spellings are **not** validated alike, and that asymmetry is the
 /// point: braces are Tcl's own escape for a name the bare charset cannot
 /// express, so `${…}` accepts any non-empty name verbatim, while a bare
-/// `$name` must be a whole [`is_bare_var_name`] run — otherwise the word is
-/// `$name` *followed by literal text* (`$item-suffix`) and loading
-/// `item-suffix` would be wrong. Routing the braced form through the charset
-/// check as well would change behaviour, not just deduplicate.
+/// `$name` must be one whole [`tcl_lexer::whole_var_ref`] scalar reference —
+/// otherwise the word is `$name` *followed by literal text* (`$item-suffix`)
+/// and loading `item-suffix` would be wrong. Routing the braced form through
+/// the reference scan as well would change behaviour, not just deduplicate.
 ///
 /// Note the braced form here is decided by the *last* `}` in the word, so it
 /// only ever sees a word the caller already knows is one variable reference.
 /// The release-aware `${…}` close rule lives with the decoders in
-/// `codegen::values::parse_simple_var_ref`.
+/// `codegen::values::parse_simple_var_ref`. No dialect reaches this reading,
+/// so the bare name ends under the default grammar.
 pub(crate) fn whole_reference(spelling: &str) -> Option<&str> {
     if let Some(name) = spelling
         .strip_prefix("${")
@@ -120,8 +120,9 @@ pub(crate) fn whole_reference(spelling: &str) -> Option<&str> {
     {
         return (!name.is_empty()).then_some(name);
     }
-    let name = spelling.strip_prefix('$')?;
-    is_bare_var_name(name).then_some(name)
+    tcl_lexer::whole_var_ref(spelling, tcl_lexer::LexerConfig::default())
+        .filter(|extent| !extent.braced && extent.index.is_none())
+        .map(|extent| extent.name_in(spelling))
 }
 
 /// The cell a statically spelled variable **name** denotes, or `None` when the
@@ -315,8 +316,8 @@ mod tests {
 
     /// The braced and bare spellings are validated **differently**, and the
     /// asymmetry is load-bearing: braces are Tcl's own escape for a name the
-    /// bare charset cannot express. Hoisting the braced arm through
-    /// `is_bare_var_name` — the obvious "deduplication" — would change
+    /// bare charset cannot express. Hoisting the braced arm through the bare
+    /// reference scan — the obvious "deduplication" — would change
     /// behaviour, so it is pinned here.
     #[test]
     fn whole_reference_accepts_any_non_empty_braced_name() {
@@ -338,6 +339,15 @@ mod tests {
         assert_eq!(whole_reference("$item-suffix"), None);
         assert_eq!(whole_reference("$a(b)"), None);
         assert_eq!(whole_reference("$"), None);
+    }
+
+    /// Tcl 8.4.20 through 9.1.0 read `$a:b` as `$a` then text `:b`, and
+    /// `$a:::b` as the one name `a:::b`.
+    #[test]
+    fn whole_reference_ends_a_bare_name_where_the_lexer_does() {
+        assert_eq!(whole_reference("$a:b"), None);
+        assert_eq!(whole_reference("$a:::b"), Some("a:::b"));
+        assert_eq!(whole_reference("$a::"), Some("a::"));
     }
 
     #[test]

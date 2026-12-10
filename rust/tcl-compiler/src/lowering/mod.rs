@@ -726,15 +726,15 @@ fn eval_list_literal_body(cmd_text: &str, config: tcl_lexer::LexerConfig) -> Opt
 /// The plain local a whole-word `$name` / `${name}` substitution reads,
 /// or `None` for an element, a qualified name, or anything substituted
 /// inside the name.
-fn const_var_name(word: &str) -> Option<&str> {
-    if let Some(rest) = word.strip_prefix("${") {
-        let inner = rest.strip_suffix('}')?;
-        (!inner.contains(['$', '[', '{', '('])).then_some(inner)
+fn const_var_name(word: &str, config: tcl_lexer::LexerConfig) -> Option<&str> {
+    let extent = tcl_lexer::whole_var_ref(word, config).filter(|e| e.index.is_none())?;
+    let name = extent.name_in(word);
+    let plain = if extent.braced {
+        !name.contains(['$', '[', '{', '('])
     } else {
-        let rest = word.strip_prefix('$')?;
-        (!rest.is_empty() && !rest.contains(['(', '$', '[', '{']) && !rest.starts_with(':'))
-            .then_some(rest)
-    }
+        !name.starts_with(':')
+    };
+    plain.then_some(name)
 }
 
 /// Drop const-map entries that *stmt* may have overwritten.
@@ -1644,7 +1644,7 @@ impl<'r> Lowerer<'r> {
             return None;
         }
         let scope = self.const_map_stack.last()?;
-        scope.get(const_var_name(word)?).cloned()
+        scope.get(const_var_name(word, self.config)?).cloned()
     }
 
     /// Build a `CommandTokens` snapshot from a segmented command, decomposing
@@ -3086,7 +3086,7 @@ impl<'r> Lowerer<'r> {
             // The script word still reads its variable before the script
             // runs: without this the `set s {…}` that fed it would look
             // like a dead store (W220, #2684).
-            if let Some(name) = const_var_name(&args[0]) {
+            if let Some(name) = const_var_name(&args[0], self.config) {
                 body.statements.insert(
                     0,
                     Statement::word_effects(
@@ -5527,6 +5527,19 @@ pub(crate) fn is_literal_trace_target(s: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
+    /// `$a.b` is `$a` then text `.b` and `$a:b` is `$a` then `:b` in Tcl
+    /// 8.4.20 through 9.1.0, so neither word is one plain local read.
+    #[test]
+    fn const_var_name_needs_one_whole_reference() {
+        let config = tcl_lexer::LexerConfig::default();
+        assert_eq!(super::const_var_name("$s", config), Some("s"));
+        assert_eq!(super::const_var_name("${s}", config), Some("s"));
+        assert_eq!(super::const_var_name("$a.b", config), None);
+        assert_eq!(super::const_var_name("$a:b", config), None);
+        assert_eq!(super::const_var_name("$a(i)", config), None);
+        assert_eq!(super::const_var_name("$::g", config), None);
+    }
+
     /// Every C-Tcl dialect folds a brace-word line continuation; the Jim
     /// answer is asserted in `jim_brace_continuation_binds_different_names`.
     const FOLD_RULES: WordValueRules = WordValueRules {

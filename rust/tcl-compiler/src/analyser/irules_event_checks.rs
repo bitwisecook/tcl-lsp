@@ -622,7 +622,7 @@ impl Analyser {
         ) else {
             return;
         };
-        let Some(var_name) = find_loop_ne_zero(condition) else {
+        let Some(var_name) = find_loop_ne_zero(condition, self.lexer_config()) else {
             return;
         };
         if !body_decrements(body, &var_name, registry, self.lexer_config()) {
@@ -1189,10 +1189,13 @@ impl Analyser {
         if selectors.iter().any(|word| mentions_static_variable(word)) {
             return true;
         }
+        let config = self.lexer_config();
         let flags = self.irules_debug_flag_names();
-        flags
-            .iter()
-            .any(|flag| selectors.iter().any(|word| var_referenced_in(flag, word)))
+        flags.iter().any(|flag| {
+            selectors
+                .iter()
+                .any(|word| var_referenced_in(flag, word, config))
+        })
     }
 
     /// The words a branch-selecting command evaluates to choose *which* of
@@ -1301,6 +1304,7 @@ impl Analyser {
         }
 
         let events = event_registry();
+        let config = self.lexer_config();
         let concerns: Vec<String> = {
             let blocks = self.irules_event_bodies();
             let mut concerns: Vec<String> = Vec::new();
@@ -1308,7 +1312,9 @@ impl Analyser {
                 if other_event == event {
                     continue;
                 }
-                if bodies.iter().any(|body| var_referenced_in(var_name, body))
+                if bodies
+                    .iter()
+                    .any(|body| var_referenced_in(var_name, body, config))
                     && let Some(note) = events.variable_scope_note(event, other_event)
                 {
                     concerns.push(note);
@@ -1611,85 +1617,52 @@ fn literal_variable_name_word(word: &[Token]) -> bool {
     matches!(word, [token] if token.kind == TokenType::Esc)
 }
 
-/// Is `$var_name` referenced in *body*?  Matches
-/// `$name` (not followed by a word char) or `${name}`.
-fn var_referenced_in(var_name: &str, body: &str) -> bool {
-    let bytes = body.as_bytes();
-    let mut i = 0usize;
-    while let Some(rel) = body[i..].find('$') {
-        let dollar = i + rel;
-        i = dollar + 1;
-        let after = dollar + 1;
-        // `${name}` form.
-        if body[after..].starts_with('{') {
-            let inner = after + 1;
-            if body[inner..].starts_with(var_name)
-                && body.as_bytes().get(inner + var_name.len()) == Some(&b'}')
-            {
-                return true;
-            }
-            continue;
-        }
-        // `$name` not followed by a word char.
-        if body[after..].starts_with(var_name) {
-            let end = after + var_name.len();
-            if bytes.get(end).is_none_or(|b| !is_word_byte(*b)) {
-                return true;
-            }
-        }
-    }
-    false
+/// Is `$var_name` referenced in *body*?  Matches any `$` reference whose
+/// name is exactly `var_name`: `$name`, `${name}` or `$name(index)`.
+fn var_referenced_in(var_name: &str, body: &str, config: tcl_lexer::LexerConfig) -> bool {
+    body.match_indices('$').any(|(dollar, _)| {
+        tcl_lexer::var_ref_extent(body.as_bytes(), dollar, config)
+            .is_some_and(|extent| extent.name_in(body) == var_name)
+    })
 }
 
 /// Find the first `$var != 0` / `$var ne 0` / `0 != $var` / `0 ne $var`
 /// comparison and return the bare variable name.  Uses leftmost-match,
 /// alternation-A-then-B order.
-fn find_loop_ne_zero(condition: &str) -> Option<String> {
+fn find_loop_ne_zero(condition: &str, config: tcl_lexer::LexerConfig) -> Option<String> {
     let b = condition.as_bytes();
     for i in 0..b.len() {
-        if let Some(name) = match_dollar_ne_zero(b, i) {
+        if let Some(name) = match_dollar_ne_zero(b, i, config) {
             return Some(name);
         }
-        if let Some(name) = match_zero_ne_dollar(b, i) {
+        if let Some(name) = match_zero_ne_dollar(b, i, config) {
             return Some(name);
         }
     }
     None
 }
 
+/// The `$name` / `${name}` scalar read at `p` whose name is one or more word
+/// bytes, with the offset one past it.
+fn word_scalar_read(b: &[u8], p: usize, config: tcl_lexer::LexerConfig) -> Option<(String, usize)> {
+    let extent = tcl_lexer::var_ref_extent(b, p, config)
+        .filter(|extent| extent.is_complete() && extent.index.is_none())?;
+    let name = &b[extent.name.clone()];
+    (!name.is_empty() && name.iter().copied().all(is_word_byte))
+        .then(|| (String::from_utf8_lossy(name).into_owned(), extent.end))
+}
+
 /// `\$\{?(\w+)\}? \s* (?:!=|ne) \s* 0`
-fn match_dollar_ne_zero(b: &[u8], mut p: usize) -> Option<String> {
-    if b.get(p)? != &b'$' {
-        return None;
-    }
-    p += 1;
-    let braced = b.get(p) == Some(&b'{');
-    if braced {
-        p += 1;
-    }
-    let name_start = p;
-    while p < b.len() && is_word_byte(b[p]) {
-        p += 1;
-    }
-    if p == name_start {
-        return None;
-    }
-    let name = String::from_utf8_lossy(&b[name_start..p]).into_owned();
-    if braced && b.get(p) == Some(&b'}') {
-        p += 1;
-    }
+fn match_dollar_ne_zero(b: &[u8], p: usize, config: tcl_lexer::LexerConfig) -> Option<String> {
+    let (name, mut p) = word_scalar_read(b, p, config)?;
     p = skip_ws(b, p);
     p = match_ne_op(b, p)?;
     p = skip_ws(b, p);
-    if b.get(p) == Some(&b'0') {
-        Some(name)
-    } else {
-        None
-    }
+    (b.get(p) == Some(&b'0')).then_some(name)
 }
 
 /// `0 \s* (?:!=|ne) \s* \$\{?(\w+)\}?`
-fn match_zero_ne_dollar(b: &[u8], mut p: usize) -> Option<String> {
+fn match_zero_ne_dollar(b: &[u8], mut p: usize, config: tcl_lexer::LexerConfig) -> Option<String> {
     if b.get(p)? != &b'0' {
         return None;
     }
@@ -1697,22 +1670,7 @@ fn match_zero_ne_dollar(b: &[u8], mut p: usize) -> Option<String> {
     p = skip_ws(b, p);
     p = match_ne_op(b, p)?;
     p = skip_ws(b, p);
-    if b.get(p)? != &b'$' {
-        return None;
-    }
-    p += 1;
-    let braced = b.get(p) == Some(&b'{');
-    if braced {
-        p += 1;
-    }
-    let name_start = p;
-    while p < b.len() && is_word_byte(b[p]) {
-        p += 1;
-    }
-    if p == name_start {
-        return None;
-    }
-    Some(String::from_utf8_lossy(&b[name_start..p]).into_owned())
+    word_scalar_read(b, p, config).map(|(name, _)| name)
 }
 
 /// Match `!=` or `ne`, returning the position past the operator.
@@ -2346,9 +2304,13 @@ mod tests {
 
     #[test]
     fn find_loop_ne_zero_handles_both_orders() {
-        assert_eq!(find_loop_ne_zero("$count != 0").as_deref(), Some("count"));
-        assert_eq!(find_loop_ne_zero("0 ne ${n}").as_deref(), Some("n"));
-        assert_eq!(find_loop_ne_zero("$x > 0"), None);
+        let config = tcl_lexer::LexerConfig::default();
+        assert_eq!(
+            find_loop_ne_zero("$count != 0", config).as_deref(),
+            Some("count")
+        );
+        assert_eq!(find_loop_ne_zero("0 ne ${n}", config).as_deref(), Some("n"));
+        assert_eq!(find_loop_ne_zero("$x > 0", config), None);
     }
 
     #[test]
@@ -2475,10 +2437,32 @@ mod tests {
 
     #[test]
     fn var_referenced_in_matches_both_forms() {
-        assert!(var_referenced_in("x", "log local0. $x"));
-        assert!(var_referenced_in("x", "log local0. ${x}"));
-        assert!(!var_referenced_in("x", "log local0. $xyz"));
-        assert!(!var_referenced_in("x", "no dollar here"));
+        let config = tcl_lexer::LexerConfig::default();
+        assert!(var_referenced_in("x", "log local0. $x", config));
+        assert!(var_referenced_in("x", "log local0. ${x}", config));
+        assert!(!var_referenced_in("x", "log local0. $xyz", config));
+        assert!(!var_referenced_in("x", "no dollar here", config));
+    }
+
+    /// Tcl 8.4.20 through 9.1.0 read `$x::y` as the one name `x::y` and
+    /// `$x:y` as `x` then text `:y`.
+    #[test]
+    fn var_referenced_in_ends_names_by_the_lexer() {
+        let config = tcl_lexer::LexerConfig::default();
+        assert!(!var_referenced_in("x", "log local0. $x::y", config));
+        assert!(var_referenced_in("x::y", "log local0. $x::y", config));
+        assert!(var_referenced_in("x", "log local0. $x:y", config));
+        assert!(var_referenced_in("k", "log local0. $a($k)", config));
+    }
+
+    /// `$a::b` names `a::b` in every release (8.4.20–9.1.0), which is not a
+    /// word-character name, and `$a(i)` is an array element, not a scalar.
+    #[test]
+    fn find_loop_ne_zero_rejects_qualified_and_element_reads() {
+        let config = tcl_lexer::LexerConfig::default();
+        assert_eq!(find_loop_ne_zero("$a::b != 0", config), None);
+        assert_eq!(find_loop_ne_zero("$a(i) != 0", config), None);
+        assert_eq!(find_loop_ne_zero("0 != $a::b", config), None);
     }
 
     // IRULE1001 — command-event-validity.  Messages and severities below are

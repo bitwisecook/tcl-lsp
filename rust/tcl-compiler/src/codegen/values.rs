@@ -34,25 +34,6 @@ use std::rc::Rc;
 pub(crate) type ScriptLocals =
     Rc<RefCell<HashMap<(String, tcl_lexer::LexerConfig, Option<&'static str>), Rc<[String]>>>>;
 
-/// Whether `name` is a whole **bare** Tcl variable name — the run of characters
-/// a `$name` reference consumes: ASCII alphanumerics, `_`, and `:` (namespace
-/// separators). A name with any other character (`-`, `.`, `(`, `$`) is *not* a
-/// whole bare reference, so e.g. `$item-suffix` is `$item` followed by literal
-/// `-suffix`, not a variable called `item-suffix`.
-///
-/// This is the deliberately *looser* codegen-side contract recorded in
-/// `docs/design/contracts/shared-utility-contracts-rust.md`, distinct from the
-/// stricter `::`-segmented `tcl_syntax::naming::is_bare_var_name` that quick
-/// fixes use. `pub(crate)` so
-/// [`native_lowering::cells`](crate::native_lowering::cells) consumes this one
-/// rather than re-deriving the charset.
-pub(crate) fn is_bare_var_name(name: &str) -> bool {
-    !name.is_empty()
-        && name
-            .bytes()
-            .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b':')
-}
-
 // Literal emission.
 
 impl CodegenCtx<'_> {
@@ -449,7 +430,10 @@ impl CodegenCtx<'_> {
             // second at **every** release. Composite keys (`x${a\}b}`) are
             // unaffected.
             self.load_var(inner);
-        } else if let Some(var) = elem.strip_prefix('$').filter(|v| is_bare_var_name(v)) {
+        } else if let Some(var) = tcl_lexer::whole_var_ref(elem, self.lexer_config())
+            .filter(|extent| !extent.braced && extent.index.is_none())
+            .map(|extent| extent.name_in(elem))
+        {
             // Whole bare variable reference: `$var` (the name runs to the end).
             self.load_var(var);
         } else if has_unescaped_subst(elem)
@@ -956,6 +940,19 @@ mod tests {
     #[allow(clippy::unnecessary_wraps)] // test callback follows ConstFoldFn
     fn owned_list_fold(args: &[&str]) -> Option<String> {
         Some(format!("owned:{}", args.join(",")))
+    }
+
+    /// Tcl 8.4.20 through 9.1.0 read the key `$a:b` as `$a` then text `:b`,
+    /// so the key is built from `a`'s value and `:b`, not loaded from `a:b`.
+    #[test]
+    fn array_key_bare_name_ends_at_a_lone_colon() {
+        let registry = CommandRegistry::build_default();
+        let mut ctx = CodegenCtx::new(false, &[], &registry);
+        ctx.push_array_key("$a:b");
+        let literals = ctx.literals.entries();
+        assert!(literals.iter().any(|lit| lit == "a"));
+        assert!(literals.iter().any(|lit| lit == ":b"));
+        assert!(!literals.iter().any(|lit| lit == "a:b"));
     }
 
     /// The owned registry decides the fold: the route a command declares,
