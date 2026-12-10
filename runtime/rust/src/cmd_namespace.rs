@@ -793,10 +793,11 @@ fn ens_create(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         // `ensembleCreateOptions`: `-command` (create-only) names the ensemble
         // command, the rest are the shared configuration options, and there is
         // deliberately no `-namespace`.
-        let resolved = match tcl_cmd_core::ensemble::CreateOption::resolve(&opt) {
-            Ok(resolved) => resolved,
-            Err(error) => return interp.report_cmd_error(error),
-        };
+        let resolved =
+            match tcl_cmd_core::ensemble::CreateOption::resolve(&opt, interp.runtime_version()) {
+                Ok(resolved) => resolved,
+                Err(error) => return interp.report_cmd_error(error),
+            };
         let Some(shared) = resolved.shared() else {
             // `-command` names the command rather than configuring it. C
             // creates that command in the ensemble's namespace (`cxtPtr =
@@ -897,7 +898,7 @@ fn ens_configure(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     // Read a single option's value (`ensembleConfigOptions`, abbreviating).
     if rest.len() == 1 {
         let opt = obj_bytes(rest[0]);
-        return match tcl_cmd_core::ensemble::ConfigOption::resolve(&opt) {
+        return match tcl_cmd_core::ensemble::ConfigOption::resolve(&opt, interp.runtime_version()) {
             Ok(option) => {
                 let v = ensemble_option_value(interp, &cfg, option);
                 interp.set_result_bytes(&v);
@@ -921,7 +922,10 @@ fn ens_configure(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     // targets against the caller.
     let map_ns = interp.namespaces().qualified_name(interp.current_ns());
     for pair in rest.chunks_exact(2) {
-        let resolved = match tcl_cmd_core::ensemble::ConfigOption::resolve(&obj_bytes(pair[0])) {
+        let resolved = match tcl_cmd_core::ensemble::ConfigOption::resolve(
+            &obj_bytes(pair[0]),
+            interp.runtime_version(),
+        ) {
             Ok(resolved) => resolved,
             Err(error) => return interp.report_cmd_error(error),
         };
@@ -986,7 +990,7 @@ fn join_words(words: &[Vec<u8>]) -> Vec<u8> {
 /// in C's alphabetical option order.
 fn ensemble_config_dict(interp: &Interp, cfg: &EnsembleConfig) -> Vec<u8> {
     let mut pairs: Vec<Vec<u8>> = Vec::new();
-    for opt in tcl_cmd_core::ensemble::ConfigOption::all() {
+    for &opt in tcl_cmd_core::ensemble::ConfigOption::all(interp.runtime_version()) {
         pairs.push(opt.name().as_bytes().to_vec());
         pairs.push(ensemble_option_value(interp, cfg, opt));
     }

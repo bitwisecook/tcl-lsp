@@ -442,21 +442,6 @@ impl Analyser {
         self.result.object_handle_facts = crate::object_types::object_handle_facts(cu, registry);
     }
 
-    /// **W140.** Whether a load-time `interp eval` may follow its child's
-    /// creation in a procedure body reads the module's load order; the loop
-    /// checks read which writes unseen code may make.
-    fn settle_load_order_facts(
-        &mut self,
-        cu: &crate::compilation_unit::CompilationUnit,
-        registry: &tcl_registry::CommandRegistry,
-    ) {
-        if !self.pending_w140.is_empty() && !self.dynamic_interp_ops {
-            let invocations = crate::interprocedural::EagerInvocations::of(&cu.ir_module, registry);
-            self.flush_w140_diagnostics(Some(&invocations));
-        }
-        self.loop_unseen_writes = super::bounds_checks::ModuleUnseenWrites::of(&cu.ir_module);
-    }
-
     /// The variables the package loader sets before a `pkgIndex.tcl` body runs.
     /// Matches the basename exactly, so `notpkgIndex.tcl` gets none.
     fn pkgindex_implicit_vars(&self) -> HashSet<String> {
@@ -486,7 +471,13 @@ impl Analyser {
     ) {
         self.settle_cu_derived_facts(cu, registry);
         self.settle_w123_widening(cu);
-        self.settle_load_order_facts(cu, registry);
+        // **W140.** Whether a load-time `interp eval` may follow its child's
+        // creation in a procedure body reads the module's load order.
+        if !self.pending_w140.is_empty() && !self.dynamic_interp_ops {
+            let invocations = crate::interprocedural::EagerInvocations::of(&cu.ir_module, registry);
+            self.flush_w140_diagnostics(Some(&invocations));
+        }
+        self.loop_unseen_writes = super::bounds_checks::ModuleUnseenWrites::of(&cu.ir_module);
 
         // **W128.** Flag calls to commands renamed or
         // deleted earlier in the file via the flow-sensitive

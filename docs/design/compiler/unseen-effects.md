@@ -189,8 +189,8 @@ Each was unsound before S12, as tclsh 8.4.20, 8.5.19, 8.6.18, 9.0.5 and
 9.1.0 show, and has a test:
 
 - **O109 / O126** keep a store any `Sound` site may have traced (#2881,
-  whose rework on `stack/wave2` made the same change):
-  `value_transfers_cli::opt_keeps_a_store_an_unseen_commands_trace_observes`
+  whose rework made the same change):
+  `value_transfers_cli_opt::opt_keeps_a_store_an_unseen_commands_trace_observes`
   runs the rewrite under every pinned tclsh;
   `optimiser::a_store_after_a_sourced_file_may_fire_its_trace` has `foo`
   itself, and `optimiser::a_store_after_an_unseen_command_may_fire_its_trace`

@@ -1439,14 +1439,6 @@ impl ModuleCommandBindings {
         !self.baseline.semantics.binding_names().is_empty()
     }
 
-    /// Whether a `rename`, an `interp alias` or a command delete moved a name
-    /// this lattice cannot name, so that no spelling can be claimed to denote
-    /// what it did before ([`Self::unnameable_rebinding_subject`]).
-    #[must_use]
-    pub(crate) const fn has_unnameable_rebinding_subject(&self) -> bool {
-        self.unnameable_rebinding_subject
-    }
-
     /// Project this already-computed binding summary into the optimiser's
     /// flow-insensitive command-binding trust view.
     ///
@@ -5031,6 +5023,24 @@ impl ModuleCommandMutations {
         crate::realm::HeadVerdict::Builtin(key)
     }
 
+    /// [`Self::builtin_verdict`] for a document whose own declarations
+    /// (`surface`) are in force: a command the document declares for itself is
+    /// [`crate::realm::HeadVerdict::Stubbed`], so it is not trusted as the
+    /// builtin.
+    #[must_use]
+    pub fn document_verdict(
+        &self,
+        command_name: &str,
+        stance: crate::sccp::FoldTrust,
+        surface: &tcl_registry::model::DocumentCommandSurface<'_>,
+    ) -> crate::realm::HeadVerdict {
+        let verdict = self.builtin_verdict(command_name, stance);
+        if verdict.trusted() && surface.declares(command_name) {
+            return crate::realm::HeadVerdict::Stubbed(nqn(command_name));
+        }
+        verdict
+    }
+
     /// The **named-subject** half of [`Self::trusts`]: whether the module's
     /// own observed bindings leave `command_name` denoting its registry
     /// builtin — no shadowing `proc`, no `rename` or alias onto it, no
@@ -5160,23 +5170,13 @@ impl ModuleCommandMutations {
         !self.names.is_empty() || self.rebinding_subjects != RebindingSubjects::AllNameable
     }
 
-    /// [`Self::rebinds_builtins`] for the one builtin `command_name`: a
-    /// shadowing `proc`, a `rename` or alias onto it, or a rebinding whose
-    /// subject this scan could not name. The module rebinds some builtin
-    /// exactly when it rebinds one this answers for.
-    #[must_use]
-    pub(crate) fn rebinds_builtin(&self, command_name: &str) -> bool {
-        self.rebinding_subjects != RebindingSubjects::AllNameable
-            || (!self.names.is_empty() && self.names.contains(&nqn(command_name)))
-    }
-
     /// Whether the module may rebind a builtin that no command word of the
     /// code running it names: a rebinding whose subject this scan could not
     /// name, or a math function, which `expr` reaches through its
     /// function-call production alone
     /// ([`tcl_registry::mathfunc::is_in_mathfunc_namespace`]). A consumer
     /// that bars only the code naming a rebound builtin
-    /// ([`Self::rebinds_builtin`]) bars all code while this holds.
+    /// ([`Self::builtin_verdict`]) bars all code while this holds.
     #[must_use]
     pub(crate) fn rebinds_an_unnamed_builtin(&self) -> bool {
         self.rebinding_subjects != RebindingSubjects::AllNameable
@@ -7947,6 +7947,30 @@ mod head_verdict_tests {
         );
         assert_eq!(identity, HeadVerdict::Stubbed("::db_bind".into()));
         assert!(!identity.trusted() && !identity.is_unseen());
+    }
+
+    /// The whole-module summary's verdict under the document's own
+    /// declarations: a builtin the document stubs is the document's.
+    #[test]
+    fn a_builtin_the_document_declares_is_stubbed_in_the_summary() {
+        let registry = CommandRegistry::build_default();
+        let source = "# tcl-lsp: stubs-begin\n# tcl-lsp: stub puts {spec} -frame own\n\
+                      # tcl-lsp: stubs-end\nputs hi\n";
+        let declared = crate::analyser::utils::document_declared_surface(source, None, "tcl8.6");
+        let mutations = scan_module_command_mutations(&lower(source, &registry), &registry);
+        let surface = tcl_registry::model::DocumentCommandSurface::new(&registry, Some(&declared));
+        let stance = crate::sccp::FoldTrust::WholeModule;
+        let puts = mutations.document_verdict("puts", stance, &surface);
+        assert_eq!(puts, HeadVerdict::Stubbed("::puts".into()));
+        assert!(!puts.trusted());
+        assert_eq!(
+            mutations.document_verdict("expr", stance, &surface),
+            HeadVerdict::Builtin("::expr".into())
+        );
+        assert_eq!(
+            mutations.document_verdict("expr", stance, &surface),
+            mutations.builtin_verdict("expr", stance)
+        );
     }
 
     #[test]

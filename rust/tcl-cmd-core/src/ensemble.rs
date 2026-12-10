@@ -28,7 +28,7 @@
 //!   and no `-namespace`, `configure` has `-namespace` (read-only) and no
 //!   `-command` (`ensembleCreateOptions` / `ensembleConfigOptions`,
 //!   `tclEnsemble.c:57-71`). Both are resolved with `Tcl_GetIndexFromObj`
-//!   flags `0`, so every option abbreviates.
+//!   flags `0`, so every option abbreviates. `-parameters` arrives in 8.6.
 //! - the **subcommand scan**. `NsEnsembleImplementationCmd`
 //!   (`tclEnsemble.c:1772-1852`) tries the exact name first and then, unless
 //!   `-prefixes 0`, a unique prefix — [`prefix::scan`]'s rule with one
@@ -39,6 +39,8 @@
 
 use std::cell::{Cell, RefCell};
 use std::ops::Range;
+
+use tcl_dialect::TclVersion;
 
 use crate::error::CmdError;
 use crate::prefix::{OptionTable, Resolution};
@@ -174,6 +176,12 @@ pub const CREATE_OPTIONS: OptionTable<'static> = OptionTable::abbreviating(
     ],
 );
 
+/// Tcl 8.5's `ensembleCreateOptions`, before `-parameters`.
+const CREATE_OPTIONS_8_5: OptionTable<'static> = OptionTable::abbreviating(
+    "option",
+    &["-command", "-map", "-prefixes", "-subcommands", "-unknown"],
+);
+
 /// `namespace ensemble configure`'s option table (`ensembleConfigOptions`,
 /// `tclEnsemble.c:66-69`) — `-namespace` is readable but rejected as a
 /// *write* with `option -namespace is read-only`, and there is no `-command`.
@@ -188,6 +196,38 @@ pub const CONFIG_OPTIONS: OptionTable<'static> = OptionTable::abbreviating(
         "-unknown",
     ],
 );
+
+/// Tcl 8.5's `ensembleConfigOptions`, before `-parameters`.
+const CONFIG_OPTIONS_8_5: OptionTable<'static> = OptionTable::abbreviating(
+    "option",
+    &[
+        "-map",
+        "-namespace",
+        "-prefixes",
+        "-subcommands",
+        "-unknown",
+    ],
+);
+
+/// `namespace ensemble create`'s option table under `release`.
+#[must_use]
+pub fn create_options(release: TclVersion) -> &'static OptionTable<'static> {
+    if release < TclVersion::V8_6 {
+        &CREATE_OPTIONS_8_5
+    } else {
+        &CREATE_OPTIONS
+    }
+}
+
+/// `namespace ensemble configure`'s option table under `release`.
+#[must_use]
+pub fn config_options(release: TclVersion) -> &'static OptionTable<'static> {
+    if release < TclVersion::V8_6 {
+        &CONFIG_OPTIONS_8_5
+    } else {
+        &CONFIG_OPTIONS
+    }
+}
 
 /// The options `namespace ensemble create` and `configure` have in common —
 /// everything that lands in the ensemble's stored configuration. `-command`
@@ -225,8 +265,8 @@ pub fn validate_map_targets<K, V>(map: &[(K, Vec<V>)]) -> Result<(), crate::CmdE
     }
 }
 
-/// A resolved `namespace ensemble create` option (the index into
-/// [`CREATE_OPTIONS`], named).
+/// A resolved `namespace ensemble create` option (an entry of
+/// [`create_options`], named).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CreateOption {
     /// `-command name`
@@ -244,18 +284,20 @@ pub enum CreateOption {
 }
 
 impl CreateOption {
-    /// Resolve one create-option word (abbreviations included), or the C miss
-    /// (`bad option "-x": must be …`, `TCL LOOKUP INDEX option -x`).
+    /// Resolve one create-option word (abbreviations included) against
+    /// `release`'s table, or the C miss (`bad option "-x": must be …`,
+    /// `TCL LOOKUP INDEX option -x`).
     ///
     /// # Errors
     /// `Tcl_GetIndexFromObj`'s bad/ambiguous option error.
-    pub fn resolve(word: &[u8]) -> Result<Self, CmdError> {
-        Ok(match CREATE_OPTIONS.index_of_cmd(word)? {
-            0 => Self::Command,
-            1 => Self::Map,
-            2 => Self::Parameters,
-            3 => Self::Prefixes,
-            4 => Self::Subcommands,
+    pub fn resolve(word: &[u8], release: TclVersion) -> Result<Self, CmdError> {
+        let table = create_options(release);
+        Ok(match table.names()[table.index_of_cmd(word)?] {
+            "-command" => Self::Command,
+            "-map" => Self::Map,
+            "-parameters" => Self::Parameters,
+            "-prefixes" => Self::Prefixes,
+            "-subcommands" => Self::Subcommands,
             _ => Self::Unknown,
         })
     }
@@ -275,8 +317,8 @@ impl CreateOption {
     }
 }
 
-/// A resolved `namespace ensemble configure` option (the index into
-/// [`CONFIG_OPTIONS`], named).
+/// A resolved `namespace ensemble configure` option (an entry of
+/// [`config_options`], named).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ConfigOption {
     /// `-map dict`
@@ -294,18 +336,19 @@ pub enum ConfigOption {
 }
 
 impl ConfigOption {
-    /// Resolve one configure-option word (abbreviations included), or the C
-    /// miss.
+    /// Resolve one configure-option word (abbreviations included) against
+    /// `release`'s table, or the C miss.
     ///
     /// # Errors
     /// `Tcl_GetIndexFromObj`'s bad/ambiguous option error.
-    pub fn resolve(word: &[u8]) -> Result<Self, CmdError> {
-        Ok(match CONFIG_OPTIONS.index_of_cmd(word)? {
-            0 => Self::Map,
-            1 => Self::Namespace,
-            2 => Self::Parameters,
-            3 => Self::Prefixes,
-            4 => Self::Subcommands,
+    pub fn resolve(word: &[u8], release: TclVersion) -> Result<Self, CmdError> {
+        let table = config_options(release);
+        Ok(match table.names()[table.index_of_cmd(word)?] {
+            "-map" => Self::Map,
+            "-namespace" => Self::Namespace,
+            "-parameters" => Self::Parameters,
+            "-prefixes" => Self::Prefixes,
+            "-subcommands" => Self::Subcommands,
             _ => Self::Unknown,
         })
     }
@@ -337,17 +380,30 @@ impl ConfigOption {
         }
     }
 
-    /// Every configure option, in C's table (and query-dict) order.
+    /// Every configure option of `release`, in C's table (and query-dict)
+    /// order.
     #[must_use]
-    pub const fn all() -> [Self; 6] {
-        [
-            Self::Map,
-            Self::Namespace,
-            Self::Parameters,
-            Self::Prefixes,
-            Self::Subcommands,
-            Self::Unknown,
-        ]
+    pub fn all(release: TclVersion) -> &'static [Self] {
+        const ALL: [ConfigOption; 6] = [
+            ConfigOption::Map,
+            ConfigOption::Namespace,
+            ConfigOption::Parameters,
+            ConfigOption::Prefixes,
+            ConfigOption::Subcommands,
+            ConfigOption::Unknown,
+        ];
+        const ALL_8_5: [ConfigOption; 5] = [
+            ConfigOption::Map,
+            ConfigOption::Namespace,
+            ConfigOption::Prefixes,
+            ConfigOption::Subcommands,
+            ConfigOption::Unknown,
+        ];
+        if release < TclVersion::V8_6 {
+            &ALL_8_5
+        } else {
+            &ALL
+        }
     }
 }
 
@@ -450,41 +506,85 @@ mod tests {
         // bad option "-namespace": must be -command, -map, -parameters,
         // -prefixes, -subcommands, or -unknown.
         assert_eq!(
-            CreateOption::resolve(b"-namespace").unwrap_err().into_parts(),
+            CreateOption::resolve(b"-namespace", TclVersion::V9_0).unwrap_err().into_parts(),
             (
                 "bad option \"-namespace\": must be -command, -map, -parameters, -prefixes, -subcommands, or -unknown".to_string(),
                 Some("TCL LOOKUP INDEX option -namespace".to_string())
             )
         );
         assert_eq!(
-            CreateOption::resolve(b"-parameters"),
+            CreateOption::resolve(b"-parameters", TclVersion::V9_0),
             Ok(CreateOption::Parameters)
         );
         // Abbreviations come free from flags-0 `Tcl_GetIndexFromObj`.
-        assert_eq!(CreateOption::resolve(b"-comm"), Ok(CreateOption::Command));
         assert_eq!(
-            CreateOption::resolve(b"-sub"),
+            CreateOption::resolve(b"-comm", TclVersion::V9_0),
+            Ok(CreateOption::Command)
+        );
+        assert_eq!(
+            CreateOption::resolve(b"-sub", TclVersion::V9_0),
             Ok(CreateOption::Subcommands)
         );
         // `-p` prefixes both -parameters and -prefixes.
         assert_eq!(
-            CreateOption::resolve(b"-p").unwrap_err().message(),
+            CreateOption::resolve(b"-p", TclVersion::V9_0)
+                .unwrap_err()
+                .message(),
             "ambiguous option \"-p\": must be -command, -map, -parameters, -prefixes, -subcommands, or -unknown"
+        );
+    }
+
+    #[test]
+    fn tcl_8_5_tables_have_no_parameters() {
+        // tclsh 8.5.19: `namespace ensemble create -parameters x` → bad option
+        // "-parameters": must be -command, -map, -prefixes, -subcommands, or
+        // -unknown; `namespace ensemble create -p 1` resolves to -prefixes;
+        // `namespace ensemble configure ::e -parameters` → bad option
+        // "-parameters": must be -map, -namespace, -prefixes, -subcommands, or
+        // -unknown; and the configure query omits -parameters.
+        let v85 = TclVersion::V8_5;
+        assert_eq!(
+            CreateOption::resolve(b"-parameters", v85).unwrap_err().into_parts(),
+            (
+                "bad option \"-parameters\": must be -command, -map, -prefixes, -subcommands, or -unknown".to_string(),
+                Some("TCL LOOKUP INDEX option -parameters".to_string())
+            )
+        );
+        assert_eq!(
+            CreateOption::resolve(b"-p", v85),
+            Ok(CreateOption::Prefixes)
+        );
+        assert_eq!(
+            ConfigOption::resolve(b"-parameters", v85)
+                .unwrap_err()
+                .message(),
+            "bad option \"-parameters\": must be -map, -namespace, -prefixes, -subcommands, or -unknown"
+        );
+        assert_eq!(
+            ConfigOption::resolve(b"-p", v85),
+            Ok(ConfigOption::Prefixes)
+        );
+        assert!(!ConfigOption::all(v85).contains(&ConfigOption::Parameters));
+        assert_eq!(
+            ConfigOption::all(TclVersion::V8_6)[2],
+            ConfigOption::Parameters
         );
     }
 
     #[test]
     fn config_table_has_namespace_but_no_command() {
         assert_eq!(
-            ConfigOption::resolve(b"-namespace"),
+            ConfigOption::resolve(b"-namespace", TclVersion::V9_0),
             Ok(ConfigOption::Namespace)
         );
         assert_eq!(
-            ConfigOption::resolve(b"-sub"),
+            ConfigOption::resolve(b"-sub", TclVersion::V9_0),
             Ok(ConfigOption::Subcommands)
         );
         assert_eq!(
-            ConfigOption::resolve(b"-command").unwrap_err().message(),
+            ConfigOption::resolve(b"-command", TclVersion::V9_0)
+                .unwrap_err()
+                .message(),
             "bad option \"-command\": must be -map, -namespace, -parameters, -prefixes, -subcommands, or -unknown"
         );
     }
