@@ -48,7 +48,12 @@ const SUBCOMMANDS: &[&[u8]] = &[
 /// must not reach `for`, and `array d` must not be made ambiguous by
 /// `default`.
 fn subcommand_names(interp: &Interp) -> &'static [&'static [u8]] {
-    crate::environment::release_subcommands(interp.dialect_profile().name, "array", SUBCOMMANDS)
+    crate::environment::release_subcommands(
+        interp.dialect_profile(),
+        interp.runtime_version(),
+        "array",
+        SUBCOMMANDS,
+    )
 }
 
 /// Resolve the selected member's sole array operand through the active

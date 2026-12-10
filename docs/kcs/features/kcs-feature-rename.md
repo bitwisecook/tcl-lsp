@@ -67,10 +67,13 @@ name, which does not change.
 Renaming a `TclOO` method rewrites the declaration plus every `my method`
 dispatch site (however deeply nested in `[…]` substitutions or same-frame
 control-flow / `eval` bodies — see [Find References](kcs-feature-references.md)),
-every external `$obj method` site, and every override-family member (a
+every external `$obj method` site, every call on a freshly constructed
+instance (`[C new] method`, `[C create obj] method`), and every
+override-family member (a
 superclass or subclass that (re)defines the same method) — all as one
 rename. A **pure-consumer** file — one that only calls the method (`set f
-[Factory new]; $f make`, or a bare `Factory make` classmethod dispatch) and
+[Factory new]; $f make`, `[Factory new] make`, or a bare `Factory make`
+classmethod dispatch) and
 declares no part of the class — is rewritten too: rename and **Find
 References** resolve those call sites through one shared resolver, so a
 consumer file can never be left calling a name the rename has already taken

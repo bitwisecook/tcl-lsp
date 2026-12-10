@@ -721,7 +721,21 @@ hooks (`InterpCreate` / `InterpDelete` / `InterpHide` / `InterpExpose` /
   merges with its predecessor's definitions.
 - **Existence.** An `interp eval` into a literal path never created in the
   file draws **W140** (abstaining when any interp operation used a dynamic
-  path).
+  path). The walk queues the site, and a post-walk pass decides it once
+  every creation is known: an eval in a procedure body counts any creation in
+  the file, and a load-time eval counts a procedure's creation only when the
+  load may run the procedure before the eval — by name or through a call no
+  name shows (`EagerInvocations::may_run_from`, the shared load-order fact)
+  — or when a command-name reference the walk recorded to it, or to any
+  procedure that calls it, sits before the eval (a stored callback, which the
+  load-order fact places after the load, runs once the load enters the event
+  loop; a reference from a method body counts from the start). Text that
+  merely spells the name — a comment, a string — counts for nothing.
+  `interp create` and `set VAR [interp create …]` record a creation alike,
+  and a load-time creation still stands when an uncalled body re-creates the
+  same path. Each interpreter's state carries its path (`InterpState::path`):
+  `rename c d` moves the handle command, under which the state is keyed, but
+  `interp eval` still names the child `c`, so a rename creates no path.
 - **Safe visibility.** `Traits::SAFE_INTERP_HIDDEN` marks the registry specs
   C hides in a safe interpreter (the non-`CMD_IS_SAFE` set). A safe child's
   body walks under a visibility context; a hidden, un-exposed command draws

@@ -28,7 +28,7 @@
 //!
 //! [`ValueOps`]: tcl_syntax::value::ValueOps
 
-use tcl_syntax::glob::string_match;
+use tcl_syntax::glob::utf_case_match_in;
 use tcl_syntax::text::TclText;
 use tcl_syntax::value::ValueOps;
 
@@ -215,11 +215,15 @@ pub fn keys<O: ValueOps>(
     pattern: Option<&O::Value>,
 ) -> Result<O::Value, CmdError> {
     let pat = pattern.map(|p| ops.as_str(p).to_string());
+    let model = ops.string_character_model();
     let pairs = ops.dict_pairs(dict)?;
     let mut out = Vec::new();
     for (k, _) in &pairs {
         let ks = ops.as_str(k);
-        if pat.as_deref().is_none_or(|p| string_match(p, &ks)) {
+        if pat
+            .as_deref()
+            .is_none_or(|p| utf_case_match_in(p, &ks, false, model))
+        {
             out.push(k.clone());
         }
     }
@@ -233,11 +237,15 @@ pub fn values<O: ValueOps>(
     pattern: Option<&O::Value>,
 ) -> Result<O::Value, CmdError> {
     let pat = pattern.map(|p| ops.as_str(p).to_string());
+    let model = ops.string_character_model();
     let pairs = ops.dict_pairs(dict)?;
     let mut out = Vec::new();
     for (_, v) in &pairs {
         let vs = ops.as_str(v);
-        if pat.as_deref().is_none_or(|p| string_match(p, &vs)) {
+        if pat
+            .as_deref()
+            .is_none_or(|p| utf_case_match_in(p, &vs, false, model))
+        {
             out.push(v.clone());
         }
     }
@@ -282,11 +290,15 @@ pub fn filter<O: ValueOps>(
     patterns: &[O::Value],
 ) -> Result<O::Value, CmdError> {
     let pats: Vec<String> = patterns.iter().map(|p| ops.as_str(p).to_string()).collect();
+    let model = ops.string_character_model();
     let pairs = ops.dict_pairs(dict)?;
     let mut out: Vec<O::Value> = Vec::new();
     for (k, v) in pairs {
         let target = ops.as_str(if by_key { &k } else { &v });
-        if pats.iter().any(|p| string_match(p, &target)) {
+        if pats
+            .iter()
+            .any(|p| utf_case_match_in(p, &target, false, model))
+        {
             out.push(k);
             out.push(v);
         }

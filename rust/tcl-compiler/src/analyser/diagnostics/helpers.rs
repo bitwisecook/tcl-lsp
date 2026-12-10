@@ -499,9 +499,19 @@ impl PhiUndefIndex {
                     continue;
                 }
                 // An existence guard whose region holds the predecessor proves
-                // the variable defined there; that incoming cannot be undef
-                // regardless of its SSA version.
-                if ctx.sccp.guarded(ctx.ssa, name, pred) {
+                // the variable defined there, unless the rung holds it unbound
+                // at the predecessor's exit after a test that found it possibly
+                // bound: the guard proves the version it tested, not the one an
+                // `unset` in its region leaves (#2371).
+                let unbound = Some(tcl_registry::value_transfer::Existence::Unbound);
+                if ctx.sccp.guarded(ctx.ssa, name, pred)
+                    && (ctx.sccp.existence_at_exit(pred, symbol) != unbound
+                        || ctx
+                            .sccp
+                            .guard_tests(ctx.ssa, name, pred)
+                            .into_iter()
+                            .all(|test| ctx.sccp.existence_at_exit(test, symbol) == unbound))
+                {
                     continue;
                 }
                 // A definition a route preserved, and the fresh version a call
@@ -524,13 +534,28 @@ impl PhiUndefIndex {
         }
         // A name an opaque `switch`'s arm may write is a phi with one
         // operand: the version the statement read, which it holds when no arm
-        // runs.
+        // runs. An existence guard whose region holds the `switch` proves that
+        // version defined, unless the rung holds it unbound where the
+        // `switch` reads it after a test that found it possibly bound, as for
+        // the phis above: `if {[info exists x]} {unset x; switch ...}` leaves
+        // `x` unset when no arm writes it (#2371). The block's exit is no
+        // point for this, since it follows the arms' may-writes; the prior
+        // version's fact at the block is the one the `switch` reads.
         for (key, &(block, prior)) in ctx.may_defs {
             let Some(symbol) = ctx.ssa.var_symbol(&key.0) else {
                 continue;
             };
             let node = (symbol, key.1);
-            if killed.contains_key(&node) || ctx.sccp.guarded(ctx.ssa, &key.0, block) {
+            let unbound = Some(tcl_registry::value_transfer::Existence::Unbound);
+            if killed.contains_key(&node)
+                || (ctx.sccp.guarded(ctx.ssa, &key.0, block)
+                    && (ctx.sccp.existence_at(block, (symbol, prior)) != unbound
+                        || ctx
+                            .sccp
+                            .guard_tests(ctx.ssa, &key.0, block)
+                            .into_iter()
+                            .all(|test| ctx.sccp.existence_at_exit(test, symbol) == unbound)))
+            {
                 continue;
             }
             let name_facts = *facts

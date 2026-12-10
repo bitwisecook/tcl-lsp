@@ -3102,6 +3102,68 @@ fn opt_folds_format_g_whatever_tcl_precision_holds() {
     }
 }
 
+/// An `[info exists x]` guard proves the version it tested, not one an
+/// `unset` in its body leaves: pinned Tcl 8.4–9.1 raise `can't read "x"` at
+/// each W210 case and run every control (#2371).
+#[test]
+fn existence_guard_does_not_cover_a_later_unset() {
+    let w210_lines = |source: &str, dialect: &str| -> Vec<u64> {
+        diagnostics_at(source, dialect, &[])
+            .into_iter()
+            .filter_map(|(line, _, code)| (code == "W210").then_some(line))
+            .collect()
+    };
+    for dialect in ["tcl8.6", "tcl9.0"] {
+        for (source, expected) in [
+            (
+                "proc p {} {\n    set x 1\n    if {[info exists x]} {\n        unset x\n        puts $x\n    }\n}\np\n",
+                &[5][..],
+            ),
+            (
+                "proc p {} {\n    set x 1\n    if {[info exists x]} {\n        unset -nocomplain x\n        puts $x\n    }\n}\np\n",
+                &[5],
+            ),
+            (
+                "proc p {} {\n    set x 1\n    if {[info exists x]} {\n        unset x\n        return $x\n    }\n}\np\n",
+                &[5],
+            ),
+            (
+                "proc p {} {\n    set x 1\n    if {[info exists x]} {\n        puts $x\n    }\n}\np\n",
+                &[],
+            ),
+            (
+                "proc p {} {\n    set x 1\n    unset x\n    if {[info exists x]} {\n        puts $x\n    }\n}\np\n",
+                &[],
+            ),
+            // A guard whose test finds the place unbound guards a region
+            // that never runs, so nothing in it is read before set: a local
+            // no write made, and an element no write made beside one that is.
+            (
+                "proc p {} {\n    if {[info exists x]} {\n        puts $x\n    }\n}\np\n",
+                &[],
+            ),
+            (
+                "proc p {} {\n    set a(k) 1\n    if {[info exists a(j)]} {\n        puts $a(j)\n    }\n}\np\n",
+                &[],
+            ),
+            (
+                "proc p {} {\n    set x 1\n    if {[info exists x]} {\n        unset x\n        set x 2\n        puts $x\n    }\n}\np\n",
+                &[],
+            ),
+            (
+                "proc p {} {\n    set x 1\n    if {[info exists x]} {\n        unset x\n    }\n    puts $x\n}\np\n",
+                &[6],
+            ),
+            (
+                "proc p {c} {\n    set x 1\n    if {$c && [info exists x]} {\n        unset x\n    }\n    puts $x\n}\np 1\n",
+                &[6],
+            ),
+        ] {
+            assert_eq!(w210_lines(source, dialect), expected, "{dialect}: {source}");
+        }
+    }
+}
+
 /// #2268: a read under a computed key (`[info exists a($k)]`, `[set
 /// a($k)]`, `$a($k)`) or of the whole array (`array get a`, `parray a`) may
 /// observe every element bound where it runs, so the `set a(x) 1` before it
@@ -3442,6 +3504,71 @@ fn sharedvar_writes_survive_diag_and_opt() {
     }
 }
 
+/// A procedure that calls one the file defines later has a transfer summary
+/// where the load cannot run it first, so `tcl opt` folds `puts [c]` to the
+/// `puts 2` it gives with the callee defined first (#2407); the original and
+/// the optimised program print `2` under every release. Where `update` runs
+/// a stored callback that calls `c` before `bump` exists, the first `twice x`
+/// fails inside `catch`, and tclsh prints `0` and then `2`: nothing folds.
+/// The same holds where a renamed wrapper runs `c` before `bump` exists. A
+/// call through such a wrapper that fails where tclsh fails it (`invalid
+/// command name "label"`) keeps the dead store that makes the call.
+#[test]
+fn opt_folds_through_a_call_to_a_procedure_defined_later() {
+    let source = "proc twice {name} {upvar 1 $name w; bump w; bump w}\n\
+        proc bump {name} {upvar 1 $name v; incr v}\n\
+        proc c {} {set x 0; twice x; return $x}\nputs [c]\n";
+    let tclshs = tclshs_from("8.4");
+    for series in RELEASES {
+        let optimised = statements_of(&opt_under(source, series));
+        assert!(optimised.contains("puts 2"), "tcl{series}: {optimised}");
+        for (_, tclsh) in tclshs.iter().filter(|(found, _)| *found == series) {
+            for text in [source, optimised.as_str()] {
+                assert_eq!(
+                    run_tclsh(tclsh, text),
+                    Some((true, "2\n".to_owned())),
+                    "tclsh{series}:\n{text}"
+                );
+            }
+        }
+    }
+    let early = "proc twice {name} {upvar 1 $name w; bump w; bump w}\n\
+        proc c {} {set x 0; catch {twice x}; return $x}\n\
+        after 0 {puts [c]}\nupdate\n\
+        proc bump {name} {upvar 1 $name v; incr v}\nputs [c]\n";
+    let renamed = "proc twice {name} {upvar 1 $name w; bump w; bump w}\n\
+        proc c {} {set x 0; twice x; return $x}\n\
+        proc runner {} {puts [c]}\nrename runner early\ncatch {early}\n\
+        proc bump {name} {upvar 1 $name v; incr v}\nearly\n";
+    let undefined = "proc main {} {set a [label abc]; return 1}\n\
+        proc runner {} {main}\nrename runner early\n\
+        puts [catch {early} r]\nputs $r\n\
+        proc label {x} {return [string length $x]}\nputs [early]\n";
+    for (program, kept, printed) in [
+        (early, "return $x", "0\n2\n"),
+        (renamed, "puts [c]", "2\n"),
+        (
+            undefined,
+            "set a [label abc]",
+            "1\ninvalid command name \"label\"\n1\n",
+        ),
+    ] {
+        for series in RELEASES {
+            let optimised = statements_of(&opt_under(program, series));
+            assert!(optimised.contains(kept), "tcl{series}: {optimised}");
+            for (_, tclsh) in tclshs.iter().filter(|(found, _)| *found == series) {
+                for text in [program, optimised.as_str()] {
+                    assert_eq!(
+                        run_tclsh(tclsh, text),
+                        Some((true, printed.to_owned())),
+                        "tclsh{series}:\n{text}"
+                    );
+                }
+            }
+        }
+    }
+}
+
 /// `tcl opt` folds a call to a procedure only where the callee is proved to
 /// reach its `return` (#2390): an unset read in a statement, a condition, a
 /// nested substitution or an expression; an `incr` of a word that is not an
@@ -3501,6 +3628,61 @@ fn opt_folds_no_call_whose_callee_may_raise_before_its_return() {
             assert!(
                 optimised.lines().any(|line| line == call),
                 "tcl{series}: expected {call}\n{source}\n---\n{optimised}"
+            );
+        }
+    }
+}
+
+/// A `return`, `break` or error completion inside a command substitution
+/// leaves the script the substitution runs in; it gives the enclosing
+/// command no value (#2394). `tcl opt` keeps each such substitution, at the
+/// top level and in a procedure, nested in a builtin or list-built, and no
+/// call folds to the `return` after it, however the `return` is spelled or
+/// preceded. tclsh 8.4 to 9.1 print and exit alike before and after: a
+/// procedure returns 7, the error reaches `catch`, and `break` ends the loop.
+#[test]
+fn opt_folds_no_substitution_that_leaves_its_script() {
+    let programs = [
+        (
+            "proc p {} {set x [string length [return 7]]; return 2}\nputs [p]\n",
+            "[return 7]",
+        ),
+        (
+            "proc p {} {set x [return 7]; return 2}\nputs [p]\n",
+            "[return 7]",
+        ),
+        (
+            "proc p {} {puts [string length [return 7]]; return 2}\nputs [p]\n",
+            "[return 7]",
+        ),
+        (
+            "proc p {} {set x [list [return -code ok 7]]; return 2}\nputs [p]\n",
+            "[return -code ok 7]",
+        ),
+        (
+            "proc p {} {set x [string length [return -code error boom]]; return 2}\n\
+             puts [catch {p} m]; puts $m\n",
+            "[return -code error boom]",
+        ),
+        (
+            "foreach i {1 2} {set x [string length [break]]; puts $i}\nputs done\n",
+            "[break]",
+        ),
+        (
+            "proc p {} {set x [expr {[set y 0; return 7] + 1}]; return 2}\nputs [p]\n",
+            "puts [p]",
+        ),
+        (
+            "proc p {} {set x [expr {[::return 7] + 1}]; return 2}\nputs [p]\n",
+            "puts [p]",
+        ),
+    ];
+    for (series, tclsh) in tclshs_from("8.4") {
+        for (source, kept) in programs {
+            let optimised = rewrite_behaves_alike(source, series, &tclsh);
+            assert!(
+                optimised.contains(kept),
+                "tcl{series}: {kept} is folded\n{source}\n---\n{optimised}"
             );
         }
     }

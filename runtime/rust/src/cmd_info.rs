@@ -128,7 +128,8 @@ fn info_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     // the emulated release, `info cm` is `cmdcount` on 8.6 and ambiguous with
     // `cmdtype` on 9.0, exactly as tclsh has it.
     let subs = crate::environment::release_subcommands(
-        interp.runtime_version().dialect_profile_name(),
+        interp.dialect_profile(),
+        interp.runtime_version(),
         "info",
         SUBS,
     );

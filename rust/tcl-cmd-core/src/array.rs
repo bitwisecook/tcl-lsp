@@ -40,7 +40,7 @@ use tcl_runtime_api::{
     ArrayElementRead, ArrayInvalidation, ArrayReadMiss, ArrayTarget, Frames, VarStore,
     VarUnsetError,
 };
-use tcl_syntax::glob::string_match;
+use tcl_syntax::glob::utf_case_match_in;
 use tcl_syntax::value::ValueOps;
 
 use crate::error::CmdError;
@@ -164,11 +164,16 @@ where
 {
     let name = ops.as_str(name);
     let pattern = pattern.map(|p| ops.as_str(p).to_string());
+    let model = ops.string_character_model();
     let target = locate(ops, &name, located);
     let keys = ops.array_keys_at(&target).unwrap_or_default();
     let items: Vec<V> = keys
         .iter()
-        .filter(|k| pattern.as_deref().is_none_or(|p| string_match(p, k)))
+        .filter(|k| {
+            pattern
+                .as_deref()
+                .is_none_or(|p| utf_case_match_in(p, k, false, model))
+        })
         .map(|k| ops.new_str(k))
         .collect();
     ops.new_list(items)
@@ -188,13 +193,17 @@ where
 {
     let name = ops.as_str(name);
     let pattern = pattern.map(|p| ops.as_str(p).to_string());
+    let model = ops.string_character_model();
     let target = locate(ops, &name, located);
     let keys = ops.array_keys_at(&target).unwrap_or_default();
     let mut items: Vec<V> = Vec::with_capacity(keys.len() * 2);
     let mut pinned = Vec::with_capacity(keys.len());
     let mut read_miss = None;
     for k in &keys {
-        if pattern.as_deref().is_some_and(|p| !string_match(p, k)) {
+        if pattern
+            .as_deref()
+            .is_some_and(|p| !utf_case_match_in(p, k, false, model))
+        {
             continue;
         }
         match ops.array_read_elem_at(&target, k) {
@@ -282,9 +291,10 @@ where
             }
         }
         Some(pattern) => {
+            let model = ops.string_character_model();
             let target = locate(ops, &name, located);
             for k in ops.array_keys_at(&target).unwrap_or_default() {
-                if string_match(&pattern, &k) {
+                if utf_case_match_in(&pattern, &k, false, model) {
                     ops.unset_elem_at(&target, &k);
                 }
             }

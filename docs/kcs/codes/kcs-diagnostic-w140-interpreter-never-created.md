@@ -48,6 +48,34 @@ interp create worker
 interp eval worker { puts hi }
 ```
 
+## Creations inside procedures
+
+A creation inside a procedure happens only when the procedure runs.
+
+- An `interp eval` inside a procedure body runs when that procedure is called,
+  after the whole file has loaded, so any creation anywhere in the file counts.
+- An `interp eval` the file runs while loading counts a procedure's creation
+  only when the procedure may run before the eval. The file may run it there
+  by name, directly or through procedures that call it, or through a command
+  no name shows: a computed head such as `$cmd` or `[lindex {New} 0]`,
+  `eval $cmd`, or a sourced file, from which point any procedure may run. A
+  reference the analyser records also counts from its own place, such as a
+  callback `after 0 New` (it runs once the file enters the event loop, as at
+  `update`) or an alias target; so does a reference to any procedure further
+  up the chain of calls. The procedure's name in a comment or a string runs
+  nothing, and does not count.
+- `rename` moves the command that handles an interpreter, not its path: after
+  `interp create c; rename c d`, `d eval` and `interp eval c` work, while
+  `interp eval d` fails with `could not find interpreter "d"`. So a rename
+  creates no interpreter, and `interp delete c` still deletes it.
+
+Tcl 8.4 to 9.1 all fail this file, and W140 flags it:
+
+```tcl
+proc New {} { interp create worker }
+interp eval worker { puts hi }
+```
+
 ## When it does not fire
 
 - **A dynamic path anywhere in the file.** One `interp create $name` makes

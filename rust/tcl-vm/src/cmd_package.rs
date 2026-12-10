@@ -90,7 +90,8 @@ fn cmd_package(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         return err("wrong # args: should be \"package option ?arg ...?\"");
     };
     let options = crate::environment::release_subcommands(
-        vm.runtime_version().dialect_profile_name(),
+        vm.command_surface_profile(),
+        vm.runtime_version(),
         "package",
         PACKAGE_OPTIONS,
     );
