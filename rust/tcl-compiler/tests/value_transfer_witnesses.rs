@@ -8562,85 +8562,121 @@ fn a_loop_word_is_its_value_with_its_escapes_decoded() {
 /// empty start; `i` 4 and `n` 2; `i` 2 on the error path; `x` unbound after
 /// `foreach x {} {}`; `a` 3 and `b` empty; `n` 1 and `x` 2. tclsh 8.4 to
 /// 9.1 print each program's answer before and after `tcl opt`.
-#[test]
-fn the_eleven_loop_witnesses() {
-    let witnesses = [
-        ("for {set i 0} {$i < 5} {incr i} {}\n", "$i == 5", "five"),
-        (
-            "set t 0; for {set i 0} {$i < 4} {incr i} {incr t $i}\n",
-            "$t == 6",
-            "six",
-        ),
-        (
-            "for {set i 0} {$i < 10} {incr i} {if {$i == 3} break}\n",
-            "$i == 3",
-            "three",
-        ),
-        (
-            "set t 0; for {set i 0} {$i < 4} {incr i} {if {$i == 1} continue; incr t}\n",
-            "$t == 3",
-            "three",
-        ),
-        ("for {set i 0} {$i < 2.5} {incr i} {}\n", "$i == 3", "three"),
-        (
-            "set i 0; for {} {$i < 3} {} {incr i 2}\n",
-            "$i == 4",
-            "four",
-        ),
-        (
-            "set n 0; for {set i 0} {$i < 3} {incr i} {set i [expr {$i + 1}]; incr n}\n",
-            "$i == 4 && $n == 2",
-            "yes",
-        ),
-        (
-            "catch {for {set i 0} {$i < 5} {incr i} {if {$i == 2} {error x}}}\n",
-            "$i == 2",
-            "two",
-        ),
-        ("foreach x {} {}\n", "[info exists x]", ""),
-        ("foreach {a b} {1 2 3} {}\n", "$a == 3 && $b eq \"\"", "yes"),
-        (
-            "set n 0; foreach x {1 2 3} {if {$x == 2} break; incr n}\n",
-            "$n == 1 && $x == 2",
-            "yes",
-        ),
-    ];
-    for (program, condition, taken) in witnesses {
-        // The ninth program's test is the one that holds false.
-        let holds = !taken.is_empty();
-        let (then, otherwise) = if holds {
-            (taken, "other")
-        } else {
-            ("bound", "unbound")
-        };
-        let source =
-            format!("{program}if {{{condition}}} {{puts {then}}} else {{puts {otherwise}}}\n");
-        let printed = if holds { then } else { otherwise };
-        let dropped = if holds { otherwise } else { then };
-        for dialect in DIALECTS {
-            let unit = unit_of(&source, dialect);
-            assert!(
-                unit.top_level
-                    .sccp
-                    .constant_branches
-                    .iter()
-                    .any(|branch| { branch.condition == condition && branch.value == holds }),
-                "{dialect}: {source}{:?}",
-                unit.top_level.sccp.constant_branches
-            );
-            assert_eq!(
-                condition_claims(&source, dialect),
-                [holds],
-                "{dialect}: {source}"
-            );
-            let (rewritten, _) = optimised(&source, dialect);
-            assert!(
-                !rewritten.contains(&format!("puts {dropped}")),
-                "{dialect}: {source}{rewritten}"
-            );
-        }
-        prints_under_every_release(&source, &format!("{printed}\n"));
+fn loop_witness(program: &str, condition: &str, taken: &str) {
+    // The ninth program's test is the one that holds false.
+    let holds = !taken.is_empty();
+    let (then, otherwise) = if holds {
+        (taken, "other")
+    } else {
+        ("bound", "unbound")
+    };
+    let source = format!("{program}if {{{condition}}} {{puts {then}}} else {{puts {otherwise}}}\n");
+    let printed = if holds { then } else { otherwise };
+    let dropped = if holds { otherwise } else { then };
+    for dialect in DIALECTS {
+        let unit = unit_of(&source, dialect);
+        assert!(
+            unit.top_level
+                .sccp
+                .constant_branches
+                .iter()
+                .any(|branch| { branch.condition == condition && branch.value == holds }),
+            "{dialect}: {source}{:?}",
+            unit.top_level.sccp.constant_branches
+        );
+        assert_eq!(
+            condition_claims(&source, dialect),
+            [holds],
+            "{dialect}: {source}"
+        );
+        let (rewritten, _) = optimised(&source, dialect);
+        assert!(
+            !rewritten.contains(&format!("puts {dropped}")),
+            "{dialect}: {source}{rewritten}"
+        );
     }
+    prints_under_every_release(&source, &format!("{printed}\n"));
+}
+
+/// One test per loop witness, so the eleven run in parallel: the program,
+/// the condition after it and the word the branch prints when it holds (none
+/// for the ninth, whose condition holds false).
+mod the_eleven_loop_witnesses {
+    macro_rules! witness {
+        ($name:ident, $program:expr, $condition:expr, $taken:expr) => {
+            #[test]
+            fn $name() {
+                super::loop_witness($program, $condition, $taken);
+            }
+        };
+    }
+
+    witness!(
+        for_runs_to_its_false_condition,
+        "for {set i 0} {$i < 5} {incr i} {}\n",
+        "$i == 5",
+        "five"
+    );
+    witness!(
+        for_sums_its_counter,
+        "set t 0; for {set i 0} {$i < 4} {incr i} {incr t $i}\n",
+        "$t == 6",
+        "six"
+    );
+    witness!(
+        for_stops_at_break,
+        "for {set i 0} {$i < 10} {incr i} {if {$i == 3} break}\n",
+        "$i == 3",
+        "three"
+    );
+    witness!(
+        for_skips_with_continue,
+        "set t 0; for {set i 0} {$i < 4} {incr i} {if {$i == 1} continue; incr t}\n",
+        "$t == 3",
+        "three"
+    );
+    witness!(
+        for_meets_a_fractional_bound,
+        "for {set i 0} {$i < 2.5} {incr i} {}\n",
+        "$i == 3",
+        "three"
+    );
+    witness!(
+        for_from_an_empty_start,
+        "set i 0; for {} {$i < 3} {} {incr i 2}\n",
+        "$i == 4",
+        "four"
+    );
+    witness!(
+        for_whose_body_writes_its_counter,
+        "set n 0; for {set i 0} {$i < 3} {incr i} {set i [expr {$i + 1}]; incr n}\n",
+        "$i == 4 && $n == 2",
+        "yes"
+    );
+    witness!(
+        for_left_on_the_error_path,
+        "catch {for {set i 0} {$i < 5} {incr i} {if {$i == 2} {error x}}}\n",
+        "$i == 2",
+        "two"
+    );
+    witness!(
+        foreach_over_no_elements,
+        "foreach x {} {}\n",
+        "[info exists x]",
+        ""
+    );
+    witness!(
+        foreach_over_a_short_list,
+        "foreach {a b} {1 2 3} {}\n",
+        "$a == 3 && $b eq \"\"",
+        "yes"
+    );
+    witness!(
+        foreach_to_a_break,
+        "set n 0; foreach x {1 2 3} {if {$x == 2} break; incr n}\n",
+        "$n == 1 && $x == 2",
+        "yes"
+    );
 }
 
 /// The interface page's correlated pairs (§ *The correlated finite-set

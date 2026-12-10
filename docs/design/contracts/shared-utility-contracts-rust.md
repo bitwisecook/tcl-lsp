@@ -123,7 +123,7 @@ the alias whose expression words a later sibling evaluates.
 - The output witnesses — the programs the value-transfer tests run before and
   after `tcl opt`, in `tcl-compiler`'s `value_transfer_witnesses.rs`,
   `tcl-registry`'s `differential_fold.rs` and `tcl-cli`'s
-  `value_transfers_cli.rs` — find each release's interpreter through one
+  `value_transfers_cli_*.rs` — find each release's interpreter through one
   helper, `witness_tclsh`, over `locate_tclsh`. A release it does not find
   fails the test when `TCL_LSP_REQUIRE_TCLSH` names it (a comma-separated
   list, `9.0` or `8.6,9.0`, or any value naming none for every release), and
