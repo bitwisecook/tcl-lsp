@@ -18,7 +18,7 @@
 
 //! DS family — dead-store / unused (W220/W211).
 
-use super::{D, codes, fires};
+use super::{D, codes, fires, whole_program_codes, whole_program_fires};
 
 // FP-DS-01 — incr/append/lappend inside cmd-sub keeps the init live
 
@@ -371,6 +371,9 @@ fn fp_ds_08_unknown_dict_with_return_var_silent() {
 }
 
 // FP-DS-09 — interproc literal-dict propagation feeds the dict-with key check
+//
+// Each reproducer is the whole program: a file on its own seeds no parameter
+// from its callers (#2134).
 
 const FP_DS_09_REPRO: &str = "proc f {d} { dict with d { return $missing } }\nf {}\n";
 
@@ -379,9 +382,9 @@ fn fp_ds_09_interproc_empty_dict_fires() {
     // TP: caller passes literal {}; interproc propagation makes callee see d#0=CONST('').
     // FP-DS-09: dict-with key check exempts no names; return $missing fires W210.
     assert!(
-        fires(FP_DS_09_REPRO, D, "W210"),
+        whole_program_fires(FP_DS_09_REPRO, D, "W210"),
         "FP-DS-09 TP: caller-passed empty dict must propagate to callee dict-with key check; emitted: {:?}",
-        codes(FP_DS_09_REPRO, D)
+        whole_program_codes(FP_DS_09_REPRO, D)
     );
 }
 
@@ -390,9 +393,9 @@ fn fp_ds_09_interproc_key_present_silent() {
     // TN control: caller passes {missing ok}; dict with unpacks it; return $missing is safe.
     let src = "proc f {d} { dict with d { return $missing } }\nf {missing ok}\n";
     assert!(
-        !fires(src, D, "W210"),
+        !whole_program_fires(src, D, "W210"),
         "FP-DS-09: key-present interproc dict must NOT fire W210; emitted: {:?}",
-        codes(src, D)
+        whole_program_codes(src, D)
     );
 }
 
@@ -401,9 +404,9 @@ fn fp_ds_09_interproc_mixed_callers_conservative_silent() {
     // TN control: callers disagree on literal; collector falls back conservative; W210 must NOT fire.
     let src = "proc f {d} { dict with d { return $missing } }\nf {}\nf {missing X}\n";
     assert!(
-        !fires(src, D, "W210"),
+        !whole_program_fires(src, D, "W210"),
         "FP-DS-09: mixed callers must NOT fire W210 (conservative); emitted: {:?}",
-        codes(src, D)
+        whole_program_codes(src, D)
     );
 }
 
