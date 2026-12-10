@@ -874,23 +874,28 @@ fn ctx_reads(body: &str) -> CtxScan {
 
     let bytes = body.as_bytes();
     let mut i = 0;
-    while let Some(at) = body[i..].find("$ctx").map(|p| p + i) {
-        let after = at + "$ctx".len();
-        // `$ctxfoo` is a different variable, not a `ctx` reference.
-        let is_ctx = bytes.get(after).is_none_or(|b| !is_name_byte(*b));
-        i = after;
-        if !is_ctx {
+    while let Some(at) = body[i..].find('$').map(|p| p + i) {
+        i = at + 1;
+        // A hook body carries no dialect of its own: the default grammar.
+        // `$ctxfoo` and `$ctx::x` are different variables, not `ctx`.
+        let Some(extent) = tcl_lexer::var_ref_extent(bytes, at, tcl_lexer::LexerConfig::default())
+        else {
+            continue;
+        };
+        if extent.name_in(body) != "ctx" {
             continue;
         }
         total += 1;
-        if let Some(key) = dict_get_key(body, at, after) {
+        // `${ctx}` reads the same variable, and is never part of the
+        // `dict get $ctx KEY` shape this scan recognises.
+        if !extent.braced
+            && extent.index.is_none()
+            && let Some(key) = dict_get_key(body, at, extent.end)
+        {
             attributed += 1;
             scan.keys.insert(key);
         }
     }
-    // `${ctx}` — the braced spelling reads the same variable, and is never
-    // part of the `dict get $ctx KEY` shape this scan recognises.
-    total += body.matches("${ctx}").count();
 
     scan.unattributed = attributed < total;
     scan
@@ -2006,5 +2011,17 @@ speclib mylib 1.0 {
             result["notices"].as_array().is_some_and(|n| !n.is_empty()),
             "{result}"
         );
+    }
+
+    /// A reference is read whole (tclsh 8.4.20–9.1.0): `$ctx:x` reads `ctx`
+    /// then text, so it is an unattributed read; `$ctx::x` is another
+    /// variable; `${ctx}` reads `ctx` outside the `dict get` shape.
+    #[test]
+    fn ctx_reads_take_the_whole_reference() {
+        let scan = super::ctx_reads("dict get $ctx name\ndict get $ctx::x other");
+        assert_eq!(scan.keys.iter().collect::<Vec<_>>(), ["name"]);
+        assert!(!scan.unattributed);
+        assert!(super::ctx_reads("puts $ctx:x").unattributed);
+        assert!(super::ctx_reads("puts ${ctx}").unattributed);
     }
 }

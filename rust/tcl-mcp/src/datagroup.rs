@@ -309,23 +309,19 @@ fn try_or_chain(condition: &str) -> Option<(String, Vec<String>)> {
     Some((target_var, values))
 }
 
-/// Extract a variable name from a `$var` / `${var}` switch subject.
+/// Extract a variable name from a `$var` / `${var}` switch subject: one whole
+/// reference, any `${…}` name, or a bare scalar name not led by a digit.
 fn extract_var_name(subject: &str) -> Option<String> {
     let s = subject.trim();
-    if let Some(inner) = s.strip_prefix("${").and_then(|x| x.strip_suffix('}')) {
-        return Some(inner.to_owned());
-    }
-    if let Some(name) = s.strip_prefix('$')
-        && !name.is_empty()
-        && name
-            .chars()
-            .next()
-            .is_some_and(|c| c.is_ascii_alphabetic() || c == '_')
-        && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
-    {
+    let extent = tcl_lexer::whole_var_ref(s, config())?;
+    let name = extent.name_in(s);
+    if extent.braced {
         return Some(name.to_owned());
     }
-    None
+    (extent.index.is_none()
+        && name.starts_with(|c: char| c.is_ascii_alphabetic() || c == '_')
+        && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_'))
+    .then(|| name.to_owned())
 }
 
 // ── Body-shape analysis ───────────────────────────────────────────────
@@ -655,5 +651,16 @@ mod tests {
         let out = suggest_datagroup_extractions(&json!({ "source": source }));
         assert_eq!(out["total"], 1);
         assert!(out["candidates"].is_array());
+    }
+
+    /// The subject must be one whole reference: `${a}x${b}` is two
+    /// references with text between (tclsh 8.4.20–9.1.0), not a variable
+    /// named `a}x${b`.
+    #[test]
+    fn switch_subject_is_one_whole_reference() {
+        assert_eq!(super::extract_var_name("${a}x${b}"), None);
+        assert_eq!(super::extract_var_name("${a b}").as_deref(), Some("a b"));
+        assert_eq!(super::extract_var_name("$uri").as_deref(), Some("uri"));
+        assert_eq!(super::extract_var_name("$ns::uri"), None);
     }
 }

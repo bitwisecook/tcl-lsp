@@ -537,7 +537,7 @@ fn walk(
                 let start = token.span.start() as usize + token.content_offset as usize;
                 let end = token.span.end() as usize;
                 if let Some(raw) = full.get(start..end) {
-                    variable_names.push(variable_name(raw));
+                    variable_names.push(variable_name(raw, lexing.config));
                 }
             }
         }
@@ -578,7 +578,7 @@ fn walk(
                 let variable_start = expression_start + span.start() as usize;
                 let variable_end = expression_start + span.end() as usize;
                 if let Some(raw) = full.get(variable_start..variable_end) {
-                    variable_names.push(variable_name(raw));
+                    variable_names.push(variable_name(raw, lexing.config));
                 }
             }
             for span in substitutions.commands {
@@ -639,12 +639,11 @@ fn walk(
 /// source range remains available to every consumer. Normalise only those
 /// delimiters here, preserving array keys and namespace spelling exactly like
 /// the pre-existing script-token path.
-fn variable_name(raw: &str) -> String {
-    let raw = raw.strip_prefix('$').unwrap_or(raw);
-    raw.strip_prefix('{')
-        .and_then(|name| name.strip_suffix('}'))
-        .unwrap_or(raw)
-        .to_owned()
+fn variable_name(raw: &str, config: LexerConfig) -> String {
+    match tcl_lexer::whole_var_ref(raw, config) {
+        Some(extent) if extent.braced => extent.name_in(raw).to_owned(),
+        _ => raw.strip_prefix('$').unwrap_or(raw).to_owned(),
+    }
 }
 
 #[allow(clippy::too_many_arguments, clippy::needless_pass_by_value)]
@@ -1157,5 +1156,21 @@ mod tests {
                 .any(|fact| fact.command == "pool" && fact.args == ["rooted_helper"]),
             "the absolute marker is not a distinct user-procedure identity: {facts:?}"
         );
+    }
+
+    /// A `${…}` spelling closes by the release rule: under the 8.x iRules
+    /// grammar `${a{b}` names `a{b` (tclsh 8.4.20–8.6 first `}`), and a bare
+    /// spelling keeps its index and namespace.
+    #[test]
+    fn variable_name_reads_the_braced_name_by_the_release_rule() {
+        let config =
+            tcl_lexer::LexerConfig::from_grammar(tcl_dialect::DialectProfile::irules().grammar);
+        assert_eq!(super::variable_name("${a{b}", config), "a{b");
+        assert_eq!(super::variable_name("${a b}", config), "a b");
+        assert_eq!(
+            super::variable_name("$static::t($k)", config),
+            "static::t($k)"
+        );
+        assert_eq!(super::variable_name("plain", config), "plain");
     }
 }

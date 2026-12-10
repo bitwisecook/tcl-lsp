@@ -131,12 +131,9 @@ pub(crate) fn variable_reference_spans(
             index += 1;
             continue;
         }
-        let mut end = index + 1;
-        while end < bytes.len()
-            && (bytes[end].is_ascii_alphanumeric() || bytes[end] == b'_' || bytes[end] == b':')
-        {
-            end += 1;
-        }
+        // The callers thread only the `${…}` rule, so the bare name ends by
+        // the default grammar's name rule.
+        let end = tcl_lexer::bare_var_name_end(bytes, index + 1, LexerConfig::default().var_syntax);
         if end > index + 1 {
             out.push((text[index + 1..end].to_string(), index, end));
             index = end;
@@ -962,5 +959,17 @@ mod tests {
     fn reindent_strips_braces_and_normalises() {
         let out = reindent_body("{\n        puts hi\n    }", "    ");
         assert_eq!(out, "    puts hi");
+    }
+
+    /// A lone `:` ends a bare name and a `::` run continues it (tclsh
+    /// 8.4.20–9.1.0: `$a:b` reads `a` then text `:b`; `$a:::b` reads
+    /// `a:::b`).
+    #[test]
+    fn bare_reference_spans_end_where_tcl_ends_the_name() {
+        let spans = super::variable_reference_spans("$a:b $c:::d", BracedVarStyle::Tcl9Nesting);
+        assert_eq!(
+            spans,
+            vec![("a".to_owned(), 0, 2), ("c:::d".to_owned(), 5, 11)]
+        );
     }
 }

@@ -676,40 +676,40 @@ fn substituted_read_spans(
         return out;
     }
     let bytes = source.as_bytes();
-    for (form, offset_to_name) in [(format!("${name}"), 1), (format!("${{{name}}}"), 2)] {
-        let mut from = start;
-        while let Some(rel) = source[from..end].find(&form) {
-            let at = from + rel;
-            from = at + 1;
-            if dollar_is_escaped(bytes, at) {
-                continue;
-            }
-            let after = at + form.len();
-            // A bare `$name` must not be the prefix of a longer name; the
-            // braced form is already delimited by its own `}`.
-            if offset_to_name == 1
-                && bytes
-                    .get(after)
-                    .is_some_and(|b| b.is_ascii_alphanumeric() || *b == b'_' || *b == b':')
-            {
-                continue;
-            }
-            let name_start = u32::try_from(at + offset_to_name).unwrap_or(u32::MAX);
-            let inert = crate::inert_text::offset_in_comment(source, name_start)
-                || crate::inert_text::offset_in_data_brace(
-                    source,
-                    name_start,
-                    crate::registry_for_dialect_profile(dialect),
-                    dialect,
-                );
-            if inert {
-                continue;
-            }
-            out.push(Span::new(
-                name_start,
-                name_start + u32::try_from(name.len()).unwrap_or(0),
-            ));
+    let config = tcl_lexer::LexerConfig::from_grammar(dialect.grammar);
+    let mut from = start;
+    while let Some(rel) = source[from..end].find('$') {
+        let at = from + rel;
+        from = at + 1;
+        if dollar_is_escaped(bytes, at) {
+            continue;
         }
+        // The reference is read whole, so a bare `$name` that is the prefix
+        // of a longer name, or a `${…}` that never closes, does not match.
+        let Some(extent) = tcl_lexer::var_ref_extent(bytes, at, config) else {
+            continue;
+        };
+        if extent.name.end > end
+            || (extent.braced && !extent.is_complete())
+            || extent.name_in(source) != name
+        {
+            continue;
+        }
+        let name_start = u32::try_from(extent.name.start).unwrap_or(u32::MAX);
+        let inert = crate::inert_text::offset_in_comment(source, name_start)
+            || crate::inert_text::offset_in_data_brace(
+                source,
+                name_start,
+                crate::registry_for_dialect_profile(dialect),
+                dialect,
+            );
+        if inert {
+            continue;
+        }
+        out.push(Span::new(
+            name_start,
+            name_start + u32::try_from(name.len()).unwrap_or(0),
+        ));
     }
     out
 }
@@ -1886,5 +1886,18 @@ oo::class create widget {
             crate::definition::definition(src, line, col, &analysis).is_empty(),
             "an unbound `$`-led read must report no definition"
         );
+    }
+
+    /// A read is the reference Tcl reads (tclsh 8.4.20–9.1.0): `$dts:x`
+    /// reads `dts` then text, `$dts::x` reads the longer name `dts::x`, and an
+    /// escaped `\$dts` reads nothing.
+    #[test]
+    fn substituted_reads_end_where_tcl_ends_the_name() {
+        let source = "puts $dts:x $dts::x ${dts} \\$dts $dts(k)\n";
+        let dialect = crate::profile_for_dialect("tcl9.0");
+        let spans =
+            crate::caller_frame::substituted_read_spans(source, dialect, 0, source.len(), "dts");
+        let starts: Vec<u32> = spans.iter().map(|span| span.start()).collect();
+        assert_eq!(starts, vec![6, 22, 34]);
     }
 }

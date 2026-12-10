@@ -171,7 +171,7 @@ fn append_array_index_variable_spans(
     let Some(raw) = source.get(variable.as_range()) else {
         return;
     };
-    let Some(index_range) = array_index_content_range(raw) else {
+    let Some(index_range) = array_index_content_range(raw, lexer_config) else {
         return;
     };
     let Some(index) = raw.get(index_range.clone()) else {
@@ -247,33 +247,17 @@ fn append_quoted_string_variable_spans(
     }
 }
 
-/// The content range of a non-braced `$name(index)` variable spelling.
-///
-/// The byte scan is the same name grammar as the expression lexer: ASCII word
-/// characters plus complete `::` namespace separators. It runs only on a
-/// complete variable token accepted by that lexer; parsing the index itself is
-/// delegated to [`Lexer::as_quoted_body`], never a consumer regex.
-fn array_index_content_range(variable: &str) -> Option<std::ops::Range<usize>> {
-    let bytes = variable.as_bytes();
-    if bytes.first() != Some(&b'$') || bytes.get(1) == Some(&b'{') || bytes.last() != Some(&b')') {
-        return None;
-    }
-    let mut pos = 1;
-    while let Some(&byte) = bytes.get(pos) {
-        if byte.is_ascii_alphanumeric() || byte == b'_' {
-            pos += 1;
-        } else if byte == b':' && bytes.get(pos + 1) == Some(&b':') {
-            pos += 2;
-        } else {
-            break;
-        }
-    }
-    if bytes.get(pos) != Some(&b'(') {
-        return None;
-    }
-    let start = pos.checked_add(1)?;
-    let end = bytes.len().checked_sub(1)?;
-    (start <= end).then_some(start..end)
+/// The content range of a non-braced `$name(index)` variable spelling: the
+/// index of the whole reference as [`tcl_lexer::whole_var_ref`] reads it.
+/// Parsing the index itself is delegated to [`Lexer::as_quoted_body`], never
+/// a consumer regex.
+fn array_index_content_range(
+    variable: &str,
+    lexer_config: LexerConfig,
+) -> Option<std::ops::Range<usize>> {
+    tcl_lexer::whole_var_ref(variable, lexer_config)
+        .filter(|extent| !extent.braced)?
+        .index
 }
 
 /// The caller may change offsets, strictness, or file-vs-nested BOM handling,
@@ -457,6 +441,17 @@ mod tests {
         assert_eq!(
             spans[0].end() as usize,
             source.find("[HTTP::host]").unwrap() + 12
+        );
+    }
+
+    /// A colon run after `::` stays in the name (tclsh 8.4.20–9.1.0:
+    /// `$a:::b` names `a:::b`), so the index of `$a:::b($k)` is still found
+    /// and its `$k` reported.
+    #[test]
+    fn reports_index_variables_after_a_colon_run() {
+        assert_eq!(
+            variable_texts("$a:::b($k) ne {}", None),
+            ["$a:::b($k)", "$k"]
         );
     }
 

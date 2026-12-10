@@ -2319,26 +2319,16 @@ fn collect_bootstrap_actions(source: &str, d: &ContextDiagnostic) -> Vec<CodeAct
 
 /// Extract the variable name (no `$`/braces) named in a taint message.
 fn taint_var_name(message: &str) -> Option<String> {
-    let bytes = message.as_bytes();
     let dollar = message.find('$')?;
-    let mut i = dollar + 1;
-    let braced = bytes.get(i) == Some(&b'{');
-    if braced {
-        i += 1;
-    }
-    let start = i;
-    while i < bytes.len() {
-        let c = bytes[i];
-        if c.is_ascii_alphanumeric() || c == b'_' || c == b':' {
-            i += 1;
-        } else {
-            break;
-        }
-    }
-    if i == start {
-        return None;
-    }
-    Some(message[start..i].to_string())
+    // A diagnostic message carries no dialect: the default grammar.
+    let extent = tcl_lexer::var_ref_extent(
+        message.as_bytes(),
+        dollar,
+        tcl_lexer::LexerConfig::default(),
+    )
+    .filter(|extent| !extent.braced || extent.is_complete())?;
+    let name = extent.name_in(message);
+    (!name.is_empty()).then(|| name.to_owned())
 }
 
 /// Find the `$name` / `${name}` reference for `var` on the diagnostic's start
@@ -2350,19 +2340,17 @@ fn find_var_ref(line: &str, var: &str) -> Option<(usize, usize, String)> {
         let cstart = line[..b].chars().count();
         return Some((cstart, cstart + braced.chars().count(), braced));
     }
-    // Bare form — require the next char not to be a var-continuation so `$ab`
-    // doesn't match for `$a`.
-    let mut search_from = 0;
-    while let Some(rel) = line[search_from..].find(&bare) {
-        let b = search_from + rel;
-        let after = line[b + bare.len()..].chars().next();
-        if after.is_none_or(|c| !(c.is_alphanumeric() || c == '_' || c == ':')) {
+    // Bare form — the reference must name exactly `var`, so `$ab` does not
+    // match for `$a`. The line's dialect is not known here: the default
+    // grammar.
+    let bytes = line.as_bytes();
+    line.match_indices('$').find_map(|(b, _)| {
+        let extent = tcl_lexer::var_ref_extent(bytes, b, tcl_lexer::LexerConfig::default())?;
+        (!extent.braced && extent.name_in(line) == var).then(|| {
             let cstart = line[..b].chars().count();
-            return Some((cstart, cstart + bare.chars().count(), bare));
-        }
-        search_from = b + bare.len();
-    }
-    None
+            (cstart, cstart + bare.chars().count(), bare.clone())
+        })
+    })
 }
 
 /// T106: remove a redundant `[ENCODER $var]` wrapper → `$var`.
@@ -3999,6 +3987,34 @@ mod tests {
                 &diags,
             )
             .is_empty()
+        );
+    }
+
+    /// The name ends where Tcl ends it (tclsh 8.4.20–9.1.0): a lone `:`
+    /// stops `$a:b` at `a`, and `${…}` names the whole braced text.
+    #[test]
+    fn taint_var_name_reads_the_reference_tcl_reads() {
+        assert_eq!(
+            super::taint_var_name("tainted $a:b reaches eval").as_deref(),
+            Some("a")
+        );
+        assert_eq!(
+            super::taint_var_name("tainted ${my var} reaches eval").as_deref(),
+            Some("my var")
+        );
+        assert_eq!(
+            super::taint_var_name("tainted $::ns::v reaches eval").as_deref(),
+            Some("::ns::v")
+        );
+    }
+
+    /// `$a:b` reads `a` (tclsh 8.4.20–9.1.0), so it is a reference to `a`;
+    /// `$ab` and `$a::b` are other variables.
+    #[test]
+    fn find_var_ref_matches_the_whole_name() {
+        assert_eq!(
+            super::find_var_ref("puts $ab $a::b $a:b", "a"),
+            Some((15, 17, "$a".to_owned()))
         );
     }
 }

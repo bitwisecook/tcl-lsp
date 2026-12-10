@@ -323,26 +323,21 @@ fn arms(body: &str, config: LexerConfig) -> Vec<Arm> {
 ///
 /// `switch $x { … }`, `switch -- $x { … }`, `switch -exact -- $x { … }` — in
 /// every form the string word is the second to last.
-fn switched_variable(stmt: &Stmt) -> Option<String> {
+fn switched_variable(stmt: &Stmt, config: LexerConfig) -> Option<String> {
     if stmt.head() != "switch" || stmt.words.len() < 3 {
         return None;
     }
     let word = stmt.word(stmt.words.len() - 2);
-    variable_name(word)
+    variable_name(word, config)
 }
 
-/// `$name` / `${name}` → `name`; anything else → `None`.
-fn variable_name(word: &str) -> Option<String> {
-    let rest = word.strip_prefix('$')?;
-    let name = rest
-        .strip_prefix('{')
-        .and_then(|r| r.strip_suffix('}'))
-        .unwrap_or(rest);
-    if !name.is_empty() && name.chars().all(|c| c.is_alphanumeric() || c == '_') {
-        Some(name.to_owned())
-    } else {
-        None
-    }
+/// `$name` / `${name}` → `name` when the word is exactly that one scalar
+/// reference and the name is plain word characters; anything else → `None`.
+fn variable_name(word: &str, config: LexerConfig) -> Option<String> {
+    let extent = tcl_lexer::whole_var_ref(word, config).filter(|e| e.index.is_none())?;
+    let name = extent.name_in(word);
+    (!name.is_empty() && name.chars().all(|c| c.is_alphanumeric() || c == '_'))
+        .then(|| name.to_owned())
 }
 
 /// Whether a pattern is a literal word rather than a glob.
@@ -390,7 +385,7 @@ pub fn scan(body: &str, params: &[ParamDef], dialect: &str) -> Shape {
     let mut shape = Shape::default();
     options_from_dispatch(&stmts, config, &mut shape);
     values_from_dispatch(&stmts, params, config, &mut shape);
-    callbacks(&stmts, params, &mut shape);
+    callbacks(&stmts, params, config, &mut shape);
     shape
 }
 
@@ -512,7 +507,7 @@ fn values_from_dispatch(
     let variadic = params.last().is_some_and(|p| p.name == "args");
 
     for stmt in stmts {
-        let Some(variable) = switched_variable(stmt) else {
+        let Some(variable) = switched_variable(stmt, config) else {
             continue;
         };
         let Some(&index) = positions.get(variable.as_str()) else {
@@ -565,7 +560,7 @@ fn values_from_dispatch(
 
 /// Callbacks: a parameter used as a command head, and how many words the body
 /// appends to it.
-fn callbacks(stmts: &[Stmt], params: &[ParamDef], shape: &mut Shape) {
+fn callbacks(stmts: &[Stmt], params: &[ParamDef], config: LexerConfig, shape: &mut Shape) {
     let positions: BTreeMap<&str, usize> = params
         .iter()
         .enumerate()
@@ -574,7 +569,7 @@ fn callbacks(stmts: &[Stmt], params: &[ParamDef], shape: &mut Shape) {
     // parameter index → every observed appended count.
     let mut seen: BTreeMap<usize, Vec<usize>> = BTreeMap::new();
     for stmt in stmts {
-        let Some(name) = variable_name(stmt.head()) else {
+        let Some(name) = variable_name(stmt.head(), config) else {
             continue;
         };
         let Some(&index) = positions.get(name.as_str()) else {
@@ -820,5 +815,17 @@ mod tests {
         assert_eq!(d["command_prefixes"][0]["index"], json!(1));
         assert_eq!(d["command_prefixes"][0]["arity"]["kind"], json!("Exactly"));
         assert!(!notes.is_empty());
+    }
+
+    /// The word must be one whole reference: `$x}` reads `x` then the text
+    /// `}`, and `${x}y` reads `x` then `y` (tclsh 8.4.20–9.1.0).
+    #[test]
+    fn variable_name_reads_one_whole_reference() {
+        let config = LexerConfig::default();
+        assert_eq!(super::variable_name("$x", config).as_deref(), Some("x"));
+        assert_eq!(super::variable_name("${x}", config).as_deref(), Some("x"));
+        assert_eq!(super::variable_name("$x}", config), None);
+        assert_eq!(super::variable_name("${x}y", config), None);
+        assert_eq!(super::variable_name("$x(k)", config), None);
     }
 }
