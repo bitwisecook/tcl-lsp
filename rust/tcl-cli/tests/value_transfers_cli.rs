@@ -1271,6 +1271,30 @@ fn statements_of(optimised: &str) -> String {
         .join("\n")
 }
 
+/// `tcl opt` keeps a store that a write trace a sourced file added may
+/// observe: the file runs in the procedure's frame (#2142). With a
+/// `trace.tcl` that traces `f`, tclsh 8.6.18 and 9.0.5 print `0`, `1` and
+/// `boom`; deleting both stores left only `boom`. A store overwritten before
+/// the file is sourced is still removed.
+#[test]
+fn opt_keeps_a_store_a_sourced_trace_observes() {
+    let traced = "proc p {} {\n    source trace.tcl\n    set f 0\n    \
+                  try {error boom} finally {set f 1}\n}\ncatch {p} m\nputs $m\n";
+    let before = "proc p {} {\n    set f 0\n    set f 1\n    source trace.tcl\n}\np\n";
+    for series in ["8.6", "9.0"] {
+        let program = statements_of(&opt_under(traced, series));
+        assert!(
+            program.contains("set f 0") && program.contains("set f 1"),
+            "{series}: {program}"
+        );
+        let program = statements_of(&opt_under(before, series));
+        assert!(
+            !program.contains("set f 0") && program.contains("set f 1"),
+            "{series}: {program}"
+        );
+    }
+}
+
 /// O122 turns a procedure into a loop only when every self-call is a tail
 /// call, wherever a non-tail one sits in its bracket script, and the loop
 /// keeps the body's bytes: a line break inside a braced or quoted word is
@@ -2551,6 +2575,47 @@ fn assert_tclsh_output(tclsh: &str, program: &str, expected: &str, context: &str
         expected,
         "{context}: {program}"
     );
+}
+
+/// A computed command word may name `rename`, so a statement whose head is
+/// `$cmd`, `{*}$cmd` or `${ns}::rename` (`::rename` where `ns` is empty)
+/// leaves `expr` untrusted as an embedded `[$cmd]` does, and O115 keeps the
+/// nested `expr` (#2218).
+#[test]
+fn opt_keeps_the_nested_expr_a_computed_head_may_rebind() {
+    const DOUBLE: &str = "proc double_expr {x} {\n    return [expr {[expr {$x * 2}]}]\n}\n";
+    const SHADOW: &str = "proc shadow {e} {return \"<$e>\"}\n";
+    let programs = [
+        (
+            "8.4",
+            "proc g {a b c} { $a $b $c }\ng rename ::expr ::realexpr\ng rename ::shadow ::expr\n",
+        ),
+        (
+            "8.5",
+            "proc g {cmd} { {*}$cmd }\ng {rename ::expr ::realexpr}\ng {rename ::shadow ::expr}\n",
+        ),
+        (
+            "8.5",
+            "set c {rename ::expr ::realexpr}\n{*}$c\nset c {rename ::shadow ::expr}\n{*}$c\n",
+        ),
+        (
+            "8.4",
+            "proc g {ns} { ${ns}::rename ::expr ::realexpr; ${ns}::rename ::shadow ::expr }\ng {}\n",
+        ),
+        (
+            "8.4",
+            "set ns {}\n${ns}::rename ::expr ::realexpr\n${ns}::rename ::shadow ::expr\n",
+        ),
+    ];
+    for (first, rebinds) in programs {
+        let source = format!("{DOUBLE}{SHADOW}{rebinds}puts [double_expr 3]\n");
+        for (series, tclsh) in tclshs_from(first) {
+            rewrite_behaves_alike(&source, series, &tclsh);
+        }
+    }
+    let uncalled = format!("{DOUBLE}proc g {{cmd}} {{ $cmd }}\n");
+    let report = opt_under(&uncalled, "8.6");
+    assert!(!report.contains("O115"), "{report}");
 }
 
 /// `tcl opt` sees one file, and any script that sources the file can call its
