@@ -1,0 +1,525 @@
+// tcl-lsp — a language server and toolchain for Tcl
+// Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU Affero General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU Affero General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+//! The W210 read verdict: whether one read of a variable may find it absent.
+//!
+//! [`Analyser::read_verdict`] is the one place that decides it. Every read
+//! W210 considers — a statement or branch-condition use the def-use chains
+//! record, and a `return` value's read, which they do not — is put to it as a
+//! [`Read`], against the function's [`ReadFrame`]. The verdict reads the
+//! existence rung ([`crate::compilation_unit::FunctionUnit::existence`]) for
+//! the last word, the `info exists` / `array exists` / `dict` guards, the
+//! element keys ([`crate::existence_query::element_key`]), the `unset`s
+//! after a guard, the frame's links and aliases, and the
+//! [`crate::unseen_effects::Policy::Lenient`] view of code the module cannot
+//! see. The same verdict answers W213 for a destroying read. See
+//! `docs/design/compiler/w210-read-verdict.md`.
+
+use std::collections::HashSet;
+
+use rustc_hash::FxHashMap;
+use tcl_registry::value_transfer::{DomainFact, Existence, FactView};
+
+use super::super::helpers::{PhiUndefCtx, PhiUndefMemo, UndefSuppression, phi_can_undef};
+use super::same_frame_links;
+use super::{
+    ArrayDefaults, array_base_may_be_defined, barrier_body_locally_sets, embedded_cell_update_read,
+    is_existence_query_word, may_define_at, reads_only_array_base, reportable,
+    statement_is_synthetic_effect, unbound_element_base, use_site_safe_initialises,
+};
+use crate::analyser::state::Analyser;
+use crate::cfg::{BlockId, Terminator};
+use crate::compilation_unit::{ExistencePoint, FunctionUnit};
+use crate::def_use::{DefKind, DefUseChain};
+use crate::ir::Statement;
+use crate::ssa::{UseClass, Version};
+use crate::unseen_effects::UnseenView;
+
+/// What the verdict reads about one function's frame, built once per
+/// function by the dispatcher.
+pub(in crate::analyser::diagnostics) struct ReadFrame<'a> {
+    /// The body runs in the document's initial global frame.
+    pub initial_global: bool,
+    /// Locals the registry says alias the global namespace (`global name`).
+    pub global_aliases: &'a HashSet<String>,
+    /// Every name the function assigns, for the "did you mean" suffix.
+    pub defined_vars: &'a HashSet<String>,
+    /// Locals bound to another frame's variable (`global`, `variable`,
+    /// `upvar`, `namespace upvar`), literal or computed target.
+    pub scope_aliases: &'a HashSet<String>,
+    /// Names bound at entry by something the function cannot show: a
+    /// procedure of the module that writes the global, a method's instance
+    /// variables, a `pkgIndex.tcl` `dir`, a name handed to an opaque callee.
+    pub extra_known_defined: &'a HashSet<String>,
+    /// The procedure's own parameters.
+    pub params: HashSet<&'a str>,
+    /// The blocks the solver found executable (every block when it found
+    /// none).
+    pub considered: &'a HashSet<BlockId>,
+    /// The name-level facts and undef-origin indices of the function.
+    pub supp: &'a UndefSuppression,
+    /// Code the module cannot see, under the lenient diagnostic policy
+    /// ([`super::super::helpers::w210_unseen`]).
+    pub unseen: UnseenView<'a>,
+    /// The function has a procedure behind it (a `proc`, method or lambda).
+    pub in_procedure: bool,
+}
+
+/// One read put to the verdict.
+pub(in crate::analyser::diagnostics) struct Read<'r> {
+    pub name: &'r str,
+    /// The SSA version the read reaches.
+    pub version: Version,
+    pub block: BlockId,
+    pub block_name: &'r str,
+    /// The statement's index in the block; -1 for the block's terminator.
+    pub index: i32,
+    /// The statement the read sits in; `None` for a terminator read.
+    pub statement: Option<&'r Statement>,
+    pub terminator: Option<&'r Terminator>,
+    /// The span of the statement or terminator, absolute.
+    pub span: tcl_lexer::Span,
+    pub class: UseClass,
+    /// The def-use chain that recorded the read; `None` for a `return`
+    /// value, which the chains do not record.
+    pub chain: Option<&'r DefUseChain>,
+}
+
+/// The verdict on one read.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(in crate::analyser::diagnostics) enum Verdict {
+    /// The read finds the variable, or nothing shows it may not.
+    Silent,
+    /// The read may find the variable absent (W210): `Unbound` on every
+    /// path, `MayBound` on some.
+    ReadBeforeSet(Existence),
+    /// A destroying read (`unset` without `-nocomplain`) of a place that may
+    /// not exist (W213).
+    Destroys(Existence),
+}
+
+/// The per-function state the verdict fills as it goes.
+pub(in crate::analyser::diagnostics) struct ReadState<'a> {
+    links: same_frame_links::ReadFacts,
+    array_defaults: ArrayDefaults<'a>,
+    memo: PhiUndefMemo,
+    names: FxHashMap<(String, Version, bool), Option<NameFacts>>,
+}
+
+/// The facts of one `(name, version)` the verdict reads at each of its
+/// reads; `None` in [`ReadState::names`] where no read of it can report.
+#[derive(Clone, Copy)]
+struct NameFacts {
+    startup: StartupReadFacts,
+    kill: Option<Kill>,
+    gate: Gate,
+}
+
+/// Why the version is known undefined, beyond reaching an undef origin.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Kill {
+    /// An `unset` killed it.
+    Unset,
+    /// It is an element of an array no write made and no `array default`
+    /// fills (whether or not an `unset` killed it too).
+    Element,
+}
+
+/// Which fact alone may report a read of the version.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Gate {
+    /// The existence rung at the read's place.
+    Place,
+    /// Only a same-frame link fact.
+    Link,
+    /// Only the rung's fact for the literal element, at a read no
+    /// whole-array or computed write may serve.
+    Element,
+}
+
+/// Registry-owned startup lifecycle facts for one SSA variable version.
+#[derive(Clone, Copy)]
+struct StartupReadFacts {
+    readable: bool,
+    initially_bound: bool,
+    lazy_read: bool,
+}
+
+impl Analyser {
+    /// The per-function state for [`Self::read_verdict`].
+    pub(in crate::analyser::diagnostics) fn read_state<'a>(
+        &self,
+        fu: &'a FunctionUnit,
+        frame: &ReadFrame<'_>,
+    ) -> ReadState<'a> {
+        let links = if frame.in_procedure && !frame.initial_global {
+            same_frame_links::ReadFacts::build(
+                fu,
+                self.registry.as_deref(),
+                &frame.params,
+                frame.extra_known_defined,
+                &self.head_identities,
+            )
+        } else {
+            same_frame_links::ReadFacts::default()
+        };
+        ReadState {
+            links,
+            array_defaults: ArrayDefaults::new(fu, self.registry.clone()),
+            memo: PhiUndefMemo::default(),
+            names: FxHashMap::default(),
+        }
+    }
+
+    /// The W210 read verdict: whether `read` may find its variable absent.
+    ///
+    /// In order: a function that writes a name it computes may define any
+    /// name; the read's version must reach an undef origin, and the name
+    /// must not be bound by its frame ([`Self::read_name_facts`]); the path
+    /// to the read must not write it ([`read_path_writes`]); the
+    /// statement must really read it, outside a guard that proves it bound
+    /// ([`Self::read_point_tolerates`]); a destroying read is W213's; a
+    /// self-initialising one and a startup binding read nothing absent; and
+    /// the existence rung has the last word.
+    pub(in crate::analyser::diagnostics) fn read_verdict(
+        &self,
+        fu: &FunctionUnit,
+        frame: &ReadFrame<'_>,
+        state: &mut ReadState<'_>,
+        read: &Read<'_>,
+    ) -> Verdict {
+        if frame.unseen.may_write_by_name() || read.class == UseClass::Quoted {
+            return Verdict::Silent;
+        }
+        let Some(facts) = self.read_name_facts(fu, frame, state, read) else {
+            return Verdict::Silent;
+        };
+        if read_path_writes(fu, frame, facts, read) {
+            return Verdict::Silent;
+        }
+        let linked = state.links.at(read.block_name, read.index, read.name);
+        let fact = || {
+            linked.map_or_else(
+                || reportable(&place_fact(fu, read)),
+                |fact| reportable(&FactView::Domain(DomainFact::Existence(fact))),
+            )
+        };
+        if facts.gate == Gate::Link && linked != Some(Existence::Unbound) {
+            return Verdict::Silent;
+        }
+        if facts.gate == Gate::Element
+            && (may_define_at(fu, read.block, read.index, read.name)
+                || self.substitutes_a_command(read.span)
+                || fact() != Some(Existence::Unbound))
+        {
+            return Verdict::Silent;
+        }
+        if (facts.kill == Some(Kill::Element) || facts.gate == Gate::Element)
+            && reads_only_array_base(
+                read.statement,
+                read.name,
+                self.registry.as_deref(),
+                self.lexer_config(),
+            )
+        {
+            return Verdict::Silent;
+        }
+        if self.read_point_tolerates(fu, read, fact) {
+            return Verdict::Silent;
+        }
+        if let Some(Statement::Call { command, args, .. }) = read.statement
+            && super::destroys_variable(self.registry.as_deref(), command)
+        {
+            return destroy_verdict(args, facts, read, fact());
+        }
+        if use_site_safe_initialises(read.statement, read.name)
+            || embedded_cell_update_read(read.statement, read.name)
+            || facts.startup.readable
+        {
+            return Verdict::Silent;
+        }
+        fact().map_or(Verdict::Silent, Verdict::ReadBeforeSet)
+    }
+
+    /// The facts of the read's `(name, version)`, or `None` where its
+    /// version reaches no undef origin or its frame binds the name: a
+    /// parameter, a scope alias, a qualified name, a name bound at entry, a
+    /// `dict with` key or alias tail, an element of an array something may
+    /// fill. An `unset` of the version, and a same-frame link fact, override
+    /// the conservative ones.
+    fn read_name_facts(
+        &self,
+        fu: &FunctionUnit,
+        frame: &ReadFrame<'_>,
+        state: &mut ReadState<'_>,
+        read: &Read<'_>,
+    ) -> Option<NameFacts> {
+        let key = (read.name.to_owned(), read.version, read.chain.is_some());
+        if let Some(facts) = state.names.get(&key) {
+            return *facts;
+        }
+        let facts = self.compute_name_facts(fu, frame, state, read);
+        state.names.insert(key, facts);
+        facts
+    }
+
+    fn compute_name_facts(
+        &self,
+        fu: &FunctionUnit,
+        frame: &ReadFrame<'_>,
+        state: &mut ReadState<'_>,
+        read: &Read<'_>,
+    ) -> Option<NameFacts> {
+        let (name, version) = (read.name, read.version);
+        let key = (name.to_owned(), version);
+        let supp = frame.supp;
+        let killed_element = unbound_element_base(fu, name, version)
+            .is_some_and(|base| state.array_defaults.none_for(base));
+        let explicit_kill = supp.killed.contains(&key);
+        let killed = explicit_kill || killed_element;
+        let undef = match read.chain {
+            Some(chain) => {
+                chain.definition.kind == DefKind::Parameter
+                    || killed
+                    || supp.can_undef.contains(&key)
+            }
+            None => self.return_version_can_undef(fu, frame, &mut state.memo, name, version),
+        };
+        let link_read = state.links.tracks(name);
+        if (!undef || frame.params.contains(name)) && !link_read {
+            return None;
+        }
+        let startup = self.startup_read_facts(frame, name, version, explicit_kill);
+        if startup.lazy_read && explicit_kill {
+            return None;
+        }
+        let element_point = !link_read
+            && !killed_element
+            && array_base_may_be_defined(fu, name, frame, explicit_kill);
+        let scope_alias = frame.scope_aliases.contains(name) && !killed;
+        if (element_point && !state.array_defaults.literal_element(name))
+            || (name.contains("::") && !killed)
+            || (scope_alias && !link_read)
+            || frame.extra_known_defined.contains(name)
+            || supp.suppresses_read(&key)
+        {
+            return None;
+        }
+        let kill = if killed_element {
+            Some(Kill::Element)
+        } else {
+            explicit_kill.then_some(Kill::Unset)
+        };
+        let gate = if !undef || scope_alias {
+            Gate::Link
+        } else if element_point {
+            Gate::Element
+        } else {
+            Gate::Place
+        };
+        Some(NameFacts {
+            startup,
+            kill,
+            gate,
+        })
+    }
+
+    /// Whether a `return` read of `version` may find `name` undefined: its
+    /// binding is not the entry one (the chains hold those reads) and it
+    /// reaches an undef origin through the phis ([`phi_can_undef`]).
+    fn return_version_can_undef(
+        &self,
+        fu: &FunctionUnit,
+        frame: &ReadFrame<'_>,
+        memo: &mut PhiUndefMemo,
+        name: &str,
+        version: Version,
+    ) -> bool {
+        let binding = fu
+            .ssa
+            .var_symbol(name)
+            .map_or(version, |symbol| fu.ssa.binding_version(symbol, version));
+        if binding == 0 {
+            return false;
+        }
+        let context = self.analysis_context();
+        let ctx = PhiUndefCtx {
+            registry: self.verdict_registry(),
+            phi_def: &frame.supp.phi_def,
+            phi_block: &frame.supp.phi_block,
+            killed: &frame.supp.killed,
+            may_defs: &frame.supp.may_defs,
+            considered: frame.considered,
+            executable_edges: &fu.sccp.executable_edges,
+            sccp: &fu.sccp,
+            initial_global: frame.initial_global,
+            global_aliases: frame.global_aliases,
+            dialect: Some(context.context().authoring_query()),
+            ssa: &fu.ssa,
+            preserved: &fu.sccp.preserved,
+            unseen: frame.unseen,
+        };
+        phi_can_undef(name, version, &ctx, memo)
+    }
+
+    fn verdict_registry(&self) -> &tcl_registry::CommandRegistry {
+        self.registry
+            .as_deref()
+            .unwrap_or_else(|| tcl_registry::default_registry())
+    }
+
+    /// Tcl 8.x's registry-declared `tcl_precision` read trace recreates its
+    /// value after `unset`; an eager startup binding (`argv`) does not. Both
+    /// apply only to the initial global frame's version zero, a qualified
+    /// global, or a registry-declared global alias, never a local shadow.
+    fn startup_read_facts(
+        &self,
+        frame: &ReadFrame<'_>,
+        name: &str,
+        version: Version,
+        killed: bool,
+    ) -> StartupReadFacts {
+        use super::super::helpers::{has_global_startup_binding, startup_var_name};
+        let registry = self.verdict_registry();
+        let context = self.analysis_context();
+        let dialect = Some(context.context().authoring_query());
+        let global = has_global_startup_binding(name, frame.initial_global, frame.global_aliases);
+        let startup_name = startup_var_name(name);
+        StartupReadFacts {
+            readable: global
+                && version == 0
+                && !killed
+                && registry.is_readable_at_startup(startup_name, dialect),
+            initially_bound: global
+                && version == 0
+                && registry.is_initially_bound(startup_name, dialect),
+            lazy_read: global && registry.is_lazily_readable(startup_name, dialect),
+        }
+    }
+
+    /// Whether the statement tolerates the name's absence, or does not read
+    /// it at all: a body-local write in an opaque script, a synthesised
+    /// effect statement, the existence query's own word, an absent-tolerant
+    /// argument, an `expr` guard, or the region of an `info exists` guard —
+    /// unless the rung holds the place unbound there after the guard's test
+    /// found it possibly bound, as after an `unset` in the guarded body
+    /// (#2371).
+    fn read_point_tolerates(
+        &self,
+        fu: &FunctionUnit,
+        read: &Read<'_>,
+        fact: impl Fn() -> Option<Existence>,
+    ) -> bool {
+        let registry = self.registry.as_deref();
+        let config = self.lexer_config();
+        barrier_body_locally_sets(
+            read.statement,
+            read.name,
+            registry,
+            config,
+            (&self.head_identities, read.span.start()),
+        ) || read.statement.is_some_and(statement_is_synthetic_effect)
+            || is_existence_query_word(read.statement, read.name, registry, config)
+            || self.tolerates_absent_read(read.statement, read.name, read.span)
+            || self.expression_guards_use(read.statement, read.terminator, read.name, read.span)
+            || (fu.sccp.guarded(&fu.ssa, read.name, read.block)
+                && (fact() != Some(Existence::Unbound)
+                    || !guard_tested_possibly_bound(fu, read.name, read.block)))
+    }
+}
+
+/// Whether the path to the read writes the name where SSA does not see
+/// it: a route the solver proved never runs past a preserved
+/// definition, a loop that may run and assigns it on every pass, an
+/// `expr` substitution or a `dict with` key ahead of the read, or, for
+/// the entry version, code the module cannot see that runs first on
+/// every path.
+fn read_path_writes(
+    fu: &FunctionUnit,
+    frame: &ReadFrame<'_>,
+    facts: NameFacts,
+    read: &Read<'_>,
+) -> bool {
+    let supp = frame.supp;
+    let key = (read.name.to_owned(), read.version);
+    (supp.preserved_undef.contains(&key) && !fu.sccp.executable_blocks.contains(&read.block))
+        || supp.after_loop_defined(&key, read.block_name)
+        || supp.written_by_substitution_before(read.name, &fu.ssa, read.block, read.index)
+        || (facts.kill.is_none()
+            && supp.written_by_dictionary_before(read.name, &fu.ssa, read.block, read.index))
+        || (read.version == 0
+            && frame
+                .unseen
+                .ran_before_must(&fu.ssa, read.block, read.index))
+}
+
+/// W213's verdict on a destroying read: definite on an unbound place, "may
+/// not exist" on a may-bound one. `-nocomplain` raises nothing, an eager
+/// startup binding exists at its first `unset`, and a lazy one does once an
+/// earlier read in the block has materialised it.
+fn destroy_verdict(
+    args: &[String],
+    facts: NameFacts,
+    read: &Read<'_>,
+    fact: Option<Existence>,
+) -> Verdict {
+    // registry-axis-ok: options — the unbind's quiet form, as `UnbindSemantics` reads it; until an option descriptor states which form raises on an absent target
+    if args.iter().any(|arg| arg == "-nocomplain") {
+        return Verdict::Silent;
+    }
+    let materialised = facts.startup.lazy_read
+        && read.chain.is_some_and(|chain| {
+            chain.uses.iter().any(|prior| {
+                prior.block == read.block_name
+                    && prior.statement_index >= 0
+                    && prior.statement_index < read.index
+                    && prior.class != UseClass::Quoted
+            })
+        });
+    match fact {
+        Some(fact) if !facts.startup.initially_bound && !materialised => Verdict::Destroys(fact),
+        _ => Verdict::Silent,
+    }
+}
+
+/// The existence fact the read finds at its place: before its statement, or
+/// at the block's exit for a terminator read
+/// ([`crate::compilation_unit::FunctionUnit::existence`]).
+fn place_fact(fu: &FunctionUnit, read: &Read<'_>) -> FactView {
+    place_fact_at(fu, read.block, read.index, read.name)
+}
+
+fn place_fact_at(fu: &FunctionUnit, block: BlockId, index: i32, name: &str) -> FactView {
+    let Some(symbol) = fu.ssa.var_symbol(name) else {
+        return FactView::Pending;
+    };
+    let point = match usize::try_from(index) {
+        Ok(index) => ExistencePoint::Before(block, index),
+        Err(_) => ExistencePoint::Exit(block),
+    };
+    fu.existence(symbol, point)
+}
+
+/// Whether one of the `info exists` tests guarding `block` found `name`
+/// possibly bound ([`crate::sccp::SccpResult::guard_tests`]).
+fn guard_tested_possibly_bound(fu: &FunctionUnit, name: &str, block: BlockId) -> bool {
+    fu.sccp
+        .guard_tests(&fu.ssa, name, block)
+        .into_iter()
+        .any(|test| reportable(&place_fact_at(fu, test, -1, name)) != Some(Existence::Unbound))
+}

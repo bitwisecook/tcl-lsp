@@ -34,6 +34,7 @@ use tcl_dialect::model::SurfaceQuery;
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use crate::cfg::BlockId;
+use crate::unseen_effects::{Policy, UnseenView};
 
 /// Find a case-insensitive match for `variable` in `defined_vars`.
 ///
@@ -286,8 +287,8 @@ pub(super) struct PhiUndefCtx<'a> {
     /// it read ([`crate::sccp::SccpResult::preserved`]).
     pub preserved: &'a std::collections::HashMap<crate::ssa::ValueKey, crate::ssa::Version>,
     /// Where code the module cannot see runs that may set any name
-    /// ([`UndefSuppression::unseen_call_before`]).
-    pub unseen_calls: &'a [(BlockId, usize)],
+    /// ([`w210_unseen`]).
+    pub unseen: UnseenView<'a>,
 }
 
 /// The version whose binding a read of `version` reads: through the
@@ -521,7 +522,7 @@ impl PhiUndefIndex {
                 // An entry binding that reaches the edge only after code the
                 // module cannot see may be one that code set, as a version-0
                 // read after it is.
-                if incoming == 0 && unseen_call_before(ctx.unseen_calls, ctx.ssa, pred, -1) {
+                if incoming == 0 && ctx.unseen.ran_before_must(ctx.ssa, pred, -1) {
                     continue;
                 }
                 walk.take(
@@ -880,9 +881,9 @@ pub(super) fn build_phi_undef_index(
     }
 }
 
-/// Name-level suppression context for the `return`-value phi-from-undef W210
-/// pass, harvested from `dict with` / `dict update` and qualified `variable`
-/// declarations.
+/// Name-level suppression facts and undef-origin indices the W210 read
+/// verdict reads, harvested from `dict with` / `dict update`, qualified
+/// `variable` declarations, `unset`s and the phi graph.
 #[derive(Default)]
 pub(super) struct UndefSuppression {
     /// A `dict with` / `dict update` is present (enables the key-aware gate).
@@ -904,11 +905,6 @@ pub(super) struct UndefSuppression {
     /// expression or after it looks read-before-set; a read before it is
     /// still one. Suppress-only.
     cmd_sub_writes: FxHashMap<String, Vec<(BlockId, usize)>>,
-    /// Where code the module cannot see runs: each `(block, statement)` of a
-    /// marker for it ([`crate::ssa::is_unseen_call_marker`]). A name nothing in
-    /// the function assigns may be one that code set, so a read of it that
-    /// follows a marker is no read before it is set. Suppress-only.
-    pub(super) unseen_call_sites: Vec<(BlockId, usize)>,
     /// Names written by a `Traits::SCRIPT_CONCATENATES_ARGS` call whose
     /// script the lowering left as an opaque barrier — `eval set l2 hello`
     /// really does set `l2` in the caller's own frame, but its words reach
@@ -916,7 +912,7 @@ pub(super) struct UndefSuppression {
     /// `puts $l2` would look read-before-set.  Name-level, suppress-only.
     script_concat_writes: FxHashSet<String>,
     /// Root-frame names also written through their other spelling
-    /// ([`crate::ssa::SsaFunction::root_frame_peers`]): `set ::g 5` binds the
+    /// ([`crate::optimiser::store_observers::root_frame_peers`]): `set ::g 5` binds the
     /// `g` a later `$g` reads, under an SSA name the read does not carry.
     /// Name-level, suppress-only.
     root_frame_peers: HashSet<String>,
@@ -924,10 +920,12 @@ pub(super) struct UndefSuppression {
     /// so a direct read of one is read-before-set just like a version-0
     /// origin.
     pub(super) killed: FxHashSet<(String, crate::ssa::Version)>,
-    /// The step each definition of a call to a procedure of the module takes
-    /// from its summary ([`CallStepMap`]), which both read-before-set passes
-    /// read.
-    pub(super) call_steps: CallStepMap,
+    /// The phi operands, the block of each phi, and the opaque `switch`
+    /// may-definitions [`phi_can_undef`] answers from, kept so the read
+    /// verdict queries the same index this suppression was built over.
+    pub(super) phi_def: PhiDefMap,
+    pub(super) phi_block: PhiBlockMap,
+    pub(super) may_defs: MayDefMap,
     /// Phi versions that can be undefined on some executable path
     /// (a one-branch `set y 1` merge, or a try-handler merge). A statement
     /// read of one is read-before-set; the def-use pass can't express this
@@ -1045,20 +1043,6 @@ impl UndefSuppression {
         })
     }
 
-    /// Whether code the module cannot see runs before the read at `index` of
-    /// `block` — earlier in the block, or in a block that dominates it; `index`
-    /// -1 is the block's terminator. A read in the statement a marker stands
-    /// ahead of is after it, as the marker for a substitution's command stands
-    /// ahead of its host.
-    pub(super) fn unseen_call_before(
-        &self,
-        ssa: &crate::ssa::SsaFunction,
-        block: BlockId,
-        index: i32,
-    ) -> bool {
-        unseen_call_before(&self.unseen_call_sites, ssa, block, index)
-    }
-
     /// The name-level suppressions, none of them a substitution's write.
     fn suppresses_unsubstituted(&self, name: &str) -> bool {
         if self.alias_tails.contains(name)
@@ -1076,44 +1060,23 @@ impl UndefSuppression {
     }
 }
 
-/// Whether one of the unseen-call `sites` runs before the read at `index` of
-/// `block` ([`UndefSuppression::unseen_call_before`]).
-fn unseen_call_before(
-    sites: &[(BlockId, usize)],
-    ssa: &crate::ssa::SsaFunction,
-    block: BlockId,
-    index: i32,
-) -> bool {
-    sites.iter().any(|&(site, at)| {
-        if site == block {
-            usize::try_from(index).map_or(true, |index| at < index)
-        } else {
-            crate::loops::dominates(ssa, site, block)
-        }
-    })
-}
-
-/// Each `(block, statement)` in the blocks `considered` where code the module
-/// cannot see runs that may set any name the function reads: at the top level
-/// any such code, which can set a global by name; in a procedure a sourced
-/// file, which runs in the procedure's own frame. A callee the module cannot
-/// see sets a procedure's local through `upvar 1` under a name it is handed,
-/// which the per-name abstention answers
+/// Where W210 takes code the module cannot see to have set a name the
+/// function reads: the [`Policy::Lenient`] view in the frame `initial_global`
+/// names, over the blocks `considered`. At the top level any such code can set
+/// a global by name; in a procedure a sourced file runs in the procedure's own
+/// frame. A callee the module cannot see sets a procedure's local through
+/// `upvar 1` under a name it is handed, which the per-name abstention answers
 /// ([`crate::interprocedural::collect_opaque_callee_name_args`]), so its marker
-/// is no site here.
-fn collect_unseen_call_sites(
-    fu: &crate::compilation_unit::FunctionUnit,
-    considered: &HashSet<BlockId>,
+/// is no site here. A name nothing in the function assigns, read after such a
+/// site, is no read before it is set.
+pub(super) fn w210_unseen<'a>(
+    fu: &'a crate::compilation_unit::FunctionUnit,
+    considered: &'a HashSet<BlockId>,
     initial_global: bool,
-    registry: &tcl_registry::CommandRegistry,
-) -> Vec<(BlockId, usize)> {
-    crate::ir_helpers::frame_unseen_call_sites(
-        &fu.cfg,
-        considered.iter().copied(),
-        initial_global,
-        crate::ir_helpers::UnseenFramePolicy::Lenient,
-        registry,
-    )
+) -> UnseenView<'a> {
+    fu.unseen_effects
+        .view_in_frame(Policy::Lenient, initial_global)
+        .within(considered)
 }
 
 /// Where a command substitution buried inside an `expr` argument writes: per
@@ -1459,7 +1422,6 @@ pub(super) fn build_undef_suppression(
         killed,
         may_defs,
     } = build_phi_undef_index(fu, considered, registry, &call_steps);
-    let unseen_call_sites = collect_unseen_call_sites(fu, considered, initial_global, commands);
     // Phi versions that can reach an undef origin on some executable path —
     // a statement read of one is read-before-set. The per-use existence
     // guard + suppression set still apply in the emitter loop.
@@ -1477,7 +1439,7 @@ pub(super) fn build_undef_suppression(
         dialect,
         ssa: &fu.ssa,
         preserved: &fu.sccp.preserved,
-        unseen_calls: &unseen_call_sites,
+        unseen: w210_unseen(fu, considered, initial_global),
     };
     let mut can_undef: FxHashSet<(String, crate::ssa::Version)> = FxHashSet::default();
     // One memo for the whole sweep and the loop-entry fixpoint below: both run
@@ -1519,11 +1481,12 @@ pub(super) fn build_undef_suppression(
         build_loop_entry_only_undef(fu, &can_undef, &undef_ctx, rules, &mut memo);
     let mut s = UndefSuppression {
         cmd_sub_writes: collect_expr_cmd_sub_writes(fu, considered, commands),
-        unseen_call_sites,
         script_concat_writes: collect_script_concat_writes(fu, considered, commands),
-        root_frame_peers: fu.ssa.root_frame_peers.clone(),
+        root_frame_peers: crate::optimiser::store_observers::root_frame_peers(&fu.cfg, &fu.ssa),
         killed,
-        call_steps,
+        phi_def,
+        phi_block,
+        may_defs,
         can_undef,
         preserved_undef,
         loop_entry_only_undef,

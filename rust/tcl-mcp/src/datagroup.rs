@@ -222,18 +222,26 @@ struct EqRegexes {
 fn eq_regexes() -> &'static EqRegexes {
     static RE: std::sync::OnceLock<EqRegexes> = std::sync::OnceLock::new();
     RE.get_or_init(|| EqRegexes {
-        // `$var OP value` / `"$var" OP value`.
+        // `$var OP value` / `"$var" OP value`; the reference is checked by
+        // `scalar_reference`.
         forward: Regex::new(
-            r#"(?x) ^ \s* (?: \$ \{? (\w+) \}? | " \$ \{? (\w+) \}? " ) \s+ (eq|==|ne|!=) \s+ (.+?) \s* $ "#,
+            r#"(?x) ^ \s* (?: (\$\S+) | " (\$[^"]+) " ) \s+ (eq|==|ne|!=) \s+ (.+?) \s* $ "#,
         )
         .expect("forward eq regex"),
         // `value OP $var` / `value OP "$var"`.
         reverse: Regex::new(
-            r#"(?x) ^ \s* (.+?) \s+ (eq|==|ne|!=) \s+ (?: \$ \{? (\w+) \}? | " \$ \{? (\w+) \}? " ) \s* $ "#,
+            r#"(?x) ^ \s* (.+?) \s+ (eq|==|ne|!=) \s+ (?: (\$\S+) | " (\$[^"]+) " ) \s* $ "#,
         )
         .expect("reverse eq regex"),
         or_split: Regex::new(r"\s*\|\|\s*").expect("or-split regex"),
     })
+}
+
+/// The scalar a whole `$name` / `${name}` word reads.
+fn scalar_reference(word: &str) -> Option<String> {
+    tcl_lexer::whole_var_ref(word, config())
+        .filter(|extent| extent.index.is_none() && !extent.name.is_empty())
+        .map(|extent| extent.name_in(word).to_owned())
 }
 
 /// Parse a simple equality test into `(var, value, negated)` (unwraps
@@ -255,7 +263,7 @@ fn parse_eq(cond: &str) -> Option<(String, String, bool)> {
 
     let res = eq_regexes();
     if let Some(m) = res.forward.captures(cond) {
-        let var = m.get(1).or_else(|| m.get(2))?.as_str().to_owned();
+        let var = scalar_reference(m.get(1).or_else(|| m.get(2))?.as_str())?;
         let op = m.get(3)?.as_str();
         // registry-axis-ok: irreducible — `op` is the parsed expr
         // comparison operator's own text (`eq`/`ne`/`==`/`!=`), never a
@@ -266,7 +274,7 @@ fn parse_eq(cond: &str) -> Option<(String, String, bool)> {
         return Some((var, value, negated ^ is_ne));
     }
     if let Some(m) = res.reverse.captures(cond) {
-        let var = m.get(3).or_else(|| m.get(4))?.as_str().to_owned();
+        let var = scalar_reference(m.get(3).or_else(|| m.get(4))?.as_str())?;
         let op = m.get(2)?.as_str();
         // registry-axis-ok: irreducible — same expr-operator text; until
         // never
@@ -309,23 +317,19 @@ fn try_or_chain(condition: &str) -> Option<(String, Vec<String>)> {
     Some((target_var, values))
 }
 
-/// Extract a variable name from a `$var` / `${var}` switch subject.
+/// Extract a variable name from a `$var` / `${var}` switch subject: one whole
+/// reference, any `${…}` name, or a bare scalar name not led by a digit.
 fn extract_var_name(subject: &str) -> Option<String> {
     let s = subject.trim();
-    if let Some(inner) = s.strip_prefix("${").and_then(|x| x.strip_suffix('}')) {
-        return Some(inner.to_owned());
-    }
-    if let Some(name) = s.strip_prefix('$')
-        && !name.is_empty()
-        && name
-            .chars()
-            .next()
-            .is_some_and(|c| c.is_ascii_alphabetic() || c == '_')
-        && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
-    {
+    let extent = tcl_lexer::whole_var_ref(s, config())?;
+    let name = extent.name_in(s);
+    if extent.braced {
         return Some(name.to_owned());
     }
-    None
+    (extent.index.is_none()
+        && name.starts_with(|c: char| c.is_ascii_alphabetic() || c == '_')
+        && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_'))
+    .then(|| name.to_owned())
 }
 
 // ── Body-shape analysis ───────────────────────────────────────────────
@@ -655,5 +659,16 @@ mod tests {
         let out = suggest_datagroup_extractions(&json!({ "source": source }));
         assert_eq!(out["total"], 1);
         assert!(out["candidates"].is_array());
+    }
+
+    /// The subject must be one whole reference: `${a}x${b}` is two
+    /// references with text between (tclsh 8.4.20–9.1.0), not a variable
+    /// named `a}x${b`.
+    #[test]
+    fn switch_subject_is_one_whole_reference() {
+        assert_eq!(super::extract_var_name("${a}x${b}"), None);
+        assert_eq!(super::extract_var_name("${a b}").as_deref(), Some("a b"));
+        assert_eq!(super::extract_var_name("$uri").as_deref(), Some("uri"));
+        assert_eq!(super::extract_var_name("$ns::uri"), None);
     }
 }

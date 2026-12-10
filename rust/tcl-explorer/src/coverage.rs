@@ -144,6 +144,11 @@ pub const ARTIFACT_COVERAGE: &[ArtifactCoverage] = &[
         exclusion: None,
     },
     ArtifactCoverage {
+        artifact: "FunctionUnit::unseen_effects",
+        view: Some("semantic"),
+        exclusion: None,
+    },
+    ArtifactCoverage {
         artifact: "FunctionUnit::complexity_guarded",
         view: Some("semantic"),
         exclusion: None,
@@ -249,6 +254,7 @@ durable_inventory!(
     rendered_props,
     memory_ssa,
     dynamic_names,
+    unseen_effects,
     complexity_guarded,
     tier,
     base_offset,

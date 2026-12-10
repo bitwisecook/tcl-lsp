@@ -605,7 +605,9 @@ fn loop_installed_member_shape(
         .indices_for_call_in(inner_texts, dialect, ArgRole::Name)
         .next()?;
     let name_word = inner_texts.get(name_idx)?;
-    if crate::static_loops::simple_var_ref(name_word).as_deref() != Some(var_name) {
+    if crate::static_loops::simple_var_ref_with_config(name_word, lexer_config).as_deref()
+        != Some(var_name)
+    {
         return None;
     }
     let body_idx = member

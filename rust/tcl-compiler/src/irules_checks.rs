@@ -1786,8 +1786,9 @@ fn decode_assignment<'a>(
     else {
         return None;
     };
-    // The word model canonicalises a simple scalar read to `${name}`.
-    let input = spelling.strip_prefix("${")?.strip_suffix('}')?;
+    // One whole scalar reference: the word model's canonical `${name}` or a
+    // verbatim `$name`.
+    let input = crate::value_provenance::pure_copy_source(spelling, config)?;
     if !bare_local(input) || input == name || source.provenance != Provenance::Source {
         return None;
     }
@@ -1884,7 +1885,10 @@ fn decode_input_origin(
         {
             return None;
         }
-        let input = crate::value_provenance::pure_copy_source(spelling)?;
+        let input = crate::value_provenance::pure_copy_source(
+            spelling,
+            tcl_lexer::LexerConfig::for_profile(registry.profile()),
+        )?;
         let symbol = fu.ssa.var_symbol(input)?;
         if definition.quoted_uses.contains(&symbol) || definition.name_only_uses.contains(&symbol) {
             return None;
@@ -1980,16 +1984,14 @@ pub fn find_repeated_decode_warnings(
         if !events.is_per_request(event) || !fu.dynamic_names.is_clear() {
             continue;
         }
-        let escaping = std::cell::OnceCell::new();
+        let observed = std::cell::OnceCell::new();
         let observable = |name: &str| {
             cu.ir_module.traced_variables.contains(name)
-                || fu.cfg.alias_observed_vars.contains(name)
-                || escaping
+                || observed
                     .get_or_init(|| {
-                        crate::var_observability::analyse_var_observability(&fu.cfg, registry)
-                            .escaping_var_names()
+                        crate::optimiser::store_observers::ObservedNames::of(fu, registry)
                     })
-                    .contains(name)
+                    .reaches(name)
         };
         for (id, block) in &fu.ssa.blocks {
             if !fu.sccp.executable_blocks.contains(id) {

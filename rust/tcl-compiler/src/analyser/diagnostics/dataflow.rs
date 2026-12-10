@@ -31,15 +31,11 @@
 
 use std::collections::HashSet;
 use tcl_core_types::DiagCode;
-use tcl_dialect::model::SurfaceQuery;
 use tcl_registry::value_transfer::{DomainFact, Existence, FactView};
 
 use rustc_hash::{FxHashMap, FxHashSet};
 
-use super::helpers::{
-    PhiUndefMemo, UndefSuppression, build_phi_undef_index, find_dotted_quads, is_ident_continue,
-    is_word_byte, phi_can_undef, source_slice,
-};
+use super::helpers::{find_dotted_quads, is_word_byte, source_slice};
 use crate::analyser::bounds_checks::HeaderFact;
 use crate::analyser::state::Analyser;
 use crate::analyser::types::Severity;
@@ -47,8 +43,13 @@ use crate::analyser::utils::param_name_spans;
 use crate::compilation_unit::ExistencePoint;
 use crate::depth_guard::MAX_EXPR_NODE_DEPTH;
 use crate::expr_ast::ExprNode;
+use crate::unseen_effects::Policy;
 
+mod read_verdict;
 mod same_frame_links;
+
+pub(super) use read_verdict::ReadFrame;
+use read_verdict::{Read, Verdict};
 
 /// The solver's decision at the loop header whose condition word spans
 /// `span` in `fu`, from its `Applied` branch fact: `None` where the unit did
@@ -123,10 +124,12 @@ fn loop_blocks(
 /// blocks whose SSA definitions name it — a cell update, a write a
 /// substitution makes, a binder, a destructuring target, an opaque
 /// statement's or an arm marker's may-definition, a procedure's write the
-/// call states — and, as unseen, a call to code the module cannot see in the
-/// blocks ([`crate::ssa::is_unseen_call_marker`]), a write to a computed
-/// name in the function ([`crate::dynamic_names::DynamicNameBarrier`]), and
-/// a callback script or variable trace of the module that names it.
+/// call states — and, as unseen, code the module cannot see running in the
+/// blocks, a write to a computed name in the function, and a callback script
+/// or variable trace of the module that names it. The unseen code is read
+/// under [`Policy::Lenient`]; where it runs is no policy question, and any
+/// such code in the loop may end it with `return -code break` or an error,
+/// whatever frame it reaches (`docs/design/compiler/unseen-effects.md`).
 fn loop_writes(
     fu: &crate::compilation_unit::FunctionUnit,
     blocks: &HashSet<crate::cfg::BlockId>,
@@ -138,17 +141,15 @@ fn loop_writes(
         .iter()
         .filter_map(|block| fu.ssa.blocks.get(block))
         .flat_map(|block| &block.statements);
-    let mut definitions = 0;
-    let mut unseen = fu.dynamic_names.writes || module.may_write(var);
-    for statement in statements {
-        if symbol.is_some_and(|symbol| statement.defs.contains_key(&symbol)) {
-            definitions += 1;
-        }
-        unseen |= crate::ssa::is_unseen_call_marker(&statement.statement);
-    }
+    let definitions = statements
+        .filter(|statement| symbol.is_some_and(|symbol| statement.defs.contains_key(&symbol)))
+        .count();
+    let unseen_code = fu.unseen_effects.view(Policy::Lenient);
     crate::analyser::bounds_checks::LoopWrites {
         definitions,
-        unseen,
+        unseen: unseen_code.may_write_by_name()
+            || module.may_write(var)
+            || unseen_code.runs_in(blocks),
     }
 }
 
@@ -222,81 +223,6 @@ fn loop_exit_is_executable(
     false
 }
 
-/// The read-only name/guard/suppression context for the `return`-value
-/// phi-from-undef W210 pass ([`Analyser::emit_return_phi_undef_w210`]):
-/// the proc parameters, dominating existence guards, scope aliases, the
-/// caller-supplied known-defined / defined-var sets, the executable block
-/// set, and the undef-suppression model.  Bundled to keep the emitter under
-/// the argument limit.
-/// The phi-from-undef indices ([`build_phi_undef_index`] output) borrowed for
-/// one W210 pass, so the per-read check can be split into its own helper.
-struct PhiUndefIndex<'a> {
-    phi_def: &'a super::helpers::PhiDefMap,
-    phi_block: &'a super::helpers::PhiBlockMap,
-    killed: &'a FxHashSet<(String, crate::ssa::Version)>,
-    may_defs: &'a super::helpers::MayDefMap,
-}
-
-/// The read-only scope and suppression facts for the version-0 / statement
-/// W210 pass. Keeping this alongside [`ReturnUndefCtx`] prevents the two W210
-/// emitters from acquiring separate, subtly divergent entry-scope contracts.
-pub(super) struct ReadBeforeSetCtx<'a> {
-    pub initial_global: bool,
-    pub global_aliases: &'a HashSet<String>,
-    pub defined_vars: &'a HashSet<String>,
-    pub scope_aliases: &'a HashSet<String>,
-    pub extra_known_defined: &'a HashSet<String>,
-    pub supp: &'a UndefSuppression,
-}
-
-pub(super) struct ReturnUndefCtx<'a> {
-    /// The variables the read pass already reported: W210 is one per
-    /// variable, so a `return` read of one of them adds nothing.
-    pub already_reported: &'a HashSet<String>,
-    /// The analyser's registry, whose special-variable faces answer the
-    /// startup facts, pack rows included.
-    pub registry: &'a tcl_registry::CommandRegistry,
-    pub initial_global: bool,
-    pub global_aliases: &'a HashSet<String>,
-    pub dialect: Option<SurfaceQuery<'a>>,
-    pub params: &'a HashSet<&'a str>,
-    pub scope_aliases: &'a HashSet<String>,
-    pub extra_known_defined: &'a HashSet<String>,
-    pub defined_vars: &'a HashSet<String>,
-    pub considered: &'a HashSet<crate::cfg::BlockId>,
-    pub supp: &'a UndefSuppression,
-}
-
-/// Registry-owned startup lifecycle facts for one SSA variable version.
-#[derive(Clone, Copy)]
-struct StartupReadFacts {
-    readable: bool,
-    initially_bound: bool,
-    lazy_read: bool,
-}
-
-fn startup_read_facts(
-    name: &str,
-    (version, killed): (crate::ssa::Version, bool),
-    (initial_global, global_aliases): (bool, &HashSet<String>),
-    registry: &tcl_registry::CommandRegistry,
-    dialect: Option<SurfaceQuery<'_>>,
-) -> StartupReadFacts {
-    let global_binding =
-        super::helpers::has_global_startup_binding(name, initial_global, global_aliases);
-    let startup_name = super::helpers::startup_var_name(name);
-    StartupReadFacts {
-        readable: global_binding
-            && version == 0
-            && !killed
-            && registry.is_readable_at_startup(startup_name, dialect),
-        initially_bound: global_binding
-            && version == 0
-            && registry.is_initially_bound(startup_name, dialect),
-        lazy_read: global_binding && registry.is_lazily_readable(startup_name, dialect),
-    }
-}
-
 /// The command of the case-list statement that holds the `Selected` fact
 /// `arm`, as the source spells it, less a leading `::`, and capitalised to
 /// open a message: `Switch`, or `Case` for the statement a `case` spells.
@@ -327,44 +253,6 @@ fn case_list_command(
     })
 }
 
-/// The existence fact the read at `index` of `block` finds at `var`'s place:
-/// the statement's own read, or — for the terminator, `index` -1
-/// — the block's exit, as the unit's typed view
-/// ([`crate::compilation_unit::FunctionUnit::existence`]): `Pending`
-/// where the run never reached it, and `Unavailable` below the deep tier or
-/// past the complexity ceiling, neither of which is bound or unbound.
-fn place_fact(
-    fu: &crate::compilation_unit::FunctionUnit,
-    block: &str,
-    index: i32,
-    var: &str,
-) -> FactView {
-    let (Some(block), Some(symbol)) = (fu.cfg.block_id(block), fu.ssa.var_symbol(var)) else {
-        return FactView::Pending;
-    };
-    let point = match usize::try_from(index) {
-        Ok(index) => ExistencePoint::Before(block, index),
-        Err(_) => ExistencePoint::Exit(block),
-    };
-    fu.existence(symbol, point)
-}
-
-/// Whether one of the `info exists` tests guarding `block` found `var`
-/// possibly bound ([`crate::sccp::SccpResult::guard_tests`]).
-fn guard_tested_possibly_bound(
-    fu: &crate::compilation_unit::FunctionUnit,
-    var: &str,
-    block: crate::cfg::BlockId,
-) -> bool {
-    fu.sccp
-        .guard_tests(&fu.ssa, var, block)
-        .into_iter()
-        .any(|test| {
-            reportable(&place_fact(fu, fu.cfg.block_name(test), -1, var))
-                != Some(Existence::Unbound)
-        })
-}
-
 /// The existence fact a W210 or W213 read reports on: an unbound or a
 /// may-bound place. A bound one, one the run never reached, and one it
 /// computed nothing for — `Unavailable` below the deep tier or past the
@@ -378,18 +266,6 @@ fn reportable(fact: &FactView) -> Option<Existence> {
     }
 }
 
-fn reportable_link_or_place(
-    fu: &crate::compilation_unit::FunctionUnit,
-    site: &crate::def_use::UseSite,
-    name: &str,
-    link: Option<Existence>,
-) -> Option<Existence> {
-    link.map_or_else(
-        || reportable(&place_fact(fu, &site.block, site.statement_index, name)),
-        |fact| reportable(&FactView::Domain(DomainFact::Existence(fact))),
-    )
-}
-
 /// Whether the command the source spells `command` destroys a variable
 /// (`Traits::DESTROYS_VARIABLE`), looked up under that exact spelling: a
 /// rooted `::unset` or an alias is not canonicalised onto it here.
@@ -401,17 +277,6 @@ fn destroys_variable(registry: Option<&tcl_registry::CommandRegistry>, command: 
             spec.traits
                 .contains(tcl_registry::Traits::DESTROYS_VARIABLE)
         })
-}
-
-/// Facts used while recording the read sites of one undef def-use chain.
-struct W210ChainCtx<'a> {
-    supp: &'a UndefSuppression,
-    startup: StartupReadFacts,
-    killed_element: bool,
-    links: &'a same_frame_links::ReadFacts,
-    link_only: bool,
-    /// Report only the reads the rung holds the element unbound at.
-    element_point: bool,
 }
 
 impl Analyser {
@@ -630,7 +495,7 @@ file; this call falls through to the 'unknown' handler."
         &mut self,
         fu: &crate::compilation_unit::FunctionUnit,
         defined_vars: &HashSet<String>,
-        scope_aliases: &HashSet<String>,
+        observed: &crate::optimiser::store_observers::ObservedNames<'_>,
         cross_event_vars: &HashSet<String>,
     ) {
         use crate::def_use::DefKind;
@@ -640,7 +505,7 @@ file; this call falls through to the 'unknown' handler."
         // A dynamic read (`[set $name]`, `subst $tmpl`) can observe *any*
         // store, so "this assignment is never read" is unprovable anywhere in
         // the function.  Abstain toward silence.
-        if fu.dynamic_names.reads {
+        if fu.unseen_effects.view(Policy::Lenient).may_read_by_name() {
             return;
         }
         let hidden_reads = self.substitution_hidden_reads(fu);
@@ -695,11 +560,10 @@ file; this call falls through to the 'unknown' handler."
             // Other observations, such as a scalar used by an element store,
             // are also absent from the SSA def-use chains.
             let var_base = crate::naming::normalise_var_name(var);
-            if [var.as_str(), var_base].into_iter().any(|name| {
-                scope_aliases.contains(name)
-                    || fu.cfg.alias_observed_vars.contains(name)
-                    || cross_event_vars.contains(name)
-            }) || crate::optimiser::elimination::store_observed_outside_ssa(fu, var)
+            if observed.observes(var)
+                || [var.as_str(), var_base]
+                    .into_iter()
+                    .any(|name| cross_event_vars.contains(name))
             {
                 continue;
             }
@@ -940,7 +804,7 @@ file; this call falls through to the 'unknown' handler."
         &mut self,
         fu: &crate::compilation_unit::FunctionUnit,
         defined_vars: &HashSet<String>,
-        scope_aliases: &HashSet<String>,
+        observed: &crate::optimiser::store_observers::ObservedNames<'_>,
         textually_referenced: &HashSet<String>,
     ) {
         use crate::def_use::DefKind;
@@ -948,7 +812,7 @@ file; this call falls through to the 'unknown' handler."
         // A dynamic read (`foreach v [info locals] {… [set $v] …}`) reaches
         // every local by a name no literal `$x` token spells, so "set but
         // never used" is unprovable.  Abstain toward silence.
-        if fu.dynamic_names.reads {
+        if fu.unseen_effects.view(Policy::Lenient).may_read_by_name() {
             return;
         }
         // W211 is a per-variable verdict ("the variable is set but never
@@ -967,15 +831,9 @@ file; this call falls through to the 'unknown' handler."
             // Namespace variables and aliases may have readers outside the
             // variable's own SSA chains, as do reads found only in source.
             if var.contains("::")
-                || scope_aliases.contains(var)
-                || fu.cfg.alias_observed_vars.contains(var)
-                || fu
-                    .cfg
-                    .alias_observed_vars
-                    .contains(crate::naming::normalise_var_name(var))
+                || observed.observes(var)
                 || textually_referenced.contains(var)
                 || observed_by_unseen_calls.contains(var.as_str())
-                || crate::optimiser::elimination::store_observed_outside_ssa(fu, var)
             {
                 continue;
             }
@@ -1405,184 +1263,54 @@ file; this call falls through to the 'unknown' handler."
             .collect()
     }
 
-    /// W210 + W213 — read-before-set / unset on possibly-undefined.
-    ///
-    /// Walks every
-    /// version-0 chain (`DefKind::Parameter`) in `fu.def_use`
-    /// — those are the synthetic defs the def-use builder
-    /// emits when a variable is used without a preceding def.
-    ///
-    /// Distinguishes real proc parameters from synthetic RBS
-    /// reads via `ir_proc.params`.  Only emits inside procedures
-    /// (i.e. when `ir_proc` is `Some`) — top-level RBS needs the
-    /// `globals_written_by_procs` filter.
-    ///
-    /// Per use site:
-    ///
-    /// - **Phi-incoming uses** are skipped — they sit at block
-    ///   boundaries and don't anchor on a real statement.
-    /// - **`unset` without `-nocomplain`** emits W213 (the more
-    ///   specific code) instead of W210.  W213 message tells
-    ///   the user to add `-nocomplain` rather than initialise
-    ///   the variable.
-    /// - **`safe_on_uninit` calls** that initialise the variable
-    ///   themselves (it's in their `defs`) are skipped —
-    ///   commands like `lappend` / `incr` / `dict set` safely
-    ///   initialise an uninitialised variable.
-    /// - Everything else emits W210 with the canonical
-    ///   "read before set" message + optional "did you mean…?"
-    ///   suggestion.
+    /// W210 + W213: every read the def-use chains record and every `return`
+    /// value's read, which they do not, put to [`Self::read_verdict`]. W210
+    /// is one per variable, at its earliest statement read, else at its first
+    /// `return` read; W213 is one per destroying read.
     pub(super) fn emit_read_before_set_diagnostics(
         &mut self,
         fu: &crate::compilation_unit::FunctionUnit,
-        ir_proc: Option<&crate::ir::Procedure>,
-        ctx: &ReadBeforeSetCtx<'_>,
-    ) -> HashSet<String> {
-        use crate::def_use::DefKind;
+        frame: &ReadFrame<'_>,
+    ) {
         use std::fmt::Write as _;
 
-        // A dynamic write (`set $name value`) defines a variable this pass
-        // cannot name, so *no* local can still be proved unset (tclsh 9.0.4 /
-        // 8.6.14: `proc g {n} {set $n 1; puts $foo}; g foo` prints `1`).
-        // Abstain toward silence for the whole function.
-        if fu.dynamic_names.writes {
-            return HashSet::new();
-        }
-
-        // Top-level RBS uses the ``extra_known_defined`` set
-        // (computed from ``globals_written_by_procs``) to suppress
-        // W210 on globals that helper procs write.  Inside procs the
-        // set is empty.
-        let params_owned: HashSet<&str> = match ir_proc {
-            Some(p) => p.params.iter().map(String::as_str).collect(),
-            None => HashSet::new(),
-        };
-        let params = &params_owned;
-
-        // W210 fires **once per variable**, at the earliest read-before-set.
-        // The def-use walk below
-        // visits *every* version-0 use, so record the earliest passing span
-        // per variable here and emit after the walk (W213, a distinct code,
-        // stays inline).
-        let mut w210_min: std::collections::HashMap<String, tcl_lexer::Span> =
+        let mut state = self.read_state(fu, frame);
+        let mut first: std::collections::HashMap<String, tcl_lexer::Span> =
             std::collections::HashMap::new();
-        let array_defaults = ArrayDefaults::new(fu, self.registry.clone());
-        let links = self.same_frame_link_reads(fu, ir_proc, params, ctx);
-
         for chain in fu.def_use.chains.values() {
-            // Version-0 synthetic defs are the undef origin; an
-            // `unset`-killed real version, and a phi version that can reach
-            // an undef origin (one-branch `set` / try-handler merge), are
-            // undef at their reads too — all flow through the same
-            // suppression + emission logic below.
-            let (var, version) = &chain.key;
-            let element_unbound = unbound_element_base(fu, var, *version)
-                .is_some_and(|base| array_defaults.none_for(base));
-            let explicit_kill = ctx.supp.killed.contains(&chain.key);
-            let link_read = links.tracks(var);
-            let killed = explicit_kill || element_unbound;
-            let link_only = chain.definition.kind != DefKind::Parameter
-                && !killed
-                && !ctx.supp.can_undef.contains(&chain.key);
-            if link_only && !link_read {
-                continue;
+            for site in &chain.uses {
+                let Some(read) = chain_read(fu, chain, site) else {
+                    continue;
+                };
+                match self.read_verdict(fu, frame, &mut state, &read) {
+                    Verdict::Silent => {}
+                    Verdict::ReadBeforeSet(_) => {
+                        // Anchor at the `$var` read token; fall back to the
+                        // command span when the read is nested inside a
+                        // quoted or compound word.
+                        let at = self
+                            .narrow_to_read_var(read.span, read.name)
+                            .unwrap_or(read.span);
+                        first
+                            .entry(read.name.to_owned())
+                            .and_modify(|span| {
+                                if at.start() < span.start() {
+                                    *span = at;
+                                }
+                            })
+                            .or_insert(at);
+                    }
+                    Verdict::Destroys(fact) => self.push_w213(fu, &read, fact),
+                }
             }
-            if params.contains(var.as_str()) && !link_read {
-                continue;
-            }
-            // Tcl 8.x's registry-declared `tcl_precision` read trace
-            // recreates its value after `unset`; an eager startup binding
-            // (for example argv) deliberately does not get this exemption.
-            let startup = startup_read_facts(
-                var,
-                (*version, ctx.supp.killed.contains(&chain.key)),
-                (ctx.initial_global, ctx.global_aliases),
-                self.registry
-                    .as_deref()
-                    .unwrap_or_else(|| tcl_registry::default_registry()),
-                Some(self.analysis_context().context().authoring_query()),
-            );
-            if startup.lazy_read && ctx.supp.killed.contains(&chain.key) {
-                continue;
-            }
-            // `SPECIAL_VARS` distinguishes recognised runtime-sensitive names
-            // from the subset the default host actually makes readable before
-            // user code. That entry fact belongs only to this document's
-            // initial global frame and version zero: local shadows and a
-            // version killed by `unset` are still genuine W210 reads.
-            // An element read (`$arr(a)`) of an array whose *base* is
-            // defined, aliased, or a parameter anywhere in the function
-            // stays silent: which elements a dynamic write / whole-array
-            // command created is not statically knowable. An element
-            // proven absent at its new version overrides this exemption,
-            // and so does a literal element the rung holds unbound where it
-            // is read: the rung clobbers every element a whole-array or
-            // computed write may make, so an element it holds unbound no
-            // write made (#2374). Policy sets are base-keyed.
-            let element_point = !link_read
-                && !element_unbound
-                && array_base_may_be_defined(fu, var, params, ctx, explicit_kill);
-            if element_point && !array_defaults.literal_element(var) {
-                continue;
-            }
-            // A fully-qualified read (`$::myVar`, `$ns::var`) explicitly
-            // targets the global / a named namespace scope, whose definition
-            // may live in another proc, another namespace, or — for a
-            // multi-file project — another file entirely.  Single-unit
-            // dataflow cannot see those writers, so an otherwise-unresolved
-            // qualified read is conservatively exempt. A same-unit `unset`
-            // records a killed chain, however, so it must still be reported.
-            if var.contains("::") && !killed {
-                continue;
-            }
-            // A scope-aliased local (`global` / `variable` / `upvar` /
-            // `namespace upvar` — literal *or* dynamic target) is bound to a
-            // variable in another scope, so reading it is not read-before-set.
-            // `upvar 1 $name local` and `upvar 1 outer local` are semantically
-            // identical: both raise `can't read` only when the *caller*
-            // variable is missing — a runtime condition, not a static one — so
-            // the dynamic target is suppressed exactly like the literal one
-            // (matching C Tcl and the "assume the may-run path does run" stance
-            // the loop / cross-event passes already take). A known `unset` of
-            // the alias wins over that conservative assumption; a genuinely
-            // unrelated local is absent from `scope_aliases` and still fires.
-            if ctx.scope_aliases.contains(var) && !killed && !link_read {
-                continue;
-            }
-            if ctx.extra_known_defined.contains(var) {
-                continue;
-            }
-            // `dict with`/`dict update` unpacking + qualified-`variable`
-            // alias tails suppress version-0 reads of the unpacked / aliased
-            // names (the `puts $a` inside `dict with d {…}` is not RBS).
-            // Interproc constant propagation resolves an empty caller dict to
-            // CONST("") (keys = ∅, not unknown), so the blanket variant fires
-            // on a genuine missing-key read while still suppressing an
-            // unknown-shape (mixed-caller / no-caller) dict.
-            if ctx.supp.suppresses_read(&chain.key) {
-                continue;
-            }
-            self.record_chain_w210_uses(
-                fu,
-                chain,
-                &W210ChainCtx {
-                    supp: ctx.supp,
-                    startup,
-                    killed_element: element_unbound,
-                    links: &links,
-                    link_only: link_only || (!killed && ctx.scope_aliases.contains(var)),
-                    element_point,
-                },
-                &mut w210_min,
-            );
         }
+        self.first_return_reads(fu, frame, &mut state, &mut first);
 
-        let mut entries: Vec<(String, tcl_lexer::Span)> = w210_min.into_iter().collect();
-        entries.sort_by_key(|(_, s)| s.start());
-        let reported = entries.iter().map(|(var, _)| var.clone()).collect();
+        let mut entries: Vec<(String, tcl_lexer::Span)> = first.into_iter().collect();
+        entries.sort_by_key(|(_, span)| span.start());
         for (var, span) in entries {
             let mut message = format!("Variable '{var}' is read before it is set");
-            if let Some(similar) = undefined_var_suggestion(&var, ctx.defined_vars) {
+            if let Some(similar) = undefined_var_suggestion(&var, frame.defined_vars) {
                 let _ = write!(message, "; did you mean '{similar}'?");
             }
             self.result
@@ -1594,302 +1322,137 @@ file; this call falls through to the 'unknown' handler."
                     Severity::Warning,
                 ));
         }
-        reported
     }
 
-    fn same_frame_link_reads(
+    /// The first `return` read of each name the verdict reports and the
+    /// statement reads did not, in block order. A braced value is literal —
+    /// `return {$y}` returns the two characters `$y` — so its names come as
+    /// quoted reads.
+    fn first_return_reads(
         &self,
         fu: &crate::compilation_unit::FunctionUnit,
-        ir_proc: Option<&crate::ir::Procedure>,
-        params: &HashSet<&str>,
-        ctx: &ReadBeforeSetCtx<'_>,
-    ) -> same_frame_links::ReadFacts {
-        if ir_proc.is_none() || ctx.initial_global {
-            return same_frame_links::ReadFacts::default();
-        }
-        same_frame_links::ReadFacts::build(
-            fu,
-            self.registry.as_deref(),
-            params,
-            ctx.extra_known_defined,
-            &self.head_identities,
-        )
-    }
-
-    /// Record the earliest read-before-set span for one undef def-use chain
-    /// (and emit any W213 `unset`-without-`-nocomplain`).  Walks the chain's
-    /// uses, skipping phi-incoming pseudo-uses, auto-creating read-modify-write
-    /// targets, existence-guarded reads, and use sites that safely initialise
-    /// the variable; survivors update `w210_min` with the earliest read span.
-    #[allow(clippy::too_many_lines)] // one pass keeps W210's ordered exemptions and evidence together
-    fn record_chain_w210_uses(
-        &mut self,
-        fu: &crate::compilation_unit::FunctionUnit,
-        chain: &crate::def_use::DefUseChain,
-        ctx: &W210ChainCtx<'_>,
-        w210_min: &mut std::collections::HashMap<String, tcl_lexer::Span>,
+        frame: &ReadFrame<'_>,
+        state: &mut read_verdict::ReadState<'_>,
+        first: &mut std::collections::HashMap<String, tcl_lexer::Span>,
     ) {
-        use crate::def_use::UseKind;
-        use crate::ir::Statement;
+        use crate::var_refs::{VarReferenceScanner, VarScanOptions};
 
-        let (var, version) = &chain.key;
-        for use_site in &chain.uses {
-            if matches!(use_site.kind, UseKind::PhiIncoming) {
-                continue;
-            }
-            // A `UseClass::Quoted` use is carried only by a brace-quoted word
-            // the statement does not substitute (`puts {$y}` prints `$y` and
-            // reads nothing). The use exists so liveness stays conservative
-            // about a word that may be evaluated later; it is not a read
-            // here, so it can never be read-*before*-set.
-            if use_site.class == crate::ssa::UseClass::Quoted {
-                continue;
-            }
-            // A definition its statement left untouched holds the prior
-            // version on the paths the solver's outcome runs, and only there:
-            // a read in a block that outcome makes unreachable — the match
-            // arm of a `regexp` that never matches — reads a written value.
-            if ctx.supp.preserved_undef.contains(&chain.key)
-                && fu
-                    .cfg
-                    .block_id(&use_site.block)
-                    .is_none_or(|id| !fu.sccp.executable_blocks.contains(&id))
-            {
-                continue;
-            }
-            // An after-loop read of a variable the loop body defines on every
-            // iteration is not read-before-set (see
-            // `UndefSuppression::loop_entry_only_undef`): we assume a may-run
-            // loop runs, matching C Tcl. A read *inside* the loop body still
-            // fires.
-            if ctx.supp.after_loop_defined(&chain.key, &use_site.block) {
-                continue;
-            }
-            // A read at or after an `expr` substitution's write of the name.
-            if fu.cfg.block_id(&use_site.block).is_some_and(|block| {
-                ctx.supp.written_by_substitution_before(
-                    var,
-                    &fu.ssa,
-                    block,
-                    use_site.statement_index,
-                ) || (!ctx.killed_element
-                    && !ctx.supp.killed.contains(&chain.key)
-                    && ctx.supp.written_by_dictionary_before(
-                        var,
-                        &fu.ssa,
-                        block,
-                        use_site.statement_index,
-                    ))
-            }) {
-                continue;
-            }
-            // A name nothing in the function assigns, read after code the module
-            // cannot see: the code may have set it, as a sourced file or a
-            // command the module does not define may set a global.
-            if *version == 0
-                && fu.cfg.block_id(&use_site.block).is_some_and(|block| {
-                    ctx.supp
-                        .unseen_call_before(&fu.ssa, block, use_site.statement_index)
-                })
-            {
-                continue;
-            }
-            let Some(block) = fu.cfg.block_by_name(&use_site.block) else {
+        let Some(registry) = self.registry.as_deref() else {
+            return;
+        };
+        let mut scanner = VarReferenceScanner::with_config(
+            VarScanOptions {
+                include_var_read_roles: false,
+                recurse_cmd_substitutions: true,
+                include_reads_before_write: false,
+                element_qualified: false,
+            },
+            self.lexer_config(),
+        );
+        let mut blocks: Vec<crate::cfg::BlockId> = frame.considered.iter().copied().collect();
+        blocks.sort_unstable();
+        for block in blocks {
+            let Some(cfg_block) = fu.cfg.blocks.get(&block) else {
                 continue;
             };
-            let (span, stmt_opt): (tcl_lexer::Span, Option<&Statement>) =
-                if use_site.statement_index == -1 {
-                    let Some(span) = block
-                        .terminator
-                        .as_ref()
-                        .and_then(crate::cfg::Terminator::span)
-                    else {
-                        continue;
-                    };
-                    (fu.abs_span(span), None)
-                } else {
-                    let Ok(idx) = usize::try_from(use_site.statement_index) else {
-                        continue;
-                    };
-                    let Some(stmt) = block.statements.get(idx) else {
-                        continue;
-                    };
-                    (fu.abs_span(stmt.span()), Some(stmt))
-                };
+            let Some(
+                terminator @ crate::cfg::Terminator::Return {
+                    value,
+                    expr,
+                    braced,
+                    ..
+                },
+            ) = &cfg_block.terminator
+            else {
+                continue;
+            };
+            let (Some(span), Some(ssa_block)) = (
+                terminator.span().map(|span| fu.abs_span(span)),
+                fu.ssa.blocks.get(&block),
+            ) else {
+                continue;
+            };
             if span.is_empty() {
                 continue;
             }
-            let linked = ctx.links.at(&use_site.block, use_site.statement_index, var);
-            if ctx.link_only && linked != Some(Existence::Unbound) {
-                continue;
+            let mut reads: std::collections::BTreeMap<String, crate::ssa::UseClass> =
+                std::collections::BTreeMap::new();
+            let value_class = if *braced {
+                crate::ssa::UseClass::Quoted
+            } else {
+                crate::ssa::UseClass::Substituted
+            };
+            for name in value.iter().flat_map(|v| scanner.scan_word(v, registry)) {
+                reads.entry(name).or_insert(value_class);
             }
-            if ctx.element_point
-                && (may_define_at(fu, use_site, var)
-                    || self.substitutes_a_command(span)
-                    || reportable_link_or_place(fu, use_site, var, linked)
-                        != Some(Existence::Unbound))
+            for name in expr
+                .iter()
+                .flat_map(|e| scanner.scan_expression(e, registry))
             {
-                continue;
+                reads.insert(name, crate::ssa::UseClass::Substituted);
             }
-            if (ctx.killed_element || ctx.element_point)
-                && reads_only_array_base(
-                    stmt_opt,
-                    var,
-                    self.registry.as_deref(),
-                    self.lexer_config(),
-                )
-            {
-                continue;
-            }
-            // A `$var` read inside an opaque body-role script that also
-            // defines `var` earlier in the same script reads that script's
-            // *own* local, not the outer variable — so it is not a read of an
-            // undefined outer name. `interp eval PATH { set x 1; expr {$x + 1}
-            // }` runs its body in a child interpreter whose statements are
-            // never flattened into this function's CFG, leaving the whole
-            // script scanned as one `Statement::Barrier` value: the `$x` read
-            // and the body-local `set x` collapse onto that single statement,
-            // so the version-0 chain shows a read with no visible def and
-            // W210 would false-fire. This is the only place the body-local
-            // write is visible.
-            if barrier_body_locally_sets(
-                stmt_opt,
-                var,
-                self.registry.as_deref(),
-                self.lexer_config(),
-                (&self.head_identities, span.start()),
-            ) {
-                continue;
-            }
-            // A statement the lowering synthesised to carry an effect — the
-            // `<cond>` placeholder holding a branch condition's substitution
-            // reads, or `<word-effects>` holding a word's — has no source
-            // word to anchor a read at: its span is the whole `if` or the whole
-            // host statement. And the reads it carries are precisely the
-            // existence-tolerant ones — `[info exists x]` is the idiom for a
-            // name that may be unset, `[incr n]` creates its target on 8.5+ —
-            // so a read recorded there is not evidence of a read-before-set.
-            // Recording them made W210 fire on
-            // `if {[info exists q]} {…} else {…}`, which tclsh runs cleanly
-            // (#2132).
-            if stmt_opt.is_some_and(statement_is_synthetic_effect) {
-                continue;
-            }
-            // Skip the existence-query word itself and reads in the region
-            // an enclosing `[info exists X]` guard proves `X` bound, save a
-            // read the rung holds unbound where the guard's test found it
-            // possibly bound: the guard proves the version it tested, not the
-            // one an `unset` in its region leaves (#2371). A place unbound at
-            // every test leaves the region dead, so nothing in it is reported.
-            if is_existence_query_word(stmt_opt, var, self.registry.as_deref(), self.lexer_config())
-                || self.tolerates_absent_read(stmt_opt, var, span)
-                || self.expression_guards_use(stmt_opt, block.terminator.as_ref(), var, span)
-                || fu.cfg.block_id(&use_site.block).is_some_and(|block| {
-                    fu.sccp.guarded(&fu.ssa, var, block)
-                        && (reportable_link_or_place(fu, use_site, var, linked)
-                            != Some(Existence::Unbound)
-                            || !guard_tested_possibly_bound(fu, var, block))
-                })
-            {
-                continue;
-            }
-            // An unbind of the place — a command the registry declares
-            // `DESTROYS_VARIABLE`, under the spelling the source uses —
-            // reads the existence fact where it runs: W213 is
-            // definite on an unbound place, "may not exist" on a may-bound
-            // one, and nothing on a bound one or where the run computed no
-            // fact. The `-nocomplain` form raises nothing, so it reports
-            // neither W213 nor, since destroying is no read, W210.
-            if let Some(Statement::Call {
-                command,
-                args,
-                tokens,
-                ..
-            }) = stmt_opt
-                && destroys_variable(self.registry.as_deref(), command)
-            {
-                if args.iter().any(|a| a == "-nocomplain") {
+            for (name, class) in reads {
+                if first.contains_key(&name) {
                     continue;
                 }
-                let Some(fact) = reportable_link_or_place(fu, use_site, var, linked) else {
-                    continue;
+                let version = fu
+                    .ssa
+                    .var_symbol(&name)
+                    .and_then(|symbol| ssa_block.exit_versions.get(&symbol))
+                    .copied()
+                    .unwrap_or(0);
+                let read = Read {
+                    name: &name,
+                    version,
+                    block,
+                    block_name: fu.cfg.block_name(block),
+                    index: -1,
+                    statement: None,
+                    terminator: Some(terminator),
+                    span,
+                    class,
+                    chain: None,
                 };
-                // Eager startup bindings (`argv`, `tcl_version`, …) already
-                // exist when their first `unset` runs. A lazy read trace is
-                // different: its first `unset` still errors until an earlier
-                // actual read has materialised its value in this block.
-                if ctx.startup.initially_bound
-                    || (ctx.startup.lazy_read
-                        && chain.uses.iter().any(|prior| {
-                            prior.block == use_site.block
-                                && prior.statement_index >= 0
-                                && prior.statement_index < use_site.statement_index
-                                && prior.class != crate::ssa::UseClass::Quoted
-                        }))
-                {
-                    continue;
+                if let Verdict::ReadBeforeSet(_) = self.read_verdict(fu, frame, state, &read) {
+                    first.insert(name, span);
                 }
-                let message = if fact == Existence::Unbound {
-                    format!(
-                        "Variable '{var}' does not exist here; \
-                         use 'unset -nocomplain' to suppress the error",
-                    )
-                } else {
-                    format!(
-                        "Variable '{var}' may not exist; \
-                         use 'unset -nocomplain' to suppress the error",
-                    )
-                };
-                // Narrow the squiggle to the offending variable word (so
-                // `unset a b c` flags only the missing name), and attach a
-                // quick fix that inserts `-nocomplain` right after `unset` —
-                // the same fix the LSP layer synthesises, carried on the
-                // diagnostic itself so every editor surfaces it uniformly.
-                let (diag_span, fixes) = w213_span_and_fix(fu, tokens.as_ref(), var, span);
-                self.result.diagnostics.push(
-                    crate::analyser::types::Diagnostic::new(
-                        DiagCode::W213,
-                        diag_span,
-                        message,
-                        Severity::Warning,
-                    )
-                    .with_fixes(fixes),
-                );
-                continue;
             }
-            // A use site that itself safely initialises the variable
-            // (`safe_on_uninit` calls like `lappend`/`dict set`, or an
-            // `incr` of its own target) is not read-before-set, and neither
-            // is an embedded cell update's read.
-            if use_site_safe_initialises(stmt_opt, var) || embedded_cell_update_read(stmt_opt, var)
-            {
-                continue;
-            }
-            // This is an ordinary initial read, not the destructive `unset`
-            // target handled above.  Its startup fact is registry-owned and
-            // applies to the initial global frame, a qualified global, or a
-            // registry-declared global alias — never a same-named local.
-            if ctx.startup.readable {
-                continue;
-            }
-            // The existence rung has the last word: a read at a place
-            // bound there, or where the run computed no fact, is no
-            // read-before-set.
-            if reportable_link_or_place(fu, use_site, var, linked).is_none() {
-                continue;
-            }
-            // Anchor at the `$var` read token; fall back to the command
-            // span when the read is nested inside a quoted/compound word.
-            let read_span = self.narrow_to_read_var(span, var).unwrap_or(span);
-            w210_min
-                .entry(var.clone())
-                .and_modify(|s| {
-                    if read_span.start() < s.start() {
-                        *s = read_span;
-                    }
-                })
-                .or_insert(read_span);
         }
+    }
+
+    /// W213 on a destroying read the verdict holds may find no variable.
+    /// The squiggle narrows to the offending variable word (so `unset a b c`
+    /// flags only the missing name), with a quick fix that inserts
+    /// `-nocomplain` after `unset` — the fix the LSP layer synthesises,
+    /// carried on the diagnostic so every editor surfaces it uniformly.
+    fn push_w213(
+        &mut self,
+        fu: &crate::compilation_unit::FunctionUnit,
+        read: &Read<'_>,
+        fact: Existence,
+    ) {
+        let var = read.name;
+        let message = if fact == Existence::Unbound {
+            format!(
+                "Variable '{var}' does not exist here; use 'unset -nocomplain' to suppress the error"
+            )
+        } else {
+            format!("Variable '{var}' may not exist; use 'unset -nocomplain' to suppress the error")
+        };
+        let tokens = match read.statement {
+            Some(crate::ir::Statement::Call { tokens, .. }) => tokens.as_ref(),
+            _ => None,
+        };
+        let (span, fixes) = w213_span_and_fix(fu, tokens, var, read.span);
+        self.result.diagnostics.push(
+            crate::analyser::types::Diagnostic::new(
+                DiagCode::W213,
+                span,
+                message,
+                Severity::Warning,
+            )
+            .with_fixes(fixes),
+        );
     }
 
     /// An absent-tolerant name argument still counts as a read for liveness.
@@ -2094,224 +1657,6 @@ file; this call falls through to the 'unknown' handler."
             guarded = true;
         }
         guarded
-    }
-
-    /// W210 on `return $v` reads where `v`'s reaching version can be
-    /// undefined on some executable path (phi-from-undef / `unset`-killed).
-    /// Companion to [`Self::emit_read_before_set_diagnostics`]; see its
-    /// trailing call site for why the def-use-chain pass cannot catch
-    /// these (return values are terminator reads, not recorded uses).
-    pub(super) fn emit_return_phi_undef_w210(
-        &mut self,
-        fu: &crate::compilation_unit::FunctionUnit,
-        ctx: &ReturnUndefCtx<'_>,
-    ) {
-        use crate::var_refs::{VarReferenceScanner, VarScanOptions};
-        use std::fmt::Write as _;
-
-        // `defined_vars` / `considered` are used directly here; the remaining
-        // sets are consulted by `return_read_fires_w210` through `ctx`.
-        let defined_vars = ctx.defined_vars;
-        let considered = ctx.considered;
-
-        let Some(registry) = self.registry.as_deref() else {
-            return;
-        };
-
-        let maps = build_phi_undef_index(fu, considered, Some(registry), &ctx.supp.call_steps);
-        let phi_idx = PhiUndefIndex {
-            phi_def: &maps.phi_def,
-            phi_block: &maps.phi_block,
-            killed: &maps.killed,
-            may_defs: &maps.may_defs,
-        };
-        // Every `return_read_fires_w210` call below traces the same phi graph
-        // with the same context, so they share one memo (issue #2021).
-        let mut memo = PhiUndefMemo::default();
-
-        let mut scanner = VarReferenceScanner::with_config(
-            VarScanOptions {
-                include_var_read_roles: false,
-                recurse_cmd_substitutions: true,
-                include_reads_before_write: false,
-                element_qualified: false,
-            },
-            self.lexer_config(),
-        );
-
-        let mut reported: FxHashSet<String> = ctx.already_reported.iter().cloned().collect();
-        // Deterministic block order for stable diagnostics (by BlockId =
-        // creation order; the analyser re-sorts diagnostics by span/code).
-        let mut block_ids: Vec<crate::cfg::BlockId> = considered.iter().copied().collect();
-        block_ids.sort_unstable();
-
-        for bn in block_ids {
-            let Some(cfg_block) = fu.cfg.blocks.get(&bn) else {
-                continue;
-            };
-            let Some(crate::cfg::Terminator::Return {
-                value,
-                expr,
-                braced,
-                ..
-            }) = &cfg_block.terminator
-            else {
-                continue;
-            };
-            let Some(span) = cfg_block
-                .terminator
-                .as_ref()
-                .and_then(crate::cfg::Terminator::span)
-                .map(|s| fu.abs_span(s))
-            else {
-                continue;
-            };
-            if span.is_empty() {
-                continue;
-            }
-            let Some(ssa_block) = fu.ssa.blocks.get(&bn) else {
-                continue;
-            };
-
-            // Collect the variable names read by the return value (word
-            // substitutions + nested `[...]`) and any parsed expr. The
-            // return value is a single already-extracted word, not a
-            // script, so it scans in value-body mode.
-            // A **braced** value is literal — `return {$y}` returns the two
-            // characters `$y` and reads nothing — so it contributes no reads
-            // at all (`UseClass::Quoted`).
-            let mut reads: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
-            if let Some(v) = value.as_ref().filter(|_| !*braced) {
-                reads.extend(scanner.scan_word(v, registry));
-            }
-            if let Some(e) = expr {
-                reads.extend(scanner.scan_expression(e, registry));
-            }
-
-            for name in reads {
-                if reported.contains(&name)
-                    || self.expression_guards_use(None, cfg_block.terminator.as_ref(), &name, span)
-                {
-                    continue;
-                }
-                let ver = fu
-                    .ssa
-                    .var_symbol(&name)
-                    .and_then(|s| ssa_block.exit_versions.get(&s))
-                    .copied()
-                    .unwrap_or(0);
-                if !Self::return_read_fires_w210(fu, &name, ver, bn, &phi_idx, ctx, &mut memo) {
-                    continue;
-                }
-                // The existence rung has the last word here too.
-                let fact = fu
-                    .ssa
-                    .var_symbol(&name)
-                    .map_or(FactView::Pending, |symbol| {
-                        fu.existence(symbol, ExistencePoint::Exit(bn))
-                    });
-                if reportable(&fact).is_none() {
-                    continue;
-                }
-                reported.insert(name.clone());
-                let mut message = format!("Variable '{name}' is read before it is set");
-                if let Some(similar) = undefined_var_suggestion(&name, defined_vars) {
-                    let _ = write!(message, "; did you mean '{similar}'?");
-                }
-                self.result
-                    .diagnostics
-                    .push(crate::analyser::types::Diagnostic::new(
-                        DiagCode::W210,
-                        span,
-                        message,
-                        Severity::Warning,
-                    ));
-            }
-        }
-    }
-
-    /// Decide whether a single `return`-value read of `(name, ver)` in block
-    /// `bn` is a W210 phi-from-undef read: its reaching version must be able to
-    /// reach an undef origin, and it must not be a parameter / scope alias /
-    /// known-defined / qualified / suppressed name or lie in the region an
-    /// existence guard proves it bound ([`crate::sccp::SccpResult::guarded`]).
-    /// Version-0 reads are handled by the def-use `DefKind::Parameter`
-    /// emitter, so they never fire here.
-    fn return_read_fires_w210(
-        fu: &crate::compilation_unit::FunctionUnit,
-        name: &str,
-        ver: crate::ssa::Version,
-        bn: crate::cfg::BlockId,
-        phi_idx: &PhiUndefIndex<'_>,
-        ctx: &ReturnUndefCtx<'_>,
-        memo: &mut PhiUndefMemo,
-    ) -> bool {
-        // Version-0 return reads are recorded in def_use, so the version-0
-        // (`DefKind::Parameter`) emitter handles them with the full suppression
-        // set — this pass only covers the phi-from-undef / `unset`-killed
-        // (version > 0) cases, which def-use can't express.  Skipping ver 0
-        // avoids double-firing. A write to a computed name — a caller-frame
-        // `upvar` whose target the callee computes, too — may define any
-        // local, so no `return` read is provably unset, as no statement read
-        // is (`emit_read_before_set_diagnostics`; #2576).
-        let binding_version = fu
-            .ssa
-            .var_symbol(name)
-            .map_or(ver, |symbol| fu.ssa.binding_version(symbol, ver));
-        if binding_version == 0 || fu.dynamic_names.writes {
-            return false;
-        }
-        let undef_ctx = super::helpers::PhiUndefCtx {
-            registry: ctx.registry,
-            phi_def: phi_idx.phi_def,
-            phi_block: phi_idx.phi_block,
-            killed: phi_idx.killed,
-            may_defs: phi_idx.may_defs,
-            considered: ctx.considered,
-            executable_edges: &fu.sccp.executable_edges,
-            sccp: &fu.sccp,
-            initial_global: ctx.initial_global,
-            global_aliases: ctx.global_aliases,
-            dialect: ctx.dialect,
-            ssa: &fu.ssa,
-            preserved: &fu.sccp.preserved,
-            unseen_calls: &ctx.supp.unseen_call_sites,
-        };
-        if !phi_can_undef(name, ver, &undef_ctx, memo) {
-            return false;
-        }
-        // A killed SSA version is concrete same-unit evidence that overrides
-        // the conservative external-scope assumptions for `global`/`upvar`
-        // aliases and qualified names.
-        let known_killed = phi_idx.killed.contains(&(name.to_owned(), ver));
-        if ctx.params.contains(name)
-            || (ctx.scope_aliases.contains(name) && !known_killed)
-            || ctx.extra_known_defined.contains(name)
-            || (name.contains("::") && !known_killed)
-            || ctx.supp.suppresses_read(&(name.to_owned(), ver))
-            || (!known_killed && ctx.supp.written_by_dictionary_before(name, &fu.ssa, bn, -1))
-            || ctx
-                .supp
-                .written_by_substitution_before(name, &fu.ssa, bn, -1)
-        {
-            return false;
-        }
-        // An after-loop `return` of a variable the loop body defines on every
-        // iteration is not read-before-set (we assume a may-run loop runs,
-        // matching C Tcl); the return block sits outside the loop body.
-        if ctx
-            .supp
-            .after_loop_defined(&(name.to_string(), ver), fu.cfg.block_name(bn))
-        {
-            return false;
-        }
-        // An existence guard whose region holds the return proves the
-        // variable defined here, unless the rung holds it unbound there
-        // after the guard's test found it possibly bound.
-        !fu.sccp.guarded(&fu.ssa, name, bn)
-            || (reportable(&place_fact(fu, fu.cfg.block_name(bn), -1, name))
-                == Some(Existence::Unbound)
-                && guard_tested_possibly_bound(fu, name, bn))
     }
 
     /// I230 / I231 — constant branch / switch-arm condition.
@@ -2569,6 +1914,7 @@ file; this call falls through to the 'unknown' handler."
         use crate::ir::Statement;
         use tcl_registry::ArgRole;
 
+        let config = self.lexer_config();
         for block in fu.ssa.blocks.values() {
             for ssa_stmt in &block.statements {
                 let Statement::Call {
@@ -2601,14 +1947,17 @@ file; this call falls through to the 'unknown' handler."
                         .and_then(|t| t.argv.get(idx + 1))
                         .map_or_else(|| fu.abs_span(*span), |&s| fu.abs_span(s));
                     // Extract bare var name from ``$var`` / ``${var}``.
-                    let var_name: Option<&str> =
-                        if arg_text.starts_with("${") && arg_text.ends_with('}') {
-                            Some(&arg_text[2..arg_text.len() - 1])
-                        } else if let Some(rest) = arg_text.strip_prefix('$') {
-                            Some(rest)
-                        } else {
-                            None
+                    // A composite or element word names no one scalar.
+                    let var_name: Option<&str> = if arg_text.starts_with('$') {
+                        let Some(extent) = tcl_lexer::whole_var_ref(arg_text, config)
+                            .filter(|extent| extent.index.is_none())
+                        else {
+                            continue;
                         };
+                        Some(extent.name_in(arg_text))
+                    } else {
+                        None
+                    };
 
                     if let Some(name) = var_name {
                         let Some(sym) = fu.ssa.var_symbol(name) else {
@@ -2712,7 +2061,10 @@ file; this call falls through to the 'unknown' handler."
             // The document's own numeral grammar: a divisor literal means what
             // this dialect says it means (`0755` is 493 up to 8.6, 755 from
             // 9.0), and this process analyses documents of several dialects.
-            crate::intervals::numbers_for_dialect(Some(self.profile)),
+            (
+                crate::intervals::numbers_for_dialect(Some(self.profile)),
+                tcl_lexer::LexerConfig::from_grammar(self.profile.grammar),
+            ),
         ) {
             let span = fu.abs_span(finding.span);
             if span.is_empty() {
@@ -3216,6 +2568,42 @@ fn find_case_mismatch<'a>(variable: &str, defined_vars: &'a HashSet<String>) -> 
 ///
 /// It has no argv of its own, so no diagnostic can be anchored to a word in
 /// it, and its span is the whole construct it stands for.
+/// The read a def-use chain records at `site`, or `None` where it records
+/// none: a phi-incoming pseudo-use sits on an edge, not at a statement, and a
+/// statement or terminator with no source span has nothing to anchor at.
+fn chain_read<'r>(
+    fu: &'r crate::compilation_unit::FunctionUnit,
+    chain: &'r crate::def_use::DefUseChain,
+    site: &'r crate::def_use::UseSite,
+) -> Option<Read<'r>> {
+    if matches!(site.kind, crate::def_use::UseKind::PhiIncoming) {
+        return None;
+    }
+    let block = fu.cfg.block_id(&site.block)?;
+    let cfg_block = fu.cfg.blocks.get(&block)?;
+    let (span, statement) = if site.statement_index == -1 {
+        (cfg_block.terminator.as_ref()?.span()?, None)
+    } else {
+        let statement = cfg_block
+            .statements
+            .get(usize::try_from(site.statement_index).ok()?)?;
+        (statement.span(), Some(statement))
+    };
+    let span = fu.abs_span(span);
+    (!span.is_empty()).then_some(Read {
+        name: &chain.key.0,
+        version: chain.key.1,
+        block,
+        block_name: &site.block,
+        index: site.statement_index,
+        statement,
+        terminator: cfg_block.terminator.as_ref(),
+        span,
+        class: site.class,
+        chain: Some(chain),
+    })
+}
+
 fn statement_is_synthetic_effect(stmt: &crate::ir::Statement) -> bool {
     stmt.synthetic_marker().is_some()
 }
@@ -3404,14 +2792,11 @@ fn is_existence_query_word(
 /// names, and reads each one's prior version for liveness alone.
 fn may_define_at(
     fu: &crate::compilation_unit::FunctionUnit,
-    site: &crate::def_use::UseSite,
+    block: crate::cfg::BlockId,
+    index: i32,
     name: &str,
 ) -> bool {
-    let (Some(block), Some(symbol), Ok(index)) = (
-        fu.cfg.block_id(&site.block),
-        fu.ssa.var_symbol(name),
-        usize::try_from(site.statement_index),
-    ) else {
+    let (Some(symbol), Ok(index)) = (fu.ssa.var_symbol(name), usize::try_from(index)) else {
         return false;
     };
     fu.ssa
@@ -3439,17 +2824,16 @@ fn unbound_element_base<'a>(
 fn array_base_may_be_defined(
     fu: &crate::compilation_unit::FunctionUnit,
     name: &str,
-    params: &HashSet<&str>,
-    ctx: &ReadBeforeSetCtx<'_>,
+    frame: &ReadFrame<'_>,
     killed: bool,
 ) -> bool {
     let Some((base, _)) = name.split_once('(') else {
         return false;
     };
-    params.contains(base)
-        || (!killed && ctx.scope_aliases.contains(base))
-        || ctx.extra_known_defined.contains(base)
-        || ctx.supp.suppresses(base)
+    frame.params.contains(base)
+        || (!killed && frame.scope_aliases.contains(base))
+        || frame.extra_known_defined.contains(base)
+        || frame.supp.suppresses(base)
         || fu.ssa.var_symbol(base).is_some_and(|symbol| {
             fu.def_use
                 .chains
@@ -3779,7 +3163,7 @@ pub(super) fn body_references_param(
             if skip_last && i == last_idx {
                 continue;
             }
-            if word_references_param(word, param) {
+            if word_references_param(word, param, config) {
                 return true;
             }
         }
@@ -3787,48 +3171,25 @@ pub(super) fn body_references_param(
     false
 }
 
-/// True when a single word textually references `$param` / `${param}`.  Flat
-/// byte scan with identifier-boundary and `\$` escape handling.
-fn word_references_param(body: &str, param: &str) -> bool {
-    if param.is_empty() {
-        return false;
-    }
+/// True when a single word textually references `$param` / `${param}` (or an
+/// element of the array `param`).  Flat byte scan: a backslash escapes the
+/// byte after it, and each reference ends where the lexer ends it.
+fn word_references_param(body: &str, param: &str, config: tcl_lexer::LexerConfig) -> bool {
     let bytes = body.as_bytes();
-    let plen = param.len();
     let mut i = 0;
     while i < bytes.len() {
-        let c = bytes[i];
-        if c != b'$' {
-            i += 1;
-            continue;
-        }
-        // Skip backslash-escaped ``\$``.
-        if i > 0 && bytes[i - 1] == b'\\' {
-            i += 1;
-            continue;
-        }
-        // ``${name}`` form.
-        if i + 1 < bytes.len() && bytes[i + 1] == b'{' {
-            let start = i + 2;
-            if start + plen <= bytes.len()
-                && &bytes[start..start + plen] == param.as_bytes()
-                && start + plen < bytes.len()
-                && bytes[start + plen] == b'}'
-            {
-                return true;
-            }
-        } else {
-            // ``$name`` form — bare identifier match.
-            let start = i + 1;
-            if start + plen <= bytes.len() && &bytes[start..start + plen] == param.as_bytes() {
-                let after = start + plen;
-                let next_ok = after >= bytes.len() || !is_ident_continue(bytes[after]);
-                if next_ok {
+        match bytes[i] {
+            b'\\' => i += 2,
+            b'$' => {
+                if tcl_lexer::var_ref_extent(bytes, i, config)
+                    .is_some_and(|extent| extent.name_in(body) == param)
+                {
                     return true;
                 }
+                i += 1;
             }
+            _ => i += 1,
         }
-        i += 1;
     }
     false
 }
@@ -3956,5 +3317,23 @@ mod issue996_tests {
             tcl_lexer::LexerConfig::for_dialect("tcl9.0"),
             (&crate::realm::CommandBindingRealm::default(), 0),
         ));
+    }
+}
+
+#[cfg(test)]
+mod word_reference_tests {
+    use super::word_references_param;
+
+    /// An escaped backslash leaves the `$` after it live (`\\$x` reads `x` in
+    /// every release), `$x:y` reads `x` then text `:y`, and `$x::y` names
+    /// `x::y` (8.4.20–9.1.0).
+    #[test]
+    fn word_reference_ends_where_the_lexer_ends_it() {
+        let config = tcl_lexer::LexerConfig::default();
+        assert!(word_references_param("puts \\\\$x", "x", config));
+        assert!(!word_references_param("puts \\$x", "x", config));
+        assert!(word_references_param("puts $x:y", "x", config));
+        assert!(!word_references_param("puts $x::y", "x", config));
+        assert!(word_references_param("puts $x(i)", "x", config));
     }
 }

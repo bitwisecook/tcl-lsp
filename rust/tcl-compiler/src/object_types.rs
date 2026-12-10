@@ -877,9 +877,10 @@ fn scan_assign_edges(
     bindings: &mut Vec<Binding>,
 ) {
     let v = site.value.trim();
+    let config = tcl_lexer::LexerConfig::for_profile(ctx.registry.profile());
     // Aliasing edge: `set A $B` copies B's classes to A.  `B` is read *in this
     // unit*, so the scope-keyed fact resolves it here and nowhere else.
-    if let Some(src) = deref_arg_var(v)
+    if let Some(src) = deref_arg_var(v, config)
         && let Some(classes) = ctx.out.get(src).filter(|s| !s.is_empty())
     {
         bindings.push(Binding {
@@ -893,10 +894,7 @@ fn scan_assign_edges(
     if !v.starts_with('[') {
         return;
     }
-    let Some((cmd, args)) = parse_command_substitution_with_config(
-        v,
-        tcl_lexer::LexerConfig::for_profile(ctx.registry.profile()),
-    ) else {
+    let Some((cmd, args)) = parse_command_substitution_with_config(v, config) else {
         return;
     };
     // Proc-return edge: `set A [make …]`, tolerating the `::` global
@@ -926,7 +924,7 @@ fn scan_assign_edges(
     // unit, so the scope-keyed fact resolves it here (the union fact stays
     // blind, as for the aliasing edge); the method word must be a plain
     // bareword — a computed member (`[$a $m]`) proves nothing.
-    if let Some(recv) = deref_arg_var(&cmd)
+    if let Some(recv) = deref_arg_var(&cmd, config)
         && let Some(method) = args
             .first()
             .map(String::as_str)
@@ -1097,8 +1095,10 @@ fn emit_ctor_param_bindings(
 /// per name by construction, so an empty union implies an empty scoped set and
 /// the blind lookup can gate both.
 fn arg_classes(arg: &str, ctx: ScanContext) -> Option<EdgeClasses> {
-    if let Some(var) = deref_arg_var(arg)
-        && let Some(classes) = ctx.out.get(var).filter(|s| !s.is_empty())
+    if let Some(var) = deref_arg_var(
+        arg,
+        tcl_lexer::LexerConfig::for_profile(ctx.registry.profile()),
+    ) && let Some(classes) = ctx.out.get(var).filter(|s| !s.is_empty())
     {
         return Some(EdgeClasses {
             union: classes.clone(),
@@ -1109,14 +1109,13 @@ fn arg_classes(arg: &str, ctx: ScanContext) -> Option<EdgeClasses> {
 }
 
 /// The variable name a `$name` / `${name}` argument dereferences, or `None` for
-/// a non-plain reference.
-fn deref_arg_var(text: &str) -> Option<&str> {
-    let rest = text.trim().strip_prefix('$')?;
-    Some(
-        rest.strip_prefix('{')
-            .and_then(|r| r.strip_suffix('}'))
-            .unwrap_or(rest),
-    )
+/// anything but one whole scalar reference ([`tcl_lexer::whole_var_ref`] under
+/// `config`).
+fn deref_arg_var(text: &str, config: tcl_lexer::LexerConfig) -> Option<&str> {
+    let text = text.trim();
+    tcl_lexer::whole_var_ref(text, config)
+        .filter(|extent| extent.index.is_none())
+        .map(|extent| extent.name_in(text))
 }
 
 /// Map every variable that holds an object *collection* — a `List`/`Dict`
@@ -1291,6 +1290,20 @@ mod tests {
     use super::*;
     use crate::compilation_unit::CompilationUnit;
     use tcl_registry::CommandRegistry;
+
+    /// Only one whole scalar reference dereferences: `$a:b` reads `a` then
+    /// `:b` (a lone `:` ends a bare name, Tcl 8.4.20 through 9.1.0), and
+    /// `$a(k)` is an element.
+    #[test]
+    fn deref_arg_var_takes_one_whole_reference() {
+        let config = tcl_lexer::LexerConfig::default();
+        assert_eq!(deref_arg_var(" $obj ", config), Some("obj"));
+        assert_eq!(deref_arg_var("${obj}", config), Some("obj"));
+        assert_eq!(deref_arg_var("$a::obj", config), Some("a::obj"));
+        assert_eq!(deref_arg_var("$a:b", config), None);
+        assert_eq!(deref_arg_var("$a(k)", config), None);
+        assert_eq!(deref_arg_var("${a}x${b}", config), None);
+    }
 
     #[test]
     fn bareword_widget_path_is_a_handle() {

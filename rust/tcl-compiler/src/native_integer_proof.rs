@@ -302,19 +302,20 @@ pub fn prove_native_integer_adds(
     // operand's value depends on it (`0755` is 493 up to 8.6, 755 from 9.0), and
     // this proof turns a range into a native-width decision, so it must be the
     // target's grammar rather than whatever is ambient.
-    let numbers = numbers_for_dialect(
-        unit.ir_module
-            .dialect
-            .as_deref()
-            .map(|name| crate::environment_ingress::resolve_environment(name).analyser_profile()),
-    );
+    let profile = unit
+        .ir_module
+        .dialect
+        .as_deref()
+        .map(|name| crate::environment_ingress::resolve_environment(name).analyser_profile());
+    let numbers = numbers_for_dialect(profile);
     let intervals = compute_intervals_with(
         &function_unit.cfg,
         &function_unit.ssa,
         &function_unit.sccp.values,
         numbers,
+        tcl_lexer::LexerConfig::for_profile(profile),
     );
-    let observability = analyse_var_observability(&function_unit.cfg, registry);
+    let observability = analyse_var_observability(&function_unit.cfg, &function_unit.ssa, registry);
     let params: &[String] = match unit.ir_module.procedures.get(function) {
         Some(procedure) => procedure.params.as_slice(),
         None => &[],
@@ -528,64 +529,72 @@ fn collect_caller_ranges(
         if args.len() != params.len() {
             return Err(NativeIntegerDeclineReason::MissingDirectProcEvidence);
         }
+        let module_profile =
+            unit.ir_module.dialect.as_deref().map(|name| {
+                crate::environment_ingress::resolve_environment(name).analyser_profile()
+            });
+        let scalar_name = |word| {
+            crate::value_shapes::whole_word_scalar_var_name_with_config(
+                word,
+                tcl_lexer::LexerConfig::for_profile(registry.profile()),
+            )
+        };
         let caller_intervals = compute_intervals_with(
             &caller.cfg,
             &caller.ssa,
             &caller.sccp.values,
-            numbers_for_dialect(unit.ir_module.dialect.as_deref().map(|name| {
-                crate::environment_ingress::resolve_environment(name).analyser_profile()
-            })),
+            numbers_for_dialect(module_profile),
+            tcl_lexer::LexerConfig::for_profile(module_profile),
         );
-        let caller_observability = analyse_var_observability(&caller.cfg, registry);
+        let caller_observability = analyse_var_observability(&caller.cfg, &caller.ssa, registry);
         for (param, argument) in params.iter().zip(args.iter()) {
-            let range =
-                if let Some(name) = crate::value_shapes::whole_word_scalar_var_name(argument) {
-                    if unit.ir_module.has_dynamic_variable_trace
-                        || unit.ir_module.traced_variables.contains(name)
-                        || caller_observability.is_escaping_at(
-                            id.block,
-                            id.statement_index as usize,
-                            name,
-                        )
-                    {
-                        return Err(NativeIntegerDeclineReason::ObservableVariable);
-                    }
-                    let symbol = caller
-                        .ssa
-                        .var_symbol(name)
-                        .ok_or(NativeIntegerDeclineReason::MissingDefUseEvidence)?;
-                    let version = statement
-                        .uses
-                        .get(&symbol)
-                        .copied()
-                        .ok_or(NativeIntegerDeclineReason::MissingDefUseEvidence)?;
-                    let key = (symbol, version);
-                    if let Some(range) = range_from_sccp(caller.sccp.values.get(&key)) {
-                        range?
-                    } else {
-                        caller_intervals
-                            .get(&key)
-                            .copied()
-                            .filter(|range| bounded(*range))
-                            .ok_or(NativeIntegerDeclineReason::UnboundedOperand)?
-                    }
+            let range = if let Some(name) = scalar_name(argument) {
+                if unit.ir_module.has_dynamic_variable_trace
+                    || unit.ir_module.traced_variables.contains(name)
+                    || caller_observability.is_escaping_at(
+                        id.block,
+                        id.statement_index as usize,
+                        name,
+                    )
+                {
+                    return Err(NativeIntegerDeclineReason::ObservableVariable);
+                }
+                let symbol = caller
+                    .ssa
+                    .var_symbol(name)
+                    .ok_or(NativeIntegerDeclineReason::MissingDefUseEvidence)?;
+                let version = statement
+                    .uses
+                    .get(&symbol)
+                    .copied()
+                    .ok_or(NativeIntegerDeclineReason::MissingDefUseEvidence)?;
+                let key = (symbol, version);
+                if let Some(range) = range_from_sccp(caller.sccp.values.get(&key)) {
+                    range?
                 } else {
-                    // Flattened call argument text is accepted as a literal only
-                    // when the existing caller-scope seed retained the same value;
-                    // that seed already checked word provenance, binding, and every
-                    // known caller. Templates/substitutions never reach this path.
-                    let seeded = unit
-                        .caller_scope
-                        .param_constants_by_proc
-                        .get(function)
-                        .and_then(|seeds| {
-                            seeds.iter().find(|(name, version, value)| {
-                                name == param && *version == 0 && value == argument
-                            })
+                    caller_intervals
+                        .get(&key)
+                        .copied()
+                        .filter(|range| bounded(*range))
+                        .ok_or(NativeIntegerDeclineReason::UnboundedOperand)?
+                }
+            } else {
+                // Flattened call argument text is accepted as a literal only
+                // when the existing caller-scope seed retained the same value;
+                // that seed already checked word provenance, binding, and every
+                // known caller. Templates/substitutions never reach this path.
+                let seeded = unit
+                    .caller_scope
+                    .param_constants_by_proc
+                    .get(function)
+                    .and_then(|seeds| {
+                        seeds.iter().find(|(name, version, value)| {
+                            name == param && *version == 0 && value == argument
                         })
-                        .ok_or(NativeIntegerDeclineReason::DynamicCallerInput)?;
-                    crate::intervals::constant(parse_caller_integer(&seeded.2, registry)?)
-                };
+                    })
+                    .ok_or(NativeIntegerDeclineReason::DynamicCallerInput)?;
+                crate::intervals::constant(parse_caller_integer(&seeded.2, registry)?)
+            };
             ranges
                 .entry(param.clone())
                 .and_modify(|current| *current = join_intervals(*current, range))
@@ -1241,6 +1250,30 @@ mod tests {
                 ..
             }
         ));
+    }
+
+    /// At the top level `d` and `::d` are one variable, so the caller's
+    /// `set ::d …` reaches the `$d` it passes: its range is not `2`.
+    #[test]
+    fn a_root_frame_peer_write_declines_the_caller_range() {
+        let source =
+            format!("{ADD_BODY}set d 2\nset ::d [lindex $argv 0]\nset e 4\nputs [add $d $e]\n");
+        let decision = one_decision(prove(
+            &source,
+            tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
+            enabled(),
+            checked_i64(),
+        ));
+        assert!(
+            matches!(
+                decision,
+                NativeAddDecision::Declined {
+                    reason: NativeIntegerDeclineReason::ObservableVariable,
+                    ..
+                }
+            ),
+            "{decision:?}"
+        );
     }
 
     #[test]

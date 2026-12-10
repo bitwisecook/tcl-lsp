@@ -557,7 +557,10 @@ mod tests {
 
     #[test]
     fn dynamic_name_first_unresolved_spills_all_known() {
-        let mut s = CfgState::new(["a".to_string(), "b".to_string()]);
+        let mut s = CfgState::new(
+            ["a".to_string(), "b".to_string()],
+            tcl_lexer::LexerConfig::default(),
+        );
         handle_dynamic_name_first("set", &args_of(&["$n", "value"]), &mut s, &HashMap::new());
         assert!(s.ssa_tags.contains_key(&("a".into(), 0)));
         assert!(s.ssa_tags.contains_key(&("b".into(), 0)));

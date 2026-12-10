@@ -830,7 +830,10 @@ pub fn analyse_cfg_function_with_registry<I: IntoIterator<Item = String>>(
     registry: &tcl_registry::CommandRegistry,
 ) -> CfgEscapeResult {
     let known = collect_known_names_from_cfg(params, ssa);
-    let mut state = CfgState::new(known);
+    let mut state = CfgState::new(
+        known,
+        tcl_lexer::LexerConfig::for_profile(registry.profile()),
+    );
 
     for block_id in block_order(cfg) {
         let Some(block) = ssa.blocks.get(&block_id) else {
@@ -908,7 +911,10 @@ mod tests {
     /// asserted.
     #[test]
     fn an_eval_body_mentioning_a_variable_is_pessimistic() {
-        let mut state = CfgState::new(std::iter::empty::<String>());
+        let mut state = CfgState::new(
+            std::iter::empty::<String>(),
+            tcl_lexer::LexerConfig::default(),
+        );
         handle_eval(
             &["if {$x > 1} { set y 2 }".to_string()],
             &mut state,
@@ -970,7 +976,7 @@ mod tests {
     #[test]
     fn the_unseen_call_marker_has_no_escape_effect() {
         let marker = Statement::unseen_call_marker(tcl_lexer::Span::new(0, 0));
-        let mut state = CfgState::new(["x".into()]);
+        let mut state = CfgState::new(["x".into()], tcl_lexer::LexerConfig::default());
 
         assert!(handle_stmt_call_or_barrier(
             &marker,

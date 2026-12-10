@@ -85,6 +85,7 @@ const CLEAN_FILES: &[&str] = &[
     "rust/tcl-compiler/src/analyser/bounds_checks.rs",
     "rust/tcl-compiler/src/analyser/commands.rs",
     "rust/tcl-compiler/src/analyser/diagnostics/dataflow.rs",
+    "rust/tcl-compiler/src/analyser/diagnostics/dataflow/read_verdict.rs",
     "rust/tcl-compiler/src/analyser/diagnostics/helpers.rs",
     "rust/tcl-compiler/src/analyser/diagnostics/security.rs",
     "rust/tcl-compiler/src/analyser/diagnostics/usage.rs",

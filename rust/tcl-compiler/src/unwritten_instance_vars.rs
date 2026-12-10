@@ -93,7 +93,8 @@ pub(crate) fn unwritten_instance_vars(
         return HashSet::new();
     }
     let declarations = &cu.ir_module.instance_var_declarations;
-    candidates.retain(|name| only_read_or_declared(&cu.source, name, declarations));
+    let config = crate::dynamic_names::lexer_config_for(registry);
+    candidates.retain(|name| only_read_or_declared(&cu.source, name, declarations, config));
     candidates.into_iter().map(str::to_owned).collect()
 }
 
@@ -274,8 +275,15 @@ fn computed_head_call_is_inert(
     })
 }
 
-/// Clause 3 for one name.
-fn only_read_or_declared(source: &str, name: &str, declarations: &[tcl_lexer::Span]) -> bool {
+/// Clause 3 for one name. An occurrence is a read when it is the whole name
+/// of the `$` / `${` reference before it, as [`tcl_lexer::var_ref_extent`]
+/// reads that reference under `config`.
+fn only_read_or_declared(
+    source: &str,
+    name: &str,
+    declarations: &[tcl_lexer::Span],
+    config: tcl_lexer::LexerConfig,
+) -> bool {
     let bytes = source.as_bytes();
     if spells_identifier_by_escape(bytes) {
         return false;
@@ -290,8 +298,12 @@ fn only_read_or_declared(source: &str, name: &str, declarations: &[tcl_lexer::Sp
         if before.is_some_and(is_identifier_byte) || after.is_some_and(is_identifier_byte) {
             continue;
         }
-        let read = before == Some(b'$')
-            || (start >= 2 && &bytes[start - 2..start] == b"${" && after == Some(b'}'));
+        let names_whole = |dollar: usize| {
+            tcl_lexer::var_ref_extent(bytes, dollar, config)
+                .is_some_and(|extent| extent.is_complete() && extent.name == (start..end))
+        };
+        let read = (before == Some(b'$') && names_whole(start - 1))
+            || (start >= 2 && &bytes[start - 2..start] == b"${" && names_whole(start - 2));
         let declared = declarations
             .iter()
             .any(|span| span.start() as usize <= start && end <= span.end() as usize);
@@ -329,10 +341,12 @@ mod tests {
     #[test]
     fn occurrences_other_than_reads_and_declarations_refute() {
         let decl = [tcl_lexer::Span::new(9, 10)];
+        let config = tcl_lexer::LexerConfig::default();
         assert!(only_read_or_declared(
             "variable v; $v ${v} $v(x) vv $vx",
             "v",
-            &decl
+            &decl,
+            config
         ));
         for src in [
             "variable v; set v 1",
@@ -345,7 +359,33 @@ mod tests {
             "variable v; set \\u0076 1; $v",
             "variable v; set \\q 1; $v",
         ] {
-            assert!(!only_read_or_declared(src, "v", &decl), "{src}");
+            assert!(!only_read_or_declared(src, "v", &decl, config), "{src}");
         }
+    }
+
+    /// `$v::x` reads the qualified `v::x` and `$v:::x` the name `v:::x`
+    /// (Tcl 8.4.20 through 9.1.0), so neither is a read of `v`.
+    #[test]
+    fn a_qualified_reference_is_not_a_read() {
+        let decl = [tcl_lexer::Span::new(9, 10)];
+        let config = tcl_lexer::LexerConfig::default();
+        assert!(only_read_or_declared(
+            "variable v; $v:x",
+            "v",
+            &decl,
+            config
+        ));
+        assert!(!only_read_or_declared(
+            "variable v; $v::x",
+            "v",
+            &decl,
+            config
+        ));
+        assert!(!only_read_or_declared(
+            "variable v; $v:::x",
+            "v",
+            &decl,
+            config
+        ));
     }
 }

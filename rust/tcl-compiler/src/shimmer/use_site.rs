@@ -46,7 +46,6 @@ use crate::naming::element_var_name;
 use crate::sccp::cfg_order;
 use crate::ssa::{SsaFunction, Symbol, ValueKey};
 use crate::types::{TypeKind, TypeLattice};
-use crate::value_shapes::is_pure_var_ref;
 
 use super::hints::{
     ShimmerExpectation, arg_shimmer_expectation, arg_shimmer_type, inert_braced_args,
@@ -286,12 +285,17 @@ impl LoopFacts {
         registry: &CommandRegistry,
     ) {
         let arg_refs: Vec<&str> = args.iter().map(String::as_str).collect();
+        let config = tcl_lexer::LexerConfig::for_profile(registry.profile());
         for (i, word) in args.iter().enumerate() {
-            if inert.contains(&i) || !word.trim_start().starts_with('$') {
+            if inert.contains(&i) {
                 continue;
             }
+            let word = word.trim();
+            let Some(extent) = tcl_lexer::whole_var_ref(word, config) else {
+                continue;
+            };
             if let Some(expected) = arg_shimmer_type(registry, command, &arg_refs, i) {
-                let var = element_var_name(word.trim()).to_owned();
+                let var = extent.variable_in(word).to_owned();
                 self.use_targets.entry(var).or_default().insert(expected);
             }
         }
@@ -389,7 +393,7 @@ struct InvocationSite<'a> {
 ///   wrong argument.
 /// - A read-modify-write shimmering argument that is a **bare variable
 ///   name**, not a `$`-prefixed read (`incr`/`append`/`lappend`'s target) is
-///   never seen here even when aliased: `is_pure_var_ref` below only matches
+///   never seen here even when aliased: `whole_var_ref` below only matches
 ///   `$`-style reads, and `incr`'s own canonical name bypasses this function
 ///   entirely via the dedicated [`Statement::Incr`] node (see
 ///   [`check_incr_var`]) — a form `lower_command` only builds for the literal
@@ -426,10 +430,11 @@ fn resolve_tracked_var_use(
     uses: &HashMap<Symbol, u32>,
 ) -> Option<(String, Symbol, u32, TclType)> {
     let stripped = word.trim();
-    if !is_pure_var_ref(stripped) {
-        return None;
-    }
-    let var = element_var_name(stripped).to_owned();
+    let extent = tcl_lexer::whole_var_ref(
+        stripped,
+        tcl_lexer::LexerConfig::for_profile(ctx.registry.profile()),
+    )?;
+    let var = extent.variable_in(stripped).to_owned();
     let sym = ctx.ssa.var_symbol(&var)?;
     if ctx.array_syms.contains(&sym) {
         return None;
@@ -758,9 +763,12 @@ fn check_statement(ctx: &mut UseSiteCtx<'_>, stmt: &Statement, uses: &HashMap<Sy
             // amount — so neither must short-circuit the other.
             check_incr_var(ctx, element_var_name(name), stmt.span(), uses);
             if let Some(amt) = amount.as_deref().map(str::trim)
-                && amt.starts_with('$')
+                && let Some(extent) = tcl_lexer::whole_var_ref(
+                    amt,
+                    tcl_lexer::LexerConfig::for_profile(ctx.registry.profile()),
+                )
             {
-                check_incr_var(ctx, element_var_name(amt), stmt.span(), uses);
+                check_incr_var(ctx, extent.variable_in(amt), stmt.span(), uses);
             }
         }
 

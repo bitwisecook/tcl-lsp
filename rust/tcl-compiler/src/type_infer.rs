@@ -551,6 +551,11 @@ pub(crate) struct ModuleTyping<'a> {
 }
 
 impl<S: std::hash::BuildHasher> WordTypingCtx<'_, S> {
+    /// The dialect's lexer view, for reading a word's `$` references.
+    fn lexer_config(&self) -> tcl_lexer::LexerConfig {
+        tcl_lexer::LexerConfig::for_profile(self.registry.profile())
+    }
+
     /// The SCCP constant of `name` at this site, when tracked.
     fn const_of(&self, name: &str) -> Option<&LatticeValue> {
         let sym = self.ssa.var_symbol(name)?;
@@ -585,7 +590,7 @@ fn element_word_shape<S: std::hash::BuildHasher>(
     if stripped.starts_with("{*}") {
         return None;
     }
-    if is_pure_var_ref(stripped) {
+    if is_pure_var_ref(stripped, ctx.lexer_config()) {
         let name = normalise_var_name(stripped);
         let t = lookup_var_type(name, ctx.uses, ctx.types, ctx.ssa)?;
         let shape = t.single_shape()?.clone();
@@ -640,7 +645,7 @@ fn return_elements_lattice<S: std::hash::BuildHasher>(
                 return None;
             }
             let container = args.get(container_idx)?;
-            if !is_pure_var_ref(container) {
+            if !is_pure_var_ref(container, ctx.lexer_config()) {
                 return None;
             }
             let name = normalise_var_name(container);
@@ -656,7 +661,7 @@ fn return_elements_lattice<S: std::hash::BuildHasher>(
         }
         ReturnElements::SubListOf { container_arg } => {
             let container = args.get(usize::from(container_arg))?;
-            if !is_pure_var_ref(container) {
+            if !is_pure_var_ref(container, ctx.lexer_config()) {
                 return None;
             }
             let name = normalise_var_name(container);
@@ -697,7 +702,8 @@ fn uniform_elements_of<S: std::hash::BuildHasher>(
         // unknown here — no uniform claim survives.
         let word = word.trim();
         let shape = if let Some(expanded) = word.strip_prefix("{*}") {
-            let Some(TypeShape::List(elements)) = (if is_pure_var_ref(expanded) {
+            let Some(TypeShape::List(elements)) = (if is_pure_var_ref(expanded, ctx.lexer_config())
+            {
                 lookup_var_type(normalise_var_name(expanded), ctx.uses, ctx.types, ctx.ssa)
                     .and_then(|t| t.single_shape().cloned())
             } else {
@@ -739,7 +745,7 @@ fn constant_index<S: std::hash::BuildHasher>(
     if let Ok(i) = word.parse::<usize>() {
         return Some(i);
     }
-    if is_pure_var_ref(word)
+    if is_pure_var_ref(word, ctx.lexer_config())
         && let Some(LatticeValue::Const(ConstValue::Int(i))) =
             ctx.const_of(normalise_var_name(word))
     {
@@ -937,7 +943,7 @@ fn value_word_type<S: std::hash::BuildHasher>(
 ) -> TypeLattice {
     let stripped = value.trim();
     // Pure variable reference: inherit source type.
-    if is_pure_var_ref(stripped) {
+    if is_pure_var_ref(stripped, ctx.lexer_config()) {
         let name = normalise_var_name(stripped);
         return lookup_var_type(name, ctx.uses, ctx.types, ctx.ssa)
             .unwrap_or_else(TypeLattice::unknown);
@@ -1028,10 +1034,11 @@ pub(crate) fn copy_source_index(
     use tcl_registry::state_transition::{
         ObjectDispatchTransition, StateTransition, TransitionSubject,
     };
+    let config = tcl_lexer::LexerConfig::for_profile(registry.profile());
     let words: Vec<InvocationWord<'_>> = args
         .iter()
         .map(|a| {
-            if is_pure_var_ref(a) {
+            if is_pure_var_ref(a, config) {
                 InvocationWord::Dynamic
             } else if a.contains(['$', '[']) || a.starts_with("{*}") {
                 InvocationWord::Opaque
@@ -1056,7 +1063,7 @@ pub(crate) fn copy_source_index(
             }) => Some(*argument_index),
             _ => None,
         })
-        .filter(|index| args.get(*index).is_some_and(|a| is_pure_var_ref(a)))
+        .filter(|index| args.get(*index).is_some_and(|a| is_pure_var_ref(a, config)))
 }
 
 /// Read an empty class declaration through registry manufacturer descriptors.
@@ -1455,7 +1462,7 @@ fn elements_of_def_typing<S: std::hash::BuildHasher>(
     // lassign: targets follow the container word.
     let container = args.get(usize::from(container_arg));
     let elements = container
-        .filter(|w| is_pure_var_ref(w))
+        .filter(|w| is_pure_var_ref(w, ctx.lexer_config()))
         .and_then(|w| lookup_var_type(normalise_var_name(w), ctx.uses, ctx.types, ctx.ssa))
         .and_then(|t| t.elements().cloned());
     for (i, def) in defs.iter().enumerate() {
@@ -1497,7 +1504,7 @@ fn container_word_shape_within<S: std::hash::BuildHasher>(
     budget: u8,
 ) -> Option<TypeShape> {
     let word = word.trim();
-    if is_pure_var_ref(word) {
+    if is_pure_var_ref(word, ctx.lexer_config()) {
         let name = normalise_var_name(word);
         let shape = lookup_var_type(name, ctx.uses, ctx.types, ctx.ssa)
             .and_then(|t| t.single_shape().cloned());
@@ -1595,7 +1602,7 @@ fn element_shape_at_definition<S: std::hash::BuildHasher>(
                         uses: &st.uses,
                         ..*ctx
                     };
-                    if is_pure_var_ref(value) {
+                    if is_pure_var_ref(value, ctx.lexer_config()) {
                         let source = ctx.ssa.var_symbol(normalise_var_name(value))?;
                         let version = *st.uses.get(&source)?;
                         version_element_shape(
@@ -1696,7 +1703,7 @@ pub(crate) fn return_element_summary(
     let dynamic = crate::dynamic_names::dynamic_name_barrier(cfg, registry, config);
     if dynamic.writes
         || dynamic.destroys
-        || !crate::var_observability::analyse_var_observability(cfg, registry)
+        || !crate::var_observability::analyse_var_observability(cfg, ssa, registry)
             .escaping_var_names()
             .is_empty()
     {
@@ -2062,12 +2069,11 @@ pub(crate) fn propagate_types_in_module<S: std::hash::BuildHasher>(
     let asked = std::cell::Cell::new(false);
     let preds = cfg.predecessors();
     let order = crate::sccp::cfg_order(cfg);
-    let mut escaping =
-        crate::var_observability::analyse_var_observability(cfg, registry).escaping_var_names();
+    let mut escaping = crate::var_observability::analyse_var_observability(cfg, ssa, registry)
+        .escaping_var_names();
     if !extra_global_escaping.is_empty() {
         escaping.extend(extra_global_escaping.iter().cloned());
     }
-    escaping.extend(ssa.root_frame_peers.iter().cloned());
     escaping.extend(trace_facts.traced_variables.iter().cloned());
     escaping.extend(trace_facts.deferred_writes.names.iter().cloned());
     // Constructor heads written `[Foo new]` inside this function resolve
@@ -2553,8 +2559,9 @@ fn infer_return_value_type<S: std::hash::BuildHasher>(
     numbers: NumberSyntax,
 ) -> TypeLattice {
     let stripped = value.trim();
+    let config = tcl_lexer::LexerConfig::for_profile(registry.profile());
     // Pure variable reference: inherit the source type.
-    if is_pure_var_ref(stripped) {
+    if is_pure_var_ref(stripped, config) {
         let name = normalise_var_name(stripped);
         return var_types
             .get(name)
@@ -2564,10 +2571,7 @@ fn infer_return_value_type<S: std::hash::BuildHasher>(
     // Command substitution: `[cmd ...]`.
     if stripped.starts_with('[')
         && stripped.ends_with(']')
-        && let Some((cmd, args)) = parse_command_substitution_with_config(
-            stripped,
-            tcl_lexer::LexerConfig::for_profile(registry.profile()),
-        )
+        && let Some((cmd, args)) = parse_command_substitution_with_config(stripped, config)
     {
         let arg_refs: Vec<&str> = args.iter().map(String::as_str).collect();
         return return_type_for_command(registry, &cmd, &arg_refs, known_classes, namespace);

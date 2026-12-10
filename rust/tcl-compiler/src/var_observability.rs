@@ -74,6 +74,10 @@ bitflags! {
         const TRACED = 1 << 3;
         /// A same-frame alias can write this target without naming it.
         const SAME_FRAME_TARGET = 1 << 4;
+        /// In the root frame, another spelling of the same cell (`g` and
+        /// `::g`) reaches it
+        /// ([`crate::optimiser::store_observers::root_frame_peers`]).
+        const ROOT_FRAME_PEER = 1 << 5;
     }
 }
 
@@ -263,6 +267,7 @@ pub struct VarObservability<'a> {
     ordered_blocks: Vec<BlockId>,
     cfg: &'a CfgFunction,
     registry: &'a CommandRegistry,
+    root_frame_peers: std::collections::HashSet<String>,
 }
 
 impl VarObservability<'_> {
@@ -279,10 +284,17 @@ impl VarObservability<'_> {
     /// The escape flags of `name` when `block::stmt_idx` executes.
     #[must_use]
     pub fn flag_at(&self, block: BlockId, stmt_idx: usize, name: &str) -> EscapeFlag {
-        self.state_at(block, stmt_idx)
-            .get(normalise_var_name(name))
+        let name = normalise_var_name(name);
+        let flag = self
+            .state_at(block, stmt_idx)
+            .get(name)
             .copied()
-            .unwrap_or_default()
+            .unwrap_or_default();
+        if self.root_frame_peers.contains(name) {
+            flag | EscapeFlag::ROOT_FRAME_PEER
+        } else {
+            flag
+        }
     }
 
     /// True when `name` is aliased or traced at this point.
@@ -310,7 +322,7 @@ impl VarObservability<'_> {
         &self,
         owned: Option<&std::collections::HashSet<String>>,
     ) -> std::collections::HashSet<String> {
-        let mut names = std::collections::HashSet::new();
+        let mut names = self.root_frame_peers.clone();
         for block in &self.ordered_blocks {
             let mut state = self.block_entry.get(block).cloned().unwrap_or_default();
             collect_escaping(&state, owned, &mut names);
@@ -451,7 +463,10 @@ pub fn scan_module_global_names(
     names
 }
 
-/// Compute the flow-sensitive alias/observability lattice for `cfg`.
+/// Compute the flow-sensitive alias/observability lattice for `cfg`, whose
+/// SSA is `ssa`. A root-frame name another spelling of the same cell reaches
+/// is flagged [`EscapeFlag::ROOT_FRAME_PEER`] throughout, from the one owner
+/// of who observes a store ([`crate::optimiser::store_observers`]).
 ///
 /// `registry` resolves the variable-trace grammar (`Traits::
 /// ESTABLISHES_VARIABLE_TRACE` + `ArgRole::VarWrite`), so the same
@@ -461,6 +476,7 @@ pub fn scan_module_global_names(
 #[must_use]
 pub fn analyse_var_observability<'a>(
     cfg: &'a CfgFunction,
+    ssa: &crate::ssa::SsaFunction,
     registry: &'a CommandRegistry,
 ) -> VarObservability<'a> {
     let mut preds: HashMap<BlockId, Vec<BlockId>> =
@@ -512,6 +528,7 @@ pub fn analyse_var_observability<'a>(
         ordered_blocks: order,
         cfg,
         registry,
+        root_frame_peers: crate::optimiser::store_observers::root_frame_peers(cfg, ssa),
     }
 }
 
@@ -536,7 +553,7 @@ mod tests {
         let c = cu("proc ::p {} { set x 1\nglobal g\nset g 2 }");
         let fu = c.function("::p").unwrap();
         let reg = registry();
-        let obs = analyse_var_observability(&fu.cfg, &reg);
+        let obs = analyse_var_observability(&fu.cfg, &fu.ssa, &reg);
         let entry = fu.cfg.entry;
         // x is never aliased.
         assert!(!obs.is_escaping_at(entry, 3, "x"));
@@ -551,7 +568,7 @@ mod tests {
         let c = cu("proc ::p {} { variable v\nset v 1 }");
         let fu = c.function("::p").unwrap();
         let reg = registry();
-        let obs = analyse_var_observability(&fu.cfg, &reg);
+        let obs = analyse_var_observability(&fu.cfg, &fu.ssa, &reg);
         assert!(
             obs.flag_at(fu.cfg.entry, 2, "v")
                 .contains(EscapeFlag::NAMESPACE)
@@ -566,7 +583,7 @@ mod tests {
         let c = cu("proc ::p {} { my variable x\nset x 1 }");
         let fu = c.function("::p").unwrap();
         let reg = registry();
-        let obs = analyse_var_observability(&fu.cfg, &reg);
+        let obs = analyse_var_observability(&fu.cfg, &fu.ssa, &reg);
         assert!(
             obs.flag_at(fu.cfg.entry, 2, "x")
                 .contains(EscapeFlag::NAMESPACE),
@@ -580,7 +597,7 @@ mod tests {
         let c = cu("proc ::p {} { trace add variable t write cb\nset t 1 }");
         let fu = c.function("::p").unwrap();
         let reg = registry();
-        let obs = analyse_var_observability(&fu.cfg, &reg);
+        let obs = analyse_var_observability(&fu.cfg, &fu.ssa, &reg);
         assert!(obs.is_traced_at(fu.cfg.entry, 2, "t"));
         assert!(obs.escaping_var_names().contains("t"));
         assert!(obs.traced_var_names().contains("t"));
@@ -611,7 +628,7 @@ mod tests {
         );
 
         let reg = registry();
-        let obs = analyse_var_observability(&fu.cfg, &reg);
+        let obs = analyse_var_observability(&fu.cfg, &fu.ssa, &reg);
         assert!(
             obs.flag_at(handler, 0, "t").contains(EscapeFlag::TRACED),
             "handler access must remain trace-observable"
@@ -631,7 +648,7 @@ mod tests {
         let c = cu("proc ::p {} { global g\nset g 1\ntrace add variable t write cb\nset t 1 }");
         let fu = c.function("::p").unwrap();
         let reg = registry();
-        let obs = analyse_var_observability(&fu.cfg, &reg);
+        let obs = analyse_var_observability(&fu.cfg, &fu.ssa, &reg);
         assert!(obs.escaping_var_names().contains("g"));
         assert!(obs.escaping_var_names().contains("t"));
         assert!(
@@ -649,7 +666,7 @@ mod tests {
         let c = cu("proc ::p {} { trace variable t w cb\nset t 1 }");
         let fu = c.function("::p").unwrap();
         let reg = registry();
-        let obs = analyse_var_observability(&fu.cfg, &reg);
+        let obs = analyse_var_observability(&fu.cfg, &fu.ssa, &reg);
         assert!(obs.is_traced_at(fu.cfg.entry, 2, "t"));
         assert!(obs.escaping_var_names().contains("t"));
     }
@@ -665,7 +682,7 @@ mod tests {
         );
         let fu = c.function("::p").unwrap();
         let reg = registry();
-        let obs = analyse_var_observability(&fu.cfg, &reg);
+        let obs = analyse_var_observability(&fu.cfg, &fu.ssa, &reg);
         assert!(obs.is_traced_at(fu.cfg.entry, 2, "t"));
         assert!(obs.escaping_var_names().contains("t"));
     }
@@ -677,7 +694,7 @@ mod tests {
         let c = cu("proc ::p {} { trace add execution foo enter cb\nset foo 1 }");
         let fu = c.function("::p").unwrap();
         let reg = registry();
-        let obs = analyse_var_observability(&fu.cfg, &reg);
+        let obs = analyse_var_observability(&fu.cfg, &fu.ssa, &reg);
         assert!(!obs.is_traced_at(fu.cfg.entry, 2, "foo"));
     }
 
@@ -686,7 +703,7 @@ mod tests {
         let reg = registry();
         let c0 = cu("proc ::p {} { upvar #0 g loc }");
         let f0 = c0.function("::p").unwrap();
-        let o0 = analyse_var_observability(&f0.cfg, &reg);
+        let o0 = analyse_var_observability(&f0.cfg, &f0.ssa, &reg);
         assert!(
             o0.flag_at(f0.cfg.entry, 1, "loc")
                 .contains(EscapeFlag::GLOBAL)
@@ -694,7 +711,7 @@ mod tests {
 
         let c1 = cu("proc ::p {} { upvar 1 caller loc }");
         let f1 = c1.function("::p").unwrap();
-        let o1 = analyse_var_observability(&f1.cfg, &reg);
+        let o1 = analyse_var_observability(&f1.cfg, &f1.ssa, &reg);
         let f = o1.flag_at(f1.cfg.entry, 1, "loc");
         assert!(f.contains(EscapeFlag::UPVAR));
         assert!(f.aliased());
@@ -709,7 +726,7 @@ mod tests {
         let c = cu("proc ::p {} { set x 1\nset y $x }");
         let fu = c.function("::p").unwrap();
         let reg = registry();
-        let obs = analyse_var_observability(&fu.cfg, &reg);
+        let obs = analyse_var_observability(&fu.cfg, &fu.ssa, &reg);
         assert!(obs.escaping_var_names().is_empty());
         assert!(EscapeFlag::empty().is_empty());
     }
@@ -996,7 +1013,7 @@ mod tests {
         );
         let fu = c.function("::p").unwrap();
         let reg = registry();
-        let obs = analyse_var_observability(&fu.cfg, &reg);
+        let obs = analyse_var_observability(&fu.cfg, &fu.ssa, &reg);
         assert!(obs.escaping_var_names().contains("g"));
         assert!(!obs.escaping_var_names().contains("x"));
     }

@@ -323,9 +323,8 @@ impl SnapshotContext<'_> {
                     return None;
                 }
                 let mut names =
-                    crate::var_observability::analyse_var_observability(&self.fu.cfg, registry)
-                        .escaping_var_names();
-                names.extend(self.fu.cfg.alias_observed_vars.iter().cloned());
+                    crate::optimiser::store_observers::ObservedNames::of(self.fu, registry)
+                        .reached();
                 names.extend(self.cu.ir_module.traced_variables.iter().cloned());
                 Some(names)
             })
@@ -384,13 +383,14 @@ fn resolve_literal<S: std::hash::BuildHasher>(
     sccp_values: Option<&HashMap<ValueKey, LatticeValue, S>>,
     uses: &HashMap<Symbol, Version>,
     ssa: &SsaFunction,
+    config: tcl_lexer::LexerConfig,
 ) -> Option<String> {
     let cleaned = strip_tcl_quotes(arg);
     if !cleaned.contains('$') && !cleaned.contains('[') {
         return Some(cleaned.to_owned());
     }
     let sccp = sccp_values?;
-    if !is_pure_var_ref(cleaned) {
+    if !is_pure_var_ref(cleaned, config) {
         return None;
     }
     let var_name = normalise_var_name(cleaned);
@@ -670,7 +670,7 @@ fn trace_to_uri_family(
             {
                 return uri_getter(ctx, &cmd_name, &cmd_args);
             }
-            if is_pure_var_ref(value) {
+            if is_pure_var_ref(value, ctx.config) {
                 let src_name = normalise_var_name(value);
                 if !src_name.is_empty() {
                     let src_ver = ctx
@@ -696,7 +696,7 @@ fn arg_traces_to_uri_family(
     ssa_stmt: &SsaStatement,
     ctx: TraceCtx<'_>,
 ) -> Option<UriGetter> {
-    if is_pure_var_ref(input_arg) {
+    if is_pure_var_ref(input_arg, ctx.config) {
         let var_name = normalise_var_name(input_arg);
         if var_name.is_empty() {
             return None;
@@ -1150,7 +1150,7 @@ fn input_arg_uri(
     ctx: TraceCtx<'_>,
 ) -> Option<UriGetter> {
     let var_name = normalise_var_name(input_arg);
-    if !is_pure_var_ref(input_arg) || var_name.is_empty() {
+    if !is_pure_var_ref(input_arg, ctx.config) || var_name.is_empty() {
         return None;
     }
     let ver = ctx
@@ -1435,7 +1435,7 @@ fn command_operand_value(
             };
             (text, false)
         }
-        WordExpr::Variable { spelling, .. } if is_pure_var_ref(spelling) => {
+        WordExpr::Variable { spelling, .. } if is_pure_var_ref(spelling, ctx.config) => {
             let sym = ctx.ssa.var_symbol(normalise_var_name(spelling))?;
             return (ctx.constants)((sym, *versions.get(&sym)?));
         }
@@ -1508,7 +1508,7 @@ fn path_query_getter(ctx: TraceCtx<'_>, command: &str, args: &[String]) -> Optio
     })
 }
 
-fn scalar_query_subject(args: &[WordExpr]) -> Option<(&str, Span)> {
+fn scalar_query_subject(args: &[WordExpr], config: tcl_lexer::LexerConfig) -> Option<(&str, Span)> {
     let [WordExpr::Variable { spelling, source }, rest @ ..] = args else {
         return None;
     };
@@ -1519,7 +1519,7 @@ fn scalar_query_subject(args: &[WordExpr]) -> Option<(&str, Span)> {
     {
         return None;
     }
-    let name = crate::value_provenance::pure_copy_source(spelling)?;
+    let name = crate::value_provenance::pure_copy_source(spelling, config)?;
     (!name.contains(':')).then_some((name, source.span))
 }
 
@@ -1621,7 +1621,7 @@ fn trace_saved_path_shape(
             path_query_getter(ctx, &command, &args)
         }
         WordExpr::Variable { spelling, .. } => {
-            let source = crate::value_provenance::pure_copy_source(spelling)?;
+            let source = crate::value_provenance::pure_copy_source(spelling, ctx.config)?;
             let symbol = ctx.ssa.var_symbol(source)?;
             if def.uses.len() != 1
                 || def.quoted_uses.contains(&symbol)
@@ -1658,7 +1658,7 @@ fn scalar_assignment_head<'a>(
 fn path_query_subject(args: &[WordExpr], ctx: TraceCtx<'_>) -> Option<(UriGetter, Span)> {
     match args.first()? {
         WordExpr::Variable { .. } => {
-            let (name, span) = scalar_query_subject(args)?;
+            let (name, span) = scalar_query_subject(args, ctx.config)?;
             saved_path_read(name, span, ctx)
         }
         WordExpr::CommandSubstitution { spelling, source } => {
@@ -1942,7 +1942,7 @@ fn extract_split_info<S: std::hash::BuildHasher>(
             if args.len() < 2 {
                 return None;
             }
-            let sep = resolve_literal(&args[1], sccp_values, &ssa_stmt.uses, ssa);
+            let sep = resolve_literal(&args[1], sccp_values, &ssa_stmt.uses, ssa, ctx.config);
             Some((args[0].trim().to_owned(), sep))
         }
         Statement::AssignValue { value, .. } => {
@@ -1954,7 +1954,7 @@ fn extract_split_info<S: std::hash::BuildHasher>(
             if args.len() < 2 {
                 return None;
             }
-            let sep = resolve_literal(&args[1], sccp_values, &ssa_stmt.uses, ssa);
+            let sep = resolve_literal(&args[1], sccp_values, &ssa_stmt.uses, ssa, ctx.config);
             Some((strip_tcl_quotes(&args[0]).to_owned(), sep))
         }
         _ => None,
@@ -1991,7 +1991,7 @@ fn extract_string_match_info<S: std::hash::BuildHasher>(
                         .get(pattern_index + 1)
                         .and_then(|word| command_operand_value(word, uses, ctx))
                 } else {
-                    resolve_literal(&remaining[0], sccp_values, uses, ctx.ssa)
+                    resolve_literal(&remaining[0], sccp_values, uses, ctx.ssa, ctx.config)
                         .filter(|pattern| !pattern.contains('\\'))
                 };
                 Some((
@@ -2005,7 +2005,7 @@ fn extract_string_match_info<S: std::hash::BuildHasher>(
                 if args.len() < 3 {
                     return None;
                 }
-                let needle = resolve_literal(&args[1], sccp_values, uses, ctx.ssa);
+                let needle = resolve_literal(&args[1], sccp_values, uses, ctx.ssa, ctx.config);
                 Some((
                     "string first",
                     needle,
@@ -2491,7 +2491,7 @@ fn ordered_query_findings(
                     crate::expr_ast::fixed_string_operand(text).is_some()
                 }
                 ExprNode::Var { text, .. } => {
-                    let name = crate::value_provenance::pure_copy_source(text)
+                    let name = crate::value_provenance::pure_copy_source(text, ctx.config)
                         .filter(|name| !name.contains(':') && !escaping.contains(*name));
                     read_only = name.is_some();
                     let unbound = name.is_some_and(|name| {
@@ -2554,7 +2554,7 @@ fn saved_path_query_call(
         reachable.insert(span);
         return Some(());
     }
-    let (name, span) = scalar_query_subject(args)?;
+    let (name, span) = scalar_query_subject(args, ctx.config)?;
     if escaping.contains(name) {
         return None;
     }

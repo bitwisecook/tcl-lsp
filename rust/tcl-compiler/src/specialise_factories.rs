@@ -258,12 +258,10 @@ pub fn detect_factory_shape(
 
     // Name must be a single ``$var`` / ``${var}`` reference matching
     // one of the factory's params.
-    let name_param = if let Some(rest) = name_text.strip_prefix("${") {
-        rest.strip_suffix('}')?
-    } else {
-        name_text.strip_prefix('$')?
-    };
-    if name_param.contains('$')
+    let name_ref = tcl_lexer::whole_var_ref(name_text, config)?;
+    let name_param = name_ref.name_in(name_text);
+    if name_ref.index.is_some()
+        || name_param.contains('$')
         || name_param.contains('[')
         || name_param.contains('(')
         || name_param.contains("::")
@@ -489,6 +487,29 @@ mod tests {
         assert_eq!(shape.name_param, "name");
         assert_eq!(shape.child_params, "x");
         assert!(shape.child_body_template.contains("return $default"));
+    }
+
+    /// The name word is one whole reference, braced or bare; a reference
+    /// followed by text (`${name}x`, Tcl 8.4.20 through 9.1.0) is not a
+    /// parameter's value.
+    #[test]
+    fn factory_name_is_one_whole_reference() {
+        let shape_of = |src: &str| {
+            let m = lower_to_ir(src, &reg());
+            let proc = m.procedures.get("::Configure").expect("registered");
+            detect_factory_shape(proc, tcl_lexer::LexerConfig::default(), &reg())
+        };
+        let braced = shape_of(
+            "proc Configure {name default} {\n  proc ${name} {x} [subst -nocommands {return $default}]\n}",
+        )
+        .expect("expected factory");
+        assert_eq!(braced.name_param, "name");
+        assert!(
+            shape_of(
+                "proc Configure {name default} {\n  proc ${name}x {x} [subst -nocommands {return $default}]\n}",
+            )
+            .is_none()
+        );
     }
 
     /// Tcl 9.1's positive family reaches the same effect set the

@@ -22,11 +22,11 @@ use tcl_dialect::TclVersion;
 
 use crate::prefix::OptionTable;
 
-const NEGATED: [&[u8]; 3] = [b"-nobackslashes", b"-nocommands", b"-novariables"];
-const BOTH: [&[u8]; 6] = [
-    b"-backslashes",
-    b"-commands",
-    b"-variables",
+const NEGATED: [&str; 3] = ["-nobackslashes", "-nocommands", "-novariables"];
+const BOTH: [&str; 6] = [
+    "-backslashes",
+    "-commands",
+    "-variables",
     NEGATED[0],
     NEGATED[1],
     NEGATED[2],
@@ -49,6 +49,17 @@ pub fn usage(version: TclVersion) -> &'static str {
     }
 }
 
+/// The option names `subst` accepts under `version`: Tcl 9.1 adds the
+/// positive spellings ahead of the negated ones.
+#[must_use]
+pub fn option_names(version: TclVersion) -> &'static [&'static str] {
+    if version == TclVersion::V9_1 {
+        &BOTH
+    } else {
+        &NEGATED
+    }
+}
+
 /// Parse the options preceding the template.
 ///
 /// # Errors
@@ -58,8 +69,7 @@ pub fn options<O: AsRef<[u8]>>(
     words: impl IntoIterator<Item = O>,
 ) -> Result<Options, Vec<u8>> {
     let positive_available = version == TclVersion::V9_1;
-    let spellings: &[&[u8]] = if positive_available { &BOTH } else { &NEGATED };
-    let table = OptionTable::abbreviating("option", spellings);
+    let table = OptionTable::abbreviating("option", option_names(version));
     let mut positive = 0;
     let mut negative = 0;
     for word in words {

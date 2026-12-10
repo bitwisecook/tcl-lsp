@@ -23,24 +23,9 @@
 //! extracts those references so they can be cross-validated against the
 //! presentation model (see [`super::iapp_diagnostics`]).
 
-use std::sync::LazyLock;
-
-use regex::Regex;
-use tcl_lexer::LineIndex;
+use tcl_lexer::{LexerConfig, LineIndex};
 
 use crate::range::Range;
-
-/// Match `$::name` or `${::name}` (with an optional `(index)`). The
-/// identifier is captured in one greedy chunk and the
-/// iApp `__` separator is enforced by a post-filter rather than nested
-/// quantifiers (which risk catastrophic backtracking — `CodeQL`
-/// `py/redos`). Group 1 is the braced form, group 2 the unbraced form.
-static IAPP_VAR_RE: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(
-        r"\$\{::([a-zA-Z_][a-zA-Z0-9_]*)(?:\([^)]*\))?\}|\$::([a-zA-Z_][a-zA-Z0-9_]*)(?:\([^)]*\))?",
-    )
-    .expect("static iapp-var regex")
-});
 
 /// A reference to an iApp presentation variable in implementation Tcl.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -58,31 +43,38 @@ pub struct IappVarRef {
 /// are not iApp variables and are dropped.
 #[must_use]
 pub fn extract_iapp_var_refs(source: &str) -> Vec<IappVarRef> {
+    let config = LexerConfig::for_dialect("f5-iapps");
     let line_index = LineIndex::new(source);
     let mut refs: Vec<IappVarRef> = Vec::new();
-    for caps in IAPP_VAR_RE.captures_iter(source) {
-        // group 1 = braced, group 2 = unbraced.
-        let Some(body) = caps.get(1).or_else(|| caps.get(2)) else {
+    let mut at = 0;
+    while let Some(offset) = source[at..].find('$') {
+        let dollar = at + offset;
+        at = dollar + 1;
+        let Some(extent) = tcl_lexer::var_ref_extent(source.as_bytes(), dollar, config) else {
             continue;
         };
-        let var_body = body.as_str();
-        // Real iApp refs contain at least one `__` separator.
-        if !var_body.contains("__") {
+        // A braced `${::a__b(0)}` names its element inside the braces.
+        let name = extent.name_in(source);
+        let base = tcl_syntax::naming::split_element_ref(name).map_or(name, |(array, _)| array);
+        let Some(var_body) = base.strip_prefix("::").filter(|body| is_iapp_name(body)) else {
             continue;
-        }
-        let whole = caps.get(0).expect("group 0 always present");
+        };
         refs.push(IappVarRef {
             tcl_name: format!("::{var_body}"),
             apl_name: var_body.replace("__", "."),
-            range: Range::from_offsets(
-                source,
-                &line_index,
-                whole.start(),
-                whole.end().saturating_sub(1),
-            ),
+            range: Range::from_offsets(source, &line_index, dollar, extent.end.saturating_sub(1)),
         });
+        at = extent.end.max(at);
     }
     refs
+}
+
+/// A global presentation-variable name: an identifier with at least one
+/// `__` section separator.
+fn is_iapp_name(body: &str) -> bool {
+    body.contains("__")
+        && body.starts_with(|c: char| c.is_ascii_alphabetic() || c == '_')
+        && body.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
 }
 
 #[cfg(test)]
@@ -102,6 +94,13 @@ mod tests {
     fn drops_plain_non_iapp_vars() {
         // No `__` separator — not an iApp reference.
         assert!(extract_iapp_var_refs("set x $::tcl_version").is_empty());
+    }
+
+    #[test]
+    fn braced_element_reads_its_array() {
+        let refs = extract_iapp_var_refs("set v ${::pool__members(0)}");
+        assert_eq!(refs.len(), 1);
+        assert_eq!(refs[0].apl_name, "pool.members");
     }
 
     #[test]

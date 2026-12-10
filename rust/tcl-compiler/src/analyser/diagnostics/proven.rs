@@ -439,7 +439,7 @@ impl ProvenSite {
         config: tcl_lexer::LexerConfig,
     ) -> Option<Span> {
         let (fu, id) = words.statement?;
-        let name = pure_copy_source(self.args.get(index)?)?;
+        let name = pure_copy_source(self.args.get(index)?, config)?;
         let symbol = fu.ssa.var_symbol(name)?;
         let version = *fu
             .ssa
@@ -701,7 +701,7 @@ impl Analyser {
             .iter()
             .zip(&site.args)
             .find(|(token, _)| token.span == diagnostic.span)
-            .and_then(|(_, text)| crate::interval_bounds::plain_var_name(text))
+            .and_then(|(_, text)| crate::interval_bounds::plain_var_name(text, self.lexer_config()))
             .is_some_and(|name| {
                 self.interval_index_sites
                     .contains(&(diagnostic.code, host, name))

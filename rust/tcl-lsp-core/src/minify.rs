@@ -71,6 +71,11 @@
 //!   [`Traits::EVALUATES_IN_SHIFTED_FRAME`]) anywhere blocks
 //!   variable renaming in **every** scope: the observed frame is
 //!   statically unknowable.
+//! * So does code the analyser cannot see anywhere in the script (a
+//!   command defined elsewhere, a computed head, a sourced file), read
+//!   as every rewrite reads it
+//!   ([`tcl_compiler::unseen_effects::Policy::Sound`]): it may run
+//!   `uplevel` itself, or add a trace that does.
 //! * **Procedure names are public identities** — `info procs`,
 //!   `rename`, `namespace export`, external callers, and `unknown`
 //!   can all observe or invoke them — so procs are renamed only
@@ -128,13 +133,14 @@ use rustc_hash::FxHashSet;
 
 use tcl_compiler::analyser::{Analyser, AnalysisResult, ProcDef, Scope, ScopeKind};
 use tcl_compiler::analyses::{ConstValue, LatticeValue};
-use tcl_compiler::compilation_unit::{CompilationUnit, FunctionUnit};
+use tcl_compiler::compilation_unit::{CompilationUnit, FunctionUnit, UnitBuildOptions};
 use tcl_compiler::expr_ast::render_expr;
 use tcl_compiler::ir::Statement;
 use tcl_compiler::lambda_literal::split_lambda_literal_decoded;
 use tcl_compiler::signature_scan::arity::is_variadic_binding;
 use tcl_compiler::ssa::Version;
 use tcl_compiler::taint::{TaintColour, TaintLattice};
+use tcl_compiler::unseen_effects::Policy;
 use tcl_compiler::{BinOp, ExprNode, UnaryOp, parse_expr_for_profile};
 use tcl_dialect::model::{Family, SurfaceQuery, surface_nearness};
 use tcl_lexer::{Lexer, LexerConfig, SourceMap, Span, Token, TokenType, close_quote_offset};
@@ -328,10 +334,10 @@ pub fn unminify_error(error_message: &str, symbol_map: &SymbolMap) -> String {
         // `$short` variable reference.
         if c == b'$' {
             let start = i + 1;
-            let mut j = start;
-            while j < n && (bytes[j].is_ascii_alphanumeric() || bytes[j] == b'_') {
-                j += 1;
-            }
+            // dialect-drift-ok: an interpreter's error message, not document
+            // text; the minifier's short names are plain ASCII identifiers,
+            // which every release's name rule ends at the same byte.
+            let j = tcl_lexer::bare_var_name_end(bytes, start, LexerConfig::default().var_syntax);
             if j > start {
                 let ident = &error_message[start..j];
                 if let Some(orig) = rev.get(ident) {
@@ -1266,8 +1272,23 @@ fn compact_names(
     let mut edits: Vec<Edit> = Vec::new();
 
     let identities = tcl_compiler::realm::document_realm_bindings(source, dialect, registry);
-    let barriers = find_rename_barriers(source, &analysis, registry, &identities, isolated);
-    let rmw_targets = rmw_target_var_names(source, dialect, registry);
+    // The document's own stub declarations reach the CFG builder, so a stub
+    // that states its frame effect is no code the analyser cannot see.
+    let declared = tcl_compiler::analyser::types::build_declared_surface(&analysis.stub_commands);
+    let cu = CompilationUnit::build_with_options(
+        source,
+        UnitBuildOptions {
+            registry,
+            defer_top_level: false,
+            config: LexerConfig::from_grammar(dialect.grammar),
+            dialect: Some(dialect),
+            external_call_sites: None,
+            declared_commands: Some(&declared),
+        },
+    );
+    let mut barriers = find_rename_barriers(source, &analysis, registry, &identities, isolated);
+    barriers.all_variable_scopes |= unseen_code_may_run(&cu);
+    let rmw_targets = rmw_target_var_names(&cu, registry);
     let builtin_names: FxHashSet<&str> = registry.command_names().collect();
 
     let scope_ctx = ScopeCtx {
@@ -1537,6 +1558,18 @@ fn compacted_variable_name_offset(source: &str, span: Span, name: &str) -> Optio
     None
 }
 
+/// Whether code the analyser cannot see may run anywhere in `cu`, read as
+/// every rewrite reads it ([`Policy::Sound`]): such code may run `upvar` or
+/// `uplevel` itself, or install a trace that does, and reach a frame chosen at
+/// runtime, as a caller-frame command does, so no variable is renamed.
+fn unseen_code_may_run(cu: &CompilationUnit) -> bool {
+    std::iter::once(&cu.top_level)
+        .chain(cu.procedures.values())
+        .chain(cu.methods.values())
+        .chain(cu.body_units.values())
+        .any(|fu| fu.unseen_effects.view(Policy::Sound).may_run())
+}
+
 /// Variable names that are the bare target of a read-modify-write
 /// command (`incr` / `append` / `lappend` / `lset` — the registry's
 /// `rmw_first_arg_variable` set; a whole-value `set` is rename-safe) or
@@ -1547,12 +1580,7 @@ fn compacted_variable_name_offset(source: &str, span: Span, name: &str) -> Optio
 /// name compaction excludes them so it cannot rename the `set` / `$var`
 /// sites while leaving the `incr var` / `unset var` target untouched
 /// (which would corrupt the program).
-fn rmw_target_var_names(
-    source: &str,
-    dialect: &'static tcl_dialect::DialectProfile,
-    registry: &CommandRegistry,
-) -> FxHashSet<String> {
-    let cu = CompilationUnit::build_for_profile(source, registry, false, dialect);
+fn rmw_target_var_names(cu: &CompilationUnit, registry: &CommandRegistry) -> FxHashSet<String> {
     let mut names = FxHashSet::default();
     let mut units: Vec<&FunctionUnit> = vec![&cu.top_level];
     units.extend(cu.procedures.values());
@@ -3598,13 +3626,15 @@ fn shrink_not(node: &ExprNode, operand: &ExprNode) -> ExprNode {
 /// dropped.
 fn tokenise_expr(text: &str, env: MinifyEnv<'_>, nest_depth: u32) -> Vec<ExprTok> {
     let bytes = text.as_bytes();
-    let mut braced_operands: HashMap<usize, String> =
+    // Braced operands and every variable reference are taken whole from the
+    // expression lexer, so a reference's name and index end exactly where
+    // the lexer ends them and the index text is kept verbatim.
+    let mut whole_operands: HashMap<usize, String> =
         tcl_lexer::tokenise_expr_for_profile(text, env.dialect)
             .into_iter()
             .filter(|token| {
                 (token.kind == tcl_lexer::ExprTokenType::String && token.text.starts_with('{'))
-                    || (token.kind == tcl_lexer::ExprTokenType::Variable
-                        && token.text.starts_with("${"))
+                    || token.kind == tcl_lexer::ExprTokenType::Variable
             })
             .map(|token| (token.start as usize, token.text))
             .collect();
@@ -3614,7 +3644,7 @@ fn tokenise_expr(text: &str, env: MinifyEnv<'_>, nest_depth: u32) -> Vec<ExprTok
     while i < n {
         let c = bytes[i];
         if matches!(c, b'{' | b'$')
-            && let Some(literal) = braced_operands.remove(&i)
+            && let Some(literal) = whole_operands.remove(&i)
         {
             i += literal.len();
             out.push(ExprTok::Other(literal));
@@ -3666,19 +3696,15 @@ fn tokenise_expr(text: &str, env: MinifyEnv<'_>, nest_depth: u32) -> Vec<ExprTok
                 minify_body(inner, env, nest_depth + 1)
             )));
         } else if c == b'$' {
+            // The lexer read no reference here, so the `$` is text: keep the
+            // word it was written against attached, so no space separates
+            // them.
             let start = i;
-            i = tcl_lexer::bare_var_name_end(bytes, i + 1, env.dialect.grammar.var_syntax);
-            while bytes.get(i) == Some(&b':') {
-                i = tcl_lexer::bare_var_name_end(bytes, i + 1, env.dialect.grammar.var_syntax);
-            }
-            if i == start + 1 {
-                // A `$` that starts no name is text: keep the word it was
-                // written against attached, so no space separates them.
-                while let Some(ch) = text[i..].chars().next()
-                    && (ch.is_alphanumeric() || ch == '_')
-                {
-                    i += ch.len_utf8();
-                }
+            i += 1;
+            while let Some(ch) = text[i..].chars().next()
+                && (ch.is_alphanumeric() || ch == '_')
+            {
+                i += ch.len_utf8();
             }
             out.push(ExprTok::Other(text[start..i].to_owned()));
         } else if c.is_ascii_alphanumeric() || c == b'.' || c == b'_' {
@@ -4117,6 +4143,28 @@ mod tests {
     }
 
     #[test]
+    fn compact_unseen_code_blocks_all_scopes() {
+        // Code the analyser cannot see may run `uplevel 1 {set longname 2}`,
+        // or add an execution trace that does, so it reaches a frame chosen at
+        // runtime as `upvar` does. With `foo` defined in another file as
+        // `uplevel 1 {set longname 2}`, tclsh 8.4.20, 8.5.19, 8.6.18, 9.0.5
+        // and 9.1.0 return 2 from each `p` (the last with `foo` adding an
+        // execution trace on `string` that does); the renamed `p` returned 1.
+        for src in [
+            "proc p {} {\n    set longname 1\n    foo\n    return $longname\n}\n",
+            "proc p {c} {\n    set longname 1\n    $c\n    return $longname\n}\n",
+            "proc p {} {\n    set longname 1\n    string length x\n    return $longname\n}\nfoo\nputs [p]\n",
+        ] {
+            let out = min_compact(src);
+            assert!(out.contains("set longname 1"), "{out}");
+        }
+        let out = min_compact(
+            "proc p {} {\n    set longname 1\n    string length x\n    return $longname\n}\nputs [p]\n",
+        );
+        assert!(!out.contains("longname"), "{out}");
+    }
+
+    #[test]
     fn compact_renames_param_name_not_other_defaults() {
         // Renaming param `x` must touch only its NAME, not a
         // literal `x` sitting in another param's default value. Here `{y x}`
@@ -4347,11 +4395,13 @@ mod tests {
         // #2627: C Tcl 8.6.18 and 9.0.4 report `can't read "b": no such
         // variable` for a bare alias in this proc. `$::b` reads the preamble
         // value and dispatches all four calls with the compacted argument.
+        // `mylongcmd` is the script's own: one the analyser cannot see would
+        // keep `request` from compacting at all.
         assert_eq!(
             agg(
-                "proc handler {request} {\n    mylongcmd $request\n    mylongcmd $request\n    mylongcmd $request\n    mylongcmd $request\n}\n"
+                "proc mylongcmd {x} {return $x}\nproc handler {request} {\n    mylongcmd $request\n    mylongcmd $request\n    mylongcmd $request\n    mylongcmd $request\n}\n"
             ),
-            "set b mylongcmd;proc handler {a} {$::b $a;$::b $a;$::b $a;$::b $a}",
+            "set b mylongcmd;proc mylongcmd {x} {return $x};proc handler {a} {$::b $a;$::b $a;$::b $a;$::b $a}",
         );
     }
 
@@ -4971,6 +5021,8 @@ mod tests {
     /// `upvar`'s "aliases the caller's frame" trait bars local-name compaction
     /// in every scope, and that trait belongs to the command a head *is*.
     ///
+    /// A head that names code the analyser cannot see bars every scope too.
+    ///
     /// The witness is whether `set local 1` survives: barred, the local keeps
     /// its name; unbarred, it compacts to a single letter.
     #[test]
@@ -5000,23 +5052,49 @@ mod tests {
             !barred(&format!("proc upvar {{a b c}} {{return 1}}\n{UPVAR_BODY}")),
             "a shadowed `upvar` must not keep barring compaction"
         );
-        // Likewise once the name has been renamed away.
+        // Renamed away, the name no longer bars as `upvar`, but a call to it
+        // dispatches to `unknown`, code the analyser cannot see, which bars
+        // every scope as `uplevel` does: with `proc unknown args {uplevel 1
+        // {set local 2}}` defined elsewhere, tclsh 8.4.20 to 9.1.0 return 2
+        // from `p`, and returned 1 once `local` was renamed.
         assert!(
-            !barred(&format!("rename upvar peek\n{UPVAR_BODY}")),
-            "a renamed-away `upvar` must not keep barring compaction"
+            barred(&format!("rename upvar peek\n{UPVAR_BODY}")),
+            "a renamed-away `upvar` runs code the analyser cannot see"
         );
         // An alias of `upvar` bars exactly as `upvar` does.
         assert!(barred(&format!(
             "interp alias {{}} peek {{}} upvar\n{PEEK_BODY}"
         )));
-        // A dynamic rename proves nothing about either name.
+        // A dynamic rename proves nothing about either name, so `peek` may
+        // be any command: with `$old` a procedure that runs `uplevel 1 {set
+        // local 2}`, tclsh 8.4.20 to 9.1.0 return 2 from `p`, and returned 1
+        // once `local` was renamed.
         assert!(
-            !barred(&format!("rename $old peek\n{PEEK_BODY}")),
-            "a dynamic rename must not make `peek` a barrier"
+            barred(&format!("rename $old peek\n{PEEK_BODY}")),
+            "after a dynamic rename `peek` may be code the analyser cannot see"
         );
         assert!(
             barred(&format!("rename $old peek\n{UPVAR_BODY}")),
             "a dynamic rename must not take `upvar`'s barrier away either"
         );
+    }
+
+    /// `$a::b` names the one variable `a::b` (tclsh 8.4.20–9.1.0), so a
+    /// short name `a` inside it is not a minified reference to translate.
+    #[test]
+    fn unminify_error_reads_a_qualified_name_whole() {
+        let mut sym = SymbolMap::default();
+        sym.procs.insert("greet".to_owned(), "a".to_owned());
+        assert_eq!(unminify_error("bad $a::b", &sym), "bad $a::b");
+        assert_eq!(unminify_error("bad $a:b", &sym), "bad $greet:b");
+    }
+
+    /// An array index is part of the reference: `$a(1 + 2)` reads the
+    /// element `1 + 2` (tclsh 8.4.20–9.1.0), so stripping expression
+    /// whitespace inside it would read a different element.
+    #[test]
+    fn expr_minify_keeps_an_array_index_verbatim() {
+        let out = min("set a(1 + 2) 5\nputs [expr {$a(1 + 2) * 2}]\n");
+        assert!(out.contains("$a(1 + 2)*2"), "{out}");
     }
 }

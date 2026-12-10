@@ -326,9 +326,8 @@ fn info_exists_guard_silent() {
     );
 }
 
-/// The `return`-value emitter reaches the trace by its own path
-/// (`emit_return_phi_undef_w210`), which now shares one index across every
-/// return block. Its verdicts are unchanged: a conditionally-written variable
+/// A `return` value's read reaches the trace through the read verdict's
+/// return origin, which shares one index across every return block. Its verdicts are unchanged: a conditionally-written variable
 /// returned unguarded is read-before-set.
 #[test]
 fn conditional_write_then_return_fires_w210() {

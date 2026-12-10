@@ -679,7 +679,7 @@ fn plan_increment(
     if words.next().is_some() {
         return None;
     }
-    let name = strict_scalar_name(word)?;
+    let name = strict_scalar_name(word, lexer_config)?;
     let head = cmd.name().strip_prefix("::").unwrap_or(cmd.name());
     let (operation, target) =
         crate::value_transfer::resolved_cell_update(registry, head, cmd.args())?;
@@ -813,31 +813,13 @@ fn extract_counter_name(cond: &str, grammar: &tcl_dialect::LexerGrammar) -> Opti
         return None;
     }
     let var = tokens.iter().find(|t| t.kind == ExprTokenType::Variable)?;
-    var_scalar_name(&var.text)
-}
-
-/// The leading scalar name of a `Variable` token's text — the `name`
-/// portion of `$name`, `${name}`, `$name(idx)`, `$ns::name` (taking the
-/// first word run, matching the `\$\{?(\w+)\}?` capture shape).
-fn var_scalar_name(text: &str) -> Option<String> {
-    let bytes = text.as_bytes();
-    if bytes.first() != Some(&b'$') {
-        return None;
-    }
-    let mut i = 1;
-    if bytes.get(i) == Some(&b'{') {
-        i += 1;
-    }
-    let start = i;
-    while i < bytes.len() && is_word_byte(bytes[i]) {
-        i += 1;
-    }
-    (i > start).then(|| text[start..i].to_string())
-}
-
-/// A `\w` byte: ASCII alphanumeric or underscore.
-fn is_word_byte(b: u8) -> bool {
-    b.is_ascii_alphanumeric() || b == b'_'
+    let extent = tcl_lexer::var_ref_extent(
+        var.text.as_bytes(),
+        0,
+        tcl_lexer::LexerConfig::from_grammar(*grammar),
+    )?;
+    let name = extent.name_in(&var.text);
+    (!name.is_empty()).then(|| name.to_owned())
 }
 
 /// Evaluate a simple comparison at a concrete value.
@@ -892,10 +874,11 @@ fn parse_simple_for_cond(
     let at = split?;
     let (lhs, rhs) = (&tokens[..at], &tokens[at + 1..]);
     let op = tokens[at].text.as_str();
+    let config = tcl_lexer::LexerConfig::from_grammar(*grammar);
     let side = |tokens: &[&ExprToken]| {
         tokens_as_int(tokens)
             .map(PlanInteger::Literal)
-            .or_else(|| tokens_as_scalar_var(tokens).map(PlanInteger::Variable))
+            .or_else(|| tokens_as_scalar_var(tokens, config).map(PlanInteger::Variable))
     };
     let (left, right) = (side(lhs)?, side(rhs)?);
     let mut readings = Vec::new();
@@ -913,37 +896,21 @@ fn parse_simple_for_cond(
 /// plain `$name` / `${name}` token.  Array (`$a(i)`) and namespace-
 /// qualified (`$ns::v`) forms are rejected, accepting only a full match
 /// of `\$\{?(\w+)\}?` on the comparison's variable side.
-fn tokens_as_scalar_var(tokens: &[&ExprToken]) -> Option<String> {
+fn tokens_as_scalar_var(tokens: &[&ExprToken], config: tcl_lexer::LexerConfig) -> Option<String> {
     match tokens {
-        [v] if v.kind == ExprTokenType::Variable => strict_scalar_name(&v.text),
+        [v] if v.kind == ExprTokenType::Variable => strict_scalar_name(&v.text, config),
         _ => None,
     }
 }
 
-/// The scalar name when `text` is exactly `$name`, `${name}`, `${name`
-/// or `$name}` (the `\$\{?(\w+)\}?` fullmatch shape — leading `{` and
-/// trailing `}` each independently optional), with nothing trailing.
-fn strict_scalar_name(text: &str) -> Option<String> {
-    let bytes = text.as_bytes();
-    if bytes.first() != Some(&b'$') {
-        return None;
-    }
-    let mut i = 1;
-    if bytes.get(i) == Some(&b'{') {
-        i += 1;
-    }
-    let start = i;
-    while i < bytes.len() && is_word_byte(bytes[i]) {
-        i += 1;
-    }
-    if i == start {
-        return None; // no word
-    }
-    let name = text[start..i].to_string();
-    if bytes.get(i) == Some(&b'}') {
-        i += 1;
-    }
-    (i == bytes.len()).then_some(name) // reject any trailing chars
+/// The scalar name when `text` is exactly one `$name` or `${name}`
+/// reference whose name is one or more `\w` bytes: arrays and
+/// namespace-qualified names are rejected.
+fn strict_scalar_name(text: &str, config: tcl_lexer::LexerConfig) -> Option<String> {
+    let extent = tcl_lexer::whole_var_ref(text, config).filter(|e| e.index.is_none())?;
+    let name = extent.name_in(text);
+    (!name.is_empty() && name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_'))
+        .then(|| name.to_owned())
 }
 
 /// A signed-integer token slice — a `Number`, optionally preceded by a
@@ -2519,6 +2486,29 @@ mod tests {
         assert_eq!(
             super::parse_simple_for_cond("$ns::v < 5", &tcl_dialect::LexerGrammar::default()),
             None
+        );
+    }
+
+    /// Tcl 8.4.20 through 9.1.0 read `$ns::v` as the one name `ns::v`, so the
+    /// counter is that name, not its `ns` prefix; and `${i` never closes, so
+    /// it is no scalar read.
+    #[test]
+    fn counter_names_end_where_the_reference_ends() {
+        let grammar = tcl_dialect::LexerGrammar::default();
+        assert_eq!(
+            super::extract_counter_name("$ns::v < 5", &grammar).as_deref(),
+            Some("ns::v")
+        );
+        assert_eq!(
+            super::extract_counter_name("$a(i) < 5", &grammar).as_deref(),
+            Some("a")
+        );
+        let config = tcl_lexer::LexerConfig::default();
+        assert_eq!(super::strict_scalar_name("${i", config), None);
+        assert_eq!(super::strict_scalar_name("$i}", config), None);
+        assert_eq!(
+            super::strict_scalar_name("${i}", config).as_deref(),
+            Some("i")
         );
     }
 

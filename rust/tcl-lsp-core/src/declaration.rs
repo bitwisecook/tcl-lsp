@@ -68,7 +68,12 @@ pub fn declaration(
 ) -> Vec<LspRange> {
     // Only a `$var` reference has a distinct declaration site; every
     // other symbol resolves through plain go-to-definition.
-    let Some(var_name) = find_var_at_position(source, line, character) else {
+    let Some(var_name) = find_var_at_position(
+        source,
+        line,
+        character,
+        tcl_lexer::LexerConfig::from_grammar(dialect.grammar),
+    ) else {
         return definition(source, line, character, analysis);
     };
     let target = bare_name(&var_name);

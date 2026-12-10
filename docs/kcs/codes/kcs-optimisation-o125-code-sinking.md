@@ -37,6 +37,8 @@ if {$ok} { return } else { set msg "error"; log $msg }
 - Skipped when the assignment has [side effects](../../GLOSSARY.md#side-effects) that must execute unconditionally.
 - Skipped when the variable is read in more than one branch.
 - Skipped when a [barrier](../../GLOSSARY.md#barrier) between the original position and the sink target could observe the variable.
+- Skipped when something besides this code's own reads can see the variable: a `global`, `variable` or `upvar` alias, a `trace`, a procedure the code hands the name to (`[show x]` where `show` uses `upvar`), or, at the top level, the same variable spelled `::x`.
+- Skipped when a command the analyser cannot see (one defined in a sourced file, say) may run after the assignment and before the moved copy, because it could read the variable through `uplevel`, or when a trace such a command added would print the stored value.
 
 ## How to disable
 

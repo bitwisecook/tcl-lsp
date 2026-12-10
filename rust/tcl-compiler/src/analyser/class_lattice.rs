@@ -539,7 +539,7 @@ fn collect_assign_kinds<S: std::hash::BuildHasher + Clone>(
                     let canon = stmt.canonical_command_or_source();
                     if (command == "oo::objdefine" || canon == "::oo::objdefine")
                         && let Some(recv) = args.first()
-                        && let Some(v) = strip_dollar(recv)
+                        && let Some(v) = strip_dollar(recv, config)
                     {
                         out.entry(v).or_default().push(AssignKind::PerObject);
                     }
@@ -558,23 +558,17 @@ fn collect_assign_kinds<S: std::hash::BuildHasher + Clone>(
     out
 }
 
-/// Bare `$name` → `Some(name)`.
-fn strip_dollar(text: &str) -> Option<String> {
+/// The name when `text` is exactly one scalar `$name` / `${name}` read whose
+/// name is ASCII alphanumerics, `_` and `:`.
+fn strip_dollar(text: &str, config: tcl_lexer::LexerConfig) -> Option<String> {
     let t = text.trim();
-    let rest = t.strip_prefix('$')?;
-    let inner = rest
-        .strip_prefix('{')
-        .and_then(|r| r.strip_suffix('}'))
-        .unwrap_or(rest);
-    if !inner.is_empty()
+    let extent = tcl_lexer::whole_var_ref(t, config).filter(|e| e.index.is_none())?;
+    let inner = extent.name_in(t);
+    (!inner.is_empty()
         && inner
             .bytes()
-            .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b':')
-    {
-        Some(inner.to_string())
-    } else {
-        None
-    }
+            .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b':'))
+    .then(|| inner.to_string())
 }
 
 /// Classify a single RHS value string.  `offset` is the source offset of
@@ -627,7 +621,7 @@ fn classify_rhs<S: std::hash::BuildHasher + Clone>(
         }
         return AssignKind::Factory;
     }
-    if let Some(_v) = strip_dollar(value) {
+    if strip_dollar(value, config).is_some() {
         return AssignKind::VarCopy;
     }
     AssignKind::Literal
@@ -1400,5 +1394,17 @@ mod tests {
         assert_eq!(s.total_sites, 2);
         assert!((s.top_rate() - 0.5).abs() < 1e-9);
         assert_eq!(s.top_by_reason["unknown"], 1);
+    }
+
+    /// `${a}x${b}` is two references and `$a:b` is `$a` then text `:b` in
+    /// every release (8.4.20–9.1.0), so neither is a variable copy.
+    #[test]
+    fn strip_dollar_takes_one_whole_reference() {
+        let config = tcl_lexer::LexerConfig::default();
+        assert_eq!(strip_dollar(" ${a} ", config).as_deref(), Some("a"));
+        assert_eq!(strip_dollar("$ns::o", config).as_deref(), Some("ns::o"));
+        assert_eq!(strip_dollar("${a}x${b}", config), None);
+        assert_eq!(strip_dollar("$a:b", config), None);
+        assert_eq!(strip_dollar("$a(i)", config), None);
     }
 }

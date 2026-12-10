@@ -120,7 +120,7 @@ impl<'w> CompletionWalk<'w> {
 
     /// A variable substitution: a whole scalar name, recorded as read.
     fn read(&mut self, spelling: &str) -> bool {
-        crate::value_shapes::whole_word_scalar_var_name(spelling)
+        crate::value_shapes::whole_word_scalar_var_name_with_config(spelling, self.config)
             .map(|name| self.reads.push(name.to_owned()))
             .is_some()
     }
