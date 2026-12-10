@@ -744,14 +744,12 @@ impl RunOrder {
     #[must_use]
     pub fn surely_ran(&self, event: RunPoint<'_>, query: RunPoint<'_>) -> bool {
         self.decide(event, query, |e, q| {
-            let ran = match e.enclosing_body {
-                None => tcl_compiler::analyser::indirection::in_effect_within(
-                    e.at,
-                    q.at,
-                    q.enclosing_body,
-                ),
-                Some(body) => q.enclosing_body == Some(body) && e.at < q.at,
-            };
+            let ran = tcl_compiler::analyser::indirection::surely_in_effect_within(
+                e.at,
+                e.enclosing_body,
+                q.at,
+                q.enclosing_body,
+            );
             Self::trusted(ran, e, q).then_some(ran)
         }) == Some(true)
     }
@@ -914,6 +912,18 @@ impl RunOrder {
             // the document it entered.
             std::cmp::Ordering::Equal => return None,
         })
+    }
+}
+
+/// The workspace's run order is the timeline both import tiers fold
+/// `namespace export` events over.
+impl<'a> tcl_compiler::analyser::namespace_exports::ExportTimeline<RunPoint<'a>> for RunOrder {
+    fn has_run(&self, event: RunPoint<'a>, query: RunPoint<'a>) -> Option<bool> {
+        RunOrder::has_run(self, event, query)
+    }
+
+    fn surely_ran(&self, event: RunPoint<'a>, query: RunPoint<'a>) -> bool {
+        RunOrder::surely_ran(self, event, query)
     }
 }
 

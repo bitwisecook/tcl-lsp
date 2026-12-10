@@ -118,6 +118,17 @@ pub struct ConvertArgs {
 
 const OPTIONS: &[&str] = &["-profile", "-failindex"];
 
+/// The option names `encoding convertfrom` / `convertto` accept under
+/// `version`: none before 9.0.
+#[must_use]
+pub fn convert_option_names(version: TclVersion) -> &'static [&'static str] {
+    if version < TclVersion::V9_0 {
+        &[]
+    } else {
+        OPTIONS
+    }
+}
+
 /// Parse the words after `encoding convertfrom` / `encoding convertto`.
 ///
 /// Tcl 8 takes `?encoding? data`. Tcl 9 takes `data` alone or

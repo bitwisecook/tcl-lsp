@@ -1458,6 +1458,7 @@ fn seed_ensemble_facts(a: &mut super::state::Analyser, db: &DeferredBody) {
         .prefixless_ensembles
         .extend(db.prefixless_ensembles.iter().cloned());
 }
+
 /// Analyse one `proc` **or method** body as an isolated unit at **offset 0** — a
 /// pure function of `(body_text, namespace, scope_name, params, is_method,
 /// seeded_variables)`, so a shifted-but-unedited body is a cache hit
