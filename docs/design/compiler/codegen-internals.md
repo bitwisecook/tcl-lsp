@@ -84,6 +84,34 @@ subject fast path — it accepts under the permissive rule; see the header
 comment on `cfg_lower::switch_subject_operand` for the program that proves
 abstaining and pinning are both wrong there.
 
+### Command substitutions compiled in place
+
+C compiles a command in a `[…]` word with the command's own compiler. This
+emitter does so in three positions, each keyed on the registry's
+`InlineCodegenHookId`, never on a command name:
+
+- An assigned value (`set r [catch …]`) goes through the full inline
+  dispatcher.
+- A whole-word condition operand (`if {[catch …]}`, `if {[info exists v]}`)
+  compiles in place when it is a `catch` the inline emitter takes, or, in a
+  procedure, an `info exists` of a local scalar
+  (`whole_cmd_subst_in_place_hook`). The operand is a slice of the condition
+  as written, so its own words feed the local-name rules. Every other operand
+  keeps the run-time substitution. A loop whose condition is a command
+  substitution is not among them: the CFG keeps it frozen, so the whole
+  `while` or `for` is a generic call and C's slots for its condition and body
+  are not reserved.
+- A command argument (`puts [catch …]`) compiles such a `catch` in place. Other
+  arguments keep the generic `INVOKE`, apart from the source-aware
+  introspection forms.
+
+The locals a procedure's table holds follow C's order. A catch numbers its
+result variable, then its options variable, then the locals of its body
+(`catch {set q $x} m o` gives `x m o q`). A word substituted at run time
+reserves the locals of the script between its brackets. The `tcl dis` test
+`dis_gives_catch_and_info_exists_the_slots_c_gives_them` checks the slot
+tables against each pinned tclsh's `tcl::unsupported::disassemble` (#2207).
+
 ## Boundaries
 
 The bytecode VM executes the resulting `ModuleAsm`; it does not select a

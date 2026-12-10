@@ -27,10 +27,20 @@ const UPVAR_FRAME_EFFECT: FrameEffectSpec = FrameEffectSpec {
     layout: FrameArgLayout::AliasPairs,
 };
 
-const UPVAR_REPEATED_ARGS: &[RepeatedArgLayout] = &[RepeatedArgLayout {
-    optional_leading_word: true,
-    ..RepeatedArgLayout::strided(ArgRole::VarWrite, 1, 2)
-}];
+// Each `otherVar myVar` pair: `otherVar` names the linked cell in the selected
+// frame and `myVar` the local bound to it. Both anchor on the end of the list,
+// which the optional `level` word shifts.
+const UPVAR_REPEATED_ARGS: &[RepeatedArgLayout] = &[
+    RepeatedArgLayout {
+        optional_leading_word: true,
+        exclude_trailing: 1,
+        ..RepeatedArgLayout::strided(ArgRole::VarCell, 0, 2)
+    },
+    RepeatedArgLayout {
+        optional_leading_word: true,
+        ..RepeatedArgLayout::strided(ArgRole::VarWrite, 1, 2)
+    },
+];
 
 const UPVAR_TRANSITION_DOMAINS: &[StateTransitionDomain] = &[
     StateTransitionDomain::VariableCells,
