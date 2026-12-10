@@ -1729,10 +1729,8 @@ pub(crate) fn constructed_class_among(
             }
             SlotRetirement::None => {}
         }
-        if workspace.is_none() {
-            // One document settles only the first candidate Tcl tries.
-            return None;
-        }
+        // One document settles only the first candidate Tcl tries.
+        workspace?;
     }
     let found = found?;
     let class_q = match command_indirection(analysis, &found, offset) {

@@ -2194,19 +2194,19 @@ fn class_object_method_names(analysis: &AnalysisResult, class_q: &str) -> Vec<St
 /// The owner-resolved class edges [`WorkspaceIndex::class_edges`] builds once
 /// and [`Self::linearise`] answers any number of receivers from.
 struct ClassEdges {
-    supers_map: std::collections::HashMap<String, Vec<String>>,
-    mixins_map: std::collections::HashMap<String, Vec<String>>,
+    supers: std::collections::HashMap<String, Vec<String>>,
+    mixins: std::collections::HashMap<String, Vec<String>>,
     /// Each class's metaclass as written, resolved from the class's own
     /// namespace as the single-document
     /// [`tcl_compiler::analyser::AnalysisResult::metaclass_def`] resolves it,
     /// so `Meta create Kid` inside `namespace eval lib` names `::lib::Meta`.
-    metaclass_map: std::collections::HashMap<String, Vec<String>>,
+    metaclass: std::collections::HashMap<String, Vec<String>>,
 }
 
 impl ClassEdges {
     /// The indexed classes `class_q`'s records name as their metaclass.
     fn metaclasses(&self, class_q: &str) -> &[String] {
-        self.metaclass_map.get(class_q).map_or(&[], Vec::as_slice)
+        self.metaclass.get(class_q).map_or(&[], Vec::as_slice)
     }
 
     /// `class_q`'s full linearisation and its **mixin-free** twin — the
@@ -2224,7 +2224,7 @@ impl ClassEdges {
     /// guess.
     fn linearise(&self, class_q: &str) -> (Vec<String>, Vec<String>) {
         (
-            tcl_syntax::mro::tcloo_linearise(class_q, &self.supers_map, &self.mixins_map)
+            tcl_syntax::mro::tcloo_linearise(class_q, &self.supers, &self.mixins)
                 .unwrap_or_default(),
             self.spine(class_q),
         )
@@ -2234,7 +2234,7 @@ impl ClassEdges {
     fn spine(&self, class_q: &str) -> Vec<String> {
         let no_mixins: std::collections::HashMap<String, Vec<String>> =
             std::collections::HashMap::new();
-        tcl_syntax::mro::tcloo_linearise(class_q, &self.supers_map, &no_mixins).unwrap_or_default()
+        tcl_syntax::mro::tcloo_linearise(class_q, &self.supers, &no_mixins).unwrap_or_default()
     }
 
     /// The spines `TclOO`'s call-chain builder walks for a receiver of class
@@ -2252,7 +2252,7 @@ impl ClassEdges {
             std::collections::HashSet::from([class_q.to_owned()]);
         while let Some(root) = queue.pop_front() {
             for spine_q in self.spine(&root) {
-                for mixin in self.mixins_map.get(&spine_q).into_iter().flatten() {
+                for mixin in self.mixins.get(&spine_q).into_iter().flatten() {
                     if seen.insert(mixin.clone()) {
                         roots.push(mixin.clone());
                         queue.push_back(mixin.clone());
@@ -3819,9 +3819,9 @@ impl WorkspaceIndex {
             }
         }
         ClassEdges {
-            supers_map,
-            mixins_map,
-            metaclass_map,
+            supers: supers_map,
+            mixins: mixins_map,
+            metaclass: metaclass_map,
         }
     }
 
