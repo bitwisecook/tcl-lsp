@@ -290,6 +290,7 @@ pub fn run_script_from_source_tree(
         &interpreter.path,
         script,
         Some(source_tree.root.join("unix").as_path()),
+        false,
     )
 }
 
@@ -408,19 +409,29 @@ fn report_skipped(test: &str, release: &str) {
 /// Run a Tcl script through a reference interpreter and preserve its raw byte
 /// channels and exit code.
 pub fn run_script(tclsh: &Path, script: &[u8]) -> Result<ScriptOutcome, OracleError> {
-    run_script_with_library(tclsh, script, None)
+    run_script_with_library(tclsh, script, None, false)
+}
+
+/// Run `script` with a UTF-8 system encoding, so tclsh reads non-ASCII
+/// source as the analyser does rather than in the host locale's encoding.
+pub fn run_script_utf8(tclsh: &Path, script: &[u8]) -> Result<ScriptOutcome, OracleError> {
+    run_script_with_library(tclsh, script, None, true)
 }
 
 fn run_script_with_library(
     tclsh: &Path,
     script: &[u8],
     library_dir: Option<&Path>,
+    utf8: bool,
 ) -> Result<ScriptOutcome, OracleError> {
     let mut command = Command::new(tclsh);
     command
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
+    if utf8 {
+        command.env("LANG", "C.UTF-8").env("LC_ALL", "C.UTF-8");
+    }
     if let Some(library_dir) = library_dir {
         let mut paths = vec![library_dir.to_owned()];
         if let Some(existing) = std::env::var_os("LD_LIBRARY_PATH") {
@@ -535,6 +546,7 @@ fn validate_tclsh_with_library(
         &path,
         b"puts [info tclversion]\nputs [info patchlevel]\n",
         library_dir,
+        false,
     )?;
     let text = outcome.strict_text().map_err(|message| {
         OracleError::InvalidInterpreter(format!(
