@@ -118,7 +118,7 @@ struct TryHandlerBindings {
 /// the procedure-local scalar bytecodes emitted by the narrow catch/try
 /// specialisers. Other valid Tcl variable names (qualified names, arrays, and
 /// names requiring quoting) stay on the generic runtime path.
-fn is_inline_local_scalar_name(name: &str) -> bool {
+pub(super) fn is_inline_local_scalar_name(name: &str) -> bool {
     crate::value_shapes::is_static_var_word(name) && !is_qualified(name)
 }
 
@@ -1207,12 +1207,24 @@ impl CodegenCtx<'_> {
         // (`catch {{set} x {1}}`), so it must not be stripped a second time.
         let body = body_text;
 
-        // Pre-intern result_var so it gets a lower LVT slot
+        // C numbers the result variable, then the options variable, then the
+        // body's own locals (`catch {set q $x} m o` gives x, m, o, q). The
+        // body below runs the commands this compiler does not specialise, so
+        // their locals are reserved here.
         if let Some(rv) = result_var
             && self.is_proc
             && !is_qualified(rv)
         {
             self.lvt.intern(rv);
+        }
+        if let Some(ov) = options_var
+            && self.is_proc
+            && !is_qualified(ov)
+        {
+            self.lvt.intern(ov);
+        }
+        if self.is_proc {
+            self.intern_script_locals(body);
         }
 
         // beginCatch4 with current nesting depth. The handler label rides
@@ -1356,7 +1368,12 @@ impl CodegenCtx<'_> {
                 | InlineCodegenHookId::Lreplace,
             ) if self.try_emit_compiled_index_command(body_cmd, body_args) => {}
             Some(InlineCodegenHookId::Return) => self.emit_catch_return(body_args),
-            Some(InlineCodegenHookId::Error) => self.emit_catch_error(body_cmd, body, body_args),
+            // The inline form throws with empty options, so only the
+            // one-word `error msg` takes it; `error msg info code` keeps its
+            // `-errorinfo` and `-errorcode` through the generic invoke.
+            Some(InlineCodegenHookId::Error) if body_args.len() == 1 => {
+                self.emit_catch_error(body_cmd, body, body_args);
+            }
             Some(InlineCodegenHookId::Break) => {
                 self.emit(Op::BREAK, vec![]);
             }
