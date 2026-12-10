@@ -3953,20 +3953,7 @@ impl<'a> LatticeDriver<'a> {
         let rules = self.policy.word_rules;
         let elements = extract_foreach_elements(list, rules)
             .or_else(|| resolve_foreach_list_via_lattice(list, uses, values, ssa, rules))
-            .or_else(|| {
-                // `foreach v [list a b c]` — fold the command substitution
-                // to a constant list string, then split into elements.
-                let arg = list.trim();
-                if let Some(inner) = self.whole_command_substitution(arg)
-                    && let Some(SubstitutionReading {
-                        value: Some((LatticeValue::Const(ConstValue::String(s)), _)),
-                        ..
-                    }) = self.read_substitution(inner, (uses, values, ssa))
-                {
-                    return Some(split_list_values(&s, rules));
-                }
-                None
-            });
+            .or_else(|| self.substituted_list(list, (uses, values, ssa)));
         let existence = match &elements {
             Some(items) if !items.is_empty() || plan.zero_iterations_bind => BINDS,
             Some(_) => ExistenceStep::PRESERVE,
@@ -4083,6 +4070,22 @@ impl<'a> LatticeDriver<'a> {
         }
         .fold_cmd_subst(inner)?;
         Some((exact_to_lattice(&ExactValue::from_literal(&folded)), None))
+    }
+
+    /// The elements of a list word that is one whole command substitution
+    /// (`foreach v [list a b c]`), read where it sits as a constant string.
+    fn substituted_list<S1: std::hash::BuildHasher, S2: std::hash::BuildHasher>(
+        &self,
+        word: &str,
+        lattice: Lattice<'_, S1, S2>,
+    ) -> Option<Vec<String>> {
+        let inner = self.whole_command_substitution(word.trim())?;
+        match self.read_substitution(inner, lattice)?.value? {
+            (LatticeValue::Const(ConstValue::String(s)), _) => {
+                Some(split_list_values(&s, self.policy.word_rules))
+            }
+            _ => None,
+        }
     }
 
     fn whole_command_substitution<'w>(&self, word: &'w str) -> Option<&'w str> {
@@ -5363,6 +5366,10 @@ fn proven_substitution(
     Some((exact_of_bytes(bytes), None))
 }
 
+/// Where a [`SubstitutionReader`] reading sits: the unit, the block, and
+/// where the word starts.
+type ReadingKey = (usize, crate::cfg::BlockId, Option<u32>);
+
 /// The reader of proven words' command substitutions
 /// ([`proven_word_value`]): each whole-word substitution read where it sits
 /// ([`LatticeDriver::read_substitution`]) once, over the settled lattice,
@@ -5379,8 +5386,7 @@ pub struct SubstitutionReader<'a> {
     /// The driver every reading runs on, under one request's budget.
     driver: LatticeDriver<'a>,
     /// Each reading made, by the unit, the block, and where the word starts.
-    readings:
-        RefCell<HashMap<(usize, crate::cfg::BlockId, Option<u32>), Option<SubstitutionReading>>>,
+    readings: RefCell<HashMap<ReadingKey, Option<SubstitutionReading>>>,
 }
 
 impl<'a> SubstitutionReader<'a> {
