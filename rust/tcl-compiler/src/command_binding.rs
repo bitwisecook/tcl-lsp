@@ -446,7 +446,9 @@ impl ModuleCommandBindings {
             .into_iter()
             .next()
             .unwrap_or_else(|| nqn(name));
-        if self.head_target_is_unnameable(name, lookup_namespace) {
+        if self.unnameable_rebinding_subject
+            || self.target_resolution_may_be_unknown(name, lookup_namespace)
+        {
             return HeadVerdict::Rebound {
                 key,
                 resolvable: false,
@@ -1435,14 +1437,6 @@ impl ModuleCommandBindings {
     #[must_use]
     pub(crate) fn holds_a_command_table(&self) -> bool {
         !self.baseline.semantics.binding_names().is_empty()
-    }
-
-    /// Whether the binding a call of `name` reaches is one the module cannot
-    /// name: some `rename` or alias of a computed name may have replaced it,
-    /// or its target may not resolve. [`Self::resolve_head`] answers
-    /// [`crate::realm::HeadVerdict::Rebound`] `{ resolvable: false }` for it.
-    pub(crate) fn head_target_is_unnameable(&self, name: &str, namespace: &str) -> bool {
-        self.unnameable_rebinding_subject || self.target_resolution_may_be_unknown(name, namespace)
     }
 
     /// Project this already-computed binding summary into the optimiser's
