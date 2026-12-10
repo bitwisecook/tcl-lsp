@@ -572,7 +572,8 @@ fn a_stub_declared_body_call_site_withholds_the_fold() {
 
 /// TP control: the declaration withholds the fold only where it names a
 /// caller. A stub whose callback is some *other* procedure leaves `helper`'s
-/// callers as uniform as they were, so the fold still happens.
+/// callers as uniform as they were, so the fold still happens. The top level
+/// calls `main`: only a procedure code in the program enters is seeded (#2522).
 #[test]
 fn a_stub_callback_naming_another_proc_leaves_the_fold_standing() {
     let source = concat!(
@@ -587,6 +588,7 @@ fn a_stub_callback_naming_another_proc_leaves_the_fold_standing() {
         "    helper prod\n",
         "    register_cb evt other\n",
         "}\n",
+        "main\n",
     );
     assert!(
         whole_program_codes(source).contains(&"I230".to_owned()),
@@ -807,7 +809,7 @@ fn aliased_dispatch(alias: &str) -> String {
     format!(
         "proc helper {{mode}} {{\n    if {{$mode eq \"prod\"}} {{ set x 1 }} else {{ set x 2 }}\n}}\n\
          proc other {{m}} {{ puts $m }}\n\
-         proc main {{}} {{\n    helper prod\n    set cb other\n    {alias}\n    $cb dev\n}}\n"
+         proc main {{}} {{\n    helper prod\n    set cb other\n    {alias}\n    $cb dev\n}}\nmain\n"
     )
 }
 
