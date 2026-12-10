@@ -1475,13 +1475,13 @@ fn sccp_lattice_fold_stays_out_of_class_side_frames() {
 
 #[test]
 fn an_unrelated_class_keeps_propagation_despite_a_classvar_helper_elsewhere() {
-    // TP — the classvar idiom: `::Util::cv` reaches its caller's frame, so
-    // methods hierarchy-related to `::Util` are barred. `::Plain` is
-    // unrelated — no superclass/mixin connects them — and its dispatch-free,
-    // exact-command method keeps its local constant. The dynamic receiver in
-    // `use` supplies the bad component's barrier without introducing an
-    // independently runtime-selected literal command head.
-    let src = "oo::class create ::Util {\n    method cv {name} { ::upvar 2 $name v\n        ::set v 0 }\n    method use {obj} { ::set a 5\n        $obj cv a\n        ::puts $a }\n}\noo::class create ::Plain {\n    method getv {} { ::return g }\n    method m {} { ::set v 42\n        ::puts $v }\n}\n";
+    // TP — `::Util`'s constructor reaches its caller's frame, so methods
+    // hierarchy-related to `::Util` are barred. `::Plain` is unrelated — no
+    // superclass/mixin connects them — and its dispatch-free, exact-command
+    // method keeps its local constant. The class command in `use` supplies
+    // the bad component's barrier with a literal head: a computed receiver
+    // (`$obj cv a`) may name `rename` and distrusts every builtin (#2218).
+    let src = "oo::class create ::Util {\n    constructor {} { ::upvar 2 a v\n        ::set v 0 }\n    method use {} { ::set a 5\n        ::Util create u\n        ::puts $a }\n}\noo::class create ::Plain {\n    method getv {} { ::return g }\n    method m {} { ::set v 42\n        ::puts $v }\n}\n";
     let r = o100(src);
     assert!(
         r.contains(&"42".to_string()),

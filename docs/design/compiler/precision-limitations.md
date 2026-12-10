@@ -254,24 +254,6 @@ host word; one for the kill, ordered after it), which no other existence
 read needs and which the placement machinery does not have a slot for
 today. Tracked as #2263.
 
-## Open — a procedure's implicit return value is not a recorded use
-
-Every Tcl command returns a value, and the last one a procedure body runs
-supplies the call's own result when nothing calls `return` explicitly.
-Nothing in the SSA records that implicit read: `proc p {} {set y 5; set y}`
-prints `5` under every release (`set y`, the bare form, reads `y`), but O126
-sees only that `y`'s one definition has no recorded use and removes
-`set y 5`, leaving `set y` to read an undefined `y` — the
-rewritten procedure raises `can't read "y"` where the original returns `5`.
-
-Why it has not been done: the CFG's terminator for a body with no explicit
-`return` does not carry an operand the way `Terminator::Return { value }`
-does for an explicit one, so there is no use site to attach; giving the
-implicit return path a value operand is a small CFG change with a
-correctness payoff (every procedure without a trailing `return`, which
-idiomatic Tcl leans on heavily) disproportionate to how the case was
-found — auditing existence-read positions. Tracked as #2264.
-
 ## Open — a forward call keeps the unseen marker where the load may run its caller early
 
 A procedure's transfer summary (`interprocedural/transfer.rs`) says what a

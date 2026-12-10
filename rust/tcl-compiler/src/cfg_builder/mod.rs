@@ -286,7 +286,7 @@ struct EmbeddedSubstExtras {
 /// head. Computed dispatch already has its own dynamic-command handling; a
 /// runtime-selected namespace only adds uncertainty for a literal relative
 /// head that could be shadowed there.
-fn statement_has_literal_head(stmt: &Statement) -> bool {
+pub(crate) fn statement_has_literal_head(stmt: &Statement) -> bool {
     match stmt {
         Statement::Call { tokens, .. } | Statement::Barrier { tokens, .. } => {
             tokens.as_ref().is_none_or(|tokens| {

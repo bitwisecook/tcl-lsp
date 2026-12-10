@@ -1609,6 +1609,124 @@ impl CommandSemantics for BinaryFormatSemantics {
     }
 }
 
+/// `binary encode format data` on the direct route, for the `base64` and
+/// `hex` formats without options: the shared encoders
+/// (`tcl_cmd_core::binary::base64_encode`, `hex_encode`) over the data's
+/// bytes, the result ASCII text. tclsh 8.6 to 9.1 encode a byte string
+/// alike (`binary encode base64 abc` is `YWJj`, `binary encode hex
+/// "a\xff"` is `61ff`); a character above `U+00FF` crosses to bytes by the
+/// release's rule, so it declines, as do `uuencode`, an option, and a
+/// format the command refuses, which is the program's error.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct BinaryEncodeSemantics;
+
+/// `binary encode format ?-option value …? data`.
+pub static BINARY_ENCODE: BinaryEncodeSemantics = BinaryEncodeSemantics;
+
+impl BinaryEncodeSemantics {
+    /// The axes the route reads: the crossing of characters to bytes, and
+    /// the source decoding of a non-ASCII operand.
+    pub const NEEDS: Needs = Needs::BYTE_STRINGS.union(Needs::SOURCE_ENCODING);
+
+    /// The revision of the registry-owned evaluator.
+    const REVISION: u64 = 1;
+
+    fn evaluate_encode(input: &dyn AnalysisInputs, budget: &mut Budget) -> EvalAnswer {
+        let view = input.invocation();
+        let first = view.argument_offset;
+        // Exactly the format and the data: an option, or `wrong # args`,
+        // is not evaluated.
+        if view.operands.len() != first + 2 {
+            return EvalAnswer::Declined(DeclineReason::Unsupported);
+        }
+        let words = match exact_operands(input, first..view.operands.len()) {
+            Ok(words) => words,
+            Err(answer) => return answer,
+        };
+        let mut ops = match ConstOps::admit(input.context(), budget, Self::NEEDS) {
+            Ok(ops) => ops,
+            Err(reason) => return EvalAnswer::Declined(reason),
+        };
+        let target = *ops.target();
+        let texts = match words
+            .iter()
+            .map(|word| ops.admissible_text(word).map(|text| text.to_string()))
+            .collect::<Result<Vec<_>, _>>()
+        {
+            Ok(texts) => texts,
+            Err(reason) => return EvalAnswer::Declined(reason),
+        };
+        let [format, data] = texts.as_slice() else {
+            return EvalAnswer::Declined(DeclineReason::Unsupported);
+        };
+        let Some(bytes) = data
+            .chars()
+            .map(|c| u8::try_from(u32::from(c)).ok())
+            .collect::<Option<Vec<u8>>>()
+        else {
+            return EvalAnswer::Declined(DeclineReason::ReleaseAmbiguous(Axis::ByteStrings));
+        };
+        // Either encoding at most doubles its input: the bound is charged
+        // before the output is allocated.
+        let bound = u64::try_from(bytes.len())
+            .unwrap_or(u64::MAX)
+            .saturating_mul(2)
+            .saturating_add(4);
+        if let Err(reason) = ops.charge_bytes(bound) {
+            return EvalAnswer::Declined(reason);
+        }
+        let encoded = match format.as_str() {
+            "base64" => tcl_cmd_core::binary::base64_encode(&bytes, 0, b""),
+            "hex" => tcl_cmd_core::binary::hex_encode(&bytes),
+            _ => return EvalAnswer::Declined(DeclineReason::Unsupported),
+        };
+        if let Err(reason) = ops.charge(u64::try_from(encoded.len()).unwrap_or(u64::MAX)) {
+            return EvalAnswer::Declined(reason);
+        }
+        let Ok(text) = String::from_utf8(encoded) else {
+            return EvalAnswer::Declined(DeclineReason::NotText);
+        };
+        match ops.take(ConstValue::text(&text)) {
+            Ok(value) => pure_outcome(
+                NativeEvalId::BinaryEncode,
+                Self::REVISION,
+                value,
+                TclType::String,
+                DependencyEvidence {
+                    release: target.release,
+                    ..DependencyEvidence::default()
+                },
+            ),
+            Err(reason) => EvalAnswer::Declined(reason),
+        }
+    }
+}
+
+impl CommandSemantics for BinaryEncodeSemantics {
+    fn identity(&self) -> &'static str {
+        NativeEvalId::BinaryEncode.as_str()
+    }
+
+    fn route(&self) -> EvalRoute {
+        EvalRoute::Direct {
+            id: NativeEvalId::BinaryEncode,
+        }
+    }
+
+    fn transfer(
+        &self,
+        domain: FactDomain,
+        _input: &dyn AnalysisInputs,
+        _budget: &mut Budget,
+    ) -> TransferAnswer {
+        result_type_transfer(domain, TclType::String)
+    }
+
+    fn evaluate(&self, input: &dyn AnalysisInputs, budget: &mut Budget) -> EvalAnswer {
+        Self::evaluate_encode(input, budget)
+    }
+}
+
 /// A specialisation that declares the shared expression engine under a
 /// language profile.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
