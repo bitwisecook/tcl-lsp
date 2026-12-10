@@ -542,6 +542,7 @@ fn interval_at(unit: &CompilationUnit, dialect: &str) -> Interval {
         &function.ssa,
         &function.sccp.values,
         numbers_for_dialect(Some(profile)),
+        tcl_lexer::LexerConfig::for_profile(Some(profile)),
     );
     let x = function.ssa.var_symbol("x").expect("x");
     intervals

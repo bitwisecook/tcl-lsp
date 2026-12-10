@@ -154,7 +154,13 @@ fn func(src: &str) -> (CompilationUnit, String) {
 /// `compute_intervals` over `::f`, plus a name→Symbol resolver bound to it.
 /// Look up an interval as `iv[("name", version)]`.
 fn intervals_of(fu: &FunctionUnit) -> impl Fn(&str, u32) -> Option<Interval> + '_ {
-    let iv = compute_intervals_with(&fu.cfg, &fu.ssa, &fu.sccp.values, numbers());
+    let iv = compute_intervals_with(
+        &fu.cfg,
+        &fu.ssa,
+        &fu.sccp.values,
+        numbers(),
+        tcl_lexer::LexerConfig::for_dialect(D),
+    );
     move |name: &str, version: u32| {
         let sym = fu.ssa.var_symbol(name)?;
         iv.get(&(sym, version)).copied()
@@ -759,7 +765,13 @@ mod interval_fixpoint_soundness {
         let src = "proc f {} { set i 0\n while {$i < 5} { incr i }\n return $i }";
         let (cu, key) = func(src);
         let fu = cu.procedures.get(&key).expect("::f lowered");
-        let iv = compute_intervals_with(&fu.cfg, &fu.ssa, &fu.sccp.values, numbers());
+        let iv = compute_intervals_with(
+            &fu.cfg,
+            &fu.ssa,
+            &fu.sccp.values,
+            numbers(),
+            tcl_lexer::LexerConfig::for_dialect(D),
+        );
         assert!(!iv.is_empty(), "a counting loop must yield interval facts");
         for &interval in iv.values() {
             assert!(
@@ -864,7 +876,13 @@ mod guard_narrowing {
         let src = "proc f {} { set i 0\n while {$i < 10} { puts $i\n incr i } }";
         let (cu, key) = func(src);
         let fu = cu.procedures.get(&key).unwrap();
-        let iv = compute_intervals_with(&fu.cfg, &fu.ssa, &fu.sccp.values, numbers());
+        let iv = compute_intervals_with(
+            &fu.cfg,
+            &fu.ssa,
+            &fu.sccp.values,
+            numbers(),
+            tcl_lexer::LexerConfig::for_dialect(D),
+        );
         let (body, version) = body_read(fu);
         let r = refine_interval(&iv, &fu.ssa, (&fu.sccp, &fu.types), body, "i", version);
         assert_eq!(
@@ -887,7 +905,13 @@ mod guard_narrowing {
         let src = "proc f {l} { set i 0\n while {$i < [llength $l]} { puts $i\n incr i } }";
         let (cu, key) = func(src);
         let fu = cu.procedures.get(&key).unwrap();
-        let iv = compute_intervals_with(&fu.cfg, &fu.ssa, &fu.sccp.values, numbers());
+        let iv = compute_intervals_with(
+            &fu.cfg,
+            &fu.ssa,
+            &fu.sccp.values,
+            numbers(),
+            tcl_lexer::LexerConfig::for_dialect(D),
+        );
         let (body, version) = body_read(fu);
         let sym = fu.ssa.var_symbol("i").expect("i interned");
         let base = iv.get(&(sym, version)).copied().expect("the φ's interval");
@@ -998,7 +1022,13 @@ mod dialect_numerals {
         let numbers = numbers_for_dialect(Some(
             tcl_registry::model::ingress::resolve_environment(dialect).analyser_profile(),
         ));
-        let iv = compute_intervals_with(&fu.cfg, &fu.ssa, &fu.sccp.values, numbers);
+        let iv = compute_intervals_with(
+            &fu.cfg,
+            &fu.ssa,
+            &fu.sccp.values,
+            numbers,
+            tcl_lexer::LexerConfig::for_dialect(dialect),
+        );
         // A spelling that is not a numeral for this release may not even parse
         // to a comparison — `$i < 0xZZ` leaves no `Binary`-guarded branch to
         // narrow at, which is itself "no bound proved".
@@ -1093,6 +1123,7 @@ mod dialect_numerals {
                 numbers_for_dialect(Some(
                     tcl_registry::model::ingress::resolve_environment(dialect).analyser_profile(),
                 )),
+                tcl_lexer::LexerConfig::for_dialect(dialect),
             );
             let sym = fu.ssa.var_symbol("x")?;
             iv.get(&(sym, 1)).copied()

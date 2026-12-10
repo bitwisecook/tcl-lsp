@@ -100,13 +100,6 @@ pub fn whole_word_scalar_var_name_with_config(
     (extent.index.is_none() && !name.is_empty() && !name.contains('(')).then_some(name)
 }
 
-/// [`whole_word_scalar_var_name_with_config`] under the default grammar.
-// S17: optimiser caller pending (native_integer_proof.rs holds no dialect).
-#[must_use]
-pub fn whole_word_scalar_var_name(text: &str) -> Option<&str> {
-    whole_word_scalar_var_name_with_config(text, tcl_lexer::LexerConfig::default())
-}
-
 /// Return `true` when `text` is a braced array-shaped var ref `${a(1)}`.
 ///
 /// tclsh 9 loads such a reference by its whole literal name (`a(1)`

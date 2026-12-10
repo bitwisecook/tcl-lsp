@@ -2672,7 +2672,7 @@ pub fn serialise_bounds(result: &ExplorerResult) -> Value {
                 &snap.unit.ssa,
                 (&snap.unit.sccp, &snap.unit.types),
                 &snap.unit.sccp.executable_blocks,
-             numbers,
+             (numbers, tcl_lexer::LexerConfig::from_grammar(grammar)),
             )
             .iter()
             .map(|d| json!({ "code": "W233", "op": d.op }))

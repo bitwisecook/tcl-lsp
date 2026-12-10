@@ -525,7 +525,7 @@ fn transfer(
     name: &str,
     env: &HashMap<String, Interval>,
     old: Interval,
-    numbers: NumberSyntax,
+    (numbers, config): (NumberSyntax, tcl_lexer::LexerConfig),
 ) -> Interval {
     use crate::ir::Statement;
     use tcl_registry::native_lowering::CellUpdate;
@@ -545,7 +545,7 @@ fn transfer(
                         None => constant(1),
                         Some(a) => const_int_from_value(a).map_or_else(
                             || {
-                                crate::static_loops::simple_var_ref(a)
+                                crate::static_loops::simple_var_ref_with_config(a, config)
                                     .and_then(|var| env.get(&var).copied())
                                     .unwrap_or(TOP)
                             },
@@ -608,7 +608,13 @@ pub fn compute_intervals<S: std::hash::BuildHasher>(
     ssa: &SsaFunction,
     values: &HashMap<ValueKey, LatticeValue, S>,
 ) -> HashMap<ValueKey, Interval> {
-    compute_intervals_with(cfg, ssa, values, NumberSyntax::default())
+    compute_intervals_with(
+        cfg,
+        ssa,
+        values,
+        NumberSyntax::default(),
+        tcl_lexer::LexerConfig::default(),
+    )
 }
 
 /// Forward interval analysis over the SSA form.  `values` is the SCCP lattice;
@@ -621,12 +627,15 @@ pub fn compute_intervals<S: std::hash::BuildHasher>(
 /// `tcl_syntax::number`'s thread-local ambient, because one process analyses
 /// documents of several dialects at once. It decides the value of every
 /// numeric literal the pass reads: `0755` is 493 up to 8.6 and 755 from 9.0.
+/// `config` is the same release's word grammar, which decides where a `$`
+/// reference in an `incr` amount ends.
 #[must_use]
 pub fn compute_intervals_with<S: std::hash::BuildHasher>(
     cfg: &CfgFunction,
     ssa: &SsaFunction,
     values: &HashMap<ValueKey, LatticeValue, S>,
     numbers: NumberSyntax,
+    config: tcl_lexer::LexerConfig,
 ) -> HashMap<ValueKey, Interval> {
     let mut result: HashMap<ValueKey, Interval> = HashMap::new();
     let cur = |result: &HashMap<ValueKey, Interval>, key: &ValueKey| -> Interval {
@@ -675,7 +684,13 @@ pub fn compute_intervals_with<S: std::hash::BuildHasher>(
                     let key = (sym, ver);
                     let nm = ssa.var_name(sym);
                     let val = seed_const(key, values).unwrap_or_else(|| {
-                        transfer(&s.statement, nm, &env, cur(&result, &key), numbers)
+                        transfer(
+                            &s.statement,
+                            nm,
+                            &env,
+                            cur(&result, &key),
+                            (numbers, config),
+                        )
                     });
                     if val != cur(&result, &key) {
                         result.insert(key, val);
@@ -1064,6 +1079,7 @@ mod tests {
             numbers_for_dialect(Some(
                 tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
             )),
+            tcl_lexer::LexerConfig::for_dialect("tcl8.6"),
         );
         let x = fu.ssa.var_symbol("x").expect("x");
         let last = intervals
@@ -1094,6 +1110,7 @@ mod tests {
             numbers_for_dialect(Some(
                 tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
             )),
+            tcl_lexer::LexerConfig::for_dialect("tcl8.6"),
         );
         // The analysis runs and produces a (possibly empty but well-formed) map;
         // every computed interval is a valid lattice element (not the lo>hi

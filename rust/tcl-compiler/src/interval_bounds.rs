@@ -681,7 +681,13 @@ where
         ssa,
         sccp,
         types,
-        intervals: compute_intervals_with(cfg, ssa, &sccp.values, release.numbers),
+        intervals: compute_intervals_with(
+            cfg,
+            ssa,
+            &sccp.values,
+            release.numbers,
+            tcl_lexer::LexerConfig::from_grammar(grammar),
+        ),
         lengths: list_length_map(ssa, grammar),
         grammar,
         lset_appends_at_length: release.lset_appends_at_length,
@@ -1034,7 +1040,7 @@ pub fn find_divide_by_zero_with<S, T>(
     ssa: &SsaFunction,
     (sccp, types): (&SccpResult, &HashMap<ValueKey, TypeLattice, T>),
     executable: &std::collections::HashSet<BlockId, S>,
-    numbers: NumberSyntax,
+    (numbers, config): (NumberSyntax, tcl_lexer::LexerConfig),
 ) -> Vec<DivZeroFinding>
 where
     S: std::hash::BuildHasher,
@@ -1043,7 +1049,7 @@ where
     if !has_division(cfg, ssa) {
         return Vec::new();
     }
-    let intervals = compute_intervals_with(cfg, ssa, &sccp.values, numbers);
+    let intervals = compute_intervals_with(cfg, ssa, &sccp.values, numbers, config);
 
     let env_for =
         |uses: &HashMap<Symbol, Version>, bn: crate::cfg::BlockId| -> HashMap<String, Interval> {
@@ -1213,7 +1219,10 @@ mod tests {
             &fu.ssa,
             (&fu.sccp, &fu.types),
             &fu.sccp.executable_blocks,
-            tcl_dialect::NumberSyntax::default(),
+            (
+                tcl_dialect::NumberSyntax::default(),
+                tcl_lexer::LexerConfig::default(),
+            ),
         )
         .iter()
         .map(|d| d.op)

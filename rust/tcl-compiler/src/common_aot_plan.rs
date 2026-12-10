@@ -1797,13 +1797,16 @@ fn collect_materialisable_slots(
         // The lowered module's own numeral grammar (`Module::dialect`) — the
         // same source `codegen_module` reads, so a slot decision made here and
         // the code emitted for it agree on what `0755` is.
+        let profile =
+            unit.ir_module.dialect.as_deref().map(|name| {
+                crate::environment_ingress::resolve_environment(name).analyser_profile()
+            });
         let intervals = compute_intervals_with(
             &function.cfg,
             &function.ssa,
             &function.sccp.values,
-            numbers_for_dialect(unit.ir_module.dialect.as_deref().map(|name| {
-                crate::environment_ingress::resolve_environment(name).analyser_profile()
-            })),
+            numbers_for_dialect(profile),
+            tcl_lexer::LexerConfig::for_profile(profile),
         );
         let procedure = qname
             .procedure()

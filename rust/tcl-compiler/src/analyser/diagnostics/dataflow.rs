@@ -2716,7 +2716,10 @@ file; this call falls through to the 'unknown' handler."
             // The document's own numeral grammar: a divisor literal means what
             // this dialect says it means (`0755` is 493 up to 8.6, 755 from
             // 9.0), and this process analyses documents of several dialects.
-            crate::intervals::numbers_for_dialect(Some(self.profile)),
+            (
+                crate::intervals::numbers_for_dialect(Some(self.profile)),
+                tcl_lexer::LexerConfig::from_grammar(self.profile.grammar),
+            ),
         ) {
             let span = fu.abs_span(finding.span);
             if span.is_empty() {

@@ -88,14 +88,6 @@ pub fn simple_var_ref_with_config(text: &str, config: tcl_lexer::LexerConfig) ->
         .then(|| normalise_var_name(name).to_owned())
 }
 
-/// [`simple_var_ref_with_config`] under the default grammar.
-// S17: optimiser caller pending (optimiser/chain_fold.rs, and intervals.rs
-// whose `compute_intervals_with` native_integer_proof.rs also calls).
-#[must_use]
-pub fn simple_var_ref(text: &str) -> Option<String> {
-    simple_var_ref_with_config(text, tcl_lexer::LexerConfig::default())
-}
-
 // For-loop summaries
 
 /// Summarise a simple static `for`-loop from its structured IR form: the

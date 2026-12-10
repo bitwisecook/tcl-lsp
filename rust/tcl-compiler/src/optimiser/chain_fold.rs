@@ -494,7 +494,10 @@ fn classify_write(stmt: &Statement, chains: Chains<'_>) -> Option<Write> {
                     // A `$var` piece folds through the lattice value the
                     // function proves at this statement; any other word, or
                     // an unproven one, ends the run.
-                    let name = crate::static_loops::simple_var_ref(val)?;
+                    let name = crate::static_loops::simple_var_ref_with_config(
+                        val,
+                        tcl_lexer::LexerConfig::for_profile(chains.registry.profile()),
+                    )?;
                     values.push(chains.lattice.constant_at(*span, &name)?);
                 }
             }
