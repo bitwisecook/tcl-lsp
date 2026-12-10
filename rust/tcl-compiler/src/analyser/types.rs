@@ -3006,9 +3006,9 @@ pub struct NamespaceRef {
 
 /// One variable-name argument whose word is **computed at run time** — a
 /// registry [`tcl_registry::ArgRole::VarWrite`] / [`tcl_registry::ArgRole::VarRead`]
-/// position holding a `$`/`[…]` substitution (`set $n 2`, `variable $n`,
-/// `namespace upvar ::ns $n local`) — together with what the analyser could
-/// prove about the value.
+/// / [`tcl_registry::ArgRole::VarCell`] position holding a `$`/`[…]`
+/// substitution (`set $n 2`, `variable $n`, `namespace upvar ::ns $n local`)
+/// — together with what the analyser could prove about the value.
 ///
 /// The proof is analyser *state*: `Scope::lookup_dominating_const_string`
 /// knows, while the walk is in progress, that the `$n` in `set n other; set
@@ -3041,7 +3041,8 @@ pub struct DynamicVariableNameSite {
     /// track.  A consumer must treat `None` as "could be anything".
     pub resolved: Option<String>,
     /// `true` when the position **writes** the named variable
-    /// ([`tcl_registry::ArgRole::VarWrite`]), `false` when it reads it.
+    /// ([`tcl_registry::ArgRole::VarWrite`]), `false` when it reads it or
+    /// only links it ([`tcl_registry::ArgRole::VarCell`]).
     pub writes: bool,
 }
 

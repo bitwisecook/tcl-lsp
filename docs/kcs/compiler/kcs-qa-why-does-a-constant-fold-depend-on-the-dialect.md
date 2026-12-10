@@ -53,10 +53,10 @@ differential suites run, and iRules, iApps and tmsh were measured on a BIG-IP
 `string is integer 4294967296` is 0 under `f5-irules`, as `tclsh8.4` prints,
 and does not fold under `expect`, whose 8.6 base nobody measured, because 8.x
 and 9.x disagree. Where a vendor dialect declares an answer of its
-own on one axis that its base release does not give — the F5 dialects'
-character model, which no TMOS measurement settles yet — that axis falls
+own on one axis that its base release does not give, that axis falls
 back to the rule below, so the declaration blocks the base release's
-answer rather than borrowing it.
+answer rather than borrowing it. The F5 dialects' character model is not
+such an axis: a BIG-IP counts characters as 8.4 does (`😀` is 4).
 
 A profile that names no release — `tk`, the version-less `tcl` profile, a
 BIG-IP config context — gets the answer every modelled release gives, and

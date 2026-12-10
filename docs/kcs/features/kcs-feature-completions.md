@@ -76,6 +76,29 @@ The list follows your chosen Tcl version: `max` needs Tcl 8.5 or later,
 expression offers no math functions at all, because Tcl cannot call them
 there.
 
+### Inside a command substitution
+
+A command written inside `[…]` completes its subcommands as it does at the
+start of a line, wherever Tcl actually runs that substitution. With the cursor
+after the partial subcommand word:
+
+```tcl
+proc p {} { set c [string le] }     ;# offers length
+foreach x $xs { set t [clock s] }   ;# offers scan, seconds
+set v $cache([string le])           ;# offers length
+```
+
+That covers the top level, iRules `when` bodies, global procedure bodies,
+control-flow bodies (`if`, `while`, `for`, `foreach`) at the top level and
+inside those procedures, and array indices, including a quoted or nested
+index. Text Tcl never evaluates is not treated as a call: a braced value
+(`set s {set c [string le]}`), a braced index and an escaped `\[` never offer
+the subcommands.
+
+Namespaced procedures, `TclOO` method bodies, and bodies run by `switch`,
+`catch`, `apply`, `uplevel` or `namespace eval` do not offer the subcommands
+inside a substitution yet.
+
 ## Failure modes
 
 - Missing completions after registry or parser changes.

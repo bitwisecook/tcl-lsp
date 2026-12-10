@@ -12849,6 +12849,58 @@ impl Vm {
         }
     }
 
+    /// `incr`'s read-modify-write of `name` by `amount`, shared by the command
+    /// and every `INCR` opcode so that each path reads its words in C's order
+    /// ([`tcl_dialect::TclVersion::incr_reads_increment_first`]). From 8.5 `TclIncrObj`
+    /// refuses a non-number before a non-integer, the stored value before the
+    /// increment at each step, so `incr v abc` on `1.5` refuses `abc`. A
+    /// refused increment adds `(reading increment)` to `errorInfo` and a failed
+    /// read `(reading value of variable to increment)`, on every release.
+    pub(crate) fn incr_by(
+        &mut self,
+        name: &str,
+        amount: &Value,
+    ) -> Result<Value, Completion<Value>> {
+        const READING_INCREMENT: &str = "\n    (reading increment)";
+        const READING_VALUE: &str = "\n    (reading value of variable to increment)";
+        if self.runtime_version().incr_reads_increment_first()
+            && let Err(e) = amount.as_int()
+        {
+            let refusal = crate::command::completion_from_tcl_error(e);
+            return Err(self.with_error_info_frame(refusal, READING_INCREMENT));
+        }
+        let current = match self.read_for_incr(name) {
+            Ok(current) => current,
+            Err(refusal) => return Err(self.with_error_info_frame(refusal, READING_VALUE)),
+        };
+        if !self.runtime_version().incr_reads_increment_first()
+            && let Some((refused, increment)) =
+                crate::value_ops::incr_refused_operand(current.as_ref(), amount)
+        {
+            let refusal = self.cmd_error(crate::value_ops::incr_refusal(refused).into());
+            return Err(if increment {
+                self.with_error_info_frame(refusal, READING_INCREMENT)
+            } else {
+                refusal
+            });
+        }
+        let sum = tcl_syntax::value::ValueOps::int_add(self, current.as_ref(), amount)
+            .map_err(|e| self.cmd_error(e.into()))?;
+        self.store_var_result(name, sum)
+    }
+
+    /// `refusal` with `frame` added to `errorInfo` (`Tcl_AddErrorInfo`).
+    fn with_error_info_frame(
+        &mut self,
+        refusal: Completion<Value>,
+        frame: &str,
+    ) -> Completion<Value> {
+        if refusal.code == tcl_runtime_api::Code::Error {
+            self.seed_error_info_frame(&refusal.result.to_str(), frame);
+        }
+        refusal
+    }
+
     fn incr_creates_absent(&self) -> bool {
         let rows = tcl_registry::default_registry()
             .get("incr")

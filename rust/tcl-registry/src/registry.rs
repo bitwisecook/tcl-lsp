@@ -5428,8 +5428,8 @@ impl CommandRegistry {
     pub fn variable_read_projection(&self, words: InvocationWords<'_>) -> VariableReadProjection {
         let Some(name) = words.head_literal() else {
             return VariableReadProjection {
-                literal_names: Vec::new(),
                 opaque_variable_frame: true,
+                ..VariableReadProjection::default()
             };
         };
         let Some(invocation) = self
@@ -5450,8 +5450,8 @@ impl CommandRegistry {
         let args = words.arguments();
         let Some(indices) = self.arg_indices_for_role_words(name, args, role) else {
             return VariableReadProjection {
-                literal_names: Vec::new(),
                 opaque_variable_frame: self.may_have_arg_role(name, role),
+                ..VariableReadProjection::default()
             };
         };
         let mut projection = VariableReadProjection::default();
@@ -5462,7 +5462,10 @@ impl CommandRegistry {
                         projection.literal_names.push(variable.to_owned());
                     }
                 }
-                _ => projection.opaque_variable_frame = true,
+                _ => {
+                    projection.opaque_variable_frame = true;
+                    projection.unnamed_argument_indices.push(index);
+                }
             }
         }
         projection
@@ -9598,6 +9601,39 @@ mod tests {
         );
     }
 
+    /// Issue #2259: each `otherVar` of `upvar` and `namespace upvar` answers
+    /// as `VarCell` and each `myVar` as `VarWrite`; `upvar`'s optional level
+    /// word shifts both.
+    #[test]
+    fn upvar_other_vars_carry_the_cell_role() {
+        let reg = CommandRegistry::build_default();
+        let roles = |name: &str, args: &[&str]| {
+            (
+                reg.arg_indices_for_role(name, args, ArgRole::VarCell),
+                reg.arg_indices_for_role(name, args, ArgRole::VarWrite),
+            )
+        };
+        assert_eq!(roles("upvar", &["o", "l"]), (vec![0], vec![1]));
+        assert_eq!(roles("upvar", &["1", "o", "l"]), (vec![1], vec![2]));
+        assert_eq!(
+            roles("upvar", &["o1", "l1", "o2", "l2"]),
+            (vec![0, 2], vec![1, 3])
+        );
+        assert_eq!(
+            roles("upvar", &["#0", "o1", "l1", "o2", "l2"]),
+            (vec![1, 3], vec![2, 4])
+        );
+        assert_eq!(roles("upvar", &["$v", "l"]), (vec![0], vec![1]));
+        // `upvar o` is a wrong-# error: no pair, so no role.
+        assert_eq!(roles("upvar", &["o"]), (vec![], vec![]));
+        assert_eq!(
+            roles("namespace", &["upvar", "::ns", "o1", "l1", "o2", "l2"]),
+            (vec![2, 4], vec![3, 5])
+        );
+        // A linked cell is not one of this frame's variables.
+        assert!(!ArgRole::VarCell.names_variable());
+    }
+
     #[test]
     fn option_value_arity_shifts_registry_argument_roles() {
         let reg = CommandRegistry::build_default();
@@ -12604,6 +12640,18 @@ mod tests {
             reg.variable_read_projection(InvocationWords::structured(Literal("unset"), &computed));
         assert!(projection.literal_names.is_empty());
         assert!(projection.opaque_variable_frame);
+        let after_options = [Literal("-nocomplain"), Literal("--"), Literal("a"), Dynamic];
+        let projection = reg.variable_read_projection(InvocationWords::structured(
+            Literal("unset"),
+            &after_options,
+        ));
+        assert_eq!(projection.literal_names, ["a"]);
+        assert_eq!(projection.unnamed_argument_indices, [3]);
+        let computed_key = [Literal("exists"), Dynamic];
+        let projection = reg
+            .variable_read_projection(InvocationWords::structured(Literal("info"), &computed_key));
+        assert!(projection.literal_names.is_empty());
+        assert_eq!(projection.unnamed_argument_indices, [1]);
         let query = [Literal("exists"), Literal("x")];
         assert_eq!(
             reg.variable_read_projection(InvocationWords::structured(Literal("info"), &query))
