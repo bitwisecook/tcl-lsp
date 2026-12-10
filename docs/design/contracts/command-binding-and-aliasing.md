@@ -273,14 +273,14 @@ it reads the resolver instead of its own test.
 | `ModuleCommandBindings::resolved_embedded_head` | head, namespace | one registry target with its prepended words | `trusted()` heads, or `Rebound { resolvable: true }` through an alias |
 | `mutation_projection`, `collect_tampered_builtins`, `untrusted_names_for` (#2870) | changed key, its default kind | untrusted builtin names: itself, a qualified shadow's tail, the ensemble it implements | projection over `Builtin` / `EnsembleImplementation` |
 | `ModuleCommandMutations::with_document_declarations` (#2883) | `DocumentCommandSurface` | a declared builtin is untrusted | `Stubbed` |
-| `irules_checks` copy-propagation gate | `trusts(name) && !surface.declares(name)` | a second stub rule | `Stubbed` |
+| `irules_checks` copy-propagation gate | `ModuleCommandMutations::document_verdict` (migrated) | verdict | `trusted()`; a declared builtin is `Stubbed` |
 | `ModuleCommandMutations::trusts` / `observed_binding_is_the_builtin` | builtin name | bool | `trusted()` under the whole-module / observed-bindings stance |
 | `value_transfer::LatticeDriver::trusted` (#2883) | head, `FoldTrust` | bool | the same, one stance each |
 | `taint::NestedHeads::resolve`, `CommandHeadContext::identities_of` (#2812, #2858) | head, offset, shadowed-proc test, `CommandBindingRealm` | registry name or none | `Builtin` or `Rebound` / `UserProc` |
 | `realm::CommandBindingRealm::resolve` / `binding_at` / `knowledge_at` | head, byte offset | `Command(name)` / `Rebound`; `Must` / `Absent` / `Unknown` | `Builtin`, `Rebound`, `Unknown` (deleted) |
 | `cfg_builder::call_is_unseen`, `head_is_unseen`, `command_reaches_unseen`, `statement_has_literal_head` | head, bindings before the call, args | unseen bool | `is_unseen()`, plus the argument-dependent alias-to-code and sourced-file tests |
 | `unwritten_instance_vars::statement_head_is_computed` (#2607) | first argv token kind `Var`/`Cmd` | computed bool | `HeadSpelling::Computed` |
-| `interprocedural::transfer` `callee` | `head.contains(['$', '['])` | computed by text | `HeadSpelling::Computed` |
+| `interprocedural::transfer` `callee`, taint head collection | `HeadSpelling::of_text` (migrated) | spelling | `HeadSpelling::Computed` |
 | `tcl-registry` `NamespaceTopology`, `ensemble_implemented_by`, `interpreter_namespaces` (#2867, #2870) | registry specs, `PRIVATE_TCL_NAMESPACES`, `NESTED_CORE_ENSEMBLES` | existing namespaces; implementation namespace to ensemble | the seed `EnsembleImplementation` reads |
 | `realm::qualified_namespace`, `command_binding::qualified_namespace`, `qualify_execution_name`, `join_ns` | enclosing namespace, written word | a qualified name | one qualification owner |
 
@@ -304,10 +304,12 @@ Where each site stands:
   whether a target runs code, which a verdict does not carry, and it checks
   `may_dispatch_unresolved` before the ensemble-implementation rule
   (`DISAGREEMENTS.md` D5).
-- **Not yet migrated:**
-  - the narrower computed-head and stub tests in `unwritten_instance_vars`,
-    `interprocedural::transfer` and `irules_checks`, which answer different
-    questions (`DISAGREEMENTS.md` D4).
+- **Stub and text spellings:** the `irules_checks` copy gate reads
+  `ModuleCommandMutations::document_verdict`; `interprocedural::transfer` and
+  taint's head collection read `HeadSpelling::of_text`.
+- **Not migrated:** `unwritten_instance_vars::statement_head_is_computed`,
+  which answers differently from `HeadSpelling::of_statement` on tokenless,
+  synthetic and `${ns}::x` heads (`DISAGREEMENTS.md` D4).
 
 ### Running bytecode across a rebinding, per release
 

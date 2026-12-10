@@ -94,24 +94,31 @@ from this branch.
   spellings, and no existing test covers them.
 - **Proposed follow-up:** none.
 
-## D4. Three more computed-head tests, not yet merged
+## D4. One computed-head test and one rebinding test, not merged
+
+Merged since the first draft: the `irules_checks` copy gate reads
+`ModuleCommandMutations::document_verdict` (a declared builtin is `Stubbed`),
+and `interprocedural::transfer`'s `callee` and taint's head collection read
+`HeadSpelling::of_text`. Both give the same answers as before.
+
+Not merged:
 
 - **`unwritten_instance_vars::statement_head_is_computed` (#2607)** reads the
   first argv token kind (`Var` or `Cmd`), and treats a statement without
-  tokens as computed.
-- **The `callee` scan in `interprocedural::transfer`** tests the head text for
-  `$` or `[`.
-- **The `irules_checks` copy-propagation gate** applies the stub rule again:
-  `trusts(name) && !surface.declares(name)`, beside `with_document_declarations`.
+  tokens as computed. `HeadSpelling::of_statement` reads a tokenless or
+  synthetic statement as its literal `command`, and `${ns}::x` as a qualified
+  tail. Switching would let clause 3 of the unwritten-instance-variable check
+  consider statements it now skips.
+- **`interprocedural::transfer`'s `rebinds_builtin(head)`** asks only about a
+  shadowing `proc`, `rename` or alias and an unnameable subject.
+  `builtin_verdict` also answers `Rebound` for a name a `namespace import`
+  may shadow, so `!builtin_verdict(..).trusted()` would drop callees the
+  summary records today.
 
-Each answers a narrower question than `HeadSpelling`. The first and second
-differ on `{*}$cmd` and on synthetic statements; the third also distrusts a
-declared command that is not a builtin. Replacing them changes which
-statements they consider, so they were left alone.
-
-- **Proposed follow-up:** "Route the remaining computed-head and stub tests
-  through HeadSpelling / HeadVerdict". Each needs a test of the
-  `{*}$cmd`, `${ns}::x` and stubbed-non-builtin cases first.
+- **Proposed follow-up:** "Route `unwritten_instance_vars` and the
+  `interprocedural::transfer` rebinding test through HeadSpelling /
+  HeadVerdict". Each needs a test of the `{*}$cmd`, `${ns}::x`, synthetic and
+  imported-name cases first.
 
 ## D5. `cfg_builder` asks about `unknown` before the ensemble rule
 
