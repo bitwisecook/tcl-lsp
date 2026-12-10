@@ -3097,6 +3097,68 @@ fn opt_folds_format_g_whatever_tcl_precision_holds() {
     }
 }
 
+/// An `[info exists x]` guard proves the version it tested, not one an
+/// `unset` in its body leaves: pinned Tcl 8.4–9.1 raise `can't read "x"` at
+/// each W210 case and run every control (#2371).
+#[test]
+fn existence_guard_does_not_cover_a_later_unset() {
+    let w210_lines = |source: &str, dialect: &str| -> Vec<u64> {
+        diagnostics_at(source, dialect, &[])
+            .into_iter()
+            .filter_map(|(line, _, code)| (code == "W210").then_some(line))
+            .collect()
+    };
+    for dialect in ["tcl8.6", "tcl9.0"] {
+        for (source, expected) in [
+            (
+                "proc p {} {\n    set x 1\n    if {[info exists x]} {\n        unset x\n        puts $x\n    }\n}\np\n",
+                &[5][..],
+            ),
+            (
+                "proc p {} {\n    set x 1\n    if {[info exists x]} {\n        unset -nocomplain x\n        puts $x\n    }\n}\np\n",
+                &[5],
+            ),
+            (
+                "proc p {} {\n    set x 1\n    if {[info exists x]} {\n        unset x\n        return $x\n    }\n}\np\n",
+                &[5],
+            ),
+            (
+                "proc p {} {\n    set x 1\n    if {[info exists x]} {\n        puts $x\n    }\n}\np\n",
+                &[],
+            ),
+            (
+                "proc p {} {\n    set x 1\n    unset x\n    if {[info exists x]} {\n        puts $x\n    }\n}\np\n",
+                &[],
+            ),
+            // A guard whose test finds the place unbound guards a region
+            // that never runs, so nothing in it is read before set: a local
+            // no write made, and an element no write made beside one that is.
+            (
+                "proc p {} {\n    if {[info exists x]} {\n        puts $x\n    }\n}\np\n",
+                &[],
+            ),
+            (
+                "proc p {} {\n    set a(k) 1\n    if {[info exists a(j)]} {\n        puts $a(j)\n    }\n}\np\n",
+                &[],
+            ),
+            (
+                "proc p {} {\n    set x 1\n    if {[info exists x]} {\n        unset x\n        set x 2\n        puts $x\n    }\n}\np\n",
+                &[],
+            ),
+            (
+                "proc p {} {\n    set x 1\n    if {[info exists x]} {\n        unset x\n    }\n    puts $x\n}\np\n",
+                &[6],
+            ),
+            (
+                "proc p {c} {\n    set x 1\n    if {$c && [info exists x]} {\n        unset x\n    }\n    puts $x\n}\np 1\n",
+                &[6],
+            ),
+        ] {
+            assert_eq!(w210_lines(source, dialect), expected, "{dialect}: {source}");
+        }
+    }
+}
+
 /// #2268: a read under a computed key (`[info exists a($k)]`, `[set
 /// a($k)]`, `$a($k)`) or of the whole array (`array get a`, `parray a`) may
 /// observe every element bound where it runs, so the `set a(x) 1` before it
