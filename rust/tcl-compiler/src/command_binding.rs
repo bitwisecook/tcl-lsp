@@ -446,9 +446,7 @@ impl ModuleCommandBindings {
             .into_iter()
             .next()
             .unwrap_or_else(|| nqn(name));
-        if self.unnameable_rebinding_subject
-            || self.target_resolution_may_be_unknown(name, lookup_namespace)
-        {
+        if self.head_target_is_unnameable(name, lookup_namespace) {
             return HeadVerdict::Rebound {
                 key,
                 resolvable: false,
@@ -1439,12 +1437,12 @@ impl ModuleCommandBindings {
         !self.baseline.semantics.binding_names().is_empty()
     }
 
-    /// Whether a `rename`, an `interp alias` or a command delete moved a name
-    /// this lattice cannot name, so that no spelling can be claimed to denote
-    /// what it did before ([`Self::unnameable_rebinding_subject`]).
-    #[must_use]
-    pub(crate) const fn has_unnameable_rebinding_subject(&self) -> bool {
-        self.unnameable_rebinding_subject
+    /// Whether the binding a call of `name` reaches is one the module cannot
+    /// name: some `rename` or alias of a computed name may have replaced it,
+    /// or its target may not resolve. [`Self::resolve_head`] answers
+    /// [`crate::realm::HeadVerdict::Rebound`] `{ resolvable: false }` for it.
+    pub(crate) fn head_target_is_unnameable(&self, name: &str, namespace: &str) -> bool {
+        self.unnameable_rebinding_subject || self.target_resolution_may_be_unknown(name, namespace)
     }
 
     /// Project this already-computed binding summary into the optimiser's

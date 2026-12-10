@@ -112,3 +112,32 @@ statements they consider, so they were left alone.
 - **Proposed follow-up:** "Route the remaining computed-head and stub tests
   through HeadSpelling / HeadVerdict". Each needs a test of the
   `{*}$cmd`, `${ns}::x` and stubbed-non-builtin cases first.
+
+## D5. `cfg_builder` asks about `unknown` before the ensemble rule
+
+`cfg_builder::head_is_unseen` marks a call unseen when
+`may_dispatch_unresolved` holds, before anything else. `resolve_head` first
+answers `EnsembleImplementation` for an unbound head that the registry knows
+as an ensemble's implementation, and only then asks about `unknown`. With a
+user `unknown` in the module, a direct call of `::tcl::string::length` is an
+unseen call to the CFG but a trusted builtin to the resolver.
+
+```tcl
+proc unknown {args} { puts "unknown called: $args"; return 0 }
+puts [::tcl::string::length hello]
+```
+
+| tclsh | output |
+|---|---|
+| 8.4.20 | `unknown called: ::tcl::string::length hello` then `0` |
+| 8.5.19, 8.6.18, 9.0.5, 9.1.0 | `5` |
+
+From 8.5 the resolver is right and the CFG is only conservative (it loses
+precision, it reports nothing false). On 8.4 the command does not exist, so the
+resolver's answer depends on the registry not knowing `::tcl::string::length`
+as an 8.4 implementation. Both behaviours are kept; the shared prefix
+(`head_target_is_unnameable`) is the only part merged.
+
+- **Proposed follow-up:** "Let `head_is_unseen` read `resolve_head` for the
+  head and keep only its code-running test", with an 8.4 test for the ensemble
+  case first.

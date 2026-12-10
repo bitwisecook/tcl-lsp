@@ -298,9 +298,13 @@ Where each site stands:
 - **Already shared:** the binding projections share `untrusted_names_for`, and
   the registry seeds share `NamespaceTopology`.
 - **One rule:** namespace qualification is `realm::qualify_namespace`.
+- **Shared prefix:** `cfg_builder::head_is_unseen` and `resolve_head` share
+  `ModuleCommandBindings::head_target_is_unnameable` (the
+  `Rebound { resolvable: false }` rule). The rest of `head_is_unseen` asks
+  whether a target runs code, which a verdict does not carry, and it checks
+  `may_dispatch_unresolved` before the ensemble-implementation rule
+  (`DISAGREEMENTS.md` D5).
 - **Not yet migrated:**
-  - `cfg_builder`'s unseen-call heads, which go with the S12 unseen-effects
-    policy;
   - the narrower computed-head and stub tests in `unwritten_instance_vars`,
     `interprocedural::transfer` and `irules_checks`, which answer different
     questions (`DISAGREEMENTS.md` D4).

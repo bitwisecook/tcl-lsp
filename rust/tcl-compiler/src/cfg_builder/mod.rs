@@ -1194,9 +1194,8 @@ impl<'a> CfgBuilder<'a> {
         let Some(namespace) = self.invocation_namespace.for_head(head) else {
             return true;
         };
-        if bindings.has_unnameable_rebinding_subject()
+        if bindings.head_target_is_unnameable(head, namespace)
             || bindings.may_dispatch_unresolved(head, namespace)
-            || bindings.target_resolution_may_be_unknown(head, namespace)
         {
             return true;
         }
