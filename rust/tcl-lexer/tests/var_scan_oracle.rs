@@ -29,7 +29,10 @@
 //! the runtimes' `subst` and the word decomposer share; the lexer's own token
 //! boundaries are checked against the same table.
 
-use tcl_lexer::{Lexer, LexerConfig, TokenType, scan_var_ref, word_closer_offset_at};
+use tcl_lexer::{
+    Lexer, LexerConfig, TokenType, scan_var_ref, var_ref_extent, whole_var_ref,
+    word_closer_offset_at,
+};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Want {
@@ -66,6 +69,7 @@ fn check(rows: &[Row]) {
             };
             assert_eq!(got, want, "{release}: {case:?}");
             check_lexer(case, release, config, want);
+            check_extent(case, release, config, want);
         }
     }
 }
@@ -100,6 +104,38 @@ fn check_lexer(case: &str, release: &str, config: LexerConfig, want: Want) {
             "{release}: lexer on {case:?}"
         ),
         Err(_) => {}
+    }
+}
+
+/// [`var_ref_extent`] reads the same reference, and [`whole_var_ref`] accepts
+/// exactly the reference without the text after it.
+fn check_extent(case: &str, release: &str, config: LexerConfig, want: Want) {
+    let extent = var_ref_extent(case.as_bytes(), 0, config);
+    match want {
+        Ref(name, index, rest) => {
+            let extent = extent.unwrap_or_else(|| panic!("{release}: extent of {case:?}"));
+            assert!(extent.is_complete(), "{release}: {case:?}");
+            assert_eq!(extent.name_in(case), name, "{release}: {case:?}");
+            assert_eq!(extent.index_in(case), index, "{release}: {case:?}");
+            assert_eq!(&case[extent.end..], rest, "{release}: {case:?}");
+            let text = &case[..extent.end];
+            assert_eq!(
+                whole_var_ref(text, config),
+                Some(extent),
+                "{release}: {case:?}"
+            );
+            if !rest.is_empty() {
+                assert_eq!(whole_var_ref(case, config), None, "{release}: {case:?}");
+            }
+        }
+        Literal => assert_eq!(extent, None, "{release}: {case:?}"),
+        Err(_) => {
+            assert!(
+                extent.is_some_and(|extent| !extent.is_complete()),
+                "{release}: {case:?}"
+            );
+            assert_eq!(whole_var_ref(case, config), None, "{release}: {case:?}");
+        }
     }
 }
 

@@ -204,6 +204,134 @@ pub(crate) fn jim_paren_scan(source: &[u8], open_parenthesis: usize) -> ArrayInd
     }
 }
 
+/// Where a `$` reference lies in its source, from [`var_ref_extent`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct VarRefExtent {
+    /// The name's bytes: inside the braces of `${…}`, else the bare run.
+    pub name: std::ops::Range<usize>,
+    /// The raw text inside `(…)` of `$name(index)`.
+    pub index: Option<std::ops::Range<usize>>,
+    /// One past the reference, or where a lenient tokeniser resumes when it
+    /// is incomplete.
+    pub end: usize,
+    /// Whether the name is written `${…}`.
+    pub braced: bool,
+    /// The parse error C raises for the reference, if any.
+    pub fault: Option<VarRefFault>,
+}
+
+/// Why a `$` reference cannot be read, as C's `Tcl_ParseVarName` reports it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum VarRefFault {
+    /// `${` with no closing `}`: [`MISSING_CLOSE_BRACE_FOR_VAR`].
+    UnclosedName,
+    /// The index holds a raw byte the release rejects, at this offset:
+    /// [`INVALID_CHARACTER_IN_ARRAY_INDEX`]. C reports it before a missing `)`.
+    InvalidIndexByte(usize),
+    /// The index never closes: `missing )`, or an error inside it.
+    UnclosedIndex,
+}
+
+impl VarRefExtent {
+    /// Whether the reference parses: it closes and holds no rejected byte.
+    #[must_use]
+    pub const fn is_complete(&self) -> bool {
+        self.fault.is_none()
+    }
+
+    /// The name, sliced from the `source` the extent was scanned in.
+    #[must_use]
+    pub fn name_in<'s>(&self, source: &'s str) -> &'s str {
+        &source[self.name.clone()]
+    }
+
+    /// The raw index, sliced from the `source` the extent was scanned in.
+    #[must_use]
+    pub fn index_in<'s>(&self, source: &'s str) -> Option<&'s str> {
+        self.index.clone().map(|index| &source[index])
+    }
+}
+
+/// The `$` reference whose `$` is at `dollar`, under `config`'s grammar, or
+/// `None` when that `$` starts no reference and is literal text (`$ `, `$é`
+/// from 8.5, and `JimTcl`'s `$(…)` expression sugar).
+///
+/// The name ends by [`bare_var_name_end`] or [`braced_var_name_end`], and the
+/// index by [`scan_array_index_observed`]; an empty name before `(` is the
+/// array with the empty name. This is the extent every surface that reads a
+/// reference out of source text uses, so none of them re-derives an end.
+#[must_use]
+pub fn var_ref_extent(
+    source: &[u8],
+    dollar: usize,
+    config: crate::LexerConfig,
+) -> Option<VarRefExtent> {
+    if source.get(dollar) != Some(&b'$') {
+        return None;
+    }
+    let start = dollar + 1;
+    if source.get(start) == Some(&b'{') {
+        return Some(
+            match braced_var_name_end(source, start + 1, config.braced_var) {
+                BracedVarEnd::Closed(close) => VarRefExtent {
+                    name: start + 1..close,
+                    index: None,
+                    end: close + 1,
+                    braced: true,
+                    fault: None,
+                },
+                BracedVarEnd::Unterminated => VarRefExtent {
+                    name: start + 1..source.len(),
+                    index: None,
+                    end: source.len(),
+                    braced: true,
+                    fault: Some(VarRefFault::UnclosedName),
+                },
+            },
+        );
+    }
+    let name_end = bare_var_name_end(source, start, config.var_syntax);
+    if source.get(name_end) != Some(&b'(') {
+        return (name_end > start).then_some(VarRefExtent {
+            name: start..name_end,
+            index: None,
+            end: name_end,
+            braced: false,
+            fault: None,
+        });
+    }
+    if name_end == start && config.var_syntax.has_expr_sugar() {
+        return None;
+    }
+    let scan = scan_array_index_observed(
+        source,
+        name_end,
+        config.array_index,
+        config.braced_var,
+        config.var_syntax,
+        |_, _| {},
+    );
+    let (index_end, unclosed) = match scan.end {
+        ArrayIndexEnd::Closed(end) => (end - 1, None),
+        ArrayIndexEnd::Unterminated => (scan.resume, Some(VarRefFault::UnclosedIndex)),
+    };
+    Some(VarRefExtent {
+        name: start..name_end,
+        index: Some(name_end + 1..index_end.max(name_end + 1)),
+        end: scan.resume,
+        braced: false,
+        fault: scan.invalid.map(VarRefFault::InvalidIndexByte).or(unclosed),
+    })
+}
+
+/// The reference `word` is, when the whole word is exactly one complete `$`
+/// reference: `$name`, `${name}` or `$name(index)`, and nothing after it.
+#[must_use]
+pub fn whole_var_ref(word: &str, config: crate::LexerConfig) -> Option<VarRefExtent> {
+    var_ref_extent(word.as_bytes(), 0, config)
+        .filter(|extent| extent.is_complete() && extent.end == word.len())
+}
+
 /// One past the bare variable name at `start` under `syntax`: the single owner
 /// of where a `$name` ends.
 ///
@@ -915,7 +1043,7 @@ impl<'a> NestedScan<'a> {
         }
         match byte {
             b'#' if command_start => {
-                self.pos = comment_end(self.bytes, self.pos, self.continuation)
+                self.pos = comment_end(self.bytes, self.pos, self.continuation);
             }
             b']' => {
                 self.pop();
@@ -1087,10 +1215,10 @@ mod tests {
     use crate::{Lexer, SourceMap, Span, TokenType};
 
     /// The bare-name rule per `VarSyntax`. Colon runs: tclsh 8.4.20 through
-    /// 9.1.0 read `$a:::b` as `a:::b` and `$foo:::` through the run. Bytes
-    /// >= 0x80: `JimParseVar` (`jim.c:1691`) continues a name on any, 8.5.19
-    /// onwards on none, and 8.4.20 on a character whose low byte is a name
-    /// byte (`Ł`, U+0141, but not `é`, U+00E9).
+    /// 9.1.0 read `$a:::b` as `a:::b` and `$foo:::` through the run. High
+    /// bytes: `JimParseVar` (`jim.c:1691`) continues a name on any byte from
+    /// 0x80, 8.5.19 onwards on none, and 8.4.20 on a character whose low byte
+    /// is a name byte (`Ł`, U+0141, but not `é`, U+00E9).
     #[test]
     fn bare_var_name_end_by_syntax() {
         use VarSyntax::{Jim, Tcl, Tcl84};
