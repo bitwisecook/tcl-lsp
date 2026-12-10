@@ -58,6 +58,7 @@ derived  item_tree(file)            ← source                # FIREWALL: struct
 derived  item_sigs(file)            ← item_tree             # headers: name, params, ns, span, kind
 derived  file_decls(file)           ← item_sigs             # procs/classes/aliases/ensembles + ns tree
 derived  item_body_analysis(body)   ← ItemBodyKey           # the per-line walk, one item, offset 0
+derived  completion_item_body_analysis ← CompletionBodyKey   # the same walk + completion rows, global Tcl procs
 derived  file_analysis_incremental  ← item_body_analysis*, file_decls
                                                             # graft, rebase, then the cross-item tail
 derived  lower_proc_body(proc)      ← ProcBodyKey           # per-item IR lowering

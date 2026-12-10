@@ -526,6 +526,14 @@ pub(crate) struct LatticeDriver<'a> {
     /// Whether the current sweep applied a call whose completion no re-run
     /// decided ([`crate::sccp::RunCompletion::undecided`]).
     undecided: Cell<bool>,
+    /// The statements of a run that reads how the procedure completes whose
+    /// last evaluation proved neither a raise nor a normal completion
+    /// ([`crate::sccp::RunCompletion::unproven`]).
+    unproven: RefCell<HashSet<(crate::cfg::BlockId, usize)>>,
+    /// Whether the statement being evaluated was proved to complete
+    /// normally: a re-run of the module procedure it calls decided so, or
+    /// every outcome of its command's route is the normal completion.
+    completed_normally: Cell<bool>,
     /// The run's route-entry counts so far.
     tally: Cell<RouteTally>,
     /// The run's request budget: every evaluation of this run charges
@@ -546,6 +554,9 @@ pub(crate) struct LatticeDriver<'a> {
     /// special variable of the initial global frame: an existence query
     /// about one decides nothing.
     existence_external: RefCell<Vec<bool>>,
+    /// The locals the run links to its caller's places on entry
+    /// ([`crate::sccp::CallerPlaces`]).
+    existence_linked: RefCell<HashSet<String>>,
     /// Whether the run is the document's initial global frame, where an
     /// existence query about a registry special variable decides nothing:
     /// the host, not the script, binds it.
@@ -1322,12 +1333,15 @@ impl<'a> LatticeDriver<'a> {
             reads_exits: false,
             uncaught: RefCell::new(HashSet::new()),
             undecided: Cell::new(false),
+            unproven: RefCell::new(HashSet::new()),
+            completed_normally: Cell::new(false),
             tally: Cell::new(RouteTally::default()),
             request: RefCell::new(request),
             iteration: RefCell::new(iteration),
             existence: RefCell::new(None),
             existence_places: RefCell::new(HashMap::new()),
             existence_external: RefCell::new(Vec::new()),
+            existence_linked: RefCell::new(HashSet::new()),
             existence_initial_global: trace.existence.is_some_and(|entry| entry.initial_global),
             catch_ends: RefCell::new(HashMap::new()),
             body_entry: RefCell::new(None),
@@ -1479,7 +1493,9 @@ impl<'a> LatticeDriver<'a> {
             Some(crate::interprocedural::CallTransfer::Never) => {
                 return Some(self.never_completes(&defs));
             }
-            _ if defs.is_empty() => return None,
+            // A call that defines nothing is re-run only to decide whether
+            // it completes, which only a run reading the exits asks.
+            _ if defs.is_empty() && !self.reads_exits => return None,
             Some(crate::interprocedural::CallTransfer::Places(places)) => places,
             None => {
                 self.record_undecided();
@@ -1507,7 +1523,7 @@ impl<'a> LatticeDriver<'a> {
         };
         match after.as_deref() {
             Some(after) if !after.completes => return Some(self.never_completes(&defs)),
-            Some(after) if after.decided => {}
+            Some(after) if after.decided => self.completed_normally.set(true),
             _ if self.level != crate::sccp::ModuleLevel::Outcomes => self.record_undecided(),
             _ => {}
         }
@@ -1996,6 +2012,31 @@ impl<'a> LatticeDriver<'a> {
         }
     }
 
+    /// Whether the run reads how the procedure completes
+    /// ([`crate::sccp::ModuleRun::reads_exits`]).
+    pub(crate) const fn reads_exits(&self) -> bool {
+        self.reads_exits
+    }
+
+    /// Record whether the latest evaluation of the statement at `site`, a
+    /// `(block, index)` of a run that reads how the procedure completes,
+    /// left its normal completion unproved; the settled sweep's answer
+    /// stays, as for [`Self::record_raised`].
+    pub(crate) fn record_unproven(&self, site: (crate::cfg::BlockId, usize), unproven: bool) {
+        let mut set = self.unproven.borrow_mut();
+        if unproven {
+            set.insert(site);
+        } else {
+            set.remove(&site);
+        }
+    }
+
+    /// Whether the statement just evaluated was proved to complete normally
+    /// ([`Self::completed_normally`]), clearing the answer for the next.
+    pub(crate) fn take_completed_normally(&self) -> bool {
+        self.completed_normally.replace(false)
+    }
+
     /// Every statement the run's last sweep proved raises.
     pub(crate) fn take_raised(&self) -> HashSet<(crate::cfg::BlockId, usize)> {
         std::mem::take(&mut *self.raised.borrow_mut())
@@ -2088,6 +2129,12 @@ impl<'a> LatticeDriver<'a> {
         *self.existence_external.borrow_mut() = external;
     }
 
+    /// Hand the driver the locals the run links to its caller's places on
+    /// entry.
+    pub(crate) fn existence_linked(&self, linked: HashSet<String>) {
+        *self.existence_linked.borrow_mut() = linked;
+    }
+
     /// Hand the driver the function's flattened `catch` regions.
     pub(crate) fn catch_ends(&self, cfg: &crate::cfg::Function) {
         *self.catch_ends.borrow_mut() = cfg
@@ -2177,12 +2224,11 @@ impl<'a> LatticeDriver<'a> {
                 let base = crate::sccp::place_base(name);
                 self.existence_of(kind, base, base != *name, (ssa, prior))
             }
-            ([_, InvocationWord::Dynamic], [_, text]) => {
-                crate::existence_query::computed_element_base(text)
-                    .map_or(LiftedAnswer::Declined(DeclineReason::NotExact), |base| {
-                        self.existence_of(kind, base, true, (ssa, prior))
-                    })
-            }
+            ([_, InvocationWord::Dynamic], [_, text]) => crate::existence_query::element_key(text)
+                .map(crate::existence_query::ElementKey::array)
+                .map_or(LiftedAnswer::Declined(DeclineReason::NotExact), |base| {
+                    self.existence_of(kind, base, true, (ssa, prior))
+                }),
             _ => LiftedAnswer::Declined(DeclineReason::NotExact),
         }
     }
@@ -2457,6 +2503,7 @@ impl<'a> LatticeDriver<'a> {
             completion: crate::sccp::RunCompletion {
                 raises: std::mem::take(&mut *self.uncaught.borrow_mut()),
                 undecided: self.undecided.get(),
+                unproven: std::mem::take(&mut *self.unproven.borrow_mut()),
             },
             ..crate::sccp::SccpResult::default()
         }
@@ -2822,6 +2869,7 @@ impl<'a> LatticeDriver<'a> {
                     .collect(),
             });
         }
+        self.completed_normally.set(true);
         DefValues::PerDef(joined.unwrap_or_else(|| widened(defs)))
     }
 
@@ -3570,9 +3618,11 @@ impl<'a> LatticeDriver<'a> {
 
     /// Whether a statement with no definitions certainly raises, where a
     /// throw leaves from: the answer is `Some` only for a statement the
-    /// registry's routes prove an error. A call to a command with no
-    /// semantics records nothing, as the solver evaluates no statement
-    /// that has no definition anywhere else.
+    /// registry's routes prove an error. One they prove completes normally
+    /// — a call whose route answers every outcome `TCL_OK`, an `expr` whose
+    /// every outcome is — records [`Self::completed_normally`]. A call to a
+    /// command with no semantics records nothing, as the solver evaluates no
+    /// statement that has no definition anywhere else.
     pub(crate) fn probe_completion<S: std::hash::BuildHasher>(
         &self,
         stmt_ssa: &SsaStatement,
@@ -3603,11 +3653,99 @@ impl<'a> LatticeDriver<'a> {
                 expr,
                 command_binding,
                 ..
-            } => Some(self.evaluate_expr_eval(expr, command_binding, &stmt_ssa.uses, values, ssa)),
+            } => {
+                let ordered = self.ordered_expression(
+                    expr,
+                    Some(command_binding),
+                    (&stmt_ssa.uses, values, ssa),
+                );
+                self.explaining(None);
+                let answer = &ordered?.answer;
+                if Self::normal_expression(answer) {
+                    self.completed_normally.set(true);
+                }
+                return Self::raised_expression(answer)
+                    .map(|raised| DefValues::Raised(Box::new(raised)));
+            }
             _ => None,
         };
         self.explaining(None);
         answer.filter(|answer| matches!(answer, DefValues::Raised(_)))
+    }
+
+    /// Whether `stmt_ssa` links locals to variables of its caller's or the
+    /// global frame and certainly completes: `upvar` with a literal `1` or
+    /// `#0` level and alias pairs after it, each other name exact,
+    /// unqualified and no element, and each local a plain name the function
+    /// wrote nothing to before the statement (`unwritten`) that is unbound
+    /// there or a caller place the run links on entry. tclsh 8.4 to 9.1 raise
+    /// for an other name in a missing namespace or an element of a scalar
+    /// (`upvar 1 n(1) v` where `n` holds `1`), a local that already exists or
+    /// looks like an element, a bad level and an unpaired name.
+    pub(crate) fn link_completes<S: std::hash::BuildHasher>(
+        &self,
+        stmt_ssa: &SsaStatement,
+        (values, ssa): (&HashMap<ValueKey, LatticeValue, S>, &SsaFunction),
+        unwritten: &dyn Fn(&str) -> bool,
+    ) -> bool {
+        use crate::ir::WordExpr;
+        let Statement::Call {
+            tokens: Some(tokens),
+            ..
+        } = &stmt_ssa.statement
+        else {
+            return false;
+        };
+        let head = stmt_ssa.statement.canonical_command_or_source();
+        let aliases = self.registry.frame_effect(head).is_some_and(|effect| {
+            effect.layout == tcl_registry::frame_effect::FrameArgLayout::AliasPairs
+        });
+        let Some((_, [level, pairs @ ..])) = tokens.words().split_first() else {
+            return false;
+        };
+        let literal = |word: &WordExpr| match word {
+            WordExpr::Literal { text, .. } | WordExpr::BracedLiteral { text, .. } => {
+                Some(text.clone())
+            }
+            _ => None,
+        };
+        let exact = |word: &WordExpr| match word {
+            WordExpr::Variable { spelling, .. } => {
+                crate::value_shapes::whole_word_scalar_var_name(spelling)
+                    .and_then(|name| lattice_const_text(name, &stmt_ssa.uses, values, ssa))
+            }
+            word => literal(word),
+        };
+        let unbound_or_linked = |local: &str| {
+            unwritten(local)
+                && (self.existence_linked.borrow().contains(local)
+                    || ssa.var_symbol(local).is_some_and(|symbol| {
+                        self.existence_now(symbol) == Some(Existence::Unbound)
+                    }))
+        };
+        aliases
+            && self.trusted(head)
+            && !tokens.has_argument_expansion()
+            && literal(level).is_some_and(|level| level == "1" || level == "#0")
+            && !pairs.is_empty()
+            && pairs.len() % 2 == 0
+            && pairs.chunks(2).all(|pair| {
+                exact(&pair[0]).is_some_and(|other| !other.contains("::") && !other.contains('('))
+                    && literal(&pair[1]).is_some_and(|local| {
+                        !local.is_empty()
+                            && local
+                                .bytes()
+                                .all(|b| b.is_ascii_alphanumeric() || b == b'_')
+                            && unbound_or_linked(&local)
+                    })
+            })
+    }
+
+    /// Whether every outcome of an expression's answer completes normally.
+    fn normal_expression(answer: &LiftedAnswer) -> bool {
+        matches!(answer, LiftedAnswer::Evaluated(outcomes)
+            if !outcomes.is_empty()
+                && outcomes.iter().all(|outcome| matches!(outcome.completion, CompletionOutcome::Normal)))
     }
 
     /// An `expr` statement's expression run by the engine, which has no
