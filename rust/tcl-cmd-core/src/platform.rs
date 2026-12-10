@@ -49,6 +49,12 @@ const EXEC_OPTIONS_9_0: OptionTable<'static> = OptionTable::exact_only(
     &["-ignorestderr", "-keepnewline", "-encoding", "--"],
 );
 
+/// The switch names `exec` accepts under `release`, in C's table order.
+#[must_use]
+pub fn exec_option_names(release: TclVersion) -> &'static [&'static str] {
+    exec_options(release).names()
+}
+
 fn exec_options(release: TclVersion) -> &'static OptionTable<'static> {
     if release >= TclVersion::V9_0 {
         &EXEC_OPTIONS_9_0

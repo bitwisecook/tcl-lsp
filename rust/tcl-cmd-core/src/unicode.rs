@@ -67,6 +67,9 @@ fn wrong_args(command: &str, tail: &str) -> CmdError {
     )
 }
 
+/// The option names the `unicode` normalisation subcommands accept.
+pub const NORMALISE_OPTIONS: &[&str] = &["-profile"];
+
 /// Normalize a Tcl string with Tcl's optional strict or replace profile.
 ///
 /// # Errors
@@ -80,7 +83,8 @@ pub fn normalise<O: ValueOps>(
     let (text, profile) = match args {
         [text] => (text, EncodingProfile::Strict),
         [option, profile, text] => {
-            OptionTable::abbreviating("option", &["-profile"]).index_of_str(&ops.as_str(option))?;
+            OptionTable::abbreviating("option", NORMALISE_OPTIONS)
+                .index_of_str(&ops.as_str(option))?;
             let profile = ops.as_str(profile);
             let mode = match profile.as_ref() {
                 "strict" => EncodingProfile::Strict,
