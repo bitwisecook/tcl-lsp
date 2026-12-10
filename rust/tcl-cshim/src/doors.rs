@@ -136,10 +136,14 @@ fn root(name: &str, flags: c_int) -> String {
     }
 }
 
-/// An error's message with the name the shim rooted given back as the C code
-/// spelt it, since C Tcl reports a `TCL_GLOBAL_ONLY` name as it was given.
+/// An error's message and code with the name the shim rooted given back as the C
+/// code spelt it, since C Tcl reports a `TCL_GLOBAL_ONLY` name as it was given.
 fn unrooted(mut error: TclError, rooted: &str, asked: &str) -> TclError {
     if rooted != asked {
+        error.code = error.code.map(|code| match code.strip_suffix(rooted) {
+            Some(head) if head.ends_with(' ') => format!("{head}{asked}"),
+            _ => code,
+        });
         let (rooted, asked) = (format!("\"{rooted}\""), format!("\"{asked}\""));
         error.message = error.message.replacen(&rooted, &asked, 1);
     }

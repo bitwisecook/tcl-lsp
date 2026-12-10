@@ -254,31 +254,33 @@ host word; one for the kill, ordered after it), which no other existence
 read needs and which the placement machinery does not have a slot for
 today. Tracked as #2263.
 
-## Open — a procedure that calls one defined after it has no transfer summary
+## Open — a forward call keeps the unseen marker where the load may run its caller early
 
-A procedure's transfer summary (`interprocedural/transfer.rs`)
-says what a call to it does to its caller's places; a caller's lattice
-applies it, and without one the call widens every place it may write. A
-procedure has none when it reaches code the module cannot see, and the flow
-graph marks a call to a procedure the file defines *later* as exactly that:
-the source-order timeline gives the call the unseen-call marker
-(`SyntheticMarker::UnseenCall`), since at the definition the callee is not
-yet bound. So in
+A procedure's transfer summary (`interprocedural/transfer.rs`) says what a
+call to it does to its caller's places; without one the call widens every
+place it may write. A body runs only once its procedure is invoked, so its
+command bindings are the source-order timeline's from the first statement at
+which the load may run it (`DefinitionReach::body_runs_after`, read from the
+eager-invocation owner in `interprocedural/eager.rs`), or from the end of
+the load where only a callback runs it (#2407). In
 
 ```tcl
 proc twice {name} {upvar 1 $name w; bump w; bump w}
 proc bump {name} {upvar 1 $name v; incr v}
 ```
 
-`twice` has no summary, where with `bump` defined first it has one, its
-place bound afterwards; mutual recursion therefore never summarises, while
-a procedure that calls itself does. The answer is sound — the call keeps
-the widening every call to unseen code has — and only precision is lost.
+`twice` calls `::bump` and has a summary, and procedures defined back to
+back summarise under mutual recursion. The call keeps the unseen-call marker
+(`SyntheticMarker::UnseenCall`), and the caller its widening, where the load
+may run the caller before the callee's definition (by name, or by code no
+name shows, which includes any command neither a module procedure nor one
+the registry describes: a renamed or aliased procedure runs as such), where the caller's definition is one the load may not surely run
+(nested, conditional), and in a module with any trace or any rebound builtin,
+whose callbacks or typed statements the eager walk does not see.
 
-Why it has not been done: the marker is the flow graph's source-order rule
-for every caller, not the summary's, and a procedure body runs after the
-whole file in the ordinary case; reading a forward call as a call to the
-procedure the file defines is a change to that rule, with its own witnesses.
+Why the rest has not been done: those three cases need the eager owner to
+see trace callbacks and the commands a rebound builtin's typed statement
+runs; the rule is the definition point until it does.
 
 ## Open — an embedded call whose result its statement needs leaves its places unknown
 
@@ -307,19 +309,35 @@ Why it has not been done: evaluating a statement's writes where its result
 is not known is a change to the pair's evaluation for every nested command,
 the registry's routes included, not the summary's.
 
-## Open — a module that rebinds any builtin summarises no procedure
+## Open — a rebinding no command word names summarises no procedure
 
-A module that rebinds a builtin — a `proc` named like one, a `rename` or an
-alias onto one, or a rebinding whose subject the scan cannot name — has no
-transfer summaries at all (`ModuleCommandMutations::rebinds_builtins`). The
-flow graph lowers a builtin to a typed statement (`set`, `incr`, `expr`) with
-no call in it, so a call to the module's replacement there is invisible to
-the summary's call walk, which could then miss a frame the replacement
-reaches. Every call to a procedure of such a module keeps the widening.
+A procedure that names a builtin the module rebinds — a `proc` named like
+one, a `rename` or an alias onto one — has no transfer summary, and neither
+has a caller of it. The flow graph lowers a builtin to a typed statement
+(`set`, `incr`, `expr`) with no call in it, so the summary reads the
+procedure's typed-lowering inventory (`cfg::Function::command_binding_sites`
+and the `expr` an `AssignExpr` fused) beside its calls, and a procedure that
+names no rebound builtin keeps its summary (#2408):
 
-Why it has not been done: telling which typed statements a rebinding moves
-is the lowering's question, answered per command; the conservative rule
-holds until a rebinding module motivates the precise one.
+```tcl
+proc incr {args} {puts shadowed; return 0}
+proc bump {name} {upvar 1 $name v; set v [expr {$v + 1}]}
+proc c {} {set x 0; bump x; return $x}
+proc user {} {set y 0; incr y; return $y}
+```
+
+`bump` and `c` are summarised and `puts [c]` folds to `puts 1`; `user` is
+not. The source binding timeline takes `user`'s `incr y` as a call to the
+module's `::incr`, as it takes a direct call, so `bump` in `c` still names
+`::bump` exactly ([compilation-unit contracts](compilation-unit-contracts.md)).
+A module whose rebinding no command word names — one whose subject the
+scan cannot spell (`rename $old {}`), or a math function, which `expr`
+reaches through its function-call production alone — still has no transfer
+summaries at all (`ModuleCommandMutations::rebinds_an_unnamed_builtin`).
+
+Why it has not been done: a math function's call is an `expr` operand, not
+a command the summary's call walk visits, and a subject the scan cannot
+spell may be any name.
 
 ## Open — a procedure that hands on a local linked to a place it cannot name has no transfer summary
 

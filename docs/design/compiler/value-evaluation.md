@@ -168,7 +168,7 @@ default it was not asked for.
   past the wide boundary in both runtimes — the VM through an `i128` fast
   tier into a `BigInt`, the WASM runtime into its bignum — as C Tcl does
   from 8.5. Through explicit arguments: `format_cmd_for_release(…, TclVersion)`,
-  `string_is::class_check(…, NumberSyntax)`, `index::read_with` and `read_under`,
+  `string_is::class_check(…, TclVersion)`, `index::read_with` and `read_under`,
   `index::resolve_with`, every index-reading `string` core (`index`, `range`,
   `wordstart`/`wordend`, `first`, `last`, `replace`, `insert`, the ranged case
   converters, and `dispatch_canon` over them, each taking a `NumberSyntax`),
@@ -1686,16 +1686,24 @@ character counts*), so their character-model axis answers as 8.4's does.
 A profile declaring no release (`tk`, the version-less `tcl` profile,
 `f5-bigip`) answers every axis by unanimity. The tree holds that rule on
 the leading-zero axis (`NumberSyntax::unanimous`) and the character model
-(`StringCharacterModel::count_for(None, …)`); the numeral grammar, the
-operator set, subcommand availability, `\x` escape length and 8.4's float
-spelling fold to one release's answer under the release-less `tcl` profile
-(#2431). `TclVersion::from_profile` in `rust/tcl-dialect/src/version.rs`
-answers the profile's evaluation point (`DialectProfile::evaluation_point`),
-which the profile's `EvaluationEvidence` gates per measured row: a plain
-Tcl profile's own release, 8.4 for iRules, iApps and tmsh, and none for a
-profile nothing measured. `HookCall` carries `dialect` (the profile name,
-deliberately not derived from `version`) and `version` (the `TclVersion`,
-`None` when the profile names no release).
+(`StringCharacterModel::count_for(None, …)`). A release-less profile with a
+Tcl surface (`tcl`, `tk`) names the releases it stands for in
+`DialectProfile::release_ladder`, and the folders ask each of them (#2431):
+both expression engines evaluate under every release's own `FoldPolicy`
+and decline unless the answers, spelled as each release prints them,
+agree (so the numeral grammar, the operator set and 8.4's float spelling
+decline where the releases part); `ConstSubstCtx` folds a command or
+subcommand only where every release has it; and a literal word whose
+backslash escapes two releases decode apart (`\x41424344`) is not
+constant. `tcl opt` with neither `--dialect` nor a detected dialect folds
+under `tcl`, not under one release (#2373). `TclVersion::from_profile` in
+`rust/tcl-dialect/src/version.rs` answers the profile's evaluation point
+(`DialectProfile::evaluation_point`), which the profile's
+`EvaluationEvidence` gates per measured row: a plain Tcl profile's own
+release, 8.4 for iRules, iApps and tmsh, and none for a profile nothing
+measured. `HookCall` carries `dialect` (the profile name, deliberately not
+derived from `version`) and `version` (the `TclVersion`, `None` when the
+profile names no release).
 
 ### The matrix
 

@@ -81,6 +81,22 @@ fn codes(source: &str) -> Vec<String> {
         .collect()
 }
 
+/// [`codes`] with `source` as the whole program: the analyser reads a unit
+/// built with an empty cross-file view, as a host holding every file of the
+/// program supplies it. A fold that rests on the value a caller passes needs
+/// that view, since a file on its own seeds no parameter (#2134).
+fn whole_program_codes(source: &str) -> Vec<String> {
+    let world = tcl_compiler::unit_scope::CallSiteEvidence::default();
+    let mut analyser = Analyser::new();
+    analyser.set_cu_override(std::sync::Arc::new(unit_of(source, Some(&world))));
+    analyser
+        .analyse(source, DIALECT)
+        .diagnostics
+        .iter()
+        .map(|d| d.code.to_string())
+        .collect()
+}
+
 /// Whether the call graph of `source` records `from → to`.
 fn calls(source: &str, from: &str, to: &str) -> bool {
     edges(source)
@@ -473,7 +489,8 @@ fn stub_var_role_suppresses_only_the_name_it_declares() {
 // The interprocedural parameter seed folds a parameter every *caller*
 // passes the same literal for, so a caller the scan cannot see is unsound.
 // A callback registration and a script body are both callers, and a
-// declaration names them exactly as a `CommandSpec` does.
+// declaration names them exactly as a `CommandSpec` does. Each source is the
+// whole program: a file on its own seeds no parameter at all (#2134).
 
 /// `helper`, whose one ordinary caller passes `prod`, reached a second time
 /// through `command` — a callback registration or a script body, depending on
@@ -501,9 +518,9 @@ fn callback_registration(stub: &str, command: &str) -> String {
 fn registry_command_prefix_callback_withholds_the_fold() {
     let source = callback_registration("", "after 0 helper");
     assert!(
-        !codes(&source).contains(&"I230".to_owned()),
+        !whole_program_codes(&source).contains(&"I230".to_owned()),
         "a registry callback registration must withhold the fold; got {:?}",
-        codes(&source)
+        whole_program_codes(&source)
     );
 }
 
@@ -518,9 +535,9 @@ fn a_stub_declared_command_prefix_callback_withholds_the_fold() {
         "register_cb evt helper",
     );
     assert!(
-        !codes(&source).contains(&"I230".to_owned()),
+        !whole_program_codes(&source).contains(&"I230".to_owned()),
         "a stub-declared callback registration must withhold the fold as a registry one does; got {:?}",
-        codes(&source)
+        whole_program_codes(&source)
     );
 }
 
@@ -530,9 +547,9 @@ fn a_stub_declared_command_prefix_callback_withholds_the_fold() {
 fn registry_body_call_site_withholds_the_fold() {
     let source = callback_registration("", "catch { helper dev }");
     assert!(
-        !codes(&source).contains(&"I230".to_owned()),
+        !whole_program_codes(&source).contains(&"I230".to_owned()),
         "a call site inside a registry body must withhold the fold; got {:?}",
-        codes(&source)
+        whole_program_codes(&source)
     );
 }
 
@@ -547,15 +564,16 @@ fn a_stub_declared_body_call_site_withholds_the_fold() {
         "my_eval { helper dev }",
     );
     assert!(
-        !codes(&source).contains(&"I230".to_owned()),
+        !whole_program_codes(&source).contains(&"I230".to_owned()),
         "a call site inside a stub-declared body must withhold the fold as a registry one does; got {:?}",
-        codes(&source)
+        whole_program_codes(&source)
     );
 }
 
 /// TP control: the declaration withholds the fold only where it names a
 /// caller. A stub whose callback is some *other* procedure leaves `helper`'s
-/// callers as uniform as they were, so the fold still happens.
+/// callers as uniform as they were, so the fold still happens. The top level
+/// calls `main`: only a procedure code in the program enters is seeded (#2522).
 #[test]
 fn a_stub_callback_naming_another_proc_leaves_the_fold_standing() {
     let source = concat!(
@@ -570,11 +588,12 @@ fn a_stub_callback_naming_another_proc_leaves_the_fold_standing() {
         "    helper prod\n",
         "    register_cb evt other\n",
         "}\n",
+        "main\n",
     );
     assert!(
-        codes(source).contains(&"I230".to_owned()),
+        whole_program_codes(source).contains(&"I230".to_owned()),
         "a callback naming another proc must not withhold helper's fold; got {:?}",
-        codes(source)
+        whole_program_codes(source)
     );
 }
 
@@ -594,6 +613,17 @@ fn stubbed(stub: &str, source: &str) -> String {
 /// The unit of `source`, built as the server builds one: the document's own
 /// declarations reach the lowering and the interprocedural summary.
 fn summarised_unit(source: &str) -> tcl_compiler::compilation_unit::CompilationUnit {
+    let profile = tcl_registry::model::ingress::resolve_environment(DIALECT).analyser_profile();
+    let registry = tcl_registry::model::ingress::static_context_for(DIALECT).commands();
+    unit_of(source, None).with_interprocedural(registry, Some(profile))
+}
+
+/// The unit of `source` with the document's own declarations, under the
+/// cross-file view a host supplies (`None`: the file on its own).
+fn unit_of(
+    source: &str,
+    external_call_sites: Option<&tcl_compiler::unit_scope::CallSiteEvidence>,
+) -> tcl_compiler::compilation_unit::CompilationUnit {
     use tcl_compiler::compilation_unit::{CompilationUnit, UnitBuildOptions};
     let profile = tcl_registry::model::ingress::resolve_environment(DIALECT).analyser_profile();
     let registry = tcl_registry::model::ingress::static_context_for(DIALECT).commands();
@@ -605,11 +635,10 @@ fn summarised_unit(source: &str) -> tcl_compiler::compilation_unit::CompilationU
             defer_top_level: false,
             config: tcl_lexer::LexerConfig::for_profile(Some(profile)),
             dialect: Some(profile),
-            external_call_sites: None,
+            external_call_sites,
             declared_commands: Some(&declared),
         },
     )
-    .with_interprocedural(registry, Some(profile))
 }
 
 /// Every optimisation code `source` draws, over a unit built as the server
@@ -780,22 +809,23 @@ fn aliased_dispatch(alias: &str) -> String {
     format!(
         "proc helper {{mode}} {{\n    if {{$mode eq \"prod\"}} {{ set x 1 }} else {{ set x 2 }}\n}}\n\
          proc other {{m}} {{ puts $m }}\n\
-         proc main {{}} {{\n    helper prod\n    set cb other\n    {alias}\n    $cb dev\n}}\n"
+         proc main {{}} {{\n    helper prod\n    set cb other\n    {alias}\n    $cb dev\n}}\nmain\n"
     )
 }
 
 /// `-scope_alias` is `Traits::CREATES_SCOPE_ALIAS`: the names the command
 /// takes are bound to cells another body may write, as `upvar` binds them, so
 /// `cb` no longer holds a known literal and `$cb dev` may be a call of
-/// `helper` — the fold is withheld (no I230).
+/// `helper` — the fold is withheld (no I230). Each source is the whole
+/// program, as on its own a file seeds no parameter (#2134).
 #[test]
 fn a_scope_alias_stub_aliases_its_local() {
-    let registry = codes(&aliased_dispatch("upvar 1 outer cb"));
+    let registry = whole_program_codes(&aliased_dispatch("upvar 1 outer cb"));
     assert!(
         !registry.contains(&"I230".to_owned()),
         "the registry baseline: `upvar` makes `cb` unknown; got {registry:?}"
     );
-    let flagged = codes(&stubbed(
+    let flagged = whole_program_codes(&stubbed(
         "link_var {other local} -scope_alias",
         &aliased_dispatch("link_var outer cb"),
     ));
@@ -803,7 +833,7 @@ fn a_scope_alias_stub_aliases_its_local() {
         !flagged.contains(&"I230".to_owned()),
         "a `-scope_alias` stub makes `cb` unknown as `upvar` does; got {flagged:?}"
     );
-    let flagless = codes(&stubbed(
+    let flagless = whole_program_codes(&stubbed(
         "link_var {other local}",
         &aliased_dispatch("link_var outer cb"),
     ));

@@ -38,7 +38,8 @@ use tcl_compiler::ir::Statement;
 use tcl_compiler::lowering::lower_to_ir_with_dialect;
 use tcl_compiler::optimiser::Optimisation;
 use tcl_compiler::optimiser::manager::{
-    optimise_raw, optimise_source_multipass, optimise_unit, optimise_with_dialect,
+    apply_optimisations, optimise_raw, optimise_source_multipass, optimise_unit,
+    optimise_with_dialect,
 };
 use tcl_compiler::static_loops::{
     DEFAULT_MAX_STATIC_LOOP_ITERS, LoopSemantics, StaticEnv, StaticValue, summarise_for_statement,
@@ -47,6 +48,8 @@ use tcl_compiler::tcl_expr_eval::FoldPolicy;
 use tcl_core_types::DiagCode;
 use tcl_registry::model::ingress::{resolve_environment, static_context_for};
 use tcl_registry::value_transfer::{BindingKind, Existence};
+
+mod common;
 
 /// The releases the oracle runs, oldest first.
 const RELEASES: [&str; 5] = ["8.4", "8.5", "8.6", "9.0", "9.1"];
@@ -136,8 +139,12 @@ fn summarised_unit(source: &str, dialect: &str) -> CompilationUnit {
 
 /// The summary of `proc` in `source` under `dialect`.
 fn summary_of(source: &str, dialect: &str, proc: &str) -> ProcSummary {
-    summarised_unit(source, dialect)
-        .interproc
+    summary_in(summarised_unit(source, dialect), proc)
+}
+
+/// The summary of `proc` in a unit with its procedure summaries.
+fn summary_in(unit: CompilationUnit, proc: &str) -> ProcSummary {
+    unit.interproc
         .expect("the summaries")
         .procedures
         .remove(proc)
@@ -154,7 +161,12 @@ fn value_at(unit: &CompilationUnit, proc: &str, var: &str, version: u32) -> Opti
 /// The shared lattice's value for the last version of `var` in `proc`
 /// under `dialect`.
 fn last_value(source: &str, dialect: &str, proc: &str, var: &str) -> LatticeValue {
-    let unit = unit_of(source, dialect);
+    last_value_in(&unit_of(source, dialect), proc, var)
+}
+
+/// The shared lattice's value for the last version of `var` in `proc` of
+/// `unit`.
+fn last_value_in(unit: &CompilationUnit, proc: &str, var: &str) -> LatticeValue {
     let function = unit.procedures.get(proc).expect("the procedure");
     let symbol = function.ssa.var_symbol(var).expect("the variable");
     function
@@ -8954,12 +8966,22 @@ fn o103_summary_path_folds_a_computed_return() {
         assert!(!summary.returns_constant, "{dialect}: {summary:?}");
         assert_eq!(summary.return_depends_on_params, ["a"], "{dialect}");
 
+        // Only with the file as the whole program is `r`'s one caller all of
+        // them; on its own the file seeds nothing (#2134).
+        let seeded_unit = common::closed_world_unit(
+            seeded,
+            registry,
+            resolve_environment(dialect).unit_profile(),
+        );
         assert_eq!(
-            last_value(seeded, dialect, "::r", "x"),
+            last_value_in(&seeded_unit, "::r", "x"),
             text("foo"),
             "{dialect}"
         );
-        let summary = summary_of(seeded, dialect, "::r");
+        let summary = summary_in(
+            seeded_unit.with_interprocedural(registry, Some(profile)),
+            "::r",
+        );
         assert!(
             !summary.returns_constant && summary.constant_return.is_none(),
             "{dialect}: {summary:?}"
@@ -9650,4 +9672,102 @@ fn a_raising_substitution_is_labelled_by_its_completion() {
     );
     let unit = summarised_unit(source, "tcl8.6");
     assert_eq!(answers_for(&unit, "::p", "string"), ["evaluated"]);
+}
+
+/// `source` rewritten with the file as the whole program under `dialect`
+/// ([`common::whole_program_optimisations`]): only then do the file's own
+/// calls seed a parameter (#2134).
+fn whole_program_rewrite(source: &str, dialect: &str) -> String {
+    apply_optimisations(
+        source,
+        &common::whole_program_optimisations(source, dialect),
+    )
+}
+
+/// A caller's seed reaches a parameter only as the value Tcl passes and only
+/// where the callee has not rewritten it (#2386). A frozen loop (`while` or
+/// `for` whose condition is a command substitution) that rewrites a parameter
+/// reads, in its condition, its body and after it, what an earlier pass
+/// wrote; a quoted or backslashed argument seeds its decoded value, a nested
+/// call's quotes are no part of the value, and an expanded argument leaves
+/// the positions unknown. An escape is read by the target's rules:
+/// `p "\x41424344"` passes `D` to 8.4 and 8.5 and `A424344` from 8.6, so a
+/// release-less profile seeds `p` with neither. Each program is the whole
+/// program, rewritten under every release's dialect and the release-less
+/// `tcl`, and tclsh 8.4 to 9.1 print the same before and after the rewrite;
+/// a loop that leaves the parameter alone still folds it.
+#[test]
+fn a_parameter_is_seeded_with_what_the_callee_receives() {
+    let frozen = [
+        "while {[llength $l]} {set l [lrange $l 1 end]}",
+        "for {} {[llength $l]} {set l [lrange $l 1 end]} {}",
+        "for {set l {}} {[llength $l]} {} {}",
+    ];
+    let length = "proc p {a} {puts [string length $a]}\n";
+    let optional = "proc p {a {b x}} {puts [string length $a]}\n";
+    // Each program, the first release that runs it, and what tclsh 8.4 or
+    // 8.5 and tclsh 8.6 to 9.1 print for it.
+    let mut cases: Vec<(String, &str, [&str; 2])> = frozen
+        .iter()
+        .map(|body| {
+            (
+                format!("proc p {{l}} {{{body}; return $l}}\nputs [p {{1 2 3}}]\n"),
+                "8.4",
+                ["\n", "\n"],
+            )
+        })
+        .collect();
+    for (call, printed) in [
+        ("p \"\\{\"", "1\n"),
+        ("p a\\tb", "3\n"),
+        ("p {a\\\nb}", "3\n"),
+        ("set z [p \"ab\"]", "2\n"),
+        ("set z [p \"a\\tb\"]", "3\n"),
+        ("set z [p {a\\\nb}]", "3\n"),
+        ("catch {p a\\tb}", "3\n"),
+    ] {
+        cases.push((format!("{length}{call}\n"), "8.4", [printed, printed]));
+    }
+    for call in ["p {*}{1 2}", "set z [p {*}{1 2}]"] {
+        cases.push((format!("{optional}{call}\n"), "8.5", ["1\n", "1\n"]));
+    }
+    for call in ["p \"\\x41424344\"", "set z [p \"\\x41424344\"]"] {
+        cases.push((format!("{length}{call}\n"), "8.4", ["1\n", "7\n"]));
+    }
+    let releases = releases_on_path();
+    for (series, tclsh) in &releases {
+        let dialect = dialect_of(series);
+        for (source, first, [early, late]) in &cases {
+            if *series < *first {
+                continue;
+            }
+            let expected = Some((
+                true,
+                if *series < "8.6" { *early } else { *late }.to_owned(),
+            ));
+            for rewritten in [
+                source.clone(),
+                whole_program_rewrite(source, &dialect),
+                whole_program_rewrite(source, "tcl"),
+            ] {
+                assert_eq!(
+                    run_script(tclsh, &rewritten),
+                    expected,
+                    "tclsh{series}:\n{source}---\n{rewritten}"
+                );
+            }
+        }
+    }
+    for (source, ..) in &cases[..frozen.len()] {
+        for dialect in ["tcl8.4", "tcl8.6", "tcl9.0", "tcl"] {
+            let optimised = whole_program_rewrite(source, dialect);
+            assert!(
+                optimised.contains("return $l"),
+                "{dialect}: the loop reads the seed\n{source}---\n{optimised}"
+            );
+        }
+    }
+    let kept = "proc p {l} {while {[llength $l]} {set k 9; break}; return $l}\nputs [p kept]\n";
+    let optimised = whole_program_rewrite(kept, "tcl9.0");
+    assert!(optimised.contains("return kept"), "{optimised}");
 }

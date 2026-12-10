@@ -378,7 +378,7 @@ pub struct SccpResult {
     /// branch edge's condition proves bound (`[info exists x]`'s true edge,
     /// `![info exists x]`'s false one) and the block the edge enters,
     /// whether or not the rung refines the place.
-    pub existence_guards: Vec<(String, BlockId)>,
+    pub existence_guards: Vec<(String, BlockId, BlockId)>,
     /// Each loop the solver ran to its exit over the exact state it starts
     /// from (`docs/design/compiler/value-transfers.md` § *Bounded-loop
     /// enumeration*), in the order of the blocks they leave to.
@@ -542,9 +542,25 @@ impl SccpResult {
     /// leaves to the rung's fact a read past the guard's region.
     #[must_use]
     pub fn guarded(&self, ssa: &SsaFunction, name: &str, block: BlockId) -> bool {
+        self.existence_guards.iter().any(|(place, _, entered)| {
+            place == name && crate::loops::dominates(ssa, *entered, block)
+        })
+    }
+
+    /// The blocks whose `info exists` test enters a guard of `name` that
+    /// dominates `block`: a guard proves the version it tested, so a read the
+    /// rung holds unbound in the region is read-before-set only when the
+    /// place was possibly bound at one of these tests; if it was unbound at
+    /// every one, the region never runs.
+    #[must_use]
+    pub fn guard_tests(&self, ssa: &SsaFunction, name: &str, block: BlockId) -> Vec<BlockId> {
         self.existence_guards
             .iter()
-            .any(|(place, entered)| place == name && crate::loops::dominates(ssa, *entered, block))
+            .filter(|(place, _, entered)| {
+                place == name && crate::loops::dominates(ssa, *entered, block)
+            })
+            .map(|(_, test, _)| *test)
+            .collect()
     }
 
     /// The name of the place a key's symbol stands for: an SSA variable, or
@@ -1900,7 +1916,7 @@ struct ExistenceRun {
     by_edge: HashMap<(BlockId, BlockId), Vec<(usize, Existence)>>,
     /// Each existence guard of the function: a place a guarded edge proves
     /// bound, and the block the edge enters ([`SccpResult::existence_guards`]).
-    guards: Vec<(String, BlockId)>,
+    guards: Vec<(String, BlockId, BlockId)>,
     /// Each executable block's entry state.
     entry_states: HashMap<BlockId, Vec<Existence>>,
 }
@@ -1923,7 +1939,7 @@ struct RungResults {
     /// W210 then has no guard's word — a tier below the deep one that keeps
     /// the dataflow diagnostics must collect them itself
     /// (`existence_guards`) or lose every `info exists` guard.
-    guards: Vec<(String, BlockId)>,
+    guards: Vec<(String, BlockId, BlockId)>,
 }
 
 /// Join `incoming` into `state`, place by place.
@@ -2528,7 +2544,7 @@ fn existence_refinements(
 /// Every place a guarded edge proves bound, with the block the edge enters,
 /// whether or not the run refines the place: W210 takes a guard's word for
 /// the region its edge enters ([`SccpResult::guarded`]).
-fn existence_guards(facts: &[BranchFact]) -> Vec<(String, BlockId)> {
+fn existence_guards(facts: &[BranchFact]) -> Vec<(String, BlockId, BlockId)> {
     facts
         .iter()
         .filter(|branch| {
@@ -2537,7 +2553,7 @@ fn existence_guards(facts: &[BranchFact]) -> Vec<(String, BlockId)> {
                 FactView::Domain(DomainFact::Existence(Existence::Bound(_)))
             )
         })
-        .map(|branch| (branch.fact.place.clone(), branch.edge.1))
+        .map(|branch| (branch.fact.place.clone(), branch.edge.0, branch.edge.1))
         .collect()
 }
 
@@ -8986,14 +9002,25 @@ p
                 .var_symbol("y")
                 .is_none()
         );
-        // A module that defines `expr` runs its own.
+        // A module that defines `expr` runs its own: a braced operand is its
+        // argument, not a substitution the caller runs. Substituted in the
+        // caller's word, `[incr x]` runs before that `expr`, whose summary
+        // writes nothing of the caller's, so `x` is 2 as every release prints
+        // (#2408).
         for source in [
-            "proc expr {args} {return 9}\nproc p {} {set x 1; set r [expr \"$x + [incr x]\"]; return $x}\n",
             "proc expr {args} {return 9}\nproc p {} {set x 1; set r [expr {$x + [incr x]}]; return $x}\n",
             "proc expr {args} {return 9}\nproc p {} {set x 1; expr {$x + [incr x]}; return $x}\n",
         ] {
             widened(source, &["x"]);
         }
+        assert_eq!(
+            last_values(
+                "proc expr {args} {return 9}\nproc p {} {set x 1; set r [expr \"$x + [incr x]\"]; return $x}\n",
+                "::p",
+                &["x"]
+            ),
+            [LatticeValue::Const(ConstValue::Int(2))]
+        );
         // A value that is two substitutions is not one command.
         widened(
             "proc p {} {set x 1; set r [expr {1}][incr x]; return $x}\n",

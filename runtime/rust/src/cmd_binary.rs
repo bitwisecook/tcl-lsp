@@ -63,7 +63,8 @@ fn binary_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     }
     let word = obj_bytes(argv[1]);
     let subs = crate::environment::release_subcommands(
-        interp.runtime_version().dialect_profile_name(),
+        interp.dialect_profile(),
+        interp.runtime_version(),
         "binary",
         BINARY_SUBS,
     );

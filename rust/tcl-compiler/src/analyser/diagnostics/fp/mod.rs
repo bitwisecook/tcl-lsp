@@ -46,28 +46,60 @@ pub(super) const D: &str = "tcl8.6";
 /// dead-store), with optimisation codes excluded exactly as `diag` excludes
 /// them.
 pub(super) fn codes(src: &str, dialect: &str) -> Vec<String> {
-    let mut out: Vec<String> = Analyser::new()
-        .analyse(src, dialect)
+    let analysis = Analyser::new().analyse(src, dialect);
+    let registry = static_context_for(dialect).commands();
+    surfaced(
+        &analysis,
+        &CompilationUnit::build_for(src, registry, false),
+        dialect,
+    )
+}
+
+/// True if `code` appears anywhere in the full diagnostic set for `src`.
+pub(super) fn fires(src: &str, dialect: &str, code: &str) -> bool {
+    codes(src, dialect).iter().any(|c| c == code)
+}
+
+/// [`codes`] with `src` as the whole program, as `tcl diag` builds a file
+/// named beside every file that calls it: an entry whose verdict rests on
+/// the value its callers pass needs that view, since a file on its own seeds
+/// no parameter from them (#2134).
+pub(super) fn whole_program_codes(src: &str, dialect: &str) -> Vec<String> {
+    let analysis = Analyser::new().analyse_whole_program(src, dialect);
+    let registry = static_context_for(dialect).commands();
+    surfaced(
+        &analysis,
+        &CompilationUnit::build_closed_world(src, registry, None),
+        dialect,
+    )
+}
+
+/// [`fires`] over [`whole_program_codes`].
+pub(super) fn whole_program_fires(src: &str, dialect: &str, code: &str) -> bool {
+    whole_program_codes(src, dialect).iter().any(|c| c == code)
+}
+
+/// The analyser's codes, then those of the compiler checks over `cu`.
+fn surfaced(
+    analysis: &crate::analyser::types::AnalysisResult,
+    cu: &CompilationUnit,
+    dialect: &str,
+) -> Vec<String> {
+    let mut out: Vec<String> = analysis
         .diagnostics
         .iter()
         .map(|d| d.code.to_string())
         .collect();
     let registry = static_context_for(dialect).commands();
-    let cu = CompilationUnit::build_for(src, registry, false);
     let dialect_opt = (!dialect.is_empty())
         .then(|| tcl_registry::model::ingress::resolve_environment(dialect).analyser_profile());
-    for d in run_all_checks(&cu, registry, dialect_opt) {
+    for d in run_all_checks(cu, registry, dialect_opt) {
         if d.code.is_optimisation() {
             continue;
         }
         out.push(d.code.to_string());
     }
     out
-}
-
-/// True if `code` appears anywhere in the full diagnostic set for `src`.
-pub(super) fn fires(src: &str, dialect: &str, code: &str) -> bool {
-    codes(src, dialect).iter().any(|c| c == code)
 }
 
 #[cfg(test)]

@@ -71,7 +71,7 @@ use tcl_registry::{ArgRole, CommandRegistry, Traits};
 
 use crate::cfg::{CfgModule, Function as CfgFunction};
 use crate::interprocedural::command_prefix_head;
-use crate::ir::{Module as IrModule, Statement};
+use crate::ir::{CommandTokens, Module as IrModule, Statement};
 use crate::naming::is_dynamic_word;
 use crate::value_shapes::{
     is_pure_var_ref, parse_command_substitution_with_config, whole_word_scalar_var_name,
@@ -114,6 +114,13 @@ pub struct CalleeEvidence {
     pub arg_counts: BTreeSet<usize>,
     /// Literal evidence per 0-based argument position.
     pub slots: BTreeMap<usize, ArgConsts>,
+    /// Whether code that runs without being called — the top level, a body
+    /// unit, a method or an iRules event handler — calls the procedure.
+    #[serde(default)]
+    pub entered: bool,
+    /// The procedures whose bodies call it.
+    #[serde(default)]
+    pub callers: BTreeSet<String>,
 }
 
 impl CalleeEvidence {
@@ -151,6 +158,8 @@ impl CalleeEvidence {
     /// (more values, more unknowns, more argument counts), so evidence from a
     /// second file can retract a fold but never manufacture one.
     fn merge_from(&mut self, other: &Self) {
+        self.entered |= other.entered;
+        self.callers.extend(other.callers.iter().cloned());
         self.arg_counts.extend(other.arg_counts.iter().copied());
         for (index, slot) in &other.slots {
             let mine = self.slots.entry(*index).or_default();
@@ -244,27 +253,74 @@ impl CallSiteEvidence {
     /// slice of the file that *defines* the callee.  Driven by `callees`
     /// (the file's own declarations) rather than by filtering the merged
     /// table, so the cost is the file's procedure count, not the project's.
+    ///
+    /// Whether a callee is entered is read over the whole table here, where
+    /// its callers' own callers are still present, and each sliced callee
+    /// carries the answer ([`Self::is_entered`]).
     #[must_use]
     pub fn slice_for<'n>(&self, callees: impl Iterator<Item = &'n str>) -> Self {
         let mut out = Self::default();
         for qname in callees {
             if let Some(evidence) = self.by_callee.get(qname) {
-                out.by_callee.insert(qname.to_owned(), evidence.clone());
+                let mut sliced = evidence.clone();
+                sliced.entered = self.is_entered(qname);
+                sliced.callers.clear();
+                out.by_callee.insert(qname.to_owned(), sliced);
             }
         }
         out
     }
 
-    /// Record one call: `args` as written, at `arg_count` words.
-    fn record_call(&mut self, qname: String, args: &[String]) {
+    /// Whether the code the scans saw can enter `qname` on its own: some
+    /// procedure on a chain of recorded calls into it is called from code
+    /// that runs without being called — the top level, a body unit, a method
+    /// or an iRules event handler. A procedure only itself or the procedures it is reached from
+    /// call (`up` calling `relay` calling `up`, or `a` called only by a `b`
+    /// nothing calls) is entered from outside the unit, with arguments no
+    /// call the scan sees names (#2522).
+    #[must_use]
+    pub fn is_entered(&self, qname: &str) -> bool {
+        let mut seen = BTreeSet::new();
+        let mut pending = vec![qname];
+        while let Some(name) = pending.pop() {
+            if !seen.insert(name) {
+                continue;
+            }
+            let Some(evidence) = self.by_callee.get(name) else {
+                continue;
+            };
+            if evidence.entered {
+                return true;
+            }
+            pending.extend(evidence.callers.iter().map(String::as_str));
+        }
+        false
+    }
+
+    /// Record that `caller` calls `qname`: a procedure's body (`Some`), or
+    /// code that runs without being called (`None`).
+    fn record_caller(&mut self, qname: &str, caller: Option<&str>) {
+        let evidence = self.by_callee.entry(qname.to_owned()).or_default();
+        match caller {
+            Some(name) => {
+                evidence.callers.insert(name.to_owned());
+            }
+            None => evidence.entered = true,
+        }
+    }
+
+    /// Record one call: the value each argument position receives, `None`
+    /// where its word substitutes ([`received_arguments`]).
+    fn record_call(&mut self, qname: String, args: &[Option<String>]) {
         let evidence = self.by_callee.entry(qname).or_default();
         evidence.arg_counts.insert(args.len());
         for (index, arg) in args.iter().enumerate() {
             let slot = evidence.slots.entry(index).or_default();
-            if arg.contains(['$', '[']) {
-                slot.unknown = true;
-            } else {
-                slot.values.insert(arg.clone());
+            match arg {
+                Some(value) => {
+                    slot.values.insert(value.clone());
+                }
+                None => slot.unknown = true,
             }
         }
     }
@@ -350,6 +406,15 @@ impl<'a> CallerScope<'a> {
             Self::Procedure(qname) => Some(qname),
             Self::Script | Self::Extra(_) => None,
         }
+    }
+
+    /// The procedure a call from this scope is entered through, or `None` for
+    /// code that runs without being called: the top level, a body unit, a
+    /// method, or an iRules event handler, which lowering names `::when::EVENT`
+    /// ([`crate::ir::when_event_name`]) and the event, not a call, runs.
+    fn entered_through(self) -> Option<&'a str> {
+        self.procedure()
+            .filter(|qname| !qname.starts_with("::when::"))
     }
 }
 
@@ -704,12 +769,17 @@ fn resolve_via_namespace_import<S: std::hash::BuildHasher>(
 /// [`tcl_registry::model::DocumentCommandSurface::arg_indices_for_role`] and
 /// the shared [`crate::segmenter`] rather than hand-rolling a second "which
 /// commands embed scripts" list here.
+///
+/// `args` are the call's words as a statement spells them, which the role
+/// queries and the walk of a script body read; `received` is what the callee
+/// receives at each position ([`received_arguments`]), `None` where an
+/// expansion leaves the positions unknown.
 fn record_call_site_evidence(
     out: &mut CallSiteEvidence,
     ctx: &CallSiteScanCtx<'_, impl std::hash::BuildHasher>,
     caller: &CallerFrame<'_>,
     command: &str,
-    args: &[String],
+    (args, received): (&[String], Option<&[Option<String>]>),
     depth: u32,
 ) {
     // A dispatched command word (`$cmd args`) is resolved by *value*, not
@@ -719,14 +789,14 @@ fn record_call_site_evidence(
     // dispatch reach a proc this scan had already seeded from its literal call
     // sites, silently unsoundly.  A word whose value set is not enumerable
     // withdraws every seed instead.
-    record_invocation(out, ctx, caller, command, IndirectArgs::Words(args));
+    record_invocation(out, ctx, caller, command, IndirectArgs::of(received));
     if is_dynamic_word(command) {
         // Which of a computed head's arguments carry scripts, callbacks, or a
         // callee name is unknowable; the dispatch itself is already accounted
         // for above.
         return;
     }
-    record_indirect_callers(out, ctx, caller, command, args);
+    record_indirect_callers(out, ctx, caller, command, (args, received));
     if MAX_CALL_SITE_BODY_DEPTH.exceeded(depth + 1) {
         return;
     }
@@ -823,17 +893,25 @@ fn record_call_site_evidence(
         {
             continue;
         }
-        let nested = crate::segmenter::segment_commands_with_offset_and_config(
-            body_text,
-            0,
-            tcl_lexer::LexerConfig::from_grammar(ctx.dialect.grammar),
-        );
+        let config = tcl_lexer::LexerConfig::from_grammar(ctx.dialect.grammar);
+        let nested =
+            crate::segmenter::segment_commands_with_offset_and_config(body_text, 0, config);
+        let map = tcl_lexer::SourceMap::new(body_text);
         for cmd in &nested {
             let name = cmd.name();
             if name.is_empty() {
                 continue;
             }
-            record_call_site_evidence(out, ctx, caller, name, cmd.args(), depth + 1);
+            let tokens = CommandTokens::from_segmented(&map, config, cmd);
+            let received = received_arguments(Some(&tokens), cmd.args(), (config, ctx.dialect));
+            record_call_site_evidence(
+                out,
+                ctx,
+                caller,
+                name,
+                (cmd.args(), received.as_deref()),
+                depth + 1,
+            );
         }
     }
 }
@@ -844,10 +922,20 @@ fn record_call_site_evidence(
 /// callback prefix, whose arguments the runtime appends).
 #[derive(Clone, Copy)]
 enum IndirectArgs<'a> {
-    /// The callee receives exactly these argument words.
-    Words(&'a [String]),
-    /// The runtime appends arguments this scan cannot see.
+    /// The callee receives exactly these argument values, `None` where a
+    /// word substitutes.
+    Words(&'a [Option<String>]),
+    /// The runtime appends arguments this scan cannot see, or an expansion
+    /// leaves their positions unknown.
     Unknowable,
+}
+
+impl<'a> IndirectArgs<'a> {
+    /// The arguments a call's `received` values give, unknowable where an
+    /// expansion leaves their positions unknown.
+    fn of(received: Option<&'a [Option<String>]>) -> Self {
+        received.map_or(Self::Unknowable, Self::Words)
+    }
 }
 
 /// Attribute one invocation of `word` (a command name, possibly dispatched
@@ -886,6 +974,7 @@ fn record_invocation(
             record_unresolved_word_dispatch(out, ctx, name, args);
             continue;
         };
+        out.record_caller(&target, caller.scope.entered_through());
         match args {
             // A procedure's call to itself is no evidence of what its outside
             // callers pass: when it is the only call in the file, the real
@@ -978,7 +1067,7 @@ fn record_unresolved_word_dispatch(
     match args {
         IndirectArgs::Words(words) => {
             let mut dispatched = Vec::with_capacity(words.len() + 1);
-            dispatched.push(word.to_owned());
+            dispatched.push(Some(word.to_owned()));
             dispatched.extend_from_slice(words);
             out.record_call(handler.to_owned(), &dispatched);
         }
@@ -1023,7 +1112,7 @@ fn record_indirect_callers(
     ctx: &CallSiteScanCtx<'_, impl std::hash::BuildHasher>,
     caller: &CallerFrame<'_>,
     command: &str,
-    args: &[String],
+    (args, received): (&[String], Option<&[Option<String>]>),
 ) {
     let caller_qname = caller.resolve_as;
     let arg_strs: Vec<&str> = args.iter().map(String::as_str).collect();
@@ -1035,9 +1124,10 @@ fn record_indirect_callers(
         .registry
         .get(command.strip_prefix("::").unwrap_or(command))
         .is_some_and(|spec| spec.traits.contains(Traits::INVOKES_USER_PROC))
-        && let Some((name, rest)) = args.split_first()
+        && let Some(name) = args.first()
     {
-        record_invocation(out, ctx, caller, name, IndirectArgs::Words(rest));
+        let rest = received.and_then(|received| received.get(1..));
+        record_invocation(out, ctx, caller, name, IndirectArgs::of(rest));
     }
     for idx in ctx
         .surface()
@@ -1599,7 +1689,15 @@ fn scan_cfg_callers<'a>(
                         .as_ref()
                         .is_none_or(|tokens| tokens.synthetic.is_none())
                 {
-                    record_call_site_evidence(out, ctx, &caller, command, args, 0);
+                    let received = received_arguments(tokens.as_ref(), args, (config, ctx.dialect));
+                    record_call_site_evidence(
+                        out,
+                        ctx,
+                        &caller,
+                        command,
+                        (args, received.as_deref()),
+                        0,
+                    );
                 }
                 // A command substitution nested in a word is a call site too.
                 // Enumerating only the statements that *are* a command let
@@ -1618,8 +1716,7 @@ fn scan_cfg_callers<'a>(
                     config,
                     &ctx.surface(),
                 ) {
-                    let args = lifted_argument_values(&lifted);
-                    record_call_site_evidence(out, ctx, &caller, &lifted.command, &args, 0);
+                    record_lifted_call(out, ctx, &caller, config, &lifted);
                 }
                 record_surface_call_sites(out, ctx, &caller, config, stmt);
             }
@@ -1628,10 +1725,102 @@ fn scan_cfg_callers<'a>(
     }
 }
 
-/// A nested call's argument words as the values the callee receives: a
-/// lifted call keeps each word as spelled, so a braced literal still carries
-/// its braces, which a statement's own arguments never do (#2386).
-fn lifted_argument_values(lifted: &crate::word_subst::LiftedCall) -> Vec<String> {
+/// Record the call a command substitution makes: its words as a statement
+/// spells them ([`lifted_argument_words`]) and the values its callee
+/// receives ([`received_arguments`]).
+fn record_lifted_call(
+    out: &mut CallSiteEvidence,
+    ctx: &CallSiteScanCtx<'_, impl std::hash::BuildHasher>,
+    caller: &CallerFrame<'_>,
+    config: tcl_lexer::LexerConfig,
+    lifted: &crate::word_subst::LiftedCall,
+) {
+    let args = lifted_argument_words(lifted);
+    let received = received_arguments(lifted.words.as_ref(), &lifted.args, (config, ctx.dialect));
+    record_call_site_evidence(
+        out,
+        ctx,
+        caller,
+        &lifted.command,
+        (&args, received.as_deref()),
+        0,
+    );
+}
+
+/// What the callee of a call whose words after the head are `args` receives
+/// at each position: a literal word's value, decoded as Tcl substitutes it
+/// ([`crate::registry_invocation::effective_invocation_word`]), and `None`
+/// where a word substitutes. `None` for the whole call where a word expands,
+/// so neither the count nor the positions are known.
+///
+/// A word's spelling is not its value: a quoted `"a\tb"` is three
+/// characters, and a nested call keeps the quotes and braces a statement's
+/// own arguments drop. Read as spelled, they seeded the callee with the wrong
+/// constant (#2386). Without `tokens` in step with `args`, only a word that
+/// has nothing to quote, escape or substitute is its own value.
+///
+/// An escape is read by the target's rules: where the releases `profile`
+/// stands for read a word's escapes apart
+/// ([`crate::value_transfer::escapes_read_apart`]), the callee receives no
+/// one value. `p "\x41424344"` passes `D` to 8.4 and 8.5 and `A424344` from
+/// 8.6, so a release-less profile seeds `p` with neither.
+fn received_arguments(
+    tokens: Option<&CommandTokens>,
+    args: &[String],
+    (config, profile): (tcl_lexer::LexerConfig, &tcl_dialect::DialectProfile),
+) -> Option<Vec<Option<String>>> {
+    use crate::registry_invocation::{EffectiveInvocationWord, effective_invocation_word};
+    let Some(words) = tokens
+        .map(CommandTokens::words)
+        .filter(|words| words.len() == args.len() + 1)
+    else {
+        if tokens.is_some_and(CommandTokens::has_argument_expansion) {
+            return None;
+        }
+        return Some(
+            args.iter()
+                .map(|arg| (!arg.contains(['$', '[', '\\', '"', '{'])).then(|| arg.clone()))
+                .collect(),
+        );
+    };
+    let rules = tcl_syntax::word_rules::WordValueRules::from_config(&config);
+    words[1..]
+        .iter()
+        .map(
+            |word| match effective_invocation_word(word, config.escapes, rules) {
+                EffectiveInvocationWord::Literal(value) => {
+                    Some((!escapes_read_apart_in(word, profile)).then_some(value))
+                }
+                EffectiveInvocationWord::Expanded => None,
+                EffectiveInvocationWord::Dynamic | EffectiveInvocationWord::Opaque => Some(None),
+            },
+        )
+        .collect()
+}
+
+/// Whether `word` is a bare or quoted literal whose escapes the releases
+/// `profile` stands for read apart. A braced word has no escapes to read.
+fn escapes_read_apart_in(
+    word: &crate::ir::WordExpr,
+    profile: &tcl_dialect::DialectProfile,
+) -> bool {
+    let crate::ir::WordExpr::Template { parts, .. } = word else {
+        return false;
+    };
+    let raw: String = parts
+        .iter()
+        .filter_map(|part| match part {
+            crate::ir::WordPart::Text { text, .. } => Some(text.as_str()),
+            _ => None,
+        })
+        .collect();
+    crate::value_transfer::escapes_read_apart(&raw, Some(profile))
+}
+
+/// A nested call's argument words as a statement's own arguments spell them,
+/// for the role queries and the walk of a script body: a braced literal
+/// without its braces.
+fn lifted_argument_words(lifted: &crate::word_subst::LiftedCall) -> Vec<String> {
     if lifted.arg_words.len() != lifted.args.len() {
         return lifted.args.clone();
     }
@@ -1685,8 +1874,7 @@ fn record_surface_call_sites(
         _ => return,
     };
     for lifted in lifted {
-        let args = lifted_argument_values(&lifted);
-        record_call_site_evidence(out, ctx, caller, &lifted.command, &args, 0);
+        record_lifted_call(out, ctx, caller, config, &lifted);
     }
 }
 
@@ -1734,8 +1922,7 @@ fn record_terminator_call_sites(
         Some(crate::cfg::Terminator::Goto { .. }) | None => return,
     };
     for lifted in lifted {
-        let args = lifted_argument_values(&lifted);
-        record_call_site_evidence(out, ctx, caller, &lifted.command, &args, 0);
+        record_lifted_call(out, ctx, caller, config, &lifted);
     }
 }
 
@@ -2032,11 +2219,12 @@ pub(crate) struct UnitCallerView<'a> {
     /// Registry-declared boundaries the file itself crosses
     /// ([`scan_unit_linkage`]).
     pub linkage: Traits,
-    /// Whether a host supplied cross-file call-site evidence for this unit.
-    /// With evidence, `merged` is the whole project's view and a
-    /// registry-declared boundary does not have to be treated as an unknown
-    /// caller; without it, the unit is on its own and any boundary sinks the
-    /// seed.
+    /// Whether a host supplied cross-file call-site evidence for this unit:
+    /// the host's claim that it enumerated every file that can call in. With
+    /// evidence, `merged` is the whole project's view and a `source` boundary
+    /// does not have to be treated as an unknown caller; without it, the unit
+    /// is on its own, any script that sources it can call its procedures
+    /// afterwards, and nothing is seeded.
     pub has_cross_file_evidence: bool,
     /// Prepared trust projection for the declared identity of retained
     /// procedures. This is intentionally narrower than the optimiser's
@@ -2049,17 +2237,14 @@ pub(crate) struct UnitCallerView<'a> {
 /// Boundaries that publish this file's commands to callers **no** host
 /// enumeration can bound — another checkout can `package require` this one,
 /// or `namespace import` from it.  Distinct from `LOADS_EXTERNAL_UNIT`, whose
-/// implied caller is normally a project file the host has already scanned.
+/// implied caller is normally a project file a host has already scanned.
 const UNBOUNDABLE_BOUNDARIES: Traits = Traits::PROVIDES_PACKAGE.union(Traits::EXPORTS_COMMAND);
 
 impl UnitCallerView<'_> {
-    /// Whether a registry-declared boundary rules out seeding outright — see
+    /// Whether the unit cannot claim it holds every caller — see
     /// [`params_constants_from_call_sites`]'s gate for the full rule.
     fn declines_seeding(&self) -> bool {
-        if self.linkage.intersects(UNBOUNDABLE_BOUNDARIES) {
-            return true;
-        }
-        !self.has_cross_file_evidence && self.linkage.intersects(Traits::LOADS_EXTERNAL_UNIT)
+        !self.has_cross_file_evidence || self.linkage.intersects(UNBOUNDABLE_BOUNDARIES)
     }
 }
 
@@ -2068,10 +2253,18 @@ impl UnitCallerView<'_> {
 /// literal at that position.
 ///
 /// Beyond the per-slot literal-uniformity test
-/// ([`CalleeEvidence::uniform_literal_at`]), two whole-module gates must also
+/// ([`CalleeEvidence::uniform_literal_at`]), whole-module gates must also
 /// hold — each closes a way the recorded call sites could be an incomplete
 /// picture of every real caller (an unproven "every caller I found agrees"
 /// says nothing about callers no scan could see):
+///
+/// - **A host enumerated the files that can call in**
+///   ([`UnitCallerView::has_cross_file_evidence`]). A unit alone cannot
+///   claim it holds every caller of its procedures: any script that
+///   `source`s the file can call them afterwards with anything (#2134). The
+///   seed applies only where a host — the editor's project, the files named
+///   on one `tcl diag` command line — supplied the call sites in every
+///   file it holds.
 ///
 /// - `!proc_binding_trust.trusts_proc_binding(qname)` — `qname`'s own
 ///   binding may have been perturbed by `rename` / `interp alias` / a
@@ -2091,10 +2284,8 @@ impl UnitCallerView<'_> {
 ///   - `LOADS_EXTERNAL_UNIT` (`source`, `load`, `package require`,
 ///     `auto_load`, `auto_import`) says another unit's script runs here and
 ///     can call back in. That unit is normally a project file, so a host that
-///     supplied cross-file evidence
-///     ([`UnitCallerView::has_cross_file_evidence`]) has already contributed
-///     its call sites and the seed proceeds on the union; with no host view
-///     it is a blind spot and the seed is declined.
+///     supplied cross-file evidence has already contributed its call sites
+///     and the seed proceeds on the union.
 ///
 /// - **The scan enumerated every caller** ([`CallSiteEvidence::
 ///   record_unenumerable_caller`]). A dispatch word (`$cmd args`) is resolved by
@@ -2120,6 +2311,9 @@ pub(crate) fn params_constants_from_call_sites(
         return None;
     }
     let callee = evidence.get(qname)?;
+    if !evidence.is_entered(qname) {
+        return None;
+    }
     let mut consts: HashMap<(String, crate::ssa::Version), LatticeValue> = HashMap::new();
     for (index, pname) in params.iter().enumerate() {
         // Only a *trailing* `args` is Tcl's variadic catch-all
@@ -2419,7 +2613,7 @@ mod tests {
             &evidence,
             "::helper",
             Traits::empty(),
-            false,
+            true,
         )
         .expect("both positions seeded");
         assert_eq!(leading.len(), 2);
@@ -2428,16 +2622,17 @@ mod tests {
             &evidence,
             "::helper",
             Traits::empty(),
-            false,
+            true,
         )
         .expect("the leading parameter is still seeded");
         assert_eq!(trailing.len(), 1);
         assert!(trailing.contains_key(&("x".to_owned(), 0)));
     }
 
-    /// A registry-declared boundary declines the seed on its own, and a
-    /// host-supplied cross-file view re-enables it — but only for the kind of
-    /// boundary that view can actually bound.
+    /// A unit alone declines the seed: any script that sources it can call
+    /// its procedures afterwards (#2134). A host-supplied cross-file view
+    /// re-enables it — but only for the kind of boundary that view can
+    /// actually bound.
     ///
     /// Publishing this file's commands as an API surface (`PROVIDES_PACKAGE`
     /// / `EXPORTS_COMMAND`) admits callers no project scan covers — another
@@ -2456,10 +2651,16 @@ mod tests {
             &[],
         );
         let p = params(&["mode"]);
-        assert!(
-            seed(&p, &evidence, "::helper", Traits::empty(), false).is_some(),
-            "no boundary at all: the visible callers are the whole story"
-        );
+        for boundary in [Traits::empty(), Traits::LOADS_EXTERNAL_UNIT] {
+            assert!(
+                seed(&p, &evidence, "::helper", boundary, false).is_none(),
+                "{boundary:?}: without a host view the visible callers need not be all of them"
+            );
+            assert!(
+                seed(&p, &evidence, "::helper", boundary, true).is_some(),
+                "{boundary:?}: with the project enumerated, every caller is in the evidence"
+            );
+        }
         for boundary in [Traits::PROVIDES_PACKAGE, Traits::EXPORTS_COMMAND] {
             for has_view in [false, true] {
                 assert!(
@@ -2469,21 +2670,6 @@ mod tests {
                 );
             }
         }
-        assert!(
-            seed(
-                &p,
-                &evidence,
-                "::helper",
-                Traits::LOADS_EXTERNAL_UNIT,
-                false
-            )
-            .is_none(),
-            "a loaded unit is an unenumerated caller without a host view"
-        );
-        assert!(
-            seed(&p, &evidence, "::helper", Traits::LOADS_EXTERNAL_UNIT, true).is_some(),
-            "with the project enumerated, the loaded unit's callers are in the evidence"
-        );
     }
 
     /// `scan_unit_linkage` reads the registry, so it recognises a boundary
@@ -2674,6 +2860,43 @@ mod tests {
         let sliced = evidence.slice_for(["::a"].into_iter());
         assert_eq!(sliced.callees().collect::<Vec<_>>(), vec!["::a"]);
         assert!(evidence.slice_for(["::zzz"].into_iter()).is_empty());
+    }
+
+    /// A procedure only its own recursion calls, or only a procedure nothing
+    /// calls, is entered from outside the unit (#2522). A slice reads that over
+    /// the whole table, where the callers' callers are still present.
+    #[test]
+    fn only_a_chain_from_code_that_runs_uncalled_enters_a_procedure() {
+        let reg = registry();
+        let scan = |src: &str| {
+            scan_source_call_sites(
+                src,
+                &reg,
+                None,
+                tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
+                &known(&["::up", "::relay", "::a", "::b"]),
+                &[],
+            )
+        };
+        let library = scan(
+            "proc up {n} {relay 0}\nproc relay {n} {up 0}\nproc a {x} {return $x}\nproc b {} {a 0}\n",
+        );
+        for callee in ["::up", "::relay", "::a"] {
+            assert!(!library.is_entered(callee), "{callee}");
+        }
+        let program = scan("proc up {n} {relay 0}\nproc relay {n} {up 0}\nrelay 0\n");
+        assert!(program.is_entered("::up"));
+        assert!(program.is_entered("::relay"));
+
+        let mut project = library.clone();
+        project.merge_from(&scan("b\n"));
+        let sliced = project.slice_for(["::a", "::up"].into_iter());
+        assert!(
+            sliced
+                .get("::a")
+                .is_some_and(|a| a.entered && a.callers.is_empty())
+        );
+        assert!(!sliced.is_entered("::up"));
     }
 
     /// Build the evidence for `src` under a named dialect's registry, the

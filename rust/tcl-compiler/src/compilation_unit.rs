@@ -188,13 +188,12 @@ pub struct UnitBuildOptions<'a> {
     /// [`crate::unit_scope::scan_source_call_sites`]).
     ///
     /// `None` means "no cross-file view available", which is not the same as
-    /// "no cross-file callers": the unit is then on its own, and any
-    /// registry-declared boundary
-    /// ([`crate::unit_scope::scan_unit_linkage`]) disables the
-    /// interprocedural seed rather than trusting an unprovable "every caller
-    /// is in this file".  `Some` — even `Some(&empty)` — is the host
-    /// asserting it enumerated the project, so the merged evidence is the
-    /// whole picture.
+    /// "no cross-file callers": the unit is then on its own, and no
+    /// parameter is seeded from its callers, rather than trusting an
+    /// unprovable "every caller is in this file" — any script that sources
+    /// the file can call its procedures (#2134).  `Some` — even
+    /// `Some(&empty)` — is the host asserting it enumerated the project, so
+    /// the merged evidence is the whole picture.
     pub external_call_sites: Option<&'a crate::unit_scope::CallSiteEvidence>,
     /// The document's own command declarations — its inline `# tcl-lsp:
     /// stub` block and the nearest `<dialect>.tcl.stubs` sidecar, ingested
@@ -1978,6 +1977,29 @@ impl CompilationUnit {
         Self::build_with(source, options, None, None)
     }
 
+    /// Build `source` as the whole program: an empty cross-file view is a
+    /// host's claim that it enumerated every file and none calls in, so the
+    /// file's own calls seed its parameters, which a unit on its own never
+    /// does (#2134).
+    #[cfg(test)]
+    pub(crate) fn build_closed_world(
+        source: &str,
+        registry: &CommandRegistry,
+        dialect: Option<&'static tcl_dialect::DialectProfile>,
+    ) -> Self {
+        Self::build_with_options(
+            source,
+            UnitBuildOptions {
+                registry,
+                defer_top_level: false,
+                config: tcl_lexer::LexerConfig::for_profile(dialect),
+                dialect,
+                external_call_sites: Some(&crate::unit_scope::CallSiteEvidence::default()),
+                declared_commands: None,
+            },
+        )
+    }
+
     /// Like [`Self::build_for_with_config`] but routes each procedure's
     /// per-function lattice build through `cache`, a salsa-native memo (see
     /// [`ProcLatticeCache`] / [`LatticeRequest`]).
@@ -3458,6 +3480,10 @@ mod tests {
 
     /// Interprocedural call-site literal seeding (TP/FP/TN/FN suite for
     /// [`collect_call_site_constants`] / [`params_constants_from_call_sites`]).
+    ///
+    /// The units are built as the whole program (`build_closed_world`): a
+    /// unit on its own seeds nothing (#2134), so every verdict would hold
+    /// vacuously.
     mod call_site_param_constants {
         use super::*;
         use crate::analyses::LatticeValue;
@@ -3482,7 +3508,7 @@ mod tests {
                 helper a
                 [Widget new] go
             ";
-            let cu = CompilationUnit::build_for(src, &reg, false);
+            let cu = build_closed_world(src, &reg);
             let f = cu.procedures.get("::helper").expect("helper analysed");
             assert!(
                 !folds_condition_mentioning(f, "mode"),
@@ -3513,7 +3539,7 @@ mod tests {
                 ::lib::helper a
                 ::app::go
             ";
-            let cu = CompilationUnit::build_for(src, &reg, false);
+            let cu = build_closed_world(src, &reg);
             let f = cu.procedures.get("::lib::helper").expect("helper analysed");
             assert!(
                 !folds_condition_mentioning(f, "mode"),
@@ -3549,7 +3575,7 @@ mod tests {
         #[test]
         fn wildcard_namespace_import_alias_resolves_and_still_folds_when_uniform() {
             let reg = registry();
-            let cu = CompilationUnit::build_for(WILDCARD_IMPORT_SRC, &reg, false);
+            let cu = build_closed_world(WILDCARD_IMPORT_SRC, &reg);
             let f = cu.procedures.get("::lib::helper").expect("helper analysed");
             assert!(
                 folds_condition_mentioning(f, "mode"),
@@ -3659,7 +3685,7 @@ mod tests {
                 helper a
                 [::foo::Widget new] go
             ";
-            let cu = CompilationUnit::build_for(src, &reg, false);
+            let cu = build_closed_world(src, &reg);
             let global_helper = cu.procedures.get("::helper").expect("::helper analysed");
             let ns_helper = cu
                 .procedures
@@ -3716,7 +3742,7 @@ mod tests {
                 helper a
                 ::foo::runIt
             ";
-            let cu = CompilationUnit::build_for(src, &reg, false);
+            let cu = build_closed_world(src, &reg);
             let global_helper = cu.procedures.get("::helper").expect("::helper analysed");
             let ns_helper = cu
                 .procedures
@@ -3759,7 +3785,7 @@ mod tests {
                 ::foo::helper a
                 ::foo::runIt
             ";
-            let cu = CompilationUnit::build_for(src, &reg, false);
+            let cu = build_closed_world(src, &reg);
             let helper = cu
                 .procedures
                 .get("::foo::helper")
@@ -3793,7 +3819,7 @@ mod tests {
                 ::foo::helper a
                 ::foo::runIt
             ";
-            let cu = CompilationUnit::build_for(src, &reg, false);
+            let cu = build_closed_world(src, &reg);
             let helper = cu
                 .procedures
                 .get("::foo::helper")
@@ -3825,7 +3851,7 @@ mod tests {
                 helper a
                 runIt
             ";
-            let cu = CompilationUnit::build_for(src, &reg, false);
+            let cu = build_closed_world(src, &reg);
             let helper = cu.procedures.get("::helper").expect("::helper analysed");
             assert!(
                 !folds_condition_mentioning(helper, "mode"),
@@ -3861,7 +3887,7 @@ mod tests {
                 ::other::helper a
                 runIt
             ";
-            let cu = CompilationUnit::build_for(src, &reg, false);
+            let cu = build_closed_world(src, &reg);
             let helper = cu
                 .procedures
                 .get("::other::helper")
@@ -3903,7 +3929,7 @@ mod tests {
                 ::foo::helper a
                 ::foo::runIt
             ";
-            let cu = CompilationUnit::build_for(src, &reg, false);
+            let cu = build_closed_world(src, &reg);
             let helper = cu
                 .procedures
                 .get("::foo::helper")
@@ -3935,7 +3961,7 @@ mod tests {
                 ::foo::helper a
                 ::foo::runIt
             ";
-            let cu = CompilationUnit::build_for(src, &reg, false);
+            let cu = build_closed_world(src, &reg);
             let helper = cu
                 .procedures
                 .get("::foo::helper")
@@ -3948,28 +3974,17 @@ mod tests {
             );
         }
 
-        /// True if any constant-branch condition recorded for `fu` mentions
-        /// `needle` (a variable name) — the ambient SCCP-fold check the I230
-        /// diagnostic, and the O101/O107 optimiser suggestions, all key off.
         /// Build `src` under a **closed world**: an empty cross-file evidence
         /// set, which is the host asserting "I enumerated the project and no
         /// other file calls into this one" — the semantics for a file that is
         /// genuinely the whole program.
         fn build_closed_world(src: &str, reg: &CommandRegistry) -> CompilationUnit {
-            let empty = crate::unit_scope::CallSiteEvidence::default();
-            CompilationUnit::build_with_options(
-                src,
-                UnitBuildOptions {
-                    registry: reg,
-                    defer_top_level: false,
-                    config: tcl_lexer::LexerConfig::default(),
-                    dialect: None,
-                    external_call_sites: Some(&empty),
-                    declared_commands: None,
-                },
-            )
+            CompilationUnit::build_closed_world(src, reg, None)
         }
 
+        /// True if any constant-branch condition recorded for `fu` mentions
+        /// `needle` (a variable name) — the ambient SCCP-fold check the I230
+        /// diagnostic, and the O101/O107 optimiser suggestions, all key off.
         fn folds_condition_mentioning(fu: &FunctionUnit, needle: &str) -> bool {
             fu.sccp
                 .constant_branches
@@ -4005,7 +4020,7 @@ mod tests {
                 }
                 ::graph::dfs 0
             ";
-            let cu = CompilationUnit::build_for(src, &reg, false);
+            let cu = build_closed_world(src, &reg);
             let dfs = cu.procedures.get("::graph::dfs").expect("dfs analysed");
             assert!(
                 !folds_condition_mentioning(dfs, "count"),
@@ -4027,7 +4042,7 @@ mod tests {
                 }
                 count_up 0
             ";
-            let cu = CompilationUnit::build_for(src, &reg, false);
+            let cu = build_closed_world(src, &reg);
             let f = cu.procedures.get("::count_up").expect("count_up analysed");
             assert!(
                 !folds_condition_mentioning(f, "n"),
@@ -4040,7 +4055,8 @@ mod tests {
         /// genuinely proc-call-invariant parameter — two callers (one via a
         /// same-namespace bare call, proving the namespace-aware resolver
         /// still positively resolves, not just negatively declines) passing
-        /// the identical literal.
+        /// the identical literal. The top level calls both, as only a
+        /// procedure code in the program enters is seeded (#2522).
         #[test]
         fn two_same_namespace_callers_with_uniform_literal_still_folds() {
             let reg = registry();
@@ -4052,8 +4068,10 @@ mod tests {
                     proc caller1 {} { go prod }
                     proc caller2 {} { go prod }
                 }
+                ::a::caller1
+                ::a::caller2
             ";
-            let cu = CompilationUnit::build_for(src, &reg, false);
+            let cu = build_closed_world(src, &reg);
             let go = cu.procedures.get("::a::go").expect("go analysed");
             assert!(
                 folds_condition_mentioning(go, "mode"),
@@ -4067,7 +4085,8 @@ mod tests {
         /// only caller passes `"same"`; `::b::go`'s only caller passes
         /// `"different"`. Each must fold to *its own* literal, not the
         /// other's — a namespace-blind resolver matches neither bare call to a
-        /// real proc.
+        /// real proc. The top level calls `::a::caller`, as only a procedure
+        /// code in the program enters is seeded (#2522).
         #[test]
         fn sibling_namespace_procs_with_same_leaf_name_are_not_conflated() {
             let reg = registry();
@@ -4084,8 +4103,9 @@ mod tests {
                     }
                 }
                 ::b::go different
+                ::a::caller
             ";
-            let cu = CompilationUnit::build_for(src, &reg, false);
+            let cu = build_closed_world(src, &reg);
             let a_go = cu.procedures.get("::a::go").expect("::a::go analysed");
             let b_go = cu.procedures.get("::b::go").expect("::b::go analysed");
             assert!(
@@ -4124,7 +4144,7 @@ mod tests {
                 helper prod
                 rename other helper
             ";
-            let cu = CompilationUnit::build_for(src, &reg, false);
+            let cu = build_closed_world(src, &reg);
             let helper = cu.procedures.get("::helper").expect("helper analysed");
             assert!(
                 !folds_condition_mentioning(helper, "mode"),
@@ -4155,7 +4175,7 @@ mod tests {
                 set cmd helper
                 $cmd prod
             ";
-            let cu = CompilationUnit::build_for(src, &reg, false);
+            let cu = build_closed_world(src, &reg);
             let helper = cu.procedures.get("::helper").expect("helper analysed");
             assert!(
                 folds_condition_mentioning(helper, "mode"),
@@ -4184,7 +4204,7 @@ mod tests {
                     catch { is_even 4 }
                 }
             ";
-            let cu = CompilationUnit::build_for(src, &reg, false);
+            let cu = build_closed_world(src, &reg);
             let f = cu.procedures.get("::is_even").expect("is_even analysed");
             assert!(
                 !folds_condition_mentioning(f, "n"),
@@ -4208,7 +4228,7 @@ mod tests {
                     uplevel 1 { is_even 4 }
                 }
             ";
-            let cu = CompilationUnit::build_for(src, &reg, false);
+            let cu = build_closed_world(src, &reg);
             let f = cu.procedures.get("::is_even").expect("is_even analysed");
             assert!(
                 !folds_condition_mentioning(f, "n"),
@@ -4236,7 +4256,7 @@ mod tests {
                 helper prod
                 noisy
             ";
-            let cu = CompilationUnit::build_for(src, &reg, false);
+            let cu = build_closed_world(src, &reg);
             let helper = cu.procedures.get("::helper").expect("helper analysed");
             assert!(
                 folds_condition_mentioning(helper, "mode"),
@@ -4260,7 +4280,7 @@ mod tests {
                 helper prod
                 helper prod
             ";
-            let cu = CompilationUnit::build_for(src, &reg, false);
+            let cu = build_closed_world(src, &reg);
             let helper = cu.procedures.get("::helper").expect("helper analysed");
             assert!(
                 !folds_condition_mentioning(helper, "mode"),
@@ -4283,7 +4303,7 @@ mod tests {
                 helper prod
                 helper prod
             ";
-            let cu = CompilationUnit::build_for(src, &reg, false);
+            let cu = build_closed_world(src, &reg);
             let helper = cu.procedures.get("::helper").expect("helper analysed");
             assert!(
                 folds_condition_mentioning(helper, "mode"),
@@ -4307,7 +4327,7 @@ mod tests {
                 helper prod
                 helper prod
             ";
-            let cu = CompilationUnit::build_for(src, &reg, false);
+            let cu = build_closed_world(src, &reg);
             let helper = cu.procedures.get("::helper").expect("helper analysed");
             assert!(
                 folds_condition_mentioning(helper, "mode"),
@@ -4331,7 +4351,7 @@ mod tests {
                 helper prod
                 helper prod
             ";
-            let cu = CompilationUnit::build_for(src, &reg, false);
+            let cu = build_closed_world(src, &reg);
             let helper = cu.procedures.get("::helper").expect("helper analysed");
             assert!(
                 !folds_condition_mentioning(helper, "mode"),
@@ -4506,11 +4526,10 @@ mod tests {
                 );
             }
 
-            /// A `source`ing file is itself a boundary: `lib.tcl` on its own
-            /// (no workspace view) has no boundary at all and still folds —
-            /// the documented, accepted limit of a standalone single-file
-            /// build — but the *sourcing* file's own procs do not, because
-            /// `source` declares `LOADS_EXTERNAL_UNIT`.
+            /// A `source`ing file declines the seed on its own, as any unit
+            /// without a host view does (#2134); with the project enumerated,
+            /// its `source` boundary (`LOADS_EXTERNAL_UNIT`) is no longer a
+            /// blind spot and the seed applies.
             #[test]
             fn a_file_that_sources_another_declines_the_seed_on_its_own() {
                 let reg = registry();
@@ -4559,7 +4578,7 @@ mod tests {
                 }
                 ::graph::dfs 0
             ";
-            let cu = CompilationUnit::build_for(src, &reg, false);
+            let cu = build_closed_world(src, &reg);
             let dfs = cu.procedures.get("::graph::dfs").expect("dfs analysed");
             let sym = dfs
                 .ssa

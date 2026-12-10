@@ -94,9 +94,7 @@ fn read_var(vm: &mut Vm, name: &str) -> Result<Value, TclError> {
     match vm.read_var_traced(name) {
         Err(c) => Err(TclError::new(c.result.to_str().to_string())),
         Ok(Some(value)) => Ok(value),
-        Ok(None) => Err(TclError::new(format!(
-            "can't read \"{name}\": no such variable"
-        ))),
+        Ok(None) => Err(vm.read_miss_error(name).into()),
     }
 }
 
@@ -252,7 +250,7 @@ pub(crate) enum SubstStep {
     /// into `out` by the subst rules in `crate::exec`'s `unwind`.
     Bracket(String),
     /// A scan error (missing close-bracket, or a variable read / index error).
-    Error(String),
+    Error(TclError),
 }
 
 /// Advance the resumable scan from `st.cursor`, appending literal / backslash /
@@ -289,7 +287,7 @@ pub(crate) fn subst_scan_step(vm: &mut Vm, st: &mut SubstState) -> SubstStep {
                     Err(msg) => {
                         st.out = out;
                         st.cursor = i;
-                        return SubstStep::Error(msg.to_owned());
+                        return SubstStep::Error(TclError::new(msg));
                     }
                 };
                 let inner = source[i + 1..end].to_owned();
@@ -311,7 +309,7 @@ pub(crate) fn subst_scan_step(vm: &mut Vm, st: &mut SubstState) -> SubstStep {
                 Err(e) => {
                     st.out = out;
                     st.cursor = i;
-                    return SubstStep::Error(e.message);
+                    return SubstStep::Error(e);
                 }
             },
             _ => {
@@ -433,14 +431,12 @@ fn subst_index(vm: &mut Vm, idx: &str) -> Result<IndexFlow, TclError> {
 }
 
 /// Read an array element `base(key)` (firing read traces) with the standard
-/// "no such variable" error. `var_get` resolves the `base(key)` form.
+/// read-miss error. `var_get` resolves the `base(key)` form.
 fn read_elem(vm: &mut Vm, full: &str) -> Result<Value, TclError> {
     match vm.read_var_traced(full) {
         Err(c) => Err(TclError::new(c.result.to_str().to_string())),
         Ok(Some(value)) => Ok(value),
-        Ok(None) => Err(TclError::new(format!(
-            "can't read \"{full}\": no such variable"
-        ))),
+        Ok(None) => Err(vm.read_miss_error(full).into()),
     }
 }
 

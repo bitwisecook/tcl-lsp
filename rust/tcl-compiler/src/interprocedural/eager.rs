@@ -31,8 +31,10 @@
 //! procedure that names it. A callback a command stores runs
 //! after the load. A statement may also run a procedure no name shows: a
 //! computed head, a computed script run at once, a word the walk cannot
-//! read, or a sourced file; from the first such statement, or the first run
-//! of a procedure whose body holds one, any procedure may run.
+//! read, a sourced file, or a command neither a procedure of the module nor
+//! one the registry describes (a renamed or aliased procedure, an object, a
+//! command `unknown` supplies); from the first such statement, or the first
+//! run of a procedure whose body holds one, any procedure may run.
 
 use std::collections::{BTreeSet, HashMap, HashSet};
 
@@ -58,6 +60,21 @@ impl EagerInvocations {
     /// The fact for `ir_module`, its commands read from `registry`.
     #[must_use]
     pub(crate) fn of(ir_module: &Module, registry: &CommandRegistry) -> Self {
+        Self::walked(ir_module, registry, Callbacks::AfterTheLoad)
+    }
+
+    /// [`Self::of`] where a callback may run from the statement that stores
+    /// it: `update`, `vwait` and every other entry to the event loop run due
+    /// callbacks during the load, and no registry fact names those entries.
+    #[must_use]
+    pub(crate) fn with_callbacks_where_stored(
+        ir_module: &Module,
+        registry: &CommandRegistry,
+    ) -> Self {
+        Self::walked(ir_module, registry, Callbacks::WhereStored)
+    }
+
+    fn walked(ir_module: &Module, registry: &CommandRegistry, callbacks: Callbacks) -> Self {
         let known: HashSet<String> = ir_module.procedures.keys().cloned().collect();
         let units: Vec<Span> = ir_module
             .body_units
@@ -69,6 +86,7 @@ impl EagerInvocations {
             config: crate::dynamic_names::lexer_config_for(registry),
             known: &known,
             units: &units,
+            callbacks,
         };
         let owner = |span: Span| -> Option<&str> {
             ir_module
@@ -192,10 +210,39 @@ impl DefinitionReach {
         }
     }
 
+    /// [`Self::of`] for [`Self::body_runs_after`], where a stored callback
+    /// may run from where it is stored
+    /// ([`EagerInvocations::with_callbacks_where_stored`]).
+    #[must_use]
+    pub(crate) fn of_bodies(ir_module: &Module, registry: &CommandRegistry) -> Self {
+        Self {
+            invocations: EagerInvocations::with_callbacks_where_stored(ir_module, registry),
+            points: definition_points(ir_module),
+        }
+    }
+
     /// Where the load may first run each procedure.
     #[must_use]
     pub(crate) const fn invocations(&self) -> &EagerInvocations {
         &self.invocations
+    }
+
+    /// The source position after which `qname`'s body, defined by the
+    /// statement at `definition`, may first run: the definition itself, for
+    /// one the load may not surely run or may run at once; just before the
+    /// first later statement that may run it, a stored callback counted from
+    /// where it is stored in a reach built by [`Self::of_bodies`]; or
+    /// `u32::MAX`, past the whole load, where nothing in the load runs it.
+    /// No body runs before its procedure is invoked, so the command bindings
+    /// it may see are those after this position (#2407).
+    #[must_use]
+    pub(crate) fn body_runs_after(&self, qname: &str, definition: u32) -> u32 {
+        if self.points.get(qname) != Some(&definition) {
+            return definition;
+        }
+        self.invocations
+            .may_run_from(qname)
+            .map_or(u32::MAX, |from| definition.max(from.saturating_sub(1)))
     }
 
     /// Whether `procedure`'s `proc` statement surely ran before the load may
@@ -300,6 +347,17 @@ struct Reach {
     unnamed: bool,
 }
 
+/// When a callback a command stores may run.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Callbacks {
+    /// After the load, the reading of the instance lifecycle and completion
+    /// proofs.
+    AfterTheLoad,
+    /// From the statement that stores it, as an event-loop entry in the
+    /// load may run it.
+    WhereStored,
+}
+
 /// The walk over what a statement runs before it completes.
 struct Walk<'a> {
     registry: &'a CommandRegistry,
@@ -308,6 +366,7 @@ struct Walk<'a> {
     /// The bodies lowering registered as units of their own, whose
     /// statements the fact visits in place of the words that hold them.
     units: &'a [Span],
+    callbacks: Callbacks,
 }
 
 /// One command a statement runs, as the walk reads it.
@@ -415,10 +474,17 @@ impl Walk<'_> {
 
     /// What one command runs before it returns: the procedure it names, the
     /// procedure an invoker names, a sourced file, and each script or command
-    /// prefix it runs at once.
+    /// prefix it runs at once. A command neither a procedure of the module
+    /// nor one the registry describes may run any procedure: a procedure
+    /// renamed (`rename runner early`) or aliased, an object, or a command
+    /// the `unknown` handler or a package supplies.
     fn invocation(&self, call: &Invocation<'_>, caller: &str, depth: u32, reach: &mut Reach) {
-        if let Some(target) = super::resolve_internal_call(call.head, caller, self.known) {
-            reach.named.insert(target);
+        match super::resolve_internal_call(call.head, caller, self.known) {
+            Some(target) => {
+                reach.named.insert(target);
+            }
+            None if self.registry.get(call.command).is_none() => reach.unnamed = true,
+            None => {}
         }
         let args: Vec<&str> = call.args.iter().map(String::as_str).collect();
         let traits = self.registry.invocation_traits(call.command, &args, None);
@@ -451,11 +517,15 @@ impl Walk<'_> {
                     reach.unnamed = true;
                     return;
                 }
-                if self
+                let runs = match self
                     .registry
                     .script_timing(call.command, &args, index, None)
-                    != Some(ScriptTiming::SameInvocation)
                 {
+                    Some(ScriptTiming::SameInvocation) => true,
+                    Some(ScriptTiming::ReferenceOnly) => false,
+                    Some(ScriptTiming::Deferred) | None => self.callbacks == Callbacks::WhereStored,
+                };
+                if !runs {
                     continue;
                 }
                 match call.args.get(index) {

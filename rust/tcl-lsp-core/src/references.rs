@@ -2159,24 +2159,28 @@ pub(crate) fn destructor_next_chain_references(
 /// [`WorkspaceMethod`](crate::workspace_index::WorkspaceMethod) `kind`
 /// instead.  Empty when `method` is not a classmethod, or the caller has no
 /// workspace index.
+///
+/// `target` is `(class_q, method, is_classmethod)`.  `workspace` says what
+/// each qualified name is in the other workspace files — a class, another
+/// command, or nothing — so a constructor receiver (`[Kid new] m`) resolves
+/// its head as Tcl would across the whole program.
 #[must_use]
 pub fn obj_method_call_sites(
     source: &str,
     dialect: &'static tcl_dialect::DialectProfile,
     analysis: &AnalysisResult,
-    class_q: &str,
-    method: &str,
-    is_classmethod: bool,
+    target: (&str, &str, bool),
     classmethod_class_names: &[String],
+    workspace: crate::definition::WorkspaceCommands<'_>,
 ) -> Vec<tcl_lexer::Span> {
-    find_obj_method_call_sites_with_extra_cmd_names(
+    obj_method_sites(
         source,
         dialect,
         analysis,
-        class_q,
-        method,
-        is_classmethod,
+        target,
         classmethod_class_names,
+        false,
+        Some(workspace),
     )
 }
 
@@ -3432,6 +3436,7 @@ fn itcl_class_proc_call_sites(
 /// already-resolved fact about which of a possibly-same-named
 /// `method` / `classmethod` pair is meant, never re-derived here.
 fn dispatch_receivers<'a>(
+    source: &str,
     analysis: &'a AnalysisResult,
     dialect: &'static tcl_dialect::DialectProfile,
     target: (&str, &str, bool),
@@ -3503,10 +3508,11 @@ fn dispatch_receivers<'a>(
             .map(|b| b.qualified_name.clone())
             .collect(),
         import_aliases: explicit_import_aliases(analysis),
+        constructed_classes: FxHashSet::default(),
     };
-    // A `classmethod` never dispatches on an instance, so object commands are
-    // only receivers for a plain `method` — the same rule that leaves
-    // `var_set` empty above.
+    // A `classmethod` never dispatches on an instance, so object commands and
+    // constructed instances are only receivers for a plain `method` — the
+    // same rule that leaves `var_set` empty above.
     if !is_classmethod {
         for binding in &analysis.instance_command_bindings {
             if binding.class_q == class_q
@@ -3514,6 +3520,21 @@ fn dispatch_receivers<'a>(
             {
                 receivers.add_object_command_target(&binding.qualified_name);
             }
+        }
+        if follows_a_substitution(source, method) {
+            // `class_q` itself even when this document records no `ClassDef`
+            // for it: the consumer pass scans a document that only *uses* a
+            // family class, which the server proved exists in the workspace.
+            receivers.constructed_classes = std::iter::once(class_q)
+                .chain(
+                    analysis
+                        .all_classes
+                        .keys()
+                        .map(String::as_str)
+                        .filter(|c| hierarchy.method_target(c, method) == Some(class_q)),
+                )
+                .map(str::to_owned)
+                .collect();
         }
     }
     // A `classmethod` dispatches on the *class's own* command (`Factory
@@ -3580,6 +3601,19 @@ fn dispatch_receivers<'a>(
         }
     }
     (var_set, receivers)
+}
+
+/// Whether `method` is written after a closing bracket anywhere in `source`
+/// — the only place a constructor substitution receiver (`[C new] m`) can put
+/// it.  A conservative text pre-filter, so a document with no such call keeps
+/// the scan's early exit: any run of whitespace and backslashes counts as the
+/// separator, which covers a backslash-newline continuation.
+fn follows_a_substitution(source: &str, method: &str) -> bool {
+    source.match_indices(method).any(|(at, _)| {
+        source[..at]
+            .trim_end_matches(|c: char| c.is_ascii_whitespace() || c == '\\')
+            .ends_with(']')
+    })
 }
 
 /// The classes whose instances dispatch `class_q`'s copy of `method`, for the
@@ -3650,6 +3684,7 @@ fn find_obj_method_call_sites_with_extra_cmd_names(
         (class_q, method, is_classmethod),
         extra_cmd_names,
         false,
+        None,
     )
 }
 
@@ -3671,6 +3706,7 @@ fn obj_method_callback_sites(
         (class_q, method, is_classmethod),
         &[],
         true,
+        None,
     )
 }
 
@@ -3681,6 +3717,7 @@ fn obj_method_sites(
     target: (&str, &str, bool),
     extra_cmd_names: &[String],
     callbacks_only: bool,
+    workspace: Option<crate::definition::WorkspaceCommands<'_>>,
 ) -> Vec<tcl_lexer::Span> {
     let (class_q, method, is_classmethod) = target;
     // [incr Tcl] class-scoped `proc`s land in the same `class_methods`
@@ -3702,6 +3739,7 @@ fn obj_method_sites(
         Vec::new()
     };
     let (var_set, receivers) = dispatch_receivers(
+        source,
         analysis,
         dialect,
         (class_q, method, is_classmethod),
@@ -3728,6 +3766,7 @@ fn obj_method_sites(
         callback_dispatch_allowed: externally_exported(analysis, class_q, method, is_classmethod),
         callbacks_only,
         object_overrides: ObjectOverrides::Exclude,
+        workspace,
     };
 
     let mut sink = SpanSink {
@@ -3823,6 +3862,11 @@ struct CommandReceivers {
     /// importing namespace (`::b::Factory`) mapped to the source command
     /// (`::a::Factory`).  See [`explicit_import_aliases`].
     import_aliases: FxHashMap<String, String>,
+    /// The classes whose fresh instance dispatches the method, for a
+    /// constructor substitution receiver (`[C new] m`, `[C create x] m`):
+    /// the same inheriting family as the `$v` variable set, matched against
+    /// [`crate::definition::constructed_instance_class`] at each site.
+    constructed_classes: FxHashSet<String>,
 }
 
 /// The command aliases an **explicit** (pattern-free) `namespace import`
@@ -3842,7 +3886,7 @@ struct CommandReceivers {
 /// Half-building it here, by treating every exported command as
 /// imported regardless of definition order, would invent aliases the runtime
 /// never created.  A pattern containing any glob metacharacter is skipped.
-fn explicit_import_aliases(analysis: &AnalysisResult) -> FxHashMap<String, String> {
+pub(crate) fn explicit_import_aliases(analysis: &AnalysisResult) -> FxHashMap<String, String> {
     analysis
         .namespace_imports
         .iter()
@@ -3877,6 +3921,7 @@ impl CommandReceivers {
         !self.class_targets.is_empty()
             || !self.object_commands.is_empty()
             || !self.object_command_targets.is_empty()
+            || !self.constructed_classes.is_empty()
     }
 
     /// Register an object command bound by `CLASS create NAME`, by the
@@ -4027,6 +4072,10 @@ struct ObjMethodScan<'a> {
     /// `method` counts: the per-object member is layered in front of the class
     /// chain, so such a call reaches it, not the class's definition.
     object_overrides: ObjectOverrides,
+    /// What the other workspace files define, when the caller knows: a
+    /// constructor head ([`crate::definition::constructed_class_among`])
+    /// resolves past its first lookup candidate only with this in view.
+    workspace: Option<crate::definition::WorkspaceCommands<'a>>,
 }
 
 impl ObjMethodScan<'_> {
@@ -4173,20 +4222,33 @@ fn direct_object_method_span(
     let is_variable = head.kind == TokenType::Var;
     let class_object = match head.kind {
         TokenType::Cmd => {
-            if ctx.receivers.class_targets.is_empty()
-                || cmd.single_token_word.first() != Some(&true)
+            if cmd.single_token_word.first() != Some(&true) {
+                return None;
+            }
+            let receiver = cmd.texts.first()?;
+            if let Some(class_q) = (!ctx.receivers.class_targets.is_empty())
+                .then(|| {
+                    crate::definition::class_object_receiver_class(ctx.analysis, receiver, offset)
+                })
+                .flatten()
             {
+                if !ctx.receivers.class_targets.contains(&class_q) {
+                    return None;
+                }
+                Some(class_q)
+            } else if !ctx.receivers.constructed_classes.is_empty()
+                && crate::definition::constructed_class_among(
+                    ctx.analysis,
+                    receiver,
+                    offset,
+                    ctx.workspace,
+                )
+                .is_some_and(|class_q| ctx.receivers.constructed_classes.contains(&class_q))
+            {
+                None
+            } else {
                 return None;
             }
-            let class_q = crate::definition::class_object_receiver_class(
-                ctx.analysis,
-                cmd.texts.first()?,
-                offset,
-            )?;
-            if !ctx.receivers.class_targets.contains(&class_q) {
-                return None;
-            }
-            Some(class_q)
         }
         TokenType::Var => {
             if !ctx.var_receivers_in_scope
