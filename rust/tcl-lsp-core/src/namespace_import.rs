@@ -332,10 +332,67 @@ pub fn exports_in_effect<'e>(
     order: &RunOrder,
     import_site: RunPoint<'_>,
 ) -> Vec<&'e str> {
+    let (patterns, clears) = visible_exports(events, order, import_site);
+    patterns
+        .into_iter()
+        .filter(|&(_, p)| !clears.iter().any(|&c| ran_after(order, c, p)))
+        .map(|(pattern, _)| pattern)
+        .collect()
+}
+
+/// Every export pattern that **may** be in force at `query`, each paired
+/// with whether it **surely** is.
+///
+/// For a gate that must prove a change safe, which reads both ends of the
+/// timeline at once ([`RunOrder::surely_ran`]):
+///
+/// - a pattern may be in force unless a `-clear` that surely ran by `query`
+///   surely ran after it;
+/// - it surely is when its own `namespace export` surely ran by `query` and
+///   every `-clear` that may have run by then surely ran before it.
+///
+/// An export or a `-clear` in another proc's body may or may not have run,
+/// so it can make a pattern possible but never sure.  Under `namespace
+/// export wo*`, tclsh 8.5.19 to 9.1.0 do not export `job` through the `*` of
+/// a `proc widen {} { namespace eval tool { namespace export * } }` that is
+/// never called, and a `-clear` in such a proc leaves `wo*` exporting.
+#[must_use]
+pub fn exports_in_effect_surely<'e>(
+    events: &mut dyn Iterator<Item = ExportEvent<'e>>,
+    order: &RunOrder,
+    query: RunPoint<'_>,
+) -> Vec<(&'e str, bool)> {
+    let (patterns, clears) = visible_exports(events, order, query);
+    patterns
+        .into_iter()
+        .filter(|&(_, p)| {
+            !clears
+                .iter()
+                .any(|&c| order.surely_ran(c, query) && order.surely_ran(p, c))
+        })
+        .map(|(pattern, p)| {
+            let sure = order.surely_ran(p, query)
+                && clears.iter().all(|&clear| order.surely_ran(clear, p));
+            (pattern, sure)
+        })
+        .collect()
+}
+
+/// What [`visible_exports`] collects: each pattern with where it ran, and the
+/// `-clear`s.
+type Visible<'e> = (Vec<(&'e str, RunPoint<'e>)>, Vec<RunPoint<'e>>);
+
+/// The export patterns and `-clear`s that may have run by `query`, the
+/// events both [`exports_in_effect`] forms fold.
+fn visible_exports<'e>(
+    events: &mut dyn Iterator<Item = ExportEvent<'e>>,
+    order: &RunOrder,
+    query: RunPoint<'_>,
+) -> Visible<'e> {
     let mut patterns: Vec<(&'e str, RunPoint<'e>)> = Vec::new();
     let mut clears: Vec<RunPoint<'e>> = Vec::new();
     for ev in events {
-        if !in_effect_at(order, ev.at, Some(import_site)) {
+        if !in_effect_at(order, ev.at, Some(query)) {
             continue;
         }
         if ev.clears {
@@ -344,11 +401,7 @@ pub fn exports_in_effect<'e>(
             patterns.push((ev.pattern, ev.at));
         }
     }
-    patterns
-        .into_iter()
-        .filter(|&(_, p)| !clears.iter().any(|&c| ran_after(order, c, p)))
-        .map(|(pattern, _)| pattern)
-        .collect()
+    (patterns, clears)
 }
 
 /// The **load-order** position of a statement in its own document: `false`
@@ -1254,5 +1307,51 @@ mod tests {
         // FP guard: nothing written after the import site is visible.
         let mut evs = [ev("a", 200)].into_iter();
         assert!(exports_in_effect(&mut evs, &order, at(DOC, 100)).is_empty());
+    }
+
+    /// An event in another proc's body may or may not have run, whether it
+    /// exports or clears: it makes a pattern possible but never sure, and
+    /// never surely revokes one.  An event in the query's own body, or at
+    /// load level, is sure.
+    #[test]
+    fn exports_in_effect_surely_marks_events_from_other_bodies_as_possible() {
+        let order = unlinked();
+        let in_body = |ev: ExportEvent<'static>, body: (u32, u32)| ExportEvent {
+            at: RunPoint {
+                enclosing_body: Some(tcl_lexer::Span::new(body.0, body.1)),
+                ..ev.at
+            },
+            ..ev
+        };
+        let top = at(DOC, 100);
+        let mut evs = [ev("wo*", 10), in_body(ev("*", 30), (20, 40))].into_iter();
+        assert_eq!(
+            exports_in_effect_surely(&mut evs, &order, top),
+            vec![("wo*", true), ("*", false)],
+        );
+        let mut evs = [ev("*", 10), in_body(clear(30), (20, 40))].into_iter();
+        assert_eq!(
+            exports_in_effect_surely(&mut evs, &order, top),
+            vec![("*", false)],
+        );
+        let mut evs = [ev("*", 10), clear(30)].into_iter();
+        assert_eq!(
+            exports_in_effect_surely(&mut evs, &order, top),
+            Vec::<(&str, bool)>::new(),
+        );
+        let mut evs = [in_body(clear(30), (20, 40)), ev("*", 50)].into_iter();
+        assert_eq!(
+            exports_in_effect_surely(&mut evs, &order, top),
+            vec![("*", false)],
+        );
+        let own_body = RunPoint {
+            enclosing_body: Some(tcl_lexer::Span::new(20, 60)),
+            ..at(DOC, 50)
+        };
+        let mut evs = [ev("wo*", 10), in_body(ev("*", 30), (20, 60))].into_iter();
+        assert_eq!(
+            exports_in_effect_surely(&mut evs, &order, own_body),
+            vec![("wo*", true), ("*", true)],
+        );
     }
 }

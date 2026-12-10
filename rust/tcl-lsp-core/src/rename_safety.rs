@@ -879,6 +879,86 @@ pub fn literal_name_variable_rename_refusal(
     ))
 }
 
+/// Refuse renaming a proc that an export-derived ensemble dispatches when no
+/// `namespace export` pattern in force at a dispatch would admit the new
+/// name (#2611).
+///
+/// `namespace eval tool { proc work …; namespace export wo*; namespace
+/// ensemble create }` reaches `tool work` only because `wo*` matches `work`.
+/// A glob names no proc, so rename leaves it alone, and after `work` → `job`
+/// tclsh 8.6.18, 9.0.5 and 9.1.0 all answer `tool job` with `unknown
+/// subcommand "job": namespace ::tool does not export any commands`. A
+/// literal pattern spelling the old name is rewritten with the proc, and a
+/// new name some pattern still matches stays exported, so both are safe.
+/// The patterns in force at a call are the import tier's, in load order
+/// ([`crate::definition::exports_in_effect_at`]).
+///
+/// As everywhere in this gate, the rename must be proved safe: a pattern
+/// that may be in force can make the call reach the old name, but only one
+/// that surely is keeps the new name exported.  An export or `-clear` in
+/// another proc's body is only possible, since nothing proves that body ran.
+/// So `namespace export *` in a `proc widen` that is never called does not
+/// admit `job` under `wo*` (tclsh 8.5.19 to 9.1.0: `unknown subcommand
+/// "job"`), and a `namespace export -clear wo*` in such a proc still refuses
+/// `job` under a top-level `*`, because calling that proc first makes the
+/// renamed call fail the same way.
+pub(crate) fn export_pattern_rename_refusal(
+    source: &str,
+    analysis: &AnalysisResult,
+    (line_index, resolution): (&LineIndex, crate::definition::CallResolution<'_>),
+    (qname, proc_def): (&str, &tcl_compiler::analyser::ProcDef),
+    new_name: &str,
+) -> Option<RenameRefusal> {
+    use tcl_compiler::signature_scan::types::EnsembleSubcommandProvenance;
+
+    let (ns, old_tail) = proc_def.qualified_name.rsplit_once("::")?;
+    let ns = if ns.is_empty() { "::" } else { ns };
+    let new_tail = new_name.rsplit("::").next().unwrap_or(new_name);
+    analysis
+        .command_invocations
+        .iter()
+        .filter(|inv| {
+            inv.ensemble_dispatch == Some(EnsembleSubcommandProvenance::Exports)
+                && crate::references::invocation_references_proc(analysis, inv, qname, proc_def)
+        })
+        .find_map(|inv| {
+            let in_force = crate::definition::exports_in_effect_at(
+                analysis,
+                resolution,
+                ns,
+                inv.range.start(),
+            );
+            let admits = |pattern: &str| {
+                if tcl_syntax::glob::is_literal(pattern) {
+                    pattern == old_tail || pattern == new_tail
+                } else {
+                    tcl_syntax::glob::string_match(pattern, new_tail)
+                }
+            };
+            let reaching = in_force
+                .iter()
+                .map(|&(pattern, _)| pattern)
+                .find(|pattern| {
+                    tcl_syntax::glob::string_match(pattern, old_tail) && !admits(pattern)
+                })?;
+            let admitted = in_force
+                .iter()
+                .any(|&(pattern, sure)| sure && admits(pattern));
+            (!admitted).then(|| {
+                RenameRefusal::new(
+                    format!(
+                        "`{ns}` exports `{old_tail}` to its ensemble through `namespace export \
+                         {reaching}`, which does not match `{new_tail}`, so this ensemble call \
+                         would fail after the rename"
+                    ),
+                    source,
+                    line_index,
+                    Some(inv.range),
+                )
+            })
+        })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
