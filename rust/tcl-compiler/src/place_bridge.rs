@@ -146,14 +146,9 @@ fn collect_upvar_aliases(
     // so a `::`-qualified call would otherwise leave `upvar_aliases` incomplete.
     let command = command.strip_prefix("::").unwrap_or(command);
     // The namespace argument of a `namespace upvar` form (None for plain upvar).
-    let ns_arg: Option<&str> =
-        if command == "namespace" && args.first().map(String::as_str) == Some("upvar") {
-            args.get(1).map(String::as_str)
-        } else if command == "namespace upvar" {
-            args.first().map(String::as_str)
-        } else {
-            None
-        };
+    let ns_arg: Option<&str> = crate::var_scoping::linked_namespace_index(command, args)
+        .and_then(|i| args.get(i))
+        .map(String::as_str);
 
     for local_i in upvar_local_declaration_indices(command, args) {
         let Some(alias_raw) = args.get(local_i) else {

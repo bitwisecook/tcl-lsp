@@ -555,7 +555,13 @@ impl CodegenCtx<'_> {
                 // would give `3`, and `expr {"set" in [info commands]}` would
                 // work only while
                 // `exprStk` handed an unparsable expression back unchanged).
-                self.push_lit(text);
+                // A `catch` or `info exists` operand compiles in place, as C
+                // compiles it and as an assigned value does here.
+                if self.whole_cmd_subst_in_place_hook(text).is_some() {
+                    self.emit_condition_cmd_subst(text);
+                } else {
+                    self.push_lit(text);
+                }
                 // Place the deferred `<cond>` startCommand
                 // end label after the command-substitution instructions
                 // so the startCommand covers the ExprCommand body.

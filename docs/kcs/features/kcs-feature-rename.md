@@ -153,7 +153,8 @@ when:
   goes ahead. A literal `namespace export work` is rewritten with the proc;
 - for a namespace variable: the new name would **collide** with a cell that
   already exists, a file in that namespace **computes a variable name**
-  (`set $n 1`, `variable $n`) that might be this very cell, or a file
+  (`set $n 1`, `variable $n`, or the cell an `upvar #0 $n local` links) that
+  might be this very cell, or a file
   **aliases a cell computed at run time** (`namespace upvar $ns v local`)
   that could be this one. A collision refusal **names the documents** the
   cell was found in (up to three, then a count). The workspace the gate reads

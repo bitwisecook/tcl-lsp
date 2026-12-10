@@ -64,6 +64,10 @@ pub const ARG_ROLES: &[Variant] = &[
     v("Expr", "expr sub-language expression"),
     v("VarWrite", "names a variable the command writes"),
     v("VarRead", "names a variable the command reads"),
+    v(
+        "VarCell",
+        "names the cell an alias links to (`upvar`'s otherVar)",
+    ),
     v("LoopVarList", "loop variable list (foreach / lmap)"),
     v("ParamList", "procedure parameter list"),
     v(
@@ -463,6 +467,7 @@ pub const NATIVE_EVAL_IDS: &[Variant] = &[
     v("ListAssign", "lassign"),
     v("ArraySet", "array set"),
     v("BinaryFormat", "binary format"),
+    v("BinaryEncode", "binary encode"),
     v("VariableUnset", "the unbinds behind unset"),
     v("ErrorRaise", "the error completion behind error"),
     v(
@@ -796,6 +801,7 @@ mod tests {
             | ArgRole::Expr
             | ArgRole::VarWrite
             | ArgRole::VarRead
+            | ArgRole::VarCell
             | ArgRole::LoopVarList
             | ArgRole::ParamList
             | ArgRole::StaticVarList

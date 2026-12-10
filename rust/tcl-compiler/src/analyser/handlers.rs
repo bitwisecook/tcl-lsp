@@ -930,6 +930,9 @@ struct ProcBodyWalkArgs<'a> {
     body_text: &'a str,
     body_tok: Token,
     ns_prefix: &'a str,
+    /// The written root definer head that owns the body's completion
+    /// geometry, when the definition qualifies.
+    completion_owner: Option<Span>,
 }
 
 /// One element of a static-variable list.
@@ -2039,6 +2042,22 @@ impl Analyser {
         arg_single: &[bool],
         scope_path: &[usize],
     ) -> bool {
+        self.handle_proc_command_with_completion_owner(
+            cmd_name, args, arg_tokens, arg_single, scope_path, None,
+        )
+    }
+
+    /// [`Self::handle_proc_command`] for a definition whose written head
+    /// `completion_owner` may own the body's substitution geometry.
+    pub(super) fn handle_proc_command_with_completion_owner(
+        &mut self,
+        cmd_name: &str,
+        args: &[String],
+        arg_tokens: &[Token],
+        arg_single: &[bool],
+        scope_path: &[usize],
+        completion_owner: Option<Span>,
+    ) -> bool {
         // iRules procedures are declaration-only, exact three-word forms at
         // file scope. An invalid declaration is consumed but deliberately
         // contributes no symbol, binding, scope, or executable body facts.
@@ -2195,10 +2214,26 @@ impl Analyser {
                 body_text: &args[words.body],
                 body_tok,
                 ns_prefix: &ns_prefix,
+                completion_owner: completion_owner.filter(|owner| {
+                    path.is_empty()
+                        && ns_prefix == "::"
+                        && self.source.get(owner.as_range()) == Some(cmd_name)
+                        && arg_single.get(words.body) == Some(&true)
+                        && self.is_written_global_proc_body(&qualified, body_tok, &args[words.body])
+                }),
             });
         }
 
         true
+    }
+
+    /// A single-segment global name whose body is the written `{…}` word, so
+    /// body offsets map one-to-one onto the source.
+    fn is_written_global_proc_body(&self, qualified: &str, body: Token, text: &str) -> bool {
+        crate::naming::key_segments(qualified).len() == 1
+            && body.content_offset == 1
+            && tcl_lexer::word_closer_offset_at(&self.source, body.span).is_some()
+            && super::scope::inner_of(&self.source, body).is_some_and(|(inner, _)| inner == text)
     }
 
     fn is_valid_irules_procedure_declaration(
@@ -2305,6 +2340,7 @@ impl Analyser {
             body_text,
             body_tok,
             ns_prefix,
+            completion_owner,
         } = ctx;
         // One scope key for both the inline and the deferred path — a
         // divergence here would make the per-item and whole-file walks
@@ -2398,6 +2434,7 @@ impl Analyser {
                 namespace: ns_prefix.to_string(),
                 scope_name: scope_name.to_string(),
                 params: params.to_vec(),
+                completion_owner,
                 seeded_variables: static_names,
                 // Attached later by `fill_deferred_bodies` for bodies with a
                 // fold candidate.
@@ -2407,13 +2444,39 @@ impl Analyser {
                 oo_defining_class: None,
                 safe_interp_ctx,
             });
-        } else if static_names.is_empty() {
-            self.analyse_irules_proc_body(&body_text, body_tok, &child_path);
         } else {
-            self.analyse_body(&body_text, body_tok, &child_path);
+            self.analyse_inline_proc_body(
+                &body_text,
+                body_tok,
+                &child_path,
+                static_names.is_empty(),
+                completion_owner,
+            );
         }
 
         (self.last_comment, self.current_event) = (saved_comment, saved_event);
+    }
+
+    /// The whole-file walk of a procedure body, inside the capture scope its
+    /// definer head opens when one qualifies.
+    fn analyse_inline_proc_body(
+        &mut self,
+        body_text: &str,
+        body_tok: Token,
+        child_path: &[usize],
+        no_statics: bool,
+        completion_owner: Option<Span>,
+    ) {
+        let enclosing = self.replace_event_control_body(
+            body_tok,
+            completion_owner.map(|owner| std::sync::Arc::from([owner])),
+        );
+        if no_statics {
+            self.analyse_irules_proc_body(body_text, body_tok, child_path);
+        } else {
+            self.analyse_body(body_text, body_tok, child_path);
+        }
+        self.event_control_body = enclosing;
     }
 
     /// `tcl::OptProc name optlist body` — the `opt` package's automatic-
@@ -2476,8 +2539,7 @@ impl Analyser {
         // optlist-derived local — feeds hover/param-trait inference and
         // the body's own local-variable scope (never `ProcDef.params`,
         // which stays `[args]`-only for correct arity).
-        let mut combined_params = real_params.clone();
-        combined_params.extend(opt_locals.iter().cloned());
+        let combined_params: Vec<_> = real_params.iter().chain(&opt_locals).cloned().collect();
 
         let body_text = &args[2];
         let (param_traits, caller_frame_params, caller_frame_literals) =
@@ -2569,6 +2631,7 @@ impl Analyser {
                     namespace: ns_prefix.clone(),
                     scope_name,
                     params: combined_params,
+                    completion_owner: None,
                     seeded_variables: Vec::new(),
                     // Attached later by `fill_deferred_bodies` for bodies
                     // with a fold candidate.
@@ -2970,6 +3033,7 @@ impl Analyser {
                 namespace: body_ns,
                 scope_name,
                 params,
+                completion_owner: None,
                 seeded_variables: Vec::new(),
                 // Attached later by `fill_deferred_bodies` for bodies with a
                 // fold candidate.
@@ -4448,6 +4512,7 @@ impl Analyser {
                 true,
                 Some(Span::new(start, end)),
             );
+            self.clear_const_string(name.as_ref(), scope_path);
             pos = element.next;
         }
     }
@@ -4989,6 +5054,10 @@ impl Analyser {
     ///   and a read-modify-write command (`incr`, `append`, `lappend`) reads
     ///   the target before it writes it.
     ///
+    /// A name bound here loses any constant string it held: the command
+    /// wrote a value the constant lattice does not track (`append n v` after
+    /// `set n ::ns::`), so a `$n` after it resolves to nothing.
+    ///
     /// Only a word that names a static variable binds: one that substitutes
     /// nothing, or (for a written variable) an element of an array whose name
     /// is written literally — `incr hits($word)` writes an element of `hits`
@@ -5077,6 +5146,7 @@ impl Analyser {
                 }
                 ArgRole::VarWrite if names_static_variable(text, tok) => {
                     self.define_var(text, tok, scope_path, false, None);
+                    self.clear_const_string(text, scope_path);
                 }
                 _ => {}
             }

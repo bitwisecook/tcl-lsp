@@ -335,7 +335,8 @@ fn lreplace(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     }
     let compiled = interp.compiled_index_argv(IndexCompiler::Lreplace, argv, &[2, 3]);
     let argv = compiled.as_ref().map_or(argv, |c| c.argv.as_slice());
-    let r = list_core::lreplace(interp, &argv[1], &argv[2], &argv[3], &argv[4..]);
+    let release = interp.runtime_version();
+    let r = list_core::lreplace(interp, &argv[1], &argv[2], &argv[3], &argv[4..], release);
     adapt(interp, r)
 }
 

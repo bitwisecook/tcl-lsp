@@ -233,22 +233,48 @@ pub fn linsert<O: ValueOps>(
 /// `first..last` with `elements`.
 ///
 /// `first`/`last` are element indices (`end` = `len-1`), clamped to the list;
-/// `last < first` (or both past the end) makes this a pure insertion at `first`.
-/// A bad index spec errors faithfully.
+/// `last < first` (or both past the end) makes this a pure insertion at `first`,
+/// except where `release` refuses a `first` past the end of a non-empty list
+/// ([`TclVersion::lreplace_refuses_first_past_end`]). A bad index spec errors
+/// faithfully.
 pub fn lreplace<O: ValueOps>(
     ops: &mut O,
     value: &O::Value,
     first: &O::Value,
     last: &O::Value,
     elements: &[O::Value],
+    release: TclVersion,
 ) -> Result<O::Value, CmdError> {
     let mut elems = ops.list_elements(value)?;
     let len = elems.len();
-    let first = index::resolve(&ops.as_str(first), len)?;
+    let first_word = ops.as_str(first);
+    let first = index::resolve(&first_word, len)?;
     let last = index::resolve(&ops.as_str(last), len)?;
+    if let Some(refusal) = lreplace_first_refusal(&first_word, first, len, release) {
+        return Err(refusal);
+    }
     let (lo, end) = replace_range(first, last, len);
     elems.splice(lo..end, elements.iter().cloned());
     Ok(ops.new_list(elems))
+}
+
+/// The error `release`'s `lreplace` raises for a `first` index, spelt
+/// `first_word` and read as `first`, of a list of `len` elements, or `None`
+/// where it splices: 8.4 and 8.5 refuse a `first` past the end of a non-empty
+/// list ([`TclVersion::lreplace_refuses_first_past_end`]), naming the word as
+/// written and with no error code. The one owner of the rule, for the
+/// command ([`lreplace`]) and for an engine's inline `lreplace` opcode alike.
+#[must_use]
+pub fn lreplace_first_refusal(
+    first_word: &str,
+    first: i64,
+    len: usize,
+    release: TclVersion,
+) -> Option<CmdError> {
+    (release.lreplace_refuses_first_past_end()
+        && len > 0
+        && usize::try_from(first).is_ok_and(|first| first >= len))
+    .then(|| CmdError::new(format!("list doesn't contain element {first_word}")))
 }
 
 /// `spec` read as one index of a level of `len` elements under `release`; a
