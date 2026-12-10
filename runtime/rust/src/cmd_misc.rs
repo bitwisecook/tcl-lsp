@@ -167,7 +167,8 @@ fn encoding_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             _ => interp.wrong_args(b"encoding system ?encoding?"),
         },
         b"names" => {
-            interp.set_result_bytes(b"utf-8 unicode ascii iso8859-1");
+            let names = tcl_cmd_core::encoding::names(interp.runtime_version());
+            interp.set_result_bytes(names.as_bytes());
             Code::Ok
         }
         b"convertfrom" => {
@@ -201,7 +202,9 @@ fn encoding_convert(
         Ok(parsed) => parsed,
         Err(error) => return interp.report_cmd_error(error),
     };
-    let name = parsed.encoding.unwrap_or_else(|| interp.system_encoding());
+    let name = parsed
+        .encoding
+        .unwrap_or_else(|| interp.system_encoding().into());
     // The result is set only after `-failindex` is written, as C does.
     enum Output {
         Text(tcl_syntax::text::TclText),
@@ -285,7 +288,9 @@ mod tests {
         );
         // A unique prefix resolves.
         assert_eq!(i.eval_str(b"encoding na"), Code::Ok);
-        assert_eq!(i.result_bytes(), b"utf-8 unicode ascii iso8859-1");
+        let names = tcl_cmd_core::encoding::names(i.runtime_version());
+        assert_eq!(i.result_bytes(), names.as_bytes());
+        assert!(names.starts_with("utf-8 unicode ascii iso8859-1 cp1250 "));
     }
 
     /// `encoding convertfrom` decodes: a byte array's raw bytes, and a string

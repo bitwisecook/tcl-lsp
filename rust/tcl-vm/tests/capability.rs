@@ -313,6 +313,47 @@ fn source_honours_its_encoding_option() {
     );
 }
 
+/// A single-byte table from C Tcl's catalogue reads a sourced file as pinned
+/// tclsh 8.5.19 to 9.1.0 do (#2330): 9.0 leaves cp1252's 0x81 undefined, so
+/// strict reading fails there.
+#[test]
+fn source_reads_a_single_byte_table() {
+    let files: &[(&str, &[u8])] = &[
+        ("/virtual/cp1252.tcl", b"set s \"\x80\x8a\xe9\""),
+        ("/virtual/undefined.tcl", b"set s \"\x81\""),
+        // `set s "a\u009cb"`, then EBCDIC's EOF byte 0x3f, then `error`.
+        (
+            "/virtual/ebcdic.tcl",
+            b"\xa2\x85\xa3\x40\xa2\x40\x7f\x81\x1a\x82\x7f\x3f\x85\x99\x99\x96\x99",
+        ),
+    ];
+    for release in [
+        TclVersion::V8_5,
+        TclVersion::V8_6,
+        TclVersion::V9_0,
+        TclVersion::V9_1,
+    ] {
+        let mut vm = vm_on(seam::Seam::with_files(files));
+        vm.set_runtime_version(release);
+        let read = eval(&mut vm, "source -encoding cp1252 /virtual/cp1252.tcl");
+        assert_eq!(read.code, tcl_runtime_api::Code::Ok);
+        assert_eq!(read.result.to_str().as_ref(), "\u{20ac}\u{160}\u{e9}");
+        let ebcdic = eval(&mut vm, "source -encoding ebcdic /virtual/ebcdic.tcl");
+        assert_eq!(ebcdic.code, tcl_runtime_api::Code::Ok);
+        assert_eq!(ebcdic.result.to_str().as_ref(), "a\u{9c}b");
+        let undefined = eval(&mut vm, "source -encoding cp1252 /virtual/undefined.tcl");
+        if release < TclVersion::V9_0 {
+            assert_eq!(undefined.result.to_str().as_ref(), "\u{81}");
+        } else {
+            assert_eq!(undefined.code, tcl_runtime_api::Code::Error);
+            assert_eq!(
+                undefined.result.to_str().as_ref(),
+                "couldn't read file \"/virtual/undefined.tcl\": invalid or incomplete multibyte or wide character"
+            );
+        }
+    }
+}
+
 /// Tcl 9 reads a script as UTF-8 whatever the host's system encoding is; before
 /// it the default is the system encoding, which the host states.
 #[test]

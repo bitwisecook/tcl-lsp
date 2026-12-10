@@ -1736,6 +1736,23 @@ impl CodegenCtx<'_> {
         }
     }
 
+    /// [`Self::emit_inline_cmd_subst`] of a whole-word condition operand. The
+    /// operand is a slice of the condition as written, so its own words are
+    /// the source words the local-name rules read; they carry no document
+    /// offsets, so the error-info line is estimated from the statement, as for
+    /// a substitution emitted without its source site.
+    pub(crate) fn emit_condition_cmd_subst(&mut self, text: &str) {
+        let tokens = crate::word_subst::nested_command_words(
+            text,
+            &crate::ir::SourceSite::opaque(Span::new(0, 0)),
+            self.lexer_config(),
+        )
+        .ok();
+        let start = self.instructions.len();
+        self.emit_inline_cmd_subst_with_tokens_unstamped(text, tokens.as_ref(), None);
+        self.stamp_substitution_error_info(start, text, None, None);
+    }
+
     /// The words of the substituted script `text`, and whether a `{*}` of a
     /// literal word was expanded as the parser expands it; `None` once a
     /// run-time expansion has been emitted as the expanded generic form.
@@ -2343,14 +2360,21 @@ impl CodegenCtx<'_> {
             self.emit_cmd_subst_arg(&val_arg.0, val_arg.1);
             self.emit(Op::STR_CLASS, vec![Operand::Imm(i32::from(class_id))]);
         } else if class_name == "integer" {
+            // 8.6's `INST_NUM_TYPE` gives a C `int` its own code; 9.x's counts
+            // every integer up to `TCL_NUMBER_BIG`.
+            let (integer_code, integer_test) = if self.vm_release().numeric_type_tells_c_int() {
+                ("1", Op::EQ)
+            } else {
+                ("3", Op::LE)
+            };
             self.emit_cmd_subst_arg(&val_arg.0, val_arg.1);
             if strict {
                 self.emit(Op::NUMERIC_TYPE, vec![]);
                 self.emit(Op::DUP, vec![]);
                 let end_lbl = self.fresh_label("si_end");
                 self.emit(Op::JUMP_FALSE1, vec![Operand::Label(end_lbl.clone())]);
-                self.push_lit("3");
-                self.emit(Op::LE, vec![]);
+                self.push_lit(integer_code);
+                self.emit(integer_test, vec![]);
                 self.place_label(&end_lbl);
             } else {
                 self.emit(Op::DUP, vec![]);
@@ -2366,8 +2390,8 @@ impl CodegenCtx<'_> {
                 self.place_label(&has_type);
                 self.emit(Op::REVERSE, vec![Operand::Imm(2)]);
                 self.emit(Op::POP, vec![]);
-                self.push_lit("3");
-                self.emit(Op::LE, vec![]);
+                self.push_lit(integer_code);
+                self.emit(integer_test, vec![]);
                 self.place_label(&end_lbl);
             }
         } else if class_name == "double" {

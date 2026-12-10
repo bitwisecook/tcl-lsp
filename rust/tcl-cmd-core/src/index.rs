@@ -180,7 +180,7 @@ pub fn read_c_int<O: ValueOps>(
         return Err(no_c_int(ops, value, &text, release));
     };
     let reading = int_32(&number, range);
-    if let Some(int) = reading.on_this_host().and_then(|i| i32::try_from(i).ok()) {
+    if let Some(int) = c_int(reading) {
         return Ok(int);
     }
     let past_long = range == Range::Tcl86
@@ -194,6 +194,38 @@ pub fn read_c_int<O: ValueOps>(
     } else {
         CmdError::with_error_code(NON_LONG, format!("ARITH IOVERFLOW {{{NON_LONG}}}"))
     })
+}
+
+/// Whether `Tcl_GetIntFromObj` reads the word `text` as a C `int` under
+/// `release` before 9.0, as [`read_c_int`] accepts it: a whole integer
+/// numeral that the release's `long`, and in 8.4 and 8.5 its unsigned-long
+/// window, bring within ±`UINT_MAX`.
+#[must_use]
+pub fn reads_as_c_int(text: &str, release: TclVersion) -> bool {
+    whole_number(text, release.number_syntax())
+        .and_then(|number| c_int(int_32(&number, Range::of_release(release))))
+        .is_some()
+}
+
+/// Whether `Tcl_GetWideIntFromObj` reads the word `text` under `release`: a
+/// whole integer numeral of magnitude up to 2^64 − 1 before 9.0, which reads
+/// a bignum that fits as an unsigned wide, and a signed wide from 9.0.
+/// Measured with `string is wideinteger` on tclsh 8.5.19, 8.6.18, 9.0.5 and
+/// 9.1.0: `-18446744073709551615` is 1 on the first two and 0 on the rest.
+#[must_use]
+pub fn reads_as_wide(text: &str, release: TclVersion) -> bool {
+    match whole_number(text, release.number_syntax()) {
+        Some(Number::Int(_)) => true,
+        Some(Number::Big { radix, digits, .. }) if release < TclVersion::V9_0 => {
+            magnitude(radix, &digits).is_some_and(|m| m <= u128::from(u64::MAX))
+        }
+        _ => false,
+    }
+}
+
+/// The C `int` an integer `reading` gives on this host.
+fn c_int(reading: IndexReading) -> Option<i32> {
+    reading.on_this_host().and_then(|i| i32::try_from(i).ok())
 }
 
 /// [`read_c_int`]'s refusal of a word that is no integer.

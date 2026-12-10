@@ -175,7 +175,10 @@ fn cmd_lreplace(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     let [list, from, to, rest @ ..] = args else {
         return err_wrong_args("lreplace list first last ?element ...?");
     };
-    adapt(vm, |vm| list_core::lreplace(vm, list, from, to, rest))
+    let release = vm.runtime_version();
+    adapt(vm, |vm| {
+        list_core::lreplace(vm, list, from, to, rest, release)
+    })
 }
 
 /// `ledit listVar first last ?element ...?` — the in-place `lreplace` (Tcl 9)

@@ -2747,6 +2747,27 @@ fn unset_and_vwait_indirect_array_silent() {
     }
 }
 
+/// A literal element no write made is read before it is set although
+/// another element of its array is set; one a whole-array write may have
+/// made is not (#2374).
+#[test]
+fn element_no_write_made_is_read_before_set() {
+    for (source, expected) in [
+        (
+            "proc p {} {\n    set a(k) 1\n    if {[info exists a(k)]} { puts $a(j) }\n}\n",
+            BTreeSet::from([2]),
+        ),
+        (
+            "proc p {} {\n    array set a {j 1}\n    set a(k) 1\n    puts $a(j)\n}\n",
+            BTreeSet::new(),
+        ),
+    ] {
+        let mut lsp = Lsp::tcl();
+        let diags = lsp.open_ready(&unique_uri("tcl"), source);
+        assert_eq!(on_line(&diags, "W210"), expected, "{source}: {diags:?}");
+    }
+}
+
 #[test]
 fn value_position_still_fires_w216() {
     let mut lsp = Lsp::tcl();
@@ -4783,6 +4804,33 @@ fn variable_string_index_uses_the_documents_character_units_2653() {
 }
 
 #[test]
+fn f5_string_index_counts_characters_as_big_ip_does_2151() {
+    // BIG-IP 21.1 counts `😀` as 4 characters in TMM, tmsh, iApps and iCall
+    // (measurements §4, *String character counts*): index 3 is the last one.
+    let mut lsp = Lsp::tcl();
+    let rule = |i: usize| {
+        format!(
+            "when RULE_INIT {{\n    set s \"😀\"\n    set i {i}\n    log local0. \"[string index $s $i]\"\n}}\n"
+        )
+    };
+    let in_range = lsp.open_ready_lang(&unique_uri("irul"), &rule(3), "tcl-irule");
+    assert!(!has_code(&in_range, "W232"), "{in_range:?}");
+    let past_end = lsp.open_ready_lang(&unique_uri("irul"), &rule(4), "tcl-irule");
+    let w232: Vec<_> = past_end
+        .iter()
+        .filter(|d| code_str(d).as_deref() == Some("W232"))
+        .map(message)
+        .collect();
+    assert!(
+        matches!(w232.as_slice(), [m] if m.contains("past the end (4)")),
+        "{past_end:?}"
+    );
+    let script = "proc p {} {\n    set i 3\n    puts [string index 😀 $i]\n}\np\n";
+    let tmsh = lsp.open_ready_lang(&unique_uri("tcl"), script, "tcl-tmsh");
+    assert!(!has_code(&tmsh, "W232"), "{tmsh:?}");
+}
+
+#[test]
 fn shimmer_committed_value_with_lindex_is_s100_info_with_tight_range() {
     // A *committed* Dict (from `[dict create]`) read as a list genuinely
     // shimmers — a pure string literal would promote for free. The range
@@ -6722,4 +6770,18 @@ ltm virtual /Common/v {
     let column = i64::try_from(reset.lines().nth(2).unwrap().find("retries").unwrap()).unwrap();
     assert_eq!(diag_range(&found[0]), ((2, column), (2, column + 7)));
     assert_eq!(found[0]["severity"], 4);
+}
+
+/// The store a procedure's one-word `set y` reads is used (#2264).
+#[test]
+fn a_one_word_set_uses_the_store_it_reads() {
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("tcl");
+    lsp.open_ready(&uri, "proc p {} { set y 5; set y }\nputs [p]\n");
+    let diags =
+        lsp.await_diagnostics_settled(&uri, Duration::from_secs(20), |d| !has_code(d, "W211"));
+    assert!(!has_code(&diags, "W211"), "{diags:?}");
+    let unused_uri = unique_uri("tcl");
+    let unused = lsp.open_ready(&unused_uri, "proc q {} { set unused 5; return ok }\n");
+    assert!(has_code(&unused, "W211"), "{unused:?}");
 }
