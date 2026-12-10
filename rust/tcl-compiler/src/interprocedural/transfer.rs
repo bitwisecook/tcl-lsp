@@ -1196,7 +1196,11 @@ impl<'a> ModuleProcedures<'a> {
         inputs: &ModuleInputs<'_>,
         callees: &mut BTreeSet<String>,
     ) -> Option<()> {
-        if head.is_empty() || head.contains(['$', '[']) || inputs.mutations.rebinds_builtin(head) {
+        let crate::realm::HeadSpelling::Literal(head) = crate::realm::HeadSpelling::of_text(head)
+        else {
+            return None;
+        };
+        if head.is_empty() || inputs.mutations.rebinds_builtin(head) {
             return None;
         }
         if self.resolve_any(head, function).is_some() {
