@@ -7,10 +7,12 @@
 # repeated links for hundreds of unrelated integration binaries.
 #
 # Initial weights came from the complete 2026-09-07 CI run; rebalanced on
-# 2026-12-10, when shard 2 ran ~4,000 of ~9,900 test-seconds: the
-# value_transfers_cli suite split three ways across shards 2, 3 and 5, and
-# value_transfer_witnesses moved to 5. Shard 1 stays light: it runs on the
-# shared Tank host, one job at a time across every PR. The verifier
+# 2026-12-10 from measured test-seconds (~2,800-3,000 on each of shards 2-5):
+# the value_transfers_cli suite is split three ways across shards 2, 3 and 5,
+# and each hosted shard carries at most one of the long single tests
+# (codegen_stamps, top_level_identity_cli, value_transfers_cli_opt). Shard 1
+# stays light: it runs on the shared Tank host, one job at a time across
+# every PR. The verifier
 # derives target coverage from locked Cargo metadata; a new or renamed target
 # fails closed until this table assigns it.
 @partitions	5
@@ -121,6 +123,7 @@
 2	tcl-vm::switch_integer_e2e	test	tcl-vm	switch_integer_e2e
 2	tcl-vm::wasm_coro_e2e	test	tcl-vm	wasm_coro_e2e
 2	tcl-vm::word_parts_owner_e2e	test	tcl-vm	word_parts_owner_e2e
+2	tcl-compiler::value_transfer_witnesses	test	tcl-compiler	value_transfer_witnesses
 3	bigip-report-gen-rust::apm	test	bigip-report-gen-rust	apm
 3	bigip-report-gen-rust::gtm	test	bigip-report-gen-rust	gtm
 3	bpf-tcl	lib	bpf-tcl	bpf_tcl
@@ -222,6 +225,7 @@
 3	tcl-vm::variable_trace_semantics_e2e	test	tcl-vm	variable_trace_semantics_e2e
 3	tcl-vm::word_value_resolution_e2e	test	tcl-vm	word_value_resolution_e2e
 3	tcl-cli::value_transfers_cli_witnesses	test	tcl-cli	value_transfers_cli_witnesses
+3	tcl-cli::top_level_identity_cli	test	tcl-cli	top_level_identity_cli
 4	bigip-report-gen-rust::bin/bigip-report-gen	bin	bigip-report-gen-rust	bigip-report-gen
 4	bigip-report-gen-rust::certs	test	bigip-report-gen-rust	certs
 4	bigip-report-gen-rust::render_arch	test	bigip-report-gen-rust	render_arch
@@ -315,6 +319,7 @@
 4	tcl-vm::regexp_cmd_corpus	test	tcl-vm	regexp_cmd_corpus
 4	tcl-vm::tcltest_load	test	tcl-vm	tcltest_load
 4	xtask::bin/xtask	bin	xtask	xtask
+4	tcl-spectcl::codegen_stamps	test	tcl-spectcl	codegen_stamps
 5	bigip-report-gen-rust::architecture	test	bigip-report-gen-rust	architecture
 5	bigip-report-gen-rust::firewall	test	bigip-report-gen-rust	firewall
 5	bigip-report-gen-rust::report	test	bigip-report-gen-rust	report
@@ -332,7 +337,6 @@
 5	tcl-cli::report	test	tcl-cli	report
 5	tcl-cli::sarif	test	tcl-cli	sarif
 5	tcl-cli::spec_verbs	test	tcl-cli	spec_verbs
-5	tcl-cli::top_level_identity_cli	test	tcl-cli	top_level_identity_cli
 5	tcl-cli::uri_accessors	test	tcl-cli	uri_accessors
 5	tcl-compiler::cfg	test	tcl-compiler	cfg
 5	tcl-compiler::checks	test	tcl-compiler	checks
@@ -390,7 +394,6 @@
 5	tcl-spec-studio::web_contract	test	tcl-spec-studio	web_contract
 5	tcl-spectcl	lib	tcl-spectcl	tcl_spectcl
 5	tcl-spectcl::ambient_environment_floor	test	tcl-spectcl	ambient_environment_floor
-5	tcl-spectcl::codegen_stamps	test	tcl-spectcl	codegen_stamps
 5	tcl-spectcl::eda_environment_packs	test	tcl-spectcl	eda_environment_packs
 5	tcl-spectcl::environment_registration	test	tcl-spectcl	environment_registration
 5	tcl-spectcl::golden_packs	test	tcl-spectcl	golden_packs
@@ -410,4 +413,3 @@
 5	tcl-vm::step_trace_inline_e2e	test	tcl-vm	step_trace_inline_e2e
 5	tcl-vm::tailcall_uplevel_e2e	test	tcl-vm	tailcall_uplevel_e2e
 5	tcl-cli::value_transfers_cli_diag	test	tcl-cli	value_transfers_cli_diag
-5	tcl-compiler::value_transfer_witnesses	test	tcl-compiler	value_transfer_witnesses
