@@ -141,8 +141,9 @@ pub fn is_character_class(class: &str) -> bool {
 ///
 /// The numeric classes read the release's numeral grammar, so `string is
 /// integer 08` is false up to 8.6 (invalid octal) and true from 9.0 (plain
-/// decimal), and its integer widths. Its character model decides what a character class tests and
-/// what its fail index counts ([`classified_chars`]).
+/// decimal), and its integer widths. Its character model decides what a
+/// character class tests and what its fail index counts
+/// ([`classified_chars`]).
 #[must_use]
 pub fn class_check(class: &str, s: &str, strict: bool, release: TclVersion) -> (bool, i64) {
     if is_character_class(class) && !s.is_empty() {
