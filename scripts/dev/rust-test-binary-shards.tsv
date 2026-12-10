@@ -6,7 +6,11 @@
 # assigned integration targets, preserving feature unification while avoiding
 # repeated links for hundreds of unrelated integration binaries.
 #
-# Initial weights came from the complete 2026-09-07 CI run. The verifier
+# Initial weights came from the complete 2026-09-07 CI run; rebalanced on
+# 2026-12-10, when shard 2 ran ~4,000 of ~9,900 test-seconds: the
+# value_transfers_cli suite split three ways across shards 2, 3 and 5, and
+# value_transfer_witnesses moved to 5. Shard 1 stays light: it runs on the
+# shared Tank host, one job at a time across every PR. The verifier
 # derives target coverage from locked Cargo metadata; a new or renamed target
 # fails closed until this table assigns it.
 @partitions	5
@@ -29,7 +33,7 @@
 2	tcl-bigip::retry_reentry	test	tcl-bigip	retry_reentry
 2	tcl-bigip::timer_context	test	tcl-bigip	timer_context
 2	tcl-cache	lib	tcl-cache	tcl_cache
-2	tcl-cli::value_transfers_cli	test	tcl-cli	value_transfers_cli
+2	tcl-cli::value_transfers_cli_opt	test	tcl-cli	value_transfers_cli_opt
 2	tcl-compiler::alias_scoping	test	tcl-compiler	alias_scoping
 2	tcl-compiler::codegen	test	tcl-compiler	codegen
 2	tcl-compiler::codegen_golden	test	tcl-compiler	codegen_golden
@@ -44,7 +48,6 @@
 2	tcl-compiler::irules_event_context	test	tcl-compiler	irules_event_context
 2	tcl-compiler::phi_undef_memo	test	tcl-compiler	phi_undef_memo
 2	tcl-compiler::regex_source_oracle	test	tcl-compiler	regex_source_oracle
-2	tcl-compiler::value_transfer_witnesses	test	tcl-compiler	value_transfer_witnesses
 2	tcl-compiler::var_escape_cfg	test	tcl-compiler	var_escape_cfg
 2	tcl-engine-tclvm	lib	tcl-engine-tclvm	tcl_engine_tclvm
 2	tcl-engine-tclvm::doors	test	tcl-engine-tclvm	doors
@@ -218,6 +221,7 @@
 3	tcl-vm::variable_name_resolution_e2e	test	tcl-vm	variable_name_resolution_e2e
 3	tcl-vm::variable_trace_semantics_e2e	test	tcl-vm	variable_trace_semantics_e2e
 3	tcl-vm::word_value_resolution_e2e	test	tcl-vm	word_value_resolution_e2e
+3	tcl-cli::value_transfers_cli_witnesses	test	tcl-cli	value_transfers_cli_witnesses
 4	bigip-report-gen-rust::bin/bigip-report-gen	bin	bigip-report-gen-rust	bigip-report-gen
 4	bigip-report-gen-rust::certs	test	bigip-report-gen-rust	certs
 4	bigip-report-gen-rust::render_arch	test	bigip-report-gen-rust	render_arch
@@ -405,3 +409,5 @@
 5	tcl-vm::safe_interp_e2e	test	tcl-vm	safe_interp_e2e
 5	tcl-vm::step_trace_inline_e2e	test	tcl-vm	step_trace_inline_e2e
 5	tcl-vm::tailcall_uplevel_e2e	test	tcl-vm	tailcall_uplevel_e2e
+5	tcl-cli::value_transfers_cli_diag	test	tcl-cli	value_transfers_cli_diag
+5	tcl-compiler::value_transfer_witnesses	test	tcl-compiler	value_transfer_witnesses
