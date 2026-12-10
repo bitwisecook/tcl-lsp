@@ -2043,7 +2043,6 @@ fn incr_of_a_scalar_element_looks_the_variable_up_first() {
     }
 }
 
-
 /// The subcommand list a "must be ..." refusal names, or `None` where the
 /// answer is no such refusal.
 fn refusal_table(out: &str) -> Option<Vec<String>> {
