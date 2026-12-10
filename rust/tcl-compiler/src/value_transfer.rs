@@ -2347,9 +2347,7 @@ impl<'a> LatticeDriver<'a> {
         }
         let surface = tcl_registry::model::DocumentCommandSurface::new(self.registry, None);
         let hosts = (0..block.statements.len())
-            .map(|index| {
-                SubstitutionHost::Statement(StatementId { block: id, index })
-            })
+            .map(|index| SubstitutionHost::Statement(StatementId { block: id, index }))
             .chain(std::iter::once(SubstitutionHost::Terminator(id)));
         for host in hosts {
             let Some(host) =
@@ -4121,15 +4119,13 @@ impl<'a> LatticeDriver<'a> {
             (Vec::new(), NestedPolicy::EffectFreeOnly),
         )?;
         let head = if run.procedure {
-            crate::realm::HeadVerdict::UserProc(crate::naming::normalise_qualified_name(
-                &run.head,
-            ))
+            crate::realm::HeadVerdict::UserProc(crate::naming::normalise_qualified_name(&run.head))
         } else {
             self.folds.map_or_else(
                 || {
-                    crate::realm::HeadVerdict::Builtin(
-                        crate::naming::normalise_qualified_name(&run.head),
-                    )
+                    crate::realm::HeadVerdict::Builtin(crate::naming::normalise_qualified_name(
+                        &run.head,
+                    ))
                 },
                 |f| f.mutations.builtin_verdict(&run.head, f.trust),
             )
@@ -5031,12 +5027,8 @@ pub fn proven_word_value(
     (config, profile): (LexerConfig, Option<&tcl_dialect::DialectProfile>),
     reader: Option<&SubstitutionReader<'_>>,
 ) -> Option<(ExactValue, Option<FoldedType>)> {
-    let host = HostSubstitutions::in_unit(
-        fu,
-        SubstitutionHost::Statement(statement),
-        config,
-        None,
-    )?;
+    let host =
+        HostSubstitutions::in_unit(fu, SubstitutionHost::Statement(statement), config, None)?;
     let call = fu
         .cfg
         .blocks
@@ -5125,7 +5117,11 @@ impl HostSubstitutions {
                 let terminator = cfg_block.and_then(|cfg_block| cfg_block.terminator.as_ref());
                 let calls = match (terminator, surface) {
                     (Some(crate::cfg::Terminator::Return { value_word, .. }), Some(surface)) => {
-                        crate::word_subst::lifted_calls_in_word(value_word.as_ref(), config, surface)
+                        crate::word_subst::lifted_calls_in_word(
+                            value_word.as_ref(),
+                            config,
+                            surface,
+                        )
                     }
                     (
                         Some(crate::cfg::Terminator::Branch {
@@ -5239,16 +5235,15 @@ impl HostSubstitutions {
         profile: Option<&tcl_dialect::DialectProfile>,
     ) -> Option<(ExactValue, Option<FoldedType>)> {
         match argument.source {
-            OperandSource::BracedLiteral | OperandSource::Literal | OperandSource::QuotedLiteral => {
+            OperandSource::BracedLiteral
+            | OperandSource::Literal
+            | OperandSource::QuotedLiteral => {
                 Some((ExactValue::from_literal(&argument.text), None))
             }
             OperandSource::Substituted if escapes_read_apart(&argument.text, profile) => None,
-            OperandSource::Substituted => proven_substitution(
-                &argument.text,
-                (self, start),
-                fu,
-                (config, reader),
-            ),
+            OperandSource::Substituted => {
+                proven_substitution(&argument.text, (self, start), fu, (config, reader))
+            }
             OperandSource::Unknown => None,
         }
     }
@@ -5305,12 +5300,7 @@ pub fn proven_return_word_value(
     if !crate::word_subst::lifted_calls(Some(tokens), config).is_empty() {
         return None;
     }
-    let host = HostSubstitutions::in_unit(
-        fu,
-        SubstitutionHost::Terminator(block),
-        config,
-        None,
-    )?;
+    let host = HostSubstitutions::in_unit(fu, SubstitutionHost::Terminator(block), config, None)?;
     let arguments = call_arguments(tokens.argv_texts.get(1..)?, Some(tokens), &config, profile);
     host.received(
         fu,
@@ -5389,7 +5379,8 @@ pub struct SubstitutionReader<'a> {
     /// The driver every reading runs on, under one request's budget.
     driver: LatticeDriver<'a>,
     /// Each reading made, by the unit, the block, and where the word starts.
-    readings: RefCell<HashMap<(usize, crate::cfg::BlockId, Option<u32>), Option<SubstitutionReading>>>,
+    readings:
+        RefCell<HashMap<(usize, crate::cfg::BlockId, Option<u32>), Option<SubstitutionReading>>>,
 }
 
 impl<'a> SubstitutionReader<'a> {

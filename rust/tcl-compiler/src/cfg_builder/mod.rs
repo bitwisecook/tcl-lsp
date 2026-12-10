@@ -880,7 +880,10 @@ impl<'a> CfgBuilder<'a> {
     /// The commands `stmt`'s `[…]` substitutions run, each head resolved
     /// through the module's bindings ([`Self::embedded_head_resolver`]):
     /// walked once per statement, and shared by every reader of them here.
-    fn substitutions_of(&self, stmt: &Statement) -> crate::ir_helpers::EvaluatedCommandSubstitutions {
+    fn substitutions_of(
+        &self,
+        stmt: &Statement,
+    ) -> crate::ir_helpers::EvaluatedCommandSubstitutions {
         let resolve = self.embedded_head_resolver();
         crate::ir_helpers::evaluated_command_substitutions_with_heads(
             stmt,
@@ -897,7 +900,11 @@ impl<'a> CfgBuilder<'a> {
     /// [`crate::cfg::Function::alias_observed_vars`]; recording them as
     /// *reads* on the call statement instead would fabricate
     /// read-before-set uses (a false W210) for the pure out-param shape.
-    fn record_alias_observed(&mut self, stmt: &Statement, embedded: &crate::ir_helpers::EvaluatedCommandSubstitutions) {
+    fn record_alias_observed(
+        &mut self,
+        stmt: &Statement,
+        embedded: &crate::ir_helpers::EvaluatedCommandSubstitutions,
+    ) {
         if self.upvar_procs.is_empty() && !self.global_observers {
             return;
         }
@@ -1257,7 +1264,11 @@ impl<'a> CfgBuilder<'a> {
     /// Recorded flow-insensitively on the function, in the same lattice and
     /// the same abstention direction as the dynamic-name barrier
     /// ([`crate::dynamic_names`]).
-    fn record_caller_frame_barrier(&mut self, stmt: &Statement, embedded: &crate::ir_helpers::EvaluatedCommandSubstitutions) {
+    fn record_caller_frame_barrier(
+        &mut self,
+        stmt: &Statement,
+        embedded: &crate::ir_helpers::EvaluatedCommandSubstitutions,
+    ) {
         let embedded_opaque = embedded.opaque;
         if embedded_opaque {
             self.caller_frame_barrier = self
@@ -1297,7 +1308,11 @@ impl<'a> CfgBuilder<'a> {
     /// no side effect on the function-level barrier — so a speculative query
     /// ([`Self::init_written_names`]) can ask what a statement writes without
     /// recording the statement twice.
-    fn upvar_invalidated(&self, stmt: Statement, embedded: &crate::ir_helpers::EvaluatedCommandSubstitutions) -> Vec<Statement> {
+    fn upvar_invalidated(
+        &self,
+        stmt: Statement,
+        embedded: &crate::ir_helpers::EvaluatedCommandSubstitutions,
+    ) -> Vec<Statement> {
         let call_unseen = self.call_is_unseen(&stmt);
         let span = stmt.span();
         let (mut out, substitution_unseen) = self.upvar_effect_statements(stmt, embedded);
@@ -1540,7 +1555,11 @@ impl<'a> CfgBuilder<'a> {
     /// statement's argument words (or an assignment's value), the subset of
     /// those the embedded command reads before writing, plus whether any
     /// embedded callee runs an unreadable script at the global frame.
-    fn embedded_subst_extras(&self, stmt: &Statement, embedded: &crate::ir_helpers::EvaluatedCommandSubstitutions) -> EmbeddedSubstExtras {
+    fn embedded_subst_extras(
+        &self,
+        stmt: &Statement,
+        embedded: &crate::ir_helpers::EvaluatedCommandSubstitutions,
+    ) -> EmbeddedSubstExtras {
         let mut embedded_extras: Vec<String> = Vec::new();
         let mut embedded_opaque_global = embedded.opaque;
         let upvar = self.upvar_effects_from_commands(embedded.all_commands());

@@ -48,8 +48,8 @@ use crate::analyser::state::Analyser;
 use crate::compilation_unit::{CompilationUnit, FunctionUnit};
 use crate::value_provenance::{ValueContributor, const_contributors_for_version, pure_copy_source};
 use crate::value_transfer::{
-    HostSubstitutions, StatementId, SubstitutionHost, SubstitutionReader,
-    proven_return_word_value, proven_word_value, return_command_tokens,
+    HostSubstitutions, StatementId, SubstitutionHost, SubstitutionReader, proven_return_word_value,
+    proven_word_value, return_command_tokens,
 };
 
 /// The codes the pass may report, each at a proven word.
