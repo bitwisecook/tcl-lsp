@@ -1200,7 +1200,12 @@ impl<'a> ModuleProcedures<'a> {
         else {
             return None;
         };
-        if head.is_empty() || inputs.mutations.rebinds_builtin(head) {
+        if head.is_empty()
+            || !inputs
+                .mutations
+                .builtin_verdict(head, FoldTrust::ObservedBindings)
+                .trusted()
+        {
             return None;
         }
         if self.resolve_any(head, function).is_some() {
@@ -1859,8 +1864,12 @@ fn typed_heads_stand(cfg: &CfgFunction, mutations: &ModuleCommandMutations) -> b
         .map(|site| &site.binding)
         .chain(fused)
         .all(|binding| {
-            !mutations.rebinds_builtin(&binding.name)
-                && !mutations.rebinds_builtin(&binding.identity)
+            let trusted = |name: &str| {
+                mutations
+                    .builtin_verdict(name, FoldTrust::ObservedBindings)
+                    .trusted()
+            };
+            trusted(&binding.name) && trusted(&binding.identity)
         })
 }
 

@@ -5170,23 +5170,13 @@ impl ModuleCommandMutations {
         !self.names.is_empty() || self.rebinding_subjects != RebindingSubjects::AllNameable
     }
 
-    /// [`Self::rebinds_builtins`] for the one builtin `command_name`: a
-    /// shadowing `proc`, a `rename` or alias onto it, or a rebinding whose
-    /// subject this scan could not name. The module rebinds some builtin
-    /// exactly when it rebinds one this answers for.
-    #[must_use]
-    pub(crate) fn rebinds_builtin(&self, command_name: &str) -> bool {
-        self.rebinding_subjects != RebindingSubjects::AllNameable
-            || (!self.names.is_empty() && self.names.contains(&nqn(command_name)))
-    }
-
     /// Whether the module may rebind a builtin that no command word of the
     /// code running it names: a rebinding whose subject this scan could not
     /// name, or a math function, which `expr` reaches through its
     /// function-call production alone
     /// ([`tcl_registry::mathfunc::is_in_mathfunc_namespace`]). A consumer
     /// that bars only the code naming a rebound builtin
-    /// ([`Self::rebinds_builtin`]) bars all code while this holds.
+    /// ([`Self::builtin_verdict`]) bars all code while this holds.
     #[must_use]
     pub(crate) fn rebinds_an_unnamed_builtin(&self) -> bool {
         self.rebinding_subjects != RebindingSubjects::AllNameable
