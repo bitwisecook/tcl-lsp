@@ -92,3 +92,52 @@ fail-fast = false
 # Corpus sweeps carry internal watchdogs up to 10 minutes (e.g. tcl-spectcl's
 # spec_corpus sweep); give nextest's own timeout headroom past them.
 slow-timeout = { period = "60s", terminate-after = 15 }
+
+# Start the slowest tests first. Each CI rust-tests shard runs in list order,
+# so a test of several minutes that sorts late (a crate named after most
+# others) runs alone at the end and sets the shard's wall time. Priority only
+# reorders: it selects nothing and changes no result. The lists come from
+# measured CI timings (2026-12-10, tests over ~45 s); a renamed test simply
+# stops matching.
+
+# Over ~150 s.
+[[profile.default.overrides]]
+filter = '''
+    (binary_id(tcl-spectcl::codegen_stamps) & test(=every_shape_of_inlined_body_answers_as_its_definition_does_at_every_site)) |
+    (binary_id(tcl-cli::top_level_identity_cli) & test(=diag_explore_and_dataflow_survive_a_proc_named_top)) |
+    (binary_id(tcl-cli::value_transfers_cli_opt) & test(=opt_folds_no_operator_or_function_the_release_lacks)) |
+    (binary_id(tcl-cli::value_transfers_cli_opt) & test(=opt_preserves_command_substitution_boundaries_in_interpolation)) |
+    (binary_id(tcl-cli::value_transfers_cli_opt) & test(=opt_preserves_procedure_binding_at_each_call))
+'''
+priority = 100
+
+# ~45-150 s.
+[[profile.default.overrides]]
+filter = '''
+    (binary_id(tcl-cli::value_transfers_cli_witnesses) & test(=a_computed_key_or_whole_array_read_uses_every_element)) |
+    (binary_id(tcl-vm::tcltest_load) & test(=runner_filters_reach_real_child_library)) |
+    (binary_id(tcl-cli::value_transfers_cli_diag) & test(=diag_reads_an_element_no_write_made)) |
+    (binary_id(tcl-cli::value_transfers_cli_witnesses) & test(=a_release_less_rewrite_keeps_what_the_releases_answer_apart)) |
+    (binary_id(tcl-cli::cli) & test(=truth_table_rows_render_through_tcl_diag)) |
+    (binary_id(tcl-cli::compile_verbs) & test(=dis_gives_catch_and_info_exists_the_slots_c_gives_them)) |
+    (binary_id(tcl-cli::value_transfers_cli_diag) & test(=diag_reads_the_variable_of_a_loop_over_an_empty_list)) |
+    (binary_id(tcl-cli::cli) & test(=a_stubs_stated_frame_keeps_the_callers_variables)) |
+    (binary_id(tcl-lsp-db::memory_growth) & test(=edit_session_memory_growth_plateaus)) |
+    (binary_id(tcl-lsp-db) & test(=tests::compiler_check_incremental_matches_fresh_under_edits)) |
+    (binary_id(tcl-cli::cli) & test(=opt_and_diag_decline_abs_of_the_most_negative_wide_in_every_dialect)) |
+    (binary_id(tcl-cli::cli) & test(=opt_folds_string_is_double_range_errors_per_release)) |
+    (binary_id(tcl-cli::value_transfers_cli_opt) & test(=opt_keeps_the_condition_of_a_for_that_runs_once)) |
+    (binary_id(tcl-cli::value_transfers_cli_diag) & test(=diag_reads_a_merge_after_code_the_module_cannot_see)) |
+    (binary_id(tcl-cli::value_transfers_cli_witnesses) & test(=existence_guard_does_not_cover_a_later_unset)) |
+    (binary_id(tcl-cli::value_transfers_cli_witnesses) & test(=root_frame_spellings_of_one_variable_see_each_others_writes)) |
+    (binary_id(tcl-lsp-db::interned_gc) & test(=interned_slots_stay_bounded_across_an_edit_session)) |
+    (binary_id(tcl-cli::value_transfers_cli_opt) & test(=opt_folds_no_call_whose_callee_may_raise_before_its_return)) |
+    (binary_id(tcl-cli::value_transfers_cli_opt) & test(=opt_folds_through_a_call_to_a_procedure_defined_later)) |
+    (binary_id(tcl-lsp-db::interned_gc) & test(=raising_input_durability_disables_the_collector)) |
+    (binary_id(tcl-cli::cli) & test(=opt_folds_the_wide_edges_only_where_the_release_computes_them)) |
+    (binary_id(tcl-cli::uri_accessors) & test(=saved_path_queries_in_conditions_abstain_on_effects_and_dead_operands)) |
+    (binary_id(tcl-cli::value_transfers_cli_witnesses) & test(=a_computed_key_existence_check_is_no_read_before_set)) |
+    (binary_id(tcl-cli::value_transfers_cli_diag) & test(=diag_reads_a_proven_loop_bound_and_step)) |
+    (binary_id(tcl-cli::value_transfers_cli_witnesses) & test(=program_four_reaches_diag_and_opt_in_every_form))
+'''
+priority = 50

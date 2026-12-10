@@ -93,6 +93,7 @@ const AXES: &[&str] = &[
 const CLEAN_FILES: &[&str] = &[
     "rust/tcl-compiler/src/analyser/class_hierarchy.rs",
     "rust/tcl-compiler/src/analyser/commands.rs",
+    "rust/tcl-compiler/src/analyser/diagnostics/dataflow/read_verdict.rs",
     "rust/tcl-compiler/src/analyser/diagnostics/var_command/properties.rs",
     "rust/tcl-compiler/src/analyser/diagnostics/var_command/visibility.rs",
     "rust/tcl-compiler/src/analyser/param_traits.rs",
@@ -158,7 +159,7 @@ const RATCHET: &[(&str, usize)] = &[
     ("rust/tcl-cli/src/lib.rs", 1),
     ("rust/tcl-compiler/src/analyser/bounds_checks.rs", 27),
     ("rust/tcl-compiler/src/analyser/class_lattice.rs", 5),
-    ("rust/tcl-compiler/src/analyser/diagnostics/dataflow.rs", 7),
+    ("rust/tcl-compiler/src/analyser/diagnostics/dataflow.rs", 6),
     ("rust/tcl-compiler/src/analyser/diagnostics/fp/sh.rs", 1),
     ("rust/tcl-compiler/src/analyser/diagnostics/helpers.rs", 1),
     ("rust/tcl-compiler/src/analyser/diagnostics/security.rs", 2),

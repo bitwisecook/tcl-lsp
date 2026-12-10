@@ -73,7 +73,7 @@ use rustc_hash::FxHashSet;
 
 use helpers::{
     UndefSuppressionSemantics, build_undef_suppression, collect_defined_vars,
-    globals_read_by_procs, globals_written_by_procs,
+    globals_read_by_procs, globals_written_by_procs, w210_unseen,
 };
 
 use super::state::Analyser;
@@ -442,6 +442,20 @@ impl Analyser {
         self.result.object_handle_facts = crate::object_types::object_handle_facts(cu, registry);
     }
 
+    /// The variables the package loader sets before a `pkgIndex.tcl` body runs.
+    /// Matches the basename exactly, so `notpkgIndex.tcl` gets none.
+    fn pkgindex_implicit_vars(&self) -> HashSet<String> {
+        if self.file_path.as_deref().is_some_and(|p| {
+            std::path::Path::new(p)
+                .file_name()
+                .is_some_and(|n| n == "pkgIndex.tcl")
+        }) {
+            HashSet::from(["dir".to_string()])
+        } else {
+            HashSet::new()
+        }
+    }
+
     /// Emit the CFG/SSA-derived diagnostics from an already-built
     /// [`crate::compilation_unit::CompilationUnit`].
     ///
@@ -525,16 +539,7 @@ impl Analyser {
         // top-level.  Match the *basename* exactly (not a suffix):
         // ``ends_with("pkgIndex.tcl")`` would also swallow a file
         // literally named ``notpkgIndex.tcl``.
-        let pkgindex_implicit_vars: HashSet<String> =
-            if self.file_path.as_deref().is_some_and(|p| {
-                std::path::Path::new(p)
-                    .file_name()
-                    .is_some_and(|n| n == "pkgIndex.tcl")
-            }) {
-                HashSet::from(["dir".to_string()])
-            } else {
-                HashSet::new()
-            };
+        let pkgindex_implicit_vars = self.pkgindex_implicit_vars();
         let mut top_level_cross_event_vars: HashSet<String> = pkgindex_implicit_vars.clone();
         top_level_cross_event_vars.extend(crate::interprocedural::collect_call_by_name_reads(
             &cu.top_level.cfg,
@@ -721,15 +726,15 @@ impl Analyser {
             // the body itself). Without instance vars, naively running W210
             // here would flood false positives on every ordinary
             // instance-variable read; without params,
-            // `emit_read_before_set_diagnostics` / `emit_return_phi_undef_w210`
-            // would *also* flood false positives on the method's own
-            // parameters — both special-case a real parameter via a
+            // the read verdict (`read_verdict`) would *also* flood false
+            // positives on the method's own parameters — it special-cases
+            // a real parameter via a
             // *separate* `ir_proc.params` lookup keyed by
             // `ir_module.procedures`, which a method's qualified name is
             // never in (verified empirically: a throwaway probe against
             // `method DotProduct {other} { ... $other ... }` flagged
             // `other` — the method's own, used parameter — before params
-            // were folded in here too). Both emitters already consult
+            // were folded in here too). The verdict already consults
             // `extra_known_defined` redundantly alongside `ir_proc.params`
             // for exactly this case, so this is the minimal fix — no need
             // to plumb a second `ir_proc`-style lookup through every
@@ -936,8 +941,8 @@ impl Analyser {
             },
             |r| r,
         );
-        let scope_aliases =
-            crate::optimiser::elimination::scan_scope_aliases(&function_unit.cfg, scan_registry);
+        let observed =
+            crate::optimiser::store_observers::ObservedNames::of(function_unit, scan_registry);
         let global_aliases = crate::optimiser::elimination::scan_global_scope_aliases(
             &function_unit.cfg,
             scan_registry,
@@ -972,11 +977,11 @@ impl Analyser {
         // [`BodyFrame`]).
         let ir_proc = frame.procedure();
         let initial_global = frame.is_initial_global();
-        self.emit_dead_store_diagnostics(function_unit, &defined, &scope_aliases, cross_event_vars);
+        self.emit_dead_store_diagnostics(function_unit, &defined, &observed, cross_event_vars);
         self.emit_unused_variable_diagnostics(
             function_unit,
             &defined,
-            &scope_aliases,
+            &observed,
             &textually_referenced,
         );
         self.emit_possible_paste_error_diagnostics(function_unit);
@@ -1003,40 +1008,19 @@ impl Analyser {
                 module,
             },
         );
-        let rbs_params: HashSet<&str> =
-            ir_proc.map_or_default(|p| p.params.iter().map(String::as_str).collect());
-        let read_before_set_ctx = dataflow::ReadBeforeSetCtx {
+        let read_frame = dataflow::ReadFrame {
             initial_global,
             global_aliases: &global_aliases,
             defined_vars: &defined,
-            scope_aliases: &scope_aliases,
+            scope_aliases: observed.scope_aliases(),
             extra_known_defined,
+            params: ir_proc.map_or_default(|p| p.params.iter().map(String::as_str).collect()),
+            considered: &considered,
             supp: &supp,
+            unseen: w210_unseen(function_unit, &considered, initial_global),
+            in_procedure: ir_proc.is_some(),
         };
-        let already_reported =
-            self.emit_read_before_set_diagnostics(function_unit, ir_proc, &read_before_set_ctx);
-        let registry = self.registry.clone();
-        // Phi-from-undef on `return $v` reads (the def-use builder records
-        // statement + branch-condition uses but NOT `Terminator::Return`
-        // values).
-        self.emit_return_phi_undef_w210(
-            function_unit,
-            &dataflow::ReturnUndefCtx {
-                already_reported: &already_reported,
-                registry: registry
-                    .as_deref()
-                    .unwrap_or_else(|| tcl_registry::default_registry()),
-                initial_global,
-                global_aliases: &global_aliases,
-                dialect: Some(self.analysis_context().context().authoring_query()),
-                params: &rbs_params,
-                scope_aliases: &scope_aliases,
-                extra_known_defined,
-                defined_vars: &defined,
-                considered: &considered,
-                supp: &supp,
-            },
-        );
+        self.emit_read_before_set_diagnostics(function_unit, &read_frame);
         self.emit_branch_fact_diagnostics(function_unit);
         self.emit_invalid_ip_diagnostics(function_unit);
         self.emit_w233_divide_by_zero(function_unit);

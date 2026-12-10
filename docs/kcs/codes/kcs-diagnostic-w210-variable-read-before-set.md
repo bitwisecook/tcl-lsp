@@ -416,6 +416,14 @@ proc b {} {
 }
 ```
 
+## A `return` value is read like any other word
+
+Every rule on this page applies to every read, wherever it sits: a word of a
+command, a branch condition, or the value of a `return`. A `return $x` is
+flagged exactly where `puts $x` in the same place would be, and silenced by
+the same guards, aliases and calls. `W213` (an `unset` of a variable that
+may not exist) is decided by the same check.
+
 ## How to suppress
 
 Add `# noqa: W210` on the line **above** the offending command.

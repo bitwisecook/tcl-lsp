@@ -124,6 +124,12 @@ const OPTIONS_8_4: OptionTable<'static> = OptionTable::abbreviating("option", &O
 const OPTIONS: OptionTable<'static> = OptionTable::abbreviating("option", &OPT_NAMES);
 const OPTIONS_9_1: OptionTable<'static> = OptionTable::abbreviating("option", &OPT_NAMES_9_1);
 
+/// The option names `switch` accepts under `version`, in C's table order.
+#[must_use]
+pub fn option_names(version: TclVersion) -> &'static [&'static str] {
+    options(version).names()
+}
+
 /// The `switch` option table for `version`.
 fn options(version: TclVersion) -> &'static OptionTable<'static> {
     match version {

@@ -182,13 +182,14 @@ fn param_body_passthrough_param(proc: &Procedure, registry: &CommandRegistry) ->
         return None;
     };
 
-    // Body word must be a pure ``$param`` reference to the sole
-    // proc parameter.
-    let referenced = body_arg.strip_prefix('$')?;
-    let referenced = referenced
-        .strip_prefix('{')
-        .map_or(referenced, |s| s.strip_suffix('}').unwrap_or(referenced));
-    if referenced != *param {
+    // Body word must be one whole ``$param`` / ``${param}`` reference to
+    // the sole proc parameter.
+    let reference = tcl_lexer::whole_var_ref(
+        body_arg,
+        tcl_lexer::LexerConfig::for_profile(registry.profile()),
+    )
+    .filter(|extent| extent.index.is_none())?;
+    if reference.name_in(body_arg) != param {
         return None;
     }
     Some(param.clone())
@@ -861,6 +862,27 @@ mod tests {
             detect_passthrough_candidates(&m, &reg()).get("::dispatcher"),
             Some(PassthroughShape::ParamBody { .. })
         ));
+    }
+
+    /// The body word is the parameter only when it is one whole reference
+    /// to it: `$body` and `${body}` are, while `$body:x` reads `body` then
+    /// the text `:x` (a lone `:` ends a bare name, Tcl 8.4.20 through 9.1.0)
+    /// and `$body(k)` is an element.
+    #[test]
+    fn param_body_word_is_one_whole_reference_to_the_parameter() {
+        for (src, expected) in [
+            ("proc dispatcher {body} { uplevel 1 $body }", true),
+            ("proc dispatcher {body} { uplevel 1 ${body} }", true),
+            ("proc dispatcher {body} { uplevel 1 $body:x }", false),
+            ("proc dispatcher {body} { uplevel 1 $body(k) }", false),
+        ] {
+            let m = lower_to_ir(src, &reg());
+            let found = matches!(
+                detect_passthrough_candidates(&m, &reg()).get("::dispatcher"),
+                Some(PassthroughShape::ParamBody { .. })
+            );
+            assert_eq!(found, expected, "{src}");
+        }
     }
 
     #[test]

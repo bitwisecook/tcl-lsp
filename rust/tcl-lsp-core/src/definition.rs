@@ -127,7 +127,8 @@ use crate::source_graph::{RunOrder, RunPoint};
 /// and that statement is a byte offset in a named document. Handed the wrong
 /// URI — or the placeholder one the document-only tier uses — an export
 /// written **after** the import in this very file becomes unrankable, which
-/// [`crate::namespace_import::exported_at_import_site`] reads as "in effect",
+/// the export fold ([`tcl_compiler::analyser::namespace_exports::exports`])
+/// reads as "in effect",
 /// silently reversing the per-import-site export rule. Pairing them
 /// structurally makes that unrepresentable.
 #[derive(Clone, Copy)]
@@ -598,7 +599,7 @@ fn position_definition(
     // so it answers the *literal* cell.
     if let Some(var_name) = substituting_var_at_position(
         source,
-        crate::profile_for_dialect(""),
+        crate::profile_for_dialect(&analysis.dialect),
         line,
         character,
         cursor_off,
@@ -606,7 +607,7 @@ fn position_definition(
         if let Some(var_def) = lookup_var_read_at(
             &analysis.global_scope,
             source,
-            crate::profile_for_dialect(""),
+            crate::profile_for_dialect(&analysis.dialect),
             cursor_off,
             &var_name,
             analysis.ns_var_global_fallback(),
@@ -694,7 +695,7 @@ fn caller_frame_definition(
     let bindings = crate::caller_frame::caller_frame_bindings(
         analysis,
         source,
-        crate::profile_for_dialect(""),
+        crate::profile_for_dialect(&analysis.dialect),
         resolution.with_registry(crate::registry_for_dialect("")),
         cursor_off,
         name,
@@ -1715,15 +1716,24 @@ pub(crate) fn constructed_class_among(
             || imported(candidate).is_some()
     };
     let word = words.first()?;
-    let mut candidates =
-        tcl_syntax::naming::command_resolution_candidates(&ns, path, &command).into_iter();
-    let found = match workspace {
-        None => candidates
-            .next()
-            .filter(|candidate| exists_here(candidate))?,
-        Some(other_files) => candidates
-            .find(|candidate| exists_here(candidate) || other_files(candidate, word).is_some())?,
-    };
+    let mut found = None;
+    for candidate in tcl_syntax::naming::command_resolution_candidates(&ns, path, &command) {
+        let elsewhere = workspace.and_then(|other_files| other_files(&candidate, word));
+        match slot_retirement_at(analysis, &candidate, offset) {
+            // The document moved or deleted what it declared here, and
+            // nothing it shows refills the slot: Tcl tries the next name.
+            SlotRetirement::Emptied if elsewhere.is_none() => {}
+            SlotRetirement::Emptied | SlotRetirement::Unsettled => return None,
+            SlotRetirement::None if exists_here(&candidate) || elsewhere.is_some() => {
+                found = Some(candidate);
+                break;
+            }
+            SlotRetirement::None => {}
+        }
+        // One document settles only the first candidate Tcl tries.
+        workspace?;
+    }
+    let found = found?;
     let class_q = match command_indirection(analysis, &found, offset) {
         Some(hop) => hop.target,
         // A binding the walk declines: an argument-prepending alias, a cycle
@@ -1752,6 +1762,67 @@ pub(crate) fn constructed_class_among(
         registry.is_manufacturer_method(word)
     };
     constructs.then_some(class_q)
+}
+
+/// What a `rename` away from a qualified command name, or its deletion,
+/// leaves in that name's slot at a call.
+enum SlotRetirement {
+    /// No retirement of the name is in effect at the call, or a later
+    /// `rename` or alias onto it fills the slot again.
+    None,
+    /// The name was moved away or deleted, and nothing the document shows
+    /// fills it again before the call.
+    Emptied,
+    /// The name was moved away or deleted, but a later declaration may
+    /// refill it, or the retirement runs only inside a body.
+    Unsettled,
+}
+
+/// What `rename candidate OTHER`, `rename candidate {}` or `interp alias {}
+/// candidate {}` in effect at `call_off` leaves in `candidate`'s command
+/// slot. The analyser keeps a renamed class's or proc's declaration under its
+/// old name, so after `rename ::other::Kid ::other::Saved` a `[Kid new]` in
+/// `other` reaches the global `::Kid`.
+fn slot_retirement_at(analysis: &AnalysisResult, candidate: &str, call_off: u32) -> SlotRetirement {
+    let key = tcl_syntax::naming::normalise_qualified_name(candidate);
+    let retirements: Vec<u32> = analysis
+        .renamed_commands
+        .iter()
+        .filter(|(_, old)| tcl_syntax::naming::normalise_qualified_name(old) == key)
+        .filter_map(|(new, _)| analysis.rename_offsets.get(new).copied())
+        .chain(analysis.destroyed_commands.get(&key).copied())
+        .filter(|&at| indirection::in_effect(analysis, at, call_off))
+        .collect();
+    let Some(&last) = retirements.iter().max() else {
+        return SlotRetirement::None;
+    };
+    let nested = retirements
+        .iter()
+        .any(|&at| analysis.offset_is_inside_any_definition_body(at));
+    let after_last = |at: u32| {
+        (at > last || analysis.offset_is_inside_any_definition_body(at))
+            && indirection::in_effect(analysis, at, call_off)
+    };
+    let redeclared = analysis
+        .proc_declarations(&key)
+        .map(|p| p.name_span.start())
+        .chain(analysis.all_classes.get(&key).map(|c| c.name_span.start()))
+        .any(after_last);
+    let rebound = analysis
+        .rename_offsets
+        .get(&key)
+        .into_iter()
+        .chain(analysis.alias_offsets.get(&key))
+        .any(|&at| after_last(at));
+    if nested || redeclared {
+        SlotRetirement::Unsettled
+    } else if rebound {
+        // A later `rename` or alias onto the name fills the slot, and
+        // [`command_indirection`] follows it.
+        SlotRetirement::None
+    } else {
+        SlotRetirement::Emptied
+    }
 }
 
 /// Whether `written`'s command slot holds a `rename` / `interp alias`
@@ -2771,7 +2842,12 @@ pub(crate) fn substituting_var_at_position(
     character: u32,
     cursor_off: u32,
 ) -> Option<String> {
-    let name = find_var_at_position(source, line, character)?;
+    let name = find_var_at_position(
+        source,
+        line,
+        character,
+        tcl_lexer::LexerConfig::from_grammar(dialect.grammar),
+    )?;
     (!offset_is_inert(source, dialect, cursor_off)).then_some(name)
 }
 
@@ -3380,8 +3456,8 @@ pub fn itcl_class_proc_target_at(
 /// that candidate's namespace **still holds a live imported alias** for
 /// `word` at `call_off` — see [`live_import_at`] for the lifecycle that
 /// question covers, and
-/// [`crate::namespace_import::exported_at_import_site`] for the export
-/// snapshot each import site is judged by.
+/// [`tcl_compiler::analyser::namespace_exports`] for the export snapshot
+/// each import site is judged by.
 ///
 /// Only resolves a source namespace defined in **this** document
 /// (`analysis.all_procs`); a source namespace defined in another file is
@@ -3560,7 +3636,10 @@ fn export_verdict(
     word: &str,
     import_at: u32,
 ) -> ExportVerdict {
-    if exported_at_import(analysis, ctx, source_ns, word, import_at) {
+    // In-document load order is the workspace order restricted to one
+    // document, so the compiler's document fold answers this tier.
+    if tcl_compiler::analyser::namespace_exports::exported_at(analysis, source_ns, word, import_at)
+    {
         return ExportVerdict::Exported;
     }
     if let Some(program) = ctx.program {
@@ -3782,7 +3861,7 @@ fn forget_covers(forget_source: Option<&str>, source_ns: &str) -> bool {
 ///
 /// 1. **The import installs it** — gated by the source namespace's export
 ///    snapshot at the import's own position
-///    ([`exported_at_import`]).
+///    ([`tcl_compiler::analyser::namespace_exports::exported_at`]).
 /// 2. **A conflict makes it install nothing.** Without `-force`, importing
 ///    onto a name the target namespace already holds raises `can't import
 ///    command "p": already exists`; the existing command survives and
@@ -4110,79 +4189,6 @@ fn slot_events<'a>(
     });
     events.dedup_by_key(|ev| (ev.at(), std::mem::discriminant(ev)));
     events
-}
-
-/// Whether `source_ns` had exported `word` by the time the `namespace import`
-/// at `import_at` ran — the same-document binding of the shared decision
-/// function [`crate::namespace_import::exported_at_import_site`].
-///
-/// Every export event in this document is ordered against the import, so all
-/// of them carry an `at`; the "had it run?" primitive is
-/// [`tcl_compiler::analyser::indirection::in_effect`], reused rather than
-/// re-derived so an export written inside a proc body is judged by exactly the
-/// same load-order rule the `rename` / `interp alias` timeline applies (the
-/// whole file loads before any body runs, but a statement of the *same* body
-/// stays offset-ordered).
-///
-/// `pub(crate)` because `references.rs` asks the identical question about the
-/// identical records — one decision, not two.
-pub(crate) fn exported_at_import(
-    analysis: &AnalysisResult,
-    ctx: CallResolution<'_>,
-    source_ns: &str,
-    word: &str,
-    import_at: u32,
-) -> bool {
-    crate::namespace_import::exported_at_import_site(
-        &mut document_export_events(analysis, ctx, source_ns),
-        word,
-        &RunOrder::default(),
-        in_document_point(analysis, ctx, import_at),
-    )
-}
-
-/// The `namespace export` patterns of `ns` that may be in force at `at` in
-/// this document, each marked with whether it surely is:
-/// [`exported_at_import`]'s fold with the name left out, for a caller that
-/// matches several names against one point.
-///
-/// Load order, not byte offset, decides what is in force, so a call in a
-/// body written above `namespace export wo*` still sees it, and a later
-/// top-level `-clear` revokes a top-level pattern before the body runs but
-/// not one the body itself exports.  An export or `-clear` in another proc's
-/// body is only possible
-/// ([`crate::namespace_import::exports_in_effect_surely`]).
-pub(crate) fn exports_in_effect_at<'a>(
-    analysis: &'a AnalysisResult,
-    ctx: CallResolution<'a>,
-    ns: &str,
-    at: u32,
-) -> Vec<(&'a str, bool)> {
-    crate::namespace_import::exports_in_effect_surely(
-        &mut document_export_events(analysis, ctx, ns),
-        &RunOrder::default(),
-        in_document_point(analysis, ctx, at),
-    )
-}
-
-fn document_export_events<'a>(
-    analysis: &'a AnalysisResult,
-    ctx: CallResolution<'a>,
-    ns: &str,
-) -> impl Iterator<Item = crate::namespace_import::ExportEvent<'a>> {
-    analysis
-        .namespace_exports
-        .iter()
-        .filter(move |e| e.ns == ns)
-        .map(move |e| crate::namespace_import::ExportEvent {
-            pattern: &e.pattern,
-            clears: e.clears,
-            // The body span is what lets a top-level `-clear` written below a
-            // proc body rank before the body's own exports: the whole file
-            // loads before any body runs. The index stores no span per export
-            // row, so the cross-file tier still ranks by position alone.
-            at: in_document_point(analysis, ctx, e.range.start()),
-        })
 }
 
 /// Whether the call at `call_off` in `namespace` reaches `def_qualified`
@@ -6137,7 +6143,7 @@ mod tests {
         // row, tagged with the same URI, so it ranks it against the import by
         // offset and answers `NotExported`. Handed a placeholder URI instead
         // it could not rank the row at all, and
-        // `exported_at_import_site`'s abstain-toward-exported rule would have
+        // the export fold's abstain-toward-exported rule would have
         // installed an import Tcl never made.
         //
         // Deliberately run against the real `WorkspaceIndex` snapshot rather

@@ -118,7 +118,7 @@ fn unbounded_site(
     if !is_command(retry, registry, &proof.realm, "HTTP::retry") {
         return None;
     }
-    (simple_var_argument(source, retry) == Some(name))
+    (simple_var_argument(source, retry, proof.config) == Some(name))
         .then(|| tcl_lexer::word_span_at(source, retry.argv[0].span))
 }
 
@@ -173,7 +173,7 @@ fn request_reset_site(
     {
         return None;
     }
-    if simple_var_argument(source, retry) != Some(saved_name) {
+    if simple_var_argument(source, retry, proof.config) != Some(saved_name) {
         return None;
     }
     let reset_var = reset.arg_tokens().first()?;
@@ -212,7 +212,11 @@ fn saved_request_variable<'a>(
     .then_some(name.as_str())
 }
 
-fn simple_var_argument<'a>(source: &'a str, command: &SegmentedCommand) -> Option<&'a str> {
+fn simple_var_argument<'a>(
+    source: &'a str,
+    command: &SegmentedCommand,
+    config: LexerConfig,
+) -> Option<&'a str> {
     let [_] = command.args() else {
         return None;
     };
@@ -225,15 +229,13 @@ fn simple_var_argument<'a>(source: &'a str, command: &SegmentedCommand) -> Optio
         return None;
     }
     let word = source.get(tcl_lexer::word_span_at(source, token.span).as_range())?;
-    simple_var_name(word)
+    simple_var_name(word, config)
 }
 
-pub(crate) fn simple_var_name(word: &str) -> Option<&str> {
-    let name = word.strip_prefix('$')?;
-    let name = name
-        .strip_prefix('{')
-        .and_then(|word| word.strip_suffix('}'))
-        .unwrap_or(name);
+/// The simple local a whole `$name` / `${name}` word reads.
+pub(crate) fn simple_var_name(word: &str, config: LexerConfig) -> Option<&str> {
+    let extent = tcl_lexer::whole_var_ref(word, config).filter(|extent| extent.index.is_none())?;
+    let name = extent.name_in(word);
     is_simple_local(name).then_some(name)
 }
 

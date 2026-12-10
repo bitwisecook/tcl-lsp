@@ -1353,6 +1353,11 @@ impl<'a> LatticeDriver<'a> {
         }
     }
 
+    /// The grammar the run's words were written under.
+    pub(crate) const fn lexer_config(&self) -> LexerConfig {
+        self.lexer_config
+    }
+
     /// Say which function the run analyses and what it reads of the module
     /// ([`crate::sccp::ModuleRun`]). The module's summary revision rides the
     /// context's seeds revision.
@@ -2308,14 +2313,18 @@ impl<'a> LatticeDriver<'a> {
     /// settled lattice — a switch's proven value reads as its spelling —
     /// with the template word's span: a statement's own call, each command
     /// substitution in its words, read at its uses but for a name a
-    /// substitution ahead of it writes ([`written_before`]), and each one in
+    /// substitution ahead of it writes ([`HostSubstitutions::versions_at`]), and each one in
     /// the terminator's `return` value or condition, read at the block's exit
     /// versions. Only a trusted call to a command that performs substitution
     /// is asked.
     pub(crate) fn template_plans_in<S: std::hash::BuildHasher>(
         &self,
         ssa: &SsaFunction,
-        (cfg_block, block): (Option<&crate::cfg::Block>, &crate::ssa::SsaBlock),
+        (id, cfg_block, block): (
+            crate::cfg::BlockId,
+            Option<&crate::cfg::Block>,
+            &crate::ssa::SsaBlock,
+        ),
         values: &HashMap<ValueKey, LatticeValue, S>,
     ) -> Vec<crate::sccp::TemplatePlanRecord> {
         let mut records = Vec::new();
@@ -2337,66 +2346,23 @@ impl<'a> LatticeDriver<'a> {
                     values,
                 ));
             }
-            let (Statement::Call {
-                tokens: Some(tokens),
-                ..
-            }
-            | Statement::AssignValue {
-                tokens: Some(tokens),
-                ..
-            }) = &stmt_ssa.statement
+        }
+        let surface = tcl_registry::model::DocumentCommandSurface::new(self.registry, None);
+        let hosts = (0..block.statements.len())
+            .map(|index| SubstitutionHost::Statement(StatementId { block: id, index }))
+            .chain(std::iter::once(SubstitutionHost::Terminator(id)));
+        for host in hosts {
+            let Some(host) =
+                HostSubstitutions::of((cfg_block, block), host, self.lexer_config, Some(&surface))
             else {
                 continue;
             };
-            if tokens.synthetic.is_some() {
-                continue;
-            }
-            let calls = crate::word_subst::lifted_calls(Some(tokens), self.lexer_config);
-            for call in &calls {
+            for call in &host.calls {
                 let Some(words) = &call.words else {
                     continue;
                 };
-                let written =
-                    written_before(stmt_ssa, words.argv.last().map(|span| span.start()), &calls);
-                let uses: HashMap<Symbol, Version> = stmt_ssa
-                    .uses
-                    .iter()
-                    .filter(|(symbol, _)| !written.contains(symbol))
-                    .map(|(&symbol, &version)| (symbol, version))
-                    .collect();
+                let uses = host.versions_at(words.argv.last().map(|span| span.start()));
                 records.extend(self.lifted_template_plan(call, words, &uses, ssa, values));
-            }
-        }
-        let surface = tcl_registry::model::DocumentCommandSurface::new(self.registry, None);
-        let calls = match cfg_block.and_then(|cfg_block| cfg_block.terminator.as_ref()) {
-            Some(crate::cfg::Terminator::Return { value_word, .. }) => {
-                crate::word_subst::lifted_calls_in_word(
-                    value_word.as_ref(),
-                    self.lexer_config,
-                    &surface,
-                )
-            }
-            Some(crate::cfg::Terminator::Branch {
-                condition,
-                condition_base: Some(base),
-                ..
-            }) => crate::word_subst::lifted_calls_in_expr(
-                condition,
-                Some(*base),
-                self.lexer_config,
-                &surface,
-            ),
-            _ => Vec::new(),
-        };
-        for call in &calls {
-            if let Some(words) = &call.words {
-                records.extend(self.lifted_template_plan(
-                    call,
-                    words,
-                    &block.exit_versions,
-                    ssa,
-                    values,
-                ));
             }
         }
         records
@@ -2719,10 +2685,8 @@ impl<'a> LatticeDriver<'a> {
     /// for itself is one of the module's own bindings
     /// ([`crate::command_binding::ModuleCommandMutations::with_document_declarations`]).
     pub(crate) fn trusted(&self, head: &str) -> bool {
-        self.folds.is_some_and(|f| match f.trust {
-            FoldTrust::WholeModule => f.mutations.trusts(head),
-            FoldTrust::ObservedBindings => f.mutations.observed_binding_is_the_builtin(head),
-        })
+        self.folds
+            .is_some_and(|f| f.mutations.builtin_verdict(head, f.trust).trusted())
     }
 
     /// The first command binding a declared implementation's answer rests on
@@ -3332,7 +3296,9 @@ impl<'a> LatticeDriver<'a> {
         host: &SsaStatement,
         lattice: Lattice<'_, S1, S2>,
     ) -> Option<EmbeddedAnswer> {
-        if crate::ir_helpers::target_word_runs_commands(&host.statement) {
+        if crate::ir_helpers::evaluated_command_substitutions(&host.statement, self.registry)
+            .runs_in_target_word()
+        {
             return None;
         }
         let ordered = match &host.statement {
@@ -3830,8 +3796,11 @@ impl<'a> LatticeDriver<'a> {
         };
         let exact = |word: &WordExpr| match word {
             WordExpr::Variable { spelling, .. } => {
-                crate::value_shapes::whole_word_scalar_var_name(spelling)
-                    .and_then(|name| lattice_const_text(name, &stmt_ssa.uses, values, ssa))
+                crate::value_shapes::whole_word_scalar_var_name_with_config(
+                    spelling,
+                    self.lexer_config,
+                )
+                .and_then(|name| lattice_const_text(name, &stmt_ssa.uses, values, ssa))
             }
             word => literal(word),
         };
@@ -3986,21 +3955,10 @@ impl<'a> LatticeDriver<'a> {
         if binders.len() != plan.binders.len() || binders.is_empty() {
             return (Vec::new(), MAY_BIND);
         }
-        let rules = self.policy.word_rules;
+        let (rules, config) = (self.policy.word_rules, self.lexer_config);
         let elements = extract_foreach_elements(list, rules)
-            .or_else(|| resolve_foreach_list_via_lattice(list, uses, values, ssa, rules))
-            .or_else(|| {
-                // `foreach v [list a b c]` — fold the command substitution
-                // to a constant list string, then split into elements.
-                let arg = list.trim();
-                if let Some(inner) = self.whole_command_substitution(arg)
-                    && let Some((LatticeValue::Const(ConstValue::String(s)), _)) =
-                        self.fold_cmd_subst_routes(inner, uses, values, ssa)
-                {
-                    return Some(split_list_values(&s, rules));
-                }
-                None
-            });
+            .or_else(|| resolve_foreach_list_via_lattice(list, uses, values, ssa, rules, config))
+            .or_else(|| self.substituted_list(list, (uses, values, ssa)));
         let existence = match &elements {
             Some(items) if !items.is_empty() || plan.zero_iterations_bind => BINDS,
             Some(_) => ExistenceStep::PRESERVE,
@@ -4088,8 +4046,11 @@ impl<'a> LatticeDriver<'a> {
         ssa: &SsaFunction,
     ) -> Option<(LatticeValue, Option<FoldedType>)> {
         let inner = self.whole_command_substitution(value)?;
-        if let Some(folded) = self.fold_cmd_subst_routes(inner, uses, values, ssa) {
-            return Some(folded);
+        if let Some(value) = self
+            .read_substitution(inner, (uses, values, ssa))
+            .and_then(|reading| reading.value)
+        {
+            return Some(value);
         }
         // Registry const-fold fallback: the fold's `$var` words resolve at
         // this statement's use versions, so a folded value re-enters the
@@ -4116,6 +4077,22 @@ impl<'a> LatticeDriver<'a> {
         Some((exact_to_lattice(&ExactValue::from_literal(&folded)), None))
     }
 
+    /// The elements of a list word that is one whole command substitution
+    /// (`foreach v [list a b c]`), read where it sits as a constant string.
+    fn substituted_list<S1: std::hash::BuildHasher, S2: std::hash::BuildHasher>(
+        &self,
+        word: &str,
+        lattice: Lattice<'_, S1, S2>,
+    ) -> Option<Vec<String>> {
+        let inner = self.whole_command_substitution(word.trim())?;
+        match self.read_substitution(inner, lattice)?.value? {
+            (LatticeValue::Const(ConstValue::String(s)), _) => {
+                Some(split_list_values(&s, self.policy.word_rules))
+            }
+            _ => None,
+        }
+    }
+
     fn whole_command_substitution<'w>(&self, word: &'w str) -> Option<&'w str> {
         use tcl_lexer::word_parts::{SubstFlags, command_subst_close};
 
@@ -4125,34 +4102,49 @@ impl<'a> LatticeDriver<'a> {
         .then_some(inner)
     }
 
-    /// The declared-route half of [`Self::fold_cmd_subst`]: the one command
-    /// the substitution holds, run on its declared route
-    /// ([`Self::run_script`]) under the effect-free nested policy, with the
-    /// folded type every member's result states ([`FoldedType::join_all`]).
-    fn fold_cmd_subst_routes<S1: std::hash::BuildHasher, S2: std::hash::BuildHasher>(
+    /// What the command substitution whose script is `inner` evaluates to
+    /// where it sits, its words read over `lattice`: the one reader every
+    /// value consumer of a substitution asks ([`SubstitutionReading`]).
+    ///
+    /// The one command the script holds runs on its declared route
+    /// ([`Self::run_script`]) under the effect-free nested policy, so it is
+    /// evaluated once and its answer shared: its head is the verdict the
+    /// module's bindings give it, its completion says whether it leaves the
+    /// script that holds it, and its value is known only where every member
+    /// completes normally, stores nothing, and the head still denotes its
+    /// registry command — after `rename list mylist` or a shadowing `proc
+    /// format …` anywhere in the unit, `[list a 1]` is a call to something
+    /// else entirely. `None` when the script is not one command the registry
+    /// resolves to a declaration.
+    pub(crate) fn read_substitution<S1: std::hash::BuildHasher, S2: std::hash::BuildHasher>(
         &self,
         inner: &str,
-        uses: &HashMap<Symbol, Version, S1>,
-        values: &HashMap<ValueKey, LatticeValue, S2>,
-        ssa: &SsaFunction,
-    ) -> Option<(LatticeValue, Option<FoldedType>)> {
+        (uses, values, ssa): Lattice<'_, S1, S2>,
+    ) -> Option<SubstitutionReading> {
         let run = self.run_script(
             inner,
             (uses, values, ssa),
             (Vec::new(), NestedPolicy::EffectFreeOnly),
         )?;
-        // Binding validity comes first: after `rename list mylist` or a
-        // shadowing `proc format …` anywhere in the unit, `[list a 1]` is a
-        // call to something else entirely, and the const-fold engine the
-        // caller falls back to asks the same question itself.
-        if run.rebound {
-            return None;
-        }
+        let head = if run.procedure {
+            crate::realm::HeadVerdict::UserProc(crate::naming::normalise_qualified_name(&run.head))
+        } else {
+            self.folds.map_or_else(
+                || {
+                    crate::realm::HeadVerdict::Builtin(crate::naming::normalise_qualified_name(
+                        &run.head,
+                    ))
+                },
+                |f| f.mutations.builtin_verdict(&run.head, f.trust),
+            )
+        };
+        let leaves = Leaves::of(&run.answer);
         // In value position a nested invocation runs under the effect-free
         // policy: an outcome with stores has no definition to land on here,
         // and one that completes otherwise than normally — a `return`,
         // `break` or error — leaves the script rather than giving a value.
-        let folded = match &run.answer {
+        let value = match &run.answer {
+            _ if run.rebound => None,
             LiftedAnswer::Evaluated(outcomes)
                 if outcomes
                     .iter()
@@ -4172,19 +4164,25 @@ impl<'a> LatticeDriver<'a> {
             LiftedAnswer::Pending => Some((LatticeValue::Unknown, None)),
             LiftedAnswer::Evaluated(_) | LiftedAnswer::Declined(_) => None,
         };
-        self.explain(
-            &run.head,
-            run.route,
-            match (&run.answer, &folded) {
-                (LiftedAnswer::Evaluated(outcomes), None)
-                    if outcomes.iter().any(|outcome| outcome.has_stores()) =>
-                {
-                    "not substituted: the outcome writes storage".to_owned()
-                }
-                _ => answer_label(&run.answer),
-            },
-        );
-        folded
+        if !run.rebound {
+            self.explain(
+                &run.head,
+                run.route,
+                match (&run.answer, &value) {
+                    (LiftedAnswer::Evaluated(outcomes), None)
+                        if outcomes.iter().any(|outcome| outcome.has_stores()) =>
+                    {
+                        "not substituted: the outcome writes storage".to_owned()
+                    }
+                    _ => answer_label(&run.answer),
+                },
+            );
+        }
+        Some(SubstitutionReading {
+            head,
+            leaves,
+            value,
+        })
     }
 
     /// The one command a `[…]` script holds, resolved and run on its
@@ -5009,17 +5007,18 @@ pub struct StatementId {
 /// never an operand here): a literal word is its text, and a substituted
 /// word its literal runs and variable reads, each read at the statement's
 /// use version, concatenated. A word that is one whole command
-/// substitution is the value `routes` gives it ([`SubstitutionRoutes`]),
-/// and `None` without them. A word the lattice holds no exact value for
-/// — any other command substitution, a read of a finite set or an unknown
-/// value, an expansion, a word respelled after lowering — is `None`, as is
-/// any word of a statement the solver never reached. Only a whole-word
-/// variable read or command substitution carries a folded type, the one
-/// its definition or its route states.
+/// substitution is the value `reader` reads for it there
+/// ([`SubstitutionReader`]), and `None` without one. A word the lattice
+/// holds no exact value for — any other command substitution, a read of a
+/// finite set or an unknown value, an expansion, a word respelled after
+/// lowering — is `None`, as is any word of a statement the solver never
+/// reached. Only a whole-word variable read or command substitution
+/// carries a folded type, the one its definition or its route states.
 /// A read of a name the statement writes is `None` once one of its words'
 /// command substitutions has run: the substitution may have written it,
 /// and the statement holds the one use version from before
-/// (`set i 9; lindex $l [set i 0] $i` reads `$i` as 0).
+/// (`set i 9; lindex $l [set i 0] $i` reads `$i` as 0)
+/// ([`HostSubstitutions::versions_at`]).
 /// `config` is the document's grammar, which the literal runs are decoded
 /// under, and `profile` its dialect, under whose releases an escape may read
 /// apart ([`LexerConfig::read_escapes`]): the unit keeps neither.
@@ -5029,19 +5028,12 @@ pub fn proven_word_value(
     statement: StatementId,
     word: usize,
     (config, profile): (LexerConfig, Option<&tcl_dialect::DialectProfile>),
-    routes: Option<&SubstitutionRoutes<'_>>,
+    reader: Option<&SubstitutionReader<'_>>,
 ) -> Option<(ExactValue, Option<FoldedType>)> {
-    if !fu.sccp.executable_blocks.contains(&statement.block) {
-        return None;
-    }
+    let host =
+        HostSubstitutions::in_unit(fu, SubstitutionHost::Statement(statement), config, None)?;
     let call = fu
         .cfg
-        .blocks
-        .get(&statement.block)?
-        .statements
-        .get(statement.index)?;
-    let at = fu
-        .ssa
         .blocks
         .get(&statement.block)?
         .statements
@@ -5052,26 +5044,11 @@ pub fn proven_word_value(
     let config = config.reading_as(profile);
     let arguments = call_arguments(args, tokens.as_ref(), &config, profile);
     let argument = arguments.get(word.checked_sub(1)?)?;
-    let written = if at.defs.is_empty() {
-        HashSet::new()
-    } else {
-        let start = tokens
-            .as_ref()
-            .and_then(|tokens| tokens.argv.get(word))
-            .map(|span| span.start());
-        written_before(
-            at,
-            start,
-            &crate::word_subst::lifted_calls(tokens.as_ref(), config),
-        )
-    };
-    proven_argument(
-        argument,
-        (statement.block, &at.uses),
-        &written,
-        fu,
-        (config, routes),
-    )
+    let start = tokens
+        .as_ref()
+        .and_then(|tokens| tokens.argv.get(word))
+        .map(|span| span.start());
+    host.received(fu, argument, start, (config, reader))
 }
 
 /// Where a command substitution runs: in a statement's words, or in a
@@ -5084,54 +5061,194 @@ pub enum SubstitutionHost {
     Terminator(crate::cfg::BlockId),
 }
 
-/// The command substitutions `host` performs, innermost first
-/// ([`crate::word_subst`]), which [`proven_substituted_word_value`]
-/// addresses: none for a host the solver never reached, a statement with
-/// no words of its own, or a branch condition with no source offset.
-#[must_use]
-pub fn substitution_calls(
-    fu: &crate::compilation_unit::FunctionUnit,
-    host: SubstitutionHost,
-    config: LexerConfig,
-    surface: &tcl_registry::model::DocumentCommandSurface<'_>,
-) -> Vec<crate::word_subst::LiftedCall> {
-    let block = match host {
-        SubstitutionHost::Statement(id) => id.block,
-        SubstitutionHost::Terminator(block) => block,
-    };
-    if !fu.sccp.executable_blocks.contains(&block) {
-        return Vec::new();
+/// The command substitutions one host performs, each where it sits: the
+/// calls [`crate::word_subst`] lifts from the host's words, innermost first,
+/// and the versions the host's words read. The one answer to *where is this
+/// substitution, and what does each of its words read there* — the
+/// template-word plans, the proven words and the lattice's own reading of a
+/// substitution ([`LatticeDriver::read_substitution`]) all start here.
+///
+/// A statement's words read at its use versions, but for a name the
+/// statement writes once a substitution ahead of the word has run
+/// ([`Self::versions_at`]); a terminator's read at its block's exit
+/// versions, which the definition point ahead of it has already given every
+/// name its words write.
+pub struct HostSubstitutions {
+    /// The host.
+    pub host: SubstitutionHost,
+    /// The substitutions the host performs, innermost first.
+    pub calls: Vec<crate::word_subst::LiftedCall>,
+    block: crate::cfg::BlockId,
+    versions: HashMap<Symbol, Version>,
+    writes: HashSet<Symbol>,
+}
+
+impl HostSubstitutions {
+    /// The substitutions `host` performs, over its CFG and SSA blocks: none
+    /// for a statement with no words of its own or a branch condition with
+    /// no source offset. `None` when the host is not in the blocks.
+    #[must_use]
+    pub(crate) fn of(
+        (cfg_block, ssa_block): (Option<&crate::cfg::Block>, &crate::ssa::SsaBlock),
+        host: SubstitutionHost,
+        config: LexerConfig,
+        surface: Option<&tcl_registry::model::DocumentCommandSurface<'_>>,
+    ) -> Option<Self> {
+        let (block, calls, versions, writes) = match host {
+            SubstitutionHost::Statement(id) => {
+                let at = ssa_block.statements.get(id.index)?;
+                let calls = match &at.statement {
+                    Statement::Call {
+                        tokens: Some(tokens),
+                        ..
+                    }
+                    | Statement::AssignValue {
+                        tokens: Some(tokens),
+                        ..
+                    } if tokens.synthetic.is_none() => {
+                        crate::word_subst::lifted_calls(Some(tokens), config)
+                    }
+                    _ => Vec::new(),
+                };
+                (
+                    id.block,
+                    calls,
+                    at.uses.clone(),
+                    at.defs.keys().copied().collect(),
+                )
+            }
+            SubstitutionHost::Terminator(block) => {
+                let terminator = cfg_block.and_then(|cfg_block| cfg_block.terminator.as_ref());
+                let calls = match (terminator, surface) {
+                    (Some(crate::cfg::Terminator::Return { value_word, .. }), Some(surface)) => {
+                        crate::word_subst::lifted_calls_in_word(
+                            value_word.as_ref(),
+                            config,
+                            surface,
+                        )
+                    }
+                    (
+                        Some(crate::cfg::Terminator::Branch {
+                            condition,
+                            condition_base: Some(base),
+                            ..
+                        }),
+                        Some(surface),
+                    ) => crate::word_subst::lifted_calls_in_expr(
+                        condition,
+                        Some(*base),
+                        config,
+                        surface,
+                    ),
+                    _ => Vec::new(),
+                };
+                (
+                    block,
+                    calls,
+                    ssa_block.exit_versions.clone(),
+                    HashSet::new(),
+                )
+            }
+        };
+        Some(Self {
+            host,
+            calls,
+            block,
+            versions,
+            writes,
+        })
     }
-    let Some(cfg_block) = fu.cfg.blocks.get(&block) else {
-        return Vec::new();
-    };
-    match host {
-        SubstitutionHost::Statement(id) => match cfg_block.statements.get(id.index) {
-            Some(
-                Statement::Call {
-                    tokens: Some(tokens),
-                    ..
-                }
-                | Statement::AssignValue {
-                    tokens: Some(tokens),
-                    ..
-                },
-            ) if tokens.synthetic.is_none() => {
-                crate::word_subst::lifted_calls(Some(tokens), config)
+
+    /// [`Self::of`] in `fu`: `None` for a host the solver never reached. A
+    /// terminator's substitutions are lifted only with the document's
+    /// command `surface`, which says which words of a `return` or a
+    /// condition are scripts.
+    #[must_use]
+    pub fn in_unit(
+        fu: &crate::compilation_unit::FunctionUnit,
+        host: SubstitutionHost,
+        config: LexerConfig,
+        surface: Option<&tcl_registry::model::DocumentCommandSurface<'_>>,
+    ) -> Option<Self> {
+        let block = match host {
+            SubstitutionHost::Statement(id) => id.block,
+            SubstitutionHost::Terminator(block) => block,
+        };
+        if !fu.sccp.executable_blocks.contains(&block) {
+            return None;
+        }
+        Self::of(
+            (fu.cfg.blocks.get(&block), fu.ssa.blocks.get(&block)?),
+            host,
+            config,
+            surface,
+        )
+    }
+
+    /// The versions a word of the host starting at `start` reads: the
+    /// host's, without the names it writes once one of its substitutions
+    /// has run before `start` (or `start` is unknown).
+    pub(crate) fn versions_at(&self, start: Option<u32>) -> Cow<'_, HashMap<Symbol, Version>> {
+        let ran = !self.writes.is_empty()
+            && start.is_none_or(|start| self.calls.iter().any(|call| call.span.end() <= start));
+        if ran {
+            Cow::Owned(
+                self.versions
+                    .iter()
+                    .filter(|(symbol, _)| !self.writes.contains(symbol))
+                    .map(|(&symbol, &version)| (symbol, version))
+                    .collect(),
+            )
+        } else {
+            Cow::Borrowed(&self.versions)
+        }
+    }
+
+    /// Word `word` of `calls[call]` as the command receives it
+    /// ([`Self::received`]), read where it sits.
+    #[must_use]
+    pub fn argument(
+        &self,
+        fu: &crate::compilation_unit::FunctionUnit,
+        (call, word): (usize, usize),
+        (config, profile): (LexerConfig, Option<&tcl_dialect::DialectProfile>),
+        reader: Option<&SubstitutionReader<'_>>,
+    ) -> Option<(ExactValue, Option<FoldedType>)> {
+        let tokens = self.calls.get(call)?.words.as_ref()?;
+        let start = tokens.argv.get(word)?.start();
+        let config = config.reading_as(profile);
+        let arguments = call_arguments(tokens.argv_texts.get(1..)?, Some(tokens), &config, profile);
+        self.received(
+            fu,
+            arguments.get(word.checked_sub(1)?)?,
+            Some(start),
+            (config, reader),
+        )
+    }
+
+    /// One argument's proven value where it sits, starting at `start`: a
+    /// literal is its text, a substituted word [`proven_substitution`] at
+    /// [`Self::versions_at`], unless its escapes read apart under the
+    /// releases the file may run under ([`LexerConfig::read_escapes`]).
+    fn received(
+        &self,
+        fu: &crate::compilation_unit::FunctionUnit,
+        argument: &ArgWord<'_>,
+        start: Option<u32>,
+        (config, reader): (LexerConfig, Option<&SubstitutionReader<'_>>),
+    ) -> Option<(ExactValue, Option<FoldedType>)> {
+        match argument.source {
+            OperandSource::BracedLiteral
+            | OperandSource::Literal
+            | OperandSource::QuotedLiteral => {
+                Some((ExactValue::from_literal(&argument.text), None))
             }
-            _ => Vec::new(),
-        },
-        SubstitutionHost::Terminator(_) => match &cfg_block.terminator {
-            Some(crate::cfg::Terminator::Return { value_word, .. }) => {
-                crate::word_subst::lifted_calls_in_word(value_word.as_ref(), config, surface)
+            OperandSource::Substituted if config.read_escapes(&argument.text).is_none() => None,
+            OperandSource::Substituted => {
+                proven_substitution(&argument.text, (self, start), fu, (config, reader))
             }
-            Some(crate::cfg::Terminator::Branch {
-                condition,
-                condition_base: Some(base),
-                ..
-            }) => crate::word_subst::lifted_calls_in_expr(condition, Some(*base), config, surface),
-            _ => Vec::new(),
-        },
+            OperandSource::Unknown => None,
+        }
     }
 }
 
@@ -5183,140 +5300,51 @@ pub fn proven_return_word_value(
     word: usize,
     (config, profile): (LexerConfig, Option<&tcl_dialect::DialectProfile>),
 ) -> Option<(ExactValue, Option<FoldedType>)> {
-    if !fu.sccp.executable_blocks.contains(&block)
-        || !crate::word_subst::lifted_calls(Some(tokens), config).is_empty()
-    {
+    if !crate::word_subst::lifted_calls(Some(tokens), config).is_empty() {
         return None;
     }
-    let versions = &fu.ssa.blocks.get(&block)?.exit_versions;
+    let host = HostSubstitutions::in_unit(fu, SubstitutionHost::Terminator(block), config, None)?;
     let config = config.reading_as(profile);
     let arguments = call_arguments(tokens.argv_texts.get(1..)?, Some(tokens), &config, profile);
-    proven_argument(
-        arguments.get(word.checked_sub(1)?)?,
-        (block, versions),
-        &HashSet::new(),
+    host.received(
         fu,
+        arguments.get(word.checked_sub(1)?)?,
+        None,
         (config, None),
     )
 }
 
-/// [`proven_word_value`] for word `word` of `calls[call]`, a command
-/// substitution `host` performs, where `calls` is what
-/// [`substitution_calls`] lifts there. A statement's substitution reads at
-/// the statement's use versions, under the same rule for a name the
-/// statement writes; a terminator's reads at its block's exit versions,
-/// which the definition point ahead of it has already given every name its
-/// words write. A word that is one whole command substitution is the value
-/// `routes` gives it there.
-#[must_use]
-pub fn proven_substituted_word_value(
-    fu: &crate::compilation_unit::FunctionUnit,
-    host: SubstitutionHost,
-    calls: &[crate::word_subst::LiftedCall],
-    (call, word): (usize, usize),
-    (config, profile): (LexerConfig, Option<&tcl_dialect::DialectProfile>),
-    routes: Option<&SubstitutionRoutes<'_>>,
-) -> Option<(ExactValue, Option<FoldedType>)> {
-    let tokens = calls.get(call)?.words.as_ref()?;
-    let start = tokens.argv.get(word)?.start();
-    let (versions, written) = match host {
-        SubstitutionHost::Statement(id) => {
-            if !fu.sccp.executable_blocks.contains(&id.block) {
-                return None;
-            }
-            let at = fu.ssa.blocks.get(&id.block)?.statements.get(id.index)?;
-            ((id.block, &at.uses), written_before(at, Some(start), calls))
-        }
-        SubstitutionHost::Terminator(block) => {
-            if !fu.sccp.executable_blocks.contains(&block) {
-                return None;
-            }
-            (
-                (block, &fu.ssa.blocks.get(&block)?.exit_versions),
-                HashSet::new(),
-            )
-        }
-    };
-    let config = config.reading_as(profile);
-    let arguments = call_arguments(tokens.argv_texts.get(1..)?, Some(tokens), &config, profile);
-    proven_argument(
-        arguments.get(word.checked_sub(1)?)?,
-        versions,
-        &written,
-        fu,
-        (config, routes),
-    )
-}
-
-/// The names the statement `at` writes, when one of the command
-/// substitutions `calls` its words perform has run before the read at
-/// `start` (or the read's position is unknown); otherwise none.
-fn written_before(
-    at: &SsaStatement,
-    start: Option<u32>,
-    calls: &[crate::word_subst::LiftedCall],
-) -> HashSet<Symbol> {
-    let ran = start.is_none_or(|start| calls.iter().any(|call| call.span.end() <= start));
-    if ran {
-        at.defs.keys().copied().collect()
-    } else {
-        HashSet::new()
-    }
-}
-
-/// One argument's proven value: a literal is its text, a substituted word
-/// [`proven_substitution`] at `versions` in their block, never reading a
-/// name in `written`, unless its escapes read apart under the releases the
-/// file may run under ([`LexerConfig::read_escapes`]).
-fn proven_argument(
-    argument: &ArgWord<'_>,
-    versions: (crate::cfg::BlockId, &HashMap<Symbol, Version>),
-    written: &HashSet<Symbol>,
-    fu: &crate::compilation_unit::FunctionUnit,
-    reading: (LexerConfig, Option<&SubstitutionRoutes<'_>>),
-) -> Option<(ExactValue, Option<FoldedType>)> {
-    match argument.source {
-        OperandSource::BracedLiteral | OperandSource::Literal | OperandSource::QuotedLiteral => {
-            Some((ExactValue::from_literal(&argument.text), None))
-        }
-        OperandSource::Substituted if reading.0.read_escapes(&argument.text).is_none() => None,
-        OperandSource::Substituted => {
-            proven_substitution(&argument.text, versions, written, fu, reading)
-        }
-        OperandSource::Unknown => None,
-    }
-}
-
-/// [`proven_word_value`] of a substituted word: its literal runs decoded,
-/// each variable read at the use version `uses` gives it, under the
-/// refinements in force in `block` (a loop's exit value among them), and
-/// nothing else — or, for one whole command substitution, what `routes`
-/// evaluate it to over those same reads.
+/// [`proven_word_value`] of a substituted word sitting in `host` at
+/// `start`: its literal runs decoded, each variable read at the version
+/// [`HostSubstitutions::versions_at`] gives it, under the refinements in
+/// force in the host's block (a loop's exit value among them), and nothing
+/// else — or, for one whole command substitution, what `reader` reads for it
+/// over those same reads.
 fn proven_substitution(
     text: &str,
-    (block, uses): (crate::cfg::BlockId, &HashMap<Symbol, Version>),
-    written: &HashSet<Symbol>,
+    (host, start): (&HostSubstitutions, Option<u32>),
     fu: &crate::compilation_unit::FunctionUnit,
-    (config, routes): (LexerConfig, Option<&SubstitutionRoutes<'_>>),
+    (config, reader): (LexerConfig, Option<&SubstitutionReader<'_>>),
 ) -> Option<(ExactValue, Option<FoldedType>)> {
     use tcl_lexer::word_parts::{SubstFlags, WordBody, WordPart as Part, decompose};
-    if let Some(proven) =
-        routes.and_then(|routes| routes.evaluate(text, (block, uses), written, fu))
+    let uses = host.versions_at(start);
+    if let Some(reader) = reader
+        && let Some(inner) = reader.driver.whole_command_substitution(text)
     {
-        return Some(proven);
+        return match reader.read(fu, (host, start), inner)?.value? {
+            (LatticeValue::Const(value), folded) => Some((const_to_exact(&value), folded)),
+            _ => None,
+        };
     }
     let read = |name: &str| -> Option<(ExactValue, ValueKey)> {
         let symbol = fu.ssa.var_symbol(name)?;
-        if written.contains(&symbol) {
-            return None;
-        }
         let key = (symbol, *uses.get(&symbol)?);
-        match fu.sccp.value_at(block, key)? {
+        match fu.sccp.value_at(host.block, key)? {
             LatticeValue::Const(value) => Some((const_to_exact(value), key)),
             _ => None,
         }
     };
-    if let Some(name) = simple_var_ref_name(text, config.braced_var) {
+    if let Some(name) = simple_var_ref_name(text, config) {
         let (value, key) = read(name)?;
         return Some((value, fu.sccp.folded_types.get(&key).cloned()));
     }
@@ -5338,24 +5366,31 @@ fn proven_substitution(
     Some((exact_of_bytes(bytes), None))
 }
 
-/// The lattice's own evaluation of a word that is one whole command
-/// substitution, for a reader of proven words ([`proven_word_value`]): the
-/// one command the word holds, run on the route the registry declares for
-/// it as the shared per-unit lattice runs a substitution it folds
-/// ([`LatticeDriver::fold_cmd_subst`]'s declared-route half, effect-free),
-/// under the module's observed command bindings
+/// Where a [`SubstitutionReader`] reading sits: the unit, the block, and
+/// where the word starts.
+type ReadingKey = (usize, crate::cfg::BlockId, Option<u32>);
+
+/// The reader of proven words' command substitutions
+/// ([`proven_word_value`]): each whole-word substitution read where it sits
+/// ([`LatticeDriver::read_substitution`]) once, over the settled lattice,
+/// and the reading shared by every word that asks. It runs the one command
+/// the word holds on the route the registry declares for it, as the shared
+/// per-unit lattice reads a substitution it folds (effect-free), under the
+/// module's observed command bindings
 /// ([`crate::sccp::FoldTrust::ObservedBindings`]) and the document's
 /// grammar. No procedure of the module runs and no registry `const_fold`
 /// callback, and a builtin the document declares for itself is not trusted
 /// (the unit's mutations hold it rebound), so nothing that calls it, at any
 /// depth, is evaluated.
-pub struct SubstitutionRoutes<'a> {
-    /// The driver every evaluation runs on, under one request's budget.
+pub struct SubstitutionReader<'a> {
+    /// The driver every reading runs on, under one request's budget.
     driver: LatticeDriver<'a>,
+    /// Each reading made, by the unit, the block, and where the word starts.
+    readings: RefCell<HashMap<ReadingKey, Option<SubstitutionReading>>>,
 }
 
-impl<'a> SubstitutionRoutes<'a> {
-    /// Routes over `surface`'s registry, gated on `mutations` — the unit's
+impl<'a> SubstitutionReader<'a> {
+    /// A reader over `surface`'s registry, gated on `mutations` — the unit's
     /// [`crate::compilation_unit::CompilationUnit::command_mutations`], the
     /// trust its lattice folded under — reading words under `config`, the
     /// document's grammar.
@@ -5380,41 +5415,41 @@ impl<'a> SubstitutionRoutes<'a> {
                 lexer_config: config,
                 ..LatticeDriver::detached(Some(folds), FoldPolicy::from_registry(registry))
             },
+            readings: RefCell::default(),
         }
     }
 
-    /// The value the command the whole-word substitution `text` holds
-    /// evaluates to, its words read at `uses` under the refinements in force
-    /// in `block`, never reading a name in `written`; `None` for any other
-    /// word, a command declined here, and a result the route does not prove
-    /// exact.
-    fn evaluate(
+    /// The reading of the substitution whose script is `inner`, sitting in
+    /// `host` at `start`, its words read at [`HostSubstitutions::versions_at`]
+    /// under the refinements in force in the host's block. A word with no
+    /// start is read afresh each time.
+    fn read(
         &self,
-        text: &str,
-        (block, uses): (crate::cfg::BlockId, &HashMap<Symbol, Version>),
-        written: &HashSet<Symbol>,
         fu: &crate::compilation_unit::FunctionUnit,
-    ) -> Option<(ExactValue, Option<FoldedType>)> {
-        let inner = self.driver.whole_command_substitution(text)?;
-        let uses: HashMap<Symbol, Version> = uses
-            .iter()
-            .filter(|&(symbol, _)| !written.contains(symbol))
-            .map(|(&symbol, &version)| (symbol, version))
-            .collect();
+        (host, start): (&HostSubstitutions, Option<u32>),
+        inner: &str,
+    ) -> Option<SubstitutionReading> {
+        let key = (std::ptr::from_ref(fu) as usize, host.block, start);
+        if start.is_some()
+            && let Some(reading) = self.readings.borrow().get(&key)
+        {
+            return reading.clone();
+        }
+        let uses = host.versions_at(start);
         let values: HashMap<ValueKey, LatticeValue> = uses
             .iter()
             .filter_map(|(&symbol, &version)| {
                 let key = (symbol, version);
-                Some((key, fu.sccp.value_at(block, key)?.clone()))
+                Some((key, fu.sccp.value_at(host.block, key)?.clone()))
             })
             .collect();
-        match self
+        let reading = self
             .driver
-            .fold_cmd_subst_routes(inner, &uses, &values, &fu.ssa)?
-        {
-            (LatticeValue::Const(value), folded) => Some((const_to_exact(&value), folded)),
-            _ => None,
+            .read_substitution(inner, (&uses, &values, &fu.ssa));
+        if start.is_some() {
+            self.readings.borrow_mut().insert(key, reading.clone());
         }
+        reading
     }
 }
 
@@ -5560,7 +5595,7 @@ fn detached_word(
     if single && let Some(value) = literal_token_value(text, kind, &config) {
         return Some(ExactValue::from_literal(&value));
     }
-    if let Some(name) = simple_var_ref_name(text, config.braced_var) {
+    if let Some(name) = simple_var_ref_name(text, config) {
         return constants.get(name).cloned();
     }
     let WordBody::Parts(parts) = decompose(text.as_bytes(), SubstFlags::default(), config) else {
@@ -5774,6 +5809,51 @@ struct ScriptRun {
     /// Whether the head names a procedure of the module, run as its transfer
     /// summary says ([`LatticeDriver::procedure_run`]).
     procedure: bool,
+}
+
+/// Whether a command substitution's completion leaves the script that holds
+/// it — a `return`, `break` or error inside `[...]` — rather than giving the
+/// word a value.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Leaves {
+    /// Every outcome completes normally.
+    Never,
+    /// Some outcomes complete normally and some do not.
+    May,
+    /// No outcome completes normally.
+    Always,
+    /// The route gave no outcomes: it declined or is pending.
+    Unknown,
+}
+
+impl Leaves {
+    fn of(answer: &LiftedAnswer) -> Self {
+        let LiftedAnswer::Evaluated(outcomes) = answer else {
+            return Self::Unknown;
+        };
+        let normal = outcomes
+            .iter()
+            .filter(|outcome| outcome.completion.is_normal())
+            .count();
+        match normal {
+            _ if outcomes.is_empty() => Self::Unknown,
+            0 => Self::Always,
+            n if n == outcomes.len() => Self::Never,
+            _ => Self::May,
+        }
+    }
+}
+
+/// What a command substitution evaluates to where it sits
+/// ([`LatticeDriver::read_substitution`]).
+#[derive(Debug, Clone, PartialEq)]
+pub struct SubstitutionReading {
+    /// The command its head reaches, as the module's bindings resolve it.
+    pub head: crate::realm::HeadVerdict,
+    /// Whether its completion leaves the enclosing script.
+    pub leaves: Leaves,
+    /// Its value and folded type, when every member is proven.
+    pub value: Option<(LatticeValue, Option<FoldedType>)>,
 }
 
 /// The binding `head` resolves to in the global namespace, expected to be
@@ -6768,7 +6848,7 @@ impl<S1: std::hash::BuildHasher, S2: std::hash::BuildHasher> AnalysisInputs
                     Words::Independent => self.substituted(operand.text),
                     Words::Ordered(evaluated) => self.ordered_word(evaluated, id),
                 },
-                _ => simple_var_ref_name(operand.text, self.driver.lexer_config.braced_var)
+                _ => simple_var_ref_name(operand.text, self.driver.lexer_config)
                     .map_or(FactView::Top(DeclineReason::NotExact), |name| {
                         self.named_fact(name)
                     }),
@@ -6988,7 +7068,7 @@ impl<S1: std::hash::BuildHasher, S2: std::hash::BuildHasher> LatticeInputs<'_, S
     /// later part sees them.
     fn substituted_in(&self, text: &str, state: &mut EvaluationState) -> FactView {
         use tcl_lexer::word_parts::{SubstFlags, WordBody, WordPart as Part, decompose};
-        if let Some(name) = simple_var_ref_name(text, self.driver.lexer_config.braced_var) {
+        if let Some(name) = simple_var_ref_name(text, self.driver.lexer_config) {
             return self.read(state, name);
         }
         let parts = match decompose(
@@ -7351,7 +7431,10 @@ impl AnalysisInputs for StateInputs<'_> {
                 _ => FactView::Top(DeclineReason::Unavailable(AnalysisTier::Fast)),
             };
         }
-        match simple_var_ref_name(operand.text, self.driver.context.grammar.braced_var) {
+        match simple_var_ref_name(
+            operand.text,
+            LexerConfig::from_grammar(self.driver.context.grammar),
+        ) {
             Some(name) => self.variable(name, domain),
             None if domain == FactDomain::ExactValue => self
                 .substituted(operand.text)
@@ -7752,7 +7835,9 @@ impl LatticeDriver<'_> {
                 .map(|value| ExactValue::from_literal(&value))
                 .ok_or(DeclineReason::NotExact);
         }
-        if let Some(name) = simple_var_ref_name(text, self.context.grammar.braced_var) {
+        if let Some(name) =
+            simple_var_ref_name(text, LexerConfig::from_grammar(self.context.grammar))
+        {
             // `${a(k)}` reads the element, never the scalar `a`.
             return match state.get(name) {
                 Some(Slot::Value(value)) => Ok(value.clone()),
@@ -7949,33 +8034,24 @@ pub(crate) fn place_named(name: &str) -> PlaceRef {
 }
 
 /// The name a `$var` / `${var}` word reads, or `None` for any other shape:
-/// a bare `$name` of name characters, or one `${…}` reference whose closer
-/// — located by the variable-name owner under `style`, the document's
-/// release rule — is the word's last byte.
-fn simple_var_ref_name(text: &str, style: tcl_dialect::BracedVarStyle) -> Option<&str> {
-    if text.starts_with("${") {
-        // `${a} + ${b}` starts and ends like one braced reference and is not.
-        return crate::naming::split_braced_var_ref(text, style)
-            .and_then(|(name, rest)| rest.is_empty().then_some(name));
-    }
-    let name = text.strip_prefix('$')?;
-    name.bytes()
-        .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b':')
-        .then_some(name)
+/// the word must be one whole reference ([`tcl_lexer::whole_var_ref`] under
+/// the document's grammar) and not a bare `$name(index)`. A braced
+/// `${a(k)}` names its element literally and is kept.
+fn simple_var_ref_name(text: &str, config: LexerConfig) -> Option<&str> {
+    tcl_lexer::whole_var_ref(text, config)
+        .filter(|extent| extent.index.is_none())
+        .map(|extent| extent.name_in(text))
 }
 
 /// The variable a branch condition's `Raw` operand reads (§ `switch`, step
 /// 1): the variable-name owner proves the text is exactly one reference
-/// under `style` ([`simple_var_ref_name`]), and the name holds none of `{`,
+/// under `config` ([`simple_var_ref_name`]), and the name holds none of `{`,
 /// `}` or `\`, the three characters on which the release close rules and
 /// the name readers can disagree — so a backslash-bearing `${…}` subject,
 /// which `Raw` exists to carry intact under either rule, stays `Raw` and
 /// decides nothing. Any other `Raw` text is never read as a variable.
-pub(crate) fn whole_variable_operand(
-    text: &str,
-    style: tcl_dialect::BracedVarStyle,
-) -> Option<&str> {
-    simple_var_ref_name(text, style).filter(|name| !name.contains(['{', '}', '\\']))
+pub(crate) fn whole_variable_operand(text: &str, config: LexerConfig) -> Option<&str> {
+    simple_var_ref_name(text, config).filter(|name| !name.contains(['{', '}', '\\']))
 }
 
 /// Inputs for a structure-only question over source words: literal words
@@ -8916,7 +8992,7 @@ mod tests {
         assert_eq!(value(first, 3), Some(("x%d".to_owned(), None)));
         assert_eq!(value(first, 4), Some(("7".to_owned(), None)));
         assert_eq!(value(first, 5), None, "a command substitution");
-        let routes = SubstitutionRoutes::new(
+        let routes = SubstitutionReader::new(
             tcl_registry::model::DocumentCommandSurface::new(registry, None),
             &unit.command_mutations,
             config,
@@ -9133,6 +9209,41 @@ mod tests {
                 (word("{e$x"), proven),
             ],
         );
+    }
+
+    /// A template plan reads its switches under the document's profile at a
+    /// statement's own call and at a substituted one alike: `-no\x76ariables`
+    /// is `-novariables` from 8.6 and `-nojriables` to 8.4 and 8.5 (tclsh 8.6
+    /// to 9.1 print `a$x`; 8.4 and 8.5 raise `bad switch "-nojriables"`), so
+    /// 8.6 proves the switch and the release-less profile proves none
+    /// (#2431, #2451).
+    #[test]
+    fn a_template_plan_reads_its_switches_under_the_profile() {
+        let source = "proc p {x} {\n    subst -no\\x76ariables {a$x}\n    \
+                      set r [subst -no\\x76ariables {b$x}]\n}\n";
+        let word = |text: &str| {
+            let start = source.find(text).expect("the word");
+            let at = |offset: usize| u32::try_from(offset).expect("a short source");
+            Span::new(at(start), at(start + text.len()))
+        };
+        let proven = Some(vec!["-novariables".to_owned()]);
+        for (dialect, switches) in [("tcl8.6", proven), ("tcl", None)] {
+            let registry = tcl_registry::model::ingress::static_context_for(dialect).commands();
+            let unit = crate::compilation_unit::CompilationUnit::build_for_dialect(
+                source, registry, false, dialect,
+            );
+            let function = unit.procedures.get("::p").expect("the procedure");
+            assert_eq!(
+                function
+                    .sccp
+                    .template_plans
+                    .iter()
+                    .map(|record| (record.span, record.switches.clone()))
+                    .collect::<Vec<_>>(),
+                [(word("{a$x"), switches.clone()), (word("{b$x"), switches)],
+                "{dialect}"
+            );
+        }
     }
 
     /// The selection records of `::p` in `source` under `dialect`.
@@ -10001,19 +10112,32 @@ mod tests {
     /// under 9.x and `${a{b}` followed by `c}` under 8.x.
     #[test]
     fn a_simple_reference_is_one_reference_only() {
-        use tcl_dialect::BracedVarStyle::{FirstClose, Tcl9Nesting};
-        for style in [Tcl9Nesting, FirstClose] {
-            assert_eq!(simple_var_ref_name("$a", style), Some("a"));
-            assert_eq!(simple_var_ref_name("${a b}", style), Some("a b"));
-            assert_eq!(simple_var_ref_name("$::ns::v", style), Some("::ns::v"));
-            assert_eq!(simple_var_ref_name("${a} + ${b}", style), None);
-            assert_eq!(simple_var_ref_name("$a + $b", style), None);
-            assert_eq!(simple_var_ref_name("a", style), None);
+        let tcl9 = LexerConfig::for_dialect("tcl9.0");
+        let tcl86 = LexerConfig::for_dialect("tcl8.6");
+        for config in [tcl9, tcl86] {
+            assert_eq!(simple_var_ref_name("$a", config), Some("a"));
+            assert_eq!(simple_var_ref_name("${a b}", config), Some("a b"));
+            assert_eq!(simple_var_ref_name("$::ns::v", config), Some("::ns::v"));
+            assert_eq!(simple_var_ref_name("${a} + ${b}", config), None);
+            assert_eq!(simple_var_ref_name("$a + $b", config), None);
+            assert_eq!(simple_var_ref_name("a", config), None);
         }
-        assert_eq!(simple_var_ref_name("${a{b}c}", Tcl9Nesting), Some("a{b}c"));
-        assert_eq!(simple_var_ref_name("${a{b}c}", FirstClose), None);
-        assert_eq!(simple_var_ref_name("${a\\}", FirstClose), Some("a\\"));
-        assert_eq!(simple_var_ref_name("${a\\}", Tcl9Nesting), None);
+        assert_eq!(simple_var_ref_name("${a{b}c}", tcl9), Some("a{b}c"));
+        assert_eq!(simple_var_ref_name("${a{b}c}", tcl86), None);
+        assert_eq!(simple_var_ref_name("${a\\}", tcl86), Some("a\\"));
+        assert_eq!(simple_var_ref_name("${a\\}", tcl9), None);
+    }
+
+    /// A lone `:` ends a bare name and a run of colons continues it, whole
+    /// (Tcl 8.4.20 through 9.1.0): `$a:b` is a reference and text, `$a:::b`
+    /// names `a:::b`; a bare array element reads no scalar.
+    #[test]
+    fn a_simple_reference_follows_the_separator_rule() {
+        let config = LexerConfig::default();
+        assert_eq!(simple_var_ref_name("$a:b", config), None);
+        assert_eq!(simple_var_ref_name("$a:::b", config), Some("a:::b"));
+        assert_eq!(simple_var_ref_name("$a(k)", config), None);
+        assert_eq!(simple_var_ref_name("${a(k)}", config), Some("a(k)"));
     }
 
     /// A `Raw` operand reads a variable only when it is one reference whose
@@ -10023,14 +10147,38 @@ mod tests {
     #[test]
     fn a_raw_operand_is_a_variable_only_when_every_rule_agrees() {
         use tcl_dialect::BracedVarStyle::{FirstClose, Tcl9Nesting};
+        let config = |braced_var| LexerConfig {
+            braced_var,
+            ..LexerConfig::default()
+        };
         for style in [Tcl9Nesting, FirstClose] {
-            assert_eq!(whole_variable_operand("${acc}", style), Some("acc"));
-            assert_eq!(whole_variable_operand("$acc", style), Some("acc"));
-            assert_eq!(whole_variable_operand("${a\\b}", style), None);
-            assert_eq!(whole_variable_operand("<switch_jump>", style), None);
-            assert_eq!(whole_variable_operand("$a + $b", style), None);
+            let config = config(style);
+            assert_eq!(whole_variable_operand("${acc}", config), Some("acc"));
+            assert_eq!(whole_variable_operand("$acc", config), Some("acc"));
+            assert_eq!(whole_variable_operand("${a\\b}", config), None);
+            assert_eq!(whole_variable_operand("<switch_jump>", config), None);
+            assert_eq!(whole_variable_operand("$a + $b", config), None);
         }
-        assert_eq!(whole_variable_operand("${a{b}c}", Tcl9Nesting), None);
+        assert_eq!(
+            whole_variable_operand("${a{b}c}", config(Tcl9Nesting)),
+            None
+        );
+    }
+
+    /// The operand is read under the whole document grammar, not only its
+    /// `${…}` rule: `$accŁ` names `accŁ` in Tcl 8.4.20 and reads `acc` then
+    /// text in 8.5–9.1.
+    #[test]
+    fn a_raw_operand_reads_its_name_under_the_document_grammar() {
+        let tcl84 = LexerConfig {
+            var_syntax: tcl_dialect::VarSyntax::Tcl84,
+            ..LexerConfig::default()
+        };
+        assert_eq!(whole_variable_operand("$accŁ", tcl84), Some("accŁ"));
+        assert_eq!(
+            whole_variable_operand("$accŁ", LexerConfig::default()),
+            None
+        );
     }
 
     /// A condition's truth as `if` reads it: a number is true when non-zero,

@@ -50,6 +50,7 @@
 //! asserted directly.
 
 use tcl_compiler::analyser::{Analyser, AnalysisResult};
+use tcl_lexer::LexerConfig;
 use tcl_lsp_core::hover::{HoverKind, find_var_at_position, find_word_span_at_position, hover};
 use tcl_registry::CommandRegistry;
 
@@ -813,7 +814,7 @@ fn residual_find_var_at_position_braced_array_index() {
     let src = "set x ${arr(idx)}\n";
     // Cursor on `i` of the index (inside the parens).
     assert_eq!(
-        find_var_at_position(src, 0, 12),
+        find_var_at_position(src, 0, 12, LexerConfig::default()),
         Some("arr".to_owned()),
         "braced array index should resolve to base `arr`",
     );
@@ -823,9 +824,9 @@ fn residual_find_var_at_position_braced_array_index() {
 fn residual_find_var_at_position_none_in_plain_word() {
     // A cursor on a bare (non-`$`) word is not a variable reference.
     let src = "puts hello\n";
-    assert!(find_var_at_position(src, 0, 6).is_none());
+    assert!(find_var_at_position(src, 0, 6, LexerConfig::default()).is_none());
     // Out-of-range line: no panic, no match.
-    assert!(find_var_at_position(src, 9, 0).is_none());
+    assert!(find_var_at_position(src, 9, 0, LexerConfig::default()).is_none());
 }
 
 #[test]

@@ -31,7 +31,7 @@ order comes from the `source` / `package require` graph:
 Where the graph proves no order — different trees, a re-sourced file, a
 `source` cycle, a computed `source $dir/x.tcl`, or a host that installs no
 resolver — `RunOrder` answers `None`, and the shared decision functions
-(`namespace_import::exported_at_import_site`, `namespace_import::alias_live_at`)
+(`analyser::namespace_exports::exports`, `namespace_import::alias_live_at`)
 abstain toward *answering*: a foreign export counts, a foreign revocation
 revokes nothing.
 
@@ -214,9 +214,9 @@ decision functions do, and the other half is why `ExportEvent::at` /
 
 Both functions are **latest-wins folds**, not filters:
 
-- `namespace_import::exported_at_import_site` keeps two running maxima — the
-  latest visible `-clear` and the latest visible matching pattern — and
-  answers `latest_match > cleared_through`;
+- `analyser::namespace_exports::in_force` keeps each visible pattern that no
+  visible `-clear` is known to follow, and `exports` matches the name against
+  what is left;
 - `namespace_import::alias_live_at` does the same with the latest install and
   the latest removal.
 

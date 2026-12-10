@@ -405,6 +405,11 @@ pub struct FunctionUnit {
     /// in `O(1)` and abstain.  See
     /// [`crate::dynamic_names`].
     pub dynamic_names: crate::dynamic_names::DynamicNameBarrier,
+    /// Where code the module cannot see may run in this function, and the
+    /// function's own computed-name accesses; each consumer reads it under a
+    /// [`crate::unseen_effects::Policy`]. Unknown for a complexity-guarded
+    /// unit: every query answers that unseen code may run.
+    pub unseen_effects: crate::unseen_effects::UnseenEffects,
     /// Single source of truth for the deep-analysis complexity guard: when
     /// `true` (CFG block count **or** body bytes over the ceiling), `ssa` and
     /// the dataflow lattices are trivial and **every** per-proc diagnostic /
@@ -446,6 +451,24 @@ pub struct FunctionUnit {
     /// represent this source shape. Scalar SSA remains [`Self::ssa`] and the
     /// optional alias-aware cell SSA remains [`Self::memory_ssa`].
     pub semantic_facts: SemanticAnalysisBundle,
+}
+
+/// A function's computed-name barrier and its unseen-effects fact. The
+/// barrier splits the `[…]` texts it re-reads under the very config the
+/// lowering used, so it and the IR agree on word boundaries — the unit's own,
+/// not one derived from the registry's profile, which is not the document's
+/// grammar for a pack-layered registry or `tk`.
+fn frame_facts(
+    cfg: &CfgFunction,
+    registry: &CommandRegistry,
+    config: tcl_lexer::LexerConfig,
+) -> (
+    crate::dynamic_names::DynamicNameBarrier,
+    crate::unseen_effects::UnseenEffects,
+) {
+    let barrier = crate::dynamic_names::dynamic_name_barrier(cfg, registry, config);
+    let unseen = crate::unseen_effects::UnseenEffects::build(cfg, registry, barrier);
+    (barrier, unseen)
 }
 
 /// Whole-module variable-trace fact that [`crate::sccp::sccp`] needs —
@@ -944,12 +967,7 @@ impl FunctionUnit {
         // chokepoint — so O100 / O101 / branch folds never propagate a value
         // across the barrier. A dynamic *read* only observes, so it leaves
         // the value lattice alone.
-        // Split the `[…]` texts this walk re-reads under the very config the
-        // lowering used, so the barrier and the IR agree on word boundaries
-        // — the unit's own, not one derived from the registry's
-        // profile, which is not the document's grammar for a pack-layered
-        // registry or `tk`.
-        let dynamic_names = crate::dynamic_names::dynamic_name_barrier(&cfg, registry, config);
+        let (dynamic_names, unseen_effects) = frame_facts(&cfg, registry, config);
         let sccp = crate::sccp::sccp_in_module(&crate::sccp::SolveInputs {
             cfg: &cfg,
             ssa: &ssa,
@@ -1027,6 +1045,7 @@ impl FunctionUnit {
             rendered_props: Arc::new(rendered_props),
             memory_ssa: None,
             dynamic_names,
+            unseen_effects,
             complexity_guarded: false,
             tier,
             base_offset: 0,
@@ -1056,6 +1075,7 @@ impl FunctionUnit {
             // A guarded unit's lattices are all trivial and every per-proc
             // pass skips it, so the barrier stays clear (never consulted).
             dynamic_names: crate::dynamic_names::DynamicNameBarrier::default(),
+            unseen_effects: crate::unseen_effects::UnseenEffects::unknown(),
             complexity_guarded: true,
             tier: AnalysisTier::ComplexityGuarded,
             base_offset: 0,
@@ -4067,7 +4087,8 @@ mod tests {
         /// genuinely proc-call-invariant parameter — two callers (one via a
         /// same-namespace bare call, proving the namespace-aware resolver
         /// still positively resolves, not just negatively declines) passing
-        /// the identical literal.
+        /// the identical literal. The top level calls both, as only a
+        /// procedure code in the program enters is seeded (#2522).
         #[test]
         fn two_same_namespace_callers_with_uniform_literal_still_folds() {
             let reg = registry();
@@ -4079,6 +4100,8 @@ mod tests {
                     proc caller1 {} { go prod }
                     proc caller2 {} { go prod }
                 }
+                ::a::caller1
+                ::a::caller2
             ";
             let cu = build_closed_world(src, &reg);
             let go = cu.procedures.get("::a::go").expect("go analysed");
@@ -4094,7 +4117,8 @@ mod tests {
         /// only caller passes `"same"`; `::b::go`'s only caller passes
         /// `"different"`. Each must fold to *its own* literal, not the
         /// other's — a namespace-blind resolver matches neither bare call to a
-        /// real proc.
+        /// real proc. The top level calls `::a::caller`, as only a procedure
+        /// code in the program enters is seeded (#2522).
         #[test]
         fn sibling_namespace_procs_with_same_leaf_name_are_not_conflated() {
             let reg = registry();
@@ -4111,6 +4135,7 @@ mod tests {
                     }
                 }
                 ::b::go different
+                ::a::caller
             ";
             let cu = build_closed_world(src, &reg);
             let a_go = cu.procedures.get("::a::go").expect("::a::go analysed");

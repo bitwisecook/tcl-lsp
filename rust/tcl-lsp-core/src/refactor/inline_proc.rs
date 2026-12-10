@@ -73,7 +73,7 @@
 
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_compiler::segmenter::segment_commands_with_offset_and_config;
-use tcl_dialect::{BracedVarStyle, NumberSyntax};
+use tcl_dialect::NumberSyntax;
 use tcl_lexer::{LexerConfig, Token, TokenType};
 use tcl_registry::{ArgRole, CommandRegistry};
 
@@ -184,10 +184,6 @@ fn plan_inline(
     let numbers: NumberSyntax = crate::profile_for_dialect(&analysis.dialect)
         .grammar
         .numbers;
-    // …and its `${…}` close rule, for the same reason: which bytes are the
-    // variable's name is release-dependent, and this transform rewrites the
-    // reference's own span.
-    let style: BracedVarStyle = super::braced_var_style(analysis);
     if proc_def.params_computed {
         return Err(
             "the proc's parameter list is computed at run time, so its formals are unknown"
@@ -208,8 +204,8 @@ fn plan_inline(
     reject_frame_sensitive_body(&body, &nested, registry)?;
     let word_rules = tcl_syntax::word_rules::WordValueRules::from_config(&config);
     reject_body_variable_writes(&body, &nested, registry, word_rules)?;
-    reject_args_reference(&body, proc_def, style)?;
-    substitute_bindings(&body, &nested, &bindings, registry, numbers, style)
+    reject_args_reference(&body, proc_def, config)?;
+    substitute_bindings(&body, &nested, &bindings, registry, numbers, config)
 }
 
 /// One command's worth of proc body, re-segmented so its argument roles and
@@ -501,12 +497,12 @@ fn reject_body_variable_writes(
 fn reject_args_reference(
     body: &BodyCommand,
     proc_def: &tcl_compiler::analyser::ProcDef,
-    style: BracedVarStyle,
+    config: tcl_lexer::LexerConfig,
 ) -> Result<(), String> {
     if proc_def.params.last().is_none_or(|p| p.name != "args") {
         return Ok(());
     }
-    if variable_references(&body.text, style)
+    if variable_references(&body.text, config)
         .into_iter()
         .any(|(name, _, _)| name == "args")
     {
@@ -528,9 +524,9 @@ fn substitute_bindings(
     bindings: &[Binding],
     registry: &CommandRegistry,
     numbers: NumberSyntax,
-    style: BracedVarStyle,
+    config: tcl_lexer::LexerConfig,
 ) -> Result<String, String> {
-    let references = variable_references(&body.text, style);
+    let references = variable_references(&body.text, config);
     // The occurrences come from the whole body text, so the expression
     // positions have to as well: `puts [expr {$n eq "abc"}]` puts its operand
     // one level below the body's own command, and substituting a bareword
@@ -624,8 +620,8 @@ fn expr_argument_ranges(
 /// Every `$name` / `${name}` reference in `text`, with the byte span of the
 /// whole reference — the span this transform rewrites, so it must be the
 /// span the document's own release would parse.
-fn variable_references(text: &str, style: BracedVarStyle) -> Vec<(String, usize, usize)> {
-    super::variable_reference_spans(text, style)
+fn variable_references(text: &str, config: tcl_lexer::LexerConfig) -> Vec<(String, usize, usize)> {
+    super::variable_reference_spans(text, config)
 }
 
 /// `true` when `value` can be written into any Tcl word position verbatim
@@ -1053,7 +1049,10 @@ mod tests {
 
     #[test]
     fn variable_references_finds_whole_names_only() {
-        let found = variable_references("puts $n$nn ${n}x", BracedVarStyle::Tcl9Nesting);
+        let found = variable_references(
+            "puts $n$nn ${n}x",
+            tcl_lexer::LexerConfig::for_dialect("tcl9.0"),
+        );
         let names: Vec<&str> = found.iter().map(|(name, _, _)| name.as_str()).collect();
         assert_eq!(names, vec!["n", "nn", "n"]);
     }
@@ -1069,13 +1068,13 @@ mod tests {
     #[test]
     fn variable_reference_spans_follow_the_documents_release() {
         let text = "puts ${a{b}c}";
-        let nine = variable_references(text, BracedVarStyle::Tcl9Nesting);
+        let nine = variable_references(text, tcl_lexer::LexerConfig::for_dialect("tcl9.0"));
         assert_eq!(nine.len(), 1, "{nine:?}");
         assert_eq!(nine[0].0, "a{b}c");
         // `$` at 5 through the closing `}` at 12 inclusive.
         assert_eq!((nine[0].1, nine[0].2), (5, 13));
 
-        let eight = variable_references(text, BracedVarStyle::FirstClose);
+        let eight = variable_references(text, tcl_lexer::LexerConfig::for_dialect("tcl8.6"));
         assert_eq!(eight.len(), 1, "{eight:?}");
         assert_eq!(eight[0].0, "a{b");
         // The reference stops before `c}`, which stays ordinary word text.

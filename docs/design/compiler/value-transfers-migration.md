@@ -600,6 +600,38 @@ stance under the same key: the interned `ValueTransferContext` in
 build folds under the scan that snapshot was taken from, which it
 round-trips to.
 
+### Reading a command substitution where it sits
+
+One reader answers what a command substitution evaluates to at the place it
+sits (S18). `HostSubstitutions` (`rust/tcl-compiler/src/value_transfer.rs`)
+is the substitutions one host performs — a statement's words, or a block's
+`return` value or branch condition — as `word_subst` lifts them, innermost
+first, with the versions a word of the host reads at a given offset: the
+statement's use versions, but for a name the statement writes once a
+substitution ahead of the word has run (`set i 9; lindex $l [set i 0] $i`
+reads `$i` as 0), and a terminator's block exit versions.
+`LatticeDriver::read_substitution` reads the one command a substitution
+holds over those versions, once, and returns a `SubstitutionReading`: its
+head as the module's bindings resolve it (`HeadVerdict`), whether its
+completion leaves the enclosing script (`Leaves` — a `return`, `break` or
+error inside `[...]`), and its value and folded type when every member
+completes normally, stores nothing and the head still denotes its builtin.
+`HostSubstitutions::argument` is a substitution's word as the command
+receives it.
+
+Every value reader asks it: the lattice's own fold of a whole-word value
+(`fold_cmd_subst`) and of a `foreach` list word, the template-word plans
+(`template_plans_in`, #2865), and the proven-word re-run
+(`analyser/diagnostics/proven.rs`, #2883), whose `SubstitutionReader` keeps
+each reading by the word it sits at, so a word every site asks is read
+once. The effect readers read the base inventory,
+`ir_helpers::EvaluatedCommandSubstitutions`: a statement whose target word
+runs a command (`set a([incr i]) [expr {…}]`, #2856) is one the inventory
+says does (`runs_in_target_word`), and the CFG builder walks each
+statement once, its heads resolved through the module's bindings, and
+shares the walk between the caller-frame barrier, the alias-observed names
+and the embedded-substitution extras (#2869).
+
 ### The ratchet over unreviewed files
 
 The lint holds a *clean* file — every file in `CLEAN_FILES` — to zero unwaived sites, and pins every other
@@ -711,7 +743,7 @@ contract's budget section.
 - `rust/tcl-compiler/src/sccp.rs` — `sccp_folds_post_loop_branch_via_static_summary` and the `existence_fold_abstains_*` tests, the existence and enumeration baselines
 - `rust/tcl-compiler/src/analyser/diagnostics/tests.rs` — the `info_exists_*`, `emit_cfg_ssa_diagnostics_w210_*`, `w213_*`, and `w102_*` tests
 - `rust/tcl-compiler/tests/value_transfer_witnesses.rs` — `program_four_yields_o112_and_i231_for_every_form`, `the_flattened_form_yields_o107`, `a_selection_fact_folds_no_condition_beside_it` and `a_decided_loop_header_gives_w240_or_w241`
-- `rust/tcl-cli/tests/value_transfers_cli.rs` — `program_four_reaches_diag_and_opt_in_every_form`, `explore_sccp_prints_the_selection` and `diag_reads_the_decided_loop_header_and_the_dead_respond`
+- `rust/tcl-cli/tests/value_transfers_cli_witnesses.rs` — `program_four_reaches_diag_and_opt_in_every_form`; `value_transfers_cli_diag.rs` — `explore_sccp_prints_the_selection` and `diag_reads_the_decided_loop_header_and_the_dead_respond`
 - `rust/tcl-registry/tests/differential_fold.rs`, `analyser_hooks.rs` — the oracle and the pinned-set shape
 - `rust/tcl-registry/tests/value_transfers.rs` — the derivation agreement, the three declaration states at every scope, the increment's arithmetic, and the pinned route set
 - `rust/tcl-spec-hooks/tests/const_fold_e2e.rs`, `rust/tcl-spectcl/tests/spec_corpus.rs` — O129 from a pack body; every shipped pack through the host

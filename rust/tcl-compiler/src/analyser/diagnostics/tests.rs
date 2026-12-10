@@ -4125,6 +4125,58 @@ fn arity_follows_in_effect_namespace_imports() {
     }
 }
 
+/// An imported call is arity-checked only when the source namespace's
+/// exports in force at the import admit the name: several patterns and
+/// `namespace export` commands accumulate, `-clear` keeps only what follows
+/// it, only an exact `-clear` clears, a qualified pattern stops the command
+/// there, and `{\f}` is a glob matching `f`. Every `true` row fails `wrong #
+/// args: should be "f x"` and every `false` row `invalid command name "f"`
+/// under tclsh 8.4.20, 8.6.18, 9.0.5 and 9.1.0.
+#[test]
+fn arity_through_an_import_follows_the_exports_in_force() {
+    let base = "namespace eval N {proc f {x} {puts $x}; proc g {x} {}}\n";
+    for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
+        for (exports, expected) in [
+            ("namespace export g f", true),
+            ("namespace export g*; namespace export {[f]}", true),
+            ("catch {namespace export g ::bad f}", false),
+            ("namespace export f g; namespace export -clear g", false),
+            ("namespace export -clear f", true),
+            ("namespace export f; namespace export -clear -clear", false),
+            ("namespace export -cl f", true),
+            ("namespace export {\\f}", true),
+        ] {
+            let source =
+                format!("{base}namespace eval N {{{exports}}}\nnamespace import N::*\nf\n");
+            assert_eq!(
+                arity_shape_codes_in(&source, dialect),
+                if expected { vec!["E002"] } else { Vec::new() },
+                "{dialect}: {exports}"
+            );
+        }
+        // The whole file loads before `setup` runs, so the top-level `-clear`
+        // written below it has already happened when the body exports `f`
+        // and imports it: tclsh fails the call with `wrong # args`.
+        let body = format!(
+            "{base}proc setup {{}} {{namespace eval ::N {{namespace export f}}; namespace import ::N::f; f}}\nnamespace eval N {{namespace export -clear}}\nsetup\n"
+        );
+        assert_eq!(
+            arity_shape_codes_in(&body, dialect),
+            vec!["E002"],
+            "{dialect}: body export below a top-level -clear"
+        );
+        // A `-clear` in a proc nothing calls never runs: `wrong # args`.
+        let uncalled = format!(
+            "{base}namespace eval N {{namespace export f}}\nproc reset {{}} {{namespace eval ::N {{namespace export -clear}}}}\nnamespace import N::*\nf\n"
+        );
+        assert_eq!(
+            arity_shape_codes_in(&uncalled, dialect),
+            vec!["E002"],
+            "{dialect}: -clear in an uncalled proc"
+        );
+    }
+}
+
 #[test]
 fn e003_fires_for_same_file_proc_call_too_many_args() {
     // The reported bug: a same-file call to a 7-parameter proc with 8
@@ -7615,8 +7667,8 @@ fn method_body_instance_variable_read_does_not_false_positive_w210() {
 #[test]
 fn method_body_own_parameter_read_does_not_false_positive_w210() {
     // FP guard — a method's *own* declared parameter must not flag W210
-    // either. `emit_read_before_set_diagnostics` / `emit_return_phi_undef_w210`
-    // both special-case a real parameter via a separate `ir_module.procedures`
+    // either. The read verdict (`read_verdict`) special-cases a real
+    // parameter via a separate `ir_module.procedures`
     // lookup keyed by the function's qualified name, which a method's
     // qualified name is never in (methods live in `ir_module.methods`, a
     // different map) — so without also folding `MethodDef::params` into the

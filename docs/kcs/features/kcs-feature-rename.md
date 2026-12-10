@@ -150,7 +150,10 @@ when:
   revoked the patterns before it, though not one the body itself exports. An export or `-clear` inside another proc's body may never run, so it neither keeps the new name exported nor lifts the refusal: a `namespace export *` in a proc nothing calls does not make `job` safe under `wo*`, and a `-clear wo*` in such a proc still refuses `job` under a top-level `*`, because calling it first would break the renamed call. Under `namespace export wo*`, renaming `work` to
   `job` would leave `tool job` failing with `unknown subcommand "job"`, so the
   error names the pattern. Renaming to `worker`, which `wo*` still matches,
-  goes ahead. A literal `namespace export work` is rewritten with the proc;
+  goes ahead. Patterns from every `namespace export` command in force
+  count, so a later `namespace export j*` also makes `job` safe, and a
+  `-clear` drops every pattern before it. A literal `namespace export work` is
+  rewritten with the proc;
 - for a namespace variable: the new name would **collide** with a cell that
   already exists, a file in that namespace **computes a variable name**
   (`set $n 1`, `variable $n`, or the cell an `upvar #0 $n local` links) that

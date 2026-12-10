@@ -245,22 +245,17 @@ struct Candidate {
 }
 
 /// The scalar variable name if `arg` is exactly `$name` / `${name}`.  Returns
-/// `None` for `end`, `end-1`, `$arr(i)`, `[expr …]`, composites.
-pub(crate) fn plain_var_name(arg: &str) -> Option<String> {
+/// `None` for `end`, `end-1`, `$arr(i)`, `[expr …]`, composites. The
+/// reference is [`tcl_lexer::whole_var_ref`]'s under `config`.
+pub(crate) fn plain_var_name(arg: &str, config: tcl_lexer::LexerConfig) -> Option<String> {
     let s = arg.trim();
-    let mut s = s.strip_prefix('$')?;
-    if let Some(inner) = s.strip_prefix('{').and_then(|r| r.strip_suffix('}')) {
-        s = inner;
-    }
-    if s.is_empty() {
-        return None;
-    }
-    if s.bytes()
-        .any(|b| matches!(b, b'(' | b'[' | b'$' | b' ' | b'\t' | b')' | b']'))
-    {
-        return None;
-    }
-    Some(s.to_owned())
+    let extent = tcl_lexer::whole_var_ref(s, config)?;
+    let name = extent.name_in(s);
+    let plain = !name.is_empty()
+        && !name
+            .bytes()
+            .any(|b| matches!(b, b'(' | b'[' | b'$' | b' ' | b'\t' | b')' | b']'));
+    (extent.index.is_none() && plain).then(|| name.to_owned())
 }
 
 /// Element count of a static Tcl list literal, or `None` if not literal.
@@ -620,7 +615,9 @@ fn has_candidate(cfg: &CfgFunction, ssa: &SsaFunction, grammar: tcl_dialect::Lex
     for sb in ssa.blocks.values() {
         for s in &sb.statements {
             for c in statement_candidates(&s.statement, grammar) {
-                if plain_var_name(&c.index_arg).is_some() {
+                if plain_var_name(&c.index_arg, tcl_lexer::LexerConfig::from_grammar(grammar))
+                    .is_some()
+                {
                     return true;
                 }
             }
@@ -644,7 +641,9 @@ fn has_candidate(cfg: &CfgFunction, ssa: &SsaFunction, grammar: tcl_dialect::Lex
             }
             _ => {}
         }
-        if cands.iter().any(|c| plain_var_name(&c.index_arg).is_some()) {
+        if cands.iter().any(|c| {
+            plain_var_name(&c.index_arg, tcl_lexer::LexerConfig::from_grammar(grammar)).is_some()
+        }) {
             return true;
         }
     }
@@ -682,7 +681,13 @@ where
         ssa,
         sccp,
         types,
-        intervals: compute_intervals_with(cfg, ssa, &sccp.values, release.numbers),
+        intervals: compute_intervals_with(
+            cfg,
+            ssa,
+            &sccp.values,
+            release.numbers,
+            tcl_lexer::LexerConfig::from_grammar(grammar),
+        ),
         lengths: list_length_map(ssa, grammar),
         grammar,
         lset_appends_at_length: release.lset_appends_at_length,
@@ -804,7 +809,10 @@ impl<T: std::hash::BuildHasher> BoundsCtx<'_, T> {
         {
             return Some(lit);
         }
-        let list_name = plain_var_name(&cand.list_arg)?;
+        let list_name = plain_var_name(
+            &cand.list_arg,
+            tcl_lexer::LexerConfig::from_grammar(self.grammar),
+        )?;
         let list_version = *site.version_map.get(&ssa.var_symbol(&list_name)?)?;
         resolve_list_length(
             ssa,
@@ -821,7 +829,10 @@ impl<T: std::hash::BuildHasher> BoundsCtx<'_, T> {
     /// interval is provably out of range for the resolved length.
     fn process(&self, cand: &Candidate, site: &CandidateSite, findings: &mut Vec<BoundsFinding>) {
         let ssa = self.ssa;
-        let Some(index_var) = plain_var_name(&cand.index_arg) else {
+        let Some(index_var) = plain_var_name(
+            &cand.index_arg,
+            tcl_lexer::LexerConfig::from_grammar(self.grammar),
+        ) else {
             return;
         };
         let Some(index_sym) = ssa.var_symbol(&index_var) else {
@@ -834,7 +845,10 @@ impl<T: std::hash::BuildHasher> BoundsCtx<'_, T> {
             return;
         }
         let length = if cand.command == STRING_INDEX {
-            let str_var = plain_var_name(&cand.list_arg);
+            let str_var = plain_var_name(
+                &cand.list_arg,
+                tcl_lexer::LexerConfig::from_grammar(self.grammar),
+            );
             str_var.and_then(|sv| {
                 ssa.var_symbol(&sv)
                     .and_then(|str_sym| site.version_map.get(&str_sym).map(|&v| (str_sym, v)))
@@ -1026,7 +1040,7 @@ pub fn find_divide_by_zero_with<S, T>(
     ssa: &SsaFunction,
     (sccp, types): (&SccpResult, &HashMap<ValueKey, TypeLattice, T>),
     executable: &std::collections::HashSet<BlockId, S>,
-    numbers: NumberSyntax,
+    (numbers, config): (NumberSyntax, tcl_lexer::LexerConfig),
 ) -> Vec<DivZeroFinding>
 where
     S: std::hash::BuildHasher,
@@ -1035,7 +1049,7 @@ where
     if !has_division(cfg, ssa) {
         return Vec::new();
     }
-    let intervals = compute_intervals_with(cfg, ssa, &sccp.values, numbers);
+    let intervals = compute_intervals_with(cfg, ssa, &sccp.values, numbers, config);
 
     let env_for =
         |uses: &HashMap<Symbol, Version>, bn: crate::cfg::BlockId| -> HashMap<String, Interval> {
@@ -1119,6 +1133,52 @@ fn statement_span(stmt: &Statement) -> Option<Span> {
 mod tests {
     use crate::analyser::Analyser;
 
+    /// Only a word that is one whole reference names a variable: `${a}x${b}`
+    /// is two references and text, `$i:j` reads `i` then `:j` (a lone `:`
+    /// ends a bare name, Tcl 8.4.20 through 9.1.0).
+    #[test]
+    fn plain_var_name_takes_one_whole_reference() {
+        use super::plain_var_name;
+        assert_eq!(
+            plain_var_name(" $i ", tcl_lexer::LexerConfig::default()),
+            Some("i".to_owned())
+        );
+        assert_eq!(
+            plain_var_name("${i}", tcl_lexer::LexerConfig::default()),
+            Some("i".to_owned())
+        );
+        assert_eq!(
+            plain_var_name("${a}x${b}", tcl_lexer::LexerConfig::default()),
+            None
+        );
+        assert_eq!(
+            plain_var_name("$i:j", tcl_lexer::LexerConfig::default()),
+            None
+        );
+        assert_eq!(
+            plain_var_name("$a(i)", tcl_lexer::LexerConfig::default()),
+            None
+        );
+    }
+
+    /// The name is read under the document's grammar: `$iŁ` names `iŁ` in
+    /// Tcl 8.4.20 and `i` then text in 8.5–9.1; `${i{j}}` names `i{j}` in
+    /// 9.0–9.1 and `i{j` then text `}` in 8.4.20–8.6.
+    #[test]
+    fn plain_var_name_follows_the_dialect_grammar() {
+        use super::plain_var_name;
+        let tcl84 = tcl_lexer::LexerConfig {
+            var_syntax: tcl_dialect::VarSyntax::Tcl84,
+            braced_var: tcl_dialect::BracedVarStyle::FirstClose,
+            ..tcl_lexer::LexerConfig::default()
+        };
+        let tcl9 = tcl_lexer::LexerConfig::default();
+        assert_eq!(plain_var_name("$iŁ", tcl84), Some("iŁ".to_owned()));
+        assert_eq!(plain_var_name("$iŁ", tcl9), None);
+        assert_eq!(plain_var_name("${i{j}}", tcl84), None);
+        assert_eq!(plain_var_name("${i{j}}", tcl9), Some("i{j}".to_owned()));
+    }
+
     /// `walk_eager` recurses once per
     /// `ExprNode` level, so it needs a depth cap. A tree built
     /// directly is unbounded (the Pratt parser caps its own output at 256)
@@ -1159,7 +1219,10 @@ mod tests {
             &fu.ssa,
             (&fu.sccp, &fu.types),
             &fu.sccp.executable_blocks,
-            tcl_dialect::NumberSyntax::default(),
+            (
+                tcl_dialect::NumberSyntax::default(),
+                tcl_lexer::LexerConfig::default(),
+            ),
         )
         .iter()
         .map(|d| d.op)

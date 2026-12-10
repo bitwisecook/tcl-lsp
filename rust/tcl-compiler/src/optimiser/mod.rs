@@ -59,6 +59,7 @@ pub(crate) mod method_barrier;
 pub mod pattern_recognition;
 pub mod profiles;
 pub mod propagation;
+pub(crate) mod store_observers;
 pub mod structure_elimination;
 pub mod tail_call;
 pub mod unused_procs;
@@ -70,6 +71,7 @@ pub use manager::{
     optimise_source_multipass_admitting, optimise_source_multipass_filtered, optimise_unit,
     optimise_unit_raw, optimise_with_dialect,
 };
+pub(crate) use store_observers::StoreObservers;
 
 use std::collections::{HashMap, HashSet};
 use tcl_core_types::DiagCode;

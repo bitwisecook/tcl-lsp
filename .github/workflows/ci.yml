@@ -106,9 +106,6 @@ jobs:
   #                    scripted LSP sessions targeted, while failing safe when
   #                    path detection is ambiguous.  Both transports sit on the
   #                    same `tcl-lsp-server` closure, so one flag gates both.
-  #   wasm_cc_changed — a wasm32-unknown-unknown crate or the shared compiler
-  #                    bootstrap changed. It gates the macOS-only proof that a
-  #                    clean stock runner provisions a capable C compiler.
   #   spectcl_compat_changed — SpecTcl or its TclVM/compiler/registry/runtime
   #                    and exact-reference-toolchain closure changed. Runs the
   #                    non-vacuous 15+3+4+2+1 compatibility suite.
@@ -162,7 +159,6 @@ jobs:
       python_changed: ${{ steps.paths.outputs.python_changed }}
       ext_changed: ${{ steps.paths.outputs.ext_changed }}
       lsp_wasm_changed: ${{ steps.paths.outputs.lsp_wasm_changed }}
-      wasm_cc_changed: ${{ steps.paths.outputs.wasm_cc_changed }}
       spectcl_compat_changed: ${{ steps.paths.outputs.spectcl_compat_changed }}
       runtime_rust_changed: ${{ steps.paths.outputs.runtime_rust_changed }}
       web_frontends_changed: ${{ steps.paths.outputs.web_frontends_changed }}
@@ -270,7 +266,6 @@ jobs:
           python_changed=false
           ext_changed=false
           lsp_wasm_changed=false
-          wasm_cc_changed=false
           spectcl_compat_changed=false
           runtime_rust_changed=false
           web_frontends_changed=false
@@ -296,10 +291,6 @@ jobs:
               case "$f" in
                 rust/f5-xc/* | rust/tcl-bigip/* | rust/tcl-bytecode/* | rust/tcl-cache/* | rust/tcl-cmd-core/* | rust/tcl-compiler/* | rust/tcl-core-types/* | rust/tcl-diagram/* | rust/tcl-dialect/* | rust/tcl-engine-api/* | rust/tcl-engine-tclvm/* | rust/tcl-explorer/* | rust/tcl-host-native/* | rust/tcl-irules/* | rust/tcl-lexer/* | rust/tcl-lsp-core/* | rust/tcl-lsp-db/* | rust/tcl-lsp-server/* | rust/tcl-lsp-server-wasm/* | rust/tcl-lsp-server-wasi/* | rust/tcl-platform/* | rust/tcl-regex/* | rust/tcl-registry/* | rust/tcl-runtime-api/* | rust/tcl-spec-hooks/* | rust/tcl-spectcl/* | rust/tcl-sslictcl/* | rust/tcl-syntax/* | rust/tcl-userdirs/* | rust/tcl-version/* | rust/tcl-vm/* | rust/vendor/unicode-segmentation/* | .cargo/config.toml | scripts/verify-wasm-externref.mjs | Cargo.toml | Cargo.lock | rust-toolchain.toml | Makefile | .github/workflows/ci.yml)
                   lsp_wasm_changed=true ;;
-              esac
-              case "$f" in
-                rust/tcl-explorer-wasm/* | rust/tcl-vm-wasm/* | rust/tcl-spec-studio-wasm/* | rust/tcl-lsp-server-wasm/* | rust/bigip-query-wasm/* | rust/bigip-report-gen/wasm/* | rust/vendor/unicode-segmentation/* | scripts/dev/ensure-test-deps.sh | scripts/dev/wasm-cc-env.sh | scripts/dev/test-wasm-cc-env.sh | scripts/dev/prepare-homebrew-ci.sh | scripts/dev/test-prepare-homebrew-ci.sh | Cargo.toml | Cargo.lock | rust-toolchain.toml | Makefile | .github/workflows/ci.yml)
-                  wasm_cc_changed=true ;;
               esac
               case "$f" in
                 rust/bigip-report-gen/frontend/* | rust/tcl-spec-studio/web/* | Makefile | .github/workflows/ci.yml)
@@ -361,7 +352,6 @@ jobs:
             python_changed=true
             ext_changed=true
             lsp_wasm_changed=true
-            wasm_cc_changed=true
             spectcl_compat_changed=true
             runtime_rust_changed=true
             web_frontends_changed=true
@@ -374,7 +364,6 @@ jobs:
             echo "python_changed=$python_changed"
             echo "ext_changed=$ext_changed"
             echo "lsp_wasm_changed=$lsp_wasm_changed"
-            echo "wasm_cc_changed=$wasm_cc_changed"
             echo "spectcl_compat_changed=$spectcl_compat_changed"
             echo "runtime_rust_changed=$runtime_rust_changed"
             echo "web_frontends_changed=$web_frontends_changed"
@@ -383,7 +372,7 @@ jobs:
             echo "lsp_e2e_changed=$lsp_e2e_changed"
             echo "docs_only=$docs_only"
           } >>"$GITHUB_OUTPUT"
-          echo "python_changed=$python_changed ext_changed=$ext_changed lsp_wasm_changed=$lsp_wasm_changed wasm_cc_changed=$wasm_cc_changed spectcl_compat_changed=$spectcl_compat_changed runtime_rust_changed=$runtime_rust_changed web_frontends_changed=$web_frontends_changed runner_policy_changed=$runner_policy_changed rust_tests_changed=$rust_tests_changed lsp_e2e_changed=$lsp_e2e_changed docs_only=$docs_only"
+          echo "python_changed=$python_changed ext_changed=$ext_changed lsp_wasm_changed=$lsp_wasm_changed spectcl_compat_changed=$spectcl_compat_changed runtime_rust_changed=$runtime_rust_changed web_frontends_changed=$web_frontends_changed runner_policy_changed=$runner_policy_changed rust_tests_changed=$rust_tests_changed lsp_e2e_changed=$lsp_e2e_changed docs_only=$docs_only"
 
       - name: Select the broad Rust test runner
         id: rust-runner
@@ -461,45 +450,6 @@ jobs:
             echo "channel=$CHANNEL_RESULT rust-check=$RUST_CHECK_RESULT spectcl-compat=$SPECTCL_COMPAT_RESULT web-frontends=$WEB_FRONTENDS_RESULT" >&2
             exit 1
           fi
-
-  # Apple clang deliberately omits the WebAssembly backend. Exercise the
-  # complete standalone-crate gate on a stock macOS runner whenever its owned
-  # compiler/bootstrap surface changes: ensure-rust-deps must install wasi-sdk,
-  # select it through CC_wasm32_unknown_unknown, and prove it with a real C
-  # compile before ring or another cc-rs consumer starts. This job has no
-  # dependants and is not a release gate, so a job-level path skip is safe and
-  # avoids allocating a macOS runner for unrelated changes.
-  macos-wasm-check:
-    if: ${{ github.event_name == 'pull_request' && needs.channel.outputs.wasm_cc_changed == 'true' }}
-    needs: [channel]
-    runs-on: macos-15
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 1
-
-      # The hosted image can retain the unused, untrusted aws/tap. The Rust
-      # setup action installs bash through Homebrew, which inspects configured
-      # taps and emits an annotation before doing any Rust work.
-      - name: Remove unused runner Homebrew tap
-        run: scripts/dev/prepare-homebrew-ci.sh
-
-      - name: Set up Rust
-        uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.1
-        with:
-          toolchain: stable
-          components: clippy, rustfmt
-          cache-key: macos-wasm-check
-          cache-workspaces: |
-            .
-            editors/zed
-            rust/tcl-explorer-wasm
-            rust/tcl-vm-wasm
-            rust/tcl-spec-studio-wasm
-            rust/tcl-lsp-server-wasm
-
-      - name: Provision and exercise the macOS WASM compiler
-        run: make check-rust
 
   # Build the native tcl-lsp-server release binary ONCE and share it via
   # artifact with every job that just needs to *run* it rather than build it
@@ -1244,14 +1194,19 @@ jobs:
     # propagates through the needs graph, which is why the header bans
     # job-level skips on the tag path.
     if: ${{ needs.channel.outputs.rust_tests_changed == 'true' }}
-    # Typically ~155s on the 16-core self-hosted box when healthy; if this
-    # job blows past ~5 min, suspect a runaway test before suspecting the box
-    # or the cache. Not the workflow's critical path: the three archived
+    # On the 20-core Tank host shard 1 alone took ~5 min end to end (Dec
+    # 2026); running every partition there takes longer, but should still
+    # finish inside a hosted shard's time. If it does not, suspect a runaway
+    # test before suspecting the box or the cache. Not the workflow's critical path: the three archived
     # `lsp-e2e` consumers overlap their test pools instead of one unsharded
     # run carrying the full suite, and the `build-tcl-lsp-server` ->
     # `test-ext` chain finishes 40-80s after `lsp-e2e` does, so shortening
     # the test jobs cuts cost and the local `make test-rust` loop rather than
     # PR turnaround.
+    #
+    # When Tank is free, shard 1 runs all five partitions there in one nextest
+    # run and records every partition's listing; shards 2-5 then step-skip.
+    # When Tank is busy, the five shards run on hosted runners as usual.
     #
     # It is the ONLY job routed to the self-hosted runner, and that is
     # deliberate.  `tank` is one physical host but may have multiple runner
@@ -1309,6 +1264,11 @@ jobs:
       RUSTUP_HOME: /home/runner/.rustup
       SCCACHE_GHA_ENABLED: "true"
       RUNNER_MODE: ${{ matrix.tank_capable && needs.channel.outputs.rust_tests_runner == 'tank' && !(github.event_name == 'pull_request' && (github.event.pull_request.head.repo.full_name != github.repository || github.event.pull_request.user.login == 'dependabot[bot]' || needs.channel.outputs.runner_policy_changed == 'true')) && 'tank' || 'hosted' }}
+      # Where shard 1 runs: the same decision as RUNNER_MODE without the
+      # per-shard capability. When it is tank, shard 1 runs every partition on
+      # Tank and shards 2-5 do no work, so a free Tank keeps four jobs off the
+      # hosted concurrency cap.
+      TANK_ROUTE: ${{ needs.channel.outputs.rust_tests_runner == 'tank' && !(github.event_name == 'pull_request' && (github.event.pull_request.head.repo.full_name != github.repository || github.event.pull_request.user.login == 'dependabot[bot]' || needs.channel.outputs.runner_policy_changed == 'true')) && 'tank' || 'hosted' }}
     concurrency:
       group: rust-tests-${{ matrix.tank_capable && needs.channel.outputs.rust_tests_runner == 'tank' && !(github.event_name == 'pull_request' && (github.event.pull_request.head.repo.full_name != github.repository || github.event.pull_request.user.login == 'dependabot[bot]' || needs.channel.outputs.runner_policy_changed == 'true')) && 'tank' || format('hosted-{0}-{1}', github.run_id, matrix.shard) }}
       queue: max
@@ -1322,7 +1282,7 @@ jobs:
           fetch-depth: 1
 
       - name: Verify canonical Rust homes
-        if: needs.channel.outputs.rust_tests_changed == 'true' && !(startsWith(github.ref, 'refs/tags/') && needs.channel.outputs.already_green == 'true') && (needs.channel.outputs.already_green != 'true' || matrix.shard == '1/5')
+        if: needs.channel.outputs.rust_tests_changed == 'true' && !(startsWith(github.ref, 'refs/tags/') && needs.channel.outputs.already_green == 'true') && (needs.channel.outputs.already_green != 'true' || matrix.shard == '1/5') && (matrix.shard == '1/5' || env.TANK_ROUTE != 'tank')
         shell: bash
         run: |
           set -euo pipefail
@@ -1345,7 +1305,7 @@ jobs:
       # The action installs the current stable and wires up the Swatinem cache
       # (keyed per job, so the concurrent cargo jobs don't race on save).
       - name: Set up Rust
-        if: needs.channel.outputs.rust_tests_changed == 'true' && !(startsWith(github.ref, 'refs/tags/') && needs.channel.outputs.already_green == 'true') && (needs.channel.outputs.already_green != 'true' || matrix.shard == '1/5')
+        if: needs.channel.outputs.rust_tests_changed == 'true' && !(startsWith(github.ref, 'refs/tags/') && needs.channel.outputs.already_green == 'true') && (needs.channel.outputs.already_green != 'true' || matrix.shard == '1/5') && (matrix.shard == '1/5' || env.TANK_ROUTE != 'tank')
         uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.1
         with:
           toolchain: stable
@@ -1363,7 +1323,7 @@ jobs:
       # that registrations with different absolute workspace paths share them.
       - name: Set up sccache
         id: sccache
-        if: needs.channel.outputs.rust_tests_changed == 'true' && !(startsWith(github.ref, 'refs/tags/') && needs.channel.outputs.already_green == 'true') && (needs.channel.outputs.already_green != 'true' || matrix.shard == '1/5')
+        if: needs.channel.outputs.rust_tests_changed == 'true' && !(startsWith(github.ref, 'refs/tags/') && needs.channel.outputs.already_green == 'true') && (needs.channel.outputs.already_green != 'true' || matrix.shard == '1/5') && (matrix.shard == '1/5' || env.TANK_ROUTE != 'tank')
         continue-on-error: true
         uses: mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba # v0.0.11
         with:
@@ -1375,7 +1335,7 @@ jobs:
       # A version check only exercises the client. Probe Cargo's compiler
       # metadata invocation before opting into the wrapper.
       - name: Enable sccache when available
-        if: needs.channel.outputs.rust_tests_changed == 'true' && !(startsWith(github.ref, 'refs/tags/') && needs.channel.outputs.already_green == 'true') && (needs.channel.outputs.already_green != 'true' || matrix.shard == '1/5')
+        if: needs.channel.outputs.rust_tests_changed == 'true' && !(startsWith(github.ref, 'refs/tags/') && needs.channel.outputs.already_green == 'true') && (needs.channel.outputs.already_green != 'true' || matrix.shard == '1/5') && (matrix.shard == '1/5' || env.TANK_ROUTE != 'tank')
         shell: bash
         env:
           SCCACHE_SETUP_OUTCOME: ${{ steps.sccache.outcome }}
@@ -1398,15 +1358,16 @@ jobs:
       # all. Preparing the Tank target enforces a 20 GiB floor, which failed
       # the first v2.2.5 re-tag for a shard that was never going to run a test.
       - name: Prepare persistent Tank Cargo target
-        if: needs.channel.outputs.rust_tests_changed == 'true' && !(startsWith(github.ref, 'refs/tags/') && needs.channel.outputs.already_green == 'true') && (needs.channel.outputs.already_green != 'true' || matrix.shard == '1/5') && env.RUNNER_MODE == 'tank'
+        if: needs.channel.outputs.rust_tests_changed == 'true' && !(startsWith(github.ref, 'refs/tags/') && needs.channel.outputs.already_green == 'true') && (needs.channel.outputs.already_green != 'true' || matrix.shard == '1/5') && (matrix.shard == '1/5' || env.TANK_ROUTE != 'tank') && env.RUNNER_MODE == 'tank'
         shell: bash
         run: |
           registration="${TCL_LSP_TANK_REGISTRATION_ID:-${RUNNER_NAME:-}}"
           target=$(bash scripts/dev/persistent-cargo-target.sh prepare tank "$GITHUB_REPOSITORY" "$GITHUB_WORKSPACE" "$registration")
           printf 'CARGO_TARGET_DIR=%s\n' "$target" >> "$GITHUB_ENV"
+          echo "Tank parallelism: nproc=$(nproc) cpu.max=$(cat /sys/fs/cgroup/cpu.max 2>/dev/null || echo n/a) affinity=$(taskset -cp $$ 2>/dev/null | sed 's/.*: //') NEXTEST_TEST_THREADS=${NEXTEST_TEST_THREADS:-unset}"
 
       - name: Install cargo-nextest
-        if: needs.channel.outputs.rust_tests_changed == 'true' && !(startsWith(github.ref, 'refs/tags/') && needs.channel.outputs.already_green == 'true') && (needs.channel.outputs.already_green != 'true' || matrix.shard == '1/5')
+        if: needs.channel.outputs.rust_tests_changed == 'true' && !(startsWith(github.ref, 'refs/tags/') && needs.channel.outputs.already_green == 'true') && (needs.channel.outputs.already_green != 'true' || matrix.shard == '1/5') && (matrix.shard == '1/5' || env.TANK_ROUTE != 'tank')
         uses: taiki-e/install-action@ba5e746c23a7afe3397118297613968c6e2d46e6 # v2.90.16
         with:
           tool: nextest@0.9.152
@@ -1419,7 +1380,7 @@ jobs:
       # every release they find and report the rest as skipped; requiring the
       # one installed here makes a missing 9.0 a failure, not a silent pass.
       - name: Install exact Tcl 9.0 reference interpreter
-        if: needs.channel.outputs.rust_tests_changed == 'true' && needs.channel.outputs.docs_only != 'true' && needs.channel.outputs.already_green != 'true'
+        if: needs.channel.outputs.rust_tests_changed == 'true' && needs.channel.outputs.docs_only != 'true' && needs.channel.outputs.already_green != 'true' && (matrix.shard == '1/5' || env.TANK_ROUTE != 'tank')
         env:
           TCL_LSP_TCL_BIN_DIR: ${{ runner.temp }}/tcl-reference-bin
         run: |
@@ -1440,7 +1401,7 @@ jobs:
       # used with '--no-fail-fast'"), and the flag is meaningless anyway when
       # no tests are executed.
       - name: cargo nextest run (binary-aware workspace shard)
-        if: needs.channel.outputs.rust_tests_changed == 'true' && needs.channel.outputs.docs_only != 'true' && !(startsWith(github.ref, 'refs/tags/') && needs.channel.outputs.already_green == 'true') && (needs.channel.outputs.already_green != 'true' || matrix.shard == '1/5')
+        if: needs.channel.outputs.rust_tests_changed == 'true' && needs.channel.outputs.docs_only != 'true' && !(startsWith(github.ref, 'refs/tags/') && needs.channel.outputs.already_green == 'true') && (needs.channel.outputs.already_green != 'true' || matrix.shard == '1/5') && (matrix.shard == '1/5' || env.TANK_ROUTE != 'tank')
         env:
           ALREADY_GREEN: ${{ needs.channel.outputs.already_green }}
           RUST_TESTS_RUNNER: ${{ env.RUNNER_MODE }}
@@ -1457,28 +1418,35 @@ jobs:
             exit 0
           fi
           if [ "$RUST_TESTS_RUNNER" = tank ]; then
-            bash scripts/dev/persistent-cargo-target.sh with-lock "$CARGO_TARGET_DIR" bash scripts/dev/rust-test-binary-shard.sh run "$SHARD" $extra
+            bash scripts/dev/persistent-cargo-target.sh with-lock "$CARGO_TARGET_DIR" bash scripts/dev/rust-test-binary-shard.sh run "all/${SHARD#*/}" $extra
           else
             bash scripts/dev/rust-test-binary-shard.sh run "$SHARD" $extra
           fi
 
       - name: Record selected shard listing
-        if: needs.channel.outputs.rust_tests_changed == 'true' && needs.channel.outputs.docs_only != 'true' && needs.channel.outputs.already_green != 'true'
+        if: needs.channel.outputs.rust_tests_changed == 'true' && needs.channel.outputs.docs_only != 'true' && needs.channel.outputs.already_green != 'true' && (matrix.shard == '1/5' || env.TANK_ROUTE != 'tank')
         env:
           SHARD: ${{ matrix.shard }}
         run: |
-          shard_file=$(printf '%s' "$SHARD" | tr '/' '-')
-          bash scripts/dev/rust-test-binary-shard.sh list "$SHARD" --message-format json > "$RUNNER_TEMP/rust-tests-$shard_file.json"
+          shards=$SHARD
+          if [ "$RUNNER_MODE" = tank ]; then
+            count=${SHARD#*/}
+            shards=$(seq -f "%g/$count" 1 "$count")
+          fi
+          for shard in $shards; do
+            shard_file=$(printf '%s' "$shard" | tr '/' '-')
+            bash scripts/dev/rust-test-binary-shard.sh list "$shard" --message-format json > "$RUNNER_TEMP/rust-tests-$shard_file.json"
+          done
           if [ "$SHARD" = "1/5" ]; then
             cargo metadata --no-deps --locked --format-version 1 > "$RUNNER_TEMP/rust-tests-metadata.json"
           fi
 
       - name: Upload selected shard listing
-        if: always() && needs.channel.outputs.rust_tests_changed == 'true' && needs.channel.outputs.docs_only != 'true' && needs.channel.outputs.already_green != 'true'
+        if: always() && needs.channel.outputs.rust_tests_changed == 'true' && needs.channel.outputs.docs_only != 'true' && needs.channel.outputs.already_green != 'true' && (matrix.shard == '1/5' || env.TANK_ROUTE != 'tank')
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: rust-tests-listing-${{ matrix.id }}
-          path: ${{ runner.temp }}/rust-tests-${{ matrix.id }}.json
+          path: ${{ runner.temp }}/rust-tests-[1-9]-5.json
           if-no-files-found: error
           compression-level: 0
           retention-days: 1
@@ -1497,7 +1465,7 @@ jobs:
       # Setup is intentionally skipped when the root Rust-test closure is
       # unaffected, so sccache is unavailable on those required no-op runs.
       - name: Report sccache statistics
-        if: always() && needs.channel.outputs.rust_tests_changed == 'true' && !(startsWith(github.ref, 'refs/tags/') && needs.channel.outputs.already_green == 'true') && (needs.channel.outputs.already_green != 'true' || matrix.shard == '1/5')
+        if: always() && needs.channel.outputs.rust_tests_changed == 'true' && !(startsWith(github.ref, 'refs/tags/') && needs.channel.outputs.already_green == 'true') && (needs.channel.outputs.already_green != 'true' || matrix.shard == '1/5') && (matrix.shard == '1/5' || env.TANK_ROUTE != 'tank')
         shell: bash
         run: |
           if ! command -v sccache >/dev/null 2>&1; then

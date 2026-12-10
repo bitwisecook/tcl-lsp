@@ -436,7 +436,7 @@ struct CoupleCtx<'a> {
     source: &'a str,
     selected: &'a [Optimisation],
     def_count: std::collections::HashMap<&'a str, usize>,
-    observers: super::elimination::StoreObservers,
+    observers: super::StoreObservers<'a>,
     rmw_hidden: std::collections::HashSet<String>,
     module: &'a crate::ir::Module,
 }
@@ -466,7 +466,7 @@ fn couple_const_dead_stores_in_function(
         source,
         selected,
         def_count,
-        observers: super::elimination::StoreObservers::of(fu, registry, interproc),
+        observers: super::StoreObservers::of(fu, registry, interproc),
         rmw_hidden: super::elimination::collect_rmw_hidden_reads(fu, registry),
         module,
     };
@@ -513,7 +513,7 @@ fn couple_const_dead_store_chain(
         return None;
     }
     if var.starts_with("::")
-        || super::elimination::store_is_seen_elsewhere(fu, chain, observers)
+        || observers.observe(chain)
         || rmw_hidden.contains(var)
         || module
             .traced_variables

@@ -763,7 +763,7 @@ pub fn namespace_variable_rename_hazard(
                 if !tcl_compiler::dynamic_names::dynamic_variable_word_can_spell(
                     word,
                     cell,
-                    dialect.grammar.braced_var,
+                    tcl_lexer::LexerConfig::from_grammar(dialect.grammar),
                 ) {
                     continue;
                 }
@@ -826,7 +826,7 @@ fn site_resolution_rules_out(
                 !tcl_compiler::dynamic_names::dynamic_variable_word_can_spell(
                     resolved,
                     cell,
-                    dialect.grammar.braced_var,
+                    tcl_lexer::LexerConfig::from_grammar(dialect.grammar),
                 )
             })
     })
@@ -890,8 +890,8 @@ pub fn literal_name_variable_rename_refusal(
 /// subcommand "job": namespace ::tool does not export any commands`. A
 /// literal pattern spelling the old name is rewritten with the proc, and a
 /// new name some pattern still matches stays exported, so both are safe.
-/// The patterns in force at a call are the import tier's, in load order
-/// ([`crate::definition::exports_in_effect_at`]).
+/// The patterns in force at a call are read in load order
+/// ([`tcl_compiler::analyser::namespace_exports::in_force_surely_at`]).
 ///
 /// As everywhere in this gate, the rename must be proved safe: a pattern
 /// that may be in force can make the call reach the old name, but only one
@@ -905,10 +905,11 @@ pub fn literal_name_variable_rename_refusal(
 pub(crate) fn export_pattern_rename_refusal(
     source: &str,
     analysis: &AnalysisResult,
-    (line_index, resolution): (&LineIndex, crate::definition::CallResolution<'_>),
+    line_index: &LineIndex,
     (qname, proc_def): (&str, &tcl_compiler::analyser::ProcDef),
     new_name: &str,
 ) -> Option<RenameRefusal> {
+    use tcl_compiler::analyser::namespace_exports;
     use tcl_compiler::signature_scan::types::EnsembleSubcommandProvenance;
 
     let (ns, old_tail) = proc_def.qualified_name.rsplit_once("::")?;
@@ -922,25 +923,19 @@ pub(crate) fn export_pattern_rename_refusal(
                 && crate::references::invocation_references_proc(analysis, inv, qname, proc_def)
         })
         .find_map(|inv| {
-            let in_force = crate::definition::exports_in_effect_at(
-                analysis,
-                resolution,
-                ns,
-                inv.range.start(),
-            );
+            let in_force = namespace_exports::in_force_surely_at(analysis, ns, inv.range.start());
+            // A pattern naming the old proc is rewritten with it.
             let admits = |pattern: &str| {
-                if tcl_syntax::glob::is_literal(pattern) {
+                if namespace_exports::names_one_command(pattern) {
                     pattern == old_tail || pattern == new_tail
                 } else {
-                    tcl_syntax::glob::string_match(pattern, new_tail)
+                    namespace_exports::admits(pattern, new_tail)
                 }
             };
             let reaching = in_force
                 .iter()
                 .map(|&(pattern, _)| pattern)
-                .find(|pattern| {
-                    tcl_syntax::glob::string_match(pattern, old_tail) && !admits(pattern)
-                })?;
+                .find(|pattern| namespace_exports::admits(pattern, old_tail) && !admits(pattern))?;
             let admitted = in_force
                 .iter()
                 .any(|&(pattern, sure)| sure && admits(pattern));

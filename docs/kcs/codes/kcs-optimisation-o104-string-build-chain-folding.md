@@ -36,6 +36,7 @@ set s {hello world}
 
 - Skipped when any value in the chain is not a compile-time constant.
 - Skipped when the variable is read between the initial assignment and the final append.
+- Skipped when the variable is aliased (`global`, `variable`, `upvar`, or the top-level `x` also spelled `::x`), when a procedure the code hands its name to may read it, or when a `trace` may print each store, including one a sourced file or another command the analyser cannot see may have added before the chain.
 
 ## How to disable
 

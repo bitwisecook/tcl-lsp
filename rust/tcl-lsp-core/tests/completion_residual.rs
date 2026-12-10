@@ -256,39 +256,41 @@ fn var_completion_cross_namespace_offers_qualified_name() {
 
 #[test]
 fn var_brace_forward_scan_handles_nested_braces_and_backslash() {
-    // The braced forward-scan tracks `{}` depth and skips `\X` pairs when
-    // extending the replace range over an existing reference. Feed a
-    // pathological `${na{x}\y}` so the scan exercises the depth++/depth--/`\`
-    // arms. The variable `na` exists, so a completion is produced and its edit
-    // spans the whole malformed token.
+    // The replace range over an existing `${…}` reference ends where the
+    // document's release closes it. Feed a pathological `${na{x}\y}`: 9.x
+    // nests `{}` and steps over `\X` pairs, so the reference runs to the outer
+    // `}`; 8.x closes at the first `}`, so it is `${na{x}` and `\y}` is text.
+    // The variable `na` exists, so a completion is produced.
     // tclsh-proof: `set na 1; puts ${na}` → `1` (the well-formed reference the
     // completion would produce is valid).
     //   tclsh8.6/9.0: `set na 1;puts ${na}` → 1
+    //   tclsh8.6: `set {na{x} 2;puts ${na{x}\y}` → `2\y}`
     let src = "set na 1\nputs ${na{x}\\y}\n";
     let analysis = analyse(src);
-    // Cursor right after `${na` (col 9), with `{x}\y}` still to the right.
-    let items = completions(
-        src,
-        1,
-        9,
-        &analysis,
-        None,
-        None,
-        tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
-    );
-    let v = items.iter().find(|i| i.label == "$na");
-    if let Some(v) = v {
-        let edit = v.text_edit.as_ref().expect("edit");
-        // The scan must consume the nested `{x}`, the `\y` escape pair, and the
-        // final `}`. In `puts ${na{x}\y}` the outer `}` sits at col 14, so the
-        // exclusive end lands at col 15 (the whole malformed token is replaced
-        // with the well-formed `${na}`).
-        assert_eq!(edit.start_char, 5, "{edit:?}");
-        assert_eq!(
-            edit.end_char, 15,
-            "scan consumes nested braces/escape: {edit:?}"
+    // In `puts ${na{x}\y}` the first `}` sits at col 11 and the outer one at
+    // col 14, so the exclusive end is col 12 under 8.x and col 15 under 9.x;
+    // either way the token is replaced with the well-formed `${na}`.
+    for (release, end_char) in [("tcl8.6", 12), ("tcl9.0", 15)] {
+        // Cursor right after `${na` (col 9), with `{x}\y}` still to the right.
+        let items = completions(
+            src,
+            1,
+            9,
+            &analysis,
+            None,
+            None,
+            tcl_registry::model::ingress::resolve_environment(release).analyser_profile(),
         );
-        assert_eq!(edit.new_text, "${na}", "{edit:?}");
+        let v = items.iter().find(|i| i.label == "$na");
+        if let Some(v) = v {
+            let edit = v.text_edit.as_ref().expect("edit");
+            assert_eq!(edit.start_char, 5, "{release}: {edit:?}");
+            assert_eq!(
+                edit.end_char, end_char,
+                "{release}: the scan closes the reference by the release rule: {edit:?}"
+            );
+            assert_eq!(edit.new_text, "${na}", "{release}: {edit:?}");
+        }
     }
 }
 

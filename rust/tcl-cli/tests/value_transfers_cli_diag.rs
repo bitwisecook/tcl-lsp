@@ -1,0 +1,1169 @@
+// tcl-lsp — a language server and toolchain for Tcl
+// Copyright (C) 2026 James Deucker (bitwisecook) <https://github.com/bitwisecook>
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU Affero General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU Affero General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+//
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+//! The value-transfer design's `tcl diag` and `tcl explore` witnesses:
+//! the diagnostics and SCCP views the shipped binary prints for its programs.
+//! Shared helpers live in `common/mod.rs`.
+
+mod common;
+
+#[path = "common/program_four.rs"]
+mod program_four;
+
+use common::{RELEASES, diagnostics_at, run_tcl, run_tclsh, tcl, tclshs_from};
+use program_four::{PROGRAM_FOUR_ARMS, PROGRAM_FOUR_BUILD, scratch_workspace};
+
+/// The route tally, read from `tcl explore --show sccp`: two fused
+/// `expr` statements are two expression entries, one nesting a
+/// direct-routed `string length`, so `direct 1 · expression 2 ·
+/// implementation 0`.
+#[test]
+fn explore_sccp_prints_the_route_tally() {
+    let text = run_tcl(&[
+        "explore",
+        "--source",
+        "proc p {} {set r [expr {\"x\"}]; set n [expr {[string length abcdef] * 2}]}",
+        "--show",
+        "sccp",
+        "--text",
+        "--no-colour",
+    ]);
+    assert!(text.contains("r#1 = const('x')"), "{text}");
+    assert!(text.contains("n#1 = const(12)"), "{text}");
+    assert!(
+        text.contains("routes entered: direct 1 · expression 2 · implementation 0"),
+        "{text}"
+    );
+}
+
+/// `tcl explore --show sccp` prints the
+/// folded type a route's representation evidence states, beside the
+/// value, and says nothing where a route states none. `binary format` is
+/// the interface page's program (2) — `h#1 = const('ABCDEF')` typed
+/// `bytearray (constructed)` — read beside `format`'s `string
+/// (constructed)` and `list`'s `list (constructed)` so "types" is
+/// not one route's alone; a plain literal constructs nothing and prints
+/// no type line at all.
+#[test]
+fn explore_sccp_prints_folded_types() {
+    let binary = run_tcl(&[
+        "explore",
+        "--source",
+        "set h [binary format H* 414243444546]",
+        "--show",
+        "sccp",
+        "--text",
+        "--no-colour",
+    ]);
+    assert!(binary.contains("h#1 = const('ABCDEF')"), "{binary}");
+    assert!(binary.contains("type: bytearray (constructed)"), "{binary}");
+
+    let format = run_tcl(&[
+        "explore",
+        "--source",
+        "set s [format %d 5]",
+        "--show",
+        "sccp",
+        "--text",
+        "--no-colour",
+    ]);
+    assert!(format.contains("s#1 = const(5)"), "{format}");
+    assert!(format.contains("type: string (constructed)"), "{format}");
+
+    let list = run_tcl(&[
+        "explore",
+        "--source",
+        "set l [list a b c]",
+        "--show",
+        "sccp",
+        "--text",
+        "--no-colour",
+    ]);
+    assert!(list.contains("l#1 = const('a b c')"), "{list}");
+    assert!(list.contains("type: list (constructed)"), "{list}");
+
+    let literal = run_tcl(&[
+        "explore",
+        "--source",
+        "set n 5",
+        "--show",
+        "sccp",
+        "--text",
+        "--no-colour",
+    ]);
+    assert!(literal.contains("n#1 = const(5)"), "{literal}");
+    assert!(!literal.contains("type:"), "{literal}");
+}
+
+/// The `tcl explore` witnesses — program (3)'s `incr` route
+/// twice, a release-ambiguous decline, and `llength`'s direct route — each
+/// hand-verified and pinned here. The decline was
+/// `f5-irules`'s until ruling 8 gave iRules its declared 8.4 base: it now
+/// folds `incr` over `010` to 9, as tclsh 8.4 does, and `tk`, a profile
+/// that declares no release, is the one that declines.
+#[test]
+fn explore_sccp_prints_the_route_of_each_statement() {
+    let program_three = run_tcl(&[
+        "explore",
+        "--source",
+        "proc p {} {set n 1; incr n; incr n 2; return $n}",
+        "--show",
+        "sccp",
+        "--text",
+        "--no-colour",
+    ]);
+    assert!(program_three.contains("n#3 = const(4)"), "{program_three}");
+    assert_eq!(
+        program_three
+            .matches("route incr: direct cell-increment (registry)")
+            .count(),
+        2,
+        "{program_three}"
+    );
+    assert_eq!(
+        program_three.matches("· answer: evaluated").count(),
+        2,
+        "{program_three}"
+    );
+
+    let leading_zero = run_tcl(&[
+        "explore",
+        "--source",
+        "proc p {} {set z 010; incr z}",
+        "--show",
+        "sccp",
+        "--text",
+        "--no-colour",
+        "--dialect",
+        "tk",
+    ]);
+    assert!(
+        leading_zero.contains("· answer: declined: release-ambiguous: numeral-grammar"),
+        "{leading_zero}"
+    );
+    let irules = run_tcl(&[
+        "explore",
+        "--source",
+        "proc p {} {set z 010; incr z}",
+        "--show",
+        "sccp",
+        "--text",
+        "--no-colour",
+        "--dialect",
+        "f5-irules",
+    ]);
+    assert!(irules.contains("z#2 = const(9)"), "{irules}");
+
+    let llength = run_tcl(&[
+        "explore",
+        "--source",
+        "set r [llength {a b}]",
+        "--show",
+        "sccp",
+        "--text",
+        "--no-colour",
+    ]);
+    assert!(
+        llength.contains("route llength: direct list-length (registry)"),
+        "{llength}"
+    );
+}
+
+/// An iRules pure function folds through its registry-owned route over the
+/// shared core the simulator runs: `b64encode abc` in `RULE_INIT` is
+/// `YWJj`, and the statement names the route; `lset` writes the list it
+/// computes.
+#[test]
+fn explore_sccp_folds_the_irules_cores_and_the_list_cell_updates() {
+    let irules = run_tcl(&[
+        "explore",
+        "--dialect",
+        "f5-irules",
+        "--source",
+        "when RULE_INIT {set h [b64encode abc]}",
+        "--show",
+        "sccp",
+        "--text",
+        "--no-colour",
+    ]);
+    assert!(irules.contains("h#1 = const('YWJj')"), "{irules}");
+    assert!(
+        irules.contains("route b64encode: direct base64-encode (registry)"),
+        "{irules}"
+    );
+    let lset = run_tcl(&[
+        "explore",
+        "--source",
+        "proc p {} {set l {a b c}; lset l 1 B; return $l}",
+        "--show",
+        "sccp",
+        "--text",
+        "--no-colour",
+    ]);
+    assert!(lset.contains("l#2 = const('a B c')"), "{lset}");
+    assert!(
+        lset.contains("route lset: direct list-set (registry)"),
+        "{lset}"
+    );
+}
+
+/// `tcl explore --show sccp --text` lists what a statement stores on each
+/// completion path: `lassign` over an array `c` stores its first target and
+/// stops, and over a place whose kind is not proven it may stop at any of its
+/// targets, which its existence transfer lists beside the normal path.
+#[test]
+fn explore_sccp_prints_what_each_completion_path_stores() {
+    let array = run_tcl(&[
+        "explore",
+        "--source",
+        "proc p {} {array set c {k keep}; set a old; lassign {new second} a c}",
+        "--show",
+        "sccp",
+        "--text",
+        "--no-colour",
+    ]);
+    assert!(
+        array.contains("· answer: evaluated: error after 1 store"),
+        "{array}"
+    );
+    assert!(
+        array.contains("· path error after 1 store: write a = new"),
+        "{array}"
+    );
+    assert!(
+        array.contains("· path normal: write c(k) = keep"),
+        "a statement that stores on its normal path alone lists that one:\n{array}"
+    );
+
+    let unproven = run_tcl(&[
+        "explore",
+        "--source",
+        "proc p {c} {set a old; if {$c} {set b 1}; lassign {x y} a b}",
+        "--show",
+        "sccp",
+        "--text",
+        "--no-colour",
+    ]);
+    assert!(
+        unproven.contains("· path normal: write a = x; write b = y"),
+        "{unproven}"
+    );
+    assert!(
+        unproven.contains("· path error: bind a as scalar; may-bind b as scalar"),
+        "{unproven}"
+    );
+}
+
+/// The existence branch decides inside the
+/// fixed point — `unset x` leaves `x` provably unbound, so `[info exists
+/// x]` folds `False` as an ordinary `Applied` branch — and the `if`'s
+/// true block (`puts yes`) is outside `executable blocks`.
+#[test]
+fn explore_sccp_prints_the_existence_branch_decided() {
+    let text = run_tcl(&[
+        "explore",
+        "--source",
+        "proc p {} {set x 1; unset x; if {[info exists x]} {puts yes}}",
+        "--show",
+        "sccp",
+        "--text",
+        "--no-colour",
+    ]);
+    assert!(
+        text.contains("branch entry_1: False") && text.contains("condition: [info exists x]"),
+        "the existence branch decides inside the fixed point:\n{text}"
+    );
+    assert!(
+        text.contains("executable blocks: entry_1, exit_5, if_end_2, if_next_4"),
+        "the true block is outside executable blocks:\n{text}"
+    );
+    assert!(
+        !text.contains("if_then_3"),
+        "the if's true block never appears:\n{text}"
+    );
+}
+
+/// A `foreach` or `lmap` over a list the rung proves empty binds nothing, so
+/// a read after it is read before set — from the same fact that folds
+/// `[info exists x]` there (#2441); a loop that may run, and a name bound
+/// before the loop, stay clean.
+#[test]
+fn diag_reads_the_variable_of_a_loop_over_an_empty_list() {
+    let w210_lines = |source: &str, dialect: &str| -> Vec<u64> {
+        diagnostics_at(source, dialect, &[])
+            .into_iter()
+            .filter_map(|(line, _, code)| (code == "W210").then_some(line))
+            .collect()
+    };
+    let in_proc = |body: &str| format!("proc p {{c l}} {{\n    {body}\n}}\np 0 a\n");
+    for dialect in ["tcl8.6", "tcl9.0"] {
+        let report = "proc p {} {\n    foreach x {} {}\n    if {[info exists x]} { puts yes }\n    \
+                      puts $x\n}\nforeach y {} {}\nputs $y\n";
+        assert_eq!(w210_lines(report, dialect), [4, 7], "{dialect}: {report}");
+        for (body, expected) in [
+            ("foreach x {} {}; puts $x", &[2][..]),
+            ("lmap x {} {}; puts $x", &[2]),
+            ("foreach {x y} {} {}; puts $y", &[2]),
+            ("set e {}; foreach x $e {}; puts $x", &[2]),
+            ("foreach x {} {}; if {$c} {set x 1}; puts $x", &[2]),
+            ("set x 1; foreach x {} {}; puts $x", &[]),
+            ("foreach x {a} {}; puts $x", &[]),
+            ("foreach x $l {}; puts $x", &[]),
+            ("foreach x {} {}; set x 2; puts $x", &[]),
+        ] {
+            let source = in_proc(body);
+            assert_eq!(
+                w210_lines(&source, dialect),
+                expected,
+                "{dialect}: {source}"
+            );
+        }
+    }
+}
+
+/// `tcl explore --show sccp --text` prints the selection the solver makes
+/// at an opaque `switch`: over program (4)'s `-glob` form the selected arm
+/// and the arm whose body runs are both `default`, with a line naming
+/// `baz`'s arm as never selected; a subject that matches names the arm; a
+/// subject of two members names one per member; an arm that passes its body
+/// on with `-` selects one arm and runs another's; and nothing prints where
+/// no selection is made — a parameter subject, and a quoted or braced `-`
+/// body under 9.1, which reads two ways there.
+#[test]
+fn explore_sccp_prints_the_selection() {
+    let explore = |source: &str, dialect: &str| {
+        run_tcl(&[
+            "explore",
+            "--source",
+            source,
+            "--show",
+            "sccp",
+            "--text",
+            "--no-colour",
+            "--dialect",
+            dialect,
+        ])
+    };
+    let glob = explore(
+        &format!("{PROGRAM_FOUR_BUILD}switch -glob -- $acc {PROGRAM_FOUR_ARMS}"),
+        "tcl8.6",
+    );
+    assert!(glob.contains("selection: default"), "{glob}");
+    assert!(glob.contains("bodies: default"), "{glob}");
+    assert!(glob.contains("arm never selected: baz"), "{glob}");
+
+    let matched = explore(
+        "set s foobar\nswitch -glob -- $s {\n    foo*    { puts a }\n    default { puts d }\n}\n",
+        "tcl8.6",
+    );
+    assert!(matched.contains("selection: arm 0"), "{matched}");
+    assert!(matched.contains("bodies: arm 0"), "{matched}");
+
+    let finite = explore(
+        "proc p {c} {\n    if {$c} { set s foo } else { set s bar }\n    \
+         switch -glob -- $s {\n        foo     { puts a }\n        bar     { puts b }\n        \
+         default { puts d }\n    }\n}\n",
+        "tcl8.6",
+    );
+    assert!(finite.contains("selection: arm 1, arm 0"), "{finite}");
+
+    let passed_on = explore(
+        "set s abc\nswitch -glob -- $s {\n    a*      -\n    b*      { puts ab }\n    \
+         default { puts d }\n}\n",
+        "tcl9.1",
+    );
+    assert!(passed_on.contains("selection: arm 0"), "{passed_on}");
+    assert!(passed_on.contains("bodies: arm 1"), "{passed_on}");
+
+    let parameter = explore(
+        "proc p {x} {\n    switch -glob -- $x {\n        a*      { puts a }\n        \
+         default { puts d }\n    }\n}\n",
+        "tcl8.6",
+    );
+    assert!(!parameter.contains("selection:"), "{parameter}");
+
+    let delimited = "set s abc\nswitch -glob -- $s a* {-} b* { puts ab } default { puts d }\n";
+    for dialect in ["tcl8.6", "tcl9.0"] {
+        let read = explore(delimited, dialect);
+        assert!(read.contains("selection: arm 0"), "{dialect}: {read}");
+    }
+    for dialect in ["tcl9.1", "tk"] {
+        let declined = explore(delimited, dialect);
+        assert!(!declined.contains("selection:"), "{dialect}: {declined}");
+    }
+}
+
+/// A list a builder returns is a container W230 counts: `lrange`, `lreverse`,
+/// `lrepeat`, `concat` and `join` each answer on their value route, as each
+/// release computes them, and a procedure that shadows the builder is not
+/// read as it.
+#[test]
+fn diag_counts_the_list_a_builder_returns() {
+    let reads = "lindex $l 9\nputs [lindex $l 9]\n";
+    // (builder, first series that has it)
+    let builders = [
+        ("lrange {a b c d e} 0 2", "8.4"),
+        ("lreverse {c b a}", "8.5"),
+        ("lrepeat 3 a", "8.5"),
+        ("concat a { b c }", "8.4"),
+        ("join {{a b} c}", "8.4"),
+    ];
+    // (program, first series, past the end where `010` is octal): `010` is 8
+    // up to 8.6 and 10 from 9.0, so the `lrange` read is past the end, and
+    // W230 reports it, from 9.0 only, and the `lrepeat` read before 9.0 only.
+    let release = [
+        (
+            "set l [lrange {a b c d e f g h i j k l} 010 end]\nputs [lindex $l 3]\n",
+            "8.4",
+            false,
+        ),
+        ("set l [lrepeat 010 a]\nputs [lindex $l 9]\n", "8.5", true),
+    ];
+    let shadowed = "namespace eval shadow {\n    proc lrange {args} { return {a b c d e f g h i j} }\n    proc run {} {\n        set l [lrange {a b c d e} 0 2]\n        puts [lindex $l 9]\n    }\n}\nshadow::run\n";
+    let bounds = |program: &str, dialect: &str| {
+        diagnostics_at(program, dialect, &[])
+            .into_iter()
+            .filter(|(_, _, code)| code == "W230")
+            .map(|(line, _, _)| line)
+            .collect::<Vec<_>>()
+    };
+    for (series, tclsh) in tclshs_from("8.4") {
+        let dialect = format!("tcl{series}");
+        for (builder, first) in builders {
+            if series < first {
+                continue;
+            }
+            let program = format!("set l [{builder}]\n{reads}");
+            assert_eq!(
+                run_tclsh(&tclsh, &program),
+                Some((true, "\n".to_owned())),
+                "{series}: {program}"
+            );
+            assert_eq!(bounds(&program, &dialect), [2, 3], "{dialect}: {program}");
+        }
+        for (program, first, past_when_octal) in release {
+            if series < first {
+                continue;
+            }
+            let past = (series < "9.0") == past_when_octal;
+            let printed = run_tclsh(&tclsh, program).expect("tclsh runs");
+            assert!(printed.0, "{series}: {program}");
+            assert_eq!(printed.1 == "\n", past, "{series}: {program}");
+            assert_eq!(
+                bounds(program, &dialect),
+                if past { vec![2] } else { vec![] },
+                "{dialect}: {program}"
+            );
+        }
+        assert_eq!(run_tclsh(&tclsh, shadowed), Some((true, "j\n".to_owned())));
+        assert!(bounds(shadowed, &dialect).is_empty(), "{dialect}");
+    }
+}
+
+/// `lrepeat` with a count of 0 raises on 8.5 and is the empty list from 8.6,
+/// so its route answers only under a release that decides it.
+#[test]
+fn diag_reads_an_empty_lrepeat_only_where_the_release_returns_it() {
+    let program = "set l [lrepeat 0 a]\nputs <[lindex $l 0]>\n";
+    for (series, tclsh) in tclshs_from("8.5") {
+        let returns = series >= "8.6";
+        let ran = run_tclsh(&tclsh, program).expect("tclsh runs");
+        assert_eq!(ran.0, returns, "{series}: {ran:?}");
+        let dialect = format!("tcl{series}");
+        let reported = diagnostics_at(program, &dialect, &[])
+            .into_iter()
+            .any(|(line, _, code)| code == "W230" && line == 2);
+        assert_eq!(reported, returns, "{dialect}");
+    }
+}
+
+/// The two applied-reachability consumers through `tcl diag`: a loop whose
+/// header the solver decides is W240 or W241 where W242 hinted at its
+/// counter, and an iRule's `HTTP::header` after a `HTTP::respond` in an arm
+/// that never runs draws no IRULE1201, where one after a live respond does.
+#[test]
+fn diag_reads_the_decided_loop_header_and_the_dead_respond() {
+    let loops = "set n 0\nwhile {$n} {puts \"never runs\"}\nset go 1\nwhile {$go} {puts x}\n\
+                 proc p {n} {\n    set i 0\n    while {$i < $n} {puts $i}\n}\n";
+    let found = diagnostics_at(loops, "tcl8.6", &["W242"]);
+    for expected in [(2, 7, "W240"), (4, 7, "W241"), (7, 11, "W242")] {
+        assert!(
+            found.contains(&(expected.0, expected.1, expected.2.to_owned())),
+            "{expected:?} in {found:?}"
+        );
+    }
+    assert_eq!(
+        found.iter().filter(|(_, _, code)| code == "W242").count(),
+        1,
+        "the decided headers draw no W242: {found:?}"
+    );
+
+    let dead = "when HTTP_REQUEST {\n    if {0} { HTTP::respond 200 }\n    \
+                HTTP::header insert X-Custom val\n}\n";
+    let live = "when HTTP_REQUEST {\n    if {[HTTP::method] eq \"GET\"} { HTTP::respond 200 }\n    \
+                HTTP::header insert X-Custom val\n}\n";
+    let irules = |source: &str| {
+        diagnostics_at(source, "f5-irules", &[])
+            .into_iter()
+            .filter(|(_, _, code)| code == "IRULE1201")
+            .count()
+    };
+    assert_eq!(irules(dead), 0);
+    assert_eq!(irules(live), 1);
+}
+
+/// A literal element no write made is read before it is set although
+/// another element of its array is set; an element a whole-array, computed,
+/// linked or creating write may have made is not (#2374).
+#[test]
+fn diag_reads_an_element_no_write_made() {
+    let w210_lines = |source: &str, dialect: &str| -> Vec<u64> {
+        diagnostics_at(source, dialect, &[])
+            .into_iter()
+            .filter_map(|(line, _, code)| (code == "W210").then_some(line))
+            .collect()
+    };
+    let in_proc = |body: &str| format!("proc p {{}} {{\n    set a(k) 1\n    {body}\n}}\np\n");
+    for dialect in ["tcl8.6", "tcl9.0"] {
+        for (body, expected) in [
+            ("if {[info exists a(k)]} { puts $a(j) }", &[3][..]),
+            ("puts $a(j)", &[3]),
+            ("puts $a(k)", &[]),
+            ("array set a {j 1}; puts $a(j)", &[]),
+            ("set n j; set a($n) 1; puts $a(j)", &[]),
+            ("foo; puts $a(j)", &[]),
+            ("if {[info exists a(j)]} { puts $a(j) }", &[]),
+            ("lappend a(j) x; puts $a(j)", &[]),
+            ("foreach a(j) {1} {}; puts $a(j)", &[]),
+            ("puts \"[eval {set a(j) 1}] $a(j)\"", &[]),
+            ("puts [list [uplevel 0 {set a(j) 1}] $a(j)]", &[]),
+        ] {
+            let source = in_proc(body);
+            assert_eq!(
+                w210_lines(&source, dialect),
+                expected,
+                "{dialect}: {source}"
+            );
+        }
+        assert_eq!(
+            w210_lines("set a(k) 1\nputs $a(j)\n", dialect),
+            [2],
+            "{dialect}: top level"
+        );
+        let linked = "proc p {} {\n    upvar 1 arr a\n    set a(k) 1\n    puts $a(j)\n}\n\
+                      set arr(j) 1\np\n";
+        assert_eq!(
+            w210_lines(linked, dialect),
+            [0_u64; 0],
+            "{dialect}: {linked}"
+        );
+    }
+    let default = "proc p {} {\n    array default set a 0\n    set a(k) 1\n    puts $a(j)\n}\np\n";
+    assert_eq!(w210_lines(default, "tcl9.0"), [0_u64; 0], "{default}");
+}
+
+/// #2845 with #2879: an existence query under a computed key reads the array
+/// as a whole and is no read before set, so a later read of a literal
+/// element no write made draws W210 on that read alone. Pinned tclsh
+/// 8.4-9.1 run `info exists a($k)` and raise `can't read "a(j)": no such
+/// element in array` at the last line.
+#[test]
+fn diag_reads_an_element_no_write_made_after_a_computed_key_query() {
+    let w210_lines = |source: &str, dialect: &str| -> Vec<u64> {
+        diagnostics_at(source, dialect, &[])
+            .into_iter()
+            .filter_map(|(line, _, code)| (code == "W210").then_some(line))
+            .collect()
+    };
+    for dialect in ["tcl8.6", "tcl9.0"] {
+        for (query, expected) in [
+            ("info exists a($k)", &[4][..]),
+            ("set e [info exists a($k)]", &[4]),
+            ("if {[info exists a($k)]} {}", &[4]),
+        ] {
+            let source =
+                format!("proc p {{k}} {{\n    set a(x) 1\n    {query}\n    puts $a(j)\n}}\np x\n");
+            assert_eq!(
+                w210_lines(&source, dialect),
+                expected,
+                "{dialect}: {source}"
+            );
+        }
+    }
+}
+
+/// The reporter's follow-up in #2576: `ldset`'s `upvar` target is a loop
+/// variable over the list it is handed, so the call may write any variable of
+/// `infoErrorProc`, and W210 is silent for the whole procedure — at
+/// `return $msg` as at a statement read. On 8.4 to 9.1 both calls run.
+#[test]
+fn diag_reads_no_return_after_a_computed_upvar_target() {
+    let source = "proc ldset {varList to default} {\n    foreach var $varList {\n        \
+                  upvar $var variable\n        set variable $default\n    }\n}\n\
+                  proc infoErrorProc {body} {\n    ldset {opts msg} -to {}\n    \
+                  foreach line [split $body \"\\n\"] {\n        \
+                  lappend opts [string trim $line]\n    }\n    if {[llength $opts]} {\n        \
+                  append msg \"some text\"\n    }\n    return $msg\n}\n\
+                  puts [infoErrorProc \"a\\nb\"]\nputs [infoErrorProc {}]\n";
+    let control = "proc p {c} {\n    if {$c} {\n        set msg x\n    }\n    return $msg\n}\n";
+    for dialect in ["tcl8.6", "tcl9.0"] {
+        let w210 = |source: &str| {
+            diagnostics_at(source, dialect, &[])
+                .into_iter()
+                .filter(|(_, _, code)| code == "W210")
+                .map(|(line, column, _)| (line, column))
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(w210(source), [], "{dialect}");
+        assert_eq!(w210(control), [(5, 12)], "{dialect}");
+    }
+}
+
+/// A loop or `if` merge whose entry operand is a top-level name nothing has
+/// set, reached only after code the module cannot see (#2335): the code may
+/// have set the name, so a read of the merge draws no W210, as a read of the
+/// name straight after the code draws none. On 8.4 to 9.1, with `foo` a
+/// `proc foo {} { set ::g 7 }` the file does not hold, the loop prints 7 then
+/// 1 and the `if` prints 7; without that `foo`, each control below raises
+/// `can't read "g"` where it is reported.
+#[test]
+fn diag_reads_a_merge_after_code_the_module_cannot_see() {
+    let body = "while {1} {\n    puts $g\n    if {$g == 1} break\n    set g 1\n}\n";
+    let w210 = |source: &str, dialect: &str| {
+        diagnostics_at(source, dialect, &[])
+            .into_iter()
+            .filter(|(_, _, code)| code == "W210")
+            .map(|(line, column, _)| (line, column))
+            .collect::<Vec<_>>()
+    };
+    for dialect in ["tcl8.6", "tcl9.0"] {
+        for source in [
+            format!("foo\n{body}"),
+            "foo\nforeach i {1 2} {\n    puts $g\n    set g $i\n}\n".to_owned(),
+            "foo\nif {[llength $argv]} { set g 1 }\nputs $g\n".to_owned(),
+        ] {
+            assert_eq!(w210(&source, dialect), [], "{dialect}: {source}");
+        }
+        for (source, line) in [
+            (body.to_owned(), 2),
+            (
+                "while {1} {\n    puts $g\n    foo\n    if {$g == 1} break\n    set g 1\n}\n"
+                    .to_owned(),
+                2,
+            ),
+            (format!("foo\nunset -nocomplain g\n{body}"), 4),
+            (format!("if {{[llength $argv]}} foo\n{body}"), 3),
+            (
+                "foo\nif {[llength $argv]} { unset g }\nputs $g\n".to_owned(),
+                3,
+            ),
+        ] {
+            assert_eq!(
+                w210(&source, dialect).first().map(|&(at, _)| at),
+                Some(line),
+                "{dialect}: {source}"
+            );
+        }
+    }
+}
+
+/// A `for` proven true at entry runs at least once, whatever its test
+/// after the step decides: a body that moves the counter past its bound
+/// runs once (no W240, no W242), and only the loop false at entry is W240.
+#[test]
+fn diag_reads_the_entry_test_of_a_rotated_for() {
+    let source = r"for {set i 0} {$i < 3} {incr i} {set i 5}
+puts $i
+for {set j 3} {$j < 3} {incr j} {error unexpected}
+puts $j
+for {set a 0} {$a < 3} {incr a} {set a 100}
+for {set b 0} {$b < 3} {incr b} {incr b 50}
+for {set c 0} {$c < 3} {incr c} {set d [incr c 5]}
+for {set e 0} {$e < 3} {incr e} {foreach e {100} {}}
+proc q {} { uplevel 1 {set f 100} }
+for {set f 0} {$f < 3} {incr f} {q}
+puts [list $a $b $c $d $e $f]
+proc maybe_break {stop} {
+    for {set count 0} {$count < 3} {incr count} {
+        if {$stop} break
+        set count 5
+    }
+    return $count
+}
+proc maybe_continue {skip} {
+    for {set count 0} {$count < 3} {incr count} {
+        set count 5
+        if {$skip} continue
+    }
+    return $count
+}
+puts [list [maybe_break 0] [maybe_break 1] [maybe_continue 0] [maybe_continue 1]]
+";
+    for (series, tclsh) in tclshs_from("8.4") {
+        assert_eq!(
+            run_tclsh(&tclsh, source),
+            Some((true, "6\n3\n101 51 6 5 101 101\n6 0 6 6\n".to_owned())),
+            "tclsh{series}"
+        );
+    }
+    for series in RELEASES {
+        let found = diagnostics_at(source, &format!("tcl{series}"), &["W242"]);
+        let loops: Vec<_> = found
+            .iter()
+            .filter(|(_, _, code)| matches!(code.as_str(), "W240" | "W241" | "W242"))
+            .map(|(line, column, code)| (*line, *column, code.as_str()))
+            .collect();
+        assert_eq!(loops, [(3, 15, "W240")], "tcl{series}: {found:?}");
+    }
+}
+
+/// A loop bound `$n` or step `$s` that nothing in the loop writes is read
+/// as the integer the unit proves it holds where the loop starts, as a
+/// literal is: each counter here moves away from its bound, so the loop
+/// never ends. A guard stops each pass after 1000 under tclsh.
+#[test]
+fn diag_reads_a_proven_loop_bound_and_step() {
+    let source = r"proc p {} { set i 0; while {$i < 10} {incr i -1} }
+proc q {} { set i 0; set n 10; while {$i < $n} {incr i -1} }
+proc r {} { set i 0; set s -1; while {$i < 10} {incr i $s} }
+proc t {} { set n 10; set s -1; for {set i 0} {$n > $i} {incr i $s} {} }
+proc u {n} { set i 0; while {$i < $n} {incr i -1} }
+";
+    for series in RELEASES {
+        let found = diagnostics_at(source, &format!("tcl{series}"), &["W242"]);
+        let loops: Vec<_> = found
+            .iter()
+            .filter(|(_, _, code)| matches!(code.as_str(), "W240" | "W241" | "W242"))
+            .map(|(line, _, code)| (*line, code.as_str()))
+            .collect();
+        assert_eq!(
+            loops,
+            [(1, "W241"), (2, "W241"), (3, "W241"), (4, "W241")],
+            "tcl{series}: {found:?}"
+        );
+    }
+    let guarded = r"proc q {} { set i 0; set n 10; while {$i < $n} {incr i -1; if {$i < -1000} {return away}} }
+proc r {} { set i 0; set s -1; while {$i < 10} {incr i $s; if {$i < -1000} {return away}} }
+puts [list [q] [r]]
+";
+    for (series, tclsh) in tclshs_from("8.4") {
+        assert_eq!(
+            run_tclsh(&tclsh, guarded),
+            Some((true, "away away\n".to_owned())),
+            "tclsh{series}"
+        );
+    }
+}
+
+/// The ordered evaluation state's exit evidence: `tcl explore --show sccp`
+/// over the expression that reads `x`, increments it and reads it again
+/// prints the expression's value, 5, as `r#1` and the last write the
+/// expression made, 2, as `x#2`.
+#[test]
+fn explore_sccp_prints_the_ordered_state() {
+    let text = run_tcl(&[
+        "explore",
+        "--source",
+        "proc p {} {set x 1; set r [expr {$x + [incr x] + $x}]; return $x}",
+        "--show",
+        "sccp",
+        "--text",
+        "--no-colour",
+    ]);
+    assert!(text.contains("r#1 = const(5)"), "{text}");
+    assert!(text.contains("x#2 = const(2)"), "{text}");
+}
+
+/// The completion paths' exit evidence: `tcl explore --show sccp` over a
+/// procedure that keeps the code of a `catch` in a substitution prints the
+/// code, 1, as `c#1` and the message the script raised, `boom`, as `m#1`, and
+/// the route the command was run on, `catch-protected`, answering `evaluated`.
+#[test]
+fn explore_sccp_prints_what_a_catch_completed_with() {
+    let text = run_tcl(&[
+        "explore",
+        "--source",
+        "proc p {} {set c [catch {error boom} m]; return $c}",
+        "--show",
+        "sccp",
+        "--text",
+        "--no-colour",
+    ]);
+    assert!(text.contains("c#1 = const(1)"), "{text}");
+    assert!(text.contains("m#1 = const('boom')"), "{text}");
+    assert!(
+        text.contains("route catch: direct catch-protected (registry)"),
+        "{text}"
+    );
+    assert!(text.contains("· answer: evaluated"), "{text}");
+}
+
+/// A `catch` the flow graph lowers into a procedure's blocks — straight-line
+/// statements — ends at a statement with no words of its own, and the solver
+/// evaluates the `catch` as it does the one the graph keeps whole:
+/// `tcl explore --show sccp` over `catch {set v 1} r` prints `r#1` as the 1 its
+/// script returned, and over `set x 1; catch {incr x} m` prints `m#1` as 2 and
+/// `x#2` as 2, where the state after the script would give 3.
+#[test]
+fn explore_sccp_prints_what_a_flattened_catch_returned() {
+    let result = run_tcl(&[
+        "explore",
+        "--source",
+        "proc p {} {catch {set v 1} r; return $r}",
+        "--show",
+        "sccp",
+        "--text",
+        "--no-colour",
+    ]);
+    assert!(result.contains("r#1 = const(1)"), "{result}");
+    assert!(
+        result.contains("route catch: direct catch-protected (registry)"),
+        "{result}"
+    );
+    assert!(result.contains("· answer: evaluated"), "{result}");
+
+    let before = run_tcl(&[
+        "explore",
+        "--source",
+        "proc p {} {set x 1; catch {incr x} m; return $m}",
+        "--show",
+        "sccp",
+        "--text",
+        "--no-colour",
+    ]);
+    assert!(before.contains("m#1 = const(2)"), "{before}");
+    assert!(before.contains("x#2 = const(2)"), "{before}");
+}
+
+/// The absent-cell table's `unset` line through `tcl explore --show sccp`:
+/// `unset p nosuch q` unbinds `p`, raises on the absent name and leaves `q`,
+/// so the route answers an error after one store, and that store is the
+/// unbinding of `p`.
+#[test]
+fn explore_sccp_prints_what_an_unset_stores_before_its_error() {
+    let text = run_tcl(&[
+        "explore",
+        "--source",
+        "proc p {} {set p 1; set q 2; unset p nosuch q}",
+        "--show",
+        "sccp",
+        "--text",
+        "--no-colour",
+    ]);
+    assert!(
+        text.contains("route unset: direct variable-unset (registry)"),
+        "{text}"
+    );
+    assert!(
+        text.contains("· answer: evaluated: error after 1 store"),
+        "{text}"
+    );
+    assert!(
+        text.contains("· path error after 1 store: unbind p"),
+        "{text}"
+    );
+}
+
+/// The ordered-state witness whose expression raises after a write, in a
+/// procedure, where the `catch` is lowered into blocks: `tcl explore --show
+/// sccp` proves `x` 2 on the error path — the expression's route answers an
+/// error after one store, the write of 2 — and so `x` after the `catch`.
+#[test]
+fn explore_sccp_prints_x_exact_on_the_error_path() {
+    let text = run_tcl(&[
+        "explore",
+        "--source",
+        "proc p {} {set x 1; catch {expr {[incr x] + [error mid]}} msg; return $x}",
+        "--show",
+        "sccp",
+        "--text",
+        "--no-colour",
+    ]);
+    assert!(text.contains("route expr: expression tcl.expr"), "{text}");
+    assert!(
+        text.contains("· answer: evaluated: error after 1 store"),
+        "{text}"
+    );
+    assert!(
+        text.contains("· path error after 1 store: write x = 2"),
+        "{text}"
+    );
+    assert!(text.contains("x#3 = const(2)"), "{text}");
+    assert!(text.contains("msg#1 = const('mid')"), "{text}");
+}
+
+#[test]
+fn explore_counts_namespace_substitutions_as_reads() {
+    let source = r"
+namespace eval ::ns {}
+proc x {arg} {return $::seen}
+proc qualified {arg} {return $::ns::v}
+proc via_global {arg} {global seen; return $seen}
+proc via_variable {arg} {variable seen; return $seen}
+proc via_set {arg} {return [set ::seen]}
+proc caller {arg} {return [x $arg]}
+proc local {seen} {return $seen}
+proc literal {arg} {return {$::seen}}
+";
+    let output = run_tcl(&[
+        "explore",
+        "--source",
+        source,
+        "--show",
+        "interproc",
+        "--json",
+    ]);
+    let result: serde_json::Value = serde_json::from_str(&output).expect("explorer JSON");
+    let summaries = result["interprocedural"]
+        .as_array()
+        .expect("procedure summaries");
+    for (name, pure) in [
+        ("::x", false),
+        ("::qualified", false),
+        ("::via_global", false),
+        ("::via_variable", false),
+        ("::via_set", false),
+        ("::caller", false),
+        ("::local", true),
+        ("::literal", true),
+    ] {
+        let summary = summaries
+            .iter()
+            .find(|row| row["name"] == name)
+            .expect(name);
+        assert_eq!(summary["pure"].as_bool(), Some(pure), "{summary}");
+        assert_eq!(summary["writesGlobal"].as_bool(), Some(false), "{summary}");
+    }
+}
+
+/// `tcl explore --show sccp` prints what `bump n` leaves in `::p`'s `n` as
+/// `const(2)`, the call applying `bump`'s summary.
+#[test]
+fn explore_sccp_prints_what_a_call_leaves_in_its_name_argument() {
+    let text = run_tcl(&[
+        "explore",
+        "--source",
+        "proc bump {name} {upvar 1 $name v; incr v}; proc p {} {set n 1; bump n; return $n}",
+        "--show",
+        "sccp",
+        "--text",
+        "--no-colour",
+    ]);
+    let p = text.split("function ::p").nth(1).expect("::p's section");
+    assert!(p.contains("n#2 = const(2)"), "{text}");
+}
+
+/// Through the shipped binary, `tcl explore --show interproc` prints, among
+/// a caller's globals, the global it writes through
+/// a qualified or aliased `Name` argument — `bump ::g`, `upvar #0 g x; bump
+/// x`, `global g; bump g` — and says a caller whose argument names a place
+/// the summary cannot name has none.
+#[test]
+fn explore_interproc_prints_the_global_a_name_argument_writes() {
+    let text = run_tcl(&[
+        "explore",
+        "--source",
+        "proc bump {name {by 1}} {upvar 1 $name v; incr v $by}\nset g 1\n\
+         proc c {} {bump ::g; return $::g}\nproc d {} {upvar #0 g x; bump x}\n\
+         proc e {} {global g; bump g}\n\
+         proc f {c} {if {$c} {upvar #0 g x} else {upvar #0 k x}; bump x}\nputs [c]\n",
+        "--show",
+        "interproc",
+        "--text",
+        "--no-colour",
+    ]);
+    let transfer = |caller: &str| {
+        text.split(&format!("{caller} arity"))
+            .nth(1)
+            .and_then(|section| section.lines().find(|line| line.contains("transfer:")))
+            .unwrap_or_default()
+            .to_owned()
+    };
+    for caller in ["::c", "::d", "::e"] {
+        assert!(
+            transfer(caller)
+                .ends_with("transfer: globals: ::g binds a scalar · completes: ok or error"),
+            "{caller}: {text}"
+        );
+    }
+    assert!(
+        transfer("::f").ends_with("transfer: none — a call is a barrier"),
+        "{text}"
+    );
+}
+
+/// `tcl diag` already reports an operator the release lacks (W003), and an
+/// unreachable-branch claim (I230) never rests on a condition the release
+/// cannot evaluate: `$x ni {1 2}` raises under tclsh 8.4.
+#[test]
+fn diag_reports_an_operator_the_release_lacks_and_decides_nothing_with_it() {
+    let source = "set x 3\nputs [expr {2**3}]\nif {$x ni {1 2}} { puts no }\n";
+    let tcl84 = diagnostics_at(source, "tcl8.4", &[]);
+    assert!(tcl84.contains(&(2, 14, "W003".to_owned())), "{tcl84:?}");
+    assert!(
+        tcl84
+            .iter()
+            .any(|(line, _, code)| *line == 3 && code == "W003"),
+        "{tcl84:?}"
+    );
+    assert!(
+        !tcl84.iter().any(|(_, _, code)| code == "I230"),
+        "{tcl84:?}"
+    );
+    let tcl85 = diagnostics_at(source, "tcl8.5", &[]);
+    assert!(
+        !tcl85.iter().any(|(_, _, code)| code == "W003"),
+        "{tcl85:?}"
+    );
+    assert!(
+        tcl85
+            .iter()
+            .any(|(line, _, code)| *line == 3 && code == "I230"),
+        "{tcl85:?}"
+    );
+}
+
+/// `tcl diag` over several inputs reads them as one program, so a parameter
+/// takes the value every call in them passes, but only in a procedure code in
+/// them can enter. A library whose procedures only each other, or nothing, in
+/// it call is entered from the script that loads it (#2522): the recursion
+/// `up`/`relay`, the cycle `a`/`b`/`c` and an `a` called only by a `b` nothing
+/// calls fold no condition beside a file that never calls in, though every
+/// call they hold passes `0`. A loader that passes `1` takes each condition
+/// under tclsh 8.4 to 9.1. Beside a file that calls `b`, `a` is entered, and
+/// its condition folds (I230).
+#[test]
+fn diag_seeds_no_procedure_only_its_own_library_calls() {
+    let libraries = [
+        (
+            "proc up {n} {if {$n} {return nonzero}; relay 0}\nproc relay {n} {up 0}\n",
+            "puts [up 1]\n",
+            "nonzero\n",
+        ),
+        (
+            "proc a {n} {b 0}\nproc b {n} {c 0}\nproc c {n} {if {$n} {return c-nonzero}; a 0}\n",
+            "puts [c 1]\n",
+            "c-nonzero\n",
+        ),
+        (
+            "proc a {x} {if {$x} {return yes}; return no}\nproc b {} {a 0}\n",
+            "puts [a 1]\n",
+            "yes\n",
+        ),
+    ];
+    let diag_beside = |name: &str, library: &str, other: &str| {
+        let workspace = scratch_workspace(name, None);
+        std::fs::write(workspace.join("lib.tcl"), library).expect("the library");
+        std::fs::write(workspace.join("other.tcl"), other).expect("the other input");
+        let output = tcl()
+            .current_dir(&workspace)
+            .args(["diag", "lib.tcl", "other.tcl"])
+            .output()
+            .expect("failed to spawn tcl binary");
+        String::from_utf8(output.stdout).expect("utf-8 stdout")
+    };
+    let folded: Vec<String> = libraries
+        .iter()
+        .enumerate()
+        .map(|(index, (library, ..))| {
+            (
+                library,
+                diag_beside(&format!("library-{index}"), library, "puts other\n"),
+            )
+        })
+        .filter(|(_, report)| report.contains("I230"))
+        .map(|(library, report)| format!("{library}{report}"))
+        .collect();
+    assert!(folded.is_empty(), "{}", folded.join("\n"));
+    for (library, loader, printed) in libraries {
+        for (series, tclsh) in tclshs_from("8.4") {
+            assert_eq!(
+                run_tclsh(&tclsh, &format!("{library}{loader}")),
+                Some((true, printed.to_owned())),
+                "tclsh{series}: {library}{loader}"
+            );
+        }
+    }
+    let entered = diag_beside("library-entered", libraries[2].0, "puts [b]\n");
+    assert!(entered.contains("I230"), "{entered}");
+}
+
+/// The shapes #2845, #2871 and #2885 fixed that had no test of their own.
+/// Pinned tclsh 8.4.20, 8.5.19, 8.6.18, 9.0.5 and 9.1.0 agree on each, with
+/// `foo` defined outside the file as `proc foo {} { set ::g 7 }`:
+///
+/// - a `global` array and a helper that `uplevel 1 {set a(j) 1}`s both print
+///   `1` (#2845);
+/// - the loop that sets `g` on one branch before the read, after `foo`,
+///   prints `7` then `1`; the same loop in a procedure after `foo` raises
+///   `can't read "g": no such variable` at `puts $g` (#2871);
+/// - after `ldset`, whose `upvar` target is computed, the `return $msg`,
+///   `puts $msg` and `set r $msg; return $r` forms all run (a2, a5, a6 of
+///   #2885). a3, which hands `ldset` only `opts`, raises `can't read "msg"`
+///   on its second call, and stays silent by design: the computed target may
+///   write any local, and W210 does not read which names the helper is given.
+#[test]
+fn w210_shapes_the_five_fixes_left_untested() {
+    let w210 = |source: &str, dialect: &str| -> Vec<(u64, u64)> {
+        diagnostics_at(source, dialect, &[])
+            .into_iter()
+            .filter(|(_, _, code)| code == "W210")
+            .map(|(line, column, _)| (line, column))
+            .collect()
+    };
+    let ldset = "proc ldset {varList to default} {\n    foreach var $varList {\n        \
+                 upvar $var variable\n        set variable $default\n    }\n}\n";
+    let info_error = |names: &str, tail: &str| {
+        format!(
+            "{ldset}proc infoErrorProc {{body}} {{\n    ldset {{{names}}} -to {{}}\n    \
+             if {{[llength $opts]}} {{\n        append msg \"some text\"\n    }}\n    \
+             {tail}\n}}\nputs [infoErrorProc \"a\\nb\"]\nputs [infoErrorProc {{}}]\n"
+        )
+    };
+    let cases: Vec<(String, &[(u64, u64)])> = vec![
+        (
+            "set a(j) 1\nproc p {} {\n    global a\n    set a(k) 1\n    puts $a(j)\n}\np\n".into(),
+            &[],
+        ),
+        (
+            "proc h {} { uplevel 1 {set a(j) 1} }\nproc p {} {\n    set a(k) 1\n    h\n    \
+             puts $a(j)\n}\np\n"
+                .into(),
+            &[],
+        ),
+        (
+            "foo\nforeach i {1 2} {\n    if {$i == 2} { set g 1 }\n    puts $g\n}\n".into(),
+            &[],
+        ),
+        (
+            "proc p {} {\n    foo\n    while {1} {\n        puts $g\n        \
+             if {$g == 1} break\n        set g 1\n    }\n}\np\n"
+                .into(),
+            &[(4, 14)],
+        ),
+        (info_error("opts msg", "return $msg"), &[]),
+        (info_error("opts msg", "puts $msg"), &[]),
+        (info_error("opts msg", "set r $msg; return $r"), &[]),
+        (info_error("opts", "return $msg"), &[]),
+    ];
+    for dialect in ["tcl8.6", "tcl9.0"] {
+        for (source, expected) in &cases {
+            assert_eq!(w210(source, dialect), *expected, "{dialect}: {source}");
+        }
+    }
+}

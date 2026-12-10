@@ -936,11 +936,15 @@ impl<'src> Lexer<'src> {
         // No build of the Tcl core does this: there `$(` is a variable named
         // `(`, which is why the axis is a grammar knob rather than a rule.
         if self.config.var_syntax.has_expr_sugar() && self.current_byte() == Some(b'(') {
-            self.pos += 1; // skip '('
-            let content_start = self.pos;
-            self.skip_jim_paren_body();
+            let open = self.pos as usize;
+            let content_start = self.pos + 1;
+            let scan = crate::ranges::jim_paren_scan(self.source().as_bytes(), open);
+            let (stop, has_close) = match scan.end {
+                crate::ArrayIndexEnd::Closed(end) => (end - 1, true),
+                crate::ArrayIndexEnd::Unterminated => (scan.resume, false),
+            };
+            self.pos = u32::try_from(stop).expect("source offset fits u32");
             let content_empty = self.pos == content_start;
-            let has_close = self.current_byte() == Some(b')');
             let span_end = if content_empty && has_close {
                 self.pos + 1
             } else {
@@ -1006,22 +1010,7 @@ impl<'src> Lexer<'src> {
         self.pos = u32::try_from(name_end).expect("source offset fits u32");
         // `$arr(idx)` array-index form
         if self.current_byte() == Some(b'(') {
-            if self.config.var_syntax.index_parens_nest() {
-                // Jim counts nested parens with its own scanner, so
-                // `$d(a(b))` indexes by the whole `a(b)`; C Tcl stops at the
-                // first `)` at token level. Jim has no array-index byte
-                // restriction either, so it does not go through
-                // `scan_array_index_body`'s `ArrayIndexSyntax` gate.
-                self.pos += 1; // skip '('
-                self.skip_jim_paren_body();
-                if self.current_byte() == Some(b')') {
-                    self.pos += 1;
-                } else {
-                    self.warn_or_error("missing close-paren for array index")?;
-                }
-            } else {
-                self.scan_array_index_body()?;
-            }
+            self.scan_array_index_body()?;
             return Ok(Token::with_content_offset(
                 TokenType::Var,
                 Span::new(dollar_pos, self.pos),
@@ -1044,52 +1033,6 @@ impl<'src> Lexer<'src> {
         ))
     }
 
-    /// Consume a `JimTcl` parenthesised body, from just inside the opening
-    /// `(` to the matching `)`, leaving `self.pos` **at** that `)` when the
-    /// body is balanced.
-    ///
-    /// This is Jim's one paren scanner, shared by `$(expr)` sugar and by
-    /// `$name(index)` (`JimParseVar`, jim.c:1698-1727). It counts nesting and
-    /// lets a backslash hide the next byte; unlike C Tcl's index scanner it
-    /// does **not** recognise `[...]`, `{...}` or quotes, so a `)` inside a
-    /// nested command substitution still closes the body.
-    ///
-    /// Jim's own recovery is reproduced: if the input runs out while still
-    /// nested but some `)` was seen, the body is taken to end just after the
-    /// **last** `)` — so `$a((b)` is the index `(b`, not a run to end of
-    /// source. When no `)` was seen at all the scan stops at end of input and
-    /// the caller reports the missing close.
-    fn skip_jim_paren_body(&mut self) {
-        let bytes = self.source().as_bytes();
-        let mut depth: u32 = 1;
-        let mut last_close: Option<u32> = None;
-        while let Some(&byte) = bytes.get(self.pos as usize) {
-            match byte {
-                b'\\' if self.pos as usize + 1 < bytes.len() => {
-                    // A backslash hides the next byte from the counter.
-                    self.pos += 2;
-                    continue;
-                }
-                b'(' => depth += 1,
-                b')' => {
-                    last_close = Some(self.pos);
-                    depth -= 1;
-                    if depth == 0 {
-                        return; // `self.pos` is the matching `)`.
-                    }
-                }
-                _ => {}
-            }
-            self.pos += 1;
-        }
-        // Ran out while still nested: back up to just after the last `)`,
-        // exactly as Jim does. `self.pos` then sits on a non-`)` byte (or at
-        // end of input) and the caller reports the missing close.
-        if let Some(close) = last_close {
-            self.pos = close + 1;
-        }
-    }
-
     /// Consume a `(…)` array-index body starting at the `(`.
     ///
     /// C Tcl (`Tcl_ParseVarName` → `Tcl_ParseTokens` with a `)` terminator)
@@ -1103,29 +1046,31 @@ impl<'src> Lexer<'src> {
     /// Advances `self.pos` past the closing `)` (or to EOF
     /// for unterminated input).
     ///
-    /// The structural scan is delegated to [`crate::scan_array_index`], the
-    /// iterative owner shared with expression lexing and both runtimes.
+    /// The structural scan is delegated to
+    /// [`crate::scan_array_index_observed`], the iterative owner shared with
+    /// expression lexing and both runtimes, which also applies `JimTcl`'s
+    /// nesting rule.
     fn scan_array_index_body(&mut self) -> Result<(), LexError> {
         debug_assert_eq!(self.current_byte(), Some(b'('));
-        let scan = crate::ranges::scan_array_index_with_var_syntax(
+        let scan = crate::ranges::scan_array_index_observed(
             self.source().as_bytes(),
             self.pos as usize,
             self.config.array_index,
             self.config.braced_var,
             self.config.var_syntax,
+            |_, _| {},
         );
         if let Some(invalid) = scan.invalid {
             self.pos = u32::try_from(invalid).expect("source offset fits u32");
             self.warn_or_error(crate::INVALID_CHARACTER_IN_ARRAY_INDEX)?;
         }
-        match scan.end {
-            crate::ArrayIndexEnd::Closed(end) => {
-                self.pos = u32::try_from(end).expect("source offset fits u32");
-            }
-            crate::ArrayIndexEnd::Unterminated => {
-                self.pos = u32::try_from(self.source().len()).expect("source length fits u32");
-                self.warn_or_error("missing )")?;
-            }
+        self.pos = u32::try_from(scan.resume).expect("source offset fits u32");
+        if scan.end == crate::ArrayIndexEnd::Unterminated {
+            self.warn_or_error(if self.config.var_syntax.index_parens_nest() {
+                "missing close-paren for array index"
+            } else {
+                "missing )"
+            })?;
         }
         Ok(())
     }

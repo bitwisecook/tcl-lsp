@@ -133,6 +133,13 @@ User-facing compiler troubleshooting and how-tos live in
   caller-frame (`upvar`/`uplevel`) and global-frame (`uplevel #0`)
   effect summaries, their named/opaque/empty lattice, the method-dispatch
   widening, and the conservative limits.
+- [unseen-effects.md](unseen-effects.md) — what code the module cannot see
+  may do to a function: the one `UnseenEffects` fact, the `Sound` policy
+  every rewrite reads and the `Lenient` one every diagnostic reads, and the
+  inventory of the sites it replaced.
+- [w210-read-verdict.md](w210-read-verdict.md) — the one function that
+  decides whether a read may find its variable absent (W210) or an `unset`
+  its target missing (W213), its inputs, and its rules in order.
 - [interprocedural-call-site-seeding.md](interprocedural-call-site-seeding.md)
   — how a procedure parameter is bound to a caller-uniform literal, which
   indirect calls (`$cmd args`, callback prefixes, `eval $script`) count as

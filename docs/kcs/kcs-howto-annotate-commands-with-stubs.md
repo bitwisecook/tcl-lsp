@@ -170,7 +170,9 @@ the same way:
   safe interpreter (`W129`), never pure and a barrier to the minifier. The other
   flags then narrow that: `-pure` or `-mutator` say what the command does, and
   with them it is no longer assumed to run code; it stays hidden in a safe
-  interpreter whatever you write.
+  interpreter whatever you write. An `-extension` stub is never a plain stub
+  (see `-frame` below), so it may still reach its caller's variables, and the
+  minifier renames no variable where one is called.
 
 A stub without flags says nothing about behaviour, so tcl-lsp assumes the
 worst: the command may read or change anything.
@@ -199,7 +201,11 @@ Without `-frame`, tcl-lsp cannot know, so it assumes the command may reach
 into the caller as `upvar 1` or `uplevel 1` would. That costs precision in
 every procedure that calls it: a local set before the call is treated as
 unknown after it, so a condition on it is never reported as always true or
-false (`I230`), and a store before it is never reported as unused (`W211`).
+false (`I230`), a store before it is never reported as unused (`W211`), and
+`tcl minify --compact` renames no variable in the file. With `spy` defined
+elsewhere as `uplevel 1 {set local 2}`, `proc main {} {set local 1; spy;
+return $local}` returns 2 on Tcl 8.4 to 9.1, and returned 1 once `local` was
+renamed.
 
 ```tcl
 # tcl-lsp: stubs-begin

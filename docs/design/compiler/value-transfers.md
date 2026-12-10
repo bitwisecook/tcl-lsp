@@ -1521,8 +1521,7 @@ the existence rung computes as it sweeps.
 
 **Consumers.**
 
-- **W210** (`emit_read_before_set_diagnostics`,
-  `record_chain_w210_uses`, `emit_return_phi_undef_w210`): a value read
+- **W210** (`read_verdict`, [w210-read-verdict.md](w210-read-verdict.md)): a value read
   at a place whose fact is `Unbound` reports; a read at `MayBound`
   reports as may-undefined; a read at `Bound(_)` is
   silent. The version-0 origin, `whole_unset_names`, `phi_can_undef`, the
@@ -1533,12 +1532,14 @@ the existence rung computes as it sweeps.
   no-match prover remains. W210 reads no version-0 binding as undefined
   after code the module cannot see that may set it, whether it is read
   directly or as a merge operand whose edge that code precedes
-  (`unseen_call_before`; #2335). A definition the rung holds `Unbound`
-  where it is established — the variable of a `foreach` or `lmap` over a
-  list it proved empty — kills in that trace like an `unset` (#2441). A use
+  (`FunctionUnit::unseen_effects` under `Policy::Lenient`,
+  `ran_before_must`; [unseen-effects.md](unseen-effects.md); #2335). A
+  definition the rung holds `Unbound` where it is established — the
+  variable of a `foreach` or `lmap` over a list it proved empty — kills in
+  that trace like an `unset` (#2441). A use
   that safely initialises (`use_site_safe_initialises`) is a cell update
   whose `creates_absent` admits the release.
-- **W213** (the `command == "unset"` site in `record_chain_w210_uses`):
+- **W213** (the destroying-read arm of `read_verdict`):
   an `unset` of an `Unbound` place reports as definite, of a `MayBound`
   place as "may not exist", of a `Bound` place not at all; the
   `-nocomplain` form never reports, because its completion domain has no
@@ -1907,7 +1908,7 @@ policy and the decline of a command that reads the wall clock under both;
 `value_transfer_witnesses.rs` through the direct unit and `tcl opt` against
 tclsh 8.4 to 9.1, in `value_transfer_parity.rs` through the memoised unit,
 in `differential_fold.rs` through the registry's routes against each
-release's tclsh, and in `value_transfers_cli.rs` through the built binary —
+release's tclsh, and in `value_transfers_cli_*.rs` through the built binary —
 and `a_nested_write_outside_the_state_declines` pins the decline, in the
 driver and in a program.
 
@@ -2735,7 +2736,7 @@ trace introspection's traits and roles. Tests:
 `o103_folds_arg_sensitive_passthrough_cmd_subst` in `propagation.rs` pin
 the two O103 paths; `the_seven_summary_witnesses`,
 `two_callers_share_one_summary` and `a_nested_caller_keeps_the_callee_whole`
-(`value_transfer_witnesses.rs`, and their twins in `value_transfers_cli.rs`)
+(`value_transfer_witnesses.rs`, and their twins in `value_transfers_cli_witnesses.rs`)
 run the programs above, `bump n; bump other` and #2134's nested caller
 under tclsh 8.4 to 9.1, before and after `tcl opt`.
 
@@ -3060,7 +3061,7 @@ unit-level lattice evaluates.
 - `rust/tcl-cmd-core/src/switch.rs`, `regex.rs` — `parse_options`, `select`, `RegexpResult::Count`
 - `rust/tcl-cmd-core/src/case.rs` — `select`, `splits_as_list`: `case`'s selection
 - `rust/tcl-registry/src/value_transfer/selection.rs` — `SwitchSemantics`, `CaseSemantics`, the `Selection` transfer
-- `rust/tcl-compiler/src/analyser/diagnostics/dataflow.rs` — `emit_read_before_set_diagnostics`, `record_chain_w210_uses`, `emit_unused_variable_diagnostics`, `existence_query_vars`, `is_existence_query_word`
+- `rust/tcl-compiler/src/analyser/diagnostics/dataflow.rs` — `emit_read_before_set_diagnostics`, `emit_unused_variable_diagnostics`; `dataflow/read_verdict.rs` — `read_verdict`, `existence_query_vars`, `is_existence_query_word`
 - `rust/tcl-compiler/src/analyser/diagnostics/helpers.rs` — `whole_unset_names`, `phi_can_undef`
 - `rust/tcl-compiler/src/analyser/diagnostics/security.rs` — `emit_w102_subst_injection`, `substitution_narrowing_switches`
 - `rust/tcl-registry/src/substitution.rs`, `value_transfer/template.rs` — `SubstitutionKinds`, `TemplateWordPlan`

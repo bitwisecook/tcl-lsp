@@ -269,10 +269,10 @@ fn run_load_forwarding(
     // `upvar`/`trace`-aliased name's "sole reaching def" is not actually
     // sole: some other call frame can reassign it between the def and a
     // later use.
-    let mut escaping = crate::var_observability::analyse_var_observability(&fu.cfg, trace.registry)
-        .escaping_var_names();
+    let mut escaping =
+        crate::var_observability::analyse_var_observability(&fu.cfg, &fu.ssa, trace.registry)
+            .escaping_var_names();
     escaping.extend(extra_escaping.iter().cloned());
-    escaping.extend(fu.ssa.root_frame_peers.iter().cloned());
     trace.extend_module_escaping(&mut escaping);
 
     for chain in fu.def_use.chains.values() {

@@ -5466,7 +5466,7 @@ mod tests {
             let ctl = SourceFile::new(
                 &db,
                 "proc helper {mode} {\n if {$mode eq \"prod\"} { set r 1 } else { set r 2 }\n}\n\
-             proc c1 {} { helper prod }\nproc c2 {} { helper prod }\n"
+             proc c1 {} { helper prod }\nproc c2 {} { helper prod }\nc1\nc2\n"
                     .to_owned(),
                 "tcl8.6".to_owned(),
                 None,

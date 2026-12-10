@@ -85,7 +85,6 @@ use tcl_compiler::analyser::AnalysisResult;
 use tcl_compiler::segmenter::{SegmentedCommand, segment_commands_with_offset_and_config};
 use tcl_registry::{ArgRole, CommandRegistry, Traits};
 
-use tcl_dialect::BracedVarStyle;
 use tcl_lexer::LexerConfig;
 
 use super::{RefactorEdit, Refactoring, command_span_offsets};
@@ -222,9 +221,9 @@ fn plan_extraction(
     // The document's own `${…}` close rule — a brace-bearing name read by
     // the wrong release's rule produces a proc built for a variable that
     // does not exist.
-    let style = super::braced_var_style(analysis);
+    let config = super::lexer_config(analysis);
     let walk = super::FrameWalk::new(source, analysis);
-    let roles = classify_variables(source, selected, registry, &walk, style)?;
+    let roles = classify_variables(source, selected, registry, &walk, config)?;
 
     // The selection's own byte range, snapped to the commands it covers.
     let block_start = command_span_offsets(source, selected[0]).0;
@@ -239,7 +238,7 @@ fn plan_extraction(
     let mut nested_tail = Vec::new();
     for (start, end) in observing_regions(source, &walk, block_start, block_end) {
         let text = source.get(start as usize..end as usize).unwrap_or_default();
-        used_after.extend(variable_references(text, style));
+        used_after.extend(variable_references(text, config));
         // Segmented at its real offset so the same-frame walk below can
         // address nested bodies in `source`'s own coordinates.
         for command in segment_commands_with_offset_and_config(text, start, config) {
@@ -529,7 +528,7 @@ fn classify_variables(
     selected: &[&SegmentedCommand],
     registry: &CommandRegistry,
     walk: &super::FrameWalk,
-    style: BracedVarStyle,
+    config: tcl_lexer::LexerConfig,
 ) -> Result<VariableRoles, String> {
     let mut roles = VariableRoles {
         read: BTreeMap::new(),
@@ -554,7 +553,7 @@ fn classify_variables(
         }
         for (from, to) in same_frame_slices(start, end, &holes) {
             let text = source.get(from as usize..to as usize).unwrap_or("");
-            for (name, at, _) in super::variable_reference_spans(text, style) {
+            for (name, at, _) in super::variable_reference_spans(text, config) {
                 let at = from.saturating_add(u32::try_from(at).unwrap_or(0));
                 roles
                     .read
@@ -962,12 +961,12 @@ fn unique_proc_name(analysis: &AnalysisResult, registry: &CommandRegistry) -> St
 /// Distinct `$name` / `${name}` references in `text`, array elements
 /// reduced to the array's own name.
 ///
-/// `style` is the document's `${…}` close rule: the captured-variable set
+/// `config` is the document's grammar: the captured-variable set
 /// decides the generated proc's parameter list and its call-site arguments,
 /// so reading a brace-bearing name by the wrong release's rule emits a proc
 /// built for a variable that does not exist.
-fn variable_references(text: &str, style: BracedVarStyle) -> BTreeSet<String> {
-    super::variable_reference_spans(text, style)
+fn variable_references(text: &str, config: tcl_lexer::LexerConfig) -> BTreeSet<String> {
+    super::variable_reference_spans(text, config)
         .into_iter()
         .map(|(name, _, _)| name)
         .collect()
@@ -1051,13 +1050,13 @@ mod tests {
     fn variable_references_read_braced_names_by_the_documents_release() {
         let text = "puts ${a{b}c}";
         // 9.x: brace depth, so the whole `a{b}c` is the name.
-        let nine = variable_references(text, BracedVarStyle::Tcl9Nesting);
+        let nine = variable_references(text, tcl_lexer::LexerConfig::for_dialect("tcl9.0"));
         assert_eq!(
             nine.iter().map(String::as_str).collect::<Vec<_>>(),
             vec!["a{b}c"]
         );
         // 8.x: the name ends at the first `}`.
-        let eight = variable_references(text, BracedVarStyle::FirstClose);
+        let eight = variable_references(text, tcl_lexer::LexerConfig::for_dialect("tcl8.6"));
         assert_eq!(
             eight.iter().map(String::as_str).collect::<Vec<_>>(),
             vec!["a{b"]
@@ -1068,8 +1067,14 @@ mod tests {
     /// put that name into the generated proc's parameter list.
     #[test]
     fn variable_references_reject_an_unterminated_braced_name() {
-        assert!(variable_references("puts ${abc", BracedVarStyle::Tcl9Nesting).is_empty());
-        assert!(variable_references("puts ${abc", BracedVarStyle::FirstClose).is_empty());
+        assert!(
+            variable_references("puts ${abc", tcl_lexer::LexerConfig::for_dialect("tcl9.0"))
+                .is_empty()
+        );
+        assert!(
+            variable_references("puts ${abc", tcl_lexer::LexerConfig::for_dialect("tcl8.6"))
+                .is_empty()
+        );
     }
 
     /// The **plumb**: the style must come from the document's own dialect,
@@ -1663,7 +1668,10 @@ mod tests {
 
     #[test]
     fn variable_references_collects_bare_and_braced_names() {
-        let found = variable_references("puts $a ${b} $c_1", BracedVarStyle::Tcl9Nesting);
+        let found = variable_references(
+            "puts $a ${b} $c_1",
+            tcl_lexer::LexerConfig::for_dialect("tcl9.0"),
+        );
         assert_eq!(
             found.into_iter().collect::<Vec<_>>(),
             vec!["a".to_string(), "b".to_string(), "c_1".to_string()]

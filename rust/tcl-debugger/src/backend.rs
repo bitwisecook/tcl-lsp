@@ -149,6 +149,11 @@ pub struct VmBackend {
     last_stop: Option<StopEvent>,
 }
 
+/// The environment the replay VM records under: plain Tcl 9.0.
+fn recording_profile() -> &'static tcl_dialect::DialectProfile {
+    tcl_registry::model::resolve_environment("tcl9.0").unit_profile()
+}
+
 impl VmBackend {
     /// Construct a VM backend.
     #[must_use]
@@ -186,7 +191,7 @@ impl VmBackend {
         // Recording under a non-plain-Tcl environment would need the DAP
         // surface to accept a dialect input, which it does not yet, so the
         // fixed `tcl9.0` ingress stays and only its resolution moves.
-        let profile = tcl_registry::model::resolve_environment("tcl9.0").unit_profile();
+        let profile = recording_profile();
         let module = Svc::for_profile(profile)
             .compile(source)
             .map_err(|e| DebugError::Failed(e.0))?;
@@ -321,7 +326,14 @@ impl DebugBackend for VmBackend {
     }
 
     fn evaluate(&mut self, expression: &str) -> Result<String, DebugError> {
-        let name = expression.strip_prefix('$').unwrap_or(expression);
+        // `$name` / `${name}` evaluates the variable it reads, by the grammar
+        // the trace was recorded under; any other text is looked up as a name.
+        let config = tcl_lexer::LexerConfig::from_grammar(recording_profile().grammar);
+        let name = match tcl_lexer::whole_var_ref(expression, config) {
+            Some(extent) if extent.braced => extent.name_in(expression),
+            Some(_) => &expression[1..],
+            None => expression,
+        };
         let snap = self.current().ok_or(DebugError::Finished)?;
         snap.variables
             .iter()
@@ -422,6 +434,17 @@ mod tests {
             "{vars:?}"
         );
         assert_eq!(b.evaluate("$x").unwrap(), "1");
+    }
+
+    /// `${x}` reads the variable `x` (tclsh 8.4.20–9.1.0), as `$x` does; a
+    /// `$x:` is not one reference, so it names nothing captured.
+    #[test]
+    fn evaluate_reads_a_braced_reference() {
+        let mut b = launched("set x 1\nset y 2\nputs $x\n");
+        b.step_in().expect("step to line 2");
+        assert_eq!(b.evaluate("${x}").unwrap(), "1");
+        assert_eq!(b.evaluate("x").unwrap(), "1");
+        assert!(b.evaluate("$x:").is_err());
     }
 
     #[test]

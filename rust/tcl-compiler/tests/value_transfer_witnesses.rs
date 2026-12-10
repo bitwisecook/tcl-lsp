@@ -38,7 +38,8 @@ use tcl_compiler::ir::Statement;
 use tcl_compiler::lowering::lower_to_ir_with_dialect;
 use tcl_compiler::optimiser::Optimisation;
 use tcl_compiler::optimiser::manager::{
-    optimise_raw, optimise_source_multipass, optimise_unit, optimise_with_dialect,
+    apply_optimisations, optimise_raw, optimise_source_multipass, optimise_unit,
+    optimise_with_dialect,
 };
 use tcl_compiler::static_loops::{
     DEFAULT_MAX_STATIC_LOOP_ITERS, LoopSemantics, StaticEnv, StaticValue, summarise_for_statement,
@@ -542,6 +543,7 @@ fn interval_at(unit: &CompilationUnit, dialect: &str) -> Interval {
         &function.ssa,
         &function.sccp.values,
         numbers_for_dialect(Some(profile)),
+        tcl_lexer::LexerConfig::for_profile(Some(profile)),
     );
     let x = function.ssa.var_symbol("x").expect("x");
     intervals
@@ -2807,7 +2809,7 @@ fn the_no_match_preserve_witness() {
 /// same outcome kind the no-match witness reads) — and both agree with
 /// `tclsh` before and after `tcl opt`. Run as its own statement, not
 /// nested in a `[…]` value position: a nested invocation's stores answer
-/// under the effect-free policy `fold_cmd_subst_routes` documents, which
+/// under the effect-free policy `LatticeDriver::read_substitution` documents, which
 /// has no definition for them to land on, so `a` and `b` would be
 /// `Overdefined` for a reason unrelated to what this witness proves.
 #[test]
@@ -8561,85 +8563,121 @@ fn a_loop_word_is_its_value_with_its_escapes_decoded() {
 /// empty start; `i` 4 and `n` 2; `i` 2 on the error path; `x` unbound after
 /// `foreach x {} {}`; `a` 3 and `b` empty; `n` 1 and `x` 2. tclsh 8.4 to
 /// 9.1 print each program's answer before and after `tcl opt`.
-#[test]
-fn the_eleven_loop_witnesses() {
-    let witnesses = [
-        ("for {set i 0} {$i < 5} {incr i} {}\n", "$i == 5", "five"),
-        (
-            "set t 0; for {set i 0} {$i < 4} {incr i} {incr t $i}\n",
-            "$t == 6",
-            "six",
-        ),
-        (
-            "for {set i 0} {$i < 10} {incr i} {if {$i == 3} break}\n",
-            "$i == 3",
-            "three",
-        ),
-        (
-            "set t 0; for {set i 0} {$i < 4} {incr i} {if {$i == 1} continue; incr t}\n",
-            "$t == 3",
-            "three",
-        ),
-        ("for {set i 0} {$i < 2.5} {incr i} {}\n", "$i == 3", "three"),
-        (
-            "set i 0; for {} {$i < 3} {} {incr i 2}\n",
-            "$i == 4",
-            "four",
-        ),
-        (
-            "set n 0; for {set i 0} {$i < 3} {incr i} {set i [expr {$i + 1}]; incr n}\n",
-            "$i == 4 && $n == 2",
-            "yes",
-        ),
-        (
-            "catch {for {set i 0} {$i < 5} {incr i} {if {$i == 2} {error x}}}\n",
-            "$i == 2",
-            "two",
-        ),
-        ("foreach x {} {}\n", "[info exists x]", ""),
-        ("foreach {a b} {1 2 3} {}\n", "$a == 3 && $b eq \"\"", "yes"),
-        (
-            "set n 0; foreach x {1 2 3} {if {$x == 2} break; incr n}\n",
-            "$n == 1 && $x == 2",
-            "yes",
-        ),
-    ];
-    for (program, condition, taken) in witnesses {
-        // The ninth program's test is the one that holds false.
-        let holds = !taken.is_empty();
-        let (then, otherwise) = if holds {
-            (taken, "other")
-        } else {
-            ("bound", "unbound")
-        };
-        let source =
-            format!("{program}if {{{condition}}} {{puts {then}}} else {{puts {otherwise}}}\n");
-        let printed = if holds { then } else { otherwise };
-        let dropped = if holds { otherwise } else { then };
-        for dialect in DIALECTS {
-            let unit = unit_of(&source, dialect);
-            assert!(
-                unit.top_level
-                    .sccp
-                    .constant_branches
-                    .iter()
-                    .any(|branch| { branch.condition == condition && branch.value == holds }),
-                "{dialect}: {source}{:?}",
-                unit.top_level.sccp.constant_branches
-            );
-            assert_eq!(
-                condition_claims(&source, dialect),
-                [holds],
-                "{dialect}: {source}"
-            );
-            let (rewritten, _) = optimised(&source, dialect);
-            assert!(
-                !rewritten.contains(&format!("puts {dropped}")),
-                "{dialect}: {source}{rewritten}"
-            );
-        }
-        prints_under_every_release(&source, &format!("{printed}\n"));
+fn loop_witness(program: &str, condition: &str, taken: &str) {
+    // The ninth program's test is the one that holds false.
+    let holds = !taken.is_empty();
+    let (then, otherwise) = if holds {
+        (taken, "other")
+    } else {
+        ("bound", "unbound")
+    };
+    let source = format!("{program}if {{{condition}}} {{puts {then}}} else {{puts {otherwise}}}\n");
+    let printed = if holds { then } else { otherwise };
+    let dropped = if holds { otherwise } else { then };
+    for dialect in DIALECTS {
+        let unit = unit_of(&source, dialect);
+        assert!(
+            unit.top_level
+                .sccp
+                .constant_branches
+                .iter()
+                .any(|branch| { branch.condition == condition && branch.value == holds }),
+            "{dialect}: {source}{:?}",
+            unit.top_level.sccp.constant_branches
+        );
+        assert_eq!(
+            condition_claims(&source, dialect),
+            [holds],
+            "{dialect}: {source}"
+        );
+        let (rewritten, _) = optimised(&source, dialect);
+        assert!(
+            !rewritten.contains(&format!("puts {dropped}")),
+            "{dialect}: {source}{rewritten}"
+        );
     }
+    prints_under_every_release(&source, &format!("{printed}\n"));
+}
+
+/// One test per loop witness, so the eleven run in parallel: the program,
+/// the condition after it and the word the branch prints when it holds (none
+/// for the ninth, whose condition holds false).
+mod the_eleven_loop_witnesses {
+    macro_rules! witness {
+        ($name:ident, $program:expr, $condition:expr, $taken:expr) => {
+            #[test]
+            fn $name() {
+                super::loop_witness($program, $condition, $taken);
+            }
+        };
+    }
+
+    witness!(
+        for_runs_to_its_false_condition,
+        "for {set i 0} {$i < 5} {incr i} {}\n",
+        "$i == 5",
+        "five"
+    );
+    witness!(
+        for_sums_its_counter,
+        "set t 0; for {set i 0} {$i < 4} {incr i} {incr t $i}\n",
+        "$t == 6",
+        "six"
+    );
+    witness!(
+        for_stops_at_break,
+        "for {set i 0} {$i < 10} {incr i} {if {$i == 3} break}\n",
+        "$i == 3",
+        "three"
+    );
+    witness!(
+        for_skips_with_continue,
+        "set t 0; for {set i 0} {$i < 4} {incr i} {if {$i == 1} continue; incr t}\n",
+        "$t == 3",
+        "three"
+    );
+    witness!(
+        for_meets_a_fractional_bound,
+        "for {set i 0} {$i < 2.5} {incr i} {}\n",
+        "$i == 3",
+        "three"
+    );
+    witness!(
+        for_from_an_empty_start,
+        "set i 0; for {} {$i < 3} {} {incr i 2}\n",
+        "$i == 4",
+        "four"
+    );
+    witness!(
+        for_whose_body_writes_its_counter,
+        "set n 0; for {set i 0} {$i < 3} {incr i} {set i [expr {$i + 1}]; incr n}\n",
+        "$i == 4 && $n == 2",
+        "yes"
+    );
+    witness!(
+        for_left_on_the_error_path,
+        "catch {for {set i 0} {$i < 5} {incr i} {if {$i == 2} {error x}}}\n",
+        "$i == 2",
+        "two"
+    );
+    witness!(
+        foreach_over_no_elements,
+        "foreach x {} {}\n",
+        "[info exists x]",
+        ""
+    );
+    witness!(
+        foreach_over_a_short_list,
+        "foreach {a b} {1 2 3} {}\n",
+        "$a == 3 && $b eq \"\"",
+        "yes"
+    );
+    witness!(
+        foreach_to_a_break,
+        "set n 0; foreach x {1 2 3} {if {$x == 2} break; incr n}\n",
+        "$n == 1 && $x == 2",
+        "yes"
+    );
 }
 
 /// The interface page's correlated pairs (§ *The correlated finite-set
@@ -9671,4 +9709,102 @@ fn a_raising_substitution_is_labelled_by_its_completion() {
     );
     let unit = summarised_unit(source, "tcl8.6");
     assert_eq!(answers_for(&unit, "::p", "string"), ["evaluated"]);
+}
+
+/// `source` rewritten with the file as the whole program under `dialect`
+/// ([`common::whole_program_optimisations`]): only then do the file's own
+/// calls seed a parameter (#2134).
+fn whole_program_rewrite(source: &str, dialect: &str) -> String {
+    apply_optimisations(
+        source,
+        &common::whole_program_optimisations(source, dialect),
+    )
+}
+
+/// A caller's seed reaches a parameter only as the value Tcl passes and only
+/// where the callee has not rewritten it (#2386). A frozen loop (`while` or
+/// `for` whose condition is a command substitution) that rewrites a parameter
+/// reads, in its condition, its body and after it, what an earlier pass
+/// wrote; a quoted or backslashed argument seeds its decoded value, a nested
+/// call's quotes are no part of the value, and an expanded argument leaves
+/// the positions unknown. An escape is read by the target's rules:
+/// `p "\x41424344"` passes `D` to 8.4 and 8.5 and `A424344` from 8.6, so a
+/// release-less profile seeds `p` with neither. Each program is the whole
+/// program, rewritten under every release's dialect and the release-less
+/// `tcl`, and tclsh 8.4 to 9.1 print the same before and after the rewrite;
+/// a loop that leaves the parameter alone still folds it.
+#[test]
+fn a_parameter_is_seeded_with_what_the_callee_receives() {
+    let frozen = [
+        "while {[llength $l]} {set l [lrange $l 1 end]}",
+        "for {} {[llength $l]} {set l [lrange $l 1 end]} {}",
+        "for {set l {}} {[llength $l]} {} {}",
+    ];
+    let length = "proc p {a} {puts [string length $a]}\n";
+    let optional = "proc p {a {b x}} {puts [string length $a]}\n";
+    // Each program, the first release that runs it, and what tclsh 8.4 or
+    // 8.5 and tclsh 8.6 to 9.1 print for it.
+    let mut cases: Vec<(String, &str, [&str; 2])> = frozen
+        .iter()
+        .map(|body| {
+            (
+                format!("proc p {{l}} {{{body}; return $l}}\nputs [p {{1 2 3}}]\n"),
+                "8.4",
+                ["\n", "\n"],
+            )
+        })
+        .collect();
+    for (call, printed) in [
+        ("p \"\\{\"", "1\n"),
+        ("p a\\tb", "3\n"),
+        ("p {a\\\nb}", "3\n"),
+        ("set z [p \"ab\"]", "2\n"),
+        ("set z [p \"a\\tb\"]", "3\n"),
+        ("set z [p {a\\\nb}]", "3\n"),
+        ("catch {p a\\tb}", "3\n"),
+    ] {
+        cases.push((format!("{length}{call}\n"), "8.4", [printed, printed]));
+    }
+    for call in ["p {*}{1 2}", "set z [p {*}{1 2}]"] {
+        cases.push((format!("{optional}{call}\n"), "8.5", ["1\n", "1\n"]));
+    }
+    for call in ["p \"\\x41424344\"", "set z [p \"\\x41424344\"]"] {
+        cases.push((format!("{length}{call}\n"), "8.4", ["1\n", "7\n"]));
+    }
+    let releases = releases_on_path();
+    for (series, tclsh) in &releases {
+        let dialect = dialect_of(series);
+        for (source, first, [early, late]) in &cases {
+            if *series < *first {
+                continue;
+            }
+            let expected = Some((
+                true,
+                if *series < "8.6" { *early } else { *late }.to_owned(),
+            ));
+            for rewritten in [
+                source.clone(),
+                whole_program_rewrite(source, &dialect),
+                whole_program_rewrite(source, "tcl"),
+            ] {
+                assert_eq!(
+                    run_script(tclsh, &rewritten),
+                    expected,
+                    "tclsh{series}:\n{source}---\n{rewritten}"
+                );
+            }
+        }
+    }
+    for (source, ..) in &cases[..frozen.len()] {
+        for dialect in ["tcl8.4", "tcl8.6", "tcl9.0", "tcl"] {
+            let optimised = whole_program_rewrite(source, dialect);
+            assert!(
+                optimised.contains("return $l"),
+                "{dialect}: the loop reads the seed\n{source}---\n{optimised}"
+            );
+        }
+    }
+    let kept = "proc p {l} {while {[llength $l]} {set k 9; break}; return $l}\nputs [p kept]\n";
+    let optimised = whole_program_rewrite(kept, "tcl9.0");
+    assert!(optimised.contains("return kept"), "{optimised}");
 }

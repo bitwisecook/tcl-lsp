@@ -704,6 +704,9 @@ pub(crate) struct EvaluatedCommandSubstitutionSurfaces<'a> {
     /// At least one collected surface is conditionally evaluated by Tcl
     /// short-circuit/ternary control flow or by a later `elseif` clause.
     pub conditional: bool,
+    /// The first of [`Self::texts`] is an assignment's target word, which Tcl
+    /// substitutes before the value word.
+    pub target: bool,
 }
 
 /// The variable-name word of an assignment statement, when Tcl substitutes it
@@ -732,12 +735,6 @@ fn substituted_target_word(stmt: &Statement) -> Option<&str> {
         } => Some(name),
         _ => None,
     }
-}
-
-/// Whether an assignment's target word runs a command substitution before
-/// the store (`set a([incr i]) v`).
-pub(crate) fn target_word_runs_commands(stmt: &Statement) -> bool {
-    substituted_target_word(stmt).is_some_and(|name| name.contains('['))
 }
 
 fn push_command_substitution_text<'a>(text: &'a str, out: &mut Vec<&'a str>) {
@@ -865,6 +862,7 @@ pub(crate) fn evaluated_command_substitution_surfaces<'a>(
     if let Some(name) = substituted_target_word(stmt) {
         push_command_substitution_text(name, &mut texts);
     }
+    let target = !texts.is_empty();
     match stmt {
         Statement::AssignExpr { expr, .. } | Statement::ExprEval { expr, .. } => {
             collect_expr_command_surface_refs(
@@ -935,6 +933,7 @@ pub(crate) fn evaluated_command_substitution_surfaces<'a>(
         texts,
         opaque,
         conditional,
+        target,
     }
 }
 
@@ -1301,6 +1300,9 @@ pub(crate) struct EvaluatedCommandSubstitutions {
     /// A malformed fragment, a recursion-limit hit, or a protected script that
     /// is run-time data (`[catch $script]`) prevented complete recovery.
     pub opaque: bool,
+    /// How many of the commands, first in [`Self::all_commands`], an
+    /// assignment's target word runs, ahead of its value word.
+    in_target: usize,
 }
 
 impl EvaluatedCommandSubstitutions {
@@ -1332,6 +1334,12 @@ impl EvaluatedCommandSubstitutions {
             CommandSubstitutionIndex::Ordinary(index) => &self.commands[index],
             CommandSubstitutionIndex::InFrame(index) => &self.in_frame_commands[index],
         })
+    }
+
+    /// Whether the statement's target word runs a command before its value
+    /// word is substituted (`set a([incr i]) v`).
+    pub(crate) fn runs_in_target_word(&self) -> bool {
+        self.in_target > 0
     }
 }
 
@@ -1377,14 +1385,7 @@ pub(crate) fn evaluated_command_substitutions_with_replay(
     observe: Option<EmbeddedCommandObserver<'_>>,
 ) -> EvaluatedCommandSubstitutions {
     let surfaces = evaluated_command_substitution_surfaces(stmt, registry);
-    command_substitutions_in_surfaces_with_replay(
-        &surfaces.texts,
-        surfaces.opaque,
-        surfaces.conditional,
-        registry,
-        heads,
-        observe,
-    )
+    walk_surfaces(&surfaces, registry, heads, observe)
 }
 
 /// The command a recovered substitution head reaches, and the words an alias
@@ -1827,13 +1828,34 @@ pub(crate) fn command_substitutions_in_surfaces_with_replay(
     heads: Option<EmbeddedHeadResolver<'_>>,
     observe: Option<EmbeddedCommandObserver<'_>>,
 ) -> EvaluatedCommandSubstitutions {
+    walk_surfaces(
+        &EvaluatedCommandSubstitutionSurfaces {
+            texts: surfaces.to_vec(),
+            opaque: initially_opaque,
+            conditional,
+            target: false,
+        },
+        registry,
+        heads,
+        observe,
+    )
+}
+
+/// Recover the commands every one of `surfaces` runs, in order, counting
+/// those an assignment's target word runs.
+fn walk_surfaces(
+    surfaces: &EvaluatedCommandSubstitutionSurfaces<'_>,
+    registry: &CommandRegistry,
+    heads: Option<EmbeddedHeadResolver<'_>>,
+    observe: Option<EmbeddedCommandObserver<'_>>,
+) -> EvaluatedCommandSubstitutions {
     let config = registry
         .profile()
         .map_or_else(LexerConfig::default, |profile| {
             LexerConfig::from_grammar(profile.grammar)
         });
     let mut out = EvaluatedCommandSubstitutions {
-        opaque: initially_opaque,
+        opaque: surfaces.opaque,
         ..EvaluatedCommandSubstitutions::default()
     };
     let context = SubstitutionWalkContext {
@@ -1841,10 +1863,13 @@ pub(crate) fn command_substitutions_in_surfaces_with_replay(
         registry,
         heads,
         observe,
-        conditional,
+        conditional: surfaces.conditional,
     };
-    for text in surfaces {
+    for (at, text) in surfaces.texts.iter().enumerate() {
         walk_text(text, &context, 0, Reach::Statement, &mut out);
+        if surfaces.target && at == 0 {
+            out.in_target = out.evaluation_order.len();
+        }
     }
     out
 }
@@ -1991,139 +2016,6 @@ fn word_substitutes(word: &WordExpr) -> bool {
             false
         }
     }
-}
-
-/// Which calls the module cannot see [`frame_unseen_call_sites`] counts inside
-/// a procedure (structural component S12). At the top level both policies
-/// count every such call: it can name a global.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum UnseenFramePolicy {
-    /// For a diagnostic, which trades soundness for precision: only a sourced
-    /// file, which runs in the procedure's own frame (W210).
-    Lenient,
-    /// For a rewrite, which must stay correct: every call. Any command the
-    /// module cannot see may run `uplevel 1 {trace add variable f write …}`
-    /// and so observe each later store of the procedure's frame (O109, O126;
-    /// #2142).
-    Sound,
-}
-
-/// Each `(block, statement)` of `blocks` in `cfg` where code the module
-/// cannot see runs that may reach any name of the function's frame
-/// ([`crate::ssa::is_unseen_call_marker`]): at the top level any such code,
-/// which can name a global; in a procedure what `policy` counts
-/// ([`UnseenFramePolicy`]). Shared by W210, which reads no name such code may
-/// have set as unset, and the dead-store pass, which keeps a store a trace
-/// such code may have added observes.
-pub(crate) fn frame_unseen_call_sites(
-    cfg: &crate::cfg::Function,
-    blocks: impl IntoIterator<Item = crate::cfg::BlockId>,
-    initial_global: bool,
-    policy: UnseenFramePolicy,
-    registry: &CommandRegistry,
-) -> Vec<(crate::cfg::BlockId, usize)> {
-    let mut out = Vec::new();
-    for id in blocks {
-        let Some(block) = cfg.blocks.get(&id) else {
-            continue;
-        };
-        for (index, stmt) in block.statements.iter().enumerate() {
-            if crate::ssa::is_unseen_call_marker(stmt)
-                && (initial_global
-                    || policy == UnseenFramePolicy::Sound
-                    || sources_a_file_beside(block, stmt.span(), registry))
-            {
-                out.push((id, index));
-            }
-        }
-    }
-    out
-}
-
-/// Whether the code the marker at `span` in `block` stands for sources a file
-/// ([`Traits::SOURCES_FILE`]): a statement of the block that
-/// shares the marker's span — the call it follows, or the statement it stands
-/// ahead of — or the condition the block's branch reads there, or a command
-/// either of them runs.
-fn sources_a_file_beside(
-    block: &crate::cfg::Block,
-    span: tcl_lexer::Span,
-    registry: &CommandRegistry,
-) -> bool {
-    block
-        .statements
-        .iter()
-        .filter(|stmt| stmt.span() == span && stmt.synthetic_marker().is_none())
-        .any(|stmt| statement_sources_a_file(stmt, registry))
-        || matches!(
-            &block.terminator,
-            Some(crate::cfg::Terminator::Branch {
-                condition,
-                span: Some(at),
-                ..
-            }) if *at == span
-                && expression_command_substitutions_with_replay(
-                    condition, registry, None, None,
-                )
-                .all_commands()
-                .any(|words| words_source_a_file(words, registry))
-        )
-}
-
-/// Whether `stmt`, a command one of its `[…]` substitutions runs, or a
-/// statement of a script it keeps inside itself sources a file.
-fn statement_sources_a_file(stmt: &Statement, registry: &CommandRegistry) -> bool {
-    let itself = |stmt: &Statement| {
-        let direct = match stmt {
-            Statement::Call {
-                command,
-                canonical_command,
-                args,
-                ..
-            }
-            | Statement::Barrier {
-                command,
-                canonical_command,
-                args,
-                ..
-            } => {
-                let words: Vec<&str> = args.iter().map(String::as_str).collect();
-                registry
-                    .invocation_traits(
-                        canonical_command.as_deref().unwrap_or(command),
-                        &words,
-                        registry.own_surface_query(),
-                    )
-                    .contains(Traits::SOURCES_FILE)
-            }
-            _ => false,
-        };
-        direct
-            || evaluated_command_substitutions(stmt, registry)
-                .all_commands()
-                .any(|words| words_source_a_file(words, registry))
-    };
-    itself(stmt)
-        || nested_bodies(stmt).into_iter().any(|body| {
-            let mut found = false;
-            crate::ir::for_each_statement(body, &mut |inner| found |= itself(inner));
-            found
-        })
-}
-
-/// Whether the recovered command `words` sources a file.
-fn words_source_a_file(words: &[CommandWord], registry: &CommandRegistry) -> bool {
-    let Some(head) = words.first().and_then(CommandWord::literal) else {
-        return false;
-    };
-    let spellings: Vec<&str> = words
-        .iter()
-        .skip(1)
-        .map(|word| word.literal().unwrap_or_default())
-        .collect();
-    registry
-        .invocation_traits(head, &spellings, registry.own_surface_query())
-        .contains(Traits::SOURCES_FILE)
 }
 
 #[cfg(test)]
