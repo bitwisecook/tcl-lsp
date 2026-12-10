@@ -22,10 +22,14 @@
 
 mod common;
 
-use common::{
-    BUMP, PROGRAM_FOUR_ARMS, PROGRAM_FOUR_BUILD, RELEASES, diagnostics_at, opt_under,
-    rewrite_behaves_alike, run_tcl, run_tclsh, scratch_workspace, statements_of, tcl, tclshs_from,
-};
+#[path = "common/program_four.rs"]
+mod program_four;
+#[path = "common/rewrite.rs"]
+mod rewrite;
+
+use common::{RELEASES, diagnostics_at, run_tcl, run_tclsh, tcl, tclshs_from};
+use program_four::{PROGRAM_FOUR_ARMS, PROGRAM_FOUR_BUILD, scratch_workspace};
+use rewrite::{opt_under, rewrite_behaves_alike, statements_of};
 use std::path::Path;
 use std::process::Command;
 
@@ -598,6 +602,9 @@ fn o103_keeps_a_call_whose_callee_reads_a_namespace_variable() {
         }
     }
 }
+
+/// The `bump` of the summary witnesses.
+const BUMP: &str = "proc bump {name {by 1}} {upvar 1 $name v; incr v $by}\n";
 
 /// The seven summary witnesses through the shipped binary (the compiler's
 /// `the_seven_summary_witnesses`): under each release's dialect `tcl opt

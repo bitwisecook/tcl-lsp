@@ -22,10 +22,11 @@
 
 mod common;
 
-use common::{
-    PROGRAM_FOUR_ARMS, PROGRAM_FOUR_BUILD, RELEASES, diagnostics_at, run_tcl, run_tclsh,
-    scratch_workspace, tcl, tclshs_from,
-};
+#[path = "common/program_four.rs"]
+mod program_four;
+
+use common::{RELEASES, diagnostics_at, run_tcl, run_tclsh, tcl, tclshs_from};
+use program_four::{PROGRAM_FOUR_ARMS, PROGRAM_FOUR_BUILD, scratch_workspace};
 
 /// The route tally, read from `tcl explore --show sccp`: two fused
 /// `expr` statements are two expression entries, one nesting a

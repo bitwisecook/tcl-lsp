@@ -22,10 +22,13 @@
 
 mod common;
 
+#[path = "common/rewrite.rs"]
+mod rewrite;
+
 use common::{
-    RELEASES, absent_config_home, diagnostics_at, opt_under, rewrite_behaves_alike, run_tcl,
-    run_tclsh, run_tclsh_file, statements_of, tclshs_from,
+    RELEASES, absent_config_home, diagnostics_at, run_tcl, run_tclsh, run_tclsh_file, tclshs_from,
 };
+use rewrite::{opt_under, rewrite_behaves_alike, statements_of};
 use std::path::Path;
 
 /// `tcl opt --profile full --dialect tcl8.6` forwards program
