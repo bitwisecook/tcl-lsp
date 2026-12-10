@@ -87,6 +87,27 @@ fn unbraced_expr_is_w100() {
     assert!(has_code(&lsp.open_ready(&uri, "if $a {puts x}\n"), "W100"));
 }
 
+/// A call to the procedure a `subst -nocommands` factory call materialises is
+/// no unknown command once that call has run (#2143); tclsh 8.4 to 9.1 print
+/// `8080`. A call before it, and a command nothing defines, keep W123.
+#[test]
+fn a_factory_materialised_proc_is_a_known_command_after_its_factory_call() {
+    let factory = "proc Configure {name default d} {\n  proc $name {x} [subst -nocommands {return $default}]\n}\n";
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("tcl");
+    let diags = lsp.open_ready(
+        &uri,
+        &format!("{factory}Configure port 8080 {{the port}}\nputs [port ignored]\n"),
+    );
+    assert!(!has_code(&diags, "W123"), "{diags:?}");
+    let uri = unique_uri("tcl");
+    let diags = lsp.open_ready(
+        &uri,
+        &format!("{factory}puts [port 1]\nConfigure port 8080 {{the port}}\nputs [nosuch 1]\n"),
+    );
+    assert_eq!(on_line(&diags, "W123"), BTreeSet::from([3, 5]), "{diags:?}");
+}
+
 #[test]
 fn tk_diagnostics_do_not_offer_tailcall() {
     // The memoised diagnostics path receives Tk as a set-only dialect. It must
@@ -2820,6 +2841,42 @@ fn eval_plus_command_body_fires_w105() {
     assert_eq!(
         on_line(&diags, "W105"),
         BTreeSet::from([1]),
+        "{:?}",
+        codes(&diags)
+    );
+}
+
+#[test]
+fn w105_reaches_a_body_inside_a_command_substitution() {
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("tcl");
+    let src = "proc a {x} {\n\
+               set s [eval \"puts $x\"]\n\
+               set ok [eval [list puts $x]]\n\
+               return $s$ok\n\
+               }\n";
+    let diags = lsp.open_ready(&uri, src);
+    assert_eq!(
+        on_line(&diags, "W105"),
+        BTreeSet::from([1]),
+        "{:?}",
+        codes(&diags)
+    );
+}
+
+#[test]
+fn w105_reaches_hook_owned_bodies() {
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("tcl");
+    let src = "proc a {x} {\n\
+               proc p {} \"puts $x\"\n\
+               catch \"puts $x\"\n\
+               foreach i $x {puts $i}\n\
+               }\n";
+    let diags = lsp.open_ready(&uri, src);
+    assert_eq!(
+        on_line(&diags, "W105"),
+        BTreeSet::from([1, 2]),
         "{:?}",
         codes(&diags)
     );
