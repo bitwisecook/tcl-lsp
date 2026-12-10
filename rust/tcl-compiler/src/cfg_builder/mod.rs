@@ -3633,11 +3633,16 @@ fn build_cfg_inner_with_context(
     top_cfg.root_frame =
         top_namespace == "::" && module.top_level_kind == crate::ir::TopLevelKind::Script;
 
+    let reach = body_entry_reach(module, registry, command_bindings);
     let mut proc_cfgs = HashMap::new();
     for (qname, proc) in &module.procedures {
         let namespace = crate::ir::ExecutionNamespace::exact(proc.execution_namespace.as_str());
+        let definition = proc.span.start();
+        let after = reach
+            .as_ref()
+            .map_or(definition, |reach| reach.body_runs_after(qname, definition));
         let timeline = top_timeline
-            .entry_after(proc.span, command_bindings)
+            .entry_after(after, command_bindings)
             .map_or_else(
                 || {
                     command_bindings.source_binding_timeline(
@@ -3668,6 +3673,25 @@ fn build_cfg_inner_with_context(
         top_level: top_cfg,
         procedures: proc_cfgs,
     }
+}
+
+/// The definition reach a procedure body's entry bindings are read from
+/// ([`crate::interprocedural::DefinitionReach::body_runs_after`]), where the
+/// load runs a procedure only from a statement that reach sees naming it:
+/// no trace may run a callback from a statement that names none, and no
+/// builtin a typed statement lowers (`set`, `incr`) is rebound to code the
+/// statement would run. `None` keeps every body at its definition point.
+fn body_entry_reach(
+    module: &Module,
+    registry: &CommandRegistry,
+    bindings: &ModuleCommandBindings,
+) -> Option<crate::interprocedural::DefinitionReach> {
+    let traced = module.has_dynamic_trace
+        || module.has_dynamic_variable_trace
+        || !module.traced_commands.is_empty()
+        || !module.traced_variables.is_empty();
+    (!traced && !bindings.mutation_projection(registry).rebinds_builtins())
+        .then(|| crate::interprocedural::DefinitionReach::of_bodies(module, registry))
 }
 
 /// Build a CFG for a single script body against one resolved command surface.
@@ -6285,6 +6309,50 @@ mod tests {
             .iter()
             .position(|(name, _)| *name == command)
             .unwrap_or_else(|| panic!("no {command} in {calls:?}"))
+    }
+
+    /// A body runs only once its procedure is invoked, so a call to a
+    /// procedure the file defines later is the module's own where the load
+    /// cannot run the caller before the callee's definition (#2407). A run of
+    /// the caller before it, by name, through a renamed or aliased command, or
+    /// by code no name shows, a definition the
+    /// load may not surely run, a callback stored before the callee's
+    /// definition (an event-loop entry may run it there), a trace or a rebound
+    /// builtin keeps it unseen.
+    #[test]
+    fn a_forward_call_in_a_body_the_load_runs_later_is_named() {
+        let unseen_in = |src: &str| {
+            let cfg = build_cfg(&lower_module(src), false);
+            calls_in_order(&cfg.procedures["::twice"])
+                .iter()
+                .any(|(command, _)| *command == "<unseen-call>")
+        };
+        let twice = "proc twice {name} {upvar 1 $name w; bump w; bump w}\n";
+        let bump = "proc bump {name} {upvar 1 $name v; incr v}\n";
+        let caller = "proc c {} {set x 0; twice x; return $x}\n";
+        for between in [
+            "",
+            "set x 0\n",
+            "variable y 1\n",
+            "package provide p 1\n",
+            "proc d {} {set y 0; twice y; return $y}\n",
+        ] {
+            let src = format!("{twice}{between}{bump}{caller}puts [c]\n");
+            assert!(!unseen_in(&src), "{src}");
+        }
+        for src in [
+            format!("{twice}set x 0\ntwice x\n{bump}"),
+            format!("{twice}{caller}puts [c]\n{bump}"),
+            format!("{twice}{caller}after 0 {{puts [c]}}\nupdate\n{bump}"),
+            format!("{twice}eval $script\n{bump}"),
+            format!("{twice}{caller}proc runner {{}} {{c}}\nrename runner early\nearly\n{bump}"),
+            format!("{twice}{caller}interp alias {{}} early {{}} c\nearly\n{bump}"),
+            format!("if {{$cond}} {{\n{twice}}}\n{bump}"),
+            format!("{twice}trace add variable x write cb\n{bump}"),
+            format!("{twice}proc incr {{args}} {{}}\n{bump}"),
+        ] {
+            assert!(unseen_in(&src), "{src}");
+        }
     }
 
     /// An opaque `catch` keeps its body inside the statement and stops at the

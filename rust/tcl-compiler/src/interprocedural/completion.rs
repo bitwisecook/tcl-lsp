@@ -424,6 +424,8 @@ mod tests {
             "set s main\neval $s\n",
             "namespace eval ns {::main}\n",
             "puts [catch {time main}]\n",
+            "proc runner {} {main}\nrename runner early\ncatch early\n",
+            "interp alias {} early {} main\ncatch early\n",
         ] {
             let source = format!("{main}{run}{label}");
             assert!(
