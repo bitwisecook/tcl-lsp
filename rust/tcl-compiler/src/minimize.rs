@@ -194,7 +194,7 @@ fn variable_name_positions(commands: &CommandRegistry, cmd: &SegmentedCommand) -
         return Vec::new();
     };
     let words = segmented_command_arguments(cmd);
-    [ArgRole::VarWrite, ArgRole::VarRead]
+    [ArgRole::VarWrite, ArgRole::VarRead, ArgRole::VarCell]
         .into_iter()
         .filter_map(|role| {
             commands.arg_indices_for_role_words(name, InvocationArguments::structured(&words), role)
@@ -437,6 +437,11 @@ mod tests {
         assert_eq!(
             renamed("lassign {1 2} first second\nputs $second\n"),
             "lassign {1 2} b a\nputs $a\n"
+        );
+        // An `upvar` otherVar names the cell it links (#2259).
+        assert_eq!(
+            renamed("set total 0\nupvar 0 total t\nincr t\nputs $total\n"),
+            "set a 0\nupvar 0 a b\nincr b\nputs $a\n"
         );
     }
 

@@ -398,6 +398,7 @@ fn couple_propagated_const_dead_stores(
             source,
             selected,
             &cu.ir_module,
+            cu.interproc.as_ref(),
             &mut removals,
         );
     }
@@ -435,7 +436,7 @@ struct CoupleCtx<'a> {
     source: &'a str,
     selected: &'a [Optimisation],
     def_count: std::collections::HashMap<&'a str, usize>,
-    scope_aliases: std::collections::HashSet<String>,
+    observers: super::elimination::StoreObservers,
     rmw_hidden: std::collections::HashSet<String>,
     module: &'a crate::ir::Module,
 }
@@ -446,6 +447,7 @@ fn couple_const_dead_stores_in_function(
     source: &str,
     selected: &[Optimisation],
     module: &crate::ir::Module,
+    interproc: Option<&crate::interprocedural::InterproceduralAnalysis>,
     removals: &mut Vec<Optimisation>,
 ) {
     use crate::def_use::DefKind;
@@ -464,7 +466,7 @@ fn couple_const_dead_stores_in_function(
         source,
         selected,
         def_count,
-        scope_aliases: super::elimination::scan_scope_aliases(&fu.cfg, registry),
+        observers: super::elimination::StoreObservers::of(fu, registry, interproc),
         rmw_hidden: super::elimination::collect_rmw_hidden_reads(fu, registry),
         module,
     };
@@ -493,7 +495,7 @@ fn couple_const_dead_store_chain(
         source,
         selected,
         def_count,
-        scope_aliases,
+        observers,
         rmw_hidden,
         module,
     } = ctx;
@@ -511,7 +513,7 @@ fn couple_const_dead_store_chain(
         return None;
     }
     if var.starts_with("::")
-        || super::elimination::store_is_seen_elsewhere(fu, chain, scope_aliases)
+        || super::elimination::store_is_seen_elsewhere(fu, chain, observers)
         || rmw_hidden.contains(var)
         || module
             .traced_variables

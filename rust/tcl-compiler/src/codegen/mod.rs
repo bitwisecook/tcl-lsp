@@ -295,6 +295,10 @@ pub struct CodegenCtx<'r> {
     /// hook collapses a non-braced literal's backslashes exactly like the generic
     /// per-word path. Empty for hand-built test contexts (treated as non-braced).
     cmd_arg_braced: Vec<bool>,
+    /// The source locals of the scripts [`Self::intern_script_locals`] has
+    /// compiled, shared with the compiles it runs, so a script nested in
+    /// another is compiled once rather than once per enclosing level.
+    script_locals: Option<values::ScriptLocals>,
 }
 
 impl<'r> CodegenCtx<'r> {
@@ -370,6 +374,7 @@ impl<'r> CodegenCtx<'r> {
             release_holds: HashMap::new(),
             current_command_namespace: String::new(),
             cmd_arg_braced: Vec::new(),
+            script_locals: None,
         }
     }
 

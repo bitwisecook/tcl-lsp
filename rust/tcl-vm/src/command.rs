@@ -1318,18 +1318,7 @@ fn cmd_incr(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         [name, inc] => (name.to_str(), inc.clone()),
         _ => return err("wrong # args: should be \"incr varName ?increment?\""),
     };
-    // `read_for_incr`/`store_var_result` parse `base(key)` themselves; where
-    // the release creates an absent cell, an unset variable — or one whose
-    // read trace errored — reads as `None`, which `int_add` treats as zero.
-    let cur = match vm.read_for_incr(&name) {
-        Ok(cur) => cur,
-        Err(e) => return e,
-    };
-    let sum = match tcl_syntax::value::ValueOps::int_add(vm, cur.as_ref(), &amount) {
-        Ok(v) => v,
-        Err(e) => return completion_from_cmd_error(e.into()),
-    };
-    match vm.store_var_result(&name, sum) {
+    match vm.incr_by(&name, &amount) {
         Ok(stored) => ok(stored),
         Err(e) => e,
     }
@@ -2113,7 +2102,9 @@ fn cmd_encoding(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
             },
             _ => err_wrong_args("encoding system ?encoding?"),
         },
-        "names" => ok(Value::string("utf-8 unicode ascii iso8859-1")),
+        "names" => ok(Value::string(tcl_cmd_core::encoding::names(
+            vm.runtime_version(),
+        ))),
         "convertfrom" => encoding_convert(vm, tcl_cmd_core::encoding::Direction::From, &args[1..]),
         _ => encoding_convert(vm, tcl_cmd_core::encoding::Direction::To, &args[1..]),
     }
@@ -2133,7 +2124,9 @@ fn encoding_convert(
         Ok(parsed) => parsed,
         Err(error) => return completion_from_cmd_error(error),
     };
-    let name = parsed.encoding.unwrap_or_else(|| vm.system_encoding());
+    let name = parsed
+        .encoding
+        .unwrap_or_else(|| vm.system_encoding().into());
     let data = words[parsed.data];
     let (value, failure) = match direction {
         encoding::Direction::From => {

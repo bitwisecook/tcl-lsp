@@ -1074,6 +1074,11 @@ pub(crate) struct VariableReadEffects {
 /// so `proc p {} {set x 1; if {[info exists x]} {puts yes}}` had `set x 1`
 /// removed and stopped printing `yes` (#2132), and one observed only by a
 /// nested `[unset x]` was removed until the unset raised.
+///
+/// A name word whose key alone substitutes (`[info exists a($k)]`) reads the
+/// array `a`, which the SSA fans over every element it knows, as it does for
+/// `$a($k)`; otherwise `return [info exists a($k)]` left `set a(x) 1` unread
+/// (#2268).
 #[must_use]
 pub(crate) fn variable_read_effects_from_commands<'a>(
     commands: impl IntoIterator<Item = &'a Vec<CommandWord>>,
@@ -1092,13 +1097,45 @@ pub(crate) fn variable_read_effects_from_commands<'a>(
         let projection = registry
             .variable_read_projection(InvocationWords::structured(head.invocation_word(), &args));
         out.opaque |= projection.opaque_variable_frame;
-        for name in projection.literal_names {
+        let arrays = projection
+            .unnamed_argument_indices
+            .iter()
+            .filter_map(|&index| words.get(index + 1).and_then(computed_key_word_array))
+            .map(str::to_owned);
+        for name in projection.literal_names.into_iter().chain(arrays) {
             if !out.names.contains(&name) {
                 out.names.push(name);
             }
         }
     }
     out
+}
+
+/// The array a recovered name word that substitutes reads as a whole: the
+/// [`crate::existence_query::ElementKey::Computed`] array of its spelling.
+fn computed_key_word_array(word: &CommandWord) -> Option<&str> {
+    if word.expanded || word.braced_literal {
+        return None;
+    }
+    crate::existence_query::element_key(&word.text)?.computed_array()
+}
+
+/// The array an existence query under a computed key observes without
+/// raising: `a` for `info exists a($k)`. A key that itself reads that name
+/// (`a($a)`, `a([set a])`) raises as any read does before the query runs, so
+/// the query then tolerates nothing about it.
+pub(crate) fn existence_query_key_array<'q>(
+    query: &'q str,
+    registry: &tcl_registry::CommandRegistry,
+) -> Option<&'q str> {
+    let array = crate::existence_query::element_key(query)?.computed_array()?;
+    let (_, key) = crate::naming::split_element_ref(query)?;
+    let key_reads_array = crate::var_refs::vars_in_word(key, registry)
+        .iter()
+        .any(|read| {
+            crate::naming::split_element_ref(read).map_or(read.as_str(), |(base, _)| base) == array
+        });
+    (!key_reads_array).then_some(array)
 }
 
 /// The variables a recovered command destroys — the targets of a
@@ -1956,6 +1993,139 @@ fn word_substitutes(word: &WordExpr) -> bool {
     }
 }
 
+/// Which calls the module cannot see [`frame_unseen_call_sites`] counts inside
+/// a procedure (structural component S12). At the top level both policies
+/// count every such call: it can name a global.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum UnseenFramePolicy {
+    /// For a diagnostic, which trades soundness for precision: only a sourced
+    /// file, which runs in the procedure's own frame (W210).
+    Lenient,
+    /// For a rewrite, which must stay correct: every call. Any command the
+    /// module cannot see may run `uplevel 1 {trace add variable f write …}`
+    /// and so observe each later store of the procedure's frame (O109, O126;
+    /// #2142).
+    Sound,
+}
+
+/// Each `(block, statement)` of `blocks` in `cfg` where code the module
+/// cannot see runs that may reach any name of the function's frame
+/// ([`crate::ssa::is_unseen_call_marker`]): at the top level any such code,
+/// which can name a global; in a procedure what `policy` counts
+/// ([`UnseenFramePolicy`]). Shared by W210, which reads no name such code may
+/// have set as unset, and the dead-store pass, which keeps a store a trace
+/// such code may have added observes.
+pub(crate) fn frame_unseen_call_sites(
+    cfg: &crate::cfg::Function,
+    blocks: impl IntoIterator<Item = crate::cfg::BlockId>,
+    initial_global: bool,
+    policy: UnseenFramePolicy,
+    registry: &CommandRegistry,
+) -> Vec<(crate::cfg::BlockId, usize)> {
+    let mut out = Vec::new();
+    for id in blocks {
+        let Some(block) = cfg.blocks.get(&id) else {
+            continue;
+        };
+        for (index, stmt) in block.statements.iter().enumerate() {
+            if crate::ssa::is_unseen_call_marker(stmt)
+                && (initial_global
+                    || policy == UnseenFramePolicy::Sound
+                    || sources_a_file_beside(block, stmt.span(), registry))
+            {
+                out.push((id, index));
+            }
+        }
+    }
+    out
+}
+
+/// Whether the code the marker at `span` in `block` stands for sources a file
+/// ([`Traits::SOURCES_FILE`]): a statement of the block that
+/// shares the marker's span — the call it follows, or the statement it stands
+/// ahead of — or the condition the block's branch reads there, or a command
+/// either of them runs.
+fn sources_a_file_beside(
+    block: &crate::cfg::Block,
+    span: tcl_lexer::Span,
+    registry: &CommandRegistry,
+) -> bool {
+    block
+        .statements
+        .iter()
+        .filter(|stmt| stmt.span() == span && stmt.synthetic_marker().is_none())
+        .any(|stmt| statement_sources_a_file(stmt, registry))
+        || matches!(
+            &block.terminator,
+            Some(crate::cfg::Terminator::Branch {
+                condition,
+                span: Some(at),
+                ..
+            }) if *at == span
+                && expression_command_substitutions_with_replay(
+                    condition, registry, None, None,
+                )
+                .all_commands()
+                .any(|words| words_source_a_file(words, registry))
+        )
+}
+
+/// Whether `stmt`, a command one of its `[…]` substitutions runs, or a
+/// statement of a script it keeps inside itself sources a file.
+fn statement_sources_a_file(stmt: &Statement, registry: &CommandRegistry) -> bool {
+    let itself = |stmt: &Statement| {
+        let direct = match stmt {
+            Statement::Call {
+                command,
+                canonical_command,
+                args,
+                ..
+            }
+            | Statement::Barrier {
+                command,
+                canonical_command,
+                args,
+                ..
+            } => {
+                let words: Vec<&str> = args.iter().map(String::as_str).collect();
+                registry
+                    .invocation_traits(
+                        canonical_command.as_deref().unwrap_or(command),
+                        &words,
+                        registry.own_surface_query(),
+                    )
+                    .contains(Traits::SOURCES_FILE)
+            }
+            _ => false,
+        };
+        direct
+            || evaluated_command_substitutions(stmt, registry)
+                .all_commands()
+                .any(|words| words_source_a_file(words, registry))
+    };
+    itself(stmt)
+        || nested_bodies(stmt).into_iter().any(|body| {
+            let mut found = false;
+            crate::ir::for_each_statement(body, &mut |inner| found |= itself(inner));
+            found
+        })
+}
+
+/// Whether the recovered command `words` sources a file.
+fn words_source_a_file(words: &[CommandWord], registry: &CommandRegistry) -> bool {
+    let Some(head) = words.first().and_then(CommandWord::literal) else {
+        return false;
+    };
+    let spellings: Vec<&str> = words
+        .iter()
+        .skip(1)
+        .map(|word| word.literal().unwrap_or_default())
+        .collect();
+    registry
+        .invocation_traits(head, &spellings, registry.own_surface_query())
+        .contains(Traits::SOURCES_FILE)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1966,6 +2136,29 @@ mod tests {
     fn defs_from_empty_script() {
         let script = Script::new();
         assert!(defs_from_ir_script(&script).is_empty());
+    }
+
+    /// #2268: an existence query under a computed key observes its array
+    /// unless the key reads the array's own name, which raises first.
+    #[test]
+    fn an_existence_key_that_reads_its_array_observes_nothing() {
+        let registry = tcl_registry::default_registry();
+        for (query, array) in [
+            ("a($k)", Some("a")),
+            ("a(${k},$k)", Some("a")),
+            ("a([lindex $l 0])", Some("a")),
+            ("a($a)", None),
+            ("a(${a})", None),
+            ("a([set a])", None),
+            ("a($a(x))", None),
+            ("a(k)", None),
+            // A qualified base names an array populated outside the
+            // function's view, so its computed key decides nothing (S14).
+            ("::env($k)", None),
+            ("ns::a($k)", None),
+        ] {
+            assert_eq!(existence_query_key_array(query, registry), array, "{query}");
+        }
     }
 
     /// `expr_has_command` and

@@ -1839,6 +1839,90 @@ fn binary_format_witnesses_match_every_release_on_path() {
     }
 }
 
+/// `binary encode` against the real `tclsh`, from 8.6, the release it
+/// arrives in: the route answers the `base64` and `hex` encodings of a byte
+/// string as `tclsh` does, and declines `uuencode`, an option, a format
+/// `tclsh` refuses, a character above `U+00FF` and a missing data word.
+#[test]
+fn binary_encode_witnesses_match_every_release_on_path() {
+    use tcl_registry::value_transfer::{
+        Budget, EvalAnswer, ExactValueOrUnavailable, LiteralInputs, resolve_semantics,
+    };
+    /// The witnesses the route answers, then those it declines.
+    const ANSWERED: &[&[&str]] = &[
+        &["base64", "abc"],
+        &["base64", ""],
+        &["base64", "a"],
+        &["base64", "ab"],
+        &["base64", "hello world, a longer line of text to encode"],
+        &["hex", "abc"],
+        &["hex", ""],
+        &["hex", "a\u{7f}~"],
+    ];
+    const DECLINED: &[&[&str]] = &[
+        &["uuencode", "abc"],
+        &["base64", "-maxlen", "4", "abcdef"],
+        &["base32", "abc"],
+        &["base64", "\u{100}"],
+        &["base64"],
+    ];
+    let reg = CommandRegistry::build_default();
+    let spec = reg.get("binary").expect("binary");
+    let semantics = resolve_semantics(spec, Some(spec.subcommand("encode").expect("encode")), None);
+    let semantics = semantics.semantics().expect("the binary encode route");
+    for version in tcl_dialect::TclVersion::ALL {
+        if version < tcl_dialect::TclVersion::V8_6 {
+            continue;
+        }
+        let profile = tcl_dialect::DialectProfile::find(version.dialect_profile_name());
+        let route = |witness: &[&str]| {
+            let inputs = LiteralInputs::new("binary", Some("encode"), witness, profile);
+            let EvalAnswer::Evaluated(outcome) =
+                semantics.evaluate(&inputs, &mut Budget::evaluation())
+            else {
+                return None;
+            };
+            let ExactValueOrUnavailable::Exact(value) = outcome.result else {
+                return None;
+            };
+            Some(String::from_utf8(value.bytes).expect("text"))
+        };
+        for &witness in DECLINED {
+            assert_eq!(route(witness), None, "binary encode {witness:?}");
+        }
+        let tclsh = find_tclsh(version.version_string());
+        for &witness in ANSWERED {
+            let got = route(witness).unwrap_or_else(|| {
+                panic!(
+                    "tcl{}: the route declined binary encode {witness:?}",
+                    version.version_string()
+                )
+            });
+            let Some(tclsh) = &tclsh else {
+                continue;
+            };
+            let mut script = String::from("puts -nonewline [binary encode");
+            for word in witness {
+                script.push(' ');
+                script.push_str(&tcl_quoted_word(word));
+            }
+            script.push(']');
+            let (completed, want) = run_tcl(tclsh, &script).expect("tclsh runs");
+            assert!(
+                completed,
+                "tclsh{}: binary encode {witness:?}",
+                version.version_string()
+            );
+            assert_eq!(
+                got,
+                want,
+                "tclsh{}: binary encode {witness:?}",
+                version.version_string()
+            );
+        }
+    }
+}
+
 /// `dict with`'s key projection against the real `tclsh`, from 8.5,
 /// the release `dict` arrives in: the variables a body sees on entry, beyond
 /// the dictionary variable, are the plan's binders — every key of the

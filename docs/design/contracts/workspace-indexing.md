@@ -307,7 +307,9 @@ Two shapes refuse the rename outright rather than emit an edit set that
 silently misses something:
 
 - a candidate document that **computes a variable name** (`set $n 1`,
-  `variable $n`) — `tcl_lsp_core::rename_safety::namespace_variable_rename_hazard`;
+  `variable $n`, or an `upvar` / `namespace upvar` otherVar such as `upvar
+  #0 $n local`, the registry's `VarCell` role) —
+  `tcl_lsp_core::rename_safety::namespace_variable_rename_hazard`;
 - any document that **aliases a computed cell** (`namespace upvar $ns v
   local`) which could be this one — `documents_with_ambiguous_alias_of`.
   A computed cell names no fixed variable, so it can be neither found by a

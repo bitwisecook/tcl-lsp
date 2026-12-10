@@ -181,6 +181,10 @@ pub struct DeferredBody {
     pub body_text: std::sync::Arc<str>,
     /// The body's `Str` token (absolute span) — drives offset arithmetic.
     pub body_tok: Token,
+    /// The written definer head owning the body's substitution geometry:
+    /// present only for an original global Tcl procedure body while
+    /// substitution capture is on. The isolated pass reads only presence.
+    pub completion_owner: Option<tcl_lexer::Span>,
     /// Path to the already-created (empty) proc / method scope to fill.
     pub scope_path: Vec<usize>,
     /// `true` for an OO method/constructor/destructor body (analysed in an
@@ -924,6 +928,12 @@ impl Analyser {
         let delta = db.body_tok.span.start() + u32::from(db.body_tok.content_offset);
         let line_delta = i32::try_from(self.cached_line_index.line_at(delta)).unwrap_or(i32::MAX);
         rebase_fragment(&mut frag, delta, line_delta);
+        let sites = std::mem::take(&mut frag.result.event_substitution_commands);
+        if let Some(owner) = db.completion_owner
+            && !self.event_capture_revoked
+        {
+            self.graft_proc_substitutions(sites, owner, delta);
+        }
 
         let proc_scope = std::mem::replace(
             &mut frag.proc_scope,
@@ -943,6 +953,33 @@ impl Analyser {
             self.proven_sites.push(site);
         }
         self.graft_fragment_pending(db, frag, delta);
+    }
+
+    /// Rebase an isolated body's substitution rows onto the document and
+    /// root each owner chain at the definer head.
+    fn graft_proc_substitutions(
+        &mut self,
+        sites: Vec<super::types::EventSubstitutionCommand>,
+        owner: tcl_lexer::Span,
+        delta: u32,
+    ) {
+        type Chain = std::sync::Arc<[tcl_lexer::Span]>;
+        let mut chains: std::collections::HashMap<Chain, Chain> = std::collections::HashMap::new();
+        self.result
+            .event_substitution_commands
+            .extend(sites.into_iter().map(|mut site| {
+                site.head = shift(site.head, delta);
+                site.first_argument = site.first_argument.map(|span| shift(span, delta));
+                site.insertion_end += delta;
+                let relative = site.control_body_owners.take().unwrap_or_default();
+                let chain = chains.entry(relative).or_insert_with_key(|relative| {
+                    std::iter::once(owner)
+                        .chain(relative.iter().map(|span| shift(*span, delta)))
+                        .collect()
+                });
+                site.control_body_owners = Some(Chain::clone(chain));
+                site
+            }));
     }
 
     /// The [`Self::graft_proc_body`] half that merges a rebased fragment's
@@ -1038,6 +1075,9 @@ impl Analyser {
         self.result.auto_path_entries.extend(r.auto_path_entries);
         self.result.qualified_var_refs.extend(r.qualified_var_refs);
         self.result.namespace_refs.extend(r.namespace_refs);
+        self.result
+            .dynamic_variable_names
+            .extend(r.dynamic_variable_names);
         self.result.regex_patterns.extend(r.regex_patterns);
         self.result
             .namespace_overrides
@@ -1515,6 +1555,12 @@ pub fn analyse_proc_body_isolated<S: std::hash::BuildHasher>(
             exposed: exposed.iter().cloned().collect(),
         });
     }
+    // Owner chains captured here are relative to the body; the graft roots
+    // them at the definer head.
+    a.replace_event_control_body(
+        body_tok,
+        db.completion_owner.map(|_| std::sync::Arc::from([])),
+    );
     if db.is_method || !db.seeded_variables.is_empty() {
         a.analyse_body(&db.body_text, body_tok, &proc_path);
     } else {
@@ -1807,6 +1853,9 @@ fn rebase_fragment(frag: &mut BodyFragment, d: u32, line_delta: i32) {
     for x in &mut r.namespace_refs {
         x.span = shift(x.span, d);
     }
+    for x in &mut r.dynamic_variable_names {
+        x.span = shift(x.span, d);
+    }
     for x in &mut r.regex_patterns {
         x.range = shift(x.range, d);
     }
@@ -2048,6 +2097,11 @@ fn rebase_result_names(r: &mut AnalysisResult, fix: &impl Fn(&mut String)) {
     }
     for nref in &mut r.namespace_refs {
         fix(&mut nref.qualified_name);
+    }
+    for site in &mut r.dynamic_variable_names {
+        if let Some(resolved) = &mut site.resolved {
+            fix(resolved);
+        }
     }
     fix_string_keys(&mut r.instance_classes, fix);
     for cls in r.instance_classes.values_mut() {
@@ -2399,6 +2453,19 @@ mod tests {
     #[test]
     fn a_caller_frame_upvar_defines_no_global_cell() {
         fast_path("proc setdef {d} { upvar 1 $d dst; set dst 1 }\nproc build {} { setdef opts }\n");
+    }
+
+    /// A computed variable name in a body (`set $n`, `upvar #0 $v local`)
+    /// reaches the shell with the value the body's constants prove, as the
+    /// whole-file walk records it: the rename hazard reads these sites, and a
+    /// graft that dropped them answered differently from `analyse` (#2259).
+    #[test]
+    fn a_body_computed_variable_name_survives_the_graft() {
+        fast_path(
+            "namespace eval ::ns { variable v 1 }\n\
+             proc p {} { set n other; set $n 2 }\n\
+             proc q {v} { upvar #0 $v local; return $local }\n",
+        );
     }
 
     // Tk activation gate.  The gate decides whether a document
