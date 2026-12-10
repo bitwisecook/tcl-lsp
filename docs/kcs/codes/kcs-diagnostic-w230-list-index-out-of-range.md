@@ -32,20 +32,26 @@ whose elements it can count:
 - An `end-N` expression where `N` is larger than the list length minus
   one (so the resolved offset is negative).
 
-The list can be written in the same command. It can also be held in a
+The list can be written in the same command, as a literal or as a
+command the analyser evaluates: `lindex [list a b c] 9` and
+`lindex [split a,b,c ,] 9` are flagged. It can also be held in a
 variable whose value the analyser knows at that command: one set from a
 literal list, `[list …]`, `[split …]` or one of the builders below, or
 built up with `lappend`. So
 `lindex $xs 5` is flagged after `set xs {a b c}`. The command can stand on
 its own line or sit inside another command, as in `puts [lindex $xs 5]`.
 An index held in a variable whose value the analyser knows counts as a
-constant.
+constant, a loop's counter after the loop among them, wherever the
+command sits, inside a quoted word too: `puts "<[lindex $xs $i]>"`.
+A slice that starts past the end, as in `lrange $xs 3 end`, is empty
+whatever its last index is.
 
 A list built by `lrange`, `lreverse`, `lrepeat`, `concat` or `join` is
 counted as each release builds it. A list returned by a command the
 analyser does not evaluate, such as `lsort`, cannot be counted, so an
-index into it is not checked. Nor is a list written as a command
-substitution in the call itself, as in `lindex [list a b c] 9` (#2438).
+index into it is not checked. Nor is one from a command the file defines
+itself. After `proc list …` anywhere in the file, `[list a b c]` may not be
+Tcl's `list`, so `lindex [list a b c] 9` is not checked.
 
 The second is an `lindex` whose index is a variable, into a list whose length
 the analyser knows — a variable set from a literal list or from `[list …]` —
@@ -59,7 +65,8 @@ for {set i 0} {$i < 5} {incr i} {}
 puts [lindex $xs $i]   ;# i is 5 after the loop
 ```
 
-The second shape is read for `lindex` alone, and not inside a quoted word.
+The second shape is read for `lindex` alone, and not inside a quoted word;
+there the first shape reads a counter whose value after the loop is known.
 
 Each access is reported once. When both shapes apply to a variable index,
 the second shape reports it.
@@ -70,6 +77,8 @@ the second shape reports it.
 set first [lindex {a b c} -1]    ;# want end, got ""
 set tail  [lindex {a b c} end-5] ;# list only has 3 elements -> ""
 set slice [lrange {a b c} 10 20]
+set rest  [lrange {a b c} 3 end]  ;# starts past the end -> ""
+set ninth [lindex [list a b c] 9] ;# list only has 3 elements -> ""
 ```
 
 The analyser reports **`W230`** with the resolved offset and the list

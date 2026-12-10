@@ -33,6 +33,7 @@
 2	tcl-compiler::alias_scoping	test	tcl-compiler	alias_scoping
 2	tcl-compiler::codegen	test	tcl-compiler	codegen
 2	tcl-compiler::codegen_golden	test	tcl-compiler	codegen_golden
+2	tcl-compiler::codegen_tclsh_parity	test	tcl-compiler	codegen_tclsh_parity
 2	tcl-compiler::compiler_analysis_residual	test	tcl-compiler	compiler_analysis_residual
 2	tcl-compiler::compiler_residual	test	tcl-compiler	compiler_residual
 2	tcl-compiler::core_analyses	test	tcl-compiler	core_analyses
@@ -192,6 +193,7 @@
 3	tcl-vm::cmd_control_e2e	test	tcl-vm	cmd_control_e2e
 3	tcl-vm::cmd_math_expr_e2e	test	tcl-vm	cmd_math_expr_e2e
 3	tcl-vm::cmd_oo_e2e	test	tcl-vm	cmd_oo_e2e
+3	tcl-vm::codegen_corpus_constructs_e2e	test	tcl-vm	codegen_corpus_constructs_e2e
 3	tcl-vm::command_traces_e2e	test	tcl-vm	command_traces_e2e
 3	tcl-vm::coro_error_trace_e2e	test	tcl-vm	coro_error_trace_e2e
 3	tcl-vm::cross_interp_alias_e2e	test	tcl-vm	cross_interp_alias_e2e

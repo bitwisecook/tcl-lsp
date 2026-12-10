@@ -2201,12 +2201,15 @@ file; this call falls through to the 'unknown' handler."
         // (`DefKind::Parameter`) emitter handles them with the full suppression
         // set — this pass only covers the phi-from-undef / `unset`-killed
         // (version > 0) cases, which def-use can't express.  Skipping ver 0
-        // avoids double-firing.
+        // avoids double-firing. A write to a computed name — a caller-frame
+        // `upvar` whose target the callee computes, too — may define any
+        // local, so no `return` read is provably unset, as no statement read
+        // is (`emit_read_before_set_diagnostics`; #2576).
         let binding_version = fu
             .ssa
             .var_symbol(name)
             .map_or(ver, |symbol| fu.ssa.binding_version(symbol, ver));
-        if binding_version == 0 {
+        if binding_version == 0 || fu.dynamic_names.writes {
             return false;
         }
         let undef_ctx = super::helpers::PhiUndefCtx {
@@ -2223,6 +2226,7 @@ file; this call falls through to the 'unknown' handler."
             dialect: ctx.dialect,
             ssa: &fu.ssa,
             preserved: &fu.sccp.preserved,
+            unseen_calls: &ctx.supp.unseen_call_sites,
         };
         if !phi_can_undef(name, ver, &undef_ctx, memo) {
             return false;

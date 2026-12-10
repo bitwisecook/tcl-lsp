@@ -45,7 +45,7 @@ observations can vary with the session.
 | `request` | `file` (workspace-relative), `position`, `minimize`, `includeLibraries` |
 | `environment` | `dialect` (below), `environment` (`id`, `displayName`, `kind`, `provenance`), `autoPath`, `tclInstallations`, `specPacks` |
 | `settings` | `effective` (the server's effective configuration for the document, less URIs and dialect fields the environment reports) and `files` (`{layer: "project", path, ini}`, `{layer: "user", ini}`) |
-| `index` | Session cache observations. Native reports include effective persistence and limits, scan elapsed time, restore and miss counts, save completion, library and SpecTcl counts, and a read-only summary of the active workspace database. `diagnosticsOrigin` describes the latest cached diagnostic result for the open revision. `restoredDiagnosticsForRevision` records whether that revision received a saved replay in this session, even after a live recalculation. The selected document's saved records are reported when available. The browser worker marks persistence unsupported. |
+| `index` | Session cache observations. Native reports include effective persistence and limits, scan elapsed time, restore and miss counts, save completion, library and SpecTcl counts, and a read-only summary of the active workspace database. `diagnosticsOrigin` describes the latest cached diagnostic result for the open revision; `tcl report` pulls the file's diagnostics once it opens it, as an editor does, so its revision is always diagnosed. `restoredDiagnosticsForRevision` records whether that revision received a saved replay in this session, even after a live recalculation. The selected document's saved records are reported when available. The browser worker marks persistence unsupported. |
 | `loadTree` | `nodes`, `edges`, `truncated` (below) |
 | `minimized` | the reducer's answer without its `source`, or `null` |
 | `outputs` | `diagnostics`, `codeLenses`, and with a position `references`, `definition`, `hover` |
@@ -104,8 +104,13 @@ After the bundle is built, one pass rewrites every string except the
 verbatim ones (`text`, `written`):
 
 1. The workspace root, as a path or a `file://` URI, becomes a relative path
-   (`.` for the root itself); a target outside it is written relative with
-   `..` steps.
+   (`.` for the root itself). A target outside it uses relative `..` steps,
+   unless a basis keeps its identity across replay roots. For an outside
+   autoload target on the same volume as its external index,
+   `targetBase: "tclIndex"` makes the target relative to the index
+   directory. For a `source` or `load` target the script names by an absolute
+   path, `targetBase: "written"` keeps that path, which `written` already
+   carries verbatim.
 2. The home directory becomes `~`.
 3. A value whose key ends in `token`, `secret`, `password`, `passwd`,
    `apikey`, `api_key`, `credential(s)`, `privatekey` or `private_key` becomes
@@ -180,7 +185,9 @@ and prints a unified diff (exit 1) or `no differences` (exit 0).
   in-process host give the same bundle and Markdown.
 - `editors/vscode/src/test/commands.test.ts`,
   `editors/vscode/src/test/commandExecution.test.ts` — the VS Code command and
-  the LSP command from the extension.
+  the LSP command from the extension. The VS Code bundle for a diagnosed file
+  whose dialect a directive names equals `tcl report` for the same file and
+  position in every field except `generatedAt`.
 - Unit tests in `issue_report.rs`, `redact.rs`, `markdown.rs`,
   `load_tree.rs`, `local.rs`, and `dialect_choice.rs`.
 

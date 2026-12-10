@@ -2539,6 +2539,41 @@ command add_parameter {\narity 1..\n}\n}\n";
         );
     }
 
+    /// #2667: the studio has no form for a pack-level `dialect` block; a
+    /// command edit carries it through byte for byte, so `var_syntax tcl84`
+    /// survives the edit and reloads as Tcl 8.4's bare-name rule.
+    #[test]
+    fn a_dialect_blocks_var_syntax_survives_a_form_edit_issue_2667() {
+        let source = "speclib demo 2.0 {\n\
+            dialect legacy84 {\n    release 1.0\n    axis expand_syntax off\n    \
+            axis var_syntax tcl84\n}\n\
+            command greet {\n    arity 1\n}\n}\n";
+        let before = loader::evaluate_pack(source);
+        assert_eq!(before.dialects.len(), 1, "{:?}", before.notices);
+
+        let mut store = PackStore::from_source(source);
+        let mut edited = store.draft("greet").expect("greet").clone();
+        edited.insert("return_type".to_owned(), json!("String"));
+        assert_eq!(
+            store.set_command("greet", &edited, false).how,
+            WriteBack::Spliced
+        );
+        assert!(
+            store.source().contains("    axis var_syntax tcl84\n"),
+            "{}",
+            store.source()
+        );
+        let after = loader::evaluate_pack(store.source());
+        assert_eq!(after.dialects.len(), 1, "{:?}", after.notices);
+        assert_eq!(after.dialects[0].axis("var_syntax"), Some("tcl84"));
+        assert_eq!(
+            after.dialects[0]
+                .to_grammar()
+                .map(|grammar| grammar.var_syntax),
+            Some(tcl_dialect::VarSyntax::Tcl84)
+        );
+    }
+
     #[test]
     fn the_comment_inside_the_edited_command_is_the_documented_casualty() {
         // The banner above the command survives (it is not part of the

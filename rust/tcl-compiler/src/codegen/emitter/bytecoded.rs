@@ -28,6 +28,7 @@
 //! emitter; the registry decides which variant applies.
 
 use tcl_registry::hooks::CodegenHookId;
+use tcl_registry::stamp_window::StampSelection;
 
 use crate::ir::CommandTokens;
 
@@ -178,7 +179,7 @@ pub fn dispatch_codegen_hook(
         CodegenHookId::Linsert => linsert(ctx, args),
         CodegenHookId::Lset => lset(ctx, args),
         CodegenHookId::Dict => dict(ctx, args),
-        CodegenHookId::Array => array(ctx, args, used_generic_invoke),
+        CodegenHookId::Array => array(ctx, args),
         CodegenHookId::Namespace => namespace_cmd(ctx, args, used_generic_invoke),
         CodegenHookId::Append => append_cmd(ctx, args),
         CodegenHookId::Lappend => lappend_cmd(ctx, args),
@@ -188,8 +189,10 @@ pub fn dispatch_codegen_hook(
         CodegenHookId::Global => global_cmd(ctx, args),
         CodegenHookId::Upvar => upvar_cmd(ctx, args),
         CodegenHookId::Set => set_cmd(ctx, args),
-        CodegenHookId::ArraySet => array_local(ctx, args, 3),
-        CodegenHookId::ArrayUnset => array_local(ctx, args, 2),
+        CodegenHookId::ArraySet => array_set(ctx, args),
+        CodegenHookId::ArrayExists if args.len() != 2 => array(ctx, args),
+        CodegenHookId::ArrayUnset if !matches!(args.len(), 2 | 3) => array(ctx, args),
+        CodegenHookId::ArrayExists | CodegenHookId::ArrayUnset => array_local(ctx, args, 2),
         CodegenHookId::Variable => variable_locals(ctx, args),
         CodegenHookId::NamespaceUpvar => namespace_upvar_locals(ctx, args),
     }
@@ -581,68 +584,112 @@ fn namespace_cmd(ctx: &mut CodegenCtx, args: &[String], used_generic_invoke: &mu
 
 // array
 
-/// `array names $arr ...` / `array size $arr` in non-proc context:
-/// invoke the fully-qualified `::tcl::array::<sub>` form rather than
-/// the generic `array` dispatcher.
-fn array(ctx: &mut CodegenCtx, args: &[String], used_generic_invoke: &mut bool) -> bool {
-    if args.len() < 2 {
+/// `array <sub> ...` from 8.6, where `array` is an ensemble.
+///
+/// `TclCompileEnsemble` (tclEnsemble.c) maps a literal subcommand word,
+/// exactly or by unique prefix, to `::tcl::array::<sub>`. A subcommand whose
+/// `TclCompileBasic*ArgCmd` accepts the argument count invokes that command
+/// directly; a count it rejects goes through `invokeReplace` of the
+/// subcommand, and a word naming no subcommand through `invokeReplace` of
+/// `::array`. A subcommand with a compiler of its own ([`has_own_compiler`]) is
+/// left to it.
+fn array(ctx: &mut CodegenCtx, args: &[String]) -> bool {
+    if !ctx.vm_release().has_array_ensemble() {
         return false;
     }
-    let sub = args[0].as_str();
+    let Some(sub) = array_subcommand(ctx, args) else {
+        array_invoke_replace(ctx, args, None);
+        return true;
+    };
     let rest = &args[1..];
-
-    // `array for {k v} arr body` (Tcl 9.0): C Tcl compiles the ensemble to a
-    // direct `invokeStk` of the resolved `::tcl::array::for` with the body
-    // pushed as an unparsed literal — in *any* context (proc or top-level).
-    // Match it: push the qualified command, then the three args exactly as the
-    // generic per-word path would (so the braced `{k v}` var-list and the
-    // braced body are pushed verbatim), then `invokeStk1 4`. Analysis still
-    // sees the `array` barrier (registry-aware), so this is codegen-only.
-    if sub == "for" && rest.len() == 3 {
-        ctx.push_lit("::tcl::array::for");
-        for (i, a) in rest.iter().enumerate() {
-            // `emit_word_arg` reads `cmd_arg_braced[idx]`, indexed by the
-            // original arg list (arg 0 is the `for` subcommand word), so
-            // `rest[i]` is original index `i + 1` — pushing the braced `{k v}`
-            // and braced body verbatim, exactly as the generic path would.
-            ctx.emit_word_arg(i + 1, a);
-        }
-        let n_args = bytecode_imm(1 + rest.len());
-        let op = if n_args < 256 {
-            Op::INVOKE_STK1
-        } else {
-            Op::INVOKE_STK4
-        };
-        ctx.emit(op, vec![Operand::Imm(n_args)]);
-        ctx.emit(Op::POP, vec![]);
-        ctx.seen_generic_invoke = true;
-        *used_generic_invoke = true;
+    if !array_arity_accepts(sub, rest.len()) {
+        array_invoke_replace(ctx, args, Some(sub.name));
         return true;
     }
-
-    if ctx.compiles_locals() {
+    if has_own_compiler(ctx, sub) {
         return false;
     }
-    match sub {
-        "names" | "size" if !rest.is_empty() => {
-            ctx.push_lit(&format!("::tcl::array::{sub}"));
-            for a in rest {
-                ctx.emit_value_interpolated(a);
-            }
-            let n_args = bytecode_imm(1 + rest.len());
-            let op = if n_args < 256 {
-                Op::INVOKE_STK1
-            } else {
-                Op::INVOKE_STK4
-            };
-            ctx.emit(op, vec![Operand::Imm(n_args)]);
-            ctx.emit(Op::POP, vec![]);
-            ctx.seen_generic_invoke = true;
-            *used_generic_invoke = true;
-            true
-        }
-        _ => false,
+    invoke_array_implementation(ctx, sub.name, rest)
+}
+
+/// The `array` subcommand a literal first word resolves to in this release.
+fn array_subcommand(
+    ctx: &CodegenCtx,
+    args: &[String],
+) -> Option<&'static tcl_registry::SubCommand> {
+    let word = args.first()?;
+    let literal = ctx.cmd_arg_braced.first().copied().unwrap_or(false)
+        || !(tcl_syntax::naming::word_is_dynamic(word, false) || word.contains('\\'));
+    if !literal {
+        return None;
     }
+    ctx.registry
+        .get("array")?
+        .resolve_subcommand_for_dialect(word, ctx.registry.own_surface_query())
+}
+
+/// Whether `sub` compiles through a codegen hook of its own at this release
+/// (`TclCompileArrayExistsCmd`, `TclCompileArraySetCmd`,
+/// `TclCompileArrayUnsetCmd`) rather than `TclCompileBasic*ArgCmd`.
+fn has_own_compiler(ctx: &CodegenCtx, sub: &tcl_registry::SubCommand) -> bool {
+    matches!(
+        sub.codegen_hook_selection(ctx.registry.own_surface_query().as_ref()),
+        StampSelection::Stamp(_)
+    )
+}
+
+fn array_arity_accepts(sub: &tcl_registry::SubCommand, count: usize) -> bool {
+    u16::try_from(count).is_ok_and(|count| sub.arity.accepts(count))
+}
+
+/// `CompileToInvokedCommand`: push the words, the subcommand's resolved name
+/// in place of its word, then the implementation, and `invokeReplace` the
+/// `array <sub>` prefix with it — or `array` alone with `::array` when no
+/// subcommand resolved.
+fn array_invoke_replace(ctx: &mut CodegenCtx, args: &[String], sub: Option<&str>) {
+    ctx.push_lit("array");
+    for (i, a) in args.iter().enumerate() {
+        match sub {
+            Some(name) if i == 0 => ctx.push_lit(name),
+            _ => ctx.emit_word_arg(i, a),
+        }
+    }
+    let (implementation, replaced) = match sub {
+        Some(name) => (format!("::tcl::array::{name}"), 2),
+        None => ("::array".to_owned(), 1),
+    };
+    ctx.push_lit(&implementation);
+    ctx.emit(
+        Op::INVOKE_REPLACE,
+        vec![
+            Operand::Imm(bytecode_imm(1 + args.len())),
+            Operand::Imm(replaced),
+        ],
+    );
+    ctx.emit(Op::POP, vec![]);
+    ctx.seen_generic_invoke = true;
+}
+
+/// Invoke `::tcl::array::<sub>` with `rest`, as `TclCompileEnsemble` compiles
+/// a subcommand it cannot compile inline; 8.5's `array` is no ensemble.
+fn invoke_array_implementation(ctx: &mut CodegenCtx, sub: &str, rest: &[String]) -> bool {
+    if !ctx.vm_release().has_array_ensemble() || rest.is_empty() {
+        return false;
+    }
+    ctx.push_lit(&format!("::tcl::array::{sub}"));
+    for (i, a) in rest.iter().enumerate() {
+        ctx.emit_word_arg(i + 1, a);
+    }
+    let n_args = bytecode_imm(1 + rest.len());
+    let op = if n_args < 256 {
+        Op::INVOKE_STK1
+    } else {
+        Op::INVOKE_STK4
+    };
+    ctx.emit(op, vec![Operand::Imm(n_args)]);
+    ctx.emit(Op::POP, vec![]);
+    ctx.seen_generic_invoke = true;
+    true
 }
 
 /// `set varName` — the load `TclCompileSetCmd` compiles the one-word form
@@ -659,9 +706,22 @@ fn set_cmd(ctx: &mut CodegenCtx, args: &[String]) -> bool {
     true
 }
 
-/// `array set arrayName list` and `array unset arrayName`, `words` long with
-/// the subcommand: 8.6 compiles each, making the array a compiled local; the
-/// command itself runs here.
+/// `array set arrayName list`: compiled in a procedure, and at the top level
+/// for an empty literal list (`TclCompileArraySetCmd`); otherwise invoked
+/// through `::tcl::array::set`.
+fn array_set(ctx: &mut CodegenCtx, args: &[String]) -> bool {
+    if args.len() != 3 {
+        return array(ctx, args);
+    }
+    if ctx.compiles_locals() || (args.len() == 3 && args[2].is_empty()) {
+        return array_local(ctx, args, 3);
+    }
+    invoke_array_implementation(ctx, "set", &args[1..])
+}
+
+/// `array exists arrayName`, `array set arrayName list` and `array unset
+/// arrayName`, `words` long with the subcommand: 8.6 compiles each, making the
+/// array a compiled local; the command itself runs here.
 fn array_local(ctx: &mut CodegenCtx, args: &[String], words: usize) -> bool {
     if args.len() == words {
         ctx.intern_compiled_local(&args[1]);
@@ -921,16 +981,21 @@ fn unset_cmd(ctx: &mut CodegenCtx, args: &[String]) -> bool {
 
 // tailcall
 
-/// `tailcall command ?arg ...?` — push the literal `"tailcall"` word, then
-/// each argument, and emit `tailcall N` where N counts the `"tailcall"`
-/// prefix plus the arguments (mirroring C Tcl's `TclCompileTailcallCmd`).
-/// The result is popped at statement level (dropped into `done` in tail
-/// position). `tailcall` with no arguments falls back to the generic invoke.
+/// `tailcall command ?arg ...?` — push the literal `"tailcall"` word (the
+/// current namespace from 9.1), then each argument, and emit `tailcall N`
+/// where N counts that prefix plus the arguments (mirroring C Tcl's
+/// `TclCompileTailcallCmd`). The result is popped at statement level
+/// (dropped into `done` in tail position). `tailcall` with no arguments
+/// falls back to the generic invoke.
 fn tailcall_cmd(ctx: &mut CodegenCtx, args: &[String]) -> bool {
     if args.is_empty() {
         return false;
     }
-    ctx.push_lit("tailcall");
+    if ctx.vm_release().tailcall_pushes_namespace() {
+        ctx.emit(Op::CURRENT_NAMESPACE, vec![]);
+    } else {
+        ctx.push_lit("tailcall");
+    }
     for a in args {
         ctx.emit_value_interpolated(a);
     }
@@ -1124,30 +1189,50 @@ mod tests {
         assert!(!try_bytecoded(&mut ctx, "llength", &args, &mut used));
     }
 
-    #[test]
-    fn array_names_emits_fq_invoke() {
+    /// The ops and pushed literals of `array <args>` in a body of each kind.
+    fn array_emission(is_proc: bool, args: &[&str]) -> (Vec<Op>, Vec<String>, bool) {
         let registry = CommandRegistry::build_default();
-        let mut ctx = CodegenCtx::new(false, &[], &registry);
-        let args = vec!["names".into(), "${arr}".into()];
+        let mut ctx = CodegenCtx::new(is_proc, &[], &registry);
+        let args: Vec<String> = args.iter().map(|&arg| arg.to_owned()).collect();
         let mut used = false;
         assert!(try_bytecoded(&mut ctx, "array", &args, &mut used));
-        assert!(used);
-        // Should push the FQ name as a literal.
-        assert!(
-            ctx.literals
-                .entries()
-                .iter()
-                .any(|e| e == "::tcl::array::names")
-        );
+        let ops = ctx.instructions.iter().map(|i| i.op).collect();
+        (ops, ctx.literals.entries().to_vec(), used)
     }
 
     #[test]
-    fn array_in_proc_context_rejects() {
-        let registry = CommandRegistry::build_default();
-        let mut ctx = CodegenCtx::new(true, &[], &registry);
-        let args = vec!["names".into(), "${arr}".into()];
-        let mut used = false;
-        assert!(!try_bytecoded(&mut ctx, "array", &args, &mut used));
+    fn array_subcommand_invokes_its_implementation_in_any_body() {
+        for is_proc in [false, true] {
+            let (ops, literals, used) = array_emission(is_proc, &["na", "${arr}"]);
+            assert_eq!(ops[ops.len() - 2..], [Op::INVOKE_STK1, Op::POP]);
+            assert!(!ops.contains(&Op::INVOKE_REPLACE));
+            assert_eq!(literals[0], "::tcl::array::names");
+            // A compiled ensemble keeps its command's `startCommand`.
+            assert!(!used);
+        }
+    }
+
+    #[test]
+    fn array_argument_count_its_implementation_rejects_replaces_the_subcommand() {
+        let (ops, literals, _) = array_emission(false, &["size", "a", "b"]);
+        assert_eq!(
+            ops.iter().filter(|&&op| op == Op::INVOKE_REPLACE).count(),
+            1
+        );
+        assert_eq!(literals, ["array", "size", "a", "b", "::tcl::array::size"]);
+    }
+
+    #[test]
+    fn array_word_naming_no_subcommand_replaces_the_ensemble() {
+        for args in [&["n", "a"][..], &["zz", "a"], &["${s}", "a"], &[]] {
+            let (ops, literals, _) = array_emission(false, args);
+            assert!(ops.contains(&Op::INVOKE_REPLACE), "{args:?}");
+            assert_eq!(
+                literals.last().map(String::as_str),
+                Some("::array"),
+                "{args:?}"
+            );
+        }
     }
 
     // Lrange / linsert / lset.

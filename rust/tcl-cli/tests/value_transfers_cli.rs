@@ -1085,6 +1085,81 @@ fn diag_reads_the_decided_loop_header_and_the_dead_respond() {
     assert_eq!(irules(live), 1);
 }
 
+/// The reporter's follow-up in #2576: `ldset`'s `upvar` target is a loop
+/// variable over the list it is handed, so the call may write any variable of
+/// `infoErrorProc`, and W210 is silent for the whole procedure — at
+/// `return $msg` as at a statement read. On 8.4 to 9.1 both calls run.
+#[test]
+fn diag_reads_no_return_after_a_computed_upvar_target() {
+    let source = "proc ldset {varList to default} {\n    foreach var $varList {\n        \
+                  upvar $var variable\n        set variable $default\n    }\n}\n\
+                  proc infoErrorProc {body} {\n    ldset {opts msg} -to {}\n    \
+                  foreach line [split $body \"\\n\"] {\n        \
+                  lappend opts [string trim $line]\n    }\n    if {[llength $opts]} {\n        \
+                  append msg \"some text\"\n    }\n    return $msg\n}\n\
+                  puts [infoErrorProc \"a\\nb\"]\nputs [infoErrorProc {}]\n";
+    let control = "proc p {c} {\n    if {$c} {\n        set msg x\n    }\n    return $msg\n}\n";
+    for dialect in ["tcl8.6", "tcl9.0"] {
+        let w210 = |source: &str| {
+            diagnostics_at(source, dialect, &[])
+                .into_iter()
+                .filter(|(_, _, code)| code == "W210")
+                .map(|(line, column, _)| (line, column))
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(w210(source), [], "{dialect}");
+        assert_eq!(w210(control), [(5, 12)], "{dialect}");
+    }
+}
+
+/// A loop or `if` merge whose entry operand is a top-level name nothing has
+/// set, reached only after code the module cannot see (#2335): the code may
+/// have set the name, so a read of the merge draws no W210, as a read of the
+/// name straight after the code draws none. On 8.4 to 9.1, with `foo` a
+/// `proc foo {} { set ::g 7 }` the file does not hold, the loop prints 7 then
+/// 1 and the `if` prints 7; without that `foo`, each control below raises
+/// `can't read "g"` where it is reported.
+#[test]
+fn diag_reads_a_merge_after_code_the_module_cannot_see() {
+    let body = "while {1} {\n    puts $g\n    if {$g == 1} break\n    set g 1\n}\n";
+    let w210 = |source: &str, dialect: &str| {
+        diagnostics_at(source, dialect, &[])
+            .into_iter()
+            .filter(|(_, _, code)| code == "W210")
+            .map(|(line, column, _)| (line, column))
+            .collect::<Vec<_>>()
+    };
+    for dialect in ["tcl8.6", "tcl9.0"] {
+        for source in [
+            format!("foo\n{body}"),
+            "foo\nforeach i {1 2} {\n    puts $g\n    set g $i\n}\n".to_owned(),
+            "foo\nif {[llength $argv]} { set g 1 }\nputs $g\n".to_owned(),
+        ] {
+            assert_eq!(w210(&source, dialect), [], "{dialect}: {source}");
+        }
+        for (source, line) in [
+            (body.to_owned(), 2),
+            (
+                "while {1} {\n    puts $g\n    foo\n    if {$g == 1} break\n    set g 1\n}\n"
+                    .to_owned(),
+                2,
+            ),
+            (format!("foo\nunset -nocomplain g\n{body}"), 4),
+            (format!("if {{[llength $argv]}} foo\n{body}"), 3),
+            (
+                "foo\nif {[llength $argv]} { unset g }\nputs $g\n".to_owned(),
+                3,
+            ),
+        ] {
+            assert_eq!(
+                w210(&source, dialect).first().map(|&(at, _)| at),
+                Some(line),
+                "{dialect}: {source}"
+            );
+        }
+    }
+}
+
 /// A `for` proven true at entry runs at least once, whatever its test
 /// after the step decides: a body that moves the counter past its bound
 /// runs once (no W240, no W242), and only the loop false at entry is W240.
@@ -2328,6 +2403,33 @@ fn opt_writes_no_literal_for_int64_min_where_the_release_prints_minus_eight() {
     }
 }
 
+/// 8.5's `format %d` takes its digits from that same spelling, so the folder
+/// writes `-8` for a literal `INT64_MIN` there and the digits elsewhere
+/// (#2485).
+#[test]
+fn opt_formats_int64_min_as_the_release_formats_it() {
+    let source = "puts [format %d -9223372036854775808]\n\
+                  puts [format \"%05d %x\" -9223372036854775808 -9223372036854775808]\n";
+    let digits = "puts -9223372036854775808\nputs {-9223372036854775808 8000000000000000}";
+    for (series, folded) in [
+        ("8.4", digits),
+        ("8.5", "puts -8\nputs {-0008 8000000000000000}"),
+        ("8.6", digits),
+        ("9.0", "puts 0\nputs {00000 0}"),
+    ] {
+        let optimised = statements_of(&opt_under(source, series));
+        assert!(optimised.contains(folded), "tcl{series}:\n{optimised}");
+    }
+    for (series, tclsh) in tclshs_from("8.4") {
+        let optimised = statements_of(&opt_under(source, series));
+        assert_eq!(
+            run_tclsh(&tclsh, &optimised),
+            run_tclsh(&tclsh, source),
+            "tclsh{series}:\n{optimised}"
+        );
+    }
+}
+
 /// A procedure a condition calls with a variable's name reads and writes
 /// that variable through `upvar` (#2415): `if {[bump n] == 2}` sees the `1`
 /// stored before it under tclsh 8.4 to 9.1, so `tcl opt` keeps `set n 1` and
@@ -2789,6 +2891,69 @@ fn opt_folds_format_g_whatever_tcl_precision_holds() {
     for (series, tclsh) in tclshs_from("8.4") {
         rewrite_behaves_alike(source, series, &tclsh);
     }
+}
+
+/// `script` run from a file under `tclsh` in the C locale, whose system
+/// encoding (`iso8859-1`) Tcl 8.4–8.6 read a script in: its exit code and
+/// the bytes it printed.
+fn run_tclsh_in_c_locale(tclsh: &str, script: &str) -> (Option<i32>, Vec<u8>) {
+    let path = std::env::temp_dir().join(format!(
+        "value-transfers-cli-c-locale-{}-{:x}.tcl",
+        std::process::id(),
+        script.bytes().fold(0u64, |hash, byte| hash
+            .wrapping_mul(31)
+            .wrapping_add(u64::from(byte)))
+    ));
+    std::fs::write(&path, script).expect("write the script");
+    let output = Command::new(tclsh)
+        .arg(&path)
+        .env("LC_ALL", "C")
+        .env("LANG", "C")
+        .output()
+        .expect("run tclsh");
+    let _ = std::fs::remove_file(&path);
+    (output.status.code(), output.stdout)
+}
+
+/// #2129, #2248: Tcl 8.4–8.6 read a script in `encoding system`, so under
+/// `iso8859-1` a non-ASCII value written into the source reads back as its
+/// UTF-8 bytes, where the program computed one character (`format %c 233`
+/// prints the byte E9, `puts é` the bytes C3 A9). A rewrite under a target
+/// that reads source so (an 8.x release, or `tcl`, which names none) keeps
+/// a computed non-ASCII value out of the source; 9.0 reads UTF-8 and folds.
+#[test]
+fn a_non_ascii_value_stays_out_of_source_a_release_decodes_by_locale() {
+    let witnesses = [
+        "set s [format %c 233]; puts $s",
+        "proc p {} {set s [format %c 233]; return $s}; puts [p]",
+        "puts [string repeat \\u00e9 2]",
+        "puts [list \\u00e9 a]",
+        "puts [lindex [list \\u00e9 a] 0]",
+    ];
+    for source in witnesses {
+        let source = format!("{source}\n");
+        let release_less = statements_of(&opt_under(&source, ""));
+        assert!(release_less.is_ascii(), "tcl:\n{source}---\n{release_less}");
+        for (series, tclsh) in tclshs_from("8.4") {
+            let optimised = statements_of(&opt_under(&source, series));
+            if series < "9.0" {
+                assert!(
+                    optimised.is_ascii(),
+                    "tcl{series}:\n{source}---\n{optimised}"
+                );
+            }
+            let original = run_tclsh_in_c_locale(&tclsh, &source);
+            for rewrite in [&optimised, &release_less] {
+                assert_eq!(
+                    original,
+                    run_tclsh_in_c_locale(&tclsh, rewrite),
+                    "tclsh{series}:\n{source}---\n{rewrite}"
+                );
+            }
+        }
+    }
+    let folded = statements_of(&opt_under("set s [format %c 233]; puts $s\n", "9.0"));
+    assert!(folded.contains("puts \u{e9}"), "{folded}");
 }
 
 /// #2413: `sharedvar` links a local to the cell both sides of the
