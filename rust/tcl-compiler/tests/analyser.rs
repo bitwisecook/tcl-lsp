@@ -10053,6 +10053,52 @@ mod export_derived_ensemble {
         );
     }
 
+    /// `Tcl_Export`'s rules, read through the ensemble table: patterns from
+    /// several `namespace export` commands accumulate, `-clear` keeps only
+    /// what follows it, only an exact `-clear` clears (a second one, or
+    /// `-cl`, is a pattern), a qualified pattern stops the command there,
+    /// and a backslash makes a pattern a glob (`TclMatchIsTrivial`).
+    /// tclsh 8.5.19 to 9.1.0 agree on every row.
+    #[test]
+    fn the_table_follows_tcl_export() {
+        let rows: &[(&str, &[&str])] = &[
+            (
+                "proc getX {} {}\nproc setX {} {}\nproc pa {} {}\nproc pc {} {}\nnamespace export get*\nnamespace export {p[ab]} get*\n",
+                // tclsh: `getX pa`. A braced `[` is read as a substitution and
+                // the pattern dropped.
+                &["getX"],
+            ),
+            (
+                "proc a {} {}\nproc b {} {}\nnamespace export a b\nnamespace export -clear b\n",
+                &["b"],
+            ),
+            (
+                "proc x {} {}\nnamespace export x\nnamespace export -clear -clear\n",
+                &[],
+            ),
+            (
+                "proc x {} {}\nproc y {} {}\nnamespace export x\nnamespace export -cl y\n",
+                &["x", "y"],
+            ),
+            (
+                "proc one {} {}\nproc three {} {}\ncatch {namespace export one ::bad three}\n",
+                &["one"],
+            ),
+            ("proc c {} {}\ncatch {namespace export a::b c}\n", &[]),
+            ("proc ab {} {}\nnamespace export {a\\b}\n", &["ab"]),
+        ];
+        for dialect in ["tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
+            for (body, want) in rows {
+                let src = format!("namespace eval tool {{\n{body}namespace ensemble create\n}}\n");
+                let want: Vec<(String, String)> = want
+                    .iter()
+                    .map(|s| pair(s, &format!("::tool::{s}")))
+                    .collect();
+                assert_eq!(table(&src, dialect, "::tool"), want, "{dialect}: {body}");
+            }
+        }
+    }
+
     /// Guards: nothing exported means no subcommands, and an explicit
     /// `-map` / `-subcommands` replaces the export-derived table.
     #[test]
