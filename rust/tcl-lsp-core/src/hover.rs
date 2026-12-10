@@ -2678,6 +2678,8 @@ fn braced_var_around(line_text: &str, cursor: usize, config: LexerConfig) -> Opt
             }
             return None;
         }
+        // segmentation-drift-ok: this bounds a backward search for the `${`
+        // the cursor sits in; `braced_var_name_end` above decides the name.
         if matches!(c, b'}' | b'"' | b'[' | b']' | b';' | b'\n') {
             return None;
         }

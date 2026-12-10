@@ -20,7 +20,7 @@
 //!   * Interval-driven dynamic bounds checks (W230 lindex / W231 lset / W232
 //!     string index / W233 divide-by-zero).
 //!   * The CFG-driven integer interval lattice (arithmetic, join/meet/widen,
-//!     `compute_intervals`, guard narrowing).
+//!     `compute_intervals_with`, guard narrowing).
 //!
 //! ## Two observation surfaces
 //!
@@ -32,11 +32,11 @@
 //!   the analyser pass, so `Analyser::analyse` alone surfaces them. `count(src,
 //!   code)` counts diagnostics of one code.
 //!
-//! * **Lattice surface** (`compute_intervals` / guard narrowing). The
+//! * **Lattice surface** (`compute_intervals_with` / guard narrowing). The
 //!   lowering bundle (`lower_to_ir` → `build_cfg` →
-//!   `build_ssa` → `_sccp` → `compute_intervals`) is
+//!   `build_ssa` → `_sccp` → `compute_intervals_with`) is
 //!   reachable from a built `CompilationUnit`: `fu.cfg`, `fu.ssa`,
-//!   `fu.sccp.values`, fed to the public `compute_intervals` /
+//!   `fu.sccp.values`, fed to the public `compute_intervals_with` /
 //!   `refine_interval` (which reads `fu.sccp`'s range refinements). An SSA
 //!   value `(name, version)` is
 //!   keyed by an interned `(Symbol, Version)`; resolve a name with
@@ -64,7 +64,7 @@
 //!   `#[cfg(test)]` module (`add_sub_intervals`, `intersect_uses_none_as_identity`,
 //!   `join_absorbs_bottom_and_widens_to_inf`, …). Where a lattice fact is
 //!   *observable end-to-end* (a constant-fold value, a widened loop bound) it is
-//!   covered here through `compute_intervals`.
+//!   covered here through `compute_intervals_with`.
 //!
 //! ## Divergences (sound but less aggressive — captured at the actual verdict)
 //!
@@ -151,7 +151,7 @@ fn func(src: &str) -> (CompilationUnit, String) {
     )
 }
 
-/// `compute_intervals` over `::f`, plus a name→Symbol resolver bound to it.
+/// `compute_intervals_with` over `::f`, plus a name→Symbol resolver bound to it.
 /// Look up an interval as `iv[("name", version)]`.
 fn intervals_of(fu: &FunctionUnit) -> impl Fn(&str, u32) -> Option<Interval> + '_ {
     let iv = compute_intervals_with(
@@ -791,9 +791,9 @@ mod interval_fixpoint_soundness {
     }
 }
 
-// compute_intervals (lattice surface, end-to-end).
+// compute_intervals_with (lattice surface, end-to-end).
 //
-// These drive the public `compute_intervals` directly. The constant
+// These drive the public `compute_intervals_with` directly. The constant
 // values are Tcl-grounded; the widened loop-bound shape is structural.
 mod compute_intervals_suite {
     use super::*;
@@ -929,7 +929,7 @@ mod guard_narrowing {
 //
 // The raw operators are private to `intervals.rs` (covered by its in-crate
 // `#[cfg(test)]` module). Their *observable* algebra surfaces end-to-end through
-// `compute_intervals`: a constant fold exercises `add` over point intervals, the
+// `compute_intervals_with`: a constant fold exercises `add` over point intervals, the
 // loop widening exercises `widen`/`join`, and the `set j [expr {$i + $n}]` fold
 // proves `add(const, const)` == const. These cover the
 // integration-reachable slice of the interval arithmetic.

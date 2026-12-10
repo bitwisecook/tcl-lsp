@@ -876,7 +876,8 @@ fn ctx_reads(body: &str) -> CtxScan {
     let mut i = 0;
     while let Some(at) = body[i..].find('$').map(|p| p + i) {
         i = at + 1;
-        // A hook body carries no dialect of its own: the default grammar.
+        // dialect-drift-ok: a pack hook body, carried verbatim by the loader
+        // with no document or dialect of its own.
         // `$ctxfoo` and `$ctx::x` are different variables, not `ctx`.
         let Some(extent) = tcl_lexer::var_ref_extent(bytes, at, tcl_lexer::LexerConfig::default())
         else {

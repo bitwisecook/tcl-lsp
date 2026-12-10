@@ -334,7 +334,9 @@ pub fn unminify_error(error_message: &str, symbol_map: &SymbolMap) -> String {
         // `$short` variable reference.
         if c == b'$' {
             let start = i + 1;
-            // An error message carries no dialect: the default grammar.
+            // dialect-drift-ok: an interpreter's error message, not document
+            // text; the minifier's short names are plain ASCII identifiers,
+            // which every release's name rule ends at the same byte.
             let j = tcl_lexer::bare_var_name_end(bytes, start, LexerConfig::default().var_syntax);
             if j > start {
                 let ident = &error_message[start..j];

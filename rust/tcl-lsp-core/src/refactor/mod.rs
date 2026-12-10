@@ -72,7 +72,6 @@ pub use inline_variable::inline_variable;
 pub use switch_to_dict::switch_to_dict;
 
 use tcl_compiler::segmenter::{SegmentedCommand, segment_commands_with_offset_and_config};
-use tcl_dialect::BracedVarStyle;
 use tcl_lexer::{LexerConfig, LineIndex, Token, TokenType};
 use tcl_registry::{ArgRole, CommandRegistry};
 use tcl_syntax::switch_body::parse_braced_pairs;
@@ -86,12 +85,8 @@ use crate::definition::LspRange;
 /// Tcl 9 document `${a{b}c}` is one variable named `a{b}c`, but the 8.x
 /// first-`}` rule reads `a{b` and leaves `c}` looking like ordinary word
 /// text.
-pub(crate) fn braced_var_style(
-    analysis: &tcl_compiler::analyser::AnalysisResult,
-) -> BracedVarStyle {
-    crate::profile_for_dialect(&analysis.dialect)
-        .grammar
-        .braced_var
+pub(crate) fn lexer_config(analysis: &tcl_compiler::analyser::AnalysisResult) -> LexerConfig {
+    LexerConfig::for_profile(Some(crate::profile_for_dialect(&analysis.dialect)))
 }
 
 /// Every `$name` / `${name}` reference in `text`, as
@@ -109,7 +104,7 @@ pub(crate) fn braced_var_style(
 /// own name (extract-proc's captured set) trims at the `(`.
 pub(crate) fn variable_reference_spans(
     text: &str,
-    style: BracedVarStyle,
+    config: LexerConfig,
 ) -> Vec<(String, usize, usize)> {
     let bytes = text.as_bytes();
     let mut out = Vec::new();
@@ -122,7 +117,7 @@ pub(crate) fn variable_reference_spans(
         if bytes.get(index + 1) == Some(&b'{') {
             let name_start = index + 2;
             if let tcl_lexer::BracedVarEnd::Closed(close) =
-                tcl_lexer::braced_var_name_end(bytes, name_start, style)
+                tcl_lexer::braced_var_name_end(bytes, name_start, config.braced_var)
             {
                 out.push((text[name_start..close].to_string(), index, close + 1));
                 index = close + 1;
@@ -131,9 +126,7 @@ pub(crate) fn variable_reference_spans(
             index += 1;
             continue;
         }
-        // The callers thread only the `${…}` rule, so the bare name ends by
-        // the default grammar's name rule.
-        let end = tcl_lexer::bare_var_name_end(bytes, index + 1, LexerConfig::default().var_syntax);
+        let end = tcl_lexer::bare_var_name_end(bytes, index + 1, config.var_syntax);
         if end > index + 1 {
             out.push((text[index + 1..end].to_string(), index, end));
             index = end;
@@ -966,7 +959,8 @@ mod tests {
     /// `a:::b`).
     #[test]
     fn bare_reference_spans_end_where_tcl_ends_the_name() {
-        let spans = super::variable_reference_spans("$a:b $c:::d", BracedVarStyle::Tcl9Nesting);
+        let spans =
+            super::variable_reference_spans("$a:b $c:::d", LexerConfig::for_dialect("tcl9.0"));
         assert_eq!(
             spans,
             vec![("a".to_owned(), 0, 2), ("c:::d".to_owned(), 5, 11)]

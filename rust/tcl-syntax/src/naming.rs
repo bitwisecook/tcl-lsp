@@ -418,6 +418,9 @@ fn bare_reference_variable(name: &str, style: tcl_dialect::BracedVarStyle) -> &s
     };
     let config = tcl_lexer::LexerConfig {
         braced_var: style,
+        // dialect-drift-ok: only a reference spanning the whole word is read,
+        // and a word one release's name rule ends early keeps its spelling, so
+        // the bare-name rule cannot change the answer.
         ..tcl_lexer::LexerConfig::default()
     };
     tcl_lexer::var_ref_extent(name.as_bytes(), 0, config)

@@ -593,30 +593,6 @@ pub fn numbers_for_dialect(dialect: Option<&'static tcl_dialect::DialectProfile>
     tcl_dialect::NumberSyntax::of_profile(dialect)
 }
 
-/// [`compute_intervals_with`] under the Tcl 9.0 numeral grammar.
-///
-/// **A dialect-blind entry point.** It exists for out-of-crate consumers that
-/// do not yet thread a dialect (`tcl-explorer`'s `intervals` view); every
-/// in-crate consumer calls [`compute_intervals_with`] with the dialect its
-/// caller already holds. `Tcl90` is the crate's established
-/// no-dialect-available default (see [`crate::codegen::CodegenCtx::numbers`]),
-/// and under it a bare leading zero is decimal — so for an 8.x target this
-/// entry reads `0755` as 755 rather than 493. Prefer the `_with` form.
-#[must_use]
-pub fn compute_intervals<S: std::hash::BuildHasher>(
-    cfg: &CfgFunction,
-    ssa: &SsaFunction,
-    values: &HashMap<ValueKey, LatticeValue, S>,
-) -> HashMap<ValueKey, Interval> {
-    compute_intervals_with(
-        cfg,
-        ssa,
-        values,
-        NumberSyntax::default(),
-        tcl_lexer::LexerConfig::default(),
-    )
-}
-
 /// Forward interval analysis over the SSA form.  `values` is the SCCP lattice;
 /// a constant integer seeds `[c, c]`.  Everything else starts `BOTTOM` and is
 /// refined to fixpoint with loop-header widening.

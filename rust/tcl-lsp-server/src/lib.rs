@@ -25607,6 +25607,9 @@ fn push_context_code_actions(
     actions.extend(core_code_actions::context_diagnostic_actions(
         source,
         context_diags,
+        tcl_lexer::LexerConfig::for_profile(Some(tcl_lsp_core::profile_for_dialect(
+            &analysis.dialect,
+        ))),
     ));
 }
 

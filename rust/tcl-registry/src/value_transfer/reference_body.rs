@@ -597,8 +597,9 @@ fn expression_text(text: &str, depth: u32) -> Result<(), Inexpressible> {
             }
             b'{' if !quoted => index = skip_braced(bytes, index),
             b'$' => {
-                // The body is lexed under the default grammar, and so are the
-                // references in its expressions.
+                // dialect-drift-ok: a registry reference body, a fixed literal
+                // lexed under the default grammar, as are the references in
+                // its expressions.
                 let Some(extent) = tcl_lexer::var_ref_extent(bytes, index, LexerConfig::default())
                 else {
                     index += 1;
