@@ -35,6 +35,7 @@ if {$x > 0} { ... }
 
 - Skipped when the inner expression contains side effects (e.g. command substitutions) whose evaluation order would change.
 - Skipped when the inner `[expr]` is unbraced, as removing it could alter substitution semantics.
+- Skipped anywhere in the file when `expr` may not be the builtin: a `rename` or redefinition of `expr` in any body, or a command word the analysis cannot name (`$cmd …`, `{*}$cmd`, `[$cmd]`), which may hold `rename ::expr …` (#2218).
 
 ## How to disable
 

@@ -2222,12 +2222,11 @@ impl<'a> LatticeDriver<'a> {
                 let base = crate::sccp::place_base(name);
                 self.existence_of(kind, base, base != *name, (ssa, prior))
             }
-            ([_, InvocationWord::Dynamic], [_, text]) => {
-                crate::existence_query::computed_element_base(text)
-                    .map_or(LiftedAnswer::Declined(DeclineReason::NotExact), |base| {
-                        self.existence_of(kind, base, true, (ssa, prior))
-                    })
-            }
+            ([_, InvocationWord::Dynamic], [_, text]) => crate::existence_query::element_key(text)
+                .map(crate::existence_query::ElementKey::array)
+                .map_or(LiftedAnswer::Declined(DeclineReason::NotExact), |base| {
+                    self.existence_of(kind, base, true, (ssa, prior))
+                }),
             _ => LiftedAnswer::Declined(DeclineReason::NotExact),
         }
     }
