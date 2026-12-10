@@ -1229,13 +1229,11 @@ Every other scanned file with an unwaived recogniser-shaped site, and its count,
 | `rust/tcl-compiler/src/lowering/mod.rs` | 1 |
 | `rust/tcl-compiler/src/lowering/structured.rs` | 2 |
 | `rust/tcl-compiler/src/optimiser/end_offset.rs` | 1 |
-| `rust/tcl-compiler/src/place_bridge.rs` | 2 |
 | `rust/tcl-compiler/src/shimmer/thunking.rs` | 1 |
 | `rust/tcl-compiler/src/ssa.rs` | 1 |
 | `rust/tcl-compiler/src/taint.rs` | 3 |
 | `rust/tcl-compiler/src/var_escape/handlers.rs` | 2 |
 | `rust/tcl-compiler/src/var_escape/helpers.rs` | 1 |
-| `rust/tcl-compiler/src/var_scoping.rs` | 1 |
 | `rust/tcl-irules/src/lib.rs` | 1 |
 | `rust/tcl-lsp-core/src/oo_body.rs` | 1 |
 | `rust/tcl-mcp/src/irule_gen.rs` | 2 |
