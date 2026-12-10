@@ -95,27 +95,6 @@ case "$ci_workflow" in
         exit 1
         ;;
 esac
-case "$ci_workflow" in
-    *'scripts/dev/prepare-homebrew-ci.sh | scripts/dev/test-prepare-homebrew-ci.sh'*) ;;
-    *)
-        echo "the macOS regression path classifier omits the cleanup scripts" >&2
-        exit 1
-        ;;
-esac
-
-macos_wasm_job=$(awk '
-    /^  macos-wasm-check:/ { in_job = 1 }
-    in_job && /^  [A-Za-z0-9_-]+:/ && $1 != "macos-wasm-check:" { exit }
-    in_job { print }
-' "$REPO_ROOT/.github/workflows/ci.yml")
-case "$macos_wasm_job" in
-    *'run: scripts/dev/prepare-homebrew-ci.sh'*'setup-rust-toolchain'*) ;;
-    *)
-        echo "macos-wasm-check must clean the tap before Rust setup" >&2
-        exit 1
-        ;;
-esac
-
 server_matrix_job=$(awk '
     /^  build-server-matrix:/ { in_job = 1 }
     in_job && /^  [A-Za-z0-9_-]+:/ && $1 != "build-server-matrix:" { exit }

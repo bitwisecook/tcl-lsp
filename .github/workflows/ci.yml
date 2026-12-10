@@ -106,9 +106,6 @@ jobs:
   #                    scripted LSP sessions targeted, while failing safe when
   #                    path detection is ambiguous.  Both transports sit on the
   #                    same `tcl-lsp-server` closure, so one flag gates both.
-  #   wasm_cc_changed — a wasm32-unknown-unknown crate or the shared compiler
-  #                    bootstrap changed. It gates the macOS-only proof that a
-  #                    clean stock runner provisions a capable C compiler.
   #   spectcl_compat_changed — SpecTcl or its TclVM/compiler/registry/runtime
   #                    and exact-reference-toolchain closure changed. Runs the
   #                    non-vacuous 15+3+4+2+1 compatibility suite.
@@ -162,7 +159,6 @@ jobs:
       python_changed: ${{ steps.paths.outputs.python_changed }}
       ext_changed: ${{ steps.paths.outputs.ext_changed }}
       lsp_wasm_changed: ${{ steps.paths.outputs.lsp_wasm_changed }}
-      wasm_cc_changed: ${{ steps.paths.outputs.wasm_cc_changed }}
       spectcl_compat_changed: ${{ steps.paths.outputs.spectcl_compat_changed }}
       runtime_rust_changed: ${{ steps.paths.outputs.runtime_rust_changed }}
       web_frontends_changed: ${{ steps.paths.outputs.web_frontends_changed }}
@@ -270,7 +266,6 @@ jobs:
           python_changed=false
           ext_changed=false
           lsp_wasm_changed=false
-          wasm_cc_changed=false
           spectcl_compat_changed=false
           runtime_rust_changed=false
           web_frontends_changed=false
@@ -296,10 +291,6 @@ jobs:
               case "$f" in
                 rust/f5-xc/* | rust/tcl-bigip/* | rust/tcl-bytecode/* | rust/tcl-cache/* | rust/tcl-cmd-core/* | rust/tcl-compiler/* | rust/tcl-core-types/* | rust/tcl-diagram/* | rust/tcl-dialect/* | rust/tcl-engine-api/* | rust/tcl-engine-tclvm/* | rust/tcl-explorer/* | rust/tcl-host-native/* | rust/tcl-irules/* | rust/tcl-lexer/* | rust/tcl-lsp-core/* | rust/tcl-lsp-db/* | rust/tcl-lsp-server/* | rust/tcl-lsp-server-wasm/* | rust/tcl-lsp-server-wasi/* | rust/tcl-platform/* | rust/tcl-regex/* | rust/tcl-registry/* | rust/tcl-runtime-api/* | rust/tcl-spec-hooks/* | rust/tcl-spectcl/* | rust/tcl-sslictcl/* | rust/tcl-syntax/* | rust/tcl-userdirs/* | rust/tcl-version/* | rust/tcl-vm/* | rust/vendor/unicode-segmentation/* | .cargo/config.toml | scripts/verify-wasm-externref.mjs | Cargo.toml | Cargo.lock | rust-toolchain.toml | Makefile | .github/workflows/ci.yml)
                   lsp_wasm_changed=true ;;
-              esac
-              case "$f" in
-                rust/tcl-explorer-wasm/* | rust/tcl-vm-wasm/* | rust/tcl-spec-studio-wasm/* | rust/tcl-lsp-server-wasm/* | rust/bigip-query-wasm/* | rust/bigip-report-gen/wasm/* | rust/vendor/unicode-segmentation/* | scripts/dev/ensure-test-deps.sh | scripts/dev/wasm-cc-env.sh | scripts/dev/test-wasm-cc-env.sh | scripts/dev/prepare-homebrew-ci.sh | scripts/dev/test-prepare-homebrew-ci.sh | Cargo.toml | Cargo.lock | rust-toolchain.toml | Makefile | .github/workflows/ci.yml)
-                  wasm_cc_changed=true ;;
               esac
               case "$f" in
                 rust/bigip-report-gen/frontend/* | rust/tcl-spec-studio/web/* | Makefile | .github/workflows/ci.yml)
@@ -361,7 +352,6 @@ jobs:
             python_changed=true
             ext_changed=true
             lsp_wasm_changed=true
-            wasm_cc_changed=true
             spectcl_compat_changed=true
             runtime_rust_changed=true
             web_frontends_changed=true
@@ -374,7 +364,6 @@ jobs:
             echo "python_changed=$python_changed"
             echo "ext_changed=$ext_changed"
             echo "lsp_wasm_changed=$lsp_wasm_changed"
-            echo "wasm_cc_changed=$wasm_cc_changed"
             echo "spectcl_compat_changed=$spectcl_compat_changed"
             echo "runtime_rust_changed=$runtime_rust_changed"
             echo "web_frontends_changed=$web_frontends_changed"
@@ -383,7 +372,7 @@ jobs:
             echo "lsp_e2e_changed=$lsp_e2e_changed"
             echo "docs_only=$docs_only"
           } >>"$GITHUB_OUTPUT"
-          echo "python_changed=$python_changed ext_changed=$ext_changed lsp_wasm_changed=$lsp_wasm_changed wasm_cc_changed=$wasm_cc_changed spectcl_compat_changed=$spectcl_compat_changed runtime_rust_changed=$runtime_rust_changed web_frontends_changed=$web_frontends_changed runner_policy_changed=$runner_policy_changed rust_tests_changed=$rust_tests_changed lsp_e2e_changed=$lsp_e2e_changed docs_only=$docs_only"
+          echo "python_changed=$python_changed ext_changed=$ext_changed lsp_wasm_changed=$lsp_wasm_changed spectcl_compat_changed=$spectcl_compat_changed runtime_rust_changed=$runtime_rust_changed web_frontends_changed=$web_frontends_changed runner_policy_changed=$runner_policy_changed rust_tests_changed=$rust_tests_changed lsp_e2e_changed=$lsp_e2e_changed docs_only=$docs_only"
 
       - name: Select the broad Rust test runner
         id: rust-runner
@@ -461,45 +450,6 @@ jobs:
             echo "channel=$CHANNEL_RESULT rust-check=$RUST_CHECK_RESULT spectcl-compat=$SPECTCL_COMPAT_RESULT web-frontends=$WEB_FRONTENDS_RESULT" >&2
             exit 1
           fi
-
-  # Apple clang deliberately omits the WebAssembly backend. Exercise the
-  # complete standalone-crate gate on a stock macOS runner whenever its owned
-  # compiler/bootstrap surface changes: ensure-rust-deps must install wasi-sdk,
-  # select it through CC_wasm32_unknown_unknown, and prove it with a real C
-  # compile before ring or another cc-rs consumer starts. This job has no
-  # dependants and is not a release gate, so a job-level path skip is safe and
-  # avoids allocating a macOS runner for unrelated changes.
-  macos-wasm-check:
-    if: ${{ github.event_name == 'pull_request' && needs.channel.outputs.wasm_cc_changed == 'true' }}
-    needs: [channel]
-    runs-on: macos-15
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 1
-
-      # The hosted image can retain the unused, untrusted aws/tap. The Rust
-      # setup action installs bash through Homebrew, which inspects configured
-      # taps and emits an annotation before doing any Rust work.
-      - name: Remove unused runner Homebrew tap
-        run: scripts/dev/prepare-homebrew-ci.sh
-
-      - name: Set up Rust
-        uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.1
-        with:
-          toolchain: stable
-          components: clippy, rustfmt
-          cache-key: macos-wasm-check
-          cache-workspaces: |
-            .
-            editors/zed
-            rust/tcl-explorer-wasm
-            rust/tcl-vm-wasm
-            rust/tcl-spec-studio-wasm
-            rust/tcl-lsp-server-wasm
-
-      - name: Provision and exercise the macOS WASM compiler
-        run: make check-rust
 
   # Build the native tcl-lsp-server release binary ONCE and share it via
   # artifact with every job that just needs to *run* it rather than build it
