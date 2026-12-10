@@ -599,7 +599,7 @@ fn position_definition(
     // so it answers the *literal* cell.
     if let Some(var_name) = substituting_var_at_position(
         source,
-        crate::profile_for_dialect(""),
+        crate::profile_for_dialect(&analysis.dialect),
         line,
         character,
         cursor_off,
@@ -607,7 +607,7 @@ fn position_definition(
         if let Some(var_def) = lookup_var_read_at(
             &analysis.global_scope,
             source,
-            crate::profile_for_dialect(""),
+            crate::profile_for_dialect(&analysis.dialect),
             cursor_off,
             &var_name,
             analysis.ns_var_global_fallback(),
@@ -695,7 +695,7 @@ fn caller_frame_definition(
     let bindings = crate::caller_frame::caller_frame_bindings(
         analysis,
         source,
-        crate::profile_for_dialect(""),
+        crate::profile_for_dialect(&analysis.dialect),
         resolution.with_registry(crate::registry_for_dialect("")),
         cursor_off,
         name,
@@ -2842,7 +2842,12 @@ pub(crate) fn substituting_var_at_position(
     character: u32,
     cursor_off: u32,
 ) -> Option<String> {
-    let name = find_var_at_position(source, line, character)?;
+    let name = find_var_at_position(
+        source,
+        line,
+        character,
+        tcl_lexer::LexerConfig::from_grammar(dialect.grammar),
+    )?;
     (!offset_is_inert(source, dialect, cursor_off)).then_some(name)
 }
 

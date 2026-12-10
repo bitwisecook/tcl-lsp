@@ -404,8 +404,28 @@ pub fn var_reference(name: &str) -> &str {
 pub fn var_reference_for_style(name: &str, style: tcl_dialect::BracedVarStyle) -> &str {
     match braced_var_name(name, style) {
         Some(inner) => inner,
-        None => name.strip_prefix('$').unwrap_or(name),
+        None => bare_reference_variable(name, style),
     }
+}
+
+/// The variable a word that is wholly one bare `$name` / `$name(index)`
+/// reference reads, as [`tcl_lexer::var_ref_extent`] ends it. A word with text
+/// after the reference (`$x-suffix`) is not a reference to `x`; it keeps its
+/// `$`-stripped spelling, as does any other text.
+fn bare_reference_variable(name: &str, style: tcl_dialect::BracedVarStyle) -> &str {
+    let Some(rest) = name.strip_prefix('$') else {
+        return name;
+    };
+    let config = tcl_lexer::LexerConfig {
+        braced_var: style,
+        // dialect-drift-ok: only a reference spanning the whole word is read,
+        // and a word one release's name rule ends early keeps its spelling, so
+        // the bare-name rule cannot change the answer.
+        ..tcl_lexer::LexerConfig::default()
+    };
+    tcl_lexer::var_ref_extent(name.as_bytes(), 0, config)
+        .filter(|extent| extent.is_complete() && extent.end == name.len())
+        .map_or(rest, |extent| extent.variable_in(name))
 }
 
 /// The name inside a word whose **whole text** is one `${…}` reference.
@@ -541,7 +561,7 @@ pub fn normalise_var_name_for_style(name: &str, style: tcl_dialect::BracedVarSty
     // documented the scalar `arr`.
     let base = match braced_var_name(name, style) {
         Some(inner) => inner,
-        None => name.strip_prefix('$').unwrap_or(name),
+        None => bare_reference_variable(name, style),
     };
 
     // Strip array index: keep everything before the first `(`.
@@ -674,7 +694,7 @@ pub fn element_var_name_braced_for_style(
     if let Some(inner) = braced_var_name(name, style) {
         return inner;
     }
-    let base = name.strip_prefix('$').unwrap_or(name);
+    let base = bare_reference_variable(name, style);
     match split_array_name_for_style(name, style) {
         (_, Some(key)) if array_key_is_literal(key) => base,
         _ => normalise_var_name_for_style(name, style),
@@ -840,9 +860,12 @@ pub fn is_brace_substitutable(name: &str, nesting: bool) -> bool {
 
 /// Return `true` when `$name` would lex as a single bare variable token.
 ///
-/// A name is one or more `::`-separated segments of **ASCII** alphanumerics
-/// or `_`, with an optional leading `::` — `TclIsBareword` is ASCII-only in
-/// every Tcl (8.6.14 and 9.0.1 `tclParse.c`; the man page: "Letters and
+/// The whole of `name` must be the bare name [`tcl_lexer::bare_var_name_end`]
+/// reads under [`VarSyntax::Tcl`](tcl_dialect::VarSyntax::Tcl), the rule
+/// every release from 8.5 agrees on and the conservative one for 8.4:
+/// **ASCII** alphanumerics, `_`, and colon runs led by `::` (`a:::b` and
+/// `a::` are each one name; tclsh 8.4.20–9.1.0). `TclIsBareword` is
+/// ASCII-only (8.6.14 and 9.0.1 `tclParse.c`; the man page: "Letters and
 /// digits are only the standard ASCII ones"), so `$café` names the variable
 /// `caf`. Used to decide between the bare `$name` and brace `${name}` forms
 /// in quick fixes — a Unicode-permissive rule here would let a
@@ -854,30 +877,16 @@ pub fn is_brace_substitutable(name: &str, nesting: bool) -> bool {
 /// assert!(is_bare_var_name("ns::bar"));
 /// assert!(is_bare_var_name("::baz"));
 /// assert!(!is_bare_var_name("has-dash"));
+/// assert!(is_bare_var_name("a:::b"));
+/// assert!(!is_bare_var_name("a:b"));
 /// assert!(!is_bare_var_name("café"));
 /// assert!(!is_bare_var_name(""));
 /// ```
 #[must_use]
 pub fn is_bare_var_name(name: &str) -> bool {
-    if name.is_empty() {
-        return false;
-    }
-    let s = name.strip_prefix("::").unwrap_or(name);
-    if s.is_empty() {
-        return false;
-    }
-    for segment in s.split("::") {
-        if segment.is_empty() {
-            return false;
-        }
-        if !segment
-            .chars()
-            .all(|ch| ch.is_ascii_alphanumeric() || ch == '_')
-        {
-            return false;
-        }
-    }
-    true
+    !name.is_empty()
+        && tcl_lexer::bare_var_name_end(name.as_bytes(), 0, tcl_dialect::VarSyntax::Tcl)
+            == name.len()
 }
 
 /// Return `true` when *word* is the braced indirect-array-element idiom
@@ -904,40 +913,27 @@ pub fn is_bare_var_name(name: &str) -> bool {
 /// assert!(!is_braced_indirect_array_ref("${x}"));
 /// assert!(!is_braced_indirect_array_ref("${}(x)"));
 /// ```
+///
+/// The `${…}` name closes by the 9.x nesting rule
+/// ([`BracedVarStyle::Tcl9Nesting`](tcl_dialect::BracedVarStyle::Tcl9Nesting))
+/// at every release: the one caller, the analyser's W212 / W216 carve-out,
+/// does not pass its dialect's rule here.
 #[must_use]
 pub fn is_braced_indirect_array_ref(word: &str) -> bool {
     if !word.starts_with("${") {
         return false;
     }
     let bytes = word.as_bytes();
-    let n = bytes.len();
-    // Walk to the depth-0 `}` that closes the brace-form variable name.
-    let mut i = 2usize;
-    let mut depth = 0i32;
-    let mut close: Option<usize> = None;
-    while i < n {
-        match bytes[i] {
-            b'\\' if i + 1 < n => {
-                i += 2;
-                continue;
-            }
-            b'{' => depth += 1,
-            b'}' => {
-                if depth == 0 {
-                    close = Some(i);
-                    break;
-                }
-                depth -= 1;
-            }
-            _ => {}
-        }
-        i += 1;
-    }
     // No closing brace, or an empty name (`${}(…)`) — not the idiom.  The
     // closing `}` must sit past the `${` and the (non-empty) name.
-    let Some(close) = close.filter(|&c| c > 2) else {
+    let tcl_lexer::BracedVarEnd::Closed(close) =
+        tcl_lexer::braced_var_name_end(bytes, 2, tcl_dialect::BracedVarStyle::Tcl9Nesting)
+    else {
         return false;
     };
+    if close <= 2 {
+        return false;
+    }
     // The closing `}` must be immediately followed by `(…)` running to the
     // end of the word.
     let rest = &bytes[close + 1..];
@@ -1305,7 +1301,7 @@ pub fn split_array_name_for_style(
         };
     }
     // No closing brace — fall through (gated on `"}" in base`).
-    let base = name.strip_prefix('$').unwrap_or(name);
+    let base = bare_reference_variable(name, style);
     match split_element_ref(base) {
         Some((array, elem)) => (array, Some(elem)),
         None => (base, None),
@@ -1636,6 +1632,19 @@ pub mod conformance {
 
 #[cfg(test)]
 mod tests {
+    /// A word with text after its reference is not that reference: Tcl reads
+    /// `$x-suffix` as the value of `x` followed by `-suffix`, so a receiver
+    /// word spelt that way names no variable on its own.
+    #[test]
+    fn var_reference_needs_the_whole_word() {
+        use super::var_reference;
+        assert_eq!(var_reference("$x"), "x");
+        assert_eq!(var_reference("$arr(i)"), "arr(i)");
+        assert_eq!(var_reference("$x-suffix"), "x-suffix");
+        assert_eq!(var_reference("$x:b"), "x:b");
+        assert_eq!(var_reference("$arr(i)tail"), "arr(i)tail");
+    }
+
     /// Every `${…}` reader in this module resolves the closer
     /// through the one owner, so they agree with each other *and* move
     /// together with the release.
@@ -2116,5 +2125,30 @@ mod tests {
         assert!(!is_qualified(b"plain"));
         assert!(!is_qualified(b"a:b"));
         assert!(!is_qualified(b""));
+    }
+
+    /// A name ends where Tcl ends it (tclsh 8.4.20–9.1.0): a colon run led
+    /// by `::` stays in the name (`$a:::b`, `$a::`, `$::::a`), a lone `:`
+    /// ends it, so only the former are bare spellings.
+    #[test]
+    fn bare_var_name_takes_whole_colon_runs() {
+        use super::is_bare_var_name;
+        assert!(is_bare_var_name("a:::b"));
+        assert!(is_bare_var_name("a::"));
+        assert!(is_bare_var_name("::::a"));
+        assert!(!is_bare_var_name("a:b"));
+        assert!(!is_bare_var_name(":a"));
+        assert!(!is_bare_var_name("a(b)"));
+        assert!(!is_bare_var_name(""));
+    }
+
+    /// The `${…}` name closes by the nesting rule: `${a{b}c}(k)` is the idiom
+    /// under 9.x (tclsh 9.0–9.1.0 name `a{b}c`).
+    #[test]
+    fn braced_indirect_array_ref_nests_braces() {
+        use super::is_braced_indirect_array_ref;
+        assert!(is_braced_indirect_array_ref("${a{b}c}(k)"));
+        assert!(is_braced_indirect_array_ref("${a\\}b}(k)"));
+        assert!(!is_braced_indirect_array_ref("${a(k)"));
     }
 }

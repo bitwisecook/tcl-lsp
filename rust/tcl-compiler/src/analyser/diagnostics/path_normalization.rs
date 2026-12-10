@@ -217,7 +217,7 @@ impl Proof<'_> {
         let ExprNode::Var { name, text, .. } = operand else {
             return None;
         };
-        if pure_copy_source(text)? != name || name.contains(':') {
+        if pure_copy_source(text, self.config)? != name || name.contains(':') {
             return None;
         }
         let symbol = function.ssa.var_symbol(name)?;

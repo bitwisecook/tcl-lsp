@@ -49,9 +49,25 @@ use crate::depth_guard::MAX_EXPR_NODE_DEPTH;
 use crate::expr_ast::ExprNode;
 use crate::ir::{IfClause, Script, Statement, SwitchArm, TryHandler};
 
+/// A body's α-rename map, with the grammar its `$` references are read under.
+pub(super) struct Renaming<'a> {
+    pub(super) names: &'a HashMap<String, String>,
+    pub(super) config: tcl_lexer::LexerConfig,
+}
+
+impl Renaming<'_> {
+    fn get(&self, name: &str) -> Option<&String> {
+        self.names.get(name)
+    }
+
+    fn is_empty(&self) -> bool {
+        self.names.is_empty()
+    }
+}
+
 /// Return a new [`Script`] with `rename` applied everywhere reachable.
 #[must_use]
-pub(super) fn rewrite_script(script: &Script, rename: &HashMap<String, String>) -> Script {
+pub(super) fn rewrite_script(script: &Script, rename: &Renaming<'_>) -> Script {
     if rename.is_empty() {
         return script.clone();
     }
@@ -70,7 +86,7 @@ pub(super) fn rewrite_script(script: &Script, rename: &HashMap<String, String>) 
 /// references. For `arr(idx)` shapes the array base carries the binding
 /// identity and the `(idx)` suffix is a substituted context whose own `$var`
 /// references are α-renamed too (see [`rewrite_array_index_tail`]).
-fn rename_var_name(name: &str, rename: &HashMap<String, String>) -> String {
+fn rename_var_name(name: &str, rename: &Renaming<'_>) -> String {
     if let Some(paren) = name.find('(') {
         let base = &name[..paren];
         let tail = &name[paren..];
@@ -92,7 +108,7 @@ fn rename_var_name(name: &str, rename: &HashMap<String, String>) -> String {
 /// inside it is α-renamed via the value-string rewriter rather than copied
 /// verbatim. A braced `${arr(idx)}` name is *not* a
 /// substituted context and must not be routed here.
-fn rewrite_array_index_tail(tail: &str, rename: &HashMap<String, String>) -> String {
+fn rewrite_array_index_tail(tail: &str, rename: &Renaming<'_>) -> String {
     if tail.is_empty() {
         return String::new();
     }
@@ -101,11 +117,11 @@ fn rewrite_array_index_tail(tail: &str, rename: &HashMap<String, String>) -> Str
 
 /// Rename a binding-position local: a renamed name maps through, an
 /// untracked name passes through unchanged.
-fn rename_local(name: &str, rename: &HashMap<String, String>) -> String {
+fn rename_local(name: &str, rename: &Renaming<'_>) -> String {
     rename.get(name).cloned().unwrap_or_else(|| name.to_owned())
 }
 
-fn rewrite_stmt(stmt: &Statement, rename: &HashMap<String, String>) -> Statement {
+fn rewrite_stmt(stmt: &Statement, rename: &Renaming<'_>) -> Statement {
     match stmt {
         Statement::AssignConst { .. }
         | Statement::AssignValue { .. }
@@ -130,7 +146,7 @@ fn rewrite_stmt(stmt: &Statement, rename: &HashMap<String, String>) -> Statement
 
 /// Assignment-shaped statements: rename the LHS name and rewrite the RHS
 /// value / expression.
-fn rewrite_assign_like(stmt: &Statement, rename: &HashMap<String, String>) -> Statement {
+fn rewrite_assign_like(stmt: &Statement, rename: &Renaming<'_>) -> Statement {
     match stmt {
         Statement::AssignConst {
             span,
@@ -219,7 +235,7 @@ fn rewrite_assign_like(stmt: &Statement, rename: &HashMap<String, String>) -> St
 
 /// `Call` / `Return`: rewrite argument value strings and (for calls)
 /// `defs` / `reads` variable names.
-fn rewrite_call_like(stmt: &Statement, rename: &HashMap<String, String>) -> Statement {
+fn rewrite_call_like(stmt: &Statement, rename: &Renaming<'_>) -> Statement {
     match stmt {
         Statement::Call {
             span,
@@ -285,7 +301,7 @@ fn rewrite_call_like(stmt: &Statement, rename: &HashMap<String, String>) -> Stat
 }
 
 /// `Block` / `UpFrame`: rewrite the nested body script.
-fn rewrite_block_like(stmt: &Statement, rename: &HashMap<String, String>) -> Statement {
+fn rewrite_block_like(stmt: &Statement, rename: &Renaming<'_>) -> Statement {
     match stmt {
         Statement::Block {
             span,
@@ -318,7 +334,7 @@ fn rewrite_block_like(stmt: &Statement, rename: &HashMap<String, String>) -> Sta
 }
 
 /// `If` / `For` / `While`: rewrite conditions, sub-scripts, and bodies.
-fn rewrite_control_flow(stmt: &Statement, rename: &HashMap<String, String>) -> Statement {
+fn rewrite_control_flow(stmt: &Statement, rename: &Renaming<'_>) -> Statement {
     match stmt {
         Statement::If {
             span,
@@ -392,7 +408,7 @@ fn rewrite_control_flow(stmt: &Statement, rename: &HashMap<String, String>) -> S
 
 /// `Foreach` / `Catch` / `Try`: rewrite bodies plus the binding-position
 /// locals each introduces (loop vars, result/options vars, handler vars).
-fn rewrite_binding_scope(stmt: &Statement, rename: &HashMap<String, String>) -> Statement {
+fn rewrite_binding_scope(stmt: &Statement, rename: &Renaming<'_>) -> Statement {
     match stmt {
         Statement::Foreach {
             span,
@@ -480,7 +496,7 @@ fn rewrite_binding_scope(stmt: &Statement, rename: &HashMap<String, String>) -> 
 }
 
 /// `Switch`: rewrite the subject value and each arm / default body.
-fn rewrite_switch(stmt: &Statement, rename: &HashMap<String, String>) -> Statement {
+fn rewrite_switch(stmt: &Statement, rename: &Renaming<'_>) -> Statement {
     let Statement::Switch {
         span,
         subject,
@@ -541,88 +557,60 @@ fn rewrite_switch(stmt: &Statement, rename: &HashMap<String, String>) -> Stateme
 }
 
 /// Rewrite `$name` / `${name}` substitutions in `text`. Array-element
-/// references (`$arr(idx)`) rename the array name only — the index
-/// expression is preserved verbatim.,
-/// including the backslash-protection rule: `\$x` is a literal `$`, not
-/// a substitution, so its name is never renamed.
-fn rewrite_value_string(text: &str, rename: &HashMap<String, String>) -> String {
+/// references (`$arr(idx)`) rename the array name; the index is a substituted
+/// context, so the references inside it are rewritten too. `\$x` is a literal
+/// `$`, not a substitution, so its name is never renamed. Where each
+/// reference ends is [`tcl_lexer::var_ref_extent`]'s answer under the body's
+/// grammar.
+fn rewrite_value_string(text: &str, rename: &Renaming<'_>) -> String {
     if text.is_empty() || rename.is_empty() {
         return text.to_owned();
     }
-
-    let chars: Vec<char> = text.chars().collect();
-    let n = chars.len();
+    let bytes = text.as_bytes();
     let mut out = String::with_capacity(text.len());
+    let mut copied = 0;
     let mut i = 0;
-    while i < n {
-        let ch = chars[i];
-        if ch == '\\' && i + 1 < n {
+    while i < bytes.len() {
+        if bytes[i] == b'\\' {
             // Consume the backslash escape verbatim (`\$`, `\\`, `\n`…).
-            out.push(chars[i]);
-            out.push(chars[i + 1]);
-            i += 2;
+            i += 1 + text[i + 1..].chars().next().map_or(0, char::len_utf8);
             continue;
         }
-        if ch != '$' {
-            out.push(ch);
+        let extent = (bytes[i] == b'$')
+            .then(|| tcl_lexer::var_ref_extent(bytes, i, rename.config))
+            .flatten()
+            .filter(|extent| !extent.braced || extent.is_complete());
+        let Some(extent) = extent else {
+            // Ordinary text, a literal `$`, or a malformed `${`, kept verbatim.
             i += 1;
             continue;
-        }
-        // Unescaped `$` — try to recognise a substitution.
-        if i + 1 < n && chars[i + 1] == '{' {
-            // `${name}` form. Tcl's `${…}` doesn't nest braces, so a
-            // plain scan to the next `}` suffices.
-            let mut j = i + 2;
-            while j < n && chars[j] != '}' {
-                j += 1;
+        };
+        out.push_str(&text[copied..i]);
+        let name = extent.name_in(text);
+        if extent.braced {
+            // `${arr(idx)}` names the element literally: only the base renames.
+            let (base, tail) = split_array(name);
+            out.push_str("${");
+            out.push_str(rename.get(base).map_or(base, String::as_str));
+            out.push_str(tail);
+            out.push('}');
+            i = extent.end;
+        } else {
+            out.push('$');
+            out.push_str(rename.get(name).map_or(name, String::as_str));
+            match extent.index.clone().filter(|_| extent.is_complete()) {
+                Some(index) => {
+                    out.push('(');
+                    out.push_str(&rewrite_value_string(&text[index], rename));
+                    out.push(')');
+                    i = extent.end;
+                }
+                None => i = extent.name.end,
             }
-            if j >= n {
-                // Malformed `${` — emit verbatim.
-                out.push(ch);
-                i += 1;
-                continue;
-            }
-            let name: String = chars[i + 2..j].iter().collect();
-            let (base, tail) = split_array(&name);
-            if let Some(renamed) = rename.get(base) {
-                out.push_str("${");
-                out.push_str(renamed);
-                out.push_str(tail);
-                out.push('}');
-            } else {
-                out.extend(chars[i..=j].iter());
-            }
-            i = j + 1;
-            continue;
         }
-        // `$name` form: greedy identifier + optional `(...)` array index.
-        let mut j = i + 1;
-        while j < n && (chars[j].is_alphanumeric() || chars[j] == '_') {
-            j += 1;
-        }
-        if j == i + 1 {
-            // Bare `$` followed by a non-identifier — leave verbatim.
-            out.push(ch);
-            i += 1;
-            continue;
-        }
-        if j < n
-            && chars[j] == '('
-            && let Some(off) = chars[j + 1..].iter().position(|&c| c == ')')
-        {
-            j = j + 1 + off + 1;
-        }
-        let name: String = chars[i + 1..j].iter().collect();
-        let (base, tail) = split_array(&name);
-        // Emit the base (renamed when it is a tracked local) followed by the
-        // rewritten index tail — the index is a substituted context, so a
-        // `$var` inside it (`$arr($idx)`) is α-renamed too instead of copied
-        // verbatim.
-        out.push('$');
-        out.push_str(rename.get(base).map_or(base, String::as_str));
-        out.push_str(&rewrite_array_index_tail(tail, rename));
-        i = j;
+        copied = i;
     }
+    out.push_str(&text[copied..]);
     out
 }
 
@@ -637,13 +625,13 @@ fn split_array(name: &str) -> (&str, &str) {
 
 /// Walk an [`ExprNode`] tree and return a clone with `rename` applied to
 /// every [`ExprNode::Var`] name.
-fn rewrite_expr(node: &ExprNode, rename: &HashMap<String, String>) -> ExprNode {
+fn rewrite_expr(node: &ExprNode, rename: &Renaming<'_>) -> ExprNode {
     // Public entry: the top of an expression tree is nesting depth 0; the
     // recursion cap lives in [`rewrite_expr_at`].
     rewrite_expr_at(node, rename, 0)
 }
 
-fn rewrite_expr_at(node: &ExprNode, rename: &HashMap<String, String>, depth: u32) -> ExprNode {
+fn rewrite_expr_at(node: &ExprNode, rename: &Renaming<'_>, depth: u32) -> ExprNode {
     // Native-stack safety net: this both walks the input tree
     // and constructs a renamed clone, one native frame per level. Past the
     // cap, pass the node through *unchanged* (a full `clone`) — this stops
@@ -737,6 +725,13 @@ mod tests {
             .collect()
     }
 
+    fn tcl9(names: &HashMap<String, String>) -> Renaming<'_> {
+        Renaming {
+            names,
+            config: tcl_lexer::LexerConfig::default(),
+        }
+    }
+
     /// `rewrite_expr` recurses once per `ExprNode` level — walking the input
     /// *and* constructing a renamed clone — so it needs a depth cap. A tree
     /// built directly is unbounded (the Pratt parser caps its own output at
@@ -762,46 +757,49 @@ mod tests {
         }
         let r = rn(&[("x", "y")]);
         // Returns a full tree (never truncated) without overflowing.
-        let out = rewrite_expr(&node, &r);
+        let out = rewrite_expr(&node, &tcl9(&r));
         assert!(matches!(out, ExprNode::Unary { .. }));
     }
 
     #[test]
     fn value_string_renames_dollar_name() {
         let r = rn(&[("x", "__inline_1__x")]);
-        assert_eq!(rewrite_value_string("$x + 1", &r), "$__inline_1__x + 1");
+        assert_eq!(
+            rewrite_value_string("$x + 1", &tcl9(&r)),
+            "$__inline_1__x + 1"
+        );
     }
 
     #[test]
     fn value_string_renames_brace_form() {
         let r = rn(&[("x", "y")]);
-        assert_eq!(rewrite_value_string("a${x}b", &r), "a${y}b");
+        assert_eq!(rewrite_value_string("a${x}b", &tcl9(&r)), "a${y}b");
     }
 
     #[test]
     fn value_string_respects_backslash_escape() {
         let r = rn(&[("x", "y")]);
         // `\$x` is a literal `$` — the `x` is not a substitution.
-        assert_eq!(rewrite_value_string("\\$x", &r), "\\$x");
+        assert_eq!(rewrite_value_string("\\$x", &tcl9(&r)), "\\$x");
     }
 
     #[test]
     fn value_string_double_backslash_is_substitution() {
         let r = rn(&[("x", "y")]);
         // `\\$x` — the first `\` escapes the second, so `$x` IS a subst.
-        assert_eq!(rewrite_value_string("\\\\$x", &r), "\\\\$y");
+        assert_eq!(rewrite_value_string("\\\\$x", &tcl9(&r)), "\\\\$y");
     }
 
     #[test]
     fn value_string_array_renames_base_only() {
         let r = rn(&[("arr", "z")]);
-        assert_eq!(rewrite_value_string("$arr(idx)", &r), "$z(idx)");
+        assert_eq!(rewrite_value_string("$arr(idx)", &tcl9(&r)), "$z(idx)");
     }
 
     #[test]
     fn value_string_unmapped_passes_through() {
         let r = rn(&[("x", "y")]);
-        assert_eq!(rewrite_value_string("$other", &r), "$other");
+        assert_eq!(rewrite_value_string("$other", &tcl9(&r)), "$other");
     }
 
     #[test]
@@ -811,13 +809,16 @@ mod tests {
         // local, not the caller's `idx`.
         let r = rn(&[("arr", "__inline_arr"), ("idx", "__inline_idx")]);
         assert_eq!(
-            rewrite_value_string("$arr($idx)", &r),
+            rewrite_value_string("$arr($idx)", &tcl9(&r)),
             "$__inline_arr($__inline_idx)"
         );
         // The index var is renamed even when the base is an untracked caller
         // global.
         let r2 = rn(&[("idx", "__inline_idx")]);
-        assert_eq!(rewrite_value_string("$g($idx)", &r2), "$g($__inline_idx)");
+        assert_eq!(
+            rewrite_value_string("$g($idx)", &tcl9(&r2)),
+            "$g($__inline_idx)"
+        );
     }
 
     #[test]
@@ -825,7 +826,7 @@ mod tests {
         // `set arr($idx) …` — the assignment target's index var must rename too.
         let r = rn(&[("arr", "__inline_arr"), ("idx", "__inline_idx")]);
         assert_eq!(
-            rename_var_name("arr($idx)", &r),
+            rename_var_name("arr($idx)", &tcl9(&r)),
             "__inline_arr($__inline_idx)"
         );
     }
@@ -835,6 +836,42 @@ mod tests {
         // `${arr(idx)}` is a literal variable name — no substitution inside the
         // braces — so the index is not treated as a $var context.
         let r = rn(&[("arr", "z"), ("idx", "renamed")]);
-        assert_eq!(rewrite_value_string("${arr(idx)}", &r), "${z(idx)}");
+        assert_eq!(rewrite_value_string("${arr(idx)}", &tcl9(&r)), "${z(idx)}");
+    }
+
+    /// A namespace-qualified reference names a variable of its own: in
+    /// `$ns::x` the separator continues the name (Tcl 8.4.20 through 9.1.0),
+    /// so a local `ns` is not renamed, while `$ns:x` reads `ns` then text.
+    #[test]
+    fn value_string_leaves_qualified_name_alone() {
+        let r = rn(&[("ns", "__inline_ns"), ("x", "__inline_x")]);
+        assert_eq!(rewrite_value_string("$ns::x", &tcl9(&r)), "$ns::x");
+        assert_eq!(rewrite_value_string("$ns:::x", &tcl9(&r)), "$ns:::x");
+        assert_eq!(rewrite_value_string("$ns:x", &tcl9(&r)), "$__inline_ns:x");
+    }
+
+    /// The index ends at its own `)`, not the first one: a `)` inside a
+    /// command substitution is part of the index (Tcl 8.4.20 through 9.1.0),
+    /// so the reference after it still renames.
+    #[test]
+    fn value_string_index_steps_over_command_substitution() {
+        let r = rn(&[("a", "z"), ("p", "q")]);
+        assert_eq!(
+            rewrite_value_string("$a([list $p)]) $p", &tcl9(&r)),
+            "$z([list $q)]) $q"
+        );
+    }
+
+    /// `${a{b}c}` names `a{b}c` under 9.x and `a{b` then text `c}` under 8.x
+    /// (Tcl 8.4.20–8.6 against 9.0–9.1).
+    #[test]
+    fn value_string_braced_name_follows_the_release() {
+        let r = rn(&[("a{b}c", "nested"), ("a{b", "first")]);
+        assert_eq!(rewrite_value_string("${a{b}c}", &tcl9(&r)), "${nested}");
+        let tcl86 = Renaming {
+            names: &r,
+            config: tcl_lexer::LexerConfig::for_dialect("tcl8.6"),
+        };
+        assert_eq!(rewrite_value_string("${a{b}c}", &tcl86), "${first}c}");
     }
 }

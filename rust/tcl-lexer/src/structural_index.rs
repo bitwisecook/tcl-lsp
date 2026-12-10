@@ -122,6 +122,7 @@
 //!    hypothetical close — the doc's "command-sub interiors need care".
 
 use tcl_core_types::RecursionLimit;
+use tcl_dialect::BracedVarStyle;
 
 use crate::substitution::{backslash_continuation_end, backslash_escape_end, is_line_continuation};
 
@@ -567,31 +568,20 @@ fn scan_brace_word(bytes: &[u8], start: usize) -> (usize, bool) {
 /// Returns (offset just past the matching `}`, true) when terminated,
 /// or (EOF, false) when unterminated. The interior is inert for brackets.
 ///
-/// Matches `Lexer::parse_var`'s braced branch under the **Tcl 9** rule
-/// (`BracedVarStyle::Tcl9Nesting`): inner `{…}` nests with brace counting
-/// and `\X` is consumed as a literal pair, so the closer is the first `}`
-/// at depth zero — `${a{b}c}` and `${a\}b}` both close at their final `}`.
-/// The structural index is dialect-blind (its `build` API takes no config),
+/// The closer comes from [`crate::ranges::braced_var_name_end`] under the
+/// **Tcl 9** rule (`BracedVarStyle::Tcl9Nesting`): inner `{…}` nests and
+/// `\X` is an inert pair, so `${a{b}c}` and `${a\}b}` both close at their
+/// final `}`. The structural index is dialect-blind (its `build` API takes
+/// no config, nor do [`script_is_complete`] and [`command_boundaries`]),
 /// so 8.x sources with a `{`/`\` inside a `${…}` name — where the real
 /// closer is the FIRST `}` — can mis-scan here; the effect is limited to
 /// bracket/fold structure (inert spans), never token or diagnostic
 /// semantics, which come from the dialect-aware lexer.
 fn scan_dollar_brace(bytes: &[u8], start: usize) -> (usize, bool) {
-    let n = bytes.len();
-    let mut i = start + 2; // skip `${`
-    let mut depth: u32 = 0;
-    while i < n {
-        match bytes[i] {
-            b'}' if depth == 0 => return (i + 1, true), // terminated
-            b'{' => depth += 1,
-            b'}' => depth -= 1,
-            // Skip the backslash; the loop step skips the escaped byte.
-            b'\\' => i += 1,
-            _ => {}
-        }
-        i += 1;
+    match crate::ranges::braced_var_name_end(bytes, start + 2, BracedVarStyle::Tcl9Nesting) {
+        crate::ranges::BracedVarEnd::Closed(close) => (close + 1, true),
+        crate::ranges::BracedVarEnd::Unterminated => (bytes.len(), false),
     }
-    (n, false) // unterminated
 }
 
 // Brace dimension (`{` / `}`) — the second script sublanguage the doc names
@@ -1221,10 +1211,9 @@ fn skip_comment(source: &str, start: usize) -> usize {
 /// Advance one byte inside a verbatim brace word (`brace_level > 0`),
 /// returning the new offset. Identical semantics to the inline brace arm
 /// it was extracted from; updates `brace_level` and the word flags on the
-/// outermost close. `brace_is_var` is `true` for a `${name}` variable
-/// brace, which — unlike a command/argument brace word — *continues the
-/// word* on close (no "extra characters" terminal): `${a}b` is complete
-/// and keeps parsing, whereas `{a}b` does not.
+/// outermost close, after which the word must end (`{a}b` is an "extra
+/// characters" terminal). A `${name}` never comes here: it is closed by
+/// [`scan_dollar_brace`] and continues the word (`${a}b` is complete).
 fn step_brace_word(
     b: &[u8],
     i: usize,
@@ -1232,7 +1221,6 @@ fn step_brace_word(
     command_start: &mut bool,
     newword: &mut bool,
     just_closed_word: &mut bool,
-    brace_is_var: bool,
 ) -> usize {
     let n = b.len();
     match b[i] {
@@ -1245,12 +1233,8 @@ fn step_brace_word(
             *brace_level -= 1;
             if *brace_level == 0 {
                 *command_start = false;
-                if brace_is_var {
-                    *newword = false;
-                } else {
-                    *newword = true;
-                    *just_closed_word = true;
-                }
+                *newword = true;
+                *just_closed_word = true;
             }
             i + 1
         }
@@ -1271,7 +1255,6 @@ fn scan_complete(
     let mut newword = true;
     let mut brace_level: u32 = 0;
     let mut just_closed_word = false;
-    let mut brace_is_var = false;
     let past_cap = MAX_NESTED_BRACKET_DEPTH.exceeded(depth);
     while i < n {
         if brace_level > 0 {
@@ -1282,7 +1265,6 @@ fn scan_complete(
                 &mut command_start,
                 &mut newword,
                 &mut just_closed_word,
-                brace_is_var,
             );
             continue;
         }
@@ -1322,7 +1304,6 @@ fn scan_complete(
             }
             b'{' if newword => {
                 brace_level = 1;
-                brace_is_var = false;
                 i += 1;
                 command_start = false;
             }
@@ -1337,10 +1318,14 @@ fn scan_complete(
                 }
             },
             b'$' if b.get(i + 1) == Some(&b'{') => {
-                // `${name}` is `$` + a nesting brace word.
-                brace_level = 1;
-                brace_is_var = true;
-                i += 2; // skip `${`; the `{` is the brace-word opener
+                // `${name}` continues the word past its `}`; one that never
+                // closes leaves the script incomplete.
+                let (end, closed) = scan_dollar_brace(b, i);
+                if !closed {
+                    return (n, Completeness::Incomplete);
+                }
+                i = end;
+                newword = false;
                 command_start = false;
             }
             b'[' if !past_cap => match scan_complete(source, b, i + 1, true, depth + 1) {
@@ -1387,7 +1372,7 @@ fn scan_complete_quoted(source: &str, b: &[u8], start: usize, depth: u32) -> (us
             b'$' if b.get(i + 1) == Some(&b'{') => {
                 // `${name}` is `$` + a nesting brace word; if it never
                 // closes, the quote (and script) is incomplete.
-                let (end, closed) = scan_var_brace(b, i + 1);
+                let (end, closed) = scan_dollar_brace(b, i);
                 if !closed {
                     return (n, Completeness::Incomplete);
                 }
@@ -1397,33 +1382,6 @@ fn scan_complete_quoted(source: &str, b: &[u8], start: usize, depth: u32) -> (us
         }
     }
     (n, Completeness::Incomplete)
-}
-
-/// Scan a `${…}` variable-name brace word (the `{` is at `brace`),
-/// nesting like a brace word (`\}` escaped). Returns `(end, closed)` —
-/// `end` past the matching `}`, `closed` false if it ran to EOF.
-fn scan_var_brace(b: &[u8], brace: usize) -> (usize, bool) {
-    let n = b.len();
-    let mut i = brace + 1;
-    let mut level: u32 = 1;
-    while i < n {
-        match b[i] {
-            b'\\' => i = (i + 2).min(n),
-            b'{' => {
-                level += 1;
-                i += 1;
-            }
-            b'}' => {
-                level -= 1;
-                i += 1;
-                if level == 0 {
-                    return (i, true);
-                }
-            }
-            _ => i += 1,
-        }
-    }
-    (n, false)
 }
 
 // Incremental-reparse primitives. A cheap single byte-scan finds the top-level
@@ -1456,7 +1414,6 @@ pub fn command_boundaries(source: &str) -> Vec<u32> {
     let mut command_start = true;
     let mut newword = true;
     let mut brace_level: u32 = 0;
-    let mut brace_is_var = false;
     while i < n {
         if brace_level > 0 {
             match b[i] {
@@ -1470,7 +1427,7 @@ pub fn command_boundaries(source: &str) -> Vec<u32> {
                     i += 1;
                     if brace_level == 0 {
                         command_start = false;
-                        newword = !brace_is_var;
+                        newword = true;
                     }
                 }
                 _ => i += 1,
@@ -1500,7 +1457,6 @@ pub fn command_boundaries(source: &str) -> Vec<u32> {
             }
             b'{' if newword => {
                 brace_level = 1;
-                brace_is_var = false;
                 i += 1;
                 command_start = false;
             }
@@ -1527,9 +1483,9 @@ pub fn command_boundaries(source: &str) -> Vec<u32> {
                 command_start = false;
             }
             b'$' if b.get(i + 1) == Some(&b'{') => {
-                brace_level = 1;
-                brace_is_var = true;
-                i += 2;
+                // An unclosed `${` runs to the end, as the lexer reads it.
+                i = scan_dollar_brace(b, i).0;
+                newword = false;
                 command_start = false;
             }
             // The `[…]` skip goes through the shared close-bracket owner
@@ -2872,5 +2828,17 @@ while {1} {
                 "non-minimal lo for {s:?}",
             );
         }
+    }
+
+    /// Every `${…}` scan closes by the 9.x nesting rule (tclsh 9.0–9.1.0:
+    /// `${a{b}c}` names `a{b}c`, `${a\}b}` names `a\}b`), the structural
+    /// index being release-blind; the reference continues its word.
+    #[test]
+    fn braced_variable_scans_close_by_the_nesting_rule() {
+        assert!(script_is_complete("puts ${a{b}c}x\n"));
+        assert!(script_is_complete("puts \"${a\\}b}\"\n"));
+        assert!(!script_is_complete("puts ${a{b}\n"));
+        assert_eq!(command_boundaries("puts ${a;b}\nputs 1"), vec![12, 18]);
+        assert_eq!(command_boundaries("puts ${a\nb"), vec![10]);
     }
 }

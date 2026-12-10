@@ -490,7 +490,7 @@ fn condition_regexps(
             }
             ExprNode::Literal { .. } => {}
             ExprNode::Var { text, .. } => {
-                let name = crate::value_provenance::pure_copy_source(text);
+                let name = crate::value_provenance::pure_copy_source(text, analyser.lexer_config());
                 if name.is_none_or(|name| name.contains("::") || escaping.contains(name)) {
                     safe = false;
                 }
@@ -649,7 +649,7 @@ fn single_scalar_argument<'a>(
             WordExpr::Variable { spelling, .. } if subject.is_none() => {
                 subject = Some((
                     index.checked_sub(1)?,
-                    crate::value_provenance::pure_copy_source(spelling)?,
+                    crate::value_provenance::pure_copy_source(spelling, analyser.lexer_config())?,
                 ));
             }
             WordExpr::CommandSubstitution { spelling, .. } if subject.is_none() => {

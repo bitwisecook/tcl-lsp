@@ -2159,10 +2159,14 @@ fn word_site<'a>(source: &'a str, line: u32, word: &str) -> Option<(&'a str, usi
 /// Quick-fixes for context-supplied diagnostics (iRules taint encode-wrap +
 /// double-encode removal).
 #[must_use]
-pub fn context_diagnostic_actions(source: &str, diags: &[ContextDiagnostic]) -> Vec<CodeAction> {
+pub fn context_diagnostic_actions(
+    source: &str,
+    diags: &[ContextDiagnostic],
+    config: tcl_lexer::LexerConfig,
+) -> Vec<CodeAction> {
     let mut out = Vec::new();
     for d in diags {
-        out.extend(taint_quickfix(source, d));
+        out.extend(taint_quickfix(source, d, config));
         out.extend(collect_bootstrap_actions(source, d));
     }
     // De-duplicate (two IRULE1006 diags for the same buffer command yield the
@@ -2318,56 +2322,48 @@ fn collect_bootstrap_actions(source: &str, d: &ContextDiagnostic) -> Vec<CodeAct
 }
 
 /// Extract the variable name (no `$`/braces) named in a taint message.
-fn taint_var_name(message: &str) -> Option<String> {
-    let bytes = message.as_bytes();
+fn taint_var_name(message: &str, config: tcl_lexer::LexerConfig) -> Option<String> {
     let dollar = message.find('$')?;
-    let mut i = dollar + 1;
-    let braced = bytes.get(i) == Some(&b'{');
-    if braced {
-        i += 1;
-    }
-    let start = i;
-    while i < bytes.len() {
-        let c = bytes[i];
-        if c.is_ascii_alphanumeric() || c == b'_' || c == b':' {
-            i += 1;
-        } else {
-            break;
-        }
-    }
-    if i == start {
-        return None;
-    }
-    Some(message[start..i].to_string())
+    // The message quotes the reference as the document spells it.
+    let extent = tcl_lexer::var_ref_extent(message.as_bytes(), dollar, config)
+        .filter(|extent| !extent.braced || extent.is_complete())?;
+    let name = extent.name_in(message);
+    (!name.is_empty()).then(|| name.to_owned())
 }
 
 /// Find the `$name` / `${name}` reference for `var` on the diagnostic's start
 /// line, returning `(char_start, char_end, matched_text)`.
-fn find_var_ref(line: &str, var: &str) -> Option<(usize, usize, String)> {
+fn find_var_ref(
+    line: &str,
+    var: &str,
+    config: tcl_lexer::LexerConfig,
+) -> Option<(usize, usize, String)> {
     let braced = format!("${{{var}}}");
     let bare = format!("${var}");
     if let Some(b) = line.find(&braced) {
         let cstart = line[..b].chars().count();
         return Some((cstart, cstart + braced.chars().count(), braced));
     }
-    // Bare form — require the next char not to be a var-continuation so `$ab`
-    // doesn't match for `$a`.
-    let mut search_from = 0;
-    while let Some(rel) = line[search_from..].find(&bare) {
-        let b = search_from + rel;
-        let after = line[b + bare.len()..].chars().next();
-        if after.is_none_or(|c| !(c.is_alphanumeric() || c == '_' || c == ':')) {
+    // Bare form — the reference must name exactly `var`, so `$ab` does not
+    // match for `$a`.
+    let bytes = line.as_bytes();
+    line.match_indices('$').find_map(|(b, _)| {
+        let extent = tcl_lexer::var_ref_extent(bytes, b, config)?;
+        (!extent.braced && extent.name_in(line) == var).then(|| {
             let cstart = line[..b].chars().count();
-            return Some((cstart, cstart + bare.chars().count(), bare));
-        }
-        search_from = b + bare.len();
-    }
-    None
+            (cstart, cstart + bare.chars().count(), bare.clone())
+        })
+    })
 }
 
 /// T106: remove a redundant `[ENCODER $var]` wrapper → `$var`.
-fn t106_remove_redundant_encoder(line: &str, d: &ContextDiagnostic, var: &str) -> Vec<CodeAction> {
-    let Some((vstart, vend, matched)) = find_var_ref(line, var) else {
+fn t106_remove_redundant_encoder(
+    line: &str,
+    d: &ContextDiagnostic,
+    var: &str,
+    config: tcl_lexer::LexerConfig,
+) -> Vec<CodeAction> {
+    let Some((vstart, vend, matched)) = find_var_ref(line, var, config) else {
         return Vec::new();
     };
     let chars: Vec<char> = line.chars().collect();
@@ -2408,8 +2404,13 @@ fn t106_remove_redundant_encoder(line: &str, d: &ContextDiagnostic, var: &str) -
 /// is HTML/URI-context-specific (unlike IRULE3001's response body or
 /// IRULE3002's header value) so an HTML/URL encoder would be the wrong
 /// mitigation to suggest here.
-fn strip_crlf_before_output(line: &str, d: &ContextDiagnostic, var: &str) -> Vec<CodeAction> {
-    let Some((vstart, vend, matched)) = find_var_ref(line, var) else {
+fn strip_crlf_before_output(
+    line: &str,
+    d: &ContextDiagnostic,
+    var: &str,
+    config: tcl_lexer::LexerConfig,
+) -> Vec<CodeAction> {
+    let Some((vstart, vend, matched)) = find_var_ref(line, var, config) else {
         return Vec::new();
     };
     let start = char_col_to_utf16_local(line, vstart);
@@ -2468,20 +2469,24 @@ fn subst_nocommands_fix(line: &str, line_no: u32) -> Vec<CodeAction> {
     }]
 }
 
-fn taint_quickfix(source: &str, d: &ContextDiagnostic) -> Vec<CodeAction> {
+fn taint_quickfix(
+    source: &str,
+    d: &ContextDiagnostic,
+    config: tcl_lexer::LexerConfig,
+) -> Vec<CodeAction> {
     let line_no = d.range.start_line as usize;
     let Some(line) = source.split('\n').nth(line_no) else {
         return Vec::new();
     };
-    let Some(var) = taint_var_name(&d.message) else {
+    let Some(var) = taint_var_name(&d.message, config) else {
         return Vec::new();
     };
 
     if d.code == "T106" {
-        return t106_remove_redundant_encoder(line, d, &var);
+        return t106_remove_redundant_encoder(line, d, &var, config);
     }
     if d.code == "T101" || d.code == "IRULE3003" {
-        return strip_crlf_before_output(line, d, &var);
+        return strip_crlf_before_output(line, d, &var, config);
     }
 
     // T100 on a `subst` sink: `-nocommands` disables the only hazard the
@@ -2500,7 +2505,7 @@ fn taint_quickfix(source: &str, d: &ContextDiagnostic) -> Vec<CodeAction> {
         "T103" => ("regex::quote", Some(REGEX_QUOTE_PROC)),
         _ => return Vec::new(),
     };
-    let Some((vstart, vend, matched)) = find_var_ref(line, &var) else {
+    let Some((vstart, vend, matched)) = find_var_ref(line, &var, config) else {
         return Vec::new();
     };
     let start = char_col_to_utf16_local(line, vstart);
@@ -3999,6 +4004,50 @@ mod tests {
                 &diags,
             )
             .is_empty()
+        );
+    }
+
+    /// The name ends where Tcl ends it (tclsh 8.4.20–9.1.0): a lone `:`
+    /// stops `$a:b` at `a`, and `${…}` names the whole braced text.
+    #[test]
+    fn taint_var_name_reads_the_reference_tcl_reads() {
+        assert_eq!(
+            super::taint_var_name(
+                "tainted $a:b reaches eval",
+                tcl_lexer::LexerConfig::for_dialect("tcl8.6")
+            )
+            .as_deref(),
+            Some("a")
+        );
+        assert_eq!(
+            super::taint_var_name(
+                "tainted ${my var} reaches eval",
+                tcl_lexer::LexerConfig::for_dialect("tcl8.6")
+            )
+            .as_deref(),
+            Some("my var")
+        );
+        assert_eq!(
+            super::taint_var_name(
+                "tainted $::ns::v reaches eval",
+                tcl_lexer::LexerConfig::for_dialect("tcl8.6")
+            )
+            .as_deref(),
+            Some("::ns::v")
+        );
+    }
+
+    /// `$a:b` reads `a` (tclsh 8.4.20–9.1.0), so it is a reference to `a`;
+    /// `$ab` and `$a::b` are other variables.
+    #[test]
+    fn find_var_ref_matches_the_whole_name() {
+        assert_eq!(
+            super::find_var_ref(
+                "puts $ab $a::b $a:b",
+                "a",
+                tcl_lexer::LexerConfig::for_dialect("tcl8.6")
+            ),
+            Some((15, 17, "$a".to_owned()))
         );
     }
 }

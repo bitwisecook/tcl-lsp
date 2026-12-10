@@ -1272,16 +1272,13 @@ fn eval(
         // Resolution happens on the parsed word, via the interpolation
         // folder's own segment grammar (which also rejects array-indexed
         // names and stray `[`) — never by splicing text and re-lexing.
-        // `${…}` is delimited by the shared owner
-        // ([`tcl_lexer::braced_var_name_end`]) rather than a local scan. This
-        // entry point is dialect-free — the LSP server folds an `auto_path`
-        // expression with no document profile in hand — so the *default*
-        // release rule applies, which is the one a document with no explicit
-        // dialect is lexed under. A name this misreads simply fails to
-        // resolve, abstaining the whole fold.
+        // Each reference is delimited by the shared owner
+        // ([`tcl_lexer::var_ref_extent`]) under the registry's dialect, the
+        // default grammar when the caller gave none. A name this misreads
+        // simply fails to resolve, abstaining the whole fold.
         Node::Subst(word) => crate::text::fold_interpolation_single(
             word,
-            tcl_dialect::BracedVarStyle::default(),
+            tcl_lexer::LexerConfig::for_profile(registry.profile()),
             |name| resolve_var(name),
         )
         .map(|v| to_tcl_slash_form(&v)),

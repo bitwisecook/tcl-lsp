@@ -459,25 +459,13 @@ impl UpvarInfo {
     }
 }
 
-/// True if *src* looks like a `$<param>` or `${<param>}` reference,
+/// True if *src* is exactly one `$<param>` or `${<param>}` reference,
 /// returning the inner param name.  The IR lowerer normalises bare
 /// `$name` to `${name}` for some shapes, so we accept both.
-fn is_dollar_param_ref(raw_src: &str) -> Option<&str> {
-    let stripped = raw_src.strip_prefix('$')?;
-    let inner = if let Some(rest) = stripped.strip_prefix('{') {
-        // ${name}
-        let end = rest.strip_suffix('}')?;
-        if end.is_empty() {
-            return None;
-        }
-        end
-    } else {
-        stripped
-    };
-    if inner.is_empty() || !is_var_name(inner) {
-        return None;
-    }
-    Some(inner)
+fn is_dollar_param_ref(raw_src: &str, config: tcl_lexer::LexerConfig) -> Option<&str> {
+    let extent = tcl_lexer::whole_var_ref(raw_src, config).filter(|e| e.index.is_none())?;
+    let inner = extent.name_in(raw_src);
+    is_var_name(inner).then_some(inner)
 }
 
 /// True if *name* is a plain literal name with no substitutions or
@@ -1073,7 +1061,9 @@ fn record_upvar_call(
                 // it lands in the keyless bucket.
                 info.uplevel_literal_writes.insert(src.to_string());
             }
-        } else if let Some(param) = is_dollar_param_ref(src) {
+        } else if let Some(param) =
+            is_dollar_param_ref(src, tcl_lexer::LexerConfig::for_profile(registry.profile()))
+        {
             // `upvar 1 $param x` — substitution-driven, gated on
             // the param existing on the proc.
             if param == "args" {
@@ -2345,5 +2335,17 @@ mod tests {
         let call_args = vec!["$".to_string()];
         let defs = info.caller_side_defs(&call_args, &params);
         assert!(defs.is_empty());
+    }
+
+    /// `$p:x` is `$p` then text `:x` in Tcl 8.4.20 through 9.1.0, so it is no
+    /// whole parameter reference; `$p::x` names `p::x`.
+    #[test]
+    fn dollar_param_ref_is_one_whole_reference() {
+        let config = tcl_lexer::LexerConfig::default();
+        assert_eq!(super::is_dollar_param_ref("$p", config), Some("p"));
+        assert_eq!(super::is_dollar_param_ref("${p}", config), Some("p"));
+        assert_eq!(super::is_dollar_param_ref("$p::x", config), Some("p::x"));
+        assert_eq!(super::is_dollar_param_ref("$p:x", config), None);
+        assert_eq!(super::is_dollar_param_ref("${p}x", config), None);
     }
 }

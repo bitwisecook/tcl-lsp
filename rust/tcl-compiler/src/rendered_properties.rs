@@ -295,7 +295,7 @@ fn evaluate_const(value: &str) -> RenderedValueProps {
 /// hole occurs before the first literal character the must-bits become
 /// unknown (`leading_resolved` stays false).
 #[must_use]
-fn scan_value_text(text: &str) -> RenderedValueProps {
+fn scan_value_text(text: &str, config: tcl_lexer::LexerConfig) -> RenderedValueProps {
     let mut may = RenderedProperties::NONE;
     let mut must = RenderedProperties::NONE;
     let mut leading_resolved = false;
@@ -308,7 +308,8 @@ fn scan_value_text(text: &str) -> RenderedValueProps {
             b'$' => {
                 may |= RenderedProperties::HAS_INTERPOLATION;
                 leading_resolved = true;
-                i = skip_variable_ref(bytes, i);
+                // The whole reference, its index included, is one hole.
+                i = tcl_lexer::var_ref_extent(bytes, i, config).map_or(i + 1, |extent| extent.end);
             }
             b'[' => {
                 may |= RenderedProperties::HAS_INTERPOLATION;
@@ -391,32 +392,6 @@ fn has_double_escape(rendered: &str) -> bool {
     bytes
         .windows(2)
         .any(|w| w[0] == b'\\' && ESC_FOLLOW.contains(&w[1]))
-}
-
-/// Skip past `$name` or `${...}` starting at the `$` byte.
-fn skip_variable_ref(bytes: &[u8], start: usize) -> usize {
-    let mut i = start + 1;
-    if i < bytes.len() && bytes[i] == b'{' {
-        i += 1;
-        while i < bytes.len() && bytes[i] != b'}' {
-            i += 1;
-        }
-        if i < bytes.len() {
-            i += 1; // consume '}'
-        }
-        return i;
-    }
-    while i < bytes.len() {
-        let b = bytes[i];
-        if b.is_ascii_alphanumeric() || b == b'_' {
-            i += 1;
-        } else if b == b':' && i + 1 < bytes.len() && bytes[i + 1] == b':' {
-            i += 2;
-        } else {
-            break;
-        }
-    }
-    i
 }
 
 /// Skip past `[...]` command substitution starting at the `[` byte.
@@ -561,9 +536,10 @@ fn evaluate_value(
     ssa: &SsaFunction,
 ) -> RenderedValueProps {
     let stripped = value.trim();
+    let config = tcl_lexer::LexerConfig::for_profile(registry.profile());
 
     // Pure variable reference → inherit from the source.
-    if is_pure_var_ref(stripped) {
+    if is_pure_var_ref(stripped, config) {
         let name = normalise_var_name(stripped);
         if let Some(sym) = ssa.var_symbol(name)
             && let Some(&ver) = uses.get(&sym)
@@ -583,10 +559,7 @@ fn evaluate_value(
     // registry hints.  This is a minimal baseline, not the conservative
     // lattice top, which would report every may-flag for a
     // command-substitution value.
-    if let Some((cmd, args)) = parse_command_substitution_with_config(
-        stripped,
-        tcl_lexer::LexerConfig::for_profile(registry.profile()),
-    ) {
+    if let Some((cmd, args)) = parse_command_substitution_with_config(stripped, config) {
         let arg_refs: Vec<&str> = args.iter().map(String::as_str).collect();
         let mut may = RenderedProperties::HAS_INTERPOLATION;
         if is_path_returning(registry, &cmd, &arg_refs) {
@@ -613,7 +586,7 @@ fn evaluate_value(
     }
 
     // Generic word — scan the literal + interpolation pattern.
-    scan_value_text(value)
+    scan_value_text(value, config)
 }
 
 /// Lattice value for "unknown content" — every may-property
@@ -917,11 +890,11 @@ mod tests {
     #[test]
     fn double_escaped_literal_word_flags_double_escape() {
         // `a\\b` renders to `a\b`; the residual `\b` is a double-escape.
-        let p = scan_value_text("a\\\\b");
+        let p = scan_value_text("a\\\\b", tcl_lexer::LexerConfig::default());
         assert!(p.may.contains(RenderedProperties::HAS_BACKSLASH));
         assert!(p.may.contains(RenderedProperties::HAS_DOUBLE_ESCAPE));
         // A bare interpolated word with no escapes has neither.
-        let p = scan_value_text("plain");
+        let p = scan_value_text("plain", tcl_lexer::LexerConfig::default());
         assert!(!p.may.contains(RenderedProperties::HAS_DOUBLE_ESCAPE));
     }
 
@@ -1024,7 +997,7 @@ mod tests {
     /// leading character to `-`, setting `STARTS_WITH_DASH`.
     #[test]
     fn escape_dash_gets_starts_with_dash() {
-        let p = scan_value_text("\\-flag");
+        let p = scan_value_text("\\-flag", tcl_lexer::LexerConfig::default());
         assert!(
             p.must.contains(RenderedProperties::STARTS_WITH_DASH),
             "expected STARTS_WITH_DASH on '\\-flag', got {p:?}",
@@ -1036,14 +1009,14 @@ mod tests {
     #[test]
     fn numeric_escapes_rendering_to_slash_set_forward_slash() {
         for src in ["\\x2f", "\\x2Fetc", "\\057", "\\u002f", "\\U0000002f"] {
-            let p = scan_value_text(src);
+            let p = scan_value_text(src, tcl_lexer::LexerConfig::default());
             assert!(
                 p.may.contains(RenderedProperties::HAS_FORWARD_SLASH),
                 "expected HAS_FORWARD_SLASH for {src:?}, got {p:?}",
             );
         }
         // A leading `\x2f` also resolves the must-bit STARTS_WITH_SLASH.
-        let p = scan_value_text("\\x2fetc");
+        let p = scan_value_text("\\x2fetc", tcl_lexer::LexerConfig::default());
         assert!(p.must.contains(RenderedProperties::STARTS_WITH_SLASH));
     }
 
@@ -1052,22 +1025,34 @@ mod tests {
     #[test]
     fn numeric_escapes_render_null_and_crlf() {
         assert!(
-            scan_value_text("a\\x00b")
+            scan_value_text("a\\x00b", tcl_lexer::LexerConfig::default())
                 .may
                 .contains(RenderedProperties::HAS_NULL)
         );
         assert!(
-            scan_value_text("a\\x0db")
+            scan_value_text("a\\x0db", tcl_lexer::LexerConfig::default())
                 .may
                 .contains(RenderedProperties::HAS_CRLF)
         );
+    }
+
+    /// An array index is part of the reference, not literal text: `$a(x/y)`
+    /// renders `a`'s element, never the `/` (Tcl 8.4.20 through 9.1.0), and
+    /// `$a:/x` reads `a` then the literal text `:/x`.
+    #[test]
+    fn variable_reference_hole_spans_its_index() {
+        let config = tcl_lexer::LexerConfig::default();
+        let p = scan_value_text("$a(x/y)", config);
+        assert!(!p.may.contains(RenderedProperties::HAS_FORWARD_SLASH));
+        let p = scan_value_text("$a:/x", config);
+        assert!(p.may.contains(RenderedProperties::HAS_FORWARD_SLASH));
     }
 
     /// A non-slash escape (`\t`) renders to a tab — none of the tracked
     /// content bits should be set.
     #[test]
     fn tab_escape_sets_no_content_bits() {
-        let p = scan_value_text("a\\tb");
+        let p = scan_value_text("a\\tb", tcl_lexer::LexerConfig::default());
         assert!(!p.may.contains(RenderedProperties::HAS_FORWARD_SLASH));
         assert!(!p.may.contains(RenderedProperties::HAS_BACKSLASH));
         assert!(!p.may.contains(RenderedProperties::HAS_CRLF));

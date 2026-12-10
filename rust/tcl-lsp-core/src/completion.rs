@@ -75,6 +75,7 @@
 
 use rustc_hash::{FxHashMap, FxHashSet};
 use tcl_compiler::analyser::{AnalysisResult, ProcDef, Scope};
+use tcl_lexer::LexerConfig;
 use tcl_registry::CommandRegistry;
 
 use crate::definition::utf16_col_to_char_col;
@@ -259,15 +260,6 @@ fn item_match_name<'a>(item: &'a CompletionItem, partial: &str) -> &'a str {
     }
 }
 
-/// `true` when `$name` lexes as a single bare variable token (so it
-/// needs no `${…}` braces). Delegates to the shared, ASCII-correct rule
-/// (`TclIsBareword` accepts only ASCII alphanumerics — a Unicode-permissive
-/// copy here would offer brace-free completions that change which variable
-/// is read).
-fn is_bare_var_name(name: &str) -> bool {
-    tcl_syntax::naming::is_bare_var_name(name)
-}
-
 /// Convert a codepoint column on `line_text` to a UTF-16 column (for
 /// LSP ranges).  The inverse of [`utf16_col_to_char_col`].
 fn char_col_to_utf16(line_text: &str, char_col: usize) -> u32 {
@@ -406,8 +398,11 @@ fn subcommand_arg_value_completion(
 /// method-completion gate: a `$var` instance variable, or a plain bareword
 /// instance-command name (a Tk widget path, or `CLASS create NAME`).
 /// Substituted / decorated heads are neither.
-fn dispatch_receiver_of(cmd: &str) -> Option<(String, bool)> {
-    strip_instance_var(cmd)
+fn dispatch_receiver_of(
+    cmd: &str,
+    profile: &'static tcl_dialect::DialectProfile,
+) -> Option<(String, bool)> {
+    strip_instance_var(cmd, LexerConfig::from_grammar(profile.grammar))
         .map(|v| (v, true))
         .or_else(|| (!cmd.is_empty() && !cmd.contains(['$', '['])).then(|| (cmd.to_owned(), false)))
 }
@@ -448,7 +443,7 @@ fn context_aware_completions(
         return Some(items);
     }
     if word_idx == 1
-        && let Some((recv, is_dollar)) = dispatch_receiver_of(&cmd)
+        && let Some((recv, is_dollar)) = dispatch_receiver_of(&cmd, profile)
         && let Some(class_q) = crate::definition::receiver_instance_class_at(
             analysis,
             &recv,
@@ -662,15 +657,16 @@ fn variable_trigger_completions(
     line: u32,
     character: u32,
     analysis: &AnalysisResult,
+    config: LexerConfig,
 ) -> Option<Vec<CompletionItem>> {
-    let (trigger, partial) = variable_trigger(source, line, character)?;
+    let (_, partial) = variable_trigger(source, line, character, config)?;
     Some(variable_completions(
         source,
         line,
         character,
         &analysis.global_scope,
         &partial,
-        trigger,
+        config,
         analysis.ns_var_global_fallback(),
     ))
 }
@@ -709,7 +705,9 @@ pub fn completions(
     workspace: Option<&crate::workspace_index::WorkspaceIndex>,
     dialect: &'static tcl_dialect::DialectProfile,
 ) -> Vec<CompletionItem> {
-    if let Some(items) = variable_trigger_completions(source, line, character, analysis) {
+    let var_config = LexerConfig::from_grammar(dialect.grammar);
+    if let Some(items) = variable_trigger_completions(source, line, character, analysis, var_config)
+    {
         return items;
     }
     let partial = word_partial_at_position(source, line, character);
@@ -881,41 +879,34 @@ fn workspace_proc_detail(proc: &crate::workspace_index::WorkspaceProc) -> String
 /// braced triggers.  Returns `None` when the cursor is not in
 /// a variable-completion context.
 ///
-/// Walks left from the cursor over identifier-continuation
-/// characters (alphanumeric, `_`, `:`), then checks whether the
-/// character preceding that run forms a recognised trigger:
-/// `$` for plain triggers, `${` for braced triggers.
-fn variable_trigger(source: &str, line: u32, character: u32) -> Option<(char, String)> {
+/// The nearest `$` left of the cursor opens the reference being typed when
+/// [`tcl_lexer::var_ref_extent`], reading the line up to the cursor, still
+/// has the reference open at the cursor: a bare name running to it, an
+/// unclosed `${…` or an unclosed `$name(…` index. The partial is the name, or
+/// `name(index` for an array reference, which `variable_completions`
+/// splits on the `(`.
+fn variable_trigger(
+    source: &str,
+    line: u32,
+    character: u32,
+    config: LexerConfig,
+) -> Option<(char, String)> {
     let line_text = source.split('\n').nth(line as usize)?;
-    let chars: Vec<char> = line_text.chars().collect();
-    let col = utf16_col_to_char_col(line_text, character).min(chars.len());
-
-    // Run of identifier-continuation chars immediately before the cursor —
-    // that is the partial.  `(` is included so an array reference (`$arr(na`)
-    // is captured whole; the array branch in `variable_completions` then
-    // splits on it.
-    let mut start = col;
-    while start > 0
-        && (chars[start - 1].is_alphanumeric()
-            || chars[start - 1] == '_'
-            || chars[start - 1] == ':'
-            || chars[start - 1] == '(')
-    {
-        start -= 1;
+    let before = &line_text[..crate::hover::cursor_byte(line_text, character)];
+    let dollar = before.rfind('$')?;
+    let Some(extent) = tcl_lexer::var_ref_extent(before.as_bytes(), dollar, config) else {
+        // A `$` the cursor sits right after opens an empty partial.
+        return (dollar + 1 == before.len()).then(|| ('$', String::new()));
+    };
+    let open_to_cursor = extent
+        .index
+        .as_ref()
+        .map_or(extent.name.end, |index| index.end)
+        == before.len();
+    if extent.braced {
+        return open_to_cursor.then(|| ('{', extent.name_in(before).to_owned()));
     }
-    let partial: String = chars[start..col].iter().collect();
-
-    // What sits immediately before the partial run?
-    if start == 0 {
-        return None;
-    }
-    if chars[start - 1] == '$' {
-        return Some(('$', partial));
-    }
-    if start >= 2 && chars[start - 2] == '$' && chars[start - 1] == '{' {
-        return Some(('{', partial));
-    }
-    None
+    open_to_cursor.then(|| ('$', before[extent.name.start..].to_owned()))
 }
 
 /// Word-partial extraction for proc-name completion.
@@ -982,62 +973,25 @@ fn variable_completions(
     character: u32,
     scope: &Scope,
     partial: &str,
-    trigger: char,
+    config: LexerConfig,
     ns_global_fallback: bool,
 ) -> Vec<CompletionItem> {
     let line_text = source.split('\n').nth(line as usize).unwrap_or("");
-    let chars: Vec<char> = line_text.chars().collect();
-    let line_len = chars.len();
-    let cursor_col = utf16_col_to_char_col(line_text, character).min(line_len);
+    let cursor = crate::hover::cursor_byte(line_text, character);
 
-    // Locate the `$` that opens this reference (scan left from the cursor).
-    let dollar = chars[..cursor_col].iter().rposition(|&c| c == '$');
-    let has_open_brace =
-        trigger == '{' || dollar.is_some_and(|d| d + 1 < line_len && chars[d + 1] == '{');
-
-    // Scan forward to the end of the existing reference so the edit replaces
-    // the whole token (brace form tracks `{}` depth and
-    // `\X` pairs; bare form takes alnum / `_` / `::`).
-    let mut end = cursor_col;
-    if has_open_brace {
-        let mut depth: i32 = 0;
-        while end < line_len {
-            match chars[end] {
-                '}' if depth == 0 => {
-                    end += 1;
-                    break;
-                }
-                '{' => {
-                    depth += 1;
-                    end += 1;
-                }
-                '}' => {
-                    depth -= 1;
-                    end += 1;
-                }
-                '\\' => {
-                    end += 1;
-                    if end < line_len {
-                        end += 1;
-                    }
-                }
-                _ => end += 1,
-            }
-        }
-    } else {
-        while end < line_len {
-            let ch = chars[end];
-            if ch.is_alphanumeric() || ch == '_' {
-                end += 1;
-            } else if ch == ':' && end + 1 < line_len && chars[end + 1] == ':' {
-                end += 2;
-            } else {
-                break;
-            }
-        }
-    }
-    let edit_start = dollar.map(|d| char_col_to_utf16(line_text, d));
-    let edit_end = char_col_to_utf16(line_text, end);
+    // Locate the `$` that opens this reference (scan left from the cursor)
+    // and read the whole reference from it, so the edit replaces the whole
+    // token: a `${…}` to its closing `}` (or the line end when unclosed), a
+    // bare name to its end.
+    let dollar = line_text[..cursor].rfind('$');
+    let extent = dollar.and_then(|d| tcl_lexer::var_ref_extent(line_text.as_bytes(), d, config));
+    let has_open_brace = extent.as_ref().is_some_and(|e| e.braced);
+    let end = extent.as_ref().map_or(cursor, |e| {
+        if e.braced { e.end } else { e.name.end }.max(cursor)
+    });
+    let utf16_at = |byte: usize| crate::definition::utf16_len(&line_text[..byte]);
+    let edit_start = dollar.map(utf16_at);
+    let edit_end = utf16_at(end);
 
     let line_index = tcl_lexer::LineIndex::new(source);
     let byte_offset = crate::definition::byte_offset_at(&line_index, source, line, character);
@@ -1047,13 +1001,20 @@ fn variable_completions(
     // resolves here (to suggestions or an empty list); it never falls
     // through to plain-name completion.
     if partial.contains('(') {
+        // Extend the replace range to swallow the `)` that closes this array
+        // reference, but only when the reference really closes. When it is
+        // unclosed (`$arr(k more stuff`), extending ran to end-of-line, so
+        // accepting a completion deleted the trailing text; leave the range at
+        // the cursor instead (issue 181).
+        let arr_end = extent
+            .as_ref()
+            .filter(|e| e.index.as_ref().is_some_and(|i| i.end < line_text.len()))
+            .map_or(end, |e| e.end);
         return array_element_completions(
-            line_text,
             scope,
             byte_offset,
             partial,
-            end,
-            edit_start,
+            edit_start.map(|start| (start, utf16_at(arr_end))),
             ns_global_fallback,
         );
     }
@@ -1143,7 +1104,7 @@ fn push_local_var_items(
         // `::`-qualify a global reached from a local context; leave already
         // qualified names and locals untouched.
         let qname = qualified_var_name(&name, qualify_globals);
-        let use_brace = edit.has_open_brace || !is_bare_var_name(&qname);
+        let use_brace = edit.has_open_brace || !tcl_syntax::naming::is_bare_var_name(&qname);
         let new_text = if use_brace {
             format!("${{{qname}}}")
         } else {
@@ -1198,7 +1159,7 @@ fn push_cross_namespace_vars(
         if !seen.insert(label.clone()) {
             continue;
         }
-        let use_brace = edit.has_open_brace || !is_bare_var_name(&qname);
+        let use_brace = edit.has_open_brace || !tcl_syntax::naming::is_bare_var_name(&qname);
         let new_text = if use_brace {
             format!("${{{qname}}}")
         } else {
@@ -1227,12 +1188,10 @@ fn push_cross_namespace_vars(
 /// the partial contains `(`.  Always returns (suggestions or empty) —
 /// matching the original short-circuit semantics for array-element context.
 fn array_element_completions(
-    line_text: &str,
     scope: &Scope,
     byte_offset: u32,
     partial: &str,
-    end: usize,
-    edit_start: Option<u32>,
+    edit: Option<(u32, u32)>,
     ns_global_fallback: bool,
 ) -> Vec<CompletionItem> {
     // The caller dispatches here exactly when `partial` contains a `(`.
@@ -1249,23 +1208,9 @@ fn array_element_completions(
     ) else {
         return Vec::new();
     };
-    if arr_def.array_indices.is_empty() || !is_bare_var_name(arr_name) {
+    if arr_def.array_indices.is_empty() || !tcl_syntax::naming::is_bare_var_name(arr_name) {
         return Vec::new();
     }
-    // Extend the replace range to swallow an existing `)` that closes this
-    // array reference — but only if one actually exists on the line. When the
-    // reference is unclosed (`$arr(k more stuff`), the old unbounded walk ran
-    // to end-of-line, so accepting a completion deleted the trailing text;
-    // leave the range at the cursor instead (issue 181).
-    let line_chars: Vec<char> = line_text.chars().collect();
-    let arr_end = match line_chars[end.min(line_chars.len())..]
-        .iter()
-        .position(|&c| c == ')')
-    {
-        Some(rel) => end + rel + 1,
-        None => end,
-    };
-    let arr_edit_end = char_col_to_utf16(line_text, arr_end);
     let valid: Vec<&String> = arr_def
         .array_indices
         .iter()
@@ -1278,9 +1223,9 @@ fn array_element_completions(
     let mut items = Vec::new();
     for elem in elems {
         let new_text = format!("${arr_name}({elem})");
-        let text_edit = edit_start.map(|start_char| CompletionEdit {
+        let text_edit = edit.map(|(start_char, end_char)| CompletionEdit {
             start_char,
-            end_char: arr_edit_end,
+            end_char,
             new_text: new_text.clone(),
         });
         items.push(CompletionItem {
@@ -1346,18 +1291,18 @@ fn command_context_on_line(source: &str, line: u32, character: u32) -> Option<(S
 
 /// The instance-variable name in a `$obj` / `${obj}` command head, or
 /// `None` when the head is not a single bare variable reference.
-fn strip_instance_var(cmd: &str) -> Option<String> {
-    if !cmd.starts_with('$') {
-        return None;
-    }
-    // An unclosed `${x` is not the same spelling as `$x`; keep its braces so
-    // completion cannot dispatch through a real instance named `x`.
-    let inner = tcl_syntax::naming::var_reference(cmd);
-    (!inner.is_empty()
-        && inner
+fn strip_instance_var(cmd: &str, config: LexerConfig) -> Option<String> {
+    // The head must be exactly one complete reference: an unclosed `${x` is
+    // not the same spelling as `$x`, so completion cannot dispatch through a
+    // real instance named `x`.
+    let extent = tcl_lexer::whole_var_ref(cmd, config)?;
+    let name = extent.name_in(cmd);
+    (extent.index.is_none()
+        && !name.is_empty()
+        && name
             .bytes()
             .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b':'))
-    .then(|| inner.to_string())
+    .then(|| name.to_owned())
 }
 
 /// How the command immediately before the cursor reaches the current object,
@@ -2693,7 +2638,7 @@ fn fuzzy_command_fallback(
     // `$var`-vs-bareword gate that branch applies.
     if let Some((cmd, word_idx)) = command_context_on_line(source, line, character)
         && word_idx == 1
-        && let Some((recv, is_dollar)) = dispatch_receiver_of(&cmd)
+        && let Some((recv, is_dollar)) = dispatch_receiver_of(&cmd, dialect)
         && let Some(class_q) = crate::definition::receiver_instance_class_at(
             analysis,
             &recv,
@@ -2864,15 +2809,33 @@ mod tests {
             !items.iter().any(|item| item.label == "bark"),
             "malformed `${{x` must not dispatch through real `x`: {items:?}"
         );
-        assert_eq!(strip_instance_var("${x}"), Some("x".to_owned()));
-        assert_eq!(strip_instance_var("$x"), Some("x".to_owned()));
+        assert_eq!(
+            strip_instance_var("${x}", LexerConfig::default()),
+            Some("x".to_owned())
+        );
+        assert_eq!(
+            strip_instance_var("$x", LexerConfig::default()),
+            Some("x".to_owned())
+        );
         // Completion intentionally only dispatches simple scalar handles;
         // the shared codec still parses the array decoration, but this
         // feature's documented name validation rejects it.
-        assert_eq!(strip_instance_var("$arr(idx)"), None);
-        assert_eq!(strip_instance_var("$::a:::b"), Some("::a:::b".to_owned()));
-        assert_eq!(strip_instance_var("$foo:::").as_deref(), Some("foo:::"));
-        assert_eq!(strip_instance_var("${x").as_deref(), None);
+        assert_eq!(
+            strip_instance_var("$arr(idx)", LexerConfig::default()),
+            None
+        );
+        assert_eq!(
+            strip_instance_var("$::a:::b", LexerConfig::default()),
+            Some("::a:::b".to_owned())
+        );
+        assert_eq!(
+            strip_instance_var("$foo:::", LexerConfig::default()).as_deref(),
+            Some("foo:::")
+        );
+        assert_eq!(
+            strip_instance_var("${x", LexerConfig::default()).as_deref(),
+            None
+        );
     }
 
     #[test]
@@ -3358,21 +3321,23 @@ mod tests {
 
     #[test]
     fn dollar_trigger_at_eol_returns_partial() {
-        let (trigger, partial) = variable_trigger("set x $", 0, 7).unwrap();
+        let (trigger, partial) = variable_trigger("set x $", 0, 7, LexerConfig::default()).unwrap();
         assert_eq!(trigger, '$');
         assert_eq!(partial, "");
     }
 
     #[test]
     fn dollar_trigger_with_partial_name() {
-        let (trigger, partial) = variable_trigger("set y $foo", 0, 10).unwrap();
+        let (trigger, partial) =
+            variable_trigger("set y $foo", 0, 10, LexerConfig::default()).unwrap();
         assert_eq!(trigger, '$');
         assert_eq!(partial, "foo");
     }
 
     #[test]
     fn brace_trigger_recognised() {
-        let (trigger, partial) = variable_trigger("set y ${ba", 0, 10).unwrap();
+        let (trigger, partial) =
+            variable_trigger("set y ${ba", 0, 10, LexerConfig::default()).unwrap();
         assert_eq!(trigger, '{');
         assert_eq!(partial, "ba");
     }
@@ -3381,7 +3346,50 @@ mod tests {
     fn space_resets_trigger_context() {
         // The `$` is followed by a space + new identifier — no
         // variable trigger active at the cursor.
-        assert!(variable_trigger("set $ ab", 0, 8).is_none());
+        assert!(variable_trigger("set $ ab", 0, 8, LexerConfig::default()).is_none());
+    }
+
+    /// A lone `:` ends a name and a `::` run continues it (tclsh
+    /// 8.4.20–9.1.0: `$a:b` reads `a`, `$a::` reads `a::`), and an array
+    /// index runs to its `)` across spaces (`$arr(x y)` reads element `x y`).
+    #[test]
+    fn variable_trigger_reads_the_reference_the_lexer_reads() {
+        let config = LexerConfig::default();
+        assert!(variable_trigger("puts $a:", 0, 8, config).is_none());
+        assert_eq!(
+            variable_trigger("puts $a::", 0, 9, config),
+            Some(('$', "a::".to_owned()))
+        );
+        assert_eq!(
+            variable_trigger("puts $arr(x y", 0, 13, config),
+            Some(('$', "arr(x y".to_owned()))
+        );
+        assert!(variable_trigger("puts $arr(x)", 0, 12, config).is_none());
+    }
+
+    /// `${a{b}` is closed under 8.x (name `a{b`) but still open under 9.x,
+    /// which nests braces (tclsh 8.4.20–8.6 vs 9.0–9.1.0).
+    #[test]
+    fn braced_trigger_follows_the_release() {
+        let config_for = |name: &str| {
+            LexerConfig::from_grammar(
+                tcl_dialect::DialectProfile::find(name)
+                    .expect("catalogued release")
+                    .grammar,
+            )
+        };
+        assert!(variable_trigger("puts ${a{b}", 0, 11, config_for("tcl8.6")).is_none());
+        assert_eq!(
+            variable_trigger("puts ${a{b}", 0, 11, config_for("tcl9.0")),
+            Some(('{', "a{b}".to_owned()))
+        );
+    }
+
+    /// `$a:b` reads `a` and then text (tclsh 8.4.20–9.1.0), so it is not a
+    /// single-reference instance head.
+    #[test]
+    fn instance_head_with_a_lone_colon_is_not_a_reference() {
+        assert_eq!(strip_instance_var("$a:b", LexerConfig::default()), None);
     }
 
     #[test]

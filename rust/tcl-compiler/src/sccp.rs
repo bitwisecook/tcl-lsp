@@ -4078,7 +4078,12 @@ fn local_store_completes(
         } if match tokens.words().get(2) {
             Some(WordExpr::Literal { .. } | WordExpr::BracedLiteral { .. }) => true,
             Some(WordExpr::Variable { spelling, .. }) => {
-                reads && crate::value_shapes::whole_word_scalar_var_name(spelling).is_some()
+                reads
+                    && crate::value_shapes::whole_word_scalar_var_name_with_config(
+                        spelling,
+                        driver.lexer_config(),
+                    )
+                    .is_some()
             }
             _ => false,
         } =>
@@ -5128,32 +5133,23 @@ fn resolve_simple_var_ref<S1: std::hash::BuildHasher, S2: std::hash::BuildHasher
     uses: &HashMap<Symbol, crate::ssa::Version, S1>,
     values: &HashMap<ValueKey, LatticeValue, S2>,
     ssa: &SsaFunction,
+    config: tcl_lexer::LexerConfig,
 ) -> Option<LatticeValue> {
-    let key = simple_var_ref_key(text, uses, ssa)?;
+    let key = simple_var_ref_key(text, uses, ssa, config)?;
     Some(values.get(&key).cloned().unwrap_or(LatticeValue::Unknown))
 }
 
 /// The SSA value a `$var` / `${var}` word reads at this statement, or
-/// `None` when the text isn't a simple var reference.
+/// `None` when the text isn't one whole reference to a scalar spelling (a
+/// braced `${a(1)}` names its element literally and is kept).
 fn simple_var_ref_key<S: std::hash::BuildHasher>(
     text: &str,
     uses: &HashMap<Symbol, crate::ssa::Version, S>,
     ssa: &SsaFunction,
+    config: tcl_lexer::LexerConfig,
 ) -> Option<ValueKey> {
-    let name = if let Some(name) = text.strip_prefix("${").and_then(|s| s.strip_suffix('}')) {
-        name
-    } else {
-        let name = text.strip_prefix('$')?;
-        if name
-            .bytes()
-            .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b':')
-        {
-            name
-        } else {
-            return None;
-        }
-    };
-    let sym = ssa.var_symbol(name)?;
+    let extent = tcl_lexer::whole_var_ref(text, config).filter(|extent| extent.index.is_none())?;
+    let sym = ssa.var_symbol(extent.name_in(text))?;
     let ver = *uses.get(&sym)?;
     Some((sym, ver))
 }
@@ -5206,7 +5202,7 @@ pub(crate) fn evaluate_branch<S: std::hash::BuildHasher>(
             uses.entry(sym).or_insert(0);
         }
     }
-    let resolved = with_whole_variable_operands(condition, fold.grammar.braced_var);
+    let resolved = with_whole_variable_operands(condition, config);
     fold.driver
         .evaluate_condition(resolved.as_ref().unwrap_or(condition), &uses, values, ssa)
 }
@@ -5216,24 +5212,24 @@ pub(crate) fn evaluate_branch<S: std::hash::BuildHasher>(
 /// dispatch's whole-variable subject, which
 /// `switch_subject_operand` keeps `Raw` so codegen loads the name intact.
 /// `None` when no operand resolves. The proof is
-/// [`crate::value_transfer::whole_variable_operand`] under `style`, the
-/// document's `${…}` close rule; a root `Raw` is an unparsed condition, not
+/// [`crate::value_transfer::whole_variable_operand`] under `config`, the
+/// document's grammar; a root `Raw` is an unparsed condition, not
 /// an operand, and stays undecided, as does any `Raw` text the owner does
 /// not prove.
 fn with_whole_variable_operands(
     condition: &ExprNode,
-    style: tcl_dialect::BracedVarStyle,
+    config: tcl_lexer::LexerConfig,
 ) -> Option<ExprNode> {
     let operand = |node: &ExprNode| match node {
         ExprNode::Raw { text } => {
-            crate::value_transfer::whole_variable_operand(text, style).map(|name| ExprNode::Var {
+            crate::value_transfer::whole_variable_operand(text, config).map(|name| ExprNode::Var {
                 text: text.clone(),
                 name: name.to_owned(),
                 start: 0,
                 end: 0,
             })
         }
-        other => with_whole_variable_operands(other, style),
+        other => with_whole_variable_operands(other, config),
     };
     let or_same = |resolved: Option<ExprNode>, node: &ExprNode| {
         Box::new(resolved.unwrap_or_else(|| node.clone()))
@@ -5333,30 +5329,13 @@ pub fn resolve_foreach_list_via_lattice<S1, S2>(
     values: &HashMap<ValueKey, LatticeValue, S2>,
     ssa: &SsaFunction,
     rules: tcl_syntax::word_rules::WordValueRules,
+    config: tcl_lexer::LexerConfig,
 ) -> Option<Vec<String>>
 where
     S1: std::hash::BuildHasher,
     S2: std::hash::BuildHasher,
 {
-    let stripped = list_text.trim();
-    let name = if let Some(name) = stripped
-        .strip_prefix("${")
-        .and_then(|s| s.strip_suffix('}'))
-    {
-        name
-    } else {
-        let name = stripped.strip_prefix('$')?;
-        if name
-            .bytes()
-            .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b':')
-        {
-            name
-        } else {
-            return None;
-        }
-    };
-    let sym = ssa.var_symbol(name)?;
-    let ver = uses.get(&sym).copied()?;
+    let (sym, ver) = simple_var_ref_key(list_text.trim(), uses, ssa, config)?;
     match values.get(&(sym, ver))? {
         // The lattice value is the variable's runtime string; splitting it as a
         // `foreach` list uses Tcl list semantics (nested-brace aware), not a
@@ -5409,8 +5388,10 @@ fn fold_assign_value<S1: std::hash::BuildHasher, S2: std::hash::BuildHasher>(
     }
     // Simple var reference: a copy shares its source's value, and the
     // source's folded type with it.
-    if let Some(resolved) = resolve_simple_var_ref(value, uses, values, ssa) {
-        let folded = simple_var_ref_key(value, uses, ssa).and_then(|key| driver.folded_of(key));
+    let config = driver.lexer_config();
+    if let Some(resolved) = resolve_simple_var_ref(value, uses, values, ssa, config) {
+        let folded =
+            simple_var_ref_key(value, uses, ssa, config).and_then(|key| driver.folded_of(key));
         return (resolved, folded);
     }
     // Command substitution.
@@ -7618,15 +7599,74 @@ mod tests {
         let mut values = HashMap::new();
         values.insert((x, 1), LatticeValue::Const(ConstValue::Int(7)));
         assert_eq!(
-            resolve_simple_var_ref("$x", &uses, &values, &ssa),
+            resolve_simple_var_ref(
+                "$x",
+                &uses,
+                &values,
+                &ssa,
+                tcl_lexer::LexerConfig::default()
+            ),
             Some(LatticeValue::Const(ConstValue::Int(7)))
         );
         assert_eq!(
-            resolve_simple_var_ref("${x}", &uses, &values, &ssa),
+            resolve_simple_var_ref(
+                "${x}",
+                &uses,
+                &values,
+                &ssa,
+                tcl_lexer::LexerConfig::default()
+            ),
             Some(LatticeValue::Const(ConstValue::Int(7)))
         );
-        assert_eq!(resolve_simple_var_ref("$y", &uses, &values, &ssa), None);
-        assert_eq!(resolve_simple_var_ref("plain", &uses, &values, &ssa), None);
+        assert_eq!(
+            resolve_simple_var_ref(
+                "$y",
+                &uses,
+                &values,
+                &ssa,
+                tcl_lexer::LexerConfig::default()
+            ),
+            None
+        );
+        assert_eq!(
+            resolve_simple_var_ref(
+                "plain",
+                &uses,
+                &values,
+                &ssa,
+                tcl_lexer::LexerConfig::default()
+            ),
+            None
+        );
+    }
+
+    /// Only a word that is one whole reference reads a variable: `${a}x${b}`
+    /// is two references and text, and `$a:b` reads `a` then `:b` (Tcl
+    /// 8.4.20 through 9.1.0), so neither copies a value; `$a:::b` names
+    /// `a:::b` whole.
+    #[test]
+    fn resolve_simple_var_ref_takes_one_whole_reference() {
+        let mut ssa = bare_ssa();
+        let mut uses = HashMap::new();
+        let mut values = HashMap::new();
+        for name in ["a", "a}x${b", "a:b", "a:::b"] {
+            let sym = ssa.intern_var(name);
+            uses.insert(sym, 1);
+            values.insert((sym, 1), LatticeValue::Const(ConstValue::Int(7)));
+        }
+        let config = tcl_lexer::LexerConfig::default();
+        assert_eq!(
+            resolve_simple_var_ref("${a}x${b}", &uses, &values, &ssa, config),
+            None
+        );
+        assert_eq!(
+            resolve_simple_var_ref("$a:b", &uses, &values, &ssa, config),
+            None
+        );
+        assert_eq!(
+            resolve_simple_var_ref("$a:::b", &uses, &values, &ssa, config),
+            Some(LatticeValue::Const(ConstValue::Int(7)))
+        );
     }
 
     // Foreach constset extraction.

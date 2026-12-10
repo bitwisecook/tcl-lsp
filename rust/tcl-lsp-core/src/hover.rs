@@ -101,32 +101,6 @@ impl Hover {
 /// Word-delimiter set used by `find_word_span_at_position`.
 const WORD_DELIMS: &[char] = &[' ', '\t', '\n', ';', '{', '}', '[', ']', '"', '$'];
 
-/// Scan a bare `$name` variable name in `chars` starting at `start`, returning
-/// the end index (exclusive).
-///
-/// A name char is an alphanumeric or `_`.  A `:` is part of the name **only**
-/// as a namespace qualifier `::` — matching C Tcl's `Tcl_ParseVarName`, which
-/// consumes the whole colon run once a `::` starts it (`$a:::b` → `a:::b`) but
-/// stops at a *lone* `:`.  So `$host:$port` resolves `host`, not `host:`
-/// (issue 183).
-fn scan_var_name_end(chars: &[char], start: usize) -> usize {
-    let mut end = start;
-    while end < chars.len() {
-        let c = chars[end];
-        if c.is_alphanumeric() || c == '_' {
-            end += 1;
-        } else if c == ':' && chars.get(end + 1) == Some(&':') {
-            end += 2;
-            while chars.get(end) == Some(&':') {
-                end += 1;
-            }
-        } else {
-            break;
-        }
-    }
-    end
-}
-
 /// Compute hover text for a position in `source`.
 ///
 /// `analysis` is the pre-computed analyser result; the caller is
@@ -2567,43 +2541,63 @@ pub fn find_word_span_at_position(
 
 /// Check whether the cursor sits on a `$var` reference and
 /// return the variable name (without the leading `$`).
+///
+/// The name ends where [`tcl_lexer::var_ref_extent`] says it does under the
+/// document's grammar `config`.
 #[must_use]
-pub fn find_var_at_position(source: &str, line: u32, character: u32) -> Option<String> {
+pub fn find_var_at_position(
+    source: &str,
+    line: u32,
+    character: u32,
+    config: LexerConfig,
+) -> Option<String> {
     let line_text = source.split('\n').nth(line as usize)?;
-    let chars: Vec<char> = line_text.chars().collect();
+    var_name_at(line_text, cursor_byte(line_text, character), config)
+}
 
-    let cursor = utf16_col_to_char_col(line_text, character).min(chars.len());
+/// The byte offset in `line_text` of the LSP UTF-16 column `character`.
+pub(crate) fn cursor_byte(line_text: &str, character: u32) -> usize {
+    let cursor = utf16_col_to_char_col(line_text, character);
+    line_text
+        .char_indices()
+        .nth(cursor)
+        .map_or(line_text.len(), |(byte, _)| byte)
+}
 
-    // `${name}` braced form first: scan left looking for the
-    // most recent `${` whose matching `}` lies at or to the
-    // right of the cursor.  This handles cursors anywhere
-    // inside the braces, including on the closing `}`.
-    if let Some(name) = braced_var_around(&chars, cursor) {
+/// The variable named by the `${name}` or `$name` reference under the byte
+/// `cursor` of `line_text`.
+fn var_name_at(line_text: &str, cursor: usize, config: LexerConfig) -> Option<String> {
+    // `${name}` braced form first: scan left looking for the most recent `${`
+    // whose closing `}` lies at or to the right of the cursor. This handles
+    // cursors anywhere inside the braces, including on the closing `}`.
+    if let Some(name) = braced_var_around(line_text, cursor, config) {
         return Some(name);
     }
+    let extent = bare_var_ref_at(line_text, cursor, config)?;
+    Some(extent.name_in(line_text).to_owned())
+}
 
-    let mut pos = cursor;
+/// The bare `$name` / `$name(index)` reference whose word the byte `cursor`
+/// of `line_text` sits in, with a non-empty name.
+fn bare_var_ref_at(
+    line_text: &str,
+    cursor: usize,
+    config: LexerConfig,
+) -> Option<tcl_lexer::VarRefExtent> {
+    let bytes = line_text.as_bytes();
+    let mut pos = cursor.min(bytes.len());
     // `$` is a delimiter: in a `$a$b` concatenation the left-scan must stop at
-    // the inner `$` so a cursor on `b` resolves `b`, not `a`. Omitting it walked
-    // left across the whole concatenation to the first `$` and always returned
-    // the first variable. Mirrors `WORD_DELIMS`.
-    let stop_chars: &[char] = &[' ', '\t', '\n', ';', '{', '}', '[', ']', '"', '$'];
-    while pos > 0 && !stop_chars.contains(&chars[pos - 1]) {
+    // the inner `$` so a cursor on `b` resolves `b`, not `a`. Mirrors
+    // `WORD_DELIMS`.
+    let stop_bytes: &[u8] = b" \t\n;{}[]\"$";
+    while pos > 0 && !stop_bytes.contains(&bytes[pos - 1]) {
         pos -= 1;
     }
-    if pos > 0 && chars[pos - 1] == '$' {
+    if pos > 0 && bytes[pos - 1] == b'$' {
         pos -= 1;
     }
-
-    if pos < chars.len() && chars[pos] == '$' {
-        let start = pos + 1;
-        let end = scan_var_name_end(&chars, start);
-        if end > start {
-            let name: String = chars[start..end].iter().collect();
-            return Some(name);
-        }
-    }
-    None
+    tcl_lexer::var_ref_extent(bytes, pos, config)
+        .filter(|extent| !extent.braced && !extent.name.is_empty())
 }
 
 /// The hover type/taint annotations for the variable at the cursor. Type
@@ -2619,7 +2613,8 @@ fn var_type_annotations(
     registry: Option<&CommandRegistry>,
     profile: &'static tcl_dialect::DialectProfile,
 ) -> (Option<String>, Option<String>) {
-    let type_var = find_var_element_at_position(source, line, character)
+    let config = LexerConfig::from_grammar(profile.grammar);
+    let type_var = find_var_element_at_position(source, line, character, config)
         .unwrap_or_else(|| var_name.to_owned());
     match registry {
         Some(reg) => infer_var_type_and_taint(source, reg, &type_var, profile),
@@ -2632,78 +2627,60 @@ fn var_type_annotations(
 /// key falls back to the base). Used for the type-inference lookup, which is
 /// keyed by element-qualified SSA names; scope-chain / references lookups
 /// stay on the base form.
-fn find_var_element_at_position(source: &str, line: u32, character: u32) -> Option<String> {
+fn find_var_element_at_position(
+    source: &str,
+    line: u32,
+    character: u32,
+    config: LexerConfig,
+) -> Option<String> {
     let line_text = source.split('\n').nth(line as usize)?;
-    let chars: Vec<char> = line_text.chars().collect();
-    let cursor = utf16_col_to_char_col(line_text, character).min(chars.len());
-
-    let base = find_var_at_position(source, line, character)?;
-    // Locate the ref's `(` — scan right from the cursor's var name for a
-    // literal key suffix. Walk left to the nearest `$`, then forward over
-    // the name; a following `(key)` with a literal key element-qualifies.
-    let mut pos = cursor.min(chars.len());
-    let stop_chars: &[char] = &[' ', '\t', '\n', ';', '{', '}', '[', ']', '"', '$'];
-    while pos > 0 && !stop_chars.contains(&chars[pos - 1]) {
-        pos -= 1;
-    }
-    if pos > 0 && chars[pos - 1] == '$' {
-        pos -= 1;
-    }
-    if pos < chars.len() && chars[pos] == '$' {
-        let start = pos + 1;
-        let end = scan_var_name_end(&chars, start);
-        if end > start && chars.get(end) == Some(&'(') {
-            let mut close = end + 1;
-            while close < chars.len() && chars[close] != ')' {
-                close += 1;
-            }
-            if close < chars.len() {
-                let full: String = chars[start..=close].iter().collect();
-                let qualified = tcl_syntax::naming::element_var_name(&full);
-                if qualified == full {
-                    return Some(full);
-                }
-            }
+    let cursor = cursor_byte(line_text, character);
+    let base = var_name_at(line_text, cursor, config)?;
+    // A complete `(key)` suffix with a literal key element-qualifies.
+    if let Some(extent) = bare_var_ref_at(line_text, cursor, config)
+        && extent.index.is_some()
+        && extent.is_complete()
+    {
+        let full = &line_text[extent.name.start..extent.end];
+        if tcl_syntax::naming::element_var_name(full) == full {
+            return Some(full.to_owned());
         }
     }
     Some(base)
 }
 
-/// Find a `${name}` braced variable reference containing `cursor`.
-/// Walks left from `cursor` to find a `${`, then matches it with
-/// the next `}` to its right.  Returns the inner name when the
-/// cursor sits inside the braces.
-fn braced_var_around(chars: &[char], cursor: usize) -> Option<String> {
-    let mut i = cursor.min(chars.len());
+/// Find a `${name}` braced variable reference containing byte `cursor` of
+/// `line_text`. Walks left from `cursor` to find a `${`, then closes it with
+/// [`tcl_lexer::braced_var_name_end`] under `config`'s release rule. Returns
+/// the inner name when the cursor sits inside the braces.
+fn braced_var_around(line_text: &str, cursor: usize, config: LexerConfig) -> Option<String> {
+    let bytes = line_text.as_bytes();
+    let mut i = cursor.min(bytes.len());
     while i > 0 {
-        let c = chars[i - 1];
-        if c == '{' {
-            if i >= 2 && chars[i - 2] == '$' {
-                let inner_start = i;
-                let mut end = inner_start;
-                while end < chars.len() && chars[end] != '}' {
-                    end += 1;
-                }
-                if end < chars.len() && cursor <= end {
-                    let name: String = chars[inner_start..end].iter().collect();
-                    // `${arr(idx)}` resolves to the base array variable
-                    // `arr` (matching the analyser's `normalise_var_name`,
-                    // which strips the index for the braced form too), so
-                    // a cursor anywhere inside the braces — including on
-                    // the index — finds the same symbol the unbraced
-                    // `$arr(idx)` path does.
-                    let base = match name.find('(') {
-                        Some(i) => &name[..i],
-                        None => name.as_str(),
-                    };
-                    if !base.is_empty() {
-                        return Some(base.to_owned());
-                    }
+        let c = bytes[i - 1];
+        if c == b'{' {
+            if i >= 2
+                && bytes[i - 2] == b'$'
+                && let tcl_lexer::BracedVarEnd::Closed(end) =
+                    tcl_lexer::braced_var_name_end(bytes, i, config.braced_var)
+                && cursor <= end
+            {
+                let name = &line_text[i..end];
+                // `${arr(idx)}` resolves to the base array variable `arr`
+                // (matching the analyser's `normalise_var_name`, which strips
+                // the index for the braced form too), so a cursor anywhere
+                // inside the braces — including on the index — finds the same
+                // symbol the unbraced `$arr(idx)` path does.
+                let base = name.find('(').map_or(name, |paren| &name[..paren]);
+                if !base.is_empty() {
+                    return Some(base.to_owned());
                 }
             }
             return None;
         }
-        if c == '}' || c == '"' || c == '[' || c == ']' || c == ';' || c == '\n' {
+        // segmentation-drift-ok: this bounds a backward search for the `${`
+        // the cursor sits in; `braced_var_name_end` above decides the name.
+        if matches!(c, b'}' | b'"' | b'[' | b']' | b';' | b'\n') {
             return None;
         }
         i -= 1;
@@ -3655,13 +3632,16 @@ mod tests {
     fn smoke_find_var_at_position_recognises_dollar_ref() {
         // Cursor inside `$var`.
         let src = "set x $var\n";
-        assert_eq!(find_var_at_position(src, 0, 8), Some("var".to_owned()));
+        assert_eq!(
+            find_var_at_position(src, 0, 8, LexerConfig::default()),
+            Some("var".to_owned())
+        );
     }
 
     #[test]
     fn find_var_at_position_returns_none_for_bare_word() {
         let src = "set x 1\n";
-        assert!(find_var_at_position(src, 0, 4).is_none());
+        assert!(find_var_at_position(src, 0, 4, LexerConfig::default()).is_none());
     }
 
     #[test]
@@ -3670,11 +3650,20 @@ mod tests {
         // walk left across the `$` to the first variable `x`.
         let src = "set z $x$y\n";
         // Columns: s(0)e(1)t(2) (3)z(4) (5)$(6)x(7)$(8)y(9)
-        assert_eq!(find_var_at_position(src, 0, 9), Some("y".to_owned())); // on `y`
-        assert_eq!(find_var_at_position(src, 0, 7), Some("x".to_owned())); // on `x`
+        assert_eq!(
+            find_var_at_position(src, 0, 9, LexerConfig::default()),
+            Some("y".to_owned())
+        ); // on `y`
+        assert_eq!(
+            find_var_at_position(src, 0, 7, LexerConfig::default()),
+            Some("x".to_owned())
+        ); // on `x`
         // Three-way concatenation resolves the middle var too.
         let src3 = "set w $a$b$c\n";
-        assert_eq!(find_var_at_position(src3, 0, 9), Some("b".to_owned()));
+        assert_eq!(
+            find_var_at_position(src3, 0, 9, LexerConfig::default()),
+            Some("b".to_owned())
+        );
     }
 
     #[test]
@@ -3684,12 +3673,91 @@ mod tests {
         // (issue 183).
         let src = "puts $host:$port\n";
         // Columns: p0 u1 t2 s3 (4) $5 h6 o7 s8 t9 :10 $11 ...
-        assert_eq!(find_var_at_position(src, 0, 7), Some("host".to_owned()));
+        assert_eq!(
+            find_var_at_position(src, 0, 7, LexerConfig::default()),
+            Some("host".to_owned())
+        );
         // The `::` qualifier IS part of the name, and a full colon run stays.
         let src2 = "puts $a::b:$c\n";
-        assert_eq!(find_var_at_position(src2, 0, 7), Some("a::b".to_owned()));
+        assert_eq!(
+            find_var_at_position(src2, 0, 7, LexerConfig::default()),
+            Some("a::b".to_owned())
+        );
         let src3 = "puts $a:::b\n";
-        assert_eq!(find_var_at_position(src3, 0, 7), Some("a:::b".to_owned()));
+        assert_eq!(
+            find_var_at_position(src3, 0, 7, LexerConfig::default()),
+            Some("a:::b".to_owned())
+        );
+    }
+
+    /// A name ends at the first byte that is not an ASCII name character:
+    /// `$aŁ` reads `a` from 8.5 (tclsh 8.5.19–9.1.0), so the cursor word is
+    /// not the Unicode-alphanumeric run `aŁ`.
+    #[test]
+    fn find_var_at_position_ends_at_a_non_ascii_letter() {
+        assert_eq!(
+            find_var_at_position("puts $aŁ\n", 0, 6, LexerConfig::default()),
+            Some("a".to_owned())
+        );
+        // `$é` starts no reference: the `$` is literal text.
+        assert_eq!(
+            find_var_at_position("puts $é\n", 0, 6, LexerConfig::default()),
+            None
+        );
+    }
+
+    /// 8.4 tests the low byte of a wide character, so `$aŁ` reads `aŁ` there
+    /// (tclsh 8.4.20) while 8.5+ reads `a`: the document's release decides.
+    #[test]
+    fn find_var_at_position_follows_the_release() {
+        let src = "puts $aŁ\n";
+        assert_eq!(
+            find_var_at_position(src, 0, 6, release_config("tcl8.4")),
+            Some("aŁ".to_owned())
+        );
+        assert_eq!(
+            find_var_at_position(src, 0, 6, release_config("tcl8.6")),
+            Some("a".to_owned())
+        );
+    }
+
+    fn release_config(name: &str) -> LexerConfig {
+        LexerConfig::from_grammar(
+            tcl_dialect::DialectProfile::find(name)
+                .expect("catalogued release")
+                .grammar,
+        )
+    }
+
+    /// `${a{b}c}` names `a{b` under 8.x and `a{b}c` under 9.x (tclsh
+    /// 8.4.20–8.6 vs 9.0–9.1.0): the braced name closes by the release rule.
+    #[test]
+    fn braced_var_name_follows_the_release() {
+        let line = "puts ${a{b}c}";
+        assert_eq!(
+            var_name_at(line, 7, release_config("tcl8.6")),
+            Some("a{b".to_owned())
+        );
+        assert_eq!(
+            var_name_at(line, 7, release_config("tcl9.0")),
+            Some("a{b}c".to_owned())
+        );
+    }
+
+    /// The element key ends where the release ends the index: `$a(b(c))` is
+    /// index `b(c` under 8.x (tclsh 8.4.20–8.6) and an error under 9.x, so the
+    /// type lookup keys on `a(b(c)` only under 8.x.
+    #[test]
+    fn element_lookup_follows_the_release_index_rule() {
+        let src = "puts $a(b(c))\n";
+        assert_eq!(
+            find_var_element_at_position(src, 0, 6, release_config("tcl8.6")),
+            Some("a(b(c)".to_owned())
+        );
+        assert_eq!(
+            find_var_element_at_position(src, 0, 6, release_config("tcl9.0")),
+            Some("a".to_owned())
+        );
     }
 
     #[test]
@@ -3737,13 +3805,22 @@ mod tests {
         // should still resolve to `"var"` so rename and hover
         // can find the symbol.
         let src = "set x ${var}\n";
-        assert_eq!(find_var_at_position(src, 0, 9), Some("var".to_owned()));
+        assert_eq!(
+            find_var_at_position(src, 0, 9, LexerConfig::default()),
+            Some("var".to_owned())
+        );
         // Cursor immediately after the opening `${` (start of name).
-        assert_eq!(find_var_at_position(src, 0, 8), Some("var".to_owned()));
+        assert_eq!(
+            find_var_at_position(src, 0, 8, LexerConfig::default()),
+            Some("var".to_owned())
+        );
         // Cursor on the closing `}` itself — the inner name is
         // still resolvable as long as the cursor sits inside the
         // braces inclusive of the close brace.
-        assert_eq!(find_var_at_position(src, 0, 11), Some("var".to_owned()));
+        assert_eq!(
+            find_var_at_position(src, 0, 11, LexerConfig::default()),
+            Some("var".to_owned())
+        );
     }
 
     #[test]

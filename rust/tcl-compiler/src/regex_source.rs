@@ -348,7 +348,8 @@ fn collect_in_function(
 
             // A `regexp`/`regsub` call with a bare-`$var` pattern records the
             // variable and the version reaching this use.
-            if let Some(var) = regex_pattern_var(stmt, registry)
+            if let Some(var) =
+                regex_pattern_var(stmt, registry, LexerConfig::for_profile(Some(dialect)))
                 && let Some(&ver) = uses.get(&var)
             {
                 scan.regex_uses.push((var, ver));
@@ -611,7 +612,11 @@ pub(crate) fn regexp_pattern_index(args: &[String]) -> Option<usize> {
 /// When `stmt` is a `regexp` / `regsub` call whose (option-skipped) pattern
 /// argument is a bare `$var`, return that variable's name.  Mirrors the
 /// semantic-token layer's option-skip.
-fn regex_pattern_var(stmt: &Statement, registry: &CommandRegistry) -> Option<String> {
+fn regex_pattern_var(
+    stmt: &Statement,
+    registry: &CommandRegistry,
+    config: LexerConfig,
+) -> Option<String> {
     let (Statement::Call {
         command,
         canonical_command,
@@ -650,17 +655,16 @@ fn regex_pattern_var(stmt: &Statement, registry: &CommandRegistry) -> Option<Str
     if toks.argv_kinds.get(argv_idx) != Some(&TokenType::Var) {
         return None;
     }
-    bare_var_name(toks.argv_texts.get(argv_idx)?)
+    bare_var_name(toks.argv_texts.get(argv_idx)?, config)
 }
 
-/// Extract a plain scalar variable name from a `$name` / `${name}` reference,
-/// or `None` for an array element / computed / complex reference.
-fn bare_var_name(text: &str) -> Option<String> {
-    let inner = text
-        .strip_prefix("${")
-        .and_then(|s| s.strip_suffix('}'))
-        .or_else(|| text.strip_prefix('$'))?;
-    if inner.is_empty() || inner.contains(['(', '$', '[', ' ', ':']) {
+/// Extract a plain scalar variable name from a `$name` / `${name}` reference
+/// ([`tcl_lexer::whole_var_ref`] under `config`), or `None` for an array
+/// element / computed / qualified / complex reference.
+fn bare_var_name(text: &str, config: LexerConfig) -> Option<String> {
+    let extent = tcl_lexer::whole_var_ref(text, config)?;
+    let inner = extent.name_in(text);
+    if extent.index.is_some() || inner.is_empty() || inner.contains(['(', '$', '[', ' ', ':']) {
         return None;
     }
     Some(inner.to_owned())
@@ -669,6 +673,18 @@ fn bare_var_name(text: &str) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Only one whole scalar reference names the pattern variable:
+    /// `${re}x${y}` is two references and text (Tcl 8.4.20 through 9.1.0).
+    #[test]
+    fn bare_var_name_takes_one_whole_reference() {
+        let config = LexerConfig::default();
+        assert_eq!(bare_var_name("$re", config).as_deref(), Some("re"));
+        assert_eq!(bare_var_name("${re}", config).as_deref(), Some("re"));
+        assert_eq!(bare_var_name("${re}x${y}", config), None);
+        assert_eq!(bare_var_name("$re(k)", config), None);
+        assert_eq!(bare_var_name("$ns::re", config), None);
+    }
 
     fn spans_text(source: &str) -> Vec<String> {
         let registry = CommandRegistry::build_default();

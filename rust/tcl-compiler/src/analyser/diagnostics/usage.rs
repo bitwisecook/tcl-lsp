@@ -1128,10 +1128,10 @@ Use braces: {{ \u{2026} }}"
             if tcl_syntax::naming::is_braced_indirect_array_ref(text) {
                 continue;
             }
-            let bare = text
-                .trim_start_matches('$')
-                .trim_start_matches('{')
-                .trim_end_matches('}');
+            let bare = match tcl_lexer::whole_var_ref(text, self.lexer_config()) {
+                Some(extent) if extent.braced => extent.name_in(text),
+                _ => text.strip_prefix('$').unwrap_or(text),
+            };
             // Name the subcommand too for a subcommand-dispatched command
             // (`info exists`, `dict with`, `array set`), so the message reads
             // "'dict with' expects…". Registry-driven — no command name here.
@@ -1341,7 +1341,7 @@ literal text `({inner})`; did you mean `{corrected}` for array element access?"
             u32::try_from(start + open).unwrap_or(diag_span.start()),
             u32::try_from(start + close + 1).unwrap_or(diag_span.end()),
         );
-        let fixes = w114_unwrap_fix(slice, open, close, nested_span)
+        let fixes = w114_unwrap_fix(slice, open, close, nested_span, self.lexer_config())
             .into_iter()
             .collect();
         self.result.diagnostics.push(
@@ -1911,6 +1911,7 @@ fn w114_unwrap_fix(
     open: usize,
     close: usize,
     span: tcl_lexer::Span,
+    config: tcl_lexer::LexerConfig,
 ) -> Option<super::types::CodeFix> {
     if !outer.starts_with('{') || outer.as_bytes().get(close) != Some(&b']') {
         return None;
@@ -1934,7 +1935,7 @@ fn w114_unwrap_fix(
     if inner.is_empty() {
         return None;
     }
-    let new_text = if is_expr_atom(inner) {
+    let new_text = if is_expr_atom(inner, config) {
         inner.to_string()
     } else {
         format!("({inner})")
@@ -2034,18 +2035,17 @@ fn contains_string_comparison_word(text: &str) -> bool {
 /// plain `$name` / `${name}` variable reference — so the `(…)`
 /// wrapping of the W114 unwrap fix can be dropped without changing
 /// how the surrounding expression parses.
-fn is_expr_atom(inner: &str) -> bool {
-    let ident = |name: &str| {
-        !name.is_empty()
-            && name
-                .bytes()
-                .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b':')
-    };
-    if let Some(name) = inner.strip_prefix('$') {
-        return match name.strip_prefix('{').and_then(|n| n.strip_suffix('}')) {
-            Some(braced) => ident(braced),
-            None => ident(name),
-        };
+fn is_expr_atom(inner: &str, config: tcl_lexer::LexerConfig) -> bool {
+    if inner.starts_with('$') {
+        return tcl_lexer::whole_var_ref(inner, config)
+            .filter(|extent| extent.index.is_none())
+            .is_some_and(|extent| {
+                let name = extent.name_in(inner);
+                !name.is_empty()
+                    && name
+                        .bytes()
+                        .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b':')
+            });
     }
     !inner.is_empty()
         && inner
@@ -2207,5 +2207,22 @@ mod issue996_tests {
         }
         let _ = find_string_eq_ne_ops(&node, "");
         let _ = node_extent(&node);
+    }
+}
+
+#[cfg(test)]
+mod expr_atom_tests {
+    use super::is_expr_atom;
+
+    /// `$a:b` is `$a` then text `:b` and `${a}x${b}` is two references in
+    /// every release (8.4.20–9.1.0), so neither is one atom.
+    #[test]
+    fn expr_atom_is_one_whole_scalar_reference() {
+        let config = tcl_lexer::LexerConfig::default();
+        assert!(is_expr_atom("$a::b", config));
+        assert!(is_expr_atom("${a}", config));
+        assert!(!is_expr_atom("$a:b", config));
+        assert!(!is_expr_atom("${a}x${b}", config));
+        assert!(!is_expr_atom("$a(i)", config));
     }
 }

@@ -334,10 +334,10 @@ pub fn unminify_error(error_message: &str, symbol_map: &SymbolMap) -> String {
         // `$short` variable reference.
         if c == b'$' {
             let start = i + 1;
-            let mut j = start;
-            while j < n && (bytes[j].is_ascii_alphanumeric() || bytes[j] == b'_') {
-                j += 1;
-            }
+            // dialect-drift-ok: an interpreter's error message, not document
+            // text; the minifier's short names are plain ASCII identifiers,
+            // which every release's name rule ends at the same byte.
+            let j = tcl_lexer::bare_var_name_end(bytes, start, LexerConfig::default().var_syntax);
             if j > start {
                 let ident = &error_message[start..j];
                 if let Some(orig) = rev.get(ident) {
@@ -3626,13 +3626,15 @@ fn shrink_not(node: &ExprNode, operand: &ExprNode) -> ExprNode {
 /// dropped.
 fn tokenise_expr(text: &str, env: MinifyEnv<'_>, nest_depth: u32) -> Vec<ExprTok> {
     let bytes = text.as_bytes();
-    let mut braced_operands: HashMap<usize, String> =
+    // Braced operands and every variable reference are taken whole from the
+    // expression lexer, so a reference's name and index end exactly where
+    // the lexer ends them and the index text is kept verbatim.
+    let mut whole_operands: HashMap<usize, String> =
         tcl_lexer::tokenise_expr_for_profile(text, env.dialect)
             .into_iter()
             .filter(|token| {
                 (token.kind == tcl_lexer::ExprTokenType::String && token.text.starts_with('{'))
-                    || (token.kind == tcl_lexer::ExprTokenType::Variable
-                        && token.text.starts_with("${"))
+                    || token.kind == tcl_lexer::ExprTokenType::Variable
             })
             .map(|token| (token.start as usize, token.text))
             .collect();
@@ -3642,7 +3644,7 @@ fn tokenise_expr(text: &str, env: MinifyEnv<'_>, nest_depth: u32) -> Vec<ExprTok
     while i < n {
         let c = bytes[i];
         if matches!(c, b'{' | b'$')
-            && let Some(literal) = braced_operands.remove(&i)
+            && let Some(literal) = whole_operands.remove(&i)
         {
             i += literal.len();
             out.push(ExprTok::Other(literal));
@@ -3694,19 +3696,15 @@ fn tokenise_expr(text: &str, env: MinifyEnv<'_>, nest_depth: u32) -> Vec<ExprTok
                 minify_body(inner, env, nest_depth + 1)
             )));
         } else if c == b'$' {
+            // The lexer read no reference here, so the `$` is text: keep the
+            // word it was written against attached, so no space separates
+            // them.
             let start = i;
-            i = tcl_lexer::bare_var_name_end(bytes, i + 1, env.dialect.grammar.var_syntax);
-            while bytes.get(i) == Some(&b':') {
-                i = tcl_lexer::bare_var_name_end(bytes, i + 1, env.dialect.grammar.var_syntax);
-            }
-            if i == start + 1 {
-                // A `$` that starts no name is text: keep the word it was
-                // written against attached, so no space separates them.
-                while let Some(ch) = text[i..].chars().next()
-                    && (ch.is_alphanumeric() || ch == '_')
-                {
-                    i += ch.len_utf8();
-                }
+            i += 1;
+            while let Some(ch) = text[i..].chars().next()
+                && (ch.is_alphanumeric() || ch == '_')
+            {
+                i += ch.len_utf8();
             }
             out.push(ExprTok::Other(text[start..i].to_owned()));
         } else if c.is_ascii_alphanumeric() || c == b'.' || c == b'_' {
@@ -5079,5 +5077,24 @@ mod tests {
             barred(&format!("rename $old peek\n{UPVAR_BODY}")),
             "a dynamic rename must not take `upvar`'s barrier away either"
         );
+    }
+
+    /// `$a::b` names the one variable `a::b` (tclsh 8.4.20–9.1.0), so a
+    /// short name `a` inside it is not a minified reference to translate.
+    #[test]
+    fn unminify_error_reads_a_qualified_name_whole() {
+        let mut sym = SymbolMap::default();
+        sym.procs.insert("greet".to_owned(), "a".to_owned());
+        assert_eq!(unminify_error("bad $a::b", &sym), "bad $a::b");
+        assert_eq!(unminify_error("bad $a:b", &sym), "bad $greet:b");
+    }
+
+    /// An array index is part of the reference: `$a(1 + 2)` reads the
+    /// element `1 + 2` (tclsh 8.4.20–9.1.0), so stripping expression
+    /// whitespace inside it would read a different element.
+    #[test]
+    fn expr_minify_keeps_an_array_index_verbatim() {
+        let out = min("set a(1 + 2) 5\nputs [expr {$a(1 + 2) * 2}]\n");
+        assert!(out.contains("$a(1 + 2)*2"), "{out}");
     }
 }
