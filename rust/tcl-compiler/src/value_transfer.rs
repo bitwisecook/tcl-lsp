@@ -4933,8 +4933,8 @@ pub fn proven_word_value(
         (statement.block, &at.uses),
         &written,
         fu,
-        (config, profile),
-        routes,
+        (config, routes),
+        profile,
     )
 }
 
@@ -5059,8 +5059,8 @@ pub fn proven_return_word_value(
         (block, versions),
         &HashSet::new(),
         fu,
-        (config, profile),
-        None,
+        (config, None),
+        profile,
     )
 }
 
@@ -5107,8 +5107,8 @@ pub fn proven_substituted_word_value(
         versions,
         &written,
         fu,
-        (config, profile),
-        routes,
+        (config, routes),
+        profile,
     )
 }
 
@@ -5137,8 +5137,8 @@ fn proven_argument(
     versions: (crate::cfg::BlockId, &HashMap<Symbol, Version>),
     written: &HashSet<Symbol>,
     fu: &crate::compilation_unit::FunctionUnit,
-    (config, profile): (LexerConfig, Option<&tcl_dialect::DialectProfile>),
-    routes: Option<&SubstitutionRoutes<'_>>,
+    reading: (LexerConfig, Option<&SubstitutionRoutes<'_>>),
+    profile: Option<&tcl_dialect::DialectProfile>,
 ) -> Option<(ExactValue, Option<FoldedType>)> {
     match argument.source {
         OperandSource::BracedLiteral | OperandSource::Literal | OperandSource::QuotedLiteral => {
@@ -5146,7 +5146,7 @@ fn proven_argument(
         }
         OperandSource::Substituted if escapes_read_apart(&argument.text, profile) => None,
         OperandSource::Substituted => {
-            proven_substitution(&argument.text, versions, written, fu, (config, routes))
+            proven_substitution(&argument.text, versions, written, fu, reading)
         }
         OperandSource::Unknown => None,
     }
