@@ -1715,15 +1715,26 @@ pub(crate) fn constructed_class_among(
             || imported(candidate).is_some()
     };
     let word = words.first()?;
-    let mut candidates =
-        tcl_syntax::naming::command_resolution_candidates(&ns, path, &command).into_iter();
-    let found = match workspace {
-        None => candidates
-            .next()
-            .filter(|candidate| exists_here(candidate))?,
-        Some(other_files) => candidates
-            .find(|candidate| exists_here(candidate) || other_files(candidate, word).is_some())?,
-    };
+    let mut found = None;
+    for candidate in tcl_syntax::naming::command_resolution_candidates(&ns, path, &command) {
+        let elsewhere = workspace.and_then(|other_files| other_files(&candidate, word));
+        match slot_retirement_at(analysis, &candidate, offset) {
+            // The document moved or deleted what it declared here, and
+            // nothing it shows refills the slot: Tcl tries the next name.
+            SlotRetirement::Emptied if elsewhere.is_none() => {}
+            SlotRetirement::Emptied | SlotRetirement::Unsettled => return None,
+            SlotRetirement::None if exists_here(&candidate) || elsewhere.is_some() => {
+                found = Some(candidate);
+                break;
+            }
+            SlotRetirement::None => {}
+        }
+        if workspace.is_none() {
+            // One document settles only the first candidate Tcl tries.
+            return None;
+        }
+    }
+    let found = found?;
     let class_q = match command_indirection(analysis, &found, offset) {
         Some(hop) => hop.target,
         // A binding the walk declines: an argument-prepending alias, a cycle
@@ -1752,6 +1763,67 @@ pub(crate) fn constructed_class_among(
         registry.is_manufacturer_method(word)
     };
     constructs.then_some(class_q)
+}
+
+/// What a `rename` away from a qualified command name, or its deletion,
+/// leaves in that name's slot at a call.
+enum SlotRetirement {
+    /// No retirement of the name is in effect at the call, or a later
+    /// `rename` or alias onto it fills the slot again.
+    None,
+    /// The name was moved away or deleted, and nothing the document shows
+    /// fills it again before the call.
+    Emptied,
+    /// The name was moved away or deleted, but a later declaration may
+    /// refill it, or the retirement runs only inside a body.
+    Unsettled,
+}
+
+/// What `rename candidate OTHER`, `rename candidate {}` or `interp alias {}
+/// candidate {}` in effect at `call_off` leaves in `candidate`'s command
+/// slot. The analyser keeps a renamed class's or proc's declaration under its
+/// old name, so after `rename ::other::Kid ::other::Saved` a `[Kid new]` in
+/// `other` reaches the global `::Kid`.
+fn slot_retirement_at(analysis: &AnalysisResult, candidate: &str, call_off: u32) -> SlotRetirement {
+    let key = tcl_syntax::naming::normalise_qualified_name(candidate);
+    let retirements: Vec<u32> = analysis
+        .renamed_commands
+        .iter()
+        .filter(|(_, old)| tcl_syntax::naming::normalise_qualified_name(old) == key)
+        .filter_map(|(new, _)| analysis.rename_offsets.get(new).copied())
+        .chain(analysis.destroyed_commands.get(&key).copied())
+        .filter(|&at| indirection::in_effect(analysis, at, call_off))
+        .collect();
+    let Some(&last) = retirements.iter().max() else {
+        return SlotRetirement::None;
+    };
+    let nested = retirements
+        .iter()
+        .any(|&at| analysis.offset_is_inside_any_definition_body(at));
+    let after_last = |at: u32| {
+        (at > last || analysis.offset_is_inside_any_definition_body(at))
+            && indirection::in_effect(analysis, at, call_off)
+    };
+    let redeclared = analysis
+        .proc_declarations(&key)
+        .map(|p| p.name_span.start())
+        .chain(analysis.all_classes.get(&key).map(|c| c.name_span.start()))
+        .any(after_last);
+    let rebound = analysis
+        .rename_offsets
+        .get(&key)
+        .into_iter()
+        .chain(analysis.alias_offsets.get(&key))
+        .any(|&at| after_last(at));
+    if nested || redeclared {
+        SlotRetirement::Unsettled
+    } else if rebound {
+        // A later `rename` or alias onto the name fills the slot, and
+        // [`command_indirection`] follows it.
+        SlotRetirement::None
+    } else {
+        SlotRetirement::Emptied
+    }
 }
 
 /// Whether `written`'s command slot holds a `rename` / `interp alias`

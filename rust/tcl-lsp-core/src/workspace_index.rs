@@ -2196,9 +2196,19 @@ fn class_object_method_names(analysis: &AnalysisResult, class_q: &str) -> Vec<St
 struct ClassEdges {
     supers_map: std::collections::HashMap<String, Vec<String>>,
     mixins_map: std::collections::HashMap<String, Vec<String>>,
+    /// Each class's metaclass as written, resolved from the class's own
+    /// namespace as the single-document
+    /// [`tcl_compiler::analyser::AnalysisResult::metaclass_def`] resolves it,
+    /// so `Meta create Kid` inside `namespace eval lib` names `::lib::Meta`.
+    metaclass_map: std::collections::HashMap<String, Vec<String>>,
 }
 
 impl ClassEdges {
+    /// The indexed classes `class_q`'s records name as their metaclass.
+    fn metaclasses(&self, class_q: &str) -> &[String] {
+        self.metaclass_map.get(class_q).map_or(&[], Vec::as_slice)
+    }
+
     /// `class_q`'s full linearisation and its **mixin-free** twin — the
     /// `superclass` spine alone.
     ///
@@ -3782,6 +3792,8 @@ impl WorkspaceIndex {
             std::collections::HashMap::new();
         let mut mixins_map: std::collections::HashMap<String, Vec<String>> =
             std::collections::HashMap::new();
+        let mut metaclass_map: std::collections::HashMap<String, Vec<String>> =
+            std::collections::HashMap::new();
         for c in self.classes() {
             let owner = c.qualified_name.as_str();
             let resolve = |name: &str| {
@@ -3799,10 +3811,17 @@ impl WorkspaceIndex {
                     mixins.push(m);
                 }
             }
+            if let Some(meta) = resolve(&c.metaclass) {
+                let metas = metaclass_map.entry(owner.to_owned()).or_default();
+                if !metas.contains(&meta) {
+                    metas.push(meta);
+                }
+            }
         }
         ClassEdges {
             supers_map,
             mixins_map,
+            metaclass_map,
         }
     }
 
@@ -5300,11 +5319,10 @@ impl WorkspaceIndex {
                 || class.object_methods.iter().any(|name| name == word)
                 || self.metaclass_intercepts(edges, class)
         }) || answers(class_q, MemberSide::ClassObject)
-            || classes.iter().any(|class| {
-                self.classes_named(&class.metaclass)
-                    .iter()
-                    .any(|meta| answers(&meta.qualified_name, MemberSide::Instance))
-            })
+            || edges
+                .metaclasses(class_q)
+                .iter()
+                .any(|meta| answers(meta, MemberSide::Instance))
     }
 
     /// Whether `class`'s metaclass, a superclass of it or a mixin in its
@@ -5312,12 +5330,9 @@ impl WorkspaceIndex {
     /// class object. Neither is read, as in the single-document
     /// [`tcl_compiler::analyser::AnalysisResult::class_object_may_answer`].
     fn metaclass_intercepts(&self, edges: &ClassEdges, class: &WorkspaceClass) -> bool {
-        if class.metaclass.is_empty() {
-            return false;
-        }
-        self.classes_named(&class.metaclass).iter().any(|meta| {
-            std::iter::once(meta.qualified_name.clone())
-                .chain(edges.linearise(&meta.qualified_name).0)
+        edges.metaclasses(&class.qualified_name).iter().any(|meta| {
+            std::iter::once(meta.clone())
+                .chain(edges.linearise(meta).0)
                 .any(|link| {
                     self.classes_named(&link).iter().any(|record| {
                         !record.record.mixins.is_empty() || !record.record.filters.is_empty()
