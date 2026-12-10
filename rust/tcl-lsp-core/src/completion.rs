@@ -260,15 +260,6 @@ fn item_match_name<'a>(item: &'a CompletionItem, partial: &str) -> &'a str {
     }
 }
 
-/// `true` when `$name` lexes as a single bare variable token (so it
-/// needs no `${…}` braces). Delegates to the shared, ASCII-correct rule
-/// (`TclIsBareword` accepts only ASCII alphanumerics — a Unicode-permissive
-/// copy here would offer brace-free completions that change which variable
-/// is read).
-fn is_bare_var_name(name: &str) -> bool {
-    tcl_syntax::naming::is_bare_var_name(name)
-}
-
 /// Convert a codepoint column on `line_text` to a UTF-16 column (for
 /// LSP ranges).  The inverse of [`utf16_col_to_char_col`].
 fn char_col_to_utf16(line_text: &str, char_col: usize) -> u32 {
@@ -1113,7 +1104,7 @@ fn push_local_var_items(
         // `::`-qualify a global reached from a local context; leave already
         // qualified names and locals untouched.
         let qname = qualified_var_name(&name, qualify_globals);
-        let use_brace = edit.has_open_brace || !is_bare_var_name(&qname);
+        let use_brace = edit.has_open_brace || !tcl_syntax::naming::is_bare_var_name(&qname);
         let new_text = if use_brace {
             format!("${{{qname}}}")
         } else {
@@ -1168,7 +1159,7 @@ fn push_cross_namespace_vars(
         if !seen.insert(label.clone()) {
             continue;
         }
-        let use_brace = edit.has_open_brace || !is_bare_var_name(&qname);
+        let use_brace = edit.has_open_brace || !tcl_syntax::naming::is_bare_var_name(&qname);
         let new_text = if use_brace {
             format!("${{{qname}}}")
         } else {
@@ -1217,7 +1208,7 @@ fn array_element_completions(
     ) else {
         return Vec::new();
     };
-    if arr_def.array_indices.is_empty() || !is_bare_var_name(arr_name) {
+    if arr_def.array_indices.is_empty() || !tcl_syntax::naming::is_bare_var_name(arr_name) {
         return Vec::new();
     }
     let valid: Vec<&String> = arr_def

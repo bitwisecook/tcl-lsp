@@ -2771,7 +2771,12 @@ pub(crate) fn substituting_var_at_position(
     character: u32,
     cursor_off: u32,
 ) -> Option<String> {
-    let name = find_var_at_position(source, line, character)?;
+    let name = find_var_at_position(
+        source,
+        line,
+        character,
+        tcl_lexer::LexerConfig::from_grammar(dialect.grammar),
+    )?;
     (!offset_is_inert(source, dialect, cursor_off)).then_some(name)
 }
 

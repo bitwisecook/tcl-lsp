@@ -1164,15 +1164,11 @@ helper without reading the rationale:
   `{`/`}`/`"`, so the optimiser only folds provably-simple lists. Using
   the canonical `tcl_syntax::list::split_list` would fold **more**
   (changing optimiser output); the policy is local on purpose.
-- `rust/tcl-compiler/src/codegen/values.rs::is_bare_var_name` — the
-  looser codegen-side contract: the run of characters a `$name`
-  reference consumes (alphanumerics, `_`, **any** `:`), used to decide
-  substitution shape — not the stricter `::`-segmented
-  `tcl_syntax::naming::is_bare_var_name` that quick fixes use to keep
-  `${x}` ↔ `$x` rewrites meaning-preserving. It is `pub(crate)`, and
-  `native_lowering::cells` is the **single owner** of everything built on
-  it: `whole_reference` (given a word, the exact variable name it refers
-  to, or `None` when the word is not one simple reference),
+- `rust/tcl-compiler/src/native_lowering/cells.rs` is the **single owner**
+  of the cell questions built on a reference spelling: `whole_reference`
+  (given a word, the exact variable name it refers to, or `None` when the
+  word is not one simple reference — the bare arm is
+  `tcl_lexer::whole_var_ref` under the document's `LexerConfig`),
   `variable_word_place` (which cell that word reads), and `cell_place`
   (which cell a statically spelled *name* word denotes). The wasm
   backend's `AssignConst` gate, its leaf-invocation planner
@@ -1182,8 +1178,9 @@ helper without reading the rationale:
   The braced and bare spellings are validated **differently** and must
   stay that way: `${…}` accepts any non-empty name verbatim (braces are
   Tcl's own escape for a name the bare charset cannot express), while a
-  bare `$name` must be a whole `is_bare_var_name` run. Routing the braced
-  arm through the charset check as well changes behaviour, not just
+  bare `$name` must be one whole reference as `whole_var_ref` reads
+  it. Routing the braced arm through the charset check as well changes
+  behaviour, not just
   duplication — pinned by
   `whole_reference_accepts_any_non_empty_braced_name`.
   The element split those helpers apply is never hand-rolled either: it

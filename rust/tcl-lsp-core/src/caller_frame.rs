@@ -127,7 +127,12 @@ pub(crate) fn substituted_var_read_at(
     character: u32,
     cursor_off: u32,
 ) -> Option<String> {
-    let name = crate::hover::find_var_at_position(source, line, character)?;
+    let name = crate::hover::find_var_at_position(
+        source,
+        line,
+        character,
+        tcl_lexer::LexerConfig::from_grammar(dialect.grammar),
+    )?;
     let inert = crate::inert_text::offset_in_comment(source, cursor_off)
         || crate::inert_text::offset_in_data_brace(
             source,

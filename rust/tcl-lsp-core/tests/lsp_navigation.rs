@@ -637,7 +637,13 @@ fn type_definition_instance_var_jumps_to_inferred_class() {
     let src = "oo::class create Dog { method bark {} { return woof } }\nset d [Dog new]\n$d bark\n";
     let analysis = analyse(src);
     // Cursor on `$d` in the `$d bark` call (line 2, col 1 within `$d`).
-    let locs = type_definition(src, 2, 1, &analysis);
+    let locs = type_definition(
+        src,
+        2,
+        1,
+        tcl_lsp_core::profile_for_dialect("tcl8.6"),
+        &analysis,
+    );
     assert_eq!(locs.len(), 1, "{locs:?}");
     assert_eq!(
         locs[0].start_line, 0,
@@ -654,7 +660,13 @@ fn type_definition_method_word_in_class_body_jumps_to_owning_class() {
     let src = "oo::class create Greeter {\n    method greet {} { return hi }\n    method again {} { greet }\n}\n";
     let analysis = analyse(src);
     // Cursor on the `greet` call inside `again`'s body (line 2).
-    let locs = type_definition(src, 2, 23, &analysis);
+    let locs = type_definition(
+        src,
+        2,
+        23,
+        tcl_lsp_core::profile_for_dialect("tcl8.6"),
+        &analysis,
+    );
     assert_eq!(locs.len(), 1, "{locs:?}");
     assert_eq!(
         locs[0].start_line, 0,
@@ -671,7 +683,14 @@ fn type_definition_plain_var_without_class_returns_none() {
     let analysis = analyse(src);
     // Cursor on `$x` (line 1).
     assert!(
-        type_definition(src, 1, 6, &analysis).is_empty(),
+        type_definition(
+            src,
+            1,
+            6,
+            tcl_lsp_core::profile_for_dialect("tcl8.6"),
+            &analysis
+        )
+        .is_empty(),
         "a plain integer var has no typing class",
     );
 }
@@ -681,10 +700,37 @@ fn type_definition_unrelated_word_and_robustness() {
     // A bare literal has no typing class; out-of-range must not panic.
     let src = "puts hello\n";
     let analysis = analyse(src);
-    assert!(type_definition(src, 0, 6, &analysis).is_empty());
-    assert!(type_definition(src, 99, 0, &analysis).is_empty());
+    assert!(
+        type_definition(
+            src,
+            0,
+            6,
+            tcl_lsp_core::profile_for_dialect("tcl8.6"),
+            &analysis
+        )
+        .is_empty()
+    );
+    assert!(
+        type_definition(
+            src,
+            99,
+            0,
+            tcl_lsp_core::profile_for_dialect("tcl8.6"),
+            &analysis
+        )
+        .is_empty()
+    );
     let empty = analyse("");
-    assert!(type_definition("", 0, 0, &empty).is_empty());
+    assert!(
+        type_definition(
+            "",
+            0,
+            0,
+            tcl_lsp_core::profile_for_dialect("tcl8.6"),
+            &empty
+        )
+        .is_empty()
+    );
 }
 
 // implementation — TclOO subclass / method-override fan-out

@@ -2543,15 +2543,16 @@ pub fn find_word_span_at_position(
 /// return the variable name (without the leading `$`).
 ///
 /// The name ends where [`tcl_lexer::var_ref_extent`] says it does under the
-/// default grammar: the callers outside hover carry no dialect here.
+/// document's grammar `config`.
 #[must_use]
-pub fn find_var_at_position(source: &str, line: u32, character: u32) -> Option<String> {
+pub fn find_var_at_position(
+    source: &str,
+    line: u32,
+    character: u32,
+    config: LexerConfig,
+) -> Option<String> {
     let line_text = source.split('\n').nth(line as usize)?;
-    var_name_at(
-        line_text,
-        cursor_byte(line_text, character),
-        LexerConfig::default(),
-    )
+    var_name_at(line_text, cursor_byte(line_text, character), config)
 }
 
 /// The byte offset in `line_text` of the LSP UTF-16 column `character`.
@@ -3629,13 +3630,16 @@ mod tests {
     fn smoke_find_var_at_position_recognises_dollar_ref() {
         // Cursor inside `$var`.
         let src = "set x $var\n";
-        assert_eq!(find_var_at_position(src, 0, 8), Some("var".to_owned()));
+        assert_eq!(
+            find_var_at_position(src, 0, 8, LexerConfig::default()),
+            Some("var".to_owned())
+        );
     }
 
     #[test]
     fn find_var_at_position_returns_none_for_bare_word() {
         let src = "set x 1\n";
-        assert!(find_var_at_position(src, 0, 4).is_none());
+        assert!(find_var_at_position(src, 0, 4, LexerConfig::default()).is_none());
     }
 
     #[test]
@@ -3644,11 +3648,20 @@ mod tests {
         // walk left across the `$` to the first variable `x`.
         let src = "set z $x$y\n";
         // Columns: s(0)e(1)t(2) (3)z(4) (5)$(6)x(7)$(8)y(9)
-        assert_eq!(find_var_at_position(src, 0, 9), Some("y".to_owned())); // on `y`
-        assert_eq!(find_var_at_position(src, 0, 7), Some("x".to_owned())); // on `x`
+        assert_eq!(
+            find_var_at_position(src, 0, 9, LexerConfig::default()),
+            Some("y".to_owned())
+        ); // on `y`
+        assert_eq!(
+            find_var_at_position(src, 0, 7, LexerConfig::default()),
+            Some("x".to_owned())
+        ); // on `x`
         // Three-way concatenation resolves the middle var too.
         let src3 = "set w $a$b$c\n";
-        assert_eq!(find_var_at_position(src3, 0, 9), Some("b".to_owned()));
+        assert_eq!(
+            find_var_at_position(src3, 0, 9, LexerConfig::default()),
+            Some("b".to_owned())
+        );
     }
 
     #[test]
@@ -3658,12 +3671,21 @@ mod tests {
         // (issue 183).
         let src = "puts $host:$port\n";
         // Columns: p0 u1 t2 s3 (4) $5 h6 o7 s8 t9 :10 $11 ...
-        assert_eq!(find_var_at_position(src, 0, 7), Some("host".to_owned()));
+        assert_eq!(
+            find_var_at_position(src, 0, 7, LexerConfig::default()),
+            Some("host".to_owned())
+        );
         // The `::` qualifier IS part of the name, and a full colon run stays.
         let src2 = "puts $a::b:$c\n";
-        assert_eq!(find_var_at_position(src2, 0, 7), Some("a::b".to_owned()));
+        assert_eq!(
+            find_var_at_position(src2, 0, 7, LexerConfig::default()),
+            Some("a::b".to_owned())
+        );
         let src3 = "puts $a:::b\n";
-        assert_eq!(find_var_at_position(src3, 0, 7), Some("a:::b".to_owned()));
+        assert_eq!(
+            find_var_at_position(src3, 0, 7, LexerConfig::default()),
+            Some("a:::b".to_owned())
+        );
     }
 
     /// A name ends at the first byte that is not an ASCII name character:
@@ -3672,11 +3694,29 @@ mod tests {
     #[test]
     fn find_var_at_position_ends_at_a_non_ascii_letter() {
         assert_eq!(
-            find_var_at_position("puts $aŁ\n", 0, 6),
+            find_var_at_position("puts $aŁ\n", 0, 6, LexerConfig::default()),
             Some("a".to_owned())
         );
         // `$é` starts no reference: the `$` is literal text.
-        assert_eq!(find_var_at_position("puts $é\n", 0, 6), None);
+        assert_eq!(
+            find_var_at_position("puts $é\n", 0, 6, LexerConfig::default()),
+            None
+        );
+    }
+
+    /// 8.4 tests the low byte of a wide character, so `$aŁ` reads `aŁ` there
+    /// (tclsh 8.4.20) while 8.5+ reads `a`: the document's release decides.
+    #[test]
+    fn find_var_at_position_follows_the_release() {
+        let src = "puts $aŁ\n";
+        assert_eq!(
+            find_var_at_position(src, 0, 6, release_config("tcl8.4")),
+            Some("aŁ".to_owned())
+        );
+        assert_eq!(
+            find_var_at_position(src, 0, 6, release_config("tcl8.6")),
+            Some("a".to_owned())
+        );
     }
 
     fn release_config(name: &str) -> LexerConfig {
@@ -3763,13 +3803,22 @@ mod tests {
         // should still resolve to `"var"` so rename and hover
         // can find the symbol.
         let src = "set x ${var}\n";
-        assert_eq!(find_var_at_position(src, 0, 9), Some("var".to_owned()));
+        assert_eq!(
+            find_var_at_position(src, 0, 9, LexerConfig::default()),
+            Some("var".to_owned())
+        );
         // Cursor immediately after the opening `${` (start of name).
-        assert_eq!(find_var_at_position(src, 0, 8), Some("var".to_owned()));
+        assert_eq!(
+            find_var_at_position(src, 0, 8, LexerConfig::default()),
+            Some("var".to_owned())
+        );
         // Cursor on the closing `}` itself — the inner name is
         // still resolvable as long as the cursor sits inside the
         // braces inclusive of the close brace.
-        assert_eq!(find_var_at_position(src, 0, 11), Some("var".to_owned()));
+        assert_eq!(
+            find_var_at_position(src, 0, 11, LexerConfig::default()),
+            Some("var".to_owned())
+        );
     }
 
     #[test]

@@ -15608,7 +15608,10 @@ impl Backend {
         analysis: &AnalysisResult,
         pos: Position,
     ) -> Vec<String> {
-        if core_hover::find_var_at_position(source, pos.line, pos.character).is_some() {
+        let config = tcl_lexer::LexerConfig::from_grammar(
+            tcl_lsp_core::profile_for_dialect(&analysis.dialect).grammar,
+        );
+        if core_hover::find_var_at_position(source, pos.line, pos.character, config).is_some() {
             return Vec::new();
         }
         let Some(offset) = line_col_to_byte_offset(source, pos.line, pos.character) else {
@@ -26934,8 +26937,15 @@ impl LanguageServer for Backend {
             .analysis_for(&uri, doc.text.clone(), doc.dialect.clone())
             .await;
         let text = doc.text.clone();
+        let dialect = doc.dialect.clone();
         let ranges = crate::rt::spawn_blocking(move || {
-            core_type_definition::type_definition(&text, pos.line, pos.character, &analysis)
+            core_type_definition::type_definition(
+                &text,
+                pos.line,
+                pos.character,
+                tcl_lsp_core::profile_for_dialect(&dialect),
+                &analysis,
+            )
         })
         .await
         .map_err(|err| jsonrpc::Error {
