@@ -1011,17 +1011,20 @@ impl Lowerer<'_> {
             && super::seg_word_is_static_literal(seg, pattern_idx + 1)
         {
             let match_tok = arg_tokens.get(pattern_idx);
+            // A selector the releases the file may run under read apart has
+            // no one prefix to test: a handler without one would catch every
+            // error, so the whole `try` defers to the runtime command.
             let value = if match_tok.is_some_and(|tok| tok.kind == TokenType::Str) {
-                Some(std::borrow::Cow::Borrowed(match_arg.as_str()))
+                std::borrow::Cow::Borrowed(match_arg.as_str())
             } else {
-                self.config.read_escapes(&match_arg)
+                self.config
+                    .read_escapes(&match_arg)
+                    .ok_or("try trap selector whose escapes the releases read apart")?
             };
-            value.and_then(|value| {
-                WordValueRules::from_config(&self.config)
-                    .split_list(&value)
-                    .ok()
-                    .map(|elements| elements.into_iter().map(Into::into).collect())
-            })
+            WordValueRules::from_config(&self.config)
+                .split_list(&value)
+                .ok()
+                .map(|elements| elements.into_iter().map(Into::into).collect())
         } else {
             None
         };
@@ -1777,6 +1780,29 @@ mod tests {
 
         assert_eq!(pattern("tcl8.6"), Some(vec!["A".into(), "\u{fffd}".into()]));
         assert_eq!(pattern("tcl9.0"), Some(vec!["A".into(), "😀".into()]));
+    }
+
+    #[test]
+    fn try_trap_selector_read_apart_defers_the_whole_try() {
+        // `"\x4142"` is `B` to 8.4/8.5 and `A42` from 8.6: a file naming no
+        // release has no one prefix, and a prefix-less `trap` would catch the
+        // error `on error` must.
+        let source =
+            r#"try {error boom {} OTHER} trap "\x4142" {} {puts wrong} on error {} {puts right}"#;
+        let first = |dialect| {
+            let module = crate::lowering::lower_to_ir_with_config(
+                source,
+                &reg(),
+                tcl_lexer::LexerConfig::for_dialect(dialect),
+            );
+            match &module.top_level.statements[0] {
+                Statement::Try { handlers, .. } => Some(handlers[0].trap_pattern.clone()),
+                _ => None,
+            }
+        };
+        assert_eq!(first("tcl"), None);
+        assert_eq!(first("tcl8.4"), Some(Some(vec!["B".into()])));
+        assert_eq!(first("tcl8.6"), Some(Some(vec!["A42".into()])));
     }
 
     #[test]
