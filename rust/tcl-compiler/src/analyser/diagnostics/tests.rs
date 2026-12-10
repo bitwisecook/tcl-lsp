@@ -4138,9 +4138,7 @@ fn arity_through_an_import_follows_the_exports_in_force() {
     for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
         for (exports, expected) in [
             ("namespace export g f", true),
-            // tclsh: `wrong # args`. A braced `[` is read as a substitution
-            // and the pattern dropped.
-            ("namespace export g*; namespace export {[f]}", false),
+            ("namespace export g*; namespace export {[f]}", true),
             ("catch {namespace export g ::bad f}", false),
             ("namespace export f g; namespace export -clear g", false),
             ("namespace export -clear f", true),
@@ -4164,8 +4162,17 @@ fn arity_through_an_import_follows_the_exports_in_force() {
         );
         assert_eq!(
             arity_shape_codes_in(&body, dialect),
-            Vec::<&str>::new(),
+            vec!["E002"],
             "{dialect}: body export below a top-level -clear"
+        );
+        // A `-clear` in a proc nothing calls never runs: `wrong # args`.
+        let uncalled = format!(
+            "{base}namespace eval N {{namespace export f}}\nproc reset {{}} {{namespace eval ::N {{namespace export -clear}}}}\nnamespace import N::*\nf\n"
+        );
+        assert_eq!(
+            arity_shape_codes_in(&uncalled, dialect),
+            vec!["E002"],
+            "{dialect}: -clear in an uncalled proc"
         );
     }
 }

@@ -142,9 +142,9 @@ not change the rule, and must not grow bespoke resolution logic. Every
   options) — all pinned, and declared as
   `SubCommand::max_leading_option_words`. Statically the
   analyser records exports as an ordered event log
-  (`SignatureNamespaceExport`, with `-clear` tombstones) and both LSP tiers
-  answer through one shared decision function
-  (`tcl_lsp_core::namespace_import::exported_at_import_site`), under one
+  (`SignatureNamespaceExport`, with `-clear` tombstones), and the analyser's
+  ensemble table and arity checks and both LSP tiers answer through one owner
+  (`tcl_compiler::analyser::namespace_exports`), under one
   shared execution-order rule (`analyser::indirection::in_effect` /
   `in_effect_within`). Issue #1027.
 

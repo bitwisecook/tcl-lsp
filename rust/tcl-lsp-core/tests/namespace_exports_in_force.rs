@@ -96,9 +96,7 @@ fn an_import_installs_what_the_exports_in_force_admit() {
     for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
         for (exports, reached) in [
             ("namespace export g f", true),
-            // tclsh: reached. A braced `[` is read as a substitution and the
-            // pattern dropped.
-            ("namespace export g*; namespace export {[f]}", false),
+            ("namespace export g*; namespace export {[f]}", true),
             ("catch {namespace export g ::bad f}", false),
             ("namespace export f g; namespace export -clear g", false),
             ("namespace export -clear f", true),

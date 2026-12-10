@@ -36,6 +36,7 @@ use tcl_registry::Arity;
 use tcl_registry::lifecycle::Lifecycle;
 
 use super::helpers::{has_substitution, is_ident_continue};
+use crate::analyser::namespace_exports;
 use crate::analyser::state::Analyser;
 use crate::analyser::types::{PendingUserCallArity, Severity};
 use crate::expr_ast::{ExprNode, render_expr};
@@ -3435,15 +3436,6 @@ impl Analyser {
             .rfind(|def| Self::fact_in_effect(cand, def.name_span.start()))
     }
 
-    fn import_source_is_exported(&self, namespace: &str, name: &str, at: u32) -> bool {
-        let exports = self.result.namespace_exports.iter().rev().filter(|export| {
-            export.ns == namespace && self.import_fact_precedes(export.range.start(), at)
-        });
-        exports
-            .take_while(|export| !export.clears)
-            .any(|export| tcl_syntax::glob::string_match(&export.pattern, name))
-    }
-
     fn import_fact_precedes(&self, established: u32, at: u32) -> bool {
         let body = self.result.innermost_definition_body_span(established);
         let enclosing_body = self.result.innermost_definition_body_span(at);
@@ -3540,18 +3532,20 @@ impl Analyser {
                     tcl_cmd_core::namespace::imported_command_candidate(&import.pattern, name)?;
                 let (origin, _) = target.rsplit_once("::")?;
                 let origin = if origin.is_empty() { "::" } else { origin };
-                if origin == namespace
-                    || !by_name
-                        && (!self.import_source_is_exported(origin, name, at)
-                            || self.result.namespace_forgets.iter().any(|forget| {
-                                forget.ns == namespace
-                                    && forget.source_ns.as_deref().is_none_or(|ns| ns == origin)
-                                    && tcl_syntax::glob::string_match(&forget.pattern, name)
-                                    && self.import_fact_precedes(at, forget.range.start())
-                                    && self
-                                        .import_fact_precedes(forget.range.start(), cand.call_off)
-                            }))
-                {
+                // Events in another proc's body may never run, so they
+                // neither export nor clear here.
+                let exported =
+                    || namespace_exports::surely_exported_at(&self.result, origin, name, at);
+                let forgotten = || {
+                    self.result.namespace_forgets.iter().any(|forget| {
+                        forget.ns == namespace
+                            && forget.source_ns.as_deref().is_none_or(|ns| ns == origin)
+                            && tcl_syntax::glob::string_match(&forget.pattern, name)
+                            && self.import_fact_precedes(at, forget.range.start())
+                            && self.import_fact_precedes(forget.range.start(), cand.call_off)
+                    })
+                };
+                if origin == namespace || !by_name && (!exported() || forgotten()) {
                     return None;
                 }
                 self.import_source_arity(&target, at, cand, by_name)

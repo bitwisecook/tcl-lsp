@@ -10064,9 +10064,7 @@ mod export_derived_ensemble {
         let rows: &[(&str, &[&str])] = &[
             (
                 "proc getX {} {}\nproc setX {} {}\nproc pa {} {}\nproc pc {} {}\nnamespace export get*\nnamespace export {p[ab]} get*\n",
-                // tclsh: `getX pa`. A braced `[` is read as a substitution and
-                // the pattern dropped.
-                &["getX"],
+                &["getX", "pa"],
             ),
             (
                 "proc a {} {}\nproc b {} {}\nnamespace export a b\nnamespace export -clear b\n",
