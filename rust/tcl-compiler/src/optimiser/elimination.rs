@@ -69,6 +69,7 @@ use crate::expr_ast::ExprNode;
 use crate::ir::Statement;
 use crate::sccp::{SccpResult, cfg_order};
 use crate::side_effects::classify_side_effects;
+use crate::unseen_effects::Policy;
 
 use super::helpers::spans::{full_rewrite_span, line_delete_span};
 use super::{Optimisation, PassContext};
@@ -1053,7 +1054,7 @@ fn emit_dead_stores_and_unused(
     // so no assignment in this function is provably dead.  Deleting one would
     // change what the program prints, so the
     // optimiser abstains toward not folding — no O109/O126, and no ADCE seed.
-    if fu.dynamic_names.reads {
+    if fu.unseen_effects.view(Policy::Sound).may_read_by_name() {
         return HashSet::new();
     }
     // Whole-module variable-trace facts — the same
@@ -1227,61 +1228,35 @@ pub(crate) fn store_observed_outside_ssa(fu: &FunctionUnit, var: &str) -> bool {
 /// What, besides a read the SSA records, may observe a store of one function:
 /// the names its scope aliases make visible in other scopes, and a write trace
 /// code the module cannot see may have added in its frame before the store.
-/// This is a rewrite, so it takes the sound policy
-/// ([`crate::ir_helpers::UnseenFramePolicy::Sound`]): any such call in a
-/// procedure may `uplevel 1 {trace add variable …}`, and at the top level any
-/// such code can trace a global by name (#2142). One exception keeps a fact
-/// the module has: a call the CFG cannot bind where the caller's text sits,
-/// whose every command is a pure procedure of the module surely defined
-/// before the caller may first run ([`crate::interprocedural::ProcSummary::
+/// A deletion reads that code under [`Policy::Sound`]: a file a procedure
+/// sources runs in its frame, any other command reaches it through `uplevel
+/// 1 {trace add variable …}`, and at the top level any such code can trace a
+/// global by name (#2142, #2881). One exception keeps a fact the module has:
+/// a call the CFG cannot bind where the caller's text sits, whose every
+/// command is a pure procedure of the module surely defined before the
+/// caller may first run ([`crate::interprocedural::ProcSummary::
 /// defined_callees`]), runs that procedure's body, which adds no trace.
-pub(super) struct StoreObservers {
+pub(super) struct StoreObservers<'a> {
     scope_aliases: HashSet<String>,
-    unseen_sites: Vec<(crate::cfg::BlockId, usize)>,
-    /// The blocks an unseen site's block reaches over at least one edge.
-    after_unseen: HashSet<crate::cfg::BlockId>,
+    unseen: crate::unseen_effects::UnseenReach<'a>,
 }
 
-impl StoreObservers {
+impl<'a> StoreObservers<'a> {
     pub(super) fn of(
-        fu: &FunctionUnit,
+        fu: &'a FunctionUnit,
         registry: &CommandRegistry,
         interproc: Option<&crate::interprocedural::InterproceduralAnalysis>,
     ) -> Self {
         let quiet = QuietCallees::of(fu, interproc);
-        let unseen_sites: Vec<_> = crate::ir_helpers::frame_unseen_call_sites(
-            &fu.cfg,
-            fu.cfg.blocks.keys().copied(),
-            fu.cfg.top_level,
-            crate::ir_helpers::UnseenFramePolicy::Sound,
-            registry,
-        )
-        .into_iter()
-        .filter(|&(block, index)| !quiet.marks_only_quiet_calls(fu, block, index, registry))
-        .collect();
-        let mut after_unseen = HashSet::new();
-        let mut work: Vec<_> = unseen_sites.iter().map(|&(block, _)| block).collect();
-        while let Some(block) = work.pop() {
-            for next in fu.cfg.block_successors(block) {
-                if after_unseen.insert(next) {
-                    work.push(next);
-                }
-            }
-        }
         Self {
             scope_aliases: scan_scope_aliases(&fu.cfg, registry),
-            unseen_sites,
-            after_unseen,
+            unseen: fu
+                .unseen_effects
+                .view(Policy::Sound)
+                .clearing(&fu.cfg, |site| {
+                    quiet.marks_only_quiet_calls(fu, site.block, site.index, registry)
+                }),
         }
-    }
-
-    /// Whether an unseen site may run before the store at `index` of `block`.
-    fn unseen_code_ran_before(&self, block: crate::cfg::BlockId, index: usize) -> bool {
-        self.after_unseen.contains(&block)
-            || self
-                .unseen_sites
-                .iter()
-                .any(|&(site, at)| site == block && at < index)
     }
 }
 
@@ -1375,7 +1350,7 @@ impl<'a> QuietCallees<'a> {
 pub(super) fn store_is_seen_elsewhere(
     fu: &FunctionUnit,
     chain: &crate::def_use::DefUseChain,
-    observers: &StoreObservers,
+    observers: &StoreObservers<'_>,
 ) -> bool {
     let (var, version) = &chain.key;
     let var_base = crate::naming::normalise_var_name(var);
@@ -1383,7 +1358,7 @@ pub(super) fn store_is_seen_elsewhere(
         .cfg
         .block_id(&chain.definition.block)
         .zip(usize::try_from(chain.definition.statement_index).ok())
-        .is_none_or(|(block, index)| observers.unseen_code_ran_before(block, index));
+        .is_none_or(|(block, index)| observers.unseen.ran_before_may(block, index));
     fu.ssa.is_synthetic_def(
         &chain.definition.block,
         chain.definition.statement_index,

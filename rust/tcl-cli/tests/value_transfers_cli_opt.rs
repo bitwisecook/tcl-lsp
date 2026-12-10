@@ -123,6 +123,46 @@ fn opt_keeps_a_store_a_sourced_trace_observes() {
     }
 }
 
+/// `tcl opt` keeps a store that a write trace a command the file cannot see
+/// added may observe: such a command reaches the procedure's frame through
+/// `uplevel 1` (#2881). With `foo` defined in another file as `uplevel 1
+/// {trace add variable f write tr}`, tclsh 8.4.20, 8.5.19, 8.6.18, 9.0.5 and
+/// 9.1.0 print `trace 0` and `trace 1` for each procedure, where the
+/// rewritten ones printed nothing: O109 and O126 removed both stores. A
+/// computed head and a command a substitution runs are such commands too. A
+/// store the command runs after is still removed when it is overwritten.
+#[test]
+fn opt_keeps_a_store_an_unseen_commands_trace_observes() {
+    const ELSEWHERE: &str = "proc tr {n1 n2 op} {upvar 1 $n1 v; puts \"trace $v\"}\n\
+                             proc foo {} {uplevel 1 {trace add variable f write tr}}\n";
+    let traced = [
+        ("proc p {} {foo; set f 0; set f 1}\n", "p"),
+        ("proc p {} {foo; set f 0; set f 1; return $f}\n", "p"),
+        ("proc p {c} {$c; set f 0; set f 1}\n", "p foo"),
+        (
+            "proc p {} {set x [foo]; set f 0; set f 1; return $x}\n",
+            "p",
+        ),
+    ];
+    let before = "proc p {} {set f 0; set f 1; foo}\n";
+    for (series, tclsh) in tclshs_from("8.4") {
+        for (source, call) in traced {
+            let optimised = statements_of(&opt_under(source, series));
+            assert_eq!(
+                run_tclsh(&tclsh, &format!("{ELSEWHERE}{optimised}\n{call}\n"))
+                    .map(|(ok, out)| (ok, out.lines().take(2).collect::<Vec<_>>().join("\n"))),
+                Some((true, "trace 0\ntrace 1".to_owned())),
+                "tclsh{series}:\n{optimised}"
+            );
+        }
+        let program = statements_of(&opt_under(before, series));
+        assert!(
+            !program.contains("set f 0") && program.contains("set f 1"),
+            "{series}: {program}"
+        );
+    }
+}
+
 /// O122 turns a procedure into a loop only when every self-call is a tail
 /// call, wherever a non-tail one sits in its bracket script, and the loop
 /// keeps the body's bytes: a line break inside a braced or quoted word is

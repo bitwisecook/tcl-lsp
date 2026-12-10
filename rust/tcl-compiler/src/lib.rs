@@ -177,6 +177,7 @@ pub mod text;
 pub mod type_infer;
 pub mod types;
 pub mod unit_scope;
+pub mod unseen_effects;
 pub mod uri_split;
 pub mod value_provenance;
 pub mod value_shapes;

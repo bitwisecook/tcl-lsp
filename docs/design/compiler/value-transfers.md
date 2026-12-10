@@ -1533,9 +1533,11 @@ the existence rung computes as it sweeps.
   no-match prover remains. W210 reads no version-0 binding as undefined
   after code the module cannot see that may set it, whether it is read
   directly or as a merge operand whose edge that code precedes
-  (`unseen_call_before`; #2335). A definition the rung holds `Unbound`
-  where it is established — the variable of a `foreach` or `lmap` over a
-  list it proved empty — kills in that trace like an `unset` (#2441). A use
+  (`FunctionUnit::unseen_effects` under `Policy::Lenient`,
+  `ran_before_must`; [unseen-effects.md](unseen-effects.md); #2335). A
+  definition the rung holds `Unbound` where it is established — the
+  variable of a `foreach` or `lmap` over a list it proved empty — kills in
+  that trace like an `unset` (#2441). A use
   that safely initialises (`use_site_safe_initialises`) is a cell update
   whose `creates_absent` admits the release.
 - **W213** (the `command == "unset"` site in `record_chain_w210_uses`):
