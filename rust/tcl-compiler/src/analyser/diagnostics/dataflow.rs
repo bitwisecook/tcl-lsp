@@ -637,7 +637,7 @@ file; this call falls through to the 'unknown' handler."
         &mut self,
         fu: &crate::compilation_unit::FunctionUnit,
         defined_vars: &HashSet<String>,
-        scope_aliases: &HashSet<String>,
+        observed: &crate::optimiser::store_observers::ObservedNames<'_>,
         cross_event_vars: &HashSet<String>,
     ) {
         use crate::def_use::DefKind;
@@ -702,11 +702,10 @@ file; this call falls through to the 'unknown' handler."
             // Other observations, such as a scalar used by an element store,
             // are also absent from the SSA def-use chains.
             let var_base = crate::naming::normalise_var_name(var);
-            if [var.as_str(), var_base].into_iter().any(|name| {
-                scope_aliases.contains(name)
-                    || fu.cfg.alias_observed_vars.contains(name)
-                    || cross_event_vars.contains(name)
-            }) || crate::optimiser::elimination::store_observed_outside_ssa(fu, var)
+            if observed.observes(var)
+                || [var.as_str(), var_base]
+                    .into_iter()
+                    .any(|name| cross_event_vars.contains(name))
             {
                 continue;
             }
@@ -947,7 +946,7 @@ file; this call falls through to the 'unknown' handler."
         &mut self,
         fu: &crate::compilation_unit::FunctionUnit,
         defined_vars: &HashSet<String>,
-        scope_aliases: &HashSet<String>,
+        observed: &crate::optimiser::store_observers::ObservedNames<'_>,
         textually_referenced: &HashSet<String>,
     ) {
         use crate::def_use::DefKind;
@@ -974,15 +973,9 @@ file; this call falls through to the 'unknown' handler."
             // Namespace variables and aliases may have readers outside the
             // variable's own SSA chains, as do reads found only in source.
             if var.contains("::")
-                || scope_aliases.contains(var)
-                || fu.cfg.alias_observed_vars.contains(var)
-                || fu
-                    .cfg
-                    .alias_observed_vars
-                    .contains(crate::naming::normalise_var_name(var))
+                || observed.observes(var)
                 || textually_referenced.contains(var)
                 || observed_by_unseen_calls.contains(var.as_str())
-                || crate::optimiser::elimination::store_observed_outside_ssa(fu, var)
             {
                 continue;
             }

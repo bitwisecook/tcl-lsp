@@ -115,7 +115,7 @@ struct Proof<'a> {
 
 impl Proof<'_> {
     fn comparisons(&self, analyser: &Analyser, function: &FunctionUnit, sites: &mut HashSet<Span>) {
-        let mut escaping = None;
+        let mut observed = None;
         for (&id, block) in &function.cfg.blocks {
             if !function.sccp.executable_blocks.contains(&id) {
                 continue;
@@ -160,18 +160,16 @@ impl Proof<'_> {
                     if function.dynamic_barrier_blocks_value_motion()
                         || self.cu.ir_module.has_dynamic_variable_trace
                         || self.cu.ir_module.traced_variables.contains(name)
-                        || function.cfg.alias_observed_vars.contains(name)
                     {
                         continue;
                     }
-                    let names = escaping.get_or_insert_with(|| {
-                        crate::var_observability::analyse_var_observability(
-                            &function.cfg,
+                    let names = observed.get_or_insert_with(|| {
+                        crate::optimiser::store_observers::ObservedNames::of(
+                            function,
                             self.registry,
                         )
-                        .escaping_var_names()
                     });
-                    if names.contains(name) {
+                    if names.reaches(name) {
                         continue;
                     }
                     self.saved_getter(operand, function, block)

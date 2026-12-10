@@ -323,9 +323,8 @@ impl SnapshotContext<'_> {
                     return None;
                 }
                 let mut names =
-                    crate::var_observability::analyse_var_observability(&self.fu.cfg, registry)
-                        .escaping_var_names();
-                names.extend(self.fu.cfg.alias_observed_vars.iter().cloned());
+                    crate::optimiser::store_observers::ObservedNames::of(self.fu, registry)
+                        .reached();
                 names.extend(self.cu.ir_module.traced_variables.iter().cloned());
                 Some(names)
             })

@@ -1976,16 +1976,14 @@ pub fn find_repeated_decode_warnings(
         if !events.is_per_request(event) || !fu.dynamic_names.is_clear() {
             continue;
         }
-        let escaping = std::cell::OnceCell::new();
+        let observed = std::cell::OnceCell::new();
         let observable = |name: &str| {
             cu.ir_module.traced_variables.contains(name)
-                || fu.cfg.alias_observed_vars.contains(name)
-                || escaping
+                || observed
                     .get_or_init(|| {
-                        crate::var_observability::analyse_var_observability(&fu.cfg, registry)
-                            .escaping_var_names()
+                        crate::optimiser::store_observers::ObservedNames::of(fu, registry)
                     })
-                    .contains(name)
+                    .reaches(name)
         };
         for (id, block) in &fu.ssa.blocks {
             if !fu.sccp.executable_blocks.contains(id) {

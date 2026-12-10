@@ -945,8 +945,8 @@ impl Analyser {
             },
             |r| r,
         );
-        let scope_aliases =
-            crate::optimiser::elimination::scan_scope_aliases(&function_unit.cfg, scan_registry);
+        let observed =
+            crate::optimiser::store_observers::ObservedNames::of(function_unit, scan_registry);
         let global_aliases = crate::optimiser::elimination::scan_global_scope_aliases(
             &function_unit.cfg,
             scan_registry,
@@ -981,11 +981,11 @@ impl Analyser {
         // [`BodyFrame`]).
         let ir_proc = frame.procedure();
         let initial_global = frame.is_initial_global();
-        self.emit_dead_store_diagnostics(function_unit, &defined, &scope_aliases, cross_event_vars);
+        self.emit_dead_store_diagnostics(function_unit, &defined, &observed, cross_event_vars);
         self.emit_unused_variable_diagnostics(
             function_unit,
             &defined,
-            &scope_aliases,
+            &observed,
             &textually_referenced,
         );
         self.emit_possible_paste_error_diagnostics(function_unit);
@@ -1019,7 +1019,7 @@ impl Analyser {
             initial_global,
             global_aliases: &global_aliases,
             defined_vars: &defined,
-            scope_aliases: &scope_aliases,
+            scope_aliases: observed.scope_aliases(),
             extra_known_defined,
             supp: &supp,
             unseen,
@@ -1041,7 +1041,7 @@ impl Analyser {
                 global_aliases: &global_aliases,
                 dialect: Some(self.analysis_context().context().authoring_query()),
                 params: &rbs_params,
-                scope_aliases: &scope_aliases,
+                scope_aliases: observed.scope_aliases(),
                 extra_known_defined,
                 defined_vars: &defined,
                 considered: &considered,

@@ -314,7 +314,7 @@ pub fn prove_native_integer_adds(
         &function_unit.sccp.values,
         numbers,
     );
-    let observability = analyse_var_observability(&function_unit.cfg, registry);
+    let observability = analyse_var_observability(&function_unit.cfg, &function_unit.ssa, registry);
     let params: &[String] = match unit.ir_module.procedures.get(function) {
         Some(procedure) => procedure.params.as_slice(),
         None => &[],
@@ -536,7 +536,7 @@ fn collect_caller_ranges(
                 crate::environment_ingress::resolve_environment(name).analyser_profile()
             })),
         );
-        let caller_observability = analyse_var_observability(&caller.cfg, registry);
+        let caller_observability = analyse_var_observability(&caller.cfg, &caller.ssa, registry);
         for (param, argument) in params.iter().zip(args.iter()) {
             let range =
                 if let Some(name) = crate::value_shapes::whole_word_scalar_var_name(argument) {
@@ -1247,9 +1247,8 @@ mod tests {
     /// `set ::d …` reaches the `$d` it passes: its range is not `2`.
     #[test]
     fn a_root_frame_peer_write_declines_the_caller_range() {
-        let source = format!(
-            "{ADD_BODY}set d 2\nset ::d [lindex $argv 0]\nset e 4\nputs [add $d $e]\n"
-        );
+        let source =
+            format!("{ADD_BODY}set d 2\nset ::d [lindex $argv 0]\nset e 4\nputs [add $d $e]\n");
         let decision = one_decision(prove(
             &source,
             tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),

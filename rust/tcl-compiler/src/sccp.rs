@@ -1405,10 +1405,10 @@ fn escaping_names(
     extra_escaping: &HashSet<String>,
     owned: Option<&HashSet<String>>,
 ) -> HashSet<String> {
-    let mut escaping = crate::var_observability::analyse_var_observability(cfg, trace.registry)
-        .escaping_var_names_with_owned(owned);
+    let mut escaping =
+        crate::var_observability::analyse_var_observability(cfg, ssa, trace.registry)
+            .escaping_var_names_with_owned(owned);
     escaping.extend(extra_escaping.iter().cloned());
-    escaping.extend(ssa.root_frame_peers.iter().cloned());
     trace.extend_module_escaping(&mut escaping);
     escaping
 }

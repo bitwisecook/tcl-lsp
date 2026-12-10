@@ -49,6 +49,10 @@ puts $l
 - Skipped when the variable is aliased to an outer scope via `global`,
   `variable`, or `upvar`, or is under a `trace` at any write in the chain —
   those writes are observable and cannot be collapsed.
+- Skipped when the variable is the top-level `x` and the code also spells it
+  `::x`, when a procedure the code hands its name to may read it, or when a
+  file the code sources, or another command the analyser cannot see, may have
+  put a write trace on it before the chain.
 - Only applies to write-only list build chains; mixed `append`/`lappend`
   chains are handled by `O104`.
 
