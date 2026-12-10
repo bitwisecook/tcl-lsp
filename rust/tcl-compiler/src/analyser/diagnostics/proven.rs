@@ -21,7 +21,8 @@
 //! compilation unit exists, over the value the lattice proves for that word
 //! at its statement ([`crate::value_transfer::proven_word_value`]). A word
 //! that is one whole command substitution is the value the lattice's own
-//! route gives that call there ([`crate::value_transfer::SubstitutionRoutes`]).
+//! route gives that call there ([`crate::value_transfer::SubstitutionReader`]),
+//! read once where it sits and shared by every word that asks.
 //!
 //! The walk keeps every call with such a word ([`ProvenSite`]); the pass
 //! substitutes each proven word — its text as a braced literal at the
@@ -47,10 +48,9 @@ use crate::analyser::state::Analyser;
 use crate::compilation_unit::{CompilationUnit, FunctionUnit};
 use crate::value_provenance::{ValueContributor, const_contributors_for_version, pure_copy_source};
 use crate::value_transfer::{
-    StatementId, SubstitutionHost, SubstitutionRoutes, proven_return_word_value,
-    proven_substituted_word_value, proven_word_value, return_command_tokens, substitution_calls,
+    HostSubstitutions, StatementId, SubstitutionHost, SubstitutionReader, proven_return_word_value,
+    proven_word_value, return_command_tokens,
 };
-use crate::word_subst::LiftedCall;
 
 /// The codes the pass may report, each at a proven word.
 const PROVEN_CODES: [DiagCode; 9] = [
@@ -151,9 +151,9 @@ enum WordAddress {
 /// the `return` commands their blocks end with, by its absolute span.
 struct WordIndex<'u> {
     words: FxHashMap<(u32, u32), (&'u FunctionUnit, WordAddress)>,
-    /// Each host's command substitutions, as [`substitution_calls`] lifts
-    /// them, with the host's absolute span.
-    hosts: Vec<(SubstitutionHost, Vec<LiftedCall>, Option<Span>)>,
+    /// Each host's command substitutions where they sit
+    /// ([`HostSubstitutions`]), with the host's absolute span.
+    hosts: Vec<(HostSubstitutions, Option<Span>)>,
     /// Each reached `return` terminator's block and words
     /// ([`return_command_tokens`]), with its absolute span.
     returns: Vec<(crate::cfg::BlockId, crate::ir::CommandTokens, Span)>,
@@ -271,12 +271,13 @@ impl<'u> WordIndex<'u> {
             &tcl_registry::model::DocumentCommandSurface<'_>,
         ),
     ) {
-        let calls = substitution_calls(fu, host, config, surface);
-        if calls.is_empty() {
+        let Some(host) = HostSubstitutions::in_unit(fu, host, config, Some(surface))
+            .filter(|host| !host.calls.is_empty())
+        else {
             return;
-        }
+        };
         let at = self.hosts.len();
-        for (call, lifted) in calls.iter().enumerate() {
+        for (call, lifted) in host.calls.iter().enumerate() {
             let Some(tokens) = &lifted.words else {
                 continue;
             };
@@ -292,17 +293,17 @@ impl<'u> WordIndex<'u> {
                 );
             }
         }
-        self.hosts.push((host, calls, span));
+        self.hosts.push((host, span));
     }
 
     /// The value the lattice proves at `address`, a whole-word command
-    /// substitution's as `routes` evaluate it, and the absolute span of the
+    /// substitution's as `reader` reads it, and the absolute span of the
     /// statement or terminator whose words hold it.
     fn proven(
         &self,
         fu: &FunctionUnit,
         address: WordAddress,
-        (config, routes): (tcl_lexer::LexerConfig, &SubstitutionRoutes<'_>),
+        (config, reader): (tcl_lexer::LexerConfig, &SubstitutionReader<'_>),
     ) -> Option<(tcl_registry::value_transfer::ExactValue, Option<Span>)> {
         match address {
             WordAddress::Statement(id, word) => {
@@ -312,20 +313,13 @@ impl<'u> WordIndex<'u> {
                     .get(&id.block)
                     .and_then(|block| block.statements.get(id.index))
                     .map(|statement| fu.abs_span(statement.span()));
-                proven_word_value(fu, id, word, (config, self.profile), Some(routes))
+                proven_word_value(fu, id, word, (config, self.profile), Some(reader))
                     .map(|(value, _)| (value, host))
             }
             WordAddress::Substituted { host, call, word } => {
-                let (at, calls, span) = self.hosts.get(host)?;
-                proven_substituted_word_value(
-                    fu,
-                    *at,
-                    calls,
-                    (call, word),
-                    (config, self.profile),
-                    Some(routes),
-                )
-                .map(|(value, _)| (value, *span))
+                let (host, span) = self.hosts.get(host)?;
+                host.argument(fu, (call, word), (config, self.profile), Some(reader))
+                    .map(|(value, _)| (value, *span))
             }
             WordAddress::Return { at, word } => {
                 let (block, tokens, span) = self.returns.get(at)?;
@@ -339,7 +333,7 @@ impl<'u> WordIndex<'u> {
 /// Whether the walk could not read `text` and the lattice may prove it: a
 /// variable read, a word with substitutions and no command substitution,
 /// or a word that is one whole command substitution, which the lattice's
-/// own routes evaluate ([`SubstitutionRoutes`]).
+/// own reader reads ([`SubstitutionReader`]).
 fn may_be_proven(text: &str, token: &Token, single: bool, expanded: bool) -> bool {
     !expanded
         && ((single && token.kind == TokenType::Cmd)
@@ -372,7 +366,7 @@ impl ProvenSite {
     fn proven<'a>(
         &self,
         index: &WordIndex<'a>,
-        reading: (tcl_lexer::LexerConfig, &SubstitutionRoutes<'_>),
+        reading: (tcl_lexer::LexerConfig, &SubstitutionReader<'_>),
     ) -> Option<ProvenWords<'a>> {
         let mut words = ProvenWords {
             args: self.args.clone(),
@@ -514,11 +508,11 @@ impl Analyser {
         wanted.sort_unstable();
         let index = WordIndex::build(cu, &wanted, (&self.source, config), &surface);
         let proven: Vec<(&ProvenSite, ProvenWords<'_>)> = {
-            let routes = SubstitutionRoutes::new(surface, &cu.command_mutations, config);
+            let reader = SubstitutionReader::new(surface, &cu.command_mutations, config);
             sites
                 .iter()
                 .filter_map(|site| {
-                    site.proven(&index, (config, &routes))
+                    site.proven(&index, (config, &reader))
                         .map(|words| (site, words))
                 })
                 .collect()

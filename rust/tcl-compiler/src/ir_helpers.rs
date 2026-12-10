@@ -704,6 +704,9 @@ pub(crate) struct EvaluatedCommandSubstitutionSurfaces<'a> {
     /// At least one collected surface is conditionally evaluated by Tcl
     /// short-circuit/ternary control flow or by a later `elseif` clause.
     pub conditional: bool,
+    /// The first of [`Self::texts`] is an assignment's target word, which Tcl
+    /// substitutes before the value word.
+    pub target: bool,
 }
 
 /// The variable-name word of an assignment statement, when Tcl substitutes it
@@ -732,12 +735,6 @@ fn substituted_target_word(stmt: &Statement) -> Option<&str> {
         } => Some(name),
         _ => None,
     }
-}
-
-/// Whether an assignment's target word runs a command substitution before
-/// the store (`set a([incr i]) v`).
-pub(crate) fn target_word_runs_commands(stmt: &Statement) -> bool {
-    substituted_target_word(stmt).is_some_and(|name| name.contains('['))
 }
 
 fn push_command_substitution_text<'a>(text: &'a str, out: &mut Vec<&'a str>) {
@@ -865,6 +862,7 @@ pub(crate) fn evaluated_command_substitution_surfaces<'a>(
     if let Some(name) = substituted_target_word(stmt) {
         push_command_substitution_text(name, &mut texts);
     }
+    let target = !texts.is_empty();
     match stmt {
         Statement::AssignExpr { expr, .. } | Statement::ExprEval { expr, .. } => {
             collect_expr_command_surface_refs(
@@ -935,6 +933,7 @@ pub(crate) fn evaluated_command_substitution_surfaces<'a>(
         texts,
         opaque,
         conditional,
+        target,
     }
 }
 
@@ -1301,6 +1300,9 @@ pub(crate) struct EvaluatedCommandSubstitutions {
     /// A malformed fragment, a recursion-limit hit, or a protected script that
     /// is run-time data (`[catch $script]`) prevented complete recovery.
     pub opaque: bool,
+    /// How many of the commands, first in [`Self::all_commands`], an
+    /// assignment's target word runs, ahead of its value word.
+    in_target: usize,
 }
 
 impl EvaluatedCommandSubstitutions {
@@ -1332,6 +1334,12 @@ impl EvaluatedCommandSubstitutions {
             CommandSubstitutionIndex::Ordinary(index) => &self.commands[index],
             CommandSubstitutionIndex::InFrame(index) => &self.in_frame_commands[index],
         })
+    }
+
+    /// Whether the statement's target word runs a command before its value
+    /// word is substituted (`set a([incr i]) v`).
+    pub(crate) fn runs_in_target_word(&self) -> bool {
+        self.in_target > 0
     }
 }
 
@@ -1377,14 +1385,7 @@ pub(crate) fn evaluated_command_substitutions_with_replay(
     observe: Option<EmbeddedCommandObserver<'_>>,
 ) -> EvaluatedCommandSubstitutions {
     let surfaces = evaluated_command_substitution_surfaces(stmt, registry);
-    command_substitutions_in_surfaces_with_replay(
-        &surfaces.texts,
-        surfaces.opaque,
-        surfaces.conditional,
-        registry,
-        heads,
-        observe,
-    )
+    walk_surfaces(&surfaces, registry, heads, observe)
 }
 
 /// The command a recovered substitution head reaches, and the words an alias
@@ -1827,13 +1828,34 @@ pub(crate) fn command_substitutions_in_surfaces_with_replay(
     heads: Option<EmbeddedHeadResolver<'_>>,
     observe: Option<EmbeddedCommandObserver<'_>>,
 ) -> EvaluatedCommandSubstitutions {
+    walk_surfaces(
+        &EvaluatedCommandSubstitutionSurfaces {
+            texts: surfaces.to_vec(),
+            opaque: initially_opaque,
+            conditional,
+            target: false,
+        },
+        registry,
+        heads,
+        observe,
+    )
+}
+
+/// Recover the commands every one of `surfaces` runs, in order, counting
+/// those an assignment's target word runs.
+fn walk_surfaces(
+    surfaces: &EvaluatedCommandSubstitutionSurfaces<'_>,
+    registry: &CommandRegistry,
+    heads: Option<EmbeddedHeadResolver<'_>>,
+    observe: Option<EmbeddedCommandObserver<'_>>,
+) -> EvaluatedCommandSubstitutions {
     let config = registry
         .profile()
         .map_or_else(LexerConfig::default, |profile| {
             LexerConfig::from_grammar(profile.grammar)
         });
     let mut out = EvaluatedCommandSubstitutions {
-        opaque: initially_opaque,
+        opaque: surfaces.opaque,
         ..EvaluatedCommandSubstitutions::default()
     };
     let context = SubstitutionWalkContext {
@@ -1841,10 +1863,13 @@ pub(crate) fn command_substitutions_in_surfaces_with_replay(
         registry,
         heads,
         observe,
-        conditional,
+        conditional: surfaces.conditional,
     };
-    for text in surfaces {
+    for (at, text) in surfaces.texts.iter().enumerate() {
         walk_text(text, &context, 0, Reach::Statement, &mut out);
+        if surfaces.target && at == 0 {
+            out.in_target = out.evaluation_order.len();
+        }
     }
     out
 }

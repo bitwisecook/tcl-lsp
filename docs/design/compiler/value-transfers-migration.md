@@ -600,6 +600,38 @@ stance under the same key: the interned `ValueTransferContext` in
 build folds under the scan that snapshot was taken from, which it
 round-trips to.
 
+### Reading a command substitution where it sits
+
+One reader answers what a command substitution evaluates to at the place it
+sits (S18). `HostSubstitutions` (`rust/tcl-compiler/src/value_transfer.rs`)
+is the substitutions one host performs — a statement's words, or a block's
+`return` value or branch condition — as `word_subst` lifts them, innermost
+first, with the versions a word of the host reads at a given offset: the
+statement's use versions, but for a name the statement writes once a
+substitution ahead of the word has run (`set i 9; lindex $l [set i 0] $i`
+reads `$i` as 0), and a terminator's block exit versions.
+`LatticeDriver::read_substitution` reads the one command a substitution
+holds over those versions, once, and returns a `SubstitutionReading`: its
+head as the module's bindings resolve it (`HeadVerdict`), whether its
+completion leaves the enclosing script (`Leaves` — a `return`, `break` or
+error inside `[...]`), and its value and folded type when every member
+completes normally, stores nothing and the head still denotes its builtin.
+`HostSubstitutions::argument` is a substitution's word as the command
+receives it.
+
+Every value reader asks it: the lattice's own fold of a whole-word value
+(`fold_cmd_subst`) and of a `foreach` list word, the template-word plans
+(`template_plans_in`, #2865), and the proven-word re-run
+(`analyser/diagnostics/proven.rs`, #2883), whose `SubstitutionReader` keeps
+each reading by the word it sits at, so a word every site asks is read
+once. The effect readers read the base inventory,
+`ir_helpers::EvaluatedCommandSubstitutions`: a statement whose target word
+runs a command (`set a([incr i]) [expr {…}]`, #2856) is one the inventory
+says does (`runs_in_target_word`), and the CFG builder walks each
+statement once, its heads resolved through the module's bindings, and
+shares the walk between the caller-frame barrier, the alias-observed names
+and the embedded-substitution extras (#2869).
+
 ### The ratchet over unreviewed files
 
 The lint holds a *clean* file — every file in `CLEAN_FILES` — to zero unwaived sites, and pins every other

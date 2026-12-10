@@ -99,6 +99,124 @@ fn opt_keeps_what_an_assignment_target_word_writes() {
     }
 }
 
+/// Each program prints `printed` under every tclsh from `first`, and so does
+/// its `tcl opt` rewrite; the rewrite under 8.6 is returned.
+fn substitution_program(source: &str, first: &str, printed: &str) -> String {
+    for (series, tclsh) in tclshs_from(first) {
+        assert_eq!(
+            run_tclsh(&tclsh, source),
+            Some((true, printed.to_owned())),
+            "tclsh{series}:\n{source}"
+        );
+        rewrite_behaves_alike(source, series, &tclsh);
+    }
+    statements_of(&opt_under(source, "8.6"))
+}
+
+/// The W230 columns `tcl diag` reports for `source` under Tcl 8.6.
+fn w230_columns(source: &str) -> Vec<u64> {
+    diagnostics_at(source, "tcl8.6", &[])
+        .into_iter()
+        .filter(|(_, _, code)| code == "W230")
+        .map(|(_, column, _)| column)
+        .collect()
+}
+
+/// A substitution nested in another's words is read where it sits: the inner
+/// one's value is the outer one's argument, in a statement's words and in a
+/// branch condition alike.
+#[test]
+fn a_nested_substitution_is_read_where_it_sits() {
+    let source = "proc p {} {set l {a b c}; \
+                  set n [string length [lindex $l [expr {1+1}]]]; \
+                  return $n/[lindex $l [llength [lrange $l 1 end]]]}\nputs [p]\n";
+    substitution_program(source, "8.4", "1/c\n");
+    assert_eq!(
+        w230_columns("proc p {} {set l {a b}; puts [lindex $l [expr {5}]]}"),
+        [41]
+    );
+    assert_eq!(
+        w230_columns(
+            "proc p {} {set l {a b}; if {[lindex $l [string length abcdef]] eq \"\"} {puts x}}"
+        ),
+        [40]
+    );
+}
+
+/// The head of a substitution is the command its binding reaches: a module
+/// procedure shadowing a builtin answers for it, and so does one replacing
+/// the command an ensemble's subcommand dispatches to (Tcl 8.5 on). An alias
+/// with prepended words is no builtin either.
+#[test]
+fn a_substitution_whose_head_is_rebound_or_an_ensemble() {
+    let shadowed = "proc llength {args} {return 99}\n\
+                    proc p {} {set n [llength {a b}]; return $n}\nputs [p]\n";
+    let rewritten = substitution_program(shadowed, "8.4", "99\n");
+    assert!(!rewritten.contains("set n 2"), "{rewritten}");
+    let ensemble = "proc ::tcl::string::length {s} {return 42}\n\
+                    proc p {} {set n [string length abc]; return $n}\nputs [p]\n";
+    let rewritten = substitution_program(ensemble, "8.5", "42\n");
+    assert!(!rewritten.contains("set n 3"), "{rewritten}");
+    assert!(
+        w230_columns(
+            "proc ::tcl::string::length {s} {return 0}\n\
+             proc p {} {set l {a b}; puts [lindex $l [string length abcdef]]}"
+        )
+        .is_empty()
+    );
+    assert!(
+        w230_columns(
+            "interp alias {} sl {} string length\n\
+             proc p {} {set l {a b}; puts [lindex $l [sl abcdef]]}"
+        )
+        .is_empty()
+    );
+}
+
+/// A `return`, `break` or error inside `[...]` leaves the enclosing script
+/// rather than giving the substitution a value: nothing after it in the
+/// statement runs, and no store the statement makes happens.
+#[test]
+fn a_substitution_that_leaves_its_script_gives_no_value() {
+    let source = "proc p {} {set x 1; set x [return 5]; return $x}\nputs [p]\n\
+                  proc q {} {set n 0; foreach i {1 2 3} {set n $i; set y [break]}; return $n}\n\
+                  puts [q]\n\
+                  proc r {} {set n 1; catch {set n [error boom]}; return $n}\nputs [r]\n";
+    substitution_program(source, "8.4", "5\n1\n1\n");
+    assert!(w230_columns("proc p {} {set l {a b}; puts [lindex $l [return 5]]}").is_empty());
+}
+
+/// A substitution in a template word runs when the template is substituted,
+/// after the variable reads before it, and its writes are the frame's.
+#[test]
+fn a_substitution_in_a_template_word_runs_in_order() {
+    let source = "proc p {} {set a 1; set r [subst {$a [string length [incr a]]}]; \
+                  return $r/$a}\nputs [p]\n";
+    substitution_program(source, "8.4", "1 1/2\n");
+    let found = diagnostics_at(
+        "proc p {} {set opt -nocommands; set t {[x] $y}; set r [subst $opt $t]}",
+        "tcl8.6",
+        &[],
+    );
+    assert!(found.iter().any(|(_, _, code)| code == "W102"), "{found:?}");
+}
+
+/// A call through a computed head may run any code: a substitution it runs
+/// may write the caller's frame, and one in its words is still read where it
+/// sits.
+#[test]
+fn a_substitution_read_under_an_unseen_call() {
+    let source = "proc bump {} {uplevel 1 {set x 2}}\n\
+                  proc p {cmd} {set x 1; set y [$cmd]; return $x}\nputs [p bump]\n\
+                  proc q {f} {set n 1; $f [set n 5]; return $n}\nputs [q list]\n";
+    let rewritten = substitution_program(source, "8.4", "2\n5\n");
+    assert!(rewritten.contains("return $x"), "{rewritten}");
+    assert_eq!(
+        w230_columns("proc p {f} {set l {a b}; $f [lindex $l [llength {1 2 3 4 5}]]}"),
+        [40]
+    );
+}
+
 /// `tcl opt` keeps a store that a write trace a sourced file added may
 /// observe: the file runs in the procedure's frame (#2142). With a
 /// `trace.tcl` that traces `f`, tclsh 8.6.18 and 9.0.5 print `0`, `1` and

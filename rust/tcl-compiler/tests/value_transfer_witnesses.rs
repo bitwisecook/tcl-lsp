@@ -2809,7 +2809,7 @@ fn the_no_match_preserve_witness() {
 /// same outcome kind the no-match witness reads) — and both agree with
 /// `tclsh` before and after `tcl opt`. Run as its own statement, not
 /// nested in a `[…]` value position: a nested invocation's stores answer
-/// under the effect-free policy `fold_cmd_subst_routes` documents, which
+/// under the effect-free policy `LatticeDriver::read_substitution` documents, which
 /// has no definition for them to land on, so `a` and `b` would be
 /// `Overdefined` for a reason unrelated to what this witness proves.
 #[test]
