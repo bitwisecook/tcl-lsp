@@ -1459,6 +1459,17 @@ fn seed_ensemble_facts(a: &mut super::state::Analyser, db: &DeferredBody) {
         .extend(db.prefixless_ensembles.iter().cloned());
 }
 
+/// Restore the enclosing safe-interpreter visibility context of a deferred body.
+fn restore_safe_interp_ctx(a: &mut Analyser, db: &DeferredBody) {
+    if let Some((base_hidden, hidden_extra, exposed)) = &db.safe_interp_ctx {
+        a.safe_interp_stack.push(super::state::SafeInterpCtx {
+            base_hidden: *base_hidden,
+            hidden_extra: hidden_extra.iter().cloned().collect(),
+            exposed: exposed.iter().cloned().collect(),
+        });
+    }
+}
+
 /// Analyse one `proc` **or method** body as an isolated unit at **offset 0** — a
 /// pure function of `(body_text, namespace, scope_name, params, is_method,
 /// seeded_variables)`, so a shifted-but-unedited body is a cache hit
@@ -1559,13 +1570,7 @@ pub fn analyse_proc_body_isolated<S: std::hash::BuildHasher>(
     // written body under the whole-file `analyse` path. `None` (the
     // overwhelming common case) leaves the fresh analyser's stack empty,
     // exactly as before this field existed.
-    if let Some((base_hidden, hidden_extra, exposed)) = &db.safe_interp_ctx {
-        a.safe_interp_stack.push(super::state::SafeInterpCtx {
-            base_hidden: *base_hidden,
-            hidden_extra: hidden_extra.iter().cloned().collect(),
-            exposed: exposed.iter().cloned().collect(),
-        });
-    }
+    restore_safe_interp_ctx(&mut a, db);
     // Owner chains captured here are relative to the body; the graft roots
     // them at the definer head.
     a.replace_event_control_body(

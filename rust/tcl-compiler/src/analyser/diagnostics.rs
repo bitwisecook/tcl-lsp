@@ -519,22 +519,7 @@ impl Analyser {
             crate::interprocedural::build_proc_index_from_summaries(&ia)
         };
 
-        // pkgIndex.tcl files have ``$dir`` set by the package
-        // loader before the script body runs — suppress dead-
-        // store / unused-variable diagnostics for it at the
-        // top-level.  Match the *basename* exactly (not a suffix):
-        // ``ends_with("pkgIndex.tcl")`` would also swallow a file
-        // literally named ``notpkgIndex.tcl``.
-        let pkgindex_implicit_vars: HashSet<String> =
-            if self.file_path.as_deref().is_some_and(|p| {
-                std::path::Path::new(p)
-                    .file_name()
-                    .is_some_and(|n| n == "pkgIndex.tcl")
-            }) {
-                HashSet::from(["dir".to_string()])
-            } else {
-                HashSet::new()
-            };
+        let pkgindex_implicit_vars = self.pkgindex_implicit_vars();
         let mut top_level_cross_event_vars: HashSet<String> = pkgindex_implicit_vars.clone();
         top_level_cross_event_vars.extend(crate::interprocedural::collect_call_by_name_reads(
             &cu.top_level.cfg,
@@ -641,6 +626,22 @@ impl Analyser {
         );
 
         self.emit_cross_function_diagnostics(cu, registry);
+    }
+
+    /// pkgIndex.tcl files have ``$dir`` set by the package loader before the
+    /// script body runs, so it is implicitly defined at the top level. Match
+    /// the *basename* exactly (not a suffix): ``ends_with("pkgIndex.tcl")``
+    /// would also swallow a file literally named ``notpkgIndex.tcl``.
+    fn pkgindex_implicit_vars(&self) -> HashSet<String> {
+        if self.file_path.as_deref().is_some_and(|p| {
+            std::path::Path::new(p)
+                .file_name()
+                .is_some_and(|n| n == "pkgIndex.tcl")
+        }) {
+            HashSet::from(["dir".to_string()])
+        } else {
+            HashSet::new()
+        }
     }
 
     /// The post-passes over the whole unit's walk-collected sites, run once
