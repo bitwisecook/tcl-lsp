@@ -4482,7 +4482,7 @@ fn ambient_command_setup<H: std::hash::BuildHasher>(
             for statement in &block.statements {
                 match &statement.statement {
                     Statement::Call { command, .. } | Statement::Barrier { command, .. }
-                        if !command.contains(['$', '[']) =>
+                        if !crate::realm::HeadSpelling::of_text(command).is_computed() =>
                     {
                         heads.insert(command.clone());
                     }
