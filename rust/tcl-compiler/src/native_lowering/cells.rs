@@ -108,19 +108,19 @@ pub(crate) fn has_substitution(text: &str) -> bool {
 /// and loading `item-suffix` would be wrong. Routing the braced form through
 /// the reference scan as well would change behaviour, not just deduplicate.
 ///
-/// Note the braced form here is decided by the *last* `}` in the word, so it
-/// only ever sees a word the caller already knows is one variable reference.
-/// The release-aware `${…}` close rule lives with the decoders in
-/// `codegen::values::parse_simple_var_ref`. No dialect reaches this reading,
-/// so the bare name ends under the default grammar.
-pub(crate) fn whole_reference(spelling: &str) -> Option<&str> {
+/// The braced form is unwrapped at the *last* `}`, not read as a reference:
+/// its braces are the segmenter's compatibility spelling (`$a(})` is spelt
+/// `${a(})}`), not Tcl source, so no release's `${…}` close rule applies to
+/// them, and it only ever sees a word the caller already knows is one
+/// variable reference. The bare name ends under the document's `config`.
+pub(crate) fn whole_reference(spelling: &str, config: tcl_lexer::LexerConfig) -> Option<&str> {
     if let Some(name) = spelling
         .strip_prefix("${")
         .and_then(|rest| rest.strip_suffix('}'))
     {
         return (!name.is_empty()).then_some(name);
     }
-    tcl_lexer::whole_var_ref(spelling, tcl_lexer::LexerConfig::default())
+    tcl_lexer::whole_var_ref(spelling, config)
         .filter(|extent| !extent.braced && extent.index.is_none())
         .map(|extent| extent.name_in(spelling))
 }
@@ -163,8 +163,9 @@ pub(crate) fn cell_place(name: &str, braced: bool) -> Option<CellPlace> {
 pub(crate) fn variable_word_place(
     spelling: &str,
     source: &SourceSite,
+    config: tcl_lexer::LexerConfig,
 ) -> Result<CellPlace, VariableWordDecline> {
-    let name = whole_reference(spelling).ok_or(VariableWordDecline::Dynamic)?;
+    let name = whole_reference(spelling, config).ok_or(VariableWordDecline::Dynamic)?;
     let Some((base, key)) = tcl_syntax::naming::split_element_ref(name) else {
         return Ok(CellPlace::Named {
             name: name.to_owned(),
@@ -321,41 +322,107 @@ mod tests {
     /// behaviour, so it is pinned here.
     #[test]
     fn whole_reference_accepts_any_non_empty_braced_name() {
-        assert_eq!(whole_reference("${a-b}"), Some("a-b"));
-        assert_eq!(whole_reference("${a.b}"), Some("a.b"));
-        assert_eq!(whole_reference("${a(b)}"), Some("a(b)"));
-        assert_eq!(whole_reference("${x}"), Some("x"));
+        assert_eq!(
+            whole_reference("${a-b}", tcl_lexer::LexerConfig::default()),
+            Some("a-b")
+        );
+        assert_eq!(
+            whole_reference("${a.b}", tcl_lexer::LexerConfig::default()),
+            Some("a.b")
+        );
+        assert_eq!(
+            whole_reference("${a(b)}", tcl_lexer::LexerConfig::default()),
+            Some("a(b)")
+        );
+        assert_eq!(
+            whole_reference("${x}", tcl_lexer::LexerConfig::default()),
+            Some("x")
+        );
         // …but not an empty one.
-        assert_eq!(whole_reference("${}"), None);
+        assert_eq!(
+            whole_reference("${}", tcl_lexer::LexerConfig::default()),
+            None
+        );
     }
 
     #[test]
     fn whole_reference_charset_checks_only_the_bare_form() {
-        assert_eq!(whole_reference("$x"), Some("x"));
-        assert_eq!(whole_reference("$::ns::x"), Some("::ns::x"));
-        assert_eq!(whole_reference("$x_1"), Some("x_1"));
+        assert_eq!(
+            whole_reference("$x", tcl_lexer::LexerConfig::default()),
+            Some("x")
+        );
+        assert_eq!(
+            whole_reference("$::ns::x", tcl_lexer::LexerConfig::default()),
+            Some("::ns::x")
+        );
+        assert_eq!(
+            whole_reference("$x_1", tcl_lexer::LexerConfig::default()),
+            Some("x_1")
+        );
         // `$item-suffix` is `$item` followed by literal text, not a whole
         // reference — so the *word* is not a simple variable load.
-        assert_eq!(whole_reference("$item-suffix"), None);
-        assert_eq!(whole_reference("$a(b)"), None);
-        assert_eq!(whole_reference("$"), None);
+        assert_eq!(
+            whole_reference("$item-suffix", tcl_lexer::LexerConfig::default()),
+            None
+        );
+        assert_eq!(
+            whole_reference("$a(b)", tcl_lexer::LexerConfig::default()),
+            None
+        );
+        assert_eq!(
+            whole_reference("$", tcl_lexer::LexerConfig::default()),
+            None
+        );
     }
 
     /// Tcl 8.4.20 through 9.1.0 read `$a:b` as `$a` then text `:b`, and
     /// `$a:::b` as the one name `a:::b`.
     #[test]
     fn whole_reference_ends_a_bare_name_where_the_lexer_does() {
-        assert_eq!(whole_reference("$a:b"), None);
-        assert_eq!(whole_reference("$a:::b"), Some("a:::b"));
-        assert_eq!(whole_reference("$a::"), Some("a::"));
+        assert_eq!(
+            whole_reference("$a:b", tcl_lexer::LexerConfig::default()),
+            None
+        );
+        assert_eq!(
+            whole_reference("$a:::b", tcl_lexer::LexerConfig::default()),
+            Some("a:::b")
+        );
+        assert_eq!(
+            whole_reference("$a::", tcl_lexer::LexerConfig::default()),
+            Some("a::")
+        );
+    }
+
+    /// The bare name ends under the document's grammar: `$xŁ` names `xŁ` in
+    /// Tcl 8.4.20 and is `$x` then text in 8.5–9.1.
+    #[test]
+    fn whole_reference_reads_the_bare_name_under_the_document_grammar() {
+        let tcl84 = tcl_lexer::LexerConfig {
+            var_syntax: tcl_dialect::VarSyntax::Tcl84,
+            ..tcl_lexer::LexerConfig::default()
+        };
+        assert_eq!(whole_reference("$xŁ", tcl84), Some("xŁ"));
+        assert_eq!(
+            whole_reference("$xŁ", tcl_lexer::LexerConfig::default()),
+            None
+        );
     }
 
     #[test]
     fn whole_reference_rejects_a_word_that_is_not_a_reference() {
-        assert_eq!(whole_reference("x"), None);
-        assert_eq!(whole_reference(""), None);
-        assert_eq!(whole_reference("[f]"), None);
-        assert_eq!(whole_reference("a$b"), None);
+        assert_eq!(
+            whole_reference("x", tcl_lexer::LexerConfig::default()),
+            None
+        );
+        assert_eq!(whole_reference("", tcl_lexer::LexerConfig::default()), None);
+        assert_eq!(
+            whole_reference("[f]", tcl_lexer::LexerConfig::default()),
+            None
+        );
+        assert_eq!(
+            whole_reference("a$b", tcl_lexer::LexerConfig::default()),
+            None
+        );
     }
 
     /// One owner decides the element split, and the lexical extent — not the
@@ -365,7 +432,7 @@ mod tests {
         let site = |start: u32, end: u32| SourceSite::source(Span::new(start, end));
         // `$a(b)`: five source bytes for a four-byte name.
         assert_eq!(
-            variable_word_place("${a(b)}", &site(0, 5)),
+            variable_word_place("${a(b)}", &site(0, 5), tcl_lexer::LexerConfig::default()),
             Ok(CellPlace::Element {
                 name: "a".to_owned(),
                 key: "b".to_owned(),
@@ -373,14 +440,14 @@ mod tests {
         );
         // `${a(b)}`: six, because the braces are part of the word.
         assert_eq!(
-            variable_word_place("${a(b)}", &site(0, 6)),
+            variable_word_place("${a(b)}", &site(0, 6), tcl_lexer::LexerConfig::default()),
             Ok(CellPlace::Named {
                 name: "a(b)".to_owned(),
             })
         );
         // A name with no element suffix never consults the extent.
         assert_eq!(
-            variable_word_place("$x", &site(0, 2)),
+            variable_word_place("$x", &site(0, 2), tcl_lexer::LexerConfig::default()),
             Ok(CellPlace::Named {
                 name: "x".to_owned(),
             })
@@ -388,12 +455,12 @@ mod tests {
         // A substituted key is not a static cell: `$a($i)` is six source
         // bytes for a five-byte name, so the extent reads it as an element.
         assert_eq!(
-            variable_word_place("${a($i)}", &site(0, 6)),
+            variable_word_place("${a($i)}", &site(0, 6), tcl_lexer::LexerConfig::default()),
             Err(VariableWordDecline::Dynamic)
         );
         // Neither is a word that is not one whole reference.
         assert_eq!(
-            variable_word_place("a$b", &site(0, 3)),
+            variable_word_place("a$b", &site(0, 3), tcl_lexer::LexerConfig::default()),
             Err(VariableWordDecline::Dynamic)
         );
         // A rewritten word has no lexical extent to read.
@@ -403,7 +470,8 @@ mod tests {
                 &SourceSite {
                     span: Span::new(0, 5),
                     provenance: Provenance::Opaque,
-                }
+                },
+                tcl_lexer::LexerConfig::default(),
             ),
             Err(VariableWordDecline::Ambiguous)
         );

@@ -743,7 +743,10 @@ impl GvnSemanticFacts {
     /// Production callers must treat that as unavailable proof, never as
     /// permission to invoke the legacy command-string classifier.
     #[must_use]
-    fn from_function(function: &crate::compilation_unit::FunctionUnit) -> Option<Self> {
+    fn from_function(
+        function: &crate::compilation_unit::FunctionUnit,
+        lexer_config: tcl_lexer::LexerConfig,
+    ) -> Option<Self> {
         let availability = function.semantic_facts.executable();
         let executable = availability.function()?;
         // The dispatch-stability contents analysis is meaningful only when
@@ -753,6 +756,7 @@ impl GvnSemanticFacts {
             crate::dispatch_proof::analyse_dispatch_stability(
                 executable,
                 function.semantic_facts.dispatch_entry_assumption(),
+                lexer_config,
             )
         });
         let mut facts = Self {
@@ -1411,7 +1415,8 @@ pub fn find_redundancies_for_function(
     function: &crate::compilation_unit::FunctionUnit,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
 ) -> Vec<RedundantComputation> {
-    let semantic = GvnSemanticFacts::from_function(function);
+    let semantic =
+        GvnSemanticFacts::from_function(function, tcl_lexer::LexerConfig::for_profile(dialect));
     find_redundancies_with_semantic_facts(
         registry,
         &function.cfg,
@@ -1555,7 +1560,8 @@ pub fn find_loop_invariants_for_function(
     function: &crate::compilation_unit::FunctionUnit,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
 ) -> Vec<RedundantComputation> {
-    let semantic = GvnSemanticFacts::from_function(function);
+    let semantic =
+        GvnSemanticFacts::from_function(function, tcl_lexer::LexerConfig::for_profile(dialect));
     find_loop_invariants_with_legality(
         registry,
         &function.cfg,
@@ -1928,7 +1934,8 @@ pub fn find_partial_redundancies_for_function(
     function: &crate::compilation_unit::FunctionUnit,
     dialect: Option<&'static tcl_dialect::DialectProfile>,
 ) -> Vec<RedundantComputation> {
-    let semantic = GvnSemanticFacts::from_function(function);
+    let semantic =
+        GvnSemanticFacts::from_function(function, tcl_lexer::LexerConfig::for_profile(dialect));
     find_partial_redundancies_with_legality(
         registry,
         &function.cfg,

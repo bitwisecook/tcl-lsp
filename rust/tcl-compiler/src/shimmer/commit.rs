@@ -784,7 +784,10 @@ fn push_var_read(
     uses: &HashMap<Symbol, u32>,
 ) {
     let stripped = word.trim();
-    if !is_pure_var_ref(stripped) {
+    if !is_pure_var_ref(
+        stripped,
+        tcl_lexer::LexerConfig::for_profile(ctx.registry.profile()),
+    ) {
         return;
     }
     let var = normalise_var_name(stripped);

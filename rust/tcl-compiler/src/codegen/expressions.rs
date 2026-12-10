@@ -192,7 +192,7 @@ impl CodegenCtx<'_> {
                 self.push_word_value(&backslash_subst_in(inner, self.escapes));
                 return false;
             }
-            match super::helpers::parse_subst_template(inner, self.escapes, self.braced_var) {
+            match super::helpers::parse_subst_template(inner, self.word_config()) {
                 Some(parts) => self.emit_subst_parts(&parts),
                 // Unparseable template (e.g. a bare `$` with no name): literal.
                 None => self.push_lit(&backslash_subst_in(inner, self.escapes)),

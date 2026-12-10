@@ -698,7 +698,7 @@ impl CodegenCtx<'_> {
         // subst path, which cannot resolve the bare `$idx` inside the index.
         if value.starts_with('$')
             && value.ends_with(')')
-            && let Some(parts) = parse_subst_template(value, self.escapes, self.braced_var)
+            && let Some(parts) = parse_subst_template(value, self.word_config())
             && parts.len() == 1
             && let SubstPart::Var(name) = &parts[0]
             && split_array_ref(name).is_some()
@@ -732,7 +732,7 @@ impl CodegenCtx<'_> {
         // braced word, the VM's general scan substitutes it correctly, and it
         // stays on the literal path.
         if (value.contains('$') || value.contains('['))
-            && let Some(parts) = parse_subst_template(value, self.escapes, self.braced_var)
+            && let Some(parts) = parse_subst_template(value, self.word_config())
             && parts.len() > 1
             && (parts.iter().any(|p| match p {
                 SubstPart::EscapedLit(_) => true,
@@ -792,7 +792,7 @@ impl CodegenCtx<'_> {
         // the substitutions that really are live, so the escaped marker ends up
         // as data and the `[…]` beside it still runs.
         if has_escaped_subst_marker(value)
-            && let Some(parts) = parse_subst_template(value, self.escapes, self.braced_var)
+            && let Some(parts) = parse_subst_template(value, self.word_config())
         {
             for part in &parts {
                 match part {
@@ -923,7 +923,7 @@ impl CodegenCtx<'_> {
             return None;
         }
         if !matches!(
-            parse_subst_template(value, self.escapes, self.braced_var).as_deref(),
+            parse_subst_template(value, self.word_config()).as_deref(),
             Some([SubstPart::Cmd(_)])
         ) {
             return None;

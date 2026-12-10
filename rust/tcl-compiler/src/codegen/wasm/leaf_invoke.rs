@@ -392,7 +392,7 @@ fn plan_word(
                 text: text.clone(),
             })
         }
-        WordExpr::Variable { spelling, source } => plan_variable(spelling, source, slot),
+        WordExpr::Variable { spelling, source } => plan_variable(spelling, source, slot, config),
         WordExpr::CommandSubstitution { spelling, source } => {
             let inner = nested_words(spelling, source, config)?;
             Ok(WasmWordPlan::Invoke(Box::new(plan_invoke(
@@ -457,7 +457,7 @@ fn plan_part(
                 text: text.clone(),
             })
         }
-        WordPart::Variable { spelling, source } => plan_variable(spelling, source, slot),
+        WordPart::Variable { spelling, source } => plan_variable(spelling, source, slot, config),
         WordPart::CommandSubstitution { spelling, source } => {
             let inner = nested_words(spelling, source, config)?;
             Ok(WasmWordPlan::Invoke(Box::new(plan_invoke(
@@ -481,8 +481,9 @@ fn plan_variable(
     spelling: &str,
     source: &SourceSite,
     slot: usize,
+    config: tcl_lexer::LexerConfig,
 ) -> Result<WasmWordPlan, WasmLeafInvokeDecline> {
-    match variable_word_place(spelling, source) {
+    match variable_word_place(spelling, source, config) {
         Ok(CellPlace::Named { name }) => Ok(WasmWordPlan::Scalar { slot, name }),
         Ok(CellPlace::Element { name, key }) => Ok(WasmWordPlan::Element { slot, name, key }),
         Err(VariableWordDecline::Dynamic) => Err(WasmLeafInvokeDecline::DynamicVariableName),

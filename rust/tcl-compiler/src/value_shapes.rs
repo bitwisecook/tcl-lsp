@@ -28,11 +28,11 @@ use tcl_lexer::{Lexer, Span, TokenType};
 /// single-substitution-safe only when `$body` is one pure reference;
 /// anything else double-substitutes the composed value.
 ///
-/// The reference is [`tcl_lexer::whole_var_ref`]'s, read under the default
-/// grammar: the callers hold no dialect.
+/// The reference is [`tcl_lexer::whole_var_ref`]'s, read under the caller's
+/// dialect `config`.
 #[must_use]
-pub fn is_pure_var_ref(text: &str) -> bool {
-    tcl_lexer::whole_var_ref(text, tcl_lexer::LexerConfig::default()).is_some()
+pub fn is_pure_var_ref(text: &str, config: tcl_lexer::LexerConfig) -> bool {
+    tcl_lexer::whole_var_ref(text, config).is_some()
 }
 
 /// Grammar of a static variable-name word (identifier-only, plus the
@@ -78,20 +78,33 @@ pub fn is_static_var_word(text: &str) -> bool {
 /// one" for value-set style analyses; a consumer re-deriving it would drift on
 /// the array/brace/concatenation edges [`tcl_lexer::whole_var_ref`] owns.
 ///
+/// The reference is read under the caller's dialect `config`.
+///
 /// ```
-/// use tcl_compiler::value_shapes::whole_word_scalar_var_name;
-/// assert_eq!(whole_word_scalar_var_name("$cmd"), Some("cmd"));
-/// assert_eq!(whole_word_scalar_var_name("${cmd}"), Some("cmd"));
-/// assert_eq!(whole_word_scalar_var_name("$ns::cmd"), Some("ns::cmd"));
-/// assert_eq!(whole_word_scalar_var_name("$a(k)"), None);
-/// assert_eq!(whole_word_scalar_var_name("pre$cmd"), None);
-/// assert_eq!(whole_word_scalar_var_name("cmd"), None);
+/// use tcl_compiler::value_shapes::whole_word_scalar_var_name_with_config;
+/// let config = tcl_lexer::LexerConfig::default();
+/// assert_eq!(whole_word_scalar_var_name_with_config("$cmd", config), Some("cmd"));
+/// assert_eq!(whole_word_scalar_var_name_with_config("${cmd}", config), Some("cmd"));
+/// assert_eq!(whole_word_scalar_var_name_with_config("$ns::cmd", config), Some("ns::cmd"));
+/// assert_eq!(whole_word_scalar_var_name_with_config("$a(k)", config), None);
+/// assert_eq!(whole_word_scalar_var_name_with_config("pre$cmd", config), None);
+/// assert_eq!(whole_word_scalar_var_name_with_config("cmd", config), None);
 /// ```
 #[must_use]
-pub fn whole_word_scalar_var_name(text: &str) -> Option<&str> {
-    let extent = tcl_lexer::whole_var_ref(text, tcl_lexer::LexerConfig::default())?;
+pub fn whole_word_scalar_var_name_with_config(
+    text: &str,
+    config: tcl_lexer::LexerConfig,
+) -> Option<&str> {
+    let extent = tcl_lexer::whole_var_ref(text, config)?;
     let name = extent.name_in(text);
     (extent.index.is_none() && !name.is_empty() && !name.contains('(')).then_some(name)
+}
+
+/// [`whole_word_scalar_var_name_with_config`] under the default grammar.
+// S17: optimiser caller pending (native_integer_proof.rs holds no dialect).
+#[must_use]
+pub fn whole_word_scalar_var_name(text: &str) -> Option<&str> {
+    whole_word_scalar_var_name_with_config(text, tcl_lexer::LexerConfig::default())
 }
 
 /// Return `true` when `text` is a braced array-shaped var ref `${a(1)}`.
@@ -100,13 +113,14 @@ pub fn whole_word_scalar_var_name(text: &str) -> Option<&str> {
 /// resolved at runtime as array element `a(1)`), so the value is a
 /// *variable reference*, never a constant — analyses must treat it as
 /// conservatively unknown (overdefined), the same as `${ns::y}`. A plain
-/// braced scalar `${foo}` (no parens) is *not* matched.
+/// braced scalar `${foo}` (no parens) is *not* matched. The `${…}` extent is
+/// [`tcl_lexer::whole_var_ref`]'s under `config`.
 #[must_use]
-pub fn is_braced_whole_name_array_ref(text: &str) -> bool {
-    let Some(inner) = text.strip_prefix("${").and_then(|s| s.strip_suffix('}')) else {
-        return false;
-    };
-    inner.contains('(') && inner.ends_with(')') && !inner.contains('}')
+pub fn is_braced_whole_name_array_ref(text: &str, config: tcl_lexer::LexerConfig) -> bool {
+    tcl_lexer::whole_var_ref(text, config).is_some_and(|extent| {
+        let name = extent.name_in(text);
+        extent.braced && name.contains('(') && name.ends_with(')')
+    })
 }
 
 /// Extract command name and args from `[cmd arg1 arg2 …]`.
@@ -336,35 +350,36 @@ pub fn pipe_free_channel_path(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use tcl_lexer::LexerConfig;
 
     #[test]
     fn pure_var_bare_and_braced() {
-        assert!(is_pure_var_ref("$x"));
-        assert!(is_pure_var_ref("${x}"));
-        assert!(is_pure_var_ref("$foo::bar"));
+        assert!(is_pure_var_ref("$x", LexerConfig::default()));
+        assert!(is_pure_var_ref("${x}", LexerConfig::default()));
+        assert!(is_pure_var_ref("$foo::bar", LexerConfig::default()));
     }
 
     #[test]
     fn pure_var_rejects_extras() {
-        assert!(!is_pure_var_ref("$x extra"));
-        assert!(!is_pure_var_ref("hello$x"));
-        assert!(!is_pure_var_ref("$x[nested]"));
-        assert!(!is_pure_var_ref("\"$x\""));
-        assert!(!is_pure_var_ref("x"));
+        assert!(!is_pure_var_ref("$x extra", LexerConfig::default()));
+        assert!(!is_pure_var_ref("hello$x", LexerConfig::default()));
+        assert!(!is_pure_var_ref("$x[nested]", LexerConfig::default()));
+        assert!(!is_pure_var_ref("\"$x\"", LexerConfig::default()));
+        assert!(!is_pure_var_ref("x", LexerConfig::default()));
     }
 
     #[test]
     fn pure_var_rejects_unbalanced_braces() {
-        assert!(!is_pure_var_ref("${x}y"));
+        assert!(!is_pure_var_ref("${x}y", LexerConfig::default()));
     }
 
     #[test]
     fn pure_var_accepts_array_index() {
-        assert!(is_pure_var_ref("$arr(idx)"));
-        assert!(is_pure_var_ref("$arr(key)"));
-        assert!(is_pure_var_ref("${a(1)}"));
+        assert!(is_pure_var_ref("$arr(idx)", LexerConfig::default()));
+        assert!(is_pure_var_ref("$arr(key)", LexerConfig::default()));
+        assert!(is_pure_var_ref("${a(1)}", LexerConfig::default()));
         // Backslash-escaped close paren stays inside the one index.
-        assert!(is_pure_var_ref("$a(x\\)y)"));
+        assert!(is_pure_var_ref("$a(x\\)y)", LexerConfig::default()));
     }
 
     #[test]
@@ -372,25 +387,25 @@ mod tests {
         // FP-NAB-12: the hand-rolled parser consumes a backslash-escaped close
         // paren inside an
         // array index so the reference does not terminate at the first `)`.
-        assert!(is_pure_var_ref(r"$a(x\)y)"));
+        assert!(is_pure_var_ref(r"$a(x\)y)", LexerConfig::default()));
         // Companion controls locking in overall parser correctness.
-        assert!(is_pure_var_ref("$x"));
-        assert!(is_pure_var_ref("${some name}"));
-        assert!(is_pure_var_ref("$ns::x"));
-        assert!(is_pure_var_ref("$arr(plain)"));
+        assert!(is_pure_var_ref("$x", LexerConfig::default()));
+        assert!(is_pure_var_ref("${some name}", LexerConfig::default()));
+        assert!(is_pure_var_ref("$ns::x", LexerConfig::default()));
+        assert!(is_pure_var_ref("$arr(plain)", LexerConfig::default()));
         // Inverse: an *unescaped* `)` terminates the index, leaving trailing
         // `y` as concatenated literal — NOT one pure var ref.
-        assert!(!is_pure_var_ref("$a(x)y"));
+        assert!(!is_pure_var_ref("$a(x)y", LexerConfig::default()));
     }
 
     #[test]
     fn pure_var_rejects_concatenation_and_trailing_text() {
         // Over-permissive cases a byte-set heuristic would accept.
-        assert!(!is_pure_var_ref("$x$y"));
-        assert!(!is_pure_var_ref("$x.foo"));
-        assert!(!is_pure_var_ref("$x_$y"));
+        assert!(!is_pure_var_ref("$x$y", LexerConfig::default()));
+        assert!(!is_pure_var_ref("$x.foo", LexerConfig::default()));
+        assert!(!is_pure_var_ref("$x_$y", LexerConfig::default()));
         // Unterminated array index is not a pure reference.
-        assert!(!is_pure_var_ref("$arr(idx"));
+        assert!(!is_pure_var_ref("$arr(idx", LexerConfig::default()));
     }
 
     /// A lone `:` ends a bare name (`$a:b` reads `a`, then text) while a run
@@ -398,24 +413,81 @@ mod tests {
     /// through 9.1.0; `$(k)` is the empty-named array's element.
     #[test]
     fn pure_var_follows_the_separator_rule() {
-        assert!(!is_pure_var_ref("$a:b"));
-        assert!(is_pure_var_ref("$a:::b"));
-        assert!(is_pure_var_ref("$a::"));
-        assert!(is_pure_var_ref("$(k)"));
-        assert!(is_pure_var_ref("$a([list p)])"));
-        assert_eq!(whole_word_scalar_var_name("$a:::b"), Some("a:::b"));
-        assert_eq!(whole_word_scalar_var_name("$a:b"), None);
-        assert_eq!(whole_word_scalar_var_name("$(k)"), None);
+        assert!(!is_pure_var_ref("$a:b", LexerConfig::default()));
+        assert!(is_pure_var_ref("$a:::b", LexerConfig::default()));
+        assert!(is_pure_var_ref("$a::", LexerConfig::default()));
+        assert!(is_pure_var_ref("$(k)", LexerConfig::default()));
+        assert!(is_pure_var_ref("$a([list p)])", LexerConfig::default()));
+        assert_eq!(
+            whole_word_scalar_var_name_with_config("$a:::b", LexerConfig::default()),
+            Some("a:::b")
+        );
+        assert_eq!(
+            whole_word_scalar_var_name_with_config("$a:b", LexerConfig::default()),
+            None
+        );
+        assert_eq!(
+            whole_word_scalar_var_name_with_config("$(k)", LexerConfig::default()),
+            None
+        );
     }
 
     #[test]
     fn braced_whole_name_array_ref_detection() {
-        assert!(is_braced_whole_name_array_ref("${a(1)}"));
-        assert!(is_braced_whole_name_array_ref("${arr(key)}"));
+        assert!(is_braced_whole_name_array_ref(
+            "${a(1)}",
+            LexerConfig::default()
+        ));
+        assert!(is_braced_whole_name_array_ref(
+            "${arr(key)}",
+            LexerConfig::default()
+        ));
         // Plain braced scalar is not an array-shaped ref.
-        assert!(!is_braced_whole_name_array_ref("${foo}"));
-        assert!(!is_braced_whole_name_array_ref("$arr(1)"));
-        assert!(!is_braced_whole_name_array_ref("${a(1)}x"));
+        assert!(!is_braced_whole_name_array_ref(
+            "${foo}",
+            LexerConfig::default()
+        ));
+        assert!(!is_braced_whole_name_array_ref(
+            "$arr(1)",
+            LexerConfig::default()
+        ));
+        assert!(!is_braced_whole_name_array_ref(
+            "${a(1)}x",
+            LexerConfig::default()
+        ));
+    }
+
+    /// `${a{b}(1)}` names `a{b` then text `(1)}` in 8.4.20–8.6 and the
+    /// nested `a{b}(1)` in 9.0–9.1, so only the 9.x grammar reads it as one
+    /// braced array-shaped reference.
+    #[test]
+    fn braced_whole_name_array_ref_follows_the_release_brace_rule() {
+        let tcl8 = LexerConfig {
+            braced_var: tcl_dialect::BracedVarStyle::FirstClose,
+            ..LexerConfig::default()
+        };
+        let tcl9 = LexerConfig {
+            braced_var: tcl_dialect::BracedVarStyle::Tcl9Nesting,
+            ..LexerConfig::default()
+        };
+        assert!(!is_braced_whole_name_array_ref("${a{b}(1)}", tcl8));
+        assert!(is_braced_whole_name_array_ref("${a{b}(1)}", tcl9));
+    }
+
+    /// `$aŁ` reads the name `aŁ` in 8.4.20 and `a` then text in 8.5–9.1, so
+    /// the word is one reference only under the 8.4 name grammar.
+    #[test]
+    fn pure_var_follows_the_dialect_name_grammar() {
+        let tcl84 = LexerConfig {
+            var_syntax: tcl_dialect::VarSyntax::Tcl84,
+            ..LexerConfig::default()
+        };
+        assert!(is_pure_var_ref("$aŁ", tcl84));
+        assert!(!is_pure_var_ref("$aŁ", LexerConfig::default()));
+        assert_eq!(
+            whole_word_scalar_var_name_with_config("$aŁ", tcl84),
+            Some("aŁ")
+        );
     }
 
     #[test]

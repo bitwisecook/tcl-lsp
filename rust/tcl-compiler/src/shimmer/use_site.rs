@@ -426,7 +426,10 @@ fn resolve_tracked_var_use(
     uses: &HashMap<Symbol, u32>,
 ) -> Option<(String, Symbol, u32, TclType)> {
     let stripped = word.trim();
-    if !is_pure_var_ref(stripped) {
+    if !is_pure_var_ref(
+        stripped,
+        tcl_lexer::LexerConfig::for_profile(ctx.registry.profile()),
+    ) {
         return None;
     }
     let var = element_var_name(stripped).to_owned();

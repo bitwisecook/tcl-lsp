@@ -1066,19 +1066,6 @@ pub fn vars_in_expr(
     expr.vars_with_grammar(grammar).into_iter().collect()
 }
 
-/// De-sigil a `VAR`-token's source text, keeping any array-index suffix.
-///
-/// `$a(k)` → `a(k)`, `${a(k)}` → `a(k)`, `${a}` → `a`, `$a` → `a`.  Unlike
-/// [`normalise_var_name`], the `(idx)` suffix is preserved so the form can be
-/// classified as a scalar vs an array element by `var_resolve::resolve_place`.
-fn deref_form(text: &str) -> &str {
-    if let Some(inner) = text.strip_prefix("${") {
-        inner.strip_suffix('}').unwrap_or(inner)
-    } else {
-        text.strip_prefix('$').unwrap_or(text)
-    }
-}
-
 fn collect_ref_forms(text: &str, out: &mut Vec<(String, bool)>, config: LexerConfig) {
     if text.is_empty() {
         return;
@@ -1090,16 +1077,15 @@ fn collect_ref_forms(text: &str, out: &mut Vec<(String, bool)>, config: LexerCon
     for tok in &tokens {
         match tok.kind {
             TokenType::Var => {
-                // `token_text` already drops the `$` / `${` decoration, so the
-                // remainder *is* the form.  Re-running `deref_form` over it
-                // would strip a second sigil that belongs to the name itself:
-                // `${$n}` reads the variable literally called `$n`,
-                // whose de-decorated text is `$n`, not `n`.  The
-                // `${…}` form's content is literal, which the flag carries so
-                // consumers do not re-normalise it either.
+                // The lexer ended the reference, and `token_text` drops its
+                // `$` / `${` decoration, so the remainder *is* the form, any
+                // `(idx)` suffix kept. Stripping a further sigil would remove
+                // one that belongs to the name itself: `${$n}` reads the
+                // variable literally called `$n`. The `${…}` form's content
+                // is literal, which the flag carries so consumers do not
+                // re-normalise it either.
                 let braced = source_map.text(tok.span).starts_with("${");
                 let form = source_map.token_text(*tok);
-                let form = if braced { form } else { deref_form(form) };
                 if !form.is_empty() {
                     out.push((form.to_owned(), braced));
                 }

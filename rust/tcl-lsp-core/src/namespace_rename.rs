@@ -374,7 +374,7 @@ fn namespace_rename_hazard(
             if !tcl_compiler::dynamic_names::dynamic_variable_word_can_spell(
                 word,
                 cell,
-                dialect.grammar.braced_var,
+                tcl_lexer::LexerConfig::from_grammar(dialect.grammar),
             ) {
                 continue;
             }

@@ -1001,7 +1001,7 @@ fn word_taint_at<S: std::hash::BuildHasher>(
     let stripped = word.trim();
 
     // Pure variable reference — inherit taint directly.
-    if is_pure_var_ref(stripped) {
+    if is_pure_var_ref(stripped, ctx.lexer_config()) {
         let name = normalise_var_name(stripped);
         return var_taint(name, uses, taints, ctx.ssa);
     }
@@ -2593,7 +2593,7 @@ fn emit_double_encode_warnings<S: std::hash::BuildHasher>(
     // `$var` words (already covered by the named-variable loop above).
     if emitted.is_empty() {
         for arg in call_args {
-            if is_pure_var_ref(arg.trim()) {
+            if is_pure_var_ref(arg.trim(), ctx.lexer_config()) {
                 continue;
             }
             let t = word_taint(arg, uses, taints, ctx);
@@ -2676,7 +2676,10 @@ fn irule3002_name_position_safe(
     }
     let Some(arg) = args.get(1) else { return false };
     let stripped = arg.trim();
-    is_pure_var_ref(stripped) && normalise_var_name(stripped) == var_name
+    is_pure_var_ref(
+        stripped,
+        tcl_lexer::LexerConfig::for_profile(registry.profile()),
+    ) && normalise_var_name(stripped) == var_name
 }
 
 /// Conservatively force every taint value touching a module-traced variable
@@ -4113,6 +4116,10 @@ fn static_word_expr_value(
 /// A tainted value used directly as a command name is itself code injection,
 /// even when no finite constant target can be proven. This also covers the
 /// canonical IR produced when a static `eval` body reduces to a dynamic head.
+///
+/// Reached only when [`resolve_taint_command_heads`] found no head, which it
+/// does only for a `written_command` that is one whole `$var` reference under
+/// the document's grammar.
 fn emit_dynamic_command_head_warning<S: std::hash::BuildHasher>(
     written_command: &str,
     tokens: Option<&CommandTokens>,
@@ -4121,9 +4128,6 @@ fn emit_dynamic_command_head_warning<S: std::hash::BuildHasher>(
     warnings: &mut Vec<TaintWarning>,
     ssa: &SsaFunction,
 ) {
-    if !is_pure_var_ref(written_command) {
-        return;
-    }
     let name = normalise_var_name(written_command);
     let Some(symbol) = ssa.var_symbol(name) else {
         return;
@@ -4634,7 +4638,10 @@ fn resolve_taint_command_heads(
     dialect: Option<&'static tcl_dialect::DialectProfile>,
     ctx: Option<CommandHeadContext<'_>>,
 ) -> Vec<StaticCommandHead> {
-    if !is_pure_var_ref(written_command) {
+    if !is_pure_var_ref(
+        written_command,
+        tcl_lexer::LexerConfig::for_profile(dialect),
+    ) {
         return vec![StaticCommandHead {
             command: written_command.to_owned(),
             prepended_args: Vec::new(),
@@ -4955,39 +4962,18 @@ const fn binop_coerces(op: crate::expr_ast::BinOp) -> bool {
 /// Whether `text` is one whole variable reference and nothing else — the one
 /// [`ExprNode::Raw`] shape whose operator structure is fully known.
 ///
-/// Decided by reconstruction rather than by re-parsing: `names` is what the
-/// grammar-aware scan already found in `text`, so if the single name it found
-/// spells the whole of `text` back, there is nothing else in there. Anything
-/// the scan and the source disagree about — a release-dependent `${…}` close,
-/// trailing text, a second reference, an operator — fails to reconstruct and
-/// keeps the conservative reading.
-///
-/// An array element (`$a(k)`, `${a(k)}`) reconstructs too. The scan reports
-/// the array's name without the index, so the index is matched as a trailing
-/// `(…)` group; it is still one reference to one element, and an index that
-/// substitutes anything of its own contributes a second name and fails the
-/// single-name test.
-fn holds_one_whole_var_ref(text: &str, names: &HashSet<String>) -> bool {
-    if names.len() != 1 {
-        return false;
-    }
-    let Some(name) = names.iter().next() else {
-        return false;
-    };
-    let whole_or_element =
-        |tail: &str| tail.is_empty() || (tail.starts_with('(') && tail.ends_with(')'));
-    let Some(rest) = text.strip_prefix('$') else {
-        return false;
-    };
-    let bare = rest
-        .strip_prefix(name.as_str())
-        .is_some_and(whole_or_element);
-    let braced = rest
-        .strip_prefix('{')
-        .and_then(|inner| inner.strip_suffix('}'))
-        .and_then(|inner| inner.strip_prefix(name.as_str()))
-        .is_some_and(whole_or_element);
-    bare || braced
+/// The reference is [`tcl_lexer::whole_var_ref`]'s under `config`, so a
+/// release-dependent `${…}` close, trailing text, a second reference or an
+/// operator keeps the conservative reading. An array element (`$a(k)`,
+/// `${a(k)}`) is one reference too, but an index that substitutes anything of
+/// its own contributes a second name to `names`, the grammar-aware scan of
+/// `text`, and fails the single-name test.
+fn holds_one_whole_var_ref(
+    text: &str,
+    names: &HashSet<String>,
+    config: tcl_lexer::LexerConfig,
+) -> bool {
+    names.len() == 1 && tcl_lexer::whole_var_ref(text, config).is_some()
 }
 
 /// Collect every `Var` occurrence of `expr` that sits in a position where
@@ -5083,7 +5069,13 @@ fn collect_coercion_operands(
         }
         ExprNode::Raw { text } => {
             let names = (ExprNode::Raw { text: text.clone() }).vars_with_grammar(grammar);
-            if !in_context && holds_one_whole_var_ref(text, &names) {
+            if !in_context
+                && holds_one_whole_var_ref(
+                    text,
+                    &names,
+                    tcl_lexer::LexerConfig::from_grammar(grammar),
+                )
+            {
                 return;
             }
             for name in names {
@@ -5903,7 +5895,7 @@ fn channel_path_is_pipe_free<S: std::hash::BuildHasher>(
         Some((colour, args))
     };
     let normalised_var = |word: &str, _| {
-        crate::value_shapes::whole_word_scalar_var_name(word)
+        crate::value_shapes::whole_word_scalar_var_name_with_config(word, config)
             .and_then(|name| env.ssa.var_symbol(name))
             .and_then(|sym| Some((sym, *env.uses.get(&sym)?)))
             .and_then(|key| env.taints.get(&key))
@@ -6287,7 +6279,10 @@ pub fn find_setter_constraint_warnings<
                 }
 
                 // Pure variable reference: check SSA-resolved taint colour.
-                if is_pure_var_ref(stripped) {
+                if is_pure_var_ref(
+                    stripped,
+                    tcl_lexer::LexerConfig::for_profile(registry.profile()),
+                ) {
                     let var_name = normalise_var_name(stripped);
                     let sym = ssa.var_symbol(var_name);
                     let ver = sym
@@ -7105,6 +7100,20 @@ mod tests {
         assert_eq!(extract_var_name("${a}x${b}", config), None);
         assert_eq!(extract_var_name("$a(k)", config), None);
         assert_eq!(extract_var_name("$ns::p", config), None);
+    }
+
+    /// A `Raw` operand is one reference only when the owner reads all of
+    /// it as one: `$a(x)y)` is element `a(x)` then text `y)` in Tcl 8.4.20
+    /// through 9.1.0, though it starts with `(` and ends with `)` after the
+    /// name.
+    #[test]
+    fn raw_operand_whole_reference_is_the_owner_extent() {
+        let config = tcl_lexer::LexerConfig::default();
+        let names: HashSet<String> = std::iter::once("a".to_owned()).collect();
+        assert!(holds_one_whole_var_ref("$a(x)", &names, config));
+        assert!(holds_one_whole_var_ref("${a(x)}", &names, config));
+        assert!(!holds_one_whole_var_ref("$a(x)y)", &names, config));
+        assert!(!holds_one_whole_var_ref("$a:b", &names, config));
     }
 
     #[test]

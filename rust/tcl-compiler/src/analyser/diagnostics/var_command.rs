@@ -1250,7 +1250,7 @@ impl Analyser {
         // a known command/proc/class, the dispatch is statically resolvable —
         // suppress.  A composition that resolves to nothing still fires.
         if let Some((prefix, tail)) =
-            parse_namespaced_ensemble(&self.source, site.cmd_span, self.braced_var())
+            parse_namespaced_ensemble(&self.source, site.cmd_span, self.lexer_config())
             && let Some(values) = ctx.all_constsets.get(&prefix)
             && !values.is_empty()
             && values
@@ -2785,7 +2785,7 @@ impl Analyser {
                 continue;
             }
             let Some(resolved) =
-                crate::text::fold_interpolation_set(cmd_name, &all_constsets, self.braced_var())
+                crate::text::fold_interpolation_set(cmd_name, &all_constsets, self.lexer_config())
             else {
                 kept.push(d);
                 continue;
@@ -2839,7 +2839,7 @@ impl Analyser {
 fn parse_namespaced_ensemble(
     source: &str,
     span: tcl_lexer::Span,
-    braced_var: tcl_dialect::BracedVarStyle,
+    config: tcl_lexer::LexerConfig,
 ) -> Option<(String, String)> {
     let start = span.start() as usize;
     let end = (span.end() as usize).min(source.len());
@@ -2847,17 +2847,12 @@ fn parse_namespaced_ensemble(
         return None;
     }
     let head = &source[start..end];
-    head.strip_prefix("${")?;
-    // The closer comes from the shared owner under this document's release
-    // rule — `2` is the byte just past the `${`. A first-`}` scan split
-    // `${a{b}c}::tail` at the wrong brace, so the prefix this reports is a
-    // variable the source never names.
-    let tcl_lexer::BracedVarEnd::Closed(close) =
-        tcl_lexer::braced_var_name_end(head.as_bytes(), 2, braced_var)
-    else {
-        return None;
-    };
-    let (prefix, after) = (&head[2..close], &head[close + 1..]);
+    // The reference comes from the shared owner under this document's
+    // grammar. A first-`}` scan split `${a{b}c}::tail` at the wrong brace, so
+    // the prefix this reports is a variable the source never names.
+    let extent = tcl_lexer::var_ref_extent(head.as_bytes(), 0, config)
+        .filter(|extent| extent.braced && extent.is_complete())?;
+    let (prefix, after) = (extent.name_in(head), &head[extent.end..]);
     let tail = after.strip_prefix("::")?;
     // Both prefix and tail must be non-empty; a `${arr(key)}` array element is
     // not an ensemble prefix.

@@ -180,8 +180,9 @@ enum DollarScan {
     Subst(SubstPart, usize),
     /// Not a substitution — "just a dollar sign", literal text.
     Literal,
-    /// `${` with no close: a parse error, not a reading.
-    Unterminated,
+    /// A parse error, not a reading: an unclosed `${` or index, or an index
+    /// byte the release rejects.
+    Faulted,
 }
 
 /// Read the `$` at `at`, following `Tcl_ParseVarName`
@@ -189,47 +190,33 @@ enum DollarScan {
 ///
 /// Form 1 is `${name}`, closed by the target release's rule; an unterminated
 /// one is C's `TCL_PARSE_MISSING_VAR_BRACE` ("missing close-brace for variable
-/// name", `tclParse.c:1414`), reported here as [`DollarScan::Unterminated`].
+/// name", `tclParse.c:1414`), reported here as [`DollarScan::Faulted`].
 ///
 /// Form 2 is a bare name of letters/digits/underscores and `::` runs,
 /// optionally followed by an array index — including the **empty** name of
 /// `$(idx)`, which C admits explicitly ("Support for empty array names here",
 /// `tclParse.c:1449-1453`), so `$(k)` reads element `k` of the array whose
-/// name is the empty string. An index with no closing `)` is C's `missing )`
-/// and is also [`DollarScan::Unterminated`].
+/// name is the empty string. An index with no closing `)` is C's `missing )`,
+/// and a raw index byte the 9.x grammar rejects is C's `invalid character in
+/// array index`; both are also [`DollarScan::Faulted`].
 ///
 /// Form 3 is everything else: a `$` before any other byte, or at the end of the
 /// string, is **not** a reference — `tclParse.c:1454` and `:1360` both jump to
 /// `justADollarSign` (`:1502`), which rewrites the token as the literal text
 /// `$` and returns `TCL_OK`. Parsing *continues*; the `$` is data.
 ///
-/// The extent comes from [`tcl_lexer::var_ref_extent`]. Only the `${…}` rule is
-/// threaded here; the name and index grammars are the default config's, whose
-/// structural index end every non-Jim release shares. A raw byte the 9.x index
-/// grammar rejects is left for the runtime to raise, as before.
-fn scan_dollar(template: &str, at: usize, braced_var: tcl_dialect::BracedVarStyle) -> DollarScan {
-    let config = tcl_lexer::LexerConfig {
-        braced_var,
-        ..tcl_lexer::LexerConfig::default()
-    };
+/// The extent and its fault come from [`tcl_lexer::var_ref_extent`] under the
+/// target's `config`.
+fn scan_dollar(template: &str, at: usize, config: tcl_lexer::LexerConfig) -> DollarScan {
     let Some(extent) = tcl_lexer::var_ref_extent(template.as_bytes(), at, config) else {
         return DollarScan::Literal;
     };
+    if extent.fault.is_some() {
+        return DollarScan::Faulted;
+    }
     let text = if extent.braced {
-        if !extent.is_complete() {
-            return DollarScan::Unterminated;
-        }
         &template[extent.name.clone()]
     } else {
-        // A closed index ends one byte past its `)`; an unclosed one ends with
-        // the source.
-        if extent
-            .index
-            .as_ref()
-            .is_some_and(|index| index.end >= extent.end)
-        {
-            return DollarScan::Unterminated;
-        }
         &template[extent.name.start..extent.end]
     };
     DollarScan::Subst(SubstPart::Var(text.to_owned()), extent.end)
@@ -248,21 +235,19 @@ fn scan_dollar(template: &str, at: usize, braced_var: tcl_dialect::BracedVarStyl
 /// the trigger check runs, so an escaped `\$`/`\[` decodes to a literal `$`/`[`
 /// and never starts a substitution.
 ///
-/// `escapes` is the target release's backslash grammar — the skip width and the
-/// decoded value must come from the same release, so both take it.
-///
-/// `braced_var` is the same release's `${…}` close rule, resolved through the
-/// shared owner [`tcl_lexer::braced_var_name_end`]. It is a second grammar
-/// fact about the same target and travels beside `escapes` for the same
-/// reason: hard-coding the 8.x first-`}` rule here while
+/// `config` is the target release's lexer view: its `escapes` are the
+/// backslash grammar — the skip width and the decoded value must come from the
+/// same release, so both take it — and its `${…}` close rule, name grammar and
+/// index grammar decide each `$` reference through the shared owner
+/// [`tcl_lexer::var_ref_extent`]. Hard-coding the 8.x first-`}` rule here while
 /// `values::parse_simple_var_ref` hard-codes the 9.x nesting rule leaves the
 /// compiled-word path wrong in both directions at once.
 #[must_use]
 pub fn parse_subst_template(
     template: &str,
-    escapes: EscapeSyntax,
-    braced_var: tcl_dialect::BracedVarStyle,
+    config: tcl_lexer::LexerConfig,
 ) -> Option<Vec<SubstPart>> {
+    let escapes = config.escapes;
     let bytes = template.as_bytes();
     let n = bytes.len();
     let mut parts = Vec::new();
@@ -309,7 +294,7 @@ pub fn parse_subst_template(
             // word that mixes a literal `$` with a real substitution
             // un-decomposed — `[list $={y}$x]` would push its argument raw and
             // never substitute the `$x` (both oracles: `{$={y}X}`).
-            match scan_dollar(template, i, braced_var) {
+            match scan_dollar(template, i, config) {
                 DollarScan::Subst(part, next) => {
                     flush_subst_lit(&mut parts, template, lit_start, i, escapes);
                     parts.push(part);
@@ -318,7 +303,7 @@ pub fn parse_subst_template(
                 }
                 // Stays inside the current literal run — do not flush.
                 DollarScan::Literal => i += 1,
-                DollarScan::Unterminated => return None,
+                DollarScan::Faulted => return None,
             }
             continue;
         }
@@ -338,11 +323,7 @@ mod tests {
     /// [`parse_subst_template`] under the release-blind Tcl 9.0 grammar — what
     /// these tests assert unless they name a release.
     fn template(text: &str) -> Option<Vec<SubstPart>> {
-        parse_subst_template(
-            text,
-            EscapeSyntax::default(),
-            tcl_dialect::BracedVarStyle::default(),
-        )
+        parse_subst_template(text, tcl_lexer::LexerConfig::default())
     }
 
     #[test]
@@ -352,8 +333,10 @@ mod tests {
         // skip width used to find the next `$`/`[` trigger matches.
         let lit = |text: &str, escapes| match parse_subst_template(
             text,
-            escapes,
-            tcl_dialect::BracedVarStyle::default(),
+            tcl_lexer::LexerConfig {
+                escapes,
+                ..tcl_lexer::LexerConfig::default()
+            },
         )
         .expect("template parses")
         .as_slice()
@@ -368,6 +351,23 @@ mod tests {
         assert_eq!(lit(r"\U0001F600", EscapeSyntax::Tcl90), "\u{1F600}");
         assert_eq!(lit(r"\400", EscapeSyntax::Tcl84), "\0");
         assert_eq!(lit(r"\400", EscapeSyntax::Tcl90), " 0");
+    }
+
+    /// The index grammar is the target's: `$a(b(c))` reads element `a(b(c)`
+    /// then text `)` in Tcl 8.4.20–8.6, and 9.0–9.1 reject the raw `(` with
+    /// `invalid character in array index`, so the 9.x word is not decomposed.
+    #[test]
+    fn subst_template_index_follows_the_target_release() {
+        let tcl8 = tcl_lexer::LexerConfig {
+            array_index: tcl_dialect::ArrayIndexSyntax::Tcl8,
+            ..tcl_lexer::LexerConfig::default()
+        };
+        let parts = parse_subst_template("$a(b(c))", tcl8).expect("8.x template parses");
+        assert!(matches!(
+            parts.as_slice(),
+            [SubstPart::Var(name), SubstPart::Lit(tail)] if name == "a(b(c)" && tail == ")"
+        ));
+        assert!(template("$a(b(c))").is_none());
     }
 
     // split_list_simple.

@@ -74,7 +74,7 @@ use crate::interprocedural::command_prefix_head;
 use crate::ir::{CommandTokens, Module as IrModule, Statement};
 use crate::naming::is_dynamic_word;
 use crate::value_shapes::{
-    is_pure_var_ref, parse_command_substitution_with_config, whole_word_scalar_var_name,
+    is_pure_var_ref, parse_command_substitution_with_config, whole_word_scalar_var_name_with_config,
 };
 
 /// Recursion cap for [`record_call_site_evidence`]'s descent into nested
@@ -552,7 +552,8 @@ fn word_values(
     if !is_dynamic_word(word) {
         return WordValues::Literals(std::iter::once(word.to_owned()).collect());
     }
-    let Some(var) = whole_word_scalar_var_name(word) else {
+    let config = tcl_lexer::LexerConfig::from_grammar(ctx.dialect.grammar);
+    let Some(var) = whole_word_scalar_var_name_with_config(word, config) else {
         return WordValues::Unknown;
     };
     // A namespace-qualified reference names a variable any body in the
@@ -627,7 +628,7 @@ fn parameter_values(
 /// two and would treat every ordinary braced body that mentions a variable
 /// as unresolvable.
 fn word_is_whole_substitution(word: &str, config: tcl_lexer::LexerConfig) -> bool {
-    is_pure_var_ref(word) || parse_command_substitution_with_config(word, config).is_some()
+    is_pure_var_ref(word, config) || parse_command_substitution_with_config(word, config).is_some()
 }
 
 /// Resolve `command` to a qualified proc name via a `namespace import`

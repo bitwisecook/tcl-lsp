@@ -253,7 +253,11 @@ impl<'a> Lowerer<'a> {
             ledger,
             demotion,
             mutations,
-            proofs: analyse_dispatch_stability(input.function, input.entry_assumption),
+            proofs: analyse_dispatch_stability(
+                input.function,
+                input.entry_assumption,
+                tcl_lexer::LexerConfig::for_profile(profile),
+            ),
             numbers: Numbers::of_dialect_name(environment),
             dialect: profile,
             // `None` — no semantic context at all — keeps the permissive
@@ -1169,7 +1173,7 @@ impl<'a> Lowerer<'a> {
             // A retained `$name` word carries no lexical extent here, so the
             // owner's name reading decides it: an element access is not one
             // scalar operand.
-            let place = cell_place(whole_reference(text)?, true)?;
+            let place = cell_place(whole_reference(text, self.lexer_config)?, true)?;
             if matches!(place, CellPlace::Element { .. }) {
                 return None;
             }
@@ -1222,7 +1226,9 @@ impl<'a> Lowerer<'a> {
                     Ok(())
                 }
             }
-            WordExpr::Variable { spelling, source } => variable_place(spelling, source).map(|_| ()),
+            WordExpr::Variable { spelling, source } => {
+                variable_place(spelling, source, self.lexer_config).map(|_| ())
+            }
             WordExpr::CommandSubstitution { spelling, source } => {
                 let inner = nested_words(spelling, source, self.lexer_config)?;
                 self.words_lowerable(&inner, depth + 1)
@@ -1239,7 +1245,7 @@ impl<'a> Lowerer<'a> {
                             }
                         }
                         WordPart::Variable { spelling, source } => {
-                            variable_place(spelling, source)?;
+                            variable_place(spelling, source, self.lexer_config)?;
                         }
                         WordPart::CommandSubstitution { spelling, source } => {
                             let inner = nested_words(spelling, source, self.lexer_config)?;
@@ -1273,7 +1279,7 @@ impl<'a> Lowerer<'a> {
                 Ok(self.const_str(text))
             }
             WordExpr::Variable { spelling, source } => {
-                let place = variable_place(spelling, source)?;
+                let place = variable_place(spelling, source, self.lexer_config)?;
                 let value = self.read_cell(&place);
                 Ok(self.boxed(value))
             }
@@ -1294,7 +1300,7 @@ impl<'a> Lowerer<'a> {
                             self.const_str(text)
                         }
                         WordPart::Variable { spelling, source } => {
-                            let place = variable_place(spelling, source)?;
+                            let place = variable_place(spelling, source, self.lexer_config)?;
                             let value = self.read_cell(&place);
                             self.boxed(value)
                         }
@@ -2034,8 +2040,12 @@ fn body_line(source: &str, origin: u32, offset: u32) -> u32 {
         .saturating_add(1)
 }
 
-fn variable_place(spelling: &str, source: &SourceSite) -> Result<CellPlace, NativeLoweringDecline> {
-    variable_word_place(spelling, source).map_err(|decline| match decline {
+fn variable_place(
+    spelling: &str,
+    source: &SourceSite,
+    config: tcl_lexer::LexerConfig,
+) -> Result<CellPlace, NativeLoweringDecline> {
+    variable_word_place(spelling, source, config).map_err(|decline| match decline {
         VariableWordDecline::Dynamic => NativeLoweringDecline::DynamicVariableName,
         VariableWordDecline::Ambiguous => NativeLoweringDecline::AmbiguousVariableSpelling,
     })

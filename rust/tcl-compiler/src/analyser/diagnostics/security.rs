@@ -42,10 +42,13 @@ fn reaching_path_assignment<'a>(
     source: &str,
     word: &str,
     offset: u32,
+    config: tcl_lexer::LexerConfig,
 ) -> Option<(&'a str, u32)> {
-    let name = word.strip_prefix('$').filter(|name| {
-        !name.is_empty() && name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
-    })?;
+    // One whole bare `$name` reference to a plain local.
+    let name = tcl_lexer::whole_var_ref(word, config)
+        .filter(|extent| !extent.braced && extent.index.is_none())
+        .map(|extent| extent.name_in(word))
+        .filter(|name| name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_'))?;
     if cu.ir_module.has_dynamic_variable_trace || cu.ir_module.traced_variables.contains(name) {
         return None;
     }
@@ -1202,11 +1205,13 @@ or use explicit I/O commands."
             Some((colour, args))
         };
         let normalised_var = |word: &str, offset| {
-            reaching_path_assignment(cu, source, word, offset).is_some_and(|(value, start)| {
-                transform(value, start).is_some_and(|(colour, _)| {
-                    colour.contains(tcl_registry::TaintColour::PATH_NORMALISED)
-                })
-            })
+            reaching_path_assignment(cu, source, word, offset, config).is_some_and(
+                |(value, start)| {
+                    transform(value, start).is_some_and(|(colour, _)| {
+                        colour.contains(tcl_registry::TaintColour::PATH_NORMALISED)
+                    })
+                },
+            )
         };
         self.result.diagnostics.retain(|finding| {
             if finding.code != DiagCode::W103 || finding.severity != Severity::Warning {
@@ -1288,7 +1293,7 @@ or use explicit I/O commands."
             .strip_prefix('"')
             .and_then(|s| s.strip_suffix('"'))
             .unwrap_or(text);
-        if crate::value_shapes::is_pure_var_ref(inner) {
+        if crate::value_shapes::is_pure_var_ref(inner, self.lexer_config()) {
             return;
         }
         if self.is_regex_quoting_substitution(inner) {

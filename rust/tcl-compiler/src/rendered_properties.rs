@@ -536,9 +536,10 @@ fn evaluate_value(
     ssa: &SsaFunction,
 ) -> RenderedValueProps {
     let stripped = value.trim();
+    let config = tcl_lexer::LexerConfig::for_profile(registry.profile());
 
     // Pure variable reference → inherit from the source.
-    if is_pure_var_ref(stripped) {
+    if is_pure_var_ref(stripped, config) {
         let name = normalise_var_name(stripped);
         if let Some(sym) = ssa.var_symbol(name)
             && let Some(&ver) = uses.get(&sym)
@@ -558,7 +559,6 @@ fn evaluate_value(
     // registry hints.  This is a minimal baseline, not the conservative
     // lattice top, which would report every may-flag for a
     // command-substitution value.
-    let config = tcl_lexer::LexerConfig::for_profile(registry.profile());
     if let Some((cmd, args)) = parse_command_substitution_with_config(stripped, config) {
         let arg_refs: Vec<&str> = args.iter().map(String::as_str).collect();
         let mut may = RenderedProperties::HAS_INTERPOLATION;

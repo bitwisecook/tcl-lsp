@@ -5462,13 +5462,13 @@ impl Analyser {
                 return Some(value.to_string());
             }
             let folded_suffix =
-                crate::text::fold_interpolation_single(suffix, self.braced_var(), |name| {
+                crate::text::fold_interpolation_single(suffix, self.lexer_config(), |name| {
                     self.lookup_dominating_const_string(name, scope_path)
                         .map(str::to_string)
                 })?;
             return Some(format!("{value}{folded_suffix}"));
         }
-        crate::text::fold_interpolation_single(text, self.braced_var(), |name| {
+        crate::text::fold_interpolation_single(text, self.lexer_config(), |name| {
             self.lookup_dominating_const_string(name, scope_path)
                 .map(str::to_string)
         })
@@ -6652,7 +6652,10 @@ impl Analyser {
             // parameter, optionally with Tcl's global namespace qualifier.
             return if args.get(name_arg as usize).is_some_and(|word| {
                 let name_word = word.strip_prefix("::").unwrap_or(word);
-                crate::value_shapes::whole_word_scalar_var_name(name_word) == Some(word_param)
+                crate::value_shapes::whole_word_scalar_var_name_with_config(
+                    name_word,
+                    self.lexer_config(),
+                ) == Some(word_param)
             }) {
                 UnknownBodyEvidence::Constructs
             } else {
@@ -6689,7 +6692,10 @@ impl Analyser {
                 let Some(word) = args.get(idx) else {
                     return UnknownBodyEvidence::ReturnsSomethingElse;
                 };
-                return if crate::value_shapes::whole_word_scalar_var_name(word) == Some(word_param)
+                return if crate::value_shapes::whole_word_scalar_var_name_with_config(
+                    word,
+                    self.lexer_config(),
+                ) == Some(word_param)
                 {
                     UnknownBodyEvidence::ReturnsWord
                 } else {

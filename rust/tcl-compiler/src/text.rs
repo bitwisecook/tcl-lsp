@@ -234,7 +234,7 @@ enum Segment<'a> {
 /// caller's fallback — e.g. a W123 diagnostic — in place).
 fn split_interpolation_segments(
     word: &str,
-    braced_var: tcl_dialect::BracedVarStyle,
+    config: tcl_lexer::LexerConfig,
 ) -> Option<Vec<Segment<'_>>> {
     if word.is_empty() {
         return None;
@@ -243,10 +243,6 @@ fn split_interpolation_segments(
         return None;
     }
 
-    let config = tcl_lexer::LexerConfig {
-        braced_var,
-        ..tcl_lexer::LexerConfig::default()
-    };
     let bytes = word.as_bytes();
     let mut segments: Vec<Segment<'_>> = Vec::new();
     let mut i = 0;
@@ -257,7 +253,7 @@ fn split_interpolation_segments(
                 segments.push(Segment::Literal(&word[literal_start..i]));
             }
             // The reference's extent comes from the shared owner under this
-            // document's `${…}` rule. Reading it with a fixed first-`}` scan
+            // document's grammar. Reading it with a fixed first-`}` scan
             // would resolve a *different* variable than the one the lexer
             // spanned, and the folded string is written back into a
             // diagnostic. A `$` naming nothing, an unterminated `${`, and an
@@ -299,9 +295,9 @@ fn split_interpolation_segments(
 pub(crate) fn fold_interpolation_set(
     word: &str,
     var_values: &std::collections::HashMap<String, HashSet<String>>,
-    braced_var: tcl_dialect::BracedVarStyle,
+    config: tcl_lexer::LexerConfig,
 ) -> Option<HashSet<String>> {
-    let segments = split_interpolation_segments(word, braced_var)?;
+    let segments = split_interpolation_segments(word, config)?;
 
     // Cartesian product, bounded by `MAX_FOLD_PRODUCT`.
     let mut current: Vec<String> = vec![String::new()];
@@ -343,10 +339,10 @@ pub(crate) fn fold_interpolation_set(
 #[must_use]
 pub(crate) fn fold_interpolation_single(
     word: &str,
-    braced_var: tcl_dialect::BracedVarStyle,
+    config: tcl_lexer::LexerConfig,
     mut resolve_var: impl FnMut(&str) -> Option<String>,
 ) -> Option<String> {
-    let segments = split_interpolation_segments(word, braced_var)?;
+    let segments = split_interpolation_segments(word, config)?;
     let mut result = String::new();
     for seg in segments {
         match seg {
@@ -488,7 +484,7 @@ mod tests {
     fn fold_interpolation_set_resolves_simple_dollar_var() {
         // ``foo$x`` with ``x ∈ {a, b}`` → ``{fooa, foob}``.
         let vars = vmap(&[("x", &["a", "b"])]);
-        let set = fold_interpolation_set("foo$x", &vars, tcl_dialect::BracedVarStyle::default())
+        let set = fold_interpolation_set("foo$x", &vars, tcl_lexer::LexerConfig::default())
             .expect("resolved");
         assert!(set.contains("fooa"));
         assert!(set.contains("foob"));
@@ -498,9 +494,8 @@ mod tests {
     #[test]
     fn fold_interpolation_set_resolves_braced_form() {
         let vars = vmap(&[("x", &["a"])]);
-        let set =
-            fold_interpolation_set("foo${x}bar", &vars, tcl_dialect::BracedVarStyle::default())
-                .expect("resolved");
+        let set = fold_interpolation_set("foo${x}bar", &vars, tcl_lexer::LexerConfig::default())
+            .expect("resolved");
         assert!(set.contains("fooabar"));
     }
 
@@ -508,8 +503,7 @@ mod tests {
     fn fold_interpolation_set_returns_none_for_unknown_var() {
         let vars: HashMap<String, HashSet<String>> = HashMap::new();
         assert!(
-            fold_interpolation_set("foo$x", &vars, tcl_dialect::BracedVarStyle::default())
-                .is_none()
+            fold_interpolation_set("foo$x", &vars, tcl_lexer::LexerConfig::default()).is_none()
         );
     }
 
@@ -517,8 +511,7 @@ mod tests {
     fn fold_interpolation_set_returns_none_for_command_substitution() {
         let vars = vmap(&[("x", &["a"])]);
         assert!(
-            fold_interpolation_set("foo[bar]", &vars, tcl_dialect::BracedVarStyle::default())
-                .is_none()
+            fold_interpolation_set("foo[bar]", &vars, tcl_lexer::LexerConfig::default()).is_none()
         );
     }
 
@@ -527,12 +520,8 @@ mod tests {
         // ``$arr(idx)`` is rejected.
         let vars = vmap(&[("arr", &["a"])]);
         assert!(
-            fold_interpolation_set(
-                "foo$arr(idx)",
-                &vars,
-                tcl_dialect::BracedVarStyle::default()
-            )
-            .is_none()
+            fold_interpolation_set("foo$arr(idx)", &vars, tcl_lexer::LexerConfig::default())
+                .is_none()
         );
     }
 
@@ -543,9 +532,7 @@ mod tests {
         let vars = vmap(&[("x", &["a", "b", "c", "d", "e", "f"])]);
         // 4 × 6 = 24 still fits, but 7 × 6 = 42 overflows.
         let big = "$x$x$x$x$x$x$x";
-        assert!(
-            fold_interpolation_set(big, &vars, tcl_dialect::BracedVarStyle::default()).is_none()
-        );
+        assert!(fold_interpolation_set(big, &vars, tcl_lexer::LexerConfig::default()).is_none());
     }
 
     #[test]
@@ -554,7 +541,7 @@ mod tests {
         // still accepts this and resolves it to a one-element
         // set containing the literal unchanged.
         let vars: HashMap<String, HashSet<String>> = HashMap::new();
-        let set = fold_interpolation_set("foo", &vars, tcl_dialect::BracedVarStyle::default())
+        let set = fold_interpolation_set("foo", &vars, tcl_lexer::LexerConfig::default())
             .expect("resolved");
         assert!(set.contains("foo"));
         assert_eq!(set.len(), 1);
@@ -573,7 +560,7 @@ mod tests {
         assert_eq!(
             fold_interpolation_single(
                 "foo_$x",
-                tcl_dialect::BracedVarStyle::default(),
+                tcl_lexer::LexerConfig::default(),
                 resolver(&[("x", "impl")])
             ),
             Some("foo_impl".to_string())
@@ -590,13 +577,13 @@ mod tests {
             "ns::x" => Some("X".to_owned()),
             _ => None,
         };
-        let style = tcl_dialect::BracedVarStyle::default();
+        let config = tcl_lexer::LexerConfig::default();
         assert_eq!(
-            fold_interpolation_single("$a:b", style, vars),
+            fold_interpolation_single("$a:b", config, vars),
             Some("A:b".to_owned())
         );
         assert_eq!(
-            fold_interpolation_single("$ns::x/", style, vars),
+            fold_interpolation_single("$ns::x/", config, vars),
             Some("X/".to_owned())
         );
     }
@@ -605,25 +592,50 @@ mod tests {
     /// variable the fold resolves is the one the lexer spanned.
     #[test]
     fn fold_interpolation_braced_close_rule_follows_the_release() {
-        use tcl_dialect::BracedVarStyle::{FirstClose, Tcl9Nesting};
+        let config = |braced_var| tcl_lexer::LexerConfig {
+            braced_var,
+            ..tcl_lexer::LexerConfig::default()
+        };
+        let tcl9 = config(tcl_dialect::BracedVarStyle::Tcl9Nesting);
+        let tcl8 = config(tcl_dialect::BracedVarStyle::FirstClose);
         let vars = |name: &str| match name {
             "a{b}c" => Some("NESTED".to_owned()),
             "a{b" => Some("FIRST".to_owned()),
             _ => None,
         };
         assert_eq!(
-            fold_interpolation_single("x=${a{b}c}", Tcl9Nesting, vars),
+            fold_interpolation_single("x=${a{b}c}", tcl9, vars),
             Some("x=NESTED".to_owned())
         );
         assert_eq!(
-            fold_interpolation_single("x=${a{b}c}", FirstClose, vars),
+            fold_interpolation_single("x=${a{b}c}", tcl8, vars),
             Some("x=FIRSTc}".to_owned())
         );
         // An unterminated reference abstains — the module-wide rule is that we
         // never guess.
+        assert_eq!(fold_interpolation_single("x=${a{b", tcl9, vars), None);
+    }
+
+    /// The bare name follows the document's name grammar: `$aŁ` reads `aŁ`
+    /// in Tcl 8.4.20 and `a` then text `Ł` in 8.5–9.1.
+    #[test]
+    fn fold_interpolation_bare_name_follows_the_release() {
+        let tcl84 = tcl_lexer::LexerConfig {
+            var_syntax: tcl_dialect::VarSyntax::Tcl84,
+            ..tcl_lexer::LexerConfig::default()
+        };
+        let vars = |name: &str| match name {
+            "aŁ" => Some("WIDE".to_owned()),
+            "a" => Some("A".to_owned()),
+            _ => None,
+        };
         assert_eq!(
-            fold_interpolation_single("x=${a{b", Tcl9Nesting, vars),
-            None
+            fold_interpolation_single("$aŁ", tcl84, vars),
+            Some("WIDE".to_owned())
+        );
+        assert_eq!(
+            fold_interpolation_single("$aŁ", tcl_lexer::LexerConfig::default(), vars),
+            Some("AŁ".to_owned())
         );
     }
 
@@ -632,7 +644,7 @@ mod tests {
         assert_eq!(
             fold_interpolation_single(
                 "foo${x}bar",
-                tcl_dialect::BracedVarStyle::default(),
+                tcl_lexer::LexerConfig::default(),
                 resolver(&[("x", "a")])
             ),
             Some("fooabar".to_string())
@@ -644,7 +656,7 @@ mod tests {
         assert_eq!(
             fold_interpolation_single(
                 "::mypkg::${c}_$key",
-                tcl_dialect::BracedVarStyle::default(),
+                tcl_lexer::LexerConfig::default(),
                 resolver(&[("c", "greet"), ("key", "tcl")])
             ),
             Some("::mypkg::greet_tcl".to_string())
@@ -654,11 +666,7 @@ mod tests {
     #[test]
     fn fold_interpolation_single_returns_none_for_unknown_var() {
         assert_eq!(
-            fold_interpolation_single(
-                "foo_$x",
-                tcl_dialect::BracedVarStyle::default(),
-                resolver(&[])
-            ),
+            fold_interpolation_single("foo_$x", tcl_lexer::LexerConfig::default(), resolver(&[])),
             None
         );
     }
@@ -666,11 +674,7 @@ mod tests {
     #[test]
     fn fold_interpolation_single_returns_none_for_command_substitution() {
         assert_eq!(
-            fold_interpolation_single(
-                "foo[bar]",
-                tcl_dialect::BracedVarStyle::default(),
-                resolver(&[])
-            ),
+            fold_interpolation_single("foo[bar]", tcl_lexer::LexerConfig::default(), resolver(&[])),
             None
         );
     }
@@ -680,7 +684,7 @@ mod tests {
         assert_eq!(
             fold_interpolation_single(
                 "foo$arr(idx)",
-                tcl_dialect::BracedVarStyle::default(),
+                tcl_lexer::LexerConfig::default(),
                 resolver(&[("arr", "a")])
             ),
             None
@@ -690,7 +694,7 @@ mod tests {
     #[test]
     fn fold_interpolation_single_preserves_pure_literal() {
         assert_eq!(
-            fold_interpolation_single("foo", tcl_dialect::BracedVarStyle::default(), resolver(&[])),
+            fold_interpolation_single("foo", tcl_lexer::LexerConfig::default(), resolver(&[])),
             Some("foo".to_string())
         );
     }
@@ -698,7 +702,7 @@ mod tests {
     #[test]
     fn fold_interpolation_single_returns_none_for_empty_word() {
         assert_eq!(
-            fold_interpolation_single("", tcl_dialect::BracedVarStyle::default(), resolver(&[])),
+            fold_interpolation_single("", tcl_lexer::LexerConfig::default(), resolver(&[])),
             None
         );
     }

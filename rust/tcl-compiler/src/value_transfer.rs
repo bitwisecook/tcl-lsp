@@ -3838,8 +3838,11 @@ impl<'a> LatticeDriver<'a> {
         };
         let exact = |word: &WordExpr| match word {
             WordExpr::Variable { spelling, .. } => {
-                crate::value_shapes::whole_word_scalar_var_name(spelling)
-                    .and_then(|name| lattice_const_text(name, &stmt_ssa.uses, values, ssa))
+                crate::value_shapes::whole_word_scalar_var_name_with_config(
+                    spelling,
+                    self.lexer_config,
+                )
+                .and_then(|name| lattice_const_text(name, &stmt_ssa.uses, values, ssa))
             }
             word => literal(word),
         };
@@ -7993,20 +7996,12 @@ fn simple_var_ref_name(text: &str, config: LexerConfig) -> Option<&str> {
 
 /// The variable a branch condition's `Raw` operand reads (§ `switch`, step
 /// 1): the variable-name owner proves the text is exactly one reference
-/// under `style` ([`simple_var_ref_name`]), and the name holds none of `{`,
+/// under `config` ([`simple_var_ref_name`]), and the name holds none of `{`,
 /// `}` or `\`, the three characters on which the release close rules and
 /// the name readers can disagree — so a backslash-bearing `${…}` subject,
 /// which `Raw` exists to carry intact under either rule, stays `Raw` and
-/// decides nothing. Any other `Raw` text is never read as a variable. Only
-/// the `${…}` rule reaches here, so the rest of the grammar is the default.
-pub(crate) fn whole_variable_operand(
-    text: &str,
-    style: tcl_dialect::BracedVarStyle,
-) -> Option<&str> {
-    let config = LexerConfig {
-        braced_var: style,
-        ..LexerConfig::default()
-    };
+/// decides nothing. Any other `Raw` text is never read as a variable.
+pub(crate) fn whole_variable_operand(text: &str, config: LexerConfig) -> Option<&str> {
     simple_var_ref_name(text, config).filter(|name| !name.contains(['{', '}', '\\']))
 }
 
@@ -10068,14 +10063,38 @@ mod tests {
     #[test]
     fn a_raw_operand_is_a_variable_only_when_every_rule_agrees() {
         use tcl_dialect::BracedVarStyle::{FirstClose, Tcl9Nesting};
+        let config = |braced_var| LexerConfig {
+            braced_var,
+            ..LexerConfig::default()
+        };
         for style in [Tcl9Nesting, FirstClose] {
-            assert_eq!(whole_variable_operand("${acc}", style), Some("acc"));
-            assert_eq!(whole_variable_operand("$acc", style), Some("acc"));
-            assert_eq!(whole_variable_operand("${a\\b}", style), None);
-            assert_eq!(whole_variable_operand("<switch_jump>", style), None);
-            assert_eq!(whole_variable_operand("$a + $b", style), None);
+            let config = config(style);
+            assert_eq!(whole_variable_operand("${acc}", config), Some("acc"));
+            assert_eq!(whole_variable_operand("$acc", config), Some("acc"));
+            assert_eq!(whole_variable_operand("${a\\b}", config), None);
+            assert_eq!(whole_variable_operand("<switch_jump>", config), None);
+            assert_eq!(whole_variable_operand("$a + $b", config), None);
         }
-        assert_eq!(whole_variable_operand("${a{b}c}", Tcl9Nesting), None);
+        assert_eq!(
+            whole_variable_operand("${a{b}c}", config(Tcl9Nesting)),
+            None
+        );
+    }
+
+    /// The operand is read under the whole document grammar, not only its
+    /// `${…}` rule: `$accŁ` names `accŁ` in Tcl 8.4.20 and reads `acc` then
+    /// text in 8.5–9.1.
+    #[test]
+    fn a_raw_operand_reads_its_name_under_the_document_grammar() {
+        let tcl84 = LexerConfig {
+            var_syntax: tcl_dialect::VarSyntax::Tcl84,
+            ..LexerConfig::default()
+        };
+        assert_eq!(whole_variable_operand("$accŁ", tcl84), Some("accŁ"));
+        assert_eq!(
+            whole_variable_operand("$accŁ", LexerConfig::default()),
+            None
+        );
     }
 
     /// A condition's truth as `if` reads it: a number is true when non-zero,

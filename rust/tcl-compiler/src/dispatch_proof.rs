@@ -745,10 +745,12 @@ struct WorldContents {
     object_dispatch: IdentityLedger,
     interpreter_policy_stable: bool,
     aliases: AliasLedger,
+    /// The document's lexer view, for reading a variable spelling.
+    lexer_config: tcl_lexer::LexerConfig,
 }
 
 impl WorldContents {
-    fn entry(assumption: DispatchEntryAssumption) -> Self {
+    fn entry(assumption: DispatchEntryAssumption, lexer_config: tcl_lexer::LexerConfig) -> Self {
         let mut state = Self {
             versions: [TrackVersion::Entry; WorldTrack::ALL.len()],
             bindings: IdentityLedger::default(),
@@ -760,6 +762,7 @@ impl WorldContents {
             object_dispatch: IdentityLedger::default(),
             interpreter_policy_stable: true,
             aliases: AliasLedger::default(),
+            lexer_config,
         };
         if assumption == DispatchEntryAssumption::UnknownWorld {
             state.widen_all(TrackVersion::Entry);
@@ -820,7 +823,7 @@ impl WorldContents {
     /// Whether any access to variable `name` (read or write) may fire a
     /// variable trace, following one alias hop.
     fn variable_access_may_observe(&self, spelling: &str) -> bool {
-        let Some(reference) = parse_variable_reference(spelling) else {
+        let Some(reference) = parse_variable_reference(spelling, self.lexer_config) else {
             return !self.variable_traces.completely_absent();
         };
         if self.aliases.unknown {
@@ -838,7 +841,7 @@ impl WorldContents {
                 .variable_access_may_observe(&base, &reference.element),
             // The target may itself name an array element, in which case
             // both the element's and the whole array's traces apply.
-            Some((_, Some(target))) => match parse_variable_reference(target) {
+            Some((_, Some(target))) => match parse_variable_reference(target, self.lexer_config) {
                 Some(target) => self
                     .variable_traces
                     .variable_access_may_observe(target.base, &ElementAccess::Dynamic),
@@ -860,11 +863,13 @@ struct VariableReference<'a> {
 /// Returns `None` when the spelling embeds substitutions this pass cannot
 /// evaluate (a nested `[...]`, or a `$` inside the name text), which callers
 /// must treat as an unknown variable reference.
-fn parse_variable_reference(spelling: &str) -> Option<VariableReference<'_>> {
+fn parse_variable_reference(
+    spelling: &str,
+    config: tcl_lexer::LexerConfig,
+) -> Option<VariableReference<'_>> {
     let name = if spelling.starts_with('$') {
-        // One whole reference, read under the default grammar: the world
-        // track holds no dialect. A bare reference keeps its index spelled.
-        let extent = tcl_lexer::whole_var_ref(spelling, tcl_lexer::LexerConfig::default())?;
+        // One whole reference; a bare reference keeps its index spelled.
+        let extent = tcl_lexer::whole_var_ref(spelling, config)?;
         if extent.braced {
             extent.name_in(spelling)
         } else {
@@ -1125,6 +1130,7 @@ impl CfgShape {
 pub fn analyse_dispatch_stability(
     function: &ExecutableFunction,
     entry: DispatchEntryAssumption,
+    lexer_config: tcl_lexer::LexerConfig,
 ) -> DispatchProofAnalysis {
     let block_count = function.blocks.len();
     if block_count == 0 {
@@ -1141,7 +1147,7 @@ pub fn analyse_dispatch_stability(
     }
     let shape = CfgShape::of(function);
     let entry_index = function.entry.index();
-    let entry_state = Arc::new(WorldContents::entry(entry));
+    let entry_state = Arc::new(WorldContents::entry(entry, lexer_config));
 
     let mut edge_out: Vec<Vec<Option<Arc<WorldContents>>>> = shape
         .successors
@@ -2343,8 +2349,11 @@ mod tests {
         let commands: Vec<&[&str]> = (0..2000).map(|_| &["llength", "a b"] as &[&str]).collect();
         let targets: Vec<(usize, usize)> = (0..2000).map(|index| (index + 1, 2000)).collect();
         let function = chain_function(&commands, &targets, 1);
-        let analysis =
-            analyse_dispatch_stability(&function, DispatchEntryAssumption::PristineRegistryWorld);
+        let analysis = analyse_dispatch_stability(
+            &function,
+            DispatchEntryAssumption::PristineRegistryWorld,
+            tcl_lexer::LexerConfig::default(),
+        );
         for block in 0..2000_u32 {
             assert!(covered(&analysis, block), "site {block} must stay proven");
         }
@@ -2392,8 +2401,11 @@ mod tests {
             &[(1, 5), (2, 5), (3, 5), (4, 5), (5, 5)],
             1,
         );
-        let analysis =
-            analyse_dispatch_stability(&function, DispatchEntryAssumption::PristineRegistryWorld);
+        let analysis = analyse_dispatch_stability(
+            &function,
+            DispatchEntryAssumption::PristineRegistryWorld,
+            tcl_lexer::LexerConfig::default(),
+        );
         assert!(
             covered(&analysis, 0),
             "pristine entry proves the first site"
@@ -2436,8 +2448,11 @@ mod tests {
             &[(1, 6), (2, 6), (3, 6), (4, 6), (5, 6), (6, 6)],
             1,
         );
-        let analysis =
-            analyse_dispatch_stability(&function, DispatchEntryAssumption::PristineRegistryWorld);
+        let analysis = analyse_dispatch_stability(
+            &function,
+            DispatchEntryAssumption::PristineRegistryWorld,
+            tcl_lexer::LexerConfig::default(),
+        );
         assert!(
             !covered(&analysis, 3),
             "C Tcl registers duplicate traces; one removal leaves one live"
@@ -2457,8 +2472,11 @@ mod tests {
             &[(1, 2), (3, 3), (3, 3)],
             1,
         );
-        let analysis =
-            analyse_dispatch_stability(&function, DispatchEntryAssumption::PristineRegistryWorld);
+        let analysis = analyse_dispatch_stability(
+            &function,
+            DispatchEntryAssumption::PristineRegistryWorld,
+            tcl_lexer::LexerConfig::default(),
+        );
         assert!(
             !covered(&analysis, 1),
             "the OK edge carries the registration"
@@ -2480,8 +2498,11 @@ mod tests {
             &[(1, 2), (3, 3), (3, 3)],
             1,
         );
-        let analysis =
-            analyse_dispatch_stability(&function, DispatchEntryAssumption::PristineRegistryWorld);
+        let analysis = analyse_dispatch_stability(
+            &function,
+            DispatchEntryAssumption::PristineRegistryWorld,
+            tcl_lexer::LexerConfig::default(),
+        );
         assert!(!covered(&analysis, 1));
         assert!(
             !covered(&analysis, 2),
@@ -2496,8 +2517,11 @@ mod tests {
             &[(1, 2), (2, 2)],
             1,
         );
-        let analysis =
-            analyse_dispatch_stability(&function, DispatchEntryAssumption::PristineRegistryWorld);
+        let analysis = analyse_dispatch_stability(
+            &function,
+            DispatchEntryAssumption::PristineRegistryWorld,
+            tcl_lexer::LexerConfig::default(),
+        );
         let proof = analysis.site(1, 0).expect("site reached");
         assert!(
             proof.satisfies(llength_dependencies()),
@@ -2524,8 +2548,11 @@ mod tests {
             &[(1, 3), (2, 3), (3, 3)],
             1,
         );
-        let analysis =
-            analyse_dispatch_stability(&function, DispatchEntryAssumption::PristineRegistryWorld);
+        let analysis = analyse_dispatch_stability(
+            &function,
+            DispatchEntryAssumption::PristineRegistryWorld,
+            tcl_lexer::LexerConfig::default(),
+        );
         let proof = analysis.site(2, 0).expect("site reached");
         assert!(
             proof.covers.is_empty(),
@@ -2547,8 +2574,11 @@ mod tests {
             &[(1, 2), (3, 3), (3, 3), (4, 4)],
             1,
         );
-        let analysis =
-            analyse_dispatch_stability(&function, DispatchEntryAssumption::PristineRegistryWorld);
+        let analysis = analyse_dispatch_stability(
+            &function,
+            DispatchEntryAssumption::PristineRegistryWorld,
+            tcl_lexer::LexerConfig::default(),
+        );
         assert!(covered(&analysis, 0));
         assert!(
             covered(&analysis, 2),
@@ -2573,8 +2603,11 @@ mod tests {
             &[(1, 3), (2, 3), (1, 3)],
             1,
         );
-        let analysis =
-            analyse_dispatch_stability(&function, DispatchEntryAssumption::PristineRegistryWorld);
+        let analysis = analyse_dispatch_stability(
+            &function,
+            DispatchEntryAssumption::PristineRegistryWorld,
+            tcl_lexer::LexerConfig::default(),
+        );
         assert!(covered(&analysis, 0), "the pre-loop site stays provable");
         assert!(
             !covered(&analysis, 2),
@@ -2585,7 +2618,11 @@ mod tests {
     #[test]
     fn unknown_world_entry_fails_every_site_closed() {
         let function = chain_function(&[&["llength", "a b"]], &[(1, 1)], 1);
-        let analysis = analyse_dispatch_stability(&function, DispatchEntryAssumption::UnknownWorld);
+        let analysis = analyse_dispatch_stability(
+            &function,
+            DispatchEntryAssumption::UnknownWorld,
+            tcl_lexer::LexerConfig::default(),
+        );
         // An unknown world starts at the lattice top and widening is
         // absorbing, so the analysis records no proof at all rather than
         // walking the CFG to produce one that could only fail. An absent
@@ -2596,8 +2633,11 @@ mod tests {
         // The same function under a pristine entry world does prove its site,
         // so the emptiness above is the entry contract talking, not an
         // unreachable site or a malformed fixture.
-        let pristine =
-            analyse_dispatch_stability(&function, DispatchEntryAssumption::PristineRegistryWorld);
+        let pristine = analyse_dispatch_stability(
+            &function,
+            DispatchEntryAssumption::PristineRegistryWorld,
+            tcl_lexer::LexerConfig::default(),
+        );
         assert!(
             pristine
                 .site(0, 0)
@@ -2649,8 +2689,11 @@ mod tests {
                 },
             ],
         );
-        let analysis =
-            analyse_dispatch_stability(&function, DispatchEntryAssumption::PristineRegistryWorld);
+        let analysis = analyse_dispatch_stability(
+            &function,
+            DispatchEntryAssumption::PristineRegistryWorld,
+            tcl_lexer::LexerConfig::default(),
+        );
         let proof = analysis.site(1, 0).expect("site reached");
         assert!(
             proof.covers.is_empty(),
@@ -2692,8 +2735,11 @@ mod tests {
                 },
             ],
         );
-        let analysis =
-            analyse_dispatch_stability(&function, DispatchEntryAssumption::PristineRegistryWorld);
+        let analysis = analyse_dispatch_stability(
+            &function,
+            DispatchEntryAssumption::PristineRegistryWorld,
+            tcl_lexer::LexerConfig::default(),
+        );
         let proof = analysis.site(0, 0).expect("site reached");
         assert!(
             !proof.operand_words_admissible,
@@ -2788,27 +2834,32 @@ mod tests {
 
     #[test]
     fn variable_references_parse_scalars_elements_and_dynamic_elements() {
-        let scalar = parse_variable_reference("$items").expect("scalar parses");
+        let scalar = parse_variable_reference("$items", tcl_lexer::LexerConfig::default())
+            .expect("scalar parses");
         assert_eq!(scalar.base, "items");
         assert!(matches!(scalar.element, ElementAccess::Scalar));
-        let braced = parse_variable_reference("${a(1)}").expect("braced element parses");
+        let braced = parse_variable_reference("${a(1)}", tcl_lexer::LexerConfig::default())
+            .expect("braced element parses");
         assert_eq!(braced.base, "a");
         assert!(matches!(braced.element, ElementAccess::Known("1")));
-        let dynamic = parse_variable_reference("$a($i)").expect("dynamic element parses");
+        let dynamic = parse_variable_reference("$a($i)", tcl_lexer::LexerConfig::default())
+            .expect("dynamic element parses");
         assert!(matches!(dynamic.element, ElementAccess::Dynamic));
         assert!(
-            parse_variable_reference("$a([cmd])").is_none() || {
+            parse_variable_reference("$a([cmd])", tcl_lexer::LexerConfig::default()).is_none() || {
                 // A bracketed element must never be treated as a literal.
                 matches!(
-                    parse_variable_reference("$a([cmd])")
+                    parse_variable_reference("$a([cmd])", tcl_lexer::LexerConfig::default())
                         .expect("parsed")
                         .element,
                     ElementAccess::Dynamic
                 )
             }
         );
-        assert!(parse_variable_reference("$").is_none());
-        assert!(parse_variable_reference("${unclosed").is_none());
+        assert!(parse_variable_reference("$", tcl_lexer::LexerConfig::default()).is_none());
+        assert!(
+            parse_variable_reference("${unclosed", tcl_lexer::LexerConfig::default()).is_none()
+        );
     }
 
     /// The spelling must be one whole reference: `${a}x${b}` is two and
@@ -2816,14 +2867,32 @@ mod tests {
     /// runs to its own `)` (Tcl 8.4.20 through 9.1.0).
     #[test]
     fn variable_reference_is_one_whole_reference() {
-        assert!(parse_variable_reference("${a}x${b}").is_none());
-        assert!(parse_variable_reference("$a:b").is_none());
-        let qualified = parse_variable_reference("$a:::b").expect("qualified parses");
+        assert!(parse_variable_reference("${a}x${b}", tcl_lexer::LexerConfig::default()).is_none());
+        assert!(parse_variable_reference("$a:b", tcl_lexer::LexerConfig::default()).is_none());
+        let qualified = parse_variable_reference("$a:::b", tcl_lexer::LexerConfig::default())
+            .expect("qualified parses");
         assert_eq!(qualified.base, "a:::b");
-        assert!(parse_variable_reference("$a([list p)])").is_none());
-        let element = parse_variable_reference("$a(k)").expect("element parses");
+        assert!(
+            parse_variable_reference("$a([list p)])", tcl_lexer::LexerConfig::default()).is_none()
+        );
+        let element = parse_variable_reference("$a(k)", tcl_lexer::LexerConfig::default())
+            .expect("element parses");
         assert_eq!(element.base, "a");
         assert!(matches!(element.element, ElementAccess::Known("k")));
+    }
+
+    /// The spelling is read under the world's grammar: `${a{b}}` names
+    /// `a{b}` in Tcl 9.0–9.1 and `a{b` then text `}` in 8.4.20–8.6.
+    #[test]
+    fn variable_reference_follows_the_release_brace_rule() {
+        let tcl8 = tcl_lexer::LexerConfig {
+            braced_var: tcl_dialect::BracedVarStyle::FirstClose,
+            ..tcl_lexer::LexerConfig::default()
+        };
+        let nested = parse_variable_reference("${a{b}}", tcl_lexer::LexerConfig::default())
+            .expect("nested name parses");
+        assert_eq!(nested.base, "a{b}");
+        assert!(parse_variable_reference("${a{b}}", tcl8).is_none());
     }
 
     #[test]

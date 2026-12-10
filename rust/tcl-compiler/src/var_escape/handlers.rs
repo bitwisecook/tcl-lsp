@@ -578,7 +578,10 @@ mod tests {
 
     #[test]
     fn dynamic_name_first_unresolved_spills_all_known() {
-        let mut s = EscapeState::new(["a".to_string(), "b".to_string()]);
+        let mut s = EscapeState::new(
+            ["a".to_string(), "b".to_string()],
+            tcl_lexer::LexerConfig::default(),
+        );
         handle_dynamic_name_first("set", &args_of(&["$n", "value"]), &mut s);
         assert!(s.is_frame_helper("a"));
         assert!(s.is_frame_helper("b"));

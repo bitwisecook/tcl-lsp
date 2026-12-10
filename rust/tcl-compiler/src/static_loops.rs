@@ -78,14 +78,22 @@ pub struct LoopSemantics<'a> {
 /// Extract a simple variable reference. `$name` / `${name}` with
 /// no surrounding text → `Some(normalised_name)`; anything else
 /// → `None`. The reference is [`tcl_lexer::whole_var_ref`]'s under the
-/// default grammar: the optimiser caller holds no dialect.
+/// caller's `config`.
 #[must_use]
-pub fn simple_var_ref(text: &str) -> Option<String> {
+pub fn simple_var_ref_with_config(text: &str, config: tcl_lexer::LexerConfig) -> Option<String> {
     let stripped = text.trim();
-    let extent = tcl_lexer::whole_var_ref(stripped, tcl_lexer::LexerConfig::default())?;
+    let extent = tcl_lexer::whole_var_ref(stripped, config)?;
     let name = extent.name_in(stripped);
     (extent.index.is_none() && is_static_var_word(name))
         .then(|| normalise_var_name(name).to_owned())
+}
+
+/// [`simple_var_ref_with_config`] under the default grammar.
+// S17: optimiser caller pending (optimiser/chain_fold.rs, and intervals.rs
+// whose `compute_intervals_with` native_integer_proof.rs also calls).
+#[must_use]
+pub fn simple_var_ref(text: &str) -> Option<String> {
+    simple_var_ref_with_config(text, tcl_lexer::LexerConfig::default())
 }
 
 // For-loop summaries
@@ -1048,21 +1056,48 @@ mod tests {
 
     #[test]
     fn simple_var_ref_bare_and_braced() {
-        assert_eq!(simple_var_ref("$x"), Some("x".into()));
-        assert_eq!(simple_var_ref("${x}"), Some("x".into()));
-        assert_eq!(simple_var_ref("$foo::bar"), Some("foo::bar".into()));
+        assert_eq!(
+            simple_var_ref_with_config("$x", tcl_lexer::LexerConfig::default()),
+            Some("x".into())
+        );
+        assert_eq!(
+            simple_var_ref_with_config("${x}", tcl_lexer::LexerConfig::default()),
+            Some("x".into())
+        );
+        assert_eq!(
+            simple_var_ref_with_config("$foo::bar", tcl_lexer::LexerConfig::default()),
+            Some("foo::bar".into())
+        );
     }
 
     #[test]
     fn simple_var_ref_rejects_non_var() {
-        assert_eq!(simple_var_ref("hello"), None);
-        assert_eq!(simple_var_ref("$x extra"), None);
-        assert_eq!(simple_var_ref("$1bad"), None);
+        assert_eq!(
+            simple_var_ref_with_config("hello", tcl_lexer::LexerConfig::default()),
+            None
+        );
+        assert_eq!(
+            simple_var_ref_with_config("$x extra", tcl_lexer::LexerConfig::default()),
+            None
+        );
+        assert_eq!(
+            simple_var_ref_with_config("$1bad", tcl_lexer::LexerConfig::default()),
+            None
+        );
         // A lone `:` ends a bare name (`$a:b` reads `a`, then text) and a
         // colon run continues it whole, Tcl 8.4.20 through 9.1.0.
-        assert_eq!(simple_var_ref("$a:b"), None);
-        assert_eq!(simple_var_ref("$a:::b"), Some("a:::b".into()));
-        assert_eq!(simple_var_ref("${a}x${b}"), None);
+        assert_eq!(
+            simple_var_ref_with_config("$a:b", tcl_lexer::LexerConfig::default()),
+            None
+        );
+        assert_eq!(
+            simple_var_ref_with_config("$a:::b", tcl_lexer::LexerConfig::default()),
+            Some("a:::b".into())
+        );
+        assert_eq!(
+            simple_var_ref_with_config("${a}x${b}", tcl_lexer::LexerConfig::default()),
+            None
+        );
     }
 
     // summarise_static_for

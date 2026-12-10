@@ -150,8 +150,7 @@ impl CodegenCtx<'_> {
         // scripts C compiles with the command, their locals the procedure's.
         if self.compiles_locals()
             && value.contains('[')
-            && let Some(parts) =
-                super::helpers::parse_subst_template(value, self.escapes, self.braced_var)
+            && let Some(parts) = super::helpers::parse_subst_template(value, self.word_config())
         {
             for part in parts {
                 if let super::helpers::SubstPart::Cmd(script) = part {
@@ -397,6 +396,17 @@ pub fn needs_stk_var_ref(name: &str, compiles_locals: bool) -> bool {
 // Variable load/store.
 
 impl CodegenCtx<'_> {
+    /// The target release's word grammar: the compile's lexer view with the
+    /// escape and `${…}` rules this context was set to, which every `$`
+    /// reference and backslash in a compiled word is read under.
+    pub(super) fn word_config(&self) -> tcl_lexer::LexerConfig {
+        tcl_lexer::LexerConfig {
+            escapes: self.escapes,
+            braced_var: self.braced_var,
+            ..self.lexer_config()
+        }
+    }
+
     /// Push an array element key onto the stack.
     ///
     /// A key that is *exactly* a whole variable reference (`${var}` or `$var`)
@@ -437,8 +447,7 @@ impl CodegenCtx<'_> {
             // Whole bare variable reference: `$var` (the name runs to the end).
             self.load_var(var);
         } else if has_unescaped_subst(elem)
-            && let Some(parts) =
-                super::helpers::parse_subst_template(elem, self.escapes, self.braced_var)
+            && let Some(parts) = super::helpers::parse_subst_template(elem, self.word_config())
             && parts.len() > 1
         {
             // Composite key with an embedded substitution (`-$opt`, `x$item`,

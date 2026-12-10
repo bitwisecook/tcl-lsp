@@ -148,7 +148,7 @@ fn pre_invocation_operand_version(
     let Some(first) = calls.first() else {
         return version;
     };
-    if pure_copy_source(&first.command) != Some(fu.ssa.var_name(symbol))
+    if pure_copy_source(&first.command, config) != Some(fu.ssa.var_name(symbol))
         || fu.abs_span(first.span).start().saturating_add(1) != offset
     {
         return version;
@@ -175,10 +175,9 @@ fn pre_invocation_operand_version(
 /// exactly one scalar substitution (`$name` / `${name}`) and nothing
 /// else.  An array element (`$a(k)`, `${a(k)}`), a name of other than name
 /// characters, a compound word, or any extra text disqualifies it. The
-/// reference is [`tcl_lexer::whole_var_ref`]'s under the default grammar:
-/// the analyser callers hold no dialect.
-pub(crate) fn pure_copy_source(value: &str) -> Option<&str> {
-    let extent = tcl_lexer::whole_var_ref(value, tcl_lexer::LexerConfig::default())?;
+/// reference is [`tcl_lexer::whole_var_ref`]'s under the caller's `config`.
+pub(crate) fn pure_copy_source(value: &str, config: tcl_lexer::LexerConfig) -> Option<&str> {
+    let extent = tcl_lexer::whole_var_ref(value, config)?;
     let name = extent.name_in(value);
     let plain = name
         .bytes()
@@ -411,7 +410,7 @@ fn contributor_from_stmt(
         } => {
             // A pure `$other` copy chains to the source variable's own
             // contributors at this statement's use version.
-            if let Some(src_name) = pure_copy_source(value) {
+            if let Some(src_name) = pure_copy_source(value, config) {
                 let src_sym = fu.ssa.var_symbol(src_name)?;
                 let &src_version = stmt.uses.get(&src_sym)?;
                 return collect(fu, index, src_sym, src_version, visited, out, config);
@@ -508,23 +507,59 @@ mod tests {
 
     #[test]
     fn pure_copy_source_accepts_plain_and_braced() {
-        assert_eq!(pure_copy_source("$cmd"), Some("cmd"));
-        assert_eq!(pure_copy_source("${cmd}"), Some("cmd"));
-        assert_eq!(pure_copy_source("$ns::cmd"), Some("ns::cmd"));
+        assert_eq!(
+            pure_copy_source("$cmd", tcl_lexer::LexerConfig::default()),
+            Some("cmd")
+        );
+        assert_eq!(
+            pure_copy_source("${cmd}", tcl_lexer::LexerConfig::default()),
+            Some("cmd")
+        );
+        assert_eq!(
+            pure_copy_source("$ns::cmd", tcl_lexer::LexerConfig::default()),
+            Some("ns::cmd")
+        );
     }
 
     #[test]
     fn pure_copy_source_rejects_compound_and_array_shapes() {
-        assert_eq!(pure_copy_source("x$cmd"), None);
-        assert_eq!(pure_copy_source("$cmd tail"), None);
-        assert_eq!(pure_copy_source("$a(k)"), None);
-        assert_eq!(pure_copy_source("${a(k)}"), None);
-        assert_eq!(pure_copy_source("$"), None);
-        assert_eq!(pure_copy_source("plain"), None);
+        assert_eq!(
+            pure_copy_source("x$cmd", tcl_lexer::LexerConfig::default()),
+            None
+        );
+        assert_eq!(
+            pure_copy_source("$cmd tail", tcl_lexer::LexerConfig::default()),
+            None
+        );
+        assert_eq!(
+            pure_copy_source("$a(k)", tcl_lexer::LexerConfig::default()),
+            None
+        );
+        assert_eq!(
+            pure_copy_source("${a(k)}", tcl_lexer::LexerConfig::default()),
+            None
+        );
+        assert_eq!(
+            pure_copy_source("$", tcl_lexer::LexerConfig::default()),
+            None
+        );
+        assert_eq!(
+            pure_copy_source("plain", tcl_lexer::LexerConfig::default()),
+            None
+        );
         // `${a}x${b}` is two references and text (Tcl 8.4.20 through 9.1.0).
-        assert_eq!(pure_copy_source("${a}x${b}"), None);
+        assert_eq!(
+            pure_copy_source("${a}x${b}", tcl_lexer::LexerConfig::default()),
+            None
+        );
         // A lone `:` ends a bare name: `$a:b` reads `a`, then text.
-        assert_eq!(pure_copy_source("$a:b"), None);
-        assert_eq!(pure_copy_source("$a:::b"), Some("a:::b"));
+        assert_eq!(
+            pure_copy_source("$a:b", tcl_lexer::LexerConfig::default()),
+            None
+        );
+        assert_eq!(
+            pure_copy_source("$a:::b", tcl_lexer::LexerConfig::default()),
+            Some("a:::b")
+        );
     }
 }

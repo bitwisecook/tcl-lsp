@@ -112,14 +112,22 @@ pub struct CfgState {
     pub barriers: Vec<crate::var_escape::types::Barrier>,
     /// Per-name escape reasons.
     pub tag_reasons: HashMap<String, Vec<crate::var_escape::types::EscapeReason>>,
+    /// The document's lexer view, for reading a dynamic name's `$`
+    /// reference.
+    lexer_config: tcl_lexer::LexerConfig,
 }
 
 impl CfgState {
-    /// Create a state seeded with the given known-name set.
+    /// Create a state seeded with the given known-name set, reading `$`
+    /// references under `lexer_config`.
     #[must_use]
-    pub fn new<I: IntoIterator<Item = String>>(known_names: I) -> Self {
+    pub fn new<I: IntoIterator<Item = String>>(
+        known_names: I,
+        lexer_config: tcl_lexer::LexerConfig,
+    ) -> Self {
         Self {
             known_names: known_names.into_iter().collect(),
+            lexer_config,
             ..Default::default()
         }
     }
@@ -296,9 +304,8 @@ impl CfgState {
     #[must_use]
     pub fn resolve_literal(&self, token: &str) -> Option<String> {
         // The whole token must be one reference; its key is the name, with
-        // a bare reference's index as written. The walkers hold no dialect,
-        // so the default grammar reads it.
-        let extent = tcl_lexer::whole_var_ref(token, tcl_lexer::LexerConfig::default())?;
+        // a bare reference's index as written.
+        let extent = tcl_lexer::whole_var_ref(token, self.lexer_config)?;
         let inner = if extent.braced {
             extent.name_in(token)
         } else {
@@ -389,7 +396,10 @@ mod tests {
 
     #[test]
     fn escape_all_known_tags_every_seeded_name() {
-        let mut s = CfgState::new(["a".to_string(), "b".to_string()]);
+        let mut s = CfgState::new(
+            ["a".to_string(), "b".to_string()],
+            tcl_lexer::LexerConfig::default(),
+        );
         s.ssa_for_name.insert("a".into(), 2);
         s.ssa_for_name.insert("b".into(), 7);
         s.escape_all_known(&HashMap::new());
@@ -409,6 +419,24 @@ mod tests {
         assert_eq!(s.resolve_literal("$n:x"), None);
         assert_eq!(s.resolve_literal("${n}x${m}"), None);
         assert_eq!(s.resolve_literal("${n:x}"), Some("other".into()));
+    }
+
+    /// The token is read under the state's grammar: `${n{x}}` names `n{x}`
+    /// in Tcl 9.0–9.1 and `n{x` then text `}` in 8.4.20–8.6.
+    #[test]
+    fn resolve_literal_follows_the_release_brace_rule() {
+        let tcl8 = tcl_lexer::LexerConfig {
+            braced_var: tcl_dialect::BracedVarStyle::FirstClose,
+            ..tcl_lexer::LexerConfig::default()
+        };
+        for (config, expected) in [
+            (tcl_lexer::LexerConfig::default(), Some("other".to_owned())),
+            (tcl8, None),
+        ] {
+            let mut s = CfgState::new(std::iter::empty::<String>(), config);
+            s.note_literal_assign("n{x}", "other");
+            assert_eq!(s.resolve_literal("${n{x}}"), expected);
+        }
     }
 
     #[test]

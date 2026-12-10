@@ -849,7 +849,7 @@ impl CodegenCtx<'_> {
         // `[cmd]` is a single part and falls through to the fast paths below.
         if !braced
             && (arg.contains('$') || arg.contains('['))
-            && let Some(parts) = parse_subst_template(arg, self.escapes, self.braced_var)
+            && let Some(parts) = parse_subst_template(arg, self.word_config())
             && parts.len() > 1
         {
             for part in &parts {
@@ -874,23 +874,17 @@ impl CodegenCtx<'_> {
                 self.load_var(var_name);
                 return;
             }
-            // Bare $varname form (not normalised to ${var}), including a
-            // namespace-qualified name (`$::x`, `$ns::v`): a whole-word variable
-            // reference whose name is alphanumerics/`_` joined only by `::`
-            // separators. `is_bare_var_name` enforces the `::`-pair rule, so a
-            // lone trailing/interior colon (`$action:` = `$action` then literal
-            // `:`) is *not* swallowed into the name (it would `load_var
-            // "action:"`); such interpolated words fall through to `emit_value`.
-            // Loading the qualified form here also fixes `$::x` measuring the
-            // literal `$::x` (the runtime `subst_word` only substitutes `${…}`).
-            let rest = &arg[1..];
-            if tcl_syntax::naming::is_bare_var_name(rest) {
-                self.load_var(rest);
-                return;
-            }
-            // Bare $name(index) array ref form
-            if !rest.is_empty() && split_array_ref(rest).is_some() {
-                self.load_var(rest);
+            // Bare `$name` / `$name(index)` form (not normalised to `${var}`),
+            // including a namespace-qualified name (`$::x`, `$ns::v`): the
+            // whole word is one reference by the shared owner, so a lone
+            // colon (`$action:` = `$action` then literal `:`) or text after
+            // the index's `)` is not swallowed into the name. Loading the
+            // qualified form here also fixes `$::x` measuring the literal
+            // `$::x` (the runtime `subst_word` only substitutes `${…}`).
+            if tcl_lexer::whole_var_ref(arg, self.word_config())
+                .is_some_and(|extent| !extent.braced)
+            {
+                self.load_var(&arg[1..]);
                 return;
             }
             // Fallback: push as literal
@@ -1075,17 +1069,17 @@ impl CodegenCtx<'_> {
                 self.load_var(var_name);
             } else {
                 // Bare `$name` / `$name(idx)` — load the variable rather than
-                // pushing the unsubstituted literal. A namespace-qualified name
-                // (`$::x`, `$ns::v`) counts as bare, but only with `::`-pair
-                // separators (`is_bare_var_name`): a lone colon ends the name, so
-                // `$action:` is `$action` then a literal `:`, not a variable
-                // `action:`. Without the qualified case a `$::x` fell through to
-                // `emit_value` → `push_lit("$::x")`, which the runtime leaves
-                // unsubstituted (only `${…}` is a subst trigger).
-                let rest = &word[1..];
-                let is_bare = tcl_syntax::naming::is_bare_var_name(rest);
-                if is_bare || (!rest.is_empty() && split_array_ref(rest).is_some()) {
-                    self.load_var(rest);
+                // pushing the unsubstituted literal, when the whole word is one
+                // reference by the shared owner. A namespace-qualified name
+                // (`$::x`, `$ns::v`) counts as bare; a lone colon ends the
+                // name, so `$action:` is `$action` then a literal `:`, not a
+                // variable `action:`. Without the qualified case a `$::x` fell
+                // through to `emit_value` → `push_lit("$::x")`, which the
+                // runtime leaves unsubstituted (only `${…}` is a subst trigger).
+                if tcl_lexer::whole_var_ref(word, self.word_config())
+                    .is_some_and(|extent| !extent.braced)
+                {
+                    self.load_var(&word[1..]);
                 } else {
                     // A leading `$` followed by more text (`$i.x`, `$a$b`) is an
                     // interpolated word, not a whole-variable reference: decompose
@@ -1331,7 +1325,7 @@ impl CodegenCtx<'_> {
         if interpolate
             && value.starts_with('$')
             && value.ends_with(')')
-            && let Some(parts) = parse_subst_template(value, self.escapes, self.braced_var)
+            && let Some(parts) = parse_subst_template(value, self.word_config())
             && parts.len() == 1
             && let SubstPart::Var(name) = &parts[0]
             && split_array_ref(name).is_some()
@@ -1342,7 +1336,7 @@ impl CodegenCtx<'_> {
         // Interpolated string: decompose $var and [cmd] parts
         if interpolate
             && (value.contains('$') || value.contains('['))
-            && let Some(parts) = parse_subst_template(value, self.escapes, self.braced_var)
+            && let Some(parts) = parse_subst_template(value, self.word_config())
             && parts.len() > 1
         {
             for part in &parts {
@@ -1379,7 +1373,7 @@ impl CodegenCtx<'_> {
         // `${x}` rather than its six-character spelling. The twin of the same
         // arm in `emit_value_interpolated`.
         if crate::codegen::statements::has_escaped_subst_marker(value)
-            && let Some(parts) = parse_subst_template(value, self.escapes, self.braced_var)
+            && let Some(parts) = parse_subst_template(value, self.word_config())
         {
             for part in &parts {
                 match part {
@@ -2752,6 +2746,25 @@ impl CodegenCtx<'_> {
 mod tests {
     use super::*;
     use tcl_registry::CommandRegistry;
+
+    /// A colon run continues a bare name whole (`$a:::b` names `a:::b`, Tcl
+    /// 8.4.20 through 9.1.0), so a command-substitution argument spelt that
+    /// way loads the variable rather than pushing its source text.
+    #[test]
+    fn bare_argument_with_a_colon_run_loads_the_variable() {
+        let registry = CommandRegistry::build_default();
+        for word_path in [false, true] {
+            let mut ctx = CodegenCtx::new(false, &[], &registry);
+            if word_path {
+                ctx.emit_cmd_word("$a:::b", false);
+            } else {
+                ctx.emit_cmd_subst_arg("$a:::b", false);
+            }
+            let literals = ctx.literals.entries();
+            assert!(literals.iter().any(|lit| lit == "a:::b"), "{literals:?}");
+            assert!(!literals.iter().any(|lit| lit == "$a:::b"), "{literals:?}");
+        }
+    }
 
     /// A value-position `[expr {…}]` is re-parsed here, and must be re-parsed
     /// under the compile dialect: dialect-blind, an iRules word operator lexes

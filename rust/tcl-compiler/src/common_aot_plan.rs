@@ -1568,12 +1568,7 @@ fn direct_decision(input: &DirectInputs<'_>) -> DirectProcDecision {
     let Some(summary) = input.summary else {
         return decline(DirectProcDecline::DynamicCallee);
     };
-    let actual_facts: Vec<_> = input
-        .site
-        .args
-        .iter()
-        .map(|argument| actual_fact(input.function, input.site.ssa_statement, argument))
-        .collect();
+    let actual_facts = actual_facts(input);
     let actual_types = actual_facts.iter().map(|fact| fact.0.clone()).collect();
     let actual_values = actual_facts.into_iter().map(|fact| fact.1).collect();
     let body = direct_body_decision(input, &formals);
@@ -1673,12 +1668,35 @@ fn semantic_operation_has_execution_trace(
         })
 }
 
+/// [`actual_fact`] of each argument word at the site, read under the lowered
+/// module's own dialect.
+fn actual_facts(input: &DirectInputs<'_>) -> Vec<(TypeLattice, DirectActualValue)> {
+    let lexer_config = tcl_lexer::LexerConfig::from_grammar(tcl_dialect::grammar_of_dialect_name(
+        input.unit.ir_module.dialect.as_deref(),
+    ));
+    input
+        .site
+        .args
+        .iter()
+        .map(|argument| {
+            actual_fact(
+                input.function,
+                input.site.ssa_statement,
+                argument,
+                lexer_config,
+            )
+        })
+        .collect()
+}
+
 fn actual_fact(
     function: &FunctionUnit,
     statement: &crate::ssa::SsaStatement,
     argument: &str,
+    lexer_config: tcl_lexer::LexerConfig,
 ) -> (TypeLattice, DirectActualValue) {
-    if let Some(name) = crate::value_shapes::whole_word_scalar_var_name(argument)
+    if let Some(name) =
+        crate::value_shapes::whole_word_scalar_var_name_with_config(argument, lexer_config)
         && let Some(symbol) = function.ssa.var_symbol(name)
         && let Some(version) = statement.uses.get(&symbol)
     {
