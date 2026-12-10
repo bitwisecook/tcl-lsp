@@ -487,11 +487,8 @@ impl CodegenCtx<'_> {
             }
 
             ExprNode::Var { text, name, .. } => {
-                let var_ref = if text.contains('(') {
-                    text.trim_start_matches('$')
-                } else {
-                    name.as_str()
-                };
+                let var_ref = tcl_lexer::whole_var_ref(text, self.lexer_config())
+                    .map_or(name.as_str(), |extent| extent.variable_in(text));
                 self.load_var(var_ref);
                 false
             }

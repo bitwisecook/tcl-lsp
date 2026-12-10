@@ -404,8 +404,23 @@ pub fn var_reference(name: &str) -> &str {
 pub fn var_reference_for_style(name: &str, style: tcl_dialect::BracedVarStyle) -> &str {
     match braced_var_name(name, style) {
         Some(inner) => inner,
-        None => name.strip_prefix('$').unwrap_or(name),
+        None => bare_reference_variable(name, style),
     }
+}
+
+/// The variable a bare `$name` / `$name(index)` word reads, as
+/// [`tcl_lexer::var_ref_extent`] ends it; any other text is already a name.
+fn bare_reference_variable(name: &str, style: tcl_dialect::BracedVarStyle) -> &str {
+    let Some(rest) = name.strip_prefix('$') else {
+        return name;
+    };
+    let config = tcl_lexer::LexerConfig {
+        braced_var: style,
+        ..tcl_lexer::LexerConfig::default()
+    };
+    tcl_lexer::var_ref_extent(name.as_bytes(), 0, config)
+        .filter(tcl_lexer::VarRefExtent::is_complete)
+        .map_or(rest, |extent| extent.variable_in(name))
 }
 
 /// The name inside a word whose **whole text** is one `${…}` reference.
@@ -541,7 +556,7 @@ pub fn normalise_var_name_for_style(name: &str, style: tcl_dialect::BracedVarSty
     // documented the scalar `arr`.
     let base = match braced_var_name(name, style) {
         Some(inner) => inner,
-        None => name.strip_prefix('$').unwrap_or(name),
+        None => bare_reference_variable(name, style),
     };
 
     // Strip array index: keep everything before the first `(`.
@@ -674,7 +689,7 @@ pub fn element_var_name_braced_for_style(
     if let Some(inner) = braced_var_name(name, style) {
         return inner;
     }
-    let base = name.strip_prefix('$').unwrap_or(name);
+    let base = bare_reference_variable(name, style);
     match split_array_name_for_style(name, style) {
         (_, Some(key)) if array_key_is_literal(key) => base,
         _ => normalise_var_name_for_style(name, style),
@@ -1281,7 +1296,7 @@ pub fn split_array_name_for_style(
         };
     }
     // No closing brace — fall through (gated on `"}" in base`).
-    let base = name.strip_prefix('$').unwrap_or(name);
+    let base = bare_reference_variable(name, style);
     match split_element_ref(base) {
         Some((array, elem)) => (array, Some(elem)),
         None => (base, None),

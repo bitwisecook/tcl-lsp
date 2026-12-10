@@ -250,6 +250,17 @@ impl VarRefExtent {
     pub fn index_in<'s>(&self, source: &'s str) -> Option<&'s str> {
         self.index.clone().map(|index| &source[index])
     }
+
+    /// The variable as it is named: the name with its `(index)` for a bare
+    /// element read (`a(b)` from `$a(b)`), the braced name as written
+    /// (`a(b)` from `${a(b)}`).
+    #[must_use]
+    pub fn variable_in<'s>(&self, source: &'s str) -> &'s str {
+        match &self.index {
+            Some(_) if !self.braced => &source[self.name.start..self.end],
+            _ => self.name_in(source),
+        }
+    }
 }
 
 /// The `$` reference whose `$` is at `dollar`, under `config`'s grammar, or
@@ -1219,6 +1230,21 @@ mod tests {
     /// bytes: `JimParseVar` (`jim.c:1691`) continues a name on any byte from
     /// 0x80, 8.5.19 onwards on none, and 8.4.20 on a character whose low byte
     /// is a name byte (`Ł`, U+0141, but not `é`, U+00E9).
+    #[test]
+    fn variable_in_names_the_element() {
+        let config = crate::LexerConfig::default();
+        for (text, variable) in [
+            ("$a(b)", "a(b)"),
+            ("${a(b)}", "a(b)"),
+            ("${a}(b)", "a"),
+            ("$ns::a($k)", "ns::a($k)"),
+            ("$a", "a"),
+        ] {
+            let extent = var_ref_extent(text.as_bytes(), 0, config).expect(text);
+            assert_eq!(extent.variable_in(text), variable, "{text}");
+        }
+    }
+
     #[test]
     fn bare_var_name_end_by_syntax() {
         use VarSyntax::{Jim, Tcl, Tcl84};

@@ -80,6 +80,7 @@
 //!   command-substitution args and proc / method bodies but
 //!   not into string interpolation.
 
+use crate::namespace_rename::namespace_segment_at;
 use rustc_hash::FxHashSet;
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_lexer::LineIndex;
@@ -196,6 +197,17 @@ pub fn prepare_rename(
     )
 }
 
+/// The document's dialect as its registry knows it, or the default dialect
+/// for a caller that resolves against none.
+fn profile_of(
+    resolution: crate::definition::CallResolution<'_>,
+) -> &'static tcl_dialect::DialectProfile {
+    resolution
+        .registry
+        .and_then(CommandRegistry::profile)
+        .unwrap_or_else(|| crate::profile_for_dialect(""))
+}
+
 /// [`prepare_rename`] with the caller's whole-program export view attached —
 /// the entry point a host with a workspace index should call.
 ///
@@ -228,7 +240,7 @@ pub fn prepare_rename_in_program(
         crate::namespace_symbol::namespace_cell_at(source, analysis, line, character)
     {
         let cursor = crate::definition::byte_offset_at(&line_index, source, line, character);
-        return crate::namespace_rename::namespace_segment_at(source, analysis, cursor, &cell).map(
+        return namespace_segment_at(source, analysis, cursor, &cell, profile_of(resolution)).map(
             |span| PrepareRename {
                 range: span_to_range(source, &line_index, span),
                 placeholder: source[span.start() as usize..span.end() as usize].to_owned(),
@@ -241,7 +253,7 @@ pub fn prepare_rename_in_program(
     let byte_offset = crate::definition::byte_offset_at(&line_index, source, line, character);
     if let Some(var_name) = crate::definition::substituting_var_at_position(
         source,
-        crate::profile_for_dialect(""),
+        profile_of(resolution),
         line,
         character,
         byte_offset,
@@ -485,9 +497,15 @@ pub fn rename_in_program(
     if let Some(edits) = rename_namespace_at(source, dialect, line, character, new_name, analysis) {
         return Ok(edits);
     }
-    if let Some(edits) =
-        rename_variable_at(source, line, character, new_name, analysis, &line_index)
-    {
+    if let Some(edits) = rename_variable_at(
+        source,
+        line,
+        character,
+        new_name,
+        analysis,
+        &line_index,
+        dialect,
+    ) {
         return Ok(edits);
     }
     let def_byte = crate::definition::byte_offset_at(&line_index, source, line, character);
@@ -532,21 +550,52 @@ pub fn rename_in_program(
     ) {
         return Ok(edits);
     }
-    // `$obj method` external call site — when the cursor sits
-    // on the method-name token of an instance-method call and
-    // `$obj`'s class is known, rename the method across its
-    // declaration + all call sites (intra-class + external).
+    if let Some(edits) = rename_instance_method_call(
+        source,
+        dialect,
+        (line, character),
+        (&word, new_name),
+        analysis,
+        &line_index,
+    ) {
+        return Ok(edits);
+    }
+    // Method rename — match `word` against any class's methods
+    // / classmethods / properties at the cursor's byte offset.
+    gated_untargeted_member_rename(
+        source,
+        dialect,
+        (&word, new_name),
+        analysis,
+        def_byte,
+        &line_index,
+    )
+    .map(Option::unwrap_or_default)
+}
+
+/// `$obj method` external call site — when the cursor sits
+/// on the method-name token of an instance-method call and
+/// `$obj`'s class is known, rename the method across its
+/// declaration + all call sites (intra-class + external).
+fn rename_instance_method_call(
+    source: &str,
+    dialect: &'static tcl_dialect::DialectProfile,
+    (line, character): (u32, u32),
+    (word, new_name): (&str, &str),
+    analysis: &AnalysisResult,
+    line_index: &LineIndex,
+) -> Option<Vec<TextEdit>> {
     if let Some((inst, method, is_dollar)) = crate::definition::instance_method_at_cursor(
         source,
         line,
         character,
         tcl_lexer::LexerConfig::for_profile(Some(dialect)),
-    ) && method == word
+    ) && method == *word
         && let Some(class_q) = crate::definition::receiver_instance_class_at(
             analysis,
             &inst,
             is_dollar,
-            crate::definition::byte_offset_at(&line_index, source, line, character),
+            crate::definition::byte_offset_at(line_index, source, line, character),
         )
         && let Some(edits) = rename_method_in_class(
             source,
@@ -559,23 +608,12 @@ pub fn rename_in_program(
             ),
             new_name,
             analysis,
-            &line_index,
+            line_index,
         )
     {
-        return Ok(edits);
+        return Some(edits);
     }
-    // Method rename — match `word` against any class's methods
-    // / classmethods / properties at the cursor's byte offset.
-    let cursor_offset = crate::definition::byte_offset_at(&line_index, source, line, character);
-    gated_untargeted_member_rename(
-        source,
-        dialect,
-        (&word, new_name),
-        analysis,
-        cursor_offset,
-        &line_index,
-    )
-    .map(Option::unwrap_or_default)
+    None
 }
 
 fn prepare_list_built_self_method_rename(
@@ -902,6 +940,7 @@ fn rename_variable_at(
     new_name: &str,
     analysis: &AnalysisResult,
     line_index: &LineIndex,
+    dialect: &'static tcl_dialect::DialectProfile,
 ) -> Option<Vec<TextEdit>> {
     let def_byte = crate::definition::byte_offset_at(line_index, source, line, character);
     // Shared `$ref` gate — see `substituting_var_at_position`.  A cursor
@@ -909,13 +948,9 @@ fn rename_variable_at(
     // search, so it names the literal cell; the refusal gate in
     // `rename_with_diagnosis` has already stopped it before this point, but
     // resolving it correctly here keeps the two from disagreeing.
-    let name = if let Some(var_name) = crate::definition::substituting_var_at_position(
-        source,
-        crate::profile_for_dialect(""),
-        line,
-        character,
-        def_byte,
-    ) {
+    let name = if let Some(var_name) =
+        crate::definition::substituting_var_at_position(source, dialect, line, character, def_byte)
+    {
         var_name
     } else {
         crate::definition::var_def_at_declaration_offset(&analysis.global_scope, def_byte)?
@@ -923,7 +958,13 @@ fn rename_variable_at(
             .clone()
     };
     Some(rename_var(
-        source, line, character, new_name, analysis, line_index, &name,
+        source,
+        def_byte,
+        new_name,
+        analysis,
+        line_index,
+        &name,
+        tcl_lexer::LexerConfig::from_grammar(dialect.grammar),
     ))
 }
 
@@ -1406,14 +1447,13 @@ fn override_family(analysis: &AnalysisResult, seed_class: &str, method: &str) ->
 /// qualifier).
 fn rename_var(
     source: &str,
-    line: u32,
-    character: u32,
+    byte_offset: u32,
     new_name: &str,
     analysis: &AnalysisResult,
     line_index: &LineIndex,
     var_name: &str,
+    config: tcl_lexer::LexerConfig,
 ) -> Vec<TextEdit> {
-    let byte_offset = crate::definition::byte_offset_at(line_index, source, line, character);
     // The ordinary scope-chain lookup resolves a `$ref` cursor (and a
     // definition-site cursor that happens to sit inside its own scope's
     // body span); a proc/method parameter's own declaring token sits
@@ -1448,7 +1488,7 @@ fn rename_var(
     let declaration = var_ref_edit_span(source, var_def.definition_span);
     edits.push(TextEdit {
         range: span_to_range(source, line_index, declaration),
-        new_text: build_var_ref_replacement(source, declaration, new_name),
+        new_text: build_var_ref_replacement(source, declaration, new_name, config),
     });
     // Rewrite every alias Tcl treats as one cell together — namespace/global
     // aliases (`global`/`variable`/`namespace upvar`) and a class instance
@@ -1463,7 +1503,7 @@ fn rename_var(
         let word = var_ref_edit_span(source, r);
         edits.push(TextEdit {
             range: span_to_range(source, line_index, word),
-            new_text: build_var_ref_replacement(source, word, new_name),
+            new_text: build_var_ref_replacement(source, word, new_name, config),
         });
     }
     edits
@@ -2122,10 +2162,12 @@ pub fn workspace_symbol_rename_edits(
 #[must_use]
 pub fn namespace_variable_rename_edits(
     source: &str,
+    dialect: &'static tcl_dialect::DialectProfile,
     analysis: &AnalysisResult,
     cell: &str,
     new_name: &str,
 ) -> Vec<TextEdit> {
+    let config = tcl_lexer::LexerConfig::from_grammar(dialect.grammar);
     if !is_safe_symbol_name(new_name) {
         return Vec::new();
     }
@@ -2169,7 +2211,7 @@ pub fn namespace_variable_rename_edits(
         .map(|s| var_ref_edit_span(source, s))
         .map(|s| TextEdit {
             range: span_to_range(source, &line_index, s),
-            new_text: build_var_ref_replacement(source, s, new_name),
+            new_text: build_var_ref_replacement(source, s, new_name, config),
         })
         .collect();
     dedup_edits(&mut edits);
@@ -2268,14 +2310,23 @@ fn var_ref_edit_span(source: &str, span: tcl_lexer::Span) -> tcl_lexer::Span {
 /// Preserve the written delimiters, namespace prefix and array index of a
 /// variable substitution or name word while replacing its final name. The
 /// span covers the complete word including any closing delimiter.
-fn build_var_ref_replacement(source: &str, span: tcl_lexer::Span, new_tail: &str) -> String {
+fn build_var_ref_replacement(
+    source: &str,
+    span: tcl_lexer::Span,
+    new_tail: &str,
+    config: tcl_lexer::LexerConfig,
+) -> String {
     let Some(text) = source.get(span.as_range()) else {
         return new_tail.to_owned();
     };
-    let (opening, inner, closing) = if let Some(rest) = text.strip_prefix("${") {
-        ("${", rest.strip_suffix('}').unwrap_or(rest), "}")
-    } else if let Some(rest) = text.strip_prefix('$') {
-        ("$", rest, "")
+    let (opening, inner, closing) = if text.starts_with('$')
+        && let Some(extent) = tcl_lexer::var_ref_extent(text.as_bytes(), 0, config)
+    {
+        (
+            &text[..extent.name.start],
+            extent.name_in(text),
+            &text[extent.name.end..],
+        )
     } else if let Some(inner) = text
         .strip_prefix('{')
         .and_then(|rest| rest.strip_suffix('}'))
@@ -2289,21 +2340,12 @@ fn build_var_ref_replacement(source: &str, span: tcl_lexer::Span, new_tail: &str
     } else {
         ("", text, "")
     };
-    let (name_part, suffix) = split_array_suffix(inner);
+    let (name_part, suffix) = tcl_syntax::naming::split_element_ref(inner)
+        .map_or((inner, ""), |(array, _)| (array, &inner[array.len()..]));
     let ns_prefix = name_part
         .rfind("::")
         .map_or("", |idx| &name_part[..idx + 2]);
     format!("{opening}{ns_prefix}{new_tail}{suffix}{closing}")
-}
-
-/// Split a (already `$`-stripped) variable reference into its base
-/// name and any trailing array-index suffix.  `arr(idx)` →
-/// `("arr", "(idx)")`; `name` → `("name", "")`.
-fn split_array_suffix(rest: &str) -> (&str, &str) {
-    match rest.find('(') {
-        Some(idx) => (&rest[..idx], &rest[idx..]),
-        None => (rest, ""),
-    }
 }
 
 /// Return the namespace prefix of a qualified name — everything
@@ -3436,14 +3478,25 @@ mod tests {
         let span_braced_y = tcl_lexer::Span::new(6, 10);
         let span_qualified_z = tcl_lexer::Span::new(12, 18);
         let span_braced_w = tcl_lexer::Span::new(20, 28);
-        assert_eq!(build_var_ref_replacement(src, span_x, "a"), "$a");
-        assert_eq!(build_var_ref_replacement(src, span_braced_y, "b"), "${b}");
         assert_eq!(
-            build_var_ref_replacement(src, span_qualified_z, "c"),
+            build_var_ref_replacement(src, span_x, "a", tcl_lexer::LexerConfig::default()),
+            "$a"
+        );
+        assert_eq!(
+            build_var_ref_replacement(src, span_braced_y, "b", tcl_lexer::LexerConfig::default()),
+            "${b}"
+        );
+        assert_eq!(
+            build_var_ref_replacement(
+                src,
+                span_qualified_z,
+                "c",
+                tcl_lexer::LexerConfig::default()
+            ),
             "$ns::c"
         );
         assert_eq!(
-            build_var_ref_replacement(src, span_braced_w, "d"),
+            build_var_ref_replacement(src, span_braced_w, "d", tcl_lexer::LexerConfig::default()),
             "${ns::d}"
         );
     }
@@ -3454,18 +3507,33 @@ mod tests {
         // index: `$arr(idx)` → `$data(idx)`, not `$data`.
         let src = "$arr(idx)  $arr($i)  $ns::a(k)";
         assert_eq!(
-            build_var_ref_replacement(src, tcl_lexer::Span::new(0, 9), "data"),
+            build_var_ref_replacement(
+                src,
+                tcl_lexer::Span::new(0, 9),
+                "data",
+                tcl_lexer::LexerConfig::default()
+            ),
             "$data(idx)"
         );
         // A substituted index is copied verbatim (the inner `$i`
         // reference is renamed on its own if `i` is renamed).
         assert_eq!(
-            build_var_ref_replacement(src, tcl_lexer::Span::new(11, 19), "data"),
+            build_var_ref_replacement(
+                src,
+                tcl_lexer::Span::new(11, 19),
+                "data",
+                tcl_lexer::LexerConfig::default()
+            ),
             "$data($i)"
         );
         // Namespace prefix + array index together.
         assert_eq!(
-            build_var_ref_replacement(src, tcl_lexer::Span::new(21, 30), "b"),
+            build_var_ref_replacement(
+                src,
+                tcl_lexer::Span::new(21, 30),
+                "b",
+                tcl_lexer::LexerConfig::default()
+            ),
             "$ns::b(k)"
         );
     }
@@ -3476,11 +3544,21 @@ mod tests {
         // must keep the index inside the braces: `${data(idx)}`.
         let src = "${arr(idx)}  ${ns::a(k)}";
         assert_eq!(
-            build_var_ref_replacement(src, tcl_lexer::Span::new(0, 11), "data"),
+            build_var_ref_replacement(
+                src,
+                tcl_lexer::Span::new(0, 11),
+                "data",
+                tcl_lexer::LexerConfig::default()
+            ),
             "${data(idx)}"
         );
         assert_eq!(
-            build_var_ref_replacement(src, tcl_lexer::Span::new(13, 23), "b"),
+            build_var_ref_replacement(
+                src,
+                tcl_lexer::Span::new(13, 23),
+                "b",
+                tcl_lexer::LexerConfig::default()
+            ),
             "${ns::b(k)}"
         );
     }
@@ -4973,7 +5051,13 @@ mod tests {
                    puts $::ns::v\n\
                    puts [::ns::p]\n";
         let analysis = analyse(src);
-        let edits = namespace_variable_rename_edits(src, &analysis, "::ns::v", "total");
+        let edits = namespace_variable_rename_edits(
+            src,
+            crate::profile_for_dialect("tcl8.6"),
+            &analysis,
+            "::ns::v",
+            "total",
+        );
         let applied = apply_edits(src, &edits);
         assert!(applied.contains("variable total 1"), "{applied}");
         assert!(applied.contains("        variable total\n"), "{applied}");
@@ -5007,7 +5091,13 @@ mod tests {
                    \x20   return $local\n\
                    }\n";
         let analysis = analyse(src);
-        let edits = namespace_variable_rename_edits(src, &analysis, "::ns::v", "total");
+        let edits = namespace_variable_rename_edits(
+            src,
+            crate::profile_for_dialect("tcl8.6"),
+            &analysis,
+            "::ns::v",
+            "total",
+        );
         let applied = apply_edits(src, &edits);
         assert!(applied.contains("variable total 1"), "{applied}");
         assert!(
@@ -5038,7 +5128,13 @@ mod tests {
                    \x20   return $v\n\
                    }\n";
         let analysis = analyse(src);
-        let edits = namespace_variable_rename_edits(src, &analysis, "::ns::v", "total");
+        let edits = namespace_variable_rename_edits(
+            src,
+            crate::profile_for_dialect("tcl8.6"),
+            &analysis,
+            "::ns::v",
+            "total",
+        );
         let applied = apply_edits(src, &edits);
         assert!(applied.contains("variable total 1"), "{applied}");
         assert!(
@@ -5062,7 +5158,13 @@ mod tests {
                    \x20   return $local\n\
                    }\n";
         let analysis = analyse(src);
-        let edits = namespace_variable_rename_edits(src, &analysis, "::ns::v", "total");
+        let edits = namespace_variable_rename_edits(
+            src,
+            crate::profile_for_dialect("tcl8.6"),
+            &analysis,
+            "::ns::v",
+            "total",
+        );
         let applied = apply_edits(src, &edits);
         assert!(applied.contains("variable total 1"), "{applied}");
         assert!(
@@ -5090,7 +5192,13 @@ mod tests {
                    \x20   return $v\n\
                    }\n";
         let analysis = analyse(src);
-        let edits = namespace_variable_rename_edits(src, &analysis, "::ns::v", "total");
+        let edits = namespace_variable_rename_edits(
+            src,
+            crate::profile_for_dialect("tcl8.6"),
+            &analysis,
+            "::ns::v",
+            "total",
+        );
         let applied = apply_edits(src, &edits);
         assert!(applied.contains("variable total 1"), "{applied}");
         assert!(applied.contains("global ::ns::total"), "{applied}");
@@ -5109,7 +5217,13 @@ mod tests {
                    namespace eval ::b {\n    variable v 2\n}\n\
                    puts $::a::v\nputs $::b::v\n";
         let analysis = analyse(src);
-        let edits = namespace_variable_rename_edits(src, &analysis, "::a::v", "total");
+        let edits = namespace_variable_rename_edits(
+            src,
+            crate::profile_for_dialect("tcl8.6"),
+            &analysis,
+            "::a::v",
+            "total",
+        );
         let applied = apply_edits(src, &edits);
         assert!(applied.contains("puts $::a::total"), "{applied}");
         assert!(
@@ -5132,7 +5246,14 @@ mod tests {
             "namespace eval ::ns {\n    variable v 1\n    variable total 2\n}\nputs $::ns::v\n";
         let analysis = analyse(src);
         assert!(
-            namespace_variable_rename_edits(src, &analysis, "::ns::v", "total").is_empty(),
+            namespace_variable_rename_edits(
+                src,
+                crate::profile_for_dialect("tcl8.6"),
+                &analysis,
+                "::ns::v",
+                "total"
+            )
+            .is_empty(),
             "renaming `v` onto the existing `total` must produce no edits"
         );
     }
@@ -5145,7 +5266,13 @@ mod tests {
                    proc other {} {\n    set v 9\n    return $v\n}\n\
                    puts $::ns::v\n";
         let analysis = analyse(src);
-        let edits = namespace_variable_rename_edits(src, &analysis, "::ns::v", "total");
+        let edits = namespace_variable_rename_edits(
+            src,
+            crate::profile_for_dialect("tcl8.6"),
+            &analysis,
+            "::ns::v",
+            "total",
+        );
         let applied = apply_edits(src, &edits);
         assert!(
             applied.contains("set v 9"),

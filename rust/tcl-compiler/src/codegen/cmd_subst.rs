@@ -1171,13 +1171,20 @@ impl CodegenCtx<'_> {
         else {
             return false;
         };
+        let config = self.lexer_config();
         let mut names: Vec<&str> = Vec::new();
         let mut call_args: Vec<&str> = Vec::new();
         for tok in inner.split_whitespace() {
-            let Some(name) = tok.strip_prefix("{*}$") else {
+            let Some(reference) = tok.strip_prefix("{*}") else {
                 return false;
             };
-            if name.is_empty() || !name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_') {
+            let Some(extent) = tcl_lexer::whole_var_ref(reference, config)
+                .filter(|extent| !extent.braced && extent.index.is_none())
+            else {
+                return false;
+            };
+            let name = extent.name_in(reference);
+            if name.is_empty() || name.contains(':') {
                 return false;
             }
             names.push(name);

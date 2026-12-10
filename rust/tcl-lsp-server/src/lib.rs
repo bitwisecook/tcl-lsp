@@ -17189,8 +17189,7 @@ impl Backend {
         new_name: &str,
     ) -> Result<std::collections::HashMap<Uri, Vec<TextEdit>>, core_rename_safety::RenameRefusal>
     {
-        let mut changes: std::collections::HashMap<Uri, Vec<TextEdit>> =
-            std::collections::HashMap::new();
+        let mut changes = std::collections::HashMap::new();
         // Resolved once for the whole rename.
         let profile = tcl_lsp_core::profile_for_dialect(&analysis.dialect);
         let Some(cell) = Self::qualified_variable_cell(&doc.text, profile, analysis, pos) else {
@@ -17290,6 +17289,7 @@ impl Backend {
             }
             let edits = core_rename::namespace_variable_rename_edits(
                 &target_doc.text,
+                tcl_lsp_core::profile_for_dialect(&target_doc.dialect),
                 &target_analysis,
                 &cell,
                 new_name,
