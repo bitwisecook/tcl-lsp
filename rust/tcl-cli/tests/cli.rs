@@ -277,8 +277,12 @@ fn explore_uses_the_current_projects_active_spec_pack_registry() {
 #[test]
 fn cli_publishes_project_pack_hooks() {
     let project = spec_pack_project();
+    // The pack declares its commands from 8.6; with no release named the fold
+    // would have to hold on 8.4 and 8.5 too (#2373).
     let args = [
         "opt",
+        "--dialect",
+        "tcl8.6",
         "--source",
         "set length [::tcl_lsp_fixture::strlen abcde]",
     ];
@@ -4553,7 +4557,8 @@ fn opt_and_diag_decline_abs_of_the_most_negative_wide_in_every_dialect() {
 /// and the quotient of it by `-1` promote to a bignum, which only a target
 /// that widens (8.5 onward) folds; and `i64::MIN % -1` is `0` from 8.5 but a
 /// hardware divide trap that kills tclsh 8.4 and jimsh (`SIGFPE`, measured),
-/// so those never fold it to `0`.
+/// so those never fold it to `0`. With no release named 8.4 is one of the
+/// targets, so none of the three folds (#2373).
 #[test]
 fn opt_folds_the_wide_edges_only_where_the_release_computes_them() {
     for (expr, widened) in [
@@ -4565,10 +4570,7 @@ fn opt_folds_the_wide_edges_only_where_the_release_computes_them() {
         for dialect in FOLD_DIALECTS {
             let optimised =
                 run_on_source_without_panic(&["opt", "--profile", "full"], dialect, &program);
-            let folds = matches!(
-                dialect,
-                None | Some("tcl8.5" | "tcl8.6" | "tcl9.0" | "tcl9.1")
-            );
+            let folds = matches!(dialect, Some("tcl8.5" | "tcl8.6" | "tcl9.0" | "tcl9.1"));
             assert_eq!(
                 optimised.contains(&format!("puts {widened}\n")),
                 folds,
@@ -4583,7 +4585,8 @@ fn opt_folds_the_wide_edges_only_where_the_release_computes_them() {
 
 /// #2435: a decimal spelling outside the double range is a double from 8.5 and
 /// not on 8.4, whose `strtod` reports `ERANGE`. Jim refuses it too, but names
-/// no core release, so the fold declines there. Every row measured on tclsh
+/// no core release, so the fold declines there, as it does with no release
+/// named, where 8.4 is one of the targets (#2373). Every row measured on tclsh
 /// 8.4.20 / 8.5.19 / 8.6.18 / 9.0.4 / 9.1.0 and jimsh 0.84.
 #[test]
 fn opt_folds_string_is_double_range_errors_per_release() {
@@ -4597,9 +4600,9 @@ fn opt_folds_string_is_double_range_errors_per_release() {
                     optimised.contains("puts 0\n"),
                     "8.4 reads `{spelling}` as no double: {optimised}"
                 ),
-                Some("jim") => assert!(
+                None | Some("jim") => assert!(
                     optimised.contains(&format!("string is double {spelling}")),
-                    "Jim names no release to fold under: {optimised}"
+                    "{dialect:?} names no release to fold under: {optimised}"
                 ),
                 _ => assert!(
                     optimised.contains("puts 1\n"),
