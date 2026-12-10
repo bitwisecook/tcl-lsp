@@ -33,6 +33,7 @@ use tcl_bytecode::{
     ErrorRegion, ErrorRegionFrame, ErrorStackContext, FunctionAsm, INDEX_END, INDEX_END_BAND,
     Instruction, ModuleAsm, Op, Operand,
 };
+use tcl_cmd_core::{CmdError, VarLookup, VarMiss, VarOp};
 use tcl_runtime_api::{Code, CommandEvaluation, Completion, FatalTail, ScriptCompileTarget};
 use tcl_syntax::expr::{BinOp, UnaryOp};
 
@@ -2936,16 +2937,31 @@ impl Vm {
         name: &str,
         key: &str,
         complain: bool,
+        lookup: VarLookup,
     ) -> Result<(), Completion<Value>> {
         if self.stores_confined_value() {
             self.confine_unset(&format!("{name}({key})"), self.current_level())?;
         }
-        let miss_reason = complain.then(|| self.array_element_unset_miss_reason(name));
+        let miss = complain.then(|| self.variable_error(VarOp::Unset, name, Some(key), lookup));
         let existed = self.array_unset_elem(name, key);
-        if !existed && let Some(what) = miss_reason {
-            return Err(crate::command::err_with_code(
-                format!("can't unset \"{name}({key})\": {what}"),
-                "TCL UNSET VARNAME",
+        if !existed && let Some(miss) = miss {
+            return Err(crate::command::completion_from_cmd_error(miss));
+        }
+        Ok(())
+    }
+
+    /// C's compiled-local element access (`TclLookupArrayElement` with no
+    /// array name) fails on a scalar before any value moves, and that failure
+    /// names no variable.
+    fn slot_element_lookup(
+        &self,
+        name: &str,
+        key: &str,
+        op: VarOp,
+    ) -> Result<(), Completion<Value>> {
+        if self.scalar_used_as_array(name) {
+            return Err(crate::command::completion_from_cmd_error(
+                CmdError::variable(op, name, Some(key), VarMiss::NotArray, VarLookup::Slot),
             ));
         }
         Ok(())
@@ -2963,7 +2979,12 @@ impl Vm {
         };
         match step {
             crate::subst::SubstStep::Done(out) => Tick::Return(ok(Value::text(out))),
-            crate::subst::SubstStep::Error(msg) => Tick::Return(err(msg)),
+            crate::subst::SubstStep::Error(error) => Tick::Return(
+                crate::command::completion_from_tcl_error(crate::error::TclError {
+                    code: None,
+                    ..error
+                }),
+            ),
             crate::subst::SubstStep::Bracket(inner) => match self.compile_script_cached(&inner) {
                 Ok(script) => Tick::PushScript {
                     script,
@@ -3591,13 +3612,9 @@ impl Vm {
             // to carry no `(index)` part), so they are the same arm here.
             Op::LOAD_STK | Op::LOAD_SCALAR_STK => {
                 let name = pop(f).to_str();
-                match try_op!(self.read_var_traced(&name)) {
-                    Some(v) => f.stack.push(v),
-                    None => {
-                        return Tick::Return(err(format!(
-                            "can't read \"{name}\": no such variable"
-                        )));
-                    }
+                match try_op!(self.read_var_traced_or_miss(&name)) {
+                    Ok(v) => f.stack.push(v),
+                    Err(miss) => return Tick::Return(self.traced_read_miss(&name, miss)),
                 }
             }
             Op::STORE_STK | Op::STORE_SCALAR_STK => {
@@ -3619,14 +3636,17 @@ impl Vm {
             // Variables (LVT form, proc bodies)
             Op::LOAD_SCALAR1 | Op::LOAD_SCALAR4 => {
                 let name = lvt_name(imm0(instr));
-                match try_op!(self.read_var_traced(&name)) {
-                    Some(v) => f.stack.push(v),
-                    None => {
-                        return Tick::Return(err(format!(
-                            "can't read \"{name}\": no such variable"
-                        )));
+                let v = match try_op!(self.read_var_traced_or_miss(&name)) {
+                    Ok(v) => v,
+                    Err(miss) => {
+                        let miss =
+                            miss.unwrap_or_else(|| self.variable_miss(VarOp::Read, &name, None));
+                        let error =
+                            CmdError::variable(VarOp::Read, &name, None, miss, VarLookup::Slot);
+                        return Tick::Return(crate::command::completion_from_cmd_error(error));
                     }
-                }
+                };
+                f.stack.push(v);
             }
             Op::STORE_SCALAR1 | Op::STORE_SCALAR4 => {
                 let name = lvt_name(imm0(instr));
@@ -3662,12 +3682,14 @@ impl Vm {
                 let name = lvt_name(imm0(instr));
                 let amount = pop(f);
                 let key = pop(f).to_str();
+                try_op!(self.slot_element_lookup(&name, &key, VarOp::Read));
                 try_op!(self.incr_var(f, &format!("{name}({key})"), &amount));
             }
             Op::INCR_ARRAY1_IMM => {
                 // Operands [slot, increment]; the element key is on the stack.
                 let name = lvt_name(imm0(instr));
                 let key = pop(f).to_str();
+                try_op!(self.slot_element_lookup(&name, &key, VarOp::Read));
                 let amount = Value::int(i64::from(imm_at(instr, 1)));
                 try_op!(self.incr_var(f, &format!("{name}({key})"), &amount));
             }
@@ -3704,14 +3726,22 @@ impl Vm {
             Op::LOAD_ARRAY_STK => {
                 let key = pop(f).to_str();
                 let name = pop(f).to_str();
-                match try_op!(self.read_elem_traced(&name, &key)) {
-                    Some(v) => f.stack.push(v),
-                    None => {
-                        return Tick::Return(err(format!(
-                            "can't read \"{name}({key})\": no such element in array"
-                        )));
+                let v = match try_op!(self.read_elem_traced_or_miss(&name, &key)) {
+                    Ok(v) => v,
+                    Err(miss) => {
+                        let miss = miss
+                            .unwrap_or_else(|| self.variable_miss(VarOp::Read, &name, Some(&key)));
+                        let error = CmdError::variable(
+                            VarOp::Read,
+                            &name,
+                            Some(&key),
+                            miss,
+                            VarLookup::Name,
+                        );
+                        return Tick::Return(crate::command::completion_from_cmd_error(error));
                     }
-                }
+                };
+                f.stack.push(v);
             }
             Op::STORE_ARRAY_STK => {
                 let value = pop(f);
@@ -3723,19 +3753,28 @@ impl Vm {
             Op::LOAD_ARRAY1 | Op::LOAD_ARRAY4 => {
                 let name = lvt_name(imm0(instr));
                 let key = pop(f).to_str();
-                match try_op!(self.read_elem_traced(&name, &key)) {
-                    Some(v) => f.stack.push(v),
-                    None => {
-                        return Tick::Return(err(format!(
-                            "can't read \"{name}({key})\": no such element in array"
-                        )));
+                let v = match try_op!(self.read_elem_traced_or_miss(&name, &key)) {
+                    Ok(v) => v,
+                    Err(miss) => {
+                        let miss = miss
+                            .unwrap_or_else(|| self.variable_miss(VarOp::Read, &name, Some(&key)));
+                        let error = CmdError::variable(
+                            VarOp::Read,
+                            &name,
+                            Some(&key),
+                            miss,
+                            VarLookup::Slot,
+                        );
+                        return Tick::Return(crate::command::completion_from_cmd_error(error));
                     }
-                }
+                };
+                f.stack.push(v);
             }
             Op::STORE_ARRAY1 | Op::STORE_ARRAY4 => {
                 let name = lvt_name(imm0(instr));
                 let value = pop(f);
                 let key = pop(f).to_str();
+                try_op!(self.slot_element_lookup(&name, &key, VarOp::Set));
                 let stored = try_op!(self.store_elem_result(&name, &key, value));
                 f.stack.push(stored);
             }
@@ -3776,9 +3815,15 @@ impl Vm {
                 // The element-reference test comes from the one owner rather
                 // than a local re-spelling of its predicate.
                 if tcl_syntax::naming::split_element_ref(&name).is_some() {
-                    return Tick::Return(err(format!(
-                        "can't array set \"{name}\": variable isn't array"
-                    )));
+                    return Tick::Return(crate::command::completion_from_cmd_error(
+                        CmdError::variable(
+                            VarOp::Set,
+                            &name,
+                            None,
+                            VarMiss::NotArray,
+                            VarLookup::Name,
+                        ),
+                    ));
                 }
                 try_op!(self.confine_store(&name, self.current_level()));
                 try_op!(self.ensure_array(&name));
@@ -3878,7 +3923,7 @@ impl Vm {
                 let complain = imm0(instr) != 0;
                 let name = lvt_name(imm_at(instr, 1));
                 let key = pop(f).to_str();
-                try_op!(self.unset_array_elem_checked(&name, &key, complain));
+                try_op!(self.unset_array_elem_checked(&name, &key, complain, VarLookup::Slot));
             }
             Op::UNSET_ARRAY_STK => {
                 // Operand = flags (non-zero ⇒ C's `TCL_LEAVE_ERR_MSG`: complain
@@ -3888,7 +3933,7 @@ impl Vm {
                 let complain = imm0(instr) != 0;
                 let key = pop(f).to_str();
                 let name = pop(f).to_str();
-                try_op!(self.unset_array_elem_checked(&name, &key, complain));
+                try_op!(self.unset_array_elem_checked(&name, &key, complain, VarLookup::Name));
             }
 
             // Append / lappend (LVT scalar + array forms)
@@ -3904,6 +3949,7 @@ impl Vm {
                 let name = lvt_name(imm0(instr));
                 let v = pop(f);
                 let key = pop(f).to_str();
+                try_op!(self.slot_element_lookup(&name, &key, VarOp::Set));
                 let cur = self.get_array_elem(&name, &key);
                 let nv = tcl_cmd_core::var::append_bytes(self, cur, std::slice::from_ref(&v));
                 let stored = try_op!(self.store_elem_result(&name, &key, nv));
@@ -3928,6 +3974,7 @@ impl Vm {
                 let name = lvt_name(imm0(instr));
                 let v = pop(f);
                 let key = pop(f).to_str();
+                try_op!(self.slot_element_lookup(&name, &key, VarOp::Set));
                 let mut items = match self.get_array_elem(&name, &key) {
                     Some(cur) => match cur.as_list() {
                         Ok(l) => (*l).clone(),
@@ -4434,9 +4481,8 @@ impl Vm {
                     None => return Tick::Return(err("dictUpdateStart: stack underflow")),
                 };
                 let Some(dict) = self.get_var(&dict_name) else {
-                    return Tick::Return(err(format!(
-                        "can't read \"{dict_name}\": no such variable"
-                    )));
+                    let miss = self.variable_error(VarOp::Read, &dict_name, None, VarLookup::Slot);
+                    return Tick::Return(crate::command::completion_from_cmd_error(miss));
                 };
                 let ps = match self.dict_pairs(&dict) {
                     Ok(p) => p,
@@ -7109,9 +7155,9 @@ impl Vm {
         amount: &Value,
     ) -> Result<(), Completion<Value>> {
         if self.is_constant(name) {
-            return Err(err(format!(
-                "can't incr \"{name}\": variable is a constant"
-            )));
+            return Err(crate::command::completion_from_cmd_error(
+                CmdError::variable(VarOp::Incr, name, None, VarMiss::Constant, VarLookup::Name),
+            ));
         }
         let stored = self.incr_by(name, amount)?;
         f.stack.push(stored);

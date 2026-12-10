@@ -496,14 +496,12 @@ fn array_make_over_scalar_errors() {
     let (_, c) = run_fresh(a);
     assert_eq!(err_str(&c), "can't array set \"s\": variable isn't array");
 
-    // An array *element* name is equally rejected.
+    // An array *element* name fails C's lookup instead (`can't set`, `TCL
+    // LOOKUP VARNAME arr(k)` on tclsh 8.6.18–9.1.0).
     let mut a = Asm::new();
     a.push("arr(k)").op(Op::ARRAY_MAKE_STK, &[]);
     let (_, c) = run_fresh(a);
-    assert_eq!(
-        err_str(&c),
-        "can't array set \"arr(k)\": variable isn't array"
-    );
+    assert_eq!(err_str(&c), "can't set \"arr(k)\": variable isn't array");
 
     // The `Imm` form names the variable its LVT slot holds (C fills part1Ptr
     // in from `localName(varFramePtr, index)`).
