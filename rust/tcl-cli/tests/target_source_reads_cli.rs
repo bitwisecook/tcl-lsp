@@ -124,7 +124,7 @@ struct Witness {
 }
 
 impl Witness {
-    fn new(source: String, prints: [&'static str; 5]) -> Self {
+    fn new(source: &str, prints: [&'static str; 5]) -> Self {
         Self {
             source: format!("{source}\n"),
             prints,
@@ -226,7 +226,7 @@ impl Witness {
 }
 
 fn length_of(word: &str, prints: [&'static str; 5]) -> Witness {
-    Witness::new(format!("puts [string length {word}]"), prints)
+    Witness::new(&format!("puts [string length {word}]"), prints)
 }
 
 /// `\x` takes every hex digit that follows under 8.4 and 8.5 and keeps the
@@ -240,7 +240,7 @@ fn hex_escapes_past_two_digits_read_apart() {
     length_of(&format!("{BS}x4142"), ["1", "1", "3", "3", "3"]).rewrites_hold();
     length_of(&format!("\"{BS}x41\""), ["1"; 5]).rewrites_hold();
     Witness::new(
-        format!("set z \"{BS}x41424344\"; puts [string length $z]"),
+        &format!("set z \"{BS}x41424344\"; puts [string length $z]"),
         ["1", "1", "7", "7", "7"],
     )
     .rewrites_hold();
@@ -283,11 +283,11 @@ fn non_ascii_source_reads_in_the_system_encoding_before_9_0() {
     length_of("\"\u{e9}\"", ["2", "2", "2", "1", "1"]).rewrites_hold();
     length_of("\u{e9}", ["2", "2", "2", "1", "1"]).rewrites_hold();
     Witness::new(
-        "set s \u{e9}; puts [string length $s]".to_owned(),
+        "set s \u{e9}; puts [string length $s]",
         ["2", "2", "2", "1", "1"],
     )
     .rewrites_hold();
-    let copy = Witness::new("set s \u{e9}; set t $s; puts $t".to_owned(), [""; 5]);
+    let copy = Witness::new("set s \u{e9}; set t $s; puts $t", [""; 5]);
     for dialect in [
         Some("tcl8.4"),
         Some("tcl8.6"),
@@ -333,17 +333,17 @@ fn a_quoted_argument_passes_its_release_decoded_value() {
     length_of(&format!("{{a{BS}x41}}"), ["5"; 5]).rewrites_hold();
     let callee = "proc p {a} {return [string length $a]}";
     Witness::new(
-        format!("{callee}\nputs [p \"a{BS}x4142{BS}tb\"]"),
+        &format!("{callee}\nputs [p \"a{BS}x4142{BS}tb\"]"),
         ["4", "4", "6", "6", "6"],
     )
     .rewrites_hold();
     Witness::new(
-        format!("{callee}\nputs [p a{BS}x4142]"),
+        &format!("{callee}\nputs [p a{BS}x4142]"),
         ["2", "2", "4", "4", "4"],
     )
     .rewrites_hold();
-    Witness::new(format!("{callee}\nputs [p {{a{BS}x41}}]"), ["5"; 5]).rewrites_run_alike();
-    Witness::new(format!("{callee}\nputs [p \"a{BS}x41\"]"), ["2"; 5]).rewrites_run_alike();
+    Witness::new(&format!("{callee}\nputs [p {{a{BS}x41}}]"), ["5"; 5]).rewrites_run_alike();
+    Witness::new(&format!("{callee}\nputs [p \"a{BS}x41\"]"), ["2"; 5]).rewrites_run_alike();
 }
 
 /// `tcl diag` reads a decoded literal only under the release a file names:
