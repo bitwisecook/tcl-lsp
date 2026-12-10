@@ -107,9 +107,9 @@ pub fn compiled_local_name_value(
     if compiled_local_name_word(word) != CompiledLocalNameWord::Direct {
         return None;
     }
-    // A direct word holds no escape to decode, so no release reads it apart.
     let config = tcl_lexer::LexerConfig {
         escapes,
+        // dialect-drift-ok: a direct word holds no escape, so only `escapes`, the caller's, is read.
         ..tcl_lexer::LexerConfig::default()
     };
     match effective_invocation_word(word, &config, word_rules) {
