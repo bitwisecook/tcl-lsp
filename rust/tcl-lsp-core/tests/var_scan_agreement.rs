@@ -151,3 +151,25 @@ fn definition_follows_the_document_release() {
         );
     }
 }
+
+/// A receiver word with text after its reference is a different command, so
+/// navigation from `$x-suffix bark` must not land on the method `x` holds.
+/// tclsh 8.6.18 and 9.0.5: `set x [Dog new]; $x-suffix bark` fails with
+/// `invalid command name "::oo::Obj<n>-suffix"`.
+#[test]
+fn receiver_with_trailing_text_is_not_the_variable() {
+    let source = "oo::class create Dog {\n    method bark {} {}\n}\nset x [Dog new]\n$x bark\n$x-suffix bark\n";
+    let mut analyser = tcl_compiler::analyser::Analyser::new();
+    let analysis = analyser.analyse(source, "tcl8.6").clone();
+    let whole = tcl_lsp_core::definition::definition(source, 4, 4, &analysis);
+    assert_eq!(
+        whole
+            .iter()
+            .map(|range| range.start_line)
+            .collect::<Vec<_>>(),
+        [1],
+        "{whole:?}"
+    );
+    let suffixed = tcl_lsp_core::definition::definition(source, 5, 11, &analysis);
+    assert!(suffixed.is_empty(), "{suffixed:?}");
+}

@@ -408,8 +408,10 @@ pub fn var_reference_for_style(name: &str, style: tcl_dialect::BracedVarStyle) -
     }
 }
 
-/// The variable a bare `$name` / `$name(index)` word reads, as
-/// [`tcl_lexer::var_ref_extent`] ends it; any other text is already a name.
+/// The variable a word that is wholly one bare `$name` / `$name(index)`
+/// reference reads, as [`tcl_lexer::var_ref_extent`] ends it. A word with text
+/// after the reference (`$x-suffix`) is not a reference to `x`; it keeps its
+/// `$`-stripped spelling, as does any other text.
 fn bare_reference_variable(name: &str, style: tcl_dialect::BracedVarStyle) -> &str {
     let Some(rest) = name.strip_prefix('$') else {
         return name;
@@ -419,7 +421,7 @@ fn bare_reference_variable(name: &str, style: tcl_dialect::BracedVarStyle) -> &s
         ..tcl_lexer::LexerConfig::default()
     };
     tcl_lexer::var_ref_extent(name.as_bytes(), 0, config)
-        .filter(tcl_lexer::VarRefExtent::is_complete)
+        .filter(|extent| extent.is_complete() && extent.end == name.len())
         .map_or(rest, |extent| extent.variable_in(name))
 }
 
@@ -1627,6 +1629,19 @@ pub mod conformance {
 
 #[cfg(test)]
 mod tests {
+    /// A word with text after its reference is not that reference: Tcl reads
+    /// `$x-suffix` as the value of `x` followed by `-suffix`, so a receiver
+    /// word spelt that way names no variable on its own.
+    #[test]
+    fn var_reference_needs_the_whole_word() {
+        use super::var_reference;
+        assert_eq!(var_reference("$x"), "x");
+        assert_eq!(var_reference("$arr(i)"), "arr(i)");
+        assert_eq!(var_reference("$x-suffix"), "x-suffix");
+        assert_eq!(var_reference("$x:b"), "x:b");
+        assert_eq!(var_reference("$arr(i)tail"), "arr(i)tail");
+    }
+
     /// Every `${…}` reader in this module resolves the closer
     /// through the one owner, so they agree with each other *and* move
     /// together with the release.
