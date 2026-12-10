@@ -5896,27 +5896,18 @@ impl Analyser {
         meta.factory
             .as_ref()
             .is_some_and(|f| f.unknown_binds_instance)
-            && !self.metaclass_chain_declares_method(meta, word)
+            && !self.result.metaclass_chain_declares_method(meta, word)
     }
 
-    /// The reachable manufacturer descriptor for a known class command.
-    /// Family membership, visibility, and per-class export changes are all
-    /// data-driven; callers use the returned layout for name and constructor
-    /// argument positions.
+    /// [`super::AnalysisResult::class_manufacturer_method`] against this
+    /// analysis's registry.
     pub(super) fn class_manufacturer_method(
         &self,
         class_q: &str,
         word: &str,
     ) -> Option<&'static tcl_registry::definer::ManufacturerMethod> {
-        let method = self.class_definer_grammar(class_q)?.manufacturer(word)?;
-        let Some(class) = self.result.all_classes.get(class_q) else {
-            return (method.visibility == tcl_registry::definer::MemberVisibility::Exported)
-                .then_some(method);
-        };
-        (!class.class_unexports.contains(word)
-            && (method.visibility == tcl_registry::definer::MemberVisibility::Exported
-                || class.class_exports.contains(word)))
-        .then_some(method)
+        self.result
+            .class_manufacturer_method(self.registry.as_deref()?, class_q, word)
     }
 
     /// Record `oo::copy SRC DST` from the registry's object-dispatch
@@ -6032,74 +6023,19 @@ impl Analyser {
             .is_some_and(|registry| registry.is_manufacturer_method(word))
     }
 
-    /// The definition-body grammar governing `class_q`'s definer family.
-    ///
-    /// A registry metaclass (`oo::class`, `snit::type`) carries the grammar
-    /// on its own spec.  A **user** metaclass has no spec, so the grammar is
-    /// the registry metaclass at the root of its superclass chain — recorded
-    /// on the factory when the metaclass was written, which is the only place
-    /// it is provable.
+    /// [`super::AnalysisResult::class_definer_grammar`] against this
+    /// analysis's registry.
     pub(super) fn class_definer_grammar(
         &self,
         class_q: &str,
     ) -> Option<&'static tcl_registry::definer::DefinitionBodyGrammar> {
-        let class = self.result.all_classes.get(class_q)?;
-        if let Some(grammar) = self.definition_grammar(&class.metaclass) {
-            return Some(grammar);
-        }
-        let meta = self.metaclass_def(class_q)?;
-        self.definition_grammar(&meta.factory.as_ref()?.root_metaclass)
+        self.result
+            .class_definer_grammar(self.registry.as_deref()?, class_q)
     }
 
-    /// The recorded `ClassDef` of `class_q`'s metaclass, when the metaclass
-    /// is itself a class this document knows.
-    ///
-    /// Resolved through the shared owner-aware class-name resolver, so a
-    /// bare metaclass word resolves exactly as a `superclass` word in the
-    /// same position would — and abstains on an ambiguous tail rather than
-    /// picking one.
+    /// [`super::AnalysisResult::metaclass_def`].
     pub(super) fn metaclass_def(&self, class_q: &str) -> Option<&super::types::ClassDef> {
-        let class = self.result.all_classes.get(class_q)?;
-        let tail_index = super::class_hierarchy::build_tail_index(self.result.all_classes.keys());
-        let resolved = super::class_hierarchy::resolve_class_name(
-            &class.metaclass,
-            class_q,
-            |candidate| self.result.all_classes.contains_key(candidate),
-            &tail_index,
-        )?;
-        self.result.all_classes.get(&resolved)
-    }
-
-    /// Whether `method` is declared as an instance method anywhere in
-    /// `meta`'s own superclass chain — the members a **class command**
-    /// dispatch really finds, because a class is an instance of its
-    /// metaclass.
-    ///
-    /// Bounded by the recorded class count: every class is visited once.
-    fn metaclass_chain_declares_method(&self, meta: &super::types::ClassDef, method: &str) -> bool {
-        let tail_index = super::class_hierarchy::build_tail_index(self.result.all_classes.keys());
-        let mut visited: std::collections::HashSet<String> = std::collections::HashSet::new();
-        let mut queue: Vec<&super::types::ClassDef> = vec![meta];
-        while let Some(class) = queue.pop() {
-            if !visited.insert(class.qualified_name.clone()) {
-                continue;
-            }
-            if class.methods.contains_key(method) {
-                return true;
-            }
-            for parent in &class.superclasses {
-                if let Some(resolved) = super::class_hierarchy::resolve_class_name(
-                    parent,
-                    &class.qualified_name,
-                    |candidate| self.result.all_classes.contains_key(candidate),
-                    &tail_index,
-                ) && let Some(def) = self.result.all_classes.get(&resolved)
-                {
-                    queue.push(def);
-                }
-            }
-        }
-        false
+        self.result.metaclass_def(class_q)
     }
 
     /// When a `set VAR [... new|create ...]` constructor call's class head
