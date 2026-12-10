@@ -1368,7 +1368,12 @@ impl CodegenCtx<'_> {
                 | InlineCodegenHookId::Lreplace,
             ) if self.try_emit_compiled_index_command(body_cmd, body_args) => {}
             Some(InlineCodegenHookId::Return) => self.emit_catch_return(body_args),
-            Some(InlineCodegenHookId::Error) => self.emit_catch_error(body_cmd, body, body_args),
+            // The inline form throws with empty options, so only the
+            // one-word `error msg` takes it; `error msg info code` keeps its
+            // `-errorinfo` and `-errorcode` through the generic invoke.
+            Some(InlineCodegenHookId::Error) if body_args.len() == 1 => {
+                self.emit_catch_error(body_cmd, body, body_args);
+            }
             Some(InlineCodegenHookId::Break) => {
                 self.emit(Op::BREAK, vec![]);
             }
