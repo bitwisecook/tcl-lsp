@@ -3353,17 +3353,22 @@ fn existence_query_vars(
 }
 
 /// True when a read of `var` is the word of an existence query in the
-/// statement itself (`info exists var`), which W210 never reports.
+/// statement itself (`info exists var`), which W210 never reports. A query
+/// under a computed key (`info exists a($k)`) reads its array, unless the key
+/// itself reads that name (#2268).
 fn is_existence_query_word(
     stmt_opt: Option<&crate::ir::Statement>,
     var: &str,
     registry: Option<&tcl_registry::CommandRegistry>,
     config: tcl_lexer::LexerConfig,
 ) -> bool {
+    let registry = registry.unwrap_or_else(|| tcl_registry::default_registry());
     stmt_opt.is_some_and(|stmt| {
-        existence_query_vars(stmt, registry, config)
+        existence_query_vars(stmt, Some(registry), config)
             .iter()
-            .any(|q| q == var)
+            .any(|q| {
+                q == var || crate::ir_helpers::existence_query_key_array(q, registry) == Some(var)
+            })
     })
 }
 

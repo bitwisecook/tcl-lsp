@@ -59,6 +59,22 @@ proc drain {} {
 Without the assignment, `unset pending` raises `can't unset "pending": no such
 variable`.
 
+## An element read under a computed key
+
+A read of an array element whose key is computed — `$seen($k)`,
+`[set seen($k)]`, `[info exists seen($k)]` — may read any element of the
+array, so every element set before it counts as used:
+
+```tcl
+proc has {k} {
+    set seen(x) 1          ;# not flagged — `seen($k)` may be `seen(x)`
+    return [info exists seen($k)]
+}
+```
+
+A read under a literal key reads only that element: `set seen(x) 1` followed by
+nothing but `info exists seen(y)` still draws `W211`.
+
 ## Reads through a computed name
 
 A variable read through a name Tcl computes at run time counts as a use, even

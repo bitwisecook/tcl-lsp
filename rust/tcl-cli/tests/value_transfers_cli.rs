@@ -1271,6 +1271,30 @@ fn statements_of(optimised: &str) -> String {
         .join("\n")
 }
 
+/// `tcl opt` keeps a store that a write trace a sourced file added may
+/// observe: the file runs in the procedure's frame (#2142). With a
+/// `trace.tcl` that traces `f`, tclsh 8.6.18 and 9.0.5 print `0`, `1` and
+/// `boom`; deleting both stores left only `boom`. A store overwritten before
+/// the file is sourced is still removed.
+#[test]
+fn opt_keeps_a_store_a_sourced_trace_observes() {
+    let traced = "proc p {} {\n    source trace.tcl\n    set f 0\n    \
+                  try {error boom} finally {set f 1}\n}\ncatch {p} m\nputs $m\n";
+    let before = "proc p {} {\n    set f 0\n    set f 1\n    source trace.tcl\n}\np\n";
+    for series in ["8.6", "9.0"] {
+        let program = statements_of(&opt_under(traced, series));
+        assert!(
+            program.contains("set f 0") && program.contains("set f 1"),
+            "{series}: {program}"
+        );
+        let program = statements_of(&opt_under(before, series));
+        assert!(
+            !program.contains("set f 0") && program.contains("set f 1"),
+            "{series}: {program}"
+        );
+    }
+}
+
 /// O122 turns a procedure into a loop only when every self-call is a tail
 /// call, wherever a non-tail one sits in its bracket script, and the loop
 /// keeps the body's bytes: a line break inside a braced or quoted word is
@@ -2403,6 +2427,64 @@ fn opt_writes_no_literal_for_int64_min_where_the_release_prints_minus_eight() {
     }
 }
 
+/// The one-word `set y` reads `y`, so the store feeding it is live (#2264):
+/// `proc p {} { set y 5; set y }` returns 5 under tclsh 8.4 to 9.1, and `tcl
+/// opt` keeps `set y 5` rather than leaving a getter that raises. `tcl diag`
+/// draws no W211 on that store, and W210 on a getter nothing set.
+#[test]
+fn opt_keeps_the_store_a_one_word_set_reads() {
+    let programs = [
+        ("proc p {} { set y 5; set y }\nputs [p]\n", "5\n"),
+        (
+            "proc p {} { set y 5; set y; return ok }\nputs [p]\n",
+            "ok\n",
+        ),
+        ("proc p {} { set {$x} 5; set {$x} }\nputs [p]\n", "5\n"),
+        ("proc p {} { set y 5; ::set y }\nputs [p]\n", "5\n"),
+        ("proc p {} { set y 5; if {1} { set y } }\nputs [p]\n", "5\n"),
+        ("proc p {} { set y 5; incr y }\nputs [p]\n", "6\n"),
+        ("proc p {n} { set y 5; set $n }\nputs [p y]\n", "5\n"),
+        // A computed key of a bareword array reads the array, so every
+        // element store stays live (S14).
+        ("proc p {k} { set a(x) 1; set a($k) }\nputs [p x]\n", "1\n"),
+        (
+            "proc p {k} { set a(x) 1; set a([string trim $k]) }\nputs [p x]\n",
+            "1\n",
+        ),
+    ];
+    for (series, tclsh) in tclshs_from("8.4") {
+        for (source, printed) in programs {
+            assert_eq!(
+                run_tclsh(&tclsh, source),
+                Some((true, printed.to_owned())),
+                "tclsh{series}:\n{source}"
+            );
+            rewrite_behaves_alike(source, series, &tclsh);
+        }
+        let dialect = format!("tcl{series}");
+        let found = diagnostics_at(programs[0].0, &dialect, &[]);
+        assert!(
+            !found.iter().any(|(_, _, code)| code == "W211"),
+            "{dialect}: {found:?}"
+        );
+        let computed = diagnostics_at(programs[7].0, &dialect, &[]);
+        assert!(
+            !computed.iter().any(|(_, _, code)| code == "W211"),
+            "{dialect}: {computed:?}"
+        );
+        let unused = diagnostics_at("proc q {} { set unused 5; return ok }\n", &dialect, &[]);
+        assert!(
+            unused.iter().any(|(_, _, code)| code == "W211"),
+            "{dialect}: {unused:?}"
+        );
+        let missing = diagnostics_at("proc p {} { set missing }\n", &dialect, &[]);
+        assert!(
+            missing.iter().any(|(_, _, code)| code == "W210"),
+            "{dialect}: {missing:?}"
+        );
+    }
+}
+
 /// 8.5's `format %d` takes its digits from that same spelling, so the folder
 /// writes `-8` for a literal `INT64_MIN` there and the digits elsewhere
 /// (#2485).
@@ -2551,6 +2633,47 @@ fn assert_tclsh_output(tclsh: &str, program: &str, expected: &str, context: &str
         expected,
         "{context}: {program}"
     );
+}
+
+/// A computed command word may name `rename`, so a statement whose head is
+/// `$cmd`, `{*}$cmd` or `${ns}::rename` (`::rename` where `ns` is empty)
+/// leaves `expr` untrusted as an embedded `[$cmd]` does, and O115 keeps the
+/// nested `expr` (#2218).
+#[test]
+fn opt_keeps_the_nested_expr_a_computed_head_may_rebind() {
+    const DOUBLE: &str = "proc double_expr {x} {\n    return [expr {[expr {$x * 2}]}]\n}\n";
+    const SHADOW: &str = "proc shadow {e} {return \"<$e>\"}\n";
+    let programs = [
+        (
+            "8.4",
+            "proc g {a b c} { $a $b $c }\ng rename ::expr ::realexpr\ng rename ::shadow ::expr\n",
+        ),
+        (
+            "8.5",
+            "proc g {cmd} { {*}$cmd }\ng {rename ::expr ::realexpr}\ng {rename ::shadow ::expr}\n",
+        ),
+        (
+            "8.5",
+            "set c {rename ::expr ::realexpr}\n{*}$c\nset c {rename ::shadow ::expr}\n{*}$c\n",
+        ),
+        (
+            "8.4",
+            "proc g {ns} { ${ns}::rename ::expr ::realexpr; ${ns}::rename ::shadow ::expr }\ng {}\n",
+        ),
+        (
+            "8.4",
+            "set ns {}\n${ns}::rename ::expr ::realexpr\n${ns}::rename ::shadow ::expr\n",
+        ),
+    ];
+    for (first, rebinds) in programs {
+        let source = format!("{DOUBLE}{SHADOW}{rebinds}puts [double_expr 3]\n");
+        for (series, tclsh) in tclshs_from(first) {
+            rewrite_behaves_alike(&source, series, &tclsh);
+        }
+    }
+    let uncalled = format!("{DOUBLE}proc g {{cmd}} {{ $cmd }}\n");
+    let report = opt_under(&uncalled, "8.6");
+    assert!(!report.contains("O115"), "{report}");
 }
 
 #[test]
@@ -2914,6 +3037,144 @@ fn existence_guard_does_not_cover_a_later_unset() {
     }
 }
 
+/// #2268: a read under a computed key (`[info exists a($k)]`, `[set
+/// a($k)]`, `$a($k)`) or of the whole array (`array get a`, `parray a`) may
+/// observe every element bound where it runs, so the `set a(x) 1` before it
+/// is used — in a statement's words, a condition, a `return`, `foreach` or
+/// `switch` word, or the body of a `while` whose condition substitutes a
+/// command (the tcllib `cmdline.tcl` shape, kept whole as a barrier):
+/// `tcl diag` reports no W211 and `tcl opt` keeps the store, so every
+/// rewrite prints what tclsh prints. A literal key the program never stores,
+/// `a(y)`, observes no other element: W211 still reports `a(x)`, and
+/// `tcl opt` agrees and drops the store. Neither does a brace-quoted name,
+/// `{a($k)}`, whose key is the two characters `$k`: W211 reports `a(x)` there
+/// too, and every rewrite prints what tclsh prints.
+#[test]
+fn a_computed_key_or_whole_array_read_uses_every_element() {
+    let reads = [
+        "if {[info exists a($k)]} {puts yes} else {puts no}",
+        "puts [info exists a($k)]",
+        "if {[info exists a(${k})]} {puts yes}",
+        "if {[info exists a([lindex x 0])]} {puts yes}",
+        "return [info exists a($k)]",
+        "return [set a($k)]",
+        "foreach v [info exists a($k)] {puts $v}",
+        "switch [info exists a($k)] {1 {puts yes} default {puts no}}",
+        "while {[string length $k]} {if {[info exists a($k)]} {puts yes}; break}",
+        "puts [set a($k)]",
+        "puts $a($k)",
+        "set v $a($k); puts $v",
+        "puts [array get a]",
+        "puts [array names a]",
+        "puts [array size a]",
+        "parray a",
+    ];
+    let tclshs = tclshs_from("8.4");
+    for read in reads {
+        let source = format!("proc p {{k}} {{ set a(x) 1; {read} }}\nputs [p x]\n");
+        let found = diagnostics_at(&source, "tcl8.6", &[]);
+        assert!(
+            !found.iter().any(|(_, _, code)| code == "W211"),
+            "the read uses `a(x)`: {found:?}\n{source}"
+        );
+        for (series, tclsh) in &tclshs {
+            let optimised = rewrite_behaves_alike(&source, series, tclsh);
+            assert!(
+                optimised.contains("set a(x) 1"),
+                "tcl{series}:\n{optimised}"
+            );
+        }
+    }
+    let control =
+        "proc p {} { set a(x) 1; if {[info exists a(y)]} {puts yes} else {puts no} }\np\n";
+    assert!(
+        diagnostics_at(control, "tcl8.6", &[]).contains(&(1, 17, "W211".to_owned())),
+        "{control}"
+    );
+    for (series, tclsh) in &tclshs {
+        let optimised = rewrite_behaves_alike(control, series, tclsh);
+        assert!(
+            !optimised.contains("set a(x) 1"),
+            "tcl{series}:\n{optimised}"
+        );
+    }
+    for braced in [
+        "proc p {} { set a(x) 1; if {[info exists {a($k)}]} {puts yes} else {puts no} }\np\n",
+        "proc p {} { set a(x) 1; puts [info exists {a($k)}] }\np\n",
+    ] {
+        assert!(
+            diagnostics_at(braced, "tcl8.6", &[]).contains(&(1, 17, "W211".to_owned())),
+            "{braced}"
+        );
+        for (series, tclsh) in &tclshs {
+            rewrite_behaves_alike(braced, series, tclsh);
+        }
+    }
+}
+
+/// #2268: an existence check under a computed key never raises, so the read
+/// of the array it makes is no read-before-set, whether the array is set on
+/// some paths or none: `tcl diag` reports no W210 for it in an `if`
+/// condition inside or outside a loop, a statement word or a substitution
+/// (the tcllib `docstrip_util.tcl` and `me_cpucore.tcl` shapes), and tclsh
+/// runs each program cleanly. A value read under a computed key still reads
+/// the array, and its W210 stays when the array is unset; so does a key that
+/// itself reads the array's name (`a($a)`, `a([set a])`), which raises before
+/// the check runs.
+#[test]
+fn a_computed_key_existence_check_is_no_read_before_set() {
+    let checks = [
+        "foreach j {1} {if {[info exists a($k)]} {break}}",
+        "if {![info exists a($k)]} {set a($k) 0}",
+        "if {[info exists a($k)] && [info exists b($k)]} {puts yes}",
+        "puts [info exists a($k)]",
+        "info exists a($k)",
+        "set r [info exists a(${k},$k)]; puts $r",
+    ];
+    let tclshs = tclshs_from("8.4");
+    for setter in ["", "if {$k eq \"m\"} {set a(m) 1}; "] {
+        for check in checks {
+            let source = format!("proc p {{k}} {{ {setter}{check} }}\np m\np n\n");
+            let found = diagnostics_at(&source, "tcl8.6", &[]);
+            assert!(
+                !found.iter().any(|(_, _, code)| code == "W210"),
+                "an existence check reads nothing unset: {found:?}\n{source}"
+            );
+            for (series, tclsh) in &tclshs {
+                assert!(
+                    run_tclsh(tclsh, &source).is_some_and(|(ok, _)| ok),
+                    "tcl{series}:\n{source}"
+                );
+            }
+        }
+    }
+    let read = "proc p {k} { puts $a($k) }\np m\n";
+    assert!(
+        diagnostics_at(read, "tcl8.6", &[])
+            .iter()
+            .any(|(_, _, code)| code == "W210"),
+        "{read}"
+    );
+    for read in [
+        "proc p {} { if {[info exists a($a)]} {puts yes} }\np\n",
+        "proc p {} { puts [info exists a(${a})] }\np\n",
+        "proc p {} { set r [info exists a([set a])]; puts $r }\np\n",
+    ] {
+        assert!(
+            diagnostics_at(read, "tcl8.6", &[])
+                .iter()
+                .any(|(_, _, code)| code == "W210"),
+            "the key reads `a`: {read}"
+        );
+        for (series, tclsh) in &tclshs {
+            assert!(
+                run_tclsh(tclsh, read).is_some_and(|(ok, _)| !ok),
+                "tcl{series} raises:\n{read}"
+            );
+        }
+    }
+}
+
 /// `script` run from a file under `tclsh` in the C locale, whose system
 /// encoding (`iso8859-1`) Tcl 8.4–8.6 read a script in: its exit code and
 /// the bytes it printed.
@@ -3028,5 +3289,69 @@ fn sharedvar_writes_survive_diag_and_opt() {
         assert!(statements.contains("set mode 2"), "{label}: {optimised}");
         assert!(!statements.contains("set scratch"), "{label}: {optimised}");
         assert!(!optimised.contains("O109"), "{label}: {optimised}");
+    }
+}
+
+/// `tcl opt` folds a call to a procedure only where the callee is proved to
+/// reach its `return` (#2390): an unset read in a statement, a condition, a
+/// nested substitution or an expression; an `incr` of a word that is not an
+/// integer; a call to a procedure that raises under its literal words; a
+/// builtin whose route proves nothing (`string index`); a loop whose pass
+/// raises; a `set` with too many words; and an `upvar` into a missing
+/// namespace, onto an element of a scalar, onto a local that exists or at a
+/// level past the caller each keep the call, and tclsh 8.4 to 9.1
+/// raise the same error before and after. A call the callee is proved to
+/// complete still folds, through an enumerated loop and an `upvar` too.
+#[test]
+fn opt_folds_no_call_whose_callee_may_raise_before_its_return() {
+    let kept = [
+        "proc p {} {set y $undefined; return foo}\nputs [p]\n",
+        "proc p {} {if {$undefined} {return foo}; return foo}\nputs [p]\n",
+        "proc p {} {set y [string length $undefined]; return foo}\nputs [p]\n",
+        "proc q {} {set x [expr {$undef2 * 0}]; return 7}\nputs [q]\n",
+        "proc p {a} {incr a; return foo}\nputs [p nope]\n",
+        "proc mb {x} {incr x}\nproc c {} {mb foo; return 0}\nputs [c]\n",
+        "proc p {a} {string index abc $a; return foo}\nputs [p bogus]\n",
+        "proc f {n} {for {set i 0} {$i < $n} {incr i} {incr t x}; return 0}\nputs [f 3]\n",
+        "proc b {m} {upvar 1 $m v; incr v}\nproc p {} {set n 1; b ::no::n; return 5}\nputs [p]\n",
+        "proc b {m} {set v 0; upvar 1 $m v; incr v}\nproc p {} {set n 1; b n; return 5}\nputs [p]\n",
+        "proc b {m} {upvar 2 $m v; incr v}\nproc p {} {set n 1; b n; return 5}\nputs [p]\n",
+        "proc b {m} {upvar 1 $m v; return 5}\nproc p {} {set n 1; b n(1); return 7}\nputs [p]\n",
+        "set g 1\nproc b {} {upvar #0 g(k) v; return 5}\nproc p {} {b; return 7}\nputs [p]\n",
+        "proc p {} {set x 1 2; return foo}\nputs [p]\n",
+    ];
+    let folded = [
+        ("proc p {a} {incr a; return foo}\nputs [p 5]\n", "puts foo"),
+        ("proc p {} {set y 1; return $y}\nputs [p]\n", "puts 1"),
+        (
+            "proc mb {x} {incr x}\nproc c {} {mb 4; return 0}\nputs [c]\n",
+            "puts 0",
+        ),
+        (
+            "proc f {n} {set t 0; for {set i 0} {$i < $n} {incr i} {incr t 2}; return $t}\nputs [f 3]\n",
+            "puts 6",
+        ),
+        (
+            "proc b {m} {upvar 1 $m v; incr v}\nproc p {} {set n 1; b n; return $n}\nputs [p]\n",
+            "puts 2",
+        ),
+    ];
+    for (series, tclsh) in tclshs_from("8.4") {
+        for source in kept {
+            let optimised = rewrite_behaves_alike(source, series, &tclsh);
+            assert!(
+                !optimised
+                    .lines()
+                    .any(|line| line.starts_with("puts ") && !line.contains('[')),
+                "tcl{series}: the call is folded\n{source}\n---\n{optimised}"
+            );
+        }
+        for (source, call) in folded {
+            let optimised = rewrite_behaves_alike(source, series, &tclsh);
+            assert!(
+                optimised.lines().any(|line| line == call),
+                "tcl{series}: expected {call}\n{source}\n---\n{optimised}"
+            );
+        }
     }
 }
