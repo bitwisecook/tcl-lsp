@@ -1243,6 +1243,31 @@ mod tests {
         ));
     }
 
+    /// At the top level `d` and `::d` are one variable, so the caller's
+    /// `set ::d …` reaches the `$d` it passes: its range is not `2`.
+    #[test]
+    fn a_root_frame_peer_write_declines_the_caller_range() {
+        let source = format!(
+            "{ADD_BODY}set d 2\nset ::d [lindex $argv 0]\nset e 4\nputs [add $d $e]\n"
+        );
+        let decision = one_decision(prove(
+            &source,
+            tcl_registry::model::ingress::resolve_environment("tcl9.0").analyser_profile(),
+            enabled(),
+            checked_i64(),
+        ));
+        assert!(
+            matches!(
+                decision,
+                NativeAddDecision::Declined {
+                    reason: NativeIntegerDeclineReason::ObservableVariable,
+                    ..
+                }
+            ),
+            "{decision:?}"
+        );
+    }
+
     #[test]
     fn caller_literals_follow_the_registry_dialect() {
         let source = format!("{ADD_BODY}add 010 1\n");

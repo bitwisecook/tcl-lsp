@@ -3807,3 +3807,201 @@ fn opt_folds_through_a_call_to_a_procedure_defined_later() {
         }
     }
 }
+
+/// A file a program sources that defines `peek`, a command the module cannot
+/// see that reads its caller's `s`.
+const PEEK_LIB: &str = "proc peek {} {uplevel 1 {puts P$s}}\n";
+
+/// A file a program sources that traces writes to `f` in the frame that
+/// sources it, printing each value stored.
+const WRITE_TRACE: &str =
+    "trace add variable f write {apply {{n1 n2 op} {upvar 1 $n1 v; puts T$v}}}\n";
+
+/// Run `script` under `tclsh` from a fresh directory holding `files`, so a
+/// relative `source` finds them.
+fn run_tclsh_beside(tclsh: &str, script: &str, files: &[(&str, &str)]) -> Option<(bool, String)> {
+    static NEXT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+    let dir = std::env::temp_dir().join(format!(
+        "value-transfers-cli-beside-{}-{}",
+        std::process::id(),
+        NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
+    ));
+    std::fs::create_dir_all(&dir).ok()?;
+    for (name, text) in files {
+        std::fs::write(dir.join(name), text).ok()?;
+    }
+    std::fs::write(dir.join("main.tcl"), script).ok()?;
+    let output = Command::new(tclsh)
+        .arg("main.tcl")
+        .current_dir(&dir)
+        .env("LC_ALL", "C.UTF-8")
+        .output();
+    let _ = std::fs::remove_dir_all(&dir);
+    let output = output.ok()?;
+    Some((
+        output.status.success(),
+        String::from_utf8_lossy(&output.stdout).into_owned(),
+    ))
+}
+
+/// Each `(program, printed, kept)`: `tcl opt` keeps the text `kept` under
+/// every release from `first`, and the program and its rewrite print
+/// `printed` under each reference interpreter, beside `files`.
+fn assert_rewrites_keep(first: &str, files: &[(&str, &str)], programs: &[(&str, &str, &str)]) {
+    for &(program, _, kept) in programs {
+        for series in RELEASES.iter().filter(|&&series| series >= first) {
+            let optimised = statements_of(&opt_under(program, series));
+            assert!(
+                optimised.contains(kept),
+                "tcl{series} lost {kept:?}:\n{program}\n---\n{optimised}"
+            );
+        }
+    }
+    for (series, tclsh) in tclshs_from(first) {
+        for &(program, printed, _) in programs {
+            let optimised = statements_of(&opt_under(program, series));
+            for text in [program, optimised.as_str()] {
+                assert_eq!(
+                    run_tclsh_beside(&tclsh, text, files),
+                    Some((true, printed.to_owned())),
+                    "tclsh{series}:\n{text}"
+                );
+            }
+        }
+    }
+}
+
+/// #2305: at the top level `x` and `::x` name one variable, so a read of
+/// `$::x` observes `set x 1`. Sinking the store into the branch that reads
+/// `$x` left the other spelling reading no variable.
+#[test]
+fn opt_keeps_a_store_a_root_frame_peer_reads() {
+    assert_rewrites_keep(
+        "8.4",
+        &[],
+        &[
+            (
+                "set x 1\nif {[llength $argv] == 9} {puts $x}\nputs $::x\n",
+                "1\n",
+                "set x 1\nif",
+            ),
+            (
+                "set x 1\nif {[llength $argv] == 9} {puts $x} else {puts $::x}\n",
+                "1\n",
+                "set x 1\nif",
+            ),
+        ],
+    );
+}
+
+/// A store another frame or another name of the same cell observes is not
+/// moved into a branch (#2415): an `upvar` callee in the condition reads it,
+/// a `global` makes it the program's, and `upvar 0` gives it a second name.
+#[test]
+fn opt_keeps_a_store_an_alias_observes() {
+    assert_rewrites_keep(
+        "8.4",
+        &[],
+        &[
+            (
+                "proc show {n} {upvar 1 $n v; return $v}\n\
+                 proc p {} {set x 1; if {[show x] eq \"9\"} {puts $x}; puts done}\np\n",
+                "done\n",
+                "set x 1; if",
+            ),
+            (
+                "proc p {} {global x; set x 1; if {[llength $::argv] == 9} {puts $x}}\n\
+                 p\nputs $x\n",
+                "1\n",
+                "set x 1; if",
+            ),
+            (
+                "proc p {} {upvar 0 s t; set s 1\n\
+                 if {[llength $::argv] == 9} {puts $s} else {puts $t}}\np\n",
+                "1\n",
+                "set s 1\nif",
+            ),
+        ],
+    );
+}
+
+/// A store only code the module cannot see reads survives: `peek`, defined
+/// in a sourced file, reads the caller's `s` through `uplevel`, and a write
+/// trace a sourced file adds prints every value stored to `f`, so neither
+/// sinking the store nor folding an `append` chain into one store is sound.
+#[test]
+fn opt_keeps_a_store_only_unseen_code_reads() {
+    assert_rewrites_keep(
+        "8.4",
+        &[("lib.tcl", PEEK_LIB)],
+        &[(
+            "source lib.tcl\nproc p {} {set s 1; if {[peek] eq \"9\"} {puts $s}}\np\n",
+            "P1\n",
+            "set s 1; if",
+        )],
+    );
+    assert_rewrites_keep(
+        "8.5",
+        &[("trace.tcl", WRITE_TRACE)],
+        &[
+            (
+                "proc p {} {source trace.tcl; set f 1\n\
+                 if {[llength $::argv] == 9} {puts $f}}\np\n",
+                "T1\n",
+                "set f 1\nif",
+            ),
+            (
+                "proc p {} {source trace.tcl; set f a; append f b; puts $f}\np\n",
+                "Ta\nTab\nab\n",
+                "set f a; append f b",
+            ),
+            (
+                "source trace.tcl\nset f a\nappend f b\nputs $f\n",
+                "Ta\nTab\nab\n",
+                "set f a\nappend f b",
+            ),
+        ],
+    );
+}
+
+/// The controls: a store nothing but SSA reads is still sunk, folded and
+/// removed, at the top level and in a procedure, including one before a
+/// command the module cannot see that the store is overwritten ahead of.
+#[test]
+fn opt_still_rewrites_a_store_nothing_else_observes() {
+    let programs = [
+        (
+            "proc p {} {set x 1; if {[llength $::argv] == 9} {puts $x}; puts done}\np\n",
+            "if {[llength $::argv] == 9} {set x 1; puts $x}",
+        ),
+        (
+            "set x 1\nif {[llength $argv] == 9} {puts $x}\nputs done\n",
+            "if {[llength $argv] == 9} {set x 1; puts $x}",
+        ),
+        ("proc p {} {set s a; append s b; puts $s}\np\n", "set s ab"),
+        ("proc p {} {set f 0; set f 1; puts $f}\np\n", "{; set f 1"),
+        (
+            "source lib.tcl\nproc p {} {set s 1; set s 2; peek}\np\n",
+            "{; set s 2; peek}",
+        ),
+    ];
+    for (program, rewritten) in programs {
+        for series in RELEASES {
+            let optimised = statements_of(&opt_under(program, series));
+            assert!(
+                optimised.contains(rewritten),
+                "tcl{series}:\n{program}\n---\n{optimised}"
+            );
+        }
+    }
+    for (series, tclsh) in tclshs_from("8.4") {
+        for (program, _) in programs {
+            let optimised = statements_of(&opt_under(program, series));
+            assert_eq!(
+                run_tclsh_beside(&tclsh, program, &[("lib.tcl", PEEK_LIB)]),
+                run_tclsh_beside(&tclsh, &optimised, &[("lib.tcl", PEEK_LIB)]),
+                "tclsh{series}:\n{program}\n---\n{optimised}"
+            );
+        }
+    }
+}
