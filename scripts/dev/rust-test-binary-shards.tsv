@@ -7,7 +7,7 @@
 # repeated links for hundreds of unrelated integration binaries.
 #
 # Initial weights came from the complete 2026-09-07 CI run; rebalanced on
-# 2026-12-10 from measured test-seconds (~2,800-3,000 on each of shards 2-5):
+# 2026-12-10 from measured test-seconds (~2,000-2,500 on each of shards 2-5):
 # the value_transfers_cli suite is split three ways across shards 2, 3 and 5,
 # and each hosted shard carries at most one of the long single tests
 # (codegen_stamps, top_level_identity_cli, value_transfers_cli_opt). Shard 1
@@ -226,6 +226,7 @@
 3	tcl-vm::word_value_resolution_e2e	test	tcl-vm	word_value_resolution_e2e
 3	tcl-cli::value_transfers_cli_witnesses	test	tcl-cli	value_transfers_cli_witnesses
 3	tcl-cli::top_level_identity_cli	test	tcl-cli	top_level_identity_cli
+3	tcl-spectcl::codegen_stamps	test	tcl-spectcl	codegen_stamps
 4	bigip-report-gen-rust::bin/bigip-report-gen	bin	bigip-report-gen-rust	bigip-report-gen
 4	bigip-report-gen-rust::certs	test	bigip-report-gen-rust	certs
 4	bigip-report-gen-rust::render_arch	test	bigip-report-gen-rust	render_arch
@@ -317,9 +318,7 @@
 4	tcl-vm::language_e2e	test	tcl-vm	language_e2e
 4	tcl-vm::package_diagnostics_e2e	test	tcl-vm	package_diagnostics_e2e
 4	tcl-vm::regexp_cmd_corpus	test	tcl-vm	regexp_cmd_corpus
-4	tcl-vm::tcltest_load	test	tcl-vm	tcltest_load
 4	xtask::bin/xtask	bin	xtask	xtask
-4	tcl-spectcl::codegen_stamps	test	tcl-spectcl	codegen_stamps
 5	bigip-report-gen-rust::architecture	test	bigip-report-gen-rust	architecture
 5	bigip-report-gen-rust::firewall	test	bigip-report-gen-rust	firewall
 5	bigip-report-gen-rust::report	test	bigip-report-gen-rust	report
@@ -413,3 +412,4 @@
 5	tcl-vm::step_trace_inline_e2e	test	tcl-vm	step_trace_inline_e2e
 5	tcl-vm::tailcall_uplevel_e2e	test	tcl-vm	tailcall_uplevel_e2e
 5	tcl-cli::value_transfers_cli_diag	test	tcl-cli	value_transfers_cli_diag
+5	tcl-vm::tcltest_load	test	tcl-vm	tcltest_load
