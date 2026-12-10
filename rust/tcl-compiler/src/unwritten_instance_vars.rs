@@ -191,7 +191,7 @@ fn some_call_may_write_a_computed_name(
                     found = true;
                     return;
                 }
-                if statement_head_is_computed(stmt) {
+                if crate::realm::HeadSpelling::of_statement(stmt, registry).is_computed() {
                     let span = stmt.span();
                     let words = cu
                         .source
@@ -227,19 +227,6 @@ fn some_call_may_write_a_computed_name(
         }
     }
     false
-}
-
-/// Whether a lowered call's head word is a substitution (`$o`, `[C new]`).
-fn statement_head_is_computed(stmt: &crate::ir::Statement) -> bool {
-    let (crate::ir::Statement::Call { tokens, .. } | crate::ir::Statement::Barrier { tokens, .. }) =
-        stmt
-    else {
-        return false;
-    };
-    tokens
-        .as_ref()
-        .and_then(|tokens| tokens.argv_kinds.first())
-        .is_none_or(|kind| matches!(kind, tcl_lexer::TokenType::Var | tcl_lexer::TokenType::Cmd))
 }
 
 /// Whether a call whose head is computed can write no variable it does not
