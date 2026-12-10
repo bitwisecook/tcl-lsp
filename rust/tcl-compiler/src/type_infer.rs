@@ -1703,7 +1703,7 @@ pub(crate) fn return_element_summary(
     let dynamic = crate::dynamic_names::dynamic_name_barrier(cfg, registry, config);
     if dynamic.writes
         || dynamic.destroys
-        || !crate::var_observability::analyse_var_observability(cfg, registry)
+        || !crate::var_observability::analyse_var_observability(cfg, ssa, registry)
             .escaping_var_names()
             .is_empty()
     {
@@ -2069,12 +2069,11 @@ pub(crate) fn propagate_types_in_module<S: std::hash::BuildHasher>(
     let asked = std::cell::Cell::new(false);
     let preds = cfg.predecessors();
     let order = crate::sccp::cfg_order(cfg);
-    let mut escaping =
-        crate::var_observability::analyse_var_observability(cfg, registry).escaping_var_names();
+    let mut escaping = crate::var_observability::analyse_var_observability(cfg, ssa, registry)
+        .escaping_var_names();
     if !extra_global_escaping.is_empty() {
         escaping.extend(extra_global_escaping.iter().cloned());
     }
-    escaping.extend(ssa.root_frame_peers.iter().cloned());
     escaping.extend(trace_facts.traced_variables.iter().cloned());
     escaping.extend(trace_facts.deferred_writes.names.iter().cloned());
     // Constructor heads written `[Foo new]` inside this function resolve

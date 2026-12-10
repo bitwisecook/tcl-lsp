@@ -118,6 +118,40 @@ The consequence is a false negative rather than a false positive: a genuinely
 dead write through one alias is not reported when an unrelated alias in the same
 frame is read.
 
+## Accepted — who observes a store is answered per name, not per path
+
+`optimiser::StoreObservers` (`rust/tcl-compiler/src/optimiser/store_observers.rs`)
+is the one answer to "may something other than this function's SSA reads see
+this store?". Every rewrite that deletes, folds or moves a store asks it: O109
+and O126 dead-store removal, the manager's const-dead-store coupling, O104 and
+O130 chain folding, and O125 code sinking. Its name-level half,
+`ObservedNames`, also feeds W211 and W220. `VarObservability`, which SCCP, O102,
+type inference, sharing and the native-integer proof read, takes its root-frame
+peers (`g` and `::g` in the root frame, #2305) from the same module.
+
+The name-level answer is flow-insensitive. A name any `global`, `variable`,
+`upvar` or literal `trace` of the body binds counts for every store to it, and
+so does a name any call hands to an `upvar` callee, or a same-frame alias
+target, or a root-frame peer (`ObservedNames::reaches`). A store before the
+alias is made, or one the callee never runs after, is kept all the same.
+
+Code the module cannot see is read under `Policy::Sound` from S12's
+`UnseenEffects`, with one positional refinement per rewrite. A dead store is
+kept when such code may read the value it leaves, or a write trace such code
+added may fire on it (`ran_before_may`). A chain is folded unless such a trace
+may fire on its first store. A store is sunk unless such code may run after it
+on a path that meets no sunk copy first, or such a trace fires on it
+(`StoreObservers::unseen_observes_move`). A command substitution in the
+decision's condition that runs unseen code blocks the sink; a call in the
+branch after the sunk store does not.
+
+Before S17 code sinking asked none of these: it moved `set x 1` past `if
+{[show x] eq "9"}` where `show` reads `x` through `upvar`, past a later `puts
+$::x` at the top level, and past a command a sourced file defines that reads
+`x` through `uplevel`. Chain folding dropped the intermediate store a sourced
+write trace prints. The native-integer proof took a top-level caller's range
+from `set d 2` though `set ::d …` later rewrote `d`.
+
 ## Open — a read inside some nested or cross-frame bodies is not recorded
 
 `ir_helpers::variable_read_effects_from_commands` and the SSA's own use

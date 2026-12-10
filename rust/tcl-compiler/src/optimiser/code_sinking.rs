@@ -52,7 +52,7 @@
 //! and [`Statement::AssignExpr`] whose expression has no
 //! command substitution.
 
-use crate::compilation_unit::{CompilationUnit, FunctionUnit};
+use crate::compilation_unit::CompilationUnit;
 use crate::depth_guard::MAX_EXPR_NODE_DEPTH;
 use crate::expr_ast::ExprNode;
 use crate::ir::{Script, Statement};
@@ -61,7 +61,7 @@ use tcl_core_types::DiagCode;
 use super::helpers::expr_simplify::expr_has_command_subst;
 use super::helpers::spans::{full_rewrite_span, statement_delete_rewrite_range};
 use super::helpers::var_refs::bareword_occurrences;
-use super::{Optimisation, PassContext};
+use super::{Optimisation, PassContext, StoreObservers};
 
 /// Run the code-sinking pass.
 pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
@@ -69,30 +69,40 @@ pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
     // variable under a spelling the textual `$var` scans below cannot see,
     // so the whole function abstains from sinking — the same barrier
     // O109 / O126 elimination and SCCP already consult.
+    let registry = ctx
+        .registry
+        .unwrap_or_else(|| tcl_registry::model::ingress::static_context_for("tcl8.6").commands());
     if !cu.top_level.dynamic_barrier_blocks_value_motion() {
-        walk_script(ctx, &cu.ir_module.top_level, 0);
+        let observers = StoreObservers::of(&cu.top_level, registry, Some(&ctx.interproc));
+        walk_script(ctx, &cu.ir_module.top_level, &observers, 0);
     }
     for (qname, proc) in &cu.ir_module.procedures {
-        if cu
+        let Some(fu) = cu
             .procedures
             .get(qname)
-            .is_none_or(FunctionUnit::dynamic_barrier_blocks_value_motion)
-        {
+            .filter(|fu| !fu.dynamic_barrier_blocks_value_motion())
+        else {
             continue;
-        }
-        walk_script(ctx, &proc.body, 0);
+        };
+        let observers = StoreObservers::of(fu, registry, Some(&ctx.interproc));
+        walk_script(ctx, &proc.body, &observers, 0);
     }
 }
 
 /// `depth` is the nesting level of `script` — see
 /// [`super::MAX_OPTIMISER_WALK_DEPTH`].
-fn walk_script(ctx: &mut PassContext<'_>, script: &Script, depth: u32) {
+fn walk_script(
+    ctx: &mut PassContext<'_>,
+    script: &Script,
+    observers: &StoreObservers<'_>,
+    depth: u32,
+) {
     if super::MAX_OPTIMISER_WALK_DEPTH.exceeded(depth) {
         return;
     }
     let stmts = &script.statements;
     for i in 0..stmts.len().saturating_sub(1) {
-        consider_sink_at(ctx, stmts, i, depth);
+        consider_sink_at(ctx, stmts, i, observers, depth);
     }
 
     // Recurse into nested compound statements.
@@ -102,34 +112,34 @@ fn walk_script(ctx: &mut PassContext<'_>, script: &Script, depth: u32) {
                 clauses, else_body, ..
             } => {
                 for c in clauses {
-                    walk_script(ctx, &c.body, depth + 1);
+                    walk_script(ctx, &c.body, observers, depth + 1);
                 }
                 if let Some(b) = else_body {
-                    walk_script(ctx, b, depth + 1);
+                    walk_script(ctx, b, observers, depth + 1);
                 }
             }
             Statement::For {
                 init, next, body, ..
             } => {
-                walk_script(ctx, init, depth + 1);
-                walk_script(ctx, next, depth + 1);
-                walk_script(ctx, body, depth + 1);
+                walk_script(ctx, init, observers, depth + 1);
+                walk_script(ctx, next, observers, depth + 1);
+                walk_script(ctx, body, observers, depth + 1);
             }
             Statement::While { body, .. }
             | Statement::Catch { body, .. }
-            | Statement::Foreach { body, .. } => walk_script(ctx, body, depth + 1),
+            | Statement::Foreach { body, .. } => walk_script(ctx, body, observers, depth + 1),
             Statement::Try {
                 body,
                 handlers,
                 finally_body,
                 ..
             } => {
-                walk_script(ctx, body, depth + 1);
+                walk_script(ctx, body, observers, depth + 1);
                 for h in handlers {
-                    walk_script(ctx, &h.body, depth + 1);
+                    walk_script(ctx, &h.body, observers, depth + 1);
                 }
                 if let Some(fb) = finally_body {
-                    walk_script(ctx, fb, depth + 1);
+                    walk_script(ctx, fb, observers, depth + 1);
                 }
             }
             Statement::Switch {
@@ -137,11 +147,11 @@ fn walk_script(ctx: &mut PassContext<'_>, script: &Script, depth: u32) {
             } => {
                 for a in arms {
                     if let Some(b) = &a.body {
-                        walk_script(ctx, b, depth + 1);
+                        walk_script(ctx, b, observers, depth + 1);
                     }
                 }
                 if let Some(b) = default_body {
-                    walk_script(ctx, b, depth + 1);
+                    walk_script(ctx, b, observers, depth + 1);
                 }
             }
             _ => {}
@@ -151,11 +161,22 @@ fn walk_script(ctx: &mut PassContext<'_>, script: &Script, depth: u32) {
 
 /// Evaluate `stmts[i]` as a sink candidate whose decision is `stmts[i + 1]`,
 /// emitting the O125 when every gate passes. Extracted from [`walk_script`].
-fn consider_sink_at(ctx: &mut PassContext<'_>, stmts: &[Statement], i: usize, depth: u32) {
+fn consider_sink_at(
+    ctx: &mut PassContext<'_>,
+    stmts: &[Statement],
+    i: usize,
+    observers: &StoreObservers<'_>,
+    depth: u32,
+) {
     let stmt = &stmts[i];
     let Some((var, span)) = sinkable_assignment(stmt) else {
         return;
     };
+    // A store another frame, another name of the cell or a callee observes is
+    // not moved: on the path that skips the branch it would never happen.
+    if observers.names().observes(&var) {
+        return;
+    }
     // The document's `${…}` close rule, threaded into every textual use scan
     // below so they agree with the spans the lexer produced.
     let braced_var = ctx.braced_var();
@@ -220,6 +241,12 @@ fn consider_sink_at(ctx: &mut PassContext<'_>, stmts: &[Statement], i: usize, de
             .iter()
             .any(|t| matches!(t, Statement::Barrier { .. } | Statement::UpFrame { .. }))
     {
+        return;
+    }
+    // Nor one code the module cannot see may read before the moved store
+    // runs, or whose stores a trace such code added prints.
+    let target_spans: Vec<_> = targets.iter().map(|t| t.span()).collect();
+    if observers.unseen_observes_move(stmt.span(), &target_spans) {
         return;
     }
     emit_sink(ctx, span, decision.span().start(), &targets, &var);

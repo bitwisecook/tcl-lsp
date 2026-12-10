@@ -73,11 +73,11 @@ use tcl_lexer::TokenType;
 use tcl_registry::native_lowering::CellUpdate;
 use tcl_registry::{CommandRegistry, SemanticOperationId, hooks::LoweringHookId};
 
+use super::StoreObservers;
 use crate::compilation_unit::{CompilationUnit, FunctionUnit};
 use crate::ir::{Script, Statement};
 use crate::naming::normalise_var_name;
 use crate::ssa::SsaStatement;
-use crate::var_observability::analyse_var_observability;
 
 use super::helpers::literals::render_static_string_word;
 use super::helpers::spans::{full_rewrite_span, statement_delete_rewrite_range};
@@ -110,13 +110,14 @@ pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
     let mutations = ctx.command_mutations.clone();
     let trust = ChainHeadTrust::of(&mutations, registry);
     if !cu.top_level.dynamic_barrier_blocks_value_motion() {
-        let top_protected = protected_vars(&cu.top_level, &cross, registry);
+        let observers = StoreObservers::of(&cu.top_level, registry, Some(&ctx.interproc));
         let lattice = FunctionLattice::of(&cu.top_level);
         let chains = Chains {
             registry,
             trust,
             lattice: &lattice,
-            protected: &top_protected,
+            protected: &cross,
+            observers: Some(&observers),
         };
         fold_script(ctx, &cu.ir_module.top_level, chains, 0);
     }
@@ -128,13 +129,14 @@ pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
         if fu.is_some_and(FunctionUnit::dynamic_barrier_blocks_value_motion) {
             continue;
         }
-        let protected = fu.map_or_else(|| cross.clone(), |fu| protected_vars(fu, &cross, registry));
+        let observers = fu.map(|fu| StoreObservers::of(fu, registry, Some(&ctx.interproc)));
         let lattice = fu.map_or_default(FunctionLattice::of);
         let chains = Chains {
             registry,
             trust,
             lattice: &lattice,
-            protected: &protected,
+            protected: &cross,
+            observers: observers.as_ref(),
         };
         fold_script(ctx, &proc.body, chains, 0);
     }
@@ -142,13 +144,33 @@ pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
 
 /// What one function's chains fold under: the registry that says which
 /// call is a cell update, the module's trust in each head, the function's
-/// lattice for a `$var` value word, and the variables no chain may touch.
+/// lattice for a `$var` value word, the module's variables no chain may
+/// touch, and who else observes the function's stores.
 #[derive(Clone, Copy)]
 struct Chains<'a> {
     registry: &'a CommandRegistry,
     trust: ChainHeadTrust<'a>,
     lattice: &'a FunctionLattice<'a>,
     protected: &'a HashSet<String>,
+    observers: Option<&'a StoreObservers<'a>>,
+}
+
+impl Chains<'_> {
+    /// Whether a store to `var` at `stmt`, other than the chain's last, may
+    /// be observed: the module protects the name, another frame or name of
+    /// the cell reaches it, or a write trace code the module cannot see added
+    /// fires on it.
+    fn observed(&self, var: &str, stmt: &Statement) -> bool {
+        self.protected.contains(var)
+            || self.protected.contains(var.trim_start_matches("::"))
+            || self.observers.is_some_and(|observers| {
+                observers.names().observes(var)
+                    || self.lattice.position(stmt.span()).map_or_else(
+                        || observers.unseen_may_run(),
+                        |(block, index)| observers.traced_unseen_before(block, index),
+                    )
+            })
+    }
 }
 
 /// A function's SSA statements by span, with where each sits, over its
@@ -205,6 +227,13 @@ impl<'a> FunctionLattice<'a> {
         }
     }
 
+    /// The block and index of the statement spanning `span`.
+    fn position(&self, span: tcl_lexer::Span) -> Option<(crate::cfg::BlockId, usize)> {
+        self.statements
+            .get(&(span.start(), span.end()))
+            .map(|located| (located.block, located.index))
+    }
+
     /// The constant `name` holds at the statement spanning `span`, when
     /// the lattice proves one.
     fn constant_at(&self, span: tcl_lexer::Span, name: &str) -> Option<String> {
@@ -238,20 +267,6 @@ impl<'a> FunctionLattice<'a> {
         unit.sccp
             .existence_before(located.block, located.index, symbol)
     }
-}
-
-/// Variables that must never have a write-chain folded: those that escape
-/// the frame (aliased / traced) plus the iRules cross-event state set and
-/// the whole-module traced names the caller folded into `cross_event`.
-fn protected_vars(
-    fu: &FunctionUnit,
-    cross_event: &HashSet<String>,
-    registry: &CommandRegistry,
-) -> HashSet<String> {
-    let mut set = analyse_var_observability(&fu.cfg, registry).escaping_var_names();
-    set.extend(fu.ssa.root_frame_peers.iter().cloned());
-    set.extend(cross_event.iter().cloned());
-    set
 }
 
 /// Fold chains in `script`, then recurse into control-flow bodies (a
@@ -615,10 +630,7 @@ fn try_fold_chain_at(
     // The whole-module traced-variable fact is stored `::`-stripped (see
     // `populate_variable_trace_facts`), so a `::`-qualified chain target is
     // checked under that canonical spelling too.
-    if writes.len() < 2
-        || chains.protected.contains(&var)
-        || chains.protected.contains(var.trim_start_matches("::"))
-    {
+    if writes.len() < 2 || chains.observed(&var, &stmts[start]) {
         return None;
     }
     // `last_word` is always set: a run of ≥2 writes has at least one

@@ -384,6 +384,24 @@ pub struct UnseenReach<'a> {
 }
 
 impl UnseenReach<'_> {
+    /// Whether a site kept may run anywhere in the function.
+    #[must_use]
+    pub fn may_run(&self) -> bool {
+        self.unknown || !self.sites.is_empty()
+    }
+
+    /// Whether nothing was read of the body, so a site may stand anywhere.
+    #[must_use]
+    pub const fn is_unknown(&self) -> bool {
+        self.unknown
+    }
+
+    /// The sites kept.
+    #[must_use]
+    pub fn sites(&self) -> &[UnseenSite] {
+        &self.sites
+    }
+
     /// [`UnseenView::ran_before_may`] over the sites kept.
     #[must_use]
     pub fn ran_before_may(&self, block: BlockId, index: usize) -> bool {

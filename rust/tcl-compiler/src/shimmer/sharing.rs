@@ -198,8 +198,8 @@ pub(crate) fn find_sharing_warnings<S: std::hash::BuildHasher>(
     extra_scope_aliases: Option<&HashSet<String, S>>,
 ) -> Vec<SharingWarning> {
     let mut excluded_names =
-        crate::var_observability::analyse_var_observability(cfg, registry).escaping_var_names();
-    excluded_names.extend(ssa.root_frame_peers.iter().cloned());
+        crate::var_observability::analyse_var_observability(cfg, ssa, registry)
+            .escaping_var_names();
     if let Some(extra) = extra_scope_aliases {
         excluded_names.extend(extra.iter().cloned());
     }

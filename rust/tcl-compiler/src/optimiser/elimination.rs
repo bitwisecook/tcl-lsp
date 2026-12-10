@@ -324,8 +324,9 @@ fn assignment_safe_to_delete_with_effect(stmt: &Statement, effect: EffectCtx<'_>
 ///   creates an absent cell.
 struct RaiseProof<'a> {
     fu: &'a FunctionUnit,
-    /// Names a scope alias binds, which another frame may unset.
-    scope_aliases: HashSet<String>,
+    /// Who else observes the function's stores; a name another frame or
+    /// name reaches may be unset there.
+    observers: super::StoreObservers<'a>,
     /// Names a module-wide trace guards; a read trace may raise.
     deferred_reads: Option<&'a crate::ir::DeferredWrites>,
     module_traced: Option<&'a std::collections::BTreeSet<String>>,
@@ -454,7 +455,7 @@ impl<'a> RaiseProof<'a> {
         });
         Self {
             fu,
-            scope_aliases: scan_scope_aliases(&fu.cfg, registry),
+            observers: super::StoreObservers::of(fu, registry, Some(&ctx.interproc)),
             module_traced: ctx.ir_module.map(|m| &m.traced_variables),
             deferred_reads: ctx.ir_module.and_then(|module| {
                 module
@@ -478,15 +479,12 @@ impl<'a> RaiseProof<'a> {
         }
     }
 
-    /// Whether a trace, a scope alias or an alias-observed link may unset or
+    /// Whether a trace, or another frame or name of the cell, may unset or
     /// guard `name` where this function cannot see it. Element names check
     /// their base too.
     fn observed(&self, name: &str) -> bool {
         let base = crate::naming::normalise_var_name(name);
-        self.scope_aliases.contains(name)
-            || self.scope_aliases.contains(base)
-            || self.fu.cfg.alias_observed_vars.contains(name)
-            || self.fu.cfg.alias_observed_vars.contains(base)
+        self.observers.names().reaches(name)
             || self
                 .module_traced
                 .is_some_and(|t| t.contains(base.trim_start_matches("::")))
@@ -1069,13 +1067,6 @@ fn emit_dead_stores_and_unused(
     }
     let module_traced = ctx.ir_module.map(|m| &m.traced_variables);
     let unreachable = unreachable_blocks(&fu.cfg, &fu.sccp);
-    // Alias recognition is registry-driven; a registry-less context (unit
-    // tests) falls back to the cached default so `global`/`upvar` bindings
-    // are still respected.
-    let scan_registry = purity
-        .registry
-        .unwrap_or_else(|| tcl_registry::model::ingress::static_context_for("tcl8.6").commands());
-    let observers = StoreObservers::of(fu, scan_registry, Some(&ctx.interproc));
     let raise_proof = RaiseProof::new(ctx, fu, execution_namespace);
     // Caller-locals this function passes by name to an
     // upvar callee — not dead/unused even when the name-level SSA sees
@@ -1153,16 +1144,11 @@ fn emit_dead_stores_and_unused(
         // observe: writes through global / upvar are visible elsewhere.
         let (var, _) = &chain.key;
         let var_base = crate::naming::normalise_var_name(var);
-        if store_is_seen_elsewhere(fu, chain, &observers) {
-            continue;
-        }
-        if raise_proof
-            .deferred_reads
-            .is_some_and(|reads| reads.may_read(var))
+        if raise_proof.observers.observe(chain)
+            || raise_proof
+                .deferred_reads
+                .is_some_and(|reads| reads.may_read(var))
         {
-            continue;
-        }
-        if store_observed_outside_ssa(fu, var) {
             continue;
         }
         // Traced anywhere in the module, under the canonical `::`-stripped
@@ -1206,170 +1192,6 @@ fn emit_dead_stores_and_unused(
     }
 
     emit_dse_entries(ctx, fu, entries)
-}
-
-/// Whether a store to `var` is observed in a way the SSA records no use for:
-/// the empty name's by-name reads (`[set {}]`, #2260), a scalar a later
-/// element store of the same base observes, since that store raises while
-/// the name is a scalar (`set y 0; set y(c) 3`, #2350, #2351), and a
-/// root-frame name read through its other spelling (`set g 5; puts $::g`,
-/// #2305).
-pub(crate) fn store_observed_outside_ssa(fu: &FunctionUnit, var: &str) -> bool {
-    crate::naming::normalise_var_name(var).is_empty()
-        || fu.ssa.has_root_frame_peer(var)
-        || (!var.contains('(')
-            && fu
-                .def_use
-                .chains
-                .keys()
-                .any(|(other, _)| other.split_once('(').is_some_and(|(base, _)| base == var)))
-}
-
-/// What, besides a read the SSA records, may observe a store of one function:
-/// the names its scope aliases make visible in other scopes, and a write trace
-/// code the module cannot see may have added in its frame before the store.
-/// A deletion reads that code under [`Policy::Sound`]: a file a procedure
-/// sources runs in its frame, any other command reaches it through `uplevel
-/// 1 {trace add variable …}`, and at the top level any such code can trace a
-/// global by name (#2142, #2881). One exception keeps a fact the module has:
-/// a call the CFG cannot bind where the caller's text sits, whose every
-/// command is a pure procedure of the module surely defined before the
-/// caller may first run ([`crate::interprocedural::ProcSummary::
-/// defined_callees`]), runs that procedure's body, which adds no trace.
-pub(super) struct StoreObservers<'a> {
-    scope_aliases: HashSet<String>,
-    unseen: crate::unseen_effects::UnseenReach<'a>,
-}
-
-impl<'a> StoreObservers<'a> {
-    pub(super) fn of(
-        fu: &'a FunctionUnit,
-        registry: &CommandRegistry,
-        interproc: Option<&crate::interprocedural::InterproceduralAnalysis>,
-    ) -> Self {
-        let quiet = QuietCallees::of(fu, interproc);
-        Self {
-            scope_aliases: scan_scope_aliases(&fu.cfg, registry),
-            unseen: fu
-                .unseen_effects
-                .view(Policy::Sound)
-                .clearing(&fu.cfg, |site| {
-                    quiet.marks_only_quiet_calls(fu, site.block, site.index, registry)
-                }),
-        }
-    }
-}
-
-/// The procedures of the module a function may call that change nothing and
-/// are surely defined before the function may first run: a call to one runs
-/// its body, though the CFG, reading bindings in source order, could not bind
-/// the call where the caller's text sits.
-struct QuietCallees<'a> {
-    caller: &'a str,
-    names: HashSet<String>,
-}
-
-impl<'a> QuietCallees<'a> {
-    fn of(
-        fu: &'a FunctionUnit,
-        interproc: Option<&crate::interprocedural::InterproceduralAnalysis>,
-    ) -> Self {
-        let names = interproc
-            .and_then(|interproc| {
-                let summary = interproc.procedures.get(&fu.name)?;
-                Some(
-                    summary
-                        .defined_callees
-                        .iter()
-                        .filter(|callee| interproc.procedures.get(*callee).is_some_and(|s| s.pure))
-                        .cloned()
-                        .collect(),
-                )
-            })
-            .unwrap_or_default();
-        Self {
-            caller: &fu.name,
-            names,
-        }
-    }
-
-    /// Whether the unseen-call marker at `index` of `block` stands for a
-    /// statement whose every command, its own and those its words substitute,
-    /// is a quiet procedure named literally.
-    fn marks_only_quiet_calls(
-        &self,
-        fu: &FunctionUnit,
-        block: crate::cfg::BlockId,
-        index: usize,
-        registry: &CommandRegistry,
-    ) -> bool {
-        if self.names.is_empty() {
-            return false;
-        }
-        let Some(block) = fu.cfg.blocks.get(&block) else {
-            return false;
-        };
-        let Some(span) = block.statements.get(index).map(Statement::span) else {
-            return false;
-        };
-        let quiet = |head: &str| {
-            crate::interprocedural::resolve_internal_call(head, self.caller, &self.names).is_some()
-        };
-        let mut hosts = block
-            .statements
-            .iter()
-            .filter(|stmt| stmt.span() == span && stmt.synthetic_marker().is_none())
-            .peekable();
-        hosts.peek().is_some()
-            && hosts.all(|stmt| {
-                let own = match stmt {
-                    Statement::Call { command, .. } | Statement::Barrier { command, .. } => {
-                        crate::cfg_builder::statement_has_literal_head(stmt) && quiet(command)
-                    }
-                    _ => true,
-                };
-                let nested = crate::ir_helpers::evaluated_command_substitutions(stmt, registry);
-                own && !nested.opaque
-                    && nested.all_commands().all(|words| {
-                        words.first().is_some_and(|head| {
-                            !head.substituted && !head.expanded && quiet(&head.text)
-                        })
-                    })
-            })
-    }
-}
-
-/// Whether the store `chain` defines is one the name-level SSA cannot call
-/// dead: a synthetic may-def (base refresh / element fan) is no write the user
-/// made; a scope alias is visible in other scopes (policy sets hold *base*
-/// names, so an element symbol `a(k)` checks its base too), as a root-frame
-/// name is through its other spelling (#2305); a call to a
-/// command the module cannot see may read the name the store leaves, as it may
-/// read a `::`-qualified one; and a write trace such code added before the
-/// store fires on it.
-pub(super) fn store_is_seen_elsewhere(
-    fu: &FunctionUnit,
-    chain: &crate::def_use::DefUseChain,
-    observers: &StoreObservers<'_>,
-) -> bool {
-    let (var, version) = &chain.key;
-    let var_base = crate::naming::normalise_var_name(var);
-    let traced_after_unseen = fu
-        .cfg
-        .block_id(&chain.definition.block)
-        .zip(usize::try_from(chain.definition.statement_index).ok())
-        .is_none_or(|(block, index)| observers.unseen.ran_before_may(block, index));
-    fu.ssa.is_synthetic_def(
-        &chain.definition.block,
-        chain.definition.statement_index,
-        var,
-    ) || fu.ssa.has_root_frame_peer(var)
-        || observers.scope_aliases.contains(var)
-        || observers.scope_aliases.contains(var_base)
-        || fu.cfg.alias_observed_vars.contains(var)
-        || fu.cfg.alias_observed_vars.contains(var_base)
-        || fu.ssa.name_is_observed_by_unseen_call(var, *version)
-        || traced_after_unseen
 }
 
 /// Whether `chain` has a use that can run. A use is a read of the value, save

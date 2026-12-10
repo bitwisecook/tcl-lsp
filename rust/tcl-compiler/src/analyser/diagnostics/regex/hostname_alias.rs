@@ -175,9 +175,8 @@ fn emit_function(
             && !cu.ir_module.has_dynamic_variable_trace)
             .then(|| {
                 let mut escaping =
-                    crate::var_observability::analyse_var_observability(&function.cfg, registry)
-                        .escaping_var_names();
-                escaping.extend(function.cfg.alias_observed_vars.iter().cloned());
+                    crate::optimiser::store_observers::ObservedNames::of(function, registry)
+                        .reached();
                 escaping.extend(cu.ir_module.traced_variables.iter().cloned());
                 escaping
             })
