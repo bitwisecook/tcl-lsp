@@ -1318,18 +1318,7 @@ fn cmd_incr(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         [name, inc] => (name.to_str(), inc.clone()),
         _ => return err("wrong # args: should be \"incr varName ?increment?\""),
     };
-    // `read_for_incr`/`store_var_result` parse `base(key)` themselves; where
-    // the release creates an absent cell, an unset variable — or one whose
-    // read trace errored — reads as `None`, which `int_add` treats as zero.
-    let cur = match vm.read_for_incr(&name) {
-        Ok(cur) => cur,
-        Err(e) => return e,
-    };
-    let sum = match tcl_syntax::value::ValueOps::int_add(vm, cur.as_ref(), &amount) {
-        Ok(v) => v,
-        Err(e) => return completion_from_cmd_error(e.into()),
-    };
-    match vm.store_var_result(&name, sum) {
+    match vm.incr_by(&name, &amount) {
         Ok(stored) => ok(stored),
         Err(e) => e,
     }
