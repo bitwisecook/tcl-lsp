@@ -2143,7 +2143,6 @@ impl CompilationUnit {
             options.config,
         );
         let procedures = built.procedures;
-        let transfers = module_procedures.into_summaries();
         let body_unit_context = BodyUnitContext {
             registry,
             known_class_set: &known_class_set,
@@ -2156,6 +2155,7 @@ impl CompilationUnit {
         let body_units = Self::build_body_units(&ir_module, &extra_callers, body_unit_context);
         let connection_scope = Self::build_connection_scope(&procedures);
         Self {
+            transfers: module_procedures.into_summaries(),
             source: source.to_owned(),
             ir_module,
             cfg_module,
@@ -2174,7 +2174,6 @@ impl CompilationUnit {
                 proc_binding_trust,
             },
             declared_commands: options.declared_commands.cloned().unwrap_or_default(),
-            transfers,
         }
     }
 
