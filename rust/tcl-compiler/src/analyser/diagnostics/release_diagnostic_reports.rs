@@ -34,9 +34,17 @@ fn assert_absent(source: &str, codes: &[DiagCode], names: &[&str]) {
 }
 
 fn compiler_findings(source: &str, codes: &[DiagCode]) -> Vec<crate::compiler_checks::Diagnostic> {
-    let profile = tcl_dialect::DialectProfile::find("tcl8.6").unwrap();
+    compiler_findings_for("tcl8.6", source, codes)
+}
+
+fn compiler_findings_for(
+    dialect: &str,
+    source: &str,
+    codes: &[DiagCode],
+) -> Vec<crate::compiler_checks::Diagnostic> {
+    let profile = tcl_dialect::DialectProfile::find(dialect).unwrap();
     let registry =
-        tcl_registry::model::ingress::resolve_environment("tcl8.6").default_context_registry();
+        tcl_registry::model::ingress::resolve_environment(dialect).default_context_registry();
     let registry = registry.commands();
     let unit = crate::compilation_unit::CompilationUnit::build_for_profile(
         source, registry, false, profile,
@@ -54,8 +62,7 @@ fn assert_no_compiler_findings(source: &str, codes: &[DiagCode]) {
 
 #[test]
 fn normalised_file_path_2555() {
-    assert_absent(
-        r#"set targetdir [file normalize [if {[llength $argv] >= 1} {
+    let source = r#"set targetdir [file normalize [if {[llength $argv] >= 1} {
     lindex $argv 0
 } else {
     file join [file dirname [info script]] grill
@@ -65,10 +72,26 @@ file mkdir $targetdir
 set foobar [open [file join $targetdir foo_bar.txt] w]
 puts $foobar "foo bar"
 close $foobar
-"#,
-        &[DiagCode::W103],
-        &[],
-    );
+"#;
+    assert_absent(source, &[DiagCode::W103], &[]);
+    assert_no_compiler_findings(source, &[DiagCode::T100]);
+    for source in [
+        "open [file normalize [gets stdin]]",
+        "set p [file normalize [gets stdin]]; open $p",
+        "set p [file normalize [gets stdin]]; open [file join $p a.b-c_d] w",
+        "set p [gets stdin]; open [file join [file normalize $p] out.txt]",
+    ] {
+        assert_no_compiler_findings(source, &[DiagCode::T100]);
+    }
+    for source in [
+        "proc file {sub path} {return $path}\nset raw [gets stdin]\nopen [file normalize $raw] w",
+        "namespace eval app {\n    proc file {sub path} {return $path}\n    proc run {} {\n        set raw [gets stdin]\n        open [file normalize $raw] w\n    }\n}",
+    ] {
+        assert!(
+            !compiler_findings(source, &[DiagCode::T100]).is_empty(),
+            "{source}"
+        );
+    }
 }
 
 #[test]
@@ -81,6 +104,9 @@ fn tcl84_keeps_open_warning_after_normalisation_2555() {
         result.diagnostics
     );
     assert_absent(source, &[DiagCode::W103], &[]);
+    let source = "set base [file normalize [gets stdin]]; open [file join $base output.txt]";
+    assert!(!compiler_findings_for("tcl8.4", source, &[DiagCode::T100]).is_empty());
+    assert_no_compiler_findings(source, &[DiagCode::T100]);
 }
 
 #[test]
@@ -279,6 +305,119 @@ fn w105_fix_wraps_the_whole_written_word_2288() {
     }
 }
 
+fn w105_lines(source: &str) -> Vec<usize> {
+    let result = Analyser::new().analyse(source, "tcl8.6");
+    let mut lines: Vec<usize> = result
+        .diagnostics
+        .iter()
+        .filter(|d| d.code == DiagCode::W105)
+        .map(|d| source[..d.span.start() as usize].matches('\n').count())
+        .collect();
+    lines.sort_unstable();
+    lines
+}
+
+#[test]
+fn w105_reaches_bodies_written_inside_a_command_substitution() {
+    let source = r#"proc a {x} {
+    set s [eval "puts $x"]
+    set r [eval +$x]
+    set i [if 1 "puts $x"]
+    set w [while 0 "puts $x"]
+    set n [list [eval "puts $x"]]
+    puts "a [eval "puts $x"] b"
+    set b [if 1 {eval "puts $x"}]
+    set ok [eval [list puts $x]]
+    set ok [eval $x]
+    set ok [eval {puts $x}]
+    set u [uplevel 1 "puts $x"]
+    set u [interp eval {} "puts $x"]
+    set c [catch "puts $x"]
+    set p [proc p {} "puts $x"]
+    set n [namespace eval ns "puts $x"]
+    set f [foreach i $x "puts $i"]
+    eval "puts $x"
+}
+"#;
+    assert_eq!(
+        w105_lines(source),
+        vec![1, 2, 3, 4, 5, 6, 7, 11, 12, 13, 14, 15, 16, 17]
+    );
+}
+
+#[test]
+fn w105_reaches_bodies_owned_by_hook_handlers() {
+    let source = r#"proc a {x body} {
+    proc p {} "puts $x"
+    namespace eval ns "puts $x"
+    foreach i $x "puts $i"
+    switch $x a "puts $x"
+    catch "puts $x"
+    oo::define C "method m {} {}; puts $x"
+    set y [proc p {} "puts $x"]
+    set y [namespace eval ns "puts $x"]
+    set y [foreach i $x "puts $i"]
+    set y [switch $x a "puts $x"]
+    set y [catch "puts $x"]
+    proc q {} {puts $x}
+    proc q {} $body
+    proc q {} [list puts $x]
+    foreach i $x {puts $i}
+    catch {puts $x} msg
+    switch $x {a {puts $x}}
+    namespace eval ns {puts $x}
+}
+"#;
+    assert_eq!(w105_lines(source), vec![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+}
+
+#[test]
+fn w105_brace_fix_only_where_the_body_runs_in_its_own_frame() {
+    for (source, fixed) in [
+        ("catch \"puts $x\"\n", true),
+        ("foreach i $l \"puts $i\"\n", true),
+        ("uplevel 1 \"puts $x\"\n", false),
+        ("uplevel 1 \"set count 0\"\n", true),
+        ("set s [eval \"puts $x\"]\n", true),
+        ("proc p {} \"puts hi\"\n", true),
+        ("proc p {} \"puts $x\"\n", false),
+        ("namespace eval ns \"puts $x\"\n", false),
+        ("after 10 \"puts $x\"\n", false),
+        ("set y [proc p {} \"puts $x\"]\n", false),
+        ("proc p {} \"return }\"\n", false),
+        ("eval \"puts {\"\n", false),
+        ("proc p {} \"return \\}\"\n", true),
+    ] {
+        let result = Analyser::new().analyse(source, "tcl8.6");
+        let w105: Vec<_> = result
+            .diagnostics
+            .iter()
+            .filter(|d| d.code == DiagCode::W105)
+            .collect();
+        assert_eq!(w105.len(), 1, "{source:?}: {:?}", result.diagnostics);
+        assert_eq!(!w105[0].fixes.is_empty(), fixed, "{source:?}");
+    }
+}
+
+#[test]
+fn w105_inside_a_substitution_follows_a_rebound_head() {
+    let source =
+        "proc eval {s} {return $s}\nset x world\nset s [eval \"hello $x\"]\neval \"hello $x\"\n";
+    assert_eq!(w105_lines(source), Vec::<usize>::new());
+}
+
+#[test]
+fn w105_fix_inside_a_command_substitution_wraps_the_body_word() {
+    assert_eq!(
+        w105_fixed("set s [eval \"puts $x\"]\n"),
+        "set s [eval {puts $x}]\n"
+    );
+    assert_eq!(
+        w105_fixed("set r [eval +$x[b]]\n"),
+        "set r [eval {+$x[b]}]\n"
+    );
+}
+
 #[test]
 fn created_child_interpreter_2289() {
     assert_absent(
@@ -346,6 +485,15 @@ fn diagnostics_still_report_genuine_problems() {
 
     for (code, src) in [
         (DiagCode::T100, "set raw [gets stdin]; expr {$raw + 1}"),
+        (DiagCode::T100, "set raw [gets stdin]; open $raw"),
+        (
+            DiagCode::T100,
+            "set raw [gets stdin]; open [file join $raw out.txt]",
+        ),
+        (
+            DiagCode::T100,
+            "set base [file normalize [gets stdin]]; set tail [gets stdin]; open [file join $base $tail]",
+        ),
         (
             DiagCode::S102,
             r#"proc g {items} {set acc {}; foreach x $items {lappend acc $x; set acc "$acc,"}; return $acc}"#,
@@ -375,19 +523,58 @@ fn hexadecimal_conversion_has_advice_without_a_brace_edit_2507() {
     assert_eq!(warnings[2].fixes.len(), 1, "{warnings:?}");
 }
 
+/// The whole-file walk and the per-item one the language server runs agree:
+/// an imported `test` runs its `-setup`, `-body` and `-cleanup` scripts in one
+/// frame, a `catch` in the body included (`MpfitClassTest-9`), while a name no
+/// script sets is still read before it is set.
 #[test]
 fn tcltest_setup_body_and_cleanup_share_variables_2286() {
-    let source = "package require tcltest
+    let shared = "package require tcltest
 namespace import ::tcltest::*
         test shared-1 {} -setup {set prepared 1; set result {}} \
         -body {lappend result $prepared} -cleanup {set value $result; unset prepared result}
 ";
+    let caught = "package require tcltest
+namespace import ::tcltest::*
+test caught-1 {} -setup {
+    set pdata [dict create x 1]
+} -body {
+    catch {set optimizer [Mpfit new -pdata $pdata]} errorStr
+    return $errorStr
+} -result {} -cleanup {
+    unset pdata errorStr
+}
+";
+    let missing = caught.replace("-pdata $pdata", "-pdata $missing");
+    let w210 = |source: &str, dialect: &str, per_item: bool| -> Vec<String> {
+        let mut analyser = Analyser::new();
+        let result = if per_item {
+            analyser.analyse_per_item(source, dialect)
+        } else {
+            analyser.analyse(source, dialect)
+        };
+        result
+            .diagnostics
+            .into_iter()
+            .filter(|d| d.code == DiagCode::W210)
+            .map(|d| d.message)
+            .collect()
+    };
     for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
-        let diagnostics = Analyser::new().analyse(source, dialect).diagnostics;
-        assert!(
-            diagnostics.iter().all(|d| d.code != DiagCode::W210),
-            "{dialect}: {diagnostics:?}"
-        );
+        for per_item in [false, true] {
+            for source in [shared, caught] {
+                assert_eq!(
+                    w210(source, dialect, per_item),
+                    Vec::<String>::new(),
+                    "{dialect} per_item={per_item}: {source}"
+                );
+            }
+            assert_eq!(
+                w210(&missing, dialect, per_item),
+                ["Variable 'missing' is read before it is set"],
+                "{dialect} per_item={per_item}"
+            );
+        }
     }
 }
 

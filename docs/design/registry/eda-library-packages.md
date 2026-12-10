@@ -255,7 +255,7 @@ form and imposes no right-hand boundary.
 | `microchip-libero-eda-tcl` | 8.5 | Libero's embedded interpreter |
 | `synopsys-eda-tcl` | 8.6 | modern gtclsh |
 | `mentor-eda-tcl` | 8.6 | modern Questa/ModelSim embeds Tcl 8.6 (bundled `tcl8.6` library paths). Older ModelSim shipped 8.4/8.5, but the current-tool default is 8.6, so Questa scripts get TclOO and the 8.6 core |
-| `cadence-eda-tcl` | 8.4 | real Innovus/Genus scripts systematically avoid `dict`, `lassign`, and `{*}` (the 8.5 additions) and no public source pins a newer interpreter, so the analyser assumes an 8.4 core — no `{*}` expansion, no `::tcl::mathop` command heads, no TclOO |
+| `cadence-eda-tcl` | 8.4 | real Innovus/Genus scripts systematically avoid `dict`, `lassign`, and `{*}` (the 8.5 additions) and no public source pins a newer interpreter, so the analyser assumes an 8.4 core — no `{*}` expansion, no `::tcl::mathop` command heads, no TclOO. The whole 8.4 grammar comes with it, the low-byte bare-name rule (`var_syntax tcl84`, #2667) included: the core is modelled as stock 8.4, not as a fork measured axis by axis the way `f5-tcl` is, so no single axis is held back. If a Cadence tool reports a newer `info patchlevel`, move the core |
 
 `tcloo` is `true` only for the two 8.6-based profiles (`synopsys-eda-tcl`,
 `mentor-eda-tcl`); `leading_zero_is_octal` is `Ternary::Yes` for all six,

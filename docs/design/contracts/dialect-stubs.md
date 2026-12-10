@@ -34,7 +34,12 @@ stub expr-func sizeof 1
 
 Stub blocks are bracketed by `# tcl-lsp: stubs-begin` and
 `# tcl-lsp: stubs-end` markers.  Multiple blocks per file are supported.
-Stubs outside a block are ignored.
+A `# tcl-lsp: stub` declaration outside a block declares nothing and draws
+`W153` on its line (#2365): the one stub scan (`scan_document_stubs`) records
+each prefixed line the grammar accepts outside a block, and the analyser
+reports the ones the lexer confirms as comments (`document_script_comment_facts`,
+the walk `# noqa` reads, which also walks a body a stub declares), so the same
+text inside braced data stays silent.
 
 ```tcl
 # tcl-lsp: stubs-begin
