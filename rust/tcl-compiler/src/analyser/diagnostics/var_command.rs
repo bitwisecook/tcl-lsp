@@ -292,7 +292,7 @@ impl Analyser {
         tokens: Option<&crate::ir::CommandTokens>,
     ) -> Option<String> {
         let (class_var, manufacturer_word, offset) =
-            super::super::commands::class_var_head_constructor_subst(value)?;
+            super::super::commands::class_var_head_constructor_subst(value, self.lexer_config())?;
         if cu.ir_module.has_dynamic_variable_trace
             || cu.ir_module.traced_variables.contains(&class_var)
         {
@@ -1250,7 +1250,7 @@ impl Analyser {
         // a known command/proc/class, the dispatch is statically resolvable —
         // suppress.  A composition that resolves to nothing still fires.
         if let Some((prefix, tail)) =
-            parse_namespaced_ensemble(&self.source, site.cmd_span, self.braced_var())
+            parse_namespaced_ensemble(&self.source, site.cmd_span, self.lexer_config())
             && let Some(values) = ctx.all_constsets.get(&prefix)
             && !values.is_empty()
             && values
@@ -2330,6 +2330,7 @@ impl Analyser {
         cu: &crate::compilation_unit::CompilationUnit,
     ) {
         let base_of = |name: &str| name.split('(').next().unwrap_or(name).to_owned();
+        let config = self.lexer_config();
         // The consumption gate: every variable base a dispatch site reads.
         // A self-dispatch head (`my`) reads no variable at all — its
         // `var_name` is the keyword — so it consumes nothing and is skipped,
@@ -2344,13 +2345,15 @@ impl Analyser {
         for site in &self.cmd_command_sites {
             // `[dict get $table $k]`-shaped heads: any `$base` mentioned in
             // the substitution counts as consumed.
-            for var in site.cmd_text.split('$').skip(1) {
-                let base: String = var
-                    .chars()
-                    .take_while(|c| c.is_ascii_alphanumeric() || *c == '_' || *c == ':')
-                    .collect();
+            let text = site.cmd_text.as_str();
+            for (dollar, _) in text.match_indices('$') {
+                let Some(extent) = tcl_lexer::var_ref_extent(text.as_bytes(), dollar, config)
+                else {
+                    continue;
+                };
+                let base = extent.name_in(text);
                 if !base.is_empty() {
-                    consumed.insert(base_of(&base));
+                    consumed.insert(base_of(base));
                 }
             }
         }
@@ -2782,7 +2785,7 @@ impl Analyser {
                 continue;
             }
             let Some(resolved) =
-                crate::text::fold_interpolation_set(cmd_name, &all_constsets, self.braced_var())
+                crate::text::fold_interpolation_set(cmd_name, &all_constsets, self.lexer_config())
             else {
                 kept.push(d);
                 continue;
@@ -2836,7 +2839,7 @@ impl Analyser {
 fn parse_namespaced_ensemble(
     source: &str,
     span: tcl_lexer::Span,
-    braced_var: tcl_dialect::BracedVarStyle,
+    config: tcl_lexer::LexerConfig,
 ) -> Option<(String, String)> {
     let start = span.start() as usize;
     let end = (span.end() as usize).min(source.len());
@@ -2844,17 +2847,12 @@ fn parse_namespaced_ensemble(
         return None;
     }
     let head = &source[start..end];
-    head.strip_prefix("${")?;
-    // The closer comes from the shared owner under this document's release
-    // rule — `2` is the byte just past the `${`. A first-`}` scan split
-    // `${a{b}c}::tail` at the wrong brace, so the prefix this reports is a
-    // variable the source never names.
-    let tcl_lexer::BracedVarEnd::Closed(close) =
-        tcl_lexer::braced_var_name_end(head.as_bytes(), 2, braced_var)
-    else {
-        return None;
-    };
-    let (prefix, after) = (&head[2..close], &head[close + 1..]);
+    // The reference comes from the shared owner under this document's
+    // grammar. A first-`}` scan split `${a{b}c}::tail` at the wrong brace, so
+    // the prefix this reports is a variable the source never names.
+    let extent = tcl_lexer::var_ref_extent(head.as_bytes(), 0, config)
+        .filter(|extent| extent.braced && extent.is_complete())?;
+    let (prefix, after) = (extent.name_in(head), &head[extent.end..]);
     let tail = after.strip_prefix("::")?;
     // Both prefix and tail must be non-empty; a `${arr(key)}` array element is
     // not an ensemble prefix.
@@ -3118,25 +3116,18 @@ const W307_TOP_SCOPE: &str = crate::cfg::TOP_LEVEL_KEY;
 
 /// The variable named by a single `$var` / `${var}` substitution, or `None`.
 ///
-/// The text must be exactly one bare or braced variable reference whose name
+/// The text must be exactly one bare or braced scalar reference whose name
 /// is made of word / namespace characters.  Anything else (literals, command
-/// subs, composite words) yields `None`.
-fn extract_dollar_var(value: &str) -> Option<String> {
+/// subs, composite words, array elements) yields `None`.
+fn extract_dollar_var(value: &str, config: tcl_lexer::LexerConfig) -> Option<String> {
     let v = value.trim();
-    let rest = v.strip_prefix('$')?;
-    let is_name = |s: &str| {
-        !s.is_empty()
-            && s.bytes()
-                .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b':')
-    };
-    if let Some(inner) = rest.strip_prefix('{').and_then(|r| r.strip_suffix('}')) {
-        // Braced `${name}` — reject nested braces.
-        if !inner.contains('{') && is_name(inner) {
-            return Some(inner.to_string());
-        }
-        return None;
-    }
-    is_name(rest).then(|| rest.to_string())
+    let extent = tcl_lexer::whole_var_ref(v, config).filter(|e| e.index.is_none())?;
+    let name = extent.name_in(v);
+    (!name.is_empty()
+        && name
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b':'))
+    .then(|| name.to_string())
 }
 
 /// The variable returned by a proc's **last** `return $var`, or `None`.
@@ -3261,7 +3252,7 @@ fn seed_factory_maps(
     maps.factory_locals.insert(qname.to_string(), names);
     maps.assigns.insert(qname.to_string(), amap);
     maps.return_var
-        .insert(qname.to_string(), last_return_var_of(&fu.cfg));
+        .insert(qname.to_string(), last_return_var_of(&fu.cfg, config));
     // Seed: a proc whose every return value is a namespaced object-returning
     // cmd-sub is itself object-returning (G4: ALL returns must qualify, so a
     // string-returning branch disqualifies).
@@ -3341,20 +3332,23 @@ fn propagate_object_returning(
     }
 }
 
-fn last_return_var_of(cfg: &crate::cfg::Function) -> Option<String> {
+fn last_return_var_of(
+    cfg: &crate::cfg::Function,
+    config: tcl_lexer::LexerConfig,
+) -> Option<String> {
     use crate::cfg::Terminator;
     use crate::ir::Statement;
     let mut last = None;
     for block in cfg.blocks.values() {
         for stmt in &block.statements {
             if let Statement::Return { value: Some(v), .. } = stmt
-                && let Some(name) = extract_dollar_var(v)
+                && let Some(name) = extract_dollar_var(v, config)
             {
                 last = Some(name);
             }
         }
         if let Some(Terminator::Return { value: Some(v), .. }) = &block.terminator
-            && let Some(name) = extract_dollar_var(v)
+            && let Some(name) = extract_dollar_var(v, config)
         {
             last = Some(name);
         }
@@ -3489,4 +3483,24 @@ fn w307_precise_cmd_values(
     let version = best_version?;
     let lv = fu.sccp.values.get(&(sym, version))?;
     Some(lattice_command_values(lv)?.into_iter().collect())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::extract_dollar_var;
+
+    /// `${a}x${b}` is two references and `$a:b` is `$a` then text `:b` in
+    /// every release (8.4.20–9.1.0), so neither returns one variable.
+    #[test]
+    fn extract_dollar_var_takes_one_whole_reference() {
+        let config = tcl_lexer::LexerConfig::default();
+        assert_eq!(extract_dollar_var(" $o ", config).as_deref(), Some("o"));
+        assert_eq!(
+            extract_dollar_var("${ns::o}", config).as_deref(),
+            Some("ns::o")
+        );
+        assert_eq!(extract_dollar_var("${a}x${b}", config), None);
+        assert_eq!(extract_dollar_var("$a:b", config), None);
+        assert_eq!(extract_dollar_var("$a(i)", config), None);
+    }
 }

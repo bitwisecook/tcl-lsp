@@ -37,8 +37,8 @@ use tcl_registry::value_transfer::{DomainFact, Existence, FactView};
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::helpers::{
-    PhiUndefMemo, UndefSuppression, build_phi_undef_index, find_dotted_quads, is_ident_continue,
-    is_word_byte, phi_can_undef, source_slice,
+    PhiUndefMemo, UndefSuppression, build_phi_undef_index, find_dotted_quads, is_word_byte,
+    phi_can_undef, source_slice,
 };
 use crate::analyser::bounds_checks::HeaderFact;
 use crate::analyser::state::Analyser;
@@ -2577,6 +2577,7 @@ file; this call falls through to the 'unknown' handler."
         use crate::ir::Statement;
         use tcl_registry::ArgRole;
 
+        let config = self.lexer_config();
         for block in fu.ssa.blocks.values() {
             for ssa_stmt in &block.statements {
                 let Statement::Call {
@@ -2609,14 +2610,17 @@ file; this call falls through to the 'unknown' handler."
                         .and_then(|t| t.argv.get(idx + 1))
                         .map_or_else(|| fu.abs_span(*span), |&s| fu.abs_span(s));
                     // Extract bare var name from ``$var`` / ``${var}``.
-                    let var_name: Option<&str> =
-                        if arg_text.starts_with("${") && arg_text.ends_with('}') {
-                            Some(&arg_text[2..arg_text.len() - 1])
-                        } else if let Some(rest) = arg_text.strip_prefix('$') {
-                            Some(rest)
-                        } else {
-                            None
+                    // A composite or element word names no one scalar.
+                    let var_name: Option<&str> = if arg_text.starts_with('$') {
+                        let Some(extent) = tcl_lexer::whole_var_ref(arg_text, config)
+                            .filter(|extent| extent.index.is_none())
+                        else {
+                            continue;
                         };
+                        Some(extent.name_in(arg_text))
+                    } else {
+                        None
+                    };
 
                     if let Some(name) = var_name {
                         let Some(sym) = fu.ssa.var_symbol(name) else {
@@ -2720,7 +2724,10 @@ file; this call falls through to the 'unknown' handler."
             // The document's own numeral grammar: a divisor literal means what
             // this dialect says it means (`0755` is 493 up to 8.6, 755 from
             // 9.0), and this process analyses documents of several dialects.
-            crate::intervals::numbers_for_dialect(Some(self.profile)),
+            (
+                crate::intervals::numbers_for_dialect(Some(self.profile)),
+                tcl_lexer::LexerConfig::from_grammar(self.profile.grammar),
+            ),
         ) {
             let span = fu.abs_span(finding.span);
             if span.is_empty() {
@@ -3787,7 +3794,7 @@ pub(super) fn body_references_param(
             if skip_last && i == last_idx {
                 continue;
             }
-            if word_references_param(word, param) {
+            if word_references_param(word, param, config) {
                 return true;
             }
         }
@@ -3795,48 +3802,25 @@ pub(super) fn body_references_param(
     false
 }
 
-/// True when a single word textually references `$param` / `${param}`.  Flat
-/// byte scan with identifier-boundary and `\$` escape handling.
-fn word_references_param(body: &str, param: &str) -> bool {
-    if param.is_empty() {
-        return false;
-    }
+/// True when a single word textually references `$param` / `${param}` (or an
+/// element of the array `param`).  Flat byte scan: a backslash escapes the
+/// byte after it, and each reference ends where the lexer ends it.
+fn word_references_param(body: &str, param: &str, config: tcl_lexer::LexerConfig) -> bool {
     let bytes = body.as_bytes();
-    let plen = param.len();
     let mut i = 0;
     while i < bytes.len() {
-        let c = bytes[i];
-        if c != b'$' {
-            i += 1;
-            continue;
-        }
-        // Skip backslash-escaped ``\$``.
-        if i > 0 && bytes[i - 1] == b'\\' {
-            i += 1;
-            continue;
-        }
-        // ``${name}`` form.
-        if i + 1 < bytes.len() && bytes[i + 1] == b'{' {
-            let start = i + 2;
-            if start + plen <= bytes.len()
-                && &bytes[start..start + plen] == param.as_bytes()
-                && start + plen < bytes.len()
-                && bytes[start + plen] == b'}'
-            {
-                return true;
-            }
-        } else {
-            // ``$name`` form — bare identifier match.
-            let start = i + 1;
-            if start + plen <= bytes.len() && &bytes[start..start + plen] == param.as_bytes() {
-                let after = start + plen;
-                let next_ok = after >= bytes.len() || !is_ident_continue(bytes[after]);
-                if next_ok {
+        match bytes[i] {
+            b'\\' => i += 2,
+            b'$' => {
+                if tcl_lexer::var_ref_extent(bytes, i, config)
+                    .is_some_and(|extent| extent.name_in(body) == param)
+                {
                     return true;
                 }
+                i += 1;
             }
+            _ => i += 1,
         }
-        i += 1;
     }
     false
 }
@@ -3964,5 +3948,23 @@ mod issue996_tests {
             tcl_lexer::LexerConfig::for_dialect("tcl9.0"),
             (&crate::realm::CommandBindingRealm::default(), 0),
         ));
+    }
+}
+
+#[cfg(test)]
+mod word_reference_tests {
+    use super::word_references_param;
+
+    /// An escaped backslash leaves the `$` after it live (`\\$x` reads `x` in
+    /// every release), `$x:y` reads `x` then text `:y`, and `$x::y` names
+    /// `x::y` (8.4.20–9.1.0).
+    #[test]
+    fn word_reference_ends_where_the_lexer_ends_it() {
+        let config = tcl_lexer::LexerConfig::default();
+        assert!(word_references_param("puts \\\\$x", "x", config));
+        assert!(!word_references_param("puts \\$x", "x", config));
+        assert!(word_references_param("puts $x:y", "x", config));
+        assert!(!word_references_param("puts $x::y", "x", config));
+        assert!(word_references_param("puts $x(i)", "x", config));
     }
 }

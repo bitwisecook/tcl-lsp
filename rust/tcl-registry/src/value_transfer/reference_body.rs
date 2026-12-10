@@ -597,11 +597,24 @@ fn expression_text(text: &str, depth: u32) -> Result<(), Inexpressible> {
             }
             b'{' if !quoted => index = skip_braced(bytes, index),
             b'$' => {
-                let (name, next) = variable_name(text, index + 1);
+                // dialect-drift-ok: a registry reference body, a fixed literal
+                // lexed under the default grammar, as are the references in
+                // its expressions.
+                let Some(extent) = tcl_lexer::var_ref_extent(bytes, index, LexerConfig::default())
+                else {
+                    index += 1;
+                    continue;
+                };
+                let name = extent.name_in(text);
                 if name.contains("::") {
                     return Err(Inexpressible::Variable(name.to_owned()));
                 }
-                index = next;
+                // An index is read on for the references inside it.
+                index = if extent.braced {
+                    extent.end
+                } else {
+                    extent.name.end
+                };
             }
             byte if !quoted && (byte.is_ascii_alphabetic() || byte == b'_') => {
                 let start = index;
@@ -640,21 +653,6 @@ fn skip_braced(bytes: &[u8], start: usize) -> usize {
         index += 1;
     }
     bytes.len()
-}
-
-/// The variable a `$` at `start - 1` names, and where it ends: `${…}` to its
-/// closing brace, otherwise the run of word characters and `:`.
-fn variable_name(text: &str, start: usize) -> (&str, usize) {
-    let rest = &text[start.min(text.len())..];
-    if let Some(inner) = rest.strip_prefix('{') {
-        let close = inner.find('}').unwrap_or(inner.len());
-        return (&inner[..close], start + 1 + close + 1);
-    }
-    let length = rest
-        .bytes()
-        .take_while(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b':'))
-        .count();
-    (&rest[..length], start + length)
 }
 
 /// The indices, among `args`, of the words `name` takes as variable names.
@@ -1315,5 +1313,21 @@ mod tests {
             declaration.capability.identity.content_hash
         );
         assert_ne!(other_hook, hook);
+    }
+
+    /// An expression reference is read whole: `$a:::b` names `a:::b` (tclsh
+    /// 8.4.20–9.1.0), which is outside the frame, and a reference inside an
+    /// array index is still read.
+    #[test]
+    fn an_expression_reads_whole_references_and_their_indices() {
+        for body in ["expr {$x:::g + 1}", "expr {$x($::g) + 1}"] {
+            assert!(
+                matches!(
+                    derived(&format!("proc vendor::f {{x}} {{{body}}}")),
+                    Err(Inexpressible::Variable(_))
+                ),
+                "{body}"
+            );
+        }
     }
 }

@@ -379,46 +379,30 @@ fn substitute_bound_words(
     word: &str,
     params: &[String],
     args: &[String],
-    braced_var: tcl_dialect::BracedVarStyle,
+    config: tcl_lexer::LexerConfig,
 ) -> Option<String> {
     if word.contains('[') || word.contains('\\') {
         return None;
     }
     let mut out = String::with_capacity(word.len());
-    let mut rest = word;
-    while let Some(dollar) = rest.find('$') {
-        out.push_str(&rest[..dollar]);
-        let after = &rest[dollar + 1..];
-        // The `${…}` closer comes from the shared owner under this
-        // document's release rule; a first-`}` scan named a different
-        // parameter than the one the lexer spanned, and the value it binds is
-        // written into the folded word.
-        let (name, tail) = if let Some(braced) = after.strip_prefix('{') {
-            let tcl_lexer::BracedVarEnd::Closed(close) =
-                tcl_lexer::braced_var_name_end(braced.as_bytes(), 0, braced_var)
-            else {
-                return None;
-            };
-            (&braced[..close], &braced[close + 1..])
-        } else {
-            let len = after
-                .find(|c: char| !(c.is_alphanumeric() || c == '_' || c == ':'))
-                .unwrap_or(after.len());
-            if len == 0 {
-                return None;
-            }
-            (&after[..len], &after[len..])
-        };
-        let idx = params.iter().position(|p| p == name)?;
+    let mut copied = 0;
+    while let Some(offset) = word[copied..].find('$') {
+        let dollar = copied + offset;
+        // A literal `$`, an array element or an unclosed `${` is not one
+        // bound parameter read, so the fold abstains.
+        let extent = tcl_lexer::var_ref_extent(word.as_bytes(), dollar, config)
+            .filter(|extent| extent.is_complete() && extent.index.is_none())?;
+        out.push_str(&word[copied..dollar]);
+        let idx = params.iter().position(|p| p == extent.name_in(word))?;
         let value = args.get(idx)?;
         // A call site whose own argument is itself dynamic proves nothing.
         if tcl_syntax::naming::is_dynamic_word(value) {
             return None;
         }
         out.push_str(value);
-        rest = tail;
+        copied = extent.end;
     }
-    out.push_str(rest);
+    out.push_str(&word[copied..]);
     Some(out)
 }
 
@@ -510,7 +494,11 @@ fn join_parameterised_class_observations(
 /// This lets a command-table trust query distinguish
 /// `${ns}::define::$method` from `::string` without guessing either
 /// substitution, while `$name` remains compatible with every command.
-fn dynamic_command_name_may_equal(word: &str, candidate: &str) -> bool {
+fn dynamic_command_name_may_equal(
+    word: &str,
+    candidate: &str,
+    config: tcl_lexer::LexerConfig,
+) -> bool {
     if !tcl_syntax::naming::is_dynamic_word(word) {
         let unqualified = !word.contains("::");
         let word = crate::naming::normalise_qualified_name(word);
@@ -524,33 +512,25 @@ fn dynamic_command_name_may_equal(word: &str, candidate: &str) -> bool {
 
     let mut fragments = Vec::new();
     let mut literal = String::new();
-    let mut chars = word.char_indices().peekable();
-    'scan: while let Some((_, ch)) = chars.next() {
+    let mut pos = 0;
+    while let Some(ch) = word[pos..].chars().next() {
         match ch {
             '$' => {
+                let Some(extent) = tcl_lexer::var_ref_extent(word.as_bytes(), pos, config) else {
+                    literal.push(ch);
+                    pos += 1;
+                    continue;
+                };
                 if !literal.is_empty() {
                     fragments.push(std::mem::take(&mut literal));
                 }
-                if chars.peek().is_some_and(|(_, next)| *next == '{') {
-                    chars.next();
-                    for (_, next) in chars.by_ref() {
-                        if next == '}' {
-                            break;
-                        }
-                    }
-                } else {
-                    while chars.peek().is_some_and(|(_, next)| {
-                        next.is_alphanumeric() || matches!(*next, '_' | ':')
-                    }) {
-                        chars.next();
-                    }
-                    if chars.peek().is_some_and(|(_, next)| *next == '(') {
-                        // Array indices have their own substitution grammar.
-                        // The prefix fragments are still fixed; the remainder
-                        // is conservatively unconstrained.
-                        break 'scan;
-                    }
+                if extent.index.is_some() || !extent.is_complete() {
+                    // Array indices have their own substitution grammar.
+                    // The prefix fragments are still fixed; the remainder
+                    // is conservatively unconstrained.
+                    break;
                 }
+                pos = extent.end;
             }
             '[' => {
                 if !literal.is_empty() {
@@ -569,7 +549,10 @@ fn dynamic_command_name_may_equal(word: &str, candidate: &str) -> bool {
                 // Discard the suffix rather than claim any of it is fixed.
                 break;
             }
-            _ => literal.push(ch),
+            _ => {
+                literal.push(ch);
+                pos += ch.len_utf8();
+            }
         }
     }
     if !literal.is_empty() {
@@ -708,7 +691,7 @@ enum ProloguePiece<'a> {
 /// per-word reconstruction), which preserves every substitution verbatim.
 /// A single `Opaque` piece is enough for the caller to abstain, so the scan
 /// stops at the first one.
-fn prologue_pieces(word: &str, braced_var: tcl_dialect::BracedVarStyle) -> Vec<ProloguePiece<'_>> {
+fn prologue_pieces(word: &str, config: tcl_lexer::LexerConfig) -> Vec<ProloguePiece<'_>> {
     let mut pieces = Vec::new();
     let mut rest = word;
     while !rest.is_empty() {
@@ -745,29 +728,16 @@ fn prologue_pieces(word: &str, braced_var: tcl_dialect::BracedVarStyle) -> Vec<P
             continue;
         }
         if first == b'$' {
-            let after = &rest[1..];
-            if let Some(braced) = after.strip_prefix('{') {
-                // The `${…}` closer comes from the shared owner under this
-                // document's release rule.
-                let tcl_lexer::BracedVarEnd::Closed(close) =
-                    tcl_lexer::braced_var_name_end(braced.as_bytes(), 0, braced_var)
-                else {
-                    pieces.push(ProloguePiece::Opaque);
-                    break;
-                };
-                pieces.push(ProloguePiece::VarRead(&braced[..close]));
-                rest = &braced[close + 1..];
-                continue;
-            }
-            let len = after
-                .find(|c: char| !(c.is_alphanumeric() || c == '_' || c == ':'))
-                .unwrap_or(after.len());
-            if len == 0 {
+            // An array element is not a plain parameter read, and an unclosed
+            // `${` or a literal `$` is unclassifiable.
+            let Some(extent) = tcl_lexer::var_ref_extent(rest.as_bytes(), 0, config)
+                .filter(|extent| extent.is_complete() && extent.index.is_none())
+            else {
                 pieces.push(ProloguePiece::Opaque);
                 break;
-            }
-            pieces.push(ProloguePiece::VarRead(&after[..len]));
-            rest = &after[len..];
+            };
+            pieces.push(ProloguePiece::VarRead(extent.name_in(rest)));
+            rest = &rest[extent.end..];
             continue;
         }
         pieces.push(ProloguePiece::Opaque);
@@ -5492,13 +5462,13 @@ impl Analyser {
                 return Some(value.to_string());
             }
             let folded_suffix =
-                crate::text::fold_interpolation_single(suffix, self.braced_var(), |name| {
+                crate::text::fold_interpolation_single(suffix, self.lexer_config(), |name| {
                     self.lookup_dominating_const_string(name, scope_path)
                         .map(str::to_string)
                 })?;
             return Some(format!("{value}{folded_suffix}"));
         }
-        crate::text::fold_interpolation_single(text, self.braced_var(), |name| {
+        crate::text::fold_interpolation_single(text, self.lexer_config(), |name| {
             self.lookup_dominating_const_string(name, scope_path)
                 .map(str::to_string)
         })
@@ -6682,7 +6652,10 @@ impl Analyser {
             // parameter, optionally with Tcl's global namespace qualifier.
             return if args.get(name_arg as usize).is_some_and(|word| {
                 let name_word = word.strip_prefix("::").unwrap_or(word);
-                crate::value_shapes::whole_word_scalar_var_name(name_word) == Some(word_param)
+                crate::value_shapes::whole_word_scalar_var_name_with_config(
+                    name_word,
+                    self.lexer_config(),
+                ) == Some(word_param)
             }) {
                 UnknownBodyEvidence::Constructs
             } else {
@@ -6719,7 +6692,10 @@ impl Analyser {
                 let Some(word) = args.get(idx) else {
                     return UnknownBodyEvidence::ReturnsSomethingElse;
                 };
-                return if crate::value_shapes::whole_word_scalar_var_name(word) == Some(word_param)
+                return if crate::value_shapes::whole_word_scalar_var_name_with_config(
+                    word,
+                    self.lexer_config(),
+                ) == Some(word_param)
                 {
                     UnknownBodyEvidence::ReturnsWord
                 } else {
@@ -8281,7 +8257,7 @@ impl Analyser {
             .iter()
             .filter_map(|name| env.get(name).cloned())
             .collect();
-        substitute_bound_words(unquoted, &names, &values, self.braced_var())
+        substitute_bound_words(unquoted, &names, &values, self.lexer_config())
     }
 
     /// Evaluate a registry-foldable command or a statically-resolved user
@@ -8356,6 +8332,7 @@ impl Analyser {
         );
         let expected_declarations = usize::from(self.result.all_procs.contains_key(&query));
         let mut matching_declarations = 0_usize;
+        let config = self.lexer_config();
 
         for seg in statements {
             // A declaration body is dormant until its command is invoked.
@@ -8379,7 +8356,7 @@ impl Analyser {
                         let Some(name) = crate::alias::subject_word(name, args) else {
                             return false;
                         };
-                        if dynamic_command_name_may_equal(name, &query) {
+                        if dynamic_command_name_may_equal(name, &query, config) {
                             if tcl_syntax::naming::is_dynamic_word(name) {
                                 return false;
                             }
@@ -8396,8 +8373,9 @@ impl Analyser {
                         ) else {
                             return false;
                         };
-                        if dynamic_command_name_may_equal(old, &query)
-                            || (!new.is_empty() && dynamic_command_name_may_equal(new, &query))
+                        if dynamic_command_name_may_equal(old, &query, config)
+                            || (!new.is_empty()
+                                && dynamic_command_name_may_equal(new, &query, config))
                         {
                             return false;
                         }
@@ -8410,7 +8388,7 @@ impl Analyser {
                         let Some(name) = crate::alias::subject_word(name, args) else {
                             return false;
                         };
-                        if dynamic_command_name_may_equal(name, &query) {
+                        if dynamic_command_name_may_equal(name, &query, config) {
                             return false;
                         }
                     }
@@ -9068,7 +9046,7 @@ impl Analyser {
             .iter()
             .filter(|tok| tok.kind == TokenType::Cmd && tok.span.start() >= word_start);
         let mut injected: Vec<FactoryMember> = Vec::new();
-        for piece in prologue_pieces(prologue, self.braced_var()) {
+        for piece in prologue_pieces(prologue, self.lexer_config()) {
             match piece {
                 ProloguePiece::Separator => {}
                 ProloguePiece::VarRead(name) if params.contains(&name) => {}
@@ -10704,19 +10682,80 @@ mod tests {
 
     #[test]
     fn dynamic_command_name_patterns_keep_only_proven_fixed_fragments() {
+        let config = tcl_lexer::LexerConfig::default();
         assert!(!dynamic_command_name_may_equal(
             "${ns}::define::$method",
-            "::string"
+            "::string",
+            config
         ));
-        assert!(dynamic_command_name_may_equal("$name", "::string"));
+        assert!(dynamic_command_name_may_equal("$name", "::string", config));
         assert!(dynamic_command_name_may_equal(
             "${ns}::::helper",
-            "::T::helper"
+            "::T::helper",
+            config
         ));
         assert!(dynamic_command_name_may_equal(
             "$array(index)::define",
-            "::anything"
+            "::anything",
+            config
         ));
+    }
+
+    /// Tcl 8.5 through 9.1 end a bare name before a non-ASCII letter and read
+    /// `${a{b}c}` as `a{b` then text `c}` at 8.x, so the text after each is a
+    /// fixed fragment the candidate must contain.
+    #[test]
+    fn dynamic_command_name_fragments_follow_the_reference_end() {
+        let config = tcl_lexer::LexerConfig::default();
+        assert!(!dynamic_command_name_may_equal(
+            "$a\u{e9}x",
+            "::string",
+            config
+        ));
+        assert!(dynamic_command_name_may_equal(
+            "$a\u{e9}x",
+            "::q\u{e9}x",
+            config
+        ));
+        let tcl86 = tcl_lexer::LexerConfig::for_dialect("tcl8.6");
+        assert!(!dynamic_command_name_may_equal(
+            "${a{b}c}", "::string", tcl86
+        ));
+        assert!(dynamic_command_name_may_equal("${a{b}c}", "::xc}", tcl86));
+        assert!(dynamic_command_name_may_equal(
+            "${a{b}c}", "::string", config
+        ));
+    }
+
+    /// Tcl 8.4.20 through 9.1.0 read `$a:b` as `$a` then text `:b`, so a bound
+    /// `a` folds and the colon text stays.
+    #[test]
+    fn substitute_bound_words_ends_name_at_a_lone_colon() {
+        let config = tcl_lexer::LexerConfig::default();
+        let params = ["a".to_owned()];
+        let args = ["v".to_owned()];
+        assert_eq!(
+            substitute_bound_words("$a:b", &params, &args, config).as_deref(),
+            Some("v:b")
+        );
+        assert_eq!(
+            substitute_bound_words("$a(i)", &params, &args, config),
+            None
+        );
+    }
+
+    /// `$a(i)` is an array element in every Tcl release, not a read of `a`.
+    #[test]
+    fn prologue_array_element_is_opaque() {
+        let config = tcl_lexer::LexerConfig::default();
+        assert_eq!(
+            prologue_pieces("$a(i)", config),
+            vec![ProloguePiece::Opaque]
+        );
+        assert_eq!(
+            prologue_pieces("$a::b;", config),
+            vec![ProloguePiece::VarRead("a::b"), ProloguePiece::Separator]
+        );
     }
 
     fn class_observation(superclass: Option<&str>, factory: bool) -> ClassDef {

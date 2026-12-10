@@ -271,6 +271,7 @@
 4	tcl-irules	lib	tcl-irules	tcl_irules
 4	tcl-irules::walker	test	tcl-irules	walker
 4	tcl-lexer::lexer_depth	test	tcl-lexer	lexer_depth
+4	tcl-lexer::var_scan_oracle	test	tcl-lexer	var_scan_oracle
 4	tcl-lsp-core::code_actions_depth	test	tcl-lsp-core	code_actions_depth
 4	tcl-lsp-core::command_table_mutation	test	tcl-lsp-core	command_table_mutation
 4	tcl-lsp-core::completion_residual	test	tcl-lsp-core	completion_residual
@@ -281,6 +282,7 @@
 4	tcl-lsp-core::inlay_hints	test	tcl-lsp-core	inlay_hints
 4	tcl-lsp-core::lsp_navigation	test	tcl-lsp-core	lsp_navigation
 4	tcl-lsp-core::tcloo_object_methods	test	tcl-lsp-core	tcloo_object_methods
+4	tcl-lsp-core::var_scan_agreement	test	tcl-lsp-core	var_scan_agreement
 4	tcl-lsp-db	lib	tcl-lsp-db	tcl_lsp_db
 4	tcl-lsp-db::class_factory_fixpoint	test	tcl-lsp-db	class_factory_fixpoint
 4	tcl-lsp-db::file_decls_corpus	test	tcl-lsp-db	file_decls_corpus

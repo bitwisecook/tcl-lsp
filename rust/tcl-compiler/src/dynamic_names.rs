@@ -257,8 +257,9 @@ pub fn names_a_dynamic_variable(word: &str) -> bool {
 /// namespace eval ::ns { variable total 5 } ; set j 1 ; set v$j 2
 ///   -> info vars ::v* is {::v1}, ::ns::total still 5
 /// ```
-/// `braced_var` is the **document's** `${…}` close rule, and it is a required
-/// parameter rather than a defaulted one on purpose. Where the closer lands
+/// `config` is the **document's** lexer view (its `${…}` close rule and bare
+/// name grammar), and it is a required parameter rather than a defaulted one
+/// on purpose. Where the closer lands
 /// decides how much of the word is *literal*, and the literal characters are
 /// the whole bound this gate rests on, so the two release rules move the
 /// answer in opposite directions:
@@ -271,7 +272,7 @@ pub fn names_a_dynamic_variable(word: &str) -> bool {
 ///   spell is judged out of reach and the rename proceeds *unsafely*.
 ///
 /// There is deliberately no overload defaulting to
-/// [`tcl_dialect::BracedVarStyle::default`]: every production caller
+/// [`tcl_lexer::LexerConfig::default`]: every production caller
 /// (`tcl_lsp_core::rename_safety`, `tcl_lsp_core::namespace_rename`) holds a
 /// resolved `DialectProfile`, and silently taking the default is the defect
 /// this parameter exists to prevent.
@@ -279,13 +280,13 @@ pub fn names_a_dynamic_variable(word: &str) -> bool {
 pub fn dynamic_variable_word_can_spell(
     word: &str,
     qualified_cell: &str,
-    braced_var: tcl_dialect::BracedVarStyle,
+    config: LexerConfig,
 ) -> bool {
     // An element suffix names an element of the base array, so the *variable*
     // this word names is the base — the same split `names_a_dynamic_variable`
     // makes.
     let base = word.split_once('(').map_or(word, |(base, _)| base);
-    let pattern = name_word_pattern(base, braced_var);
+    let pattern = name_word_pattern(base, config);
     cell_spellings(qualified_cell).any(|spelling| pattern_matches(&pattern, spelling))
 }
 
@@ -304,7 +305,7 @@ enum NamePiece {
 /// substitution canonicalised to `${name}`) or as a token's verbatim
 /// spelling, so both are recognised — the same double spelling
 /// [`names_a_dynamic_variable`] documents.
-fn name_word_pattern(word: &str, braced_var: tcl_dialect::BracedVarStyle) -> Vec<NamePiece> {
+fn name_word_pattern(word: &str, config: LexerConfig) -> Vec<NamePiece> {
     let bytes = word.as_bytes();
     let mut pieces: Vec<NamePiece> = Vec::new();
     let mut literal = String::new();
@@ -319,25 +320,11 @@ fn name_word_pattern(word: &str, braced_var: tcl_dialect::BracedVarStyle) -> Vec
     };
     while i < bytes.len() {
         match bytes[i] {
-            b'$' if i + 1 < bytes.len() && bytes[i + 1] == b'{' => {
-                // The name starts just past the `${`. An unterminated
-                // reference has no closer, so the wildcard runs to the end of
-                // the word — which is what a lenient tokeniser does with it.
-                i = match tcl_lexer::braced_var_name_end(bytes, i + 2, braced_var) {
-                    tcl_lexer::BracedVarEnd::Closed(end) => end + 1,
-                    tcl_lexer::BracedVarEnd::Unterminated => bytes.len(),
-                };
-                push_wildcard(&mut pieces, &mut literal);
-            }
-            b'$' => {
-                i += 1;
-                while i < bytes.len()
-                    && (bytes[i].is_ascii_alphanumeric()
-                        || bytes[i] == b'_'
-                        || (bytes[i] == b':' && bytes.get(i + 1) == Some(&b':')))
-                {
-                    i += if bytes[i] == b':' { 2 } else { 1 };
-                }
+            b'$' if let Some(extent) = tcl_lexer::var_ref_extent(bytes, i, config) => {
+                // An unterminated `${` has no closer, so the wildcard runs to
+                // the end of the word — which is what a lenient tokeniser
+                // does with it. A `$` naming nothing is literal text.
+                i = extent.end;
                 push_wildcard(&mut pieces, &mut literal);
             }
             b'[' => {
@@ -956,8 +943,15 @@ fn scan_template(
 
 #[cfg(test)]
 mod braced_var_close_rule_tests {
-    use super::dynamic_variable_word_can_spell as can_spell;
     use tcl_dialect::BracedVarStyle::{FirstClose, Tcl9Nesting};
+
+    fn can_spell(word: &str, cell: &str, braced_var: tcl_dialect::BracedVarStyle) -> bool {
+        let config = tcl_lexer::LexerConfig {
+            braced_var,
+            ..tcl_lexer::LexerConfig::default()
+        };
+        super::dynamic_variable_word_can_spell(word, cell, config)
+    }
 
     /// The wildcard extents come from the shared owner, so the
     /// *literal* characters that bound what a dynamic word can spell move with
@@ -976,6 +970,33 @@ mod braced_var_close_rule_tests {
         // narrower pattern does match — the literal run is the whole bound.
         assert!(can_spell("${a{b}c}", "::xc}", FirstClose));
     }
+
+    /// A run of colons continues a bare name whole: `$a:::b` is one
+    /// substitution naming `a:::b` (Tcl 8.4.20 through 9.1.0), not `$a::`
+    /// followed by the literal `:b`, so it can spell any cell.
+    #[test]
+    fn bare_wildcard_takes_the_whole_colon_run() {
+        assert!(can_spell("$a:::b", "::v", Tcl9Nesting));
+        // A lone `:` ends the name, so `:b` stays a literal bound.
+        assert!(!can_spell("$a:b", "::v", Tcl9Nesting));
+    }
+
+    /// The bare name follows the document's name grammar: `$aŁx` is one
+    /// substitution in Tcl 8.4.20 (so it can spell any cell) and `$a` then
+    /// the literal `Łx` in 8.5–9.1. A `$` naming nothing is literal text in
+    /// every release, so `v$` spells only a name holding that `$`.
+    #[test]
+    fn bare_wildcard_follows_the_name_grammar() {
+        let tcl84 = tcl_lexer::LexerConfig {
+            var_syntax: tcl_dialect::VarSyntax::Tcl84,
+            ..tcl_lexer::LexerConfig::default()
+        };
+        let tcl9 = tcl_lexer::LexerConfig::default();
+        assert!(super::dynamic_variable_word_can_spell("$aŁx", "::v", tcl84));
+        assert!(!super::dynamic_variable_word_can_spell("$aŁx", "::v", tcl9));
+        assert!(!super::dynamic_variable_word_can_spell("v$", "::v", tcl9));
+        assert!(super::dynamic_variable_word_can_spell("v$", "::v$", tcl9));
+    }
 }
 
 #[cfg(test)]
@@ -985,7 +1006,7 @@ mod tests {
     /// These cases carry no `{`/`}`/`\\` in a `${…}` name, so both release
     /// rules answer alike; pin them to the default document's rule.
     fn dynamic_variable_word_can_spell(word: &str, cell: &str) -> bool {
-        super::dynamic_variable_word_can_spell(word, cell, tcl_dialect::BracedVarStyle::default())
+        super::dynamic_variable_word_can_spell(word, cell, tcl_lexer::LexerConfig::default())
     }
 
     fn barrier_for(src: &str) -> DynamicNameBarrier {

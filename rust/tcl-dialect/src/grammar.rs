@@ -1104,6 +1104,24 @@ impl VarSyntax {
     pub const fn name_allows_high_bytes(self) -> bool {
         matches!(self, Self::Jim)
     }
+
+    /// Whether a bare-name character is tested by the low byte of its decoded
+    /// code unit rather than by its raw byte — C Tcl 8.4's `Tcl_ParseVarName`
+    /// (#2667).
+    #[must_use]
+    pub const fn name_tests_low_byte(self) -> bool {
+        matches!(self, Self::Tcl84)
+    }
+
+    /// The C Tcl core rule nearest this syntax, for a consumer that models
+    /// `Tcl_ParseVarName` alone: Jim's extensions fall back to modern Tcl.
+    #[must_use]
+    pub const fn tcl_core(self) -> Self {
+        match self {
+            Self::Jim => Self::Tcl,
+            other => other,
+        }
+    }
 }
 
 /// Whether text that cannot be split as a list is an error.

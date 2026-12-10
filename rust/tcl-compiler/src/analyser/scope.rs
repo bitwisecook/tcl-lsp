@@ -2361,10 +2361,7 @@ fn array_index_substitutions(
 ) -> Vec<Token> {
     let bytes = source.as_bytes();
     let dollar = var.span.start() as usize;
-    if var.content_offset != 1
-        || bytes.get(dollar) != Some(&b'$')
-        || config.var_syntax.index_parens_nest()
-    {
+    if var.content_offset != 1 || bytes.get(dollar) != Some(&b'$') {
         return Vec::new();
     }
     let open = tcl_lexer::bare_var_name_end(bytes, dollar + 1, config.var_syntax);

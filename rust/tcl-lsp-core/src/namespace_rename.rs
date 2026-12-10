@@ -105,11 +105,12 @@ pub fn namespace_rename_edits(
     new_tail: &str,
 ) -> Result<Vec<TextEdit>, RenameRefusal> {
     let line_index = LineIndex::new(source);
+    let config = tcl_lexer::LexerConfig::from_grammar(dialect.grammar);
     let mut considered: Vec<Span> = Vec::new();
     let mut spans: Vec<Span> = Vec::new();
     let mut record = |word: Span, resolved: &str, considered: &mut Vec<Span>| {
         considered.push(word);
-        if let Some(segment) = written_cell_segment(source, word, resolved, cell) {
+        if let Some(segment) = written_cell_segment(source, word, resolved, cell, config) {
             spans.push(segment);
         }
     };
@@ -227,11 +228,13 @@ pub fn namespace_segment_at(
     cursor: u32,
     cell: &str,
 ) -> Option<Span> {
+    let config =
+        tcl_lexer::LexerConfig::from_grammar(crate::profile_for_dialect(&analysis.dialect).grammar);
     let hit = analysis
         .namespace_refs
         .iter()
         .find(|r| r.span.start() <= cursor && cursor < r.span.end())?;
-    written_cell_segment(source, hit.span, &hit.qualified_name, cell)
+    written_cell_segment(source, hit.span, &hit.qualified_name, cell, config)
 }
 
 /// Whether `candidate` is the namespace `cell` itself or one beneath it.
@@ -260,7 +263,13 @@ fn names_under(cell: &str, candidate: &str) -> bool {
 /// Variable decoration (`$name`, `${name}`) and an array-element suffix are
 /// stripped first: they surround the name, they are not part of it.
 #[must_use]
-fn written_cell_segment(source: &str, word: Span, resolved: &str, cell: &str) -> Option<Span> {
+fn written_cell_segment(
+    source: &str,
+    word: Span,
+    resolved: &str,
+    cell: &str,
+    config: tcl_lexer::LexerConfig,
+) -> Option<Span> {
     let start = word.start() as usize;
     let end = word.end() as usize;
     if start > end || end > source.len() {
@@ -268,14 +277,13 @@ fn written_cell_segment(source: &str, word: Span, resolved: &str, cell: &str) ->
     }
     let raw = &source[start..end];
     // Leading `$` / `${` decoration, and the matching `}` / element suffix.
-    let (offset, text) = if let Some(rest) = raw.strip_prefix("${") {
-        (2usize, rest.strip_suffix('}').unwrap_or(rest))
-    } else if let Some(rest) = raw.strip_prefix('$') {
-        (1usize, rest)
+    let (offset, text) = if raw.starts_with('$') {
+        let extent = tcl_lexer::var_ref_extent(raw.as_bytes(), 0, config)?;
+        (extent.name.start, extent.name_in(raw))
     } else {
         (0usize, raw)
     };
-    let text = text.split_once('(').map_or(text, |(base, _)| base);
+    let text = tcl_syntax::naming::split_element_ref(text).map_or(text, |(base, _)| base);
     // A word whose name is computed spells nothing statically; the gate
     // decides what to do about it.
     if text.contains(['$', '[']) {
@@ -374,7 +382,7 @@ fn namespace_rename_hazard(
             if !tcl_compiler::dynamic_names::dynamic_variable_word_can_spell(
                 word,
                 cell,
-                dialect.grammar.braced_var,
+                tcl_lexer::LexerConfig::from_grammar(dialect.grammar),
             ) {
                 continue;
             }
@@ -736,6 +744,31 @@ mod tests {
         assert!(out.contains("namespace export p"), "{out}");
     }
 
+    /// A `$` word gives the rename only the name the reference reads: the
+    /// braces, the element and any text after the reference are not part of
+    /// it (`${::app::old::v}x` reads `::app::old::v`, tclsh 8.4.20–9.1.0).
+    #[test]
+    fn written_segment_of_a_reference_is_the_name_it_reads() {
+        for word in ["$::app::old::v(k)", "${::app::old::v}x", "$::app::old::v.x"] {
+            let src = format!("puts {word}\n");
+            let at = u32::try_from(src.find('$').expect("word")).expect("offset fits");
+            let len = u32::try_from(word.len()).expect("length fits");
+            let span = written_cell_segment(
+                &src,
+                Span::new(at, at + len),
+                "::app::old::v",
+                "::app::old",
+                tcl_lexer::LexerConfig::default(),
+            )
+            .unwrap_or_else(|| panic!("segment in {word:?}"));
+            assert_eq!(
+                &src[span.start() as usize..span.end() as usize],
+                "old",
+                "{word:?}"
+            );
+        }
+    }
+
     /// The segment finder is the one place that decides which byte range a
     /// written name gives to the rename.
     #[test]
@@ -743,9 +776,14 @@ mod tests {
         let src = "set ::app::old::v 1\n";
         let at = u32::try_from(src.find("::app").expect("word")).expect("offset fits");
         let len = u32::try_from("::app::old::v".len()).expect("length fits");
-        let span =
-            written_cell_segment(src, Span::new(at, at + len), "::app::old::v", "::app::old")
-                .expect("segment");
+        let span = written_cell_segment(
+            src,
+            Span::new(at, at + len),
+            "::app::old::v",
+            "::app::old",
+            tcl_lexer::LexerConfig::default(),
+        )
+        .expect("segment");
         assert_eq!(
             &src[span.start() as usize..span.end() as usize],
             "old",
@@ -754,7 +792,14 @@ mod tests {
         // A word that does not spell the segment yields nothing to rewrite —
         // a bare `v` inside the namespace still resolves after the rename.
         assert!(
-            written_cell_segment("v\n", Span::new(0, 1), "::app::old::v", "::app::old").is_none()
+            written_cell_segment(
+                "v\n",
+                Span::new(0, 1),
+                "::app::old::v",
+                "::app::old",
+                tcl_lexer::LexerConfig::default()
+            )
+            .is_none()
         );
     }
 }

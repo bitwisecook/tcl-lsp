@@ -1786,8 +1786,9 @@ fn decode_assignment<'a>(
     else {
         return None;
     };
-    // The word model canonicalises a simple scalar read to `${name}`.
-    let input = spelling.strip_prefix("${")?.strip_suffix('}')?;
+    // One whole scalar reference: the word model's canonical `${name}` or a
+    // verbatim `$name`.
+    let input = crate::value_provenance::pure_copy_source(spelling, config)?;
     if !bare_local(input) || input == name || source.provenance != Provenance::Source {
         return None;
     }
@@ -1884,7 +1885,10 @@ fn decode_input_origin(
         {
             return None;
         }
-        let input = crate::value_provenance::pure_copy_source(spelling)?;
+        let input = crate::value_provenance::pure_copy_source(
+            spelling,
+            tcl_lexer::LexerConfig::for_profile(registry.profile()),
+        )?;
         let symbol = fu.ssa.var_symbol(input)?;
         if definition.quoted_uses.contains(&symbol) || definition.name_only_uses.contains(&symbol) {
             return None;

@@ -167,7 +167,7 @@ const EQ_OPS: &[&str] = &["==", "!=", "eq", "ne"];
 /// Parse a simple equality test `(var, value, negated)`.  Used by the
 /// datagroup transform; mirrors the shape of
 /// `if_to_switch::parse_eq_test` minus the operator capture.
-fn parse_eq(cond: &str) -> Option<(String, String, bool)> {
+fn parse_eq(cond: &str, config: LexerConfig) -> Option<(String, String, bool)> {
     let mut cond = cond.trim();
     if cond.starts_with('{') && cond.ends_with('}') && cond.len() >= 2 {
         cond = cond[1..cond.len() - 1].trim();
@@ -185,7 +185,7 @@ fn parse_eq(cond: &str) -> Option<(String, String, bool)> {
     for op in EQ_OPS {
         let needle = format!(" {op} ");
         if let Some(pos) = cond.find(&needle)
-            && let Some(var) = parse_var_word(cond[..pos].trim())
+            && let Some(var) = parse_var_word(cond[..pos].trim(), config)
         {
             // registry-axis-ok: irreducible — expr operator text, not a
             // command name; until never
@@ -201,7 +201,7 @@ fn parse_eq(cond: &str) -> Option<(String, String, bool)> {
     for op in EQ_OPS {
         let needle = format!(" {op} ");
         if let Some(pos) = cond.rfind(&needle)
-            && let Some(var) = parse_var_word(cond[pos + needle.len()..].trim())
+            && let Some(var) = parse_var_word(cond[pos + needle.len()..].trim(), config)
         {
             // registry-axis-ok: irreducible — expr operator text, not a
             // command name; until never
@@ -212,24 +212,21 @@ fn parse_eq(cond: &str) -> Option<(String, String, bool)> {
     None
 }
 
-/// Parse `$var` / `${var}` / `"$var"` to its bare name.
-fn parse_var_word(word: &str) -> Option<String> {
+/// Parse `$var` / `${var}` / `"$var"` to its bare name: the word must be one
+/// whole scalar reference whose name is plain word characters.
+fn parse_var_word(word: &str, config: LexerConfig) -> Option<String> {
     let mut w = word.trim();
     if w.len() >= 2 && w.starts_with('"') && w.ends_with('"') {
         w = &w[1..w.len() - 1];
     }
-    let w = w.strip_prefix('$')?;
-    let w = w.strip_prefix('{').unwrap_or(w);
-    let w = w.strip_suffix('}').unwrap_or(w);
-    if !w.is_empty() && w.chars().all(|c| c.is_alphanumeric() || c == '_') {
-        Some(w.to_owned())
-    } else {
-        None
-    }
+    let extent = tcl_lexer::whole_var_ref(w, config).filter(|e| e.index.is_none())?;
+    let name = extent.name_in(w);
+    (!name.is_empty() && name.chars().all(|c| c.is_alphanumeric() || c == '_'))
+        .then(|| name.to_owned())
 }
 
 /// Detect `$var eq "a" || $var eq "b" || …` chains.
-fn try_or_chain(condition: &str) -> Option<(String, Vec<String>)> {
+fn try_or_chain(condition: &str, config: LexerConfig) -> Option<(String, Vec<String>)> {
     let mut cond = condition.trim();
     if cond.starts_with('{') && cond.ends_with('}') && cond.len() >= 2 {
         cond = cond[1..cond.len() - 1].trim();
@@ -241,7 +238,7 @@ fn try_or_chain(condition: &str) -> Option<(String, Vec<String>)> {
     let mut target_var: Option<String> = None;
     let mut values = Vec::new();
     for part in parts {
-        let (var, value, negated) = parse_eq(part.trim())?;
+        let (var, value, negated) = parse_eq(part.trim(), config)?;
         if negated {
             return None;
         }
@@ -259,23 +256,19 @@ fn try_or_chain(condition: &str) -> Option<(String, Vec<String>)> {
     Some((target_var, values))
 }
 
-/// Extract a variable name from `$var` / `${var}` subject.
-fn extract_var_name(subject: &str) -> Option<String> {
+/// Extract a variable name from a `$var` / `${var}` subject: one whole
+/// reference, any `${…}` name, or a bare scalar name not led by a digit.
+fn extract_var_name(subject: &str, config: LexerConfig) -> Option<String> {
     let s = subject.trim();
-    if let Some(inner) = s.strip_prefix("${").and_then(|x| x.strip_suffix('}')) {
-        return Some(inner.to_owned());
-    }
-    if let Some(name) = s.strip_prefix('$')
-        && !name.is_empty()
-        && name
-            .chars()
-            .next()
-            .is_some_and(|c| c.is_alphabetic() || c == '_')
-        && name.chars().all(|c| c.is_alphanumeric() || c == '_')
-    {
+    let extent = tcl_lexer::whole_var_ref(s, config)?;
+    let name = extent.name_in(s);
+    if extent.braced {
         return Some(name.to_owned());
     }
-    None
+    (extent.index.is_none()
+        && name.starts_with(|c: char| c.is_alphabetic() || c == '_')
+        && name.chars().all(|c| c.is_alphanumeric() || c == '_'))
+    .then(|| name.to_owned())
 }
 
 // set/return body parsing
@@ -392,7 +385,7 @@ pub fn extract_to_datagroup_from_if(
     config: LexerConfig,
 ) -> Option<Refactoring> {
     let cmd = find_command_at(source, cursor, Some("if"), registry, config)?;
-    let chain = parse_if_chain(&cmd.texts, registry)?;
+    let chain = parse_if_chain(&cmd.texts, registry, config)?;
     if chain.values.len() < 2 {
         return None;
     }
@@ -468,7 +461,11 @@ struct IfChain {
 /// `elseif` ladder) through `if`'s own clause grammar — the condition and
 /// body of each clause, and the default (`else`, or its optional-keyword
 /// bare final body) — rather than comparing keyword spellings by hand.
-fn parse_if_chain(texts: &[String], registry: &CommandRegistry) -> Option<IfChain> {
+fn parse_if_chain(
+    texts: &[String],
+    registry: &CommandRegistry,
+    config: LexerConfig,
+) -> Option<IfChain> {
     let args: Vec<&str> = texts.get(1..)?.iter().map(String::as_str).collect();
     let resolved = registry.resolve_call("if", &args, None)?;
     let plan = resolved.clause_plan(&args, None)?;
@@ -485,7 +482,7 @@ fn parse_if_chain(texts: &[String], registry: &CommandRegistry) -> Option<IfChai
         && !head.is_default
         && let Some(cond_idx) = head.operand(ArgRole::Expr)
         && let Some(body_idx) = head.operand(ArgRole::Body)
-        && let Some((target_var, values)) = try_or_chain(args[cond_idx])
+        && let Some((target_var, values)) = try_or_chain(args[cond_idx], config)
     {
         return Some(IfChain {
             target_var,
@@ -506,7 +503,7 @@ fn parse_if_chain(texts: &[String], registry: &CommandRegistry) -> Option<IfChai
             continue;
         }
         let condition = args[clause.operand(ArgRole::Expr)?];
-        let (var, value, negated) = parse_eq(condition)?;
+        let (var, value, negated) = parse_eq(condition, config)?;
         if negated {
             return None;
         }
@@ -624,7 +621,7 @@ pub fn extract_to_datagroup_from_switch(
 ) -> Option<Refactoring> {
     let cmd = find_command_at(source, cursor, Some("switch"), registry, config)?;
     let (subject, pairs) = super::parse_exact_switch(&cmd.texts)?;
-    let subject_var = extract_var_name(&subject)?;
+    let subject_var = extract_var_name(&subject, config)?;
     if pairs.len() < 3 {
         return None;
     }
@@ -995,5 +992,18 @@ mod tests {
         // the predicates still tolerate it.
         assert_eq!(infer_value_type(&[" 80 ".to_owned()]), "integer");
         assert_eq!(infer_value_type(&[" 10.0.0.0/8 ".to_owned()]), "ip");
+    }
+
+    /// The subject must be one whole reference: `${a}x${b}` is two
+    /// references with text between (tclsh 8.4.20–9.1.0), not a variable
+    /// named `a}x${b`, and `$a}` reads `a` then the text `}`.
+    #[test]
+    fn variable_words_are_whole_references() {
+        assert_eq!(extract_var_name("${a}x${b}", config()), None);
+        assert_eq!(extract_var_name("${a b}", config()).as_deref(), Some("a b"));
+        assert_eq!(extract_var_name("$uri", config()).as_deref(), Some("uri"));
+        assert_eq!(parse_var_word("$a}", config()), None);
+        assert_eq!(parse_var_word("\"${a}\"", config()).as_deref(), Some("a"));
+        assert_eq!(parse_var_word("$ns::a", config()), None);
     }
 }

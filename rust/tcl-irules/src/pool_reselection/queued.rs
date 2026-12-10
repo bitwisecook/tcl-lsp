@@ -161,7 +161,7 @@ impl<'a> Proof<'a, '_> {
         match getter {
             ExprNode::Var { text, .. } => {
                 let saved = saved?;
-                (simple_var_name(text) == Some(saved.name)).then_some(saved.read)
+                (simple_var_name(text, self.config) == Some(saved.name)).then_some(saved.read)
             }
             ExprNode::Command { text, start, end } => {
                 let span = Span::new(
@@ -236,7 +236,8 @@ impl<'a> Proof<'a, '_> {
                 self.selected_value(&nested, spec, head)?
             }
             (TokenType::Var, Some(saved))
-                if simple_var_name(self.source.get(span.as_range())?) == Some(saved.name) =>
+                if simple_var_name(self.source.get(span.as_range())?, self.config)
+                    == Some(saved.name) =>
             {
                 saved.read
             }
