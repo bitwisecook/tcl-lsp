@@ -534,6 +534,26 @@ impl ModuleCommandBindings {
         }
     }
 
+    /// The literal head of a recovered command (one a substitution, or a
+    /// replayed body, runs) and the namespace it resolves in, after the widening
+    /// its spelling needs: a computed head may name any command, and a relative
+    /// one in a frame chosen at run time may reach any binding.
+    fn recovered_head<'w>(
+        &mut self,
+        head: crate::realm::HeadSpelling<'w>,
+        namespace: &'w crate::ir_helpers::ExecutionNamespace,
+    ) -> Option<(&'w str, &'w str)> {
+        let crate::realm::HeadSpelling::Literal(name) = head else {
+            self.mark_computed_head_call();
+            return None;
+        };
+        let Some(command_namespace) = namespace.for_head(name) else {
+            self.mark_opaque_binding_mutation();
+            return None;
+        };
+        Some((name, command_namespace))
+    }
+
     /// Advance this source-order state past one recovered command, in Tcl's
     /// evaluation order: the registry binding transitions the command makes
     /// (`rename`, `interp alias`, an opaque readable-eval body), and the closed
@@ -551,15 +571,8 @@ impl ModuleCommandBindings {
         if self.source_order_user_call_effects.is_none() {
             self.source_order_user_call_effects = Some(self.source_order_call_boundary());
         }
-        let Some(head) = words
-            .first()
-            .and_then(crate::ir_helpers::CommandWord::literal)
-        else {
-            self.mark_computed_head_call();
-            return;
-        };
-        let Some(command_namespace) = namespace.for_head(head) else {
-            self.mark_opaque_binding_mutation();
+        let spelling = crate::realm::HeadSpelling::of_command_word(words.first());
+        let Some((head, command_namespace)) = self.recovered_head(spelling, namespace) else {
             return;
         };
         let skipped = conditional.then(|| self.clone());
@@ -898,7 +911,7 @@ impl ModuleCommandBindings {
                 .and_then(|name| match namespace {
                     _ if name.starts_with("::") => Some(nqn(name)),
                     crate::ir_helpers::ExecutionNamespace::Exact(current) => {
-                        qualified_namespace(current, name)
+                        crate::realm::qualify_namespace(current, name)
                     }
                     crate::ir_helpers::ExecutionNamespace::RuntimeSelected => None,
                 }),
@@ -2687,7 +2700,7 @@ fn collect_binding_states(
                 .into_iter()
                 .flatten()
             {
-                match command_binding_site_target(site, current, namespace) {
+                match command_binding_site_target(site, current, namespace, context.registry) {
                     SiteTarget::TheBuiltin => continue,
                     // A typed statement whose head the module bound to one
                     // of its procedures calls it, as a direct call would
@@ -2704,7 +2717,7 @@ fn collect_binding_states(
                 observe_binding_state(observed, current);
             }
             if let Statement::Call { command, .. } | Statement::Barrier { command, .. } = stmt {
-                if statement_head_is_computed(stmt, context.registry) {
+                if crate::realm::HeadSpelling::of_statement(stmt, context.registry).is_computed() {
                     current.mark_computed_head_call();
                     observe_binding_state(observed, current);
                 } else if let Some(statement_namespace) = namespace.for_head(command) {
@@ -2857,6 +2870,7 @@ fn command_binding_site_target(
     site: &crate::ir::CommandBindingSite,
     bindings: &ModuleCommandBindings,
     namespace: &crate::ir_helpers::ExecutionNamespace,
+    registry: &CommandRegistry,
 ) -> SiteTarget {
     let source_namespace = if site.binding.name.starts_with("::") {
         "::"
@@ -2870,20 +2884,21 @@ fn command_binding_site_target(
         }
         namespace
     };
-    if bindings.target_may_be_unknown(&site.binding.name, source_namespace) {
-        return SiteTarget::Unknown;
-    }
-    let targets = bindings.targets(&site.binding.name, source_namespace);
-    let mut targets = targets.iter();
-    let (Some(target), None) = (targets.next(), targets.next()) else {
-        return SiteTarget::Unknown;
-    };
-    if !target.registry_backed {
-        SiteTarget::UserProcedure
-    } else if target.prepended.is_empty() && nqn(&target.command) == nqn(&site.binding.identity) {
-        SiteTarget::TheBuiltin
-    } else {
-        SiteTarget::Unknown
+    let verdict = bindings.resolve_head(
+        crate::realm::HeadSpelling::Literal(&site.binding.name),
+        &crate::ir::ExecutionNamespace::exact(source_namespace),
+        registry,
+    );
+    match verdict {
+        crate::realm::HeadVerdict::UserProc(_) => SiteTarget::UserProcedure,
+        crate::realm::HeadVerdict::Builtin(command)
+        | crate::realm::HeadVerdict::Stubbed(command)
+        | crate::realm::HeadVerdict::EnsembleImplementation { key: command, .. }
+            if command == nqn(&site.binding.identity) =>
+        {
+            SiteTarget::TheBuiltin
+        }
+        _ => SiteTarget::Unknown,
     }
 }
 
@@ -2933,55 +2948,6 @@ fn apply_embedded_transitions(
     observed
 }
 
-/// Whether a statement's command word is computed and may name any command,
-/// `rename` included (`$cmd …`, `{*}$cmd`, `$a $b $c`), as an embedded
-/// `[$cmd]` may. A word that ends in a literal `::name` (`${ns}::setdef`)
-/// names only a command with that tail and keeps the resolution below, unless
-/// that command, called with the statement's arguments, may change a command
-/// binding: `${ns}::rename ::expr ::realexpr` is `::rename` where `ns` is
-/// empty.
-fn statement_head_is_computed(stmt: &Statement, registry: &CommandRegistry) -> bool {
-    let (Statement::Call {
-        tokens: Some(tokens),
-        args,
-        ..
-    }
-    | Statement::Barrier {
-        tokens: Some(tokens),
-        args,
-        ..
-    }) = stmt
-    else {
-        return false;
-    };
-    tokens.synthetic.is_none()
-        && tokens.words().first().is_some_and(|head| {
-            crate::registry_invocation::invocation_word(head)
-                .literal()
-                .is_none()
-                && literal_command_tail(head).is_none_or(|tail| {
-                    crate::alias::command_table_transitions(registry, &format!("::{tail}"), args)
-                        .touches_command_bindings()
-                })
-        })
-}
-
-/// The `name` a word ending in a literal `::name` names.
-fn literal_command_tail(word: &crate::ir::WordExpr) -> Option<&str> {
-    let crate::ir::WordExpr::Template { parts, .. } = word else {
-        return None;
-    };
-    let Some(crate::ir::WordPart::Text { text, .. }) = parts.last() else {
-        return None;
-    };
-    let tail = tcl_syntax::naming::written_command_tail(text.as_bytes());
-    (tcl_syntax::naming::is_qualified(text.as_bytes())
-        && !tail.is_empty()
-        && !tail.contains(&b'\\'))
-    .then(|| std::str::from_utf8(tail).ok())
-    .flatten()
-}
-
 fn apply_embedded_command_transition(
     words: &[crate::ir_helpers::CommandWord],
     registry: &CommandRegistry,
@@ -2992,12 +2958,8 @@ fn apply_embedded_command_transition(
     let Some(head) = words.first() else {
         return;
     };
-    let Some(head_name) = head.literal() else {
-        bindings.mark_computed_head_call();
-        return;
-    };
-    let Some(command_namespace) = namespace.for_head(head_name) else {
-        bindings.mark_opaque_binding_mutation();
+    let spelling = crate::realm::HeadSpelling::of_command_word(Some(head));
+    let Some((head_name, command_namespace)) = bindings.recovered_head(spelling, namespace) else {
         return;
     };
     let source_may_be_unknown = bindings.target_may_be_unknown(head_name, command_namespace);
@@ -3535,7 +3497,7 @@ fn apply_readable_evaluated_body(
             }
             let body_namespace = match elements.get(2) {
                 Some(name) if name.is_empty() => Some("::".to_owned()),
-                Some(name) => qualified_namespace("::", name),
+                Some(name) => crate::realm::qualify_namespace("::", name),
                 None => Some("::".to_owned()),
             };
             let Some(body_namespace) = body_namespace else {
@@ -3863,24 +3825,6 @@ pub(crate) fn qualify_execution_name(
         namespace,
         canonical.strip_prefix("::").unwrap_or(&canonical),
     ))
-}
-
-fn qualified_namespace(parent: &str, child: &str) -> Option<String> {
-    if child.is_empty() {
-        return None;
-    }
-    // A namespace name does not have the empty-command-tail meaning of a
-    // trailing separator. Normalise the written namespace through the shared
-    // syntax owner before joining its relative suffix to the constructed key.
-    let canonical = nqn(child);
-    if child.starts_with("::") {
-        Some(canonical)
-    } else {
-        Some(tcl_syntax::naming::qualify(
-            parent,
-            canonical.strip_prefix("::").unwrap_or(&canonical),
-        ))
-    }
 }
 
 /// Project the exact command words returned by one source-proven list
@@ -5045,7 +4989,46 @@ impl ModuleCommandMutations {
     /// semantics.
     #[must_use]
     pub fn trusts(&self, command_name: &str) -> bool {
-        !self.dynamic && self.observed_binding_is_the_builtin(command_name)
+        self.builtin_verdict(command_name, crate::sccp::FoldTrust::WholeModule)
+            .trusted()
+    }
+
+    /// Who the builtin `command_name` is under this whole-module summary,
+    /// asked with `stance`: the summary's projection of
+    /// [`crate::realm::HeadVerdict`]. A rebinding whose subject this scan
+    /// could not name may have moved it ([`crate::realm::HeadVerdict::Rebound`],
+    /// unresolvable); a shadowing `proc`, a `rename` or alias onto it, an
+    /// import into a namespace this scan could not enumerate, or a document
+    /// declaration of it moves it to a nameable binding; under
+    /// [`crate::sccp::FoldTrust::WholeModule`] the unbounded top, which names
+    /// no subject, leaves it [`crate::realm::HeadVerdict::Unknown`].
+    #[must_use]
+    pub fn builtin_verdict(
+        &self,
+        command_name: &str,
+        stance: crate::sccp::FoldTrust,
+    ) -> crate::realm::HeadVerdict {
+        let key = nqn(command_name);
+        // A rebinding whose subject this scan could not name may have moved
+        // *this* name, so nothing is claimable (#2168). Deliberately not the
+        // whole of `dynamic`, which also rises for effects that rebind nothing
+        // and whose folds #2164 measured as worth keeping.
+        if self.rebinding_subjects != RebindingSubjects::AllNameable {
+            return crate::realm::HeadVerdict::Rebound {
+                key,
+                resolvable: false,
+            };
+        }
+        if self.import_shadowed(command_name) || self.names.contains(&key) {
+            return crate::realm::HeadVerdict::Rebound {
+                key,
+                resolvable: true,
+            };
+        }
+        if stance == crate::sccp::FoldTrust::WholeModule && self.dynamic {
+            return crate::realm::HeadVerdict::Unknown;
+        }
+        crate::realm::HeadVerdict::Builtin(key)
     }
 
     /// The **named-subject** half of [`Self::trusts`]: whether the module's
@@ -5064,13 +5047,8 @@ impl ModuleCommandMutations {
     /// every file that mentions a command the registry does not know.
     #[must_use]
     pub fn observed_binding_is_the_builtin(&self, command_name: &str) -> bool {
-        // A rebinding whose subject this scan could not name may have moved
-        // *this* name, so nothing is claimable (#2168). Deliberately not the
-        // whole of `dynamic`, which also rises for effects that rebind nothing
-        // and whose folds #2164 measured as worth keeping.
-        self.rebinding_subjects == RebindingSubjects::AllNameable
-            && !self.import_shadowed(command_name)
-            && !self.names.contains(&nqn(command_name))
+        self.builtin_verdict(command_name, crate::sccp::FoldTrust::ObservedBindings)
+            .trusted()
     }
 
     /// Whether any body runs in a namespace chosen at run time while naming a

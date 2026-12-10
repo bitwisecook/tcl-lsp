@@ -2101,8 +2101,6 @@ fn vendor_pins_admit_no_subcommand_their_release_lacks() {
 /// always gates at its own release (#2315).
 #[test]
 fn a_broadened_surface_gates_subcommands_at_the_emulated_release() {
-    let resolve =
-        |name: &str| tcl_registry::model::ingress::resolve_environment(name).analyser_profile();
     fn answer(vm: &mut Vm, words: &[&str]) -> (Code, String) {
         let argv: Vec<tcl_vm::Value> = words[1..]
             .iter()
@@ -2111,6 +2109,8 @@ fn a_broadened_surface_gates_subcommands_at_the_emulated_release() {
         let completion = vm.invoke_command(words[0], &argv);
         (completion.code, completion.result.to_str().to_string())
     }
+    let resolve =
+        |name: &str| tcl_registry::model::ingress::resolve_environment(name).analyser_profile();
     let mut broadened = Vm::new();
     broadened.set_dialect_profile(DialectProfile::irules());
     assert!(broadened.set_command_surface_profile(resolve("tcl9.0")));
