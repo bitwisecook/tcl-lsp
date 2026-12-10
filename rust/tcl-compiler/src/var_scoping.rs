@@ -33,33 +33,43 @@
 
 use std::sync::OnceLock;
 
+use tcl_registry::prelude::ArgRole;
+
 fn default_registry() -> &'static tcl_registry::CommandRegistry {
     static REGISTRY: OnceLock<tcl_registry::CommandRegistry> = OnceLock::new();
     REGISTRY.get_or_init(tcl_registry::CommandRegistry::build_default)
 }
 
+/// The positions of `args` the registry gives `role` in a call to `command`.
+///
+/// `command` may be a compound head such as `namespace upvar`, which spells
+/// the command and its leading subcommand words. The registry answers in the
+/// bare command's coordinates, so those words go back in front of `args` and
+/// the answer shifts past them; which subcommand a word selects, and the role
+/// of each word after it, stay the registry's to say.
 fn registry_role_indices(
     registry: &tcl_registry::CommandRegistry,
     command: &str,
     args: &[String],
+    role: ArgRole,
 ) -> Vec<usize> {
-    if command == "namespace upvar" {
-        let mut lowered = Vec::with_capacity(args.len() + 1);
-        lowered.push("upvar".to_owned());
-        lowered.extend_from_slice(args);
-        let refs: Vec<&str> = lowered.iter().map(String::as_str).collect();
-        return registry
-            .arg_indices_for_role("namespace", &refs, tcl_registry::prelude::ArgRole::VarWrite)
-            .into_iter()
-            .filter_map(|i| i.checked_sub(1))
-            .collect();
-    }
-    let refs: Vec<&str> = args.iter().map(String::as_str).collect();
-    registry.arg_indices_for_role(command, &refs, tcl_registry::prelude::ArgRole::VarWrite)
+    let mut words = command.split_whitespace();
+    let head = words.next().unwrap_or(command);
+    let leading: Vec<&str> = words.collect();
+    let refs: Vec<&str> = leading
+        .iter()
+        .copied()
+        .chain(args.iter().map(String::as_str))
+        .collect();
+    registry
+        .arg_indices_for_role(head, &refs, role)
+        .into_iter()
+        .filter_map(|i| i.checked_sub(leading.len()))
+        .collect()
 }
 
 fn default_registry_role_indices(command: &str, args: &[String]) -> Vec<usize> {
-    registry_role_indices(default_registry(), command, args)
+    registry_role_indices(default_registry(), command, args, ArgRole::VarWrite)
 }
 
 /// Return registry-declared `global` name positions, excluding substitutions.
@@ -111,6 +121,20 @@ pub fn upvar_local_declaration_indices(command: &str, args: &[String]) -> Vec<us
                     .is_some_and(|source| !source.starts_with('$'))
         })
         .collect()
+}
+
+/// The position of the namespace word whose variables an alias command links
+/// (`namespace upvar`'s `namespace`), as the registry's
+/// [`ArgRole::NamespaceName`] places it; `None` for a command that links no
+/// namespace's variables (`upvar`).
+#[must_use]
+pub fn linked_namespace_index(command: &str, args: &[String]) -> Option<usize> {
+    if upvar_local_alias_indices(command, args).is_empty() {
+        return None;
+    }
+    registry_role_indices(default_registry(), command, args, ArgRole::NamespaceName)
+        .first()
+        .copied()
 }
 
 #[must_use]
@@ -166,7 +190,8 @@ pub fn scope_alias_local_indices(
     if !is_scope_alias_call(registry, command, args) {
         return Vec::new();
     }
-    registry_role_indices(registry, command.trim_start_matches(':'), args)
+    let canonical = command.trim_start_matches(':');
+    registry_role_indices(registry, canonical, args, ArgRole::VarWrite)
         .into_iter()
         .filter(|&i| args.get(i).is_some_and(|a| !a.starts_with('$')))
         .collect()
@@ -196,7 +221,7 @@ pub fn global_scope_alias_local_indices(
     {
         return Vec::new();
     }
-    registry_role_indices(registry, canonical, args)
+    registry_role_indices(registry, canonical, args, ArgRole::VarWrite)
         .into_iter()
         .filter(|&i| args.get(i).is_some_and(|a| !a.starts_with('$')))
         .collect()
@@ -209,11 +234,11 @@ pub fn global_scope_alias_local_indices(
 /// navigation-specific source-side filter.
 ///
 /// The navigation twin of [`scope_alias_local_indices`]: recognition is the
-/// same registry-driven [`is_scope_alias_call`], but the `upvar` /
-/// `namespace upvar` forms use the stricter
-/// [`upvar_local_declaration_indices`] pair filter — a `$`-substituted
-/// *source* side means there is nothing to navigate to, while the
-/// observability flavour still counts the local as a live alias.
+/// same registry-driven [`is_scope_alias_call`], but a local whose preceding
+/// word is the registry's [`ArgRole::VarCell`] (an `upvar` / `namespace
+/// upvar` `otherVar`) is kept only when that cell is static — a
+/// `$`-substituted *source* side means there is nothing to navigate to, while
+/// the observability flavour still counts the local as a live alias.
 #[must_use]
 pub fn scope_alias_declaration_indices(
     registry: &tcl_registry::CommandRegistry,
@@ -224,19 +249,15 @@ pub fn scope_alias_declaration_indices(
         return Vec::new();
     }
     let canonical = command.trim_start_matches(':');
-    registry_role_indices(registry, canonical, args)
+    let cells = registry_role_indices(registry, canonical, args, ArgRole::VarCell);
+    let is_static = |i: usize| args.get(i).is_some_and(|a| !a.starts_with('$'));
+    registry_role_indices(registry, canonical, args, ArgRole::VarWrite)
         .into_iter()
         .filter(|&i| {
-            if args.get(i).is_none_or(|a| a.starts_with('$')) {
-                return false;
-            }
-            match canonical {
-                "upvar" => i > 0 && args.get(i - 1).is_some_and(|a| !a.starts_with('$')),
-                "namespace" | "namespace upvar" => {
-                    i > 0 && args.get(i - 1).is_some_and(|a| !a.starts_with('$'))
-                }
-                _ => true,
-            }
+            is_static(i)
+                && i.checked_sub(1)
+                    .filter(|source| cells.contains(source))
+                    .is_none_or(is_static)
         })
         .collect()
 }
@@ -465,6 +486,90 @@ mod tests {
             vec![1, 2]
         );
         assert!(scope_alias_local_indices(&reg, "puts", &v(&["x"])).is_empty());
+    }
+
+    /// A local is navigable only when the `VarCell` it links is static
+    /// (#2259); a local with no cell word before it keeps its own filter.
+    #[test]
+    fn scope_alias_declarations_pair_each_local_with_its_cell() {
+        let reg = registry();
+        for (command, args, expected) in [
+            ("upvar", &["1", "src", "dst"][..], vec![2]),
+            ("upvar", &["1", "$src", "dst"][..], vec![]),
+            ("::upvar", &["a", "la", "$b", "lb"][..], vec![1]),
+            ("namespace", &["upvar", "::ns", "s", "d"][..], vec![3]),
+            ("namespace", &["upvar", "::ns", "$s", "d"][..], vec![]),
+            ("global", &["a", "$dyn", "b"][..], vec![0, 2]),
+            ("variable", &["n", "$v", "m"][..], vec![0, 2]),
+        ] {
+            assert_eq!(
+                scope_alias_declaration_indices(&reg, command, &v(args)),
+                expected,
+                "{command} {args:?}"
+            );
+        }
+    }
+
+    /// The namespace an alias links comes from the registry's role, in either
+    /// spelling of the head; `upvar` links a frame, not a namespace.
+    #[test]
+    fn the_linked_namespace_word_is_the_registry_namespace_role() {
+        assert_eq!(
+            linked_namespace_index("namespace", &v(&["upvar", "::ns", "s", "d"])),
+            Some(1)
+        );
+        assert_eq!(
+            linked_namespace_index("namespace upvar", &v(&["::ns", "s", "d"])),
+            Some(0)
+        );
+        assert_eq!(linked_namespace_index("upvar", &v(&["1", "s", "d"])), None);
+        assert_eq!(
+            linked_namespace_index("namespace", &v(&["eval", "::ns", "set x 1"])),
+            None
+        );
+    }
+
+    /// A compound head (`namespace upvar`) answers in its own coordinates
+    /// exactly as the bare head with the subcommand word in front does; the
+    /// registry, not the spelling, says which word is which (#2259).
+    #[test]
+    fn a_compound_head_reads_the_registry_roles_of_its_subcommand() {
+        let reg = registry();
+        for role in [ArgRole::VarCell, ArgRole::VarWrite] {
+            for tail in [
+                &["::ns", "s", "d"][..],
+                &["::ns", "a", "la", "$b", "lb"][..],
+            ] {
+                let compound = registry_role_indices(&reg, "namespace upvar", &v(tail), role);
+                let mut split = vec!["upvar"];
+                split.extend_from_slice(tail);
+                let bare: Vec<usize> = registry_role_indices(&reg, "namespace", &v(&split), role)
+                    .into_iter()
+                    .map(|i| i - 1)
+                    .collect();
+                assert!(!compound.is_empty(), "{role:?} {tail:?}");
+                assert_eq!(compound, bare, "{role:?} {tail:?}");
+            }
+        }
+        assert_eq!(
+            registry_role_indices(
+                &reg,
+                "namespace upvar",
+                &v(&["::ns", "s", "d"]),
+                ArgRole::VarCell
+            ),
+            vec![1]
+        );
+        // A subcommand that links nothing has no such role.
+        assert!(
+            registry_role_indices(
+                &reg,
+                "namespace eval",
+                &v(&["::ns", "set x 1"]),
+                ArgRole::VarWrite
+            )
+            .is_empty()
+        );
     }
 
     #[test]

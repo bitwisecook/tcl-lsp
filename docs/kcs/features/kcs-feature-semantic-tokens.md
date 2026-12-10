@@ -25,8 +25,9 @@ whether it is a bareword or brace-quoted: `set n 1` and `set {$n} 1` are both
 declarations, and `[set n]` / `[set {$n}]` both references. `{$n}` really does
 name a variable — tclsh reports `info exists {$n}` as 1 while `info exists n`
 is 0 — and quoting is the only way to write it. Which argument is a name comes
-from the registry's `VarWrite` / `VarRead` roles, so a brace-quoted word
-anywhere else (`puts {$n}`) stays a string.
+from the registry's `VarWrite` / `VarRead` / `VarCell` roles, so a brace-quoted
+word anywhere else (`puts {$n}`) stays a string. The `otherVar` of `upvar` and
+`namespace upvar` (`VarCell`) is a variable reference, never a declaration.
 
 ## Performance and caching
 

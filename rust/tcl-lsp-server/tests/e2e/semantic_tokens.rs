@@ -1611,7 +1611,8 @@ fn test_proc_and_lambda_parameters_are_parameters() {
 #[test]
 fn test_upvar_and_dict_update_locals_are_variables() {
     // `upvar` / `namespace upvar` locals and `dict update` var names read as
-    // variable declarations; the other-frame names and dict keys stay strings.
+    // variable declarations, the other-frame names as variables (#2259); dict
+    // keys stay strings.
     let mut lsp = Lsp::tcl();
     let lg = legend(&lsp);
     let src = "upvar 1 othervar localvar\n\
@@ -1630,8 +1631,44 @@ fn test_upvar_and_dict_update_locals_are_variables() {
         "{tokens:?}"
     );
     assert_eq!(kind_of("thevar").as_deref(), Some("variable"), "{tokens:?}");
-    assert_eq!(kind_of("othervar").as_deref(), Some("string"), "{tokens:?}");
+    assert_eq!(
+        kind_of("othervar").as_deref(),
+        Some("variable"),
+        "{tokens:?}"
+    );
     assert_eq!(kind_of("thekey").as_deref(), Some("string"), "{tokens:?}");
+}
+
+/// Issue #2259: a `namespace upvar` otherVar names a cell another namespace
+/// owns, so it reaches the client as a variable *reference* — no
+/// `declaration` modifier, unlike the local the link binds.
+#[test]
+fn test_namespace_upvar_other_var_is_a_variable_reference() {
+    let mut lsp = Lsp::tcl();
+    let lg = legend(&lsp);
+    let mods = modifiers(&lsp);
+    let declaration = modifier_bit(&mods, "declaration");
+    let src = "namespace eval ::mypkg { variable version 1 }
+               proc show {} { namespace upvar ::mypkg version ver; return $ver }
+";
+    let uri = open_doc(&mut lsp, src);
+    let tokens = typed(&mut lsp, &lg, &uri);
+    let on_line_1 = |word: &str| {
+        tokens
+            .iter()
+            .find(|t| t.line == 1 && covered(src, t) == word)
+            .map(|t| (t.ttype.clone(), t.modifiers & declaration != 0))
+    };
+    assert_eq!(
+        on_line_1("version"),
+        Some(("variable".to_owned(), false)),
+        "{tokens:?}"
+    );
+    assert_eq!(
+        on_line_1("ver"),
+        Some(("variable".to_owned(), true)),
+        "{tokens:?}"
+    );
 }
 
 #[test]

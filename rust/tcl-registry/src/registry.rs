@@ -9601,6 +9601,39 @@ mod tests {
         );
     }
 
+    /// Issue #2259: each `otherVar` of `upvar` and `namespace upvar` answers
+    /// as `VarCell` and each `myVar` as `VarWrite`; `upvar`'s optional level
+    /// word shifts both.
+    #[test]
+    fn upvar_other_vars_carry_the_cell_role() {
+        let reg = CommandRegistry::build_default();
+        let roles = |name: &str, args: &[&str]| {
+            (
+                reg.arg_indices_for_role(name, args, ArgRole::VarCell),
+                reg.arg_indices_for_role(name, args, ArgRole::VarWrite),
+            )
+        };
+        assert_eq!(roles("upvar", &["o", "l"]), (vec![0], vec![1]));
+        assert_eq!(roles("upvar", &["1", "o", "l"]), (vec![1], vec![2]));
+        assert_eq!(
+            roles("upvar", &["o1", "l1", "o2", "l2"]),
+            (vec![0, 2], vec![1, 3])
+        );
+        assert_eq!(
+            roles("upvar", &["#0", "o1", "l1", "o2", "l2"]),
+            (vec![1, 3], vec![2, 4])
+        );
+        assert_eq!(roles("upvar", &["$v", "l"]), (vec![0], vec![1]));
+        // `upvar o` is a wrong-# error: no pair, so no role.
+        assert_eq!(roles("upvar", &["o"]), (vec![], vec![]));
+        assert_eq!(
+            roles("namespace", &["upvar", "::ns", "o1", "l1", "o2", "l2"]),
+            (vec![2, 4], vec![3, 5])
+        );
+        // A linked cell is not one of this frame's variables.
+        assert!(!ArgRole::VarCell.names_variable());
+    }
+
     #[test]
     fn option_value_arity_shifts_registry_argument_roles() {
         let reg = CommandRegistry::build_default();
