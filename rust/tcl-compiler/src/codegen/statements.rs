@@ -351,6 +351,10 @@ impl CodegenCtx<'_> {
                 let name = target.name.as_str();
                 if needs_stk_var_ref(name, self.compiles_locals()) {
                     self.push_var_ref(name, target.key_is_literal);
+                } else {
+                    // `TclPushVarName` claims the target's local slot before
+                    // the value word compiles.
+                    self.intern_store_slot(name);
                 }
                 let inner_end = self.begin_nested_compiled_command(fallback_value);
                 let expr_start = self.instructions.len();

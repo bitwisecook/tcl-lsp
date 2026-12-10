@@ -171,6 +171,15 @@ mod ambient {
             .filter(|release| release.number_syntax() == get())
     }
 
+    pub fn state() -> (NumberSyntax, Option<TclVersion>) {
+        (get(), RELEASE.with(Cell::get))
+    }
+
+    pub fn restore((syntax, release): (NumberSyntax, Option<TclVersion>)) {
+        set(syntax);
+        RELEASE.with(|c| c.set(release));
+    }
+
     pub fn set_print(format: DoubleFormat) {
         PRINT.with(|c| c.set(Some(format)));
     }
@@ -214,6 +223,25 @@ pub fn runtime_release() -> Option<tcl_dialect::TclVersion> {
     ambient::release()
 }
 
+/// This thread's numeric grammar and release, as [`runtime_numbers`] saves
+/// them for [`restore_runtime_numbers`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct RuntimeNumbers((NumberSyntax, Option<tcl_dialect::TclVersion>));
+
+/// Save this thread's numeric grammar and release. Releases that share a
+/// grammar (8.5 and 8.6) differ in the release alone, so an embedder running
+/// interpreters of several releases on one thread saves both around each
+/// one's work.
+#[must_use]
+pub fn runtime_numbers() -> RuntimeNumbers {
+    RuntimeNumbers(ambient::state())
+}
+
+/// Reinstall what [`runtime_numbers`] saved.
+pub fn restore_runtime_numbers(saved: RuntimeNumbers) {
+    ambient::restore(saved.0);
+}
+
 /// Install how this thread's runtime prints a double: C keeps
 /// `tcl_precision` in thread data (`precisionKey`, `tclUtil.c`), so every
 /// interpreter on the thread prints at the one precision. Installing a
@@ -228,6 +256,28 @@ pub fn set_runtime_print(format: DoubleFormat) {
 #[must_use]
 pub fn print_double(f: f64) -> String {
     format_double_with(f, ambient::print())
+}
+
+/// A wide integer's string rep under the runtime's release
+/// (`UpdateStringOfInt` through `TclFormatInt`): its decimal digits, except
+/// `INT64_MIN`, which a release that garbles it spells `-8`
+/// ([`tcl_dialect::TclVersion::garbles_wide_min`]).
+#[must_use]
+pub fn print_wide(i: i64) -> String {
+    if i == i64::MIN && ambient::release().is_some_and(tcl_dialect::TclVersion::garbles_wide_min) {
+        "-8".to_owned()
+    } else {
+        i.to_string()
+    }
+}
+
+/// Whether a double read (`Tcl_GetDoubleFromObj`) under the runtime's
+/// release widens a held integer. 8.4 parses the object's spelling instead
+/// ([`tcl_dialect::TclVersion::double_reads_int_spelling`]): `-8` for a
+/// computed `INT64_MIN` ([`print_wide`]), a literal's own digits otherwise.
+#[must_use]
+pub fn double_read_widens_held_int() -> bool {
+    !ambient::release().is_some_and(tcl_dialect::TclVersion::double_reads_int_spelling)
 }
 
 /// What a double's printed digits read back as once C has converted the
@@ -482,6 +532,29 @@ impl Parsed {
 pub fn is_out_of_range_double(s: &str, syntax: NumberSyntax) -> bool {
     parse(s, ParseFlags::for_syntax(syntax))
         .is_some_and(|p| p.out_of_range && s.as_bytes()[p.end..].iter().all(|&c| is_ws(c)))
+}
+
+/// The double `syntax`'s `Tcl_GetDoubleFromObj` refuses `text` for, read
+/// whole: a decimal spelling outside the double range (see
+/// [`Parsed::out_of_range`]) under a grammar that refuses one
+/// ([`NumberSyntax::double_read_rejects_range_error`], 8.4). The value is the
+/// one `strtod` rounded to, which names the error
+/// ([`crate::expr::errors::float_range_error`]). `None` for any text the read
+/// takes or refuses for another reason.
+#[must_use]
+pub fn refused_range_double(text: &str, syntax: NumberSyntax) -> Option<f64> {
+    if !syntax.double_read_rejects_range_error() {
+        return None;
+    }
+    let parsed = parse(text, ParseFlags::for_syntax(syntax))?;
+    match parsed.number {
+        Number::Double(value)
+            if parsed.out_of_range && text.as_bytes()[parsed.end..].iter().all(|&c| is_ws(c)) =>
+        {
+            Some(value)
+        }
+        _ => None,
+    }
 }
 
 /// Format an `f64` as Tcl's canonical double string, byte-for-byte with
@@ -1736,8 +1809,9 @@ mod tests {
 mod dialect_tests {
     use super::{
         DoubleReadBack, Number, NumberSyntax, Numbers, ParseFlags, double_read_back,
-        is_expr_number, is_out_of_range_double, parse, parse_whole_with, runtime_syntax,
-        set_runtime_syntax,
+        double_read_widens_held_int, is_expr_number, is_out_of_range_double, parse,
+        parse_whole_with, print_wide, refused_range_double, restore_runtime_numbers,
+        runtime_numbers, runtime_release, runtime_syntax, set_runtime_release, set_runtime_syntax,
     };
     use tcl_dialect::TclVersion;
 
@@ -1985,6 +2059,61 @@ mod dialect_tests {
         set_runtime_syntax(restore);
     }
 
+    /// 8.4 and 8.5 print a computed `INT64_MIN` as `-8` (#2485).
+    #[test]
+    fn print_wide_garbles_int64_min_only_where_the_release_does() {
+        set_runtime_syntax(NumberSyntax::Tcl85);
+        assert_eq!(print_wide(i64::MIN), "-9223372036854775808");
+        for (release, min) in [
+            (TclVersion::V8_4, "-8"),
+            (TclVersion::V8_5, "-8"),
+            (TclVersion::V8_6, "-9223372036854775808"),
+            (TclVersion::V9_0, "-9223372036854775808"),
+            (TclVersion::V9_1, "-9223372036854775808"),
+        ] {
+            set_runtime_release(release);
+            assert_eq!(print_wide(i64::MIN), min, "{release:?}");
+            assert_eq!(print_wide(i64::MIN + 1), "-9223372036854775807");
+            assert_eq!(print_wide(-8), "-8");
+            assert_eq!(print_wide(i64::MAX), "9223372036854775807");
+        }
+        set_runtime_syntax(NumberSyntax::Tcl90);
+    }
+
+    /// 8.4's double read parses a held integer's spelling; 8.5 widens the
+    /// held integer (#2485).
+    #[test]
+    fn only_8_4_double_reads_parse_a_held_integer() {
+        set_runtime_syntax(NumberSyntax::Tcl85);
+        assert!(double_read_widens_held_int());
+        for (release, widens) in [
+            (TclVersion::V8_4, false),
+            (TclVersion::V8_5, true),
+            (TclVersion::V8_6, true),
+            (TclVersion::V9_0, true),
+            (TclVersion::V9_1, true),
+        ] {
+            set_runtime_release(release);
+            assert_eq!(double_read_widens_held_int(), widens, "{release:?}");
+        }
+        set_runtime_syntax(NumberSyntax::Tcl90);
+    }
+
+    /// Saving the numbers keeps the release as well as the grammar: 8.5 and
+    /// 8.6 share one, and only 8.5 spells `INT64_MIN` `-8` (#2485).
+    #[test]
+    fn the_saved_numbers_keep_a_release_that_shares_its_grammar() {
+        let min = "-9223372036854775808";
+        set_runtime_release(TclVersion::V8_6);
+        let saved = runtime_numbers();
+        set_runtime_release(TclVersion::V8_5);
+        assert_eq!(print_wide(i64::MIN), "-8");
+        restore_runtime_numbers(saved);
+        assert_eq!(runtime_release(), Some(TclVersion::V8_6));
+        assert_eq!(print_wide(i64::MIN), min);
+        set_runtime_syntax(NumberSyntax::Tcl90);
+    }
+
     /// A double reads back from printed digits that lost it only where the
     /// release prints such digits (#2484).
     #[test]
@@ -2114,6 +2243,23 @@ mod dialect_tests {
             );
         }
         assert!(is_out_of_range_double(" 1e400 ", syntax));
+    }
+
+    /// Only 8.4's double read refuses a range spelling, and it names the
+    /// error by what `strtod` rounded to (#2483).
+    #[test]
+    fn only_tcl_8_4_refuses_a_range_spelling_as_a_double() {
+        let refused = |text| refused_range_double(text, NumberSyntax::Tcl84);
+        assert_eq!(refused("1e400"), Some(f64::INFINITY));
+        assert_eq!(refused(" -1e400 "), Some(f64::NEG_INFINITY));
+        assert_eq!(refused("1e-400"), Some(0.0));
+        assert!(refused("1e-320").is_some_and(|value| value > 0.0 && value < 1e-310));
+        for kept in ["1e300", "0.5", "0e999", "1e400x", "abc", "0x10", "Inf"] {
+            assert_eq!(refused(kept), None, "{kept}");
+        }
+        for syntax in [NumberSyntax::Tcl85, NumberSyntax::Tcl90] {
+            assert_eq!(refused_range_double("1e400", syntax), None, "{syntax:?}");
+        }
     }
 
     #[test]

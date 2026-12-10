@@ -1520,45 +1520,51 @@ fn lmap_collects_mapped_values() {
     );
 }
 
+/// The collecting loop compiles in a procedure body only: at the top level
+/// C's `CompileEachloopCmd` declines without a `procPtr` and `lmap` is invoked.
 #[test]
 fn compiled_lmap_preserves_generic_tail_completions_2763() {
-    for (source, code, expected) in [
+    for (prelude, body, code, expected) in [
         (
+            "",
             "set opts {-nocase -nocase}; lmap opt $opts {regexp $opt -- A a}",
             Code::Ok,
             "1 1",
         ),
         (
-            "proc mapped {x} {string cat V $x}; lmap x {a b} {mapped $x}",
+            "proc mapped {x} {string cat V $x}",
+            "lmap x {a b} {mapped $x}",
             Code::Ok,
             "Va Vb",
         ),
         (
+            "",
             "lmap invocation {{list one} continue {list two} break {error unreachable}} {{*}$invocation}",
             Code::Ok,
             "one two",
         ),
         (
+            "",
             "lmap opt {-nocase} {regexp $opt -- {[} a}",
             Code::Error,
             "cannot compile regular expression pattern: brackets [] not balanced",
         ),
     ] {
+        let source = format!("{prelude}\nproc m {{}} {{{body}}}\nm");
         let compiler = BytecodeCompileService::default();
-        let module = compiler.compile(source).expect("compile collecting lmap");
+        let module = compiler.compile(&source).expect("compile collecting lmap");
         assert!(
-            module
-                .top_level
+            module.procedures["::m"]
                 .instructions
                 .iter()
                 .any(|insn| insn.op == tcl_bytecode::Op::LMAP_COLLECT),
-            "expected inline collecting codegen: {source}",
+            "expected inline collecting codegen: {body}",
         );
         let mut vm = Vm::new();
         vm.set_compiler(Box::new(compiler));
         let completion = vm.run_module(&module);
-        assert_eq!(completion.code, code, "{source}");
-        assert_eq!(&*completion.result.to_str(), expected, "{source}");
+        assert_eq!(completion.code, code, "{body}");
+        assert_eq!(&*completion.result.to_str(), expected, "{body}");
     }
 }
 

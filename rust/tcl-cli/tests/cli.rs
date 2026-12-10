@@ -688,6 +688,50 @@ fn aggressive_minify_preserves_braced_unicode_expression_variable() {
     }
 }
 
+#[test]
+fn compact_minify_keeps_tcl84_low_byte_variable_reads_2667() {
+    use tcl_dialect::TclVersion;
+    use tcl_test_support::{run_script_utf8, witness_tclsh};
+
+    // Tcl 8.4 reads `$م` as a variable before `تغير`, in words, quoted
+    // strings and expressions; later releases read the `$` as text.
+    let sources = [
+        "proc p {} {set متغير local; set م prefix; puts $متغير}; p\n",
+        "proc p {} {set م prefix; puts \"$متغير\"}; p\n",
+        "proc p {} {set م 2; puts [catch {expr {$م*3}} r]/$r}; p\n",
+    ];
+    for version in [
+        TclVersion::V8_4,
+        TclVersion::V8_5,
+        TclVersion::V8_6,
+        TclVersion::V9_0,
+        TclVersion::V9_1,
+    ] {
+        let dialect = format!("tcl{}", version.version_string());
+        let Some(tclsh) = witness_tclsh(version) else {
+            continue;
+        };
+        for source in sources {
+            let minified = run_tcl(&[
+                "minify",
+                "--compact",
+                "--dialect",
+                &dialect,
+                "--source",
+                source,
+            ]);
+            let original = run_script_utf8(&tclsh.path, source.as_bytes()).expect("run original");
+            let rewritten = run_script_utf8(&tclsh.path, &minified).expect("run minified");
+            assert_eq!(
+                rewritten,
+                original,
+                "{dialect}: {}",
+                String::from_utf8_lossy(&minified)
+            );
+        }
+    }
+}
+
 /// `tcl diag` over several inputs is a multi-file compilation, so a call in
 /// one file must be visible to another file's interprocedural constant seed.
 /// On its own, the library's two agreeing callers make `$mode eq "prod"`
@@ -763,6 +807,51 @@ fn diag_rows_in(scratch: &Scratch, inputs: &[&str]) -> Vec<(String, String, u64,
 
 fn row(file: &str, code: &str, line: u64, column: u64) -> (String, String, u64, u64) {
     (file.to_owned(), code.to_owned(), line, column)
+}
+
+/// The procedure a `subst -nocommands` factory call materialises exists once
+/// that call has run: tclsh 8.4 to 9.1 print `8080` for `factory.tcl`, so its
+/// call is no unknown command (#2143). A call before the factory runs, a
+/// command nothing defines, a child `rename` deleted before the call, and a
+/// math function of the child's name (resolved in `::tcl::mathfunc`) still
+/// fail in tclsh and keep W123.
+#[test]
+fn diag_knows_the_procedure_a_factory_call_materialises() {
+    let scratch = Scratch::new("factory-materialised-proc");
+    let factory = "proc Configure {name default d} {\n  proc $name {x} [subst -nocommands {return $default}]\n}\n";
+    scratch.write(
+        "factory.tcl",
+        &format!("{factory}Configure port 8080 {{the port}}\nputs [port ignored]\n"),
+    );
+    scratch.write(
+        "missing.tcl",
+        &format!("{factory}puts [port 1]\nConfigure port 8080 {{the port}}\nputs [nosuch 1]\n"),
+    );
+    let rows = diag_rows_in(&scratch, &["factory.tcl"]);
+    assert!(
+        !rows.iter().any(|(_, code, _, _)| code == "W123"),
+        "{rows:?}"
+    );
+    assert!(rows.contains(&row("factory.tcl", "W214", 4, 1)), "{rows:?}");
+    let unknown: Vec<_> = diag_rows_in(&scratch, &["missing.tcl"])
+        .into_iter()
+        .filter(|(_, code, _, _)| code == "W123")
+        .map(|(_, _, line, column)| (line, column))
+        .collect();
+    assert_eq!(unknown, [(4, 7), (6, 7)]);
+    scratch.write(
+        "gone.tcl",
+        &format!(
+            "{factory}Configure port 8080 {{the port}}\nrename port {{}}\nputs [port ignored]\n\
+             Configure host h {{the host}}\nputs [expr {{host(1)}}]\n"
+        ),
+    );
+    let unknown: Vec<_> = diag_rows_in(&scratch, &["gone.tcl"])
+        .into_iter()
+        .filter(|(_, code, _, _)| code == "W123")
+        .map(|(_, _, line, column)| (line, column))
+        .collect();
+    assert_eq!(unknown, [(6, 7), (8, 13)]);
 }
 
 #[test]
@@ -1208,6 +1297,68 @@ fn diag_anchors_puts_arity_at_the_first_invalid_argument() {
     }
 }
 
+/// Regression for #2365: a `# tcl-lsp: stub` line outside a stubs block
+/// declares nothing, and `W153` marks that line beside the call's `W123`. A
+/// bare `# stub` comment is prose, a declaration inside a block is silent, and
+/// the same text inside braced data is not a comment.
+#[test]
+fn diag_marks_a_stub_declaration_outside_its_block() {
+    let stub = "stub db_eval {sql script:body}";
+    let call = "proc p {} {\n    db_eval {select 1} {puts row}\n}\np\n";
+    let rows = |source: &str| -> Vec<(String, u64, u64)> {
+        diag_positioned_rows(&run_tcl_allow_failure(&[
+            "diag",
+            "--json",
+            "--dialect",
+            "tcl8.6",
+            "--source",
+            source,
+        ]))
+        .into_iter()
+        .map(|(_, code, line, column)| (code, line, column))
+        .collect()
+    };
+    let at = |code: &str, line: u64, column: u64| (code.to_owned(), line, column);
+    assert_eq!(
+        rows(&format!("# tcl-lsp: {stub}\n{call}")),
+        vec![at("W123", 3, 5), at("W153", 1, 1)],
+    );
+    assert_eq!(rows(&format!("# {stub}\n{call}")), vec![at("W123", 3, 5)]);
+    for expr_stub in ["stub expr-func sizeof 1", "stub expr-op contains 2"] {
+        assert_eq!(
+            rows(&format!("# tcl-lsp: {expr_stub}\nputs ok\n")),
+            vec![at("W153", 1, 1)],
+            "{expr_stub}"
+        );
+    }
+    assert_eq!(
+        rows(&format!(
+            "# tcl-lsp: stubs-begin\n# tcl-lsp: {stub}\n# tcl-lsp: stubs-end\n{call}"
+        )),
+        vec![],
+    );
+    assert_eq!(
+        rows(&format!("set help {{\n# tcl-lsp: {stub}\n}}\nputs $help\n")),
+        vec![],
+        "braced data is not a comment"
+    );
+    assert_eq!(
+        rows(&format!(
+            "proc q {{}} {{\n    # tcl-lsp: {stub}\n    return\n}}\nq\n"
+        )),
+        vec![at("W153", 2, 5)],
+        "a comment in a procedure body is a comment"
+    );
+    assert_eq!(
+        rows(
+            "# tcl-lsp: stubs-begin\n# tcl-lsp: stub wrapper {script:body}\n# tcl-lsp: stubs-end\n\
+             wrapper {\n# tcl-lsp: stub missing {}\nmissing\n}\n"
+        ),
+        vec![at("W123", 6, 1), at("W153", 5, 1)],
+        "a comment in a body a stub declares is a comment"
+    );
+}
+
 /// #2613 (a): a proc another input defines, or a literal `source` target
 /// does, is known, and a call to it is checked against its signature.
 /// tclsh 8.6.18 / 9.0.4: `helper 1 2` fails `wrong # args: should be
@@ -1421,6 +1572,32 @@ fn diag_reports_an_lset_at_the_length_only_before_8_6() {
         ]))
         .expect("utf-8 output");
         assert_eq!(output.contains("W231"), reported, "{dialect}: {output}");
+    }
+}
+
+/// A procedure the load runs both before and after a widget is created reads
+/// the widget at the later run: `catch` absorbs the early `invalid command
+/// name`, and the later run reaches `eval` with the entry's text.
+#[test]
+fn diag_reports_the_receiver_a_later_run_reads() {
+    let source = "proc read_input {} {\n    set value [.user get]\n    eval $value\n}\ncatch {read_input}\nentry .user\nread_input\n";
+    for prelude in ["", "package require Tk\n"] {
+        let source = format!("{prelude}{source}");
+        let line = 3 + u64::from(!prelude.is_empty());
+        let rows = diag_positioned_rows(&run_tcl_allow_failure(&[
+            "diag",
+            "--json",
+            "--dialect",
+            "tcl8.6",
+            "--source",
+            &source,
+        ]));
+        let taints: Vec<_> = rows
+            .iter()
+            .filter(|(_, code, _, _)| code == "T100")
+            .map(|(_, _, line, column)| (*line, *column))
+            .collect();
+        assert_eq!(taints, [(line, 10)], "{source:?}: {rows:?}");
     }
 }
 
@@ -2239,6 +2416,43 @@ fn opt_keeps_a_call_to_a_proc_whose_namespace_is_missing() {
     assert!(out.contains("puts shadowed"), "{out}");
 }
 
+/// A core ensemble's `::tcl::<ensemble>` namespace exists from the release
+/// that creates it, so a procedure defined there needs no `namespace eval` and
+/// a call to it folds. Where the release lacks the namespace, tclsh raises
+/// `unknown namespace` at the `proc` and the call is kept: pinned 8.5 has
+/// `::tcl::string` but not `::tcl::array`, and 8.4 has neither (#2423,
+/// #2424).
+#[test]
+fn opt_folds_a_proc_in_a_core_ensemble_namespace_only_where_it_exists() {
+    for (dialect, namespace, folds) in [
+        ("tcl8.6", "string", true),
+        ("tcl8.6", "array", true),
+        ("tcl8.5", "string", true),
+        ("tcl8.5", "array", false),
+        ("tcl8.4", "string", false),
+    ] {
+        let source = format!(
+            "proc ::tcl::{namespace}::helper {{}} {{return 7}}\nputs [::tcl::{namespace}::helper]\n"
+        );
+        let out = String::from_utf8(run_tcl(&[
+            "opt",
+            "--profile",
+            "full",
+            "--dialect",
+            dialect,
+            "--source",
+            &source,
+        ]))
+        .expect("utf-8 output");
+        let kept = format!("puts [::tcl::{namespace}::helper]");
+        if folds {
+            assert!(out.contains("puts 7\n"), "{dialect} {namespace}: {out}");
+        } else {
+            assert!(out.contains(&kept), "{dialect} {namespace}: {out}");
+        }
+    }
+}
+
 /// The store a `dict with` or `dict update` reads stays live however the
 /// invocation is spelled. Pinned Tcl 8.5–9.1 run every form; deleting the
 /// store made the optimised script fail with `can't read "d"` (#2247).
@@ -2267,6 +2481,95 @@ fn opt_keeps_the_dictionary_a_dict_with_reads() {
         .expect("utf-8 output");
         assert!(out.contains("set d {a 1}"), "{invocation}: {out}");
     }
+}
+
+/// A `proc` that replaces an ensemble's implementation command replaces the
+/// subcommand, so the call stays. tclsh 8.5.19, 8.6.18, 9.0.5 and 9.1.0
+/// print `7` for each program below (and `3` for the alias); O129 had
+/// folded every call to the builtin's answer (#2423). A command the
+/// ensemble does not map leaves the fold in place: each of them prints `1`.
+#[test]
+fn opt_keeps_a_call_whose_ensemble_implementation_was_replaced() {
+    for (definition, call) in [
+        ("proc ::tcl::dict::size {d} {return 7}", "dict size {a 1}"),
+        (
+            "namespace eval ::tcl::dict {proc size {d} {return 7}}",
+            "dict size {a 1}",
+        ),
+        (
+            "rename ::tcl::dict::size ::tcl::dict::orig\nproc ::tcl::dict::size {d} {return 7}",
+            "dict size {a 1}",
+        ),
+        (
+            "interp alias {} ::tcl::dict::size {} string length",
+            "dict size {a 1}",
+        ),
+        (
+            "proc ::tcl::string::length {s} {return 7}",
+            "string length abc",
+        ),
+    ] {
+        let source = format!("{definition}\nputs [{call}]\n");
+        let out = String::from_utf8(run_tcl(&[
+            "opt",
+            "--dialect",
+            "tcl8.6",
+            "--source",
+            &source,
+        ]))
+        .expect("utf-8 output");
+        assert!(
+            out.contains(&format!("puts [{call}]")),
+            "{definition}: {out}"
+        );
+    }
+
+    let source = "proc ::tcl::dict::mycustom {d} {return 7}\nputs [dict size {a 1}]\n";
+    let out = String::from_utf8(run_tcl(&["opt", "--dialect", "tcl8.6", "--source", source]))
+        .expect("utf-8 output");
+    assert!(out.contains("puts 1\n"), "{out}");
+}
+
+/// A nested core ensemble's implementation command is the outer ensemble's
+/// too: tclsh 8.6 to 9.1 run a `proc ::tcl::binary::encode::base64` for
+/// `binary encode base64`, so a procedure that calls it is no longer pure and
+/// `puts [f]` must not fold to `puts ok` (#2423).
+#[test]
+fn opt_keeps_a_proc_whose_nested_ensemble_implementation_was_replaced() {
+    let fold = |definition: &str, call: &str| {
+        let source = format!("{definition}\nproc f {{}} {{{call}; return ok}}\nputs [f]\n");
+        String::from_utf8(run_tcl(&[
+            "opt",
+            "--dialect",
+            "tcl8.6",
+            "--source",
+            &source,
+        ]))
+        .expect("utf-8 output")
+    };
+    for (definition, call) in [
+        (
+            "proc ::tcl::binary::encode::base64 {s} {puts HIJACK; return H}",
+            "binary encode base64 abc",
+        ),
+        (
+            "namespace eval ::tcl::binary::encode {proc base64 {s} {puts HIJACK; return H}}",
+            "binary encode base64 abc",
+        ),
+        (
+            "proc ::tcl::binary::decode::hex {s} {puts HIJACK; return H}",
+            "binary decode hex 616263",
+        ),
+    ] {
+        let out = fold(definition, call);
+        assert!(out.contains("puts [f]\n"), "{definition}: {out}");
+    }
+
+    let out = fold(
+        "proc ::tcl::binary::encode::mycustom {s} {puts HIJACK; return H}",
+        "binary encode base64 abc",
+    );
+    assert!(out.contains("puts ok\n"), "{out}");
 }
 
 /// Run `tcl diag --json` over one `.sslictcl` document written to a scratch

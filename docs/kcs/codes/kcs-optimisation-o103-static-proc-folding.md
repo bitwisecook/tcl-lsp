@@ -110,6 +110,11 @@ puts [fact 40]    ;# left as written: 40 nested calls
   call.
 - Skipped when the proc's bare name is anywhere `rename`d over, `rename`d away, or shadowed by an `interp alias` — the call site can no longer be trusted to run that proc's body.
 - A proc with no explicit `return` still folds when it falls through: the value is whatever Tcl's "result of the last command executed" rule would leave (the `double` example above relies on exactly this).
+- Skipped under Tcl 8.4–8.6, and in a file that names no release, when the
+  rewrite would write a non-ASCII character into the source: those releases
+  read a script in the system encoding, so the character can read back as
+  other bytes than the program computed. See
+  [the optimiser feature](../features/kcs-feature-optimiser.md#non-ascii-values-and-the-script-encoding).
 
 ## How to disable
 

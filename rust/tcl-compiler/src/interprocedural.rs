@@ -939,20 +939,60 @@ pub(crate) fn global_instance_classes(
 /// [`global_instance_classes`] over the module's eager invocations, which a
 /// summary build computes once for this proof and the completion proof.
 ///
-/// A procedure the top-level script may run while it is still running may be
-/// called before a later constructor; one only a callback runs starts after
-/// direct top-level setup ([`EagerInvocations::named`]).
+/// A procedure the top-level script may run while it is still running reads
+/// the receivers as they stand at each such run, joined: a class one run
+/// sees is the receiver's class wherever the body reaches it, and receivers
+/// two runs see as different classes keep both, so neither is proven. One
+/// only a callback runs starts after direct top-level setup
+/// ([`EagerInvocations::runs`]).
 #[must_use]
 pub(crate) fn global_instance_classes_with(
     ir_module: &crate::ir::Module,
     registry: &tcl_registry::CommandRegistry,
     invocations: &EagerInvocations,
 ) -> HashMap<String, crate::taint::InstanceClassState> {
-    // Direct top-level constructors and lifecycle operations are unconditional;
-    // nested ones are may-execute invalidations. Processing both in source
-    // order means a later direct recreate restores a known receiver, while a
-    // conditional destroy/rename withdraws the proof instead of leaving a
-    // stale earlier class behind.
+    let runs: HashMap<&str, Vec<u32>> = ir_module
+        .procedures
+        .keys()
+        .map(|qname| (qname.as_str(), invocations.runs(qname).collect()))
+        .collect();
+    let mut horizons: Vec<u32> = runs.values().flatten().copied().collect();
+    horizons.push(u32::MAX);
+    let states = instance_classes_before(ir_module, registry, horizons);
+    runs.into_iter()
+        .map(|(qname, positions)| {
+            let mut classes = crate::taint::InstanceClassState::new();
+            let horizons = if positions.is_empty() {
+                vec![u32::MAX]
+            } else {
+                positions
+            };
+            for horizon in horizons {
+                for (receiver, class) in &states[&horizon] {
+                    classes
+                        .entry(receiver.clone())
+                        .or_default()
+                        .extend(class.iter().cloned());
+                }
+            }
+            (qname.to_owned(), classes)
+        })
+        .collect()
+}
+
+/// The receivers' classes the top level leaves before each of `horizons`, a
+/// source position (`u32::MAX` for the whole top level), in one pass.
+///
+/// Direct top-level constructors and lifecycle operations are unconditional;
+/// nested ones are may-execute invalidations. Processing the direct ones in
+/// source order means a later direct recreate restores a known receiver, while
+/// a nested destroy/rename ahead of the horizon withdraws the proof instead of
+/// leaving a stale earlier class behind.
+fn instance_classes_before(
+    ir_module: &crate::ir::Module,
+    registry: &tcl_registry::CommandRegistry,
+    mut horizons: Vec<u32>,
+) -> HashMap<u32, crate::taint::InstanceClassState> {
     let constructor = |statement: &crate::ir::Statement| {
         let crate::ir::Statement::Call { command, args, .. } = statement else {
             return None;
@@ -964,77 +1004,88 @@ pub(crate) fn global_instance_classes_with(
             return None;
         }
         Some((
-            statement.span().start(),
             name.clone(),
             spec.object_class.map(|class| class.class_name.to_owned()),
         ))
     };
-    ir_module
-        .procedures
-        .keys()
-        .map(|qname| {
-            let eager = invocations.named(qname);
-            let mut classes = crate::taint::InstanceClassState::new();
-            let direct_positions: HashSet<u32> = ir_module
-                .top_level
-                .statements
-                .iter()
-                .map(|statement| statement.span().start())
-                .collect();
+    horizons.sort_unstable();
+    horizons.dedup();
+    let direct_positions: HashSet<u32> = ir_module
+        .top_level
+        .statements
+        .iter()
+        .map(|statement| statement.span().start())
+        .collect();
 
-            // The top level executes in source order before a callback-only
-            // procedure and up to the first eager call for an eagerly-called
-            // procedure.  Apply both factories and registry lifecycle moves
-            // here, rather than retaining a constructor-only side table.
-            for statement in &ir_module.top_level.statements {
-                let position = statement.span().start();
-                if eager.is_some_and(|call| position >= call) {
-                    continue;
-                }
-                let crate::ir::Statement::Call { command, args, .. } = statement else {
-                    continue;
-                };
-                crate::taint::transfer_instance_lifecycle(&mut classes, command, args, registry);
-                if let Some((_, receiver, class)) = constructor(statement) {
-                    classes.remove(&receiver);
-                    if let Some(class) = class {
-                        classes.insert(receiver, HashSet::from([class]));
-                    }
+    // A nested factory/lifecycle operation may or may not run before the
+    // horizon. A conditional factory only kills the old name; a conditional
+    // rename, alias, or Tk teardown can touch any tracked receiver, so it
+    // clears the complete map.
+    let mut nested: Vec<(u32, Option<String>)> = Vec::new();
+    crate::ir::for_each_statement(&ir_module.top_level, &mut |statement| {
+        let position = statement.span().start();
+        if direct_positions.contains(&position) {
+            return;
+        }
+        let crate::ir::Statement::Call { command, args, .. } = statement else {
+            return;
+        };
+        if let Some((receiver, _)) = constructor(statement) {
+            nested.push((position, Some(receiver)));
+        } else if crate::alias::command_table_transitions(registry, command, args)
+            .touches_command_bindings()
+            || registry.get(command).is_some_and(|spec| {
+                spec.traits
+                    .contains(tcl_registry::Traits::FIRE_AND_FORGET_TEARDOWN)
+                    && spec.required_package == Some("Tk")
+            })
+        {
+            nested.push((position, None));
+        }
+    });
+    nested.sort_by_key(|(position, _)| *position);
+
+    // The top level executes in source order before a callback-only procedure
+    // and up to each eager run of an eagerly-run one. Apply both factories and
+    // registry lifecycle moves here, rather than retaining a constructor-only
+    // side table.
+    let mut classes = crate::taint::InstanceClassState::new();
+    let mut statements = ir_module.top_level.statements.iter().peekable();
+    let mut kills = nested.into_iter().peekable();
+    let (mut killed, mut cleared) = (HashSet::new(), false);
+    let mut states = HashMap::new();
+    for horizon in horizons {
+        while let Some(statement) =
+            statements.next_if(|statement| statement.span().start() < horizon)
+        {
+            let crate::ir::Statement::Call { command, args, .. } = statement else {
+                continue;
+            };
+            crate::taint::transfer_instance_lifecycle(&mut classes, command, args, registry);
+            if let Some((receiver, class)) = constructor(statement) {
+                classes.remove(&receiver);
+                if let Some(class) = class {
+                    classes.insert(receiver, HashSet::from([class]));
                 }
             }
-
-            // A nested factory/lifecycle operation may or may not run before
-            // the procedure.  A conditional factory only kills the old name;
-            // a conditional rename, alias, or Tk teardown can touch any
-            // tracked receiver, so clear the complete map conservatively.
-            crate::ir::for_each_statement(&ir_module.top_level, &mut |statement| {
-                let position = statement.span().start();
-                if direct_positions.contains(&position)
-                    || eager.is_some_and(|call| position >= call)
-                {
-                    return;
+        }
+        while let Some((_, receiver)) = kills.next_if(|(position, _)| *position < horizon) {
+            match receiver {
+                Some(receiver) => {
+                    killed.insert(receiver);
                 }
-                let crate::ir::Statement::Call { command, args, .. } = statement else {
-                    return;
-                };
-                if constructor(statement).is_some() {
-                    if let Some((_, receiver, _)) = constructor(statement) {
-                        classes.remove(&receiver);
-                    }
-                } else if crate::alias::command_table_transitions(registry, command, args)
-                    .touches_command_bindings()
-                    || registry.get(command).is_some_and(|spec| {
-                        spec.traits
-                            .contains(tcl_registry::Traits::FIRE_AND_FORGET_TEARDOWN)
-                            && spec.required_package == Some("Tk")
-                    })
-                {
-                    classes.clear();
-                }
-            });
-            (qname.clone(), classes)
-        })
-        .collect()
+                None => cleared = true,
+            }
+        }
+        let mut state = if cleared {
+            crate::taint::InstanceClassState::new()
+        } else {
+            classes.clone()
+        };
+        state.retain(|receiver, _| !killed.contains(receiver));
+        states.insert(horizon, state);
+    }
+    states
 }
 
 /// Global variables tainted by registry-declared instance configuration in a

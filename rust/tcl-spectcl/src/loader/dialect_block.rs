@@ -48,6 +48,12 @@
 //! and declaring it as a dialect would mint a second name for one grammar
 //! — exactly the duplication the redesign exists to remove.
 //!
+//! An axis the block omits takes the Tcl 9 value, not the value of the
+//! release the author has in mind. A block that forks Tcl 8.4 must name all
+//! of 8.4's axes, `var_syntax tcl84` among them (#2667): without it the
+//! bare-name rule is `tcl`, the grammar is no longer 8.4's, and the gate
+//! does not see the duplicate.
+//!
 //! ## Scope
 //!
 //! Parse, validate, carry, test. Nothing here mutates the compiled
@@ -130,7 +136,7 @@ const AXES: &[Axis] = &[
     },
     Axis {
         name: "var_syntax",
-        values: &["tcl", "jim"],
+        values: &["tcl", "tcl84", "jim"],
     },
     Axis {
         name: "list_parse",
@@ -245,8 +251,11 @@ impl PackDialect {
             Some("concatenating") => QuoteTermination::Concatenating,
             Some(_) => return None,
         };
+        // A missing axis is `tcl`, the 8.5+ ASCII rule; only `tcl84` gives
+        // Tcl 8.4's low-byte rule, so an 8.4 fork must set it.
         let var_syntax = match self.axis("var_syntax") {
             Some("tcl") | None => VarSyntax::Tcl,
+            Some("tcl84") => VarSyntax::Tcl84,
             Some("jim") => VarSyntax::Jim,
             Some(_) => return None,
         };
@@ -469,7 +478,8 @@ fn axis_row(dialect: &mut PackDialect, stmt: &Stmt, log: &mut Log) -> bool {
 mod tests {
     use super::{AXES, PackDialect, PackDialectAxis, PackDialectRelease};
     use std::fmt::Write as _;
-    use tcl_dialect::model::{BuildProfileId, Family};
+    use tcl_dialect::model::{BuildProfileId, Family, Release, grammar};
+    use tcl_dialect::{LexerGrammar, VarSyntax};
 
     /// Evaluate a pack declaring one `dialect` block with exactly `rows`.
     fn dialect_pack(rows: &str) -> crate::loader::Pack {
@@ -655,6 +665,55 @@ mod tests {
             "{:?}",
             pack.notices
         );
+    }
+
+    /// #2667: Tcl 8.4's grammar has a `var_syntax` of its own, so a pack
+    /// that writes 8.4's axes is classified as tcl 8.4 only when it also
+    /// writes `var_syntax tcl84`. A missing axis is `tcl`, which makes the
+    /// block a different grammar, and the gate accepts it as a new dialect.
+    #[test]
+    fn a_pack_declaring_tcl84s_grammar_needs_var_syntax_tcl84_issue_2667() {
+        const TCL84: &[(&str, &str)] = &[
+            ("expand_syntax", "off"),
+            ("braced_var", "first-close"),
+            ("array_index", "tcl8"),
+            ("expr_comments", "none"),
+            ("numbers", "tcl84"),
+            ("escapes", "tcl84"),
+            ("bom_skip", "off"),
+            ("var_syntax", "tcl84"),
+        ];
+        let full = block_with(TCL84);
+        assert_eq!(
+            full.to_grammar(),
+            Some(grammar(Family::Tcl, Release::TCL_8_4))
+        );
+        assert_eq!(
+            full.duplicates_compiled_release(),
+            Some((Family::Tcl, Release::TCL_8_4))
+        );
+
+        let mut rows = String::new();
+        for (axis, value) in TCL84 {
+            let _ = writeln!(rows, "  axis {axis} {value}");
+        }
+        let pack = dialect_pack(&rows);
+        assert!(pack.dialects.is_empty(), "{:?}", pack.notices);
+
+        let without: Vec<_> = TCL84
+            .iter()
+            .copied()
+            .filter(|(axis, _)| *axis != "var_syntax")
+            .collect();
+        let hybrid = block_with(&without);
+        assert_eq!(
+            hybrid.to_grammar(),
+            Some(LexerGrammar {
+                var_syntax: VarSyntax::Tcl,
+                ..grammar(Family::Tcl, Release::TCL_8_4)
+            })
+        );
+        assert_eq!(hybrid.duplicates_compiled_release(), None);
     }
 
     /// The `dialect` spec's own documentation restates the axis names, and
