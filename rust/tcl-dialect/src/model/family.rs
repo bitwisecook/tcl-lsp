@@ -524,13 +524,14 @@ const GRAMMAR_TCL84: LexerGrammar = LexerGrammar {
     word_separators: WordSeparators::Tcl,
     brace_backslash_newline: BraceBackslashNewline::Folds,
     quote_termination: QuoteTermination::Strict,
-    var_syntax: VarSyntax::Tcl,
+    var_syntax: VarSyntax::Tcl84,
     list_parse: ListParse::Strict,
 };
 
 const GRAMMAR_TCL85: LexerGrammar = LexerGrammar {
     expand_syntax: true,
     numbers: NumberSyntax::Tcl85,
+    var_syntax: VarSyntax::Tcl,
     ..GRAMMAR_TCL84
 };
 
@@ -568,6 +569,8 @@ const GRAMMAR_TCL9X: LexerGrammar = LexerGrammar {
 const GRAMMAR_F5_TCL: LexerGrammar = LexerGrammar {
     irules_brace_separator: true,
     brace_line_continuation: BraceLineContinuation::Continues,
+    // Keep the existing F5 bare-name rule pending a probe of this axis.
+    var_syntax: VarSyntax::Tcl,
     ..GRAMMAR_TCL84
 };
 
@@ -1263,8 +1266,9 @@ mod tests {
         let offshoot = grammar(Family::F5Irules, Release::F5_IRULES_TMM);
         assert_eq!(trunk, offshoot);
 
-        // The trunk overrides exactly the two measured fork axes; every
-        // other axis answers from the fork point tcl@8.4.6.
+        // The trunk overrides the two measured fork axes and holds the
+        // bare-name rule at its pre-#2667 value until an appliance measures
+        // it; every other axis answers from the fork point tcl@8.4.6.
         let fork_point = grammar(Family::Tcl, Release::TCL_8_4);
         assert!(trunk.irules_brace_separator, "R-rules (measurements §1)");
         assert!(
@@ -1275,6 +1279,7 @@ mod tests {
             LexerGrammar {
                 irules_brace_separator: false,
                 brace_line_continuation: BraceLineContinuation::Terminates,
+                var_syntax: VarSyntax::Tcl84,
                 ..trunk
             },
             fork_point,
