@@ -3295,7 +3295,6 @@ fn opt_folds_through_a_call_to_a_procedure_defined_later() {
     }
 }
 
-
 /// `tcl opt` folds a call to a procedure only where the callee is proved to
 /// reach its `return` (#2390): an unset read in a statement, a condition, a
 /// nested substitution or an expression; an `incr` of a word that is not an
