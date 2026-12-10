@@ -50,6 +50,9 @@ pub(in crate::analyser) struct BodyPosition<'a> {
     pub index: usize,
     /// The body word's lexical fragments; empty when the caller has none.
     pub fragments: &'a [crate::segmenter::WordFragment],
+    /// Whether the body runs at once in the frame it is written in
+    /// (`BodyKind::Plain`), so bracing it keeps what its variables name.
+    pub same_frame: bool,
 }
 
 impl Analyser {
@@ -170,15 +173,26 @@ for clarity and to prevent accidental substitution. \
 Use braces: {{ \u{2026} }}"
             )
         };
-        let (fix_span, new_text) = self.w105_brace_wrap(body, body_text, body_tok);
-        self.result.diagnostics.push(
-            crate::analyser::types::Diagnostic::new(
-                DiagCode::W105,
-                body_tok.span,
-                message,
-                severity,
-            )
-            .with_fixes(vec![super::types::CodeFix {
+        let diagnostic = crate::analyser::types::Diagnostic::new(
+            DiagCode::W105,
+            body_tok.span,
+            message,
+            severity,
+        );
+        // A substituting body that runs in another frame or later (`proc`,
+        // `namespace eval`, `after`, `bind`) reads its variables there once
+        // braced, so the brace edit would change which variables it reads:
+        // report it without the edit.
+        let wrap = (body.same_frame || !has_substitution)
+            .then(|| self.w105_brace_wrap(body, body_text, body_tok))
+            .flatten();
+        let Some((fix_span, new_text)) = wrap else {
+            self.result.diagnostics.push(diagnostic);
+            return;
+        };
+        self.result
+            .diagnostics
+            .push(diagnostic.with_fixes(vec![super::types::CodeFix {
                 span: fix_span,
                 new_text,
                 description: "Wrap code block in braces".to_string(),
@@ -186,30 +200,33 @@ Use braces: {{ \u{2026} }}"
                 // command byte-identically; bracing one that substitutes
                 // removes a round of substitution by design.
                 safety: super::helpers::brace_wrap_fix_safety(trimmed, has_substitution),
-            }]),
-        );
+            }]));
     }
 
     /// The W105 brace-wrap edit: the whole written word
     /// ([`crate::segmenter::written_word_span`]) braced as written, so a
     /// composite body keeps its closing `]` and its source spelling (`$x`,
     /// not the normalised `${x}`). A quoted word replaces its token span with
-    /// its unquoted value.
+    /// its unquoted value. `None` when that text cannot be one braced word
+    /// (`"return }"`), so no edit is offered.
     fn w105_brace_wrap(
         &self,
         body: BodyPosition<'_>,
         body_text: &str,
         body_tok: tcl_lexer::Token,
-    ) -> (tcl_lexer::Span, String) {
+    ) -> Option<(tcl_lexer::Span, String)> {
         let quoted = self.source.as_bytes().get(body_tok.span.start() as usize) == Some(&b'"');
-        let written = (!quoted)
-            .then(|| crate::segmenter::written_word_span(body.fragments, &self.source))
-            .flatten()
-            .and_then(|span| Some((span, source_slice(&self.source, span)?)));
-        match written {
-            Some((span, text)) => (span, format!("{{{text}}}")),
-            None => (body_tok.span, format!("{{{body_text}}}")),
-        }
+        let written = if quoted {
+            source_slice(&self.source, body_tok.span).and_then(|word| {
+                let text = word.strip_prefix('"')?.strip_suffix('"')?.to_owned();
+                Some((body_tok.span, text))
+            })
+        } else {
+            crate::segmenter::written_word_span(body.fragments, &self.source)
+                .and_then(|span| Some((span, source_slice(&self.source, span)?)))
+        };
+        let (span, text) = written.unwrap_or_else(|| (body_tok.span, body_text.to_owned()));
+        tcl_syntax::list::brace_quotable(&text).then(|| (span, format!("{{{text}}}")))
     }
 
     /// W100: an expression argument (`expr` / `if` / `while`
