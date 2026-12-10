@@ -276,6 +276,22 @@ mod tests {
             );
         }
     }
+
+    /// `cadence-eda-tcl` rides stock Tcl 8.4 on every lexical axis, the
+    /// 8.4 low-byte bare-name rule included (#2667). `f5-tcl` holds that
+    /// rule at `Tcl` because it is a fork measured axis by axis and this
+    /// axis was not measured; Cadence's core is modelled as stock 8.4 as a
+    /// whole (`specs/eda_cadence.tclspec` `core tcl 8.4`), so its name rule
+    /// is 8.4's. Change the core, not one axis, if a Cadence tool reports a
+    /// newer `info patchlevel`.
+    #[test]
+    fn cadence_rides_stock_8_4_including_the_name_rule() {
+        let point = DialectPoint::of_dialect_name(Some("cadence-eda-tcl")).expect("cadence point");
+        assert_eq!(point.grammar(), grammar(Family::Tcl, Release::TCL_8_4));
+        assert_eq!(point.grammar().var_syntax, crate::VarSyntax::Tcl84);
+        let f5 = DialectPoint::of_dialect_name(Some("f5-irules")).expect("f5 point");
+        assert_eq!(f5.grammar().var_syntax, crate::VarSyntax::Tcl);
+    }
 }
 
 #[cfg(test)]

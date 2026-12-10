@@ -16,11 +16,11 @@ ByteCode ::f, 5 instructions, 8 bytes, 1 literals, 2 variables
   Literals:
     0: "3"
   Local variables:
-    %v0: "y"
-    %v1: "x"
+    %v0: "x"
+    %v1: "y"
   Instructions:
-    (0) loadScalar1 %v0	# var "y"
+    (0) loadScalar1 %v1	# var "y"
     (2) push1 0	# "3"
     (4) add
-    (5) storeScalar1 %v1	# var "x"
+    (5) storeScalar1 %v0	# var "x"
     (7) done

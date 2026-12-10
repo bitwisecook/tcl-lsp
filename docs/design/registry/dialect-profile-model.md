@@ -299,7 +299,10 @@ built from the upstream tags 0.76–0.84 against tclsh 8.6 / 9.0:
   Jim rejects `{abc}def` exactly as C Tcl does.
 * `var_syntax` — `$(...)` is expression substitution (its own token kind,
   since the body is an *expression*), index parens nest, and a name may
-  hold any byte >= 0x80.
+  hold any byte >= 0x80. C Tcl 8.4 has a third value, `tcl84`: its
+  `Tcl_ParseVarName` decodes up to three UTF-8 bytes and tests the low byte
+  of the 16-bit code unit, so `$م` (U+0645, low byte `E`) starts a name
+  there and nowhere later (#2667).
 * `list_parse` — malformed list text never errors: an unterminated `{`/`"`
   runs to the end of the string, and junk after a closing delimiter begins
   the next element. `tcl_syntax::list::split_list_jim` implements it.

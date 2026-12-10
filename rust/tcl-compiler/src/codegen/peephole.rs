@@ -24,6 +24,24 @@
 use super::statements::{NO_DEDUP_TAG, SC_GENERIC_TAG};
 use super::{CodegenCtx, Instruction, Op, Operand};
 
+/// The instructions C's `IsCompactibleCompileEnv` refuses to compact around:
+/// a command invoke, a run-time `eval`/`expr`, a yield or an upvar-family
+/// link, any of which can change the command table or the frame while the
+/// bytecode runs.
+const COMPACTION_HAZARDS: [Op; 11] = [
+    Op::INVOKE_STK1,
+    Op::INVOKE_STK4,
+    Op::INVOKE_EXPANDED,
+    Op::INVOKE_REPLACE,
+    Op::EVAL_STK,
+    Op::EXPR_STK,
+    Op::YIELD,
+    Op::YIELD_TO_INVOKE,
+    Op::UPVAR,
+    Op::NSUPVAR,
+    Op::VARIABLE,
+];
+
 #[allow(
     clippy::cast_possible_truncation,
     clippy::cast_possible_wrap,
@@ -248,12 +266,23 @@ impl CodegenCtx<'_> {
         }
     }
 
-    /// Strip ordinary `startCommand` markers when no generic invoke exists.
+    /// Strip `startCommand` markers from bytecode that cannot need them.
     ///
-    /// tclsh 9.0 only emits `startCommand` in top-level scripts where
-    /// generic invokes are present.  In proc bodies, `startCommand` is
-    /// always kept.
+    /// From 8.6 this is C's compaction pass: a script or procedure body with
+    /// no [hazard](COMPACTION_HAZARDS) compiles with no marker at all
+    /// ([`TclVersion::compacts_hazard_free_bytecode`]). Earlier releases mark
+    /// every compiled command; there only a top-level script with no generic
+    /// invoke loses its source markers, keeping nested inline replay
+    /// boundaries.
+    ///
+    /// [`TclVersion::compacts_hazard_free_bytecode`]: tcl_dialect::TclVersion::compacts_hazard_free_bytecode
     pub fn strip_unused_start_cmd(&mut self) {
+        if self.vm_release().compacts_hazard_free_bytecode() {
+            if self.compacts_without_hazards() {
+                self.remove_start_cmds(|_| true);
+            }
+            return;
+        }
         if self.is_proc {
             return;
         }
@@ -284,13 +313,29 @@ impl CodegenCtx<'_> {
         // the same command may run a variable trace that mutates the command
         // table; the replay marker is then the only thing preventing a later
         // constant-folded substitution from executing stale builtin semantics.
+        self.remove_start_cmds(|instruction| {
+            !instruction.source_command_boundary.is_inline_replay()
+        });
+    }
+
+    /// C's `IsCompactibleCompileEnv`: a procedure of the `::tcl` namespace
+    /// always compacts; any other body compacts when none of its
+    /// instructions is a [hazard](COMPACTION_HAZARDS).
+    fn compacts_without_hazards(&self) -> bool {
+        let namespace = self.resolution_namespace();
+        (self.is_proc && (namespace == "::tcl" || namespace.starts_with("::tcl::")))
+            || !self
+                .instructions
+                .iter()
+                .any(|instruction| COMPACTION_HAZARDS.contains(&instruction.op))
+    }
+
+    /// Remove every `startCommand` `remove` accepts, shifting the labels past
+    /// it.
+    fn remove_start_cmds(&mut self, remove: impl Fn(&Instruction) -> bool) {
         let mut i = 0;
         while i < self.instructions.len() {
-            if self.instructions[i].op == Op::START_CMD
-                && !self.instructions[i]
-                    .source_command_boundary
-                    .is_inline_replay()
-            {
+            if self.instructions[i].op == Op::START_CMD && remove(&self.instructions[i]) {
                 self.instructions.remove(i);
                 for pos in self.label_positions.values_mut() {
                     if *pos > i {
@@ -352,7 +397,51 @@ mod tests {
     use super::*;
     use crate::codegen::CodegenCtx;
     use tcl_bytecode::SourceCommandBoundary;
+    use tcl_dialect::TclVersion;
     use tcl_registry::CommandRegistry;
+
+    /// A context compiling for `release`'s profile.
+    fn ctx_on(registry: &CommandRegistry, is_proc: bool, release: TclVersion) -> CodegenCtx<'_> {
+        let mut ctx = CodegenCtx::new(is_proc, &[], registry);
+        ctx.dialect = Some(
+            tcl_registry::model::ingress::resolve_environment(release.dialect_name())
+                .analyser_profile(),
+        );
+        ctx
+    }
+
+    /// From 8.6 a body with no compaction hazard keeps no `startCommand`, a
+    /// nested replay marker included; one hazard keeps every marker.
+    #[test]
+    fn strip_unused_start_cmd_compacts_a_hazard_free_body_from_8_6() {
+        for is_proc in [false, true] {
+            for (hazard, kept) in [(None, 0), (Some(Op::INVOKE_STK1), 2)] {
+                let registry = CommandRegistry::build_default();
+                let mut ctx = ctx_on(&registry, is_proc, TclVersion::V8_6);
+                for _ in 0..2 {
+                    ctx.emit(
+                        Op::START_CMD,
+                        vec![Operand::Label("end_0".into()), Operand::Imm(1)],
+                    );
+                    ctx.push_lit("a");
+                    ctx.emit(Op::POP, vec![]);
+                }
+                ctx.instructions[2].source_command_boundary = SourceCommandBoundary::InlineReplay;
+                if let Some(op) = hazard {
+                    ctx.push_lit("cmd");
+                    ctx.emit(op, vec![Operand::Imm(1)]);
+                }
+                ctx.emit(Op::DONE, vec![]);
+                ctx.strip_unused_start_cmd();
+                let markers = ctx
+                    .instructions
+                    .iter()
+                    .filter(|i| i.op == Op::START_CMD)
+                    .count();
+                assert_eq!(markers, kept, "proc {is_proc}, hazard {hazard:?}");
+            }
+        }
+    }
 
     #[test]
     fn remove_trailing_pop_basic() {
@@ -459,7 +548,7 @@ mod tests {
     #[test]
     fn strip_unused_start_cmd_no_generic() {
         let registry = CommandRegistry::build_default();
-        let mut ctx = CodegenCtx::new(false, &[], &registry);
+        let mut ctx = ctx_on(&registry, false, TclVersion::V8_5);
         ctx.emit(
             Op::START_CMD,
             vec![Operand::Label("end_0".into()), Operand::Imm(1)],
@@ -476,7 +565,7 @@ mod tests {
     #[test]
     fn strip_unused_start_cmd_preserves_inline_replay_without_generic_invoke() {
         let registry = CommandRegistry::build_default();
-        let mut ctx = CodegenCtx::new(false, &[], &registry);
+        let mut ctx = ctx_on(&registry, false, TclVersion::V8_5);
         let mut replay = Instruction::new(
             Op::START_CMD,
             vec![Operand::Label("end_0".into()), Operand::Imm(1)],
@@ -500,7 +589,7 @@ mod tests {
     #[test]
     fn strip_unused_start_cmd_with_generic() {
         let registry = CommandRegistry::build_default();
-        let mut ctx = CodegenCtx::new(false, &[], &registry);
+        let mut ctx = ctx_on(&registry, false, TclVersion::V8_5);
         ctx.emit(
             Op::START_CMD,
             vec![Operand::Label("end_0".into()), Operand::Imm(1)],
@@ -520,7 +609,7 @@ mod tests {
     #[test]
     fn strip_unused_start_cmd_plain_return_is_not_generic() {
         let registry = CommandRegistry::build_default();
-        let mut ctx = CodegenCtx::new(false, &[], &registry);
+        let mut ctx = ctx_on(&registry, false, TclVersion::V8_5);
         ctx.emit(
             Op::START_CMD,
             vec![Operand::Label("end_0".into()), Operand::Imm(1)],
@@ -537,7 +626,7 @@ mod tests {
     #[test]
     fn strip_unused_start_cmd_non_plain_return_is_generic() {
         let registry = CommandRegistry::build_default();
-        let mut ctx = CodegenCtx::new(false, &[], &registry);
+        let mut ctx = ctx_on(&registry, false, TclVersion::V8_5);
         ctx.emit(
             Op::START_CMD,
             vec![Operand::Label("end_0".into()), Operand::Imm(1)],
@@ -552,7 +641,7 @@ mod tests {
     #[test]
     fn strip_unused_start_cmd_proc_always_keeps() {
         let registry = CommandRegistry::build_default();
-        let mut ctx = CodegenCtx::new(true, &[], &registry); // proc
+        let mut ctx = ctx_on(&registry, true, TclVersion::V8_5); // proc
         ctx.emit(
             Op::START_CMD,
             vec![Operand::Label("end_0".into()), Operand::Imm(1)],
