@@ -3422,7 +3422,6 @@ fn diag_seeds_no_procedure_only_its_own_library_calls() {
     assert!(entered.contains("I230"), "{entered}");
 }
 
-
 /// `tcl opt` folds a call to a procedure only where the callee is proved to
 /// reach its `return` (#2390): an unset read in a statement, a condition, a
 /// nested substitution or an expression; an `incr` of a word that is not an
