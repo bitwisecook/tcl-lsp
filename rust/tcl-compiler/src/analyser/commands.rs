@@ -156,8 +156,33 @@ struct WordFacts<'a> {
     single: &'a [bool],
     /// Whether each word is a `{*}` expansion.
     expanded: &'a [bool],
-    /// Each word's lexical fragments; empty when the caller has none.
+}
+
+/// One written command's post-head words, as W105 reads them.
+#[derive(Clone, Copy)]
+struct BodyWords<'a> {
+    args: &'a [String],
+    arg_tokens: &'a [Token],
+    single: &'a [bool],
     fragments: &'a [Vec<crate::segmenter::WordFragment>],
+}
+
+impl<'a> BodyWords<'a> {
+    /// `args`, `arg_tokens` and `single` already exclude the head;
+    /// `fragments` is the full per-word list, head first.
+    fn after_head(
+        args: &'a [String],
+        arg_tokens: &'a [Token],
+        single: &'a [bool],
+        fragments: &'a [Vec<crate::segmenter::WordFragment>],
+    ) -> Self {
+        Self {
+            args,
+            arg_tokens,
+            single,
+            fragments: fragments.get(1..).unwrap_or(&[]),
+        }
+    }
 }
 
 /// What the registry may read of one dispatched source word: an expansion
@@ -1354,6 +1379,10 @@ impl Analyser {
             // Registry-owned expression arguments must be diagnosed before
             // body-owning handlers take their early-return paths.
             self.dispatch_expr_arguments(cmd_name, args, arg_tokens, cmd_tok);
+            // W105 likewise, so a body a hook handler walks itself (`proc`,
+            // `foreach`, `catch`, …) is checked like any other.
+            let words = BodyWords::after_head(args, arg_tokens, arg_single, word_fragments);
+            self.emit_w105_at_body_roles(cmd_name, cmd_tok, words, scope_path);
 
             // Dispatch-site diagnostic emitters (W302 / W001 / E004 / W101
             // / W304 / W004 / E002-E003).  Extracted from this function so
@@ -1376,7 +1405,6 @@ impl Analyser {
         let words = WordFacts {
             single: arg_single,
             expanded: arg_expand_in.get(1..).unwrap_or(&[]),
-            fragments: word_fragments.get(1..).unwrap_or(&[]),
         };
         self.dispatch_command_handlers(cmd_name, args, arg_tokens, words, cmd_tok, scope_path);
     }
@@ -2875,15 +2903,9 @@ impl Analyser {
         // first one on its own.  Walking only the first would analyse
         // `eval set l2 hello` as the one-word script `set` — a false E002
         // plus a lost write to `l2` that then draws a false W210.
-        if body_indices.first().is_some_and(|&first| {
-            first + 1 < args.len()
-                && registry.get(cmd_name).is_some_and(|s| {
-                    s.traits
-                        .contains(tcl_registry::Traits::SCRIPT_CONCATENATES_ARGS)
-                })
-        }) {
+        if script_concatenates(registry, cmd_name, &body_indices, args.len()) {
             let first = body_indices[0];
-            self.dispatch_concatenated_script(cmd_name, args, arg_tokens, words, first, scope_path);
+            self.dispatch_concatenated_script(args, arg_tokens, first, scope_path);
             return;
         }
         // Scoped command environment for this command's body args, if any — the
@@ -2920,7 +2942,8 @@ impl Analyser {
         let control_owner = self.written_control_owner(cmd_tok, body_cmd, spec_traits);
         self.bind_clause_loop_variables(plan.as_ref(), args, arg_tokens, scope_path);
         for idx in body_indices.into_iter().filter(|_| valid_irules_event) {
-            if let (Some(_), Some(body_tok)) = (args.get(idx), arg_tokens.get(idx).copied()) {
+            if let (Some(body_text), Some(body_tok)) = (args.get(idx), arg_tokens.get(idx).copied())
+            {
                 let (conditional, control_flow) = body_depths(plan.as_ref(), idx, spec_traits);
                 if conditional {
                     self.conditional_depth += 1;
@@ -2935,19 +2958,7 @@ impl Analyser {
                     && scope_path.is_empty();
                 let previous_control_body =
                     self.set_event_control_body(control_owner.filter(|_| capture_body), body_tok);
-                self.dispatch_one_body_argument(
-                    cmd_name,
-                    BodyPosition {
-                        command: body_cmd,
-                        args,
-                        index: idx,
-                        fragments: words.fragments.get(idx).map_or(&[], Vec::as_slice),
-                    },
-                    body_tok,
-                    is_single_token,
-                    scope_path,
-                    body_scope,
-                );
+                self.dispatch_one_body_argument(body_text, body_tok, scope_path, body_scope);
                 self.event_control_body = previous_control_body;
                 if conditional {
                     self.conditional_depth -= 1;
@@ -3374,10 +3385,8 @@ impl Analyser {
     ///   written words would be a guess.
     fn dispatch_concatenated_script(
         &mut self,
-        cmd_name: &str,
         args: &[String],
         arg_tokens: &[Token],
-        facts: WordFacts<'_>,
         first: usize,
         scope_path: &[usize],
     ) {
@@ -3387,21 +3396,6 @@ impl Analyser {
         let Some(first_tok) = tokens.first() else {
             return;
         };
-        // W105 still belongs to the written first word (`eval set …` is an
-        // unbraced body however the tail concatenates), so fire it before the
-        // shape decision — with that word's own single-token flag, so a bare
-        // `eval $cmd arg` stays exempt exactly as `eval $cmd` is.
-        self.emit_w105_unbraced_body(
-            cmd_name,
-            BodyPosition {
-                command: cmd_name,
-                args,
-                index: first,
-                fragments: facts.fragments.get(first).map_or(&[], Vec::as_slice),
-            },
-            *first_tok,
-            facts.single.get(first).copied().unwrap_or(false),
-        );
         let Some((script, span)) = super::utils::concat_script_window(words, tokens, &self.source)
         else {
             // The tail cannot be walked (a dynamic word). A braced first word
@@ -3436,17 +3430,11 @@ impl Analyser {
     /// always run together, once per body-role index.
     fn dispatch_one_body_argument(
         &mut self,
-        cmd_name: &str,
-        body: BodyPosition<'_>,
+        body_text: &str,
         body_tok: Token,
-        is_single_token: bool,
         scope_path: &[usize],
         body_scope: Option<&'static tcl_registry::scoped::ScopedCommandEnv>,
     ) {
-        let Some(body_text) = body.args.get(body.index).map(String::as_str) else {
-            return;
-        };
-        self.emit_w105_unbraced_body(cmd_name, body, body_tok, is_single_token);
         // A bareword body (`if {$cond} mymod::foo`, `uplevel 1
         // mymod::qux`) is a single, statically-known zero-arg command
         // call — a legitimate alternative form real Tcl accepts
@@ -4380,6 +4368,95 @@ impl Analyser {
         }
     }
 
+    /// **W105** for a command written inside a ``[…]`` substitution — see
+    /// [`Self::emit_w105_at_body_roles`].
+    fn emit_substitution_w105(&mut self, seg: &SegmentedCommand, scope_path: &[usize]) {
+        let (Some(head), Some(head_tok)) = (seg.texts.first(), seg.argv.first()) else {
+            return;
+        };
+        self.emit_w105_at_body_roles(
+            head,
+            *head_tok,
+            BodyWords {
+                args: seg.texts.get(1..).unwrap_or(&[]),
+                arg_tokens: seg.argv.get(1..).unwrap_or(&[]),
+                single: seg.single_token_word.get(1..).unwrap_or(&[]),
+                fragments: seg.word_fragments.get(1..).unwrap_or(&[]),
+            },
+            scope_path,
+        );
+    }
+
+    /// **W105** at every script position of one written command, wherever it
+    /// is written and whichever handler walks its body: the surface's
+    /// `ArgRole::Body` indices of the registry name the head resolves to
+    /// there (or of the command a namespace import names), or only the first
+    /// of a concatenating script. A head a user definition rebound
+    /// (`proc eval …`) has no builtin script positions.
+    fn emit_w105_at_body_roles(
+        &mut self,
+        head: &str,
+        head_tok: Token,
+        words: BodyWords<'_>,
+        scope_path: &[usize],
+    ) {
+        let Some(registry) = self.registry.clone() else {
+            return;
+        };
+        let resolved = self
+            .head_identities
+            .head_words(head, head_tok.span.start())
+            .resolved
+            .to_owned();
+        let cmd_name = resolved.as_str();
+        if cmd_name.is_empty() {
+            return;
+        }
+        let BodyWords {
+            args,
+            arg_tokens,
+            single,
+            fragments,
+        } = words;
+        let body_args: Vec<&str> = args.iter().map(String::as_str).collect();
+        let mut body_indices = self.command_surface(&registry).arg_indices_for_role(
+            cmd_name,
+            &body_args,
+            tcl_registry::arg_role::ArgRole::Body,
+        );
+        let mut owner = resolved.clone();
+        if body_indices.is_empty() && !self.result.namespace_imports.is_empty() {
+            let cur_ns = self.command_resolution_namespace(scope_path);
+            if let Some((indices, candidate)) =
+                self.imported_body_indices(cmd_name, &body_args, &cur_ns)
+            {
+                body_indices = indices;
+                owner = candidate;
+            }
+        }
+        if script_concatenates(&registry, &owner, &body_indices, args.len()) {
+            body_indices.truncate(1);
+        }
+        let same_frame = registry.plain_body_arg_indices(&owner, &body_args);
+        for index in body_indices {
+            let Some(body_tok) = arg_tokens.get(index).copied() else {
+                continue;
+            };
+            self.emit_w105_unbraced_body(
+                cmd_name,
+                BodyPosition {
+                    command: &owner,
+                    args,
+                    index,
+                    fragments: fragments.get(index).map_or(&[], Vec::as_slice),
+                    same_frame: same_frame.contains(&index),
+                },
+                body_tok,
+                single.get(index).copied().unwrap_or(false),
+            );
+        }
+    }
+
     /// Run the per-command syntactic dispatch on every command nested in a
     /// ``[…]`` substitution that appears inside a *braced expression*
     /// argument (`if { [acl_ok] } …`, `while { [done $x] } …`).  Such an
@@ -4500,6 +4577,7 @@ impl Analyser {
             // entirely when its words are pre-substituted.)
             presubstituted_args: false,
         });
+        self.emit_substitution_w105(seg, scope_path);
         self.dispatch_expr_arguments(&cmd_name, args, arg_tokens, cmd_tok);
         // A command named as data inside a substitution (`puts [info class
         // methods Widget]`, `set b [info body helper]`) is the same reference
@@ -6446,6 +6524,23 @@ fn definition_handler_owns_body(registry: &CommandRegistry, name: &str) -> bool 
             || spec
                 .traits
                 .contains(tcl_registry::Traits::DEFINES_PROCEDURE)
+    })
+}
+
+/// Whether a `Tcl_ConcatObj` eval-family call (`SCRIPT_CONCATENATES_ARGS`)
+/// builds its script from the first body word and every word after it.
+fn script_concatenates(
+    registry: &CommandRegistry,
+    name: &str,
+    body_indices: &[usize],
+    argc: usize,
+) -> bool {
+    body_indices.first().is_some_and(|&first| {
+        first + 1 < argc
+            && registry.get(name).is_some_and(|spec| {
+                spec.traits
+                    .contains(tcl_registry::Traits::SCRIPT_CONCATENATES_ARGS)
+            })
     })
 }
 

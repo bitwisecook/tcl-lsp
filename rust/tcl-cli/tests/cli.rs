@@ -688,6 +688,50 @@ fn aggressive_minify_preserves_braced_unicode_expression_variable() {
     }
 }
 
+#[test]
+fn compact_minify_keeps_tcl84_low_byte_variable_reads_2667() {
+    use tcl_dialect::TclVersion;
+    use tcl_test_support::{run_script_utf8, witness_tclsh};
+
+    // Tcl 8.4 reads `$م` as a variable before `تغير`, in words, quoted
+    // strings and expressions; later releases read the `$` as text.
+    let sources = [
+        "proc p {} {set متغير local; set م prefix; puts $متغير}; p\n",
+        "proc p {} {set م prefix; puts \"$متغير\"}; p\n",
+        "proc p {} {set م 2; puts [catch {expr {$م*3}} r]/$r}; p\n",
+    ];
+    for version in [
+        TclVersion::V8_4,
+        TclVersion::V8_5,
+        TclVersion::V8_6,
+        TclVersion::V9_0,
+        TclVersion::V9_1,
+    ] {
+        let dialect = format!("tcl{}", version.version_string());
+        let Some(tclsh) = witness_tclsh(version) else {
+            continue;
+        };
+        for source in sources {
+            let minified = run_tcl(&[
+                "minify",
+                "--compact",
+                "--dialect",
+                &dialect,
+                "--source",
+                source,
+            ]);
+            let original = run_script_utf8(&tclsh.path, source.as_bytes()).expect("run original");
+            let rewritten = run_script_utf8(&tclsh.path, &minified).expect("run minified");
+            assert_eq!(
+                rewritten,
+                original,
+                "{dialect}: {}",
+                String::from_utf8_lossy(&minified)
+            );
+        }
+    }
+}
+
 /// `tcl diag` over several inputs is a multi-file compilation, so a call in
 /// one file must be visible to another file's interprocedural constant seed.
 /// On its own, the library's two agreeing callers make `$mode eq "prod"`
@@ -763,6 +807,51 @@ fn diag_rows_in(scratch: &Scratch, inputs: &[&str]) -> Vec<(String, String, u64,
 
 fn row(file: &str, code: &str, line: u64, column: u64) -> (String, String, u64, u64) {
     (file.to_owned(), code.to_owned(), line, column)
+}
+
+/// The procedure a `subst -nocommands` factory call materialises exists once
+/// that call has run: tclsh 8.4 to 9.1 print `8080` for `factory.tcl`, so its
+/// call is no unknown command (#2143). A call before the factory runs, a
+/// command nothing defines, a child `rename` deleted before the call, and a
+/// math function of the child's name (resolved in `::tcl::mathfunc`) still
+/// fail in tclsh and keep W123.
+#[test]
+fn diag_knows_the_procedure_a_factory_call_materialises() {
+    let scratch = Scratch::new("factory-materialised-proc");
+    let factory = "proc Configure {name default d} {\n  proc $name {x} [subst -nocommands {return $default}]\n}\n";
+    scratch.write(
+        "factory.tcl",
+        &format!("{factory}Configure port 8080 {{the port}}\nputs [port ignored]\n"),
+    );
+    scratch.write(
+        "missing.tcl",
+        &format!("{factory}puts [port 1]\nConfigure port 8080 {{the port}}\nputs [nosuch 1]\n"),
+    );
+    let rows = diag_rows_in(&scratch, &["factory.tcl"]);
+    assert!(
+        !rows.iter().any(|(_, code, _, _)| code == "W123"),
+        "{rows:?}"
+    );
+    assert!(rows.contains(&row("factory.tcl", "W214", 4, 1)), "{rows:?}");
+    let unknown: Vec<_> = diag_rows_in(&scratch, &["missing.tcl"])
+        .into_iter()
+        .filter(|(_, code, _, _)| code == "W123")
+        .map(|(_, _, line, column)| (line, column))
+        .collect();
+    assert_eq!(unknown, [(4, 7), (6, 7)]);
+    scratch.write(
+        "gone.tcl",
+        &format!(
+            "{factory}Configure port 8080 {{the port}}\nrename port {{}}\nputs [port ignored]\n\
+             Configure host h {{the host}}\nputs [expr {{host(1)}}]\n"
+        ),
+    );
+    let unknown: Vec<_> = diag_rows_in(&scratch, &["gone.tcl"])
+        .into_iter()
+        .filter(|(_, code, _, _)| code == "W123")
+        .map(|(_, _, line, column)| (line, column))
+        .collect();
+    assert_eq!(unknown, [(6, 7), (8, 13)]);
 }
 
 #[test]
