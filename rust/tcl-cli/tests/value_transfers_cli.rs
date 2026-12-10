@@ -2553,6 +2553,47 @@ fn assert_tclsh_output(tclsh: &str, program: &str, expected: &str, context: &str
     );
 }
 
+/// A computed command word may name `rename`, so a statement whose head is
+/// `$cmd`, `{*}$cmd` or `${ns}::rename` (`::rename` where `ns` is empty)
+/// leaves `expr` untrusted as an embedded `[$cmd]` does, and O115 keeps the
+/// nested `expr` (#2218).
+#[test]
+fn opt_keeps_the_nested_expr_a_computed_head_may_rebind() {
+    const DOUBLE: &str = "proc double_expr {x} {\n    return [expr {[expr {$x * 2}]}]\n}\n";
+    const SHADOW: &str = "proc shadow {e} {return \"<$e>\"}\n";
+    let programs = [
+        (
+            "8.4",
+            "proc g {a b c} { $a $b $c }\ng rename ::expr ::realexpr\ng rename ::shadow ::expr\n",
+        ),
+        (
+            "8.5",
+            "proc g {cmd} { {*}$cmd }\ng {rename ::expr ::realexpr}\ng {rename ::shadow ::expr}\n",
+        ),
+        (
+            "8.5",
+            "set c {rename ::expr ::realexpr}\n{*}$c\nset c {rename ::shadow ::expr}\n{*}$c\n",
+        ),
+        (
+            "8.4",
+            "proc g {ns} { ${ns}::rename ::expr ::realexpr; ${ns}::rename ::shadow ::expr }\ng {}\n",
+        ),
+        (
+            "8.4",
+            "set ns {}\n${ns}::rename ::expr ::realexpr\n${ns}::rename ::shadow ::expr\n",
+        ),
+    ];
+    for (first, rebinds) in programs {
+        let source = format!("{DOUBLE}{SHADOW}{rebinds}puts [double_expr 3]\n");
+        for (series, tclsh) in tclshs_from(first) {
+            rewrite_behaves_alike(&source, series, &tclsh);
+        }
+    }
+    let uncalled = format!("{DOUBLE}proc g {{cmd}} {{ $cmd }}\n");
+    let report = opt_under(&uncalled, "8.6");
+    assert!(!report.contains("O115"), "{report}");
+}
+
 #[test]
 fn opt_preserves_procedure_binding_at_each_call() {
     let cases = [
