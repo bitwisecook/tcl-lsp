@@ -712,17 +712,17 @@ mod frozen_oracle {
 
 /// `JimTcl`'s `$(expr)` must never become a [`WordExpr::Literal`].
 ///
-/// `word_parts::decompose` applies Tcl's `$` rules, under which `$(` is
-/// ordinary text, so a lone `ExprSugar` token decomposes to a single `Text`
-/// part and would be promoted to a literal carrying its own spelling — after
-/// which native/WASM lowering emits `$(1+2)` rather than evaluating it. The
+/// `word_parts::decompose` applies Tcl's `$` rules, under which `$(1+2)` reads
+/// element `1+2` of the empty-named array, so a lone `ExprSugar` token would
+/// be taken for that variable — after which native/WASM lowering reads a
+/// variable rather than evaluating the expression. The
 /// earlier fragment walk fell through to a `Template` whose only part was
 /// opaque, which blocked that; [`WordOpacity::DialectSubstitution`] restores
 /// the same conservatism through the owner.
 ///
 /// The 9.x/8.x differential above could not catch this: `$(1+2)` is a `Var`
-/// under 9.0 and 8.4, where `Literal` is the *correct* answer, and only the
-/// Jim grammar lexes it as `ExprSugar`.
+/// under 9.0 and 8.4, where a variable read is the *correct* answer, and only
+/// the Jim grammar lexes it as `ExprSugar`.
 #[test]
 fn jim_expression_substitution_is_never_a_literal() {
     let src = "puts $(1+2)";
@@ -741,13 +741,14 @@ fn jim_expression_substitution_is_never_a_literal() {
         words[1]
     );
 
-    // The same spelling under a Tcl grammar is genuinely literal text — `$(`
-    // starts no variable name there — so the guard must not fire.
+    // Under a Tcl grammar the same spelling is element `1+2` of the empty-named
+    // array (tclsh 8.4.20, 8.6.18, 9.0.5 and 9.1.0 all print `hit` for
+    // `set (1+2) hit; puts $(1+2)`), so the guard must not fire.
     let segs = segments(src, nine());
     let words = production(src, nine(), &segs[0]);
     assert!(
-        matches!(&words[1], WordExpr::Literal { text, .. } if text == "$(1+2)"),
-        "under 9.x `$(1+2)` is literal text, got {:#?}",
+        matches!(&words[1], WordExpr::Variable { spelling, .. } if spelling == "${(1+2)}"),
+        "under 9.x `$(1+2)` reads the empty-named array, got {:#?}",
         words[1]
     );
 }
