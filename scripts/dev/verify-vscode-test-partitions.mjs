@@ -79,9 +79,12 @@ if (seen.size !== canonical.length || canonical.some((file) => !seen.has(file)))
 if (seen.get("serverHealth.test.js") !== "1") {
   throw new Error("serverHealth.test.js must run exactly once in partition 1");
 }
+if (seen.get("commands.test.js") !== "3") {
+  throw new Error("commands.test.js must run in partition 3, the only one ci.yml gives the report parity CLI");
+}
 if (
-  manifest.expected_tests?.single_root?.identities !== 979 ||
-  manifest.expected_tests?.single_root?.passed !== 978 ||
+  manifest.expected_tests?.single_root?.identities !== 980 ||
+  manifest.expected_tests?.single_root?.passed !== 979 ||
   manifest.expected_tests?.single_root?.pending !== 1 ||
   manifest.expected_tests?.multi_folder?.identities !== 14 ||
   manifest.expected_tests?.multi_folder?.passed !== 14 ||
