@@ -1458,18 +1458,6 @@ fn seed_ensemble_facts(a: &mut super::state::Analyser, db: &DeferredBody) {
         .prefixless_ensembles
         .extend(db.prefixless_ensembles.iter().cloned());
 }
-
-/// Restore the enclosing safe-interpreter visibility context of a deferred body.
-fn restore_safe_interp_ctx(a: &mut Analyser, db: &DeferredBody) {
-    if let Some((base_hidden, hidden_extra, exposed)) = &db.safe_interp_ctx {
-        a.safe_interp_stack.push(super::state::SafeInterpCtx {
-            base_hidden: *base_hidden,
-            hidden_extra: hidden_extra.iter().cloned().collect(),
-            exposed: exposed.iter().cloned().collect(),
-        });
-    }
-}
-
 /// Analyse one `proc` **or method** body as an isolated unit at **offset 0** — a
 /// pure function of `(body_text, namespace, scope_name, params, is_method,
 /// seeded_variables)`, so a shifted-but-unedited body is a cache hit
@@ -1563,14 +1551,7 @@ pub fn analyse_proc_body_isolated<S: std::hash::BuildHasher>(
         scope.oo_defining_class.clone_from(&db.oo_defining_class);
     }
     seed_body_variables(&mut a, db, &proc_path);
-    // Restore the enclosing safe-interpreter visibility context so a hidden
-    // call inside this body — reached only via
-    // incremental analysis's isolated second pass — still hits
-    // `safe_interp_visibility_gate` the same way it would in a directly-
-    // written body under the whole-file `analyse` path. `None` (the
-    // overwhelming common case) leaves the fresh analyser's stack empty,
-    // exactly as before this field existed.
-    restore_safe_interp_ctx(&mut a, db);
+    seed_safe_interp_ctx(&mut a, db);
     // Owner chains captured here are relative to the body; the graft roots
     // them at the definer head.
     a.replace_event_control_body(
@@ -1627,6 +1608,22 @@ pub fn analyse_proc_body_isolated<S: std::hash::BuildHasher>(
         ensemble_offsets: a.ensemble_record_offsets,
         loop_candidates: a.loop_candidates,
         minted_synthetics: a.minted_synthetic_names,
+    }
+}
+
+/// Restore the enclosing safe-interpreter visibility context so a hidden
+/// call inside this body — reached only via incremental analysis's isolated
+/// second pass — still hits `safe_interp_visibility_gate` the same way it
+/// would in a directly-written body under the whole-file `analyse` path.
+/// `None` (the overwhelming common case) leaves the fresh analyser's stack
+/// empty.
+fn seed_safe_interp_ctx(a: &mut Analyser, db: &DeferredBody) {
+    if let Some((base_hidden, hidden_extra, exposed)) = &db.safe_interp_ctx {
+        a.safe_interp_stack.push(super::state::SafeInterpCtx {
+            base_hidden: *base_hidden,
+            hidden_extra: hidden_extra.iter().cloned().collect(),
+            exposed: exposed.iter().cloned().collect(),
+        });
     }
 }
 
