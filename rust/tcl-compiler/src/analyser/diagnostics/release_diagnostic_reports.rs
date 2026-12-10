@@ -435,6 +435,194 @@ interp eval vectorCoreChild {set value VALUE}
     );
 }
 
+/// Lines of the W140 sites in `source`, from the whole-file walk and the
+/// per-item path, which must agree.
+fn w140_lines(source: &str) -> Vec<usize> {
+    let lines = |result: crate::analyser::types::AnalysisResult| -> Vec<usize> {
+        result
+            .diagnostics
+            .iter()
+            .filter(|d| d.code == DiagCode::W140)
+            .map(|d| source[..d.span.start() as usize].lines().count())
+            .collect()
+    };
+    let whole = lines(Analyser::new().analyse(source, "tcl8.6"));
+    assert_eq!(
+        lines(Analyser::new().analyse_per_item(source, "tcl8.6")),
+        whole
+    );
+    whole
+}
+
+// Issue #2289: Tcl 8.4 to 9.1 all raise `could not find interpreter` when
+// nothing that runs before the eval creates the child.
+#[test]
+fn creator_that_never_runs_first_leaves_the_child_missing_2289() {
+    let uncalled = r"proc New {} {
+    catch {interp delete vectorCoreChild}
+    interp create vectorCoreChild
+}
+interp eval vectorCoreChild {set x VALUE}
+";
+    assert_eq!(w140_lines(uncalled), [5]);
+    let called_by_an_uncalled_proc = r"proc New {} {
+    interp create vectorCoreChild
+}
+proc Setup {} { New }
+interp eval vectorCoreChild {set x VALUE}
+";
+    assert_eq!(w140_lines(called_by_an_uncalled_proc), [5]);
+    let called_after = r"proc New {} {
+    interp create vectorCoreChild
+}
+interp eval vectorCoreChild {set x VALUE}
+New
+";
+    assert_eq!(w140_lines(called_after), [4]);
+    let bound_by_an_uncalled_proc = r"proc New {} {
+    set h [interp create vectorCoreChild]
+}
+interp eval vectorCoreChild {set x VALUE}
+";
+    assert_eq!(w140_lines(bound_by_an_uncalled_proc), [4]);
+}
+
+// Issue #2289: each of these runs clean on Tcl 8.4 to 9.1.
+#[test]
+fn creator_that_may_run_first_keeps_the_child_2289() {
+    for source in [
+        // The eval's proc runs when called, after the whole file loaded.
+        r"proc Use {} {
+    interp eval vectorCoreChild {set x VALUE}
+}
+proc New {} {
+    interp create vectorCoreChild
+}
+New
+Use
+",
+        r"proc Use {} {
+    interp eval vectorCoreChild {set x VALUE}
+}
+interp create vectorCoreChild
+Use
+",
+        // Library procs, called from elsewhere.
+        r"namespace eval lib {}
+proc lib::init {} { interp create child }
+proc lib::run {script} { interp eval child $script }
+",
+        r"proc New {} {
+    interp create vectorCoreChild
+}
+proc Setup {} { New }
+Setup
+interp eval vectorCoreChild {set x VALUE}
+",
+        // A load-time creation stands though an uncalled body re-creates it.
+        r"interp create vectorCoreChild
+proc New {} {
+    interp create vectorCoreChild
+}
+interp eval vectorCoreChild {set x VALUE}
+",
+        // A creation bound to a variable counts like a bare one.
+        r"proc Use {} {
+    interp eval vectorCoreChild {set x VALUE}
+}
+set h [interp create vectorCoreChild]
+Use
+",
+        r"proc New {} {
+    set h [interp create vectorCoreChild]
+}
+New
+interp eval vectorCoreChild {set x VALUE}
+",
+        // Reached through a caller before the eval, though a direct call
+        // comes later.
+        r"proc New {} {interp create vectorCoreChild}
+proc Setup {} {New}
+Setup
+interp eval vectorCoreChild {set x VALUE}
+catch {New}
+",
+        // A creator called from a method may run whenever the method does.
+        r"proc New {} {interp create vectorCoreChild}
+oo::class create C {method m {} {New}}
+[C new] m
+interp eval vectorCoreChild {set x VALUE}
+",
+        // A dynamic path in a body makes existence unknowable on both paths.
+        r"proc f {name} {interp create $name; interp eval vectorCoreChild {set x VALUE}}
+f vectorCoreChild
+",
+        // A name reached through a value, not a call the walk resolves.
+        r"proc New {} {
+    interp create vectorCoreChild
+}
+set cmd New
+eval $cmd
+interp eval vectorCoreChild {set x VALUE}
+",
+        // A caller reached through a value reaches the creator too.
+        r"proc New {} {interp create vectorCoreChild}
+proc Setup {} {New}
+set cmd Setup
+eval $cmd
+interp eval vectorCoreChild {set x VALUE}
+",
+        r"proc New {} {interp create vectorCoreChild}
+proc Mid {} {New}
+proc Top {} {Mid}
+set cmd Top
+$cmd
+interp eval vectorCoreChild {set x VALUE}
+",
+    ] {
+        assert_eq!(w140_lines(source), [] as [usize; 0], "{source}");
+    }
+}
+
+// Issue #2289: only a reference the walk records, or a call no name shows,
+// can run a creator; its name in a comment or a string runs nothing. Tcl
+// 8.4.20 to 9.1.0 fail the first two programs with `could not find
+// interpreter "c"` and run the rest clean (the sourced file calling `New`).
+#[test]
+fn only_a_recorded_reference_or_a_computed_call_runs_the_creator_2289() {
+    let comment = "proc New {} {interp create c}\n# New\nputs \"New\"\ninterp eval c {set x 1}\n";
+    assert_eq!(w140_lines(comment), [4]);
+    let stored_by_an_uncalled_proc =
+        "proc New {} {interp create c}\nproc Arm {} {after 0 New}\ninterp eval c {set x 1}\n";
+    assert_eq!(w140_lines(stored_by_an_uncalled_proc), [3]);
+    for source in [
+        // A stored callback runs once the load enters the event loop.
+        "proc New {} {interp create c}\nafter 0 New\nupdate\ninterp eval c {set x 1}\n",
+        // A sourced file, or a computed head, may run any procedure.
+        "proc New {} {interp create c}\nsource setup.tcl\ninterp eval c {set x 1}\n",
+        "proc New {} {interp create c}\n[lindex {New} 0]\ninterp eval c {set x 1}\n",
+    ] {
+        assert_eq!(w140_lines(source), [] as [usize; 0], "{source}");
+    }
+}
+
+// Issue #2289: `rename` moves the command that handles an interpreter, not
+// its path. After `interp create c; rename c d`, Tcl 8.4.20 to 9.1.0 run `d
+// eval` and `interp eval c`, and fail `interp eval d` with `could not find
+// interpreter "d"` (`interp exists d` is 0), so a rename creates no child,
+// in a body or at load time, on the whole-file and the per-item path alike.
+#[test]
+fn a_rename_moves_the_handle_not_the_interpreter_path_2289() {
+    let renamed = "interp create c\nrename c d\ninterp eval c {set x 1}\ninterp eval d {set x 1}\n";
+    assert_eq!(w140_lines(renamed), [4]);
+    let in_a_body = "interp create c\nproc p {} {rename c d}\nproc q {} {interp eval d {set x 1}}\n\
+                     p\nq\n";
+    assert_eq!(w140_lines(in_a_body), [3]);
+    let still_the_path = "interp create c\nproc p {} {rename c d}\nproc q {} {interp eval c {set x 1}}\n\
+                          p\nq\n";
+    assert_eq!(w140_lines(still_the_path), [] as [usize; 0]);
+}
+
 #[test]
 fn conditional_list_append_940() {
     assert_no_compiler_findings(

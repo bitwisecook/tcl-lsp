@@ -1916,14 +1916,10 @@ impl Analyser {
                 let transitions = self
                     .source_call(cmd_name, args, arg_tokens, words.expanded)
                     .state_transitions();
-                if self.scope_path_in_proc_body(scope_path)
-                    && let Some((Some(tcl_registry::TransitionSubject::Literal(path)), _)) =
-                        super::handlers::created_interpreter(&transitions)
-                {
-                    self.possible_interp_creates
-                        .insert(self.qualified_interp_key(&path));
-                }
-                self.handle_interp_create_command(&transitions);
+                let body_site = self
+                    .scope_path_in_proc_body(scope_path)
+                    .then(|| arg_tokens.first().map_or(0, |tok| tok.span.start()));
+                self.handle_interp_create_command(&transitions, body_site);
                 false
             }
             Hook::InterpDelete => {
