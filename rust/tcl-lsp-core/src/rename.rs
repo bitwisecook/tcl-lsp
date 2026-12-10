@@ -2322,10 +2322,17 @@ fn build_var_ref_replacement(
     let (opening, inner, closing) = if text.starts_with('$')
         && let Some(extent) = tcl_lexer::var_ref_extent(text.as_bytes(), 0, config)
     {
+        // A braced span may stop before its `}` (a `Var` token ends on its
+        // last inner byte, #527); the closer is still the word's.
+        let unclosed = extent.fault == Some(tcl_lexer::VarRefFault::UnclosedName);
         (
             &text[..extent.name.start],
             extent.name_in(text),
-            &text[extent.name.end..],
+            if unclosed {
+                "}"
+            } else {
+                &text[extent.name.end..]
+            },
         )
     } else if let Some(inner) = text
         .strip_prefix('{')
