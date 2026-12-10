@@ -584,6 +584,45 @@ interp eval vectorCoreChild {set x VALUE}
     }
 }
 
+// Issue #2289: only a reference the walk records, or a call no name shows,
+// can run a creator; its name in a comment or a string runs nothing. Tcl
+// 8.4.20 to 9.1.0 fail the first two programs with `could not find
+// interpreter "c"` and run the rest clean (the sourced file calling `New`).
+#[test]
+fn only_a_recorded_reference_or_a_computed_call_runs_the_creator_2289() {
+    let comment = "proc New {} {interp create c}\n# New\nputs \"New\"\ninterp eval c {set x 1}\n";
+    assert_eq!(w140_lines(comment), [4]);
+    let stored_by_an_uncalled_proc =
+        "proc New {} {interp create c}\nproc Arm {} {after 0 New}\ninterp eval c {set x 1}\n";
+    assert_eq!(w140_lines(stored_by_an_uncalled_proc), [3]);
+    for source in [
+        // A stored callback runs once the load enters the event loop.
+        "proc New {} {interp create c}\nafter 0 New\nupdate\ninterp eval c {set x 1}\n",
+        // A sourced file, or a computed head, may run any procedure.
+        "proc New {} {interp create c}\nsource setup.tcl\ninterp eval c {set x 1}\n",
+        "proc New {} {interp create c}\n[lindex {New} 0]\ninterp eval c {set x 1}\n",
+    ] {
+        assert_eq!(w140_lines(source), [] as [usize; 0], "{source}");
+    }
+}
+
+// Issue #2289: `rename` moves the command that handles an interpreter, not
+// its path. After `interp create c; rename c d`, Tcl 8.4.20 to 9.1.0 run `d
+// eval` and `interp eval c`, and fail `interp eval d` with `could not find
+// interpreter "d"` (`interp exists d` is 0), so a rename creates no child,
+// in a body or at load time, on the whole-file and the per-item path alike.
+#[test]
+fn a_rename_moves_the_handle_not_the_interpreter_path_2289() {
+    let renamed = "interp create c\nrename c d\ninterp eval c {set x 1}\ninterp eval d {set x 1}\n";
+    assert_eq!(w140_lines(renamed), [4]);
+    let in_a_body = "interp create c\nproc p {} {rename c d}\nproc q {} {interp eval d {set x 1}}\n\
+                     p\nq\n";
+    assert_eq!(w140_lines(in_a_body), [3]);
+    let still_the_path = "interp create c\nproc p {} {rename c d}\nproc q {} {interp eval c {set x 1}}\n\
+                          p\nq\n";
+    assert_eq!(w140_lines(still_the_path), [] as [usize; 0]);
+}
+
 #[test]
 fn conditional_list_append_940() {
     assert_no_compiler_findings(

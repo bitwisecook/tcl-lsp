@@ -188,9 +188,7 @@ static SUBCOMMANDS: &[SubCommand] = &[
         },
         // `binary encode`/`binary decode` added in Tcl 8.6 (TIP 317).
         surface: Some(SpecSurface::TCL86_PLUS),
-        semantics: SemanticsDeclaration::Declared(
-            &crate::value_transfer::builtins::ROUTE_UNAUTHORED,
-        ),
+        semantics: SemanticsDeclaration::Declared(&crate::value_transfer::builtins::BINARY_ENCODE),
         ..SubCommand::DEFAULT
     },
     SubCommand {

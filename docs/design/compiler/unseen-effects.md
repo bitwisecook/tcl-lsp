@@ -73,6 +73,17 @@ W210's `BodyFrame` does), optionally narrowed with `within(blocks)`:
 | `ran_before_must(ssa, block, index)` | dominance | on **every** path a counted site ran before this point: a name it may have set reads as possibly set |
 | `may_read_by_name()` / `may_write_by_name()` | function-wide | the function's own computed-name accesses |
 
+A consumer that knows what the code of some site does narrows the view with
+`clearing(cfg, harmless)`, which drops the sites `harmless` clears and
+answers `ran_before_may` over the reach of the rest. The dead-store pass is
+the one such consumer: #2881 clears a marker whose every command is a pure
+procedure of the module surely defined before the caller may first run
+(`elimination::QuietCallees`, over `ProcSummary::defined_callees`). The CFG
+marks such a call because, in source order, its head is not yet bound where
+the caller's text sits; the procedure's body adds no trace. That timeline
+question belongs to the head resolver, and moves there when it reads
+bindings by when the caller may run rather than by source order.
+
 `ran_before_may` and `ran_before_must` answer different questions and must
 not be swapped: a rewrite that keeps a store a trace may observe needs the
 "may" form, and a diagnostic that stays silent on a read the code may have
@@ -141,8 +152,8 @@ per-version half of the same fact, and `UnseenEffects` is the per-point half.
 
 | Site | PR | Question | Assumed | Feeds | After S12 |
 |---|---|---|---|---|---|
-| `ir_helpers::frame_unseen_call_sites` | #2881 | which markers reach the frame | top level: all; procedure: sourced file only | W210 **and** O109 / O126 | deleted; `UnseenEffects::view(policy).sites()` |
-| `optimiser::elimination::StoreObservers::{of, unseen_code_ran_before}` | #2881 | may a trace added by unseen code observe this store (may, reachability) | the W210 site set — **unsound** in a procedure | O109, O126 (`emit_dead_stores_and_unused`), the manager's const-dead-store coupling | `Policy::Sound`, `ran_before_may` |
+| `ir_helpers::frame_unseen_call_sites`, `ir_helpers::UnseenFramePolicy` | #2881 | which markers reach the frame | top level: all; procedure: sourced file only (`Lenient`) or every marker (`Sound`, #2881's rework) | W210 **and** O109 / O126 | deleted; `UnseenEffects::view(policy).sites()`, and `unseen_effects::Policy` supersedes `UnseenFramePolicy` |
+| `optimiser::elimination::StoreObservers::{of, unseen_code_ran_before}` | #2881 | may a trace added by unseen code observe this store (may, reachability) | the W210 site set — **unsound** in a procedure, until #2881's rework took `Sound` with its own reachability walk | O109, O126 (`emit_dead_stores_and_unused`), the manager's const-dead-store coupling | `Policy::Sound`, `clearing` the quiet callees, `ran_before_may` |
 | `analyser::diagnostics::helpers::{collect_unseen_call_sites, unseen_call_before}`, `UndefSuppression::unseen_call_sites`, `PhiUndefCtx::unseen_calls` | #2871 | did unseen code run before this read on every path (must, dominance) | the W210 site set, restricted to the considered blocks | W210 statement reads, phi incoming, `return` reads | `Policy::Lenient`, `ran_before_must` |
 | `dataflow::return_read_fires_w210` (`fu.dynamic_names.writes`) | #2885 | may a computed-name write have set this `return` read | function-wide | W210 | `Policy::Lenient`, `may_write_by_name` |
 | `dataflow::emit_read_before_set_diagnostics` (`fu.dynamic_names.writes`) | — | as above, statement reads | function-wide | W210 | `Policy::Lenient`, `may_write_by_name` |
@@ -166,11 +177,13 @@ change; it states `Policy::Sound` with that reason.
 Each was unsound before S12, as tclsh 8.4.20, 8.5.19, 8.6.18, 9.0.5 and
 9.1.0 show, and has a test:
 
-- **O109 / O126** keep a store any `Sound` site may have traced (#2881):
+- **O109 / O126** keep a store any `Sound` site may have traced (#2881,
+  whose rework on `stack/wave2` made the same change):
   `value_transfers_cli::opt_keeps_a_store_an_unseen_commands_trace_observes`
   runs the rewrite under every pinned tclsh;
-  `optimiser::a_store_after_an_unseen_command_may_fire_its_trace` covers the
-  branch and loop shapes.
+  `optimiser::a_store_after_a_sourced_file_may_fire_its_trace` has `foo`
+  itself, and `optimiser::a_store_after_an_unseen_command_may_fire_its_trace`
+  a computed head, a substitution, a branch and a loop.
 - **`minify --compact`** renames no variable while any `Sound` site exists:
   with `foo` defined elsewhere as `uplevel 1 {set longname 2}`,
   `proc p {} {set longname 1; foo; return $longname}` returns 2, and returned

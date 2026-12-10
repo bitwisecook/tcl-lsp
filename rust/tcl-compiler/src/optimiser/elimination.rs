@@ -1075,7 +1075,7 @@ fn emit_dead_stores_and_unused(
     let scan_registry = purity
         .registry
         .unwrap_or_else(|| tcl_registry::model::ingress::static_context_for("tcl8.6").commands());
-    let observers = StoreObservers::of(fu, scan_registry);
+    let observers = StoreObservers::of(fu, scan_registry, Some(&ctx.interproc));
     let raise_proof = RaiseProof::new(ctx, fu, execution_namespace);
     // Caller-locals this function passes by name to an
     // upvar callee — not dead/unused even when the name-level SSA sees
@@ -1231,18 +1231,111 @@ pub(crate) fn store_observed_outside_ssa(fu: &FunctionUnit, var: &str) -> bool {
 /// A deletion reads that code under [`Policy::Sound`]: a file a procedure
 /// sources runs in its frame, any other command reaches it through `uplevel
 /// 1 {trace add variable …}`, and at the top level any such code can trace a
-/// global by name (#2142, #2881).
+/// global by name (#2142, #2881). One exception keeps a fact the module has:
+/// a call the CFG cannot bind where the caller's text sits, whose every
+/// command is a pure procedure of the module surely defined before the
+/// caller may first run ([`crate::interprocedural::ProcSummary::
+/// defined_callees`]), runs that procedure's body, which adds no trace.
 pub(super) struct StoreObservers<'a> {
     scope_aliases: HashSet<String>,
-    unseen: crate::unseen_effects::UnseenView<'a>,
+    unseen: crate::unseen_effects::UnseenReach<'a>,
 }
 
 impl<'a> StoreObservers<'a> {
-    pub(super) fn of(fu: &'a FunctionUnit, registry: &CommandRegistry) -> Self {
+    pub(super) fn of(
+        fu: &'a FunctionUnit,
+        registry: &CommandRegistry,
+        interproc: Option<&crate::interprocedural::InterproceduralAnalysis>,
+    ) -> Self {
+        let quiet = QuietCallees::of(fu, interproc);
         Self {
             scope_aliases: scan_scope_aliases(&fu.cfg, registry),
-            unseen: fu.unseen_effects.view(Policy::Sound),
+            unseen: fu
+                .unseen_effects
+                .view(Policy::Sound)
+                .clearing(&fu.cfg, |site| {
+                    quiet.marks_only_quiet_calls(fu, site.block, site.index, registry)
+                }),
         }
+    }
+}
+
+/// The procedures of the module a function may call that change nothing and
+/// are surely defined before the function may first run: a call to one runs
+/// its body, though the CFG, reading bindings in source order, could not bind
+/// the call where the caller's text sits.
+struct QuietCallees<'a> {
+    caller: &'a str,
+    names: HashSet<String>,
+}
+
+impl<'a> QuietCallees<'a> {
+    fn of(
+        fu: &'a FunctionUnit,
+        interproc: Option<&crate::interprocedural::InterproceduralAnalysis>,
+    ) -> Self {
+        let names = interproc
+            .and_then(|interproc| {
+                let summary = interproc.procedures.get(&fu.name)?;
+                Some(
+                    summary
+                        .defined_callees
+                        .iter()
+                        .filter(|callee| interproc.procedures.get(*callee).is_some_and(|s| s.pure))
+                        .cloned()
+                        .collect(),
+                )
+            })
+            .unwrap_or_default();
+        Self {
+            caller: &fu.name,
+            names,
+        }
+    }
+
+    /// Whether the unseen-call marker at `index` of `block` stands for a
+    /// statement whose every command, its own and those its words substitute,
+    /// is a quiet procedure named literally.
+    fn marks_only_quiet_calls(
+        &self,
+        fu: &FunctionUnit,
+        block: crate::cfg::BlockId,
+        index: usize,
+        registry: &CommandRegistry,
+    ) -> bool {
+        if self.names.is_empty() {
+            return false;
+        }
+        let Some(block) = fu.cfg.blocks.get(&block) else {
+            return false;
+        };
+        let Some(span) = block.statements.get(index).map(Statement::span) else {
+            return false;
+        };
+        let quiet = |head: &str| {
+            crate::interprocedural::resolve_internal_call(head, self.caller, &self.names).is_some()
+        };
+        let mut hosts = block
+            .statements
+            .iter()
+            .filter(|stmt| stmt.span() == span && stmt.synthetic_marker().is_none())
+            .peekable();
+        hosts.peek().is_some()
+            && hosts.all(|stmt| {
+                let own = match stmt {
+                    Statement::Call { command, .. } | Statement::Barrier { command, .. } => {
+                        crate::cfg_builder::statement_has_literal_head(stmt) && quiet(command)
+                    }
+                    _ => true,
+                };
+                let nested = crate::ir_helpers::evaluated_command_substitutions(stmt, registry);
+                own && !nested.opaque
+                    && nested.all_commands().all(|words| {
+                        words.first().is_some_and(|head| {
+                            !head.substituted && !head.expanded && quiet(&head.text)
+                        })
+                    })
+            })
     }
 }
 

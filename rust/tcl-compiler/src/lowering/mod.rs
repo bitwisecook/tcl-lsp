@@ -8086,7 +8086,14 @@ mod tests {
 
     #[test]
     fn one_word_set_carries_the_registry_read() {
-        for (source, read) in [("set y", "y"), ("::set y", "y"), ("set {$x}", "$x")] {
+        for (source, read) in [
+            ("set y", "y"),
+            ("::set y", "y"),
+            ("set {$x}", "$x"),
+            // A computed key of a bareword array reads the array (S14).
+            ("set a($k)", "a"),
+            ("set a([lindex $l 0])", "a"),
+        ] {
             let module = lower_to_ir(source, &reg());
             let statement = &module.top_level.statements[0];
             assert!(

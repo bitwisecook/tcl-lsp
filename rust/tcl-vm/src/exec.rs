@@ -4250,7 +4250,22 @@ impl Vm {
                             // lreplace: list first last ?elem ...?
                             let first = match vals.get(1) {
                                 Some(v) => match checked_index_value(self, v, n) {
-                                    Ok(i) => i.max(0),
+                                    Ok(i) => {
+                                        // The command's own release refusal
+                                        // (8.4 and 8.5), so the inline form
+                                        // raises where `lreplace` does.
+                                        if let Some(refusal) =
+                                            tcl_cmd_core::list::lreplace_first_refusal(
+                                                &v.to_str(),
+                                                i64::try_from(i).unwrap_or(i64::MAX),
+                                                n,
+                                                self.runtime_version(),
+                                            )
+                                        {
+                                            return Tick::Return(self.cmd_error(refusal));
+                                        }
+                                        i.max(0)
+                                    }
                                     Err(c) => return Tick::Return(c),
                                 },
                                 None => 0,

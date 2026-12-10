@@ -82,12 +82,16 @@ pub(crate) fn pin_context(
 /// release's table: an iRules interpreter, which emulates 8.4, took `trace
 /// add` from `tcl8.4` though the TMM's Tcl has only the three legacy forms.
 /// Reading the pinned profile alone answered for a `tk` pin with Tcl 9's
-/// `array for`.
+/// `array for`. A pinned profile whose runtime release is not the release
+/// the interpreter emulates gates under that release's plain profile, the
+/// rule the VM applies to a broadened command surface.
 pub(crate) fn gate_profile(
     pinned: &'static DialectProfile,
     release: tcl_dialect::TclVersion,
 ) -> &'static DialectProfile {
-    if DialectProfile::find(pinned.name).is_some_and(|catalogued| std::ptr::eq(catalogued, pinned))
+    if pinned.vm_runtime_version == release
+        && DialectProfile::find(pinned.name)
+            .is_some_and(|catalogued| std::ptr::eq(catalogued, pinned))
     {
         pinned
     } else {
@@ -186,9 +190,20 @@ pub(crate) fn release_subcommands(
     if let Some(&(.., hit)) = cache.lock().expect("subcommand cache").iter().find(key) {
         return hit;
     }
-    let profile = gate_profile(pinned, release);
+    // A vendor store that does not describe the command states no gate for
+    // it, so the plain release the engine emulates bounds its table instead
+    // of the whole engine table answering (an iRules pin's `info`, `binary`
+    // or `package` must not gain Tcl 9's subcommands).
+    let gated = gate_profile(pinned, release);
+    let (profile, spec) = match store_for_profile(gated).get(command) {
+        Some(spec) => (gated, Some(spec)),
+        None => {
+            let plain = profile_for_dialect(release.dialect_profile_name());
+            (plain, store_for_profile(plain).get(command))
+        }
+    };
     let point = surface_point(profile);
-    let filtered: Vec<&'static [u8]> = match store_for_profile(profile).get(command) {
+    let filtered: Vec<&'static [u8]> = match spec {
         Some(spec) => table
             .iter()
             .copied()

@@ -3473,8 +3473,6 @@ fn array_base_may_be_defined(
         })
 }
 
-/// Arrays whose absent elements may have a fallback. An unnameable target
-/// widens the answer to every array in the frame.
 /// The arrays of a function whose elements an `array default` may supply
 /// ([`arrays_with_possible_defaults`]), found on first use.
 struct ArrayDefaults<'a> {
@@ -3503,14 +3501,20 @@ impl<'a> ArrayDefaults<'a> {
             .is_some_and(|names| !names.contains(base))
     }
 
-    /// Whether `var` is a literal element — no `$`, `[` or `\` in its index —
-    /// of an array no `array default` can fill.
+    /// Whether `var` is a literal element
+    /// ([`crate::existence_query::ElementKey::Literal`]) of an array no
+    /// `array default` can fill. An SSA name holding `$`, `[` or `\` (from a
+    /// braced word) classifies as no literal key, so it stays exempt.
     fn literal_element(&self, var: &str) -> bool {
-        crate::naming::split_element_ref(var)
-            .is_some_and(|(base, index)| !index.contains(['$', '[', '\\']) && self.none_for(base))
+        matches!(
+            crate::existence_query::element_key(var),
+            Some(crate::existence_query::ElementKey::Literal { array, .. }) if self.none_for(array)
+        )
     }
 }
 
+/// Arrays whose absent elements may have a fallback. An unnameable target
+/// widens the answer to every array in the frame.
 fn arrays_with_possible_defaults(
     fu: &crate::compilation_unit::FunctionUnit,
     registry: Option<&tcl_registry::CommandRegistry>,

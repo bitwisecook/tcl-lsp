@@ -82,7 +82,7 @@ fn failindex_stops_where_the_releases_reader_stops() {
         "set r {}\nforeach v {12x 4294967296 99999999999999999999x { 12 x} abc 0x 0x1g \
          077 089 { -12} 9223372036854775808} {\nunset -nocomplain f\n\
          set ok [string is integer -failindex f $v]\n\
-         lappend r $ok:[expr {[info exists f] ? $f : \"-\"}]\n}\nset r",
+         lappend r $ok:[switch [info exists f] 1 {set f} 0 {format -}]\n}\nset r",
         [
             "0:2 0:-1 0:-1 0:4 0:0 0:1 0:3 1:- 0:1 1:- 0:-1",
             "0:2 0:-1 0:20 0:4 0:0 0:1 0:3 1:- 0:1 1:- 0:-1",
@@ -99,7 +99,8 @@ fn lreplace_past_the_end_follows_the_release() {
     assert_rows(
         "set r {}\nforeach args {{{a b c} 5 6 x} {{a b c} 3 3} {{} 1 1 x} {{a b c} 2 1 x}} {\n\
          set rc [catch {eval lreplace $args} m]\n\
-         lappend r [expr {$rc ? \"$rc:$m:$::errorCode\" : \"$rc:$m\"}]\n}\njoin $r |",
+         lappend r [switch $rc 0 {format %s:%s $rc $m} default \
+         {format %s:%s:%s $rc $m $::errorCode}]\n}\njoin $r |",
         [
             "1:list doesn't contain element 5:NONE|1:list doesn't contain element 3:NONE|0:x|0:a b x c",
             "1:list doesn't contain element 5:NONE|1:list doesn't contain element 3:NONE|0:x|0:a b x c",

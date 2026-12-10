@@ -31,6 +31,7 @@
 //! [`Policy::Sound`], every diagnostic [`Policy::Lenient`]. See
 //! `docs/design/compiler/unseen-effects.md`.
 
+use std::borrow::Cow;
 use std::collections::HashSet;
 
 use tcl_registry::{CommandRegistry, Traits};
@@ -276,16 +277,49 @@ impl<'a> UnseenView<'a> {
     /// direction.
     #[must_use]
     pub fn ran_before_may(self, block: BlockId, index: usize) -> bool {
-        let after = if self.policy == Policy::Sound || self.global_frame {
-            &self.effects.after_any
-        } else {
-            &self.effects.after_direct
-        };
         self.effects.unknown
-            || after.contains(&block)
+            || self.after().contains(&block)
             || self
                 .sites()
                 .any(|site| site.block == block && site.index < index)
+    }
+
+    /// The view less the sites `harmless` clears, for a consumer that knows
+    /// what the code of some site does. Its reach is that of the sites it
+    /// keeps.
+    #[must_use]
+    pub fn clearing(
+        self,
+        cfg: &CfgFunction,
+        harmless: impl Fn(UnseenSite) -> bool,
+    ) -> UnseenReach<'a> {
+        let mut cleared = false;
+        let sites: Vec<UnseenSite> = self
+            .sites()
+            .filter(|&site| {
+                let drop = harmless(site);
+                cleared |= drop;
+                !drop
+            })
+            .collect();
+        let after = if cleared || self.within.is_some() {
+            Cow::Owned(reached_after(cfg, sites.iter().map(|site| site.block)))
+        } else {
+            Cow::Borrowed(self.after())
+        };
+        UnseenReach {
+            unknown: self.effects.unknown,
+            sites,
+            after,
+        }
+    }
+
+    const fn after(self) -> &'a HashSet<BlockId> {
+        if matches!(self.policy, Policy::Sound) || self.global_frame {
+            &self.effects.after_any
+        } else {
+            &self.effects.after_direct
+        }
     }
 
     /// Whether, on **every** path, a counted site runs before statement
@@ -324,6 +358,28 @@ impl<'a> UnseenView<'a> {
     #[must_use]
     pub const fn may_write_by_name(self) -> bool {
         self.effects.by_name.writes
+    }
+}
+
+/// An [`UnseenView`] less the sites a consumer cleared
+/// ([`UnseenView::clearing`]).
+#[derive(Debug, Clone)]
+pub struct UnseenReach<'a> {
+    unknown: bool,
+    sites: Vec<UnseenSite>,
+    after: Cow<'a, HashSet<BlockId>>,
+}
+
+impl UnseenReach<'_> {
+    /// [`UnseenView::ran_before_may`] over the sites kept.
+    #[must_use]
+    pub fn ran_before_may(&self, block: BlockId, index: usize) -> bool {
+        self.unknown
+            || self.after.contains(&block)
+            || self
+                .sites
+                .iter()
+                .any(|site| site.block == block && site.index < index)
     }
 }
 
@@ -550,6 +606,27 @@ mod tests {
             [UnseenKind::Head]
         );
         assert!(kinds(procedure(&cu, "::q"), Policy::Sound).is_empty());
+    }
+
+    /// A cleared site no longer reaches a store, through its block's edges or
+    /// earlier in its own block; one the consumer keeps still does.
+    #[test]
+    fn a_cleared_site_reaches_nothing() {
+        let cu = unit(
+            "proc p {x} {if {$x} {foo}; set f 0}\n\
+             proc q {} {foo; bar; set f 0}\n",
+        );
+        let p = procedure(&cu, "::p");
+        let (block, index) = statement_at(&cu, p, "set f 0");
+        let view = p.unseen_effects.view(Policy::Sound);
+        assert!(view.clearing(&p.cfg, |_| false).ran_before_may(block, index));
+        assert!(!view.clearing(&p.cfg, |_| true).ran_before_may(block, index));
+        let q = procedure(&cu, "::q");
+        let (block, index) = statement_at(&cu, q, "set f 0");
+        let view = q.unseen_effects.view(Policy::Sound);
+        let first = view.sites().next().unwrap();
+        assert!(view.clearing(&q.cfg, |site| site == first).ran_before_may(block, index));
+        assert!(!view.clearing(&q.cfg, |_| true).ran_before_may(block, index));
     }
 
     /// "May" reaches a store on some path, a loop's earlier statements

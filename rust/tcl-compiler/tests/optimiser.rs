@@ -3269,8 +3269,11 @@ fn a_finally_body_is_reachable_however_the_try_body_leaves() {
 /// with a `trace.tcl` that traces `f`, where the rewritten one printed only
 /// `boom` (#2142). A store in a loop runs after the file the previous pass
 /// sourced. At the top level any code the module cannot see may trace a
-/// global. A store the file cannot have traced, overwritten before it is
-/// sourced, is still dead.
+/// global. A rewrite takes the sound policy, so in a procedure any command the
+/// module cannot see counts as well: `foo` may run `uplevel 1 {trace add
+/// variable f write tr}`, and tclsh 8.4.20 through 9.1.0 then print `trace 0`
+/// and `trace 1` for `proc p {} {foo; set f 0; set f 1}`. A store the file
+/// cannot have traced, overwritten before it is sourced, is still dead.
 #[test]
 fn a_store_after_a_sourced_file_may_fire_its_trace() {
     for (src, stores) in [
@@ -3293,6 +3296,14 @@ fn a_store_after_a_sourced_file_may_fire_its_trace() {
             ["set f 0", "set f 1"],
         ),
         ("foo\nset f 0\nset f 1\nputs $f\n", ["set f 0", "set f 1"]),
+        (
+            "proc p {} {\n    foo\n    set f 0\n    set f 1\n}\np\n",
+            ["set f 0", "set f 1"],
+        ),
+        (
+            "proc p {} {\n    if {[foo]} {}\n    set f 0\n    set f 1\n}\np\n",
+            ["set f 0", "set f 1"],
+        ),
     ] {
         let out = optimised(src, TCL);
         for store in stores {
@@ -3305,6 +3316,7 @@ fn a_store_after_a_sourced_file_may_fire_its_trace() {
     }
     for src in [
         "proc p {} {\n    set f 0\n    set f 1\n    source trace.tcl\n}\np\n",
+        "proc p {} {\n    set f 0\n    set f 1\n    foo\n}\np\n",
         "set f 0\nset f 1\nputs $f\n",
     ] {
         assert!(
@@ -3315,18 +3327,14 @@ fn a_store_after_a_sourced_file_may_fire_its_trace() {
     }
 }
 
-/// A command the module cannot see reaches its caller's frame through
-/// `uplevel 1`, so a write trace it adds there fires on every store after it,
-/// however it is named: tclsh 8.4.20 to 9.1.0 print `trace 0` and `trace 1`
-/// for `proc p {} {foo; set f 0; set f 1}` where `foo` runs `uplevel 1
-/// {trace add variable f write tr}`, and the rewritten procedure printed
-/// nothing (#2881). A store in a loop runs after the command the previous
-/// pass ran, and a store on a branch after it. A store overwritten before any
-/// such command runs is still dead.
+/// However the command the module cannot see is named or reached, it can add
+/// a trace in its caller's frame through `uplevel 1`
+/// ([`a_store_after_a_sourced_file_may_fire_its_trace`] has `foo` itself;
+/// #2881): a computed head, a command substitution, a call on one branch, and
+/// in a loop the command the previous pass ran.
 #[test]
 fn a_store_after_an_unseen_command_may_fire_its_trace() {
     for src in [
-        "proc p {} {\n    foo\n    set f 0\n    set f 1\n}\n",
         "proc p {c} {\n    $c\n    set f 0\n    set f 1\n}\n",
         "proc p {} {\n    set x [foo]\n    set f 0\n    set f 1\n    return $x\n}\n",
         "proc p {x} {\n    if {$x} {foo}\n    set f 0\n    set f 1\n}\n",
@@ -3341,12 +3349,6 @@ fn a_store_after_an_unseen_command_may_fire_its_trace() {
             );
         }
     }
-    let src = "proc p {} {\n    set f 0\n    set f 1\n    foo\n}\n";
-    assert!(
-        !optimised(src, TCL).contains("set f 0"),
-        "nothing can have traced the first store: {:?}",
-        opt_rewrites(src, TCL)
-    );
 }
 
 /// A handler that itself leaves — `return`, `error`, or a `break` out of an

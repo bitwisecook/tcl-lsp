@@ -457,6 +457,12 @@ impl Analyser {
     ) {
         self.settle_cu_derived_facts(cu, registry);
         self.settle_w123_widening(cu);
+        // **W140.** Whether a load-time `interp eval` may follow its child's
+        // creation in a procedure body reads the module's load order.
+        if !self.pending_w140.is_empty() && !self.dynamic_interp_ops {
+            let invocations = crate::interprocedural::EagerInvocations::of(&cu.ir_module, registry);
+            self.flush_w140_diagnostics(Some(&invocations));
+        }
         self.loop_unseen_writes = super::bounds_checks::ModuleUnseenWrites::of(&cu.ir_module);
 
         // **W128.** Flag calls to commands renamed or

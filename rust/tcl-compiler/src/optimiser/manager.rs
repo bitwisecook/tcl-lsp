@@ -398,6 +398,7 @@ fn couple_propagated_const_dead_stores(
             source,
             selected,
             &cu.ir_module,
+            cu.interproc.as_ref(),
             &mut removals,
         );
     }
@@ -446,6 +447,7 @@ fn couple_const_dead_stores_in_function(
     source: &str,
     selected: &[Optimisation],
     module: &crate::ir::Module,
+    interproc: Option<&crate::interprocedural::InterproceduralAnalysis>,
     removals: &mut Vec<Optimisation>,
 ) {
     use crate::def_use::DefKind;
@@ -464,7 +466,7 @@ fn couple_const_dead_stores_in_function(
         source,
         selected,
         def_count,
-        observers: super::elimination::StoreObservers::of(fu, registry),
+        observers: super::elimination::StoreObservers::of(fu, registry, interproc),
         rmw_hidden: super::elimination::collect_rmw_hidden_reads(fu, registry),
         module,
     };
