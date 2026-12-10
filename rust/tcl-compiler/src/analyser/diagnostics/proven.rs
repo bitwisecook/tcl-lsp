@@ -19,7 +19,9 @@
 //! The literal-only checks over proven words: a check the walk abstains
 //! from because a word it reads is not literal runs again, once the
 //! compilation unit exists, over the value the lattice proves for that word
-//! at its statement ([`crate::value_transfer::proven_word_value`]).
+//! at its statement ([`crate::value_transfer::proven_word_value`]). A word
+//! that is one whole command substitution is the value the lattice's own
+//! route gives that call there ([`crate::value_transfer::SubstitutionRoutes`]).
 //!
 //! The walk keeps every call with such a word ([`ProvenSite`]); the pass
 //! substitutes each proven word — its text as a braced literal at the
@@ -45,8 +47,8 @@ use crate::analyser::state::Analyser;
 use crate::compilation_unit::{CompilationUnit, FunctionUnit};
 use crate::value_provenance::{ValueContributor, const_contributors_for_version, pure_copy_source};
 use crate::value_transfer::{
-    StatementId, SubstitutionHost, proven_return_word_value, proven_substituted_word_value,
-    proven_word_value, return_command_tokens, substitution_calls,
+    StatementId, SubstitutionHost, SubstitutionRoutes, proven_return_word_value,
+    proven_substituted_word_value, proven_word_value, return_command_tokens, substitution_calls,
 };
 use crate::word_subst::LiftedCall;
 
@@ -290,13 +292,14 @@ impl<'u> WordIndex<'u> {
         self.hosts.push((host, calls, span));
     }
 
-    /// The value the lattice proves at `address`, and the absolute span of
-    /// the statement or terminator whose words hold it.
+    /// The value the lattice proves at `address`, a whole-word command
+    /// substitution's as `routes` evaluate it, and the absolute span of the
+    /// statement or terminator whose words hold it.
     fn proven(
         &self,
         fu: &FunctionUnit,
         address: WordAddress,
-        config: tcl_lexer::LexerConfig,
+        (config, routes): (tcl_lexer::LexerConfig, &SubstitutionRoutes<'_>),
     ) -> Option<(tcl_registry::value_transfer::ExactValue, Option<Span>)> {
         match address {
             WordAddress::Statement(id, word) => {
@@ -306,11 +309,12 @@ impl<'u> WordIndex<'u> {
                     .get(&id.block)
                     .and_then(|block| block.statements.get(id.index))
                     .map(|statement| fu.abs_span(statement.span()));
-                proven_word_value(fu, id, word, config).map(|(value, _)| (value, host))
+                proven_word_value(fu, id, word, config, Some(routes))
+                    .map(|(value, _)| (value, host))
             }
             WordAddress::Substituted { host, call, word } => {
                 let (at, calls, span) = self.hosts.get(host)?;
-                proven_substituted_word_value(fu, *at, calls, (call, word), config)
+                proven_substituted_word_value(fu, *at, calls, (call, word), (config, Some(routes)))
                     .map(|(value, _)| (value, *span))
             }
             WordAddress::Return { at, word } => {
@@ -323,13 +327,15 @@ impl<'u> WordIndex<'u> {
 }
 
 /// Whether the walk could not read `text` and the lattice may prove it: a
-/// variable read, or a word with substitutions and no command substitution
-/// (which the lattice never answers for).
+/// variable read, a word with substitutions and no command substitution,
+/// or a word that is one whole command substitution, which the lattice's
+/// own routes evaluate ([`SubstitutionRoutes`]).
 fn may_be_proven(text: &str, token: &Token, single: bool, expanded: bool) -> bool {
     !expanded
-        && !text.contains('[')
-        && text.contains('$')
-        && (token.kind == TokenType::Var || !single)
+        && ((single && token.kind == TokenType::Cmd)
+            || (!text.contains('[')
+                && text.contains('$')
+                && (token.kind == TokenType::Var || !single)))
 }
 
 impl ProvenSite {
@@ -356,7 +362,7 @@ impl ProvenSite {
     fn proven<'a>(
         &self,
         index: &WordIndex<'a>,
-        config: tcl_lexer::LexerConfig,
+        reading: (tcl_lexer::LexerConfig, &SubstitutionRoutes<'_>),
     ) -> Option<ProvenWords<'a>> {
         let mut words = ProvenWords {
             args: self.args.clone(),
@@ -398,7 +404,7 @@ impl ProvenSite {
             if word != at + 1 || site.is_some_and(|seen| seen != call) {
                 continue;
             }
-            let Some((value, host)) = index.proven(fu, address, config) else {
+            let Some((value, host)) = index.proven(fu, address, reading) else {
                 continue;
             };
             let Ok(text) = String::from_utf8(value.bytes) else {
@@ -497,10 +503,16 @@ impl Analyser {
         let mut wanted: Vec<u32> = sites.iter().flat_map(ProvenSite::candidates).collect();
         wanted.sort_unstable();
         let index = WordIndex::build(cu, &wanted, (&self.source, config), &surface);
-        let proven: Vec<(&ProvenSite, ProvenWords<'_>)> = sites
-            .iter()
-            .filter_map(|site| site.proven(&index, config).map(|words| (site, words)))
-            .collect();
+        let proven: Vec<(&ProvenSite, ProvenWords<'_>)> = {
+            let routes = SubstitutionRoutes::new(surface, &cu.command_mutations, config);
+            sites
+                .iter()
+                .filter_map(|site| {
+                    site.proven(&index, (config, &routes))
+                        .map(|words| (site, words))
+                })
+                .collect()
+        };
         if proven.is_empty() {
             return;
         }
@@ -558,8 +570,17 @@ impl Analyser {
             site.arg_expand_in.get(1..).unwrap_or(&[]),
             &site.scope_path,
         );
+        // A check that anchors at the whole written word covers a command
+        // substitution's closing `]`, which its token's span stops short of.
+        let whole: Vec<Span> = words
+            .at
+            .iter()
+            .filter_map(|&at| site.arg_tokens.get(at))
+            .filter(|token| token.kind == TokenType::Cmd)
+            .map(|token| tcl_lexer::word_span_at(&self.source, token.span))
+            .collect();
         let at_proven = |code: DiagCode, span: Span| {
-            PROVEN_CODES.contains(&code) && words.proven.contains(&span)
+            PROVEN_CODES.contains(&code) && (words.proven.contains(&span) || whole.contains(&span))
         };
         let found = self.result.diagnostics.split_off(marks.0);
         self.result.diagnostics.extend(
