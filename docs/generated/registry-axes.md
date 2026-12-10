@@ -83,10 +83,10 @@ Every site outside `tcl-registry` that compares a word the registry declares —
 | irreducible | never | `rust/tcl-lsp-core/src/workspace_index/schema.rs:1146` | site | literal wrapper shapes for storage layout only |
 | irreducible | never | `rust/tcl-mcp/src/datagroup.rs:103` | site | dispatch to one of this tool's two bespoke heuristics, each shaped for exactly one command's own syntax; no registry fact picks between them more abstractly than their names, and every other command answers `None` here |
 | irreducible | never | `rust/tcl-mcp/src/datagroup.rs:104` | site | dispatch to one of this tool's two bespoke heuristics, each shaped for exactly one command's own syntax; no registry fact picks between them more abstractly than their names, and every other command answers `None` here |
-| irreducible | never | `rust/tcl-mcp/src/datagroup.rs:264` | site | `op` is the parsed expr comparison operator's own text (`eq`/`ne`/`==`/`!=`), never a command name; it coincides with the bare `::tcl::mathop::ne` registration only by spelling |
-| irreducible | never | `rust/tcl-mcp/src/datagroup.rs:273` | site | same expr-operator text |
-| irreducible | never | `rust/tcl-mcp/src/datagroup.rs:346` | site | `set` and `return` are recognised as Tcl's own primitive syntax for this one-command-body shape, not as a pack-authorable command |
-| irreducible | never | `rust/tcl-mcp/src/datagroup.rs:351` | site | same primitive-syntax reason |
+| irreducible | never | `rust/tcl-mcp/src/datagroup.rs:272` | site | `op` is the parsed expr comparison operator's own text (`eq`/`ne`/`==`/`!=`), never a command name; it coincides with the bare `::tcl::mathop::ne` registration only by spelling |
+| irreducible | never | `rust/tcl-mcp/src/datagroup.rs:281` | site | same expr-operator text |
+| irreducible | never | `rust/tcl-mcp/src/datagroup.rs:354` | site | `set` and `return` are recognised as Tcl's own primitive syntax for this one-command-body shape, not as a pack-authorable command |
+| irreducible | never | `rust/tcl-mcp/src/datagroup.rs:359` | site | same primitive-syntax reason |
 | irreducible | never. | `rust/tcl-compiler/src/uri_split.rs:197` | site | component labels describe the inferred request target field |
 | irreducible | never. | `rust/tcl-compiler/src/uri_split.rs:880` | site | this message names the two operands resolved by the component proof |
 | irreducible | never. | `rust/tcl-compiler/src/uri_split.rs:907` | site | whole-query extraction has accessor-specific wording |
