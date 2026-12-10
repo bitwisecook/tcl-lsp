@@ -4980,6 +4980,27 @@ impl ModuleCommandMutations {
         !self.dynamic && self.observed_proc_binding(proc_name)
     }
 
+    /// The summary with the builtins `surface` declares for itself
+    /// (`# tcl-lsp: stub`) recorded as a shadowing `proc` of theirs is: the
+    /// name is the document's command, so no trust check, whichever driver
+    /// asks it, holds it to be the builtin.
+    #[must_use]
+    pub(crate) fn with_document_declarations(
+        mut self,
+        surface: tcl_registry::model::DocumentCommandSurface<'_>,
+    ) -> Self {
+        let registry = surface.commands();
+        for name in surface.declared_names().map(nqn) {
+            if default_binding(&name, registry).kind == BindingKind::Builtin {
+                self.names.insert(name);
+            } else if let Some(shadowed) = builtin_shadowed_by_qualified_definition(&name, registry)
+            {
+                self.names.insert(shadowed);
+            }
+        }
+        self
+    }
+
     /// Whether the module may rebind any builtin: a shadowing `proc`, a
     /// `rename` or alias onto a builtin's name, or a rebinding whose subject
     /// this scan could not name.
