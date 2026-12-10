@@ -64,6 +64,9 @@ use tcl_compiler::optimiser::manager::{
 use tcl_compiler::shimmer::{find_shimmer_warnings_for_cu, find_thunking_warnings_for_cu};
 use tcl_registry::model::ingress::static_context_for;
 
+mod common;
+use common::whole_program_optimisations;
+
 const TCL: &str = "tcl8.6";
 const IR: &str = "f5-irules";
 
@@ -2413,9 +2416,15 @@ fn o124_unused_irule_procs() {
     //
     // O112 rather than O120 since #2134: `[call helper bar]` is a command
     // substitution nested in a word, now enumerated as a call site, so `x` is
-    // known to be `bar` in the body and the `foo` branch is proven dead.
+    // known to be `bar` in the body and the `foo` branch is proven dead —
+    // with the iRule as the whole program, as on its own another iRule could
+    // `call` the helper too.
     let used = "proc helper {x} {\n    if {$x == \"foo\"} { return 1 }\n    return 0\n}\nwhen HTTP_REQUEST { set v [call helper bar] }";
-    assert!(opt_fires(used, IR, "O112"));
+    assert!(
+        whole_program_optimisations(used, IR)
+            .iter()
+            .any(|o| o.code.as_str() == "O112")
+    );
     assert!(opt_absent(used, IR, "O124"));
 
     // O124 coexists with an in-event rewrite.
