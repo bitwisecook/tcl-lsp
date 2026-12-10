@@ -388,6 +388,8 @@ pub enum NativeEvalId {
     /// `binary format`: the shared packer's bytes, a byte array by
     /// construction.
     BinaryFormat,
+    /// `binary encode`: the shared base64 or hex encoder's text.
+    BinaryEncode,
     /// `unset`: each named variable unbound in order, the first absent one
     /// the command's error.
     VariableUnset,
@@ -525,6 +527,7 @@ impl NativeEvalId {
         Self::ListAssign,
         Self::ArraySet,
         Self::BinaryFormat,
+        Self::BinaryEncode,
         Self::VariableUnset,
         Self::ErrorRaise,
         Self::ReturnComplete,
@@ -604,6 +607,7 @@ impl NativeEvalId {
             Self::ListAssign => "list-assign",
             Self::ArraySet => "array-set",
             Self::BinaryFormat => "binary-format",
+            Self::BinaryEncode => "binary-encode",
             Self::VariableUnset => "variable-unset",
             Self::ErrorRaise => "error-raise",
             Self::ReturnComplete => "return-complete",
@@ -684,6 +688,7 @@ impl NativeEvalId {
             | Self::ListAssign
             | Self::ArraySet
             | Self::BinaryFormat
+            | Self::BinaryEncode
             | Self::VariableUnset
             | Self::ErrorRaise
             | Self::ReturnComplete

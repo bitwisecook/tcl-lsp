@@ -407,15 +407,24 @@ pub struct RunCompletion {
     /// with a seed that is not exact, or one that itself held such a call
     /// or a raise beside its normal exits.
     pub undecided: bool,
+    /// The statements, as `(block, index)`, and the terminators, as
+    /// `(block, usize::MAX)`, the run evaluated without proving how they
+    /// complete: a statement that substitutes a variable not proved bound as
+    /// a scalar, or whose evaluation proved neither a raise nor every value
+    /// it defines; a branch whose condition it did not decide; a `return`
+    /// whose word reads a variable not proved bound. Any of them may raise,
+    /// so a call may not reach the exits.
+    pub unproven: HashSet<(BlockId, usize)>,
 }
 
 impl RunCompletion {
     /// Whether a call that reaches the run's exits is one that completes
-    /// there: no statement the run evaluated certainly raises, and every
-    /// call it applied had its completion decided.
+    /// there: no statement the run evaluated certainly raises, every call it
+    /// applied had its completion decided, and every statement and
+    /// terminator it evaluated was proved to complete normally.
     #[must_use]
     pub fn is_decided(&self) -> bool {
-        self.raises.is_empty() && !self.undecided
+        self.raises.is_empty() && !self.undecided && self.unproven.is_empty()
     }
 
     /// Whether `block` holds a statement that certainly raises, so its
@@ -443,6 +452,9 @@ pub struct EnumeratedLoop {
     /// for the version live there; none when it left with a completion its
     /// plan does not absorb, whose state holds on that path alone.
     pub published: Vec<(String, LatticeValue)>,
+    /// Whether it completed normally: every statement and condition of
+    /// every pass evaluated exactly without a raise.
+    pub completes: bool,
 }
 
 /// A fact that holds on one CFG edge, and in the blocks every path into
@@ -800,6 +812,28 @@ pub struct ExistenceEntry<'a> {
     pub caller_places: Option<&'a CallerPlaces>,
 }
 
+impl<'a> ExistenceEntry<'a> {
+    /// A procedure body's entry with the formal parameters `params` bound,
+    /// under the module's trace facts and the document's lexer `config`: no
+    /// object state, no connection scope and no caller places.
+    #[must_use]
+    pub fn of_procedure(
+        params: &'a [String],
+        trace: &TraceInputs<'_>,
+        config: tcl_lexer::LexerConfig,
+    ) -> Self {
+        Self {
+            params,
+            object_state: None,
+            initial_global: false,
+            connection_scoped: None,
+            dynamic_trace: trace.writes_any_variable(),
+            config,
+            caller_places: None,
+        }
+    }
+}
+
 /// The locals a procedure links to its caller's places, and the fact each
 /// enters with: in a run of its transfer summary every one bound, then every
 /// one unbound; in a re-run under one call, what the call's places hold.
@@ -972,7 +1006,39 @@ impl<'a> ModuleRun<'a> {
 /// of the module ([`ModuleRun`]).
 #[must_use]
 pub(crate) fn sccp_in_module(inputs: &SolveInputs<'_>) -> SccpResult {
-    drive(|round| solve(inputs, round))
+    let mut result = drive(|round| solve(inputs, round));
+    proved_by_enumeration(inputs.cfg, &mut result);
+    result
+}
+
+/// Drop from the run's unproven statements and terminators each one inside
+/// a loop the solver ran to a normal exit: the enumeration evaluated every
+/// statement and condition of every pass exactly, and declines where one
+/// raises or no route evaluates it.
+fn proved_by_enumeration(cfg: &CfgFunction, result: &mut SccpResult) {
+    let loops: Vec<tcl_lexer::Span> = result
+        .loop_enumerations
+        .iter()
+        .filter(|enumerated| enumerated.completes)
+        .map(|enumerated| enumerated.span)
+        .collect();
+    if loops.is_empty() {
+        return;
+    }
+    result.completion.unproven.retain(|&(block, index)| {
+        let span = cfg.blocks.get(&block).and_then(|data| {
+            if index == usize::MAX {
+                data.terminator.as_ref().and_then(Terminator::span)
+            } else {
+                data.statements.get(index).map(Statement::span)
+            }
+        });
+        !span.is_some_and(|span| {
+            loops
+                .iter()
+                .any(|outer| outer.start() <= span.start() && span.end() <= outer.end())
+        })
+    });
 }
 
 /// The solver's rounds over `solve`, one run of the solver each. A loop the
@@ -1090,6 +1156,7 @@ fn solve(inputs: &SolveInputs<'_>, round: &Round) -> Solved {
     if let Some(run) = &existence {
         driver.existence_places(run.query_only.clone());
         driver.existence_external(run.external.clone());
+        driver.existence_linked(run.linked.clone());
     }
     // Every refinement, in order: the existence rung's, which it carries
     // itself, and every other domain's, which the sweep reads through the
@@ -1212,6 +1279,14 @@ fn settled_result(
     );
     constant_branches.extend(unreached_arms);
     let value_entries = refined_values(&refinements, &refinements_at, &values);
+    let mut facts = driver.take_run_facts();
+    if driver.reads_exits() {
+        facts.completion.unproven.extend(unproven_exits(
+            (cfg, ssa, grammar),
+            (&executable_blocks, &executable_edges),
+            &rung.exits,
+        ));
+    }
     SccpResult {
         template_plans,
         selections,
@@ -1228,8 +1303,66 @@ fn settled_result(
         value_entries,
         query_places: rung.query_places,
         existence_guards: rung.guards,
-        ..driver.take_run_facts()
+        ..facts
     }
+}
+
+/// The terminators of the executable blocks a run that reads how the
+/// procedure completes did not prove complete normally, as `(block,
+/// usize::MAX)` ([`RunCompletion::unproven`]): a branch whose condition the
+/// run did not decide or that reads a variable not bound as a scalar where
+/// the block leaves (`exits`, the existence rung's facts), and a `return`
+/// whose word reads such a variable or substitutes a command.
+fn unproven_exits(
+    (cfg, ssa, grammar): (&CfgFunction, &SsaFunction, tcl_dialect::LexerGrammar),
+    (executable_blocks, executable_edges): (&HashSet<BlockId>, &HashSet<(BlockId, BlockId)>),
+    exits: &HashMap<BlockId, Vec<Existence>>,
+) -> Vec<(BlockId, usize)> {
+    let bound = |block: BlockId, name: &str| {
+        ssa.var_symbol(name).is_some_and(|symbol| {
+            exits
+                .get(&block)
+                .and_then(|facts| facts.get(symbol.0 as usize))
+                == Some(&Existence::Bound(BindingKind::Scalar))
+        })
+    };
+    let config = tcl_lexer::LexerConfig::from_grammar(grammar);
+    cfg.blocks
+        .iter()
+        .filter(|(block, _)| executable_blocks.contains(block))
+        .filter(|&(&block, data)| match &data.terminator {
+            Some(Terminator::Branch {
+                condition,
+                true_target,
+                false_target,
+                ..
+            }) => {
+                (executable_edges.contains(&(block, *true_target))
+                    && executable_edges.contains(&(block, *false_target)))
+                    || !crate::var_refs::vars_in_expr(condition, grammar)
+                        .iter()
+                        .all(|name| bound(block, name))
+            }
+            Some(Terminator::Return {
+                value: Some(value),
+                expr,
+                braced: false,
+                ..
+            }) => match expr {
+                Some(expr) => !crate::var_refs::vars_in_expr(expr, grammar)
+                    .iter()
+                    .all(|name| bound(block, name)),
+                None => {
+                    !crate::var_refs::command_subst_texts_with_config(value, config).is_empty()
+                        || !crate::var_refs::scan_var_ref_forms_with_config(value, config)
+                            .iter()
+                            .all(|form| bound(block, form))
+                }
+            },
+            _ => false,
+        })
+        .map(|(&block, _)| (block, usize::MAX))
+        .collect()
 }
 
 /// The names whose value is never a compile-time constant.
@@ -1724,6 +1857,9 @@ impl Clobber {
 struct ExistenceRun {
     /// The fact each symbol holds on entry to the function.
     entry: Vec<Existence>,
+    /// The locals the function links to its caller's places on entry
+    /// ([`CallerPlaces`]).
+    linked: HashSet<String>,
     /// Whether each symbol's place is writable from outside the function —
     /// qualified, aliased, traced, or under a computed trace — and so
     /// may-bound wherever it is read.
@@ -1905,6 +2041,9 @@ impl ExistenceRun {
             .map(|(symbol, fact)| ((Symbol(symbol), 0), *fact))
             .collect();
         Self {
+            linked: entry
+                .caller_places
+                .map_or_default(|places| places.entries.keys().cloned().collect()),
             entry: entry_state,
             mutable,
             external,
@@ -2528,6 +2667,7 @@ fn enumerate_loops(
             iterations: run.iterations,
             exit: run.exit,
             published: left,
+            completes: run.completion.is_normal(),
         });
     }
     (records, published)
@@ -3679,6 +3819,7 @@ fn sccp_process_statements(
         if index == 0 {
             exit.entry_throws = !literal_local_store_completes(stmt_ssa, ssa, driver);
         }
+        let proof = NormalProof::ahead(stmt_ssa, (ssa_block, block, index), (values, ssa), driver);
         let scripts_start = before_marker.take();
         if crate::ssa::is_arm_writes_marker(&stmt_ssa.statement) {
             before_marker = driver.existence_state();
@@ -3710,9 +3851,10 @@ fn sccp_process_statements(
             )
         });
         let _entry = driver.body_entry_scope(scripts_start);
+        driver.take_completed_normally();
         // The statement is evaluated once, when a definition first needs
         // it: a call's ordered stores give each definition its own value.
-        let mut evaluated = body_run
+        let evaluated = body_run
             .or_else(|| {
                 driver.evaluate_catch_end((ssa_block, index), values, ssa, |entry| {
                     existence
@@ -3722,15 +3864,7 @@ fn sccp_process_statements(
             })
             .or_else(|| pair_answer(&mut prepared, (ssa_block, index), values, (ssa, driver)))
             .or_else(|| driver.procedure_answer((ssa_block, index), values, ssa));
-        // Where a raise ends the path, whether the statement raises is part
-        // of what it does, so it is evaluated whatever its definitions need.
-        if driver.raises_end_paths() && evaluated.is_none() {
-            evaluated = if stmt_ssa.defs.is_empty() {
-                driver.probe_completion(stmt_ssa, values, ssa)
-            } else {
-                Some(evaluate_defs_under(stmt_ssa, values, ssa, driver))
-            };
-        }
+        let evaluated = evaluated_where_raises_end(evaluated, stmt_ssa, (values, ssa), driver);
         let raised = raised_writes(evaluated.as_ref());
         driver.record_raised((block, index), raised.is_some());
         let site = StatementSite {
@@ -3742,6 +3876,9 @@ fn sccp_process_statements(
             driver,
         };
         changed |= define_values(values, &site, evaluated, existence.as_deref_mut());
+        if let Some(proof) = proof {
+            proof.record((stmt_ssa, block, index), values, raised.is_some(), driver);
+        }
         if let Some(written) = raised {
             exit = BlockExit {
                 completes: false,
@@ -3763,6 +3900,157 @@ fn literal_local_store_completes(
     ssa: &SsaFunction,
     driver: &LatticeDriver<'_>,
 ) -> bool {
+    local_store_completes(statement, ssa, driver, false)
+}
+
+/// Whether no statement of the function wrote `name` before the statement
+/// at `index` of `block`: the version live there is the one it enters with.
+fn unwritten_before(
+    ssa: &SsaFunction,
+    (block, index): (&crate::ssa::SsaBlock, usize),
+    name: &str,
+) -> bool {
+    let Some(symbol) = ssa.var_symbol(name) else {
+        return true;
+    };
+    let live = block
+        .statements
+        .get(..index)
+        .unwrap_or_default()
+        .iter()
+        .rev()
+        .find_map(|statement| statement.defs.get(&symbol).copied())
+        .or_else(|| block.entry_versions.get(&symbol).copied())
+        .unwrap_or(0);
+    live == 0
+}
+
+/// What [`substituted_reads_bound`] and the statement's own store prove of a
+/// statement of a run that reads how the procedure completes, taken before
+/// the statement is evaluated.
+#[derive(Clone, Copy)]
+struct NormalProof {
+    /// Every variable the statement substitutes is bound as a scalar.
+    reads_bound: bool,
+    /// The statement is a plain local store that completes once its reads
+    /// do ([`local_store_completes`]), or a link of locals that completes
+    /// ([`LatticeDriver::link_completes`]).
+    stores_locally: bool,
+}
+
+impl NormalProof {
+    /// What proves the statement at `index` of `block` completes normally,
+    /// taken ahead of its evaluation where the run reads how the procedure
+    /// completes; `None` elsewhere and for a synthetic marker, which runs
+    /// nothing. A barrier other than a `return` is recorded unproven here,
+    /// as nothing evaluates it.
+    fn ahead(
+        statement: &SsaStatement,
+        (block, id, index): (&crate::ssa::SsaBlock, BlockId, usize),
+        (values, ssa): (&HashMap<ValueKey, LatticeValue>, &SsaFunction),
+        driver: &LatticeDriver<'_>,
+    ) -> Option<Self> {
+        if !driver.reads_exits() || statement.statement.synthetic_marker().is_some() {
+            return None;
+        }
+        if matches!(
+            statement.statement,
+            Statement::Barrier { .. } | Statement::UpFrame { .. }
+        ) && !statement.statement.is_return_barrier()
+        {
+            driver.record_unproven((id, index), true);
+            return None;
+        }
+        Some(Self {
+            reads_bound: substituted_reads_bound(statement, driver),
+            stores_locally: local_store_completes(statement, ssa, driver, true)
+                || driver.link_completes(statement, (values, ssa), &|name| {
+                    unwritten_before(ssa, (block, index), name)
+                }),
+        })
+    }
+
+    /// Record whether the statement at `index` of `block`, evaluated, is
+    /// proved to complete: it `raised`, or its reads are bound and it is a
+    /// plain store or link, its evaluation completed normally
+    /// ([`LatticeDriver::take_completed_normally`]), or every value it
+    /// defines is exact.
+    fn record(
+        self,
+        (statement, block, index): (&SsaStatement, BlockId, usize),
+        values: &HashMap<ValueKey, LatticeValue>,
+        raised: bool,
+        driver: &LatticeDriver<'_>,
+    ) {
+        let completed_normally = driver.take_completed_normally();
+        let proved = raised
+            || (self.reads_bound
+                && (completed_normally
+                    || self.stores_locally
+                    || defines_exactly(statement, values)));
+        driver.record_unproven((block, index), !proved);
+    }
+}
+
+/// `evaluated`, or where a raise ends the path and nothing evaluated the
+/// statement, its evaluation: whether it raises is part of what it does
+/// there, so it is evaluated whatever its definitions need.
+fn evaluated_where_raises_end(
+    evaluated: Option<DefValues>,
+    statement: &SsaStatement,
+    (values, ssa): (&HashMap<ValueKey, LatticeValue>, &SsaFunction),
+    driver: &LatticeDriver<'_>,
+) -> Option<DefValues> {
+    if !driver.raises_end_paths() || evaluated.is_some() {
+        return evaluated;
+    }
+    if statement.defs.is_empty() {
+        driver.probe_completion(statement, values, ssa)
+    } else {
+        Some(evaluate_defs_under(statement, values, ssa, driver))
+    }
+}
+
+/// Whether every variable `statement` substitutes — read here and now, not
+/// named or carried in a word nothing evaluates in this frame — is bound as a
+/// scalar where the statement runs: a read of an unbound place, or of an
+/// array, raises. `false` where the run computes no existence.
+fn substituted_reads_bound(statement: &SsaStatement, driver: &LatticeDriver<'_>) -> bool {
+    statement
+        .uses
+        .keys()
+        .filter(|symbol| {
+            !statement.quoted_uses.contains(symbol) && !statement.name_only_uses.contains(symbol)
+        })
+        .all(|&symbol| driver.existence_now(symbol) == Some(Existence::Bound(BindingKind::Scalar)))
+}
+
+/// Whether every value `statement` itself defines is exact in the settled
+/// lattice: its evaluation completed normally with each of them, for a
+/// raise is recorded as one and a declined evaluation widens.
+fn defines_exactly(statement: &SsaStatement, values: &HashMap<ValueKey, LatticeValue>) -> bool {
+    let mut own = statement
+        .defs
+        .iter()
+        .filter(|(symbol, _)| !statement.may_defs.contains(symbol))
+        .peekable();
+    own.peek().is_some()
+        && own.all(|(&symbol, &version)| {
+            matches!(values.get(&(symbol, version)), Some(LatticeValue::Const(_)))
+        })
+}
+
+/// Whether `statement` stores into an ordinary local scalar a word whose
+/// substitution cannot raise: a literal, or, with `reads`, a whole-word read
+/// of a scalar the caller proves bound. Such a store fails only when it
+/// addresses an array or a write trace intervenes; the existence rung keeps
+/// externally mutable and linked places opaque to this proof.
+fn local_store_completes(
+    statement: &SsaStatement,
+    ssa: &SsaFunction,
+    driver: &LatticeDriver<'_>,
+    reads: bool,
+) -> bool {
     use crate::ir::WordExpr;
 
     let name = match &statement.statement {
@@ -3771,10 +4059,13 @@ fn literal_local_store_completes(
             name,
             tokens: Some(tokens),
             ..
-        } if matches!(
-            tokens.words().get(2),
-            Some(WordExpr::Literal { .. } | WordExpr::BracedLiteral { .. })
-        ) =>
+        } if match tokens.words().get(2) {
+            Some(WordExpr::Literal { .. } | WordExpr::BracedLiteral { .. }) => true,
+            Some(WordExpr::Variable { spelling, .. }) => {
+                reads && crate::value_shapes::whole_word_scalar_var_name(spelling).is_some()
+            }
+            _ => false,
+        } =>
         {
             name
         }
@@ -8787,6 +9078,7 @@ p
             iterations: 1,
             exit: tcl_registry::value_transfer::ExitRule::Exhaustion,
             published: Vec::new(),
+            completes: true,
         };
         let refinement = |end: u32| EdgeRefinement {
             edge: (BlockId(end - 1), BlockId(end)),
