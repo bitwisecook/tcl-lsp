@@ -392,6 +392,10 @@ pub struct VariableReadProjection {
     /// Whether the invocation may also read a cell that cannot be named — a
     /// substituted or `{*}`-expanded name word.
     pub opaque_variable_frame: bool,
+    /// The argument indices of the read name words this projection could not
+    /// name, so a caller that holds their source words can say what they read
+    /// (`a($k)` reads some element of `a`).
+    pub unnamed_argument_indices: Vec<usize>,
 }
 
 impl<'w> InvocationWords<'w> {

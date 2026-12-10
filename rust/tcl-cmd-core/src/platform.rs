@@ -31,7 +31,7 @@ use tcl_platform::{ChildExit, ExecOutput, Host, HostError, StderrMode, SystemEnc
 use tcl_syntax::value::ValueOps;
 
 use crate::channel::EncodingProfile;
-use crate::encoding::{convert_from, resolve_encoding};
+use crate::encoding::{Encoding, convert_from, resolve_encoding};
 use crate::error::CmdError;
 use crate::prefix::OptionTable;
 
@@ -94,7 +94,7 @@ pub fn exec<O: ValueOps>(
     let options = exec_options(release);
     let mut keep_newline = false;
     let mut ignore_stderr = false;
-    let mut encoding = system_encoding;
+    let mut encoding = Encoding::from(system_encoding);
     let mut skip = 0;
     while let Some(word) = words.get(skip) {
         if !word.starts_with('-') {
@@ -109,7 +109,7 @@ pub fn exec<O: ValueOps>(
                 let name = words
                     .get(skip)
                     .ok_or_else(|| CmdError::new("No value given for option -encoding"))?;
-                encoding = resolve_encoding(name)?;
+                encoding = resolve_encoding(release, name)?;
                 skip += 1;
             }
         }

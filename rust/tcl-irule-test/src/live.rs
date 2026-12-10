@@ -353,49 +353,38 @@ mod tests {
         .expect("rewrite_irule_source")
     }
 
-    /// The refusal a word-form unary earns in front of a custom comparison,
-    /// and the neighbouring shapes that must keep working. Split out of the
-    /// word-boolean test above only to keep that function under clippy's
-    /// line cap; it runs in the same session.
-    fn unmeasured_unary_grouping_is_refused(s: &mut LiveSession) {
-        // A word-form unary sitting
-        // directly in front of the left operand of a custom comparison has no
-        // measured grouping. `UNARY_BP` (24) in
-        // `rust/tcl-syntax/src/expr/parser.rs` is the parser's shared default
-        // for every prefix operator, not an F5 measurement: `not` is
-        // deliberately absent from `F5_TCL_PRECEDENCE_ROWS`
-        // (`lookup("not") == None`), and
-        // `docs/design/f5/bigip-irule-parser-measurements.md` pins only
-        // `if {not 0}` (§4a `expr_and_or_not`), which exercises no binding
-        // power against `starts_with` at all. So the rewriter must refuse
-        // rather than pick `not (A starts_with B)` or `(not A) starts_with B`.
-        s.eval("set ::u /v1/users").unwrap();
-        match s.eval("expr {not $u starts_with \"/skip\"}") {
-            Err(SessionError::Eval(m)) => {
-                assert!(
-                    m.contains("unmeasured"),
-                    "the refusal must say the grouping is unmeasured: {m}"
-                );
-                assert!(
-                    m.contains("not $u starts_with"),
-                    "the refusal must name the expression: {m}"
-                );
+    /// A prefix `!` or `not` binds tighter than a custom comparison: TMM reads
+    /// `! A contains B` as `(! A) contains B` (BIG-IP 21.1, measurements §4a,
+    /// *Prefix operators before a word comparison*, #2165). Split out of the
+    /// word-boolean test above only to keep that function under clippy's line
+    /// cap; it runs in the same session.
+    fn prefix_negation_binds_tighter_than_a_custom_comparison(s: &mut LiveSession) {
+        // `X starts_with ""` is always 1, so the loose reading gives 0.
+        assert_eq!(s.eval("expr {not 1 starts_with \"\"}").unwrap(), "1");
+        assert_eq!(s.eval("expr {! 1 starts_with \"\"}").unwrap(), "1");
+        assert_eq!(s.eval("expr {! (\"abc\" contains \"z\")}").unwrap(), "1");
+        for tight in ["! \"abc\" contains \"z\"", "(! \"abc\") contains \"z\""] {
+            match s.eval(&format!("expr {{{tight}}}")) {
+                Err(SessionError::Eval(m)) => assert!(
+                    m.contains("can't use non-numeric string as operand of \"!\""),
+                    "{tight}: {m}"
+                ),
+                other => panic!("{tight} negates a string, as TMM does: {other:?}"),
             }
-            other => panic!("an unmeasured `not` grouping must be refused, got {other:?}"),
         }
-        // …and at load time too, where the source rewrite runs.
-        match s.load_irule(
-            "when HTTP_REQUEST {\n  if { not [HTTP::uri] starts_with \"/skip\" } {\n    pool api_pool\n  }\n}",
-        ) {
-            Err(SessionError::Eval(m)) => assert!(
-                m.contains("unmeasured"),
-                "the load-time refusal must say the grouping is unmeasured: {m}"
-            ),
-            other => panic!("an unmeasured `not` grouping must be refused at load, got {other:?}"),
-        }
+        // The same grouping where the iRule source is rewritten at load.
+        scenario(s);
+        s.eval("::orch::add_pool api_pool {10.0.1.1:8080}").unwrap();
+        s.load_irule(
+            "when HTTP_REQUEST {\n  if { not 1 starts_with \"\" } {\n    pool api_pool\n  }\n}",
+        )
+        .unwrap();
+        s.run_http_request("-host api.example.com -uri /v1/users")
+            .unwrap();
+        assert_eq!(s.pool_selected().unwrap(), "api_pool");
 
-        // positive controls for that refusal — the neighbouring shapes must
-        // keep working, so the refusal is narrow and not a blanket ban.
+        // The neighbouring shapes keep their plain-Tcl grouping.
+        s.eval("set ::u /v1/users").unwrap();
         assert_eq!(
             s.eval("expr {not 0}").unwrap(),
             "1",
@@ -1200,8 +1189,8 @@ mod tests {
 
         // word_booleans_compose_with_the_string_operators: the load-time
         // source rewrite has to handle both families in one condition. The
-        // `not` operand is parenthesised because an unparenthesised one
-        // would be the refused unmeasured grouping below.
+        // `not` operand is parenthesised because, unparenthesised, `not`
+        // would negate the URI before `starts_with` compares it.
         scenario(&mut s);
         s.eval("::orch::add_pool api_pool {10.0.1.1:8080}").unwrap();
         s.load_irule(
@@ -1246,7 +1235,7 @@ mod tests {
             "`and` inside a quoted literal is not an operator"
         );
 
-        unmeasured_unary_grouping_is_refused(&mut s);
+        prefix_negation_binds_tighter_than_a_custom_comparison(&mut s);
     }
 
     /// The load-time source rewrite (`rewrite_irule_source`) must only touch
