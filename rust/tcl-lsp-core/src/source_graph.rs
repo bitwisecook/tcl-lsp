@@ -733,6 +733,29 @@ impl RunOrder {
         })
     }
 
+    /// Whether the statement at `event` **certainly** ran before the statement
+    /// at `query`, under the same load-order model as [`Self::has_run`].
+    ///
+    /// Stricter in one place only: a statement inside a proc body counts just
+    /// for a later query in that same body.  Nothing proves another body ever
+    /// ran, so [`Self::has_run`]'s "written above it" is a possibility there,
+    /// not a fact.  A gate that refuses unless it can prove a change safe
+    /// needs this reading for whatever would make the change safe.
+    #[must_use]
+    pub fn surely_ran(&self, event: RunPoint<'_>, query: RunPoint<'_>) -> bool {
+        self.decide(event, query, |e, q| {
+            let ran = match e.enclosing_body {
+                None => tcl_compiler::analyser::indirection::in_effect_within(
+                    e.at,
+                    q.at,
+                    q.enclosing_body,
+                ),
+                Some(body) => q.enclosing_body == Some(body) && e.at < q.at,
+            };
+            Self::trusted(ran, e, q).then_some(ran)
+        }) == Some(true)
+    }
+
     /// Which of two statements ran first under the **strict** "did this
     /// definitely already run" order ([`crate::namespace_import::load_order`]);
     /// `None` when they are incomparable.
