@@ -619,13 +619,19 @@ mod tests {
         let p = procedure(&cu, "::p");
         let (block, index) = statement_at(&cu, p, "set f 0");
         let view = p.unseen_effects.view(Policy::Sound);
-        assert!(view.clearing(&p.cfg, |_| false).ran_before_may(block, index));
+        assert!(
+            view.clearing(&p.cfg, |_| false)
+                .ran_before_may(block, index)
+        );
         assert!(!view.clearing(&p.cfg, |_| true).ran_before_may(block, index));
         let q = procedure(&cu, "::q");
         let (block, index) = statement_at(&cu, q, "set f 0");
         let view = q.unseen_effects.view(Policy::Sound);
         let first = view.sites().next().unwrap();
-        assert!(view.clearing(&q.cfg, |site| site == first).ran_before_may(block, index));
+        assert!(
+            view.clearing(&q.cfg, |site| site == first)
+                .ran_before_may(block, index)
+        );
         assert!(!view.clearing(&q.cfg, |_| true).ran_before_may(block, index));
     }
 
