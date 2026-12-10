@@ -367,6 +367,27 @@ impl CommandBindingRealm {
             .and_then(|(i, _)| u32::try_from(i).ok())
     }
 
+    /// Who `head` is at byte offset `at`, as far as the document's own facts
+    /// say: the source-text projection of [`HeadVerdict`]. With no fact the
+    /// head keeps its spelling ([`HeadVerdict::Builtin`] of it), a proven
+    /// import / alias / rename names its target, a takeover is
+    /// [`HeadVerdict::Rebound`], and a deletion leaves the head
+    /// [`HeadVerdict::Unknown`].
+    #[must_use]
+    pub fn verdict_at(&self, head: &str, at: u32) -> HeadVerdict {
+        match self.binding_at(head, at) {
+            RealmBindingFact::Unchanged => HeadVerdict::Builtin(head.to_owned()),
+            RealmBindingFact::Command(name) => HeadVerdict::Builtin(name.to_owned()),
+            RealmBindingFact::Rebound => match self.fact_at(head, at) {
+                Some(FactBinding::Deleted) => HeadVerdict::Unknown,
+                _ => HeadVerdict::Rebound {
+                    key: head.to_owned(),
+                    resolvable: true,
+                },
+            },
+        }
+    }
+
     /// The realm's [`BindingKnowledge`] for `head` at byte offset `at` —
     /// the document's facts composed over the environment — the one `exists`
     /// answer for head-identity consumers:
@@ -517,6 +538,199 @@ impl tcl_registry::events::CommandHeadResolver for CommandBindingRealm {
             RealmBindingFact::Unchanged => Cow::Owned(written.to_owned()),
             RealmBindingFact::Command(name) => Cow::Borrowed(name),
             RealmBindingFact::Rebound => Cow::Borrowed(""),
+        }
+    }
+}
+
+/// How a command word spells its head, before any binding is consulted.
+///
+/// The one syntactic answer every head classifier starts from: the statement
+/// walk, the embedded-script walk and the unseen-effects policy all read it
+/// here rather than testing a word's shape themselves.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum HeadSpelling<'a> {
+    /// A literal head, as written (`expr`, `::ns::cmd`).
+    Literal(&'a str),
+    /// A substituted head that ends in a literal `::name` (`${ns}::setdef`):
+    /// it names only a command whose last component is `name`, in a
+    /// namespace chosen at run time.
+    QualifiedTail(&'a str),
+    /// A head whose value is computed (`$cmd`, `[pick]`, `{*}$prefix`): it
+    /// may name any command, `rename` included.
+    Computed,
+}
+
+impl<'a> HeadSpelling<'a> {
+    /// The spelling of a statement's command word. A head with a literal
+    /// tail is [`Self::QualifiedTail`] unless the command of that tail,
+    /// called with the statement's arguments, may change a command binding:
+    /// `${ns}::rename ::expr ::realexpr` is `::rename` where `ns` is empty,
+    /// so it is [`Self::Computed`]. A synthetic statement or one without
+    /// tokens spells its head literally; a statement that is not a call
+    /// was lowered from a literal head and names none here.
+    #[must_use]
+    pub fn of_statement(stmt: &'a crate::ir::Statement, registry: &CommandRegistry) -> Self {
+        use crate::ir::Statement;
+        let (Statement::Call {
+            command,
+            args,
+            tokens,
+            ..
+        }
+        | Statement::Barrier {
+            command,
+            args,
+            tokens,
+            ..
+        }) = stmt
+        else {
+            return Self::Literal("");
+        };
+        let Some(tokens) = tokens.as_ref().filter(|tokens| tokens.synthetic.is_none()) else {
+            return Self::Literal(command);
+        };
+        let Some(head) = tokens.words().first() else {
+            return Self::Literal(command);
+        };
+        if let Some(literal) = crate::registry_invocation::invocation_word(head).literal() {
+            return Self::Literal(literal);
+        }
+        match literal_command_tail(head) {
+            Some(tail)
+                if !crate::alias::command_table_transitions(
+                    registry,
+                    &format!("::{tail}"),
+                    args,
+                )
+                .touches_command_bindings() =>
+            {
+                Self::QualifiedTail(tail)
+            }
+            _ => Self::Computed,
+        }
+    }
+
+    /// The spelling of a head known only by its source text: a `$` or `[`
+    /// anywhere in it makes it [`Self::Computed`], otherwise it is
+    /// [`Self::Literal`].
+    #[must_use]
+    pub fn of_text(text: &'a str) -> Self {
+        if text.contains(['$', '[']) {
+            Self::Computed
+        } else {
+            Self::Literal(text)
+        }
+    }
+
+    /// The spelling of a recovered command's head word (one a substitution
+    /// runs). The word carries no parts, so a substituted head is
+    /// [`Self::Computed`] even where it ends in a literal `::name`, and a
+    /// command with no words names none.
+    pub(crate) fn of_command_word(word: Option<&'a crate::ir_helpers::CommandWord>) -> Self {
+        word.and_then(crate::ir_helpers::CommandWord::literal)
+            .map_or(Self::Computed, Self::Literal)
+    }
+
+    /// Whether the head may name any command at all.
+    #[must_use]
+    pub const fn is_computed(self) -> bool {
+        matches!(self, Self::Computed)
+    }
+}
+
+/// The `name` a word ending in a literal `::name` names.
+fn literal_command_tail(word: &crate::ir::WordExpr) -> Option<&str> {
+    let crate::ir::WordExpr::Template { parts, .. } = word else {
+        return None;
+    };
+    let Some(crate::ir::WordPart::Text { text, .. }) = parts.last() else {
+        return None;
+    };
+    let tail = tcl_syntax::naming::written_command_tail(text.as_bytes());
+    (tcl_syntax::naming::is_qualified(text.as_bytes())
+        && !tail.is_empty()
+        && !tail.contains(&b'\\'))
+    .then(|| std::str::from_utf8(tail).ok())
+    .flatten()
+}
+
+/// Who a command head is at one execution point: the one verdict every
+/// driver reads ([`crate::command_binding::ModuleCommandBindings::resolve_head`]).
+///
+/// Each variant has a single answer to the two questions consumers ask:
+/// [`Self::trusted`] (may a fold apply the registry builtin's semantics?)
+/// and [`Self::is_unseen`] (may the call run code nobody can see?).
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub enum HeadVerdict {
+    /// The registry builtin `key`, unperturbed.
+    Builtin(String),
+    /// The command `key` that implements a builtin ensemble's subcommand
+    /// (`::tcl::string::length` for `string length`), unperturbed.
+    EnsembleImplementation {
+        /// The canonical implementation command.
+        key: String,
+        /// The canonical top-level ensemble (`::string`, `::binary`).
+        ensemble: String,
+        /// The implementation command's last component (`length`).
+        tail: String,
+    },
+    /// Exactly one procedure of the module, whose body is retained.
+    UserProc(String),
+    /// A command the document declares for itself (`# tcl-lsp: stub`): its
+    /// effects are stated, its semantics are the document's, not the
+    /// registry's.
+    Stubbed(String),
+    /// The binding of `key` may have been moved, replaced or aliased.
+    /// `resolvable` says whether every implementation it may reach can be
+    /// named.
+    Rebound {
+        /// The canonical name looked up.
+        key: String,
+        /// Every possible target is nameable.
+        resolvable: bool,
+    },
+    /// A literal head whose implementation cannot be named: it resolves in a
+    /// namespace chosen at run time, or no command of the module or the
+    /// registry binds it, so the unresolved-command handler runs.
+    Unknown,
+    /// A computed head ([`HeadSpelling::Computed`]): it may be any command.
+    Computed,
+}
+
+impl HeadVerdict {
+    /// Whether a fold may apply the registry builtin's semantics to a call
+    /// through this head.
+    #[must_use]
+    pub const fn trusted(&self) -> bool {
+        matches!(self, Self::Builtin(_) | Self::EnsembleImplementation { .. })
+    }
+
+    /// Whether a call through this head may run code nobody can see: a
+    /// computed head, an unknown one, or a rebinding whose target cannot be
+    /// named.
+    #[must_use]
+    pub const fn is_unseen(&self) -> bool {
+        matches!(
+            self,
+            Self::Computed
+                | Self::Unknown
+                | Self::Rebound {
+                    resolvable: false,
+                    ..
+                }
+        )
+    }
+
+    /// The canonical name the head was resolved as, when one is known.
+    #[must_use]
+    pub fn key(&self) -> Option<&str> {
+        match self {
+            Self::Builtin(key)
+            | Self::UserProc(key)
+            | Self::Stubbed(key)
+            | Self::EnsembleImplementation { key, .. }
+            | Self::Rebound { key, .. } => Some(key),
+            Self::Unknown | Self::Computed => None,
         }
     }
 }
@@ -700,7 +914,9 @@ fn descend_into_namespace_body(
     if body.kind != tcl_lexer::TokenType::Str {
         return;
     }
-    let name = qualified_namespace(walk.enclosing, &seg.texts[2]);
+    let Some(name) = qualify_namespace(walk.enclosing, &seg.texts[2]) else {
+        return;
+    };
     // The braced body's inner text starts past the `{`, and is carried
     // literally, so its length gives the end of the region the facts inside
     // it govern.
@@ -722,26 +938,28 @@ fn descend_into_namespace_body(
     );
 }
 
-/// The fully-qualified name of the namespace `word` opens inside `enclosing`.
+/// The fully-qualified name of the namespace `word` names inside `enclosing`
+/// (a rooted, constructed key), or `None` for an empty word: the one
+/// namespace-qualification rule for the realm scan and the binding lattice.
 ///
 /// An absolute word names itself; a relative one hangs off the enclosing
 /// namespace, which is how C Tcl reads it (`namespace eval a {namespace eval b
-/// {namespace current}}` answers `::a::b` on tclsh 8.6.18 / 9.0.4).
-fn qualified_namespace(enclosing: &str, word: &str) -> String {
-    let absolute = if word.starts_with("::") {
-        word.to_string()
-    } else if enclosing == "::" {
-        format!("::{word}")
+/// {namespace current}}` answers `::a::b` on tclsh 8.6.18 / 9.0.4). The word's
+/// colon runs collapse as Tcl's do: `a::::b` is `::a::b`, `b:::` and `b::`
+/// are `::b`, while a lone trailing colon is part of the name (`a:` is `::a:`)
+/// on tclsh 8.4.20 to 9.1.0.
+pub(crate) fn qualify_namespace(enclosing: &str, word: &str) -> Option<String> {
+    if word.is_empty() {
+        return None;
+    }
+    let canonical = tcl_syntax::naming::normalise_qualified_name(word);
+    if word.starts_with("::") {
+        Some(canonical)
     } else {
-        format!("{enclosing}::{word}")
-    };
-    // A trailing separator is not part of the name — `namespace eval ::snit::`
-    // and `namespace eval ::snit` open the same namespace.
-    let trimmed = absolute.trim_end_matches(':');
-    if trimmed.is_empty() {
-        "::".to_string()
-    } else {
-        trimmed.to_string()
+        Some(tcl_syntax::naming::qualify(
+            enclosing,
+            canonical.strip_prefix("::").unwrap_or(&canonical),
+        ))
     }
 }
 
@@ -1845,5 +2063,44 @@ namespace forget test\ntest post\n";
                 &identities,
             );
         assert!(!inferred.contains(&"HTTP".to_owned()));
+    }
+}
+
+#[cfg(test)]
+mod qualification_tests {
+    use super::qualify_namespace;
+
+    /// `namespace eval WORD {namespace current}` inside `ENCLOSING`, as tclsh
+    /// 8.4.20, 8.5.19, 8.6.18, 9.0.5 and 9.1.0 answer it.
+    #[test]
+    fn a_head_known_by_its_text_is_computed_on_any_substitution() {
+        use super::HeadSpelling;
+        assert_eq!(
+            HeadSpelling::of_text("::expr"),
+            HeadSpelling::Literal("::expr")
+        );
+        assert_eq!(HeadSpelling::of_text(""), HeadSpelling::Literal(""));
+        assert!(HeadSpelling::of_text("$cmd").is_computed());
+        assert!(HeadSpelling::of_text("${ns}::x").is_computed());
+        assert!(HeadSpelling::of_text("[pick]").is_computed());
+    }
+
+    #[test]
+    fn qualification_follows_tclsh_colon_runs() {
+        for (enclosing, word, current) in [
+            ("::", "a::::b", "::a::b"),
+            ("::x", "y::", "::x::y"),
+            ("::", "a:", "::a:"),
+            ("::", "b:::", "::b"),
+            ("::a", "b", "::a::b"),
+            ("::a", "::c", "::c"),
+        ] {
+            assert_eq!(
+                qualify_namespace(enclosing, word).as_deref(),
+                Some(current),
+                "{word} in {enclosing}"
+            );
+        }
+        assert_eq!(qualify_namespace("::", ""), None);
     }
 }

@@ -461,6 +461,12 @@ fn computed_head_calls_that_may_write_by_data_abstain() {
             "    method s {c n} { $c $n 1 }\n",
             "puts [$o s set [format %c 118]]\n",
         ),
+        // `${ns}::set $n 1` with ns empty, n = v: a head ending in a literal
+        // `::set` still writes a run-time name.
+        (
+            "    method s {ns n} { ${ns}::set $n 1 }\n",
+            "$o s {} [format %c 118]\n",
+        ),
         // `$c with d list` with c = dict binds the dictionary's keys.
         (
             "    method s {c d} { $c with d list }\n",

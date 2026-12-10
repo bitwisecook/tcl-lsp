@@ -4482,7 +4482,7 @@ fn ambient_command_setup<H: std::hash::BuildHasher>(
             for statement in &block.statements {
                 match &statement.statement {
                     Statement::Call { command, .. } | Statement::Barrier { command, .. }
-                        if !command.contains(['$', '[']) =>
+                        if !crate::realm::HeadSpelling::of_text(command).is_computed() =>
                     {
                         heads.insert(command.clone());
                     }
@@ -5440,19 +5440,18 @@ struct NestedHeads<'a> {
     at: u32,
 }
 
-impl<'a> NestedHeads<'a> {
+impl NestedHeads<'_> {
     /// The registry command `head` names, or `None` once a user proc or a
     /// rebinding has taken it over.
-    fn resolve<'h>(&self, head: &'h str) -> Option<&'h str>
-    where
-        'a: 'h,
-    {
-        if (self.shadowed)(head) {
-            return None;
-        }
-        match self.identities.resolve(head, self.at) {
-            crate::realm::RealmBinding::Command(name) => Some(name),
-            crate::realm::RealmBinding::Rebound => None,
+    fn resolve(&self, head: &str) -> Option<String> {
+        let verdict = if (self.shadowed)(head) {
+            crate::realm::HeadVerdict::UserProc(head.to_owned())
+        } else {
+            self.identities.verdict_at(head, self.at)
+        };
+        match verdict {
+            crate::realm::HeadVerdict::Builtin(name) => Some(name),
+            _ => None,
         }
     }
 }
@@ -5929,7 +5928,7 @@ fn channel_path_is_pipe_free<S: std::hash::BuildHasher>(
             crate::value_shapes::parse_command_substitution_with_spans_and_config(word, config)?;
         let command = call.nested_heads?.resolve(&command)?;
         let refs: Vec<&str> = args.iter().map(|(word, _)| word.as_str()).collect();
-        let colour = tcl_registry::taint::taint_transform_for_call(registry, command, &refs)?;
+        let colour = tcl_registry::taint::taint_transform_for_call(registry, &command, &refs)?;
         Some((colour, args))
     };
     let normalised_var = |word: &str, _| {
