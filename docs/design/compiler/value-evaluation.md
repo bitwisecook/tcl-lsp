@@ -168,7 +168,7 @@ default it was not asked for.
   past the wide boundary in both runtimes — the VM through an `i128` fast
   tier into a `BigInt`, the WASM runtime into its bignum — as C Tcl does
   from 8.5. Through explicit arguments: `format_cmd_for_release(…, TclVersion)`,
-  `string_is::class_check(…, NumberSyntax)`, `index::read_with` and `read_under`,
+  `string_is::class_check(…, TclVersion)`, `index::read_with` and `read_under`,
   `index::resolve_with`, every index-reading `string` core (`index`, `range`,
   `wordstart`/`wordend`, `first`, `last`, `replace`, `insert`, the ranged case
   converters, and `dispatch_canon` over them, each taking a `NumberSyntax`),

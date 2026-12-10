@@ -19,7 +19,7 @@
 //! The `string` ensemble and `append`.
 
 use tcl_runtime_api::Completion;
-use tcl_syntax::glob::string_case_match;
+use tcl_syntax::glob::string_case_match_in;
 
 use crate::command::resolve_index;
 use crate::interp::{Vm, err, err_wrong_args, ok};
@@ -119,7 +119,7 @@ fn cmd_string(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         };
     }
     match canon {
-        "match" => string_match(rest),
+        "match" => string_match(rest, release.string_character_model()),
         "tolower" => case_convert(rest, "tolower"),
         "toupper" => case_convert(rest, "toupper"),
         "totitle" => case_convert(rest, "totitle"),
@@ -166,18 +166,20 @@ fn is_nocase(opt: &str) -> bool {
     opt.len() >= 2 && "-nocase".starts_with(opt)
 }
 
-/// `string match ?-nocase? pattern string`.
-fn string_match(rest: &[Value]) -> Completion<Value> {
+/// `string match ?-nocase? pattern string`, over `model`'s character units.
+fn string_match(rest: &[Value], model: tcl_dialect::StringCharacterModel) -> Completion<Value> {
     match rest {
-        [pat, s] => ok(Value::bool(string_case_match(
+        [pat, s] => ok(Value::bool(string_case_match_in(
             &pat.to_str(),
             &s.to_str(),
             false,
+            model,
         ))),
-        [opt, pat, s] if is_nocase(&opt.to_str()) => ok(Value::bool(string_case_match(
+        [opt, pat, s] if is_nocase(&opt.to_str()) => ok(Value::bool(string_case_match_in(
             &pat.to_str(),
             &s.to_str(),
             true,
+            model,
         ))),
         [opt, _, _] => err(format!("bad option \"{}\": must be -nocase", opt.to_str())),
         _ => err_wrong_args("string match ?-nocase? pattern string"),

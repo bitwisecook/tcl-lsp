@@ -39,7 +39,7 @@
 
 use tcl_dialect::TclVersion;
 use tcl_syntax::expr::errors::{IOVERFLOW_CODE, IOVERFLOW_MESSAGE};
-use tcl_syntax::glob::string_case_match;
+use tcl_syntax::glob::utf_case_match_in;
 use tcl_syntax::number::{Number, ParseFlags, parse_whole_with};
 use tcl_syntax::value::{ValueError, ValueOps};
 
@@ -432,7 +432,12 @@ where
                 }
             }
             Mode::Glob => {
-                if string_case_match(&pat, &val_str, opts.nocase) {
+                if utf_case_match_in(
+                    &pat,
+                    &val_str,
+                    opts.nocase,
+                    version.string_character_model(),
+                ) {
                     return Ok(Selection::Matched {
                         index: p,
                         writes: Vec::new(),
