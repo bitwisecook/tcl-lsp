@@ -308,6 +308,82 @@ fn clock_reads_follow_clock_parse_fmt_scn_args() {
     ]);
 }
 
+/// `clock` and `namespace ensemble` accept the options of the pinned release
+/// and reject the rest as that release does (tclsh 8.5.19 / 8.6.18):
+/// `clock scan -validate` and ensemble `-parameters` are newer than both.
+#[test]
+fn option_tables_follow_the_pinned_release() {
+    use tcl_dialect::TclVersion::{V8_5, V8_6};
+    for (release, script, expected) in [
+        (
+            V8_5,
+            "clock scan 0 -validate 1 -gmt 1",
+            "1 {bad switch \"-validate\", must be -base, -format, -gmt, -locale or \
+             -timezone} {CLOCK badSwitch -validate}",
+        ),
+        (
+            V8_5,
+            "clock format 0 -bogus x",
+            "1 {bad switch \"-bogus\": must be -format, -gmt, -locale, or -timezone} \
+             {CLOCK badSwitch -bogus}",
+        ),
+        (
+            V8_5,
+            "clock add 0 -format x",
+            "1 {bad switch \"-format\", must be -gmt, -locale or -timezone} \
+             {CLOCK badSwitch -format}",
+        ),
+        (
+            V8_6,
+            "clock scan 0 -validate 1 -gmt 1",
+            "1 {bad option \"-validate\", must be -base, -format, -gmt, -locale or \
+             -timezone} {CLOCK badOption -validate}",
+        ),
+        (
+            V8_6,
+            "clock add 0 -format x",
+            "1 {bad option \"-format\", must be -gmt, -locale or -timezone} \
+             {CLOCK badOption -format}",
+        ),
+        (
+            V8_5,
+            "namespace ensemble create -command ::q -parameters x",
+            "1 {bad option \"-parameters\": must be -command, -map, -prefixes, \
+             -subcommands, or -unknown} {TCL LOOKUP INDEX option -parameters}",
+        ),
+        (
+            V8_5,
+            "namespace ensemble create -command ::q -p 0",
+            "0 ::q {}",
+        ),
+        (
+            V8_5,
+            "namespace ensemble create -command ::q -map {}; \
+             namespace ensemble configure ::q",
+            "0 {-map {} -namespace :: -prefixes 1 -subcommands {} -unknown {}} {}",
+        ),
+        (
+            V8_5,
+            "namespace ensemble create -command ::q -map {}; \
+             namespace ensemble configure ::q -parameters",
+            "1 {bad option \"-parameters\": must be -map, -namespace, -prefixes, \
+             -subcommands, or -unknown} {TCL LOOKUP INDEX option -parameters}",
+        ),
+        (
+            V8_6,
+            "namespace ensemble create -command ::q -p 0",
+            "1 {ambiguous option \"-p\": must be -command, -map, -parameters, -prefixes, \
+             -subcommands, or -unknown} {TCL LOOKUP INDEX option -p}",
+        ),
+    ] {
+        assert_eq!(
+            caught_under(script, Some(release)),
+            expected,
+            "{script} under {release:?}"
+        );
+    }
+}
+
 /// A value already holding a double is `TCL VALUE INTEGER` to every integer
 /// read, the shared cores' and `incr`'s alike.
 #[test]
