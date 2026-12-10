@@ -129,3 +129,25 @@ fn expr_end(source: &str, profile: &tcl_dialect::DialectProfile) -> usize {
     );
     first.end as usize + 1
 }
+
+/// Go-to-definition reads the name under the cursor by the document's release:
+/// 8.4 tests the low byte of `Ł`, so `$aŁ` reads `aŁ` (tclsh 8.4.20 prints
+/// `1`), where 8.5+ reads `a` and leaves `Ł` as text (tclsh 8.6.18 prints
+/// `2Ł`).
+#[test]
+fn definition_follows_the_document_release() {
+    let source = "set aŁ 1\nset a 2\nputs $aŁ\n";
+    for (release, line) in [("tcl8.4", 0), ("tcl8.6", 1)] {
+        let mut analyser = tcl_compiler::analyser::Analyser::new();
+        let analysis = analyser.analyse(source, release).clone();
+        let found = tcl_lsp_core::definition::definition(source, 2, 6, &analysis);
+        assert_eq!(
+            found
+                .iter()
+                .map(|range| range.start_line)
+                .collect::<Vec<_>>(),
+            [line],
+            "{release}: {found:?}"
+        );
+    }
+}

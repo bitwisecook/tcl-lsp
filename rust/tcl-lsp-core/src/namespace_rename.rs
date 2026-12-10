@@ -227,9 +227,9 @@ pub fn namespace_segment_at(
     analysis: &AnalysisResult,
     cursor: u32,
     cell: &str,
-    dialect: &'static tcl_dialect::DialectProfile,
 ) -> Option<Span> {
-    let config = tcl_lexer::LexerConfig::from_grammar(dialect.grammar);
+    let config =
+        tcl_lexer::LexerConfig::from_grammar(crate::profile_for_dialect(&analysis.dialect).grammar);
     let hit = analysis
         .namespace_refs
         .iter()

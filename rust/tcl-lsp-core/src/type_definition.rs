@@ -45,7 +45,6 @@ pub fn type_definition(
     source: &str,
     line: u32,
     character: u32,
-    dialect: &'static tcl_dialect::DialectProfile,
     analysis: &AnalysisResult,
 ) -> Vec<LspRange> {
     let line_index = LineIndex::new(source);
@@ -58,7 +57,7 @@ pub fn type_definition(
         source,
         line,
         character,
-        tcl_lexer::LexerConfig::from_grammar(dialect.grammar),
+        tcl_lexer::LexerConfig::from_grammar(crate::profile_for_dialect(&analysis.dialect).grammar),
     ) {
         let cursor = byte_offset_at(&line_index, source, line, character);
         if let Some(class_q) =
@@ -122,10 +121,6 @@ mod tests {
         a.analyse(source, "tcl8.6").clone()
     }
 
-    fn profile() -> &'static tcl_dialect::DialectProfile {
-        crate::profile_for_dialect("tcl8.6")
-    }
-
     fn pos_of(src: &str, needle: &str, occurrence: usize) -> (u32, u32) {
         let mut start = 0;
         for _ in 0..occurrence {
@@ -147,7 +142,7 @@ mod tests {
         let analysis = analyse(src);
         // Cursor on `$d` in the `$d bark` call (line 2).
         let (l, c) = pos_of(src, "$d bark", 1);
-        let locs = type_definition(src, l, c + 1, profile(), &analysis);
+        let locs = type_definition(src, l, c + 1, &analysis);
         assert_eq!(locs.len(), 1, "{locs:?}");
         // `Dog`'s name span is on line 0.
         assert_eq!(locs[0].start_line, 0);
@@ -158,7 +153,7 @@ mod tests {
         let src = "set x 42\nputs $x\n";
         let analysis = analyse(src);
         let (l, c) = pos_of(src, "$x", 1);
-        assert!(type_definition(src, l, c + 1, profile(), &analysis).is_empty());
+        assert!(type_definition(src, l, c + 1, &analysis).is_empty());
     }
 
     #[test]
@@ -170,7 +165,7 @@ mod tests {
         let analysis = analyse(src);
         // Cursor on the `greet` call inside `again`'s body (2nd occ).
         let (l, c) = pos_of(src, "greet", 2);
-        let locs = type_definition(src, l, c, profile(), &analysis);
+        let locs = type_definition(src, l, c, &analysis);
         assert_eq!(locs.len(), 1, "{locs:?}");
         assert_eq!(locs[0].start_line, 0);
     }
@@ -180,7 +175,7 @@ mod tests {
         let src = "puts hello\n";
         let analysis = analyse(src);
         let (l, c) = pos_of(src, "hello", 1);
-        assert!(type_definition(src, l, c, profile(), &analysis).is_empty());
+        assert!(type_definition(src, l, c, &analysis).is_empty());
     }
 
     #[test]
@@ -195,7 +190,7 @@ mod tests {
                    $b greet\n";
         let analysis = analyse(src);
         let (l, c) = pos_of(src, "$b greet", 1);
-        let locs = type_definition(src, l, c + 1, profile(), &analysis);
+        let locs = type_definition(src, l, c + 1, &analysis);
         assert_eq!(locs.len(), 1, "{locs:?}");
         assert_eq!(locs[0].start_line, 1, "must land on ::B: {locs:?}");
     }
@@ -216,7 +211,7 @@ mod tests {
         let analysis = analyse(src);
         // Cursor on `$w` in the `$w foo` call (line 3).
         let (l, c) = pos_of(src, "$w foo", 1);
-        let locs = type_definition(src, l, c + 1, profile(), &analysis);
+        let locs = type_definition(src, l, c + 1, &analysis);
         assert_eq!(locs.len(), 1, "{locs:?}");
         // `::A::Widget`'s declaration is on line 1, not `::B::Widget`'s line 6.
         assert_eq!(locs[0].start_line, 1, "{locs:?}");

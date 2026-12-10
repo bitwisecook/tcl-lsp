@@ -80,7 +80,6 @@
 //!   command-substitution args and proc / method bodies but
 //!   not into string interpolation.
 
-use crate::namespace_rename::namespace_segment_at;
 use rustc_hash::FxHashSet;
 use tcl_compiler::analyser::AnalysisResult;
 use tcl_lexer::LineIndex;
@@ -197,17 +196,6 @@ pub fn prepare_rename(
     )
 }
 
-/// The document's dialect as its registry knows it, or the default dialect
-/// for a caller that resolves against none.
-fn profile_of(
-    resolution: crate::definition::CallResolution<'_>,
-) -> &'static tcl_dialect::DialectProfile {
-    resolution
-        .registry
-        .and_then(CommandRegistry::profile)
-        .unwrap_or_else(|| crate::profile_for_dialect(""))
-}
-
 /// [`prepare_rename`] with the caller's whole-program export view attached —
 /// the entry point a host with a workspace index should call.
 ///
@@ -240,7 +228,7 @@ pub fn prepare_rename_in_program(
         crate::namespace_symbol::namespace_cell_at(source, analysis, line, character)
     {
         let cursor = crate::definition::byte_offset_at(&line_index, source, line, character);
-        return namespace_segment_at(source, analysis, cursor, &cell, profile_of(resolution)).map(
+        return crate::namespace_rename::namespace_segment_at(source, analysis, cursor, &cell).map(
             |span| PrepareRename {
                 range: span_to_range(source, &line_index, span),
                 placeholder: source[span.start() as usize..span.end() as usize].to_owned(),
@@ -253,14 +241,14 @@ pub fn prepare_rename_in_program(
     let byte_offset = crate::definition::byte_offset_at(&line_index, source, line, character);
     if let Some(var_name) = crate::definition::substituting_var_at_position(
         source,
-        profile_of(resolution),
+        crate::profile_for_dialect(&analysis.dialect),
         line,
         character,
         byte_offset,
     ) && let Some(var_def) = crate::definition::lookup_var_read_at(
         &analysis.global_scope,
         source,
-        crate::profile_for_dialect(""),
+        crate::profile_for_dialect(&analysis.dialect),
         byte_offset,
         &var_name,
         analysis.ns_var_global_fallback(),
@@ -2162,12 +2150,12 @@ pub fn workspace_symbol_rename_edits(
 #[must_use]
 pub fn namespace_variable_rename_edits(
     source: &str,
-    dialect: &'static tcl_dialect::DialectProfile,
     analysis: &AnalysisResult,
     cell: &str,
     new_name: &str,
 ) -> Vec<TextEdit> {
-    let config = tcl_lexer::LexerConfig::from_grammar(dialect.grammar);
+    let config =
+        tcl_lexer::LexerConfig::from_grammar(crate::profile_for_dialect(&analysis.dialect).grammar);
     if !is_safe_symbol_name(new_name) {
         return Vec::new();
     }
@@ -5058,13 +5046,7 @@ mod tests {
                    puts $::ns::v\n\
                    puts [::ns::p]\n";
         let analysis = analyse(src);
-        let edits = namespace_variable_rename_edits(
-            src,
-            crate::profile_for_dialect("tcl8.6"),
-            &analysis,
-            "::ns::v",
-            "total",
-        );
+        let edits = namespace_variable_rename_edits(src, &analysis, "::ns::v", "total");
         let applied = apply_edits(src, &edits);
         assert!(applied.contains("variable total 1"), "{applied}");
         assert!(applied.contains("        variable total\n"), "{applied}");
@@ -5098,13 +5080,7 @@ mod tests {
                    \x20   return $local\n\
                    }\n";
         let analysis = analyse(src);
-        let edits = namespace_variable_rename_edits(
-            src,
-            crate::profile_for_dialect("tcl8.6"),
-            &analysis,
-            "::ns::v",
-            "total",
-        );
+        let edits = namespace_variable_rename_edits(src, &analysis, "::ns::v", "total");
         let applied = apply_edits(src, &edits);
         assert!(applied.contains("variable total 1"), "{applied}");
         assert!(
@@ -5135,13 +5111,7 @@ mod tests {
                    \x20   return $v\n\
                    }\n";
         let analysis = analyse(src);
-        let edits = namespace_variable_rename_edits(
-            src,
-            crate::profile_for_dialect("tcl8.6"),
-            &analysis,
-            "::ns::v",
-            "total",
-        );
+        let edits = namespace_variable_rename_edits(src, &analysis, "::ns::v", "total");
         let applied = apply_edits(src, &edits);
         assert!(applied.contains("variable total 1"), "{applied}");
         assert!(
@@ -5165,13 +5135,7 @@ mod tests {
                    \x20   return $local\n\
                    }\n";
         let analysis = analyse(src);
-        let edits = namespace_variable_rename_edits(
-            src,
-            crate::profile_for_dialect("tcl8.6"),
-            &analysis,
-            "::ns::v",
-            "total",
-        );
+        let edits = namespace_variable_rename_edits(src, &analysis, "::ns::v", "total");
         let applied = apply_edits(src, &edits);
         assert!(applied.contains("variable total 1"), "{applied}");
         assert!(
@@ -5199,13 +5163,7 @@ mod tests {
                    \x20   return $v\n\
                    }\n";
         let analysis = analyse(src);
-        let edits = namespace_variable_rename_edits(
-            src,
-            crate::profile_for_dialect("tcl8.6"),
-            &analysis,
-            "::ns::v",
-            "total",
-        );
+        let edits = namespace_variable_rename_edits(src, &analysis, "::ns::v", "total");
         let applied = apply_edits(src, &edits);
         assert!(applied.contains("variable total 1"), "{applied}");
         assert!(applied.contains("global ::ns::total"), "{applied}");
@@ -5224,13 +5182,7 @@ mod tests {
                    namespace eval ::b {\n    variable v 2\n}\n\
                    puts $::a::v\nputs $::b::v\n";
         let analysis = analyse(src);
-        let edits = namespace_variable_rename_edits(
-            src,
-            crate::profile_for_dialect("tcl8.6"),
-            &analysis,
-            "::a::v",
-            "total",
-        );
+        let edits = namespace_variable_rename_edits(src, &analysis, "::a::v", "total");
         let applied = apply_edits(src, &edits);
         assert!(applied.contains("puts $::a::total"), "{applied}");
         assert!(
@@ -5253,14 +5205,7 @@ mod tests {
             "namespace eval ::ns {\n    variable v 1\n    variable total 2\n}\nputs $::ns::v\n";
         let analysis = analyse(src);
         assert!(
-            namespace_variable_rename_edits(
-                src,
-                crate::profile_for_dialect("tcl8.6"),
-                &analysis,
-                "::ns::v",
-                "total"
-            )
-            .is_empty(),
+            namespace_variable_rename_edits(src, &analysis, "::ns::v", "total").is_empty(),
             "renaming `v` onto the existing `total` must produce no edits"
         );
     }
@@ -5273,13 +5218,7 @@ mod tests {
                    proc other {} {\n    set v 9\n    return $v\n}\n\
                    puts $::ns::v\n";
         let analysis = analyse(src);
-        let edits = namespace_variable_rename_edits(
-            src,
-            crate::profile_for_dialect("tcl8.6"),
-            &analysis,
-            "::ns::v",
-            "total",
-        );
+        let edits = namespace_variable_rename_edits(src, &analysis, "::ns::v", "total");
         let applied = apply_edits(src, &edits);
         assert!(
             applied.contains("set v 9"),

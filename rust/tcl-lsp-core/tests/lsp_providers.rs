@@ -855,13 +855,7 @@ fn type_definition_var_jumps_to_inferred_class() {
                $d bark\n";
     let analysis = analyse(src);
     let (l, c) = pos_of(src, "$d bark", 1);
-    let locs = type_definition(
-        src,
-        l,
-        c + 1,
-        tcl_lsp_core::profile_for_dialect("tcl8.6"),
-        &analysis,
-    );
+    let locs = type_definition(src, l, c + 1, &analysis);
     assert_eq!(locs.len(), 1, "{locs:?}");
     assert_eq!(locs[0].start_line, 0);
 }
@@ -878,13 +872,7 @@ fn type_definition_method_word_in_class_body_jumps_to_class() {
                }\n";
     let analysis = analyse(src);
     let (l, c) = pos_of(src, "greet", 2); // the call inside `again`
-    let locs = type_definition(
-        src,
-        l,
-        c,
-        tcl_lsp_core::profile_for_dialect("tcl8.6"),
-        &analysis,
-    );
+    let locs = type_definition(src, l, c, &analysis);
     assert_eq!(locs.len(), 1, "{locs:?}");
     assert_eq!(locs[0].start_line, 0);
 }
@@ -895,16 +883,7 @@ fn type_definition_var_without_known_class_is_empty() {
     let src = "set x 42\nputs $x\n";
     let analysis = analyse(src);
     let (l, c) = pos_of(src, "$x", 1);
-    assert!(
-        type_definition(
-            src,
-            l,
-            c + 1,
-            tcl_lsp_core::profile_for_dialect("tcl8.6"),
-            &analysis
-        )
-        .is_empty()
-    );
+    assert!(type_definition(src, l, c + 1, &analysis).is_empty());
 }
 
 #[test]
@@ -912,37 +891,10 @@ fn type_definition_unrelated_word_is_empty_and_no_panic() {
     let src = "puts hello\n";
     let analysis = analyse(src);
     let (l, c) = pos_of(src, "hello", 1);
-    assert!(
-        type_definition(
-            src,
-            l,
-            c,
-            tcl_lsp_core::profile_for_dialect("tcl8.6"),
-            &analysis
-        )
-        .is_empty()
-    );
+    assert!(type_definition(src, l, c, &analysis).is_empty());
     // Degenerate positions.
-    assert!(
-        type_definition(
-            "",
-            0,
-            0,
-            tcl_lsp_core::profile_for_dialect("tcl8.6"),
-            &analyse("")
-        )
-        .is_empty()
-    );
-    assert!(
-        type_definition(
-            src,
-            9,
-            9,
-            tcl_lsp_core::profile_for_dialect("tcl8.6"),
-            &analysis
-        )
-        .is_empty()
-    );
+    assert!(type_definition("", 0, 0, &analyse("")).is_empty());
+    assert!(type_definition(src, 9, 9, &analysis).is_empty());
 }
 
 // implementation — TclOO subclass / method-override fan-out
