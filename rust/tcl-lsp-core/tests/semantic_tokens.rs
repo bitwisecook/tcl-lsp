@@ -1071,8 +1071,9 @@ fn dict_map_loop_vars_are_variables() {
 }
 
 // By-reference local variable highlighting — `upvar` / `namespace upvar`
-// locals and `dict update` var names read as declarations; the "other" names,
-// the level word, and dict keys stay strings.
+// locals and `dict update` var names read as declarations; the "other" names
+// are variable references (issue #2259), and the level word and dict keys stay
+// strings.
 
 #[test]
 fn upvar_local_names_are_variables() {
@@ -1085,8 +1086,8 @@ fn upvar_local_names_are_variables() {
     );
     assert_eq!(
         kind_of_word(src, "tcl8.6", "othervar").as_deref(),
-        Some("string"),
-        "the other-frame name must stay a string: {:?}",
+        Some("variable"),
+        "the other-frame name is a variable reference: {:?}",
         decode(src, "tcl8.6"),
     );
 }
@@ -1106,8 +1107,8 @@ fn upvar_without_level_and_multi_pair() {
     for other in ["aone", "atwo"] {
         assert_eq!(
             kind_of_word(src, "tcl8.6", other).as_deref(),
-            Some("string"),
-            "`{other}` must stay a string: {:?}",
+            Some("variable"),
+            "`{other}` is a variable reference: {:?}",
             decode(src, "tcl8.6"),
         );
     }
@@ -1122,6 +1123,38 @@ fn namespace_upvar_locals_are_variables() {
         "{:?}",
         decode(src, "tcl8.6"),
     );
+}
+
+/// Issue #2259: a `namespace upvar` / `upvar` otherVar paints as a variable
+/// *reference* (no `declaration`), its local as a declaration, and a `$v`
+/// inside a computed otherVar stays an ordinary variable read.
+#[test]
+fn upvar_other_vars_are_variable_references_not_declarations() {
+    let src = "proc p {v} {\n\
+               \x20   namespace upvar ::mypkg $v local version alias\n\
+               \x20   upvar #0 ::mypkg::count total\n\
+               }\n";
+    let toks = decode(src, "tcl8.6");
+    // (type, declaration?) of the token starting at the first `word` on `line`.
+    let shape = |line: u32, word: &str| {
+        let text = src.split('\n').nth(line as usize).expect("line exists");
+        let col = u32::try_from(text.find(word).expect("word on line")).unwrap();
+        let t = toks
+            .iter()
+            .find(|t| t.line == line && t.character == col)
+            .unwrap_or_else(|| panic!("`{word}` on line {line} is tokenised: {toks:?}"));
+        (t.ttype.clone(), t.mods & declaration_bit() != 0)
+    };
+    for (line, word) in [(1, "version"), (2, "::mypkg::count"), (1, "$v")] {
+        assert_eq!(
+            shape(line, word),
+            ("variable".to_owned(), false),
+            "`{word}`"
+        );
+    }
+    for (line, word) in [(1, "local"), (1, "alias"), (2, "total")] {
+        assert_eq!(shape(line, word), ("variable".to_owned(), true), "`{word}`");
+    }
 }
 
 #[test]

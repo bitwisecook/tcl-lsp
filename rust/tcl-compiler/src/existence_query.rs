@@ -74,33 +74,121 @@ pub(crate) const fn kind_of(operation: tcl_registry::SemanticOperationId) -> Opt
     }
 }
 
-/// The array a computed element name `base(key)` asks about, when its base
-/// is a bareword: a substitution in the key leaves the array fixed, so the
-/// query reads the array as a literal element name does. A base holding a
-/// substitution, a namespace separator or any other character decides
-/// nothing (`::env($k)` may be populated outside the function's view), nor
-/// does the zero-length array name `(k)` that `TclObjLookupVarEx` admits.
+/// How a spelled variable name names an array element (S14): the one
+/// classifier for literal and computed element keys, shared by existence
+/// queries, read recording, W210 and the one-word getter's lowering.
+///
+/// The eventual owner is an `ElementKey` in `tcl_syntax::naming`; until it
+/// moves, every compiler consumer reads keys through [`element_key`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum ElementKey<'a> {
+    /// `base(key)` with nothing substituted in either half: the one element
+    /// the spelling names, of any array, qualified or not (`::env(HOME)`).
+    Literal {
+        /// The array, as spelled.
+        array: &'a str,
+        /// The key, as spelled.
+        key: &'a str,
+    },
+    /// `base(key)` whose key substitutes (`$`, `[` or `\`) under a bareword
+    /// base: some element of the local array `array`, which the spelling
+    /// does not name. Reading it reads the array, and an existence query of
+    /// it observes the array.
+    Computed {
+        /// The bareword array.
+        array: &'a str,
+    },
+}
+
+impl<'a> ElementKey<'a> {
+    /// The array the element belongs to.
+    #[must_use]
+    pub(crate) const fn array(self) -> &'a str {
+        match self {
+            Self::Literal { array, .. } | Self::Computed { array } => array,
+        }
+    }
+
+    /// The array of a computed key, which the spelling reads as a whole;
+    /// `None` for a literal element, which names itself.
+    #[must_use]
+    pub(crate) const fn computed_array(self) -> Option<&'a str> {
+        match self {
+            Self::Computed { array } => Some(array),
+            Self::Literal { .. } => None,
+        }
+    }
+}
+
+/// [`ElementKey`] of a spelled name, or `None` for a name that is no element
+/// or whose array a substitution leaves open.
+///
+/// A computed key decides its array only under a bareword base: a base
+/// holding a substitution (`a$i($k)`, `${a}($k)`), a namespace separator or
+/// any other character decides nothing, since `::env($k)` and `ns::a($k)`
+/// name arrays populated outside the function's view (tclsh 8.4–9.1:
+/// `proc p {k} {info exists ::env($k)}` is 1 for a variable the process
+/// environment set, and `info exists ns::a($k)` for an element a namespace
+/// script set). Nor does the zero-length array name `(k)` that
+/// `TclObjLookupVarEx` admits.
 #[must_use]
-pub(crate) fn computed_element_base(text: &str) -> Option<&str> {
-    let (base, rest) = text.split_once('(')?;
-    if base.is_empty() || !rest.ends_with(')') {
+pub(crate) fn element_key(spelt: &str) -> Option<ElementKey<'_>> {
+    let (array, key) = crate::naming::split_element_ref(spelt)?;
+    if array.is_empty() {
         return None;
     }
-    base.bytes()
+    let substitutes = |part: &str| part.contains(['$', '[', '\\']);
+    if !substitutes(array) && !substitutes(key) {
+        return Some(ElementKey::Literal { array, key });
+    }
+    array
+        .bytes()
         .all(|byte| byte.is_ascii_alphanumeric() || byte == b'_')
-        .then_some(base)
+        .then_some(ElementKey::Computed { array })
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{ExistenceKind, computed_element_base, in_text};
+    use super::{ElementKey, ExistenceKind, element_key, in_text};
 
     #[test]
     fn a_computed_key_leaves_a_bareword_array_fixed() {
-        assert_eq!(computed_element_base("Params($k)"), Some("Params"));
-        assert_eq!(computed_element_base("a_1([key $k])"), Some("a_1"));
-        for text in ["::env($k)", "${a}($k)", "($k)", "a($k", "$a", "a b($k)"] {
-            assert_eq!(computed_element_base(text), None, "{text}");
+        for (text, array) in [
+            ("Params($k)", "Params"),
+            ("a_1([key $k])", "a_1"),
+            ("a(${k},$k)", "a"),
+            ("a(\\x)", "a"),
+        ] {
+            assert_eq!(
+                element_key(text),
+                Some(ElementKey::Computed { array }),
+                "{text}"
+            );
+        }
+        for text in [
+            "::env($k)",
+            "ns::a($k)",
+            "${a}($k)",
+            "a$i($k)",
+            "($k)",
+            "(k)",
+            "a($k",
+            "$a",
+            "a",
+            "a b($k)",
+        ] {
+            assert_eq!(element_key(text), None, "{text}");
+        }
+    }
+
+    #[test]
+    fn a_literal_key_names_one_element_of_any_array() {
+        for (text, array, key) in [("a(j)", "a", "j"), ("::env(HOME)", "::env", "HOME")] {
+            assert_eq!(
+                element_key(text),
+                Some(ElementKey::Literal { array, key }),
+                "{text}"
+            );
         }
     }
 

@@ -1642,6 +1642,59 @@ fn diag_trusts_a_normalised_open_path_from_8_5() {
     }
 }
 
+/// A `subst` whose switch word the analyser proves is read as that switch
+/// wherever the call runs. Each of the issue's forms, a statement, an
+/// assigned word, a `return` value and an argument, warns of `[cmd]` alone and
+/// advises `-nocommands` at its template word, as tclsh 8.4 to 9.1 run each
+/// form with commands and without variables. The literal switch reads alike.
+/// A parameter switch stays unread (#2451).
+#[test]
+fn diag_reads_a_proven_subst_switch_in_a_command_substitution() {
+    let source = "proc f {x} { set opt -novariables; subst $opt $x }\n\
+                  proc g {x} { set opt -novariables; set r [subst $opt $x] }\n\
+                  proc p {t} { set opt -novariables; return [subst $opt $t] }\n\
+                  proc q {t} { set opt -novariables; puts [subst $opt $t] }\n\
+                  proc lit {t} { set r [subst -novariables $t] }\n\
+                  proc par {opt t} { set r [subst $opt $t] }\n";
+    for dialect in ["tcl8.4", "tcl8.5", "tcl8.6", "tcl9.0", "tcl9.1"] {
+        let report: serde_json::Value = serde_json::from_slice(&run_tcl_allow_failure(&[
+            "diag",
+            "--json",
+            "--dialect",
+            dialect,
+            "--source",
+            source,
+        ]))
+        .expect("diag JSON");
+        let rows: Vec<(u64, u64, bool)> = report[0]["diagnostics"]
+            .as_array()
+            .expect("diagnostics")
+            .iter()
+            .filter(|d| d["code"] == "W102")
+            .map(|d| {
+                let message = d["message"].as_str().expect("message");
+                (
+                    d["line"].as_u64().expect("line"),
+                    d["column"].as_u64().expect("column"),
+                    message.contains("Add -nocommands"),
+                )
+            })
+            .collect();
+        assert_eq!(
+            rows,
+            [
+                (1, 47, true),
+                (2, 54, true),
+                (3, 55, true),
+                (4, 53, true),
+                (5, 42, true),
+                (6, 38, false),
+            ],
+            "{dialect}"
+        );
+    }
+}
+
 /// The transform verbs auto-detect a document's dialect, so an iRule folds
 /// the same with and without an explicit `--dialect`.
 ///
@@ -2401,6 +2454,29 @@ fn diag_dict_body_binds_the_keys_its_dictionary_holds_when_it_runs() {
         let expected: &[u64] = if warns { &[4] } else { &[] };
         assert_eq!(w210_lines(&source), expected, "{source}");
     }
+}
+
+/// An `upvar` / `namespace upvar` otherVar names a cell another frame owns
+/// (`ArgRole::VarCell`, #2259), so it is neither a local read (W210) nor a
+/// local store (W211); `$v` in a computed one is the parameter's read. Only
+/// the control's dead store fires.
+#[test]
+fn diag_upvar_other_vars_are_not_local_reads_or_stores() {
+    let source = "namespace eval ::mypkg {\n    variable version 1\n}\n\
+                  proc p {v} {\n    namespace upvar ::mypkg $v local\n    return $local\n}\n\
+                  proc q {} {\n    upvar 1 other local\n    return $local\n}\n\
+                  proc r {} {\n    namespace upvar ::mypkg version local\n    return $local\n}\n\
+                  proc s {} {\n    upvar #0 ::mypkg::version a ::mypkg::missing b\n    \
+                  return \"$a $b\"\n}\n\
+                  proc unused_control {} {\n    set unused 1\n    return ok\n}\n";
+    let rows = tcl_diag_rows("upvar-other-var", source);
+    let lines = |code: &str| {
+        rows.iter()
+            .filter_map(|(found, line)| (found == code).then_some(*line))
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(lines("W211"), [21], "{rows:?}");
+    assert!(lines("W210").is_empty(), "{rows:?}");
 }
 
 /// A `proc` whose namespace does not exist raises `unknown namespace`, so a

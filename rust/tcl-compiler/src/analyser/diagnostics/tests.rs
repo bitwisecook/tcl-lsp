@@ -12633,6 +12633,39 @@ fn w102_narrows_a_proven_switch_word() {
     assert!(w102("proc f {x} { set opt -nocommands\n subst $opt -novariables $x }\n").is_empty());
 }
 
+/// The narrowing holds wherever the call runs: a `subst` in an assigned
+/// word, a `return` value, an argument or an `if` condition reads its proven
+/// switch as the statement does (tclsh 8.4 to 9.1 print `CMD $::v` for each
+/// form), while a parameter switch stays unread (#2451).
+#[test]
+fn w102_narrows_a_proven_switch_in_a_command_substitution() {
+    let w102 = |src: &str| -> Vec<String> {
+        let mut a = Analyser::new();
+        a.analyse(src, "tcl8.6")
+            .diagnostics
+            .iter()
+            .filter(|d| d.code == DiagCode::W102)
+            .map(|d| d.message.clone())
+            .collect()
+    };
+    let statement = w102("proc f {x} { set opt -novariables; subst $opt $x }\n");
+    assert_eq!(statement.len(), 1, "{statement:?}");
+    for src in [
+        "proc g {x} { set opt -novariables; set r [subst $opt $x] }\n",
+        "proc p {t} { set opt -novariables; return [subst $opt $t] }\n",
+        "proc q {t} { set opt -novariables; puts [subst $opt $t] }\n",
+        "proc c {t} { set opt -novariables; if {[subst $opt $t] ne {}} {puts y} }\n",
+    ] {
+        assert_eq!(w102(src), statement, "{src}");
+    }
+    let unproven = w102("proc par {opt t} { set r [subst $opt $t] }\n");
+    assert_eq!(unproven.len(), 1, "{unproven:?}");
+    assert!(
+        unproven[0].contains("any [cmd] and $var") && !unproven[0].contains("Add "),
+        "{unproven:?}"
+    );
+}
+
 #[test]
 fn w103_open_pipeline() {
     // `|`-pipeline with substitution → WARNING (injection).
