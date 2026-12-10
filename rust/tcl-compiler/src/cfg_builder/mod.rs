@@ -871,9 +871,22 @@ impl<'a> CfgBuilder<'a> {
     /// depend on call-site arguments, so no params-based mapping is
     /// needed, just the literal name list.
     fn apply_upvar_invalidation(&mut self, stmt: Statement) -> Vec<Statement> {
-        self.record_caller_frame_barrier(&stmt);
-        self.record_alias_observed(&stmt);
-        self.upvar_invalidated(stmt)
+        let embedded = self.substitutions_of(&stmt);
+        self.record_caller_frame_barrier(&stmt, &embedded);
+        self.record_alias_observed(&stmt, &embedded);
+        self.upvar_invalidated(stmt, &embedded)
+    }
+
+    /// The commands `stmt`'s `[…]` substitutions run, each head resolved
+    /// through the module's bindings ([`Self::embedded_head_resolver`]):
+    /// walked once per statement, and shared by every reader of them here.
+    fn substitutions_of(&self, stmt: &Statement) -> crate::ir_helpers::EvaluatedCommandSubstitutions {
+        let resolve = self.embedded_head_resolver();
+        crate::ir_helpers::evaluated_command_substitutions_with_heads(
+            stmt,
+            self.registry,
+            Some(&resolve),
+        )
     }
 
     /// Record every caller-frame name a callee invoked by `stmt` may touch
@@ -884,11 +897,10 @@ impl<'a> CfgBuilder<'a> {
     /// [`crate::cfg::Function::alias_observed_vars`]; recording them as
     /// *reads* on the call statement instead would fabricate
     /// read-before-set uses (a false W210) for the pure out-param shape.
-    fn record_alias_observed(&mut self, stmt: &Statement) {
+    fn record_alias_observed(&mut self, stmt: &Statement, embedded: &crate::ir_helpers::EvaluatedCommandSubstitutions) {
         if self.upvar_procs.is_empty() && !self.global_observers {
             return;
         }
-        let embedded = crate::ir_helpers::evaluated_command_substitutions(stmt, self.registry);
         if self.global_observers {
             let embedded_effects = self.global_effects_from_commands(&embedded.commands);
             let observed: Vec<_> = self
@@ -1245,8 +1257,7 @@ impl<'a> CfgBuilder<'a> {
     /// Recorded flow-insensitively on the function, in the same lattice and
     /// the same abstention direction as the dynamic-name barrier
     /// ([`crate::dynamic_names`]).
-    fn record_caller_frame_barrier(&mut self, stmt: &Statement) {
-        let embedded = crate::ir_helpers::evaluated_command_substitutions(stmt, self.registry);
+    fn record_caller_frame_barrier(&mut self, stmt: &Statement, embedded: &crate::ir_helpers::EvaluatedCommandSubstitutions) {
         let embedded_opaque = embedded.opaque;
         if embedded_opaque {
             self.caller_frame_barrier = self
@@ -1286,10 +1297,10 @@ impl<'a> CfgBuilder<'a> {
     /// no side effect on the function-level barrier — so a speculative query
     /// ([`Self::init_written_names`]) can ask what a statement writes without
     /// recording the statement twice.
-    fn upvar_invalidated(&self, stmt: Statement) -> Vec<Statement> {
+    fn upvar_invalidated(&self, stmt: Statement, embedded: &crate::ir_helpers::EvaluatedCommandSubstitutions) -> Vec<Statement> {
         let call_unseen = self.call_is_unseen(&stmt);
         let span = stmt.span();
-        let (mut out, substitution_unseen) = self.upvar_effect_statements(stmt);
+        let (mut out, substitution_unseen) = self.upvar_effect_statements(stmt, embedded);
         // An embedded command runs while the host's words are still being
         // evaluated, so its marker goes ahead of the host's own reads; the
         // call's own head runs after its words are, so its marker follows:
@@ -1308,7 +1319,11 @@ impl<'a> CfgBuilder<'a> {
     /// The statements [`Self::upvar_invalidated`] puts for `stmt` before its
     /// call is marked, and whether a command a `[…]` substitution of it runs is
     /// one the module cannot see.
-    fn upvar_effect_statements(&self, mut stmt: Statement) -> (Vec<Statement>, bool) {
+    fn upvar_effect_statements(
+        &self,
+        mut stmt: Statement,
+        embedded: &crate::ir_helpers::EvaluatedCommandSubstitutions,
+    ) -> (Vec<Statement>, bool) {
         // 1. Direct-call extras: command is a known upvar proc / a proc
         //    that writes outer-scope names.
         let direct_extras = self.direct_call_extras(&stmt);
@@ -1329,7 +1344,7 @@ impl<'a> CfgBuilder<'a> {
             reads: embedded_reads,
             opaque_global: embedded_opaque_global,
             unseen: substitution_unseen,
-        } = self.embedded_subst_extras(&stmt);
+        } = self.embedded_subst_extras(&stmt, embedded);
 
         if direct_extras.is_empty()
             && embedded_extras.is_empty()
@@ -1525,13 +1540,7 @@ impl<'a> CfgBuilder<'a> {
     /// statement's argument words (or an assignment's value), the subset of
     /// those the embedded command reads before writing, plus whether any
     /// embedded callee runs an unreadable script at the global frame.
-    fn embedded_subst_extras(&self, stmt: &Statement) -> EmbeddedSubstExtras {
-        let resolve = self.embedded_head_resolver();
-        let embedded = crate::ir_helpers::evaluated_command_substitutions_with_heads(
-            stmt,
-            self.registry,
-            Some(&resolve),
-        );
+    fn embedded_subst_extras(&self, stmt: &Statement, embedded: &crate::ir_helpers::EvaluatedCommandSubstitutions) -> EmbeddedSubstExtras {
         let mut embedded_extras: Vec<String> = Vec::new();
         let mut embedded_opaque_global = embedded.opaque;
         let upvar = self.upvar_effects_from_commands(embedded.all_commands());
@@ -1590,9 +1599,9 @@ impl<'a> CfgBuilder<'a> {
             }
         }
         let beside = self.read_beside_writes(&embedded_extras, |scanner| {
-            crate::ir_helpers::statement_substituted_reads(stmt, &embedded, scanner, self.registry)
+            crate::ir_helpers::statement_substituted_reads(stmt, embedded, scanner, self.registry)
         });
-        for name in beside.into_iter().chain(self.protected_writes(&embedded)) {
+        for name in beside.into_iter().chain(self.protected_writes(embedded)) {
             if !reads.contains(&name) {
                 reads.push(name);
             }
@@ -2561,14 +2570,15 @@ impl<'a> CfgBuilder<'a> {
         current: &str,
         opaque_reason: &str,
     ) {
-        self.record_caller_frame_barrier(stmt);
-        self.record_alias_observed(stmt);
+        let embedded = self.substitutions_of(stmt);
+        self.record_caller_frame_barrier(stmt, &embedded);
+        self.record_alias_observed(stmt, &embedded);
         let EmbeddedSubstExtras {
             defs: extras,
             reads: extra_reads,
             opaque_global: opaque,
             unseen,
-        } = self.embedded_subst_extras(stmt);
+        } = self.embedded_subst_extras(stmt, &embedded);
 
         if unseen {
             self.block_mut(current)
@@ -4783,7 +4793,7 @@ impl CfgBuilder<'_> {
             // characterised here — clear every constant binding to stay sound.
             _ => return None,
         };
-        for s in self.upvar_invalidated(stmt.clone()) {
+        for s in self.upvar_invalidated(stmt.clone(), &self.substitutions_of(stmt)) {
             // A widening barrier means the callee can write ANY caller
             // variable (an `upvar` with a dynamic caller-side name) — no
             // per-name set exists, so report "can't tell" and let the
