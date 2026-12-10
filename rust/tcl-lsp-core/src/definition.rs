@@ -1606,6 +1606,8 @@ pub(crate) fn receiver_instance_class<'a>(
 /// with the diagnostics (or with each other) about one document.
 /// A multi-class binding abstains: every consumer of this accessor edits or
 /// navigates, and a guess there is a wrong edit, not a missed one.
+/// A constructor substitution receiver resolves through
+/// [`constructed_instance_class`].
 ///
 /// [`ObjectHandleFacts::by_scope`]: tcl_compiler::object_types::ObjectHandleFacts
 pub(crate) fn receiver_instance_class_at<'a>(
@@ -1618,9 +1620,249 @@ pub(crate) fn receiver_instance_class_at<'a>(
         return Some(class);
     }
     if !is_dollar {
-        return None;
+        return constructed_instance_class(analysis, receiver, offset);
     }
     lattice_singleton_class(analysis, receiver, offset)
+}
+
+/// The class whose new instance the constructor substitution `receiver`
+/// evaluates to at `offset` — `[C new …]` / `[C create NAME …]` — so `[C
+/// new] m` dispatches `m` on that instance exactly as `$v m` does after `set
+/// v [C new]` (#2596).  Only a class this document records, resolved from
+/// the document alone; see [`constructed_class_among`].
+pub(crate) fn constructed_instance_class<'a>(
+    analysis: &'a AnalysisResult,
+    receiver: &str,
+    offset: u32,
+) -> Option<&'a String> {
+    let class_q = constructed_class_among(analysis, receiver, offset, None)?;
+    analysis
+        .all_classes
+        .get_key_value(&class_q)
+        .map(|(key, _)| key)
+}
+
+/// What the rest of the program defines under a qualified command name, so a
+/// written class head resolves as Tcl's own lookup would across files.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum WorkspaceCommand {
+    /// A class whose own object does not answer the manufacturer word first.
+    Class,
+    /// Any other command — a proc, or a name an import, alias or rename
+    /// introduces — which shadows a class further down the lookup. A class
+    /// whose class-side method answers the word is one too: the call runs
+    /// that method, not the manufacturer.
+    Other,
+}
+
+/// What the other workspace files define under a qualified command name, as
+/// seen by a call of the given manufacturer word, or `None` when no other
+/// file defines it.
+pub type WorkspaceCommands<'a> = &'a dyn Fn(&str, &str) -> Option<WorkspaceCommand>;
+
+/// The class a constructor substitution `receiver` makes at `offset`.
+///
+/// `C` resolves as Tcl looks up a written command at `offset`: the current
+/// namespace, its `namespace path`, then the global namespace.  An import
+/// counts only while it is live at `offset` ([`imported_command_at`]), so a
+/// `[Kid new]` written before `namespace import ::pkg::Kid` still makes the
+/// global `::Kid`.  The `rename` / `interp alias` in effect there is followed
+/// ([`command_indirection`]), so after `rename Kid Saved; interp alias {} Kid
+/// {} Actual` the head `Kid` makes an `::Actual` and `Saved` a `::Kid`; a
+/// binding the walk declines, such as `interp alias {} Kid {} Actual make`,
+/// is `None`, as is an import whose export this document cannot prove.
+/// `workspace` says what the other
+/// files define.  Without it only the candidate Tcl tries first is settled —
+/// a later one is reached only when no file defines the earlier ones, which
+/// one document cannot know — so `[Kid new]` inside `namespace eval other`
+/// is the global `::Kid`'s only with the program in view.  With it, the first
+/// candidate this document or `workspace` defines wins, and it must be a
+/// class.
+///
+/// For a class this document records, the word must be a manufacturer of its
+/// definer family that external dispatch reaches and the class object does
+/// not answer itself ([`AnalysisResult::class_manufacturer_method`]).  A
+/// workspace class's family is unknown here, so — as the analyser types
+/// `set v [C new]` for one — any registry manufacturer word counts, unless
+/// `workspace` reports a class-side method of that name.  Registry data throughout;
+/// a dynamic head, a non-manufacturer word or an unexported manufacturer is
+/// `None`.
+pub(crate) fn constructed_class_among(
+    analysis: &AnalysisResult,
+    receiver: &str,
+    offset: u32,
+    workspace: Option<WorkspaceCommands<'_>>,
+) -> Option<String> {
+    let (command, words) = tcl_compiler::value_shapes::parse_command_substitution_with_config(
+        receiver,
+        dialect_config(analysis),
+    )?;
+    let ns = namespace_context_at(
+        &analysis.global_scope,
+        offset,
+        &analysis.namespace_overrides,
+    );
+    let path = analysis
+        .namespace_paths
+        .get(&ns)
+        .map_or(&[][..], Vec::as_slice);
+    let is_local_class = |candidate: &str| analysis.all_classes.contains_key(candidate);
+    let imported = |candidate: &str| imported_command_at(analysis, candidate, offset);
+    let exists_here = |candidate: &str| {
+        is_local_class(candidate)
+            || analysis.all_procs.contains_key(candidate)
+            || rebinding_in_effect_at(analysis, candidate, offset)
+            || imported(candidate).is_some()
+    };
+    let word = words.first()?;
+    let mut found = None;
+    for candidate in tcl_syntax::naming::command_resolution_candidates(&ns, path, &command) {
+        let elsewhere = workspace.and_then(|other_files| other_files(&candidate, word));
+        match slot_retirement_at(analysis, &candidate, offset) {
+            // The document moved or deleted what it declared here, and
+            // nothing it shows refills the slot: Tcl tries the next name.
+            SlotRetirement::Emptied if elsewhere.is_none() => {}
+            SlotRetirement::Emptied | SlotRetirement::Unsettled => return None,
+            SlotRetirement::None if exists_here(&candidate) || elsewhere.is_some() => {
+                found = Some(candidate);
+                break;
+            }
+            SlotRetirement::None => {}
+        }
+        // One document settles only the first candidate Tcl tries.
+        workspace?;
+    }
+    let found = found?;
+    let class_q = match command_indirection(analysis, &found, offset) {
+        Some(hop) => hop.target,
+        // A binding the walk declines: an argument-prepending alias, a cycle
+        // or the hop cap. The head does not run the class it once named.
+        None if rebinding_in_effect_at(analysis, &found, offset) => return None,
+        None => match imported(&found) {
+            Some(ImportedAt::From(source)) => source,
+            Some(ImportedAt::Unproven) => return None,
+            None => found,
+        },
+    };
+    let is_class = is_local_class(&class_q)
+        || workspace.is_some_and(|other_files| {
+            other_files(&class_q, word) == Some(WorkspaceCommand::Class)
+        });
+    if !is_class {
+        return None;
+    }
+    let registry =
+        crate::registry_for_dialect_profile(crate::profile_for_dialect(&analysis.dialect));
+    let constructs = if is_local_class(&class_q) {
+        analysis
+            .class_manufacturer_method(registry, &class_q, word)
+            .is_some()
+    } else {
+        registry.is_manufacturer_method(word)
+    };
+    constructs.then_some(class_q)
+}
+
+/// What a `rename` away from a qualified command name, or its deletion,
+/// leaves in that name's slot at a call.
+enum SlotRetirement {
+    /// No retirement of the name is in effect at the call, or a later
+    /// `rename` or alias onto it fills the slot again.
+    None,
+    /// The name was moved away or deleted, and nothing the document shows
+    /// fills it again before the call.
+    Emptied,
+    /// The name was moved away or deleted, but a later declaration may
+    /// refill it, or the retirement runs only inside a body.
+    Unsettled,
+}
+
+/// What `rename candidate OTHER`, `rename candidate {}` or `interp alias {}
+/// candidate {}` in effect at `call_off` leaves in `candidate`'s command
+/// slot. The analyser keeps a renamed class's or proc's declaration under its
+/// old name, so after `rename ::other::Kid ::other::Saved` a `[Kid new]` in
+/// `other` reaches the global `::Kid`.
+fn slot_retirement_at(analysis: &AnalysisResult, candidate: &str, call_off: u32) -> SlotRetirement {
+    let key = tcl_syntax::naming::normalise_qualified_name(candidate);
+    let retirements: Vec<u32> = analysis
+        .renamed_commands
+        .iter()
+        .filter(|(_, old)| tcl_syntax::naming::normalise_qualified_name(old) == key)
+        .filter_map(|(new, _)| analysis.rename_offsets.get(new).copied())
+        .chain(analysis.destroyed_commands.get(&key).copied())
+        .filter(|&at| indirection::in_effect(analysis, at, call_off))
+        .collect();
+    let Some(&last) = retirements.iter().max() else {
+        return SlotRetirement::None;
+    };
+    let nested = retirements
+        .iter()
+        .any(|&at| analysis.offset_is_inside_any_definition_body(at));
+    let after_last = |at: u32| {
+        (at > last || analysis.offset_is_inside_any_definition_body(at))
+            && indirection::in_effect(analysis, at, call_off)
+    };
+    let redeclared = analysis
+        .proc_declarations(&key)
+        .map(|p| p.name_span.start())
+        .chain(analysis.all_classes.get(&key).map(|c| c.name_span.start()))
+        .any(after_last);
+    let rebound = analysis
+        .rename_offsets
+        .get(&key)
+        .into_iter()
+        .chain(analysis.alias_offsets.get(&key))
+        .any(|&at| after_last(at));
+    if nested || redeclared {
+        SlotRetirement::Unsettled
+    } else if rebound {
+        // A later `rename` or alias onto the name fills the slot, and
+        // [`command_indirection`] follows it.
+        SlotRetirement::None
+    } else {
+        SlotRetirement::Emptied
+    }
+}
+
+/// Whether `written`'s command slot holds a `rename` / `interp alias`
+/// binding in effect at `cursor_off`, so the name exists there whether or not
+/// [`command_indirection`] can follow it.
+fn rebinding_in_effect_at(analysis: &AnalysisResult, written: &str, cursor_off: u32) -> bool {
+    let key = tcl_syntax::naming::normalise_qualified_name(written);
+    analysis
+        .rename_offsets
+        .get(&key)
+        .into_iter()
+        .chain(analysis.alias_offsets.get(&key))
+        .any(|&at| indirection::in_effect(analysis, at, cursor_off))
+}
+
+/// What a `namespace import` makes of a qualified command name at a call.
+enum ImportedAt {
+    /// A live import proves the command it aliases, by qualified name.
+    From(String),
+    /// An import may hold the name, but its source's export is not provable
+    /// from this document.
+    Unproven,
+}
+
+/// The import `candidate`'s namespace holds for its tail at `call_off`
+/// ([`live_import_at`]), or `None` when it holds none: an import counts only
+/// once it has run, and not after a `namespace forget`, a redefinition or the
+/// source's deletion has removed it.
+fn imported_command_at(
+    analysis: &AnalysisResult,
+    candidate: &str,
+    call_off: u32,
+) -> Option<ImportedAt> {
+    let (ns, tail) = candidate.rsplit_once("::")?;
+    let ns = if ns.is_empty() { "::" } else { ns };
+    let ctx = CallResolution::document_only();
+    if let Some(source) = live_import_at(analysis, ctx, ns, tail, call_off, ImportQuery::Resolve) {
+        return Some(ImportedAt::From(tcl_syntax::naming::qualify(&source, tail)));
+    }
+    live_import_at(analysis, ctx, ns, tail, call_off, ImportQuery::Possible)
+        .map(|_| ImportedAt::Unproven)
 }
 
 /// The one class the object-type lattice's scope-keyed map binds `receiver`
@@ -1660,10 +1902,17 @@ pub(crate) fn receiver_method_bucket(
     // name — so the bucket does not depend on which map resolved its class
     // (`instance_classes` or the object-type lattice's scoped fallback in
     // [`receiver_instance_class_at`]).  A bare receiver reaches the instance
-    // bucket only through a `CLASS create NAME` object-command binding.
+    // bucket only through a `CLASS create NAME` object-command binding.  A
+    // command substitution never names a class itself: the one such receiver
+    // that resolves a class is a constructor ([`constructed_instance_class`]).
     let is_instance_path = is_dollar
         || (analysis.instance_classes.contains_key(receiver)
-            && analysis.created_instance_commands.contains(receiver));
+            && analysis.created_instance_commands.contains(receiver))
+        || tcl_compiler::value_shapes::parse_command_substitution_with_config(
+            receiver,
+            dialect_config(analysis),
+        )
+        .is_some();
     if is_instance_path {
         MethodBucket::Instance
     } else {
@@ -1888,6 +2137,51 @@ fn class_side_member_owner(
         )
         .is_empty())
     .then_some(class_q)
+}
+
+/// [`receiver_instance_class_at`], then — for a constructor substitution the
+/// document alone cannot settle — [`workspace_constructed_class`].
+pub(crate) fn receiver_instance_class_in_workspace(
+    analysis: &AnalysisResult,
+    receiver: &str,
+    is_dollar: bool,
+    offset: u32,
+    workspace: Option<WorkspaceReceiver<'_>>,
+) -> Option<String> {
+    receiver_instance_class_at(analysis, receiver, is_dollar, offset)
+        .cloned()
+        .or_else(|| workspace_constructed_class(&workspace?, analysis, receiver, offset))
+}
+
+/// [`constructed_class_among`] with the workspace index answering for every
+/// other file, for a constructor substitution this document cannot settle
+/// alone (#2596): a class only the workspace knows, or a head whose nearer
+/// candidates another file could define.
+///
+/// A class this document declares is left to the document's own resolution
+/// ([`constructed_instance_class`]), which every single-document scan shares:
+/// answering it here from a fallback those scans abstain on would name a
+/// target whose references leave out the cursor's own call.
+pub(crate) fn workspace_constructed_class(
+    workspace: &WorkspaceReceiver<'_>,
+    analysis: &AnalysisResult,
+    receiver: &str,
+    offset: u32,
+) -> Option<String> {
+    let index = workspace.index;
+    let kind = |candidate: &str, word: &str| {
+        if index.classes_named(candidate).is_empty() {
+            index
+                .workspace_command_exists(candidate)
+                .then_some(WorkspaceCommand::Other)
+        } else if index.class_object_may_answer(candidate, word) {
+            Some(WorkspaceCommand::Other)
+        } else {
+            Some(WorkspaceCommand::Class)
+        }
+    };
+    let class_q = constructed_class_among(analysis, receiver, offset, Some(&kind))?;
+    (!analysis.all_classes.contains_key(&class_q)).then_some(class_q)
 }
 
 /// The command name a word written at `cursor_off` actually reaches once the
@@ -3275,19 +3569,26 @@ enum ImportQuery {
     /// visible too" rule `WorkspaceIndex::live_command_links` applies
     /// cross-document.
     ForcedShadow,
+    /// "May an import hold this name at all?" Every import counts, with
+    /// [`Self::ForcedShadow`]'s gate, so a caller that can only answer from a
+    /// proven source ([`Self::Resolve`]) can tell an unproven import from
+    /// none and abstain ([`imported_command_at`]).
+    Possible,
 }
 
 impl ImportQuery {
     /// Whether an import whose export gate returned `verdict` counts as having
     /// installed, for this question.
     ///
-    /// The two arms are the two abstention directions in one place, so neither
-    /// can drift: [`Resolve`](Self::Resolve) needs proof to answer,
-    /// [`ForcedShadow`](Self::ForcedShadow) needs proof to *stop* answering.
+    /// The two abstention directions in one place, so neither can drift:
+    /// [`Resolve`](Self::Resolve) needs proof to answer, the other two need
+    /// proof to *stop* answering.
     fn installs(self, verdict: ExportVerdict) -> bool {
         match self {
             ImportQuery::Resolve => verdict == ExportVerdict::Exported,
-            ImportQuery::ForcedShadow => verdict != ExportVerdict::NotExported,
+            ImportQuery::ForcedShadow | ImportQuery::Possible => {
+                verdict != ExportVerdict::NotExported
+            }
         }
     }
 }

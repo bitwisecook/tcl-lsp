@@ -2676,6 +2676,174 @@ pub struct AnalysisResult {
 }
 
 impl AnalysisResult {
+    /// The definition-body grammar governing `class_q`'s definer family.
+    ///
+    /// A registry metaclass (`oo::class`, `snit::type`) carries the grammar
+    /// on its own spec.  A **user** metaclass has no spec, so the grammar is
+    /// the registry metaclass at the root of its superclass chain — recorded
+    /// on the factory when the metaclass was written, which is the only place
+    /// it is provable.
+    #[must_use]
+    pub fn class_definer_grammar(
+        &self,
+        registry: &tcl_registry::CommandRegistry,
+        class_q: &str,
+    ) -> Option<&'static tcl_registry::definer::DefinitionBodyGrammar> {
+        let grammar = |command: &str| registry.get(command).and_then(|spec| spec.definition_body);
+        let class = self.all_classes.get(class_q)?;
+        if let Some(found) = grammar(&class.metaclass) {
+            return Some(found);
+        }
+        grammar(
+            &self
+                .metaclass_def(class_q)?
+                .factory
+                .as_ref()?
+                .root_metaclass,
+        )
+    }
+
+    /// The recorded `ClassDef` of `class_q`'s metaclass, when the metaclass
+    /// is itself a class this document knows.
+    ///
+    /// Resolved through the shared owner-aware class-name resolver, so a
+    /// bare metaclass word resolves exactly as a `superclass` word in the
+    /// same position would — and abstains on an ambiguous tail rather than
+    /// picking one.
+    #[must_use]
+    pub fn metaclass_def(&self, class_q: &str) -> Option<&ClassDef> {
+        let class = self.all_classes.get(class_q)?;
+        let tail_index = super::class_hierarchy::build_tail_index(self.all_classes.keys());
+        let resolved = super::class_hierarchy::resolve_class_name(
+            &class.metaclass,
+            class_q,
+            |candidate| self.all_classes.contains_key(candidate),
+            &tail_index,
+        )?;
+        self.all_classes.get(&resolved)
+    }
+
+    /// The manufacturer descriptor `word` names on known class `class_q`'s
+    /// command, when ordinary external dispatch reaches it. Family
+    /// membership, visibility, and the class's own `self export` /
+    /// `self unexport` changes are all data-driven; callers use the returned
+    /// layout for name and constructor argument positions.
+    ///
+    /// `None` as well when the class object itself may answer `word` first
+    /// ([`Self::class_object_may_answer`]): `Kid new` then runs that method,
+    /// and nothing proves it returns a `Kid`.
+    #[must_use]
+    pub fn class_manufacturer_method(
+        &self,
+        registry: &tcl_registry::CommandRegistry,
+        class_q: &str,
+        word: &str,
+    ) -> Option<&'static tcl_registry::definer::ManufacturerMethod> {
+        let method = self
+            .class_definer_grammar(registry, class_q)?
+            .manufacturer(word)?;
+        let Some(class) = self.all_classes.get(class_q) else {
+            return (method.visibility == tcl_registry::definer::MemberVisibility::Exported)
+                .then_some(method);
+        };
+        (!class.class_unexports.contains(word)
+            && (method.visibility == tcl_registry::definer::MemberVisibility::Exported
+                || class.class_exports.contains(word))
+            && !self.class_object_may_answer(class, word))
+        .then_some(method)
+    }
+
+    /// Whether a method on `class`'s own object may take a `class word …`
+    /// call before the family's manufacturer does. `TclOO` looks in the
+    /// object's own methods, then its mixins and filters, then its class
+    /// (the metaclass) chain. tclsh 8.6.18, 9.0.5 and 9.1.0 run `Actual`'s
+    /// method from `[Kid new] greet` for each of these on `Kid`:
+    ///
+    /// ```tcl
+    /// self method new {} { return [Actual new] }      ;# or an inherited classmethod
+    /// oo::objdefine Kid method new {} { return [Actual new] }
+    /// self mixin M        ;# M has `method new`
+    /// self { method swap args { return [Actual new] }; filter swap }
+    /// Meta create Kid {…} ;# Meta has `method new`, or a mixin or filter
+    /// ```
+    ///
+    /// A `self method` on a superclass is not inherited and does not count.
+    /// Mixins and filters are not read, so any class-side one counts, and so
+    /// does any instance-side one in the metaclass's chain.
+    #[must_use]
+    pub fn class_object_may_answer(&self, class: &ClassDef, word: &str) -> bool {
+        !class.class_filters.is_empty()
+            || !class.class_object_relations.is_empty()
+            || self.class_chain_any(class, |provider, own| {
+                provider
+                    .class_methods
+                    .get(word)
+                    .is_some_and(|method| own || !method.is_self_method)
+            })
+            || self.object_methods_named(&class.qualified_name, word)
+            || self
+                .metaclass_def(&class.qualified_name)
+                .is_some_and(|meta| {
+                    self.metaclass_chain_declares_method(meta, word)
+                        || self.class_chain_any(meta, |provider, _| {
+                            !provider.mixins.is_empty() || !provider.filters.is_empty()
+                        })
+                })
+    }
+
+    /// Whether `method` is declared as an instance method anywhere in
+    /// `meta`'s own superclass chain — the members a **class command**
+    /// dispatch really finds, because a class is an instance of its
+    /// metaclass.
+    #[must_use]
+    pub fn metaclass_chain_declares_method(&self, meta: &ClassDef, method: &str) -> bool {
+        self.class_chain_any(meta, |class, _| class.methods.contains_key(method))
+    }
+
+    /// Whether `test` holds for `start` (with `true`) or any class in its
+    /// recorded superclass chain (with `false`). Bounded by the recorded
+    /// class count: every class is visited once.
+    fn class_chain_any(&self, start: &ClassDef, test: impl Fn(&ClassDef, bool) -> bool) -> bool {
+        let tail_index = super::class_hierarchy::build_tail_index(self.all_classes.keys());
+        let mut visited: HashSet<&str> = HashSet::new();
+        let mut queue: Vec<&ClassDef> = vec![start];
+        while let Some(class) = queue.pop() {
+            if !visited.insert(&class.qualified_name) {
+                continue;
+            }
+            if test(class, class.qualified_name == start.qualified_name) {
+                return true;
+            }
+            for parent in &class.superclasses {
+                if let Some(resolved) = super::class_hierarchy::resolve_class_name(
+                    parent,
+                    &class.qualified_name,
+                    |candidate| self.all_classes.contains_key(candidate),
+                    &tail_index,
+                ) && let Some(def) = self.all_classes.get(&resolved)
+                {
+                    queue.push(def);
+                }
+            }
+        }
+        false
+    }
+
+    /// Whether an `oo::objdefine` record filed under `class_q` or one of its
+    /// relative spellings declares `method`. A relative key may name another
+    /// object, which only makes the caller abstain.
+    fn object_methods_named(&self, class_q: &str, method: &str) -> bool {
+        std::iter::once(class_q)
+            .chain(
+                class_q
+                    .match_indices("::")
+                    .map(|(at, _)| &class_q[at + 2..]),
+            )
+            .filter_map(|key| self.object_methods.get(key))
+            .flatten()
+            .any(|record| record.def.name == method)
+    }
+
     /// Does this document configure the ensemble resolving to `ensemble`
     /// with `namespace ensemble … -prefixes 0`?
     ///

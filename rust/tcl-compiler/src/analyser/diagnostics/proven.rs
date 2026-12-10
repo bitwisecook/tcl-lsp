@@ -157,6 +157,8 @@ struct WordIndex<'u> {
     /// Each reached `return` terminator's block and words
     /// ([`return_command_tokens`]), with its absolute span.
     returns: Vec<(crate::cfg::BlockId, crate::ir::CommandTokens, Span)>,
+    /// The document's dialect, under whose releases an escape may read apart.
+    profile: Option<&'static tcl_dialect::DialectProfile>,
 }
 
 impl<'u> WordIndex<'u> {
@@ -172,6 +174,7 @@ impl<'u> WordIndex<'u> {
             words: FxHashMap::default(),
             hosts: Vec::new(),
             returns: Vec::new(),
+            profile: surface.commands().profile(),
         };
         let holds = |span: Option<Span>| {
             span.is_some_and(|span| {
@@ -309,17 +312,24 @@ impl<'u> WordIndex<'u> {
                     .get(&id.block)
                     .and_then(|block| block.statements.get(id.index))
                     .map(|statement| fu.abs_span(statement.span()));
-                proven_word_value(fu, id, word, config, Some(routes))
+                proven_word_value(fu, id, word, (config, self.profile), Some(routes))
                     .map(|(value, _)| (value, host))
             }
             WordAddress::Substituted { host, call, word } => {
                 let (at, calls, span) = self.hosts.get(host)?;
-                proven_substituted_word_value(fu, *at, calls, (call, word), (config, Some(routes)))
-                    .map(|(value, _)| (value, *span))
+                proven_substituted_word_value(
+                    fu,
+                    *at,
+                    calls,
+                    (call, word),
+                    (config, self.profile),
+                    Some(routes),
+                )
+                .map(|(value, _)| (value, *span))
             }
             WordAddress::Return { at, word } => {
                 let (block, tokens, span) = self.returns.get(at)?;
-                proven_return_word_value(fu, *block, tokens, word, config)
+                proven_return_word_value(fu, *block, tokens, word, (config, self.profile))
                     .map(|(value, _)| (value, Some(*span)))
             }
         }

@@ -446,6 +446,7 @@ fn external_call_sites(
             == DeclaredMemberVisibility::Public.as_str(),
         callbacks_only: false,
         object_overrides: ObjectOverrides::Include,
+        workspace: None,
     };
     let mut out: Vec<Span> = Vec::new();
     let mut seen: FxHashSet<(u32, u32)> = FxHashSet::default();

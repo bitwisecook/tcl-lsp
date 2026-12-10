@@ -27,8 +27,8 @@
 //! runtimes use the Tcl ARE engine through the same provider contract as
 //! constant analysis.
 //!
-//! Engine offsets count entries in the supplied subject. `regexp` supplies
-//! the release's indexed units. Other callers that supply Unicode codepoints
+//! Engine offsets count entries in the supplied subject. `regexp` and
+//! `regsub` supply the release's indexed units. Other callers that supply Unicode codepoints
 //! can use [`decode_utf8`]'s byte offsets to slice the original bytes.
 
 use std::any::Any;
@@ -1103,21 +1103,39 @@ struct RegexpSubject<'a> {
 
 impl<'a> RegexpSubject<'a> {
     fn new(bytes: &'a [u8], model: StringCharacterModel) -> Self {
-        let (units, byte_offsets) =
-            if model == StringCharacterModel::UnicodeScalars || bytes.is_ascii() {
-                let (units, offsets) = decode_utf8(bytes);
-                (units, Some(offsets))
-            } else {
-                let units = TclText::from_bytes(bytes.to_vec())
-                    .indexed_units(model)
-                    .map(u32::cast_signed)
-                    .collect();
-                (units, None)
-            };
+        Self::with_units(
+            bytes,
+            model,
+            model != StringCharacterModel::UnicodeScalars && !bytes.is_ascii(),
+        )
+    }
+
+    fn with_units(bytes: &'a [u8], model: StringCharacterModel, units_only: bool) -> Self {
+        let (units, byte_offsets) = if units_only {
+            let units = TclText::from_bytes(bytes.to_vec())
+                .indexed_units(model)
+                .map(u32::cast_signed)
+                .collect();
+            (units, None)
+        } else {
+            let (units, offsets) = decode_utf8(bytes);
+            (units, Some(offsets))
+        };
         Self {
             units,
             bytes,
             byte_offsets,
+        }
+    }
+
+    fn range_bytes(&self, from: usize, to: usize) -> Vec<u8> {
+        if let Some(offsets) = &self.byte_offsets {
+            slice_match(self.bytes, offsets, from, to).to_vec()
+        } else {
+            let units = self.units.get(from..to).unwrap_or_default();
+            TclText::from_codepoints(units.iter().map(|unit| unit.unsigned_abs()))
+                .as_bytes()
+                .to_vec()
         }
     }
 
@@ -1484,9 +1502,16 @@ where
         ));
     }
 
-    let (cps, byteoff) = decode_utf8(str_bytes);
-    let char_len = cps.len();
-    let re = run.compile::<E>(pattern, c.flags, version)?;
+    let model = version.string_character_model();
+    let legacy = model != StringCharacterModel::UnicodeScalars;
+    let pattern_model = (legacy && !pattern.is_ascii()).then_some(model);
+    let subject = RegexpSubject::with_units(
+        str_bytes,
+        model,
+        legacy && !(str_bytes.is_ascii() && subspec.is_ascii()),
+    );
+    let char_len = subject.units.len();
+    let re = run.compile_with_pattern_model::<E>(pattern, c.flags, version, pattern_model)?;
     let nsubs = E::nsub(&re.borrow());
     let mut offset = c
         .start
@@ -1494,20 +1519,15 @@ where
         .map_or(Ok(0), |spec| resolve_start_checked(spec, char_len))?;
 
     if offset == 0 && literal_empty {
-        return Ok(substitute_before_each_unit(
-            subspec,
-            str_bytes,
-            var,
-            version.string_character_model(),
-        ));
+        return Ok(substitute_before_each_unit(subspec, str_bytes, var, model));
     }
 
-    let mut result: Vec<u8> = Vec::new();
+    let mut result = RegsubOutput::new(&subject, model);
     let mut count: i64 = 0;
 
     let start = offset;
     while offset <= char_len {
-        let answer = search_from::<E>(run, &re, &cps, start, offset, version);
+        let answer = search_from::<E>(run, &re, &subject.units, start, offset, version);
         if let RegexpPrecision::Declined(decline) = answer {
             // A search cut short is not a no-match: the unsubstituted text
             // would claim nothing matched.
@@ -1518,13 +1538,13 @@ where
         };
         if count == 0 && offset > 0 {
             // Copy the skipped prefix when a `-start` offset was given.
-            result.extend_from_slice(&str_bytes[..byteoff[offset]]);
+            result.subject(0, offset);
         }
         count += 1;
 
         let m0 = matches[0];
         // Text before this match.
-        result.extend_from_slice(&str_bytes[byteoff[offset]..byteoff[m0.so]]);
+        result.subject(offset, m0.so);
         if let Some(prefix) = prefix.as_ref() {
             // `-command`: the prefix's words, then the whole match and each
             // submatch as further words, evaluated as one command whose result
@@ -1532,31 +1552,29 @@ where
             // `Tcl_EvalObjv`).
             let mut words = prefix.clone();
             words.extend((0..=nsubs).map(|k| match matches.get(k) {
-                Some(rm) if rm.so != NO_MATCH => {
-                    slice_match(str_bytes, &byteoff, rm.so, rm.eo).to_vec()
-                }
+                Some(rm) if rm.so != NO_MATCH => subject.range_bytes(rm.so, rm.eo),
                 // A submatch that did not participate is an empty word, not a
                 // missing one (tclsh 9.0.4: `regsub -command {(a)|(b)} ab cap`
                 // passes `a a {}`).
                 _ => Vec::new(),
             }));
-            result.extend_from_slice(&eval(&words).map_err(RunFailure::Eval)?);
+            result.literal(&eval(&words).map_err(RunFailure::Eval)?);
         } else {
             // The substitution spec, with `&`/`\N` expanded.
-            apply_subspec(&mut result, subspec, &matches, nsubs, str_bytes, &byteoff);
+            apply_subspec(&mut result, subspec, &matches, nsubs);
         }
 
         // Advance, always consuming at least one char on an empty match.
         if m0.eo == offset {
             if offset < char_len {
-                result.extend_from_slice(&str_bytes[byteoff[offset]..byteoff[offset + 1]]);
+                result.subject(offset, offset + 1);
             }
             offset += 1;
         } else {
             offset = m0.eo;
             if m0.so == m0.eo {
                 if offset < char_len {
-                    result.extend_from_slice(&str_bytes[byteoff[offset]..byteoff[offset + 1]]);
+                    result.subject(offset, offset + 1);
                 }
                 offset += 1;
             }
@@ -1570,12 +1588,60 @@ where
         str_bytes.to_vec()
     } else {
         if offset < char_len {
-            result.extend_from_slice(&str_bytes[byteoff[offset]..]);
+            result.subject(offset, char_len);
         }
-        result
+        result.finish()
     };
 
     Ok(RegsubResult { text, count, var })
+}
+
+/// A `regsub` result under construction. Releases that index other units
+/// than scalars rebuild the text from those units, as Tcl appends them.
+struct RegsubOutput<'s, 'a> {
+    subject: &'s RegexpSubject<'a>,
+    model: StringCharacterModel,
+    bytes: Vec<u8>,
+    units: Vec<u32>,
+}
+
+impl<'s, 'a> RegsubOutput<'s, 'a> {
+    fn new(subject: &'s RegexpSubject<'a>, model: StringCharacterModel) -> Self {
+        Self {
+            subject,
+            model,
+            bytes: Vec::new(),
+            units: Vec::new(),
+        }
+    }
+
+    fn subject(&mut self, from: usize, to: usize) {
+        if let Some(offsets) = &self.subject.byte_offsets {
+            self.bytes
+                .extend_from_slice(slice_match(self.subject.bytes, offsets, from, to));
+        } else {
+            let units = self.subject.units.get(from..to).unwrap_or_default();
+            self.units
+                .extend(units.iter().map(|unit| unit.unsigned_abs()));
+        }
+    }
+
+    fn literal(&mut self, text: &[u8]) {
+        if self.subject.byte_offsets.is_some() {
+            self.bytes.extend_from_slice(text);
+        } else {
+            self.units
+                .extend(TclText::from_bytes(text.to_vec()).indexed_units(self.model));
+        }
+    }
+
+    fn finish(self) -> Vec<u8> {
+        if self.subject.byte_offsets.is_some() {
+            self.bytes
+        } else {
+            TclText::from_codepoints(self.units).as_bytes().to_vec()
+        }
+    }
 }
 
 /// Insert a replacement before each release-specific unit, including
@@ -1665,33 +1731,25 @@ fn replacement_directives(
 /// Expand a `regsub` substitution spec into `out`: `&` / `\0` → whole match,
 /// `\N` → capture group N, `\\` → `\`, `\&` → `&`; any other run is copied
 /// verbatim. Mirrors the `wsubspec` scan in `Tcl_RegsubObjCmd`.
-fn apply_subspec(
-    out: &mut Vec<u8>,
-    sub: &[u8],
-    matches: &[RegMatch],
-    nsubs: usize,
-    str_bytes: &[u8],
-    byteoff: &[usize],
-) {
+fn apply_subspec(out: &mut RegsubOutput<'_, '_>, sub: &[u8], matches: &[RegMatch], nsubs: usize) {
     let mut run = 0;
     for (range, directive) in replacement_directives(sub) {
-        out.extend_from_slice(&sub[run..range.start]);
+        out.literal(&sub[run..range.start]);
         match directive {
-            ReplacementDirective::Literal(byte) => out.push(byte),
+            ReplacementDirective::Literal(byte) => out.literal(&[byte]),
             ReplacementDirective::Capture(group) => {
                 let idx = usize::from(group);
                 if idx <= nsubs
                     && let Some(rm) = matches.get(idx)
                     && rm.so != NO_MATCH
                 {
-                    // The substring helper guards the engine-supplied offset range.
-                    out.extend_from_slice(slice_match(str_bytes, byteoff, rm.so, rm.eo));
+                    out.subject(rm.so, rm.eo);
                 }
             }
         }
         run = range.end;
     }
-    out.extend_from_slice(&sub[run..]);
+    out.literal(&sub[run..]);
 }
 
 #[cfg(test)]
@@ -2059,7 +2117,7 @@ mod tests {
 
         let scalar = regsub_analysis::<LiteralEngine>(
             &[pattern, subject, b"x"],
-            TclVersion::V8_4,
+            TclVersion::V9_0,
             &mut analysis,
         )
         .expect("regsub uses the scalar pattern");
