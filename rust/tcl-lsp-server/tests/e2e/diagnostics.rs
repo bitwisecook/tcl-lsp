@@ -2847,6 +2847,42 @@ fn eval_plus_command_body_fires_w105() {
 }
 
 #[test]
+fn w105_reaches_a_body_inside_a_command_substitution() {
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("tcl");
+    let src = "proc a {x} {\n\
+               set s [eval \"puts $x\"]\n\
+               set ok [eval [list puts $x]]\n\
+               return $s$ok\n\
+               }\n";
+    let diags = lsp.open_ready(&uri, src);
+    assert_eq!(
+        on_line(&diags, "W105"),
+        BTreeSet::from([1]),
+        "{:?}",
+        codes(&diags)
+    );
+}
+
+#[test]
+fn w105_reaches_hook_owned_bodies() {
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("tcl");
+    let src = "proc a {x} {\n\
+               proc p {} \"puts $x\"\n\
+               catch \"puts $x\"\n\
+               foreach i $x {puts $i}\n\
+               }\n";
+    let diags = lsp.open_ready(&uri, src);
+    assert_eq!(
+        on_line(&diags, "W105"),
+        BTreeSet::from([1, 2]),
+        "{:?}",
+        codes(&diags)
+    );
+}
+
+#[test]
 fn tk_additive_bindings_stay_silent() {
     let mut lsp = Lsp::tcl();
     let uri = unique_uri("tcl");
