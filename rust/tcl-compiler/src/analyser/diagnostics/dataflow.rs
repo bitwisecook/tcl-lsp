@@ -3594,7 +3594,7 @@ fn statement_invocation_words(
     };
     Some(crate::registry_invocation::effective_command_arguments(
         tokens,
-        config.escapes,
+        &config,
         tcl_syntax::word_rules::WordValueRules::from_config(&config),
     ))
 }

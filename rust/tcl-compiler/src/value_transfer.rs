@@ -1321,7 +1321,7 @@ impl<'a> LatticeDriver<'a> {
             folds,
             policy,
             context,
-            lexer_config,
+            lexer_config: lexer_config.reading_as(profile),
             typed_assignment,
             nesting: Cell::new(0),
             explaining: Cell::new(None),
@@ -1864,9 +1864,6 @@ impl<'a> LatticeDriver<'a> {
     /// [`literal_token_value`] for the typed statements, which carry their
     /// word's text rather than its value.
     pub(crate) fn literal_value<'t>(&self, text: &'t str, kind: TokenType) -> Option<Cow<'t, str>> {
-        if kind == TokenType::Esc && escapes_read_apart(text, self.context.profile) {
-            return None;
-        }
         literal_token_value(text, kind, &self.lexer_config)
     }
 
@@ -4243,12 +4240,7 @@ impl<'a> LatticeDriver<'a> {
                 }
                 // A quoted-opening token counts its `"` as a delimiter byte.
                 let quoted = token.kind == TokenType::Esc && token.content_offset > 0;
-                ArgWord::of_token(
-                    text,
-                    (token.kind, quoted),
-                    single,
-                    (&self.lexer_config, self.context.profile),
-                )
+                ArgWord::of_token(text, (token.kind, quoted), single, &self.lexer_config)
             })
             .collect()
     }
@@ -5030,7 +5022,7 @@ pub struct StatementId {
 /// (`set i 9; lindex $l [set i 0] $i` reads `$i` as 0).
 /// `config` is the document's grammar, which the literal runs are decoded
 /// under, and `profile` its dialect, under whose releases an escape may read
-/// apart ([`escapes_read_apart`]): the unit keeps neither.
+/// apart ([`LexerConfig::read_escapes`]): the unit keeps neither.
 #[must_use]
 pub fn proven_word_value(
     fu: &crate::compilation_unit::FunctionUnit,
@@ -5057,6 +5049,7 @@ pub fn proven_word_value(
     let Statement::Call { args, tokens, .. } = call else {
         return None;
     };
+    let config = config.reading_as(profile);
     let arguments = call_arguments(args, tokens.as_ref(), &config, profile);
     let argument = arguments.get(word.checked_sub(1)?)?;
     let written = if at.defs.is_empty() {
@@ -5078,7 +5071,6 @@ pub fn proven_word_value(
         &written,
         fu,
         (config, routes),
-        profile,
     )
 }
 
@@ -5197,6 +5189,7 @@ pub fn proven_return_word_value(
         return None;
     }
     let versions = &fu.ssa.blocks.get(&block)?.exit_versions;
+    let config = config.reading_as(profile);
     let arguments = call_arguments(tokens.argv_texts.get(1..)?, Some(tokens), &config, profile);
     proven_argument(
         arguments.get(word.checked_sub(1)?)?,
@@ -5204,7 +5197,6 @@ pub fn proven_return_word_value(
         &HashSet::new(),
         fu,
         (config, None),
-        profile,
     )
 }
 
@@ -5245,6 +5237,7 @@ pub fn proven_substituted_word_value(
             )
         }
     };
+    let config = config.reading_as(profile);
     let arguments = call_arguments(tokens.argv_texts.get(1..)?, Some(tokens), &config, profile);
     proven_argument(
         arguments.get(word.checked_sub(1)?)?,
@@ -5252,7 +5245,6 @@ pub fn proven_substituted_word_value(
         &written,
         fu,
         (config, routes),
-        profile,
     )
 }
 
@@ -5274,21 +5266,20 @@ fn written_before(
 
 /// One argument's proven value: a literal is its text, a substituted word
 /// [`proven_substitution`] at `versions` in their block, never reading a
-/// name in `written`, unless its escapes read apart under `profile`'s
-/// releases.
+/// name in `written`, unless its escapes read apart under the releases the
+/// file may run under ([`LexerConfig::read_escapes`]).
 fn proven_argument(
     argument: &ArgWord<'_>,
     versions: (crate::cfg::BlockId, &HashMap<Symbol, Version>),
     written: &HashSet<Symbol>,
     fu: &crate::compilation_unit::FunctionUnit,
     reading: (LexerConfig, Option<&SubstitutionRoutes<'_>>),
-    profile: Option<&tcl_dialect::DialectProfile>,
 ) -> Option<(ExactValue, Option<FoldedType>)> {
     match argument.source {
         OperandSource::BracedLiteral | OperandSource::Literal | OperandSource::QuotedLiteral => {
             Some((ExactValue::from_literal(&argument.text), None))
         }
-        OperandSource::Substituted if escapes_read_apart(&argument.text, profile) => None,
+        OperandSource::Substituted if reading.0.read_escapes(&argument.text).is_none() => None,
         OperandSource::Substituted => {
             proven_substitution(&argument.text, versions, written, fu, reading)
         }
@@ -6045,7 +6036,9 @@ fn word_of(text: &str) -> InvocationWord<'_> {
 }
 
 /// A single-token literal word's value as Tcl substitutes it: a bare or
-/// quoted word (`Esc`) under the document's escape grammar, a braced word
+/// quoted word (`Esc`) as the target reads its escapes
+/// ([`LexerConfig::read_escapes`], `None` where the releases the file may run
+/// under decode them apart), a braced word
 /// (`Str`) with its backslash-newlines collapsed. The const-fold engine
 /// (`const_subst.rs`) cooks a literal word by this same rule, so a
 /// declared route and the engine read one value for one word; `None` for
@@ -6057,37 +6050,17 @@ pub(crate) fn literal_token_value<'t>(
     config: &LexerConfig,
 ) -> Option<Cow<'t, str>> {
     match kind {
-        TokenType::Esc => Some(tcl_lexer::backslash_subst_in(text, config.escapes)),
+        TokenType::Esc => config.read_escapes(text),
         TokenType::Str => Some(WordValueRules::from_config(config).collapse_braced_word(text)),
         _ => None,
     }
 }
 
-/// Whether a bare or quoted word decodes apart under the releases a profile
-/// that names none stands for
-/// ([`tcl_dialect::DialectProfile::release_ladder`]): `\x41424344` is one
-/// character to 8.4 and 8.5 and seven from 8.6, so neither is its value
-/// (#2431).
-pub(crate) fn escapes_read_apart(
-    text: &str,
-    profile: Option<&tcl_dialect::DialectProfile>,
-) -> bool {
-    text.contains('\\')
-        && profile
-            .and_then(tcl_dialect::DialectProfile::release_ladder)
-            .is_some_and(|ladder| {
-                let mut reads = ladder
-                    .iter()
-                    .map(|release| tcl_lexer::backslash_subst_in(text, release.grammar.escapes));
-                let first = reads.next();
-                reads.any(|read| Some(read) != first)
-            })
-}
-
 /// The value of a word a case-list statement recorded as `text`, when the
 /// source states one: a braced word is its content with backslash-newlines
 /// collapsed; a bare or quoted word with nothing to substitute is its escapes
-/// decoded under the document's grammar; `None` for a word that substitutes.
+/// as the target reads them ([`LexerConfig::read_escapes`]); `None` for a word
+/// that substitutes or that the releases the file may run under read apart.
 /// The one decoder of a recorded word, read by the selection's arguments
 /// ([`switch_arguments`]) and by the flattened `switch` chain's operands, so
 /// the two cannot read one word two ways: `a\nb` is three characters and
@@ -6100,7 +6073,10 @@ pub(crate) fn recorded_word_value<'t>(
     if braced {
         return Some(WordValueRules::from_config(config).collapse_braced_word(text));
     }
-    (!substitutes(text)).then(|| tcl_lexer::backslash_subst_in(text, config.escapes))
+    if substitutes(text) {
+        return None;
+    }
+    config.read_escapes(text)
 }
 
 /// Whether a bare or quoted word still has a substitution to make: a `$` or
@@ -6165,12 +6141,12 @@ impl<'t> ArgWord<'t> {
         text: &'t str,
         (kind, quoted): (TokenType, bool),
         single: bool,
-        (config, profile): (&LexerConfig, Option<&tcl_dialect::DialectProfile>),
+        config: &LexerConfig,
     ) -> Self {
         if kind == TokenType::Expand {
             return Self::spelled(text, InvocationWordKind::Expanded, OperandSource::Unknown);
         }
-        if kind == TokenType::Esc && escapes_read_apart(text, profile) {
+        if kind == TokenType::Esc && config.read_escapes(text).is_none() {
             return Self::spelled(text, InvocationWordKind::Dynamic, OperandSource::Unknown);
         }
         match literal_token_value(text, kind, config).filter(|_| single) {
@@ -6227,6 +6203,7 @@ fn call_arguments<'t>(
     config: &LexerConfig,
     profile: Option<&tcl_dialect::DialectProfile>,
 ) -> Vec<ArgWord<'t>> {
+    let config = config.reading_as(profile);
     let source = tokens.filter(|tokens| {
         tokens.synthetic.is_none()
             && tokens.argv_kinds.len() == args.len() + 1
@@ -6265,7 +6242,7 @@ fn call_arguments<'t>(
                     text,
                     (tokens.argv_kinds[at], quoted),
                     tokens.single_token_word[at],
-                    (config, profile),
+                    &config,
                 )
             } else {
                 ArgWord::spelled(text, InvocationWordKind::Dynamic, OperandSource::Unknown)

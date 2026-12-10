@@ -135,7 +135,10 @@ impl Witness {
     /// stay measurements.
     fn holds_under_tclsh(&self) {
         for (series, tclsh) in tclshs() {
-            let index = RELEASES.iter().position(|&s| s == series).expect("a release");
+            let index = RELEASES
+                .iter()
+                .position(|&s| s == series)
+                .expect("a release");
             let (code, stdout) = run_in_c_locale(&tclsh, &self.source);
             assert_eq!(code, Some(0), "tclsh{series}:\n{}", self.source);
             assert_eq!(
@@ -285,7 +288,13 @@ fn non_ascii_source_reads_in_the_system_encoding_before_9_0() {
     )
     .rewrites_hold();
     let copy = Witness::new("set s \u{e9}; set t $s; puts $t".to_owned(), [""; 5]);
-    for dialect in [Some("tcl8.4"), Some("tcl8.6"), Some("tcl9.0"), Some("tcl"), None] {
+    for dialect in [
+        Some("tcl8.4"),
+        Some("tcl8.6"),
+        Some("tcl9.0"),
+        Some("tcl"),
+        None,
+    ] {
         copy.rewrite_runs_alike(&opt(&copy.source, dialect), dialect.unwrap_or("no dialect"));
     }
 }
@@ -297,9 +306,19 @@ fn non_ascii_source_reads_in_the_system_encoding_before_9_0() {
 #[test]
 fn a_computed_non_ascii_value_is_written_only_where_source_is_utf8() {
     let source = format!("puts [string index \"{BS}u00e9x\" 0]\n");
-    for dialect in [Some("tcl8.4"), Some("tcl8.5"), Some("tcl8.6"), Some("tcl"), None] {
+    for dialect in [
+        Some("tcl8.4"),
+        Some("tcl8.5"),
+        Some("tcl8.6"),
+        Some("tcl"),
+        None,
+    ] {
         let rewrite = opt(&source, dialect);
         assert!(rewrite.is_ascii(), "{dialect:?}:\n{rewrite}");
+    }
+    for dialect in ["tcl9.0", "tcl9.1"] {
+        let rewrite = opt(&source, Some(dialect));
+        assert!(rewrite.contains("puts \u{e9}"), "{dialect}:\n{rewrite}");
     }
 }
 
@@ -339,7 +358,9 @@ fn diag_reads_a_decoded_literal_only_where_the_release_decides_it() {
     let release_less = diag_codes(&source, "tcl");
     let named = diag_codes(&source, "tcl8.6");
     assert!(
-        named.iter().any(|code| code.starts_with('I') || code.starts_with('W')),
+        named
+            .iter()
+            .any(|code| code.starts_with('I') || code.starts_with('W')),
         "8.6 decides the branch: {named:?}"
     );
     assert!(

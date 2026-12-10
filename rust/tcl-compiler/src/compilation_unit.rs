@@ -2045,6 +2045,12 @@ impl CompilationUnit {
         cache: Option<&mut ProcLatticeCache<'_>>,
         body_cache: Option<&BodyLoweringCache<'_>>,
     ) -> Self {
+        // Every word the build reads, it reads as the dialect's target does,
+        // over every release a file that names none may run under.
+        let options = UnitBuildOptions {
+            config: options.config.reading_as(options.dialect),
+            ..options
+        };
         let (registry, dialect) = (options.registry, options.dialect);
         let (ir_module, cfg_module, tainted_global_writes, prepared_cfg_context) =
             lower_and_build_cfg(source, options, body_cache);

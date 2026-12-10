@@ -3803,7 +3803,8 @@ fn return_value(
     if let Some(node) = expr {
         return expr_value(fu, bn, node, result, reading);
     }
-    let config = tcl_lexer::LexerConfig::from_grammar(reading.grammar);
+    let config = tcl_lexer::LexerConfig::from_grammar(reading.grammar)
+        .reading_as(reading.folds.registry.profile());
     if let Some(text) = crate::value_transfer::recorded_word_value(word, braced, &config) {
         return Some(ExactValue::from_literal(&text));
     }

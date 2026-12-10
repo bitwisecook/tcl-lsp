@@ -88,16 +88,17 @@ struct SwitchElement {
 /// body (tclsh 9.0.4: `switch # { # {puts matched} default {puts default} }`
 /// prints `matched`).
 ///
-/// A bare or quoted element's backslashes collapse under the document's escape
-/// grammar (`escapes`): before Tcl 8.6 a `\x` takes every hex digit that
-/// follows and keeps the last two.
+/// A bare or quoted element's backslashes collapse as the target reads them
+/// ([`tcl_lexer::LexerConfig::read_escapes`]): before Tcl 8.6 a `\x` takes
+/// every hex digit that follows and keeps the last two.
 ///
-/// Returns `None` when the text is not a well-formed list — the caller
-/// bails the whole `switch` to the runtime command, which reports the
-/// error exactly as C Tcl does.
+/// Returns `None` when the text is not a well-formed list, or when an element
+/// reads apart under the releases the file may run under — the caller bails
+/// the whole `switch` to the runtime command, which reports any error exactly
+/// as C Tcl does.
 fn switch_body_elements(
     body_text: &str,
-    escapes: tcl_lexer::EscapeSyntax,
+    config: &tcl_lexer::LexerConfig,
 ) -> Option<Vec<SwitchElement>> {
     let bytes = body_text.as_bytes();
     let mut elements = Vec::new();
@@ -109,7 +110,7 @@ fn switch_body_elements(
                 let value = if el.literal {
                     raw.clone()
                 } else {
-                    tcl_lexer::backslash_subst_in(&raw, escapes).into_owned()
+                    config.read_escapes(&raw)?.into_owned()
                 };
                 let quoted = !el.braced
                     && el.value.start > 0
@@ -404,7 +405,7 @@ impl Lowerer<'_> {
         let tokens = self.cmd_tokens(seg);
         let values = effective_command_arguments(
             &tokens,
-            self.config.escapes,
+            &self.config,
             WordValueRules::from_config(&self.config),
         );
         let words: Vec<InvocationWord<'_>> = values
@@ -1011,14 +1012,16 @@ impl Lowerer<'_> {
         {
             let match_tok = arg_tokens.get(pattern_idx);
             let value = if match_tok.is_some_and(|tok| tok.kind == TokenType::Str) {
-                std::borrow::Cow::Borrowed(match_arg.as_str())
+                Some(std::borrow::Cow::Borrowed(match_arg.as_str()))
             } else {
-                tcl_lexer::backslash_subst_in(&match_arg, self.config.escapes)
+                self.config.read_escapes(&match_arg)
             };
-            WordValueRules::from_config(&self.config)
-                .split_list(&value)
-                .ok()
-                .map(|elements| elements.into_iter().map(Into::into).collect())
+            value.and_then(|value| {
+                WordValueRules::from_config(&self.config)
+                    .split_list(&value)
+                    .ok()
+                    .map(|elements| elements.into_iter().map(Into::into).collect())
+            })
         } else {
             None
         };
@@ -1246,7 +1249,7 @@ impl Lowerer<'_> {
 
             // Not a well-formed Tcl list — bail to the runtime `switch`,
             // which reports the list error exactly as C Tcl does.
-            let Some(elements) = switch_body_elements(body_text, self.config.escapes) else {
+            let Some(elements) = switch_body_elements(body_text, &self.config) else {
                 return self.barrier(seg, "switch case list is not a list");
             };
             // An empty arm list (`switch x {}`) is a "wrong # args" error, not a

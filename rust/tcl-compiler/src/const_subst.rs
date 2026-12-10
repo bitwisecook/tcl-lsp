@@ -359,11 +359,6 @@ impl ConstSubstCtx<'_> {
                         return None; // multi-token word — not a clean literal
                     }
                     let text = sm.token_text(*tok);
-                    if tok.kind == TokenType::Esc
-                        && crate::value_transfer::escapes_read_apart(text, self.registry.profile())
-                    {
-                        return None;
-                    }
                     words.push(
                         crate::value_transfer::literal_token_value(text, tok.kind, &config)?
                             .into_owned(),
@@ -435,8 +430,10 @@ fn registry_route(spec: &CommandSpec, sub: Option<&SubCommand>) -> Option<Resolv
 /// `version` — with none, the answer every release gives — as a literal the
 /// engine may write back into a script: the exact result of a normal
 /// completion with no store, never a byte array, which has no lossless
-/// spelling in a script, and never text beyond ASCII, which 8.x reads in the
-/// system encoding. A `return`, `break`, `continue` or error completion
+/// spelling in a script, and never text the target does not read back as
+/// itself ([`tcl_dialect::SourceReading::round_trips`]): beyond ASCII where
+/// some release reads the script in the system encoding. A `return`,
+/// `break`, `continue` or error completion
 /// leaves the script it runs in rather than giving a value (#2394).
 fn route_literal(
     route: ResolvedSemantics,
@@ -461,10 +458,12 @@ fn route_literal(
     };
     let byte_array = outcome.types.result == Some(TclType::ByteArray)
         || value.representation == RepresentationEvidence::Constructed(TclType::ByteArray);
-    if outcome.has_stores() || byte_array || !value.bytes.is_ascii() {
+    if outcome.has_stores() || byte_array {
         return None;
     }
-    String::from_utf8(value.bytes.clone()).ok()
+    String::from_utf8(value.bytes.clone())
+        .ok()
+        .filter(|text| tcl_dialect::SourceReading::of(profile).round_trips(text))
 }
 
 /// Answer a command substitution from the enclosing method frame, when the

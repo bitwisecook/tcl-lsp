@@ -88,8 +88,14 @@ unknown after them, and nothing is inlined.
 - Skipped under Tcl 8.4–8.6, and in a file that names no release, when the
   rewrite would write a non-ASCII character into the source: those releases
   read a script in the system encoding, so the character can read back as
-  other bytes than the program computed. See
+  other bytes than the program computed. Under Tcl 9.0 and 9.1, which read
+  every script as UTF-8, the character is written. See
   [the optimiser feature](../features/kcs-feature-optimiser.md#non-ascii-values-and-the-script-encoding).
+- Skipped in a file that names no release when a value comes from a backslash
+  escape the releases read differently: `"\x41424344"` is one character to
+  Tcl 8.4 and 8.5 and seven to 8.6 and later, and `"\400"` and `"\U0001F600"`
+  differ the same way. An escape every release reads alike (`"\x41"`,
+  `"\u41"`, `"\101"`) is a constant everywhere.
 
 - A parameter takes its callers' value only where a host enumerated every file that can call the procedure: the editor's project, or several files named on one `tcl diag` command line. `tcl opt` and a file on its own seed nothing from callers, because any script that sources the file can call its procedures afterwards with other values (#2134).
   - This is a deliberate limit, and it costs folds on files that really are the whole program (`tclsh main.tcl`). `tcl opt`, `tcl minify`, the explorer and MCP have no way to say a file is the whole program, so they never seed: the optimiser samples keep `passthrough`'s `return $x`, which they used to fold to `return 42` from its one call.

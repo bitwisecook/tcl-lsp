@@ -2609,8 +2609,8 @@ fn is_whole_word_cmd_subst(word: &WordExpr) -> bool {
 /// escape in `prefix` (`\x41` under 8.4/8.5, `\u4`, `\12`) read the result's
 /// leading characters as more of its own: the substitution boundary ends the
 /// escape, the spliced text would not (#2434). Measured by the lexer's escape
-/// extents under the target release, or under every grammar when the target
-/// names none.
+/// extents under every grammar a release the file may run under reads with
+/// ([`tcl_dialect::SourceReading::escape_grammars`]).
 fn escape_would_absorb(
     prefix: &str,
     result: &str,
@@ -2620,17 +2620,9 @@ fn escape_would_absorb(
     if !prefix.contains('\\') {
         return false;
     }
-    let pinned = [config.escapes];
-    let grammars = if dialect
-        .and_then(tcl_dialect::DialectProfile::runtime_version)
-        .is_some()
-    {
-        pinned.as_slice()
-    } else {
-        tcl_dialect::EscapeSyntax::ALL
-    };
     let joined = format!("{prefix}{result}");
-    grammars.iter().any(|&escapes| {
+    let mut grammars = config.reading_as(dialect).source.escape_grammars();
+    grammars.any(|escapes| {
         let mut i = 0;
         while let Some(offset) = prefix.get(i..).and_then(|rest| rest.find('\\')) {
             let start = i + offset;

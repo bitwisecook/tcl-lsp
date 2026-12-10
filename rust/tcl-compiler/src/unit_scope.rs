@@ -745,7 +745,7 @@ fn record_call_site_evidence(
     let surface = ctx.surface();
     for idx in surface.arg_indices_for_role(command, &arg_strs, ArgRole::LambdaLiteral) {
         if args.get(idx).is_some_and(|w| {
-            word_is_whole_substitution(w, tcl_lexer::LexerConfig::from_grammar(ctx.dialect.grammar))
+            word_is_whole_substitution(w, tcl_lexer::LexerConfig::for_profile(Some(ctx.dialect)))
         }) {
             out.record_unenumerable_caller(ctx.unenumerable_reach);
         }
@@ -761,7 +761,7 @@ fn record_call_site_evidence(
         // whole word is one substitution", not "contains a `$`".
         if word_is_whole_substitution(
             body_text,
-            tcl_lexer::LexerConfig::from_grammar(ctx.dialect.grammar),
+            tcl_lexer::LexerConfig::for_profile(Some(ctx.dialect)),
         ) {
             out.record_unenumerable_caller(ctx.unenumerable_reach);
             continue;
@@ -830,7 +830,7 @@ fn record_call_site_evidence(
         {
             continue;
         }
-        let config = tcl_lexer::LexerConfig::from_grammar(ctx.dialect.grammar);
+        let config = tcl_lexer::LexerConfig::for_profile(Some(ctx.dialect));
         let nested =
             crate::segmenter::segment_commands_with_offset_and_config(body_text, 0, config);
         let map = tcl_lexer::SourceMap::new(body_text);
@@ -840,7 +840,7 @@ fn record_call_site_evidence(
                 continue;
             }
             let tokens = CommandTokens::from_segmented(&map, config, cmd);
-            let received = received_arguments(Some(&tokens), cmd.args(), (config, ctx.dialect));
+            let received = received_arguments(Some(&tokens), cmd.args(), config);
             record_call_site_evidence(
                 out,
                 ctx,
@@ -1604,7 +1604,7 @@ fn scan_cfg_callers<'a>(
             scope,
             params: declared.map_or(&[][..], |p| p.params.as_slice()),
         };
-        let config = tcl_lexer::LexerConfig::from_grammar(ctx.dialect.grammar);
+        let config = tcl_lexer::LexerConfig::for_profile(Some(ctx.dialect));
         for block in func.blocks.values() {
             for stmt in &block.statements {
                 // A statement the CFG builder synthesised stands for an
@@ -1625,7 +1625,7 @@ fn scan_cfg_callers<'a>(
                         .as_ref()
                         .is_none_or(|tokens| tokens.synthetic.is_none())
                 {
-                    let received = received_arguments(tokens.as_ref(), args, (config, ctx.dialect));
+                    let received = received_arguments(tokens.as_ref(), args, config);
                     record_call_site_evidence(
                         out,
                         ctx,
@@ -1672,7 +1672,7 @@ fn record_lifted_call(
     lifted: &crate::word_subst::LiftedCall,
 ) {
     let args = lifted_argument_words(lifted);
-    let received = received_arguments(lifted.words.as_ref(), &lifted.args, (config, ctx.dialect));
+    let received = received_arguments(lifted.words.as_ref(), &lifted.args, config);
     record_call_site_evidence(
         out,
         ctx,
@@ -1697,7 +1697,7 @@ fn record_lifted_call(
 fn received_arguments(
     tokens: Option<&CommandTokens>,
     args: &[String],
-    (config, dialect): (tcl_lexer::LexerConfig, &tcl_dialect::DialectProfile),
+    config: tcl_lexer::LexerConfig,
 ) -> Option<Vec<Option<String>>> {
     use crate::registry_invocation::{EffectiveInvocationWord, effective_invocation_word};
     let Some(words) = tokens
@@ -1716,17 +1716,8 @@ fn received_arguments(
     let rules = tcl_syntax::word_rules::WordValueRules::from_config(&config);
     words[1..]
         .iter()
-        .zip(args)
         .map(
-            |(word, arg)| match effective_invocation_word(word, config.escapes, rules) {
-                // A bare or quoted word whose escapes the dialect's releases
-                // decode apart has no one value to seed (#2431).
-                EffectiveInvocationWord::Literal(_)
-                    if !arg.starts_with('{')
-                        && crate::value_transfer::escapes_read_apart(arg, Some(dialect)) =>
-                {
-                    Some(None)
-                }
+            |word| match effective_invocation_word(word, &config, rules) {
                 EffectiveInvocationWord::Literal(value) => Some(Some(value)),
                 EffectiveInvocationWord::Expanded => None,
                 EffectiveInvocationWord::Dynamic | EffectiveInvocationWord::Opaque => Some(None),
@@ -1893,7 +1884,7 @@ pub fn scan_source_call_sites<S: std::hash::BuildHasher>(
     if known.is_empty() {
         return out;
     }
-    let config = tcl_lexer::LexerConfig::from_grammar(dialect.grammar);
+    let config = tcl_lexer::LexerConfig::for_profile(Some(dialect));
     let mut ir_module = crate::lowering::lower_to_ir_with_config(source, registry, config);
     crate::specialise_factories::specialise_factories(&mut ir_module, registry);
     crate::inline_uplevel::inline_uplevel_passthrough(&mut ir_module, registry);

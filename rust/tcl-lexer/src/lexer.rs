@@ -119,6 +119,8 @@
 //! [`SourcePosition`]: crate::SourcePosition
 //! [`SourcePosition::offset`]: crate::SourcePosition#structfield.offset
 
+use std::borrow::Cow;
+
 use tcl_dialect::{ArrayIndexSyntax, BracedVarStyle};
 use thiserror::Error;
 
@@ -192,6 +194,15 @@ pub struct LexerConfig {
     /// from the dialect profile, so this is the same seam rather than a second
     /// one.
     pub escapes: tcl_dialect::EscapeSyntax,
+    /// How the target reads source text over every release the file may run
+    /// under ([`tcl_dialect::DialectProfile::source_reading`]): its
+    /// [`escapes`](tcl_dialect::SourceReading::escapes) are [`Self::escapes`],
+    /// and a profile that names no release adds every release's grammar, so a
+    /// word they decode apart has no one value
+    /// ([`Self::read_escapes`]). It rides here for the reason
+    /// [`Self::escapes`] does. A config built from a grammar alone reads under
+    /// that grammar and is not known to read UTF-8.
+    pub source: tcl_dialect::SourceReading,
     /// Which characters end a command word — see
     /// [`tcl_dialect::WordSeparators`]. `JimTcl` omits `\v` from the set;
     /// every build of the Tcl core includes it.
@@ -257,6 +268,7 @@ impl Default for LexerConfig {
             base_col: 0,
             leading_bom: LeadingBom::Content,
             escapes: tcl_dialect::EscapeSyntax::Tcl90,
+            source: tcl_dialect::SourceReading::of_grammar(tcl_dialect::EscapeSyntax::Tcl90),
             word_separators: tcl_dialect::WordSeparators::Tcl,
             quote_termination: tcl_dialect::QuoteTermination::Strict,
             var_syntax: tcl_dialect::VarSyntax::Tcl,
@@ -300,6 +312,7 @@ impl LexerConfig {
             braced_var: grammar.braced_var,
             array_index: grammar.array_index,
             escapes: grammar.escapes,
+            source: tcl_dialect::SourceReading::of_grammar(grammar.escapes),
             word_separators: grammar.word_separators,
             quote_termination: grammar.quote_termination,
             var_syntax: grammar.var_syntax,
@@ -341,6 +354,7 @@ impl LexerConfig {
     #[must_use]
     pub fn for_dialect(dialect: &str) -> Self {
         Self::from_grammar(tcl_dialect::grammar_of_dialect_name(Some(dialect)))
+            .reading_as(tcl_dialect::DialectProfile::find(dialect))
     }
 
     /// The body-lexing config for the profile a compiler layer threads —
@@ -352,6 +366,38 @@ impl LexerConfig {
     #[must_use]
     pub fn for_profile(profile: Option<&tcl_dialect::DialectProfile>) -> Self {
         Self::from_grammar(profile.map_or_else(tcl_dialect::LexerGrammar::default, |p| p.grammar))
+            .reading_as(profile)
+    }
+
+    /// The value the target reads for the bare or quoted literal `text`: its
+    /// escapes decoded under [`Self::escapes`], or `None` where a release the
+    /// file may run under ([`Self::source`]) decodes them otherwise, so it
+    /// has no one value — `\x41424344` is one character to tclsh 8.4.20 and
+    /// 8.5.19 and seven to 8.6.18 (#2431).
+    #[must_use]
+    pub fn read_escapes<'t>(&self, text: &'t str) -> Option<Cow<'t, str>> {
+        let value = crate::backslash_subst_in(text, self.escapes);
+        let apart = matches!(value, Cow::Owned(_))
+            && self
+                .source
+                .escape_grammars()
+                .filter(|&escapes| escapes != self.escapes)
+                .any(|escapes| crate::backslash_subst_in(text, escapes) != value);
+        (!apart).then_some(value)
+    }
+
+    /// This config reading source as `profile`'s target does
+    /// ([`Self::source`]); unchanged when there is none, or when the profile's
+    /// grammar is not the one this config lexes with.
+    #[must_use]
+    pub fn reading_as(self, profile: Option<&tcl_dialect::DialectProfile>) -> Self {
+        match profile {
+            Some(profile) if profile.grammar.escapes == self.escapes => Self {
+                source: profile.source_reading(),
+                ..self
+            },
+            _ => self,
+        }
     }
 
     /// [`Self::from_grammar`] for the entry point that lexes a **whole file**:
@@ -386,6 +432,7 @@ impl LexerConfig {
     #[must_use]
     pub fn for_file_dialect(dialect: &str) -> Self {
         Self::for_file_grammar(tcl_dialect::grammar_of_dialect_name(Some(dialect)))
+            .reading_as(tcl_dialect::DialectProfile::find(dialect))
     }
 
     /// This config demoted to a **nested** re-lex: identical, except a leading

@@ -42,7 +42,9 @@ use tcl_syntax::word_rules::WordValueRules;
 pub enum EffectiveInvocationWord {
     /// A Tcl value proven static after applying the active escape syntax.
     Literal(String),
-    /// One argv word produced by substitution.
+    /// One argv word produced by substitution, or one whose escapes the
+    /// releases the file may run under read apart
+    /// ([`tcl_lexer::LexerConfig::read_escapes`]).
     Dynamic,
     /// An expansion with an unknown resulting argv length.
     Expanded,
@@ -105,7 +107,12 @@ pub fn compiled_local_name_value(
     if compiled_local_name_word(word) != CompiledLocalNameWord::Direct {
         return None;
     }
-    match effective_invocation_word(word, escapes, word_rules) {
+    // A direct word holds no escape to decode, so no release reads it apart.
+    let config = tcl_lexer::LexerConfig {
+        escapes,
+        ..tcl_lexer::LexerConfig::default()
+    };
+    match effective_invocation_word(word, &config, word_rules) {
         EffectiveInvocationWord::Literal(value) => Some(value),
         EffectiveInvocationWord::Dynamic
         | EffectiveInvocationWord::Expanded
@@ -197,13 +204,13 @@ pub fn invocation_word(word: &WordExpr) -> InvocationWord<'_> {
     }
 }
 
-/// Evaluate the statically-known portion of a source word under the active
-/// escape grammar. Braced words keep their backslashes except for the
-/// dialect-defined line-continuation collapse.
+/// Evaluate the statically-known portion of a source word as the target reads
+/// it ([`tcl_lexer::LexerConfig::read_escapes`]). Braced words keep their
+/// backslashes except for the dialect-defined line-continuation collapse.
 #[must_use]
 pub fn effective_invocation_word(
     word: &WordExpr,
-    escapes: EscapeSyntax,
+    config: &tcl_lexer::LexerConfig,
     word_rules: WordValueRules,
 ) -> EffectiveInvocationWord {
     match word {
@@ -223,9 +230,11 @@ pub fn effective_invocation_word(
                     _ => unreachable!("guard admits text parts only"),
                 })
                 .collect();
-            EffectiveInvocationWord::Literal(
-                tcl_syntax::backslash::decode_in(&raw, escapes).into_owned(),
-            )
+            config
+                .read_escapes(&raw)
+                .map_or(EffectiveInvocationWord::Dynamic, |value| {
+                    EffectiveInvocationWord::Literal(value.into_owned())
+                })
         }
         WordExpr::Variable { .. }
         | WordExpr::CommandSubstitution { .. }
@@ -239,7 +248,7 @@ pub fn effective_invocation_word(
 #[must_use]
 pub fn effective_command_arguments(
     tokens: &CommandTokens,
-    escapes: EscapeSyntax,
+    config: &tcl_lexer::LexerConfig,
     word_rules: WordValueRules,
 ) -> Vec<EffectiveInvocationWord> {
     tokens
@@ -247,7 +256,7 @@ pub fn effective_command_arguments(
         .get(1..)
         .unwrap_or_default()
         .iter()
-        .map(|word| effective_invocation_word(word, escapes, word_rules))
+        .map(|word| effective_invocation_word(word, config, word_rules))
         .collect()
 }
 
@@ -264,7 +273,7 @@ pub(crate) fn expanded_command_arguments(
     let (head, args) = tokens.words().split_first()?;
     let rules = WordValueRules::from_config(config);
     if !matches!(
-        effective_invocation_word(head, config.escapes, rules),
+        effective_invocation_word(head, config, rules),
         EffectiveInvocationWord::Literal(_)
     ) {
         return None;
@@ -279,7 +288,7 @@ pub(crate) fn expanded_command_arguments(
                     .map(EffectiveInvocationWord::Literal),
             );
         } else {
-            expanded.push(effective_invocation_word(arg, config.escapes, rules));
+            expanded.push(effective_invocation_word(arg, config, rules));
         }
     }
     Some(expanded)
@@ -291,8 +300,7 @@ pub(crate) fn expanded_literal_word(
     config: &tcl_lexer::LexerConfig,
 ) -> Option<Vec<String>> {
     let rules = WordValueRules::from_config(config);
-    let EffectiveInvocationWord::Literal(value) =
-        effective_invocation_word(word, config.escapes, rules)
+    let EffectiveInvocationWord::Literal(value) = effective_invocation_word(word, config, rules)
     else {
         return None;
     };
@@ -498,7 +506,7 @@ mod tests {
                     source: source.clone(),
                     rejected: None,
                 },
-                EscapeSyntax::Tcl86,
+                &tcl_lexer::LexerConfig::for_dialect("tcl8.6"),
                 WordValueRules::TCL,
             ),
             EffectiveInvocationWord::Literal("2".to_owned())
@@ -509,10 +517,42 @@ mod tests {
                     text: r"\x32".to_owned(),
                     source
                 },
-                EscapeSyntax::Tcl86,
+                &tcl_lexer::LexerConfig::for_dialect("tcl8.6"),
                 WordValueRules::TCL,
             ),
             EffectiveInvocationWord::Literal(r"\x32".to_owned())
+        );
+    }
+
+    /// `\x4142` is `B` to tclsh 8.4.20 and 8.5.19 and `A42` from 8.6.18: a
+    /// file that names no release passes no one value for it, where one that
+    /// names 8.6 passes `A42`.
+    #[test]
+    fn effective_words_read_apart_escapes_as_dynamic() {
+        let source = SourceSite::source(tcl_lexer::Span::new(0, 0));
+        let word = WordExpr::Template {
+            parts: vec![WordPart::Text {
+                text: r"\x4142".to_owned(),
+                source: source.clone(),
+            }],
+            source,
+            rejected: None,
+        };
+        let read = |dialect| {
+            effective_invocation_word(
+                &word,
+                &tcl_lexer::LexerConfig::for_dialect(dialect),
+                WordValueRules::TCL,
+            )
+        };
+        assert_eq!(read("tcl"), EffectiveInvocationWord::Dynamic);
+        assert_eq!(
+            read("tcl8.6"),
+            EffectiveInvocationWord::Literal("A42".to_owned())
+        );
+        assert_eq!(
+            read("tcl8.4"),
+            EffectiveInvocationWord::Literal("B".to_owned())
         );
     }
 

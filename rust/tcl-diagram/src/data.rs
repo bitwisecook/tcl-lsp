@@ -118,9 +118,7 @@ fn command_completion(
     let effective = tokens.map(|tokens| {
         effective_command_arguments(
             tokens,
-            tcl_dialect::EscapeSyntax::of_dialect_name(
-                registry.profile().map(|profile| profile.name),
-            ),
+            &tcl_lexer::LexerConfig::for_profile(registry.profile()),
             tcl_syntax::word_rules::WordValueRules::of_profile(registry.profile()),
         )
     });

@@ -232,7 +232,7 @@ impl Scan<'_> {
         }
         match crate::registry_invocation::effective_invocation_word(
             word,
-            self.config.escapes,
+            &self.config,
             WordValueRules::from_config(&self.config),
         ) {
             EffectiveInvocationWord::Literal(text) => Some(Arg::Literal(text)),

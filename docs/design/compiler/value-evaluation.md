@@ -428,18 +428,48 @@ byte is admissible only when the target names 9.0 or newer, or the
 workspace declares the source encoding; otherwise the releases disagree on
 that operand and the operation declines with
 `ReleaseAmbiguous(SourceEncoding)`. `TclVersion::reads_source_as_utf8`
-owns the release answer, and `TargetSemantics::source_utf8` reads it.
+owns the release answer.
+
 The axis binds what a rewrite writes as well as what it reads: under
 `iso8859-1`, `set s [format %c 233]; puts $s` prints the byte E9 on 8.x,
 while `puts é` in the source prints C3 A9. A value is written without its
-provenance, so `run_passes` drops every constant-folding rewrite that
-writes a non-ASCII character under a target that does not read source as
-UTF-8, with its group (#2248). It is the third guard on what a target reads
-from source, beside `const_subst::route_literal`'s ASCII rule and
-`ConstOps::admissible_text`'s refusal of a non-ASCII operand. Every
-optimiser entry point reaches it through `run_passes`. One `TargetSemantics`
-query that the literal writer asks before writing a value back is to replace
-all three; that query is a follow-up.
+provenance, so a rewrite may write a value only where it reads back as
+itself.
+
+One query answers how the target reads source text:
+`DialectProfile::source_reading` (`rust/tcl-dialect/src/source_reading.rs`),
+the release-set view of the profile. A profile that names its release reads
+as that release; one that stands for the release ladder
+(`DialectProfile::release_ladder`: `tcl`, `tk`, and a file that names no
+release) reads as every release on it; any other reads under its own grammar
+and is not known to read UTF-8. It answers:
+
+- `SourceReading::encoding` — `Utf8` only where every release reads the file
+  as UTF-8;
+- `SourceReading::round_trips(text)` — whether `text` spelled in source reads
+  as itself: ASCII, or any text under `Utf8`. `ConstOps::admissible_text`
+  asks it of an operand, `const_subst::route_literal` of a route's result, and
+  `run_passes` (`drop_non_ascii_folds`) of every constant-folding rewrite,
+  which it drops with its group (#2248);
+- `SourceReading::escape_grammars` — each escape grammar a release the file
+  may run under decodes with: 8.4's, 8.6's and 9.0's for the ladder.
+  Propagation's splice check (`escape_would_absorb`, #2434) measures escape
+  extents under each.
+
+The value a literal word holds is the decoder's half of the query, so it stays
+with the escape owner: `LexerConfig::read_escapes` decodes a bare or quoted
+word under the document's grammar and answers `None` where another grammar of
+the reading decodes it apart (`\x41424344` is one character to 8.4 and 8.5,
+seven from 8.6; #2431). The reading rides on `LexerConfig::source` beside
+`LexerConfig::escapes`, set by `LexerConfig::for_profile`,
+`LexerConfig::for_dialect` and `LexerConfig::reading_as`; a compilation unit's
+build and the analyser set it once. Every literal reader goes through it:
+`value_transfer::literal_token_value` and `recorded_word_value`, a call's
+arguments and the operands they prove (`call_arguments`, `proven_argument`),
+`registry_invocation::effective_invocation_word` (the arguments a caller
+passes, which seed a callee's parameters, #2850), the O129 fold's literal
+words, a `switch` case list and a `try … trap` pattern in lowering, and a
+procedure's literal return value.
 
 `PLATFORM` and `WALL_CLOCK` are never satisfiable on the direct route,
 under any profile. That is how a clock-reading or host-reading core is
@@ -1695,7 +1725,7 @@ agree (so the numeral grammar, the operator set and 8.4's float spelling
 decline where the releases part); `ConstSubstCtx` folds a command or
 subcommand only where every release has it; and a literal word whose
 backslash escapes two releases decode apart (`\x41424344`) is not
-constant. `tcl opt` with neither `--dialect` nor a detected dialect folds
+constant (`LexerConfig::read_escapes`, see *SOURCE_ENCODING* above). `tcl opt` with neither `--dialect` nor a detected dialect folds
 under `tcl`, not under one release (#2373). `TclVersion::from_profile` in
 `rust/tcl-dialect/src/version.rs` answers the profile's evaluation point
 (`DialectProfile::evaluation_point`), which the profile's
