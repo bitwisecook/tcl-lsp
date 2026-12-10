@@ -840,7 +840,7 @@ fn record_call_site_evidence(
                 continue;
             }
             let tokens = CommandTokens::from_segmented(&map, config, cmd);
-            let received = received_arguments(Some(&tokens), cmd.args(), config);
+            let received = received_arguments(Some(&tokens), cmd.args(), (config, ctx.dialect));
             record_call_site_evidence(
                 out,
                 ctx,
@@ -1625,7 +1625,7 @@ fn scan_cfg_callers<'a>(
                         .as_ref()
                         .is_none_or(|tokens| tokens.synthetic.is_none())
                 {
-                    let received = received_arguments(tokens.as_ref(), args, config);
+                    let received = received_arguments(tokens.as_ref(), args, (config, ctx.dialect));
                     record_call_site_evidence(
                         out,
                         ctx,
@@ -1672,7 +1672,7 @@ fn record_lifted_call(
     lifted: &crate::word_subst::LiftedCall,
 ) {
     let args = lifted_argument_words(lifted);
-    let received = received_arguments(lifted.words.as_ref(), &lifted.args, config);
+    let received = received_arguments(lifted.words.as_ref(), &lifted.args, (config, ctx.dialect));
     record_call_site_evidence(
         out,
         ctx,
@@ -1694,10 +1694,16 @@ fn record_lifted_call(
 /// own arguments drop. Read as spelled, they seeded the callee with the wrong
 /// constant (#2386). Without `tokens` in step with `args`, only a word that
 /// has nothing to quote, escape or substitute is its own value.
+///
+/// An escape is read by the target's rules: where the releases `profile`
+/// stands for read a word's escapes apart
+/// ([`crate::value_transfer::escapes_read_apart`]), the callee receives no
+/// one value. `p "\x41424344"` passes `D` to 8.4 and 8.5 and `A424344` from
+/// 8.6, so a release-less profile seeds `p` with neither.
 fn received_arguments(
     tokens: Option<&CommandTokens>,
     args: &[String],
-    config: tcl_lexer::LexerConfig,
+    (config, profile): (tcl_lexer::LexerConfig, &tcl_dialect::DialectProfile),
 ) -> Option<Vec<Option<String>>> {
     use crate::registry_invocation::{EffectiveInvocationWord, effective_invocation_word};
     let Some(words) = tokens
@@ -1718,12 +1724,33 @@ fn received_arguments(
         .iter()
         .map(
             |word| match effective_invocation_word(word, config.escapes, rules) {
-                EffectiveInvocationWord::Literal(value) => Some(Some(value)),
+                EffectiveInvocationWord::Literal(value) => {
+                    Some((!escapes_read_apart_in(word, profile)).then_some(value))
+                }
                 EffectiveInvocationWord::Expanded => None,
                 EffectiveInvocationWord::Dynamic | EffectiveInvocationWord::Opaque => Some(None),
             },
         )
         .collect()
+}
+
+/// Whether `word` is a bare or quoted literal whose escapes the releases
+/// `profile` stands for read apart. A braced word has no escapes to read.
+fn escapes_read_apart_in(
+    word: &crate::ir::WordExpr,
+    profile: &tcl_dialect::DialectProfile,
+) -> bool {
+    let crate::ir::WordExpr::Template { parts, .. } = word else {
+        return false;
+    };
+    let raw: String = parts
+        .iter()
+        .filter_map(|part| match part {
+            crate::ir::WordPart::Text { text, .. } => Some(text.as_str()),
+            _ => None,
+        })
+        .collect();
+    crate::value_transfer::escapes_read_apart(&raw, Some(profile))
 }
 
 /// A nested call's argument words as a statement's own arguments spell them,

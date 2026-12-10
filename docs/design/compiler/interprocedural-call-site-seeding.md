@@ -87,8 +87,13 @@ from the call's source words by `registry_invocation::effective_invocation_word`
 the decoder every invocation query shares. A braced word is its content
 with backslash-newlines collapsed. A bare or quoted word with nothing to
 substitute is its text with its escapes decoded: `p "a\tb"` passes three
-characters, not five. A word that substitutes is an unknown value at its
-position. A call with an expanded word (`p {*}$xs`, `p {*}{1 2}`) has no
+characters, not five. Its escapes are read by the target's rules: where
+the releases the profile stands for read them apart
+(`value_transfer.rs::escapes_read_apart`), the position is unknown. So
+`p "\x41424344"`, which passes `D` to 8.4 and 8.5 and `A424344` from 8.6,
+seeds nothing under a profile that names no release. A word that
+substitutes is an unknown value at its position. A call with an expanded
+word (`p {*}$xs`, `p {*}{1 2}`) has no
 known positions or count, so it is recorded like a callback prefix, as a
 caller whose arguments are unknown. A nested call (`set z [p "ab"]`) keeps
 the quotes and braces in its spelling that a statement's own arguments
