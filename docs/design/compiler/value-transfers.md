@@ -1533,9 +1533,11 @@ the existence rung computes as it sweeps.
   no-match prover remains. W210 reads no version-0 binding as undefined
   after code the module cannot see that may set it, whether it is read
   directly or as a merge operand whose edge that code precedes
-  (`unseen_call_before`; #2335). A definition the rung holds `Unbound`
-  where it is established — the variable of a `foreach` or `lmap` over a
-  list it proved empty — kills in that trace like an `unset` (#2441). A use
+  (`FunctionUnit::unseen_effects` under `Policy::Lenient`,
+  `ran_before_must`; [unseen-effects.md](unseen-effects.md); #2335). A
+  definition the rung holds `Unbound` where it is established — the
+  variable of a `foreach` or `lmap` over a list it proved empty — kills in
+  that trace like an `unset` (#2441). A use
   that safely initialises (`use_site_safe_initialises`) is a cell update
   whose `creates_absent` admits the release.
 - **W213** (the `command == "unset"` site in `record_chain_w210_uses`):
@@ -1907,7 +1909,7 @@ policy and the decline of a command that reads the wall clock under both;
 `value_transfer_witnesses.rs` through the direct unit and `tcl opt` against
 tclsh 8.4 to 9.1, in `value_transfer_parity.rs` through the memoised unit,
 in `differential_fold.rs` through the registry's routes against each
-release's tclsh, and in `value_transfers_cli.rs` through the built binary —
+release's tclsh, and in `value_transfers_cli_*.rs` through the built binary —
 and `a_nested_write_outside_the_state_declines` pins the decline, in the
 driver and in a program.
 
@@ -2735,7 +2737,7 @@ trace introspection's traits and roles. Tests:
 `o103_folds_arg_sensitive_passthrough_cmd_subst` in `propagation.rs` pin
 the two O103 paths; `the_seven_summary_witnesses`,
 `two_callers_share_one_summary` and `a_nested_caller_keeps_the_callee_whole`
-(`value_transfer_witnesses.rs`, and their twins in `value_transfers_cli.rs`)
+(`value_transfer_witnesses.rs`, and their twins in `value_transfers_cli_witnesses.rs`)
 run the programs above, `bump n; bump other` and #2134's nested caller
 under tclsh 8.4 to 9.1, before and after `tcl opt`.
 

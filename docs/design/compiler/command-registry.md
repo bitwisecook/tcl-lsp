@@ -1308,6 +1308,24 @@ is *correct* is what the tclsh audit itself measures.
 
 A genuinely-missing option goes in `KNOWN_UNSPECIFIED` with the issue
 tracking the registry work -- a gap is tracked, not grandfathered.
+
+#### The runtime option-table gate
+
+`tcl-cmd-core` resolves a command's options against its own copy of C's
+`options[]` table for each release (`lsort`, `lsearch`, `switch`, `regexp`,
+`regsub`, `exec`, `subst`, `clock clicks`/`format`/`scan`/`add`, `encoding
+convertfrom`/`convertto`, the `unicode` normalisers, and `namespace ensemble
+create`/`configure`). It sits below the registry, so those tables cannot be
+derived from the `OptionSpec`s; they are a second copy, and
+`rust/tcl-registry/tests/cmd_core_option_tables.rs` holds them to the
+registry. For every table and every release from 8.4 to 9.1 it compares the
+runtime's option names with the names the registry makes available there
+(`ResolvedContext::available_option_names`, `available_sub_option_names`, and
+`option_available` over a second-level operation's table) and fails naming
+the command, the release and each option only one side has. A command or
+subcommand the release lacks is skipped, and a second test fails if a table
+reaches no registry spec in any release. When the two disagree, real tclsh
+for that release decides which side is wrong.
 A waiver whose option has since been declared,
 or that names no probe, fails the gate too, so an entry cannot outlive the
 gap it documents.

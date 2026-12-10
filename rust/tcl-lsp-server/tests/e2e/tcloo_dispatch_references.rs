@@ -633,6 +633,57 @@ fn consumer_metaclass_mixin_or_filter_constructs_nothing_2596() {
     }
 }
 
+const XF_NAMESPACED_META_CLASS_SRC: &str = "oo::class create Actual { method greet {} { return a } }\nnamespace eval lib {\n    oo::class create Meta { superclass oo::class; method new args { return [::Actual new] } }\n    Meta create Kid {\n        method greet {} { return k }\n    }\n}\n";
+const XF_NAMESPACED_META_CONSUMER_SRC: &str = "puts [[::lib::Kid new] greet]\n";
+
+/// A metaclass written relatively inside `namespace eval lib` is `::lib::Meta`,
+/// whose `method new` answers `::lib::Kid new`: with the class file sourced
+/// first, tclsh 8.6.18, 9.0.5 and 9.1.0 print `a`.
+#[test]
+fn consumer_namespaced_metaclass_manufacturer_constructs_nothing_2596() {
+    let mut lsp = Lsp::tcl();
+    let a = unique_uri("tcl");
+    let b = unique_uri("tcl");
+    lsp.open_ready(&a, XF_NAMESPACED_META_CLASS_SRC);
+    lsp.open_ready(&b, XF_NAMESPACED_META_CONSUMER_SRC);
+    assert_eq!(sites(&lsp.references(&a, 4, 15, false)), Sites::new());
+    assert_ne!(sites(&lsp.definition(&b, 0, 24)), at(&a, &[(4, 15)]));
+    let edits = rename_edits(&lsp.rename(&a, 4, 15, "hello"));
+    assert_eq!(
+        apply_edits(XF_NAMESPACED_META_CONSUMER_SRC, &edits, &b),
+        XF_NAMESPACED_META_CONSUMER_SRC
+    );
+}
+
+const RENAMED_AWAY_HEAD_SRC: &str = "oo::class create Kid { method greet {} { return glob } }\nnamespace eval other {\n    oo::class create Kid { method greet {} { return oth } }\n    puts [[Kid new] greet]\n}\nrename ::other::Kid ::other::Saved\nnamespace eval other { puts [[Kid new] greet] }\n";
+
+/// Once `rename ::other::Kid ::other::Saved` empties the nearer slot, a
+/// `[Kid new]` in `other` reaches the global `::Kid`: tclsh 8.6.18, 9.0.5 and
+/// 9.1.0 print `oth glob`, before and after `::other::Kid::greet` is renamed
+/// with the edits asserted here.
+#[test]
+fn constructor_head_after_its_class_is_renamed_away_2596() {
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("tcl");
+    lsp.open_ready(&uri, RENAMED_AWAY_HEAD_SRC);
+    assert_eq!(
+        sites(&lsp.references(&uri, 2, 34, false)),
+        at(&uri, &[(3, 20)])
+    );
+    assert_ne!(sites(&lsp.definition(&uri, 6, 40)), at(&uri, &[(2, 34)]));
+    let edits = rename_edits(&lsp.rename(&uri, 2, 34, "hello"));
+    assert_eq!(
+        apply_edits(RENAMED_AWAY_HEAD_SRC, &edits, &uri),
+        RENAMED_AWAY_HEAD_SRC
+            .replacen(
+                "method greet {} { return oth }",
+                "method hello {} { return oth }",
+                1
+            )
+            .replacen("[[Kid new] greet]\n}", "[[Kid new] hello]\n}", 1)
+    );
+}
+
 const XF_OBJDEFINE_NEW_CLASS_SRC: &str = "oo::class create Actual { method greet {} { return a } }\noo::class create Kid {\n    method greet {} { return k }\n}\noo::objdefine Kid method new {} { return [Actual new] }\n";
 
 /// `oo::objdefine Kid method new` seen from a pure consumer: with the class

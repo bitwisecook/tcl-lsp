@@ -436,7 +436,7 @@ struct CoupleCtx<'a> {
     source: &'a str,
     selected: &'a [Optimisation],
     def_count: std::collections::HashMap<&'a str, usize>,
-    observers: super::elimination::StoreObservers,
+    observers: super::elimination::StoreObservers<'a>,
     rmw_hidden: std::collections::HashSet<String>,
     module: &'a crate::ir::Module,
 }

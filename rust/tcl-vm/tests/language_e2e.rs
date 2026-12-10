@@ -808,3 +808,34 @@ fn variable_stops_qualifier_scanning_at_the_first_paren() {
         "bad variable name \"a(b)\": can't create a scalar variable that looks like an array element"
     );
 }
+
+/// A `catch` or `info exists` a procedure's condition or argument compiles in
+/// place runs as tclsh runs it (#2207), and an inline `error msg info code`
+/// keeps its `-errorinfo` and `-errorcode`. tclsh 8.5.19, 8.6.18, 9.0.5 and
+/// 9.1.0 print these lines.
+#[test]
+fn in_place_catch_and_info_exists_run_as_tclsh() {
+    let src = r#"proc p1 {} { if {[catch {error boom} m]} { return "caught $m" }; return no }
+proc p2 {x} { if {[catch {set q $x}]} { return err }; return "ok $q" }
+proc p3 {} { if {[info exists pub]} {return 1}; set pub 1; if {[info exists pub]} {return 2}; return 0 }
+proc p4 {} { while 1 { if {[catch {break}]} { return "code [catch {break}]" } } }
+proc p5 {} { if {[catch {return -code error zz} m o]} { return [list $m [dict get $o -code]] } }
+proc p6 {} { foreach i {1 2 3} { if {![catch {if {$i==2} {error e}} m]} continue; return "at $i $m" } }
+proc p7 {} { if {[catch {error a} m] && [catch {error b} n]} {return "$m$n"} }
+proc p8 {} { expr {[catch {set q 1}] ? "a" : "b$q"} }
+proc p9 {} { list [catch {error q} m] [lindex [list [catch {set z 4}] $z] 1] }
+proc p10 {} { global gv; if {[info exists gv]} {return [list yes $gv]}; return no }
+proc p11 {} { if {[catch {error e1 trace1 code1} m o]} {return [list $m [dict get $o -errorcode]]} }
+proc p12 {} { set rc [catch {error e1 trace1 code1} m o]; return [list $rc $m [dict get $o -errorcode]] }
+puts [p1]; puts [p2 7]; puts [p3]; puts [p4]; puts [p5]; puts [p6]
+puts [p7]; puts [p8]; puts [p9]; puts [p10]; set gv 5; puts [p10]
+puts [p11]; puts [p12]
+"#;
+    let (ok, _r, out) = run(src);
+    assert!(ok, "{out}");
+    assert_eq!(
+        out,
+        "caught boom\nok 7\n2\ncode 3\nzz 1\nat 2 e\nab\nb1\n1 4\nno\nyes 5\n\
+         e1 code1\n1 e1 code1\n"
+    );
+}

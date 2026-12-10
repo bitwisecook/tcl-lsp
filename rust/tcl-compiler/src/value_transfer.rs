@@ -2727,10 +2727,8 @@ impl<'a> LatticeDriver<'a> {
     /// for itself is one of the module's own bindings
     /// ([`crate::command_binding::ModuleCommandMutations::with_document_declarations`]).
     pub(crate) fn trusted(&self, head: &str) -> bool {
-        self.folds.is_some_and(|f| match f.trust {
-            FoldTrust::WholeModule => f.mutations.trusts(head),
-            FoldTrust::ObservedBindings => f.mutations.observed_binding_is_the_builtin(head),
-        })
+        self.folds
+            .is_some_and(|f| f.mutations.builtin_verdict(head, f.trust).trusted())
     }
 
     /// The first command binding a declared implementation's answer rests on
@@ -9160,6 +9158,41 @@ mod tests {
                 (word("{e$x"), proven),
             ],
         );
+    }
+
+    /// A template plan reads its switches under the document's profile at a
+    /// statement's own call and at a substituted one alike: `-no\x76ariables`
+    /// is `-novariables` from 8.6 and `-nojriables` to 8.4 and 8.5 (tclsh 8.6
+    /// to 9.1 print `a$x`; 8.4 and 8.5 raise `bad switch "-nojriables"`), so
+    /// 8.6 proves the switch and the release-less profile proves none
+    /// (#2431, #2451).
+    #[test]
+    fn a_template_plan_reads_its_switches_under_the_profile() {
+        let source = "proc p {x} {\n    subst -no\\x76ariables {a$x}\n    \
+                      set r [subst -no\\x76ariables {b$x}]\n}\n";
+        let word = |text: &str| {
+            let start = source.find(text).expect("the word");
+            let at = |offset: usize| u32::try_from(offset).expect("a short source");
+            Span::new(at(start), at(start + text.len()))
+        };
+        let proven = Some(vec!["-novariables".to_owned()]);
+        for (dialect, switches) in [("tcl8.6", proven), ("tcl", None)] {
+            let registry = tcl_registry::model::ingress::static_context_for(dialect).commands();
+            let unit = crate::compilation_unit::CompilationUnit::build_for_dialect(
+                source, registry, false, dialect,
+            );
+            let function = unit.procedures.get("::p").expect("the procedure");
+            assert_eq!(
+                function
+                    .sccp
+                    .template_plans
+                    .iter()
+                    .map(|record| (record.span, record.switches.clone()))
+                    .collect::<Vec<_>>(),
+                [(word("{a$x"), switches.clone()), (word("{b$x"), switches)],
+                "{dialect}"
+            );
+        }
     }
 
     /// The selection records of `::p` in `source` under `dialect`.

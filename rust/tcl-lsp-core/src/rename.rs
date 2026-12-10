@@ -1606,7 +1606,7 @@ fn rename_proc(
     if let Some(refusal) = crate::rename_safety::export_pattern_rename_refusal(
         source,
         analysis,
-        (line_index, resolution),
+        line_index,
         (qname, proc_def),
         new_name,
     ) {

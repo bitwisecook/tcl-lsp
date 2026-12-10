@@ -3327,6 +3327,30 @@ fn a_store_after_a_sourced_file_may_fire_its_trace() {
     }
 }
 
+/// However the command the module cannot see is named or reached, it can add
+/// a trace in its caller's frame through `uplevel 1`
+/// ([`a_store_after_a_sourced_file_may_fire_its_trace`] has `foo` itself;
+/// #2881): a computed head, a command substitution, a call on one branch, and
+/// in a loop the command the previous pass ran.
+#[test]
+fn a_store_after_an_unseen_command_may_fire_its_trace() {
+    for src in [
+        "proc p {c} {\n    $c\n    set f 0\n    set f 1\n}\n",
+        "proc p {} {\n    set x [foo]\n    set f 0\n    set f 1\n    return $x\n}\n",
+        "proc p {x} {\n    if {$x} {foo}\n    set f 0\n    set f 1\n}\n",
+        "proc p {} {\n    foreach i {1 2} {\n        set f 0\n        set f 1\n        foo\n    }\n}\n",
+    ] {
+        let out = optimised(src, TCL);
+        for store in ["set f 0", "set f 1"] {
+            assert!(
+                out.contains(store),
+                "{store} may fire a trace: {:?}\n{out}",
+                opt_rewrites(src, TCL)
+            );
+        }
+    }
+}
+
 /// A handler that itself leaves — `return`, `error`, or a `break` out of an
 /// enclosing loop — reaches the `finally` too. The handler's own exit
 /// blocks were never wired to it, so with any handler present a `finally`

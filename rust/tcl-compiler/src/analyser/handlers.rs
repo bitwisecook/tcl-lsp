@@ -10143,9 +10143,8 @@ impl Analyser {
     /// `-clear` written *after* an import must not revoke what that import
     /// already bound (oracle in
     /// [`crate::signature_scan::types::SignatureNamespaceExport`]).
-    /// Collapsing it eagerly destroys exactly the ordering the snapshot needs. Consumers reconstruct the
-    /// export set as of an offset with
-    /// `tcl_lsp_core::namespace_import::exported_at_import_site`.
+    /// Collapsing it eagerly destroys exactly the ordering the snapshot
+    /// needs. Every consumer folds the log with [`super::namespace_exports`].
     ///
     /// A dynamic pattern (`$`/`[` substitution) can't be statically resolved
     /// to a glob text, so it is silently skipped — the wildcard-import
@@ -10201,7 +10200,11 @@ impl Analyser {
         }
         while idx < args.len() && idx < arg_tokens.len() {
             let pattern = args[idx].clone();
-            if pattern.contains('$') || pattern.contains('[') {
+            // A braced word is literal: `{p[ab]}` is a glob class, and tclsh
+            // 8.4.20 to 9.1.0 export `pa` through it.
+            if arg_tokens[idx].kind != TokenType::Str
+                && (pattern.contains('$') || pattern.contains('['))
+            {
                 idx += 1;
                 continue;
             }
@@ -10213,7 +10216,7 @@ impl Analyser {
             // three` leaves exactly `one` exported, and `namespace export
             // ::bad ok` leaves nothing. Recording past the bad word let a
             // wildcard-import bareword resolve where real Tcl would not.
-            if tcl_syntax::naming::is_qualified(pattern.as_bytes()) {
+            if !super::namespace_exports::accepts_pattern(&pattern) {
                 break;
             }
             self.result.namespace_exports.push(

@@ -1955,7 +1955,11 @@ pub fn find_repeated_decode_warnings(
     }
     let surface =
         tcl_registry::model::DocumentCommandSurface::new(registry, Some(&cu.declared_commands));
-    let trusted = |name: &str| cu.command_mutations.trusts(name) && !surface.declares(name);
+    let trusted = |name: &str| {
+        cu.command_mutations
+            .document_verdict(name, crate::sccp::FoldTrust::WholeModule, &surface)
+            .trusted()
+    };
     let trusted_copy = |name: &str| {
         trusted(name)
             && cu.command_mutations.trusts_proc_binding(name)

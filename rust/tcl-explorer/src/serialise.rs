@@ -2226,6 +2226,7 @@ pub fn serialise_semantic(result: &ExplorerResult, li: &LineIndex, source: &str)
                         "destroys": snap.unit.dynamic_names.destroys,
                         "reads": snap.unit.dynamic_names.reads,
                     },
+                    "unseenEffects": unseen_effects_json(snap.unit),
                     "methodFacts": snap.unit.method_facts.as_ref().map(|facts| json!({
                         "params": facts.params,
                         "instanceVars": facts.instance_vars.iter().cloned().collect::<Vec<_>>(),
@@ -3616,6 +3617,30 @@ pub fn serialise_result_with_optimisations(
         serialise_stats(result, irules_flow_count),
     );
     Value::Object(out)
+}
+
+/// Each site where code the module cannot see may run in `unit`, with the
+/// policies that count it ([`tcl_compiler::unseen_effects`]).
+fn unseen_effects_json(unit: &tcl_compiler::compilation_unit::FunctionUnit) -> Vec<Value> {
+    use tcl_compiler::unseen_effects::Policy;
+    let effects = &unit.unseen_effects;
+    let lenient: Vec<_> = effects.view(Policy::Lenient).sites().collect();
+    effects
+        .sites()
+        .iter()
+        .map(|site| {
+            let mut policies = vec![Policy::Sound.as_str()];
+            if lenient.contains(site) {
+                policies.push(Policy::Lenient.as_str());
+            }
+            json!({
+                "block": unit.cfg.block_name(site.block),
+                "index": site.index,
+                "kind": site.kind.as_str(),
+                "policies": policies,
+            })
+        })
+        .collect()
 }
 
 #[cfg(test)]

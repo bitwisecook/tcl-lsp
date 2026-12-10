@@ -20,7 +20,7 @@
 set -euo pipefail
 
 if [ "$#" -lt 2 ]; then
-    echo "usage: scripts/dev/rust-test-binary-shard.sh {run|list} INDEX/COUNT [nextest arguments...]" >&2
+    echo "usage: scripts/dev/rust-test-binary-shard.sh {run|list} {INDEX|all}/COUNT [nextest arguments...]" >&2
     exit 2
 fi
 
@@ -37,15 +37,20 @@ case "$operation" in
 esac
 
 case "$partition" in
-    [1-9]*/[1-9]*) ;;
+    [1-9]*/[1-9]* | all/[1-9]*) ;;
     *)
-        echo "rust-test-binary-shard: partition must be INDEX/COUNT" >&2
+        echo "rust-test-binary-shard: partition must be INDEX/COUNT or all/COUNT" >&2
         exit 2
         ;;
 esac
 
 index=${partition%/*}
 count=${partition#*/}
+all=false
+if [ "$index" = all ]; then
+    all=true
+    index=1
+fi
 case "$index:$count" in
     *[!0-9:]* | :* | *:)
         echo "rust-test-binary-shard: partition must contain positive integers" >&2
@@ -116,7 +121,11 @@ while IFS=$'\t' read -r field1 field2 field3 field4 field5 extra || [ -n "${fiel
             exit 2
             ;;
     esac
-    [ "$shard" = "$index" ] || continue
+    if [ "$shard" -gt "$count" ]; then
+        echo "rust-test-binary-shard: shard $shard at $manifest:$line_number is outside $count partitions" >&2
+        exit 2
+    fi
+    [ "$all" = true ] || [ "$shard" = "$index" ] || continue
 
     rows=$((rows + 1))
     if [ "$kind" = test ] && [ -z "${seen_test_targets[$target]:-}" ]; then

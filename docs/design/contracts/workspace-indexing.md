@@ -29,9 +29,10 @@ export state (issue #1027). Offsets order events only *within* one document:
 which of two files loads first is not a static fact, so an export in a
 different file from the import is treated as unordered — its pattern still
 counts, and a `-clear` it carries revokes nothing. Both this tier and the
-same-document resolver in `definition.rs` decide through the one shared
-function `tcl_lsp_core::namespace_import::exported_at_import_site`, so they
-cannot disagree about what an import site sees.
+same-document resolver in `definition.rs` decide through the one owner,
+`tcl_compiler::analyser::namespace_exports`, so they cannot disagree about
+what an import site sees; the workspace tier supplies `RunOrder` as the
+timeline the owner folds over.
 
 Ordering within a document is **not** a plain offset comparison. A
 `glob_imports` row also stores the innermost proc/class body containing the

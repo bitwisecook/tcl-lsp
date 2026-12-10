@@ -73,7 +73,7 @@ use rustc_hash::FxHashSet;
 
 use helpers::{
     UndefSuppressionSemantics, build_undef_suppression, collect_defined_vars,
-    globals_read_by_procs, globals_written_by_procs,
+    globals_read_by_procs, globals_written_by_procs, w210_unseen,
 };
 
 use super::state::Analyser;
@@ -442,6 +442,20 @@ impl Analyser {
         self.result.object_handle_facts = crate::object_types::object_handle_facts(cu, registry);
     }
 
+    /// The variables the package loader sets before a `pkgIndex.tcl` body runs.
+    /// Matches the basename exactly, so `notpkgIndex.tcl` gets none.
+    fn pkgindex_implicit_vars(&self) -> HashSet<String> {
+        if self.file_path.as_deref().is_some_and(|p| {
+            std::path::Path::new(p)
+                .file_name()
+                .is_some_and(|n| n == "pkgIndex.tcl")
+        }) {
+            HashSet::from(["dir".to_string()])
+        } else {
+            HashSet::new()
+        }
+    }
+
     /// Emit the CFG/SSA-derived diagnostics from an already-built
     /// [`crate::compilation_unit::CompilationUnit`].
     ///
@@ -519,6 +533,12 @@ impl Analyser {
             crate::interprocedural::build_proc_index_from_summaries(&ia)
         };
 
+        // pkgIndex.tcl files have ``$dir`` set by the package
+        // loader before the script body runs — suppress dead-
+        // store / unused-variable diagnostics for it at the
+        // top-level.  Match the *basename* exactly (not a suffix):
+        // ``ends_with("pkgIndex.tcl")`` would also swallow a file
+        // literally named ``notpkgIndex.tcl``.
         let pkgindex_implicit_vars = self.pkgindex_implicit_vars();
         let mut top_level_cross_event_vars: HashSet<String> = pkgindex_implicit_vars.clone();
         top_level_cross_event_vars.extend(crate::interprocedural::collect_call_by_name_reads(
@@ -626,22 +646,6 @@ impl Analyser {
         );
 
         self.emit_cross_function_diagnostics(cu, registry);
-    }
-
-    /// pkgIndex.tcl files have ``$dir`` set by the package loader before the
-    /// script body runs, so it is implicitly defined at the top level. Match
-    /// the *basename* exactly (not a suffix): ``ends_with("pkgIndex.tcl")``
-    /// would also swallow a file literally named ``notpkgIndex.tcl``.
-    fn pkgindex_implicit_vars(&self) -> HashSet<String> {
-        if self.file_path.as_deref().is_some_and(|p| {
-            std::path::Path::new(p)
-                .file_name()
-                .is_some_and(|n| n == "pkgIndex.tcl")
-        }) {
-            HashSet::from(["dir".to_string()])
-        } else {
-            HashSet::new()
-        }
     }
 
     /// The post-passes over the whole unit's walk-collected sites, run once
@@ -1004,6 +1008,7 @@ impl Analyser {
                 module,
             },
         );
+        let unseen = w210_unseen(function_unit, &considered, initial_global);
         let rbs_params: HashSet<&str> =
             ir_proc.map_or_default(|p| p.params.iter().map(String::as_str).collect());
         let read_before_set_ctx = dataflow::ReadBeforeSetCtx {
@@ -1013,6 +1018,7 @@ impl Analyser {
             scope_aliases: &scope_aliases,
             extra_known_defined,
             supp: &supp,
+            unseen,
         };
         let already_reported =
             self.emit_read_before_set_diagnostics(function_unit, ir_proc, &read_before_set_ctx);
@@ -1036,6 +1042,7 @@ impl Analyser {
                 defined_vars: &defined,
                 considered: &considered,
                 supp: &supp,
+                unseen,
             },
         );
         self.emit_branch_fact_diagnostics(function_unit);

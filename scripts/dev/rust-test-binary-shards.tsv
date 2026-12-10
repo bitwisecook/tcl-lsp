@@ -6,7 +6,13 @@
 # assigned integration targets, preserving feature unification while avoiding
 # repeated links for hundreds of unrelated integration binaries.
 #
-# Initial weights came from the complete 2026-09-07 CI run. The verifier
+# Initial weights came from the complete 2026-09-07 CI run; rebalanced on
+# 2026-12-10 from measured test-seconds (~2,000-2,500 on each of shards 2-5):
+# the value_transfers_cli suite is split three ways across shards 2, 3 and 5,
+# and each hosted shard carries at most one of the long single tests
+# (codegen_stamps, top_level_identity_cli, value_transfers_cli_opt). Shard 1
+# stays light: it runs on the shared Tank host, one job at a time across
+# every PR. The verifier
 # derives target coverage from locked Cargo metadata; a new or renamed target
 # fails closed until this table assigns it.
 @partitions	5
@@ -29,7 +35,7 @@
 2	tcl-bigip::retry_reentry	test	tcl-bigip	retry_reentry
 2	tcl-bigip::timer_context	test	tcl-bigip	timer_context
 2	tcl-cache	lib	tcl-cache	tcl_cache
-2	tcl-cli::value_transfers_cli	test	tcl-cli	value_transfers_cli
+2	tcl-cli::value_transfers_cli_opt	test	tcl-cli	value_transfers_cli_opt
 2	tcl-compiler::alias_scoping	test	tcl-compiler	alias_scoping
 2	tcl-compiler::codegen	test	tcl-compiler	codegen
 2	tcl-compiler::codegen_golden	test	tcl-compiler	codegen_golden
@@ -44,7 +50,6 @@
 2	tcl-compiler::irules_event_context	test	tcl-compiler	irules_event_context
 2	tcl-compiler::phi_undef_memo	test	tcl-compiler	phi_undef_memo
 2	tcl-compiler::regex_source_oracle	test	tcl-compiler	regex_source_oracle
-2	tcl-compiler::value_transfer_witnesses	test	tcl-compiler	value_transfer_witnesses
 2	tcl-compiler::var_escape_cfg	test	tcl-compiler	var_escape_cfg
 2	tcl-engine-tclvm	lib	tcl-engine-tclvm	tcl_engine_tclvm
 2	tcl-engine-tclvm::doors	test	tcl-engine-tclvm	doors
@@ -118,6 +123,7 @@
 2	tcl-vm::switch_integer_e2e	test	tcl-vm	switch_integer_e2e
 2	tcl-vm::wasm_coro_e2e	test	tcl-vm	wasm_coro_e2e
 2	tcl-vm::word_parts_owner_e2e	test	tcl-vm	word_parts_owner_e2e
+2	tcl-compiler::value_transfer_witnesses	test	tcl-compiler	value_transfer_witnesses
 3	bigip-report-gen-rust::apm	test	bigip-report-gen-rust	apm
 3	bigip-report-gen-rust::gtm	test	bigip-report-gen-rust	gtm
 3	bpf-tcl	lib	bpf-tcl	bpf_tcl
@@ -218,6 +224,9 @@
 3	tcl-vm::variable_name_resolution_e2e	test	tcl-vm	variable_name_resolution_e2e
 3	tcl-vm::variable_trace_semantics_e2e	test	tcl-vm	variable_trace_semantics_e2e
 3	tcl-vm::word_value_resolution_e2e	test	tcl-vm	word_value_resolution_e2e
+3	tcl-cli::value_transfers_cli_witnesses	test	tcl-cli	value_transfers_cli_witnesses
+3	tcl-cli::top_level_identity_cli	test	tcl-cli	top_level_identity_cli
+3	tcl-spectcl::codegen_stamps	test	tcl-spectcl	codegen_stamps
 4	bigip-report-gen-rust::bin/bigip-report-gen	bin	bigip-report-gen-rust	bigip-report-gen
 4	bigip-report-gen-rust::certs	test	bigip-report-gen-rust	certs
 4	bigip-report-gen-rust::render_arch	test	bigip-report-gen-rust	render_arch
@@ -309,7 +318,6 @@
 4	tcl-vm::language_e2e	test	tcl-vm	language_e2e
 4	tcl-vm::package_diagnostics_e2e	test	tcl-vm	package_diagnostics_e2e
 4	tcl-vm::regexp_cmd_corpus	test	tcl-vm	regexp_cmd_corpus
-4	tcl-vm::tcltest_load	test	tcl-vm	tcltest_load
 4	xtask::bin/xtask	bin	xtask	xtask
 5	bigip-report-gen-rust::architecture	test	bigip-report-gen-rust	architecture
 5	bigip-report-gen-rust::firewall	test	bigip-report-gen-rust	firewall
@@ -328,7 +336,6 @@
 5	tcl-cli::report	test	tcl-cli	report
 5	tcl-cli::sarif	test	tcl-cli	sarif
 5	tcl-cli::spec_verbs	test	tcl-cli	spec_verbs
-5	tcl-cli::top_level_identity_cli	test	tcl-cli	top_level_identity_cli
 5	tcl-cli::uri_accessors	test	tcl-cli	uri_accessors
 5	tcl-compiler::cfg	test	tcl-compiler	cfg
 5	tcl-compiler::checks	test	tcl-compiler	checks
@@ -364,6 +371,7 @@
 5	tcl-lsp-core::lsp_providers	test	tcl-lsp-core	lsp_providers
 5	tcl-lsp-core::mathfunc_and_word_recognition	test	tcl-lsp-core	mathfunc_and_word_recognition
 5	tcl-lsp-core::minify_residual	test	tcl-lsp-core	minify_residual
+5	tcl-lsp-core::namespace_exports_in_force	test	tcl-lsp-core	namespace_exports_in_force
 5	tcl-lsp-core::semantic_tokens_residual	test	tcl-lsp-core	semantic_tokens_residual
 5	tcl-lsp-core::stub_arg_roles	test	tcl-lsp-core	stub_arg_roles
 5	tcl-lsp-core::tcloo_class_member_refs	test	tcl-lsp-core	tcloo_class_member_refs
@@ -386,7 +394,6 @@
 5	tcl-spec-studio::web_contract	test	tcl-spec-studio	web_contract
 5	tcl-spectcl	lib	tcl-spectcl	tcl_spectcl
 5	tcl-spectcl::ambient_environment_floor	test	tcl-spectcl	ambient_environment_floor
-5	tcl-spectcl::codegen_stamps	test	tcl-spectcl	codegen_stamps
 5	tcl-spectcl::eda_environment_packs	test	tcl-spectcl	eda_environment_packs
 5	tcl-spectcl::environment_registration	test	tcl-spectcl	environment_registration
 5	tcl-spectcl::golden_packs	test	tcl-spectcl	golden_packs
@@ -405,3 +412,5 @@
 5	tcl-vm::safe_interp_e2e	test	tcl-vm	safe_interp_e2e
 5	tcl-vm::step_trace_inline_e2e	test	tcl-vm	step_trace_inline_e2e
 5	tcl-vm::tailcall_uplevel_e2e	test	tcl-vm	tailcall_uplevel_e2e
+5	tcl-cli::value_transfers_cli_diag	test	tcl-cli	value_transfers_cli_diag
+5	tcl-vm::tcltest_load	test	tcl-vm	tcltest_load

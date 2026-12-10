@@ -230,7 +230,31 @@ grep -Fxq -- '(package(=core) & binary(=core)) | (package(=cli) & binary(=runner
     "$tmp_dir/shard-one.args"
 grep -Fxq -- '(package(=integration) & binary(=integration)) | (package(=integration) & binary(=smoke))' \
     "$tmp_dir/shard-two.args"
-if grep -Fq -- '--partition' "$tmp_dir/shard-one.args" "$tmp_dir/shard-two.args"; then
+CARGO_ARGS_FILE="$tmp_dir/shard-all.args" \
+    TCL_LSP_RUST_TEST_BINARY_SHARDS="$tmp_dir/manifest.tsv" \
+    PATH="$tmp_dir/bin:$PATH" \
+    "$BINARY_SHARD" run all/2 --no-fail-fast
+grep -Fxq -- skip "$tmp_dir/shard-all.args"
+grep -Fxq -- smoke "$tmp_dir/shard-all.args"
+filter_all=$(grep -F -- 'package(=' "$tmp_dir/shard-all.args")
+for clause in '(package(=core) & binary(=core))' '(package(=cli) & binary(=runner))' \
+    '(package(=integration) & binary(=integration))' '(package(=integration) & binary(=smoke))'; do
+    case "$filter_all" in
+        *"$clause"*) ;;
+        *)
+            echo "all/2 must select $clause" >&2
+            exit 1
+            ;;
+    esac
+done
+for bad in all/3 any/2 all/0; do
+    if TCL_LSP_RUST_TEST_BINARY_SHARDS="$tmp_dir/manifest.tsv" PATH="$tmp_dir/bin:$PATH" \
+        "$BINARY_SHARD" run "$bad" >/dev/null 2>&1; then
+        echo "binary-aware runner must reject $bad" >&2
+        exit 1
+    fi
+done
+if grep -Fq -- '--partition' "$tmp_dir/shard-one.args" "$tmp_dir/shard-two.args" "$tmp_dir/shard-all.args"; then
     echo "binary-aware runner must not add a hash partition" >&2
     exit 1
 fi
