@@ -104,7 +104,8 @@ fn cmd_info(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     // the emulated release before the scan: on 8.6 `info cm` is `cmdcount`,
     // on 9.0 it is ambiguous with `cmdtype`.
     let subs = crate::environment::release_subcommands(
-        vm.runtime_version().dialect_profile_name(),
+        vm.command_surface_profile(),
+        vm.runtime_version(),
         "info",
         INFO_SUBS,
     );

@@ -91,6 +91,9 @@ unknown after them, and nothing is inlined.
   other bytes than the program computed. See
   [the optimiser feature](../features/kcs-feature-optimiser.md#non-ascii-values-and-the-script-encoding).
 
+- A parameter takes its callers' value only where a host enumerated every file that can call the procedure: the editor's project, or several files named on one `tcl diag` command line. `tcl opt` and a file on its own seed nothing from callers, because any script that sources the file can call its procedures afterwards with other values (#2134).
+  - This is a deliberate limit, and it costs folds on files that really are the whole program (`tclsh main.tcl`). `tcl opt`, `tcl minify`, the explorer and MCP have no way to say a file is the whole program, so they never seed: the optimiser samples keep `passthrough`'s `return $x`, which they used to fold to `return 42` from its one call.
+
 ## How to disable
 
 Toggle the optimiser profile in your editor settings. See the [optimiser feature](../features/kcs-feature-optimiser.md) for profile options.

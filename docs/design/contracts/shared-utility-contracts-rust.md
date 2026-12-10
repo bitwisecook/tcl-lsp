@@ -726,11 +726,13 @@ the alias whose expression words a later sibling evaluates.
   and a name from the wrong release changes prefix verdicts for words
   that have nothing to do with it (`dict g` is `get` on 8.6, ambiguous
   on 9.0 once `getdef`/`getwithdefault` exist). Each engine's
-  `environment::release_subcommands` filters its table through the
-  selected release's registry surface — removal only, so the engine
-  still owns which names it dispatches and their order — and it is
-  memoised per `(command, release)` because it sits on the `dict` /
-  `string` / `info` dispatch path. A resolution miss must then *report*
+  `environment::release_subcommands` takes the engine's pinned (VM:
+  command-surface) profile and release, and filters its table through the
+  registry surface of the one profile `environment::gate_profile` answers
+  for them — removal only, so the engine still owns which names it
+  dispatches and their order — and it is memoised per
+  `(command, profile, release)` because it sits on the `dict` / `string` /
+  `info` dispatch path. A resolution miss must then *report*
   rather than fall through with the raw word: dispatch arms match
   canonical names, so an exact 9-only spelling would otherwise still
   run under an 8.6 pin.

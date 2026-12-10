@@ -68,7 +68,8 @@ fn cmd_array(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     // `for` is Tcl 9 (as is `default`, which this engine does not dispatch),
     // so under an earlier pin it must neither run nor claim the prefix `f`.
     let subs = crate::environment::release_subcommands(
-        vm.command_surface_profile().name,
+        vm.command_surface_profile(),
+        vm.runtime_version(),
         "array",
         ARRAY_SUBS,
     );

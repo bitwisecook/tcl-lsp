@@ -1842,6 +1842,43 @@ fn the_trace_gate_reads_the_pinned_profile_not_the_release_name() {
     }
 }
 
+/// `tk` runs on its 8.6 core, so a tk pin answers every subcommand gate as a
+/// tcl8.6 pin does, though its surface spans the whole release ladder: Tcl 9's
+/// `string insert`, `dict getdef`, `array for`, `info cmdtype`, `file home` and
+/// `package files` are not there, and `package f` is still `forget` (#2315).
+#[test]
+fn a_tk_pin_gates_subcommands_at_its_86_point() {
+    fn answer(vm: &mut Vm, words: &[&str]) -> (Code, String) {
+        let argv: Vec<tcl_vm::Value> = words[1..]
+            .iter()
+            .map(|word| tcl_vm::Value::string(*word))
+            .collect();
+        let completion = vm.invoke_command(words[0], &argv);
+        (completion.code, completion.result.to_str().to_string())
+    }
+    let mut tk = Vm::new();
+    tk.set_dialect_profile(DialectProfile::tk());
+    let mut release = Vm::new();
+    release.set_runtime_version(TclVersion::V8_6);
+    for words in [
+        &["string", "insert", "abc", "1", "X"][..],
+        &["dict", "getdef", "a 1", "a", "d"],
+        &["array", "for", "k v", "x", ""],
+        &["array", "f", "k v", "x", ""],
+        &["info", "cmdtype", "set"],
+        &["file", "home"],
+        &["package", "files", "Tcl"],
+        &["package", "f", "Nope"],
+        &["string", "cat", "a", "b"],
+    ] {
+        assert_eq!(
+            answer(&mut tk, words),
+            answer(&mut release, words),
+            "{words:?} under a tk pin"
+        );
+    }
+}
+
 /// `set_dialect_profile` is the profile form of `pin_context`: the context a
 /// profile names, resolved through the ingress, pins the same profile, the
 /// same release and the same identity.
@@ -2002,6 +2039,131 @@ fn incr_of_a_scalar_element_looks_the_variable_up_first() {
             vm_output(src, version),
             format!("{lookup}|{lookup}"),
             "{version:?}"
+        );
+    }
+}
+
+
+/// The subcommand list a "must be ..." refusal names, or `None` where the
+/// answer is no such refusal.
+fn refusal_table(out: &str) -> Option<Vec<String>> {
+    let (_, list) = out.split_once("must be ")?;
+    Some(
+        list.split(", ")
+            .map(|word| word.trim_start_matches("or ").to_string())
+            .collect(),
+    )
+}
+
+/// The ensembles whose subcommand tables the gate answers.
+const GATED_ENSEMBLES: [&str; 11] = [
+    "string",
+    "dict",
+    "info",
+    "binary",
+    "encoding",
+    "file",
+    "package",
+    "array",
+    "chan",
+    "namespace",
+    "trace",
+];
+
+/// A vendor pin answers each ensemble gate from its own registry store, and
+/// where that store does not describe the command it answers under the plain
+/// release it emulates rather than with the engine's whole table: no table
+/// under an iRules or Cadence pin names a subcommand its release lacks.
+/// Every ensemble the vendor exposes is refused as its release refuses it,
+/// listing a subset of the release's table (#2315).
+#[test]
+fn vendor_pins_admit_no_subcommand_their_release_lacks() {
+    let resolve =
+        |name: &str| tcl_registry::model::ingress::resolve_environment(name).analyser_profile();
+    for vendor in [DialectProfile::irules(), resolve("cadence-eda-tcl")] {
+        let plain = resolve(vendor.vm_runtime_version.dialect_name());
+        let mut answered = 0;
+        for cmd in GATED_ENSEMBLES {
+            let src = format!("set r \"[catch {{{cmd} zzbogus}} m]:$m\"\nset r\n");
+            let at_vendor = profile_output(&src, vendor);
+            let at_release = profile_output(&src, plain);
+            let Some(vendor_table) = refusal_table(&at_vendor) else {
+                // The vendor hides the command itself.
+                assert!(
+                    at_vendor.contains("invalid command name"),
+                    "{} {cmd}: {at_vendor}",
+                    vendor.name
+                );
+                continue;
+            };
+            let release_table = refusal_table(&at_release)
+                .unwrap_or_else(|| panic!("{} {cmd}: {at_release}", plain.name));
+            for sub in &vendor_table {
+                assert!(
+                    release_table.contains(sub),
+                    "{} admits `{cmd} {sub}`, which {} lacks: {at_vendor}",
+                    vendor.name,
+                    plain.name
+                );
+            }
+            answered += 1;
+        }
+        assert!(
+            answered > 0,
+            "{} exposes none of the ensembles",
+            vendor.name
+        );
+    }
+}
+
+/// A host broadening chooses which commands resolve, not which subcommands
+/// the emulated release has: an iRules VM, which runs 8.4, broadened to the
+/// `tcl9.0` surface still refuses Tcl 9's `string insert` and answers every
+/// ensemble table as `tcl8.4` does, as runtime/rust (which has no broadening)
+/// always gates at its own release (#2315).
+#[test]
+fn a_broadened_surface_gates_subcommands_at_the_emulated_release() {
+    fn answer(vm: &mut Vm, words: &[&str]) -> (Code, String) {
+        let argv: Vec<tcl_vm::Value> = words[1..]
+            .iter()
+            .map(|word| tcl_vm::Value::string(*word))
+            .collect();
+        let completion = vm.invoke_command(words[0], &argv);
+        (completion.code, completion.result.to_str().to_string())
+    }
+    let resolve =
+        |name: &str| tcl_registry::model::ingress::resolve_environment(name).analyser_profile();
+    let mut broadened = Vm::new();
+    broadened.set_dialect_profile(DialectProfile::irules());
+    assert!(broadened.set_command_surface_profile(resolve("tcl9.0")));
+    assert_eq!(broadened.runtime_version(), TclVersion::V8_4);
+    let mut release = Vm::new();
+    release.set_dialect_profile(resolve("tcl8.4"));
+    for cmd in GATED_ENSEMBLES {
+        let at_release = answer(&mut release, &[cmd, "zzbogus"]);
+        if at_release.1.starts_with("invalid command name") {
+            // The broadening resolves the command (`dict`, `chan`); the
+            // release still has none of its subcommands, checked below.
+            continue;
+        }
+        assert_eq!(
+            answer(&mut broadened, &[cmd, "zzbogus"]),
+            at_release,
+            "{cmd} on a broadened 8.4 VM"
+        );
+    }
+    for words in [
+        &["string", "insert", "abc", "1", "X"][..],
+        &["string", "cat", "a", "b"],
+        &["dict", "getdef", "a 1", "a", "d"],
+        &["dict", "get", "a 1", "a"],
+        &["info", "cmdtype", "set"],
+        &["array", "for", "k v", "x", ""],
+    ] {
+        let (code, message) = answer(&mut broadened, words);
+        assert!(
+            !code.is_ok(),
+            "{words:?} ran on a broadened 8.4 VM: {message}"
         );
     }
 }

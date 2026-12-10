@@ -208,6 +208,25 @@ impl ExplorerResult {
 /// the Rust passes are infallible — they are run as part of building the unit.
 #[must_use]
 pub fn run_pipeline(source: &str, dialect: &str) -> ExplorerResult {
+    pipeline(source, dialect, None)
+}
+
+/// [`run_pipeline`] with `source` as the whole program: its own calls seed
+/// its parameters, which a file on its own never does (#2134).
+#[cfg(test)]
+pub(crate) fn run_closed_world_pipeline(source: &str, dialect: &str) -> ExplorerResult {
+    pipeline(
+        source,
+        dialect,
+        Some(&tcl_compiler::unit_scope::CallSiteEvidence::default()),
+    )
+}
+
+fn pipeline(
+    source: &str,
+    dialect: &str,
+    external_call_sites: Option<&tcl_compiler::unit_scope::CallSiteEvidence>,
+) -> ExplorerResult {
     let registry_held = registry_for_dialect(dialect);
     let registry = &*registry_held;
     // Build for the requested dialect so every dialect-sensitive layer is
@@ -238,7 +257,7 @@ pub fn run_pipeline(source: &str, dialect: &str) -> ExplorerResult {
             defer_top_level: false,
             config: tcl_lexer::LexerConfig::from_grammar(profile.grammar),
             dialect: Some(profile),
-            external_call_sites: None,
+            external_call_sites,
             declared_commands: Some(&declared),
         },
     )

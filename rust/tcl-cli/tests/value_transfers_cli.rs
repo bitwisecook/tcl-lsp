@@ -2756,6 +2756,48 @@ fn opt_keeps_the_nested_expr_a_computed_head_may_rebind() {
     assert!(!report.contains("O115"), "{report}");
 }
 
+/// `tcl opt` sees one file, and any script that sources the file can call its
+/// procedures afterwards, so no parameter takes the file's own calls' value
+/// (#2134, #2522). Each case is a file and a later caller it cannot see: the
+/// rewrite followed by that caller runs as the original followed by it does.
+#[test]
+fn opt_seeds_no_parameter_a_later_caller_can_pass() {
+    let cases = [
+        (
+            "proc bump {name} {\n upvar 1 $name v\n incr v\n}\nset n 1\nbump n\n",
+            "set m 8\nbump m\nputs \"$n $m\"\n",
+        ),
+        (
+            "proc p {a} {if {$a} {return 1}; return 2}\nputs [p 0]\n",
+            "puts [p 1]\n",
+        ),
+        (
+            "proc up {name k} {upvar 1 $name v; incr v; if {$k > 1} {up v [expr {$k - 1}]}}\n",
+            "set a 0\nup a 3\nputs $a\n",
+        ),
+        (
+            "proc up {n} {if {$n} {return nonzero}; relay 0}\nproc relay {n} {up $n}\n",
+            "puts [relay 1]\n",
+        ),
+        (
+            "proc a {x} {if {$x} {return yes}; return no}\nproc b {} {a 0}\n",
+            "puts [a 1]\n",
+        ),
+    ];
+    for (series, tclsh) in tclshs_from("8.4") {
+        for (file, later) in cases {
+            let optimised = statements_of(&opt_under(file, series));
+            assert_eq!(
+                run_tclsh(&tclsh, &format!("{file}{later}")),
+                run_tclsh(&tclsh, &format!("{optimised}\n{later}")),
+                "tclsh{series}:\n{file}---\n{optimised}"
+            );
+        }
+    }
+    let bump = statements_of(&opt_under(cases[0].0, "9.0"));
+    assert!(bump.contains("upvar 1 $name v"), "{bump}");
+}
+
 #[test]
 fn opt_preserves_procedure_binding_at_each_call() {
     let cases = [
@@ -3307,6 +3349,71 @@ fn sharedvar_writes_survive_diag_and_opt() {
         assert!(statements.contains("set mode 2"), "{label}: {optimised}");
         assert!(!statements.contains("set scratch"), "{label}: {optimised}");
         assert!(!optimised.contains("O109"), "{label}: {optimised}");
+    }
+}
+
+/// A procedure that calls one the file defines later has a transfer summary
+/// where the load cannot run it first, so `tcl opt` folds `puts [c]` to the
+/// `puts 2` it gives with the callee defined first (#2407); the original and
+/// the optimised program print `2` under every release. Where `update` runs
+/// a stored callback that calls `c` before `bump` exists, the first `twice x`
+/// fails inside `catch`, and tclsh prints `0` and then `2`: nothing folds.
+/// The same holds where a renamed wrapper runs `c` before `bump` exists. A
+/// call through such a wrapper that fails where tclsh fails it (`invalid
+/// command name "label"`) keeps the dead store that makes the call.
+#[test]
+fn opt_folds_through_a_call_to_a_procedure_defined_later() {
+    let source = "proc twice {name} {upvar 1 $name w; bump w; bump w}\n\
+        proc bump {name} {upvar 1 $name v; incr v}\n\
+        proc c {} {set x 0; twice x; return $x}\nputs [c]\n";
+    let tclshs = tclshs_from("8.4");
+    for series in RELEASES {
+        let optimised = statements_of(&opt_under(source, series));
+        assert!(optimised.contains("puts 2"), "tcl{series}: {optimised}");
+        for (_, tclsh) in tclshs.iter().filter(|(found, _)| *found == series) {
+            for text in [source, optimised.as_str()] {
+                assert_eq!(
+                    run_tclsh(tclsh, text),
+                    Some((true, "2\n".to_owned())),
+                    "tclsh{series}:\n{text}"
+                );
+            }
+        }
+    }
+    let early = "proc twice {name} {upvar 1 $name w; bump w; bump w}\n\
+        proc c {} {set x 0; catch {twice x}; return $x}\n\
+        after 0 {puts [c]}\nupdate\n\
+        proc bump {name} {upvar 1 $name v; incr v}\nputs [c]\n";
+    let renamed = "proc twice {name} {upvar 1 $name w; bump w; bump w}\n\
+        proc c {} {set x 0; twice x; return $x}\n\
+        proc runner {} {puts [c]}\nrename runner early\ncatch {early}\n\
+        proc bump {name} {upvar 1 $name v; incr v}\nearly\n";
+    let undefined = "proc main {} {set a [label abc]; return 1}\n\
+        proc runner {} {main}\nrename runner early\n\
+        puts [catch {early} r]\nputs $r\n\
+        proc label {x} {return [string length $x]}\nputs [early]\n";
+    for (program, kept, printed) in [
+        (early, "return $x", "0\n2\n"),
+        (renamed, "puts [c]", "2\n"),
+        (
+            undefined,
+            "set a [label abc]",
+            "1\ninvalid command name \"label\"\n1\n",
+        ),
+    ] {
+        for series in RELEASES {
+            let optimised = statements_of(&opt_under(program, series));
+            assert!(optimised.contains(kept), "tcl{series}: {optimised}");
+            for (_, tclsh) in tclshs.iter().filter(|(found, _)| *found == series) {
+                for text in [program, optimised.as_str()] {
+                    assert_eq!(
+                        run_tclsh(tclsh, text),
+                        Some((true, printed.to_owned())),
+                        "tclsh{series}:\n{text}"
+                    );
+                }
+            }
+        }
     }
 }
 
