@@ -84,6 +84,18 @@ pub enum ArgRole {
     VarWrite,
     /// Variable name read without modification (`info exists`, `array get`).
     VarRead,
+    /// A word naming the variable **cell an alias links to**, in the frame or
+    /// namespace the command selects, without reading or writing its value:
+    /// the `otherVar` of `upvar` and `namespace upvar`.
+    ///
+    /// Distinct from [`Self::VarRead`] because the link reads nothing and
+    /// normally names no local: `namespace upvar ::ns other local` links
+    /// `::ns::other`, and `upvar 1 other local` the caller's `other`, so neither
+    /// reads or defines a local `other` ([`Self::names_variable`] is `false`).
+    /// A `$v` inside the word is still an ordinary read of `v`. A consumer
+    /// asking which words can spell a cell (the rename hazard scan) reads this
+    /// role beside `VarWrite` and `VarRead`.
+    VarCell,
     /// Loop variable-binding list evaluated once before the body
     /// (`dict for {k v} …`, `dict map {k v} …`).
     LoopVarList,
@@ -283,6 +295,7 @@ impl ArgRole {
         Self::Expr,
         Self::VarWrite,
         Self::VarRead,
+        Self::VarCell,
         Self::LoopVarList,
         Self::ParamList,
         Self::StaticVarList,
@@ -356,6 +369,7 @@ impl ArgRole {
             | Self::CommandNameProbe
             | Self::VarWrite
             | Self::VarRead
+            | Self::VarCell
             | Self::LoopVarList
             | Self::ParamList
             | Self::StaticVarList
@@ -401,6 +415,7 @@ impl ArgRole {
             | Self::CommandNameProbe
             | Self::VarWrite
             | Self::VarRead
+            | Self::VarCell
             | Self::LoopVarList
             | Self::ParamList
             | Self::StaticVarList
@@ -437,13 +452,17 @@ impl ArgRole {
     ///
     /// [`Self::LoopVarList`] is deliberately excluded: that word is a *list*
     /// of names, not one name, so a consumer must split it before it has a
-    /// variable name at all. The match is exhaustive on purpose — a new role
-    /// that names a variable fails to compile until someone decides.
+    /// variable name at all. So is [`Self::VarCell`]: the link reads nothing,
+    /// and its cell normally lives in another frame or namespace, so a local
+    /// read there would invent a W210 for a name this frame never uses. The
+    /// match is exhaustive on purpose — a new role that names a variable fails
+    /// to compile until someone decides.
     #[must_use]
     pub const fn names_variable(self) -> bool {
         match self {
             Self::VarWrite | Self::VarRead => true,
-            Self::Body
+            Self::VarCell
+            | Self::Body
             | Self::OpaqueScript
             | Self::Expr
             | Self::LambdaLiteral
@@ -505,6 +524,7 @@ impl ArgRole {
             | Self::CommandNameProbe
             | Self::VarWrite
             | Self::VarRead
+            | Self::VarCell
             | Self::LoopVarList
             | Self::ParamList
             | Self::StaticVarList
@@ -589,6 +609,13 @@ impl ArgRole {
                 (0, "token secret", "writes the cell"),
                 (1, "token", "is a bare use of that cell, exactly as $token would be, so the write is not a W220 dead store"),
                 (2, "$present", "observes 1"),
+            ),
+            Self::VarCell => worked_example!(
+                "namespace eval ::pkg { variable version 1 }\nproc show {} { namespace upvar ::pkg version v; puts $v }";
+                carrier (1, "version");
+                (0, "variable version 1", "creates the cell ::pkg::version"),
+                (1, "version", "names that cell without reading it: no local called version is read or created"),
+                (1, "puts $v", "reads ::pkg::version through the local the link binds"),
             ),
             Self::LoopVarList => worked_example!(
                 "set pairs {a 1 b 2}\nforeach {key value} $pairs { puts \"$key=$value\" }";

@@ -43,7 +43,7 @@ Every site outside `tcl-registry` that compares a word the registry declares —
 | irreducible | never | `rust/tcl-cli/src/commands/index/terminal/details.rs:110` | site | index inspection data fields |
 | irreducible | never | `rust/tcl-cli/src/commands/index/web.rs:111` | site | HTTP root route |
 | irreducible | never | `rust/tcl-compiler/src/analyser/diagnostics/regex.rs:712` | site | HTTP Host field-name comparison against an argument value |
-| irreducible | never | `rust/tcl-compiler/src/analyser/handlers.rs:2009` | site | the variadic `args` formal is Tcl's proc grammar (`VAR_IS_ARGS` on the last formal, `tclProc.c`), no registry fact |
+| irreducible | never | `rust/tcl-compiler/src/analyser/handlers.rs:2012` | site | the variadic `args` formal is Tcl's proc grammar (`VAR_IS_ARGS` on the last formal, `tclProc.c`), no registry fact |
 | irreducible | never | `rust/tcl-compiler/src/analyser/recovery.rs:346` | site | this whole function is a switch-specific parser-repair heuristic (splicing orphaned pattern/body segments into a switch's argv when the source is missing its opening brace); no registry fact picks which command's *malformed* source this repair applies to more abstractly than its own name, and every other command's malformed source is left unrepaired |
 | irreducible | never | `rust/tcl-lsp-core/src/feature_toggles.rs:37` | file | `tclLsp.features.*` keys name LSP providers, not Tcl commands; `definition` and `rename` coincide with registry words by spelling only |
 | irreducible | never | `rust/tcl-lsp-core/src/feature_toggles.rs:41` | file | `tclLsp.features.*` keys name LSP providers, not Tcl commands; `definition` and `rename` coincide with registry words by spelling only |
@@ -95,7 +95,7 @@ Every site outside `tcl-registry` that compares a word the registry declares —
 
 ## The ratchet
 
-The files the gate holds clean, with every site waived or gone: `rust/tcl-compiler/src/analyser/class_hierarchy.rs`, `rust/tcl-compiler/src/analyser/commands.rs`, `rust/tcl-compiler/src/analyser/diagnostics/var_command/properties.rs`, `rust/tcl-compiler/src/analyser/diagnostics/var_command/visibility.rs`, `rust/tcl-compiler/src/analyser/param_traits.rs`, `rust/tcl-compiler/src/analyser/recovery.rs`, `rust/tcl-compiler/src/cfg_builder/cfg_lower.rs`, `rust/tcl-compiler/src/executable_ir.rs`, `rust/tcl-compiler/src/signature_scan/walker.rs`, `rust/tcl-compiler/src/var_escape/slot_resolution.rs`, `rust/tcl-lsp-core/src/definition.rs`, `rust/tcl-lsp-core/src/formatting/config.rs`, `rust/tcl-lsp-core/src/formatting/docstring.rs`, `rust/tcl-lsp-core/src/formatting/engine.rs`, `rust/tcl-lsp-core/src/formatting/keywords.rs`, `rust/tcl-lsp-core/src/minify.rs`, `rust/tcl-lsp-core/src/oo_dispatch.rs`, `rust/tcl-lsp-core/src/refactor/datagroup.rs`, `rust/tcl-lsp-core/src/refactor/if_to_switch.rs`, `rust/tcl-lsp-core/src/semantic_tokens.rs`, `rust/tcl-lsp-core/src/workspace_index.rs`, `rust/tcl-mcp/src/datagroup.rs`.
+The files the gate holds clean, with every site waived or gone: `rust/tcl-compiler/src/analyser/class_hierarchy.rs`, `rust/tcl-compiler/src/analyser/commands.rs`, `rust/tcl-compiler/src/analyser/diagnostics/var_command/properties.rs`, `rust/tcl-compiler/src/analyser/diagnostics/var_command/visibility.rs`, `rust/tcl-compiler/src/analyser/param_traits.rs`, `rust/tcl-compiler/src/analyser/recovery.rs`, `rust/tcl-compiler/src/cfg_builder/cfg_lower.rs`, `rust/tcl-compiler/src/executable_ir.rs`, `rust/tcl-compiler/src/signature_scan/walker.rs`, `rust/tcl-compiler/src/var_escape/slot_resolution.rs`, `rust/tcl-compiler/src/var_scoping.rs`, `rust/tcl-lsp-core/src/definition.rs`, `rust/tcl-lsp-core/src/formatting/config.rs`, `rust/tcl-lsp-core/src/formatting/docstring.rs`, `rust/tcl-lsp-core/src/formatting/engine.rs`, `rust/tcl-lsp-core/src/formatting/keywords.rs`, `rust/tcl-lsp-core/src/minify.rs`, `rust/tcl-lsp-core/src/oo_dispatch.rs`, `rust/tcl-lsp-core/src/refactor/datagroup.rs`, `rust/tcl-lsp-core/src/refactor/if_to_switch.rs`, `rust/tcl-lsp-core/src/semantic_tokens.rs`, `rust/tcl-lsp-core/src/workspace_index.rs`, `rust/tcl-mcp/src/datagroup.rs`.
 
 Every other scanned file with an unwaived site, and its count, which is the pin in `rust/xtask/src/registry_axes.rs`. The count may only fall: the change that removes or waives a file's sites lowers its pin.
 
@@ -177,7 +177,7 @@ Every other scanned file with an unwaived site, and its count, which is the pin 
 | `rust/tcl-compiler/src/optimiser/end_offset.rs` | 7 |
 | `rust/tcl-compiler/src/optimiser/profiles.rs` | 1 |
 | `rust/tcl-compiler/src/optimiser/propagation.rs` | 5 |
-| `rust/tcl-compiler/src/place_bridge.rs` | 3 |
+| `rust/tcl-compiler/src/place_bridge.rs` | 2 |
 | `rust/tcl-compiler/src/regex_source.rs` | 2 |
 | `rust/tcl-compiler/src/scan_predicate.rs` | 2 |
 | `rust/tcl-compiler/src/segmenter.rs` | 2 |
@@ -197,7 +197,6 @@ Every other scanned file with an unwaived site, and its count, which is the pin 
 | `rust/tcl-compiler/src/var_escape/handlers.rs` | 2 |
 | `rust/tcl-compiler/src/var_escape/helpers.rs` | 1 |
 | `rust/tcl-compiler/src/var_escape/info_subcommands.rs` | 29 |
-| `rust/tcl-compiler/src/var_scoping.rs` | 2 |
 | `rust/tcl-diagram/src/attach.rs` | 7 |
 | `rust/tcl-diagram/src/data.rs` | 4 |
 | `rust/tcl-diagram/src/graph.rs` | 9 |

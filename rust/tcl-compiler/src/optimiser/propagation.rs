@@ -1665,7 +1665,20 @@ fn evaluate_proc_with_constants(
             has_dynamic_variable_trace,
             deferred_writes,
             analysis_context: None,
-            existence: None,
+            // The fold needs the call to reach the exit, and a variable the
+            // callee substitutes may be unbound.
+            existence: Some(crate::sccp::ExistenceEntry::of_procedure(
+                params,
+                &crate::sccp::TraceInputs {
+                    registry,
+                    traced_variables,
+                    has_dynamic_variable_trace,
+                    deferred_writes,
+                    analysis_context: None,
+                    existence: None,
+                },
+                tcl_lexer::LexerConfig::for_profile(ctx.dialect),
+            )),
         },
         // This re-run feeds an O103 *rewrite*, so it takes the whole-module
         // stance. Without any trust fact — what it used before — it folded
@@ -3621,14 +3634,14 @@ mod tests {
     }
 
     #[test]
-    fn return_expr_does_not_fold_stale_pre_loop_constant() {
+    fn return_expr_folds_what_the_loop_leaves_not_the_pre_loop_constant() {
         // `x` is overwritten by the loop, so its exit version at the return is
-        // a non-Const phi (Overdefined). `::f` is pure but has no
-        // argument-independent constant return, so `[::f]` reaches the
-        // argument-sensitive fold's reading of a returned `expr`
-        // (`interprocedural::exit_value`). That
-        // fold must NOT leak the pre-loop `set x 0`: tclsh returns 3 (x ends
-        // at 2), so folding `[::f]` to 1 would be a miscompile.
+        // a phi. `[::f]` reaches the argument-sensitive fold's reading of a
+        // returned `expr` (`interprocedural::exit_value`), which must NOT
+        // leak the pre-loop `set x 0`: tclsh 8.4 to 9.1 return 3 (x ends at
+        // 2), so folding `[::f]` to 1 would be a miscompile. The re-run
+        // enumerates the loop to its normal exit, which proves it completes
+        // and publishes `x` at 2, so the call folds to 3.
         use tcl_registry::CommandRegistry;
         let registry = CommandRegistry::build_default();
         let cu = CompilationUnit::build_for(
@@ -3641,8 +3654,18 @@ mod tests {
         ctx.registry = Some(&registry);
         run(&mut ctx, &cu);
         assert!(
-            ctx.optimisations.iter().all(|o| o.code != DiagCode::O103),
+            ctx.optimisations
+                .iter()
+                .filter(|o| o.code == DiagCode::O103)
+                .all(|o| o.replacement == "3"),
             "loop-overwritten var must not fold from a stale pre-loop constant, got {:?}",
+            ctx.optimisations,
+        );
+        assert!(
+            ctx.optimisations
+                .iter()
+                .any(|o| o.code == DiagCode::O103 && o.replacement == "3"),
+            "the enumerated loop's exit value folds, got {:?}",
             ctx.optimisations,
         );
     }
@@ -4482,11 +4505,11 @@ mod tests {
     }
 
     #[test]
-    fn o103_does_not_fold_recursive_or_loop_proc() {
-        // A proc whose return SCCP cannot determine under the bound args must
-        // not fold — a loop-carried `return $total` is a phi (Overdefined at
-        // exit), even though a pre-loop `set total 0` leaves a stale Const(0).
-        // Mis-folding it would be a miscompile.
+    fn o103_folds_loop_proc_to_what_the_loop_leaves() {
+        // A loop-carried `return $total` is a phi, and a pre-loop `set total
+        // 0` leaves a stale Const(0): folding to 0 would be a miscompile. The
+        // argument-sensitive re-run enumerates the loop over `{1 2 3}` to its
+        // normal exit, so the call folds to 6, as tclsh 8.4 to 9.1 print.
         use tcl_registry::CommandRegistry;
         let registry = CommandRegistry::build_default();
         let src = "proc ::sum {ns} {\n  set total 0\n  foreach n $ns { set total [expr {$total + $n}] }\n  return $total\n}\nputs [::sum {1 2 3}]\n";
@@ -4498,8 +4521,16 @@ mod tests {
         assert!(
             ctx.optimisations
                 .iter()
-                .all(|o| o.code != DiagCode::O103 || o.hint_only),
-            "loop-carried return must not fold, got {:?}",
+                .filter(|o| o.code == DiagCode::O103 && !o.hint_only)
+                .all(|o| o.replacement == "6"),
+            "loop-carried return must not fold to the pre-loop constant, got {:?}",
+            ctx.optimisations,
+        );
+        assert!(
+            ctx.optimisations
+                .iter()
+                .any(|o| o.code == DiagCode::O103 && o.replacement == "6" && !o.hint_only),
+            "the enumerated loop's exit value folds, got {:?}",
             ctx.optimisations,
         );
     }

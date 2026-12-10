@@ -34,7 +34,10 @@ use crate::grammar::{
     LexerGrammar, ListParse, NumberSyntax, QuoteTermination, VarSyntax, WordSeparators,
 };
 use crate::library::{LibraryPin, LibraryVersion, LibraryVersionOverrides, VersionKey};
-use crate::model::{CorePoints, Family, PackageFloor, SpecProvider, SurfaceLayer, SurfaceQuery};
+use crate::model::{
+    BuildProfileId, CorePoints, CoreProfileId, Family, PackageFloor, Release, SpecProvider,
+    SurfaceLayer, SurfaceQuery,
+};
 use crate::version::{StringCharacterModel, TclVersion, Ternary};
 
 /// Library pins for the 8.4/8.5-era plain Tcl profiles: Tk tracks the
@@ -1564,22 +1567,13 @@ impl DialectProfile {
     /// free to differ in what it did with a profile that names no release.
     #[must_use]
     pub fn character_model(&self) -> Option<StringCharacterModel> {
-        // The F5 dialects carry `runtime_base = V8_4`, so deriving straight
-        // from the release would hand them 8.4's model — which #2128 changed
-        // to `BmpCharsElseUtf8Bytes`. `CoreProfileId::character_model` in
-        // `model::family` deliberately keeps `Utf16CodeUnits` for the F5
-        // families, because that value has no measurement citation and no
-        // TMOS `string length` measurement exists to settle it (#2151).
-        //
-        // Both answers must agree, or a fold and its runtime disagree for the
-        // same profile. This arm is what keeps them in step: it mirrors
-        // `f5_core_expr_grammar`'s discriminator above, which is the other
-        // place an F5 profile declines to inherit from its `runtime_base`.
-        if matches!(
-            self.vendor_surface,
-            Some(SpecProvider::Core(Family::F5Irules) | SpecProvider::Package("tmsh" | "iapps"))
-        ) {
-            return Some(StringCharacterModel::Utf16CodeUnits);
+        // An F5 profile's model is its core's (`CoreProfileId` in
+        // `model::family`), never a copy derived from its `runtime_base`, so a
+        // fold and the runtime read one answer for the same profile. The
+        // model does not vary by build, so the canonical build stands for
+        // scriptd's.
+        if let Some(release) = self.f5_core_release() {
+            return CoreProfileId::new(release, BuildProfileId::Canonical).character_model();
         }
         self.runtime_version()
             .map(TclVersion::string_character_model)
@@ -1680,16 +1674,19 @@ impl DialectProfile {
     /// route through `f5-irules`).
     #[must_use]
     pub fn f5_core_expr_grammar(&self) -> Option<&'static crate::model::ExprGrammar> {
-        use crate::model::family::Release;
+        // The iRules offshoot overrides no expr axis — it answers with the
+        // trunk grammar along the fork edge (measurements §4a).
+        self.f5_core_release()
+            .map(|release| crate::model::expr(release.family(), release))
+    }
+
+    /// The F5 core release this catalogue profile runs on, or `None` for a
+    /// profile whose runtime core is not on the F5 tree. An F5 profile reads
+    /// its core facts here rather than from its `runtime_base`.
+    fn f5_core_release(&self) -> Option<Release> {
         match self.vendor_surface {
-            // The iRules offshoot overrides no expr axis — it answers with
-            // the trunk grammar along the fork edge (measurements §4a).
-            Some(SpecProvider::Core(Family::F5Irules)) => {
-                Some(crate::model::expr(Family::F5Irules, Release::F5_IRULES_TMM))
-            }
-            Some(SpecProvider::Package("tmsh" | "iapps")) => {
-                Some(crate::model::expr(Family::F5Tcl, Release::F5_TCL_TMOS))
-            }
+            Some(SpecProvider::Core(Family::F5Irules)) => Some(Release::F5_IRULES_TMM),
+            Some(SpecProvider::Package("tmsh" | "iapps")) => Some(Release::F5_TCL_TMOS),
             _ => None,
         }
     }
@@ -1841,7 +1838,8 @@ mod tests {
     use crate::grammar::{BracedVarStyle, EscapeSyntax, ExprCommentStyle, NumberSyntax};
     use crate::library::{LibraryVersion, LibraryVersionOverrides, VersionKey};
     use crate::model::{
-        CorePoints, Family, PackageFloor, SpecProvider, SpecSurface, SurfaceQuery, surface_admits,
+        BuildProfileId, CorePoints, CoreProfileId, Family, PackageFloor, SpecProvider, SpecSurface,
+        SurfaceQuery, surface_admits,
     };
     use crate::version::{TclVersion, Ternary};
 
@@ -2791,39 +2789,28 @@ mod tests {
         );
     }
 
-    /// F5's character model must agree with
-    /// `model::family::CoreProfileId::character_model`, which keeps
-    /// `Utf16CodeUnits` for F5 pending a TMOS
-    /// measurement (#2151).
-    ///
-    /// The two answers must agree, or a compile-time fold and the runtime
-    /// disagree for the same profile.
+    /// An F5 profile's character model is its core's
+    /// (`model::family::CoreProfileId::character_model`), so a compile-time
+    /// fold and the runtime read one answer for the same profile. BIG-IP 21.1
+    /// measured that answer as 8.4's on TMM, tmsh, iApps and iCall
+    /// (measurements §4, *String character counts*, #2151).
     #[test]
-    fn f5_profiles_do_not_inherit_the_tcl_8_4_character_model() {
+    fn f5_profiles_read_their_core_character_model() {
         use crate::StringCharacterModel;
 
         for name in ["f5-irules", "f5-tmsh", "f5-iapps"] {
             let profile = DialectProfile::find(name).expect("a known F5 profile");
+            let release = profile.f5_core_release().expect("an F5 core");
             assert_eq!(
-                profile.runtime_base,
-                Some(TclVersion::V8_4),
-                "{name} forks from 8.4 — that is what made this reachable",
+                profile.character_model(),
+                CoreProfileId::new(release, BuildProfileId::Canonical).character_model(),
+                "{name} must answer with its core's model",
             );
             assert_eq!(
                 profile.character_model(),
-                Some(StringCharacterModel::Utf16CodeUnits),
-                "{name} must not inherit 8.4's model while F5's own value is \
-                 unmeasured (#2151)",
+                Some(StringCharacterModel::BmpCharsElseUtf8Bytes),
+                "{name}: `😀` counts 4 characters, first 240 (measurements §4)",
             );
         }
-
-        // Plain 8.4 is unaffected: it is the release the model was measured
-        // on, so it keeps the new value.
-        assert_eq!(
-            DialectProfile::find("tcl8.4")
-                .expect("tcl8.4")
-                .character_model(),
-            Some(StringCharacterModel::BmpCharsElseUtf8Bytes),
-        );
     }
 }

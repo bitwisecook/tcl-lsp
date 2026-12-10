@@ -2460,6 +2460,29 @@ fn diag_dict_body_binds_the_keys_its_dictionary_holds_when_it_runs() {
     }
 }
 
+/// An `upvar` / `namespace upvar` otherVar names a cell another frame owns
+/// (`ArgRole::VarCell`, #2259), so it is neither a local read (W210) nor a
+/// local store (W211); `$v` in a computed one is the parameter's read. Only
+/// the control's dead store fires.
+#[test]
+fn diag_upvar_other_vars_are_not_local_reads_or_stores() {
+    let source = "namespace eval ::mypkg {\n    variable version 1\n}\n\
+                  proc p {v} {\n    namespace upvar ::mypkg $v local\n    return $local\n}\n\
+                  proc q {} {\n    upvar 1 other local\n    return $local\n}\n\
+                  proc r {} {\n    namespace upvar ::mypkg version local\n    return $local\n}\n\
+                  proc s {} {\n    upvar #0 ::mypkg::version a ::mypkg::missing b\n    \
+                  return \"$a $b\"\n}\n\
+                  proc unused_control {} {\n    set unused 1\n    return ok\n}\n";
+    let rows = tcl_diag_rows("upvar-other-var", source);
+    let lines = |code: &str| {
+        rows.iter()
+            .filter_map(|(found, line)| (found == code).then_some(*line))
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(lines("W211"), [21], "{rows:?}");
+    assert!(lines("W210").is_empty(), "{rows:?}");
+}
+
 /// A `proc` whose namespace does not exist raises `unknown namespace`, so a
 /// call after it still runs whatever the name meant before. Fed to tclsh 8.4.20
 /// to 9.1.0 on standard input, which goes on after the error, the program
