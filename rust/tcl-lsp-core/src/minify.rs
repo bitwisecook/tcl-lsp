@@ -1203,18 +1203,17 @@ fn is_word_byte(b: Option<u8>) -> bool {
     matches!(b, Some(c) if c.is_ascii_alphanumeric() || c == b'_')
 }
 
-/// Whether a following byte would extend a bare `$name` reference, so a
+/// Whether the suffix would extend a bare `$name` reference, so a
 /// preceding `${name}` cannot safely drop its braces.
 ///
 /// Beyond the `[A-Za-z0-9_]` name characters this includes `(` (an array
 /// index — `${x}(k)` is scalar `$x` + literal `(k)`, but `$x(k)` is an array
 /// element) and `:` (a namespace separator — `$x` + `::y` vs the variable
 /// `x::y`). A dialect whose bare names accept high bytes also needs braces
-/// before any non-ASCII character.
-fn extends_dollar_ref(b: Option<u8>, syntax: tcl_dialect::VarSyntax) -> bool {
-    is_word_byte(b)
-        || matches!(b, Some(b'(' | b':'))
-        || (syntax.name_allows_high_bytes() && b.is_some_and(|byte| !byte.is_ascii()))
+/// before any non-ASCII character; C Tcl 8.4 tests a decoded low byte.
+fn extends_dollar_ref(suffix: &[u8], syntax: tcl_dialect::VarSyntax) -> bool {
+    matches!(suffix.first(), Some(b'(' | b':'))
+        || tcl_lexer::bare_var_name_end(&suffix[..suffix.len().min(3)], 0, syntax) != 0
 }
 
 /// Byte-span slice of `source`.
@@ -1641,7 +1640,11 @@ fn collect_live_names(
     let mut i = 0;
     while i < bytes.len() {
         if bytes[i] == b'$' {
-            let (end, name) = parse_var_ref(source, i, dialect.grammar.braced_var);
+            let (end, name) = parse_var_ref(
+                source,
+                i,
+                (dialect.grammar.braced_var, dialect.grammar.var_syntax),
+            );
             if let Some(name) = name {
                 out.insert(name.to_owned());
                 i = end.max(i + 1);
@@ -2314,7 +2317,7 @@ fn alias_string_literals(
         for &off in &free {
             let end = off + sub.len();
             aliased_cost += alias_namespace(scope, off).len();
-            if extends_dollar_ref(src_bytes.get(end).copied(), dialect.grammar.var_syntax) {
+            if extends_dollar_ref(&src_bytes[end..], dialect.grammar.var_syntax) {
                 aliased_cost += alias.len() + 3;
             } else {
                 aliased_cost += alias.len() + 1;
@@ -2345,12 +2348,11 @@ fn alias_string_literals(
         for &off in offsets {
             let end = off + sub.len();
             let namespace = alias_namespace(scope, off);
-            let replacement =
-                if extends_dollar_ref(src_bytes.get(end).copied(), dialect.grammar.var_syntax) {
-                    format!("${{{namespace}{alias}}}")
-                } else {
-                    format!("${namespace}{alias}")
-                };
+            let replacement = if extends_dollar_ref(&src_bytes[end..], dialect.grammar.var_syntax) {
+                format!("${{{namespace}{alias}}}")
+            } else {
+                format!("${namespace}{alias}")
+            };
             edits.push((off, sub.len(), replacement));
         }
         map.insert(sub_str, alias.clone());
@@ -2508,6 +2510,7 @@ fn fold_static_substrings(
         let cx = FoldContext {
             fu,
             style: dialect.grammar.braced_var,
+            var_syntax: dialect.grammar.var_syntax,
         };
         collect_folds_for_scope(source, cx, &mut edits, &mut fold_map);
     }
@@ -2528,12 +2531,13 @@ fn fold_static_substrings(
 }
 
 /// The read-only context a constant-fold decision needs: the scope's
-/// analysed unit and the document's `${…}` close rule (which decides where
-/// a `${…}` reference's name ends).
+/// analysed unit and the document's `${…}` close and bare-name rules
+/// (which decide where a reference's name ends).
 #[derive(Clone, Copy)]
 struct FoldContext<'a> {
     fu: &'a FunctionUnit,
     style: tcl_dialect::BracedVarStyle,
+    var_syntax: tcl_dialect::VarSyntax,
 }
 
 /// Collect static-fold edits for one function scope.
@@ -2543,7 +2547,7 @@ fn collect_folds_for_scope(
     edits: &mut Vec<Edit>,
     fold_map: &mut BTreeMap<String, String>,
 ) {
-    let (fu, style) = (cx.fu, cx.style);
+    let (fu, style, var_syntax) = (cx.fu, cx.style, cx.var_syntax);
     for (block_id, block) in &fu.cfg.blocks {
         let Some(ssa_block) = fu.ssa.blocks.get(block_id) else {
             continue;
@@ -2585,11 +2589,20 @@ fn collect_folds_for_scope(
                         if !(content.contains('$') || content.contains('[')) {
                             continue;
                         }
-                        if let Some(folded) =
-                            fold_string_via_sccp(content, &uses, &fu.sccp.values, &fu.ssa, style)
-                        {
-                            if has_unsafe_tainted_inputs(content, &uses, &fu.taints, &fu.ssa, style)
-                            {
+                        if let Some(folded) = fold_string_via_sccp(
+                            content,
+                            &uses,
+                            &fu.sccp.values,
+                            &fu.ssa,
+                            (style, var_syntax),
+                        ) {
+                            if has_unsafe_tainted_inputs(
+                                content,
+                                &uses,
+                                &fu.taints,
+                                &fu.ssa,
+                                (style, var_syntax),
+                            ) {
                                 continue;
                             }
                             if let Some(close) = close_quote_offset(source, arg_off) {
@@ -2623,11 +2636,13 @@ fn try_fold_region(
     edits: &mut Vec<Edit>,
     fold_map: &mut BTreeMap<String, String>,
 ) {
-    let (fu, style) = (cx.fu, cx.style);
-    let Some(folded) = fold_string_via_sccp(value, uses, &fu.sccp.values, &fu.ssa, style) else {
+    let (fu, style, var_syntax) = (cx.fu, cx.style, cx.var_syntax);
+    let Some(folded) =
+        fold_string_via_sccp(value, uses, &fu.sccp.values, &fu.ssa, (style, var_syntax))
+    else {
         return;
     };
-    if has_unsafe_tainted_inputs(value, uses, &fu.taints, &fu.ssa, style) {
+    if has_unsafe_tainted_inputs(value, uses, &fu.taints, &fu.ssa, (style, var_syntax)) {
         return;
     }
     let (start, end) = (span.start() as usize, span.end() as usize);
@@ -2655,7 +2670,7 @@ fn fold_string_via_sccp(
     uses: &HashMap<String, Version>,
     values: &HashMap<(tcl_compiler::ssa::Symbol, Version), LatticeValue>,
     ssa: &tcl_compiler::ssa::SsaFunction,
-    style: tcl_dialect::BracedVarStyle,
+    syntax: (tcl_dialect::BracedVarStyle, tcl_dialect::VarSyntax),
 ) -> Option<String> {
     let bytes = content.as_bytes();
     let n = bytes.len();
@@ -2665,7 +2680,7 @@ fn fold_string_via_sccp(
     while pos < n {
         match bytes[pos] {
             b'$' => {
-                let (end, name) = parse_var_ref(content, pos, style);
+                let (end, name) = parse_var_ref(content, pos, syntax);
                 let name = name?;
                 let ver = uses.get(name).copied().unwrap_or(0);
                 if ver == 0 {
@@ -2716,14 +2731,14 @@ fn has_unsafe_tainted_inputs(
     uses: &HashMap<String, Version>,
     taints: &HashMap<(tcl_compiler::ssa::Symbol, Version), TaintLattice>,
     ssa: &tcl_compiler::ssa::SsaFunction,
-    style: tcl_dialect::BracedVarStyle,
+    syntax: (tcl_dialect::BracedVarStyle, tcl_dialect::VarSyntax),
 ) -> bool {
     let safe = safe_taint_colours();
     let mut pos = 0;
     let bytes = content.as_bytes();
     while pos < bytes.len() {
         if bytes[pos] == b'$' {
-            let (end, name) = parse_var_ref(content, pos, style);
+            let (end, name) = parse_var_ref(content, pos, syntax);
             if let Some(name) = name {
                 let ver = uses.get(name).copied().unwrap_or(0);
                 if ver > 0
@@ -2757,7 +2772,7 @@ fn has_unsafe_tainted_inputs(
 fn parse_var_ref(
     text: &str,
     pos: usize,
-    style: tcl_dialect::BracedVarStyle,
+    (style, var_syntax): (tcl_dialect::BracedVarStyle, tcl_dialect::VarSyntax),
 ) -> (usize, Option<&str>) {
     let bytes = text.as_bytes();
     if pos >= bytes.len() || bytes[pos] != b'$' {
@@ -2773,22 +2788,12 @@ fn parse_var_ref(
             tcl_lexer::BracedVarEnd::Unterminated => (start, None),
         };
     }
-    let mut end = start;
-    while end < bytes.len() && (bytes[end].is_ascii_alphanumeric() || bytes[end] == b'_') {
-        end += 1;
-    }
-    if end == start {
+    let end = tcl_lexer::bare_var_name_end(bytes, start, var_syntax);
+    let name = &text[start..end];
+    if name.is_empty() || name.contains("::") || bytes.get(end) == Some(&b'(') {
         return (start, None);
     }
-    if end < bytes.len() {
-        if bytes[end] == b'(' {
-            return (start, None);
-        }
-        if bytes[end] == b':' && end + 1 < bytes.len() && bytes[end + 1] == b':' {
-            return (start, None);
-        }
-    }
-    (end, Some(&text[start..end]))
+    (end, Some(name))
 }
 
 /// Build a replacement token for a folded static string: bare when
@@ -3066,8 +3071,10 @@ fn reconstruct_raw(
             if let Some(next) = next_tok
                 && let Some(c) = first_rendered_char(sm, next)
                 && (c.is_alphanumeric()
-                    || matches!(c, '_' | '(' | ':')
-                    || (!c.is_ascii() && env.dialect.grammar.var_syntax.name_allows_high_bytes()))
+                    || extends_dollar_ref(
+                        c.encode_utf8(&mut [0; 4]).as_bytes(),
+                        env.dialect.grammar.var_syntax,
+                    ))
             {
                 return format!("${{{name}}}");
             }
@@ -3660,11 +3667,18 @@ fn tokenise_expr(text: &str, env: MinifyEnv<'_>, nest_depth: u32) -> Vec<ExprTok
             )));
         } else if c == b'$' {
             let start = i;
-            i += 1;
-            while i < n
-                && (bytes[i].is_ascii_alphanumeric() || bytes[i] == b'_' || bytes[i] == b':')
-            {
-                i += 1;
+            i = tcl_lexer::bare_var_name_end(bytes, i + 1, env.dialect.grammar.var_syntax);
+            while bytes.get(i) == Some(&b':') {
+                i = tcl_lexer::bare_var_name_end(bytes, i + 1, env.dialect.grammar.var_syntax);
+            }
+            if i == start + 1 {
+                // A `$` that starts no name is text: keep the word it was
+                // written against attached, so no space separates them.
+                while let Some(ch) = text[i..].chars().next()
+                    && (ch.is_alphanumeric() || ch == '_')
+                {
+                    i += ch.len_utf8();
+                }
             }
             out.push(ExprTok::Other(text[start..i].to_owned()));
         } else if c.is_ascii_alphanumeric() || c == b'.' || c == b'_' {
@@ -3858,16 +3872,28 @@ mod tests {
         use tcl_dialect::BracedVarStyle;
         let text = "${a{b}c}";
         assert_eq!(
-            parse_var_ref(text, 0, BracedVarStyle::Tcl9Nesting),
+            parse_var_ref(
+                text,
+                0,
+                (BracedVarStyle::Tcl9Nesting, tcl_dialect::VarSyntax::Tcl)
+            ),
             (8, Some("a{b}c"))
         );
         assert_eq!(
-            parse_var_ref(text, 0, BracedVarStyle::FirstClose),
+            parse_var_ref(
+                text,
+                0,
+                (BracedVarStyle::FirstClose, tcl_dialect::VarSyntax::Tcl)
+            ),
             (6, Some("a{b"))
         );
         // An unterminated `${` yields no name under either rule.
         assert_eq!(
-            parse_var_ref("${abc", 0, BracedVarStyle::Tcl9Nesting),
+            parse_var_ref(
+                "${abc",
+                0,
+                (BracedVarStyle::Tcl9Nesting, tcl_dialect::VarSyntax::Tcl)
+            ),
             (1, None)
         );
     }
