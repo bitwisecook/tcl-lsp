@@ -125,3 +125,41 @@ The order inside the wave only minimises re-merges.
 | S24 | Document stubs | `DocumentStubs` + `DocumentCommandSurface`; fold `scan_source_for_stubs` and `document_stub_declarations` into it | #2880, #2886 | follow-up |
 | S25 | Registry facts kept in step by hand | derive `CREATES_SCOPE_ALIAS` from `alias_frame`; generate the harness prefix list from `expr_grammar` | #2816, #2848 | follow-up |
 | S26 | A body's execution namespace | `BodyUnit::execution_namespace` | #2840's leftover name-derived helpers | follow-up |
+
+## Status at `rust` fdac253532 (2026-12-11)
+
+The train is complete. Every PR in waves 1–3 has merged, and #2835/#2836 are closed. Of the PRs this note covers, only the held drafts #2779 and #2787 are open.
+
+Structural components merged as their own PRs:
+
+| Component | PR | Merge |
+| --- | --- | --- |
+| S3 TargetSemantics | #2905 | fdac253532 |
+| S5 option tables checked against the registry | #2901 | 1692c2c857 |
+| S9 one variable-name and array-index scanner | #2900 | 0798d7753a |
+| S12 UnseenEffects (Sound/Lenient) | #2898 | 3c969133f9 |
+| S13 one W210 read verdict | #2906 | edb9cd77ed |
+| S16 one head resolver (`HeadVerdict`) | #2897 | c854adf044 |
+| S17 one StoreObservers owner | #2903 | 35b51d4503 |
+| S18 one command-substitution reader | #2904 | 5e7e403a6d |
+| S22 one namespace-exports owner | #2902 | 43e80eebbb |
+
+Follow-ups still open. A named type on `rust` means the owner exists but the listed copies may not all use it yet:
+
+- S1 `NumberRead`: no owner type yet.
+- S2 `UnitReader`: no owner type yet. `class_check` is unified in `tcl-cmd-core/src/string_is.rs`.
+- S4 `classify_miss`: no shared owner yet.
+- S6 subcommand availability gate.
+- S7 `NamespaceEvent` guard domains.
+- S8 `ParseFault::frame_end`.
+- S10 `stored_form`: exists in `tcl-syntax/src/utf.rs`. Check that the C shim uses it.
+- S11 `inherit_pin`: exists in `tcl-vm`. `runtime_profile()` is still to do.
+- S14 `ElementKey`: exists in `tcl-compiler/src/existence_query.rs`, not in `tcl-syntax::naming`.
+- S15 upvar pairing.
+- S19 `EagerInvocations`: exists. Check that #2844's `CallGraph` is retired.
+- S20 per-loop facts.
+- S21 deferred queue.
+- S23 `PackIdentity`.
+- S24 `DocumentStubs`: exists in `analyser/utils.rs`. `DocumentCommandSurface` fold still to do.
+- S25 derived registry facts.
+- S26 `BodyUnit::execution_namespace`.

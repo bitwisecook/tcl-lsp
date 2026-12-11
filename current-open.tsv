@@ -1,3 +1,5 @@
+2823	Taint does not follow a same-frame alias: a tainted write through upvar 0, a global link or the root-frame ::x spelling reaches eval with no T100
+2822	A read-modify-write of a computed-key element in a command substitution does not read the array: O126 deletes the live element store (miscompile)
 2759	Check Tcl/Tk 9.0.5 widget command contracts
 2758	Verify Tcl 9.1 macOS paths and Windows command discovery
 2757	Audit Tcl 9.1 public C API and bootstrap compatibility
@@ -19,142 +21,34 @@
 2741	Match Tcl 9.0.5 regexp and regsub iteration semantics
 2740	Update Tcl/Tk 9.0 reference toolchains and embedded standard library to 9.0.5
 2733	Subcommand completion not offered for commands nested in […] when other words precede them on the same line
-2729	Validate report web requests and support graceful shutdown
-2727	Add an optional iRules diagnostic for separate switch pattern and body words
-2726	Show positioned LTM and GTM iRule diagnostics in BIG-IP reports
-2725	Publish iRule source diagnostics in BIG-IP configuration buffers
-2724	Run shared source diagnostics in f5 irule lint
 2723	Publish versioned non-root CLI images and verify reproducible release builds
-2722	Expose Tcl analysis guidance as an MCP resource and Agent Skill
-2721	Publish structured results and output schemas for MCP analysis tools
-2720	Add authenticated Streamable HTTP transport to tcl-mcp
-2719	Compare lint findings against a saved baseline
-2718	Add CI controls for lint severity, suppressions, and directory inputs
-2717	Export source-positioned lint findings as SARIF 2.1.0
-2716	Lint LTM and GTM iRules with original BIG-IP config locations
-2715	Flag iRule commands covered by F5 security advisories
-2714	Improve iRules diagnostics and recovery for malformed code
-2713	Diagnose unavailable expr math functions in the iRules profile
-2712	Warn when an iRule exceeds the BIG-IP storage limit
-2711	Diagnose invalid literal Tcl regular expressions
-2667	Formatter and minifier make a literal dollar before a Unicode glyph invalid on C Tcl
 2658	W210 and W213 lose a same-frame upvar binding
-2635	Extract Variable emits an invalid set when the selection spans two words
-2611	Calls through an exported-subcommand ensemble (`namespace ensemble create` without `-map`) are not proc references
-2608	Tcl 9 `oo::configurable`: `configure -nope` with an undeclared property is not diagnosed
-2599	Class-method dispatch through `[self class] m` and `[info object class $o] m` is not a method reference
-2596	`next` / `nextto` are credited to the wrong method in references and code lenses
 2593	Add `tcl report` and a VS Code "Tcl: Generate Issue Report" command (rust)
-2589	Method references miss callback forms: [list [self] m], [list [self object] m], callback, mymethod
-2584	Dynamic TclOO class name ($n) is registered as a literal class and its lens counts the foreach variable as a reference
 2577	False positive T100 diagnostic for numeric comparison in a for loop condition
-2576	False positive W210 diagnostic for variables initialized through a custom upvar procedure
-2555	False positive: W103 with result of [file normalize]
+2559	Feature request: Persist the workspace index across server restarts (to reduce startup CPU usage)
 2551	Analyse script arguments to procedures that run them (uplevel/eval wrappers)
-2547	tcl-spectcl tests leave a pack cache directory in the system temp directory for every test process
 2546	server: a request that touches no document can take 18–20 s while many open documents are re-analysed
 2545	Bytecode: codegen corpus matches tclsh on 62/63/64/63 of 72 snippets (8.5/8.6/9.0/9.1)
 2544	Bytecode: the Tcl 9.1 profile dispatches `try` handlers as 9.0 does; tclsh 9.1 uses a `jumpTableNum`
 2543	server: memory grows without bound while open documents are re-analysed after pack changes
-2542	Bytecode: the Tcl 9.1 profile emits 9.0 operand widths, so byte offsets differ from tclsh 9.1 in every compiled body
-2524	A stub's `-frame own` / `-frame none` no longer keeps the caller's variables: the declared command is unresolved again in the flow graph
-2522	O100 seeds a procedure's parameter from its own recursive call when nothing else in the file calls it (miscompile for library files)
-2490	Bytecode: a braced [expr {…}] in a generic command's argument is invoked at run time instead of compiled inline
-2489	tclvm: errorLine of a multi-command substitution takes the first identical copy in its statement
-2485	8.4/8.5 print the most negative wide integer as `-8`; both engines print `-9223372036854775808`
-2484	8.4: a double read as a string is read back from its 12-digit text, but both engines keep the exact value
-2483	8.4: an out-of-range double held as a string is accepted as a number by both engines, where tclsh 8.4 refuses it
 2453	A pack command's declared option relations (W147/W152) read only literal option words, not a proven `$o`
-2452	W240–W242 read only a literal loop bound and step: `while {$i < $n} {incr i -1}` with a proven `n` reports nothing
-2451	W102 narrows by a proven `subst` switch only when `subst` is a statement; `set r [subst $opt $x]` keeps the unnarrowed finding
-2441	W210 is silent on a read after a `foreach` over an empty list, although I230 already decides `[info exists x]` false there
-2438	W230 / W232 do not check a container written as a command substitution: `lindex [list a b c] 9` and `string index [string repeat a 3] 9` draw nothing
-2437	A container built by a command with no value route (`lrange`, `lreverse`, `lrepeat`, `concat`, `join`) is never a proven value for diagnostics: W230 is silent after `set l [lrange …]` where the optimiser folds it
-2431	Under the release-less `tcl` profile the optimiser folds where the releases disagree: numerals, operators and subcommands take one release's answer instead of declining
-2430	O129 folds a `string` subcommand the named release lacks: `string cat` under tcl8.4 and tcl8.5, `string reverse` under tcl8.4 (miscompile)
-2427	T100 is lost for a procedure called both before (caught) and after its Tk receiver's constructor: one early invocation withdraws the receiver from every later call
-2426	Use structured payloads for all diagnostics and eliminate message parsing in consumers
-2425	O129's interpolation fold cuts a command substitution at a `]` inside a braced argument, splicing the answer over a truncated span (miscompile)
-2424	A `proc` whose namespace does not exist is taken as defined, where every tclsh raises `unknown namespace`
-2423	A `proc` replacing an ensemble implementation (`::tcl::dict::size`) does not stop the O129 fold of `dict size` or its qualified spelling (miscompile)
-2415	O109 deletes the store feeding a procedure call's `upvar` name argument inside an `if` or `elseif` condition, and W220 reports it never read (miscompile)
-2413	iRules: a `sharedvar` variable's writes are deleted as unused or dead stores, with false W211 and W220 (miscompile)
 2410	A callee's write through a `::`-qualified `upvar` name argument, or a caller's `upvar #0` alias passed as one, is not a global write: the top level forwards and deletes the stale store (miscompile)
-2408	A module that rebinds any builtin has no transfer summaries for any of its procedures
-2407	A procedure that calls one defined later in the file has no transfer summary, so mutual recursion never summarises
-2394	O103 folds a call past a `return` inside a command substitution: `set x [expr {[return 7] + 1}]; return 2` folds to 2 (miscompile)
-2390	O103 folds a call whose callee raises before its `return`, on both the summary path and the argument-sensitive re-run (miscompile)
-2387	W230 does not read a `lindex` nested in a quoted word, and an `lrange` past the end draws nothing
-2386	A call site inside a command substitution seeds the callee's parameter with the argument's braced spelling, braces included (miscompile)
-2384	W240 "body never executes" on a rotated `for` whose body runs once and moves the counter past its bound
-2382	O101 rewrites a single-pass `for` loop's condition to `{0}` from its step-side test, so the optimised loop never runs (miscompile)
-2374	W210 never reports an array element read once any element of the array is set
-2373	Without `--dialect`, `tcl opt` reads release-dependent numerals under the 8.6 grammar and folds a comparison the 9.x releases decide the other way
-2372	The W210 KCS note promises `info vars` and `catch {set _ $X}` idiom narrowing that the analyser does not do
-2371	W210 is silent on a read after `unset` inside an `info exists` guard
-2370	A `::name` write in the top-level body does not alias the plain `name`, so O102, O109 and O100 fold the stale value
-2366	`tcl opt` builds its unit without the document's stub declarations, so a fact a stub states shows in `tcl diag` and the editor but never in `tcl opt`
-2365	A `# tcl-lsp: stub` line outside a `stubs-begin`/`stubs-end` block is ignored without any diagnostic
 2349	runtime: `regexp` reports a failed match-variable store as `couldn't set match variable`; C Tcl leaves the variable's own error
-2343	runtime/rust: "invalid command name" carries `-errorcode NONE` where C Tcl gives `TCL LOOKUP COMMAND name`
-2342	tclvm: variable errors carry no C Tcl `-errorcode` (`NONE` where C Tcl says `TCL LOOKUP VARNAME`, `TCL READ VARNAME`, `TCL WRITE VARNAME`)
-2339	An assignment's target word that substitutes a command is in no definition, so O126 deletes the whole statement
-2337	VM loses the value of a structured command nested in an `if` arm as the script's value
-2335	W210 false positive: a read inside a loop after a call the module cannot see is reported as read before set
-2333	tclvm release emulation diverges from tclsh 8.4–8.6 on integer width, float formatting, unset `incr`, list bounds and index forms
-2332	Interprocedural summary records a global read through `[set ::g]` but not through `$::g`, so a body reading a global is judged pure
-2330	runtime/rust: `source -encoding NAME` is parsed and then ignored, so a Latin-1 file is read as raw bytes
 2327	O125 code sinking moves a store past an intervening write or an unseen call in the target body (miscompile)
 2324	A computed command head inside a command substitution is not resolved: `puts [$e configure]` with `$e` a known widget path
-2313	Both engines let `incr` create an unset variable under the 8.4 profile, where tclsh 8.4 raises an error
-2311	runtime/rust: `upvar 1` from a procedure called inside `namespace eval` cannot read the namespace-eval frame's variable
-2310	Bytecode for a flattened `switch` over a command-substitution subject ignores the pre-8.5 option scan
 2307	O107 with O101 rewrites a `for` whose test folds false into `for {} {0}  {  }`, which no tclsh accepts
-2305	SSA treats `::name` and `name` as different places at the top level: wrong I230/O112 fold, false W210 and W211
-2303	Packs shipped by installed dependencies are never discovered on Unix: `tcl pkg install` materialises symlinks and the manifest hunt does not follow them
-2301	The wasm hosts' own Cargo.lock files are stale: `cargo metadata --locked` fails in tcl-spec-studio-wasm and its three sibling host crates
 2299	Security floor does not reach subcommand and command-form hooks: a workspace override can swap `array for`'s lowering hook or drop `string length`'s intrinsic
 2290	Another W210 false positive
-2289	Child interpreter created in different procedure
-2288	Bind without braces
-2287	Issue with `namespace import` inside namespace evaluation block
-2286	W210 false triggering
-2276	tclvm: interp create treats a multi-component interpreter path as a literal child name
 2275	tclvm: child interpreter commands lack alias and aliases subcommands
-2273	tclvm: interp exists and issafe ignore nested interpreter paths
-2272	114 Rust source files carry a truncated AGPL header (missing the "You should have received a copy" paragraph) and no gate checks the notice
-2270	An unscoped pack `-override` loses to a scoped shipped spec in every profile-aware lookup (`best_visible` prefers scoped specs)
 2269	tclvm: `interp alias` with a qualified alias name does not create the namespace, and the two-argument describe form is missing
-2268	W211 reports an array element as never used when a computed-key `info exists` observes it
-2266	KCS feature note for the MCP server omits `spectcl_check` and `spectcl_expand` and has no gate tying its tool table to the tool catalogue
-2264	A procedure's implicit result is not a use: `proc p {} {set y 5; set y}` loses `set y 5` to O126 and then raises
 2263	A nested `[unset x]` is recorded as a read but not as a kill, so O102 folds a later `$x` to the value the `unset` destroyed
-2262	A `foreach` list word's substitution effects are not materialised: `foreach v [incr n] {}` leaves `n` at its old value for the optimiser
-2259	`namespace upvar`'s `otherVar` word carries no `ArgRole`, so every role-driven consumer is blind to the word that names the aliased cell
-2254	hover.rs keeps a dead, test-only hover path that recognises `format`/`scan`/`regexp`/`regsub`/`clock` by whitespace-token spelling under a standing `#[allow(dead_code)]`
-2248	O100 writes a computed non-ASCII value into the source under a Tcl 8.x target, where the release reads source bytes differently
-2247	`::tcl::dict::with` draws W002 and W211 under `tcl8.6` where `dict with` draws neither
-2246	The W210 `dict with` harvest's same-block literal fallback reads through an intervening `dict unset`
-2243	Memoised compiler checks intermittently report two T100 warnings for `$argc` in `imap4.tcl` that the uncached path never reports
-2234	O100/O103 render a double under a tcl8.4 target as `10000000000000002.0` where tclsh 8.4 prints `1e+16`
-2218	A dynamic command head inside a proc body does not switch the module-wide `expr`-trust gate off
-2216	`line_delete_span` leaves a whitespace-only line when the deleted statement had trailing spaces
-2207	`catch` and `info exists` are inlined only in assignment position, so our LVT is smaller than C's
-2202	Record Tcl 9.0.4 reference crash for exact package versions containing plus and dash
 2189	tclvm: portable package command validation and discovery differ from Tcl 9
-2183	A parse failure inside `[…]` is reported at the bracket, so its `while executing` frame cannot be built
-2181	SpecTcl issue with having custom pack automatically apply to files in folders and/or workspaces
 2177	`StringCharacterModel` is threaded into `string length` but into no index: every position-addressing command answers in scalars
-2172	A deferred parse error's `-errorinfo` omits the `while executing \"<malformed command>\"` frame
-2165	`! $x contains "y"`: the compiler and the iRule harness group a prefix operator before a custom comparison differently, and neither grouping is measured
-2160	`::scf::_extract_blocks` does not terminate on tcl-vm: >6m40s CPU where tclsh 8.5 finishes the same input in ~30ms
-2151	The F5 families' `character_model` is an inference, and #2128 makes it contradict its own stated provenance
 2143	A proc materialised from a `subst -nocommands` factory has no span: its W214 is anchored at line 1, column 1
-2142	A `try` statement erases the definiteness of names bound before it: W210 after `try … finally`, and O109 deletes the `finally` body's store
-2134	O100 specialises a callee to its single call site: `upvar 1 $name v` becomes `upvar 1 n v`
-2130	`-native ID` on the body hook families is parsed and dropped, and ships in two incompatible spellings
 2129	Script encoding is an unmodelled release axis: the front end decodes UTF-8 where Tcl 8.4–8.6 read the system encoding
-2127	`string::repeat` has no allocation bound; C Tcl refuses `string repeat ab 100000000000` before allocating
-2125	`switch -nocase`, `lsearch -nocase` and `lsort -nocase` fold ASCII only in tcl-cmd-core; C Tcl folds the full range on every release
-2118	A self-call inside a braced `expr` word is invisible to call-site evidence: the specialiser folds the base case away and the program infinite-loops (O122 not firing is the benign symptom)
 2117	W210 variable read before set reports wrongly
+1956	clay::define declares no class to the analyser, so nothing in a clay-based file navigates
+1796	Centralize compiler frame reach and preserve exact composed eval, uplevel, and upvar distance
+1710	Tk: registry-owned UI semantics, static preview, callback taint, and corpus coverage
+1655	analyser: lift the two remaining abstention limits in clay's factory-prefix walk
+940	preview version: Considering {} as a list
