@@ -1690,5 +1690,12 @@
     "owner": "unowned (2026-12-11 sweep)",
     "title": "#2207 residual bytecode differences on rust fdac253532: a value- or condition-position catch body runs `set q $x` through invokeStk where C Tcl emits loadScalar1/storeScalar1, and a statement `list [info exists pub]` invokes `list` where C emits the list opcode",
     "evidence": "#2207 residual bytecode differences on rust fdac253532: a value- or condition-position catch body runs `set q $x` through invokeStk where C Tcl emits loadScalar1/storeScalar1, and a statement `list [info exists pub]` invokes `list` where C emits the list opcode. Declared out of scope by PR #2893. Parity/performance only; outputs agree."
+  },
+  {
+    "key": "C214",
+    "status": "reproduced",
+    "owner": "unowned (2026-12-11 sweep)",
+    "title": "W210 is silent for any local read after a call that may write the caller's frame (since #2885)",
+    "evidence": "W210 is silent for any local read after a call that may write the caller's frame. Bisected on rust's first-parent merges from 234fe399f3 to fdac253532 with the exact #2290 tclmeasure source: the 364:13 W210 disappears at 0ac8ee9520 (merge of #2885, the #2576 helper-created-variable fix, `dynamic_names`). Since then the diagnostic treats every local as possibly set after an unseen `uplevel 1` write (FromTo) or an unknown call such as argparse. Renaming line 364's `$data` to a never-set variable still draws no W210, and `proc a {} {F; puts $nodata}` with `proc F {} {uplevel 1 [list set from 1]}` is silent while plain `puts $nodata` warns. So #2290's warnings went away by losing true positives, not by a proof. Fix: limit the possible definitions to names the helper can write (literal names in its uplevel/upvar payload, as #2576's ldset case needs), and treat a computed or unseen payload as possibly writing any name only under the Lenient policy with an explicit residual; keep #2290's exact-source product test. Owner: S12 UnseenEffects / S13 W210 verdict; first introduced by #2885."
   }
 ]
