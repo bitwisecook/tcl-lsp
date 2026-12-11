@@ -1,3 +1,92 @@
+# v2.2.7
+
+A stable patch with new tooling for reporting and for BIG-IP, and another
+large round of correctness work. `tcl report` and **Tcl: Generate Issue
+Report** capture everything needed to reproduce a problem, the workspace index
+can persist across restarts, and regular expressions get structured
+diagnostics. TclOO analysis is much more complete, Tcl 9.1 bytecode and
+runtime behaviour now follow the 9.1 release, and dozens of false positives and
+optimiser rewrites are fixed, each checked against tclsh.
+
+## New features
+
+- **Issue reports**: `tcl report [FILE[:LINE:COL]]` and **Tcl: Generate Issue
+  Report** (VS Code desktop and web, and the other editors through the shared
+  LSP command) build one Markdown report with the build, dialect selection,
+  effective settings with credentials and home paths redacted, the load tree,
+  the index and the server's output. `--minimize CODE` reduces a reproducer
+  and `--replay` rebuilds a workspace from a report bundle.
+- **Persistent workspace index** (opt-in): workspace and library facts survive
+  language server restarts, are revalidated against disk on start, and are
+  shared per library installation across projects. Index status, clearing and
+  workspace rebuild are exposed in every supported editor.
+- **Regular expression diagnostics** from the parsed pattern and its effective
+  flags: malformed patterns, suspicious repetition, network-shaped mistakes,
+  invalid replacement captures and equivalent iRules operators, with SARIF
+  output, saved baselines and CI controls.
+- **BIG-IP CycloneDX VEX**: assess CVE applicability from release,
+  provisioning and configuration evidence, export CycloneDX 1.6 VEX, and edit
+  device-scoped statements in the generated report.
+- **Tcltest**: harness commands that only the `tcltest` executable preloads are
+  recognised per release, and diagnostics predicting the error an
+  expected-error test checks for are shown as hints.
+- Tcl 9.1: bytecode is laid out in 9.1's four-byte operand forms, and the
+  runtimes gain the positive `subst` options, `interp set`, `lfilter`, Unicode
+  normalisation and grapheme operations and the multi-result math functions.
+  The Tcl 9.0 reference is now 9.0.5.
+- `package forget`, `package files` and `package prefer` in the standalone
+  runtime, with each release's option table.
+
+## Improvements
+
+- **TclOO**: references, rename, definition and completion follow classes and
+  members through qualified names, `oo::define`, `oo::objdefine`, `my`,
+  `self`, callbacks, forwards, filters, mixins and constructor substitutions,
+  across files. Arity and W308 respect inheritance and visibility, and the VM
+  dispatches unknown methods and filters, and names `new` objects, as TclOO
+  does.
+- Diagnostics follow statically resolvable computed `source` paths in the CLI
+  and the language server.
+- Workspace indexing does far less repeated work: 25–40% faster on large
+  projects.
+- Completion works inside procedure bodies, control bodies, array indices and
+  nested substitutions, including iRules event subcommands.
+- Packs shipped by an installed `tcl pkg` dependency are discovered.
+- MCP and Spec Studio default to Tcl 8.6, and VS Code's settings defaults now
+  match the server's, so a file behaves the same in VS Code and the CLI.
+- String, list, regexp and integer operations use each release's character
+  units, bounds and number parsing, in the analyser, the optimiser and both
+  runtimes.
+- Error codes, `errorLine` and parse-error messages match C Tcl.
+- Every source file carries the AGPL header, and CI checks it.
+- Dependencies refreshed for current advisories (serde, serde_json, ecdsa,
+  p521, setuptools, DOMPurify) and Wasmtime re-pinned at 51.0.0.
+
+## Bug fixes
+
+- **False-positive diagnostics**: W210 and W213 across frames, `upvar`,
+  `uplevel 0`, TclOO methods, existence guards and caller-frame writes; W105
+  for Tk's additive `+script`; W140, W230, W232 and W240–W242 bounds and loop
+  reads; T100 taint for pipe-free `open` and receiver classes; E100/E102 for a
+  literal `]` or `}` in an argument; W127 for configurable classes; arity and
+  option diagnostics across releases; and W214 anchored at line 1 for a
+  procedure created by a factory.
+- **Optimiser rewrites that changed a program's output**: folds through
+  rebound builtins, ensembles and command substitutions that leave their
+  script, stores observable through traces, `upvar` callees and unseen code,
+  loop rotations, procedure binding before O103, O115 under computed command
+  words, O122 self-call counting, and string subcommands a release lacks.
+- Extract variable never overwrites an existing variable, and rename refuses a
+  name an ensemble's export glob no longer admits.
+- Minify keeps Tcl 8.4 variable names and literal dollars intact, and removing
+  a store takes its whole line.
+- Code lenses are no longer duplicated or shown at a substituted class name.
+- The bytecode VM matches tclsh for `exec` child failures, interpreter paths,
+  `incr` on an absent cell, NUL inside values, single-byte encodings and
+  `INT64_MIN` on 8.4 and 8.5.
+- Open documents are re-routed when a pack reload changes the set, and a
+  Tk compile is stamped with the Tk environment.
+
 # v2.2.6
 
 A stable patch built around correctness. The optimiser stops producing
