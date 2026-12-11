@@ -540,6 +540,7 @@ fn availability_rows(members: &[&str]) -> Option<Vec<String>> {
         }
         match *member {
             "f5-irules" => rows.push("f5-irules".to_owned()),
+            "jim" => rows.push("jim".to_owned()),
             // The exact inverse of `tcl spec upgrade`'s U2 `tk` →
             // `{package Tk}`, and the loader's `PACKAGE_DIALECT_SURFACES`
             // maps it straight back.
@@ -2739,6 +2740,7 @@ fn command_body(out: &mut Out, ctx: &mut Ctx<'_>, draft: &Draft) {
     enum_word(out, ctx, draft, "prefix_matching");
     enum_word(out, ctx, draft, "default_form_first_word");
     text_list(out, ctx, draft, "self_receiver_words");
+    text_list(out, ctx, draft, "expected_completion");
 
     // The clause grammar, then the hooks.
     clause_grammar_block(out, ctx, draft);

@@ -628,6 +628,15 @@ fn extract_first_word(stripped: &str) -> &str {
 /// closers, returning the diagnostics (with quick-fixes where one can
 /// be derived).
 ///
+/// Only the command word is scanned: there a closer makes the call fail
+/// (`invalid command name "}"`, tclsh 8.4-9.1), while in an argument word
+/// it is a literal character (`puts a}` prints `a}`). Arguments are
+/// scanned too when they overflow the command's arity, as when a `[` is
+/// missing (`set y helper a b]`) or a body is closed twice
+/// (`proc f {} {…} }`): the call fails, and the closer is the likely cause.
+/// A stray closer handed to a script role (`if 0 {…} }`) is a command word
+/// of that script and is caught where the script is walked.
+///
 /// `extra_known` lazily builds the set of user-declared command-like
 /// names seen so far in the walk (proc / class / alias / ensemble
 /// tails, tclOO instance commands, `unknown`-dispatch targets, inline
@@ -650,7 +659,18 @@ pub(crate) fn stray_closer_diagnostics(
     let mut out: Vec<Diagnostic> = Vec::new();
     let mut cached_extra_known: Option<HashSet<String>> = None;
 
+    let command_word_end = cmd
+        .word_fragments
+        .first()
+        .and_then(|frags| frags.last())
+        .map_or(0, |frag| frag.token.span.end());
+
+    let arguments_fail = registry.is_some_and(|reg| arity_overflows(cmd, reg));
+
     for (idx, tok) in tokens.iter().enumerate() {
+        if tok.span.start() >= command_word_end && !arguments_fail {
+            break;
+        }
         if tok.kind != TokenType::Esc || in_quoted.get(idx).copied().unwrap_or(false) {
             continue;
         }
@@ -672,6 +692,18 @@ pub(crate) fn stray_closer_diagnostics(
         }
     }
     out
+}
+
+/// Whether the command has more arguments than its spec admits, so a
+/// surplus word carrying a stray closer makes the call itself fail.
+pub(crate) fn arity_overflows(cmd: &SegmentedCommand, registry: &CommandRegistry) -> bool {
+    cmd.texts
+        .first()
+        .and_then(|name| registry.get(name))
+        .is_some_and(|spec| {
+            !spec.arity.is_unlimited()
+                && cmd.argv.len().saturating_sub(1) > usize::from(spec.arity.max)
+        })
 }
 
 /// Mark each token that lies inside a double-quoted word: a
@@ -960,10 +992,37 @@ mod tests {
 
     #[test]
     fn stray_close_bracket_emits_e100() {
-        // `puts foo]` → E100.
-        assert!(codes("puts foo]\n").contains(&"E100".to_string()));
-        // `]` after a `$var` word also fires.
-        assert!(codes("set x $y]\n").contains(&"E100".to_string()));
+        // At command position the closer names a command that cannot
+        // exist; on a call that overflows its arity it is the likely cause.
+        assert!(codes("]\n").contains(&"E100".to_string()));
+        assert!(codes("foo]bar\n").contains(&"E100".to_string()));
+        assert!(codes("set x $y z]\n").contains(&"E100".to_string()));
+    }
+
+    #[test]
+    fn literal_closer_in_an_argument_is_clean() {
+        // tclsh 8.4-9.1 run all of these: `puts a}` prints `a}`.
+        for src in [
+            "puts foo]\n",
+            "set y 1; set x $y]\n",
+            "puts a}\n",
+            "puts }ab\n",
+            "puts [string length abc]]\n",
+            "set x foo}bar\n",
+        ] {
+            let c = codes(src);
+            assert!(
+                !c.iter().any(|c| c == "E100" || c == "E102"),
+                "{src:?}: {c:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn stray_closer_on_an_overflowing_call_emits() {
+        // `proc f {} {…} }` fails with wrong # args; the extra `}` is why.
+        let c = codes("proc f {} { return 1 } }\n");
+        assert!(c.contains(&"E102".to_string()), "{c:?}");
     }
 
     #[test]
@@ -1310,9 +1369,9 @@ mod tests {
     fn stray_close_bracket_fires_inside_proc_body() {
         // The E100 stray-`]` check runs on every analysed body, not just
         // the top level — it is a universal check run on every command, so
-        // it fires at the `puts foo]` line inside the proc body.
+        // it fires at the `foo]` line inside the proc body.
         let mut a = Analyser::new();
-        let r = a.analyse("proc p {} {\n  puts foo]\n}\n", "tcl8.6");
+        let r = a.analyse("proc p {} {\n  foo]\n}\n", "tcl8.6");
         let e100: Vec<_> = r
             .diagnostics
             .iter()
@@ -1355,7 +1414,7 @@ mod tests {
         // also surface E102, matching the per-body universal check.
         let mut a = Analyser::new();
         let r = a.analyse(
-            "proc p {} {\n  if {1} {\n    set x 1\n  }\n  puts foo]\n}\n",
+            "proc p {} {\n  if {1} {\n    set x 1\n  }\n  foo]\n}\n",
             "tcl8.6",
         );
         assert_eq!(
@@ -1625,11 +1684,11 @@ mod tests {
 
     #[test]
     fn e100_span_includes_the_bracket_with_a_fix() {
-        // `puts string]` — `string` is a known command name immediately
-        // before the `]`, so heuristic 1a anchors the fix at `string`'s
-        // own token start; the span must still run through (and
-        // include) the `]` itself.
-        let src = "puts string]";
+        // `puts stdout x string]` overflows `puts`; `string` is a known
+        // command name immediately before the `]`, so heuristic 1a anchors
+        // the fix at `string`'s own token start; the span must still run
+        // through (and include) the `]` itself.
+        let src = "puts stdout x string]";
         let span = e100_span(src);
         assert_eq!(
             &src[span.start() as usize..span.end() as usize],
@@ -1641,10 +1700,10 @@ mod tests {
 
     #[test]
     fn e100_span_is_tight_around_bracket_without_a_fix() {
-        // `set x blah]` — no known command / arity overflow, so no fix
+        // `foo]` at command position — no known command / arity overflow, so no fix
         // is available. The highlight must be just the `]` itself, not
-        // the whole command from `set`.
-        let src = "set x blah]";
+        // the whole command.
+        let src = "foo]";
         let span = e100_span(src);
         assert_eq!(
             &src[span.start() as usize..span.end() as usize],
@@ -1667,20 +1726,20 @@ mod tests {
 
     #[test]
     fn single_backslash_escapes_the_bracket() {
-        assert!(!codes(r"puts foo\]").contains(&"E100".to_string()));
+        assert!(!codes(r"foo\]").contains(&"E100".to_string()));
     }
 
     #[test]
     fn double_backslash_does_not_escape_the_bracket() {
         // `\\` is a literal backslash (even run); the following `]` is
         // bare and must still be flagged.
-        assert!(codes(r"puts foo\\]").contains(&"E100".to_string()));
+        assert!(codes(r"foo\\]").contains(&"E100".to_string()));
     }
 
     #[test]
     fn triple_backslash_escapes_the_bracket() {
         // Odd run (3): the last backslash pairs with `]`.
-        assert!(!codes(r"puts foo\\\]").contains(&"E100".to_string()));
+        assert!(!codes(r"foo\\\]").contains(&"E100".to_string()));
     }
 
     // E102 embedded-`}` detection: a `}` need not be a token's entire
@@ -1689,12 +1748,12 @@ mod tests {
 
     #[test]
     fn embedded_close_brace_emits_e102() {
-        assert!(codes("set x foo}bar\n").contains(&"E102".to_string()));
+        assert!(codes("foo}bar\n").contains(&"E102".to_string()));
     }
 
     #[test]
     fn embedded_close_brace_escaped_does_not_fire() {
-        assert!(!codes(r"set x foo\}bar").contains(&"E102".to_string()));
+        assert!(!codes(r"foo\}bar").contains(&"E102".to_string()));
     }
 
     #[test]
@@ -1704,7 +1763,7 @@ mod tests {
         // (deleting one character out of a bareword isn't a safe guess).
         let mut a = Analyser::new();
         let d = a
-            .analyse("set x foo}bar\n", "tcl8.6")
+            .analyse("foo}bar\n", "tcl8.6")
             .diagnostics
             .into_iter()
             .find(|d| d.code == DiagCode::E102)

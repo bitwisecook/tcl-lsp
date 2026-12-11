@@ -255,6 +255,7 @@ const ROW_WORDS: &[&str] = &[
     "unknown_members",
     "prefix_matching",
     "self_receiver_words",
+    "expected_completion",
     "return_type",
     "var_write_typing",
     "inferred_storage_type",

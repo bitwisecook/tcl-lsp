@@ -14,7 +14,7 @@ Every site outside `tcl-registry` that compares a word the registry declares —
 | definition_body | 0 |
 | options | 2 |
 | special_vars | 0 |
-| irreducible | 72 |
+| irreducible | 73 |
 
 | Axis | Until | Site | Waiver | Reason |
 |---|---|---|---|---|
@@ -44,8 +44,9 @@ Every site outside `tcl-registry` that compares a word the registry declares —
 | irreducible | never | `rust/tcl-cli/src/commands/index/web.rs:111` | site | HTTP root route |
 | irreducible | never | `rust/tcl-compiler/src/analyser/diagnostics/regex.rs:713` | site | HTTP Host field-name comparison against an argument value |
 | irreducible | never | `rust/tcl-compiler/src/analyser/handlers.rs:1989` | site | the variadic `args` formal is Tcl's proc grammar (`VAR_IS_ARGS` on the last formal, `tclProc.c`), no registry fact |
-| irreducible | never | `rust/tcl-compiler/src/analyser/recovery.rs:346` | site | this whole function is a switch-specific parser-repair heuristic (splicing orphaned pattern/body segments into a switch's argv when the source is missing its opening brace); no registry fact picks which command's *malformed* source this repair applies to more abstractly than its own name, and every other command's malformed source is left unrepaired |
+| irreducible | never | `rust/tcl-compiler/src/analyser/recovery.rs:349` | site | this whole function is a switch-specific parser-repair heuristic (splicing orphaned pattern/body segments into a switch's argv when the source is missing its opening brace); no registry fact picks which command's *malformed* source this repair applies to more abstractly than its own name, and every other command's malformed source is left unrepaired |
 | irreducible | never | `rust/tcl-lsp-core/src/feature_toggles.rs:37` | file | `tclLsp.features.*` keys name LSP providers, not Tcl commands; `definition` and `rename` coincide with registry words by spelling only |
+| irreducible | never | `rust/tcl-lsp-core/src/feature_toggles.rs:38` | file | `tclLsp.features.*` keys name LSP providers, not Tcl commands; `definition` and `rename` coincide with registry words by spelling only |
 | irreducible | never | `rust/tcl-lsp-core/src/feature_toggles.rs:41` | file | `tclLsp.features.*` keys name LSP providers, not Tcl commands; `definition` and `rename` coincide with registry words by spelling only |
 | irreducible | never | `rust/tcl-lsp-core/src/formatting/config.rs:123` | site | an editor-settings spelling for `tclLsp.formatting.docstringStyle` (a stub-placement choice), not a Tcl clause-grammar keyword; "body" here coincides with the registry's `ArgRole::Body` word by English spelling only |
 | irreducible | never | `rust/tcl-lsp-core/src/formatting/docstring.rs:247` | site | `args` here is a proc's own *formal parameter* name (Tcl's variadic-last-parameter convention, checked against the signature this stub is generated from), not a call to `info args`; the spelling coincides with `info`'s subcommand by coincidence only |

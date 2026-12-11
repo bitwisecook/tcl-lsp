@@ -40,29 +40,83 @@ test math-1.1 "addition" -setup {
 } -result 4
 ```
 
+### Imported commands get the same checks
+
+`namespace import tcltest::*` makes `test` the same command as
+`tcltest::test`, so an imported call gets every check its qualified spelling
+gets: argument counts (`test onlyname` is `wrong # args`), version gating, and
+option gating. An import is in effect only where Tcl applies it: in the
+namespace that made it and, for an import at global scope, everywhere.
+
+### A test that expects an error
+
+Many tests exist to prove a command fails. When a test's `-returnCodes` is a
+literal list that admits an error (`error`, `1`, `{ok error}`), a diagnostic
+in its `-body` that predicts a runtime error (wrong argument count, an unknown
+subcommand, a command missing in this Tcl version, …) is shown as a hint, with
+the note "expected: the enclosing test accepts an error from this script".
+Style and quality findings stay at their usual severity, and so does anything
+in `-setup` or `-cleanup`, or in a test whose codes are computed (`$codes`) or
+omitted. A `-body` built by substitution (`-body [set]`, `-body "list [set]"`)
+is not demoted either: Tcl evaluates the substitution before the test runs, so
+the test never sees that error.
+
+An imported `test` is checked against tcltest's spec only where the import
+wins. A `test` proc in the calling namespace shadows a global
+`namespace import ::tcltest::*`, and the call is checked against that proc.
+
 ### Tcl-only, never iRules or iApps
 
-Every tcltest command — and every internal `test*` command — is available only
-under a real Tcl core version (8.4 through 9.1).  None of them appear in the
-restricted F5 iRules or iApps dialects, so they are not offered in completion
-there and using one is flagged.
+Every tcltest command, and every internal `test*` command, is available only
+under a real Tcl core version (8.4 through 9.1). None of them appear in the
+restricted F5 iRules or iApps dialects, which have no tcltest, so they are not
+offered in completion there and using one is flagged.
 
 ### Version awareness
 
-The registry knows which tcltest ships with which Tcl release — 2.2.11 with
-8.4, 2.3.8 with 8.5, 2.5.9 with 8.6, and 2.5.10 with 9.0 (9.1 carries the same
-2.5 surface) — and gates it accordingly:
+The registry knows which tcltest ships with which Tcl release, read from each
+release's `package require tcltest`: 2.2.11 with 8.4.20, 2.3.8 with 8.5.19,
+2.5.11 with 8.6.18, 2.6.1 with 9.0.5 and 2.6.0 with 9.1.0. It gates the
+surface accordingly:
 
 * `test -errorCode` is offered only when the resolved tcltest is 2.5 or newer
   (Tcl 8.6+); a `package require tcltest 2.3` document does not see it.
 * `bytestring` is dropped under Tcl 9.0, where the package no longer defines
   it.
 
-The internal `test*` commands from Tcl's own test build (`testchannel`,
-`testobj`, `teststaticlibrary`, …) are modelled too, each gated to the Tcl
-versions whose test build actually registers it — for example
+### `tclsh` with the package, or the `tcltest` executable
+
+Tcl's own suite is run by the `tcltest` *executable*, which `make tcltest`
+builds: `tclsh` linked with the C test harness. It is not the same as `tclsh`
+plus `package require tcltest`. The executable adds 72 (8.4) to 112 (9.1)
+commands of its own (`testobj`, `testchannel`, `testthread`, `lgen`, …) and
+presents them as a preloaded package: `Tcltest` in 8.x, `tcl::test` in 9.x.
+Plain `tclsh` can load neither, and the `tcltest` package defines none of
+these commands.
+
+The registry follows that split. A harness command is available only to a
+document that does `package require Tcltest` (8.x) or
+`package require tcl::test` (9.x), as Tcl's own test files do, and only in
+the releases whose executable has it. Elsewhere it draws W120. For example
 `teststaticlibrary` is Tcl 9.0+ while its old name `teststaticpkg` is 8.x
-only.
+only, and `testcmdobj2` exists in the 9.0 build alone.
+
+The list is checked against the executables: the test
+`tcltest_harness_oracle` compares the registry with the command list
+`scripts/capture/tcltest_harness_surface.sh` reads from each release's
+`tcltest` binary. Windows-only commands (`testappverifierpresent`,
+`testhandlecount`), `procbodytest`, `tcl::test::build-info` and the
+`T1`-`T3` math functions are not modelled.
+
+### Jim Tcl
+
+Jim ships its own small tcltest, version 1.0, in `tcltest.tcl`. Its commands
+(`test`, `needs`, `constraint`, `testreport`, …) are global procedures rather
+than a `tcltest::` namespace. Jim's suites load it with
+`source [file dirname [info script]]/testing.tcl`. When that file is part of
+the workspace, the editor resolves these commands to its procedures, as it
+does any procedure in another file. On its own the file draws only W123
+hints.
 
 ## See also
 

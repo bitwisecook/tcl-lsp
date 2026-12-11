@@ -20,7 +20,7 @@ set tainted_pattern [gets stdin]
 regexp $tainted_pattern $x
 
 # E100 - stray close bracket, missing opening '['
-set y string]
+set y string length]
 
 # E102 - stray close brace, missing opening '{'
 set z 1

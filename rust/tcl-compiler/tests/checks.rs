@@ -1409,16 +1409,27 @@ mod name_vs_value {
 
 // E100 — unmatched close bracket.
 //
-// `set x foo]` has a stray `]` (the lexer flags it ESC, not a structural
-// closer). A properly matched `[cmd]` or a `]` inside braces is fine.
+// A stray `]` fails the call where tclsh would: in the command word
+// (`foo]` is an unknown command) or in a call it pushes past its arity
+// (`set x foo bar]`, a missing `[`). In any other argument it is a literal
+// character (`set x foo]` sets `foo]`), and a matched `[cmd]` or a `]`
+// inside braces is fine.
 mod unmatched_close_bracket {
     use super::*;
 
     #[test]
     fn bare_close_bracket_detected() {
-        let ds = of_code("set x foo]", D, "E100");
+        let ds = of_code("set x foo bar]", D, "E100");
         assert_eq!(ds.len(), 1);
         assert!(ds[0].0.contains(']'));
+        assert!(fires("foo]", D, "E100"));
+    }
+
+    #[test]
+    fn literal_close_bracket_in_an_argument_is_clean() {
+        assert!(!fires("set x foo]", D, "E100"));
+        assert!(!fires("puts [string length abc]]", D, "E100"));
+        assert!(!fires("switch -- ACCESS::policy result]", IR, "E100"));
     }
 
     #[test]
@@ -1429,8 +1440,8 @@ mod unmatched_close_bracket {
 
     #[test]
     fn no_fix_without_known_command_or_overflow() {
-        // `set x blah]` — no recognised command / arity overflow → diagnostic, no fix.
-        let ds = of_code("set x blah]", D, "E100");
+        // `blah]` — no recognised command / arity overflow → diagnostic, no fix.
+        let ds = of_code("blah]", D, "E100");
         assert_eq!(ds.len(), 1);
         assert_eq!(ds[0].2.len(), 0);
     }
@@ -1438,7 +1449,7 @@ mod unmatched_close_bracket {
     #[test]
     fn known_command_inserts_bracket_under_irules() {
         // ACCESS::policy is a known iRules command preceding `]`.
-        let ds = of_code("switch -- ACCESS::policy result]", IR, "E100");
+        let ds = of_code("set x ACCESS::policy result]", IR, "E100");
         assert!(!ds.is_empty());
         assert_eq!(ds[0].2, vec!["[".to_string()]);
     }
@@ -1473,14 +1484,14 @@ mod unmatched_close_bracket {
     // still fire.
     #[test]
     fn double_backslash_bracket_still_fires() {
-        assert!(fires(r"puts foo\\]", D, "E100"));
+        assert!(fires(r"foo\\]", D, "E100"));
     }
 
     // TN: a single backslash *does* escape the bracket (odd run) — a
     // deliberate literal `]`, not a typo.
     #[test]
     fn single_backslash_bracket_is_clean() {
-        assert!(!fires(r"puts foo\]", D, "E100"));
+        assert!(!fires(r"foo\]", D, "E100"));
     }
 
     // TN (was a real bug): a genuinely escaped trailing `]` combined
@@ -1499,11 +1510,11 @@ mod unmatched_close_bracket {
 
 // E102 — unmatched close brace.
 //
-// A bare `}` has no special meaning to Tcl outside a `{…}` word, so — like
-// E100 — this is a "probably a typo" heuristic, not a hard parse error. It
-// must fire wherever the `}` is stray, whether it is the whole token
-// (`puts foo\n}`) or embedded in a larger word (`set x foo}bar`); a matched
-// `{…}` or a `}` inside a quoted/braced word is fine.
+// A bare `}` has no special meaning to Tcl outside a `{…}` word. As with
+// E100 it fires where the call fails: in the command word, whether it is
+// the whole token (`puts foo\n}`) or embedded (`foo}bar`), or in a call it
+// pushes past its arity. In any other argument it is a literal (`puts a}`),
+// and a matched `{…}` or a `}` inside a quoted/braced word is fine.
 mod unmatched_close_brace {
     use super::*;
 
@@ -1520,6 +1531,17 @@ mod unmatched_close_brace {
         assert!(!fires("puts \"a }\"\n", D, "E102"));
     }
 
+    #[test]
+    fn literal_close_brace_in_an_argument_is_clean() {
+        assert!(!fires("puts a}\n", D, "E102"));
+        assert!(!fires("set x foo}bar\n", D, "E102"));
+    }
+
+    #[test]
+    fn close_brace_overflowing_a_call_detected() {
+        assert!(fires("proc f {} { return 1 } }\n", D, "E102"));
+    }
+
     // TP (was a confirmed false negative): a `}` embedded in a larger
     // bareword is just as stray as a lone `}` — the old detector only
     // matched a token whose *entire* text was `}`, so `foo}bar` produced
@@ -1527,19 +1549,19 @@ mod unmatched_close_brace {
     // of `foo]bar`.
     #[test]
     fn embedded_close_brace_detected() {
-        assert!(fires("set x foo}bar\n", D, "E102"));
+        assert!(fires("foo}bar\n", D, "E102"));
     }
 
     #[test]
     fn embedded_close_brace_escaped_is_clean() {
-        assert!(!fires("set x foo\\}bar\n", D, "E102"));
+        assert!(!fires("foo\\}bar\n", D, "E102"));
     }
 
     #[test]
     fn embedded_close_brace_has_no_fix() {
         // The whole-line-deletion fix only applies when `}` is the
         // entire line; an embedded brace gets a diagnostic but no fix.
-        let ds = of_code("set x foo}bar\n", D, "E102");
+        let ds = of_code("foo}bar\n", D, "E102");
         assert_eq!(ds.len(), 1);
         assert_eq!(ds[0].2.len(), 0);
     }

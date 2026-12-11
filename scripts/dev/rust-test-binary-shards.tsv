@@ -246,6 +246,7 @@
 4	tcl-cli::irules_regexp_about	test	tcl-cli	irules_regexp_about
 4	tcl-cli::regex_correctness	test	tcl-cli	regex_correctness
 4	tcl-cli::target_source_reads_cli	test	tcl-cli	target_source_reads_cli
+4	tcl-cli::tcltest_corpus_cli	test	tcl-cli	tcltest_corpus_cli
 4	tcl-compiler::analyser	test	tcl-compiler	analyser
 4	tcl-compiler::caller_frame_effects	test	tcl-compiler	caller_frame_effects
 4	tcl-compiler::codegen_depth	test	tcl-compiler	codegen_depth
@@ -297,6 +298,7 @@
 4	tcl-registry::registry	test	tcl-registry	registry
 4	tcl-registry::spec_pack_provenance	test	tcl-registry	spec_pack_provenance
 4	tcl-registry::spectcl_pack	test	tcl-registry	spectcl_pack
+4	tcl-registry::tcltest_harness_oracle	test	tcl-registry	tcltest_harness_oracle
 4	tcl-registry::tcltest_specs	test	tcl-registry	tcltest_specs
 4	tcl-registry::value_transfers	test	tcl-registry	value_transfers
 4	tcl-spec-studio::option_row_editing	test	tcl-spec-studio	option_row_editing

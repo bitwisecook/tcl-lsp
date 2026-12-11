@@ -23,10 +23,13 @@ pub fn spec() -> CommandSpec {
     CommandSpec {
         name: "testpostinit",
         surface: Some(SpecSurface::TCL91),
-        arity: Arity::exact(0),
+        arity: Arity::new(1, 3),
         hover: Some(HoverSnippet {
             summary: "Run the post-initialisation test hook (Tcl 9.1).",
-            synopsis: &["testpostinit"],
+            synopsis: &[
+                "testpostinit clear",
+                "testpostinit register|unregister action ?integerData?",
+            ],
             snippet: "Triggers the harness's post-interpreter-initialisation hook.  Added in Tcl 9.1.",
             source: "Tcl test binary (tclTest.c)",
             examples: "",

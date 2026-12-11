@@ -81,6 +81,7 @@ const MEASURED: &[(&str, &str, &str)] = &[
     ("setref", "0.76", "0.84"),
     ("signal", "0.76", "0.84"),
     ("sleep", "0.76", "0.84"),
+    ("socket", "0.76", "0.84"),
     ("stackdump", "0.76", "0.84"),
     ("stacktrace", "0.76", "0.84"),
     ("stderr", "0.76", "0.84"),
@@ -233,12 +234,12 @@ fn no_other_environment_sees_jims_own_rows() {
     }
 }
 
-/// `tcl::prefix`, `parray` and `timerate` exist in Tcl 8.6 with another
-/// shape: a `jim` document gets Jim's, a Tcl document keeps Tcl's.
+/// `tcl::prefix`, `parray`, `timerate` and `socket` exist in Tcl 8.6 with
+/// another shape: a `jim` document gets Jim's, a Tcl document keeps Tcl's.
 #[test]
 fn shared_names_resolve_to_each_documents_own_family() {
     let jim = jim();
-    for name in ["tcl::prefix", "parray", "timerate"] {
+    for name in ["tcl::prefix", "parray", "timerate", "socket"] {
         let jims = jim
             .resolve_command(name)
             .unwrap_or_else(|| panic!("{name} for jim"));
@@ -370,5 +371,48 @@ fn arithmetic_command_forms_are_visible_to_jim() {
     let generation = jim();
     for name in ["+", "-", "*", "/"] {
         assert!(generation.resolve_command(name).is_some(), "{name}");
+    }
+}
+
+/// Jim's own `info` subcommands, as `info bogus` lists them at each tag:
+/// twelve that Tcl lacks, four of them new at 0.84.
+#[test]
+fn jim_info_subcommands_carry_their_measured_windows() {
+    let generation = jim();
+    let info = generation.resolve_command("info").expect("info for jim");
+    let window = |name: &str| {
+        info.subcommands
+            .iter()
+            .find(|sub| sub.name == name)
+            .unwrap_or_else(|| panic!("info {name}"))
+            .surface
+    };
+    for name in [
+        "alias",
+        "channels",
+        "references",
+        "returncodes",
+        "source",
+        "stacktrace",
+        "statics",
+        "version",
+    ] {
+        for release in LADDER {
+            assert!(
+                window(name).is_none_or(|rows| surface_admits(rows, Some(&at(release)))),
+                "info {name} at {release}"
+            );
+        }
+    }
+    for name in ["aliases", "help", "tainted", "usage"] {
+        let rows = window(name).expect("a window");
+        assert!(
+            !surface_admits(rows, Some(&at("0.83"))),
+            "info {name} at 0.83"
+        );
+        assert!(
+            surface_admits(rows, Some(&at("0.84"))),
+            "info {name} at 0.84"
+        );
     }
 }

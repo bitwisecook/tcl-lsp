@@ -17,7 +17,14 @@ Why do I see a red squiggle on a `}` that does not have a matching `{`?
 
 ## Why
 
-A stray closing brace indicates a structural mismatch in the script. It typically means an extra brace was left behind after refactoring, which will cause a parse error at runtime.
+A stray closing brace indicates a structural mismatch in the script. It typically means an extra brace was left behind after refactoring.
+
+Outside a braced word, Tcl treats `}` as an ordinary character, so the analyser reports it only where the call fails in tclsh (8.4–9.1):
+
+- in the command word (a `}` on its own line is `invalid command name "}"`);
+- in a call that has more arguments than its command accepts (`proc f {} {…} }` fails with `wrong # args`).
+
+In any other argument the `}` is literal text and nothing is reported: `puts a}` prints `a}`.
 
 ## Symptoms
 
@@ -32,11 +39,11 @@ puts "hello"
 
 The analyser reports **`E102`** on the unmatched `}` on the second line.
 
-A `}` does not need a line to itself to be flagged — it is just as stray when
-it appears in the middle of a word:
+A `}` does not need a line to itself to be flagged. It is just as stray in the
+middle of a command word:
 
 ```tcl
-set x foo}bar
+foo}bar
 ```
 
 The analyser reports **`E102`** on the `}` inside `foo}bar`.

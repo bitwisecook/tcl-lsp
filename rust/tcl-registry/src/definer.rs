@@ -3390,6 +3390,7 @@ const SPECTCL_COMMAND_MEMBERS: &[MemberSpec] = &[
     setting_word("deprecated_replacement_drop_in"),
     setting_word("byte_array_effect"),
     setting_word("self_receiver_words"),
+    setting_word("expected_completion"),
     setting_word("creates_instance_at"),
     setting_word("defines_command_at"),
     setting_word("implementation_namespace"),

@@ -228,6 +228,10 @@ pub fn spec() -> CommandSpec {
         options: OPTIONS,
         side_effects: SIDE_EFFECTS,
         is_namespace_exported: true,
+        expected_completion: Some(ExpectedCompletion {
+            codes_option: "-returnCodes",
+            script_option: "-body",
+        }),
         ..CommandSpec::DEFAULT
     }
 }

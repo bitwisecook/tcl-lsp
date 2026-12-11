@@ -161,6 +161,21 @@ fn test_command_declares_a_symbol_definer() {
     );
 }
 
+/// Whether some spec of `name` is a harness command at `release`: the
+/// `tcltest` executable registers its C harness as the `Tcltest` package
+/// under 8.x and `tcl::test` under 9.x, so each release side has its own spec.
+fn available(r: &CommandRegistry, name: &str, release: &str) -> bool {
+    let package = if release.starts_with('8') {
+        "Tcltest"
+    } else {
+        "tcl::test"
+    };
+    r.specs(name).iter().any(|spec| {
+        spec.supports_dialect(Some(SurfaceQuery::core(Family::Tcl, release)))
+            && spec.required_package == Some(package)
+    })
+}
+
 #[test]
 fn c_harness_commands_are_registered_and_version_gated() {
     // Every C test-harness command registered by tclTest*.c / tclUnixTest.c
@@ -178,18 +193,13 @@ fn c_harness_commands_are_registered_and_version_gated() {
         "testfindexecutable",
         "testgotsig",
     ] {
-        let spec = r.get(name).unwrap_or_else(|| panic!("{name} registered"));
-        assert!(
-            spec.supports_dialect(Some(SurfaceQuery::core(Family::Tcl, "8.4"))),
-            "{name} in 8.4"
-        );
-        assert!(
-            spec.supports_dialect(Some(SurfaceQuery::core(Family::Tcl, "9.1"))),
-            "{name} in 9.1"
-        );
+        assert!(available(&r, name, "8.4"), "{name} in 8.4");
+        assert!(available(&r, name, "9.1"), "{name} in 9.1");
         // Harness commands never leak into the restricted F5 dialects.
         assert!(
-            !spec.supports_dialect(Some(SurfaceQuery::any_release(Family::F5Irules))),
+            !r.specs(name)
+                .iter()
+                .any(|s| s.supports_dialect(Some(SurfaceQuery::any_release(Family::F5Irules)))),
             "{name} must not be in f5-irules"
         );
     }
@@ -203,52 +213,22 @@ fn c_harness_commands_are_registered_and_version_gated() {
         "testutftonormalized",
         "testutftonormalizeddstring",
     ] {
-        let spec = r.get(name).unwrap_or_else(|| panic!("{name} registered"));
-        assert!(
-            spec.supports_dialect(Some(SurfaceQuery::core(Family::Tcl, "9.1"))),
-            "{name} in 9.1"
-        );
-        assert!(
-            !spec.supports_dialect(Some(SurfaceQuery::core(Family::Tcl, "9.0"))),
-            "{name} must be 9.1-only"
-        );
-        assert!(
-            !spec.supports_dialect(Some(SurfaceQuery::core(Family::Tcl, "8.4"))),
-            "{name} absent in 8.4"
-        );
+        assert!(available(&r, name, "9.1"), "{name} in 9.1");
+        assert!(!available(&r, name, "9.0"), "{name} must be 9.1-only");
+        assert!(!available(&r, name, "8.4"), "{name} absent in 8.4");
     }
 
     // `testfork` was added in 8.5.
-    let fork = r.get("testfork").expect("testfork registered");
-    assert!(
-        fork.supports_dialect(Some(SurfaceQuery::core(Family::Tcl, "8.5"))),
-        "testfork in 8.5"
-    );
-    assert!(
-        fork.supports_dialect(Some(SurfaceQuery::core(Family::Tcl, "9.1"))),
-        "testfork in 9.1"
-    );
-    assert!(
-        !fork.supports_dialect(Some(SurfaceQuery::core(Family::Tcl, "8.4"))),
-        "testfork not 8.4"
-    );
+    assert!(available(&r, "testfork", "8.5"), "testfork in 8.5");
+    assert!(available(&r, "testfork", "9.1"), "testfork in 9.1");
+    assert!(!available(&r, "testfork", "8.4"), "testfork not 8.4");
 
     // The default-encoding-dir + get-open-file commands exist 8.4-8.6 and were
     // removed in 9.0.
     for name in ["testgetdefenc", "testgetopenfile", "testsetdefenc"] {
-        let spec = r.get(name).unwrap_or_else(|| panic!("{name} registered"));
-        assert!(
-            spec.supports_dialect(Some(SurfaceQuery::core(Family::Tcl, "8.4"))),
-            "{name} in 8.4"
-        );
-        assert!(
-            spec.supports_dialect(Some(SurfaceQuery::core(Family::Tcl, "8.6"))),
-            "{name} in 8.6"
-        );
-        assert!(
-            !spec.supports_dialect(Some(SurfaceQuery::core(Family::Tcl, "9.0"))),
-            "{name} removed in 9.0"
-        );
+        assert!(available(&r, name, "8.4"), "{name} in 8.4");
+        assert!(available(&r, name, "8.6"), "{name} in 8.6");
+        assert!(!available(&r, name, "9.0"), "{name} removed in 9.0");
     }
 }
 
@@ -311,52 +291,34 @@ fn c_harness_commands_are_version_gated() {
     // 8.4 only — the obsolete FS hooks are compiled out (`#undef
     // USE_OBSOLETE_FS_HOOKS`) from Tcl 8.5 onwards.
     for name in ["testaccessproc", "teststatproc", "testopenfilechannelproc"] {
-        let spec = r.get(name).unwrap_or_else(|| panic!("{name} registered"));
-        assert!(
-            spec.supports_dialect(Some(SurfaceQuery::core(Family::Tcl, "8.4"))),
-            "{name} in 8.4"
-        );
-        assert!(
-            !spec.supports_dialect(Some(SurfaceQuery::core(Family::Tcl, "8.5"))),
-            "{name} not 8.5"
-        );
-        assert!(
-            !spec.supports_dialect(Some(SurfaceQuery::core(Family::Tcl, "8.6"))),
-            "{name} not 8.6"
-        );
+        assert!(available(&r, name, "8.4"), "{name} in 8.4");
+        assert!(!available(&r, name, "8.5"), "{name} not 8.5");
+        assert!(!available(&r, name, "8.6"), "{name} not 8.6");
     }
 
     // `testevent` is registered as far back as 8.4 (via `Tcl_CreateObjCommand(
     // interp, "testevent", …)` — a whitespace variant), so it is all-Tcl.
-    let event = r.get("testevent").expect("testevent registered");
-    assert!(event.supports_dialect(Some(SurfaceQuery::core(Family::Tcl, "8.4"))));
-    assert!(event.supports_dialect(Some(SurfaceQuery::core(Family::Tcl, "9.0"))));
+    assert!(available(&r, "testevent", "8.4"));
+    assert!(available(&r, "testevent", "9.0"));
 
     // 8.4 only.
-    let convertobj = r.get("testconvertobj").expect("testconvertobj registered");
-    assert!(convertobj.supports_dialect(Some(SurfaceQuery::core(Family::Tcl, "8.4"))));
-    assert!(!convertobj.supports_dialect(Some(SurfaceQuery::core(Family::Tcl, "8.5"))));
+    assert!(available(&r, "testconvertobj", "8.4"));
+    assert!(!available(&r, "testconvertobj", "8.5"));
 
     // `teststaticpkg` (8.x) was renamed to `teststaticlibrary` (9.0+).
-    let pkg = r.get("teststaticpkg").expect("teststaticpkg registered");
-    assert!(pkg.supports_dialect(Some(SurfaceQuery::core(Family::Tcl, "8.6"))));
-    assert!(!pkg.supports_dialect(Some(SurfaceQuery::core(Family::Tcl, "9.0"))));
-    let lib = r
-        .get("teststaticlibrary")
-        .expect("teststaticlibrary registered");
-    assert!(lib.supports_dialect(Some(SurfaceQuery::core(Family::Tcl, "9.0"))));
-    assert!(!lib.supports_dialect(Some(SurfaceQuery::core(Family::Tcl, "8.6"))));
+    assert!(available(&r, "teststaticpkg", "8.6"));
+    assert!(!available(&r, "teststaticpkg", "9.0"));
+    assert!(available(&r, "teststaticlibrary", "9.0"));
+    assert!(!available(&r, "teststaticlibrary", "8.6"));
 
     // `testsaveresult` was removed in 9.0.
-    let saveresult = r.get("testsaveresult").expect("testsaveresult registered");
-    assert!(saveresult.supports_dialect(Some(SurfaceQuery::core(Family::Tcl, "8.6"))));
-    assert!(!saveresult.supports_dialect(Some(SurfaceQuery::core(Family::Tcl, "9.0"))));
+    assert!(available(&r, "testsaveresult", "8.6"));
+    assert!(!available(&r, "testsaveresult", "9.0"));
 
-    // `testcmdobj2` is 9.0+ only.
-    let cmdobj2 = r.get("testcmdobj2").expect("testcmdobj2 registered");
-    assert!(cmdobj2.supports_dialect(Some(SurfaceQuery::core(Family::Tcl, "9.0"))));
-    assert!(cmdobj2.supports_dialect(Some(SurfaceQuery::core(Family::Tcl, "9.1"))));
-    assert!(!cmdobj2.supports_dialect(Some(SurfaceQuery::core(Family::Tcl, "8.6"))));
+    // `testcmdobj2` exists only in the 9.0 test build (gone again in 9.1).
+    assert!(available(&r, "testcmdobj2", "9.0"));
+    assert!(!available(&r, "testcmdobj2", "9.1"));
+    assert!(!available(&r, "testcmdobj2", "8.6"));
 }
 
 #[test]

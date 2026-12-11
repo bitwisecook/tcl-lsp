@@ -22,7 +22,7 @@ use tcl_dialect::model::SpecSurface;
 pub fn spec() -> CommandSpec {
     CommandSpec {
         name: "lstring",
-        surface: Some(SpecSurface::ALL_TCL),
+        surface: Some(SpecSurface::TCL90_PLUS),
         arity: Arity::at_least(0),
         hover: Some(HoverSnippet {
             summary: "String-backed list command for testing (9.0+).",

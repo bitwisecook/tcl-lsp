@@ -727,6 +727,28 @@ impl DiagCode {
         matches!(self.family(), DiagFamily::Optimisation)
     }
 
+    /// Whether the finding predicts that executing the code raises a Tcl
+    /// error: every hard error, and the warnings that say a call cannot
+    /// succeed (an unknown subcommand, a value or option the command does
+    /// not accept, a command the dialect, the interpreter or an earlier
+    /// rename has taken away).  A script that is *meant* to raise — a test
+    /// body whose expected completion admits an error — makes these its
+    /// subject rather than a defect.
+    #[must_use]
+    pub const fn predicts_runtime_error(self) -> bool {
+        self.is_error()
+            || matches!(
+                self,
+                Self::W001
+                    | Self::W002
+                    | Self::W004
+                    | Self::W123
+                    | Self::W127
+                    | Self::W128
+                    | Self::W129
+            )
+    }
+
     /// True for hard-error codes (`E###`) — replaces the scattered
     /// `code.starts_with('E')` "did any error fire?" gates.
     #[must_use]

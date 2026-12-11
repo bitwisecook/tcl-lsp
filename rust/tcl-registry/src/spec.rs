@@ -2381,6 +2381,23 @@ pub struct CommandSpec {
     /// as equivalent to `self object`, so no separate "bare" entry is
     /// needed here. See [`CommandRegistry::is_self_receiver_call`].
     pub self_receiver_words: &'static [&'static str],
+
+    /// A test-definition command's declaration of the completion it expects
+    /// from one of its own scripts: `tcltest::test -returnCodes error -body
+    /// {…}` runs a body that is *meant* to raise.  A consumer reads the codes
+    /// option's value as completion-code selectors and, when they admit an
+    /// error, knows the script option's failures are the test's subject.
+    pub expected_completion: Option<ExpectedCompletion>,
+}
+
+/// The two options of [`CommandSpec::expected_completion`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ExpectedCompletion {
+    /// The option whose value lists the completion codes the script may
+    /// finish with (`-returnCodes`).
+    pub codes_option: &'static str,
+    /// The script option those codes describe (`-body`).
+    pub script_option: &'static str,
 }
 
 /// Count the leading words of `args` that are declared options in
@@ -2744,6 +2761,7 @@ impl CommandSpec {
         implementation_namespace: None,
         oo_context_facts: &[],
         self_receiver_words: &[],
+        expected_completion: None,
     };
 
     /// The conservative fact for a command a native extension registers:

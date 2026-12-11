@@ -189,6 +189,9 @@ impl Analyser {
                 generation = self.analysis_context();
                 generation.commands()
             };
+        if !super::syntax_checks::arity_overflows(cmd, registry) {
+            return;
+        }
         let Some(insert_off) = super::syntax_checks::find_bracket_insertion_point(
             cmd,
             &cmd.all_tokens,
@@ -864,20 +867,27 @@ mod tests {
 
     #[test]
     fn recover_stray_close_bracket_repairs_typo_with_known_command() {
-        // ``set x agent_id]`` — the stray ``]`` is recovered
-        // when ``agent_id`` is a known command name.  Use a
-        // real command name from the default registry so the
-        // lookup succeeds.
+        // ``set x string length]`` overflows ``set`` and ends in a
+        // stray ``]`` after a known command name: the recovery merges
+        // ``string length]`` → ``[string length]`` at argv index 2.
+        let source = "set x string length]";
+        let a = analyser_with_source(source);
+        let mut cmd = segment(source);
+        a.recover_stray_close_bracket(&mut cmd);
+        assert_eq!(cmd.texts.len(), 3);
+        assert_eq!(cmd.texts[2], "[string length]");
+        assert_eq!(cmd.argv[2].kind, TokenType::Cmd);
+    }
+
+    #[test]
+    fn recover_stray_close_bracket_leaves_a_literal_bracket_alone() {
+        // ``set x string]`` is valid Tcl (x becomes ``string]``): the
+        // call does not overflow, so nothing is repaired.
         let source = "set x string]";
         let a = analyser_with_source(source);
         let mut cmd = segment(source);
         a.recover_stray_close_bracket(&mut cmd);
-        // The recovery merges ``string]`` → ``[string]``.  The
-        // virtual word lives at argv index 2 (after ``set`` /
-        // ``x``).
-        assert_eq!(cmd.texts.len(), 3);
-        assert_eq!(cmd.texts[2], "[string]");
-        assert_eq!(cmd.argv[2].kind, TokenType::Cmd);
+        assert_eq!(cmd.texts, ["set", "x", "string]"]);
     }
 
     #[test]

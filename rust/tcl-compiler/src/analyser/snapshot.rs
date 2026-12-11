@@ -213,6 +213,7 @@ mod tests {
             qualified_name: format!("::{name}"),
             params: Vec::new(),
             params_computed: false,
+            jim_formals: false,
             name_span: Span::new(0, 0),
             body_span: Span::new(0, 0),
             doc: String::new(),

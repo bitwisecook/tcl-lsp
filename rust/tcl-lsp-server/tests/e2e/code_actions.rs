@@ -1179,13 +1179,13 @@ fn test_no_profiles_action_for_tcl_dialect() {
 fn test_e100_offers_insert_bracket_before_known_command() {
     let mut lsp = Lsp::tcl();
     let uri = unique_uri("tcl");
-    let diags = lsp.open_ready(&uri, "puts string]\n");
+    let diags = lsp.open_ready(&uri, "set x string length]\n");
     let e100 = with_code(&diags, "E100");
     assert!(!e100.is_empty(), "expected an E100 diagnostic");
     let actions = code_actions_only(
         &mut lsp,
         &uri,
-        range((0, 0), (0, 12)),
+        range((0, 0), (0, 20)),
         json!(e100),
         &["quickfix"],
     );
@@ -1223,13 +1223,13 @@ fn test_e100_offers_insert_bracket_before_user_proc() {
 fn test_e100_no_fix_offered_without_known_command_or_overflow() {
     let mut lsp = Lsp::tcl();
     let uri = unique_uri("tcl");
-    let diags = lsp.open_ready(&uri, "set x blah]\n");
+    let diags = lsp.open_ready(&uri, "blah]\n");
     let e100 = with_code(&diags, "E100");
     assert!(!e100.is_empty(), "expected an E100 diagnostic");
     let actions = code_actions_only(
         &mut lsp,
         &uri,
-        range((0, 0), (0, 11)),
+        range((0, 0), (0, 5)),
         json!(e100),
         &["quickfix"],
     );
@@ -1277,13 +1277,13 @@ fn test_e102_no_fix_offered_for_embedded_brace() {
     // line is.
     let mut lsp = Lsp::tcl();
     let uri = unique_uri("tcl");
-    let diags = lsp.open_ready(&uri, "set x foo}bar\n");
+    let diags = lsp.open_ready(&uri, "foo}bar\n");
     let e102 = with_code(&diags, "E102");
     assert!(!e102.is_empty(), "expected an E102 diagnostic");
     let actions = code_actions_only(
         &mut lsp,
         &uri,
-        range((0, 0), (0, 13)),
+        range((0, 0), (0, 7)),
         json!(e102),
         &["quickfix"],
     );

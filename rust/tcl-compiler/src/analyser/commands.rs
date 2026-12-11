@@ -2306,6 +2306,32 @@ impl Analyser {
     /// - **W143** (direct call into a private `::tcl::` implementation
     ///   namespace) — dialect-independent, registry-driven.
     fn emit_dispatch_site_diagnostics(&mut self, site: &DispatchSite<'_>) {
+        // An unqualified call that reaches a registry command only through a
+        // `namespace import` (`test` after `namespace import tcltest::*`) is
+        // checked against that command's spec, as its qualified spelling is.
+        let imported = self.imported_registry_command(site.cmd_name, site.scope_path);
+        let resolved = DispatchSite {
+            cmd_name: imported.as_deref().unwrap_or(site.cmd_name),
+            ..*site
+        };
+        let queued = self.pending_arity.len();
+        self.emit_resolved_dispatch_site_diagnostics(&resolved, site.cmd_name);
+        // A same-named command of the caller's own namespace shadows the
+        // import, so the deferred shadowing check looks up the written name.
+        if imported.is_some() {
+            for (name, ..) in &mut self.pending_arity[queued..] {
+                site.cmd_name.clone_into(name);
+            }
+        }
+    }
+
+    /// [`Self::emit_dispatch_site_diagnostics`] once the head is resolved;
+    /// `written_name` is the head as written, for the checks about spelling.
+    fn emit_resolved_dispatch_site_diagnostics(
+        &mut self,
+        site: &DispatchSite<'_>,
+        written_name: &str,
+    ) {
         self.emit_irules_expr_syntax(site);
         let DispatchSite {
             cmd_name,
@@ -2369,7 +2395,7 @@ impl Analyser {
         // W143: direct call into a private `::tcl::` implementation
         // namespace.  Deferred — the whole-file suppressions
         // are applied by `flush_w143_diagnostics`.
-        self.emit_w143_private_tcl_namespace(cmd_name, cmd_tok, scope_path);
+        self.emit_w143_private_tcl_namespace(written_name, cmd_tok, scope_path);
         // IRULE2002: deprecated iRules command (f5-irules only).
         self.emit_irule2002_deprecated_command(cmd_name, cmd_tok);
         // IRULE2001: deprecated `matchclass` (f5-irules only).  Fires
@@ -2944,6 +2970,7 @@ impl Analyser {
         // `Copy`, so extracting them here ends the `registry` borrow before the
         // `&mut self` body recursion below.
         let body_cmd: &str = body_cmd_owned.as_deref().unwrap_or(cmd_name);
+        self.record_expected_failure_script(registry, body_cmd, args, arg_tokens);
         let body_scope =
             self.record_scoped_sibling_definition(registry, body_cmd, &body_args, args);
         // The event handler carries `IS_EVENT_HANDLER` — `when` today, but
@@ -3381,6 +3408,93 @@ impl Analyser {
                 Some(tcl_registry::events::IrulesTopLevelDeclaration::Event { body_index, .. })
                     if arg_tokens.get(body_index).is_some_and(|token| token.kind == TokenType::Str)
             )
+    }
+
+    /// Record the script a test-definition command expects to raise
+    /// ([`tcl_registry::CommandSpec::expected_completion`]): its codes
+    /// option's value is a literal list of completion-code selectors and one
+    /// of them is an error.  A dynamic or unreadable value records nothing.
+    fn record_expected_failure_script(
+        &mut self,
+        registry: &tcl_registry::CommandRegistry,
+        cmd: &str,
+        args: &[String],
+        arg_tokens: &[Token],
+    ) {
+        let Some(spec) = registry.get(cmd) else {
+            return;
+        };
+        let Some(expected) = spec.expected_completion else {
+            return;
+        };
+        let mut codes = None;
+        let mut script = None;
+        let mut i = 0;
+        while i < args.len() {
+            let Some(option) = spec.options.iter().find(|o| o.matches(&args[i])) else {
+                i += 1;
+                continue;
+            };
+            let value = i + 1;
+            if value < args.len() {
+                if option.name == expected.codes_option {
+                    codes = Some(value);
+                } else if option.name == expected.script_option {
+                    script = Some(value);
+                }
+            }
+            i = value + option.value_word_count(args, i);
+        }
+        let (Some(codes), Some(script)) = (codes, script) else {
+            return;
+        };
+        let literal = arg_tokens
+            .get(codes)
+            .is_some_and(|tok| !matches!(tok.kind, TokenType::Var | TokenType::Cmd))
+            && !args[codes].contains(['$', '[']);
+        let numbers = tcl_syntax::number::Numbers::of_profile(Some(self.profile));
+        let admits_error = literal
+            && self
+                .word_rules()
+                .split_list(&args[codes])
+                .is_ok_and(|words| {
+                    words.iter().any(|word| {
+                        tcl_registry::completion::completion_code_selector(word, numbers)
+                            == Some(tcl_registry::completion::CompletionCode::Error)
+                    })
+                });
+        // Substitutions that build the script run before the test does, so
+        // only a script written literally has its errors expected.
+        let written_script = arg_tokens.get(script).filter(|tok| {
+            tok.kind == TokenType::Str
+                || (tok.kind == TokenType::Esc && !args[script].contains(['$', '[']))
+        });
+        if admits_error && let Some(tok) = written_script {
+            self.expected_failure_spans.push(tok.span);
+        }
+    }
+
+    /// The registry command an unqualified `cmd_name` reaches through a
+    /// `namespace import` in effect at `scope_path`, when the bare name has no
+    /// spec of its own. Imports are in effect in their own namespace and, from
+    /// `::`, everywhere, as in [`Self::imported_body_indices`].
+    fn imported_registry_command(&self, cmd_name: &str, scope_path: &[usize]) -> Option<String> {
+        if self.result.namespace_imports.is_empty() || cmd_name.contains("::") {
+            return None;
+        }
+        let registry = self.registry.as_deref()?;
+        if !registry.specs(cmd_name).is_empty() {
+            return None;
+        }
+        let cur_ns = self.command_resolution_namespace(scope_path);
+        self.result
+            .namespace_imports
+            .iter()
+            .filter(|imp| imp.ns == cur_ns || imp.ns == "::")
+            .filter_map(|imp| {
+                tcl_cmd_core::namespace::imported_command_candidate(&imp.pattern, cmd_name)
+            })
+            .find(|candidate| registry.get(candidate).is_some())
     }
 
     /// Body-role indices for an *imported* command called by its unqualified

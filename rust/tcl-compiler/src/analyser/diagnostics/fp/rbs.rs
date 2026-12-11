@@ -2747,3 +2747,25 @@ fn issue_2684_other_levels_keep_w210() {
         }
     }
 }
+
+/// FP (#2117, the reporter's screenshot) — `err` is bound by a `catch` that
+/// sits inside a command substitution in the imported `test`'s body; tclsh
+/// 8.6 runs it without touching the enclosing frame's `err`. TN: a name the
+/// body never binds still warns, since an unknown wrapper may run the word in
+/// this frame.
+#[test]
+fn issue_2117_a_binding_inside_a_command_substitution_is_not_a_read() {
+    for import in ["tcltest::test", "::tcltest::*"] {
+        let src = format!(
+            "package require tcltest\nnamespace import {import}\n\n\
+             test test1 {{desc}} -body {{\n    \
+             foreach {{key funcThatErrors}} {{key1 val1 key2 val2}} {{\n        \
+             set rc [catch {{someProc}} err]\n        \
+             assert {{$rc == 0}} \"$key failed with <$err>\"\n    }}\n    \
+             return \"Success\"\n}} -result {{Success}}\n"
+        );
+        assert!(!fires(&src, D, "W210"), "{import}: {:?}", codes(&src, D));
+        let unbound = src.replace("<$err>", "<$err $never>");
+        assert!(fires(&unbound, D, "W210"), "{import}: `never` is unbound");
+    }
+}

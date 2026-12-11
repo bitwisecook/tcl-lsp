@@ -47,10 +47,10 @@
 # is `aio`'s, which grew from 20 methods at 0.76 to 34 at 0.84; they are stated
 # as commands with an open member set rather than with that vocabulary.
 #
-# `parray`, `timerate` and `tcl::prefix` also exist in Tcl 8.6 with another
-# shape. The rows here are Jim's; a `jim` document selects them ahead of any
-# Tcl row (its own family is the nearer core point), and a Tcl document never
-# sees them.
+# `parray`, `timerate`, `tcl::prefix` and `socket` also exist in Tcl 8.6 with
+# another shape. The rows here are Jim's; a `jim` document selects them ahead
+# of any Tcl row (its own family is the nearer core point), and a Tcl document
+# never sees them.
 
 speclib jim-own-surface 2.0 {
 
@@ -654,6 +654,24 @@ speclib jim-own-surface 2.0 {
         hover {
             summary {Create a pipe and return its read and write channel handles.}
             synopsis {pipe}
+            source {Jim Tcl}
+        }
+    }
+
+    # Jim's `socket` names its kind first (`socket pipe`, `socket stream
+    # host:port`, `socket stream.server port`), so one word is a whole call;
+    # Tcl's `socket ?options? host port` needs two. `-async` arrived at 0.82.
+
+    command socket {
+        available {jim 0.76-}
+        arity 1..4
+        option -ipv6 -detail {Use IPv6 addresses.}
+        option -async -available {jim 0.82-} -detail {Connect without waiting for the connection to complete.}
+        form Default {socket ?-async? ?-ipv6? socktype ?address?}
+        hover {
+            summary {Open a socket, or a pipe or socket pair, of the named kind.}
+            synopsis {socket ?-async? ?-ipv6? socktype ?address?}
+            description {socktype is dgram, dgram.server, pair, pipe, stream, stream.server, unix or unix.server; later releases add unix.dgram, unix.dgram.server and, at 0.84, pty. pipe, pair and pty need no address and return two channels.}
             source {Jim Tcl}
         }
     }

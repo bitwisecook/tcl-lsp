@@ -16990,3 +16990,151 @@ when HTTP_REQUEST { regexp {^api.example.com$} [DNS::rrname] }
         assert!(run(version, module).is_empty());
     }
 }
+
+const TCLTEST_PRELUDE: &str = "package require tcltest\nnamespace import ::tcltest::*\n";
+
+fn tcltest_sevs(body: &str, code: &str) -> Vec<String> {
+    code_sevs(&format!("{TCLTEST_PRELUDE}{body}\n"), code)
+}
+
+#[test]
+fn an_error_a_test_expects_is_a_hint() {
+    // tclsh 8.4-9.1 pass these tests: the arity error *is* the result.
+    for codes in ["error", "1", "{ok error}", "{return 1}"] {
+        assert_eq!(
+            tcltest_sevs(
+                &format!("test t-1 {{}} -body {{set}} -returnCodes {codes} -result x"),
+                "E002"
+            ),
+            ["Hint"],
+            "-returnCodes {codes}"
+        );
+    }
+    assert_eq!(
+        tcltest_sevs(
+            "test t-1 {} -body {string frobnicate x} -returnCodes error -result x",
+            "W001"
+        ),
+        ["Hint"]
+    );
+    assert_eq!(
+        tcltest_sevs(
+            "::tcltest::test t-1 {} -returnCodes error -body {set} -result x",
+            "E002"
+        ),
+        ["Hint"]
+    );
+}
+
+#[test]
+fn an_error_a_test_does_not_expect_stays_an_error() {
+    for src in [
+        "test t-1 {} -body {set} -result x",
+        "test t-1 {} -body {set} -returnCodes ok -result x",
+        "test t-1 {} -body {set} -returnCodes {return break} -result x",
+        "test t-1 {} -body {set} -returnCodes $codes -result x",
+        "test t-1 {} {set} x",
+        "test t-1 {} -setup {set} -body {} -returnCodes error -result x",
+        "test t-1 {} -body {} -cleanup {set} -returnCodes error -result x",
+        // tclsh 8.6: `[set]` fails building the arguments; the test never runs.
+        "test t-1 {} -body [set] -returnCodes error -result x",
+        "test t-1 {} -body \"list [set]\" -returnCodes error -result x",
+    ] {
+        assert_eq!(tcltest_sevs(src, "E002"), ["Error"], "{src}");
+    }
+}
+
+#[test]
+fn an_expected_error_does_not_quiet_style_findings() {
+    // Only findings that predict the raised error become the test's subject.
+    assert_eq!(
+        tcltest_sevs(
+            "test t-1 {} -body {expr $a+1} -returnCodes error -result x",
+            "W100"
+        )
+        .len(),
+        1
+    );
+    assert!(
+        tcltest_sevs(
+            "test t-1 {} -body {expr $a+1} -returnCodes error -result x",
+            "W100"
+        )
+        .iter()
+        .all(|s| s != "Hint")
+    );
+}
+
+#[test]
+fn interp_create_accepts_safe_after_the_name() {
+    // tclsh 8.4-9.1: C's loop reads every `-` word before `--` as an option.
+    for src in [
+        "interp create a -safe\n",
+        "interp create {a b} -safe\n",
+        "interp create -safe -- -x\n",
+    ] {
+        assert!(code_sevs(src, "E003").is_empty(), "{src}");
+    }
+    // ... and still rejects a second path: `wrong # args`.
+    for src in [
+        "interp create a b\n",
+        "interp create a -- b\n",
+        "interp create a b -safe\n",
+    ] {
+        assert_eq!(code_sevs(src, "E003"), ["Error"], "{src}");
+    }
+}
+
+#[test]
+fn an_imported_command_is_checked_against_its_spec() {
+    // tclsh 8.6: `test onlyname` after the import is `wrong # args`.
+    assert_eq!(tcltest_sevs("test onlyname", "E002"), ["Error"]);
+    // A `test` proc in another namespace does not shadow the import here.
+    assert_eq!(
+        tcltest_sevs(
+            "namespace eval ns {proc test {x} {}}\ntest onlyname",
+            "E002"
+        ),
+        ["Error"]
+    );
+    // tcltest 2.5 (Tcl 9) dropped `bytestring`; the qualified spelling
+    // already drew W002, the imported one must too.
+    let nine = format!("{TCLTEST_PRELUDE}bytestring abc\n");
+    assert!(has_code(&nine, "tcl9.0", "W002"));
+    assert!(!has_code(&nine, "tcl8.6", "W002"));
+}
+
+#[test]
+fn an_import_reaches_only_where_it_is_in_effect() {
+    for src in [
+        "package require tcltest\nnamespace eval ns { namespace import ::tcltest::* }\ntest onlyname\n",
+        "package require tcltest\nnamespace import ::tcltest::*\ntest t-1 {} -body {} -result {}\n",
+        "package require tcltest\nnamespace import ::tcltest::test\nproc bytestring {s} {}\nbytestring abc\n",
+        // tclsh 8.6: the namespace's own `test` shadows the global import.
+        "package require tcltest\nnamespace import ::tcltest::*\nnamespace eval ns {proc test {x} {return $x}; test onlyname}\n",
+    ] {
+        assert!(code_sevs(src, "E002").is_empty(), "{src}");
+        assert!(!has_code(src, "tcl9.0", "W002"), "{src}");
+    }
+}
+
+#[test]
+fn jim_shapes_hold_under_jim_only() {
+    // jimsh 0.76-0.84 run each line; tclsh 8.6 rejects each. (`socket pipe`
+    // is Jim's own pack row, which only the CLI and server load.)
+    for (src, jim_free_of, tcl_code) in [
+        ("puts [info stacktrace]\n", "W001", "W002"),
+        ("puts [info version]\n", "W001", "W002"),
+        ("proc p {{a 1} c} {list $a $c}\np x\n", "E002", "E002"),
+    ] {
+        assert!(!has_code(src, "jim", jim_free_of), "jim: {src}");
+        assert!(!has_code(src, "jim", tcl_code), "jim: {src}");
+        assert!(has_code(src, "tcl8.6", tcl_code), "tcl8.6: {src}");
+    }
+    // Jim still counts the required formals.
+    assert!(has_code(
+        "proc p {{a 1} c} {list $a $c}\np\n",
+        "jim",
+        "E002"
+    ));
+}

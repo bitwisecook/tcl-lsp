@@ -1153,6 +1153,13 @@ enclosing method frame (`self`, the defining class), letting the \
 optimiser fold them. Leave unset outside the TclOO core.",
     ),
     (
+        "expected_completion",
+        "For a test-definition command: the option listing the completion \
+codes a script may finish with, then that script option (`tcltest::test`'s \
+`-returnCodes -body`). When the codes admit an error, the script's own \
+failures are what the test checks, so they are reported as hints.",
+    ),
+    (
         "self_receiver_words",
         "TclOO fine print: for introspection commands where one specific \
 word's result is the current object itself — `[self] m` dispatching like \
