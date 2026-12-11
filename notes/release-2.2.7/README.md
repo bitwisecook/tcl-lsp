@@ -7,7 +7,7 @@ Release candidate: `rust` 3dfc1c2627 (tcl 2.2.6-1067+g3dfc1c26).
 Every issue was re-run on the release-candidate binaries with `tcl-probe --require-fresh`, covering the CLI, the settled LSP and tclsh 8.6/9.0. All 25 are still fixed, with no regressions. The per-issue evidence and controls are in [external-recheck-3dfc1c2627.json](external-recheck-3dfc1c2627.json).
 
 Limits:
-- **#2286, #2287 and #2289:** checked against the quoted snippets and the maintainer's transcriptions. The reporter's full upstream files (georgtree/tclopt and georgtree/rbc-tk9) were not reachable from this session.
+- **#2286, #2287 and #2289:** checked here against the quoted snippets. The maintainer has since re-verified all three against the full upstream repositories (georgtree/tclopt@7d18e35 and georgtree/rbc-tk9@f2b9121) on 3dfc1c26: fixed. That check found three ways W210 is masked in tcltest files (#2913, #2914, #2915), plus #2911 (W140 inside `[...]`) and #2912 (W210 anchor in tcltest scripts). All five are targeted at 2.2.8.
 - **#2181:** checked with a reduced pack. The original 64-command pack and the VS Code/WSL reload trace were not available.
 
 Observations to triage (not regressions of the reported behaviour):
