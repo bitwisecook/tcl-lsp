@@ -17036,6 +17036,9 @@ fn an_error_a_test_does_not_expect_stays_an_error() {
         "test t-1 {} {set} x",
         "test t-1 {} -setup {set} -body {} -returnCodes error -result x",
         "test t-1 {} -body {} -cleanup {set} -returnCodes error -result x",
+        // tclsh 8.6: `[set]` fails building the arguments; the test never runs.
+        "test t-1 {} -body [set] -returnCodes error -result x",
+        "test t-1 {} -body \"list [set]\" -returnCodes error -result x",
     ] {
         assert_eq!(tcltest_sevs(src, "E002"), ["Error"], "{src}");
     }
@@ -17086,6 +17089,14 @@ fn interp_create_accepts_safe_after_the_name() {
 fn an_imported_command_is_checked_against_its_spec() {
     // tclsh 8.6: `test onlyname` after the import is `wrong # args`.
     assert_eq!(tcltest_sevs("test onlyname", "E002"), ["Error"]);
+    // A `test` proc in another namespace does not shadow the import here.
+    assert_eq!(
+        tcltest_sevs(
+            "namespace eval ns {proc test {x} {}}\ntest onlyname",
+            "E002"
+        ),
+        ["Error"]
+    );
     // tcltest 2.5 (Tcl 9) dropped `bytestring`; the qualified spelling
     // already drew W002, the imported one must too.
     let nine = format!("{TCLTEST_PRELUDE}bytestring abc\n");
@@ -17099,6 +17110,8 @@ fn an_import_reaches_only_where_it_is_in_effect() {
         "package require tcltest\nnamespace eval ns { namespace import ::tcltest::* }\ntest onlyname\n",
         "package require tcltest\nnamespace import ::tcltest::*\ntest t-1 {} -body {} -result {}\n",
         "package require tcltest\nnamespace import ::tcltest::test\nproc bytestring {s} {}\nbytestring abc\n",
+        // tclsh 8.6: the namespace's own `test` shadows the global import.
+        "package require tcltest\nnamespace import ::tcltest::*\nnamespace eval ns {proc test {x} {return $x}; test onlyname}\n",
     ] {
         assert!(code_sevs(src, "E002").is_empty(), "{src}");
         assert!(!has_code(src, "tcl9.0", "W002"), "{src}");

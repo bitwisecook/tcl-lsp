@@ -2314,7 +2314,15 @@ impl Analyser {
             cmd_name: imported.as_deref().unwrap_or(site.cmd_name),
             ..*site
         };
+        let queued = self.pending_arity.len();
         self.emit_resolved_dispatch_site_diagnostics(&resolved, site.cmd_name);
+        // A same-named command of the caller's own namespace shadows the
+        // import, so the deferred shadowing check looks up the written name.
+        if imported.is_some() {
+            for (name, ..) in &mut self.pending_arity[queued..] {
+                site.cmd_name.clone_into(name);
+            }
+        }
     }
 
     /// [`Self::emit_dispatch_site_diagnostics`] once the head is resolved;
@@ -3455,7 +3463,13 @@ impl Analyser {
                             == Some(tcl_registry::completion::CompletionCode::Error)
                     })
                 });
-        if admits_error && let Some(tok) = arg_tokens.get(script) {
+        // Substitutions that build the script run before the test does, so
+        // only a script written literally has its errors expected.
+        let written_script = arg_tokens.get(script).filter(|tok| {
+            tok.kind == TokenType::Str
+                || (tok.kind == TokenType::Esc && !args[script].contains(['$', '[']))
+        });
+        if admits_error && let Some(tok) = written_script {
             self.expected_failure_spans.push(tok.span);
         }
     }

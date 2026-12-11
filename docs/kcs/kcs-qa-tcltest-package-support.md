@@ -57,7 +57,13 @@ subcommand, a command missing in this Tcl version, …) is shown as a hint, with
 the note "expected: the enclosing test accepts an error from this script".
 Style and quality findings stay at their usual severity, and so does anything
 in `-setup` or `-cleanup`, or in a test whose codes are computed (`$codes`) or
-omitted.
+omitted. A `-body` built by substitution (`-body [set]`, `-body "list [set]"`)
+is not demoted either: Tcl evaluates the substitution before the test runs, so
+the test never sees that error.
+
+An imported `test` is checked against tcltest's spec only where the import
+wins. A `test` proc in the calling namespace shadows a global
+`namespace import ::tcltest::*`, and the call is checked against that proc.
 
 ### Tcl-only, never iRules or iApps
 
