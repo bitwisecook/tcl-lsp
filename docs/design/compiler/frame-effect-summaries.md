@@ -73,6 +73,22 @@ at level 2, never silently at level 3. Three shapes need explicit handling:
   1}`, `uplevel #0 {set $n 1}`): `ssa::defs_of` drops such a target
   entirely, so both body scans widen explicitly
   (`script_has_dynamic_write_target`).
+- a readable caller-frame script with relative command heads
+  (`uplevel 1 [list set from 1]`, `uplevel 1 {incr n}`). Each head resolves
+  in the caller's namespace, which only the run time selects, so the summary
+  stays at level 2 for every rewrite. Where every relative head is the
+  registry's command as far as the module's command table can tell
+  (`ModuleCommandBindings::relative_head_is_the_registry_command`), and no
+  statement writes a computed name, evaluates a computed script or sources
+  a file, the script's spelled names land at level 1 as well and the level-2
+  widening is `caller_frame_spelled_writes` rather than
+  `caller_frame_opaque_writes`: only code the module cannot see could make
+  the script write another name. The same holds for a `[list …]` body that
+  is unreadable only because some module-wide effect nothing can bound may
+  have rebound `list` (`frame_body_of_seen_code`). The Sound barrier
+  (`caller_frame_barrier`) is unchanged; a diagnostic's `Policy::Lenient`
+  view reads only the spelled names (`caller_frame_unspelled_writes`,
+  C214).
 
 ## Method dispatch (`my` / `next`)
 

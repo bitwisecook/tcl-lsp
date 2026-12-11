@@ -466,8 +466,19 @@ fn frame_facts(
     crate::dynamic_names::DynamicNameBarrier,
     crate::unseen_effects::UnseenEffects,
 ) {
-    let barrier = crate::dynamic_names::dynamic_name_barrier(cfg, registry, config);
-    let unseen = crate::unseen_effects::UnseenEffects::build(cfg, registry, barrier);
+    let own = crate::dynamic_names::dynamic_name_barrier_from(
+        cfg,
+        crate::dynamic_names::DynamicNameBarrier::default(),
+        registry,
+        config,
+    );
+    let barrier = own.union(cfg.caller_frame_barrier);
+    let unseen = crate::unseen_effects::UnseenEffects::build(
+        cfg,
+        registry,
+        barrier,
+        own.writes || cfg.caller_frame_unspelled_writes,
+    );
     (barrier, unseen)
 }
 

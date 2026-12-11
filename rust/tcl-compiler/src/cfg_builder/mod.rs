@@ -249,6 +249,22 @@ struct ResolvedUpvarEffects {
     opaque_except_computed_heads: bool,
     has_unresolvable_target: bool,
     frame_barrier: crate::dynamic_names::DynamicNameBarrier,
+    /// Whether [`Self::frame_barrier`]'s `writes` has a cause other than a
+    /// callee's caller-frame script that spells the names it writes
+    /// ([`UpvarInfo::caller_frame_unspelled_writes`]).
+    write_names: WriteNames,
+}
+
+/// Whether a call's caller-frame writes name only variables a script spells
+/// ([`ResolvedUpvarEffects::write_names`]).
+#[derive(Clone, Copy, Default, PartialEq, Eq)]
+enum WriteNames {
+    /// Every write is a spelled one (or there is none).
+    #[default]
+    Spelled,
+    /// Some write's name is computed, or comes from code the module cannot
+    /// see.
+    Unspelled,
 }
 
 /// The variable effects a loop or branch condition's `[…]` substitutions
@@ -476,6 +492,10 @@ pub(crate) struct CfgBuilder<'a> {
     /// computed-head command (`[$o m]`) alone raises — see
     /// [`crate::cfg::Function::caller_frame_barrier_except_computed_heads`].
     caller_frame_barrier_except_computed_heads: crate::dynamic_names::DynamicNameBarrier,
+    /// [`Self::caller_frame_barrier`]'s `writes` less those of a callee's
+    /// caller-frame script that spells the names it writes — see
+    /// [`crate::cfg::Function::caller_frame_unspelled_writes`].
+    caller_frame_unspelled_writes: bool,
     /// Caller-frame names a callee may touch through an `upvar` alias or
     /// `uplevel` write — see [`CfgBuilder::record_alias_observed`].  Drained
     /// into [`crate::cfg::Function::alias_observed_vars`].
@@ -618,6 +638,7 @@ impl<'a> CfgBuilder<'a> {
             caller_frame_barrier: crate::dynamic_names::DynamicNameBarrier::default(),
             caller_frame_barrier_except_computed_heads:
                 crate::dynamic_names::DynamicNameBarrier::default(),
+            caller_frame_unspelled_writes: false,
             alias_observed_vars: std::collections::BTreeSet::new(),
             depth: 0,
             // dialect-drift-ok: the builder's own default; the pipeline
@@ -700,6 +721,7 @@ impl<'a> CfgBuilder<'a> {
             combined.opaque_arguments = true;
             combined.opaque_except_computed_heads = true;
             combined.frame_barrier = crate::dynamic_names::DynamicNameBarrier::OPAQUE_SCRIPT;
+            combined.write_names = WriteNames::Unspelled;
             return combined;
         };
         self.command_bindings
@@ -805,6 +827,7 @@ impl<'a> CfgBuilder<'a> {
                 .is_some_and(tcl_registry::MethodDispatchKind::callee_level_one_is_dispatcher);
             if self.widen_oo_dispatch && is_oo_dispatch {
                 combined.has_unresolvable_target = true;
+                combined.write_names = WriteNames::Unspelled;
                 combined.frame_barrier =
                     combined
                         .frame_barrier
@@ -827,6 +850,7 @@ impl<'a> CfgBuilder<'a> {
             combined.frame_barrier = combined
                 .frame_barrier
                 .union(crate::dynamic_names::DynamicNameBarrier::OPAQUE_SCRIPT);
+            combined.write_names = WriteNames::Unspelled;
             return;
         }
         let Some(info) = self.upvar_procs.get(command) else {
@@ -838,6 +862,9 @@ impl<'a> CfgBuilder<'a> {
         combined.opaque_except_computed_heads |= effects.opaque;
         combined.has_unresolvable_target |= info.has_unresolvable_caller_target;
         combined.frame_barrier = combined.frame_barrier.union(info.caller_frame_barrier());
+        if info.caller_frame_unspelled_writes() {
+            combined.write_names = WriteNames::Unspelled;
+        }
         for name in effects.defs {
             if !combined.defs.contains(&name) {
                 combined.defs.push(name);
@@ -1297,6 +1324,11 @@ impl<'a> CfgBuilder<'a> {
         if direct.opaque_arguments || embedded.opaque_arguments {
             self.caller_frame_barrier = self.caller_frame_barrier.union(opaque_write);
         }
+        self.caller_frame_unspelled_writes |= embedded_opaque
+            || direct.write_names == WriteNames::Unspelled
+            || embedded.write_names == WriteNames::Unspelled
+            || direct.opaque_arguments
+            || embedded.opaque_arguments;
         if direct.opaque_except_computed_heads || embedded.opaque_except_computed_heads {
             self.caller_frame_barrier_except_computed_heads = self
                 .caller_frame_barrier_except_computed_heads
@@ -1717,6 +1749,7 @@ impl<'a> CfgBuilder<'a> {
                 combined.frame_barrier = combined
                     .frame_barrier
                     .union(crate::dynamic_names::DynamicNameBarrier::OPAQUE_SCRIPT);
+                combined.write_names = WriteNames::Unspelled;
                 continue;
             };
             self.command_bindings.for_each_resolved_command_words(
@@ -2253,6 +2286,7 @@ impl<'a> CfgBuilder<'a> {
         func.caller_frame_barrier = self.caller_frame_barrier;
         func.caller_frame_barrier_except_computed_heads =
             self.caller_frame_barrier_except_computed_heads;
+        func.caller_frame_unspelled_writes = self.caller_frame_unspelled_writes;
         func.declared_frame_effects = self.command_bindings.declared_frame_effects();
         self.alias_observed_vars
             .extend(crate::var_observability::same_frame_alias_targets(

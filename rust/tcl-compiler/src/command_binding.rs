@@ -715,6 +715,31 @@ impl ResolvedBindingInvocation {
         bindings: &ModuleCommandBindings,
         namespace: &crate::ir_helpers::ExecutionNamespace,
     ) -> ResolvedFrameBody {
+        self.frame_body(registry, bindings, namespace, ConstructorTrust::Sound)
+    }
+
+    /// [`Self::resolved_frame_body`] read as if no code the module cannot see
+    /// rebinds the body's list constructor ([`ConstructorTrust::SeenCode`]):
+    /// a body the module's own command table proves is built by the
+    /// registry's constructor is readable even where some module-wide effect
+    /// nothing can bound may have replaced it. Only a consumer that takes
+    /// unseen code not to reach the frame may trust the answer.
+    pub(crate) fn frame_body_of_seen_code(
+        &self,
+        registry: &CommandRegistry,
+        bindings: &ModuleCommandBindings,
+        namespace: &crate::ir_helpers::ExecutionNamespace,
+    ) -> ResolvedFrameBody {
+        self.frame_body(registry, bindings, namespace, ConstructorTrust::SeenCode)
+    }
+
+    fn frame_body(
+        &self,
+        registry: &CommandRegistry,
+        bindings: &ModuleCommandBindings,
+        namespace: &crate::ir_helpers::ExecutionNamespace,
+        trust: ConstructorTrust,
+    ) -> ResolvedFrameBody {
         use tcl_registry::frame_effect::FrameArgLayout;
 
         let Some(spec) = self.facts.frame_effect else {
@@ -743,7 +768,7 @@ impl ResolvedBindingInvocation {
         if self.exact_argument_count.is_none() || body_len != 1 {
             return ResolvedFrameBody::Opaque { selection };
         }
-        readable_script_argument(self, body_index, registry, bindings, namespace)
+        readable_script_argument(self, body_index, registry, bindings, namespace, trust)
             .map_or(ResolvedFrameBody::Opaque { selection }, |source| {
                 ResolvedFrameBody::Readable { source, selection }
             })
@@ -1602,6 +1627,33 @@ impl ModuleCommandBindings {
     #[must_use]
     pub(crate) fn target_may_be_unknown(&self, name: &str, namespace: &str) -> bool {
         self.has_opaque_domain() || self.target_resolution_may_be_unknown(name, namespace)
+    }
+
+    /// Whether the relative command head `head`, run in a namespace only the
+    /// run time selects, reaches the registry's own command in every namespace
+    /// the module's command table can name: the registry binds `::head`, no
+    /// document declaration does, no transition of the module moves it, and
+    /// the module binds nothing under the tail `head` in another namespace.
+    ///
+    /// Code the module cannot see may still install such a command in the
+    /// namespace that runs the head; only a consumer that takes unseen code
+    /// not to reach the frame ([`crate::unseen_effects::Policy::Lenient`])
+    /// may read the head as the registry's command on this answer.
+    #[must_use]
+    pub(crate) fn relative_head_is_the_registry_command(&self, head: &str) -> bool {
+        if head.is_empty() || head.contains("::") {
+            return false;
+        }
+        let global = nqn(head);
+        self.baseline.semantics.binding_names().contains(&global)
+            && !self.baseline.declared.contains_key(&global)
+            && self.bindings.iter().all(|(key, observed)| {
+                if *key == global {
+                    *observed == Self::unmodified_bindings(key, &self.baseline)
+                } else {
+                    tcl_syntax::naming::key_holder_and_tail(key).1 != head
+                }
+            })
     }
 
     /// Whether this exact source spelling's resolved binding may be unknown,
@@ -3518,9 +3570,14 @@ fn apply_readable_evaluated_body(
             else {
                 return false;
             };
-            let Some(source) =
-                readable_script_argument(invocation, first_body, registry, bindings, namespace)
-            else {
+            let Some(source) = readable_script_argument(
+                invocation,
+                first_body,
+                registry,
+                bindings,
+                namespace,
+                ConstructorTrust::Sound,
+            ) else {
                 return false;
             };
             if first_body + 1 != argument_count {
@@ -3605,7 +3662,14 @@ fn apply_readable_evaluated_body(
             let Some(sources) = indices
                 .into_iter()
                 .map(|index| {
-                    readable_script_argument(invocation, index, registry, bindings, namespace)
+                    readable_script_argument(
+                        invocation,
+                        index,
+                        registry,
+                        bindings,
+                        namespace,
+                        ConstructorTrust::Sound,
+                    )
                 })
                 .collect::<Option<Vec<_>>>()
             else {
@@ -3783,6 +3847,7 @@ fn readable_script_argument(
     registry: &CommandRegistry,
     bindings: &ModuleCommandBindings,
     namespace: &crate::ir_helpers::ExecutionNamespace,
+    trust: ConstructorTrust,
 ) -> Option<String> {
     invocation
         .literal_arguments
@@ -3794,7 +3859,7 @@ fn readable_script_argument(
             let crate::ir_helpers::ExecutionNamespace::Exact(namespace) = namespace else {
                 return None;
             };
-            constructed_script_words(source, registry, bindings, namespace)
+            constructed_script_words_with(source, registry, bindings, namespace, trust)
                 .map(tcl_syntax::list::join_list)
         })
 }
@@ -3834,6 +3899,31 @@ pub(crate) fn constructed_script_words(
     bindings: &ModuleCommandBindings,
     namespace: &str,
 ) -> Option<Vec<String>> {
+    constructed_script_words_with(word, registry, bindings, namespace, ConstructorTrust::Sound)
+}
+
+/// Which rebinding of a list constructor a constructed-body read rules out.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum ConstructorTrust {
+    /// Every one: the constructor's own spelling resolves only to the
+    /// registry's constructor, and no module-wide binding effect nothing can
+    /// bound ([`ModuleCommandBindings::has_opaque_domain`]) may have replaced
+    /// it.
+    Sound,
+    /// Those of the code the module holds: the constructor's own spelling
+    /// resolves only to the registry's constructor. A module-wide effect
+    /// nothing can bound is code the module cannot see, which this trust
+    /// takes not to rebind it.
+    SeenCode,
+}
+
+fn constructed_script_words_with(
+    word: &str,
+    registry: &CommandRegistry,
+    bindings: &ModuleCommandBindings,
+    namespace: &str,
+    trust: ConstructorTrust,
+) -> Option<Vec<String>> {
     let inner = word
         .strip_prefix('[')
         .and_then(|word| word.strip_suffix(']'))?;
@@ -3872,7 +3962,11 @@ pub(crate) fn constructed_script_words(
     // literal spelling has no individually enumerable transition. Requiring
     // whole-module provenance keeps runtime replay and static effect summaries
     // on the same conservative rule.
-    if bindings.target_may_be_unknown(builder, namespace) {
+    let may_be_unknown = match trust {
+        ConstructorTrust::Sound => bindings.target_may_be_unknown(builder, namespace),
+        ConstructorTrust::SeenCode => bindings.target_resolution_may_be_unknown(builder, namespace),
+    };
+    if may_be_unknown {
         return None;
     }
 
