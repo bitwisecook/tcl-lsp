@@ -4670,8 +4670,9 @@ fn large_file_publishes_fast_tier_before_deep_tier() {
 
 // E100 / E102 stray-closer diagnostics.
 //
-// A bare `]` / `}` has no special meaning to Tcl outside `[...]` / `{...}`,
-// so these are "probably a typo" heuristics, not hard parse errors. The
+// A bare `]` / `}` has no special meaning to Tcl outside `[...]` / `{...}`:
+// they fire only where the call fails (the command word, or a call the
+// closer pushes past its arity), and stay silent on a literal argument. The
 // range must be tight around the offending character: it must not exclude
 // the stray character itself, must not be a fix-less diagnostic spanning
 // the whole command instead of just the character, and a repair must not
@@ -4693,25 +4694,34 @@ fn range_of(diags: &[Value], code: &str) -> (i64, i64, i64, i64) {
 
 #[test]
 fn e100_range_is_tight_around_bracket_without_a_fix() {
-    // `set x blah]` — no known command / arity overflow, so no fix is
-    // available; the highlighted range must be just the `]` (char 10..11),
-    // not the whole command from `set`.
+    // `blah]` — no known command / arity overflow, so no fix is
+    // available; the highlighted range must be just the `]` (char 4..5),
+    // not the whole command.
     let mut lsp = Lsp::tcl();
     let uri = unique_uri("tcl");
-    let diags = lsp.open_ready(&uri, "set x blah]\n");
-    assert_eq!(range_of(&diags, "E100"), (0, 10, 0, 11));
+    let diags = lsp.open_ready(&uri, "blah]\n");
+    assert_eq!(range_of(&diags, "E100"), (0, 4, 0, 5));
+}
+
+#[test]
+fn literal_closers_in_arguments_are_silent() {
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("tcl");
+    let diags = lsp.open_ready(&uri, "set x blah]\nputs a}\nputs [string length abc]]\n");
+    assert!(!has_code(&diags, "E100"), "{:?}", codes(&diags));
+    assert!(!has_code(&diags, "E102"), "{:?}", codes(&diags));
 }
 
 #[test]
 fn e100_range_includes_the_bracket_with_a_fix() {
-    // `puts string]` — `string` is a known command right before the `]`;
-    // the range must still run through (and include) the `]` itself.
+    // `set x string length]` — `string` is a known command before the
+    // `]`; the range must still run through (and include) the `]` itself.
     let mut lsp = Lsp::tcl();
     let uri = unique_uri("tcl");
-    let diags = lsp.open_ready(&uri, "puts string]\n");
+    let diags = lsp.open_ready(&uri, "set x string length]\n");
     let (l0, c0, l1, c1) = range_of(&diags, "E100");
     assert_eq!((l0, l1), (0, 0));
-    assert_eq!(c1, 12, "range end must include the ']' at char 11");
+    assert_eq!(c1, 20, "range end must include the ']' at char 19");
     assert!(c0 < c1);
 }
 
@@ -4721,8 +4731,8 @@ fn e102_range_is_tight_around_embedded_brace() {
     // flagged, with a range covering only the `}` character.
     let mut lsp = Lsp::tcl();
     let uri = unique_uri("tcl");
-    let diags = lsp.open_ready(&uri, "set x foo}bar\n");
-    assert_eq!(range_of(&diags, "E102"), (0, 9, 0, 10));
+    let diags = lsp.open_ready(&uri, "foo}bar\n");
+    assert_eq!(range_of(&diags, "E102"), (0, 3, 0, 4));
 }
 
 #[test]

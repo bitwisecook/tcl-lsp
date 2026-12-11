@@ -2306,6 +2306,24 @@ impl Analyser {
     /// - **W143** (direct call into a private `::tcl::` implementation
     ///   namespace) — dialect-independent, registry-driven.
     fn emit_dispatch_site_diagnostics(&mut self, site: &DispatchSite<'_>) {
+        // An unqualified call that reaches a registry command only through a
+        // `namespace import` (`test` after `namespace import tcltest::*`) is
+        // checked against that command's spec, as its qualified spelling is.
+        let imported = self.imported_registry_command(site.cmd_name, site.scope_path);
+        let resolved = DispatchSite {
+            cmd_name: imported.as_deref().unwrap_or(site.cmd_name),
+            ..*site
+        };
+        self.emit_resolved_dispatch_site_diagnostics(&resolved, site.cmd_name);
+    }
+
+    /// [`Self::emit_dispatch_site_diagnostics`] once the head is resolved;
+    /// `written_name` is the head as written, for the checks about spelling.
+    fn emit_resolved_dispatch_site_diagnostics(
+        &mut self,
+        site: &DispatchSite<'_>,
+        written_name: &str,
+    ) {
         self.emit_irules_expr_syntax(site);
         let DispatchSite {
             cmd_name,
@@ -2369,7 +2387,7 @@ impl Analyser {
         // W143: direct call into a private `::tcl::` implementation
         // namespace.  Deferred — the whole-file suppressions
         // are applied by `flush_w143_diagnostics`.
-        self.emit_w143_private_tcl_namespace(cmd_name, cmd_tok, scope_path);
+        self.emit_w143_private_tcl_namespace(written_name, cmd_tok, scope_path);
         // IRULE2002: deprecated iRules command (f5-irules only).
         self.emit_irule2002_deprecated_command(cmd_name, cmd_tok);
         // IRULE2001: deprecated `matchclass` (f5-irules only).  Fires
@@ -3440,6 +3458,29 @@ impl Analyser {
         if admits_error && let Some(tok) = arg_tokens.get(script) {
             self.expected_failure_spans.push(tok.span);
         }
+    }
+
+    /// The registry command an unqualified `cmd_name` reaches through a
+    /// `namespace import` in effect at `scope_path`, when the bare name has no
+    /// spec of its own. Imports are in effect in their own namespace and, from
+    /// `::`, everywhere, as in [`Self::imported_body_indices`].
+    fn imported_registry_command(&self, cmd_name: &str, scope_path: &[usize]) -> Option<String> {
+        if self.result.namespace_imports.is_empty() || cmd_name.contains("::") {
+            return None;
+        }
+        let registry = self.registry.as_deref()?;
+        if !registry.specs(cmd_name).is_empty() {
+            return None;
+        }
+        let cur_ns = self.command_resolution_namespace(scope_path);
+        self.result
+            .namespace_imports
+            .iter()
+            .filter(|imp| imp.ns == cur_ns || imp.ns == "::")
+            .filter_map(|imp| {
+                tcl_cmd_core::namespace::imported_command_candidate(&imp.pattern, cmd_name)
+            })
+            .find(|candidate| registry.get(candidate).is_some())
     }
 
     /// Body-role indices for an *imported* command called by its unqualified

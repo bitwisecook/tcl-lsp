@@ -96,9 +96,37 @@ pub fn arity_of(params: &[ParamDef]) -> Arity {
     Arity::new(min, max)
 }
 
+/// [`arity_of`] under Jim's binding (`jim.c` `JimCallProcedure`):
+/// required formals are filled first and defaulted ones take what is left,
+/// wherever they sit, and an `args` formal at any position takes the rest.
+#[must_use]
+pub fn jim_arity_of(params: &[ParamDef]) -> Arity {
+    let variadic = params.iter().any(|p| is_variadic_formal_name(&p.name));
+    let fixed = params.iter().filter(|p| !is_variadic_formal_name(&p.name));
+    let required = fixed.clone().filter(|p| !p.has_default).count();
+    let min = u16::try_from(required).unwrap_or(Arity::UNLIMITED);
+    let max = if variadic {
+        Arity::UNLIMITED
+    } else {
+        u16::try_from(fixed.count()).unwrap_or(Arity::UNLIMITED)
+    };
+    Arity::new(min, max)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn jim_binds_defaults_around_required_formals() {
+        // jimsh 0.84: `proc p {{a 1} {b 2} c} {}` accepts 1 to 3 words,
+        // and `proc q {a args b} {}` at least 2.
+        let p = params(&[("a", Some("1")), ("b", Some("2")), ("c", None)]);
+        assert_eq!(jim_arity_of(&p), Arity::new(1, 3));
+        assert_eq!(arity_of(&p), Arity::new(3, 3));
+        let q = params(&[("a", None), ("args", None), ("b", None)]);
+        assert_eq!(jim_arity_of(&q), Arity::new(2, Arity::UNLIMITED));
+    }
 
     fn params(specs: &[(&str, Option<&str>)]) -> Vec<ParamDef> {
         specs

@@ -17053,9 +17053,12 @@ fn an_expected_error_does_not_quiet_style_findings() {
         1
     );
     assert!(
-        tcltest_sevs("test t-1 {} -body {expr $a+1} -returnCodes error -result x", "W100")
-            .iter()
-            .all(|s| s != "Hint")
+        tcltest_sevs(
+            "test t-1 {} -body {expr $a+1} -returnCodes error -result x",
+            "W100"
+        )
+        .iter()
+        .all(|s| s != "Hint")
     );
 }
 
@@ -17070,7 +17073,55 @@ fn interp_create_accepts_safe_after_the_name() {
         assert!(code_sevs(src, "E003").is_empty(), "{src}");
     }
     // ... and still rejects a second path: `wrong # args`.
-    for src in ["interp create a b\n", "interp create a -- b\n", "interp create a b -safe\n"] {
+    for src in [
+        "interp create a b\n",
+        "interp create a -- b\n",
+        "interp create a b -safe\n",
+    ] {
         assert_eq!(code_sevs(src, "E003"), ["Error"], "{src}");
     }
+}
+
+#[test]
+fn an_imported_command_is_checked_against_its_spec() {
+    // tclsh 8.6: `test onlyname` after the import is `wrong # args`.
+    assert_eq!(tcltest_sevs("test onlyname", "E002"), ["Error"]);
+    // tcltest 2.5 (Tcl 9) dropped `bytestring`; the qualified spelling
+    // already drew W002, the imported one must too.
+    let nine = format!("{TCLTEST_PRELUDE}bytestring abc\n");
+    assert!(has_code(&nine, "tcl9.0", "W002"));
+    assert!(!has_code(&nine, "tcl8.6", "W002"));
+}
+
+#[test]
+fn an_import_reaches_only_where_it_is_in_effect() {
+    for src in [
+        "package require tcltest\nnamespace eval ns { namespace import ::tcltest::* }\ntest onlyname\n",
+        "package require tcltest\nnamespace import ::tcltest::*\ntest t-1 {} -body {} -result {}\n",
+        "package require tcltest\nnamespace import ::tcltest::test\nproc bytestring {s} {}\nbytestring abc\n",
+    ] {
+        assert!(code_sevs(src, "E002").is_empty(), "{src}");
+        assert!(!has_code(src, "tcl9.0", "W002"), "{src}");
+    }
+}
+
+#[test]
+fn jim_shapes_hold_under_jim_only() {
+    // jimsh 0.76-0.84 run each line; tclsh 8.6 rejects each. (`socket pipe`
+    // is Jim's own pack row, which only the CLI and server load.)
+    for (src, jim_free_of, tcl_code) in [
+        ("puts [info stacktrace]\n", "W001", "W002"),
+        ("puts [info version]\n", "W001", "W002"),
+        ("proc p {{a 1} c} {list $a $c}\np x\n", "E002", "E002"),
+    ] {
+        assert!(!has_code(src, "jim", jim_free_of), "jim: {src}");
+        assert!(!has_code(src, "jim", tcl_code), "jim: {src}");
+        assert!(has_code(src, "tcl8.6", tcl_code), "tcl8.6: {src}");
+    }
+    // Jim still counts the required formals.
+    assert!(has_code(
+        "proc p {{a 1} c} {list $a $c}\np\n",
+        "jim",
+        "E002"
+    ));
 }

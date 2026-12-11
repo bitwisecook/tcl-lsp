@@ -540,6 +540,7 @@ fn availability_rows(members: &[&str]) -> Option<Vec<String>> {
         }
         match *member {
             "f5-irules" => rows.push("f5-irules".to_owned()),
+            "jim" => rows.push("jim".to_owned()),
             // The exact inverse of `tcl spec upgrade`'s U2 `tk` →
             // `{package Tk}`, and the loader's `PACKAGE_DIALECT_SURFACES`
             // maps it straight back.

@@ -491,6 +491,9 @@ pub struct ProcDef {
     /// per-parameter `VarDef`, and the arity resolvers abstain
     /// (`0..unlimited`).
     pub params_computed: bool,
+    /// The formals bind as Jim binds them: a defaulted formal ahead of a
+    /// required one may be omitted, and `args` may sit anywhere.
+    pub jim_formals: bool,
     /// Source span of the proc-name token.
     pub name_span: Span,
     /// Source span of the proc body (braces excluded).
@@ -545,6 +548,9 @@ impl ProcDef {
     pub fn arity(&self) -> tcl_registry::Arity {
         if self.params_computed {
             return tcl_registry::Arity::new(0, tcl_registry::Arity::UNLIMITED);
+        }
+        if self.jim_formals {
+            return crate::signature_scan::arity::jim_arity_of(&self.params);
         }
         crate::signature_scan::arity::arity_of(&self.params)
     }

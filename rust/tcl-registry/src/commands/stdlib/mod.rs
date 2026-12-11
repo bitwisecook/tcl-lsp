@@ -464,14 +464,18 @@ fn tcltest_specs() -> Vec<CommandSpec> {
     ]
 }
 
+/// A harness surface, and its windows under the `Tcltest` (8.x) and
+/// `tcl::test` (9.x) packages.
+type HarnessSplit = (
+    &'static [SpecSurface],
+    Option<&'static [SpecSurface]>,
+    Option<&'static [SpecSurface]>,
+);
+
 /// Where a harness surface falls on each side of the package rename:
 /// the `tcltest` executable registers its C harness as the `Tcltest`
 /// package under Tcl 8.x and as `tcl::test` under 9.x.
-const HARNESS_HOST_SPLIT: &[(
-    &[SpecSurface],
-    Option<&[SpecSurface]>,
-    Option<&[SpecSurface]>,
-)] = &[
+const HARNESS_HOST_SPLIT: &[HarnessSplit] = &[
     (
         SpecSurface::ALL_TCL,
         Some(SpecSurface::TCL8X),

@@ -3511,14 +3511,8 @@ impl Analyser {
         } else {
             namespace
         };
-        let context = self.analysis_context();
         // Jim installs an alias by name and does not consult the export list.
-        let by_name = context
-            .context()
-            .authoring_query()
-            .core
-            .nearest()
-            .is_some_and(|(family, _)| family == tcl_dialect::model::Family::Jim);
+        let by_name = self.jim_formals();
         self.result
             .namespace_imports
             .iter()

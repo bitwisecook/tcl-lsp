@@ -2146,6 +2146,7 @@ impl Analyser {
             qualified_name: qualified.clone(),
             params: params.clone(),
             params_computed,
+            jim_formals: self.jim_formals(),
             name_span,
             body_span,
             doc,
@@ -2507,10 +2508,9 @@ impl Analyser {
 
         let (real_params, opt_locals) = Self::opt_proc_params(&args[1], self.word_rules());
 
-        let mut doc = std::mem::take(&mut self.last_comment);
-        if doc.is_empty() && args.len() >= 3 {
-            doc = super::utils::extract_body_docstring(&args[2]);
-        }
+        let doc = Some(std::mem::take(&mut self.last_comment))
+            .filter(|doc| !doc.is_empty())
+            .unwrap_or_else(|| super::utils::extract_body_docstring(&args[2]));
 
         // Combined list — the real `args` catch-all plus every
         // optlist-derived local — feeds hover/param-trait inference and
@@ -2530,6 +2530,7 @@ impl Analyser {
             // catch-all `args`, derived above — a known list, not a computed
             // one.
             params_computed: false,
+            jim_formals: false,
             name_span,
             body_span: body_tok.span,
             doc,
@@ -14888,6 +14889,7 @@ mod tests {
                 qualified_name: "::a::b".to_string(),
                 params: Vec::new(),
                 params_computed: false,
+                jim_formals: false,
                 name_span: span(0, 0),
                 body_span: span(0, 0),
                 doc: String::new(),
@@ -14917,6 +14919,7 @@ mod tests {
                     qualified_name: qname.to_string(),
                     params: Vec::new(),
                     params_computed: false,
+                    jim_formals: false,
                     name_span: span(0, 0),
                     body_span: span(0, 0),
                     doc: String::new(),
@@ -16179,12 +16182,12 @@ mod tests {
 
     #[test]
     fn analyse_top_level_repairs_stray_close_bracket() {
-        // ``set x string]`` is a typo for ``set x [string ...]``.
+        // ``set x string length]`` is a typo for ``set x [string length]``.
         // The recovery should rewrite the third argv entry into
         // a virtual ``CMD`` token before dispatch so the var
         // record is registered with the recovered shape.
         let mut a = crate::analyser::Analyser::new();
-        let r = a.analyse("set x string]", "tcl");
+        let r = a.analyse("set x string length]", "tcl");
         // ``x`` ends up in scope as a single-arg ``set`` (a var
         // read), not as a two-arg ``set`` with the broken text
         // — recovery yields the synthetic ``[string]`` command

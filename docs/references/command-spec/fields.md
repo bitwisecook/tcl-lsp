@@ -984,6 +984,12 @@ For commands taking a final braced `{pattern body pattern body …}` clause list
 
 TclOO fine print: keyword words whose value is fixed by the enclosing method frame (`self`, the defining class), letting the optimiser fold them. Leave unset outside the TclOO core.
 
+### `expected_completion` — Expected completion
+
+*command only* — Two option names: the one listing the completion codes a script may finish with, then that script option (`-returnCodes -body`). An error-admitting value marks the script's failures as the test's subject.
+
+For a test-definition command: the option listing the completion codes a script may finish with, then that script option (`tcltest::test`'s `-returnCodes -body`). When the codes admit an error, the script's own failures are what the test checks, so they are reported as hints.
+
 ### `self_receiver_words` — TclOO self-receiver words
 
 *command only* — Argument-0 closed words for which a bracketed `[cmd ?word?]` dispatch head denotes the current TclOO receiving object, same target as `my` (e.g. `self`'s `object`).

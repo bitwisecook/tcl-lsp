@@ -21,7 +21,7 @@
 use crate::hooks::InlineCodegenHookId;
 use crate::prelude::*;
 use tcl_dialect::TclVersion;
-use tcl_dialect::model::SpecSurface;
+use tcl_dialect::model::{Family, SpecSurface};
 
 const FORMS: &[FormSpec] = &[FormSpec {
     synopsis: "info option ?arg arg ...?",
@@ -416,7 +416,32 @@ pub fn info_oo_subcommands(kind: InfoOoEnsembleKind, version: TclVersion) -> Inf
     }
 }
 
+/// Jim's own `info` subcommands, read from `jimsh` built at every tag
+/// 0.76-0.84 (`info bogus` lists them): 0.84 added `aliases`, `help`,
+/// `tainted` and `usage`.
+const JIM_INFO: &[SpecSurface] = tcl_dialect::surface![SpecSurface::core(Family::Jim)];
+const JIM_084_INFO: &[SpecSurface] =
+    tcl_dialect::surface![SpecSurface::core_in(Family::Jim, &[("0.84", None)])];
+
 static SUBCOMMANDS: &[SubCommand] = &[
+    SubCommand {
+        name: "aliases",
+        arity: Arity::new(0, 2),
+        detail: "Returns the names of the aliases.",
+        synopsis: "info aliases ?-all? ?pattern?",
+        return_type: Some(TclType::List),
+        surface: Some(JIM_084_INFO),
+        ..SubCommand::DEFAULT
+    },
+    SubCommand {
+        name: "alias",
+        arity: Arity::exact(1),
+        detail: "Returns the target and arguments of the alias named command.",
+        synopsis: "info alias command",
+        return_type: Some(TclType::List),
+        surface: Some(JIM_INFO),
+        ..SubCommand::DEFAULT
+    },
     SubCommand {
         name: "args",
         // Reflects another proc's parameter names, looked up by the proc's
@@ -445,6 +470,15 @@ static SUBCOMMANDS: &[SubCommand] = &[
         return_type: Some(TclType::String),
         arg_roles: &[(0, ArgRole::CommandName)],
         semantics: SemanticsDeclaration::Declared(&crate::value_transfer::builtins::STATE_DECIDED),
+        ..SubCommand::DEFAULT
+    },
+    SubCommand {
+        name: "channels",
+        arity: Arity::new(0, 2),
+        detail: "Returns the names of the open channels; -all arrived at 0.84.",
+        synopsis: "info channels ?-all? ?pattern?",
+        return_type: Some(TclType::List),
+        surface: Some(JIM_INFO),
         ..SubCommand::DEFAULT
     },
     SubCommand {
@@ -645,6 +679,15 @@ static SUBCOMMANDS: &[SubCommand] = &[
         ..SubCommand::DEFAULT
     },
     SubCommand {
+        name: "help",
+        arity: Arity::exact(1),
+        detail: "Returns the help text of a command.",
+        synopsis: "info help command",
+        return_type: Some(TclType::String),
+        surface: Some(JIM_084_INFO),
+        ..SubCommand::DEFAULT
+    },
+    SubCommand {
         name: "hostname",
         arity: Arity::exact(0),
         detail: "Returns the name of the current host.",
@@ -761,6 +804,24 @@ static SUBCOMMANDS: &[SubCommand] = &[
         ..SubCommand::DEFAULT
     },
     SubCommand {
+        name: "returncodes",
+        arity: Arity::new(0, 1),
+        detail: "Returns the return-code names, or the name of one code.",
+        synopsis: "info returncodes ?code?",
+        return_type: Some(TclType::String),
+        surface: Some(JIM_INFO),
+        ..SubCommand::DEFAULT
+    },
+    SubCommand {
+        name: "references",
+        arity: Arity::exact(0),
+        detail: "Returns the identifiers of the live references.",
+        synopsis: "info references",
+        return_type: Some(TclType::List),
+        surface: Some(JIM_INFO),
+        ..SubCommand::DEFAULT
+    },
+    SubCommand {
         name: "script",
         arity: Arity::new(0, 1),
         detail: "Returns the pathname of the innermost script currently being evaluated, or the empty string if none. With filename, overrides the return value of this command for the remainder of the active invocation — useful in virtual filesystem applications.",
@@ -802,6 +863,42 @@ static SUBCOMMANDS: &[SubCommand] = &[
         ..SubCommand::DEFAULT
     },
     SubCommand {
+        name: "tainted",
+        arity: Arity::exact(1),
+        detail: "Returns whether a value is tainted.",
+        synopsis: "info tainted value",
+        return_type: Some(TclType::String),
+        surface: Some(JIM_084_INFO),
+        ..SubCommand::DEFAULT
+    },
+    SubCommand {
+        name: "statics",
+        arity: Arity::exact(1),
+        detail: "Returns the static variables of a procedure and their values.",
+        synopsis: "info statics procname",
+        return_type: Some(TclType::List),
+        surface: Some(JIM_INFO),
+        ..SubCommand::DEFAULT
+    },
+    SubCommand {
+        name: "stacktrace",
+        arity: Arity::exact(0),
+        detail: "Returns the stack trace of the last error.",
+        synopsis: "info stacktrace",
+        return_type: Some(TclType::List),
+        surface: Some(JIM_INFO),
+        ..SubCommand::DEFAULT
+    },
+    SubCommand {
+        name: "source",
+        arity: Arity::new(1, 3),
+        detail: "Returns, or with filename and line sets, the file and line a value was read from.",
+        synopsis: "info source source ?filename line?",
+        return_type: Some(TclType::List),
+        surface: Some(JIM_INFO),
+        ..SubCommand::DEFAULT
+    },
+    SubCommand {
         name: "tclversion",
         arity: Arity::exact(0),
         detail: "Returns the major and minor version of the Tcl library.",
@@ -814,6 +911,15 @@ static SUBCOMMANDS: &[SubCommand] = &[
         ..SubCommand::DEFAULT
     },
     SubCommand {
+        name: "usage",
+        arity: Arity::exact(1),
+        detail: "Returns the usage line of a command.",
+        synopsis: "info usage command",
+        return_type: Some(TclType::String),
+        surface: Some(JIM_084_INFO),
+        ..SubCommand::DEFAULT
+    },
+    SubCommand {
         name: "vars",
         traits: Traits::INTROSPECTS_BY_NAME.union(Traits::CURRENT_FRAME_INTROSPECTION),
         arity: Arity::new(0, 1),
@@ -822,6 +928,15 @@ static SUBCOMMANDS: &[SubCommand] = &[
         pure: true,
         return_type: Some(TclType::List),
         semantics: SemanticsDeclaration::Declared(&crate::value_transfer::builtins::STATE_DECIDED),
+        ..SubCommand::DEFAULT
+    },
+    SubCommand {
+        name: "version",
+        arity: Arity::exact(0),
+        detail: "Returns the interpreter version.",
+        synopsis: "info version",
+        return_type: Some(TclType::String),
+        surface: Some(JIM_INFO),
         ..SubCommand::DEFAULT
     },
 ];

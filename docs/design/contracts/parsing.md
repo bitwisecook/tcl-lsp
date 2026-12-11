@@ -42,9 +42,14 @@ and parser-facing diagnostics steady across a partial edit or a syntax error.
    one detector. `recover_stray_close_bracket` uses
    `syntax_checks::find_first_stray_bracket` /
    `find_bracket_insertion_point` — the same functions behind E100 and its
-   quick fix — so the repair fires exactly where E100 fires, at the position
+   quick fix, and both are held to the same gate, `syntax_checks::arity_overflows`
+   — so the repair fires exactly where E100 fires, at the position
    E100 would insert. Two independent copies of such a heuristic drift and
-   start repairing code the diagnostic does not flag.
+   start repairing code the diagnostic does not flag. E100 and E102 fire
+   only where tclsh fails: on a closer in the command word, or on one in an
+   argument of a call with more words than its spec admits. Anywhere else an
+   unbraced `}` or `]` is a literal character (`puts a}` prints `a}`), and
+   neither the diagnostic nor the repair touches it.
 6. Partial and errored commands still produce deterministic structures for
    downstream consumers. A parse fault must not cascade into a stream of
    derived false positives.

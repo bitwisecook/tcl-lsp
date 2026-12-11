@@ -17,7 +17,14 @@ Why do I see a red squiggle on a `]` that does not have a matching `[`?
 
 ## Why
 
-A stray closing bracket usually means a command substitution was intended but the opening `[` was omitted, or the bracket was left behind after an edit. Either way the script will not behave as expected.
+A stray closing bracket usually means a command substitution was intended but the opening `[` was omitted, or the bracket was left behind after an edit.
+
+Outside `[…]`, Tcl treats `]` as an ordinary character, so the analyser reports it only where the call fails in tclsh (8.4–9.1):
+
+- in the command word (`foo]` is `invalid command name "foo]"`);
+- in a call that has more arguments than its command accepts, which is the usual effect of a missing `[` (`set result value arg]` fails with `wrong # args`).
+
+In any other argument the `]` is literal text and nothing is reported: `set x value]` stores `value]`, and `puts [string length abc]]` prints `3]`.
 
 ## Symptoms
 
@@ -26,15 +33,15 @@ A stray closing bracket usually means a command substitution was intended but th
 ## Example that triggers it
 
 ```tcl
-set result value]
+set result string length $name]
 ```
 
-The analyser reports **`E100`** on the unmatched `]`.
+The analyser reports **`E100`** on the unmatched `]`, with a quick fix that inserts the `[` before `string`.
 
 ## Fix
 
 ```tcl
-set result [value]
+set result [string length $name]
 ```
 
 Add the missing `[` to form a complete command substitution, or remove the stray `]` if no substitution was intended.

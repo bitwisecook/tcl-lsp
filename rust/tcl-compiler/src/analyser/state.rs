@@ -1595,6 +1595,19 @@ impl Analyser {
         }
     }
 
+    /// Whether the document is Jim, whose procedures bind formals by Jim's
+    /// rules and whose imports install by name.
+    pub(super) fn jim_formals(&self) -> bool {
+        matches!(
+            self.analysis_context()
+                .context()
+                .authoring_query()
+                .core
+                .nearest(),
+            Some((tcl_dialect::model::Family::Jim, _))
+        )
+    }
+
     /// [`Self::lexer_config`] for the **whole-file** segmentation at the top of
     /// [`Self::analyse`] — the one place that stands where a Tcl runtime's
     /// `source` stands, and therefore the only place that may skip a leading
@@ -4958,7 +4971,7 @@ mod tests {
         // The incremental / chunked path runs the E100 stray-`]`
         // check too, matching `analyse`.
         use crate::segmenter::segment_commands;
-        let source = "puts foo]";
+        let source = "foo]";
         let commands = segment_commands(source);
         let mut a = Analyser::new();
         let r = a.analyse_commands(source, &commands, "tcl", true);
