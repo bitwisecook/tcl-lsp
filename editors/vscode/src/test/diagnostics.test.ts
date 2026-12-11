@@ -59,7 +59,7 @@ suite("Diagnostics", () => {
     });
     assert.ok(e100, "E100 diagnostic should be present");
 
-    // `set y string]` — the range must end one column past the `]`
+    // `set y string length]` — the range must end one column past the `]`
     // (LSP ranges are end-exclusive), not stop short of it.
     const line = vscode.window.activeTextEditor!.document.lineAt(e100!.range.end.line).text;
     assert.strictEqual(line[e100!.range.end.character - 1], "]");

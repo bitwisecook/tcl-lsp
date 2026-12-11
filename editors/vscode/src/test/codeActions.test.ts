@@ -168,7 +168,7 @@ suite("Code Actions", () => {
     );
     assert.ok(quickFix, "Should provide an insert-missing-bracket quick fix");
 
-    // The fixture's `set y string]` recognises `string` as a known
+    // The fixture's `set y string length]` recognises `string` as a known
     // command — the fix must insert `[` right before it, not just
     // anywhere in the command.
     const edit = quickFix!.edit;
