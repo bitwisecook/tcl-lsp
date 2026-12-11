@@ -432,6 +432,13 @@ pub struct Function {
     /// reads this one and decides computed-head calls by its own rule, the
     /// same for `$o m` as a statement as for `[$o m]` in a word.
     pub caller_frame_barrier_except_computed_heads: crate::dynamic_names::DynamicNameBarrier,
+    /// [`Self::caller_frame_barrier`]'s `writes` less those of a callee whose
+    /// caller-frame script spells every name it writes and runs only the
+    /// registry's commands as far as the module can tell
+    /// ([`crate::cfg_builder::upvar_info::UpvarInfo::caller_frame_spelled_writes`]):
+    /// such a call may set another name only through code the module cannot
+    /// see, which [`crate::unseen_effects::Policy::Lenient`] does not assume.
+    pub caller_frame_unspelled_writes: bool,
     /// The commands the document declares as plain calls, with the frame
     /// effect each declaration states ([`crate::ir::DeclaredFrameEffects`]),
     /// as the module's command table holds them: the per-function
@@ -490,6 +497,7 @@ impl Function {
             caller_frame_barrier: crate::dynamic_names::DynamicNameBarrier::default(),
             caller_frame_barrier_except_computed_heads:
                 crate::dynamic_names::DynamicNameBarrier::default(),
+            caller_frame_unspelled_writes: false,
             declared_frame_effects: std::sync::Arc::default(),
             alias_observed_vars: std::collections::BTreeSet::new(),
             block_names: Vec::new(),

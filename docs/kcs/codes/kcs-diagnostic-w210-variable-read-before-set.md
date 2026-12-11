@@ -326,6 +326,24 @@ definition list — the procedure could write *any* of your variables, so
 `W210` goes silent for the whole calling procedure, exactly as it does for a
 computed name.
 
+A script that spells its names is not one of those. After a call to
+`proc F {} {uplevel 1 [list set from 1]}`, or to one running
+`uplevel 1 {set from 1}`, only `from` counts as set, and a read of any other
+variable nothing set is still flagged:
+
+```tcl
+proc F {} {uplevel 1 [list set from 1]}
+proc a {} {
+    F
+    puts $from        ;# not flagged — F sets from
+    puts $nodata      ;# flagged — nothing sets nodata
+}
+```
+
+The script must be readable for this: `uplevel 1 [list set from $value]`
+builds it from a value only known at run time, so it counts as unknown and
+`W210` stays silent as above.
+
 Note the difference between `eval` and `uplevel`: `eval $script` runs in the
 procedure that writes it, so it can set that procedure's own locals;
 `uplevel 1 $script` runs one frame up, so it cannot.

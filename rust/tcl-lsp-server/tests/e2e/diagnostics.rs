@@ -6438,6 +6438,30 @@ fn a_computed_upvar_target_silences_a_return_read_end_to_end() {
     );
 }
 
+/// A helper whose caller-frame script spells the one name it writes
+/// (`uplevel 1 [list set from 1]`) may set `from` in its caller and nothing
+/// else, so a read of a name nobody sets after the call is still one before
+/// it is set (C214); a helper running a computed script there may set any
+/// name, and a read after it is none. tclsh 8.6.18 / 9.0.5: `a` raises
+/// `can't read "nodata"`, `d` prints 1 and `e` prints 1.
+#[test]
+fn a_caller_frame_write_sets_only_the_names_it_spells_end_to_end() {
+    let src = "proc F {} {uplevel 1 [list set from 1]}\n\
+               proc H {body} {uplevel 1 $body}\n\
+               proc a {} {F; puts $nodata}\n\
+               proc d {} {F; puts $from}\n\
+               proc e {} {H {set x 1}; puts $x}\n";
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("tcl");
+    let diags = lsp.open_ready(&uri, src);
+    assert_eq!(
+        on_line(&diags, "W210"),
+        BTreeSet::from([2]),
+        "{:?}",
+        codes(&diags)
+    );
+}
+
 /// The **cross-file** half:
 /// `setdef` lives in `utils.tcl`, the caller in `options.tcl`, and only a
 /// `pkgIndex.tcl` ties them together, so the caller's compilation unit

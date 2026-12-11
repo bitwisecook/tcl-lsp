@@ -34,7 +34,18 @@ barrier. It holds:
 - the function's own **by-name** accesses (`set $n v`, `[set $n]`,
   `unset $n`, and a callee's opaque caller-frame effect), as
   `DynamicNameBarrier`. These are written in the function's text, so both
-  policies read them the same way.
+  policies read them the same way — with one exception: a callee's
+  caller-frame script that spells every name it writes
+  (`uplevel 1 [list set from 1]`, `uplevel 1 {incr n}`) could write another
+  name only if code the module cannot see installs a command under one of
+  its relative heads in the caller's namespace, or rebinds the `list` that
+  builds it (`UpvarInfo::caller_frame_spelled_writes`). `Sound` counts such
+  a call as a write by name; `Lenient` counts only the names it spells,
+  which the call's `defs` already carry (C214). A computed script
+  (`uplevel 1 $body`, `uplevel 1 [list set from $v]`), one that runs a
+  command that is not the registry's, or one that writes a computed name,
+  sources a file or evaluates a computed script, is a write by name under
+  both.
 - whether nothing was read at all: a complexity-guarded unit's fact is
   `UnseenEffects::unknown()`, under which every query answers that unseen
   code may run anywhere and do anything.
@@ -71,7 +82,7 @@ W210's `BodyFrame` does), optionally narrowed with `within(blocks)`:
 | `runs_in(blocks)` | — | may unseen code run in one of these blocks, whatever frame it reaches (the same under both policies) |
 | `ran_before_may(block, index)` | reachability (≥ 1 edge) | on **some** path, a counted site ran before this point: a trace it added may fire here |
 | `ran_before_must(ssa, block, index)` | dominance | on **every** path a counted site ran before this point: a name it may have set reads as possibly set |
-| `may_read_by_name()` / `may_write_by_name()` | function-wide | the function's own computed-name accesses |
+| `may_read_by_name()` / `may_write_by_name()` | function-wide | the function's own computed-name accesses; under `Lenient`, `may_write_by_name` leaves out a callee's caller-frame script that spells its names |
 
 A consumer that knows what the code of some site does narrows the view with
 `clearing(cfg, harmless)`, which drops the sites `harmless` clears and
@@ -140,7 +151,7 @@ feeds a rewrite or a diagnostic. "Migrated" names the policy it now passes.
 | Site | What it answers | Used by |
 |---|---|---|
 | `cfg_builder::CfgBuilder::{call_is_unseen, head_is_unseen, command_reaches_unseen, embedded_reaches_unseen}` → `Statement::unseen_call_marker` | where unseen code runs, under the bindings in force there; marks a procedure body as the top level. A call to a document-declared stub is such code unless the stub is plain and states `-frame own` or `-frame none`; an `-extension` stub always is ([stubs](../../kcs/kcs-howto-annotate-commands-with-stubs.md)) | every consumer below, through the markers |
-| `cfg_builder::CfgBuilder::record_caller_frame_barrier` → `cfg::Function::caller_frame_barrier[_except_computed_heads]` | a known callee's opaque caller-frame effect | `dynamic_names`, `unwritten_instance_vars` |
+| `cfg_builder::CfgBuilder::record_caller_frame_barrier` → `cfg::Function::caller_frame_barrier[_except_computed_heads]`, `caller_frame_unspelled_writes` | a known callee's opaque caller-frame effect; the part of its writes no spelled script accounts for | `dynamic_names`, `unwritten_instance_vars`; `UnseenEffects::build` |
 | `dynamic_names::dynamic_name_barrier` → `FunctionUnit::dynamic_names` | computed-name reads / writes / destroys in the function | `UnseenEffects` (by-name), SCCP trace input, `dynamic_barrier_blocks_value_motion` |
 | `ssa::SsaFunction::{unseen_call_versions, value_clobbers}`, `slot_allocation::unseen_call_live_names` | every marker reads and may overwrite every name live across it | SCCP `clobber_at_unseen_call`, type inference, taint, provenance, W211, W220, O109 / O126 |
 

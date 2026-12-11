@@ -50,7 +50,7 @@ use tcl_syntax::word_rules::WordValueRules;
 
 use crate::cfg::{Function as CfgFunction, Terminator};
 use crate::cfg_builder::global_write_info::GlobalWriteInfo;
-use crate::cfg_builder::upvar_info::{FrameReach, UpvarInfo};
+use crate::cfg_builder::upvar_info::{FrameReach, SpelledCallerWrites, UpvarInfo};
 use crate::command_binding::{ModuleCommandMutations, ProcBindingTrustProjection};
 use crate::ir::{Statement, SyntheticMarker};
 use crate::sccp::{
@@ -1885,6 +1885,7 @@ fn frame_is_closed(frame: &UpvarInfo, params: &[String]) -> bool {
     one_local_each
         && !frame.has_unresolvable_caller_target
         && !frame.caller_frame_opaque_writes
+        && frame.caller_frame_spelled_writes == SpelledCallerWrites::None
         && !frame.caller_frame_opaque_reads
         && frame.frame_reach == FrameReach::NoFurtherThanTheCaller
         && frame.literal_targets.is_empty()
