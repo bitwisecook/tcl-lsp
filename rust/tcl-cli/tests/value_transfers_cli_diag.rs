@@ -674,6 +674,51 @@ fn diag_reads_after_a_caller_frame_write_only_the_names_it_spells() {
     }
 }
 
+/// A caller-frame script that runs more than registry commands writes more
+/// than it spells (C214 review). `uplevel 1 {::helper; set from 1}` runs a
+/// procedure whose `upvar 1` sets `hidden`; `uplevel 1 [list ::source F]`
+/// runs a file that sets it; `uplevel 1 [list ::helper]` runs the procedure
+/// again. Each must leave every name possibly set, a computed-head procedure
+/// elsewhere in the module included, so a read of `hidden` after the call
+/// draws no W210. On 8.4 to 9.1 each call prints the value `hidden` gets.
+#[test]
+fn diag_reads_after_a_caller_frame_script_that_runs_more_than_it_spells() {
+    let file = std::env::temp_dir().join(format!("c214-sourced-{}.tcl", std::process::id()));
+    std::fs::write(&file, "set hidden 2\n").expect("write sourced file");
+    let path = file.to_string_lossy().into_owned();
+    assert!(
+        !path.contains([' ', '{', '}', '[', ']', '$', '\\', '"']),
+        "{path}"
+    );
+    let source = format!(
+        "proc ::helper {{}} {{upvar 1 hidden h; set h 1}}\n\
+         proc unrelated {{cmd}} {{$cmd}}\n\
+         proc F {{flag}} {{uplevel 1 {{::helper; set from 1}}; if {{$flag}} {{puts okay}}}}\n\
+         proc G {{flag}} {{uplevel 1 [list ::source {path}]; if {{$flag}} {{puts okay}}}}\n\
+         proc H {{flag}} {{uplevel 1 [list ::helper]; if {{$flag}} {{puts okay}}}}\n\
+         proc a {{flag}} {{F $flag; puts $hidden}}\n\
+         proc b {{flag}} {{G $flag; puts $hidden}}\n\
+         proc c {{flag}} {{H $flag; puts $hidden}}\n\
+         a 0\nb 0\nc 0\n"
+    );
+    for (series, tclsh) in tclshs_from("8.4") {
+        assert_eq!(
+            run_tclsh(&tclsh, &source),
+            Some((true, "1\n2\n1\n".to_owned())),
+            "{series}"
+        );
+    }
+    for dialect in ["tcl8.6", "tcl9.0"] {
+        let w210: Vec<(u64, u64)> = diagnostics_at(&source, dialect, &[])
+            .into_iter()
+            .filter(|(_, _, code)| code == "W210")
+            .map(|(line, column, _)| (line, column))
+            .collect();
+        assert_eq!(w210, [], "{dialect}");
+    }
+    let _ = std::fs::remove_file(&file);
+}
+
 /// The #2290 `FromTo` shape, reduced: a helper sets its caller's `from` with
 /// `uplevel 1 [list set from $from]`. The script's value word is substituted,
 /// so the list it builds is not read, and the call may set any name: a read

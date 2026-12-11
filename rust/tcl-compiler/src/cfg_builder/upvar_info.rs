@@ -976,21 +976,30 @@ fn record_seen_code_caller_body(
     info: &mut UpvarInfo,
     depth: u32,
 ) -> bool {
+    if crate::optimiser::MAX_OPTIMISER_WALK_DEPTH.exceeded(depth) {
+        return false;
+    }
     let ResolvedFrameBody::Readable { source, .. } =
         invocation.frame_body_of_seen_code(registry, bindings, execution_namespace)
     else {
         return false;
     };
+    let module = lower_frame_body(&source, registry);
+    // Whatever its heads' spelling: an absolute head (`::source`, `::helper`)
+    // needs no run-time namespace, so the gate in
+    // `record_upframe_body_at_depth` would not ask.
+    if !body_spells_its_writes(&module.top_level, registry, bindings) {
+        return false;
+    }
     let mut seen = UpvarInfo::default();
-    record_readable_frame_body(
-        &source,
-        FrameContext::DirectCaller,
-        &[],
+    record_upframe_body_at_depth(
+        &module.top_level,
+        false,
         registry,
-        bindings,
+        Some(bindings),
         namespace,
         &mut seen,
-        depth,
+        depth + 1,
     );
     let spelled = !seen.caller_frame_unspelled_writes()
         && seen.frame_reach == FrameReach::NoFurtherThanTheCaller
@@ -1001,6 +1010,16 @@ fn record_seen_code_caller_body(
         info.caller_frame_spelled_writes = SpelledCallerWrites::UnlessShadowed;
     }
     spelled
+}
+
+/// Lower a readable frame body under the registry's own grammar.
+fn lower_frame_body(source: &str, registry: &CommandRegistry) -> crate::ir::Module {
+    let config = registry
+        .profile()
+        .map_or_else(tcl_lexer::LexerConfig::default, |profile| {
+            tcl_lexer::LexerConfig::from_grammar(profile.grammar)
+        });
+    crate::lowering::lower_to_ir_with_dialect(source, registry, config, registry.profile())
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -1026,17 +1045,7 @@ fn record_readable_frame_body(
             info.caller_frame_opaque_reads = true;
         }
         FrameContext::Own | FrameContext::DirectCaller => {
-            let config = registry
-                .profile()
-                .map_or_else(tcl_lexer::LexerConfig::default, |profile| {
-                    tcl_lexer::LexerConfig::from_grammar(profile.grammar)
-                });
-            let module = crate::lowering::lower_to_ir_with_dialect(
-                source,
-                registry,
-                config,
-                registry.profile(),
-            );
+            let module = lower_frame_body(source, registry);
             if selected == FrameContext::Own {
                 walk_script(
                     &module.top_level.statements,
@@ -1369,9 +1378,17 @@ fn record_upframe_body_at_depth(
 }
 
 /// Whether `body`, run in the caller's frame, writes there only names its
-/// write projection can spell: no statement writes a computed name or runs a
-/// computed script in that frame ([`crate::dynamic_names::statement_barrier`]),
-/// and none sources a file, whose code the module cannot see.
+/// write projection can spell. Every command it runs, at any depth and in any
+/// `[…]` substitution, relative head or absolute, must be the registry's
+/// command wherever the module can tell
+/// ([`ModuleCommandBindings::relative_head_is_the_registry_command`]): a
+/// procedure of the module may `upvar 1` a name the script never spells, and
+/// one the module does not hold may do anything. No statement may write a
+/// computed name or run a computed script in that frame
+/// ([`crate::dynamic_names::statement_barrier`]), nor source a file, whose
+/// code the module cannot see. The registry's frame-crossing commands that
+/// remain (`uplevel`, `upvar`) are composed by
+/// [`record_upframe_body_at_depth`] itself.
 fn body_spells_its_writes(
     body: &Script,
     registry: &CommandRegistry,
@@ -1379,10 +1396,34 @@ fn body_spells_its_writes(
 ) -> bool {
     let declared = bindings.declared_frame_effects();
     let config = crate::dynamic_names::lexer_config_for(registry);
-    body.statements.iter().all(|stmt| {
-        !crate::dynamic_names::statement_barrier(stmt, registry, &declared, config).writes
-            && !crate::unseen_effects::statement_sources_a_file(stmt, registry)
-    })
+    let registry_command = |head: &str| {
+        let tail = head.strip_prefix("::").unwrap_or(head);
+        bindings.relative_head_is_the_registry_command(tail)
+    };
+    let mut spelled = true;
+    crate::ir::for_each_statement(body, &mut |stmt| {
+        if !spelled {
+            return;
+        }
+        let head_ok = match stmt {
+            Statement::Call { command, .. } | Statement::Barrier { command, .. } => {
+                registry_command(command)
+            }
+            _ => true,
+        };
+        let embedded = crate::ir_helpers::evaluated_command_substitutions(stmt, registry);
+        spelled = head_ok
+            && !embedded.opaque
+            && embedded.all_commands().all(|words| {
+                words
+                    .first()
+                    .and_then(crate::ir_helpers::CommandWord::literal)
+                    .is_some_and(registry_command)
+            })
+            && !crate::dynamic_names::statement_barrier(stmt, registry, &declared, config).writes
+            && !crate::unseen_effects::statement_sources_a_file(stmt, registry);
+    });
+    spelled
 }
 
 /// Compose variable-cell aliases established inside a body which already runs
@@ -2227,10 +2268,35 @@ mod tests {
             "{eval $script}",
             "{set $name 1}",
             "{source lib.tcl}",
+            "{::helper x; set from 1}",
+            "{set from [::helper x]}",
         ] {
             let info = module_proc_info(
                 &format!(
                     "proc ::helper {{n}} {{ uplevel 1 [list set $n 1] }}\n\
+                     proc ::literal {{}} {{ uplevel 1 {script} }}"
+                ),
+                "::literal",
+            );
+            assert!(
+                info.caller_frame_unspelled_writes(),
+                "{script}: got {info:?}"
+            );
+        }
+
+        // Read as the code the module holds builds it, a constructed body
+        // spells its writes only on the same terms, whatever its heads'
+        // spelling: an absolute head needs no run-time namespace.
+        for script in [
+            "[list ::source lib.tcl]",
+            "[list source lib.tcl]",
+            "[list ::helper x]",
+            "[list ::eval $script]",
+        ] {
+            let info = module_proc_info(
+                &format!(
+                    "proc ::helper {{n}} {{ uplevel 1 [list set $n 1] }}\n\
+                     proc ::any {{cmd}} {{ $cmd }}\n\
                      proc ::literal {{}} {{ uplevel 1 {script} }}"
                 ),
                 "::literal",
