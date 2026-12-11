@@ -422,6 +422,18 @@ jobs:
           toolchain: stable
           components: clippy, rustfmt
 
+      # Without libtommath, tcl-runtime builds with no bignum backend, Clippy
+      # skips that code, and the command-backing gate counts the tower-gated
+      # commands as backed instead of checking them.
+      - name: Fetch the pinned Tcl 9.0 source (libtommath)
+        if: needs.channel.outputs.prerelease != 'true' && !(startsWith(github.ref, 'refs/tags/') && needs.channel.outputs.already_green == 'true')
+        run: |
+          set -euo pipefail
+          .claude/skills/fetch-tcl-source/fetch_tcl_source.sh 9.0
+          . scripts/dev/tcl-reference-toolchains.sh
+          tcl_reference_load_toolchains "$PWD"
+          test -f "tmp/tcl$(tcl_reference_patchlevel 9.0)/libtommath/tommath.h"
+
       - name: Run fast CI gate (format + Clippy + generated-file drift)
         # Preserve the prior step-level semantics exactly: pre-release tags
         # and already-green tags report success without repeating this work.
