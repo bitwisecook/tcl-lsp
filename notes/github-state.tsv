@@ -1,22 +1,22 @@
 issue	github_state	state_reason	labels	audit_status
-2117	open	reopened	bug,compiler	other chat
-2118	closed	completed	bug,compiler	fixed
+2117	open	reopened	bug,compiler	reproduced
+2118	closed	completed	bug,compiler	verified complete
 2119	closed	completed	bug,compiler,lsp	verified complete
 2120	closed	completed	bug,compiler,lsp,cli	verified complete
 2121	closed	completed	bug,lsp	verified complete
 2122	closed	completed	bug,lsp	verified complete
 2123	closed	completed	documentation,lsp	verified complete
 2124	closed	completed	bug,runtime,tclvm	verified complete
-2125	closed	completed	bug,runtime,tclvm	merged
+2125	closed	completed	bug,runtime,tclvm	verified complete
 2126	closed	completed	bug,compiler,runtime	verified complete
 2127	closed	completed	bug,runtime,tclvm	verified complete
 2128	closed	completed	bug,compiler	verified complete
-2129	open	reopened	bug,compiler	PR open
+2129	open	reopened	bug,compiler	partly fixed
 2130	closed	completed	bug,spectcl	verified complete
 2131	closed	completed	enhancement,compiler,registry	verified complete
 2132	closed	completed	bug,compiler	verified complete
 2133	closed	completed	bug,compiler	verified complete
-2134	closed	completed	bug,compiler	PR open
+2134	closed	completed	bug,compiler	verified complete
 2135	closed	completed	bug,compiler,registry	verified complete
 2136	closed	completed	bug,compiler,registry	verified complete
 2137	closed	completed	bug,spec-studio,spectcl	verified complete
@@ -24,28 +24,28 @@ issue	github_state	state_reason	labels	audit_status
 2139	closed	completed	bug,security,spectcl	verified complete
 2140	closed	completed	documentation,spec-studio,spectcl	verified complete
 2141	closed	completed	bug,compiler	verified complete
-2142	closed	completed	bug,compiler	PR open
-2143	open	reopened	bug,compiler	PR open
+2142	closed	completed	bug,compiler	verified complete
+2143	open	reopened	bug,compiler	partly fixed
 2144	closed	completed	bug,compiler	verified complete
 2147	closed	completed	bug,runtime,tclvm	verified complete
 2149	closed	completed	bug,compiler,lsp	verified complete
-2151	closed	completed	question,compiler,bigip,registry	other chat
+2151	closed	completed	question,compiler,bigip,registry	verified complete
 2159	closed	completed	bug,compiler	verified complete
 2160	closed	completed	bug,tclvm,bigip	verified complete
 2162	closed	completed	bug,runtime,tclvm	verified complete
-2163	closed	completed	enhancement,compiler,runtime,tclvm	PR open
+2163	closed	completed	enhancement,compiler,runtime,tclvm	verified complete
 2164	closed	completed	bug,compiler	verified complete
-2165	closed	completed	bug,question,compiler,bigip	other chat
+2165	closed	completed	bug,question,compiler,bigip	verified complete
 2166	closed	completed	enhancement,lsp,registry	verified complete
 2167	closed	completed	bug,compiler	verified complete
 2168	closed	completed	bug,compiler	verified complete
 2170	closed	completed	bug,runtime,tclvm	verified complete
 2172	closed	completed	bug,runtime,tclvm	verified complete
 2173	closed	completed	bug,runtime,tclvm	verified complete
-2177	open	reopened	bug,runtime,tclvm	PR open
+2177	open	reopened	bug,runtime,tclvm	partly fixed
 2179	closed	completed	bug,compiler	verified complete
 2181	closed	completed	bug,lsp,spectcl	verified complete
-2183	closed	completed	bug,compiler,tclvm	other chat
+2183	closed	completed	bug,compiler,tclvm	verified complete
 2184	closed	completed	bug,runtime,tclvm	verified complete
 2185	closed	completed	bug,tcltest,tclvm,tests	verified complete
 2186	closed	completed	bug,runtime,tcltest,tclvm	verified complete
@@ -60,7 +60,7 @@ issue	github_state	state_reason	labels	audit_status
 2203	closed	completed	bug,runtime,tclvm	verified complete
 2204	closed	completed	bug,runtime,tclvm	verified complete
 2205	closed	completed	bug,runtime,tclvm	verified complete
-2207	closed	completed	bug,compiler,codegen	PR open
+2207	closed	completed	bug,compiler,codegen	verified complete
 2209	closed	completed	bug,runtime,tclvm	verified complete
 2210	closed	completed	bug,compiler,tclvm	verified complete
 2212	closed	completed	bug,runtime,tclvm	verified complete
@@ -68,7 +68,7 @@ issue	github_state	state_reason	labels	audit_status
 2214	closed	completed	bug,compiler	verified complete
 2216	closed	completed	bug,compiler	verified complete
 2217	closed	completed	bug,compiler	verified complete
-2218	closed	completed	bug,compiler	PR open
+2218	closed	completed	bug,compiler	verified complete
 2219	closed	completed	bug,runtime,tclvm	verified complete
 2221	closed	completed	bug,runtime,tclvm	verified complete
 2223	closed	completed	bug,runtime,tclvm	verified complete
@@ -79,7 +79,7 @@ issue	github_state	state_reason	labels	audit_status
 2231	closed	completed	bug,compiler	verified complete
 2232	closed	completed	bug,compiler	verified complete
 2233	closed	completed	bug,compiler	verified complete
-2234	closed	completed	bug,compiler	PR open
+2234	closed	completed	bug,compiler	verified complete
 2235	closed	completed	bug,tclvm	verified complete
 2236	closed	completed	bug,compiler,tclvm	verified complete
 2237	closed	completed	bug,compiler,tclvm	verified complete
@@ -91,7 +91,7 @@ issue	github_state	state_reason	labels	audit_status
 2243	closed	completed	bug,compiler,lsp	verified complete
 2246	closed	completed	bug,compiler	verified complete
 2247	closed	completed	bug,compiler	verified complete
-2248	closed	completed	bug,compiler	PR open
+2248	closed	completed	bug,compiler	verified complete
 2249	closed	completed	bug,compiler	verified complete
 2250	closed	completed	bug,compiler	verified complete
 2251	closed	completed	bug,compiler	verified complete
@@ -99,31 +99,31 @@ issue	github_state	state_reason	labels	audit_status
 2254	closed	completed	compiler,lsp,tech-debt	verified complete
 2255	closed	completed	bug,compiler,wasm-runtime	verified complete
 2258	closed	completed	bug,compiler	verified complete
-2259	closed	completed	bug,compiler,registry	other chat
+2259	closed	completed	bug,compiler,registry	verified complete
 2260	closed	completed	bug,compiler	verified complete
 2261	closed	completed	bug,compiler	verified complete
 2262	closed	completed	bug,compiler	verified complete
-2263	open	reopened	bug,compiler	other chat
-2264	closed	completed	bug,compiler	other chat
+2263	open	reopened	bug,compiler	reproduced
+2264	closed	completed	bug,compiler	verified complete
 2265	closed	completed	bug,lsp	verified complete
 2266	closed	completed	documentation,mcp	verified complete
 2267	closed	completed	bug,compiler	verified complete
-2268	closed	completed	bug,compiler	other chat
-2269	open	reopened	bug,tclvm	fixing
+2268	closed	completed	bug,compiler	verified complete
+2269	open	reopened	bug,tclvm	partly fixed
 2270	closed	completed	bug,registry	verified complete
 2271	closed	completed	bug,tclvm,tests	verified complete
 2272	closed	completed	ci,tech-debt	verified complete
-2273	closed	completed	bug,tclvm	fixed
+2273	closed	completed	bug,tclvm	verified complete
 2274	closed	completed	bug,tclvm	verified complete
 2275	open	reopened	bug,tclvm	blocked on #2269
-2276	closed	completed	bug,tclvm	fixed
+2276	closed	completed	bug,tclvm	verified complete
 2277	closed	completed	bug,tcltest,tclvm,tests	verified complete
 2279	closed	completed	bug,dependencies,security,tclvm,ci	verified complete
 2286	closed	completed	bug,compiler	verified complete
 2287	closed	completed	bug,compiler,lsp	verified complete
 2288	closed	completed	bug,compiler	verified complete
-2289	closed	completed	bug,compiler	other chat
-2290	open		bug,compiler	other chat
+2289	closed	completed	bug,compiler	verified complete
+2290	open		bug,compiler	partly fixed
 2291	closed	completed	bug,compiler,tclvm	verified complete
 2292	closed	completed	bug,tclvm	verified complete
 2293	closed	completed	documentation,ci	verified complete
@@ -138,40 +138,40 @@ issue	github_state	state_reason	labels	audit_status
 2303	closed	completed	bug,lsp,spectcl	verified complete
 2305	closed	completed	bug,compiler	verified complete
 2306	closed	completed	bug,compiler	verified complete
-2307	open	reopened	bug,compiler	other chat
+2307	open	reopened	bug,compiler	partly fixed
 2308	closed	completed	bug,compiler	verified complete
 2309	closed	completed	bug,compiler	verified complete
-2310	closed	completed	bug,tclvm,codegen	PR open
+2310	closed	completed	bug,tclvm,codegen	verified complete
 2311	closed	completed	bug,wasm-runtime,runtime	verified complete
 2312	closed	completed	bug,tclvm,registry	verified complete
-2313	closed	completed	bug,runtime,tclvm	fixed
+2313	closed	completed	bug,runtime,tclvm	verified complete
 2314	closed	completed	bug,tclvm	verified complete
-2315	closed	completed	runtime,tclvm,tech-debt	other chat
+2315	closed	completed	runtime,tclvm,tech-debt	verified complete
 2316	closed	completed	bug,tclvm	verified complete
 2323	closed	completed	bug,compiler	verified complete
 2324	open		bug,compiler	blocked
 2325	closed	completed	bug,compiler	verified complete
-2327	open	reopened	bug,compiler	other chat
+2327	open	reopened	bug,compiler	partly fixed
 2328	closed	completed	bug,compiler	verified complete
-2330	closed	completed	bug,wasm-runtime,runtime,tclvm	PR open
+2330	closed	completed	bug,wasm-runtime,runtime,tclvm	verified complete
 2331	closed	completed	bug,security,cli	security deferred
-2332	closed	completed	bug,compiler	fixed
-2333	closed	completed	bug,compiler,tclvm	other chat
+2332	closed	completed	bug,compiler	verified complete
+2333	closed	completed	bug,compiler,tclvm	verified complete
 2334	closed	completed	bug,compiler	verified complete
 2335	closed	completed	bug,compiler	verified complete
-2337	closed	completed	bug,compiler,tclvm	fixed
+2337	closed	completed	bug,compiler,tclvm	verified complete
 2338	closed	completed	bug,compiler,tclvm,codegen	verified complete
-2339	closed	completed	bug,compiler	fixed
+2339	closed	completed	bug,compiler	verified complete
 2340	closed	completed	bug,compiler	verified complete
 2341	closed	completed	bug,compiler	verified complete
-2342	closed	completed	bug,tclvm	PR open
+2342	closed	completed	bug,tclvm	verified complete
 2343	closed	completed	bug,runtime	verified complete
 2344	closed	completed	bug,wasm-runtime	verified complete
 2345	closed	completed	bug,wasm-runtime,runtime	verified complete
 2346	closed	completed	bug,compiler	verified complete
 2347	closed	completed	bug,compiler	verified complete
 2348	closed	completed	bug,compiler	verified complete
-2349	open	reopened	bug,runtime	fixing
+2349	open	reopened	bug,runtime	reproduced
 2350	closed	completed	bug,compiler	verified complete
 2351	closed	completed	bug,compiler	verified complete
 2352	closed	completed	bug,compiler	verified complete
@@ -187,10 +187,10 @@ issue	github_state	state_reason	labels	audit_status
 2368	closed	completed	bug,compiler	verified complete
 2369	closed	completed	bug,compiler	verified complete
 2370	closed	completed	bug,compiler	verified complete
-2371	closed	completed	bug,compiler	PR open
+2371	closed	completed	bug,compiler	verified complete
 2372	closed	completed	bug,documentation,compiler	verified complete
-2373	closed	completed	bug,compiler,cli	PR open
-2374	closed	completed	bug,compiler	PR open
+2373	closed	completed	bug,compiler,cli	verified complete
+2374	closed	completed	bug,compiler	verified complete
 2375	closed	completed	bug,compiler	verified complete
 2376	closed	completed	bug,compiler	verified complete
 2378	closed	completed	bug,compiler,ebpf	verified complete
@@ -200,15 +200,15 @@ issue	github_state	state_reason	labels	audit_status
 2383	closed	completed	bug,compiler	verified complete
 2384	closed	completed	bug,compiler	verified complete
 2385	closed	completed	bug,compiler	verified complete
-2386	closed	completed	bug,compiler	PR open
+2386	closed	completed	bug,compiler	verified complete
 2387	closed	completed	bug,compiler	verified complete
 2388	closed	completed	bug,compiler	verified complete
 2389	closed	completed	bug,compiler	verified complete
-2390	closed	completed	bug,compiler	PR open
+2390	closed	completed	bug,compiler	verified complete
 2391	closed	completed	bug,compiler	verified complete
 2392	closed	completed	bug,compiler	verified complete
 2393	closed	completed	bug,compiler	verified complete
-2394	closed	completed	bug,compiler	PR open
+2394	closed	completed	bug,compiler	verified complete
 2395	closed	completed	bug,compiler	verified complete
 2396	closed	completed	bug,compiler	verified complete
 2397	closed	completed	bug,compiler	verified complete
@@ -221,10 +221,10 @@ issue	github_state	state_reason	labels	audit_status
 2404	closed	completed	bug,compiler	verified complete
 2405	closed	completed	bug,compiler,compiler-explorer	verified complete
 2406	closed	completed	bug,compiler	verified complete
-2407	closed	completed	bug,compiler	PR open
-2408	closed	completed	bug,compiler	PR open
+2407	closed	completed	bug,compiler	verified complete
+2408	closed	completed	bug,compiler	verified complete
 2409	closed	not_planned	invalid,spectcl,registry	closed not planned
-2410	open	reopened	bug,compiler	other chat
+2410	open	reopened	bug,compiler	partly fixed
 2411	closed	completed	bug,compiler	verified complete
 2412	closed	completed	bug,compiler	verified complete
 2413	closed	completed	bug,compiler,bigip,registry	verified complete
@@ -244,15 +244,15 @@ issue	github_state	state_reason	labels	audit_status
 2427	closed	completed	bug,compiler	verified complete
 2428	closed	completed	bug,compiler	verified complete
 2429	closed	completed	bug,compiler,tclvm	verified complete
-2430	closed	completed	bug,compiler	merged
-2431	closed	completed	bug,compiler	PR open
+2430	closed	completed	bug,compiler	verified complete
+2431	closed	completed	bug,compiler	verified complete
 2432	closed	completed	bug,compiler	verified complete
 2433	closed	completed	bug,compiler	verified complete
 2434	closed	completed	bug,compiler	verified complete
 2435	closed	completed	bug,compiler	verified complete
 2436	closed	completed	bug,compiler	verified complete
 2437	closed	completed	bug,compiler	verified complete
-2438	closed	completed	bug,compiler	pr-open
+2438	open	reopened	bug,compiler	partly fixed
 2439	closed	completed	bug,compiler,cli	verified complete
 2440	closed	completed	bug,compiler,bigip	verified complete
 2441	closed	completed	bug,compiler	verified complete
@@ -265,7 +265,7 @@ issue	github_state	state_reason	labels	audit_status
 2448	closed	completed	documentation,lsp	verified complete
 2449	closed	completed	documentation,spectcl	verified complete
 2450	closed	completed	documentation,compiler	verified complete
-2451	closed	completed	bug,compiler	pr-open
+2451	closed	completed	bug,compiler	verified complete
 2452	closed	completed	bug,compiler	verified complete
 2453	open	reopened	bug,compiler,registry	blocked
 2454	closed	completed	bug,compiler	verified complete
@@ -273,10 +273,10 @@ issue	github_state	state_reason	labels	audit_status
 2456	closed	completed	bug,compiler	performance test
 2473	closed	completed	bug,runtime	verified complete
 2474	closed	completed	bug,compiler,tclvm	verified complete
-2483	closed	completed	bug,runtime,tclvm	merged
-2484	closed	completed	bug,runtime,tclvm	fixed
-2485	closed	completed	bug,runtime,tclvm	merged
-2489	closed	completed	bug,tclvm	fixed
+2483	closed	completed	bug,runtime,tclvm	verified complete
+2484	closed	completed	bug,runtime,tclvm	verified complete
+2485	closed	completed	bug,runtime,tclvm	verified complete
+2489	closed	completed	bug,tclvm	verified complete
 2490	closed	completed	bug,tclvm,codegen	verified complete
 2497	closed	completed	bug,lsp	verified complete
 2498	closed	completed	bug,compiler	verified complete
@@ -289,7 +289,7 @@ issue	github_state	state_reason	labels	audit_status
 2505	closed	completed	bug,compiler	verified complete
 2506	closed	completed	bug,compiler	verified complete
 2507	closed	completed	enhancement,compiler	verified complete
-2522	closed	completed	bug,compiler	PR open
+2522	closed	completed	bug,compiler	verified complete
 2523	closed	completed	bug,compiler	verified complete
 2524	closed	completed	bug,compiler	verified complete
 2528	closed	completed	bug,compiler,bigip	verified complete
@@ -304,10 +304,10 @@ issue	github_state	state_reason	labels	audit_status
 2542	closed	completed	bug,compiler,tclvm,codegen	verified complete
 2543	open		bug,lsp	performance bad
 2544	open	reopened	bug,compiler,codegen	blocked
-2545	open		bug,compiler,tracking,codegen,tests	merged
+2545	open		bug,compiler,tracking,codegen,tests	partly fixed
 2546	open		bug,lsp	performance bad
 2547	closed	completed	bug,spectcl,tests	verified complete
-2551	open		enhancement,compiler	other chat
+2551	open		enhancement,compiler	reproduced
 2555	closed	completed	bug,compiler	verified complete
 2559	open	reopened	enhancement,lsp	out of scope
 2573	closed	completed	bug,lsp	verified complete
@@ -325,10 +325,10 @@ issue	github_state	state_reason	labels	audit_status
 2588	closed	completed	bug,compiler,lsp	verified complete
 2589	closed	completed	bug,compiler,lsp	verified complete
 2590	closed	completed	bug,compiler,lsp	verified complete
-2593	open	reopened	enhancement,lsp,ext-vscode,cli	PR open
+2593	closed	completed	enhancement,lsp,ext-vscode,cli	verified complete
 2594	closed	completed	bug,lsp	verified complete
 2595	closed	completed	bug,lsp	verified complete
-2596	closed	completed	bug,lsp	PR open
+2596	closed	completed	bug,lsp	verified complete
 2597	closed	completed	bug,lsp	verified complete
 2598	closed	completed	bug,lsp	verified complete
 2599	closed	completed	bug,lsp	verified complete
@@ -343,7 +343,7 @@ issue	github_state	state_reason	labels	audit_status
 2608	closed	completed	bug,compiler	verified complete
 2609	closed	completed	bug,compiler	verified complete
 2610	closed	completed	bug,compiler,lsp	verified complete
-2611	closed	completed	bug,lsp	PR open
+2611	closed	completed	bug,lsp	verified complete
 2612	closed	completed	bug,compiler	verified complete
 2613	closed	completed	bug,compiler,lsp	verified complete
 2614	closed	completed	bug,compiler,tclvm,codegen	verified complete
@@ -390,7 +390,7 @@ issue	github_state	state_reason	labels	audit_status
 2655	closed	completed	bug,compiler	verified complete
 2656	closed	completed	bug,compiler	verified complete
 2657	closed	completed	bug,compiler	verified complete
-2658	open	reopened	bug,compiler	other chat
+2658	open	reopened	bug,compiler	partly fixed
 2659	closed	completed	bug,compiler	verified complete
 2660	closed	completed	bug,compiler	verified complete
 2661	closed	completed	bug,compiler	verified complete
@@ -399,7 +399,7 @@ issue	github_state	state_reason	labels	audit_status
 2664	closed	completed	bug,lsp	verified complete
 2665	closed	completed	bug,compiler	verified complete
 2666	closed	completed	bug,lsp	verified complete
-2667	closed	completed	bug,lsp	fixing
+2667	closed	completed	bug,lsp	verified complete
 2668	closed	completed	bug,compiler	verified complete
 2669	closed	completed	bug,compiler	verified complete
 2670	closed	completed	bug,compiler	verified complete
@@ -430,7 +430,7 @@ issue	github_state	state_reason	labels	audit_status
 2727	closed	completed	enhancement,compiler,bigip	other chat
 2728	closed	completed	bug,compiler,lsp	verified complete
 2729	closed	completed	enhancement,security,f5report	other chat
-2733	open		bug,bigip,lsp	fixing
+2733	open		bug,bigip,lsp	partly fixed
 2740	open		enhancement,wasm-runtime,runtime,dependencies,ci,tests	other chat
 2741	open		bug,compiler,wasm-runtime,runtime,tclvm,tests	other chat
 2742	open		bug,tcltest,registry,tests	other chat
@@ -452,3 +452,5 @@ issue	github_state	state_reason	labels	audit_status
 2758	open		bug,wasm-runtime,runtime,tclvm,tracking,tests	other chat
 2759	open		registry,tests	other chat
 2763	closed	completed	bug,compiler,tclvm,tests	verified complete
+2822	open		bug	reproduced
+2823	open		bug	reproduced

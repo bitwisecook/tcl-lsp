@@ -23,7 +23,6 @@
 2733	Subcommand completion not offered for commands nested in […] when other words precede them on the same line
 2723	Publish versioned non-root CLI images and verify reproducible release builds
 2658	W210 and W213 lose a same-frame upvar binding
-2593	Add `tcl report` and a VS Code "Tcl: Generate Issue Report" command (rust)
 2577	False positive T100 diagnostic for numeric comparison in a for loop condition
 2559	Feature request: Persist the workspace index across server restarts (to reduce startup CPU usage)
 2551	Analyse script arguments to procedures that run them (uplevel/eval wrappers)
@@ -32,6 +31,7 @@
 2544	Bytecode: the Tcl 9.1 profile dispatches `try` handlers as 9.0 does; tclsh 9.1 uses a `jumpTableNum`
 2543	server: memory grows without bound while open documents are re-analysed after pack changes
 2453	A pack command's declared option relations (W147/W152) read only literal option words, not a proven `$o`
+2438	W230 / W232 do not check a container written as a command substitution: `lindex [list a b c] 9` and `string index [string repeat a 3] 9` draw nothing
 2410	A callee's write through a `::`-qualified `upvar` name argument, or a caller's `upvar #0` alias passed as one, is not a global write: the top level forwards and deletes the stale store (miscompile)
 2349	runtime: `regexp` reports a failed match-variable store as `couldn't set match variable`; C Tcl leaves the variable's own error
 2327	O125 code sinking moves a store past an intervening write or an unseen call in the target body (miscompile)
