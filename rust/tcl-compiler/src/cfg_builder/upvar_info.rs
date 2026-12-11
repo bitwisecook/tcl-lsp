@@ -164,6 +164,22 @@ pub struct UpvarInfo {
     /// created or overwritten, so a call site must widen instead of
     /// enumerating.
     pub caller_frame_opaque_writes: bool,
+    /// The proc runs a script in its caller's frame that, as far as the code
+    /// the module holds decides, spells every caller-frame name it writes
+    /// ([`Self::uplevel_literal_writes`]): `uplevel 1 [list set from 1]`,
+    /// `uplevel 1 {incr n}`. Its relative command heads resolve in a
+    /// namespace only the run time selects, and each is the registry's
+    /// command wherever the module's command table can tell
+    /// ([`ModuleCommandBindings::relative_head_is_the_registry_command`]); a
+    /// constructed body's constructor may be one only a module-wide effect
+    /// nothing can bound replaces. Only code the module cannot see could make
+    /// the script write another name.
+    ///
+    /// Every rewrite reads it as [`Self::caller_frame_opaque_writes`]
+    /// ([`Self::caller_frame_barrier`]); a diagnostic, which takes unseen code
+    /// not to reach the frame, reads only the names the script spells
+    /// ([`Self::caller_frame_unspelled_writes`]).
+    pub caller_frame_spelled_writes: SpelledCallerWrites,
     /// The same script may **read** any caller-frame name, so no store in
     /// the caller can be proved dead across the call.
     pub caller_frame_opaque_reads: bool,
@@ -205,6 +221,19 @@ pub struct UpvarInfo {
     /// default, or `None` where the parameter list cannot be read. A
     /// parameter with no default has no entry: a call omitting it raises.
     pub param_defaults: BTreeMap<String, Option<String>>,
+}
+
+/// Whether a procedure runs, in its caller's frame, a script whose spelled
+/// names are all it writes only as far as the code the module holds decides
+/// ([`UpvarInfo::caller_frame_spelled_writes`]).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+pub enum SpelledCallerWrites {
+    /// It runs none.
+    #[default]
+    None,
+    /// It runs one: code the module cannot see that shadows a command the
+    /// script runs could make it write another name.
+    UnlessShadowed,
 }
 
 /// What a call omitting a parameter whose value names a caller-frame
@@ -281,6 +310,7 @@ impl UpvarInfo {
             // dropped by `detect_upvar_procs`'s emptiness filter.
             && !self.has_unresolvable_caller_target
             && !self.caller_frame_opaque_writes
+            && self.caller_frame_spelled_writes == SpelledCallerWrites::None
             && !self.caller_frame_opaque_reads
     }
 
@@ -296,10 +326,20 @@ impl UpvarInfo {
     #[must_use]
     pub fn caller_frame_barrier(&self) -> crate::dynamic_names::DynamicNameBarrier {
         crate::dynamic_names::DynamicNameBarrier {
-            writes: self.caller_frame_opaque_writes || self.has_unresolvable_caller_target,
+            writes: self.caller_frame_unspelled_writes()
+                || self.caller_frame_spelled_writes == SpelledCallerWrites::UnlessShadowed,
             destroys: self.caller_frame_opaque_reads,
             reads: self.caller_frame_opaque_reads,
         }
+    }
+
+    /// Whether a call to this proc may write a caller-frame name its summary
+    /// does not spell, even taking code the module cannot see not to reach
+    /// the caller: [`Self::caller_frame_barrier`]'s `writes` less
+    /// [`Self::caller_frame_spelled_writes`].
+    #[must_use]
+    pub const fn caller_frame_unspelled_writes(&self) -> bool {
+        self.caller_frame_opaque_writes || self.has_unresolvable_caller_target
     }
 
     /// What a call omitting `param` binds it to ([`OmittedName`]).
@@ -886,9 +926,20 @@ fn record_resolved_frame_body(
         ResolvedFrameBody::Opaque { selection } => {
             match selected_frame_context(current, selection) {
                 // An arbitrary script evaluated directly in the caller can
-                // read, write, or unset any caller cell.
+                // read, write, or unset any caller cell — unless it is opaque
+                // only because the module holds code it cannot see.
                 FrameContext::DirectCaller => {
-                    info.caller_frame_opaque_writes = true;
+                    if !record_seen_code_caller_body(
+                        invocation,
+                        registry,
+                        bindings,
+                        namespace,
+                        execution_namespace,
+                        info,
+                        depth,
+                    ) {
+                        info.caller_frame_opaque_writes = true;
+                    }
                     info.caller_frame_opaque_reads = true;
                 }
                 // The selected frame is further out.  Keep the established
@@ -905,6 +956,70 @@ fn record_resolved_frame_body(
         }
         ResolvedFrameBody::NotApplicable | ResolvedFrameBody::KnownError => {}
     }
+}
+
+/// A body run in the direct caller that
+/// [`ResolvedBindingInvocation::resolved_frame_body`] calls opaque only
+/// because the module holds code it cannot see — a constructed `[list …]`
+/// whose constructor some module-wide effect nothing can bound may have
+/// replaced. Read as the code the module can see builds it
+/// ([`ResolvedBindingInvocation::frame_body_of_seen_code`]), a script that
+/// writes only names it spells, in the caller alone, records them as
+/// [`UpvarInfo::caller_frame_spelled_writes`] and answers `true`; any other
+/// records nothing and answers `false`.
+fn record_seen_code_caller_body(
+    invocation: &ResolvedBindingInvocation,
+    registry: &CommandRegistry,
+    bindings: &ModuleCommandBindings,
+    namespace: &str,
+    execution_namespace: &ExecutionNamespace,
+    info: &mut UpvarInfo,
+    depth: u32,
+) -> bool {
+    if crate::optimiser::MAX_OPTIMISER_WALK_DEPTH.exceeded(depth) {
+        return false;
+    }
+    let ResolvedFrameBody::Readable { source, .. } =
+        invocation.frame_body_of_seen_code(registry, bindings, execution_namespace)
+    else {
+        return false;
+    };
+    let module = lower_frame_body(&source, registry);
+    // Whatever its heads' spelling: an absolute head (`::source`, `::helper`)
+    // needs no run-time namespace, so the gate in
+    // `record_upframe_body_at_depth` would not ask.
+    if !body_spells_its_writes(&module.top_level, registry, bindings) {
+        return false;
+    }
+    let mut seen = UpvarInfo::default();
+    record_upframe_body_at_depth(
+        &module.top_level,
+        false,
+        registry,
+        Some(bindings),
+        namespace,
+        &mut seen,
+        depth + 1,
+    );
+    let spelled = !seen.caller_frame_unspelled_writes()
+        && seen.frame_reach == FrameReach::NoFurtherThanTheCaller
+        && seen.uplevel_forwarded_calls.is_empty();
+    if spelled {
+        info.uplevel_literal_writes
+            .extend(seen.uplevel_literal_writes);
+        info.caller_frame_spelled_writes = SpelledCallerWrites::UnlessShadowed;
+    }
+    spelled
+}
+
+/// Lower a readable frame body under the registry's own grammar.
+fn lower_frame_body(source: &str, registry: &CommandRegistry) -> crate::ir::Module {
+    let config = registry
+        .profile()
+        .map_or_else(tcl_lexer::LexerConfig::default, |profile| {
+            tcl_lexer::LexerConfig::from_grammar(profile.grammar)
+        });
+    crate::lowering::lower_to_ir_with_dialect(source, registry, config, registry.profile())
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -930,17 +1045,7 @@ fn record_readable_frame_body(
             info.caller_frame_opaque_reads = true;
         }
         FrameContext::Own | FrameContext::DirectCaller => {
-            let config = registry
-                .profile()
-                .map_or_else(tcl_lexer::LexerConfig::default, |profile| {
-                    tcl_lexer::LexerConfig::from_grammar(profile.grammar)
-                });
-            let module = crate::lowering::lower_to_ir_with_dialect(
-                source,
-                registry,
-                config,
-                registry.profile(),
-            );
+            let module = lower_frame_body(source, registry);
             if selected == FrameContext::Own {
                 walk_script(
                     &module.top_level.statements,
@@ -1215,14 +1320,24 @@ fn record_upframe_body_at_depth(
             )
         },
     );
-    let requires_runtime_resolution =
-        crate::ir_helpers::requires_runtime_command_namespace(body, registry);
-    let projected_names: BTreeSet<String> = if source_body_is_braced || !requires_runtime_resolution
-    {
-        projection.literal_names.into_iter().collect()
-    } else {
-        BTreeSet::new()
-    };
+    // One walk over the relative heads: whether there is any, and whether each
+    // is the registry's command wherever the module can tell — then the
+    // projection's names are what the script writes, unless code the module
+    // cannot see shadows a head in the caller's namespace.
+    let mut requires_runtime_resolution = false;
+    let other_head = crate::ir_helpers::any_runtime_selected_command_head(body, registry, |head| {
+        requires_runtime_resolution = true;
+        bindings.is_none_or(|bindings| !bindings.relative_head_is_the_registry_command(head))
+    });
+    let registry_heads = requires_runtime_resolution
+        && !other_head
+        && bindings.is_some_and(|bindings| body_spells_its_writes(body, registry, bindings));
+    let projected_names: BTreeSet<String> =
+        if source_body_is_braced || !requires_runtime_resolution || registry_heads {
+            projection.literal_names.into_iter().collect()
+        } else {
+            BTreeSet::new()
+        };
     if let Some(bindings) = bindings {
         compose_selected_frame_alias_writes(
             body,
@@ -1247,12 +1362,68 @@ fn record_upframe_body_at_depth(
     // procedure's defining namespace is therefore not a sound substitute for
     // resolving an unqualified head: a caller-local alias can turn it into an
     // arbitrary variable write. Keep literal names as useful hints, but widen
-    // unless every directly evaluated command spelling is absolute.
+    // unless every directly evaluated command spelling is absolute. Where
+    // every relative head is the registry's command as far as the module can
+    // tell, only unseen code could shadow one, which a diagnostic does not
+    // assume (`caller_frame_spelled_writes`).
     if requires_runtime_resolution {
-        info.caller_frame_opaque_writes = true;
+        if registry_heads {
+            info.caller_frame_spelled_writes = SpelledCallerWrites::UnlessShadowed;
+        } else {
+            info.caller_frame_opaque_writes = true;
+        }
         info.caller_frame_opaque_reads = true;
     }
     record_nested_upframe_effects(body, registry, bindings, namespace, info, depth + 1);
+}
+
+/// Whether `body`, run in the caller's frame, writes there only names its
+/// write projection can spell. Every command it runs, at any depth and in any
+/// `[…]` substitution, relative head or absolute, must be the registry's
+/// command wherever the module can tell
+/// ([`ModuleCommandBindings::relative_head_is_the_registry_command`]): a
+/// procedure of the module may `upvar 1` a name the script never spells, and
+/// one the module does not hold may do anything. No statement may write a
+/// computed name or run a computed script in that frame
+/// ([`crate::dynamic_names::statement_barrier`]), nor source a file, whose
+/// code the module cannot see. The registry's frame-crossing commands that
+/// remain (`uplevel`, `upvar`) are composed by
+/// [`record_upframe_body_at_depth`] itself.
+fn body_spells_its_writes(
+    body: &Script,
+    registry: &CommandRegistry,
+    bindings: &ModuleCommandBindings,
+) -> bool {
+    let declared = bindings.declared_frame_effects();
+    let config = crate::dynamic_names::lexer_config_for(registry);
+    let registry_command = |head: &str| {
+        let tail = head.strip_prefix("::").unwrap_or(head);
+        bindings.relative_head_is_the_registry_command(tail)
+    };
+    let mut spelled = true;
+    crate::ir::for_each_statement(body, &mut |stmt| {
+        if !spelled {
+            return;
+        }
+        let head_ok = match stmt {
+            Statement::Call { command, .. } | Statement::Barrier { command, .. } => {
+                registry_command(command)
+            }
+            _ => true,
+        };
+        let embedded = crate::ir_helpers::evaluated_command_substitutions(stmt, registry);
+        spelled = head_ok
+            && !embedded.opaque
+            && embedded.all_commands().all(|words| {
+                words
+                    .first()
+                    .and_then(crate::ir_helpers::CommandWord::literal)
+                    .is_some_and(registry_command)
+            })
+            && !crate::dynamic_names::statement_barrier(stmt, registry, &declared, config).writes
+            && !crate::unseen_effects::statement_sources_a_file(stmt, registry);
+    });
+    spelled
 }
 
 /// Compose variable-cell aliases established inside a body which already runs
@@ -1637,6 +1808,9 @@ pub(super) fn compose_forwarded(
     {
         info.caller_frame_opaque_writes = true;
     }
+    if callee.caller_frame_spelled_writes == SpelledCallerWrites::UnlessShadowed {
+        info.caller_frame_spelled_writes = SpelledCallerWrites::UnlessShadowed;
+    }
     if callee.caller_frame_opaque_reads {
         info.caller_frame_opaque_reads = true;
     }
@@ -1886,8 +2060,7 @@ mod tests {
             "proc ::setter {} { uplevel 1 { uplevel 0 { set x 1 } } }",
             "::setter",
         );
-        assert!(info.uplevel_literal_writes.contains("x"), "got {info:?}");
-        assert!(info.caller_frame_opaque_writes, "got {info:?}");
+        assert_spelled_caller_writes(&info, &["x"]);
     }
 
     #[test]
@@ -1965,8 +2138,7 @@ mod tests {
             "proc ::setter {} { uplevel 0 { uplevel 1 { set x 1 } } }",
             "::setter",
         );
-        assert!(info.uplevel_literal_writes.contains("x"), "got {info:?}");
-        assert!(info.caller_frame_opaque_writes, "got {info:?}");
+        assert_spelled_caller_writes(&info, &["x"]);
     }
 
     #[test]
@@ -2007,14 +2179,14 @@ mod tests {
         assert!(info.uplevel_param_writes.is_empty(), "got {info:?}");
 
         // Even literal result words retain an unqualified command head, which
-        // resolves in the caller's namespace rather than ::literal's.
+        // resolves in the caller's namespace rather than ::literal's: every
+        // rewrite takes the call to write any name, and only a diagnostic
+        // reads the name the script spells (C214).
         let info = module_proc_info(
             "proc ::literal {} { uplevel 1 [list set fixed 1] }",
             "::literal",
         );
-        assert!(info.caller_frame_opaque_writes, "got {info:?}");
-        assert!(info.caller_frame_opaque_reads, "got {info:?}");
-        assert!(info.uplevel_literal_writes.is_empty(), "got {info:?}");
+        assert_spelled_caller_writes(&info, &["fixed"]);
 
         // A target that is neither literal nor a parameter (a `foreach`
         // variable, say) is unknowable — widen.
@@ -2043,12 +2215,97 @@ mod tests {
             "proc ::relative {} { uplevel 1 [list set fixed 1] }",
             "::relative",
         );
+        assert_spelled_caller_writes(&relative, &["fixed"]);
+    }
+
+    /// `info` runs a caller-frame script that spells `names` and nothing
+    /// else, behind relative heads: opaque to every rewrite
+    /// ([`UpvarInfo::caller_frame_barrier`]), the spelled names alone to a
+    /// diagnostic ([`UpvarInfo::caller_frame_unspelled_writes`]).
+    fn assert_spelled_caller_writes(info: &UpvarInfo, names: &[&str]) {
+        let barrier = info.caller_frame_barrier();
         assert!(
-            relative.uplevel_literal_writes.is_empty(),
-            "got {relative:?}"
+            barrier.writes && barrier.reads && barrier.destroys,
+            "got {info:?}"
         );
-        assert!(relative.caller_frame_opaque_writes, "got {relative:?}");
-        assert!(relative.caller_frame_opaque_reads, "got {relative:?}");
+        assert_eq!(
+            info.caller_frame_spelled_writes,
+            SpelledCallerWrites::UnlessShadowed,
+            "got {info:?}"
+        );
+        assert!(!info.caller_frame_unspelled_writes(), "got {info:?}");
+        let spelled: BTreeSet<String> = names.iter().map(|&name| name.to_owned()).collect();
+        assert_eq!(info.uplevel_literal_writes, spelled, "got {info:?}");
+    }
+
+    #[test]
+    fn module_and_unseen_code_keep_a_constructed_body_spelled_or_not() {
+        // A computed head elsewhere in the module may rebind `list`, so the
+        // constructed body is unreadable to a rewrite; the code the module
+        // holds builds it with the registry's `list`, so a diagnostic reads
+        // the name it spells.
+        let info = module_proc_info(
+            "proc ::literal {} { uplevel 1 [list set fixed 1] }\n\
+             proc ::any {cmd} { $cmd }",
+            "::literal",
+        );
+        assert_spelled_caller_writes(&info, &["fixed"]);
+
+        // A procedure of the module with a builtin's tail, in any namespace,
+        // may be what the relative head runs.
+        let info = module_proc_info(
+            "proc ::literal {} { uplevel 1 [list set fixed 1] }\n\
+             proc ::other::set {args} { uplevel 1 {set hidden 1} }",
+            "::literal",
+        );
+        assert!(info.caller_frame_unspelled_writes(), "got {info:?}");
+
+        // A head that is no registry command — a procedure of the module, or
+        // one it does not hold — runs code that writes what it likes.
+        for script in [
+            "[list helper fixed]",
+            "{helper fixed}",
+            "{eval $script}",
+            "{set $name 1}",
+            "{source lib.tcl}",
+            "{::helper x; set from 1}",
+            "{set from [::helper x]}",
+        ] {
+            let info = module_proc_info(
+                &format!(
+                    "proc ::helper {{n}} {{ uplevel 1 [list set $n 1] }}\n\
+                     proc ::literal {{}} {{ uplevel 1 {script} }}"
+                ),
+                "::literal",
+            );
+            assert!(
+                info.caller_frame_unspelled_writes(),
+                "{script}: got {info:?}"
+            );
+        }
+
+        // Read as the code the module holds builds it, a constructed body
+        // spells its writes only on the same terms, whatever its heads'
+        // spelling: an absolute head needs no run-time namespace.
+        for script in [
+            "[list ::source lib.tcl]",
+            "[list source lib.tcl]",
+            "[list ::helper x]",
+            "[list ::eval $script]",
+        ] {
+            let info = module_proc_info(
+                &format!(
+                    "proc ::helper {{n}} {{ uplevel 1 [list set $n 1] }}\n\
+                     proc ::any {{cmd}} {{ $cmd }}\n\
+                     proc ::literal {{}} {{ uplevel 1 {script} }}"
+                ),
+                "::literal",
+            );
+            assert!(
+                info.caller_frame_unspelled_writes(),
+                "{script}: got {info:?}"
+            );
+        }
     }
 
     #[test]

@@ -134,15 +134,24 @@ pub struct UnseenEffects {
     /// The same, from the blocks of a site that reaches the frame directly.
     after_direct: HashSet<BlockId>,
     by_name: DynamicNameBarrier,
+    /// `by_name.writes` less the writes of a callee's caller-frame script
+    /// that spells every name it writes: such a script may write another
+    /// name only if code the module cannot see shadows one of its commands
+    /// in the caller's namespace
+    /// ([`crate::cfg::Function::caller_frame_unspelled_writes`]).
+    spelled_writes_only: bool,
 }
 
 impl UnseenEffects {
-    /// The fact for `cfg`, whose computed-name accesses are `by_name`.
+    /// The fact for `cfg`, whose computed-name accesses are `by_name`, of
+    /// which `unspelled_writes` says whether a write remains once a callee's
+    /// caller-frame script is taken to write only the names it spells.
     #[must_use]
     pub fn build(
         cfg: &CfgFunction,
         registry: &CommandRegistry,
         by_name: DynamicNameBarrier,
+        unspelled_writes: bool,
     ) -> Self {
         let mut ids: Vec<BlockId> = cfg.blocks.keys().copied().collect();
         ids.sort_unstable();
@@ -177,6 +186,7 @@ impl UnseenEffects {
             after_direct: reached(true),
             sites,
             by_name,
+            spelled_writes_only: by_name.writes && !unspelled_writes,
         }
     }
 
@@ -367,10 +377,15 @@ impl<'a> UnseenView<'a> {
 
     /// Whether the function itself may write a variable whose name it
     /// computes (`set $n v`, a callee's caller-frame `upvar` to a computed
-    /// name): such a write may define any name.
+    /// name): such a write may define any name. A callee's caller-frame
+    /// script that spells every name it writes (`uplevel 1 [list set from
+    /// 1]`) counts under [`Policy::Sound`] only: another name it could write
+    /// only through a command code the module cannot see installs in the
+    /// caller's namespace.
     #[must_use]
     pub const fn may_write_by_name(self) -> bool {
         self.effects.by_name.writes
+            && (matches!(self.policy, Policy::Sound) || !self.effects.spelled_writes_only)
     }
 }
 
@@ -480,7 +495,7 @@ fn sources_a_file_beside(
 
 /// Whether `stmt`, a command one of its `[…]` substitutions runs, or a
 /// statement of a script it keeps inside itself sources a file.
-fn statement_sources_a_file(stmt: &Statement, registry: &CommandRegistry) -> bool {
+pub(crate) fn statement_sources_a_file(stmt: &Statement, registry: &CommandRegistry) -> bool {
     let itself = |stmt: &Statement| {
         let direct = match stmt {
             Statement::Call {
@@ -741,6 +756,29 @@ mod tests {
             assert!(w.may_write_by_name() && !w.may_read_by_name());
             let r = procedure(&cu, "::r").unseen_effects.view(policy);
             assert!(r.may_read_by_name() && !r.may_write_by_name());
+        }
+    }
+
+    /// A callee's caller-frame script that spells the one name it writes
+    /// may write another only through a command code the module cannot see
+    /// installs in the caller's namespace: a write by name under the sound
+    /// policy, none under the lenient one (C214). A computed script, or a
+    /// write the caller makes by name itself, is one under both.
+    #[test]
+    fn a_spelled_caller_frame_write_is_by_name_only_under_sound() {
+        let cu = unit(
+            "proc f {} {uplevel 1 [list set from 1]}\n\
+             proc h {body} {uplevel 1 $body}\n\
+             proc a {} {f}\nproc b {s} {h $s}\nproc c {n} {f; set $n 1}\n",
+        );
+        let a = &procedure(&cu, "::a").unseen_effects;
+        assert!(a.view(Policy::Sound).may_write_by_name());
+        assert!(!a.view(Policy::Lenient).may_write_by_name());
+        for name in ["::b", "::c"] {
+            for policy in [Policy::Sound, Policy::Lenient] {
+                let view = procedure(&cu, name).unseen_effects.view(policy);
+                assert!(view.may_write_by_name(), "{name} {policy:?}");
+            }
         }
     }
 }

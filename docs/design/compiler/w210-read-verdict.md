@@ -41,8 +41,14 @@ destroying read.
 ## The rules, in order
 
 1. **Computed-name writes.** A function that writes a name it computes
-   (`set $n v`, a callee's `upvar` to a computed target) may define any
-   local: every read is silent (`UnseenView::may_write_by_name`).
+   (`set $n v`, a callee's `upvar` to a computed target, a callee running a
+   computed script in its caller's frame) may define any local: every read
+   is silent (`UnseenView::may_write_by_name`). A callee whose caller-frame
+   script spells every name it writes (`uplevel 1 [list set from 1]`) sets
+   those names, which its call's `defs` carry, and no other unless code the
+   module cannot see shadows one of its commands; the lenient view counts
+   no write by name for it, so a read of any other name keeps its verdict
+   (C214).
 2. **Not a read.** A brace-quoted mention (`UseClass::Quoted`) reads nothing.
 3. **Undef origin.** The read's version must reach one: the entry binding
    (a chain whose definition is `DefKind::Parameter`), an `unset`-killed
