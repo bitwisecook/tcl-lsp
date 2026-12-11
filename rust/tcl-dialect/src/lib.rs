@@ -48,6 +48,7 @@ mod grammar;
 mod library;
 pub mod model;
 mod profile;
+mod source_reading;
 mod version;
 
 pub use expr_number::{
@@ -63,6 +64,7 @@ pub use grammar::{
 };
 pub use library::{LibraryPin, LibraryVersion, LibraryVersionOverrides, VersionKey};
 pub use profile::{DialectFileExtension, DialectProfile, EvaluationEvidence};
+pub use source_reading::{SourceEncoding, SourceReading};
 pub use version::{
     ByteStringEncoding, CharacterUnits, CorePackage, PackageDiagnostic, PackagePrefer,
     RequirementValidationError, StringCharacterModel, TclVersion, Ternary, UnitRun,

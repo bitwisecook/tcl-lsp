@@ -442,6 +442,21 @@ and as a value.
 Why it has not been done: the folds take no release until they move to
 `VersionedConstFoldFn`, or onto routes of their own.
 
+## Open — a non-ASCII value from an escape declines where source may read in the system encoding
+
+`ConstOps::admissible_text` asks `SourceReading::round_trips` of an operand's
+value, not of the source text it came from, so a non-ASCII value declines
+with `ReleaseAmbiguous(SourceEncoding)` under 8.4–8.6 and in a file that
+names no release even when the source spelt it as an ASCII escape:
+`string length "\u12345"` is 2 and `string length "\u00e9"` is 1 under every
+tclsh from 8.4.20 to 9.1.0, whatever the locale, yet neither folds under
+`tcl8.6` or `tcl`. The answer is sound, and only precision is lost: a literal
+the source spells with the raw bytes of `é` really is two characters to 8.x
+under `iso8859-1`, and the operand carries no record of which spelling it had.
+
+Why it has not been done: the value lattice carries no provenance, so the
+evaluator cannot tell a decoded escape from a decoded byte run.
+
 ## Open — the path routes answer only names every platform reads alike
 
 The `file join`, `dirname`, `tail`, `extension`, `rootname` and `split`

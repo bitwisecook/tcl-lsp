@@ -1446,7 +1446,9 @@ fn command_operand_value(
             .map(std::borrow::Cow::into_owned)
     } else {
         // WordExpr already distinguished literal text parts from substitutions.
-        Some(tcl_lexer::backslash_subst_in(text, ctx.config.escapes).into_owned())
+        ctx.config
+            .read_escapes(text)
+            .map(std::borrow::Cow::into_owned)
     }
 }
 

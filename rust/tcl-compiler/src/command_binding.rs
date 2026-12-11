@@ -3857,7 +3857,7 @@ pub(crate) fn constructed_script_words(
         .map(|word| {
             match crate::registry_invocation::effective_invocation_word(
                 word,
-                config.escapes,
+                &config,
                 tcl_syntax::word_rules::WordValueRules::from_config(&config),
             ) {
                 crate::registry_invocation::EffectiveInvocationWord::Literal(value) => Some(value),

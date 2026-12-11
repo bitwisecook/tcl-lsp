@@ -245,6 +245,7 @@
 4	tcl-cli::cli	test	tcl-cli	cli
 4	tcl-cli::irules_regexp_about	test	tcl-cli	irules_regexp_about
 4	tcl-cli::regex_correctness	test	tcl-cli	regex_correctness
+4	tcl-cli::target_source_reads_cli	test	tcl-cli	target_source_reads_cli
 4	tcl-compiler::analyser	test	tcl-compiler	analyser
 4	tcl-compiler::caller_frame_effects	test	tcl-compiler	caller_frame_effects
 4	tcl-compiler::codegen_depth	test	tcl-compiler	codegen_depth

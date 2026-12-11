@@ -1551,7 +1551,7 @@ impl Analyser {
     /// grammar, never the default's. [`Self::file_lexer_config`] is the
     /// whole-file form.
     pub(super) fn lexer_config(&self) -> tcl_lexer::LexerConfig {
-        tcl_lexer::LexerConfig::from_grammar(self.grammar())
+        tcl_lexer::LexerConfig::from_grammar(self.grammar()).reading_as(Some(self.profile))
     }
 
     /// This document dialect's word-value rules: how a braced word's
@@ -1597,7 +1597,7 @@ impl Analyser {
     /// business: Tcl 9's `source` strips a leading U+FEFF, Tcl 8.x's does not
     /// and genuinely fails on such a file.
     pub(super) fn file_lexer_config(&self) -> tcl_lexer::LexerConfig {
-        tcl_lexer::LexerConfig::for_file_grammar(self.grammar())
+        tcl_lexer::LexerConfig::for_file_grammar(self.grammar()).reading_as(Some(self.profile))
     }
 
     pub(super) fn refresh_line_index(&mut self, source: &str) {

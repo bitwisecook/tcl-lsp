@@ -55,7 +55,13 @@ locale; Tcl 9 reads it as UTF-8. Under `iso8859-1`,
 in the file prints C3 A9. A constant-folding rewrite that would write a
 non-ASCII character is therefore dropped, with the rewrites grouped with it,
 under an 8.x release and in a file that names no release. Under 9.0 and 9.1
-it is kept.
+it is kept, and a command such as `string range "\u00e9x" 0 0` folds to
+`é`.
+
+A file that names no release may run under any of Tcl 8.4 to 9.1, which do
+not all read backslash escapes alike: `"\x41424344"` is one character to 8.4
+and 8.5 and seven from 8.6. Such a word has no single value there, so nothing
+folds from it; under a named release it folds as that release reads it.
 
 ## Failure modes
 

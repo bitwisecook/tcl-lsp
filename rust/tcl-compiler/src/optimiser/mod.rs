@@ -507,19 +507,18 @@ pub fn run_passes(ctx: &mut PassContext<'_>, cu: &CompilationUnit, passes: &[Pas
     drop_non_ascii_folds(ctx);
 }
 
-/// Drop each constant-folding rewrite that writes a non-ASCII character
-/// into the source under a target whose releases read it in `encoding
-/// system` (8.4–8.6, or a profile that names no release): there a value
+/// Drop each constant-folding rewrite that writes text the target does not
+/// read back as itself ([`tcl_dialect::SourceReading::round_trips`]): a
+/// non-ASCII character where some release reads the script in `encoding
+/// system` (8.4–8.6, or a profile that names no release). There a value
 /// computed from code points (`format %c 233`) reads back as its UTF-8
 /// bytes, and nothing tells it from text the program spelled (#2248). A
 /// group goes as one.
 fn drop_non_ascii_folds(ctx: &mut PassContext<'_>) {
-    if tcl_registry::value_transfer::TargetSemantics::of(ctx.dialect).source_utf8 {
-        return;
-    }
+    let source = tcl_registry::value_transfer::TargetSemantics::of(ctx.dialect).source;
     let writes_non_ascii = |opt: &Optimisation| {
         opt.code.opt_category() == Some(tcl_core_types::OptCategory::ConstantFolding)
-            && !opt.replacement.is_ascii()
+            && !source.round_trips(&opt.replacement)
     };
     let groups: HashSet<u32> = ctx
         .optimisations

@@ -88,16 +88,17 @@ struct SwitchElement {
 /// body (tclsh 9.0.4: `switch # { # {puts matched} default {puts default} }`
 /// prints `matched`).
 ///
-/// A bare or quoted element's backslashes collapse under the document's escape
-/// grammar (`escapes`): before Tcl 8.6 a `\x` takes every hex digit that
-/// follows and keeps the last two.
+/// A bare or quoted element's backslashes collapse as the target reads them
+/// ([`tcl_lexer::LexerConfig::read_escapes`]): before Tcl 8.6 a `\x` takes
+/// every hex digit that follows and keeps the last two.
 ///
-/// Returns `None` when the text is not a well-formed list — the caller
-/// bails the whole `switch` to the runtime command, which reports the
-/// error exactly as C Tcl does.
+/// Returns `None` when the text is not a well-formed list, or when an element
+/// reads apart under the releases the file may run under — the caller bails
+/// the whole `switch` to the runtime command, which reports any error exactly
+/// as C Tcl does.
 fn switch_body_elements(
     body_text: &str,
-    escapes: tcl_lexer::EscapeSyntax,
+    config: &tcl_lexer::LexerConfig,
 ) -> Option<Vec<SwitchElement>> {
     let bytes = body_text.as_bytes();
     let mut elements = Vec::new();
@@ -109,7 +110,7 @@ fn switch_body_elements(
                 let value = if el.literal {
                     raw.clone()
                 } else {
-                    tcl_lexer::backslash_subst_in(&raw, escapes).into_owned()
+                    config.read_escapes(&raw)?.into_owned()
                 };
                 let quoted = !el.braced
                     && el.value.start > 0
@@ -404,7 +405,7 @@ impl Lowerer<'_> {
         let tokens = self.cmd_tokens(seg);
         let values = effective_command_arguments(
             &tokens,
-            self.config.escapes,
+            &self.config,
             WordValueRules::from_config(&self.config),
         );
         let words: Vec<InvocationWord<'_>> = values
@@ -1010,10 +1011,15 @@ impl Lowerer<'_> {
             && super::seg_word_is_static_literal(seg, pattern_idx + 1)
         {
             let match_tok = arg_tokens.get(pattern_idx);
+            // A selector the releases the file may run under read apart has
+            // no one prefix to test: a handler without one would catch every
+            // error, so the whole `try` defers to the runtime command.
             let value = if match_tok.is_some_and(|tok| tok.kind == TokenType::Str) {
                 std::borrow::Cow::Borrowed(match_arg.as_str())
             } else {
-                tcl_lexer::backslash_subst_in(&match_arg, self.config.escapes)
+                self.config
+                    .read_escapes(&match_arg)
+                    .ok_or("try trap selector whose escapes the releases read apart")?
             };
             WordValueRules::from_config(&self.config)
                 .split_list(&value)
@@ -1246,7 +1252,7 @@ impl Lowerer<'_> {
 
             // Not a well-formed Tcl list — bail to the runtime `switch`,
             // which reports the list error exactly as C Tcl does.
-            let Some(elements) = switch_body_elements(body_text, self.config.escapes) else {
+            let Some(elements) = switch_body_elements(body_text, &self.config) else {
                 return self.barrier(seg, "switch case list is not a list");
             };
             // An empty arm list (`switch x {}`) is a "wrong # args" error, not a
@@ -1774,6 +1780,29 @@ mod tests {
 
         assert_eq!(pattern("tcl8.6"), Some(vec!["A".into(), "\u{fffd}".into()]));
         assert_eq!(pattern("tcl9.0"), Some(vec!["A".into(), "😀".into()]));
+    }
+
+    #[test]
+    fn try_trap_selector_read_apart_defers_the_whole_try() {
+        // `"\x4142"` is `B` to 8.4/8.5 and `A42` from 8.6: a file naming no
+        // release has no one prefix, and a prefix-less `trap` would catch the
+        // error `on error` must.
+        let source =
+            r#"try {error boom {} OTHER} trap "\x4142" {} {puts wrong} on error {} {puts right}"#;
+        let first = |dialect| {
+            let module = crate::lowering::lower_to_ir_with_config(
+                source,
+                &reg(),
+                tcl_lexer::LexerConfig::for_dialect(dialect),
+            );
+            match &module.top_level.statements[0] {
+                Statement::Try { handlers, .. } => Some(handlers[0].trap_pattern.clone()),
+                _ => None,
+            }
+        };
+        assert_eq!(first("tcl"), None);
+        assert_eq!(first("tcl8.4"), Some(Some(vec!["B".into()])));
+        assert_eq!(first("tcl8.6"), Some(Some(vec!["A42".into()])));
     }
 
     #[test]

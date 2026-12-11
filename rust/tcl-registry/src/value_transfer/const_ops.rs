@@ -48,8 +48,8 @@ use std::rc::Rc;
 
 use tcl_cmd_core::error::CmdError;
 use tcl_dialect::{
-    ByteStringEncoding, DialectProfile, NumberSpelling, NumberSyntax, StringCharacterModel,
-    TclVersion,
+    ByteStringEncoding, DialectProfile, NumberSpelling, NumberSyntax, SourceReading,
+    StringCharacterModel, TclVersion,
 };
 use tcl_syntax::number::{
     Number, ParseFlags, format_double, parse_whole_with, spell_double, spell_wide,
@@ -315,10 +315,10 @@ pub struct TargetSemantics {
     pub character_model: Option<StringCharacterModel>,
     /// How a code point above `U+00FF` crosses to bytes, when named.
     pub byte_strings: Option<ByteStringEncoding>,
-    /// Whether the target decodes source as UTF-8 — the 9.x answer, and
-    /// the one this front end gives every file. A non-ASCII operand is
-    /// admissible only when the target agrees.
-    pub source_utf8: bool,
+    /// How the target reads source text, over every release the profile may
+    /// run under ([`DialectProfile::source_reading`]). A non-ASCII operand is
+    /// admissible only where it reads as the front end decoded it, as UTF-8.
+    pub source: SourceReading,
     /// Whether a list's first element that starts with `#` is brace-quoted
     /// when the list is rendered, when one release names it: from 8.5
     /// (`[list # a]` is `{#} a`, so the list is never a comment when it is
@@ -362,7 +362,7 @@ impl TargetSemantics {
             numerals,
             character_model,
             byte_strings: release.map(TclVersion::byte_string_encoding),
-            source_utf8: release.is_some_and(TclVersion::reads_source_as_utf8),
+            source: SourceReading::of(profile),
             quotes_leading_hash: release.map(|v| v >= TclVersion::V8_5),
             spelling: release.map(|_| NumberSpelling::of_profile(profile)),
             precision_written: false,
@@ -663,7 +663,7 @@ impl<'ctx> ConstOps<'ctx> {
     /// `NotText`, or `ReleaseAmbiguous(SourceEncoding)`.
     pub fn admissible_text(&mut self, value: &ConstValue) -> Result<Rc<str>, DeclineReason> {
         let text = self.text_of(value)?;
-        if !text.is_ascii() && !self.target.source_utf8 {
+        if !self.target.source.round_trips(&text) {
             self.require(Needs::SOURCE_ENCODING);
             let reason = DeclineReason::ReleaseAmbiguous(Axis::SourceEncoding);
             self.poison(reason);

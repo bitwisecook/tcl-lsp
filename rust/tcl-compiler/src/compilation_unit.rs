@@ -208,6 +208,18 @@ pub struct UnitBuildOptions<'a> {
     pub declared_commands: Option<&'a tcl_registry::model::DeclaredSurface>,
 }
 
+impl UnitBuildOptions<'_> {
+    /// These options with [`Self::config`] reading every word as the
+    /// dialect's target does, over every release a file that names none may
+    /// run under ([`tcl_lexer::LexerConfig::reading_as`]).
+    fn reading_as_dialect(self) -> Self {
+        Self {
+            config: self.config.reading_as(self.dialect),
+            ..self
+        }
+    }
+}
+
 /// The qualified-name prefix of an iRules `when` handler's procedure.
 const WHEN_HANDLER_PREFIX: &str = "::when::";
 
@@ -2065,6 +2077,7 @@ impl CompilationUnit {
         cache: Option<&mut ProcLatticeCache<'_>>,
         body_cache: Option<&BodyLoweringCache<'_>>,
     ) -> Self {
+        let options = options.reading_as_dialect();
         let (registry, dialect) = (options.registry, options.dialect);
         let (ir_module, cfg_module, tainted_global_writes, prepared_cfg_context) =
             lower_and_build_cfg(source, options, body_cache);
@@ -2150,7 +2163,6 @@ impl CompilationUnit {
             options.config,
         );
         let procedures = built.procedures;
-        let transfers = module_procedures.into_summaries();
         let body_unit_context = BodyUnitContext {
             registry,
             known_class_set: &known_class_set,
@@ -2163,6 +2175,7 @@ impl CompilationUnit {
         let body_units = Self::build_body_units(&ir_module, &extra_callers, body_unit_context);
         let connection_scope = Self::build_connection_scope(&procedures);
         Self {
+            transfers: module_procedures.into_summaries(),
             source: source.to_owned(),
             ir_module,
             cfg_module,
@@ -2181,7 +2194,6 @@ impl CompilationUnit {
                 proc_binding_trust,
             },
             declared_commands: options.declared_commands.cloned().unwrap_or_default(),
-            transfers,
         }
     }
 
