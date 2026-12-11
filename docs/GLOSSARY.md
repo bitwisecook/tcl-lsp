@@ -1992,6 +1992,13 @@ The reported TMOS release and build together with the driver surface and
 API version. Native operation evidence is scoped to this combination.
 [Target dialects](design/f5/bigip-registry-architecture.md#target-dialects-and-operation-evidence)
 
+### BIG-IP graph snapshot
+
+An immutable view of a BIG-IP configuration and its resolved references.
+A pool link identifies the source object and property that names the
+pool. The Python binding exposes typed views into a single SCF snapshot.
+[Typed graph navigation](design/f5/bigip-registry-architecture.md#typed-graph-navigation)
+
 ### BIG-IP managed mutation
 
 A typed object or field change grounded in an observed configuration.

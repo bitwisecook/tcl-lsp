@@ -93,6 +93,14 @@ qualified folders. The command operates on the local manifest and needs
 no appliance connection.
 [Application rollout example](../../design/f5/bigip-application-rollouts.md#preview-an-offline-rollout)
 
+### Inspect an SCF graph from Python
+
+Install the `f5orchestrator` binding with maturin. Use `Graph.from_scf`
+to inspect virtual destinations and linked pools. IP hosts are Python
+`ipaddress` values. `FixtureRollout` rehearses a single blue/green
+promotion and rollback in memory.
+[Python usage](../../../rust/tcl-bigip-python/README.md)
+
 ### Observe iRule performance
 
 Use `f5-query profile timing /Common/example --host bigip.example.net` to

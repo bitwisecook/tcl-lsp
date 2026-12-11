@@ -1241,6 +1241,10 @@ ordered iRule attachment edits and their inverses. Native operation evidence is 
 Use `--archive WRITER=FORMAT:PATH` to preview against an SCF, UCS or
 recognised QKView snapshot.
 
+The `f5orchestrator` Python package exposes typed SCF graph views and a
+fixture-backed blue/green promotion with rollback.
+[Python package](rust/tcl-bigip-python/README.md)
+
 Use `f5-query application-plan` to preview blue/green and progressive
 traffic shifts from an application manifest offline. The planner validates
 pool member addresses and virtual destinations.

@@ -14,6 +14,12 @@ The examples assume authorised lab data. Live REST writes remain disabled.
 
 [Managed adapter](bigip-managed-adapter.md) · [Estate operations](bigip-estate-operations.md) · [Application rollouts](bigip-application-rollouts.md) · [Cross-binding operations](bigip-binding-operations.md)
 
+The first Python slice is available from the `f5orchestrator` package.
+It reads an SCF into a typed graph and runs an offline blue/green rollout
+through the Rust estate transaction. The package README has buildable
+examples. The wider APIs below remain proposed where indicated.
+[Python package](../../../rust/tcl-bigip-python/README.md)
+
 ## 1. REST transport and driver
 
 ### Rust current

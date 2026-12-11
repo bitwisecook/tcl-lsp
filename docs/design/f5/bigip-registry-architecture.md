@@ -292,6 +292,15 @@ cold graph construction, a one-object refresh, and reverse traversal
 from a heavily shared object. Include binding conversion cost for bulk
 queries and verify that ordinary property navigation uses indexed lookup.
 
+The first PyO3 slice exposes this navigation for one SCF snapshot.
+Virtual destinations and recognised pool member endpoints return native
+Python address values. Pool link results expose resolved references and
+the configured default even when unresolved. The current Rust graph
+deduplicates equivalent edges and carries no source span for an
+individual reference. Complete indirect coverage and occurrence-level
+source ranges are future work.
+[Python package](../../../rust/tcl-bigip-python/README.md)
+
 ### Binding conformance
 
 Use shared fixtures to check that a virtual resolves to the same typed

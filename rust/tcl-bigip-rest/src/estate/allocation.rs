@@ -140,12 +140,19 @@ impl Plan {
         })
     }
 
-    pub(super) fn allocation_matches(&self, step: &PlanStep, observed: &Observation) -> bool {
+    /// Expected managed projection for an ingress changed by this allocation.
+    #[must_use]
+    pub fn allocation_before(&self, ingress: &ObjectId) -> Option<&Value> {
         self.baselines
             .iter()
-            .find(|baseline| baseline.ingress == step.object.id)
+            .find(|baseline| &baseline.ingress == ingress)
+            .map(|baseline| &baseline.value)
+    }
+
+    pub(super) fn allocation_matches(&self, step: &PlanStep, observed: &Observation) -> bool {
+        self.allocation_before(&step.object.id)
             .is_none_or(|baseline| {
-                projected_match(step, observed, &baseline.value)
+                projected_match(step, observed, baseline)
                     || projected_match(step, observed, &step.object.desired)
             })
     }
