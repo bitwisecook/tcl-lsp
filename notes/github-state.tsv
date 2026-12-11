@@ -452,5 +452,5 @@ issue	github_state	state_reason	labels	audit_status
 2758	open		bug,wasm-runtime,runtime,tclvm,tracking,tests	other chat
 2759	open		registry,tests	other chat
 2763	closed	completed	bug,compiler,tclvm,tests	verified complete
-2822	open		bug	reproduced
-2823	open		bug	reproduced
+2822	open			reproduced
+2823	open			reproduced
