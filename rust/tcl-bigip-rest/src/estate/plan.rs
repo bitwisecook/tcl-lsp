@@ -20,6 +20,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
+use tcl_bigip::value::ObjectMutation;
 
 use super::allocation::Baseline;
 use crate::lifecycle::{Change, CheckedChange, Kind, ObjectId, Observation};
@@ -159,10 +160,12 @@ impl Plan {
                         };
                         if change.cooperative_fence().is_err() {
                             (PreviewAction::Blocked, Some("baseline has no revision or absence epoch for cooperative fencing"))
-                        } else if observation.is_absent() {
-                            (PreviewAction::Create, None)
                         } else {
-                            (PreviewAction::Update, None)
+                            match change.operations().map(|operations| operations.forward) {
+                                Some(ObjectMutation::Create(_)) => (PreviewAction::Create, None),
+                                Some(ObjectMutation::Update(_)) => (PreviewAction::Update, None),
+                                _ => (PreviewAction::Blocked, Some("unresolved object operation")),
+                            }
                         }
                     }
                     None | Some(Observation::Unknown) => (
@@ -199,6 +202,28 @@ impl Plan {
             .collect()
     }
 
+    /// Observe through explicitly bound writer sources. A plan can use a mix
+    /// of live and historical sources for preview.
+    #[must_use]
+    pub fn observe_sources(
+        &self,
+        sources: &BTreeMap<String, &dyn ReadSource>,
+    ) -> BTreeMap<ObjectId, Observation> {
+        self.steps
+            .iter()
+            .filter_map(|step| {
+                let id = &step.object.id;
+                let writer = &self.manifest.authorities[&id.authority].writer;
+                sources.get(writer).map(|source| {
+                    (
+                        id.clone(),
+                        source.observe_for_preview(writer, id, &step.object.desired),
+                    )
+                })
+            })
+            .collect()
+    }
+
     /// Refresh the qualified projections through their designated management
     /// writers. Unavailable or unqualified reads stay unknown.
     #[must_use]
@@ -218,6 +243,18 @@ impl Plan {
                 (id.clone(), observed)
             })
             .collect()
+    }
+}
+
+/// An observation source for estate previews, independent of mutation.
+pub trait ReadSource {
+    fn observe_for_preview(&self, writer: &str, id: &ObjectId, desired: &Value) -> Observation;
+}
+
+impl<T: crate::transport::Transport> ReadSource for crate::appliance::Appliance<T> {
+    fn observe_for_preview(&self, writer: &str, id: &ObjectId, _: &Value) -> Observation {
+        self.estate_observation(writer, id)
+            .unwrap_or(Observation::Unknown)
     }
 }
 

@@ -26,10 +26,12 @@ mod plan;
 mod retirement;
 
 pub use allocation::{Allocation, WeightedTarget};
-pub use coordinator::{Backend, Coordinator, Error, Journal, JournalStore, Mode, StepState};
+/// Compatibility name for the estate virtual transaction.
+pub use coordinator::VirtualTransaction as Coordinator;
+pub use coordinator::{Backend, Error, Journal, JournalStore, Mode, StepState, VirtualTransaction};
 pub use plan::{
     Authority, AuthorityKind, Manifest, Object, Plan, PlanError, PlanStep, PreviewAction,
-    PreviewStep, Site,
+    PreviewStep, ReadSource, Site,
 };
 pub use retirement::{
     Retirement, RetirementCandidate, RetirementInventory, RetirementObject, SweepResult,

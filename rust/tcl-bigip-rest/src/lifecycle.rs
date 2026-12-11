@@ -24,6 +24,7 @@ pub use fence::{CooperativeFence, FenceError};
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
+use tcl_bigip::value::{ObjectMutation, ObjectTransition};
 
 #[derive(Clone, Copy, Debug, Deserialize, Eq, Ord, PartialEq, PartialOrd, Serialize)]
 #[serde(rename_all = "snake_case")]
@@ -138,6 +139,36 @@ pub struct CheckedChange<'a> {
     pub expected: &'a Observation,
     pub owner: &'a str,
     pub change: Change<'a>,
+}
+
+impl CheckedChange<'_> {
+    /// Resolve the forward operation and its inverse from the observed state.
+    /// The adapter must still qualify both operations and the before-image.
+    /// Unknown state and deletion of an absent object yield no transition.
+    #[must_use]
+    pub fn operations(&self) -> Option<ObjectTransition<&Value>> {
+        use ObjectMutation::{Create, Delete, Update};
+
+        let current = match self.expected {
+            Observation::Present { value, .. } => Some(value),
+            Observation::Absent | Observation::VersionedAbsent { .. } => None,
+            Observation::Unknown => return None,
+        };
+        let desired = match self.change {
+            Change::Ensure(value) | Change::Restore(Observation::Present { value, .. }) => {
+                Some(value)
+            }
+            Change::Restore(Observation::Unknown) => return None,
+            Change::Restore(_) | Change::Delete => None,
+        };
+        let (forward, inverse) = match (current, desired) {
+            (None, Some(after)) => (Create(after), Delete),
+            (Some(before), None) => (Delete, Create(before)),
+            (Some(before), Some(after)) => (Update(after), Update(before)),
+            (None, None) => return None,
+        };
+        Some(ObjectTransition { forward, inverse })
+    }
 }
 
 #[derive(Clone, Copy, Debug)]

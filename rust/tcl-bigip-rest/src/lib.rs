@@ -21,6 +21,7 @@
 pub mod api;
 pub mod appliance;
 pub mod application;
+pub mod archive;
 pub mod estate;
 pub mod lifecycle;
 pub mod profile;

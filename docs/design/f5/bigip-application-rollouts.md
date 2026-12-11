@@ -129,6 +129,25 @@ receipts. Only one active release can change the same application allocation
 within a scope. Overlapping operations that share a routing object also
 use the estate coordinator's authority claims.
 
+## Release execution and telemetry adapters
+
+Application persists its own release transitions and references the
+estate plan and receipt for each stage. It can run in one process with
+estate, or the caller can dispatch estate work remotely. Queue
+acknowledgement never advances a traffic gate. On restart, resume the
+existing stage and observation window from the committed release record.
+[Orchestration execution](bigip-orchestration-execution.md)
+
+A telemetry adapter can read BIG-IP stats, application logs, metrics or
+synthetic traffic checks. Evidence is scoped to a deployment, serving
+scope and measurement unit. A gate records its policy revision, evidence
+window and provenance, sample threshold, and resulting decision.
+Compare observed traffic share with the intended allocation separately
+from error and latency gates. Data measured before verified cutover, or
+arriving after a decision's cutoff, cannot silently change that decision.
+Missing or incompatible evidence holds the stage unless its configured
+timeout requests rollback. A later transition records its own evidence.
+
 ## Qualification
 
 Start with offline planning and a fixture-backed rollout covering a stable

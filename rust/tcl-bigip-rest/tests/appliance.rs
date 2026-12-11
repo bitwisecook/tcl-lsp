@@ -16,11 +16,20 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+mod archive_cases;
+
 use std::cell::RefCell;
 use std::collections::VecDeque;
 use std::time::Duration;
 
 use serde_json::{Value, json};
+use tcl_bigip::{
+    schema::{
+        CapabilityEvidence, CapabilityKey, DriverDialect, Operation, TargetDialect,
+        default_registry,
+    },
+    value::{ListEdit, ObjectPath},
+};
 use tcl_bigip_rest::api::{Api, TransactionId};
 use tcl_bigip_rest::appliance::{Appliance, Error, Outcome, TransactionWait};
 use tcl_bigip_rest::http::{Request, Response};
@@ -286,11 +295,170 @@ fn attachment_recheck_uses_the_ordered_list_and_sends_only_rules() {
     let expected = appliance.attachments("/Common/vs").unwrap();
     assert_eq!(
         appliance
-            .ensure_attachments(&expected, &reversed, &wait())
+            .edit_attachments(
+                &expected,
+                &ListEdit::ReplaceAll(
+                    reversed
+                        .iter()
+                        .map(|path| ObjectPath::parse_qualified(path).unwrap())
+                        .collect(),
+                ),
+                &wait(),
+            )
             .unwrap(),
         Outcome::Applied(TransactionId(42)),
     );
     assert!(script.0.borrow().is_empty());
+}
+
+#[test]
+fn attachment_edits_preserve_order_and_plan_exact_inverses() {
+    let script = Script::new([Step::json(
+        "GET",
+        "/mgmt/tm/ltm/virtual/~Common~vs?$select=fullPath,generation,rules",
+        &json!({"fullPath": "/Common/vs", "generation": 1, "rules": ["/Common/a", "/Common/app/b"]}),
+    )]);
+    let appliance = Appliance::new(Api::new(&script));
+    let snapshot = appliance.attachments("/Common/vs").unwrap();
+    let a = ObjectPath::parse_qualified("/Common/a").unwrap();
+    let b = ObjectPath::parse_qualified("/Common/app/b").unwrap();
+    let c = ObjectPath::parse_qualified("/Common/c").unwrap();
+    for (edit, after) in [
+        (
+            ListEdit::Add(vec![b.clone(), c.clone()]),
+            vec![a.clone(), b.clone(), c],
+        ),
+        (ListEdit::Remove(vec![a.clone()]), vec![b.clone()]),
+        (
+            ListEdit::ReplaceAll(vec![b.clone(), a.clone()]),
+            vec![b.clone(), a.clone()],
+        ),
+        (ListEdit::ReplaceAll(vec![]), vec![]),
+    ] {
+        let plan = appliance.plan_attachment_edit(&snapshot, &edit).unwrap();
+        assert!(plan.changed());
+        assert_eq!(plan.after, after);
+        assert_eq!(plan.reverse().after, [a.clone(), b.clone()]);
+    }
+    let no_op = appliance
+        .plan_attachment_edit(&snapshot, &ListEdit::Add(vec![b]))
+        .unwrap();
+    assert!(!no_op.changed());
+    assert!(script.0.borrow().is_empty());
+}
+
+#[test]
+fn rest_attachment_evidence_uses_the_connected_release_and_build() {
+    let selected = || {
+        let mut response = Step::json(
+            "GET",
+            "/mgmt/tm/ltm/virtual/~Common~vs?$select=fullPath,generation,rules",
+            &json!({"fullPath":"/Common/vs", "rules":["/Common/r"], "generation":1}),
+        );
+        response
+            .reply
+            .as_mut()
+            .unwrap()
+            .headers_mut()
+            .insert("etag", r#""before""#.parse().unwrap());
+        response
+    };
+    let script = Script(
+        RefCell::new(VecDeque::from([
+            Step::json(
+                "GET",
+                "/mgmt/tm/sys/version",
+                &json!({
+                    "entries": {"version": {"nestedStats": {"entries": {
+                        "Version": {"description":"21.1.0.1"}, "Build": {"description":"0.0.26"}
+                    }}}}
+                }),
+            ),
+            Step::json(
+                "GET",
+                "/mgmt/tm/cm/device",
+                &json!({
+                    "items": [{"selfDevice":true, "machineId":"lab"}]
+                }),
+            ),
+            selected(),
+            selected(),
+        ])),
+        "unused",
+        false,
+    );
+    let appliance = Appliance::connect(Api::new(&script)).unwrap();
+    let snapshot = appliance.attachments("/Common/vs").unwrap();
+    let edit = ListEdit::Add(vec![ObjectPath::parse_qualified("/Common/r2").unwrap()]);
+    let add = appliance.plan_attachment_edit(&snapshot, &edit).unwrap();
+    assert!(matches!(
+        appliance.attachment_edit_evidence(&add),
+        CapabilityEvidence::Observed { .. }
+    ));
+    let clear = appliance
+        .plan_attachment_edit(&snapshot, &ListEdit::ReplaceAll(vec![]))
+        .unwrap();
+    assert_eq!(
+        appliance.attachment_edit_evidence(&clear),
+        CapabilityEvidence::Capture
+    );
+    assert!(matches!(
+        appliance.edit_attachments(&snapshot, &edit, &wait()),
+        Err(Error::Unprotected(_))
+    ));
+    assert!(script.0.borrow().is_empty());
+}
+
+#[test]
+fn rest_evidence_is_not_inherited_by_other_targets() {
+    let key = CapabilityKey {
+        kind: "ltm_virtual",
+        property: Some("rules"),
+        operation: Operation::ReplaceAll,
+    };
+    let target = TargetDialect {
+        release: "21.1.0.1",
+        build: Some("0.0.26"),
+        driver: DriverDialect::Rest { api_version: None },
+    };
+    let registry = default_registry();
+    assert!(matches!(
+        registry.operation_evidence(target, key),
+        CapabilityEvidence::Observed { .. }
+    ));
+    for other in [
+        TargetDialect {
+            release: "21.1.0",
+            ..target
+        },
+        TargetDialect {
+            build: Some("0.0.27"),
+            ..target
+        },
+        TargetDialect {
+            build: None,
+            ..target
+        },
+        TargetDialect {
+            driver: DriverDialect::Rest {
+                api_version: Some("21.1.0.1"),
+            },
+            ..target
+        },
+        TargetDialect {
+            driver: DriverDialect::Tmsh,
+            ..target
+        },
+        TargetDialect {
+            driver: DriverDialect::Archive,
+            ..target
+        },
+    ] {
+        assert_eq!(
+            registry.operation_evidence(other, key),
+            CapabilityEvidence::Capture
+        );
+    }
 }
 
 #[test]

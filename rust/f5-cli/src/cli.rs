@@ -557,6 +557,9 @@ pub enum Command {
     EstatePlan {
         /// Manifest and optional observed state.
         manifest: PathBuf,
+        /// Associate a read-only snapshot with a designated writer.
+        #[arg(long, value_name = "WRITER=FORMAT:PATH")]
+        archive: Vec<String>,
     },
 
     /// Preview a blue/green or canary application rollout from a JSON manifest.

@@ -431,6 +431,40 @@ independent readback where applicable. These are open evidence items.
   device-group sync preserves the fence. The disconnected commit is
   verified. The HA writer change and sync need a sync-failover pair. [Transaction fencing](bigip-21-transaction-fencing.md)
 
+## Qualify object mutations in iControl REST and tmsh
+
+Use the existing probe ownership and cleanup rules. Record the BIG-IP build,
+partition, access role and exact request or command. Run REST and tmsh writes
+against separate probe-owned instances with the same baseline. Read each
+result through both interfaces when the role allows. Preserve raw output and
+compare canonical managed values, including fields outside the intended edit.
+A tmsh readback of a REST write establishes the resulting state only. It
+does not qualify the equivalent tmsh write.
+
+| Managed resource | Capture |
+| --- | --- |
+| Virtual server iRule attachments | Reuse the observed REST replacement of a nonempty ordered list. Capture a reorder, replacing with an empty list, and whether an empty result omits the field. Try tmsh add, delete and replace-all-with where the field accepts them. Restore the original order. |
+| Virtual server pool reference and profile attachments | Capture scalar set and clear for the pool reference. For profiles, capture the entry key, context, defaults and which fields survive an add, removal or replacement. Restore the original configuration. |
+| LTM pool members | Use at least two members with distinct settings. Compare a parent update with per-member subcollection operations in REST and list operations in tmsh. Capture omission versus explicit empty, replacement scope, and which read expands complete member settings. Include a qualified node name and a route-domain endpoint. |
+| GTM pool membership and Wide IP pool associations | Capture identity, ordering, weights and references. Check whether replacing the collection preserves unmentioned entries or their settings. Verify the inverse on the same standalone device and keep peer sync as separate evidence. |
+
+For each supported candidate, capture the before-image, forward result and
+restored result. Include the response for an already-satisfied edit and for
+a missing target. Where a single logical edit requires multiple native
+commands, capture their order and the readback after an intentionally rejected
+later command. Check the intended role for the forward operation, the inverse,
+and any transaction or fence it requires.
+
+Record qualification per resource kind, field, operation, backend and build.
+Identify the required role, native transaction scope, readback projection,
+inverse and transcript reference. Mark unexercised forms as capture. A
+replace-all operation requires a complete collection before-image. A keyed
+removal requires the removed entry's restorable settings. A result that
+cannot supply its inverse is non-reversible for estate planning.
+
+[Verified nonempty REST attachment replacement](bigip-21-rest-api-roles.md#step-1-fetch-and-attach) ·
+[Managed mutation contract](bigip-managed-adapter.md#planning-object-and-relationship-mutations)
+
 ## Evidence bundle and completion
 
 For each run retain a manifest with the probe ID, date, versions, identity

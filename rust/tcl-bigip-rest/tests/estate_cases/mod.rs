@@ -21,12 +21,47 @@ mod application;
 use std::collections::{BTreeMap, BTreeSet};
 
 use serde_json::json;
+use tcl_bigip::value::ObjectMutation::{Create, Delete, Update};
 use tcl_bigip_rest::estate::{
     Authority, AuthorityKind, Backend, Coordinator, Error, Journal, JournalStore, Manifest, Mode,
     Object, Plan, PlanStep, Retirement, RetirementInventory, RetirementObject, Site, StepState,
-    SweepResult,
+    SweepResult, VirtualTransaction,
 };
 use tcl_bigip_rest::lifecycle::{Change, CheckedChange, Kind, ObjectId, Observation, WriteResult};
+
+#[test]
+fn checked_object_edits_pair_forward_and_inverse_operations() {
+    let object = object("east", Kind::Virtual, "/Common/vs", &[]);
+    let owner = "checkout";
+    let before = json!({"pool": "/Common/blue"});
+    let after = json!({"pool": "/Common/green"});
+    let present = Observation::Present {
+        revision: "1".into(),
+        owner: Some(owner.into()),
+        value: before.clone(),
+        restorable: true,
+    };
+    let absent = absent("0");
+    for (expected, change, forward, inverse) in [
+        (&absent, Change::Ensure(&after), Create(&after), Delete),
+        (
+            &present,
+            Change::Ensure(&after),
+            Update(&after),
+            Update(&before),
+        ),
+        (&present, Change::Delete, Delete, Create(&before)),
+    ] {
+        let checked = CheckedChange {
+            object: &object.id,
+            expected,
+            owner,
+            change,
+        };
+        let operations = checked.operations().unwrap();
+        assert_eq!((operations.forward, operations.inverse), (forward, inverse));
+    }
+}
 
 fn object(authority: &str, kind: Kind, name: &str, requires: &[ObjectId]) -> Object {
     Object {
@@ -329,6 +364,45 @@ fn estate_reconciles_lost_response_and_protects_its_dependencies() {
             .count(),
         1
     );
+}
+
+#[test]
+fn virtual_transaction_restores_ltm_after_a_rejected_wide_ip_change() {
+    let manifest = manifest();
+    let listener = manifest.sites[0].listener.clone();
+    let publication = manifest.publication.clone();
+    let plan = Plan::build(manifest).unwrap();
+    let mut journal = Journal::new(&plan);
+    let mut backend = Fixture {
+        fail: Some(publication.clone()),
+        ..Fixture::default()
+    };
+    let old_listener = json!({"value": "previous listener"});
+    backend.values.insert(
+        listener.clone(),
+        Observation::Present {
+            revision: "old".into(),
+            owner: Some("checkout".into()),
+            value: old_listener.clone(),
+            restorable: true,
+        },
+    );
+    let mut store = Store::default();
+    let result = VirtualTransaction::new(&plan, &mut backend, &mut store).apply(&mut journal);
+
+    assert!(matches!(result, Err(Error::ApplyFailed { pending, .. }) if pending.is_empty()));
+    assert_eq!(journal.mode(), Mode::RolledBack);
+    let attempted_publication = backend
+        .writes
+        .iter()
+        .position(|(id, _)| id == &publication)
+        .unwrap();
+    assert!(backend.writes[..attempted_publication].contains(&(listener.clone(), false)));
+    assert!(backend.writes[attempted_publication + 1..].contains(&(listener.clone(), true)));
+    assert!(
+        matches!(&backend.values[&listener], Observation::Present { value, .. } if *value == old_listener)
+    );
+    assert!(!backend.values.contains_key(&publication));
 }
 
 #[test]

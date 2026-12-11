@@ -36,7 +36,7 @@ use rustix::{
 use sha2::{Digest, Sha256};
 use zeroize::Zeroizing;
 
-use super::{Backend, Coordinator, Error, Journal, JournalStore, Mode, Plan};
+use super::{Backend, Error, Journal, JournalStore, Mode, Plan, VirtualTransaction};
 use crate::lifecycle::ObjectId;
 
 const RECORDS: TableDefinition<&str, &[u8]> = TableDefinition::new("bigip_estate_checkpoints_v1");
@@ -151,7 +151,7 @@ impl<'a> DurableJournal<'a> {
     /// error to recover the last durable checkpoint before retrying.
     pub fn apply(&mut self, backend: &mut impl Backend) -> Result<(), Error> {
         self.store.ensure_usable()?;
-        Coordinator::new(self.plan, backend, &mut self.store).apply(&mut self.journal)
+        VirtualTransaction::new(self.plan, backend, &mut self.store).apply(&mut self.journal)
     }
 
     /// Roll back the held journal. A non-empty result needs reconciliation.
@@ -160,7 +160,7 @@ impl<'a> DurableJournal<'a> {
     /// Returns coordinator or checkpoint errors.
     pub fn rollback(&mut self, backend: &mut impl Backend) -> Result<Vec<ObjectId>, Error> {
         self.store.ensure_usable()?;
-        Coordinator::new(self.plan, backend, &mut self.store).rollback(&mut self.journal)
+        VirtualTransaction::new(self.plan, backend, &mut self.store).rollback(&mut self.journal)
     }
 }
 

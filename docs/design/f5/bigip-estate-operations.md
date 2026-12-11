@@ -85,6 +85,38 @@ and persists intent before submitting a deletion.
 [Estate API](../../../rust/tcl-bigip-rest/src/estate.rs) ·
 [Appliance API](../../../rust/tcl-bigip-rest/src/appliance.rs)
 
+
+### Preview from read-only archives
+
+Associate an explicit format and path with a designated writer in the
+manifest. Use an input with no explicit observations for objects supplied
+by that archive.
+
+```sh
+f5-query estate-plan estate.json \
+  --archive east-a=ucs:east.ucs \
+  --archive west-a=qkview:west.qkview \
+  --archive dns-a=scf:dns.scf
+```
+
+The Rust entry points are `archive::ArchiveDriver::open` and
+`estate::Plan::observe_sources`. Rust callers can mix archives and live
+read-only appliance sessions through `estate::ReadSource`. Archive previews include source paths,
+SHA-256 digests, parsed member names and a read-only marker. Matching
+observations describe the captured file. Missing, duplicate or unsupported
+objects and fields remain unknown. A snapshot cannot authorise a write,
+restore an object, or supply an absence epoch.
+
+SCF supplies configuration text. UCS supports plain or encrypted gzip-tar
+archives. The QKView driver recognises gzip-tar bundles with root
+`config/bigip.conf`, `config/bigip_gtm.conf`, or the same names in
+`config/partitions/<partition>/`. Other layouts need captured evidence.
+Only those configuration members are read into memory. The driver does not
+import QKView logs or statistics. The projection supplies iRule source,
+virtual destination, pool and ordered rule attachments, directly
+addressed LTM pool members, and DNS pool and wide IP record types where
+present. Unsupported properties remain unknown.
+
 ## Publish an FQDN
 
 The first estate operation is a declarative **Publish Application** plan.
@@ -181,13 +213,43 @@ request another stage. [Progressive release example](bigip-application-rollouts.
 
 ## Apply, roll forward and roll back
 
-Persist a journal per plan and desired-state revision in durable
-coordinator storage shared by authorised coordinator instances. Encrypt
-it at rest, restrict access and protect its backups and retention like
-UCS archives. The store serialises recovery of a given plan and holds
+A step supplies its checked object transition to the managed adapter.
+The adapter plans local field and relationship operations and qualifies both
+directions. The estate graph orders those steps across authorities.
+Resolve qualification for each designated writer. An estate can span
+builds or drivers, and each step can lower to different native operations.
+If a writer changes or is upgraded during recovery, revalidate the
+operation and the saved projection on that target before resuming.
+[Managed mutation planning](bigip-managed-adapter.md#planning-object-and-relationship-mutations)
+
+The Rust API presents an estate execution as `estate::VirtualTransaction`.
+Create one with a plan, a backend and a journal store, then call
+`apply(&mut journal)`. The journal carries the transaction's state across
+restarts. Call `rollback(&mut journal)` to reverse the plan or resume
+compensation. `DurableJournal` provides the same operations with a persistent
+checkpoint. Each authority still commits separately. Estate rollback uses
+checked compensation, and unresolved publication or drain holds the affected
+dependencies.
+
+```rust
+use tcl_bigip_rest::estate::{Journal, VirtualTransaction};
+
+let mut journal = Journal::new(&plan);
+let mut transaction = VirtualTransaction::new(&plan, &mut backend, &mut store);
+let outcome = transaction.apply(&mut journal);
+```
+
+Persist a journal per plan and desired-state revision. The caller supplies
+authoritative shared storage when coordinator instances run across hosts.
+The built-in executor operates in-process. It can issue the same checked
+work through caller-supplied dispatch and reconcile the same receipts.
+Encrypt the journal at rest, restrict access and protect its backups and
+retention like UCS archives. The store serialises recovery of a given plan and holds
 coordination rights for its affected authorities. Participating writers
 use the same designated device and verify its authority before submitting
 a fenced operation.
+[Dispatch, ownership and recovery](bigip-orchestration-execution.md#recovery-and-ownership)
+
 Record intent before submitting writes. For each attempted change journal
 the authority, designated writer and backend, object, ownership, verified
 baseline and expiry, desired state, inverse and a unique attempt ID.
@@ -301,8 +363,11 @@ plan and evidence. A caller must reuse the exact plan and key to resume.
 After a checkpoint failure, close and reopen the database to determine
 the last durable state before proceeding. Checkpoint contents can include
 deployed rule text and sensitive before-images, so restrict access to
-the directory, encryption key and backups. Key rotation and multi-host
-journal replication are separate deployment concerns.
+the directory, encryption key and backups. The local format is a
+single-host implementation detail. A caller who distributes the work
+supplies storage that meets the same checkpoint
+and claim contract, and operates encryption, key management, backups
+and retention for that storage.
 [Journal implementation](../../../rust/tcl-bigip-rest/src/estate/journal.rs)
 
 ## Retire unused objects

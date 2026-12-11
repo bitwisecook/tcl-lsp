@@ -63,6 +63,23 @@ changes from backend pools and listeners to DNS publication and reports
 objects blocked by incomplete observations or unverified ownership. The
 command works offline. The estate library provides an encrypted local
 journal for coordinator recovery on Unix.
+Rust integrations can execute fixture-backed plans with
+`estate::VirtualTransaction`. The journal tracks compensation and reports
+objects still pending rollback.
+[Virtual transaction and recovery](../../design/f5/bigip-estate-operations.md#apply-roll-forward-and-roll-back)
+
+The managed Rust API also previews adding, removing or replacing a
+virtual server's iRule attachments. It saves their original order in the
+plan so a compensating replacement can restore it. Lookup of native operation
+evidence uses the target build and management interface. An operation
+observed on another build does not qualify a write.
+[Managed mutation planning](../../design/f5/bigip-managed-adapter.md#planning-object-and-relationship-mutations)
+
+Use `--archive WRITER=FORMAT:PATH` to supply historical state from an
+SCF, UCS or recognised QKView configuration archive. Bind each file to its
+writer in the manifest.
+[Archive preview](../../design/f5/bigip-estate-operations.md#preview-from-read-only-archives)
+
 [Estate plan example](../../design/f5/examples/checkout-estate.json) ·
 [Journal requirements](../../design/f5/bigip-estate-operations.md#journal-operation-and-recovery)
 

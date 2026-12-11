@@ -1235,8 +1235,11 @@ disassemble captured bytecode, navigate between Tcl ranges and opcodes, and see 
 [Read-only profiling](docs/design/f5/bigip-irule-profiler-v1.md#use-the-read-only-profiler)
 
 Use `f5-query estate-plan` to preview a multi-appliance BIG-IP deployment
-from a JSON manifest. The estate library can recover encrypted local
-checkpoints across coordinator restarts. [Estate planning](docs/design/f5/bigip-estate-operations.md#use-the-estate-planner)
+from a JSON manifest. The estate library exposes a journalled `VirtualTransaction` and can
+recover encrypted local checkpoints across restarts. The managed API plans
+ordered iRule attachment edits and their inverses. Native operation evidence is scoped to the appliance build and driver. [Managed mutations](docs/design/f5/bigip-managed-adapter.md#planning-object-and-relationship-mutations) · [Estate planning](docs/design/f5/bigip-estate-operations.md#use-the-estate-planner)
+Use `--archive WRITER=FORMAT:PATH` to preview against an SCF, UCS or
+recognised QKView snapshot.
 
 Use `f5-query application-plan` to preview blue/green and progressive
 traffic shifts from an application manifest offline. The planner validates

@@ -31,6 +31,23 @@ bound to its original target and backend for recovery. Reconnects and
 backend switches require fresh identity and capability checks. Cached
 baselines remain scoped to the device and revision namespace that issued them.
 
+### Version and capability discovery
+
+A REST session binds its target dialect to the release and build read
+from `sys/version` alongside the local member identity. A version in a
+self-link is response provenance. Record the requested API version
+separately when a driver selects one. A tmsh session will report its own
+surface and use its own evidence rows. Archives remain historical
+read-only sources. The archive interface can represent a missing build,
+and extracting version metadata from archive inputs is still pending.
+
+The registry lookup reports observed behaviour or a capture gap. A
+managed write additionally needs evidence of the provisioned module,
+the intended principal's access in the target partition, and the
+transaction protection needed by the forward operation and its inverse.
+An observed operation leaves all those checks in force.
+[Target dialects](bigip-registry-architecture.md#target-dialects-and-operation-evidence)
+
 ## Managed operations
 
 | Family | Guarantee |
@@ -58,6 +75,31 @@ mutation outcomes of unchanged, applied, superseded, refused or uncertain,
 with enough evidence to recover. Retry qualified reads within bounds.
 Reconcile a possibly submitted write without issuing a second mutation.
 
+## Planning object and relationship mutations
+
+The shared value model names object create, update and delete separately.
+A checked operation exposes its forward and inverse forms from the observed
+projection. Creating pairs with deleting. Deleting pairs with recreating from
+the complete before-image. Updates pair with restoring the previous fields.
+The adapter qualifies the two forms for the resource, backend and credentials
+before the coordinator submits any writes.
+
+An update can set a scalar, replace a collection, or add or remove entries.
+The first typed collection planner covers virtual server iRule attachments.
+It accepts qualified rule paths, appends new entries in order, removes the
+specified entries, and can replace the whole list, including with an empty
+list. The REST plan uses an exact ordered replacement in both directions.
+Its inverse restores the original order. Repeating an already satisfied edit
+produces an unchanged plan.
+
+For keyed subcollections such as pool members, the adapter needs to preserve
+each member's complete restorable fields and identify it independently of
+its mutable settings. Qualify collection replacement, per-member changes,
+explicit empty lists and atomic batching by backend and resource. Their
+native lowering and write qualification are pending. Object and collection
+plans alone grant no write capability.
+[REST and tmsh capture matrix](bigip-irule-profiling-probe.md#qualify-object-mutations-in-icontrol-rest-and-tmsh)
+
 ## Write qualification and reconciliation
 
 Verify device identity, revision or absence epoch, capability and baseline
@@ -81,6 +123,19 @@ supplies protected roots, cross-authority references, drain and retention
 evidence, and authority to retire. Retiring fences requires proof that
 all participating baselines are expired and potentially submitted
 transactions are reconciled. Age of the fence alone is insufficient.
+
+## Scoped worker operations
+
+One worker operation targets a configuration authority and its designated
+writer. The worker validates the current intent and qualifications,
+performs the local operation, and records a receipt for the orchestrator.
+An uncertain submission enters readback and reconciliation. Redelivery
+can return an existing receipt or continue that reconciliation.
+
+Both the in-process executor and a caller's distributed transport use
+this worker boundary. Estate owns cross-authority ordering and compensation.
+Application owns the release and its traffic gates.
+[Worker protocol](bigip-orchestration-execution.md#commands-checkpoints-and-receipts)
 
 ## Adoption and acceptance
 

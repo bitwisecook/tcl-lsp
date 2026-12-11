@@ -27,6 +27,13 @@ use std::time::{Duration, Instant};
 
 use serde::{Serialize, de::DeserializeOwned};
 use serde_json::{Value, json};
+use tcl_bigip::{
+    schema::{
+        CapabilityEvidence, CapabilityKey, DriverDialect, Operation, TargetDialect,
+        default_registry,
+    },
+    value::{ListEdit, ListTransition, ObjectPath},
+};
 use ureq::http::Method;
 use ureq::http::header::{ETAG, HeaderMap, HeaderValue, IF_MATCH};
 
@@ -351,6 +358,87 @@ impl<T: Transport> Appliance<T> {
         self.ensure(ATTACHMENTS, expected, desired, wait)
     }
 
+    /// Plan a typed attachment edit against the selected virtual's snapshot.
+    /// REST lowers both the edit and its inverse to exact ordered replacements.
+    ///
+    /// # Errors
+    /// Returns an error for a snapshot from another device or an invalid
+    /// attachment path in the before-image or the edit.
+    pub fn plan_attachment_edit(
+        &self,
+        expected: &Attachments,
+        edit: &ListEdit<ObjectPath>,
+    ) -> Result<ListTransition<ObjectPath>, Error> {
+        if expected.identity != self.identity {
+            return Err(Error::WrongDevice(expected.full_path.clone()));
+        }
+        let entries = match edit {
+            ListEdit::ReplaceAll(entries) | ListEdit::Add(entries) | ListEdit::Remove(entries) => {
+                entries
+            }
+        };
+        for entry in entries {
+            typed_attachment_path(&entry.to_string())?;
+        }
+        let before = expected
+            .value()
+            .iter()
+            .map(|path| typed_attachment_path(path))
+            .collect::<Result<Vec<_>, _>>()?;
+        Ok(edit.plan(&before))
+    }
+
+    /// Look up observed REST behaviour for the connected build. This is
+    /// independent of write qualification for the device and credentials.
+    #[must_use]
+    pub fn operation_evidence(&self, key: CapabilityKey<'_>) -> CapabilityEvidence {
+        self.identity
+            .as_ref()
+            .map_or(CapabilityEvidence::Capture, |identity| {
+                default_registry().operation_evidence(
+                    TargetDialect {
+                        release: &identity.version,
+                        build: Some(&identity.build),
+                        driver: DriverDialect::Rest { api_version: None },
+                    },
+                    key,
+                )
+            })
+    }
+
+    /// Evidence for the native replacement used by a planned attachment edit.
+    #[must_use]
+    pub fn attachment_edit_evidence(
+        &self,
+        plan: &ListTransition<ObjectPath>,
+    ) -> CapabilityEvidence {
+        self.operation_evidence(CapabilityKey {
+            kind: "ltm_virtual",
+            property: Some(ATTACHMENTS.field),
+            operation: if plan.after.is_empty() {
+                Operation::Clear
+            } else {
+                Operation::ReplaceAll
+            },
+        })
+    }
+
+    /// Apply a typed attachment edit using the existing checked replacement.
+    ///
+    /// # Errors
+    /// Reports an invalid plan, conflict, unverified write capability or
+    /// transaction failure.
+    pub fn edit_attachments(
+        &self,
+        expected: &Attachments,
+        edit: &ListEdit<ObjectPath>,
+        wait: &TransactionWait,
+    ) -> Result<Outcome, Error> {
+        let plan = self.plan_attachment_edit(expected, edit)?;
+        let desired: Vec<_> = plan.after.iter().map(ToString::to_string).collect();
+        self.ensure_attachments(expected, &desired, wait)
+    }
+
     fn read<V: DeserializeOwned>(
         &self,
         resource: Resource,
@@ -620,6 +708,11 @@ impl<T: Transport> Appliance<T> {
             transaction = self.api.transaction_state(id)?;
         }
     }
+}
+
+fn typed_attachment_path(path: &str) -> Result<ObjectPath, api::Error> {
+    validate_path(path)?;
+    ObjectPath::parse_qualified(path).map_err(|error| api::Error::Response(error.to_string()))
 }
 
 fn validate_path(path: &str) -> Result<(), api::Error> {

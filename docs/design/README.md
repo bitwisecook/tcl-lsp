@@ -275,6 +275,12 @@ feeds, and the `f5` CLI.
   — REST operations, permissions, capture recovery, timing and replay.
 - [bigip-rest-workspace-sync.md](f5/bigip-rest-workspace-sync.md)
   — shared REST inventory, artefact collection, live rule saves and logs.
+- [bigip-rust-python-examples.md](f5/bigip-rust-python-examples.md)
+  — driver, capture, profiling and deployment examples from Rust and Python.
+- [bigip-binding-operations.md](f5/bigip-binding-operations.md)
+  — cross-binding examples from stats and QKView to an in-process rollout.
+- [bigip-orchestration-execution.md](f5/bigip-orchestration-execution.md)
+  — in-process execution, caller-supplied dispatch and storage, and worker recovery.
 - [bigip-managed-adapter.md](f5/bigip-managed-adapter.md)
   — backend-neutral appliance operations, write guarantees and receipts.
 - [bigip-rest-response-contract.md](f5/bigip-rest-response-contract.md)

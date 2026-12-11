@@ -139,7 +139,33 @@ reconstructed object compares equal to the parsed one.
   a `security firewall rule-list.rules[]` body.
 - The `ltm policy` rule / condition / action types (`policy.rs`).
 
+## Target dialects and operation evidence
+
+The object schema uses the existing BIG-IP version axis and the sparse
+object and property version ranges in `tcl-registry::bigip`. A schema range
+answers which fields the model can interpret. A native operation can have
+its own narrower evidence, even when the field exists in the schema.
+
+The same registry holds native operation observations under a canonical
+object kind, optional property, and operation. The target dialect combines
+the reported TMOS release and exact build with the driver and, for API
+drivers, the requested API version. The model exposes this registry as
+`tcl_bigip::schema`. Drivers use canonical keys and keep native routes,
+commands, payloads and readback codecs at their boundary.
+
+The initial table records REST replacement of a nonempty virtual server
+`rules` list on 21.1.0.1 build 0.0.26. Clearing the list is a separate
+operation. An unmatched target or operation stays marked *capture*.
+Extend a row to other builds only with evidence for that coverage.
+[Attachment transcript](bigip-21-rest-api-roles.md#step-1-fetch-and-attach) ·
+[Probe matrix](bigip-irule-profiling-probe.md#qualify-object-mutations-in-icontrol-rest-and-tmsh)
+
 ## Managed object projections
+
+The shared value model also describes object transitions and ordered collection
+edits over typed values. The managed adapter lowers those edits into backend
+operations with explicit inverse steps.
+[Managed mutation planning](bigip-managed-adapter.md#planning-object-and-relationship-mutations)
 
 Use the registry and generated BIG-IP model as the schema for appliance
 observations, desired objects and restorable before-images. Each driver
@@ -181,6 +207,106 @@ field completeness. Offline rollout manifests carry other desired object
 fields as JSON. The planner leaves those fields available for exact
 comparison and rollback.
 [Offline rollout model](bigip-application-rollouts.md#preview-an-offline-rollout)
+
+## Native binding types
+
+Every supported binding exposes the same managed object kinds and graph
+semantics in types appropriate to its language. The object registry and
+Rust value types own field identity, cardinality, validation and equality.
+Generate public records, closed and extensible enums, exceptions or
+results, and documentation from that schema where tooling permits. Where
+a generator lacks a language idiom, add a thin conversion at the binding
+boundary and reuse the Rust validation. Keep backend payloads available
+through explicit diagnostics and serialize plans and receipts at the
+transport boundary.
+
+| Binding | Public representation |
+| --- | --- |
+| Rust | Kind-specific objects, typed IDs and references, value types, and enums for observation and resolution state. |
+| Python | PyO3 classes with type stubs, enums, and standard-library values. Use `ipaddress.IPv4Address` and `IPv6Address` for hosts, and `IPv4Network` and `IPv6Network` for networks. Keep a BIG-IP route domain on the containing endpoint or scoped network. |
+| Go | Named ID and scalar types, structs, typed slices, and tagged values with checked accessors for alternatives. Use `net/netip.Addr` and `Prefix` in the public Go facade. |
+| C and C++ | Opaque kind-specific handles and tagged records in C. RAII wrappers, typed collections and variants in C++. |
+| Java | Kind-specific classes or records, typed collections, and enums or sealed interfaces. Construct host addresses from bytes without DNS resolution. |
+| Ruby and Tcl | Ruby exposes value and object classes. Tcl exposes commands for typed handles and lists of handles, with structured Tcl errors for invalid kinds and unresolved references. |
+| JavaScript and TypeScript | Runtime-validated classes and values with generated TypeScript declarations for typed IDs, records and discriminated unions. Exact 64-bit counters use `bigint` in the public API. |
+| Wasm components | WIT records, variants and resources with explicit ownership of graph and object handles. |
+
+Preserve omitted, explicit zero, wildcard and service-name ports across
+bindings. Do the same for omitted and explicit-zero route domains.
+Exchange addresses as bytes and prefixes where the binding needs a
+conversion. Carry BIG-IP route domains separately from any language's
+IPv6 interface zone. Preserve exact integers and decimal scale. Keep
+unavailable observations distinguishable from properties observed to be
+absent, and retain the source spelling when the operation needs it.
+
+## Typed graph navigation
+
+A binding object is a view of a graph snapshot. Following a relationship
+uses the snapshot's indexes and returns typed objects from that snapshot.
+Refreshing appliance state is an explicit operation. Each graph edge
+carries its source object, field or relationship, target kind, resolution
+state and provenance. Ordered edges retain their position. Reverse edges
+use the same records for impact checks and dependency traversal.
+
+Object properties mirror configured fields and are read-only on a
+snapshot. Changes go through explicit managed mutations. Derived
+relationships and diagnostics use graph functions so bindings can
+distinguish them from configurable fields.
+
+- A virtual server's configured default pool is a single optional
+  relationship. `my_vs.pool` yields a `Pool` when resolved and returns
+  `None` in Python for a verified unset default. A configured link
+  that cannot be resolved raises a structured resolution error.
+  `graph.pool_link(my_vs)` inspects that direct link's resolution state
+  and original reference.
+- `graph.pool_links(my_vs)` yields typed link records, one per occurrence.
+  Each record has a `target` when resolved, a `parent` object that
+  contains the reference, and a `parent_prop` identifying the source
+  property. For the default pool these are the virtual and its `pool`
+  field. For a policy action or iRule reference they are the policy or
+  iRule and the corresponding property. The starting virtual is the
+  traversal root. The link also carries its resolution state and any
+  available source range. Use a typed property path for nested fields
+  and keep a script command's range separate from the script property.
+- `graph.pools(my_vs)` is a convenience for distinct resolved `Pool`
+  objects. Use `graph.pool_links(my_vs)` to inspect all occurrences,
+  unresolved links and coverage. A pool selected dynamically stays
+  visible as an unresolved relationship when its target cannot be
+  established.
+- Configured collection fields such as iRule attachments return typed
+  collections in order. Graph functions can follow those field-specific
+  edges and find reverse references such as the virtuals using a pool.
+
+Keep durable generated object IDs separate from authority-qualified names
+and compact internal graph slots. A verified rename updates the name
+index while keeping the object ID. A peer created for a traffic cutover
+has its own ID. Resolve a binding handle in the snapshot that issued it.
+Use explicit stable-ID lookup to relate that object to a later snapshot.
+Include authority and kind in lookup and resolution so identical names on
+different devices remain distinct.
+
+Keep graph data in the Rust owner and expose typed, bounded batches for
+large traversals. Bindings can return lightweight views or materialise
+a requested page. Lifetime and close semantics are explicit. Benchmark
+cold graph construction, a one-object refresh, and reverse traversal
+from a heavily shared object. Include binding conversion cost for bulk
+queries and verify that ordinary property navigation uses indexed lookup.
+
+### Binding conformance
+
+Use shared fixtures to check that a virtual resolves to the same typed
+pool through property access and bulk queries, and that a reverse lookup
+returns the original virtual. Reference one pool from a virtual's default
+field and an attached iRule. Check that the object query returns one pool
+and the link query returns both occurrences with their own `parent` and
+`parent_prop`. Cover an unset default, an unresolved
+configured link, a partial archive, a rename, and duplicate qualified
+names in distinct authorities. Round-trip IPv4, IPv6, scoped prefixes,
+optional ports and route domains, and counters beyond JavaScript's exact
+`number` range. Verify typed errors for incorrect object kinds and
+unsupported values on the target release. Track generated surface drift
+and make these checks a requirement for declaring a binding supported.
+[Proposed Python navigation](bigip-rust-python-examples.md#typed-python-graph-navigation)
 
 ## Registry-first reference dispatch
 

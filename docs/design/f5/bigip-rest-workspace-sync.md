@@ -14,11 +14,15 @@ normalised snapshots.
 | --- | --- |
 | 1. iControl REST client | One-to-one native endpoints, payloads, response headers and delivery. [Wire contract](bigip-rest-response-contract.md#layers) |
 | 2. Managed appliance adapter | Backend selection and capabilities, consistent objects and errors, CRUD, commands, statistics, transactions, capture, artefacts and checked per-authority lifecycle. [Managed contract](bigip-managed-adapter.md) |
-| 3. Estate coordinator | Topology, plans, authority ownership, readiness and convergence, journal, rollout, compensation and retirement policy. [Estate contract](bigip-estate-operations.md) |
+| 3. Estate coordinator | Topology, plans, authority ownership, readiness and convergence, journal, checked changes, compensation and retirement policy. [Estate contract](bigip-estate-operations.md) |
 
 The specialised application layer sits above these infrastructure
 interfaces and uses estate allocation and lifecycle operations to run
-blue/green and progressive releases. [Application rollouts](bigip-application-rollouts.md)
+blue/green and progressive releases. The default executor runs in-process.
+Host applications can supply dispatch and storage adapters to distribute
+work across processes or regions.
+[Application rollouts](bigip-application-rollouts.md) ·
+[Orchestration execution](bigip-orchestration-execution.md)
 
 Dependencies run from estate to managed adapter to driver. iControl REST
 is the initial driver. Qualified iControl SOAP or tmsh drivers can sit
@@ -143,7 +147,7 @@ independent from routine inventory and log polling.
 | --- | --- | --- |
 | SCF | The REST fetch workflow derives SCF from a downloaded UCS. Direct native SCF save, download and removal remain capabilities to probe. | `tcl-bigip-io` reads SCF and assembles it from UCS members. The shared BIG-IP model parses rules, virtuals and other configuration objects. Preserve whether the SCF was downloaded directly or derived. |
 | UCS | The REST client sends the native save and range requests. The managed adapter coordinates the named job and can resume retrieval by name. | The UCS reader in `tcl-bigip-io` extracts and orders config members, including handling encrypted local archives. Archive output and passphrase handling remain outside REST. |
-| QKView | Qualify the target's native generate, status, download and removal operations independently. The 21.1 catalog registers `/mgmt/tm/util/qkview`. F5's Python client also identifies that endpoint. | Probe member layout and redaction before enabling automatic snapshot import. Index only the config members present in the archive and record missing rules and sources as unknown. |
+| QKView | Qualify the target's native generate, status, download and removal operations independently. The 21.1 catalog registers `/mgmt/tm/util/qkview`. F5's Python client also identifies that endpoint. | The read-only driver imports recognised gzip-tar configuration members. Qualify additional layouts and redaction with captured fixtures. Missing objects and unsupported fields remain unknown. |
 | PCAP/PCAPNG | A future verified capture API owns start, stop and download on the appliance. The 21.1 evidence establishes connection-table reads and a root-shell packet path. The packet path falls outside the native API requirement. | The existing BIG-IP packet code owns decoding, F5 flow metadata, enrichment and trace correlation. Feed imported captures through that path. The profiler consumes packet observations with clock, direction and capture-point provenance. |
 
 The REST client carries native requests, raw reply bytes and range

@@ -308,3 +308,61 @@ fn application_plan_prints_an_offline_release_without_configuration_values() {
     assert_eq!(stages[1]["promotion"], true);
     assert!(!out.contains("192.0.2.21"));
 }
+
+#[test]
+fn estate_preview_labels_archive_sources_and_preserves_unknown_objects() {
+    let examples = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../docs/design/f5/examples");
+    let mut input: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(examples.join("checkout-estate.json")).unwrap())
+            .unwrap();
+    input.as_object_mut().unwrap().remove("observed");
+    let prefix = std::env::temp_dir().join(format!("bigip-estate-snapshot-{}", std::process::id()));
+    let manifest = prefix.with_extension("json");
+    let scf = prefix.with_extension("scf");
+    std::fs::write(&manifest, input.to_string()).unwrap();
+    std::fs::write(
+        &scf,
+        "ltm pool /Common/checkout-backend {\n    members {\n        192.0.2.20:8443 { }\n    }\n}\n",
+    )
+    .unwrap();
+    let archive = format!("east-a=scf:{}", scf.display());
+    let path = manifest.to_str().unwrap();
+    let (out, err, code) = run(&["estate-plan", path, "--archive", &archive], &[]);
+    let (_, denied, rejected) = run(
+        &[
+            "estate-plan",
+            path,
+            "--archive",
+            "someone-else=scf:missing.scf",
+        ],
+        &[],
+    );
+    std::fs::remove_file(scf).unwrap();
+    std::fs::remove_file(manifest).unwrap();
+    assert_eq!(code, 0, "{err}");
+    assert_ne!(rejected, 0);
+    assert!(denied.contains("not designated"));
+    let preview: serde_json::Value = serde_json::from_str(&out).unwrap();
+    assert_eq!(preview["archive_access"], "read_only");
+    assert_eq!(preview["archive_sources"]["east-a"]["format"], "scf");
+    assert_eq!(
+        preview["archive_sources"]["east-a"]["sha256"]
+            .as_str()
+            .unwrap()
+            .len(),
+        64
+    );
+    let steps = preview["steps"].as_array().unwrap();
+    assert!(
+        steps
+            .iter()
+            .any(|step| step["id"]["name"] == "/Common/checkout-backend"
+                && step["action"] == "already_satisfied")
+    );
+    assert!(
+        steps
+            .iter()
+            .any(|step| step["id"]["authority"] == "dns" && step["action"] == "blocked")
+    );
+    assert!(!out.contains("192.0.2.20"));
+}

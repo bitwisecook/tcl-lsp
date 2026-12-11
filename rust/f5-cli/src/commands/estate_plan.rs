@@ -25,11 +25,14 @@ use std::{
     path::Path,
 };
 
-use anyhow::{Context, bail};
+use anyhow::{Context, anyhow, bail};
 
 use serde::Deserialize;
+use serde_json::json;
+use tcl_bigip_io::PassphraseOptions;
 use tcl_bigip_rest::{
-    estate::{Manifest, Plan},
+    archive::{ArchiveDriver, Format},
+    estate::{Manifest, Plan, ReadSource},
     lifecycle::{ObjectId, Observation},
 };
 
@@ -46,11 +49,12 @@ struct Observed {
     observation: Observation,
 }
 
-pub(crate) fn run(path: &Path) -> anyhow::Result<u8> {
+pub(crate) fn run(path: &Path, archive: &[String]) -> anyhow::Result<u8> {
     let file =
         File::open(path).with_context(|| format!("opening estate manifest {}", path.display()))?;
     let input: Input =
         serde_json::from_reader(BufReader::new(file)).context("decoding estate manifest")?;
+    let archives = load_archives(&input.manifest, archive)?;
     let plan = Plan::build(input.manifest)?;
     let mut observed = BTreeMap::new();
     for entry in input.observed {
@@ -58,8 +62,72 @@ pub(crate) fn run(path: &Path) -> anyhow::Result<u8> {
             bail!("duplicate estate observation");
         }
     }
+    let bound_sources = archives
+        .iter()
+        .map(|(writer, source)| (writer.clone(), source as &dyn ReadSource))
+        .collect();
+    for (id, observation) in plan.observe_sources(&bound_sources) {
+        if observed.insert(id, observation).is_some() {
+            bail!("estate observations overlap with an explicitly bound archive");
+        }
+    }
     let mut stdout = io::stdout().lock();
-    serde_json::to_writer_pretty(&mut stdout, &plan.preview(&observed))?;
+    let preview = plan.preview(&observed);
+    if archives.is_empty() {
+        serde_json::to_writer_pretty(&mut stdout, &preview)?;
+    } else {
+        let sources: BTreeMap<_, _> = archives
+            .iter()
+            .map(|(writer, source)| (writer, source.provenance()))
+            .collect();
+        serde_json::to_writer_pretty(
+            &mut stdout,
+            &json!({
+                "archive_sources": sources,
+            "archive_access": "read_only",
+                "steps": preview,
+            }),
+        )?;
+    }
     writeln!(stdout)?;
     Ok(0)
+}
+
+fn load_archives(
+    manifest: &Manifest,
+    inputs: &[String],
+) -> anyhow::Result<BTreeMap<String, ArchiveDriver>> {
+    let mut archives = BTreeMap::new();
+    let options = PassphraseOptions {
+        allow_prompt: false,
+        ..PassphraseOptions::default()
+    };
+    for input in inputs {
+        let (writer, spec) = input
+            .split_once('=')
+            .ok_or_else(|| anyhow!("expected WRITER=FORMAT:PATH"))?;
+        if !manifest
+            .authorities
+            .values()
+            .any(|authority| authority.writer == writer)
+        {
+            bail!("archive writer {writer:?} is not designated by the manifest");
+        }
+        if archives.contains_key(writer) {
+            bail!("duplicate archive for writer {writer:?}");
+        }
+        let (format, path) = spec
+            .split_once(':')
+            .ok_or_else(|| anyhow!("expected FORMAT:PATH"))?;
+        let format = match format {
+            "scf" => Format::Scf,
+            "ucs" => Format::Ucs,
+            "qkview" => Format::Qkview,
+            _ => bail!("unsupported archive format {format:?}"),
+        };
+        let driver = ArchiveDriver::open(Path::new(path), format, &options)
+            .with_context(|| format!("opening archive for writer {writer:?}"))?;
+        archives.insert(writer.to_owned(), driver);
+    }
+    Ok(archives)
 }

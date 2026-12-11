@@ -34,7 +34,8 @@ pub trait Backend {
 
     /// # Errors
     /// Returns an error unless both this change and its required inverse
-    /// are supported on the designated writer. Verify that ordered fence
+    /// are supported on the designated writer. `change.operations()` exposes
+    /// the object operations to qualify. Verify that ordered fence
     /// creation and the protected mutation commit atomically on this build.
     fn qualify(&mut self, authority: &Authority, change: CheckedChange<'_>) -> Result<(), String>;
 
@@ -184,13 +185,16 @@ pub enum Error {
     },
 }
 
-pub struct Coordinator<'a, B, S> {
+/// A journalled transaction over an estate plan. Each backend controls its
+/// local transaction boundary. On failure, restore verified changes in
+/// reverse dependency order and preserve dependencies of unresolved steps.
+pub struct VirtualTransaction<'a, B, S> {
     plan: &'a Plan,
     backend: &'a mut B,
     store: &'a mut S,
 }
 
-impl<'a, B: Backend, S: JournalStore> Coordinator<'a, B, S> {
+impl<'a, B: Backend, S: JournalStore> VirtualTransaction<'a, B, S> {
     pub fn new(plan: &'a Plan, backend: &'a mut B, store: &'a mut S) -> Self {
         Self {
             plan,

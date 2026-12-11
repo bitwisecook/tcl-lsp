@@ -1980,6 +1980,32 @@ resources. The estate plan assigns a designated writer and tracks
 convergence through the authority's own membership.
 [Estate operations](design/f5/bigip-estate-operations.md)
 
+### BIG-IP estate virtual transaction
+
+An estate plan executed through a journal. It coordinates local commits
+and compensates completed changes in reverse dependency order on failure.
+[Estate recovery](design/f5/bigip-estate-operations.md#apply-roll-forward-and-roll-back)
+
+### BIG-IP target dialect
+
+The reported TMOS release and build together with the driver surface and
+API version. Native operation evidence is scoped to this combination.
+[Target dialects](design/f5/bigip-registry-architecture.md#target-dialects-and-operation-evidence)
+
+### BIG-IP managed mutation
+
+A typed object or field change grounded in an observed configuration.
+Its inverse describes the operation needed to restore the original value.
+For ordered collections, an inverse can require replacing the entire list.
+[Managed mutation planning](design/f5/bigip-managed-adapter.md#planning-object-and-relationship-mutations)
+
+### BIG-IP archive driver
+
+A read-only view of configuration recorded in an SCF, UCS or supported
+QKView. It identifies the source by file digest and supplies historical
+observations for estate preview.
+[Archive preview](design/f5/bigip-estate-operations.md#preview-from-read-only-archives)
+
 ### iRule timing counters
 
 Cumulative executions, failures and aborts together with the reported
