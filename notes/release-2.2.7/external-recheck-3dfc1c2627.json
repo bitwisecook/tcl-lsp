@@ -1,0 +1,202 @@
+[
+ {
+  "issue": 2181,
+  "reporter": "torbenmu",
+  "verdict": "still fixed",
+  "evidence": "Workspace .tcl-lsp/bugrepro.tclspec (environment bugrepro, core tcl 9.0, ext .brp, myblock Body / other Expr) + a.brp, b.tcl ('# tcl-dialect: bugrepro'); /2181/drive.py with tcl-lsp-server: opened before the pack loaded: dialect=bugrepro diag=[] and nested `set` semantic token = function (type idx 1); same after edit (v2) and after close/reopen (v3); no W123 on myblock/other.",
+  "controls": "ctrl.tcl (no directive, .tcl) stays dialect=tcl8.6 (shipped-dialect control, not hijacked). Pack-less workspace: myblock/other draw W123 (so the pack is what resolves them).",
+  "notes": "Original 64-command pack and VS Code/WSL reload trace not available; only the reduced pack was run. Pack Body does not report W002 for lseq in a tcl8.6 doc, same as `catch {lseq}` (consistent, not a regression)."
+ },
+ {
+  "issue": 2242,
+  "reporter": "Ammar-Kasem",
+  "verdict": "still fixed",
+  "evidence": "cd 2242/proj (.tcl-lsp/cad.tclspec, tclpkg.tcl): `tcl lint bad.tcl` -> 3:1 E002 \"Too few arguments for 'cad box': expected at least 3, got 2 - usage: cad box x y z\"; settled LSP diagnostics bad.tcl 2:0 (0-based) E002 identical; bad9.tcl ('# tcl-dialect: tcl9.0') 5:1 / 4:0 E002 both CLI and LSP.",
+  "controls": "good.tcl: `cad box 10 20 30` clean; `string length one two` -> E003 at 4:19 in CLI and LSP; hover on `box` gives 'cad box - subcommand'; hover on `cad` shows the pack hover block once the pack has a hover{} block.",
+  "notes": "Reduced pack as quoted in the issue (no hover block): hover on `cad` itself returns nothing (pack has no hover text), hover on subcommand works. A second speclib in the same .tclspec file was not loaded (foo -> W123); not part of the report."
+ },
+ {
+  "issue": 2265,
+  "reporter": "torbenmu",
+  "verdict": "still fixed",
+  "evidence": "lsp_client semantic-tokens on `if {[[list string] length abcdef] > 1} {}`: 0:19 string \"length\", 0:26 string \"abcdef\" (full words, final h and f included); CLI: only W307 non-literal command name.",
+  "controls": "tclsh 8.6 and 9.0 both run the line (rc 0).",
+  "notes": ""
+ },
+ {
+  "issue": 2286,
+  "reporter": "georgtree",
+  "verdict": "still fixed",
+  "evidence": "Four issue snippets (+ import tcltest) in 2286/case1-4.tcl and all.tcl: CLI W210 count 0 on tcl8.6 and tcl9.0, settled LSP 0 diagnostics. Group6 reductions t9/m0/q0/v8 (setup var read in body incl. catch shape): CLI 0, LSP 0 W210.",
+  "controls": "ctrl.tcl and m1.tcl (body reads `$absent` / `$missing` never set): W210 in CLI (3:1) and settled LSP (2:0 0-based) on 8.6 and 9.0. tclsh 8.6/9.0 oracle: t9 body reads pdata fine, m1 -> can't read \"missing\".",
+  "notes": "Reporter's tclopt test.test could not be fetched (GitHub access to georgtree/tclopt not enabled); the four quoted tests were run verbatim instead. The full-file claim is unverified here."
+ },
+ {
+  "issue": 2287,
+  "reporter": "georgtree",
+  "verdict": "still fixed",
+  "evidence": "Tokens via settled semanticTokens/full on a transcription of native.test (2287/orig.tcl, moved.tcl): original -body decorator 2, -result decorator 2, set function 3, test function 2; moved (namespace import ::tcltest::* inside namespace eval ::nativeTest) identical: -body decorator 2, -result decorator 2, set function 3.",
+  "controls": "namespace forget ::tcltest::test -> -body/-result become string (c_forget); local `proc test` before the import (collision) -> string; call before the import in same namespace stays string while after is decorator (c_before). tclsh 8.6/9.0: forget removes `test`; import over local test fails 'already exists'.",
+  "notes": "Real native.test not retrievable; used the excerpt transcribed in the maintainer comment with 2 tests."
+ },
+ {
+  "issue": 2288,
+  "reporter": "georgtree",
+  "verdict": "still fixed",
+  "evidence": "2288/exact.tcl: `bind $frameName <Destroy> +[list [self] destroy]` inside a TclOO method: no W105 in CLI (tcl8.6, tcl9.0) or settled LSP. Tracker c13-cases.toml run with rc binaries: 23 passed, 0 failed.",
+  "controls": "Interpolated `bind .x <Destroy> \"puts $y\"` still W105 (7:31 CLI, 6:30 LSP); c13 controls: eval +[build] draws W105 on 8.4-9.1, quoted/composite +$x[build] draws W105, eval [build] clean; tclsh oracle assertions in the toml pass.",
+  "notes": ""
+ },
+ {
+  "issue": 2289,
+  "reporter": "georgtree",
+  "verdict": "still fixed",
+  "evidence": "All 23 group12 witnesses run with `tcl diag --code W140` (tcl8.6): warns exactly on w1(5) w6(5) w8(4) w10(2,4) w12(4) w16(4), clean on the rest = recorded 'after' column. Reporter shape (tcltest -setup {New}, New creates interp vectorCoreChild): 0 W140 in CLI (8.6, 9.0) and settled LSP.",
+  "controls": "w1-uncalled warns W140 5:13 in CLI and LSP (true positive); tclsh raises for those witnesses and runs for the clean ones.",
+  "notes": "Removing the `-setup {New}` call (rep_ctrl.tcl) is NOT flagged although real Tcl fails ('could not find interpreter'); by design (body-level eval counts any creation, tracker C8/C186). Reporter's RBC.vector.load.A.test not fetchable."
+ },
+ {
+  "issue": 2497,
+  "reporter": "nico-robert",
+  "verdict": "still fixed",
+  "evidence": "2497/rep.tcl lens: method CalculateAxisPosition (10:11 0-based) resolved '1 reference', REFS(excl decl)=1, AGREE yes; find-references lists the `my CalculateAxisPosition` call at 3:11; no unknown-method diagnostic.",
+  "controls": "Same-named method in unrelated class Other keeps its own single reference (line 16); preparePosition (never called) 0 references. tclsh 8.6/9.0 run.tcl prints 'reached'.",
+  "notes": ""
+ },
+ {
+  "issue": 2498,
+  "reporter": "nico-robert",
+  "verdict": "still fixed",
+  "evidence": "2498/rep1.tcl: no S100 (CLI tcl8.6/tcl9.0 default and with --enable S100/S101/S102; settled LSP: 0 S diagnostics).",
+  "controls": "ctrl_str.tcl: `set s abc; expr {$s * 2}` still S100 'string intrep used in arithmetic' (2:14) and `lindex $s` S100; ctrl_shimmer.tcl: dict var to llength, int var to lindex still S100 (CLI + LSP). tclsh 8.6/9.0 run rep1 rc=0.",
+  "notes": ""
+ },
+ {
+  "issue": 2499,
+  "reporter": "nico-robert",
+  "verdict": "still fixed",
+  "evidence": "`foreach side $sides { set value [set $side] }` : no W212 in CLI (8.6, 9.0) and settled LSP (only a W210 on the undefined `sides` in the verbatim snippet, which is not the reported code).",
+  "controls": "rep_full.tcl `proc f {name} {set $name 1}` still W212 7:20 (CLI) / 6:19 (LSP). tclsh prints 2 for the dynamic read.",
+  "notes": ""
+ },
+ {
+  "issue": 2500,
+  "reporter": "nico-robert",
+  "verdict": "still fixed",
+  "evidence": "2500/rep1.tcl (Inf/-Inf with lassign/min/max loop): no S100/S101/S102 in CLI (default and enabled) or LSP.",
+  "controls": "ctrl_osc.tcl string var used in arithmetic -> S100; ctrl_s102.tcl (x numeric/abc merge in loop) -> S101 x2 + S102 'oscillates ... (thunking)' in CLI and LSP. tclsh rc=0 for rep1.",
+  "notes": ""
+ },
+ {
+  "issue": 2501,
+  "reporter": "nico-robert",
+  "verdict": "still fixed",
+  "evidence": "2501/rep1.tcl (regexp -indices + lassign in while): no W210 in CLI (8.6, 9.0) and LSP.",
+  "controls": "ctrl_missing.tcl: read of never-set $nostart -> W210 4:8 (CLI) / 3:7 (LSP).",
+  "notes": "CLI also prints two informational W304 ('regexp parses leading - as options'; add `--`) for the issue's regexp; unrelated advisory, hidden in LSP list."
+ },
+ {
+  "issue": 2502,
+  "reporter": "nico-robert",
+  "verdict": "still fixed",
+  "evidence": "2502/rep1.tcl (dict with style {} then radius/bg): no diagnostics at all in CLI (8.6, 9.0) and LSP.",
+  "controls": "ctrl_missing.tcl (`puts $missing` in proc) W210 3:7 CLI / 2:6 LSP. tclsh 8.6/9.0 run rep1 rc=0.",
+  "notes": ""
+ },
+ {
+  "issue": 2503,
+  "reporter": "nico-robert",
+  "verdict": "still fixed",
+  "evidence": "2503/rep1.tcl `expr {$progress eq \"\" ? \"\" : \"[expr {round($progress * 100)}]%\"}`: no W114 in CLI or LSP.",
+  "controls": "ctrl_direct.tcl `expr {[expr {1+1}] + 1}` still W114 at 1:7 (CLI) / 0:6 (LSP).",
+  "notes": ""
+ },
+ {
+  "issue": 2504,
+  "reporter": "nico-robert",
+  "verdict": "still fixed",
+  "evidence": "2504/rep1.tcl (rgbToLab foreach c [list $r $g $b] / expr {$c / 255.0}): no S101 in CLI (default+enabled) or LSP.",
+  "controls": "2498 ctrl_shimmer / ctrl_str still produce S100 (shimmer control intact). tclsh rc=0.",
+  "notes": ""
+ },
+ {
+  "issue": 2505,
+  "reporter": "nico-robert",
+  "verdict": "still fixed",
+  "evidence": "2505/rep1.tcl multiline `uplevel #0 [list \\\n puts hello \\\n]` and rep2 single-line: no W301 in CLI or LSP.",
+  "controls": "ctrl_w301.tcl `uplevel #0 \"puts $x\"` still W301 (1:24) plus W105 error. tclsh 8.6/9.0 print hello.",
+  "notes": ""
+ },
+ {
+  "issue": 2506,
+  "reporter": "nico-robert",
+  "verdict": "still fixed",
+  "evidence": "2506/rep.tcl (is_empty/is_comment/is_code chain, line from gets stdin): no T100 in CLI (tcl8.6, tcl9.0) and settled LSP (0 diagnostics).",
+  "controls": "2506/ctrl.tcl `set raw [gets stdin]; expr {$raw + 1}` still T100 'Tainted variable $raw flows into expr operand' at 2:1 CLI / 1:0 LSP.",
+  "notes": ""
+ },
+ {
+  "issue": 2507,
+  "reporter": "nico-robert",
+  "verdict": "still fixed",
+  "evidence": "2507/rep.tcl: the three `expr 0x[string range $hex_clean ..]` lines keep W100 (error in LSP) and O111 (info), both with the scan %x advice ('Consider using scan with %x for hexadecimal conversion'); LSP offers 0 code actions on them (no invalid brace edit).",
+  "controls": "`expr $n + 1` keeps plain W100/O111 ('Use expr {...} instead') and offers 'Brace expr for safety and performance' + 'Wrap expression in braces'. tclsh 8.6/9.0 print `255 17 118 6`.",
+  "notes": ""
+ },
+ {
+  "issue": 2532,
+  "reporter": "A469N",
+  "verdict": "still fixed",
+  "evidence": "Workspace 2532/ws (.tcl-lsp/demo.tclspec as in report, lib.tcl with proc MyDef imported into ::, use.tcl `MyDef foo {a} { puts $a }`): settled LSP semantic token for MyDef = keyword at 0:0 in 3 consecutive runs, both when only use.tcl is opened and when lib.tcl is opened first; nested puts/foo/a tokens present.",
+  "controls": "Pack-only workspace (ws2, no lib.tcl): MyDef keyword, foo function, a parameter, $a variable.",
+  "notes": "OBSERVATION (not in the report, not a regression claim): use.tcl draws W210 \"Variable 'a' is read before it is set\" (range 0:0-0:25) even with the pack alone and no workspace proc, although the pack marks arg1 ParamList; CLI shows the same."
+ },
+ {
+  "issue": 2555,
+  "reporter": "dkfellows",
+  "verdict": "still fixed",
+  "evidence": "2555/exact.tcl (the reporter's script): CLI tcl8.6/9.0 only W313 at 7:12 (accepted by reporter); no W103, no T100; settled LSP same single W313 (6:11 0-based).",
+  "controls": "shadowed-file.tcl and shadowed-file-ns.tcl (local open/file shadows) still W103+T100; `--dialect tcl8.4` on exact.tcl still gives T100+W103 (tilde expansion may yield a leading |); join.tcl/tilde.tcl clean; tclsh 8.4/8.6/9.0 run exact.tcl and write 'foo bar'.",
+  "notes": ""
+ },
+ {
+  "issue": 2573,
+  "reporter": "nico-robert",
+  "verdict": "still fixed",
+  "evidence": "2573/rep.tcl (foreach class {...} { oo::define $class { method myMethod ... } }): one lens on myMethod ('0 references', AGREE yes) instead of three.",
+  "controls": "ctrl.tcl: generated method m has one lens '1 reference'; class/proc lenses unaffected (class1 '1 reference', proc p '1 reference').",
+  "notes": "The reporter's original screenshot file (StartBrowser, 3x '1 reference') is not available; reproduced via the foreach example in the follow-up."
+ },
+ {
+  "issue": 2574,
+  "reporter": "nico-robert",
+  "verdict": "still fixed",
+  "evidence": "2574/rep.tcl exact snippet: 8.6 CLI W002 at 7:12 with the new explanation 'this document defines ::oo::Helpers::callback, which a call here does not reach'; 9.0 no W002. Method-scope variant (method.tcl, callback called inside a method) is W002-clean in CLI and LSP.",
+  "controls": "ctrl.tcl method calling callback without any compat proc: W002 'disabled in the active dialect profile' on 8.6 (true positive). tclsh 8.6 and 9.0: global `callback` -> invalid command name; method.tcl runs on both.",
+  "notes": "Nothing posted on the issue by the maintainer; verdict rests on tracker note. W002 on the exact global use is still emitted by design (the call genuinely fails) with the explanatory text; 9.0 profile shows no diagnostic though tclsh 9.0 also fails (pre-existing false negative)."
+ },
+ {
+  "issue": 2575,
+  "reporter": "nico-robert",
+  "verdict": "still fixed",
+  "evidence": "2575/rep.tcl: `foreach index [lsearch -all $map *Series*] { lindex $map $index }` no S101 in CLI (8.6, 9.0) and LSP.",
+  "controls": "-inline control in same file still S101 at 6:31 (CLI) / 5:30 (LSP); tclsh 8.6/9.0: 'bad index \"aSeries\"' for that loop.",
+  "notes": ""
+ },
+ {
+  "issue": 2576,
+  "reporter": "nico-robert",
+  "verdict": "still fixed",
+  "evidence": "2576/orig.tcl and follow-up a0.tcl (ldset + llength $opts + append msg + return $msg): no W210 in CLI (8.6, 9.0) or settled LSP; only W214 on unused `to` (as maintainer saw).",
+  "controls": "c0.tcl (no helper, conditional set then return) still W210 5:12 CLI / 4:11 LSP; a1,a2,a4,a5,a6 clean; a3 (msg really unset on one path) silent = known trade-off recorded in tracker (C10). tclsh orig prints 'some text'.",
+  "notes": "a3 genuinely errors under tclsh ('can't read \"msg\"') but is no longer flagged: documented trade-off, not a regression."
+ },
+ {
+  "issue": 2728,
+  "reporter": "nico-robert",
+  "verdict": "still fixed",
+  "evidence": "2728/r/rep.tcl: lens on globalOptions '1 reference' AGREE yes; find-references returns decl 5:11 and the call inside `if {[llength [$class globalOptions]]}` at 11:21 (0-based). c/combo.tcl (if, expr, set, bare, other): 4 references for globalOptions (matches 4 executed) and 2 for other.",
+  "controls": "Undefined method nosuch in llength still W308 'Unknown method' (3:18). tclsh 8.6/9.0 run rep.tcl.",
+  "notes": ""
+ }
+]
