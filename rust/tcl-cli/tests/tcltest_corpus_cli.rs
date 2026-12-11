@@ -121,3 +121,16 @@ fn jim_shapes_from_its_own_suite_are_clean() {
         "{found:?}"
     );
 }
+
+#[test]
+fn a_catch_inside_a_substitution_binds_its_variable() {
+    // #2117: the reporter's test body, with `test` imported by name.
+    let source = "package require tcltest\nnamespace import tcltest::test\n\
+                  test test1 {desc} -body {\n\
+                  foreach {key f} {key1 val1 key2 val2} {\n\
+                  set rc [catch {someProc} err]\n\
+                  assert {$rc == 0} \"$key failed with <$err>\"\n}\n\
+                  return Success\n} -result Success\n";
+    let found = diag("tcl8.6", source);
+    assert!(!found.iter().any(|(c, ..)| c == "W210"), "{found:?}");
+}

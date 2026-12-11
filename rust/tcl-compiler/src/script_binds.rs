@@ -186,6 +186,23 @@ fn binds(
         {
             return true;
         }
+        // A command substitution runs in this frame too, before the command
+        // it sits in: `set rc [catch {risky} err]` binds `err`.
+        if segment
+            .word_fragments
+            .iter()
+            .flatten()
+            .filter(|fragment| fragment.token.kind == tcl_lexer::TokenType::Cmd)
+            .filter_map(|fragment| {
+                fragment
+                    .text
+                    .strip_prefix('[')
+                    .and_then(|inner| inner.strip_suffix(']'))
+            })
+            .any(|inner| binds(inner, name, ownership, registry, config, depth - 1))
+        {
+            return true;
+        }
     }
     false
 }
@@ -231,6 +248,19 @@ mod tests {
             assert!(binds(body, name), "`{name}` is bound by this body");
         }
         assert!(!binds(body, "items"), "`items` is only read");
+    }
+
+    /// The #2117 screenshot body: `err` is bound by a `catch` inside a
+    /// command substitution, in a quoted word as well as a bare one.
+    #[test]
+    fn a_binding_inside_a_command_substitution_binds() {
+        let body = "foreach {key f} {a b} {\n    set rc [catch {someProc} err]\n    \
+                    assert {$rc == 0} \"$key failed with <$err>\"\n}";
+        for name in ["key", "rc", "err"] {
+            assert!(binds(body, name), "`{name}` is bound by this body");
+        }
+        assert!(binds("puts \"[catch {x} quoted]\"\nputs $quoted", "quoted"));
+        assert!(!binds("puts [string length $err]", "err"));
     }
 
     /// Depth, in both directions: a write far enough down is not found, which
