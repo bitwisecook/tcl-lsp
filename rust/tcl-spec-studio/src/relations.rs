@@ -234,6 +234,7 @@ pub const CLUSTERS: &[Cluster] = &[
             "object_class",
             "oo_context_facts",
             "self_receiver_words",
+            "expected_completion",
             "method_prefix_matching",
             "creates_instance_at",
             "defines_command_at",

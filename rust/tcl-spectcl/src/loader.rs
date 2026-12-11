@@ -6657,6 +6657,20 @@ fn apply_command_stmt(
             }
         }
         "self_receiver_words" => spec.self_receiver_words = leak_strs(&list_words(&value)),
+        "expected_completion" => match list_words(&value).as_slice() {
+            [codes, script] => {
+                spec.expected_completion = Some(tcl_registry::ExpectedCompletion {
+                    codes_option: leak_str(codes),
+                    script_option: leak_str(script),
+                });
+            }
+            _ => log.say(
+                stmt.line,
+                format!(
+                    "expected_completion needs CODES-OPTION SCRIPT-OPTION, got `{value}`; dropped"
+                ),
+            ),
+        },
         "arg_role_resolver_roles" => {
             log.v21(stmt.line, "arg_role_resolver_roles");
             spec.arg_role_resolver_roles = arg_role_capabilities(&value, stmt.line, log);

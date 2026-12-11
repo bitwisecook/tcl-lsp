@@ -2348,7 +2348,7 @@ impl Analyser {
         } else {
             leading_arity_option_words(sig, args, expanded, case_prefix, reserved_trailing_words)
         };
-        let (nargs_min, positional_any_expand) =
+        let (mut nargs_min, positional_any_expand) =
             count_positionals(args, arg_expand, positional_start);
 
         // The relation checker reads its own walk rather than reusing the
@@ -2366,6 +2366,14 @@ impl Analyser {
             &source,
             cmd_tok.span,
         );
+        // Options found after a positional word (`interp create a -safe`)
+        // are not positionals either; only that walk sees them.
+        if sig.option_placement == tcl_registry::OptionPlacement::Anywhere
+            && raw_arity.is_none()
+            && !positional_any_expand
+        {
+            nargs_min = call.positionals.len();
+        }
         self.queue_option_relation_violations(
             resolution_name,
             display_name,

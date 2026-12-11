@@ -22,12 +22,12 @@ use tcl_dialect::model::SpecSurface;
 pub fn spec() -> CommandSpec {
     CommandSpec {
         name: "testcmdobj2",
-        surface: Some(SpecSurface::TCL90_PLUS),
+        surface: Some(SpecSurface::TCL90),
         arity: Arity::at_least(0),
         hover: Some(HoverSnippet {
-            summary: "Test the Tcl_CreateObjCommand2 dispatch path (Tcl 9.0+).",
+            summary: "Test the Tcl_CreateObjCommand2 dispatch path (Tcl 9.0).",
             synopsis: &["testcmdobj2 ?arg ...?"],
-            snippet: "Registered via ``Tcl_CreateObjCommand2``; returns the argument count and the final argument.  Present only in a test build of Tcl 9.0 and later.",
+            snippet: "Registered via ``Tcl_CreateObjCommand2``; returns the argument count and the final argument.  Present only in the Tcl 9.0 test build.",
             source: "Tcl test binary (tclTest.c)",
             examples: "",
             return_value: "",

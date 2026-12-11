@@ -2944,6 +2944,7 @@ impl Analyser {
         // `Copy`, so extracting them here ends the `registry` borrow before the
         // `&mut self` body recursion below.
         let body_cmd: &str = body_cmd_owned.as_deref().unwrap_or(cmd_name);
+        self.record_expected_failure_script(registry, body_cmd, args, arg_tokens);
         let body_scope =
             self.record_scoped_sibling_definition(registry, body_cmd, &body_args, args);
         // The event handler carries `IS_EVENT_HANDLER` — `when` today, but
@@ -3381,6 +3382,64 @@ impl Analyser {
                 Some(tcl_registry::events::IrulesTopLevelDeclaration::Event { body_index, .. })
                     if arg_tokens.get(body_index).is_some_and(|token| token.kind == TokenType::Str)
             )
+    }
+
+    /// Record the script a test-definition command expects to raise
+    /// ([`tcl_registry::CommandSpec::expected_completion`]): its codes
+    /// option's value is a literal list of completion-code selectors and one
+    /// of them is an error.  A dynamic or unreadable value records nothing.
+    fn record_expected_failure_script(
+        &mut self,
+        registry: &tcl_registry::CommandRegistry,
+        cmd: &str,
+        args: &[String],
+        arg_tokens: &[Token],
+    ) {
+        let Some(spec) = registry.get(cmd) else {
+            return;
+        };
+        let Some(expected) = spec.expected_completion else {
+            return;
+        };
+        let mut codes = None;
+        let mut script = None;
+        let mut i = 0;
+        while i < args.len() {
+            let Some(option) = spec.options.iter().find(|o| o.matches(&args[i])) else {
+                i += 1;
+                continue;
+            };
+            let value = i + 1;
+            if value < args.len() {
+                if option.name == expected.codes_option {
+                    codes = Some(value);
+                } else if option.name == expected.script_option {
+                    script = Some(value);
+                }
+            }
+            i = value + option.value_word_count(args, i);
+        }
+        let (Some(codes), Some(script)) = (codes, script) else {
+            return;
+        };
+        let literal = arg_tokens
+            .get(codes)
+            .is_some_and(|tok| !matches!(tok.kind, TokenType::Var | TokenType::Cmd))
+            && !args[codes].contains(['$', '[']);
+        let numbers = tcl_syntax::number::Numbers::of_profile(Some(self.profile));
+        let admits_error = literal
+            && self
+                .word_rules()
+                .split_list(&args[codes])
+                .is_ok_and(|words| {
+                    words.iter().any(|word| {
+                        tcl_registry::completion::completion_code_selector(word, numbers)
+                            == Some(tcl_registry::completion::CompletionCode::Error)
+                    })
+                });
+        if admits_error && let Some(tok) = arg_tokens.get(script) {
+            self.expected_failure_spans.push(tok.span);
+        }
     }
 
     /// Body-role indices for an *imported* command called by its unqualified

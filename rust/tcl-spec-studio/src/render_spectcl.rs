@@ -2739,6 +2739,7 @@ fn command_body(out: &mut Out, ctx: &mut Ctx<'_>, draft: &Draft) {
     enum_word(out, ctx, draft, "prefix_matching");
     enum_word(out, ctx, draft, "default_form_first_word");
     text_list(out, ctx, draft, "self_receiver_words");
+    text_list(out, ctx, draft, "expected_completion");
 
     // The clause grammar, then the hooks.
     clause_grammar_block(out, ctx, draft);

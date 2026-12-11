@@ -1460,6 +1460,7 @@ schema order. "excluded" rows carry the reason.
 | `case_list` | `case_list NAME\|{ … }` | `switch` / `expect` by name, or the plain-data fields inline (the match-mode, case-folding and terminator switches are option rows' effects) |
 | `oo_context_facts` | `oo_context_fact WORD FACT` | one row per fact |
 | `self_receiver_words` | `self_receiver_words {WORD …}` |  |
+| `expected_completion` | `expected_completion {CODES-OPTION SCRIPT-OPTION}` | a test-definition command: the option listing the completion codes a script may finish with, then that script option (`tcltest::test`: `{-returnCodes -body}`) |
 | `object_class` | `object_class NAME` \| `object_class NAME ?-superclass {…}? ?-allow-unknown? ?-method-prefix-matching Enabled\|Strict? { method … }` | `method` rows reuse the `subcommand` body grammar; method matching defaults to `Strict` |
 | `defines_symbol` | `defines_symbol -name-arg N ?-detail-arg N? ?-requires-arg N? -kind KIND` |  |
 | `body_scope` | `body_scope NAME\|{ … }` | a shipped environment by name, a pack `descriptor`, or the inline block; **spelled from `ScopedCommandEnv`, not exercised by a port** |

@@ -1300,6 +1300,20 @@ append log $line",
         },
     ),
     (
+        "expected_completion",
+        Example {
+            code: "test set-1.1 {no name} -body {\n    set\n} -returnCodes error -result {wrong # args: …}",
+            focuses: &[
+                focus(2, "-returnCodes error", "the codes admit an error"),
+                focus(
+                    1,
+                    "set",
+                    "so this arity error is the test's subject, a hint",
+                ),
+            ],
+        },
+    ),
+    (
         "self_receiver_words",
         Example {
             code: "oo::class create Buffer {\n    method reset {} { [self object] clear }\n}",

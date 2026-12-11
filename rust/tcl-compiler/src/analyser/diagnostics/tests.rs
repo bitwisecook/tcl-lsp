@@ -16990,3 +16990,87 @@ when HTTP_REQUEST { regexp {^api.example.com$} [DNS::rrname] }
         assert!(run(version, module).is_empty());
     }
 }
+
+const TCLTEST_PRELUDE: &str = "package require tcltest\nnamespace import ::tcltest::*\n";
+
+fn tcltest_sevs(body: &str, code: &str) -> Vec<String> {
+    code_sevs(&format!("{TCLTEST_PRELUDE}{body}\n"), code)
+}
+
+#[test]
+fn an_error_a_test_expects_is_a_hint() {
+    // tclsh 8.4-9.1 pass these tests: the arity error *is* the result.
+    for codes in ["error", "1", "{ok error}", "{return 1}"] {
+        assert_eq!(
+            tcltest_sevs(
+                &format!("test t-1 {{}} -body {{set}} -returnCodes {codes} -result x"),
+                "E002"
+            ),
+            ["Hint"],
+            "-returnCodes {codes}"
+        );
+    }
+    assert_eq!(
+        tcltest_sevs(
+            "test t-1 {} -body {string frobnicate x} -returnCodes error -result x",
+            "W001"
+        ),
+        ["Hint"]
+    );
+    assert_eq!(
+        tcltest_sevs(
+            "::tcltest::test t-1 {} -returnCodes error -body {set} -result x",
+            "E002"
+        ),
+        ["Hint"]
+    );
+}
+
+#[test]
+fn an_error_a_test_does_not_expect_stays_an_error() {
+    for src in [
+        "test t-1 {} -body {set} -result x",
+        "test t-1 {} -body {set} -returnCodes ok -result x",
+        "test t-1 {} -body {set} -returnCodes {return break} -result x",
+        "test t-1 {} -body {set} -returnCodes $codes -result x",
+        "test t-1 {} {set} x",
+        "test t-1 {} -setup {set} -body {} -returnCodes error -result x",
+        "test t-1 {} -body {} -cleanup {set} -returnCodes error -result x",
+    ] {
+        assert_eq!(tcltest_sevs(src, "E002"), ["Error"], "{src}");
+    }
+}
+
+#[test]
+fn an_expected_error_does_not_quiet_style_findings() {
+    // Only findings that predict the raised error become the test's subject.
+    assert_eq!(
+        tcltest_sevs(
+            "test t-1 {} -body {expr $a+1} -returnCodes error -result x",
+            "W100"
+        )
+        .len(),
+        1
+    );
+    assert!(
+        tcltest_sevs("test t-1 {} -body {expr $a+1} -returnCodes error -result x", "W100")
+            .iter()
+            .all(|s| s != "Hint")
+    );
+}
+
+#[test]
+fn interp_create_accepts_safe_after_the_name() {
+    // tclsh 8.4-9.1: C's loop reads every `-` word before `--` as an option.
+    for src in [
+        "interp create a -safe\n",
+        "interp create {a b} -safe\n",
+        "interp create -safe -- -x\n",
+    ] {
+        assert!(code_sevs(src, "E003").is_empty(), "{src}");
+    }
+    // ... and still rejects a second path: `wrong # args`.
+    for src in ["interp create a b\n", "interp create a -- b\n", "interp create a b -safe\n"] {
+        assert_eq!(code_sevs(src, "E003"), ["Error"], "{src}");
+    }
+}

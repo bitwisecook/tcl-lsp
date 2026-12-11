@@ -635,6 +635,11 @@ pub struct Analyser {
     /// `arity_windows` (almost every one) never reaches this buffer and keeps
     /// the inline path exactly as it was.
     pub(super) pending_gated_arity: Vec<super::diagnostics::version_gate::GatedArityCall>,
+    /// Scripts a test-definition command declares are expected to raise
+    /// ([`tcl_registry::CommandSpec::expected_completion`]): diagnostics
+    /// that predict that error inside one are the test's subject, so the
+    /// post-pass [`Self::demote_expected_failures`] reports them as hints.
+    pub(super) expected_failure_spans: Vec<tcl_lexer::Span>,
     /// Bare calls to *ensembles* whose parent arity is versioned — whether a
     /// subcommand is required at all can flip across releases, so the E001
     /// verdict is deferred to [`Self::flush_gated_bare_ensembles`] for the
@@ -1799,6 +1804,7 @@ impl Analyser {
             loop_unseen_writes: super::bounds_checks::ModuleUnseenWrites::default(),
             pending_option_conflicts: Vec::new(),
             pending_gated_arity: Vec::new(),
+            expected_failure_spans: Vec::new(),
             pending_gated_bare_ensemble: Vec::new(),
             library_versions: tcl_dialect::LibraryVersionOverrides::default(),
             declared_targets: Vec::new(),
@@ -3497,9 +3503,32 @@ impl Analyser {
         self.flush_tk_geometry_diagnostics();
         self.flush_version_gate_diagnostics();
         self.flush_dsl_gate_diagnostics();
+        self.demote_expected_failures();
         self.apply_disabled_diagnostics();
         self.dedupe_diagnostics();
         self.canonicalize_result_order();
+    }
+
+    /// Report each diagnostic that predicts a runtime error inside a script
+    /// its test declares will raise as a hint: `test x {} -body {set}
+    /// -returnCodes error` exists to provoke that very arity error.
+    fn demote_expected_failures(&mut self) {
+        if self.expected_failure_spans.is_empty() {
+            return;
+        }
+        let spans = &self.expected_failure_spans;
+        for diag in &mut self.result.diagnostics {
+            if diag.code.predicts_runtime_error()
+                && diag.severity != super::types::Severity::Hint
+                && spans
+                    .iter()
+                    .any(|s| s.start() <= diag.span.start() && diag.span.end() <= s.end())
+            {
+                diag.severity = super::types::Severity::Hint;
+                diag.message
+                    .push_str(" (expected: the enclosing test accepts an error from this script)");
+            }
+        }
     }
 
     fn finalise_index_records(&mut self) {
@@ -3682,6 +3711,7 @@ impl Analyser {
         self.objdefine_unresolved_receiver = false;
         self.seed_namespace_key = None;
         self.seed_scope_path.clear();
+        self.expected_failure_spans.clear();
         self.recovery_known_commands.clear();
         self.minted_synthetic_names.clear();
         self.pending_instances = None;

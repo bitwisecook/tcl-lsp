@@ -593,6 +593,9 @@ static SUBCOMMANDS: &[SubCommand] = &[
                 },
             ]
         },
+        // `-safe` is honoured after the name as well (`interp create a
+        // -safe`): C's loop treats every `-` word before `--` as an option.
+        option_placement: OptionPlacement::Anywhere,
         analyser_hook: Some(crate::hooks::AnalyserHookId::InterpCreate),
         world_effects: Some(WorldEffectDescriptor::EMPTY),
         state_transitions: Some(INTERP_CREATE_TRANSITIONS),

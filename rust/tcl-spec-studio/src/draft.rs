@@ -2422,6 +2422,12 @@ fn command_advanced(d: &mut Draft, spec: &CommandSpec, lost: &mut Unrecovered) {
         "self_receiver_words".into(),
         str_list(spec.self_receiver_words),
     );
+    d.insert(
+        "expected_completion".into(),
+        spec.expected_completion.map_or(Value::Null, |e| {
+            str_list(&[e.codes_option, e.script_option])
+        }),
+    );
     command_object_facts(d, spec, lost);
 }
 

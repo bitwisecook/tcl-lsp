@@ -172,6 +172,7 @@ mod testdelassocdata;
 mod testdoubledigits;
 mod testdoubleobj;
 mod testdstring;
+mod testdup2;
 mod testencoding;
 mod testevalex;
 mod testevalobjv;
@@ -222,6 +223,7 @@ mod testlongsize;
 mod testlutil;
 mod testmainthread;
 mod testmsb;
+mod testmutex;
 mod testnrelevels;
 mod testnreunwind;
 mod testnumutfchars;
@@ -258,6 +260,7 @@ mod teststaticpkg;
 mod teststatproc;
 mod teststringbytes;
 mod teststringobj;
+mod testthread;
 mod testtranslatefilename;
 mod testuniclass;
 mod testupvar;
@@ -268,6 +271,7 @@ mod testutftonormalizeddstring;
 mod testwrongnumargs;
 
 use crate::spec::CommandSpec;
+use tcl_dialect::model::SpecSurface;
 
 /// Return all `stdlib` command specifications.
 ///
@@ -283,15 +287,18 @@ pub fn stdlib_command_specs() -> Vec<CommandSpec> {
     specs.extend(pkg_platform_safe_specs());
     specs.extend(tcl_namespace_specs());
     specs.extend(tcltest_specs());
-    specs.extend(test_harness_specs());
-    specs.extend(test_harness_specs_h_w());
+    specs.extend(
+        test_harness_specs()
+            .into_iter()
+            .chain(test_harness_specs_h_w())
+            .flat_map(harness_host_package),
+    );
     specs
 }
 
-/// `gettimes`/`history`, the `http::*` family, then `lgen`/`lstring`.
+/// `history` and the `http::*` family.
 fn http_specs() -> Vec<CommandSpec> {
     vec![
-        gettimes::spec(),
         history::spec(),
         http__cleanup::spec(),
         http__code::spec(),
@@ -322,12 +329,10 @@ fn http_specs() -> Vec<CommandSpec> {
         http__status::spec(),
         http__unregister::spec(),
         http__wait::spec(),
-        lgen::spec(),
-        lstring::spec(),
     ]
 }
 
-/// The `msgcat::*` localisation family, then `noop`.
+/// The `msgcat::*` localisation family.
 fn msgcat_specs() -> Vec<CommandSpec> {
     vec![
         msgcat__mc::spec(),
@@ -348,7 +353,6 @@ fn msgcat_specs() -> Vec<CommandSpec> {
         msgcat__mcset::spec(),
         msgcat__mcunknown::spec(),
         msgcat__mcutil::spec(),
-        noop::spec(),
     ]
 }
 
@@ -460,9 +464,69 @@ fn tcltest_specs() -> Vec<CommandSpec> {
     ]
 }
 
-/// The internal `test*` C-API harness commands (`testa*`–`testg*`).
+/// Where a harness surface falls on each side of the package rename:
+/// the `tcltest` executable registers its C harness as the `Tcltest`
+/// package under Tcl 8.x and as `tcl::test` under 9.x.
+const HARNESS_HOST_SPLIT: &[(
+    &[SpecSurface],
+    Option<&[SpecSurface]>,
+    Option<&[SpecSurface]>,
+)] = &[
+    (
+        SpecSurface::ALL_TCL,
+        Some(SpecSurface::TCL8X),
+        Some(SpecSurface::TCL90_PLUS),
+    ),
+    (SpecSurface::TCL84, Some(SpecSurface::TCL84), None),
+    (SpecSurface::TCL8X, Some(SpecSurface::TCL8X), None),
+    (
+        SpecSurface::TCL85_PLUS,
+        Some(tcl_dialect::surface![SpecSurface::core_in(
+            tcl_dialect::model::Family::Tcl,
+            &[("8.5", Some("8.7"))]
+        )]),
+        Some(SpecSurface::TCL90_PLUS),
+    ),
+    (
+        SpecSurface::TCL86_PLUS,
+        Some(SpecSurface::TCL86),
+        Some(SpecSurface::TCL90_PLUS),
+    ),
+    (SpecSurface::TCL90_PLUS, None, Some(SpecSurface::TCL90_PLUS)),
+    (SpecSurface::TCL90, None, Some(SpecSurface::TCL90)),
+    (SpecSurface::TCL91, None, Some(SpecSurface::TCL91)),
+];
+
+/// A C harness command exists only in the `tcltest` executable (`tclsh`
+/// linked with `tclTest.c` and friends), never in plain `tclsh`, which is
+/// not made equivalent by `package require tcltest`.  The executable
+/// preloads its harness as a package, so each spec is split onto that
+/// package's two names and gated by it like any other hosted package.
+fn harness_host_package(spec: CommandSpec) -> Vec<CommandSpec> {
+    let surface = spec.surface.unwrap_or(SpecSurface::ALL_TCL);
+    let Some(&(_, eight, nine)) = HARNESS_HOST_SPLIT.iter().find(|(s, ..)| *s == surface) else {
+        return vec![spec];
+    };
+    [(eight, "Tcltest"), (nine, "tcl::test")]
+        .into_iter()
+        .filter_map(|(side, package)| {
+            side.map(|side| CommandSpec {
+                surface: Some(side),
+                required_package: Some(package),
+                ..spec.clone()
+            })
+        })
+        .collect()
+}
+
+/// The internal C-API harness commands (`gettimes`, `lgen`, `lstring`,
+/// `noop`, `testa*`–`testg*`).
 fn test_harness_specs() -> Vec<CommandSpec> {
     vec![
+        gettimes::spec(),
+        lgen::spec(),
+        lstring::spec(),
+        noop::spec(),
         testaccessproc::spec(),
         testalarm::spec(),
         testapplylambda::spec(),
@@ -491,6 +555,7 @@ fn test_harness_specs() -> Vec<CommandSpec> {
         testdoubledigits::spec(),
         testdoubleobj::spec(),
         testdstring::spec(),
+        testdup2::spec(),
         testencoding::spec(),
         testevalex::spec(),
         testevalobjv::spec(),
@@ -547,6 +612,7 @@ fn test_harness_specs_h_w() -> Vec<CommandSpec> {
         testlutil::spec(),
         testmainthread::spec(),
         testmsb::spec(),
+        testmutex::spec(),
         testnrelevels::spec(),
         testnreunwind::spec(),
         testnumutfchars::spec(),
@@ -583,6 +649,7 @@ fn test_harness_specs_h_w() -> Vec<CommandSpec> {
         teststatproc::spec(),
         teststringbytes::spec(),
         teststringobj::spec(),
+        testthread::spec(),
         testtranslatefilename::spec(),
         testuniclass::spec(),
         testupvar::spec(),

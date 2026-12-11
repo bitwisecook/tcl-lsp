@@ -1476,6 +1476,13 @@ pub const COMMAND_FIELDS: &[FieldSchema] = &[
         "Keyword words whose value the enclosing TclOO method frame fixes, so the optimiser can fold them.",
     ),
     f(
+        "expected_completion",
+        "Expected completion",
+        ADVANCED,
+        FieldKind::TextList,
+        "Two option names: the one listing the completion codes a script may finish with, then that script option (`-returnCodes -body`). An error-admitting value marks the script's failures as the test's subject.",
+    ),
+    f(
         "self_receiver_words",
         "TclOO self-receiver words",
         ADVANCED,
