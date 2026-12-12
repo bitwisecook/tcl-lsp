@@ -14,13 +14,13 @@ lifts, and one currency-guarded publish — as a single future, raced against
 - If it overruns, `publish_fast_tier` publishes the workspace-independent
   subset first — every analyser code no workspace pass can retract
   (`is_fast_tier`, i.e. `!DiagCode::refined_by_workspace()`, which excludes
-  only W120 and W123) plus the pure source-style lints — and the deep pass
+  only W002, W120 and W123) plus the pure source-style lints — and the deep pass
   replaces it for the same version when it finishes.
 - Documents under `DIAGNOSTICS_FAST_TIER_MIN_LINES` (500) skip the race and
   take the single-publish path.
 
 The fast tier is a strict subset of the deep tier: the deep pass only ever
-removes W120/W123 and adds compiler, optimiser, and cross-file findings, so a
+removes W002/W120/W123 and adds compiler, optimiser, and cross-file findings, so a
 fast-tier diagnostic is never contradicted.
 
 ## Rules
