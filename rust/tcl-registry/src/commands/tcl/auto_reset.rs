@@ -47,7 +47,7 @@ pub fn spec() -> CommandSpec {
         // `CmdInfo` row and is absent from the exact C Tcl
         // safe-interpreter hidden-command table documented on
         // `Traits::SAFE_INTERP_HIDDEN` — that trait does not apply here.
-        traits: Traits::OVERRIDABLE_LIBRARY_PROC,
+        traits: Traits::OVERRIDABLE_LIBRARY_PROC | Traits::AUTOLOADED_LIBRARY_PROC,
         // `proc auto_reset {}` in every shipped `library/auto.tcl` from
         // 8.4 through 9.1 (the `core-9-1-0` release still declares it
         // with an empty formal-argument list), matching `library.n`'s

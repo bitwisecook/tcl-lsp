@@ -57,7 +57,7 @@ pub fn spec() -> CommandSpec {
         // builds and returns a string — it never touches a variable, channel,
         // or the interpreter's own state, so it is `PURE` in the same sense
         // as `list`/`format`/`concat`.
-        traits: Traits::OVERRIDABLE_LIBRARY_PROC | Traits::PURE,
+        traits: Traits::OVERRIDABLE_LIBRARY_PROC | Traits::AUTOLOADED_LIBRARY_PROC | Traits::PURE,
         // `pkg::create`'s documented grammar is entirely `-flag value`
         // pairs with no leading positional word, and `-load`/`-source` are
         // explicitly repeatable ("Any number of -load parameters may be

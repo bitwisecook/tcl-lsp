@@ -75,7 +75,9 @@ pub fn spec() -> CommandSpec {
     CommandSpec {
         name: "parray",
         runtime_backing: RuntimeBacking::package_source("parray.tcl"),
-        traits: Traits::WHOLE_ARRAY_ARG | Traits::OVERRIDABLE_LIBRARY_PROC,
+        traits: Traits::WHOLE_ARRAY_ARG
+            | Traits::OVERRIDABLE_LIBRARY_PROC
+            | Traits::AUTOLOADED_LIBRARY_PROC,
         surface: Some(SpecSurface::ALL_TCL),
         // Real 8.5+ ceiling (`arrayName ?pattern?`); Tcl 8.4's SYNOPSIS is
         // `parray arrayName` alone (see the FORMS comment above), so a

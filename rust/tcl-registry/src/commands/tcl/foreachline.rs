@@ -71,7 +71,7 @@ pub fn spec() -> CommandSpec {
             // A standard-library Tcl procedure (documented in library.n
             // alongside `parray`/`auto_load`), autoloaded and available for
             // a script to redefine — redefining it must not fire W113.
-            | Traits::OVERRIDABLE_LIBRARY_PROC,
+            | Traits::OVERRIDABLE_LIBRARY_PROC | Traits::AUTOLOADED_LIBRARY_PROC,
         surface: Some(SpecSurface::TCL90_PLUS),
         arity: Arity::new(3, 3),
         arg_roles: &[(0, ArgRole::VarWrite), (2, ArgRole::Body)],
