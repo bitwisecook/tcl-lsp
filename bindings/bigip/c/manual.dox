@@ -1,5 +1,5 @@
 /**
- * @mainpage BIG-IP C and C++ binding
+ * @mainpage BIG-IP C binding
  *
  * From the parent binding directory, build the POSIX transport with
  * @code{.sh}
@@ -7,7 +7,7 @@
  * doxygen c/Doxyfile
  * @endcode
  *
- * Link bigip.o into a C or C++17 application. Put f5-query on PATH or pass
+ * Link bigip.o into your C application. Put f5-query on PATH or pass
  * its path explicitly. Release a successful response with bigip_free.
  *
  * @code{.c}
@@ -20,7 +20,6 @@
  * }
  * @endcode
  *
- * C++ callers include cpp/bigip.hpp and use bigip::invoke. The result is a
- * std::string and a transport failure raises a std::runtime_error.
- * Use the application's JSON library to inspect result or error.
+ * Use the application's JSON library to inspect the result or error.
+ * For C++17, see the @ref cpp_binding.
  */

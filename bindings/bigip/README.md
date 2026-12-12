@@ -11,11 +11,13 @@ browser runs them in WebAssembly.
 | Rust | [Rustdoc API](../../rust/tcl-bigip-rest/src/bindings.rs) |
 | Python | [Sphinx manual](../../rust/tcl-bigip-python/docs/index.rst) |
 | Go | [Go package documentation](go/doc.go) |
-| C and C++ | [Doxygen manual](c/manual.dox) |
+| C | [C Doxygen manual](c/manual.dox) |
+| C++ | [C++ Doxygen manual](cpp/manual.dox) |
 | Tcl | [doctools manual](tcl/bigip.man) |
 | Ruby | [RDoc manual](ruby/README.rdoc) |
 | Java | [Javadoc package manual](java/src/org/tcllsp/bigip/package-info.java) |
-| JavaScript and TypeScript | [Node guide](js/README.md) and [TSDoc declarations](js/index.d.mts) |
+| JavaScript | [Node.js guide](js/README.md) |
+| TypeScript | [TypeScript guide](js/typescript.md) and [TSDoc API declarations](js/index.d.mts) |
 | WebAssembly | [Browser manual](../../rust/tcl-bigip-bindings-wasm/README.md) |
 
 ## Requests and responses

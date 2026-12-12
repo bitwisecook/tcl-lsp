@@ -1,5 +1,5 @@
 PROJECT_NAME = "BIG-IP C and C++ binding"
-INPUT = c/bigip.h c/manual.dox cpp/bigip.hpp
+INPUT = c/bigip.h c/manual.dox cpp/bigip.hpp cpp/manual.dox
 OUTPUT_DIRECTORY = doxygen-output
 GENERATE_LATEX = NO
 QUIET = YES

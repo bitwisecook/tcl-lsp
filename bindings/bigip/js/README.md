@@ -1,7 +1,7 @@
-# Node JavaScript and TypeScript
+# Node.js JavaScript binding
 
 Use Node.js 18 or later with `f5-query` on PATH. Import `index.mjs`.
-TypeScript resolves the adjacent TSDoc declarations in NodeNext mode.
+For TypeScript, see the [TypeScript guide](typescript.md).
 
 ```js
 import { invoke } from "./index.mjs";
