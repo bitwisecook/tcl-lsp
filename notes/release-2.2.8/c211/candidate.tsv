@@ -1,0 +1,26 @@
+fixture_and_profile	matches	stdout	stderr	exit	completion_and_result	cli_1_based	lsp_0_based
+exact-tcl8.4	True	"""bad\n2\n"""	""""""	0	0 {}	W302 2:6	W302 1:5
+exact-tcl8.5	True	"""bad\n2\n"""	""""""	0	0 {}	W302 2:6	W302 1:5
+exact-tcl8.6	True	"""bad\n2\n"""	""""""	0	0 {}	W302 2:6	W302 1:5
+exact-tcl9.0	True	"""bad\n2\n"""	""""""	0	0 {}	W302 2:6	W302 1:5
+exact-tcl9.1	True	"""bad\n2\n"""	""""""	0	0 {}	W302 2:6	W302 1:5
+known-error-tcl8.4	True	"""bad\n2\n"""	""""""	0	0 {}	I230 2:4, W302 2:6	I230 1:3, W302 1:5
+known-error-tcl8.5	True	"""bad\n2\n"""	""""""	0	0 {}	I230 2:4, W302 2:6	I230 1:3, W302 1:5
+known-error-tcl8.6	True	"""bad\n2\n"""	""""""	0	0 {}	I230 2:4, W302 2:6	I230 1:3, W302 1:5
+known-error-tcl9.0	True	"""bad\n2\n"""	""""""	0	0 {}	I230 2:4, W302 2:6	I230 1:3, W302 1:5
+known-error-tcl9.1	True	"""bad\n2\n"""	""""""	0	0 {}	I230 2:4, W302 2:6	I230 1:3, W302 1:5
+nested-word-tcl8.4	True	"""bad\n2\n"""	""""""	0	0 {}	W302 2:6	W302 1:5
+nested-word-tcl8.5	True	"""bad\n2\n"""	""""""	0	0 {}	W302 2:6	W302 1:5
+nested-word-tcl8.6	True	"""bad\n2\n"""	""""""	0	0 {}	W302 2:6	W302 1:5
+nested-word-tcl9.0	True	"""bad\n2\n"""	""""""	0	0 {}	W302 2:6	W302 1:5
+nested-word-tcl9.1	True	"""bad\n2\n"""	""""""	0	0 {}	W302 2:6	W302 1:5
+valid-false-tcl8.4	True	"""2\n"""	""""""	0	0 {}	I230 2:4, W302 2:6	I230 1:3, W302 1:5
+valid-false-tcl8.5	True	"""2\n"""	""""""	0	0 {}	I230 2:4, W302 2:6	I230 1:3, W302 1:5
+valid-false-tcl8.6	True	"""2\n"""	""""""	0	0 {}	I230 2:4, W302 2:6	I230 1:3, W302 1:5
+valid-false-tcl9.0	True	"""2\n"""	""""""	0	0 {}	I230 2:4, W302 2:6	I230 1:3, W302 1:5
+valid-false-tcl9.1	True	"""2\n"""	""""""	0	0 {}	I230 2:4, W302 2:6	I230 1:3, W302 1:5
+valid-true-tcl8.4	True	"""2\n"""	""""""	0	0 {}	I230 2:4, W302 2:6	I230 1:3, W302 1:5
+valid-true-tcl8.5	True	"""2\n"""	""""""	0	0 {}	I230 2:4, W302 2:6	I230 1:3, W302 1:5
+valid-true-tcl8.6	True	"""2\n"""	""""""	0	0 {}	I230 2:4, W302 2:6	I230 1:3, W302 1:5
+valid-true-tcl9.0	True	"""2\n"""	""""""	0	0 {}	I230 2:4, W302 2:6	I230 1:3, W302 1:5
+valid-true-tcl9.1	True	"""2\n"""	""""""	0	0 {}	I230 2:4, W302 2:6	I230 1:3, W302 1:5

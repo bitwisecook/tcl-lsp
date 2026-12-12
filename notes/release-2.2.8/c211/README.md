@@ -22,3 +22,9 @@ python3 "$probe" lsp diagnostics "$repro" --server-bin "$bin/tcl-lsp-server" \
 The runtime comparison writes the source and the rewrite in turn to the same temporary file. It runs each script directly and then sources it under `catch` to capture the completion code and Tcl result.
 
 The new `opt_keeps_a_catch_whose_callee_may_raise` regression failed first on Tcl 8.4.20. The original exited 0 and printed `bad\n2\n`. The rewritten script also exited 0 and printed only `2\n`.
+
+## Candidate
+
+A protected script runs its commands under a policy that requires a proved procedure completion. The procedure re-run can have reachable normal exits while still leaving another completion unproven. The shared value-transfer driver now declines a protected result in that case. Built-in routes still evaluate their words with the existing ordered local-write policy.
+
+The regression passes, with the exact and nested-word conditions retained and the valid-argument and direct-error conditions still folded. The false I230 disappears in both CLI and settled LSP for the exact program. W302 remains on every case. All 25 runtime comparisons agree on stdout, stderr, exit, completion, and result. [Candidate validation](candidate.tsv)
