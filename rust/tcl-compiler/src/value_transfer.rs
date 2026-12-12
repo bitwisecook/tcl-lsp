@@ -1648,8 +1648,8 @@ impl<'a> LatticeDriver<'a> {
     /// re-run decided is recorded there. `None` leaves the command to the
     /// registry: a head naming no procedure of the module; below `Results`,
     /// a command whose writes nothing would carry (the effect-free policy);
-    /// and a protected script or a statement a throw leaves from, since a
-    /// summary says how a call may complete, not that it completes normally.
+    /// and a statement a throw leaves from. A protected script requires a
+    /// re-run that proves normal completion before reporting it.
     fn procedure_run<S1: std::hash::BuildHasher, S2: std::hash::BuildHasher>(
         &self,
         seg: &crate::segmenter::SegmentedCommand,
@@ -1699,7 +1699,9 @@ impl<'a> LatticeDriver<'a> {
         let words = literal_words(&cooked);
         let places = match module.call_transfer(&callee, &words) {
             Some(crate::interprocedural::CallTransfer::Places(places)) => places,
-            Some(crate::interprocedural::CallTransfer::Never) if self.raises_end_paths() => {
+            Some(crate::interprocedural::CallTransfer::Never)
+                if policy != NestedPolicy::Protected && self.raises_end_paths() =>
+            {
                 return raises();
             }
             _ => {
@@ -1731,13 +1733,18 @@ impl<'a> LatticeDriver<'a> {
         let after = self.rerun_with((module, &callee), &arguments, &seeds);
         match after.as_deref() {
             Some(after) if !after.completes => {
-                if self.raises_end_paths() {
+                if policy != NestedPolicy::Protected && self.raises_end_paths() {
                     return raises();
                 }
                 return declined(DeclineReason::Unsupported);
             }
             Some(after) if after.decided => {}
-            _ => self.record_undecided(),
+            _ => {
+                self.record_undecided();
+                if policy == NestedPolicy::Protected {
+                    return declined(DeclineReason::Unsupported);
+                }
+            }
         }
         let mut writes = inputs.words.writes();
         writes.extend(place_stores((&places, &links), &outer, after.as_deref()));
@@ -1748,13 +1755,13 @@ impl<'a> LatticeDriver<'a> {
     }
 
     /// Whether [`Self::procedure_run`] leaves a `[…]` command headed `head`
-    /// to the registry before resolving it: in a protected script or a
-    /// statement a throw leaves from, and, below `Results`, where its writes
+    /// to the registry before resolving it: in a statement a throw leaves
+    /// from, and, below `Results`, where its writes
     /// nothing would carry (the effect-free policy) — there a call to a
     /// procedure of the module runs nowhere, so its completion is one no
     /// re-run decided.
     fn leaves_procedure_run(&self, head: &str, policy: NestedPolicy) -> bool {
-        if policy == NestedPolicy::Protected || self.is_throwing() {
+        if self.is_throwing() {
             return true;
         }
         if policy != NestedPolicy::EffectFreeOnly || self.level == crate::sccp::ModuleLevel::Results
@@ -4306,7 +4313,12 @@ impl<'a> LatticeDriver<'a> {
         // whichever operands the route reads; the flag stays set for the
         // word, statement or script that holds this command.
         let outer = self.word_error.replace(false);
-        let answer = self.route_answer(semantics, &inputs, (&binding, policy));
+        let nested = if policy == NestedPolicy::Protected {
+            NestedPolicy::LocalWrites
+        } else {
+            policy
+        };
+        let answer = self.route_answer(semantics, &inputs, (&binding, nested));
         let raised = self.word_error.get();
         self.word_error.set(outer || raised);
         let answer = if raised {
@@ -4542,7 +4554,7 @@ impl<'a> LatticeDriver<'a> {
                     let Some(run) = self.run_command(
                         seg,
                         (from.uses, from.values, from.ssa),
-                        (prior, NestedPolicy::LocalWrites),
+                        (prior, NestedPolicy::Protected),
                     ) else {
                         return EvalAnswer::Declined(DeclineReason::Unsupported);
                     };

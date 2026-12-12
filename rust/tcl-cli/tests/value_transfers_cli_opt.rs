@@ -351,6 +351,36 @@ fn opt_forwards_what_a_nested_catch_completed_with() {
     }
 }
 
+/// A procedure with an unproven completion can raise inside `catch`
+/// even when another invocation completes normally (C211).
+#[test]
+fn opt_keeps_a_catch_whose_callee_may_raise() {
+    const PROC: &str = "proc p {a} {if {$a} {return 1}; return 2}\n";
+    let programs = [
+        ("p maybe", "bad\n2\n", true),
+        ("set value [p maybe]", "bad\n2\n", true),
+        ("p 0", "2\n", false),
+        ("p 1", "2\n", false),
+        ("error direct", "bad\n2\n", false),
+    ];
+    for (series, tclsh) in tclshs_from("8.4") {
+        for (body, printed, keeps_catch) in programs {
+            let source = format!("{PROC}if {{[catch {{{body}}}]}} {{puts bad}}\nputs [p 0]\n");
+            assert_eq!(
+                run_tclsh(&tclsh, &source),
+                Some((true, printed.to_owned())),
+                "tclsh{series}:\n{source}"
+            );
+            let optimised = rewrite_behaves_alike(&source, series, &tclsh);
+            assert_eq!(
+                optimised.contains("[catch "),
+                keeps_catch,
+                "tcl{series}:\n{source}\n{optimised}"
+            );
+        }
+    }
+}
+
 /// The value a flattened `catch` script ends with is the result variable's, so
 /// the store it ends with is not one nothing reads: `tcl opt` keeps `set v $c`
 /// where the result is a parameter's, and a global, and prints under tclsh 8.4
