@@ -158,6 +158,20 @@ struct WordFacts<'a> {
     expanded: &'a [bool],
 }
 
+/// Whether the nested command is in the substitution's command sequence or
+/// in a script passed to one of those commands.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum NestedCommandRegion {
+    Substitution,
+    Expression,
+    ScriptArgument,
+}
+
+struct NestedCommand {
+    segment: SegmentedCommand,
+    region: NestedCommandRegion,
+}
+
 /// One written command's post-head words, as W105 reads them.
 #[derive(Clone, Copy)]
 struct BodyWords<'a> {
@@ -1716,6 +1730,22 @@ impl Analyser {
         }
     }
 
+    fn record_interp_create(
+        &mut self,
+        cmd_name: &str,
+        args: &[String],
+        arg_tokens: &[Token],
+        expanded: &[bool],
+        scope_path: &[usize],
+    ) {
+        let transitions = self
+            .source_call(cmd_name, args, arg_tokens, expanded)
+            .state_transitions();
+        let body_site = (self.conditional_depth > 0 || self.scope_path_in_proc_body(scope_path))
+            .then(|| arg_tokens.first().map_or(0, |tok| tok.span.start()));
+        self.handle_interp_create_command(&transitions, body_site);
+    }
+
     /// Note, in the per-item shell walk, a definer only the workspace's packs
     /// declare: the shell reads the un-overlaid store, where `cmd_name` has no
     /// definition-body grammar, while the walk's own generation (the overlaid
@@ -1913,13 +1943,7 @@ impl Analyser {
             // Void families: run the handler(s), then fall through to
             // the shared tail.
             Hook::InterpCreate => {
-                let transitions = self
-                    .source_call(cmd_name, args, arg_tokens, words.expanded)
-                    .state_transitions();
-                let body_site = self
-                    .scope_path_in_proc_body(scope_path)
-                    .then(|| arg_tokens.first().map_or(0, |tok| tok.span.start()));
-                self.handle_interp_create_command(&transitions, body_site);
+                self.record_interp_create(cmd_name, args, arg_tokens, words.expanded, scope_path);
                 false
             }
             Hook::InterpDelete => {
@@ -4394,6 +4418,7 @@ impl Analyser {
                     config,
                     &mut heads,
                     &mut expr_toks,
+                    NestedCommandRegion::Substitution,
                 );
             }
             (heads, expr_toks)
@@ -4495,7 +4520,7 @@ impl Analyser {
         // `SegmentedCommand` is fully owned (absolute spans), so it
         // outlives the borrow.
         let config = self.lexer_config();
-        let mut nested: Vec<SegmentedCommand> = Vec::new();
+        let mut nested = Vec::new();
         {
             let sm = Analyser::source_map(
                 &self.source,
@@ -4517,6 +4542,7 @@ impl Analyser {
                                 frag,
                                 config,
                                 &mut nested,
+                                NestedCommandRegion::Substitution,
                             );
                         }
                     }
@@ -4548,6 +4574,7 @@ impl Analyser {
                                     config,
                                     &mut nested,
                                     0,
+                                    NestedCommandRegion::Substitution,
                                 );
                             }
                         }
@@ -4675,7 +4702,7 @@ impl Analyser {
             return;
         }
         let config = self.lexer_config();
-        let mut nested: Vec<SegmentedCommand> = Vec::new();
+        let mut nested = Vec::new();
         {
             let sm = Analyser::source_map(
                 &self.source,
@@ -4705,6 +4732,7 @@ impl Analyser {
                                 *inner,
                                 config,
                                 &mut nested,
+                                NestedCommandRegion::Expression,
                             );
                         }
                     }
@@ -4724,7 +4752,11 @@ impl Analyser {
     /// only the syntactic half reaches substitution commands by
     /// default, so an unbraced `expr` inside `[…]`
     /// (`set y [expr $a + $b]`) would otherwise escape W100.
-    fn dispatch_nested_segment(&mut self, seg: &SegmentedCommand, scope_path: &[usize]) {
+    fn dispatch_nested_segment(&mut self, nested: &NestedCommand, scope_path: &[usize]) {
+        let NestedCommand {
+            segment: seg,
+            region,
+        } = nested;
         if seg.texts.is_empty() || seg.argv.is_empty() {
             return;
         }
@@ -4755,7 +4787,7 @@ impl Analyser {
         // `emit_arity_diagnostics` expects the expand array parallel to
         // the *full* argv (head at index 0), matching `process_command`.
         let arg_expand = seg.expand_word.as_deref().unwrap_or(&[]);
-        self.emit_dispatch_site_diagnostics(&DispatchSite {
+        let site = DispatchSite {
             cmd_name: &cmd_name,
             args,
             arg_tokens,
@@ -4769,7 +4801,8 @@ impl Analyser {
             // walker — `process_command` skips the nested-substitution scan
             // entirely when its words are pre-substituted.)
             presubstituted_args: false,
-        });
+        };
+        self.emit_dispatch_site_diagnostics(&site);
         self.emit_substitution_w105(seg, scope_path);
         self.dispatch_expr_arguments(&cmd_name, args, arg_tokens, cmd_tok);
         // A command named as data inside a substitution (`puts [info class
@@ -4820,46 +4853,8 @@ impl Analyser {
         // go-to-definition / hover / find-references exactly where it matters
         // most.
         self.record_namespace_name_references(&cmd_name, args, arg_tokens, scope_path);
-        // A `package require` nested in a `[…]` substitution still runs — the
-        // guarded-optional-dependency idiom puts it exactly there
-        // (`if {[catch {package require Tk} err]} { … fallback … }`), and the
-        // body collector descends `catch`'s script argument to reach it. Without
-        // this, W120 ("requires `package require Tk`") false-positives on every
-        // file using the standard guard, and the W123 conservative
-        // any-require-seen gate never engages.  Only the two `package`
-        // hooks and `catch`'s variable binding run here — the substitution
-        // path deliberately dispatches no other handler family.
-        //
-        // A variable-binding tail (`catch SCRIPT ?resultVar? ?optionsVar?`)
-        // nested in a `[...]` substitution (`set out [catch {…} msg]`,
-        // `if {[catch {…} e]} …`) still binds its variables in the enclosing
-        // scope, so record them for `symbols`/completion/hover — var-defs are
-        // collected from substitution commands too.  The command is the one
-        // the `Catch` hook is stamped on, and the bound positions come from
-        // the registry's `ArgRole::VarWrite` rows — no `catch` shape here.
-        // `warn_if_unused = false`: the binding is a command side effect,
-        // not a "set but never used" target (no W211).
-        match self.resolve_analyser_hook(&cmd_name, args) {
-            Some(tcl_registry::hooks::AnalyserHookId::PackageRequire) => {
-                self.handle_package_require(&cmd_name, cmd_tok, args, arg_tokens);
-            }
-            Some(tcl_registry::hooks::AnalyserHookId::PackageProvide) => {
-                self.handle_package_provide(&cmd_name, cmd_tok, args);
-            }
-            Some(tcl_registry::hooks::AnalyserHookId::Catch) => {
-                if let Some(registry) = self.registry.as_deref() {
-                    let arg_strs: Vec<&str> = args.iter().map(String::as_str).collect();
-                    for i in registry.arg_indices_for_role(&cmd_name, &arg_strs, ArgRole::VarWrite)
-                    {
-                        if let (Some(name), Some(tok)) = (args.get(i), arg_tokens.get(i)) {
-                            let name = name.clone();
-                            self.define_var(&name, *tok, scope_path, false, None);
-                        }
-                    }
-                }
-            }
-            _ => {}
-        }
+        let hook = self.resolve_analyser_hook(&cmd_name, args);
+        self.dispatch_nested_effects(&site, hook, *region);
 
         // A definition command (`proc`, a class definer, `oo::define`) or an
         // `apply` lambda nested inside a substitution — the feature-detection
@@ -4885,7 +4880,7 @@ impl Analyser {
         // substitution walk the same way a claimed one does.
         {
             use tcl_registry::hooks::AnalyserHookId as Hook;
-            match self.resolve_analyser_hook(&cmd_name, args) {
+            match hook {
                 Some(Hook::Proc) => {
                     self.handle_proc_command(&cmd_name, args, arg_tokens, arg_single, scope_path);
                 }
@@ -4923,6 +4918,105 @@ impl Analyser {
                 }
                 Some(_) => {}
             }
+        }
+    }
+
+    /// Record package declarations and catch bindings inside a substitution.
+    /// Guarded package requires contribute to dependency diagnostics, and
+    /// `catch` output arguments bind in the enclosing scope.
+    fn dispatch_nested_effects(
+        &mut self,
+        site: &DispatchSite<'_>,
+        hook: Option<tcl_registry::hooks::AnalyserHookId>,
+        region: NestedCommandRegion,
+    ) {
+        use tcl_registry::hooks::AnalyserHookId as Hook;
+
+        match hook {
+            Some(Hook::PackageRequire) => {
+                self.handle_package_require(
+                    site.cmd_name,
+                    site.cmd_tok,
+                    site.args,
+                    site.arg_tokens,
+                );
+            }
+            Some(Hook::PackageProvide) => {
+                self.handle_package_provide(site.cmd_name, site.cmd_tok, site.args);
+            }
+            Some(Hook::Catch) => {
+                if let Some(registry) = self.registry.as_deref() {
+                    let args: Vec<&str> = site.args.iter().map(String::as_str).collect();
+                    for i in registry.arg_indices_for_role(site.cmd_name, &args, ArgRole::VarWrite)
+                    {
+                        if let (Some(name), Some(tok)) = (site.args.get(i), site.arg_tokens.get(i))
+                        {
+                            let name = name.clone();
+                            self.define_var(&name, *tok, site.scope_path, false, None);
+                        }
+                    }
+                }
+            }
+            _ => {}
+        }
+
+        // A body can be branch-selected or deferred by its command, and an
+        // expression substitution can be skipped by short-circuit evaluation.
+        match region {
+            NestedCommandRegion::Substitution => self.dispatch_nested_interp(site, hook),
+            NestedCommandRegion::Expression | NestedCommandRegion::ScriptArgument => {
+                self.conditional_depth += 1;
+                self.dispatch_nested_interp(site, hook);
+                self.conditional_depth -= 1;
+            }
+        }
+    }
+
+    fn dispatch_nested_interp(
+        &mut self,
+        site: &DispatchSite<'_>,
+        lexical_hook: Option<tcl_registry::hooks::AnalyserHookId>,
+    ) {
+        use tcl_registry::hooks::AnalyserHookId as Hook;
+
+        let resolved = self
+            .head_identities
+            .head_words(site.cmd_name, site.cmd_tok.span.start())
+            .resolved;
+        let hook = if resolved == site.cmd_name {
+            lexical_hook
+        } else {
+            self.resolve_analyser_hook(resolved, site.args)
+        };
+        match hook {
+            Some(Hook::InterpEval) if site.args.len() >= 3 => {
+                let resolved = resolved.to_owned();
+                if !self.handle_interp_eval_command(site.args, site.arg_tokens, site.scope_path) {
+                    self.dispatch_body_arguments(
+                        &resolved,
+                        site.args,
+                        site.arg_tokens,
+                        WordFacts {
+                            single: site.arg_single,
+                            expanded: site.arg_expand_in.get(1..).unwrap_or(&[]),
+                        },
+                        site.cmd_tok,
+                        site.scope_path,
+                    );
+                }
+            }
+            Some(Hook::InterpCreate) => {
+                let resolved = resolved.to_owned();
+                self.record_interp_create(
+                    &resolved,
+                    site.args,
+                    site.arg_tokens,
+                    site.arg_expand_in.get(1..).unwrap_or(&[]),
+                    site.scope_path,
+                );
+            }
+            Some(Hook::InterpDelete) => self.handle_interp_delete_command(site.args),
+            _ => {}
         }
     }
 
@@ -6363,13 +6457,14 @@ fn collect_substitution_heads(
     config: LexerConfig,
     out: &mut Vec<CollectedHead>,
     expr_tokens: &mut Vec<Token>,
+    region: NestedCommandRegion,
 ) {
     if cmd_tok.kind != TokenType::Cmd || sm.token_text(cmd_tok).is_empty() {
         return;
     }
     let descended = descend_token(sm, cmd_tok, config);
     for seg in segments_from_tree(descended.tree(), sm) {
-        record_command_invocations(sm, registry, &seg, config, out, expr_tokens);
+        record_command_invocations(sm, registry, &seg, config, out, expr_tokens, region);
     }
 }
 
@@ -6394,6 +6489,7 @@ fn record_command_invocations(
     config: LexerConfig,
     out: &mut Vec<CollectedHead>,
     expr_tokens: &mut Vec<Token>,
+    region: NestedCommandRegion,
 ) {
     // Head — record the `word_piece` form in `texts[0]` for *every*
     // command, whatever the head's kind: a bare word, a `$var`
@@ -6411,41 +6507,15 @@ fn record_command_invocations(
             ensemble_subcommand_candidate(seg),
         ));
     }
-    // Command-prefix callback heads of this nested command (`return [lsort
-    // -command myCompare $l]`): recorded with their appended arity so a
-    // callback inside a `[...]` substitution is a first-class reference and is
-    // arity-checked, exactly like a top-level one.
     if let (Some(registry), Some(name)) = (registry, seg.texts.first()) {
-        let arg_texts: Vec<String> = seg.texts.iter().skip(1).cloned().collect();
-        let arg_tokens: Vec<Token> = seg.argv.iter().skip(1).copied().collect();
-        let arg_single: Vec<bool> = seg.single_token_word.iter().skip(1).copied().collect();
-        let arg_expanded: Vec<bool> = seg
-            .expand_word
-            .as_deref()
-            .unwrap_or(&[])
-            .iter()
-            .skip(1)
-            .copied()
-            .collect();
-        let words = CommandPrefixWords {
-            texts: &arg_texts,
-            tokens: &arg_tokens,
-            single_token: &arg_single,
-            expanded: &arg_expanded,
-            source_map: Some(sm),
-        };
-        for inv in
-            crate::signature_scan::command_prefix::command_prefix_invocations(registry, name, words)
-        {
-            out.push((inv.head, inv.span, None, Some(inv.appended), None));
-        }
+        record_nested_command_prefixes(sm, registry, name, seg, out);
     }
     // Nested ``[...]`` substitutions in any position (args, or embedded
     // in a quoted word — both are `Cmd` tokens in the command's token
     // stream; a `{brace}` region stays opaque).
     for tok in &seg.all_tokens {
         if tok.kind == TokenType::Cmd {
-            collect_substitution_heads(sm, registry, *tok, config, out, expr_tokens);
+            collect_substitution_heads(sm, registry, *tok, config, out, expr_tokens, region);
         }
     }
     // Registry-resolved body arguments (`if` / `foreach` / `eval` / …
@@ -6464,7 +6534,10 @@ fn record_command_invocations(
         // bodies are definer grammars (member keywords, not commands), and
         // the real handlers walk them — recording `property`/`constructor`
         // here would draw spurious W123s.
-        let bodies = if definition_handler_owns_body(registry, name) {
+        let bodies = if definition_handler_owns_body(registry, name)
+            || (region != NestedCommandRegion::Expression
+                && interp_handler_owns_nested_body(registry, name, &args))
+        {
             Vec::new()
         } else {
             descend_command(registry, sm, name, &args, &arg_tokens, config)
@@ -6502,6 +6575,7 @@ fn record_command_invocations(
                                 config,
                                 out,
                                 expr_tokens,
+                                NestedCommandRegion::ScriptArgument,
                             );
                         }
                     }
@@ -6509,7 +6583,15 @@ fn record_command_invocations(
                 continue;
             }
             for inner in segments_from_tree(body.descended.tree(), sm) {
-                record_command_invocations(sm, Some(registry), &inner, config, out, expr_tokens);
+                record_command_invocations(
+                    sm,
+                    Some(registry),
+                    &inner,
+                    config,
+                    out,
+                    expr_tokens,
+                    NestedCommandRegion::ScriptArgument,
+                );
             }
         }
         // Expr arguments (`if` / `while` / `expr` / … conditions): a
@@ -6527,6 +6609,33 @@ fn record_command_invocations(
                 collect_expr_substitutions(sm, Some(registry), tok, config, out, expr_tokens);
             }
         }
+    }
+}
+
+/// Record a nested command's callback heads with the arguments its registry
+/// entry appends when invoking them.
+fn record_nested_command_prefixes(
+    sm: &SourceMap<'_>,
+    registry: &CommandRegistry,
+    name: &str,
+    seg: &SegmentedCommand,
+    out: &mut Vec<CollectedHead>,
+) {
+    let words = CommandPrefixWords {
+        texts: seg.texts.get(1..).unwrap_or_default(),
+        tokens: seg.argv.get(1..).unwrap_or_default(),
+        single_token: seg.single_token_word.get(1..).unwrap_or_default(),
+        expanded: seg
+            .expand_word
+            .as_deref()
+            .and_then(|words| words.get(1..))
+            .unwrap_or_default(),
+        source_map: Some(sm),
+    };
+    for inv in
+        crate::signature_scan::command_prefix::command_prefix_invocations(registry, name, words)
+    {
+        out.push((inv.head, inv.span, None, Some(inv.appended), None));
     }
 }
 
@@ -6552,7 +6661,15 @@ fn collect_expr_substitutions(
     for seg in segments_from_tree(descended.tree(), sm) {
         for tok in &seg.all_tokens {
             if tok.kind == TokenType::Cmd {
-                collect_substitution_heads(sm, registry, *tok, config, out, expr_tokens);
+                collect_substitution_heads(
+                    sm,
+                    registry,
+                    *tok,
+                    config,
+                    out,
+                    expr_tokens,
+                    NestedCommandRegion::Expression,
+                );
             }
         }
     }
@@ -6569,13 +6686,14 @@ fn collect_substitution_segments(
     registry: Option<&CommandRegistry>,
     cmd_tok: Token,
     config: LexerConfig,
-    out: &mut Vec<SegmentedCommand>,
+    out: &mut Vec<NestedCommand>,
+    region: NestedCommandRegion,
 ) {
     // Entry point: the outermost `[…]` substitution is bracket-nesting depth
     // 0 (the recursion cap lives in `collect_segment_recursive`,
     // which this and `collect_substitution_segments_at` mutually recurse
     // with).
-    collect_substitution_segments_at(sm, registry, cmd_tok, config, out, 0);
+    collect_substitution_segments_at(sm, registry, cmd_tok, config, out, 0, region);
 }
 
 fn collect_substitution_segments_at(
@@ -6583,8 +6701,9 @@ fn collect_substitution_segments_at(
     registry: Option<&CommandRegistry>,
     cmd_tok: Token,
     config: LexerConfig,
-    out: &mut Vec<SegmentedCommand>,
+    out: &mut Vec<NestedCommand>,
     depth: u32,
+    region: NestedCommandRegion,
 ) {
     if cmd_tok.kind != TokenType::Cmd || sm.token_text(cmd_tok).is_empty() {
         return;
@@ -6593,7 +6712,7 @@ fn collect_substitution_segments_at(
     for seg in segments_from_tree(descended.tree(), sm) {
         // A substitution's segments sit at the same nesting level as the
         // substitution itself; `collect_segment_recursive` enforces the cap.
-        collect_segment_recursive(sm, registry, seg, config, out, depth);
+        collect_segment_recursive(sm, registry, seg, config, out, depth, region);
     }
 }
 
@@ -6607,9 +6726,14 @@ fn collect_segment_recursive(
     registry: Option<&CommandRegistry>,
     seg: SegmentedCommand,
     config: LexerConfig,
-    out: &mut Vec<SegmentedCommand>,
+    out: &mut Vec<NestedCommand>,
     depth: u32,
+    region: NestedCommandRegion,
 ) {
+    let nested = NestedCommand {
+        segment: seg,
+        region,
+    };
     // Native-stack safety net: this and
     // `collect_substitution_segments_at` mutually recurse once per nested
     // `[…]` substitution / registry-resolved body inside a single word's raw
@@ -6617,13 +6741,14 @@ fn collect_segment_recursive(
     // but stop descending into its nested substitutions/bodies: commands
     // buried deeper than the cap go unanalysed, never a crash.
     if MAX_BRACKET_TEXT_DEPTH.exceeded(depth) {
-        out.push(seg);
+        out.push(nested);
         return;
     }
+    let seg = &nested.segment;
     // Nested ``[…]`` substitutions in any word of this command.
     for tok in &seg.all_tokens {
         if tok.kind == TokenType::Cmd {
-            collect_substitution_segments_at(sm, registry, *tok, config, out, depth + 1);
+            collect_substitution_segments_at(sm, registry, *tok, config, out, depth + 1, region);
         }
     }
     // Registry-resolved body arguments (`[if {$c} {string index …}]`):
@@ -6636,14 +6761,33 @@ fn collect_segment_recursive(
         && !definition_handler_owns_body(registry, seg.name())
     {
         let args: Vec<&str> = seg.texts.iter().skip(1).map(String::as_str).collect();
-        let arg_tokens: Vec<Token> = seg.argv.iter().skip(1).copied().collect();
-        for body in descend_command(registry, sm, seg.name(), &args, &arg_tokens, config) {
-            for inner in segments_from_tree(body.descended.tree(), sm) {
-                collect_segment_recursive(sm, Some(registry), inner, config, out, depth + 1);
+        if !interp_handler_owns_nested_body(registry, seg.name(), &args) {
+            let arg_tokens = seg.argv.get(1..).unwrap_or_default();
+            for body in descend_command(registry, sm, seg.name(), &args, arg_tokens, config) {
+                for inner in segments_from_tree(body.descended.tree(), sm) {
+                    collect_segment_recursive(
+                        sm,
+                        Some(registry),
+                        inner,
+                        config,
+                        out,
+                        depth + 1,
+                        NestedCommandRegion::ScriptArgument,
+                    );
+                }
             }
         }
     }
-    out.push(seg);
+    out.push(nested);
+}
+
+/// The interpreter handler walks the eval body with its execution scope.
+fn interp_handler_owns_nested_body(registry: &CommandRegistry, name: &str, args: &[&str]) -> bool {
+    args.len() >= 3
+        && registry
+            .resolve_call(name, args, None)
+            .and_then(|call| call.analyser_hook)
+            == Some(tcl_registry::hooks::AnalyserHookId::InterpEval)
 }
 
 /// Whether the nested dispatch routes `name` through a real definition
@@ -7303,7 +7447,15 @@ mod tests {
         let reg = CommandRegistry::build_default();
         let mut out = Vec::new();
         for seg in crate::segmenter::segment_commands_with_offset_and_config(&nested, 0, config) {
-            collect_segment_recursive(&sm, Some(&reg), seg, config, &mut out, 0);
+            collect_segment_recursive(
+                &sm,
+                Some(&reg),
+                seg,
+                config,
+                &mut out,
+                0,
+                NestedCommandRegion::Substitution,
+            );
         }
     }
 

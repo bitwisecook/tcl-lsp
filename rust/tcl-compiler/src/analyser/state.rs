@@ -954,8 +954,8 @@ pub struct Analyser {
     /// existence is then unknowable and the W140 unknown-interpreter
     /// diagnostic abstains file-wide.
     pub(super) dynamic_interp_ops: bool,
-    /// Named children created inside a procedure or method body: key →
-    /// offsets of the creating commands. The body runs only when called.
+    /// Creating-command offsets for each named child whose creation is in a
+    /// procedure, method or conditional script.
     pub(super) possible_interp_creates: HashMap<String, Vec<u32>>,
     /// Every named child the document creates, wherever the creation sits.
     pub(super) created_interp_keys: HashSet<String>,

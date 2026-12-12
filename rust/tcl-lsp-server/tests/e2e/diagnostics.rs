@@ -175,6 +175,29 @@ fn diag_range(d: &Value) -> ((i64, i64), (i64, i64)) {
 }
 
 #[test]
+fn w140_marks_interpreter_paths_inside_command_substitutions_2911() {
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("tcl");
+    let source = "interp eval missingA {set x 1}\n\
+                  set v [interp eval missingB {set x 1}]\n\
+                  puts [interp eval missingC {set x 1}]\n";
+    let diagnostics = lsp.open_ready(&uri, source);
+    let mut ranges: Vec<_> = with_code(&diagnostics, "W140")
+        .iter()
+        .map(diag_range)
+        .collect();
+    ranges.sort_unstable();
+    assert_eq!(
+        ranges,
+        [((0, 12), (0, 20)), ((1, 19), (1, 27)), ((2, 18), (2, 26))]
+    );
+
+    let uri = unique_uri("tcl");
+    let valid = "puts [interp create child; interp eval child {set x 1}]\n";
+    assert!(!has_code(&lsp.open_ready(&uri, valid), "W140"));
+}
+
+#[test]
 fn e208_marks_the_invalid_regex_fragment_in_utf16() {
     let src = r#"regexp {é😀hello(abc} input
 regexp "before\[after" input

@@ -138,6 +138,11 @@ pub(super) fn interp_path_key(path: &str) -> String {
     path.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
+/// A path with zero list elements selects the current interpreter.
+fn interp_eval_has_child_path(args: &[String]) -> bool {
+    matches!(args, [_, path, _, ..] if !path.bytes().all(tcl_syntax::list::is_list_space))
+}
+
 /// The child an invocation's transitions create: its path (`None` for an
 /// auto-named child) and whether it starts safe — `None` when the call states
 /// no creation (another command, or a shape Tcl rejects). A child whose
@@ -3296,13 +3301,7 @@ impl Analyser {
         arg_tokens: &[Token],
         scope_path: &[usize],
     ) -> bool {
-        // `interp eval PATH arg ?arg ...?` — the subcommand word, the path,
-        // and one or more script words (C concatenates them).
-        if args.len() < 3 {
-            return false;
-        }
-        // An empty path runs in the current interpreter — not isolated.
-        if args[1].is_empty() {
+        if !interp_eval_has_child_path(args) {
             return false;
         }
         // The interpreter path is a *list* relative to the current
@@ -3638,6 +3637,12 @@ impl Analyser {
     /// a load-time creation already made stays load-time when a body
     /// re-creates it.
     fn record_interp_creation(&mut self, key: String, safe: bool, body_site: Option<u32>) {
+        // A creation inside a computed interpreter may name a child that a
+        // later literal path reaches.
+        self.dynamic_interp_ops |= self
+            .interp_path_stack
+            .last()
+            .is_some_and(|frame| !frame.resolved);
         let load_time = match body_site {
             None => true,
             Some(site) => {
@@ -3668,6 +3673,10 @@ impl Analyser {
     ///
     /// Dispatched via [`tcl_registry::hooks::AnalyserHookId::InterpDelete`].
     pub fn handle_interp_delete_command(&mut self, args: &[String]) {
+        // A conditional deletion leaves the child possibly available.
+        if self.conditional_depth > 0 {
+            return;
+        }
         for word in &args[1..] {
             if crate::naming::is_dynamic_word(word) {
                 self.dynamic_interp_ops = true;

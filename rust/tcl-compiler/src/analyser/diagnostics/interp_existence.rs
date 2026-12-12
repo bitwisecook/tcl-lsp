@@ -25,12 +25,12 @@
 //!
 //! - An eval inside a procedure or method body runs at call time, so a
 //!   creation anywhere in the document may precede it.
-//! - A load-time eval has already seen every load-time creation before it.
-//!   A creation inside a procedure body counts only when the procedure may
-//!   run before the eval: when the load may run it there, by name or through
-//!   a call no name shows ([`EagerInvocations::may_run_from`], structural
-//!   component S19), or when a reference the walk recorded to it, or to a
-//!   procedure that calls it, sits before the eval ([`StoredRuns`]).
+//! - A load-time eval has already seen earlier unconditional creations. A
+//!   conditional creation can count when its source position precedes the
+//!   eval. A creation inside a procedure body can count when that procedure
+//!   may run before the eval, through an eager invocation
+//!   ([`EagerInvocations::may_run_from`]) or a stored procedure name
+//!   ([`StoredRuns`]).
 //!
 //! Tcl 8.6.18 and 9.0.5 both fail `proc New {} {interp create c}` followed
 //! by a load-time `interp eval c {}`: a creator nobody calls creates nothing.
@@ -97,8 +97,8 @@ impl Analyser {
             })
     }
 
-    /// Whether the body holding the creation at `create_off` may have run
-    /// before the load-time offset `site`.
+    /// Whether the creation at `create_off` may reach the load-time eval at
+    /// `site`.
     fn creator_may_run_before(
         &self,
         create_off: u32,
@@ -107,7 +107,7 @@ impl Analyser {
         stored: &StoredRuns<'_>,
     ) -> bool {
         let Some(definition) = self.result.enclosing_definition_qualified_name(create_off) else {
-            return true;
+            return create_off < site;
         };
         // Only a procedure has a load order here; a method body stays possible.
         if !self.result.all_procs.contains_key(definition) {

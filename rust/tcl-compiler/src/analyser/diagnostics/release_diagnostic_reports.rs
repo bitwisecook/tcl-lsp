@@ -454,6 +454,91 @@ fn w140_lines(source: &str) -> Vec<usize> {
     whole
 }
 
+#[test]
+fn w140_tracks_interpreter_evals_inside_command_substitutions_2911() {
+    for (source, expected) in [
+        (
+            "interp eval missingA {set x 1}\n\
+             set v [interp eval missingB {set x 1}]\n\
+             puts [interp eval missingC {set x 1}]\n",
+            &[1, 2, 3][..],
+        ),
+        (
+            "proc p {} { puts [interp eval vectorCoreChild {set x 1}] }; p\n",
+            &[1],
+        ),
+        (
+            "proc New {} {interp create child}\nputs [interp eval child {set x 1}]\n",
+            &[2],
+        ),
+        (
+            "puts [interp create child; interp eval child {set x 1}]\n",
+            &[],
+        ),
+        (
+            "puts [interp eval {} {interp create child}; interp eval child {set x 1}]\n",
+            &[],
+        ),
+        (
+            "puts [catch {interp create child}; interp eval child {set x 1}]\n",
+            &[],
+        ),
+        (
+            "puts [if 1 {interp create child}; interp eval child {set x 1}]\n",
+            &[],
+        ),
+        ("puts [interp eval [interp create child] {set x 1}]\n", &[]),
+        (
+            "puts [interp eval [interp create parent] {interp create child}]\n\
+             puts [interp eval {parent child} {set x 1}]\n",
+            &[],
+        ),
+        (
+            "puts [interp eval child {set x 1}; interp create child]\n",
+            &[1],
+        ),
+        (
+            "interp create child\nputs [interp delete child; interp eval child {set x 1}]\n",
+            &[2],
+        ),
+        (
+            "interp create child\n\
+             puts [if 0 {interp delete child}; interp eval child {set x 1}]\n",
+            &[],
+        ),
+        (
+            "interp create child\nif {0 && [interp delete child]} {}\n\
+             puts [interp eval child {set x 1}]\n",
+            &[],
+        ),
+        (
+            "interp create parent\ninterp eval parent {interp create child}\n\
+             if {0 && [interp eval parent {interp delete child}]} {}\n\
+             puts [interp eval {parent child} {set x 1}]\n",
+            &[],
+        ),
+        (
+            "proc interp {args} {return 1}\nputs [interp eval child {set x 1}]\n",
+            &[],
+        ),
+        ("puts [interp eval {} {set x 1}]\n", &[]),
+        ("puts [interp eval { } {set x 1}]\n", &[]),
+        (
+            "interp create parent\n\
+             puts [interp eval parent {interp create child; interp eval child {set x 1}}]\n\
+             puts [interp eval {parent child} {set x 1}]\n",
+            &[],
+        ),
+        (
+            "interp create parent\ninterp create child\n\
+             puts [interp eval parent {interp eval child {set x 1}}]\n",
+            &[3],
+        ),
+    ] {
+        assert_eq!(w140_lines(source), expected, "{source}");
+    }
+}
+
 // Issue #2289: Tcl 8.4 to 9.1 all raise `could not find interpreter` when
 // nothing that runs before the eval creates the child.
 #[test]
