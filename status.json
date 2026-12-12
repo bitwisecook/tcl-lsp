@@ -204,8 +204,8 @@
     "note": "Exact repro and controls are supported by the original five-version runtime and fresh CLI/LSP logs. All 38 grouped Tcl and CLI checks pass on the merged rust tree. a4814471f checks each nested assignment index in the shared compiler. GitHub completed with bug,compiler."
   },
   "2117": {
-    "status": "reproduced",
-    "note": "Recovered both screenshots and transcribed both exact files. Tcltest passes the imported and qualified forms on Tcl 8.6 and 9.0. Fresh CLI and LSP still report err at the imported test head, with key and rc now clean. The missing-variable control still fails under Tcl and warns. The shared script binding scan omits nested command substitutions. Reopened with bug and compiler. A read of err inserted before the catch fails in Tcl and must keep warning. The qualified form already misses that early read. Screenshot evidence is transcribed in [the issue comment](https://github.com/bitwisecook/tcl-lsp/issues/2117#issuecomment-7481428049). A fresh settled LSP build still warns only for err on the imported screenshot. The qualified screenshot is clean, while a genuine missing-variable control still warns. The qualified early-read control is silent on both Tcl profiles. The same imported and qualified early reads both fail under pinned Tcl 8.6.18 and 9.0.5. Both original screenshot spellings pass under the same oracle wrapper with the reporter’s omitted helpers supplied. Product regression cases and the compiler ownership analysis are staged. The current binding-existence query cannot preserve both early-read controls. The fix is pending an ordered, test-body-scoped owner change. Independent Sol review confirmed the qualified spelling also misses a genuinely undefined variable. Pinned Tcl 8.6.18 and 9.0.5 agree on earlier eager read, skipped branch and setup-before-body controls. The qualified path skips structural test literals before SSA and the imported path preserves only host-level use names. A Boolean binding-scan fix would lose the genuine earlier read. Preserving phase order, caller bindings and ordered read spans requires broader dataflow work, outside this batch constraint. See notes/2117/ordered-body/review.md. 2026-12-08: claimed for group 6 (notes/handoff/2026-12-08-parallel-groups-2.md, W210 read-before-set and variable existence). Owner: group 6 agent (session_017u5g3GywJDUaEDxWdHBEJT). 2026-12-11: re-checked on rust fdac253532 with fresh CLI and settled LSP. Unchanged: the imported `test` screenshot still gets W210 for err at 4:1 in Tcl 8.6 and 9.0 profiles while tclsh 8.6/9.0 pass it; the qualified form is clean; the missing-variable control still warns; the qualified early-read control is still silent although tclsh fails it. The S-component merges (S12/S13 W210 verdict) did not change this. Evidence under scratchpad/verify/E/2117."
+    "status": "deferred",
+    "note": "2026-12-12 on rust cdf9d6e100: PR #2917 clears the false W210 in both screenshots. Both early-read controls still fail in Tcl and stay silent in CLI and LSP. Revisit with ordered test-body reads and bindings. GitHub remains closed from #2917. See notes/release-2.2.8/tcltest-baseline/README.md."
   },
   "2118": {
     "status": "verified complete",
@@ -1824,19 +1824,19 @@
     "note": "Filed 2026-12-11 by the maintainer while verifying #2289 upstream. W140 misses `interp eval` into a never-created child inside a `[...]` substitution (statement form warns). Likely owner: the pending_w140 walk in analyser/diagnostics/interp_existence.rs. Not yet reproduced by the audit. Target 2.2.8."
   },
   "2912": {
-    "status": "reported",
-    "note": "Filed 2026-12-11 by the maintainer while verifying #2286 upstream. A W210 for a read in a tcltest -setup/-body/-cleanup script is anchored on the `test` head, not the read. Range only; the verdict is right. Not yet reproduced by the audit. Target 2.2.8."
+    "status": "deferred",
+    "note": "2026-12-12 on rust cdf9d6e100: The warning begins at the test invocation on all profiles. The exact read range needs body-local provenance, which the current per-statement W210 use set discards. See notes/release-2.2.8/tcltest-baseline/README.md."
   },
   "2913": {
-    "status": "reported",
-    "note": "Filed 2026-12-11 by the maintainer while verifying #2286 upstream. An imported tcltest `test` call is recorded as an unseen call, so under Policy::Lenient in the global frame only the first test in a file is checked for W210. Same masking family as C214 (the lenient unseen-site rule) but a different cause: a known spec'd command classed as unseen. Related to #2117 (imported `test` head) and #2915. Not yet reproduced by the audit. Target 2.2.8."
+    "status": "deferred",
+    "note": "2026-12-12 on rust cdf9d6e100: An unseen-call marker follows each imported test. Removing the first test restores W210. Fix alongside the shared body projection so resolving a head preserves both real reads and setup bindings. See notes/release-2.2.8/tcltest-baseline/README.md."
   },
   "2914": {
-    "status": "reported",
-    "note": "Filed 2026-12-11 by the maintainer. A proc defined later in the same file is recorded as an unseen call after any glob `namespace import`, masking W210 for every later top-level read. Owner: the head resolver (S16 HeadVerdict) treating the import as a possible rebinding. Not yet reproduced by the audit. Target 2.2.8."
+    "status": "deferred",
+    "note": "2026-12-12 on rust cdf9d6e100: The exact repro and the control that removes the import both miss W210. The retained proc is preceded by package require in both. Isolate package-load opacity from import effects before changing the head resolver. See notes/release-2.2.8/tcltest-baseline/README.md."
   },
   "2915": {
-    "status": "reported",
-    "note": "Filed 2026-12-11 by the maintainer. A qualified `::tcltest::test` never gets its scripts checked for W210 (no unseen marker; the qualified head does not reach the tcltest script handling that the imported form gets through head_identities). Related to #2913 and #2117. Not yet reproduced by the audit. Target 2.2.8."
+    "status": "deferred",
+    "note": "2026-12-12 on rust cdf9d6e100: Qualified calls still lower as unsupported-body barriers and their reads are silent. A change to argument roles alone would use unordered body bindings and still miss the early-read control. See notes/release-2.2.8/tcltest-baseline/README.md."
   }
 }

@@ -6,6 +6,8 @@ v2.2.7 was released on 2026-12-12 from `cdf9d6e100`. After the release:
 
 Order: miscompiles and lost warnings first, then external reports, then false warnings and editor gaps, then engine parity. Structural follow-ups come only when a fix needs them.
 
+The v2.2.7 [tcltest baseline](tcltest-baseline/README.md) records the current evidence and deferral reasons for #2117 and #2912–#2915. #2917 clears both original #2117 false positives. The two early-read controls still need ordered test-body facts, and #2914 also reproduces without `namespace import`.
+
 ## 1. External reports (people other than the maintainer)
 - **#2117** (torbenmu): false W210 on `err` under an imported `test`.
   - Fix together with #2913 and #2915; all three are about how a tcltest `test` head resolves.

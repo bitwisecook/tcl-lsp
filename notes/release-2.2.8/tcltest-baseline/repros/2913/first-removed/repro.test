@@ -1,0 +1,3 @@
+package require tcltest
+namespace import ::tcltest::*
+test second-1 {} -body {list $absent} -result {}

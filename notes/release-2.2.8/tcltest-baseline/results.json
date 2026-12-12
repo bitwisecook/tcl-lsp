@@ -1,0 +1,1672 @@
+{
+  "2117-imported": {
+    "diag": {
+      "tcl8.4": [],
+      "tcl8.5": [],
+      "tcl8.6": [],
+      "tcl9.0": [],
+      "tcl9.1": []
+    },
+    "lsp": {
+      "tcl8.4": [],
+      "tcl8.5": [],
+      "tcl8.6": [],
+      "tcl9.0": [],
+      "tcl9.1": []
+    },
+    "tclsh": {
+      "tcl8.4": {
+        "exit": 0,
+        "failures": [],
+        "read_errors": []
+      },
+      "tcl8.5": {
+        "exit": 0,
+        "failures": [],
+        "read_errors": []
+      },
+      "tcl8.6": {
+        "exit": 0,
+        "failures": [],
+        "read_errors": []
+      },
+      "tcl9.0": {
+        "exit": 0,
+        "failures": [],
+        "read_errors": []
+      },
+      "tcl9.1": {
+        "exit": 0,
+        "failures": [],
+        "read_errors": []
+      }
+    }
+  },
+  "2117-imported-early": {
+    "diag": {
+      "tcl8.4": [],
+      "tcl8.5": [],
+      "tcl8.6": [],
+      "tcl9.0": [],
+      "tcl9.1": []
+    },
+    "lsp": {
+      "tcl8.4": [],
+      "tcl8.5": [],
+      "tcl8.6": [],
+      "tcl9.0": [],
+      "tcl9.1": []
+    },
+    "tclsh": {
+      "tcl8.4": {
+        "exit": 0,
+        "failures": [
+          "==== test1 activate and expire store nothing outside of a trafficsign FAILED",
+          "==== test1 FAILED"
+        ],
+        "read_errors": [
+          "---- errorInfo: can't read \"err\": no such variable"
+        ]
+      },
+      "tcl8.5": {
+        "exit": 0,
+        "failures": [
+          "==== test1 activate and expire store nothing outside of a trafficsign FAILED",
+          "==== test1 FAILED"
+        ],
+        "read_errors": [
+          "---- errorInfo: can't read \"err\": no such variable"
+        ]
+      },
+      "tcl8.6": {
+        "exit": 0,
+        "failures": [
+          "==== test1 activate and expire store nothing outside of a trafficsign FAILED",
+          "==== test1 FAILED"
+        ],
+        "read_errors": [
+          "---- errorInfo: can't read \"err\": no such variable"
+        ]
+      },
+      "tcl9.0": {
+        "exit": 0,
+        "failures": [
+          "==== test1 activate and expire store nothing outside of a trafficsign FAILED",
+          "==== test1 FAILED"
+        ],
+        "read_errors": [
+          "---- errorInfo: can't read \"err\": no such variable"
+        ]
+      },
+      "tcl9.1": {
+        "exit": 0,
+        "failures": [
+          "==== test1 activate and expire store nothing outside of a trafficsign FAILED",
+          "==== test1 FAILED"
+        ],
+        "read_errors": [
+          "---- errorInfo: can't read \"err\": no such variable"
+        ]
+      }
+    }
+  },
+  "2117-missing": {
+    "diag": {
+      "tcl8.4": [
+        {
+          "line1": 4,
+          "col1": 1,
+          "message": "Variable 'missing' is read before it is set",
+          "suppressed": false,
+          "reason": null
+        }
+      ],
+      "tcl8.5": [
+        {
+          "line1": 4,
+          "col1": 1,
+          "message": "Variable 'missing' is read before it is set",
+          "suppressed": false,
+          "reason": null
+        }
+      ],
+      "tcl8.6": [
+        {
+          "line1": 4,
+          "col1": 1,
+          "message": "Variable 'missing' is read before it is set",
+          "suppressed": false,
+          "reason": null
+        }
+      ],
+      "tcl9.0": [
+        {
+          "line1": 4,
+          "col1": 1,
+          "message": "Variable 'missing' is read before it is set",
+          "suppressed": false,
+          "reason": null
+        }
+      ],
+      "tcl9.1": [
+        {
+          "line1": 4,
+          "col1": 1,
+          "message": "Variable 'missing' is read before it is set",
+          "suppressed": false,
+          "reason": null
+        }
+      ]
+    },
+    "lsp": {
+      "tcl8.4": [
+        {
+          "line0": 3,
+          "col0": 0,
+          "end_line0": 11,
+          "end_col0": 19,
+          "message": "Variable 'missing' is read before it is set"
+        }
+      ],
+      "tcl8.5": [
+        {
+          "line0": 3,
+          "col0": 0,
+          "end_line0": 11,
+          "end_col0": 19,
+          "message": "Variable 'missing' is read before it is set"
+        }
+      ],
+      "tcl8.6": [
+        {
+          "line0": 3,
+          "col0": 0,
+          "end_line0": 11,
+          "end_col0": 19,
+          "message": "Variable 'missing' is read before it is set"
+        }
+      ],
+      "tcl9.0": [
+        {
+          "line0": 3,
+          "col0": 0,
+          "end_line0": 11,
+          "end_col0": 19,
+          "message": "Variable 'missing' is read before it is set"
+        }
+      ],
+      "tcl9.1": [
+        {
+          "line0": 3,
+          "col0": 0,
+          "end_line0": 11,
+          "end_col0": 19,
+          "message": "Variable 'missing' is read before it is set"
+        }
+      ]
+    },
+    "tclsh": {
+      "tcl8.4": {
+        "exit": 0,
+        "failures": [
+          "==== test1 activate and expire store nothing outside of a trafficsign FAILED",
+          "==== test1 FAILED"
+        ],
+        "read_errors": [
+          "---- errorInfo: can't read \"missing\": no such variable"
+        ]
+      },
+      "tcl8.5": {
+        "exit": 0,
+        "failures": [
+          "==== test1 activate and expire store nothing outside of a trafficsign FAILED",
+          "==== test1 FAILED"
+        ],
+        "read_errors": [
+          "---- errorInfo: can't read \"missing\": no such variable"
+        ]
+      },
+      "tcl8.6": {
+        "exit": 0,
+        "failures": [
+          "==== test1 activate and expire store nothing outside of a trafficsign FAILED",
+          "==== test1 FAILED"
+        ],
+        "read_errors": [
+          "---- errorInfo: can't read \"missing\": no such variable"
+        ]
+      },
+      "tcl9.0": {
+        "exit": 0,
+        "failures": [
+          "==== test1 activate and expire store nothing outside of a trafficsign FAILED",
+          "==== test1 FAILED"
+        ],
+        "read_errors": [
+          "---- errorInfo: can't read \"missing\": no such variable"
+        ]
+      },
+      "tcl9.1": {
+        "exit": 0,
+        "failures": [
+          "==== test1 activate and expire store nothing outside of a trafficsign FAILED",
+          "==== test1 FAILED"
+        ],
+        "read_errors": [
+          "---- errorInfo: can't read \"missing\": no such variable"
+        ]
+      }
+    }
+  },
+  "2117-qualified": {
+    "diag": {
+      "tcl8.4": [],
+      "tcl8.5": [],
+      "tcl8.6": [],
+      "tcl9.0": [],
+      "tcl9.1": []
+    },
+    "lsp": {
+      "tcl8.4": [],
+      "tcl8.5": [],
+      "tcl8.6": [],
+      "tcl9.0": [],
+      "tcl9.1": []
+    },
+    "tclsh": {
+      "tcl8.4": {
+        "exit": 0,
+        "failures": [],
+        "read_errors": []
+      },
+      "tcl8.5": {
+        "exit": 0,
+        "failures": [],
+        "read_errors": []
+      },
+      "tcl8.6": {
+        "exit": 0,
+        "failures": [],
+        "read_errors": []
+      },
+      "tcl9.0": {
+        "exit": 0,
+        "failures": [],
+        "read_errors": []
+      },
+      "tcl9.1": {
+        "exit": 0,
+        "failures": [],
+        "read_errors": []
+      }
+    }
+  },
+  "2117-qualified-early": {
+    "diag": {
+      "tcl8.4": [],
+      "tcl8.5": [],
+      "tcl8.6": [],
+      "tcl9.0": [],
+      "tcl9.1": []
+    },
+    "lsp": {
+      "tcl8.4": [],
+      "tcl8.5": [],
+      "tcl8.6": [],
+      "tcl9.0": [],
+      "tcl9.1": []
+    },
+    "tclsh": {
+      "tcl8.4": {
+        "exit": 0,
+        "failures": [
+          "==== test1 activate and expire store nothing outside of a trafficsign FAILED",
+          "==== test1 FAILED"
+        ],
+        "read_errors": [
+          "---- errorInfo: can't read \"err\": no such variable"
+        ]
+      },
+      "tcl8.5": {
+        "exit": 0,
+        "failures": [
+          "==== test1 activate and expire store nothing outside of a trafficsign FAILED",
+          "==== test1 FAILED"
+        ],
+        "read_errors": [
+          "---- errorInfo: can't read \"err\": no such variable"
+        ]
+      },
+      "tcl8.6": {
+        "exit": 0,
+        "failures": [
+          "==== test1 activate and expire store nothing outside of a trafficsign FAILED",
+          "==== test1 FAILED"
+        ],
+        "read_errors": [
+          "---- errorInfo: can't read \"err\": no such variable"
+        ]
+      },
+      "tcl9.0": {
+        "exit": 0,
+        "failures": [
+          "==== test1 activate and expire store nothing outside of a trafficsign FAILED",
+          "==== test1 FAILED"
+        ],
+        "read_errors": [
+          "---- errorInfo: can't read \"err\": no such variable"
+        ]
+      },
+      "tcl9.1": {
+        "exit": 0,
+        "failures": [
+          "==== test1 activate and expire store nothing outside of a trafficsign FAILED",
+          "==== test1 FAILED"
+        ],
+        "read_errors": [
+          "---- errorInfo: can't read \"err\": no such variable"
+        ]
+      }
+    }
+  },
+  "2912-exact": {
+    "diag": {
+      "tcl8.4": [
+        {
+          "line1": 3,
+          "col1": 1,
+          "message": "Variable 'absent' is read before it is set",
+          "suppressed": false,
+          "reason": null
+        }
+      ],
+      "tcl8.5": [
+        {
+          "line1": 3,
+          "col1": 1,
+          "message": "Variable 'absent' is read before it is set",
+          "suppressed": false,
+          "reason": null
+        }
+      ],
+      "tcl8.6": [
+        {
+          "line1": 3,
+          "col1": 1,
+          "message": "Variable 'absent' is read before it is set",
+          "suppressed": false,
+          "reason": null
+        }
+      ],
+      "tcl9.0": [
+        {
+          "line1": 3,
+          "col1": 1,
+          "message": "Variable 'absent' is read before it is set",
+          "suppressed": false,
+          "reason": null
+        }
+      ],
+      "tcl9.1": [
+        {
+          "line1": 3,
+          "col1": 1,
+          "message": "Variable 'absent' is read before it is set",
+          "suppressed": false,
+          "reason": null
+        }
+      ]
+    },
+    "lsp": {
+      "tcl8.4": [
+        {
+          "line0": 2,
+          "col0": 0,
+          "end_line0": 8,
+          "end_col0": 12,
+          "message": "Variable 'absent' is read before it is set"
+        }
+      ],
+      "tcl8.5": [
+        {
+          "line0": 2,
+          "col0": 0,
+          "end_line0": 8,
+          "end_col0": 12,
+          "message": "Variable 'absent' is read before it is set"
+        }
+      ],
+      "tcl8.6": [
+        {
+          "line0": 2,
+          "col0": 0,
+          "end_line0": 8,
+          "end_col0": 12,
+          "message": "Variable 'absent' is read before it is set"
+        }
+      ],
+      "tcl9.0": [
+        {
+          "line0": 2,
+          "col0": 0,
+          "end_line0": 8,
+          "end_col0": 12,
+          "message": "Variable 'absent' is read before it is set"
+        }
+      ],
+      "tcl9.1": [
+        {
+          "line0": 2,
+          "col0": 0,
+          "end_line0": 8,
+          "end_col0": 12,
+          "message": "Variable 'absent' is read before it is set"
+        }
+      ]
+    },
+    "tclsh": {
+      "tcl8.4": {
+        "exit": 0,
+        "failures": [
+          "==== anchor-1  FAILED",
+          "==== anchor-1 FAILED"
+        ],
+        "read_errors": [
+          "---- errorInfo: can't read \"absent\": no such variable"
+        ]
+      },
+      "tcl8.5": {
+        "exit": 0,
+        "failures": [
+          "==== anchor-1  FAILED",
+          "==== anchor-1 FAILED"
+        ],
+        "read_errors": [
+          "---- errorInfo: can't read \"absent\": no such variable"
+        ]
+      },
+      "tcl8.6": {
+        "exit": 0,
+        "failures": [
+          "==== anchor-1  FAILED",
+          "==== anchor-1 FAILED"
+        ],
+        "read_errors": [
+          "---- errorInfo: can't read \"absent\": no such variable"
+        ]
+      },
+      "tcl9.0": {
+        "exit": 0,
+        "failures": [
+          "==== anchor-1  FAILED",
+          "==== anchor-1 FAILED"
+        ],
+        "read_errors": [
+          "---- errorInfo: can't read \"absent\": no such variable"
+        ]
+      },
+      "tcl9.1": {
+        "exit": 0,
+        "failures": [
+          "==== anchor-1  FAILED",
+          "==== anchor-1 FAILED"
+        ],
+        "read_errors": [
+          "---- errorInfo: can't read \"absent\": no such variable"
+        ]
+      }
+    }
+  },
+  "2912-proc": {
+    "diag": {
+      "tcl8.4": [
+        {
+          "line1": 1,
+          "col1": 20,
+          "message": "Variable 'missing' is read before it is set",
+          "suppressed": false,
+          "reason": null
+        }
+      ],
+      "tcl8.5": [
+        {
+          "line1": 1,
+          "col1": 20,
+          "message": "Variable 'missing' is read before it is set",
+          "suppressed": false,
+          "reason": null
+        }
+      ],
+      "tcl8.6": [
+        {
+          "line1": 1,
+          "col1": 20,
+          "message": "Variable 'missing' is read before it is set",
+          "suppressed": false,
+          "reason": null
+        }
+      ],
+      "tcl9.0": [
+        {
+          "line1": 1,
+          "col1": 20,
+          "message": "Variable 'missing' is read before it is set",
+          "suppressed": false,
+          "reason": null
+        }
+      ],
+      "tcl9.1": [
+        {
+          "line1": 1,
+          "col1": 20,
+          "message": "Variable 'missing' is read before it is set",
+          "suppressed": false,
+          "reason": null
+        }
+      ]
+    },
+    "lsp": {
+      "tcl8.4": [
+        {
+          "line0": 0,
+          "col0": 19,
+          "end_line0": 0,
+          "end_col0": 27,
+          "message": "Variable 'missing' is read before it is set"
+        }
+      ],
+      "tcl8.5": [
+        {
+          "line0": 0,
+          "col0": 19,
+          "end_line0": 0,
+          "end_col0": 27,
+          "message": "Variable 'missing' is read before it is set"
+        }
+      ],
+      "tcl8.6": [
+        {
+          "line0": 0,
+          "col0": 19,
+          "end_line0": 0,
+          "end_col0": 27,
+          "message": "Variable 'missing' is read before it is set"
+        }
+      ],
+      "tcl9.0": [
+        {
+          "line0": 0,
+          "col0": 19,
+          "end_line0": 0,
+          "end_col0": 27,
+          "message": "Variable 'missing' is read before it is set"
+        }
+      ],
+      "tcl9.1": [
+        {
+          "line0": 0,
+          "col0": 19,
+          "end_line0": 0,
+          "end_col0": 27,
+          "message": "Variable 'missing' is read before it is set"
+        }
+      ]
+    },
+    "tclsh": {
+      "tcl8.4": {
+        "exit": 1,
+        "failures": [],
+        "read_errors": [
+          "can't read \"missing\": no such variable"
+        ]
+      },
+      "tcl8.5": {
+        "exit": 1,
+        "failures": [],
+        "read_errors": [
+          "can't read \"missing\": no such variable"
+        ]
+      },
+      "tcl8.6": {
+        "exit": 1,
+        "failures": [],
+        "read_errors": [
+          "can't read \"missing\": no such variable"
+        ]
+      },
+      "tcl9.0": {
+        "exit": 1,
+        "failures": [],
+        "read_errors": [
+          "can't read \"missing\": no such variable"
+        ]
+      },
+      "tcl9.1": {
+        "exit": 1,
+        "failures": [],
+        "read_errors": [
+          "can't read \"missing\": no such variable"
+        ]
+      }
+    }
+  },
+  "2913-exact": {
+    "diag": {
+      "tcl8.4": [],
+      "tcl8.5": [],
+      "tcl8.6": [],
+      "tcl9.0": [],
+      "tcl9.1": []
+    },
+    "lsp": {
+      "tcl8.4": [],
+      "tcl8.5": [],
+      "tcl8.6": [],
+      "tcl9.0": [],
+      "tcl9.1": []
+    },
+    "tclsh": {
+      "tcl8.4": {
+        "exit": 0,
+        "failures": [
+          "==== second-1  FAILED",
+          "==== second-1 FAILED"
+        ],
+        "read_errors": [
+          "---- errorInfo: can't read \"absent\": no such variable"
+        ]
+      },
+      "tcl8.5": {
+        "exit": 0,
+        "failures": [
+          "==== second-1  FAILED",
+          "==== second-1 FAILED"
+        ],
+        "read_errors": [
+          "---- errorInfo: can't read \"absent\": no such variable"
+        ]
+      },
+      "tcl8.6": {
+        "exit": 0,
+        "failures": [
+          "==== second-1  FAILED",
+          "==== second-1 FAILED"
+        ],
+        "read_errors": [
+          "---- errorInfo: can't read \"absent\": no such variable"
+        ]
+      },
+      "tcl9.0": {
+        "exit": 0,
+        "failures": [
+          "==== second-1  FAILED",
+          "==== second-1 FAILED"
+        ],
+        "read_errors": [
+          "---- errorInfo: can't read \"absent\": no such variable"
+        ]
+      },
+      "tcl9.1": {
+        "exit": 0,
+        "failures": [
+          "==== second-1  FAILED",
+          "==== second-1 FAILED"
+        ],
+        "read_errors": [
+          "---- errorInfo: can't read \"absent\": no such variable"
+        ]
+      }
+    }
+  },
+  "2913-first-removed": {
+    "diag": {
+      "tcl8.4": [
+        {
+          "line1": 3,
+          "col1": 1,
+          "message": "Variable 'absent' is read before it is set",
+          "suppressed": false,
+          "reason": null
+        }
+      ],
+      "tcl8.5": [
+        {
+          "line1": 3,
+          "col1": 1,
+          "message": "Variable 'absent' is read before it is set",
+          "suppressed": false,
+          "reason": null
+        }
+      ],
+      "tcl8.6": [
+        {
+          "line1": 3,
+          "col1": 1,
+          "message": "Variable 'absent' is read before it is set",
+          "suppressed": false,
+          "reason": null
+        }
+      ],
+      "tcl9.0": [
+        {
+          "line1": 3,
+          "col1": 1,
+          "message": "Variable 'absent' is read before it is set",
+          "suppressed": false,
+          "reason": null
+        }
+      ],
+      "tcl9.1": [
+        {
+          "line1": 3,
+          "col1": 1,
+          "message": "Variable 'absent' is read before it is set",
+          "suppressed": false,
+          "reason": null
+        }
+      ]
+    },
+    "lsp": {
+      "tcl8.4": [
+        {
+          "line0": 2,
+          "col0": 0,
+          "end_line0": 2,
+          "end_col0": 48,
+          "message": "Variable 'absent' is read before it is set"
+        }
+      ],
+      "tcl8.5": [
+        {
+          "line0": 2,
+          "col0": 0,
+          "end_line0": 2,
+          "end_col0": 48,
+          "message": "Variable 'absent' is read before it is set"
+        }
+      ],
+      "tcl8.6": [
+        {
+          "line0": 2,
+          "col0": 0,
+          "end_line0": 2,
+          "end_col0": 48,
+          "message": "Variable 'absent' is read before it is set"
+        }
+      ],
+      "tcl9.0": [
+        {
+          "line0": 2,
+          "col0": 0,
+          "end_line0": 2,
+          "end_col0": 48,
+          "message": "Variable 'absent' is read before it is set"
+        }
+      ],
+      "tcl9.1": [
+        {
+          "line0": 2,
+          "col0": 0,
+          "end_line0": 2,
+          "end_col0": 48,
+          "message": "Variable 'absent' is read before it is set"
+        }
+      ]
+    },
+    "tclsh": {
+      "tcl8.4": {
+        "exit": 0,
+        "failures": [
+          "==== second-1  FAILED",
+          "==== second-1 FAILED"
+        ],
+        "read_errors": [
+          "---- errorInfo: can't read \"absent\": no such variable"
+        ]
+      },
+      "tcl8.5": {
+        "exit": 0,
+        "failures": [
+          "==== second-1  FAILED",
+          "==== second-1 FAILED"
+        ],
+        "read_errors": [
+          "---- errorInfo: can't read \"absent\": no such variable"
+        ]
+      },
+      "tcl8.6": {
+        "exit": 0,
+        "failures": [
+          "==== second-1  FAILED",
+          "==== second-1 FAILED"
+        ],
+        "read_errors": [
+          "---- errorInfo: can't read \"absent\": no such variable"
+        ]
+      },
+      "tcl9.0": {
+        "exit": 0,
+        "failures": [
+          "==== second-1  FAILED",
+          "==== second-1 FAILED"
+        ],
+        "read_errors": [
+          "---- errorInfo: can't read \"absent\": no such variable"
+        ]
+      },
+      "tcl9.1": {
+        "exit": 0,
+        "failures": [
+          "==== second-1  FAILED",
+          "==== second-1 FAILED"
+        ],
+        "read_errors": [
+          "---- errorInfo: can't read \"absent\": no such variable"
+        ]
+      }
+    }
+  },
+  "2914-builtin": {
+    "diag": {
+      "tcl8.4": [
+        {
+          "line1": 5,
+          "col1": 6,
+          "message": "Variable 'absent' is read before it is set",
+          "suppressed": false,
+          "reason": null
+        }
+      ],
+      "tcl8.5": [
+        {
+          "line1": 5,
+          "col1": 6,
+          "message": "Variable 'absent' is read before it is set",
+          "suppressed": false,
+          "reason": null
+        }
+      ],
+      "tcl8.6": [
+        {
+          "line1": 5,
+          "col1": 6,
+          "message": "Variable 'absent' is read before it is set",
+          "suppressed": false,
+          "reason": null
+        }
+      ],
+      "tcl9.0": [
+        {
+          "line1": 5,
+          "col1": 6,
+          "message": "Variable 'absent' is read before it is set",
+          "suppressed": false,
+          "reason": null
+        }
+      ],
+      "tcl9.1": [
+        {
+          "line1": 5,
+          "col1": 6,
+          "message": "Variable 'absent' is read before it is set",
+          "suppressed": false,
+          "reason": null
+        }
+      ]
+    },
+    "lsp": {
+      "tcl8.4": [
+        {
+          "line0": 4,
+          "col0": 5,
+          "end_line0": 4,
+          "end_col0": 12,
+          "message": "Variable 'absent' is read before it is set"
+        }
+      ],
+      "tcl8.5": [
+        {
+          "line0": 4,
+          "col0": 5,
+          "end_line0": 4,
+          "end_col0": 12,
+          "message": "Variable 'absent' is read before it is set"
+        }
+      ],
+      "tcl8.6": [
+        {
+          "line0": 4,
+          "col0": 5,
+          "end_line0": 4,
+          "end_col0": 12,
+          "message": "Variable 'absent' is read before it is set"
+        }
+      ],
+      "tcl9.0": [
+        {
+          "line0": 4,
+          "col0": 5,
+          "end_line0": 4,
+          "end_col0": 12,
+          "message": "Variable 'absent' is read before it is set"
+        }
+      ],
+      "tcl9.1": [
+        {
+          "line0": 4,
+          "col0": 5,
+          "end_line0": 4,
+          "end_col0": 12,
+          "message": "Variable 'absent' is read before it is set"
+        }
+      ]
+    },
+    "tclsh": {
+      "tcl8.4": {
+        "exit": 1,
+        "failures": [],
+        "read_errors": [
+          "can't read \"absent\": no such variable"
+        ]
+      },
+      "tcl8.5": {
+        "exit": 1,
+        "failures": [],
+        "read_errors": [
+          "can't read \"absent\": no such variable"
+        ]
+      },
+      "tcl8.6": {
+        "exit": 1,
+        "failures": [],
+        "read_errors": [
+          "can't read \"absent\": no such variable"
+        ]
+      },
+      "tcl9.0": {
+        "exit": 1,
+        "failures": [],
+        "read_errors": [
+          "can't read \"absent\": no such variable"
+        ]
+      },
+      "tcl9.1": {
+        "exit": 1,
+        "failures": [],
+        "read_errors": [
+          "can't read \"absent\": no such variable"
+        ]
+      }
+    }
+  },
+  "2914-exact": {
+    "diag": {
+      "tcl8.4": [],
+      "tcl8.5": [],
+      "tcl8.6": [],
+      "tcl9.0": [],
+      "tcl9.1": []
+    },
+    "lsp": {
+      "tcl8.4": [],
+      "tcl8.5": [],
+      "tcl8.6": [],
+      "tcl9.0": [],
+      "tcl9.1": []
+    },
+    "tclsh": {
+      "tcl8.4": {
+        "exit": 1,
+        "failures": [],
+        "read_errors": [
+          "can't read \"absent\": no such variable"
+        ]
+      },
+      "tcl8.5": {
+        "exit": 1,
+        "failures": [],
+        "read_errors": [
+          "can't read \"absent\": no such variable"
+        ]
+      },
+      "tcl8.6": {
+        "exit": 1,
+        "failures": [],
+        "read_errors": [
+          "can't read \"absent\": no such variable"
+        ]
+      },
+      "tcl9.0": {
+        "exit": 1,
+        "failures": [],
+        "read_errors": [
+          "can't read \"absent\": no such variable"
+        ]
+      },
+      "tcl9.1": {
+        "exit": 1,
+        "failures": [],
+        "read_errors": [
+          "can't read \"absent\": no such variable"
+        ]
+      }
+    }
+  },
+  "2914-import-after-proc": {
+    "diag": {
+      "tcl8.4": [],
+      "tcl8.5": [],
+      "tcl8.6": [],
+      "tcl9.0": [],
+      "tcl9.1": []
+    },
+    "lsp": {
+      "tcl8.4": [],
+      "tcl8.5": [],
+      "tcl8.6": [],
+      "tcl9.0": [],
+      "tcl9.1": []
+    },
+    "tclsh": {
+      "tcl8.4": {
+        "exit": 1,
+        "failures": [],
+        "read_errors": [
+          "can't read \"absent\": no such variable"
+        ]
+      },
+      "tcl8.5": {
+        "exit": 1,
+        "failures": [],
+        "read_errors": [
+          "can't read \"absent\": no such variable"
+        ]
+      },
+      "tcl8.6": {
+        "exit": 1,
+        "failures": [],
+        "read_errors": [
+          "can't read \"absent\": no such variable"
+        ]
+      },
+      "tcl9.0": {
+        "exit": 1,
+        "failures": [],
+        "read_errors": [
+          "can't read \"absent\": no such variable"
+        ]
+      },
+      "tcl9.1": {
+        "exit": 1,
+        "failures": [],
+        "read_errors": [
+          "can't read \"absent\": no such variable"
+        ]
+      }
+    }
+  },
+  "2914-no-import": {
+    "diag": {
+      "tcl8.4": [],
+      "tcl8.5": [],
+      "tcl8.6": [],
+      "tcl9.0": [],
+      "tcl9.1": []
+    },
+    "lsp": {
+      "tcl8.4": [],
+      "tcl8.5": [],
+      "tcl8.6": [],
+      "tcl9.0": [],
+      "tcl9.1": []
+    },
+    "tclsh": {
+      "tcl8.4": {
+        "exit": 1,
+        "failures": [],
+        "read_errors": [
+          "can't read \"absent\": no such variable"
+        ]
+      },
+      "tcl8.5": {
+        "exit": 1,
+        "failures": [],
+        "read_errors": [
+          "can't read \"absent\": no such variable"
+        ]
+      },
+      "tcl8.6": {
+        "exit": 1,
+        "failures": [],
+        "read_errors": [
+          "can't read \"absent\": no such variable"
+        ]
+      },
+      "tcl9.0": {
+        "exit": 1,
+        "failures": [],
+        "read_errors": [
+          "can't read \"absent\": no such variable"
+        ]
+      },
+      "tcl9.1": {
+        "exit": 1,
+        "failures": [],
+        "read_errors": [
+          "can't read \"absent\": no such variable"
+        ]
+      }
+    }
+  },
+  "2914-other-glob": {
+    "diag": {
+      "tcl8.4": [],
+      "tcl8.5": [],
+      "tcl8.6": [],
+      "tcl9.0": [],
+      "tcl9.1": []
+    },
+    "lsp": {
+      "tcl8.4": [],
+      "tcl8.5": [],
+      "tcl8.6": [],
+      "tcl9.0": [],
+      "tcl9.1": []
+    },
+    "tclsh": {
+      "tcl8.4": {
+        "exit": 1,
+        "failures": [],
+        "read_errors": [
+          "can't read \"absent\": no such variable"
+        ]
+      },
+      "tcl8.5": {
+        "exit": 1,
+        "failures": [],
+        "read_errors": [
+          "can't read \"absent\": no such variable"
+        ]
+      },
+      "tcl8.6": {
+        "exit": 1,
+        "failures": [],
+        "read_errors": [
+          "can't read \"absent\": no such variable"
+        ]
+      },
+      "tcl9.0": {
+        "exit": 1,
+        "failures": [],
+        "read_errors": [
+          "can't read \"absent\": no such variable"
+        ]
+      },
+      "tcl9.1": {
+        "exit": 1,
+        "failures": [],
+        "read_errors": [
+          "can't read \"absent\": no such variable"
+        ]
+      }
+    }
+  },
+  "2914-other-single": {
+    "diag": {
+      "tcl8.4": [],
+      "tcl8.5": [],
+      "tcl8.6": [],
+      "tcl9.0": [],
+      "tcl9.1": []
+    },
+    "lsp": {
+      "tcl8.4": [],
+      "tcl8.5": [],
+      "tcl8.6": [],
+      "tcl9.0": [],
+      "tcl9.1": []
+    },
+    "tclsh": {
+      "tcl8.4": {
+        "exit": 1,
+        "failures": [],
+        "read_errors": [
+          "can't read \"absent\": no such variable"
+        ]
+      },
+      "tcl8.5": {
+        "exit": 1,
+        "failures": [],
+        "read_errors": [
+          "can't read \"absent\": no such variable"
+        ]
+      },
+      "tcl8.6": {
+        "exit": 1,
+        "failures": [],
+        "read_errors": [
+          "can't read \"absent\": no such variable"
+        ]
+      },
+      "tcl9.0": {
+        "exit": 1,
+        "failures": [],
+        "read_errors": [
+          "can't read \"absent\": no such variable"
+        ]
+      },
+      "tcl9.1": {
+        "exit": 1,
+        "failures": [],
+        "read_errors": [
+          "can't read \"absent\": no such variable"
+        ]
+      }
+    }
+  },
+  "2914-single-import": {
+    "diag": {
+      "tcl8.4": [],
+      "tcl8.5": [],
+      "tcl8.6": [],
+      "tcl9.0": [],
+      "tcl9.1": []
+    },
+    "lsp": {
+      "tcl8.4": [],
+      "tcl8.5": [],
+      "tcl8.6": [],
+      "tcl9.0": [],
+      "tcl9.1": []
+    },
+    "tclsh": {
+      "tcl8.4": {
+        "exit": 1,
+        "failures": [],
+        "read_errors": [
+          "can't read \"absent\": no such variable"
+        ]
+      },
+      "tcl8.5": {
+        "exit": 1,
+        "failures": [],
+        "read_errors": [
+          "can't read \"absent\": no such variable"
+        ]
+      },
+      "tcl8.6": {
+        "exit": 1,
+        "failures": [],
+        "read_errors": [
+          "can't read \"absent\": no such variable"
+        ]
+      },
+      "tcl9.0": {
+        "exit": 1,
+        "failures": [],
+        "read_errors": [
+          "can't read \"absent\": no such variable"
+        ]
+      },
+      "tcl9.1": {
+        "exit": 1,
+        "failures": [],
+        "read_errors": [
+          "can't read \"absent\": no such variable"
+        ]
+      }
+    }
+  },
+  "2914-statement": {
+    "diag": {
+      "tcl8.4": [],
+      "tcl8.5": [],
+      "tcl8.6": [],
+      "tcl9.0": [],
+      "tcl9.1": []
+    },
+    "lsp": {
+      "tcl8.4": [],
+      "tcl8.5": [],
+      "tcl8.6": [],
+      "tcl9.0": [],
+      "tcl9.1": []
+    },
+    "tclsh": {
+      "tcl8.4": {
+        "exit": 1,
+        "failures": [],
+        "read_errors": [
+          "can't read \"absent\": no such variable"
+        ]
+      },
+      "tcl8.5": {
+        "exit": 1,
+        "failures": [],
+        "read_errors": [
+          "can't read \"absent\": no such variable"
+        ]
+      },
+      "tcl8.6": {
+        "exit": 1,
+        "failures": [],
+        "read_errors": [
+          "can't read \"absent\": no such variable"
+        ]
+      },
+      "tcl9.0": {
+        "exit": 1,
+        "failures": [],
+        "read_errors": [
+          "can't read \"absent\": no such variable"
+        ]
+      },
+      "tcl9.1": {
+        "exit": 1,
+        "failures": [],
+        "read_errors": [
+          "can't read \"absent\": no such variable"
+        ]
+      }
+    }
+  },
+  "2915-exact": {
+    "diag": {
+      "tcl8.4": [],
+      "tcl8.5": [],
+      "tcl8.6": [],
+      "tcl9.0": [],
+      "tcl9.1": []
+    },
+    "lsp": {
+      "tcl8.4": [],
+      "tcl8.5": [],
+      "tcl8.6": [],
+      "tcl9.0": [],
+      "tcl9.1": []
+    },
+    "tclsh": {
+      "tcl8.4": {
+        "exit": 0,
+        "failures": [
+          "==== qualified-1  FAILED",
+          "==== qualified-1 FAILED"
+        ],
+        "read_errors": [
+          "---- errorInfo: can't read \"absent\": no such variable"
+        ]
+      },
+      "tcl8.5": {
+        "exit": 0,
+        "failures": [
+          "==== qualified-1  FAILED",
+          "==== qualified-1 FAILED"
+        ],
+        "read_errors": [
+          "---- errorInfo: can't read \"absent\": no such variable"
+        ]
+      },
+      "tcl8.6": {
+        "exit": 0,
+        "failures": [
+          "==== qualified-1  FAILED",
+          "==== qualified-1 FAILED"
+        ],
+        "read_errors": [
+          "---- errorInfo: can't read \"absent\": no such variable"
+        ]
+      },
+      "tcl9.0": {
+        "exit": 0,
+        "failures": [
+          "==== qualified-1  FAILED",
+          "==== qualified-1 FAILED"
+        ],
+        "read_errors": [
+          "---- errorInfo: can't read \"absent\": no such variable"
+        ]
+      },
+      "tcl9.1": {
+        "exit": 0,
+        "failures": [
+          "==== qualified-1  FAILED",
+          "==== qualified-1 FAILED"
+        ],
+        "read_errors": [
+          "---- errorInfo: can't read \"absent\": no such variable"
+        ]
+      }
+    }
+  },
+  "2915-imported": {
+    "diag": {
+      "tcl8.4": [
+        {
+          "line1": 3,
+          "col1": 1,
+          "message": "Variable 'absent' is read before it is set",
+          "suppressed": false,
+          "reason": null
+        }
+      ],
+      "tcl8.5": [
+        {
+          "line1": 3,
+          "col1": 1,
+          "message": "Variable 'absent' is read before it is set",
+          "suppressed": false,
+          "reason": null
+        }
+      ],
+      "tcl8.6": [
+        {
+          "line1": 3,
+          "col1": 1,
+          "message": "Variable 'absent' is read before it is set",
+          "suppressed": false,
+          "reason": null
+        }
+      ],
+      "tcl9.0": [
+        {
+          "line1": 3,
+          "col1": 1,
+          "message": "Variable 'absent' is read before it is set",
+          "suppressed": false,
+          "reason": null
+        }
+      ],
+      "tcl9.1": [
+        {
+          "line1": 3,
+          "col1": 1,
+          "message": "Variable 'absent' is read before it is set",
+          "suppressed": false,
+          "reason": null
+        }
+      ]
+    },
+    "lsp": {
+      "tcl8.4": [
+        {
+          "line0": 2,
+          "col0": 0,
+          "end_line0": 2,
+          "end_col0": 51,
+          "message": "Variable 'absent' is read before it is set"
+        }
+      ],
+      "tcl8.5": [
+        {
+          "line0": 2,
+          "col0": 0,
+          "end_line0": 2,
+          "end_col0": 51,
+          "message": "Variable 'absent' is read before it is set"
+        }
+      ],
+      "tcl8.6": [
+        {
+          "line0": 2,
+          "col0": 0,
+          "end_line0": 2,
+          "end_col0": 51,
+          "message": "Variable 'absent' is read before it is set"
+        }
+      ],
+      "tcl9.0": [
+        {
+          "line0": 2,
+          "col0": 0,
+          "end_line0": 2,
+          "end_col0": 51,
+          "message": "Variable 'absent' is read before it is set"
+        }
+      ],
+      "tcl9.1": [
+        {
+          "line0": 2,
+          "col0": 0,
+          "end_line0": 2,
+          "end_col0": 51,
+          "message": "Variable 'absent' is read before it is set"
+        }
+      ]
+    },
+    "tclsh": {
+      "tcl8.4": {
+        "exit": 0,
+        "failures": [
+          "==== qualified-1  FAILED",
+          "==== qualified-1 FAILED"
+        ],
+        "read_errors": [
+          "---- errorInfo: can't read \"absent\": no such variable"
+        ]
+      },
+      "tcl8.5": {
+        "exit": 0,
+        "failures": [
+          "==== qualified-1  FAILED",
+          "==== qualified-1 FAILED"
+        ],
+        "read_errors": [
+          "---- errorInfo: can't read \"absent\": no such variable"
+        ]
+      },
+      "tcl8.6": {
+        "exit": 0,
+        "failures": [
+          "==== qualified-1  FAILED",
+          "==== qualified-1 FAILED"
+        ],
+        "read_errors": [
+          "---- errorInfo: can't read \"absent\": no such variable"
+        ]
+      },
+      "tcl9.0": {
+        "exit": 0,
+        "failures": [
+          "==== qualified-1  FAILED",
+          "==== qualified-1 FAILED"
+        ],
+        "read_errors": [
+          "---- errorInfo: can't read \"absent\": no such variable"
+        ]
+      },
+      "tcl9.1": {
+        "exit": 0,
+        "failures": [
+          "==== qualified-1  FAILED",
+          "==== qualified-1 FAILED"
+        ],
+        "read_errors": [
+          "---- errorInfo: can't read \"absent\": no such variable"
+        ]
+      }
+    }
+  },
+  "2117-order-controls": {
+    "diag": {
+      "tcl8.4": [],
+      "tcl8.5": [],
+      "tcl8.6": [],
+      "tcl9.0": [],
+      "tcl9.1": []
+    },
+    "lsp": {
+      "tcl8.4": [],
+      "tcl8.5": [],
+      "tcl8.6": [],
+      "tcl9.0": [],
+      "tcl9.1": []
+    },
+    "tclsh": {
+      "tcl8.4": {
+        "exit": 0,
+        "failures": [
+          "==== same-command-before read before substitution in one command FAILED",
+          "==== same-command-before FAILED",
+          "==== skipped-branch a skipped region does not bind on the read path FAILED",
+          "==== skipped-branch FAILED"
+        ],
+        "read_errors": [
+          "---- errorInfo: can't read \"sameBefore\": no such variable",
+          "---- errorInfo: can't read \"skipped\": no such variable"
+        ]
+      },
+      "tcl8.5": {
+        "exit": 0,
+        "failures": [
+          "==== same-command-before read before substitution in one command FAILED",
+          "==== same-command-before FAILED",
+          "==== skipped-branch a skipped region does not bind on the read path FAILED",
+          "==== skipped-branch FAILED"
+        ],
+        "read_errors": [
+          "---- errorInfo: can't read \"sameBefore\": no such variable",
+          "---- errorInfo: can't read \"skipped\": no such variable"
+        ]
+      },
+      "tcl8.6": {
+        "exit": 0,
+        "failures": [
+          "==== same-command-before read before substitution in one command FAILED",
+          "==== same-command-before FAILED",
+          "==== skipped-branch a skipped region does not bind on the read path FAILED",
+          "==== skipped-branch FAILED"
+        ],
+        "read_errors": [
+          "---- errorInfo: can't read \"sameBefore\": no such variable",
+          "---- errorInfo: can't read \"skipped\": no such variable"
+        ]
+      },
+      "tcl9.0": {
+        "exit": 0,
+        "failures": [
+          "==== same-command-before read before substitution in one command FAILED",
+          "==== same-command-before FAILED",
+          "==== skipped-branch a skipped region does not bind on the read path FAILED",
+          "==== skipped-branch FAILED"
+        ],
+        "read_errors": [
+          "---- errorInfo: can't read \"sameBefore\": no such variable",
+          "---- errorInfo: can't read \"skipped\": no such variable"
+        ]
+      },
+      "tcl9.1": {
+        "exit": 0,
+        "failures": [
+          "==== same-command-before read before substitution in one command FAILED",
+          "==== same-command-before FAILED",
+          "==== skipped-branch a skipped region does not bind on the read path FAILED",
+          "==== skipped-branch FAILED"
+        ],
+        "read_errors": [
+          "---- errorInfo: can't read \"sameBefore\": no such variable",
+          "---- errorInfo: can't read \"skipped\": no such variable"
+        ]
+      }
+    }
+  }
+}

@@ -1,3 +1,8 @@
+2915	W210 never checks scripts of a qualified `::tcltest::test`
+2914	A proc defined after `namespace import` is an unseen call, masking W210
+2913	W210 only checks the first imported tcltest `test` in a file
+2912	W210 in a tcltest script is anchored on `test`, not the read
+2911	W140 misses `interp eval` inside a command substitution
 2823	Taint does not follow a same-frame alias: a tainted write through upvar 0, a global link or the root-frame ::x spelling reaches eval with no T100
 2822	A read-modify-write of a computed-key element in a command substitution does not read the array: O126 deletes the live element store (miscompile)
 2759	Check Tcl/Tk 9.0.5 widget command contracts
@@ -46,7 +51,6 @@
 2177	`StringCharacterModel` is threaded into `string length` but into no index: every position-addressing command answers in scalars
 2143	A proc materialised from a `subst -nocommands` factory has no span: its W214 is anchored at line 1, column 1
 2129	Script encoding is an unmodelled release axis: the front end decodes UTF-8 where Tcl 8.4–8.6 read the system encoding
-2117	W210 variable read before set reports wrongly
 1956	clay::define declares no class to the analyser, so nothing in a clay-based file navigates
 1796	Centralize compiler frame reach and preserve exact composed eval, uplevel, and upvar distance
 1710	Tk: registry-owned UI semantics, static preview, callback taint, and corpus coverage
