@@ -6,19 +6,19 @@ and writes one JSON response. Build it with `cargo build -p f5-cli --bin
 f5-query`. Rust and Python invoke the same operations in-process, and the
 browser runs them in WebAssembly.
 
-| Language | Manual |
-| --- | --- |
-| Rust | [Rustdoc API](../../rust/tcl-bigip-rest/src/bindings.rs) |
-| Python | [Sphinx manual](../../rust/tcl-bigip-python/docs/index.rst) |
-| Go | [Go package documentation](go/doc.go) |
-| C | [C Doxygen manual](c/manual.dox) |
-| C++ | [C++ Doxygen manual](cpp/manual.dox) |
-| Tcl | [doctools manual](tcl/bigip.man) |
-| Ruby | [RDoc manual](ruby/README.rdoc) |
-| Java | [Javadoc package manual](java/src/org/tcllsp/bigip/package-info.java) |
-| JavaScript | [Node.js guide](js/README.md) |
-| TypeScript | [TypeScript guide](js/typescript.md) and [TSDoc API declarations](js/index.d.mts) |
-| WebAssembly | [Browser manual](../../rust/tcl-bigip-bindings-wasm/README.md) |
+| Language | Rendered manual | Documentation source |
+| --- | --- | --- |
+| Rust | [Rust binding](rendered/rust.md) | [Rustdoc](../../rust/tcl-bigip-rest/src/bindings.rs) |
+| Python | [Python binding](rendered/python.md) | [Sphinx](../../rust/tcl-bigip-python/docs/index.rst) |
+| Go | [Go binding](rendered/go.md) | [Package documentation](go/doc.go) |
+| C | [C binding](rendered/c.md) | [Doxygen](c/manual.dox) |
+| C++ | [C++ binding](rendered/cpp.md) | [Doxygen](cpp/manual.dox) |
+| Tcl | [Tcl binding](rendered/tcl.md) | [doctools](tcl/bigip.man) |
+| Ruby | [Ruby binding](rendered/ruby.md) | [RDoc](ruby/README.rdoc) |
+| Java | [Java binding](rendered/java.md) | [Javadoc](java/src/org/tcllsp/bigip/package-info.java) |
+| JavaScript | [Node.js guide](js/README.md) | |
+| TypeScript | [TypeScript guide](js/typescript.md) | [TSDoc declarations](js/index.d.mts) |
+| WebAssembly | [Browser manual](../../rust/tcl-bigip-bindings-wasm/README.md) | |
 
 ## Requests and responses
 
