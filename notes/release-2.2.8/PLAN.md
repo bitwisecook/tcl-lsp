@@ -26,7 +26,8 @@ The v2.2.7 [tcltest baseline](tcltest-baseline/README.md) records the current ev
 - **C199:** O108/O109 delete a typed `incr` that the module shadows with a side-effecting proc. [Reference witnesses and controls](c199/README.md)
 - **#2327:** deferred to the recorded group 7 owner pending the SinkFacts draft. The switch-arm overwrite, nested v2, and `[incr x]` switch-subject cases still change output. [Latest re-check](https://github.com/bitwisecook/tcl-lsp/issues/2327#issuecomment-7616022126)
 - **#2410:** deferred to the recorded group 7 owner pending the GlobalWriteInfo linked-writes draft. The `upvar #0` alias and `c` → `twice ::g` cases still forward a stale value across a procedure call. [Latest re-check](https://github.com/bitwisecook/tcl-lsp/issues/2410#issuecomment-7616022442)
-- **C187 and C188:** a user `::tcl::mathfunc` that writes the caller frame, and a rebound `unknown` reached through `parray`.
+- **C187:** a user `::tcl::mathfunc` can write the caller frame. [Exact witness and reference controls](c187/README.md)
+- **C188:** a rebound `unknown` reached through `parray`.
 
 ## 3. Lost warnings (false negatives)
 - **#2823:** taint does not follow `upvar 0`, `global` or `::x`. Join taint over the existing same-frame cell classes (`store_observers::root_frame_peers`, `var_observability::same_frame_alias_targets`). Do not add a third copy.
