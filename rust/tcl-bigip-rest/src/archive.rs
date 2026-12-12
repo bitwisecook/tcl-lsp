@@ -31,7 +31,7 @@ use sha2::{Digest, Sha256};
 use tcl_bigip::{model::ModelObject, parser::parse_bigip_conf, value::Endpoint};
 use tcl_bigip_io::{
     PassphraseOptions, UcsError, decrypt_if_encrypted, is_pgp_bytes, resolve_passphrase,
-    ucs::config_members,
+    ucs::{ConfigMember, config_members},
 };
 
 use crate::lifecycle::{Kind, ObjectId, Observation};
@@ -71,12 +71,13 @@ pub enum Error {
     Container(#[from] UcsError),
 }
 
-pub struct ArchiveDriver {
-    provenance: Provenance,
-    objects: BTreeMap<(Kind, String), Option<ModelObject>>,
+/// Configuration sources and provenance shared by archive readers.
+pub struct ArchiveSnapshot {
+    pub provenance: Provenance,
+    pub sources: Vec<ConfigMember>,
 }
 
-impl ArchiveDriver {
+impl ArchiveSnapshot {
     /// Open an explicit snapshot format. The path and digest identify the input,
     /// without treating the filesystem timestamp as an appliance timestamp.
     ///
@@ -115,17 +116,12 @@ impl ArchiveDriver {
         if bytes.len() as u64 > limit {
             return Err(Error::Size);
         }
-        let mut driver = Self {
-            provenance: Provenance {
-                format,
-                path: path.to_owned(),
-                sha256: hex::encode(Sha256::digest(&bytes)),
-                members: Vec::new(),
-            },
-            objects: BTreeMap::new(),
-        };
-        if matches!(format, Format::Scf) {
-            driver.add(std::str::from_utf8(&bytes)?, "Common");
+        let sources = if matches!(format, Format::Scf) {
+            vec![ConfigMember {
+                path: "snapshot.scf".into(),
+                partition: "Common".into(),
+                source: std::str::from_utf8(&bytes)?.to_owned(),
+            }]
         } else {
             let decrypted;
             let decoded = if matches!(format, Format::Ucs) && is_pgp_bytes(&bytes) {
@@ -138,10 +134,50 @@ impl ArchiveDriver {
             } else {
                 &bytes
             };
-            for member in config_members(decoded, CONFIG_LIMIT, EXPANDED_LIMIT)? {
-                driver.add(&member.source, &member.partition);
-                driver.provenance.members.push(member.path);
-            }
+            config_members(decoded, CONFIG_LIMIT, EXPANDED_LIMIT)?
+        };
+        let members = if matches!(format, Format::Scf) {
+            Vec::new()
+        } else {
+            sources.iter().map(|member| member.path.clone()).collect()
+        };
+        Ok(Self {
+            provenance: Provenance {
+                format,
+                path: path.to_owned(),
+                sha256: hex::encode(Sha256::digest(&bytes)),
+                members,
+            },
+            sources,
+        })
+    }
+}
+
+pub struct ArchiveDriver {
+    provenance: Provenance,
+    objects: BTreeMap<(Kind, String), Option<ModelObject>>,
+}
+
+impl ArchiveDriver {
+    /// Open a read-only archive for estate preview.
+    ///
+    /// # Errors
+    /// Rejects unreadable, oversized, malformed or unsupported archive inputs.
+    pub fn open(
+        path: &Path,
+        format: Format,
+        passphrase: &PassphraseOptions,
+    ) -> Result<Self, Error> {
+        let ArchiveSnapshot {
+            provenance,
+            sources,
+        } = ArchiveSnapshot::open(path, format, passphrase)?;
+        let mut driver = Self {
+            provenance,
+            objects: BTreeMap::new(),
+        };
+        for member in sources {
+            driver.add(&member.source, &member.partition);
         }
         Ok(driver)
     }

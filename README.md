@@ -1241,8 +1241,9 @@ ordered iRule attachment edits and their inverses. Native operation evidence is 
 Use `--archive WRITER=FORMAT:PATH` to preview against an SCF, UCS or
 recognised QKView snapshot.
 
-The `f5orchestrator` Python package exposes typed SCF graph views and a
-fixture-backed blue/green promotion with rollback.
+The `f5orchestrator` Python package exposes typed graphs from SCF, UCS
+and recognised QKView snapshots. Rehearse blue/green and staged canary
+rollouts with fixture-backed promotion and rollback.
 [Python package](rust/tcl-bigip-python/README.md)
 
 Use `f5-query application-plan` to preview blue/green and progressive

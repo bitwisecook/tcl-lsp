@@ -18,6 +18,7 @@
 
 use std::{
     collections::{BTreeMap, HashMap, HashSet, VecDeque},
+    path::PathBuf,
     sync::Arc,
 };
 
@@ -35,6 +36,9 @@ use tcl_bigip::{
     value::{Address, Destination, ListItemValue, ObjectPath},
 };
 
+use tcl_bigip_io::{PassphraseOptions, ucs::ConfigMember};
+use tcl_bigip_rest::archive::{ArchiveSnapshot, Format, Provenance};
+
 create_exception!(f5orchestrator, UnresolvedReferenceError, PyLookupError);
 
 struct Node {
@@ -50,6 +54,7 @@ struct Edge {
 
 struct Snapshot {
     authority: String,
+    provenance: Option<Provenance>,
     nodes: Vec<Node>,
     outgoing: Vec<Vec<Edge>>,
     by_path: BTreeMap<(String, String), usize>,
@@ -57,25 +62,48 @@ struct Snapshot {
 
 impl Snapshot {
     fn parse(source: &str, authority: String) -> PyResult<Self> {
-        let config = parse_bigip_conf(source, "Common");
-        let uri = "snapshot.scf".to_owned();
-        let graph = build_bigip_object_graph(
-            &[(uri.clone(), source.to_owned())],
-            &[(uri, &config)],
-            &GraphContext::new(),
-        );
-        let mut objects: HashMap<_, _> = config
-            .objects
+        Self::from_sources(
+            vec![ConfigMember {
+                path: "snapshot.scf".into(),
+                partition: "Common".into(),
+                source: source.into(),
+            }],
+            authority,
+        )
+    }
+
+    fn from_sources(members: Vec<ConfigMember>, authority: String) -> PyResult<Self> {
+        let (sources, configs): (Vec<_>, Vec<_>) = members
             .into_iter()
-            .filter_map(|placed| model_range(&placed).map(|range| (range, placed)))
+            .map(|member| {
+                let config = parse_bigip_conf(&member.source, &member.partition);
+                ((member.path.clone(), member.source), (member.path, config))
+            })
+            .unzip();
+        let configs_ref: Vec<_> = configs
+            .iter()
+            .map(|(uri, config)| (uri.clone(), config))
+            .collect();
+        let graph = build_bigip_object_graph(&sources, &configs_ref, &GraphContext::new());
+        let mut objects: HashMap<_, HashMap<_, _>> = configs
+            .into_iter()
+            .map(|(uri, config)| {
+                let by_range = config
+                    .objects
+                    .into_iter()
+                    .filter_map(|placed| model_range(&placed).map(|range| (range, placed)))
+                    .collect();
+                (uri, by_range)
+            })
             .collect();
         let mut nodes = Vec::new();
         let mut ids = HashMap::new();
         let mut by_path = BTreeMap::new();
-        for (_, source_nodes) in graph.nodes_by_uri {
+        for (uri, source_nodes) in graph.nodes_by_uri {
+            let mut placed_objects = objects.remove(&uri).unwrap_or_default();
             for node in source_nodes {
                 let kind = node.kind.unwrap_or("unknown").to_owned();
-                let placed = objects.remove(&node.range);
+                let placed = placed_objects.remove(&node.range);
                 let path = placed
                     .as_ref()
                     .map_or_else(|| node.identifier, |placed| placed.full_path.clone());
@@ -107,6 +135,7 @@ impl Snapshot {
         }
         Ok(Self {
             authority,
+            provenance: None,
             nodes,
             outgoing,
             by_path,
@@ -142,6 +171,50 @@ impl Graph {
     #[pyo3(signature = (source, *, authority = "offline".to_owned()))]
     fn from_scf(source: &str, authority: String) -> PyResult<Self> {
         Snapshot::parse(source, authority).map(|snapshot| Self(Arc::new(snapshot)))
+    }
+
+    /// Open a supported archive and project its configuration members.
+    #[staticmethod]
+    #[pyo3(signature = (path, *, format, authority = "offline".to_owned(), passphrase = None))]
+    fn from_archive(
+        path: &Bound<'_, PyAny>,
+        format: &str,
+        authority: String,
+        passphrase: Option<String>,
+    ) -> PyResult<Self> {
+        let format = match format {
+            "scf" => Format::Scf,
+            "ucs" => Format::Ucs,
+            "qkview" => Format::Qkview,
+            _ => return Err(PyValueError::new_err("expected scf, ucs or qkview")),
+        };
+        let options = PassphraseOptions {
+            explicit: passphrase,
+            allow_prompt: false,
+            ..Default::default()
+        };
+        let path: PathBuf = path.extract()?;
+        let archive = ArchiveSnapshot::open(&path, format, &options)
+            .map_err(|error| PyValueError::new_err(error.to_string()))?;
+        let mut snapshot = Snapshot::from_sources(archive.sources, authority)?;
+        snapshot.provenance = Some(archive.provenance);
+        Ok(Self(Arc::new(snapshot)))
+    }
+
+    #[getter]
+    fn archive_sha256(&self) -> Option<&str> {
+        self.0
+            .provenance
+            .as_ref()
+            .map(|provenance| provenance.sha256.as_str())
+    }
+
+    #[getter]
+    fn archive_members(&self) -> Option<Vec<String>> {
+        self.0
+            .provenance
+            .as_ref()
+            .map(|provenance| provenance.members.clone())
     }
 
     fn virtual_server(&self, path: &str) -> PyResult<VirtualServer> {

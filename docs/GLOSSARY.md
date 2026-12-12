@@ -1996,7 +1996,8 @@ API version. Native operation evidence is scoped to this combination.
 
 An immutable view of a BIG-IP configuration and its resolved references.
 A pool link identifies the source object and property that names the
-pool. The Python binding exposes typed views into a single SCF snapshot.
+pool. The Python binding exposes typed views from SCF, UCS and recognised
+QKView snapshots.
 [Typed graph navigation](design/f5/bigip-registry-architecture.md#typed-graph-navigation)
 
 ### BIG-IP managed mutation

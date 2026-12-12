@@ -1471,6 +1471,7 @@ dependencies = [
  "pyo3",
  "serde_json",
  "tcl-bigip",
+ "tcl-bigip-io",
  "tcl-bigip-rest",
 ]
 

@@ -16,7 +16,11 @@
 #
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
+import hashlib
+import io
 import json
+import tarfile
+import tempfile
 import unittest
 from ipaddress import IPv4Address, IPv6Address
 from pathlib import Path
@@ -100,15 +104,55 @@ class GraphTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "another graph snapshot"):
             Graph.from_scf(SCF).pool_links(missing)
 
+    def test_graph_opens_local_formats_and_resolves_links_between_members(self):
+        virtual = "ltm virtual /Tenant/App/vs {\n pool /Tenant/App/pool\n}\n"
+        pool = "ltm pool /Tenant/App/pool {\n members { 192.0.2.21:443 { } }\n}\n"
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            scf = directory / "fixture.scf"
+            scf.write_text(virtual + pool, encoding="utf-8")
+            self.assertEqual(
+                Graph.from_archive(scf, format="scf")
+                .virtual_server("/Tenant/App/vs")
+                .pool.path,
+                "/Tenant/App/pool",
+            )
+            for archive_format in ("ucs", "qkview"):
+                with self.subTest(format=archive_format):
+                    archive = directory / f"fixture.{archive_format}"
+                    with tarfile.open(archive, "w:gz") as package:
+                        for path, text in (
+                            ("config/bigip.conf", virtual),
+                            ("config/partitions/Tenant/bigip.conf", pool),
+                        ):
+                            content = text.encode("utf-8")
+                            member = tarfile.TarInfo(path)
+                            member.size = len(content)
+                            package.addfile(member, io.BytesIO(content))
+                    graph = Graph.from_archive(archive, format=archive_format)
+                    self.assertEqual(
+                        graph.archive_sha256,
+                        hashlib.sha256(archive.read_bytes()).hexdigest(),
+                    )
+                    self.assertEqual(
+                        graph.archive_members,
+                        ["config/bigip.conf", "config/partitions/Tenant/bigip.conf"],
+                    )
+                    pool_view = graph.virtual_server("/Tenant/App/vs").pool
+                    self.assertEqual(
+                        pool_view.members[0].endpoint.address, IPv4Address("192.0.2.21")
+                    )
 
-def fixture_rollout():
+
+def fixture_rollout(*, canary=False):
     root = Path(__file__).resolve().parents[3]
     manifest = json.loads(
         (root / "docs/design/f5/examples/checkout-two-site-release.json").read_text(
             encoding="utf-8"
         )
     )
-    manifest["rollout"] = {"strategy": "blue_green"}
+    if not canary:
+        manifest["rollout"] = {"strategy": "blue_green"}
     return FixtureRollout.from_json(json.dumps(manifest))
 
 
@@ -130,6 +174,38 @@ class RolloutTests(unittest.TestCase):
         self.assertEqual(
             [(row.object.authority, row.restoring) for row in rollout.writes],
             [("east", False), ("west", False), ("west", True), ("east", True)],
+        )
+
+    def test_failed_canary_promotion_restores_the_verified_canary(self):
+        rollout = fixture_rollout(canary=True)
+        self.assertEqual(rollout.stage_count, 2)
+        self.assertEqual(rollout.apply().mode, RolloutMode.Complete)
+        self.assertEqual(rollout.current_stage, 1)
+        self.assertEqual(rollout.weights("east").green, 500)
+        self.assertEqual(rollout.weights("west").green, 0)
+        failed = rollout.apply(reject_site="west")
+        self.assertEqual(rollout.current_stage, 2)
+        self.assertEqual(failed.mode, RolloutMode.RolledBack)
+        self.assertEqual(failed.pending, [])
+        self.assertEqual(rollout.weights("east").green, 500)
+        self.assertEqual(rollout.weights("west").green, 0)
+
+    def test_failed_verification_restores_both_applied_sites(self):
+        rollout = fixture_rollout()
+        restored = rollout.apply(fail_verification_site="west")
+        self.assertEqual(restored.mode, RolloutMode.RolledBack)
+        self.assertIn("fixture could not verify the site", restored.failure)
+        self.assertEqual(restored.pending, [])
+        self.assertEqual(rollout.weights("east").blue, 10_000)
+        self.assertEqual(rollout.weights("west").blue, 10_000)
+        self.assertEqual(
+            [(row.object.authority, row.restoring, row.applied) for row in rollout.writes],
+            [
+                ("east", False, True),
+                ("west", False, True),
+                ("west", True, True),
+                ("east", True, True),
+            ],
         )
 
     def test_west_rejection_restores_the_earlier_east_write(self):

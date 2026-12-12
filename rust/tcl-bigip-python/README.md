@@ -1,7 +1,7 @@
 # BIG-IP Python bindings
 
-This PyO3 package exposes typed views of a single SCF snapshot and a
-fixture-backed blue/green rollout. An immutable graph exposes virtual
+This PyO3 package exposes typed views of SCF, UCS and recognised QKView
+snapshots and fixture-backed blue/green and canary rollouts. An immutable graph exposes virtual
 destinations, default pools, typed pool members and resolved pool links
 with their source object and property. IPv4 and IPv6 hosts are Python
 `ipaddress` objects. Route domain and port stay on the endpoint.
@@ -26,6 +26,13 @@ for link in graph.pool_links(virtual):
     print(link.target, link.parent.path, link.parent_prop)
 ```
 
+Use `Graph.from_archive(Path("east.ucs"), format="ucs", authority="east")`
+to resolve references across archive configuration members. The accepted formats
+are `scf`, `ucs` and `qkview`. An encrypted UCS accepts a `passphrase` keyword.
+`archive_sha256` identifies the original archive bytes and `archive_members`
+lists the container configuration members used to build the graph. A standalone
+SCF has no container members.
+
 The graph uses the Rust parser's resolved references. It exposes an
 unresolved configured default pool explicitly. Graph coverage of indirect
 links is limited to references the Rust snapshot graph can resolve.
@@ -46,4 +53,11 @@ print(outcome.mode, outcome.failure, rollout.weights("east").blue)
 The fixture starts all-blue. It uses the Rust estate transaction to apply
 and reverse traffic changes and keeps the state in memory. Omit
 `reject_site` for a successful promotion, then call `rollback()` to
-restore blue. This package contains no live write entry point.
+restore blue. Keep the example's original canary strategy to rehearse a
+staged rollout. Each `apply()` advances one stage, and rollback restores
+the allocation at the start of that stage. If west rejects promotion in
+the example, east returns to 5% green and west stays at 0%. Pass
+`fail_verification_site="west"` to rehearse successful writes followed by failed
+verification and reverse-order compensation.
+
+This package contains no live write entry point.
