@@ -21,3 +21,11 @@ python3 "$probe" lsp diagnostics "$repro" --server-bin "$bin/tcl-lsp-server" \
 ```
 
 Set `repro` to an absolute path to the witness or a control. Repeat for `release` values `8.4`, `8.5`, `8.6`, `9.0` and `9.1`.
+
+## Candidate
+
+The existing expression walk now records reachable math function invocations in evaluation order. The substitution effect walk resolves their heads through the same bindings as other invocations. The registry determines whether the release uses a command table for math functions. This lets `poke(1)` contribute its caller-frame effects while preserving the short-circuit and Tcl 8.4 controls.
+
+The initial candidate passed the regression and all 35 runtime comparisons. That includes the exact and original control fixtures, a [namespace-local custom function](repros/namespace-poke.tcl) and a [namespace-local replacement for `abs`](repros/namespace-abs.tcl). CLI and settled LSP agree for every case. The exact side-effecting program on Tcl 8.5–9.1 has no W211 under the existing caller-frame observability policy. The diagnostics of its original controls match the baseline. [Candidate comparisons](candidate.tsv)
+
+The worktree fix is `bfdf1ec17`. Its ordinary merge of current rust `88b8f77b0` is `8c6df01d5`. Full integrated verification is pending.

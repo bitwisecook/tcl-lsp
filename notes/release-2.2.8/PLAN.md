@@ -20,11 +20,11 @@ The v2.2.7 [tcltest baseline](tcltest-baseline/README.md) records the current ev
 - **#2263:** a read after `[unset x]` folds to `1` (O102). Deferred to the recorded group 7 owner, whose nested-unbind draft is pending. [Draft and controls](../../2263/g7/draft-report.md)
 - **#2307:** O109 deletes the final `incr go`. Deferred to the recorded group 10 owner pending C49, the shared implicit-result contract. [Evidence and ownership](../../2307/README.md)
 - **C211:** merged through #2923 and verified complete on rust `f593e57d4`. An unproven procedure completion keeps `if {[catch {p maybe}]}` intact, with the known normal and error controls still folding. [Repro and verification](c211/README.md)
-- **C199:** the candidate keeps typed calls that can resolve to another command. The regression, all three existing store-observer controls and 35 product comparisons pass on the refined candidate. Both crate suites and repository gates passed. [PR #2924](https://github.com/bitwisecook/tcl-lsp/pull/2924) [Repros and controls](c199/README.md)
+- **C199:** the candidate keeps typed calls that can resolve to another command. The regression, all three existing store-observer controls and 35 product comparisons pass on the refined candidate. Merged through #2924 at `88b8f77b0` after CI and exact-head review. Clean merged verification is running. [PR #2924](https://github.com/bitwisecook/tcl-lsp/pull/2924) [Repros and controls](c199/README.md)
 - **C221:** deferred pending the command-table entry proof for sourced code. A sourced replacement for `set` can still lose an observable call through O126. [Repro and ordinary-library control](c221/README.md)
 - **#2327:** deferred to the recorded group 7 owner pending the SinkFacts draft. The switch-arm overwrite, nested v2, and `[incr x]` switch-subject cases still change output. [Latest re-check](https://github.com/bitwisecook/tcl-lsp/issues/2327#issuecomment-7616022126)
 - **#2410:** deferred to the recorded group 7 owner pending the GlobalWriteInfo linked-writes draft. The `upvar #0` alias and `c` → `twice ::g` cases still forward a stale value across a procedure call. [Latest re-check](https://github.com/bitwisecook/tcl-lsp/issues/2410#issuecomment-7616022442)
-- **C187:** a user `::tcl::mathfunc` can write the caller frame. The exact rewrite prints `1` where Tcl prints `99` on 8.5–9.1. [Fresh baseline and controls](c187/README.md)
+- **C187:** a user `::tcl::mathfunc` can write the caller frame. The exact rewrite printed `1` where Tcl prints `99` on 8.5–9.1. The candidate preserves the call’s effects in all 35 comparisons. [Repros and controls](c187/README.md)
 - **C188:** a rebound `unknown` reached through `parray`.
 
 ## 3. Lost warnings (false negatives)
