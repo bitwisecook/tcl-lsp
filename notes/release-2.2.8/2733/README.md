@@ -5,3 +5,22 @@
 The audit is checking the four remaining Tcl contexts from the 2.2.7 re-check. Each puts the cursor just after `le` in `string le` inside a procedure in `namespace eval`, a `switch` arm, a `catch` body or an `oo::class` method. The ordinary procedure and file-scope versions are controls. The five Tcl interpreters print `3` for each Tcl case that they support. Tcl 8.4 and 8.5 reject `oo::class`, and stock Tcl rejects the iRules `when` head. The completion expectations for those iRules files come from the iRules registry. [Tcl reference runs](tcl-reference.json)
 
 The earlier #2768, #2770 and #2849 work is merged. GitHub lists no assignee and no open PR for the remaining contexts. The new issue worktree starts at `rust` `b58cd0e25`. [2.2.7 verification](https://github.com/bitwisecook/tcl-lsp/issues/2733#issuecomment-7621885015)
+
+All five Tcl releases print `3` for the inline switch form and `local` when the namespace defines its own `string` command. The replacement `catch` and `switch` commands each print `ignored`, leaving their braced arguments unevaluated. Every control exits 0 with empty stderr. These controls distinguish the registry completion from a local `length` procedure offered as an ordinary command. [Additional Tcl controls](control-tcl-reference.json)
+
+Build both products in the issue worktree. Run the CLI diagnostic probe with suppressed rows shown, then open the same fixture in an isolated LSP workspace. Use string detail `Return number of characters.` to distinguish the registry item from a user procedure with label `length`. For the reporter's iRules fixtures, use language ID `tcl-irule` and the needle `clock s` for the `scan` and `seconds` positions.
+
+```sh
+export CARGO_PROFILE_DEV_OPT_LEVEL=1 CARGO_PROFILE_TEST_OPT_LEVEL=1
+cargo clean
+cargo build --locked -p tcl-cli -p tcl-lsp-server
+probe=.claude/skills/tcl-probe/tcl_probe.py
+bin="$CARGO_TARGET_DIR/debug"
+python3 "$probe" diag "$repro" --tcl-bin "$bin/tcl" --dialect "tcl$release" \
+  --show-suppressed --require-fresh --json
+python3 "$probe" lsp diagnostics "$repro" --server-bin "$bin/tcl-lsp-server" \
+  --language-id "tcl$release" --settle --require-fresh --json
+python3 "$probe" lsp completion "$repro" --server-bin "$bin/tcl-lsp-server" \
+  --language-id "tcl$release" --at 'string le' --offset 9 --require-fresh --json
+"tclsh$release" "$repro"
+```

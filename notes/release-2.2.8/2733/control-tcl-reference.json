@@ -1,0 +1,142 @@
+[
+  {
+    "case": "namespace-shadow",
+    "release": "8.4",
+    "status": 0,
+    "stdout": "local\n",
+    "stderr": ""
+  },
+  {
+    "case": "namespace-shadow",
+    "release": "8.5",
+    "status": 0,
+    "stdout": "local\n",
+    "stderr": ""
+  },
+  {
+    "case": "namespace-shadow",
+    "release": "8.6",
+    "status": 0,
+    "stdout": "local\n",
+    "stderr": ""
+  },
+  {
+    "case": "namespace-shadow",
+    "release": "9.0",
+    "status": 0,
+    "stdout": "local\n",
+    "stderr": ""
+  },
+  {
+    "case": "namespace-shadow",
+    "release": "9.1",
+    "status": 0,
+    "stdout": "local\n",
+    "stderr": ""
+  },
+  {
+    "case": "rebound-catch",
+    "release": "8.4",
+    "status": 0,
+    "stdout": "ignored\n",
+    "stderr": ""
+  },
+  {
+    "case": "rebound-catch",
+    "release": "8.5",
+    "status": 0,
+    "stdout": "ignored\n",
+    "stderr": ""
+  },
+  {
+    "case": "rebound-catch",
+    "release": "8.6",
+    "status": 0,
+    "stdout": "ignored\n",
+    "stderr": ""
+  },
+  {
+    "case": "rebound-catch",
+    "release": "9.0",
+    "status": 0,
+    "stdout": "ignored\n",
+    "stderr": ""
+  },
+  {
+    "case": "rebound-catch",
+    "release": "9.1",
+    "status": 0,
+    "stdout": "ignored\n",
+    "stderr": ""
+  },
+  {
+    "case": "rebound-switch",
+    "release": "8.4",
+    "status": 0,
+    "stdout": "ignored\n",
+    "stderr": ""
+  },
+  {
+    "case": "rebound-switch",
+    "release": "8.5",
+    "status": 0,
+    "stdout": "ignored\n",
+    "stderr": ""
+  },
+  {
+    "case": "rebound-switch",
+    "release": "8.6",
+    "status": 0,
+    "stdout": "ignored\n",
+    "stderr": ""
+  },
+  {
+    "case": "rebound-switch",
+    "release": "9.0",
+    "status": 0,
+    "stdout": "ignored\n",
+    "stderr": ""
+  },
+  {
+    "case": "rebound-switch",
+    "release": "9.1",
+    "status": 0,
+    "stdout": "ignored\n",
+    "stderr": ""
+  },
+  {
+    "case": "inline-switch",
+    "release": "8.4",
+    "status": 0,
+    "stdout": "3\n",
+    "stderr": ""
+  },
+  {
+    "case": "inline-switch",
+    "release": "8.5",
+    "status": 0,
+    "stdout": "3\n",
+    "stderr": ""
+  },
+  {
+    "case": "inline-switch",
+    "release": "8.6",
+    "status": 0,
+    "stdout": "3\n",
+    "stderr": ""
+  },
+  {
+    "case": "inline-switch",
+    "release": "9.0",
+    "status": 0,
+    "stdout": "3\n",
+    "stderr": ""
+  },
+  {
+    "case": "inline-switch",
+    "release": "9.1",
+    "status": 0,
+    "stdout": "3\n",
+    "stderr": ""
+  }
+]
