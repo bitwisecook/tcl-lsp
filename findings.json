@@ -1723,5 +1723,12 @@
     "status": "deferred",
     "title": "Tcl 8.4 W210 assumes the builtin at a rebound typed update",
     "evidence": "Found while verifying C199. CLI 2:1 and settled LSP 1:0 warn on incr z under Tcl 8.4 when the head resolves to a source procedure that prints side and exits 0. A real builtin incr z still needs the warning on 8.4. Deferred pending provenance for implicit builtin reads and independent variable substitutions. See notes/release-2.2.8/c199/builtin-existence.md."
+  },
+  {
+    "key": "C221",
+    "status": "deferred",
+    "owner": "command-table entry proof for sourced code",
+    "title": "O126 removes a typed store whose binding a sourced file changed",
+    "evidence": "On the C199 candidate at 674d6ac39, source lib.tcl can replace ::set before a retained procedure runs. The exact original prints 1, 2, 2 and the rewritten script prints 2, 2. The ordinary-library control prints 2 both ways. All five pinned Tcl references report empty stderr, exit 0 and normal completion with empty result. Fresh CLI and settled LSP both report W220 on the first store. Deferred pending a shared entry-binding proof for sourced code that also supports the existing store-observer precision controls. Repros, commands and evidence: notes/release-2.2.8/c221/README.md."
   }
 ]

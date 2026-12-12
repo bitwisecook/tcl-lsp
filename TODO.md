@@ -2,7 +2,7 @@
 
 The release was published on 10 September 2026 at 19:16:09 UTC. The initial inventory has 412 issues, 49 open and 363 closed. Initial `rust` head is `5d64999c9`.
 
-**385 of 418 issues assigned here verified complete.** 39 issues are assigned to another chat, and 1 issue is excluded by request. 2 security issues are deferred. 0 issue has been handed off. The audit has added 282 findings.
+**385 of 418 issues assigned here verified complete.** 39 issues are assigned to another chat, and 1 issue is excluded by request. 2 security issues are deferred. 0 issue has been handed off. The audit has added 283 findings.
 
 0 issues have no individual review yet. 29 issues assigned here were open at the latest GitHub check.
 
@@ -320,6 +320,7 @@ Correctness fixes take priority. Standalone performance changes are queued for t
 - [deferred] C218 SpecTcl procedure parameters are absent from the lowered body. The #2532 pack shape still draws W210 on a formal parameter in CLI and settled LSP. The existing procedure lowering binds it and retains W210 for a genuinely absent name. Deferred to the loadable procedure-definition contract. See notes/release-2.2.8/recheck-observations/README.md.
 - [deferred] C219 An unreachable TclOO shim suppresses W123 on a global call under Tcl 9.0. The #2574 shape loses W123 when ::oo::Helpers::callback is declared but unreachable at a global call. Tcl 9.0.5 rejects the call with or without the shim. The method control succeeds. Deferred to the command-existence oracle and its qualified-candidate lookup. See notes/release-2.2.8/recheck-observations/README.md.
 - [deferred] C220 Tcl 8.4 W210 assumes the builtin at a rebound typed update. Found while verifying C199. CLI 2:1 and settled LSP 1:0 warn on incr z under Tcl 8.4 when the head resolves to a source procedure that prints side and exits 0. A real builtin incr z still needs the warning on 8.4. Deferred pending provenance for implicit builtin reads and independent variable substitutions. See notes/release-2.2.8/c199/builtin-existence.md.
+- [deferred] C221 O126 removes a typed store whose binding a sourced file changed. On the C199 candidate at 674d6ac39, source lib.tcl can replace ::set before a retained procedure runs. The exact original prints 1, 2, 2 and the rewritten script prints 2, 2. The ordinary-library control prints 2 both ways. All five pinned Tcl references report empty stderr, exit 0 and normal completion with empty result. Fresh CLI and settled LSP both report W220 on the first store. Deferred pending a shared entry-binding proof for sourced code that also supports the existing store-observer precision controls. Repros, commands and evidence: notes/release-2.2.8/c221/README.md.
 
 ## Added since the initial inventory (48)
 
