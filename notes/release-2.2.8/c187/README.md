@@ -28,4 +28,18 @@ The existing expression walk now records reachable math function invocations in 
 
 The initial candidate passed the regression and all 35 runtime comparisons. That includes the exact and original control fixtures, a [namespace-local custom function](repros/namespace-poke.tcl) and a [namespace-local replacement for `abs`](repros/namespace-abs.tcl). CLI and settled LSP agree for every case. The exact side-effecting program on Tcl 8.5–9.1 has no W211 under the existing caller-frame observability policy. The diagnostics of its original controls match the baseline. [Candidate comparisons](candidate.tsv)
 
-The worktree fix is `bfdf1ec17`. Its ordinary merge of current rust `88b8f77b0` is `8c6df01d5`. Full integrated verification is pending.
+The worktree fix is `bfdf1ec17`. Its ordinary merge of current rust `88b8f77b0` is `8c6df01d5`.
+
+## Native dispatch control
+
+The first full compiler run failed `renaming_a_math_function_stops_the_native_arm`. After `rename ::tcl::mathfunc::abs {}`, the implicit math call can reach `unknown`. Recording the resulting command-table uncertainty made the native tier fall back on the entire `[expr {abs($a)}]` command. The existing control requires the runtime math-function dispatch within the native expression.
+
+On Tcl 8.5–9.1, a replacement `unknown` receives `tcl::mathfunc::noSuch 6` when `expr {noSuch(6)}` runs. Tcl 8.4 reports `unknown math function`. The follow-up retains that effect and uses the existing dispatch contents analysis to prove the standalone `expr` word's entry when named rebindings concern only math functions. An earlier math call in a condition widens the proof before later words. The [condition-rebind witness](repros/condition-rebind.tcl) prints `expr-rebound` on Tcl 8.5–9.1 and fails at the math function definition on Tcl 8.4.
+
+Both native controls passed at `82bf4ca2c`, including the original test unchanged. The full compiler suite and fresh product checks are rerunning.
+
+```sh
+cargo test --locked -p tcl-compiler --lib -- \
+  renaming_a_math_function_stops_the_native_arm \
+  a_prior_math_dispatch_in_a_condition_prevents_an_expression_entry_proof
+```
