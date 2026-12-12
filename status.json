@@ -1821,7 +1821,7 @@
   },
   "2911": {
     "status": "investigating",
-    "note": "Filed 2026-12-11 by the maintainer while verifying #2289 upstream. W140 misses `interp eval` into a never-created child inside a `[...]` substitution (statement form warns). Likely owner: the pending_w140 walk in analyser/diagnostics/interp_existence.rs. Not yet reproduced by the audit. Target 2.2.8. 2026-12-12: GitHub and the current tracker show no active owner. The issue worktree starts from rust 2a6f742b1.",
+    "note": "Filed 2026-12-11 by the maintainer while verifying #2289 upstream. W140 misses `interp eval` into a never-created child inside a `[...]` substitution (statement form warns). Likely owner: the pending_w140 walk in analyser/diagnostics/interp_existence.rs. Not yet reproduced by the audit. Target 2.2.8. 2026-12-12: GitHub and the current tracker show no active owner. The issue worktree starts from rust 2a6f742b1. All five Tcl releases reproduce the missing-child failures. The exact lines, quoted and expression forms, and interpreter order and domain controls are recorded in notes/release-2.2.8/2911/README.md.",
     "owner": "2.2.8 audit, codex/audit-2911-nested-interp"
   },
   "2912": {

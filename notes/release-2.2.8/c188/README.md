@@ -44,3 +44,16 @@ The C188 branch includes merged C187 from `2a6f742b1`. The merge retained both i
 cargo test --locked -p tcl-registry -p tcl-compiler
 cargo build --locked -p tcl-cli -p tcl-lsp-server
 ```
+
+## Review follow-up
+
+The review on `ae733ae87` requested a regression through the product. The new CLI test runs `tcl opt` on the exact script, the preloaded library and the default handler. It compares original and transformed output across Tcl 8.4–9.1. The test passed after a clean build. [Review](https://github.com/bitwisecook/tcl-lsp/pull/2926#issuecomment-7659076806)
+
+The first CI run failed in four Spec Studio checks. The new registry example listed its source annotations out of execution order and left the owning `parray` call unlabelled. The generated registry reference also lacked the new trait. The follow-up fixes the example and regenerates the reference. All 344 Spec Studio tests pass locally, including the four failures from CI. [CI shard](https://github.com/bitwisecook/tcl-lsp/actions/runs/49021166951/job/150782969209)
+
+```sh
+cargo test --locked -p tcl-cli --test value_transfers_cli_opt \
+  opt_keeps_caller_writes_from_a_rebound_autoload_handler -- --exact
+UPDATE_REFERENCE=1 cargo test --locked -p tcl-spec-studio --test reference_doc
+cargo test --locked -p tcl-spec-studio
+```

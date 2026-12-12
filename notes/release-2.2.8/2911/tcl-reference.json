@@ -1,0 +1,772 @@
+[
+  {
+    "case": "control",
+    "release": "8.4",
+    "stdout": "1\n2\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "control",
+    "release": "8.5",
+    "stdout": "1\n2\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "control",
+    "release": "8.6",
+    "stdout": "1\n2\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "control",
+    "release": "9.0",
+    "stdout": "1\n2\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "control",
+    "release": "9.1",
+    "stdout": "1\n2\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "create-as-path-argument",
+    "release": "8.4",
+    "stdout": "VALUE\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "create-as-path-argument",
+    "release": "8.5",
+    "stdout": "VALUE\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "create-as-path-argument",
+    "release": "8.6",
+    "stdout": "VALUE\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "create-as-path-argument",
+    "release": "9.0",
+    "stdout": "VALUE\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "create-as-path-argument",
+    "release": "9.1",
+    "stdout": "VALUE\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "create-in-same-substitution",
+    "release": "8.4",
+    "stdout": "VALUE\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "create-in-same-substitution",
+    "release": "8.5",
+    "stdout": "VALUE\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "create-in-same-substitution",
+    "release": "8.6",
+    "stdout": "VALUE\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "create-in-same-substitution",
+    "release": "9.0",
+    "stdout": "VALUE\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "create-in-same-substitution",
+    "release": "9.1",
+    "stdout": "VALUE\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "created-in-child",
+    "release": "8.4",
+    "stdout": "VALUE\nVALUE\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "created-in-child",
+    "release": "8.5",
+    "stdout": "VALUE\nVALUE\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "created-in-child",
+    "release": "8.6",
+    "stdout": "VALUE\nVALUE\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "created-in-child",
+    "release": "9.0",
+    "stdout": "VALUE\nVALUE\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "created-in-child",
+    "release": "9.1",
+    "stdout": "VALUE\nVALUE\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "current-interpreter",
+    "release": "8.4",
+    "stdout": "VALUE\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "current-interpreter",
+    "release": "8.5",
+    "stdout": "VALUE\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "current-interpreter",
+    "release": "8.6",
+    "stdout": "VALUE\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "current-interpreter",
+    "release": "9.0",
+    "stdout": "VALUE\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "current-interpreter",
+    "release": "9.1",
+    "stdout": "VALUE\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "exact",
+    "release": "8.4",
+    "stdout": "",
+    "stderr": "could not find interpreter \"missingA\"\n",
+    "exit": 1
+  },
+  {
+    "case": "exact",
+    "release": "8.5",
+    "stdout": "",
+    "stderr": "could not find interpreter \"missingA\"\n",
+    "exit": 1
+  },
+  {
+    "case": "exact",
+    "release": "8.6",
+    "stdout": "",
+    "stderr": "could not find interpreter \"missingA\"\n",
+    "exit": 1
+  },
+  {
+    "case": "exact",
+    "release": "9.0",
+    "stdout": "",
+    "stderr": "could not find interpreter \"missingA\"\n",
+    "exit": 1
+  },
+  {
+    "case": "exact",
+    "release": "9.1",
+    "stdout": "",
+    "stderr": "could not find interpreter \"missingA\"\n",
+    "exit": 1
+  },
+  {
+    "case": "exact-1",
+    "release": "8.4",
+    "stdout": "",
+    "stderr": "could not find interpreter \"missingA\"\n",
+    "exit": 1
+  },
+  {
+    "case": "exact-1",
+    "release": "8.5",
+    "stdout": "",
+    "stderr": "could not find interpreter \"missingA\"\n",
+    "exit": 1
+  },
+  {
+    "case": "exact-1",
+    "release": "8.6",
+    "stdout": "",
+    "stderr": "could not find interpreter \"missingA\"\n",
+    "exit": 1
+  },
+  {
+    "case": "exact-1",
+    "release": "9.0",
+    "stdout": "",
+    "stderr": "could not find interpreter \"missingA\"\n",
+    "exit": 1
+  },
+  {
+    "case": "exact-1",
+    "release": "9.1",
+    "stdout": "",
+    "stderr": "could not find interpreter \"missingA\"\n",
+    "exit": 1
+  },
+  {
+    "case": "exact-2",
+    "release": "8.4",
+    "stdout": "",
+    "stderr": "could not find interpreter \"missingB\"\n",
+    "exit": 1
+  },
+  {
+    "case": "exact-2",
+    "release": "8.5",
+    "stdout": "",
+    "stderr": "could not find interpreter \"missingB\"\n",
+    "exit": 1
+  },
+  {
+    "case": "exact-2",
+    "release": "8.6",
+    "stdout": "",
+    "stderr": "could not find interpreter \"missingB\"\n",
+    "exit": 1
+  },
+  {
+    "case": "exact-2",
+    "release": "9.0",
+    "stdout": "",
+    "stderr": "could not find interpreter \"missingB\"\n",
+    "exit": 1
+  },
+  {
+    "case": "exact-2",
+    "release": "9.1",
+    "stdout": "",
+    "stderr": "could not find interpreter \"missingB\"\n",
+    "exit": 1
+  },
+  {
+    "case": "exact-3",
+    "release": "8.4",
+    "stdout": "",
+    "stderr": "could not find interpreter \"missingC\"\n",
+    "exit": 1
+  },
+  {
+    "case": "exact-3",
+    "release": "8.5",
+    "stdout": "",
+    "stderr": "could not find interpreter \"missingC\"\n",
+    "exit": 1
+  },
+  {
+    "case": "exact-3",
+    "release": "8.6",
+    "stdout": "",
+    "stderr": "could not find interpreter \"missingC\"\n",
+    "exit": 1
+  },
+  {
+    "case": "exact-3",
+    "release": "9.0",
+    "stdout": "",
+    "stderr": "could not find interpreter \"missingC\"\n",
+    "exit": 1
+  },
+  {
+    "case": "exact-3",
+    "release": "9.1",
+    "stdout": "",
+    "stderr": "could not find interpreter \"missingC\"\n",
+    "exit": 1
+  },
+  {
+    "case": "late-create",
+    "release": "8.4",
+    "stdout": "",
+    "stderr": "could not find interpreter \"child\"\n",
+    "exit": 1
+  },
+  {
+    "case": "late-create",
+    "release": "8.5",
+    "stdout": "",
+    "stderr": "could not find interpreter \"child\"\n",
+    "exit": 1
+  },
+  {
+    "case": "late-create",
+    "release": "8.6",
+    "stdout": "",
+    "stderr": "could not find interpreter \"child\"\n",
+    "exit": 1
+  },
+  {
+    "case": "late-create",
+    "release": "9.0",
+    "stdout": "",
+    "stderr": "could not find interpreter \"child\"\n",
+    "exit": 1
+  },
+  {
+    "case": "late-create",
+    "release": "9.1",
+    "stdout": "",
+    "stderr": "could not find interpreter \"child\"\n",
+    "exit": 1
+  },
+  {
+    "case": "no-creator",
+    "release": "8.4",
+    "stdout": "",
+    "stderr": "could not find interpreter \"ghost\"\n",
+    "exit": 1
+  },
+  {
+    "case": "no-creator",
+    "release": "8.5",
+    "stdout": "",
+    "stderr": "could not find interpreter \"ghost\"\n",
+    "exit": 1
+  },
+  {
+    "case": "no-creator",
+    "release": "8.6",
+    "stdout": "",
+    "stderr": "could not find interpreter \"ghost\"\n",
+    "exit": 1
+  },
+  {
+    "case": "no-creator",
+    "release": "9.0",
+    "stdout": "",
+    "stderr": "could not find interpreter \"ghost\"\n",
+    "exit": 1
+  },
+  {
+    "case": "no-creator",
+    "release": "9.1",
+    "stdout": "",
+    "stderr": "could not find interpreter \"ghost\"\n",
+    "exit": 1
+  },
+  {
+    "case": "parent-only-child-name",
+    "release": "8.4",
+    "stdout": "",
+    "stderr": "could not find interpreter \"child\"\n",
+    "exit": 1
+  },
+  {
+    "case": "parent-only-child-name",
+    "release": "8.5",
+    "stdout": "",
+    "stderr": "could not find interpreter \"child\"\n",
+    "exit": 1
+  },
+  {
+    "case": "parent-only-child-name",
+    "release": "8.6",
+    "stdout": "",
+    "stderr": "could not find interpreter \"child\"\n",
+    "exit": 1
+  },
+  {
+    "case": "parent-only-child-name",
+    "release": "9.0",
+    "stdout": "",
+    "stderr": "could not find interpreter \"child\"\n",
+    "exit": 1
+  },
+  {
+    "case": "parent-only-child-name",
+    "release": "9.1",
+    "stdout": "",
+    "stderr": "could not find interpreter \"child\"\n",
+    "exit": 1
+  },
+  {
+    "case": "proc",
+    "release": "8.4",
+    "stdout": "",
+    "stderr": "could not find interpreter \"vectorCoreChild\"\n",
+    "exit": 1
+  },
+  {
+    "case": "proc",
+    "release": "8.5",
+    "stdout": "",
+    "stderr": "could not find interpreter \"vectorCoreChild\"\n",
+    "exit": 1
+  },
+  {
+    "case": "proc",
+    "release": "8.6",
+    "stdout": "",
+    "stderr": "could not find interpreter \"vectorCoreChild\"\n",
+    "exit": 1
+  },
+  {
+    "case": "proc",
+    "release": "9.0",
+    "stdout": "",
+    "stderr": "could not find interpreter \"vectorCoreChild\"\n",
+    "exit": 1
+  },
+  {
+    "case": "proc",
+    "release": "9.1",
+    "stdout": "",
+    "stderr": "could not find interpreter \"vectorCoreChild\"\n",
+    "exit": 1
+  },
+  {
+    "case": "relative-nested-child",
+    "release": "8.4",
+    "stdout": "VALUE\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "relative-nested-child",
+    "release": "8.5",
+    "stdout": "VALUE\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "relative-nested-child",
+    "release": "8.6",
+    "stdout": "VALUE\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "relative-nested-child",
+    "release": "9.0",
+    "stdout": "VALUE\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "relative-nested-child",
+    "release": "9.1",
+    "stdout": "VALUE\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "removed-in-substitution",
+    "release": "8.4",
+    "stdout": "",
+    "stderr": "could not find interpreter \"child\"\n",
+    "exit": 1
+  },
+  {
+    "case": "removed-in-substitution",
+    "release": "8.5",
+    "stdout": "",
+    "stderr": "could not find interpreter \"child\"\n",
+    "exit": 1
+  },
+  {
+    "case": "removed-in-substitution",
+    "release": "8.6",
+    "stdout": "",
+    "stderr": "could not find interpreter \"child\"\n",
+    "exit": 1
+  },
+  {
+    "case": "removed-in-substitution",
+    "release": "9.0",
+    "stdout": "",
+    "stderr": "could not find interpreter \"child\"\n",
+    "exit": 1
+  },
+  {
+    "case": "removed-in-substitution",
+    "release": "9.1",
+    "stdout": "",
+    "stderr": "could not find interpreter \"child\"\n",
+    "exit": 1
+  },
+  {
+    "case": "substitution-forms",
+    "release": "8.4",
+    "stdout": "",
+    "stderr": "could not find interpreter \"missingQuoted\"\n",
+    "exit": 1
+  },
+  {
+    "case": "substitution-forms",
+    "release": "8.5",
+    "stdout": "",
+    "stderr": "could not find interpreter \"missingQuoted\"\n",
+    "exit": 1
+  },
+  {
+    "case": "substitution-forms",
+    "release": "8.6",
+    "stdout": "",
+    "stderr": "could not find interpreter \"missingQuoted\"\n",
+    "exit": 1
+  },
+  {
+    "case": "substitution-forms",
+    "release": "9.0",
+    "stdout": "",
+    "stderr": "could not find interpreter \"missingQuoted\"\n",
+    "exit": 1
+  },
+  {
+    "case": "substitution-forms",
+    "release": "9.1",
+    "stdout": "",
+    "stderr": "could not find interpreter \"missingQuoted\"\n",
+    "exit": 1
+  },
+  {
+    "case": "substitution-forms-1",
+    "release": "8.4",
+    "stdout": "",
+    "stderr": "could not find interpreter \"missingQuoted\"\n",
+    "exit": 1
+  },
+  {
+    "case": "substitution-forms-1",
+    "release": "8.5",
+    "stdout": "",
+    "stderr": "could not find interpreter \"missingQuoted\"\n",
+    "exit": 1
+  },
+  {
+    "case": "substitution-forms-1",
+    "release": "8.6",
+    "stdout": "",
+    "stderr": "could not find interpreter \"missingQuoted\"\n",
+    "exit": 1
+  },
+  {
+    "case": "substitution-forms-1",
+    "release": "9.0",
+    "stdout": "",
+    "stderr": "could not find interpreter \"missingQuoted\"\n",
+    "exit": 1
+  },
+  {
+    "case": "substitution-forms-1",
+    "release": "9.1",
+    "stdout": "",
+    "stderr": "could not find interpreter \"missingQuoted\"\n",
+    "exit": 1
+  },
+  {
+    "case": "substitution-forms-2",
+    "release": "8.4",
+    "stdout": "",
+    "stderr": "could not find interpreter \"missingExpr\"\n",
+    "exit": 1
+  },
+  {
+    "case": "substitution-forms-2",
+    "release": "8.5",
+    "stdout": "",
+    "stderr": "could not find interpreter \"missingExpr\"\n",
+    "exit": 1
+  },
+  {
+    "case": "substitution-forms-2",
+    "release": "8.6",
+    "stdout": "",
+    "stderr": "could not find interpreter \"missingExpr\"\n",
+    "exit": 1
+  },
+  {
+    "case": "substitution-forms-2",
+    "release": "9.0",
+    "stdout": "",
+    "stderr": "could not find interpreter \"missingExpr\"\n",
+    "exit": 1
+  },
+  {
+    "case": "substitution-forms-2",
+    "release": "9.1",
+    "stdout": "",
+    "stderr": "could not find interpreter \"missingExpr\"\n",
+    "exit": 1
+  },
+  {
+    "case": "uncalled-creator",
+    "release": "8.4",
+    "stdout": "",
+    "stderr": "could not find interpreter \"vectorCoreChild\"\n",
+    "exit": 1
+  },
+  {
+    "case": "uncalled-creator",
+    "release": "8.5",
+    "stdout": "",
+    "stderr": "could not find interpreter \"vectorCoreChild\"\n",
+    "exit": 1
+  },
+  {
+    "case": "uncalled-creator",
+    "release": "8.6",
+    "stdout": "",
+    "stderr": "could not find interpreter \"vectorCoreChild\"\n",
+    "exit": 1
+  },
+  {
+    "case": "uncalled-creator",
+    "release": "9.0",
+    "stdout": "",
+    "stderr": "could not find interpreter \"vectorCoreChild\"\n",
+    "exit": 1
+  },
+  {
+    "case": "uncalled-creator",
+    "release": "9.1",
+    "stdout": "",
+    "stderr": "could not find interpreter \"vectorCoreChild\"\n",
+    "exit": 1
+  },
+  {
+    "case": "current-interpreter-space",
+    "release": "8.4",
+    "stdout": "VALUE\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "current-interpreter-space",
+    "release": "8.5",
+    "stdout": "VALUE\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "current-interpreter-space",
+    "release": "8.6",
+    "stdout": "VALUE\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "current-interpreter-space",
+    "release": "9.0",
+    "stdout": "VALUE\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "current-interpreter-space",
+    "release": "9.1",
+    "stdout": "VALUE\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "conditional-delete",
+    "release": "8.4",
+    "stdout": "VALUE\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "conditional-delete",
+    "release": "8.5",
+    "stdout": "VALUE\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "conditional-delete",
+    "release": "8.6",
+    "stdout": "VALUE\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "conditional-delete",
+    "release": "9.0",
+    "stdout": "VALUE\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "conditional-delete",
+    "release": "9.1",
+    "stdout": "VALUE\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "rebound-head",
+    "release": "8.4",
+    "stdout": "VALUE\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "rebound-head",
+    "release": "8.5",
+    "stdout": "VALUE\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "rebound-head",
+    "release": "8.6",
+    "stdout": "VALUE\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "rebound-head",
+    "release": "9.0",
+    "stdout": "VALUE\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "rebound-head",
+    "release": "9.1",
+    "stdout": "VALUE\n",
+    "stderr": "",
+    "exit": 0
+  }
+]
