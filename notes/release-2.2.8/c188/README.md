@@ -35,3 +35,12 @@ The local `parray` control still reports W210 on `a` in both builds even though 
 cargo test --locked -p tcl-compiler --test value_transfer_witnesses \
   optimisation_keeps_caller_writes_from_a_rebound_autoload_handler -- --exact
 ```
+
+## Integrated validation
+
+The C188 branch includes merged C187 from `2a6f742b1`. The merge retained both independent regression tests. `make codegen` completed with no generated-file changes, and `cargo xtask registry-axes --check` passed. The full compiler suite passed 10,714 tests with six existing ignored tests. The registry passed all 1,487 tests. A fresh CLI and LSP build of `ae733ae87` repeated all 35 matching comparisons. The local gates are running on that head.
+
+```sh
+cargo test --locked -p tcl-registry -p tcl-compiler
+cargo build --locked -p tcl-cli -p tcl-lsp-server
+```
