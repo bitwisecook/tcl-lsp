@@ -432,6 +432,16 @@ impl ModuleCommandBindings {
         namespace: &crate::ir::ExecutionNamespace,
         registry: &CommandRegistry,
     ) -> crate::realm::HeadVerdict {
+        self.resolve_head_with_domain(head, namespace, registry, true)
+    }
+
+    fn resolve_head_with_domain(
+        &self,
+        head: crate::realm::HeadSpelling<'_>,
+        namespace: &crate::ir::ExecutionNamespace,
+        registry: &CommandRegistry,
+        require_closed_domain: bool,
+    ) -> crate::realm::HeadVerdict {
         use crate::realm::{HeadSpelling, HeadVerdict};
         let name = match head {
             HeadSpelling::Computed => return HeadVerdict::Computed,
@@ -454,6 +464,14 @@ impl ModuleCommandBindings {
                 resolvable: false,
             };
         }
+        let opaque_domain = self.has_opaque_domain()
+            && (require_closed_domain
+                || self.namespace_resolution.dynamic
+                || self
+                    .namespace_resolution
+                    .opaque_namespaces
+                    .contains(lookup_namespace)
+                || self.namespace_resolution.rebound_names.contains(&key));
         let rebound = |key: String| HeadVerdict::Rebound {
             key,
             resolvable: true,
@@ -461,7 +479,7 @@ impl ModuleCommandBindings {
         if self.lookup_key(name, lookup_namespace).is_none()
             && let Some(ensemble) = registry.ensemble_implemented_by(&key)
         {
-            if self.has_opaque_domain() {
+            if opaque_domain {
                 return rebound(key);
             }
             let tail = tcl_syntax::naming::key_holder_and_tail(&key).1.to_owned();
@@ -483,7 +501,7 @@ impl ModuleCommandBindings {
                 rebound(key)
             };
         };
-        if self.has_opaque_domain() {
+        if opaque_domain {
             return rebound(key);
         }
         let command = nqn(&target.command);
@@ -2744,7 +2762,8 @@ fn collect_binding_states(
                 .into_iter()
                 .flatten()
             {
-                match command_binding_site_target(site, current, namespace, context.registry) {
+                match command_binding_site_target(site, current, namespace, context.registry, true)
+                {
                     SiteTarget::TheBuiltin => continue,
                     // A typed statement whose head the module bound to one
                     // of its procedures calls it, as a direct call would
@@ -2897,8 +2916,21 @@ fn collect_binding_states(
     }
 }
 
-/// Whether one typed-lowering dependency still denotes exactly the registry
-/// implementation consumed by the compiler at this execution point.
+/// Whether the named bindings at this site can differ from the builtin the
+/// lowering consumed. Store observation already handles unseen code, so
+/// command-domain opacity alone does not make a store live before that code.
+pub(crate) fn command_binding_site_may_be_rebound(
+    site: &crate::ir::CommandBindingSite,
+    bindings: &ModuleCommandBindings,
+    namespace: &crate::ir_helpers::ExecutionNamespace,
+    registry: &CommandRegistry,
+) -> bool {
+    !matches!(
+        command_binding_site_target(site, bindings, namespace, registry, false),
+        SiteTarget::TheBuiltin
+    )
+}
+
 /// What the head of a command typed lowering consumed denotes where the
 /// command runs.
 enum SiteTarget {
@@ -2915,6 +2947,7 @@ fn command_binding_site_target(
     bindings: &ModuleCommandBindings,
     namespace: &crate::ir_helpers::ExecutionNamespace,
     registry: &CommandRegistry,
+    require_closed_domain: bool,
 ) -> SiteTarget {
     let source_namespace = if site.binding.name.starts_with("::") {
         "::"
@@ -2928,10 +2961,11 @@ fn command_binding_site_target(
         }
         namespace
     };
-    let verdict = bindings.resolve_head(
+    let verdict = bindings.resolve_head_with_domain(
         crate::realm::HeadSpelling::Literal(&site.binding.name),
         &crate::ir::ExecutionNamespace::exact(source_namespace),
         registry,
+        require_closed_domain,
     );
     match verdict {
         crate::realm::HeadVerdict::UserProc(_) => SiteTarget::UserProcedure,
