@@ -3641,16 +3641,21 @@ impl Analyser {
                 .then(a.span.end().cmp(&b.span.end()))
                 .then_with(|| a.env.name.cmp(b.env.name))
         });
-        // `unresolved_command_sites` is a set of call sites consumed
+        // `unresolved_command_sites` (and `disabled_command_sites`) is a set of call sites consumed
         // order-independently (the cross-file arity resolver collects tail names +
         // per-site ranges); sort by `(span, name)` so the whole-file DFS and the
         // per-item shell+graft walks record it in the same order.
-        self.result.unresolved_command_sites.sort_by(|a, b| {
-            a.0.start()
-                .cmp(&b.0.start())
-                .then(a.0.end().cmp(&b.0.end()))
-                .then_with(|| a.1.cmp(&b.1))
-        });
+        for sites in [
+            &mut self.result.unresolved_command_sites,
+            &mut self.result.disabled_command_sites,
+        ] {
+            sites.sort_by(|a, b| {
+                a.0.start()
+                    .cmp(&b.0.start())
+                    .then(a.0.end().cmp(&b.0.end()))
+                    .then_with(|| a.1.cmp(&b.1))
+            });
+        }
     }
 
     /// Reset transient run state so the next ``analyse`` call

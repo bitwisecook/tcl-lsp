@@ -127,6 +127,10 @@ pub struct CrossFileCalls {
     /// nothing at all — those resolve the command but must never draw an
     /// arity error.
     pub arity: HashMap<(u32, u32), ProcArityUnion>,
+    /// Spans of the W002 sites ([`AnalysisResult::disabled_command_sites`])
+    /// whose call another document's definition answers: the call reaches
+    /// that definition, not the builtin the active dialect lacks.
+    pub disabled_resolved: HashSet<(u32, u32)>,
 }
 
 /// Settle every unresolved call site in `analysis` against the workspace
@@ -143,6 +147,9 @@ pub struct CrossFileCalls {
 /// dynamic dispatch shape. In all of those the command set is unknowable, so
 /// this returns nothing and both the W123 suppression and the arity check
 /// abstain together — which is the correct answer, not a missing feature.
+///
+/// The W002 sites ([`AnalysisResult::disabled_command_sites`]) are settled
+/// the same way into [`CrossFileCalls::disabled_resolved`].
 pub fn settle_cross_file_calls(
     index: &crate::workspace_index::WorkspaceIndex,
     analysis: &AnalysisResult,
@@ -150,7 +157,7 @@ pub fn settle_cross_file_calls(
     uri: &str,
 ) -> CrossFileCalls {
     let mut out = CrossFileCalls::default();
-    if analysis.unresolved_command_sites.is_empty() {
+    if analysis.unresolved_command_sites.is_empty() && analysis.disabled_command_sites.is_empty() {
         return out;
     }
     let unresolved: HashSet<(u32, u32)> = analysis
@@ -180,7 +187,76 @@ pub fn settle_cross_file_calls(
             out.arity.insert(key, ranges);
         }
     }
+    settle_disabled_command_sites(index, analysis, registry, uri, exports.as_ref(), &mut out);
     out
+}
+
+/// Settle each [`AnalysisResult::disabled_command_sites`] entry through
+/// [`settle_call_against_workspace`], recording the W002 spans whose call
+/// reaches a definition another document contributes.
+///
+/// The settled candidate must be defined *outside* this document: the
+/// analyser has already judged this document's own definitions in source
+/// order, so a `proc dict` written after a top-level `dict` call does not
+/// answer it here either. Only the `Tcl_FindCommand` candidates count; a
+/// bare-tail match is never a reason to drop a W002.
+fn settle_disabled_command_sites(
+    index: &crate::workspace_index::WorkspaceIndex,
+    analysis: &AnalysisResult,
+    registry: &CommandRegistry,
+    uri: &str,
+    exports: &dyn crate::namespace_import::NamespaceExportOracle,
+    out: &mut CrossFileCalls,
+) {
+    for (span, _) in &analysis.disabled_command_sites {
+        let Some(inv) = analysis
+            .command_invocations
+            .iter()
+            .find(|inv| inv.range.start() == span.start() && !inv.resolution_candidates.is_empty())
+        else {
+            continue;
+        };
+        let Some(settled) = settle_call_against_workspace(
+            index,
+            analysis,
+            registry,
+            uri,
+            inv,
+            exports,
+            inv.range.start(),
+        ) else {
+            continue;
+        };
+        let has_builtin = registry.get(settled.trim_start_matches("::")).is_some();
+        if index.foreign_command_exists_for_call(settled, has_builtin, uri) {
+            out.disabled_resolved.insert((span.start(), span.end()));
+        }
+    }
+}
+
+/// Drop every W002 whose call [`settle_cross_file_calls`] settled on another
+/// document's definition ([`CrossFileCalls::disabled_resolved`]).
+///
+/// The analyser's W002 flush consults only this document's definitions, so a
+/// `proc ::tcltest::cleanupTests` in a sibling file left every call to it
+/// "disabled in the active dialect profile" under Jim. Like tiers 1 and 2 of
+/// [`refine_workspace_index_w123`] this is always on: the match runs the
+/// call's own `Tcl_FindCommand` candidates, so whatever it drops,
+/// go-to-definition would have navigated.
+#[must_use]
+pub fn refine_workspace_index_w002(
+    mut diags: Vec<tcl_compiler::analyser::Diagnostic>,
+    settled: &CrossFileCalls,
+) -> Vec<tcl_compiler::analyser::Diagnostic> {
+    if !settled.disabled_resolved.is_empty() {
+        diags.retain(|d| {
+            d.code != DiagCode::W002
+                || !settled
+                    .disabled_resolved
+                    .contains(&(d.span.start(), d.span.end()))
+        });
+    }
+    diags
 }
 
 /// The argument-range union of the workspace procs named exactly
@@ -471,8 +547,9 @@ impl WorkspaceView<'_> {
         self.index.foreign_class_defs(self.uri).map(Arc::new)
     }
 
-    /// `diags` with every W123 the workspace settles dropped (the always-on
-    /// tiers of [`refine_workspace_index_w123`]) and the cross-file arity
+    /// `diags` with every W123 and W002 the workspace settles dropped (the
+    /// always-on tiers of [`refine_workspace_index_w123`] and
+    /// [`refine_workspace_index_w002`]) and the cross-file arity
     /// errors added ([`cross_file_arity_diagnostics`]), as the editor's
     /// publish path applies them.
     #[must_use]
@@ -489,6 +566,7 @@ impl WorkspaceView<'_> {
             .iter()
             .any(|inv| inv.is_mathfunc_call)
             .then(|| self.index.command_names());
+        let diags = refine_workspace_index_w002(diags, &settled);
         let mut out =
             refine_workspace_index_w123(diags, analysis, names.as_deref(), &settled, false);
         out.extend(cross_file_arity_diagnostics(
@@ -541,5 +619,65 @@ mod tests {
         );
         let starts: Vec<u32> = kept.iter().map(|d| d.span.start()).collect();
         assert_eq!(starts, [10, 20]);
+    }
+
+    /// The W002 spans `WorkspaceView::refine_diagnostics` keeps for `uri`
+    /// in a workspace of `docs`, every document analysed under `dialect`.
+    fn refined_w002(dialect: &str, docs: &[(&str, &str)], uri: &str) -> Vec<u32> {
+        let analyses: Vec<(&str, AnalysisResult)> = docs
+            .iter()
+            .map(|&(doc, src)| {
+                let analysis = tcl_compiler::analyser::Analyser::new()
+                    .analyse(src, dialect)
+                    .clone();
+                (doc, analysis)
+            })
+            .collect();
+        let index = crate::workspace_index::WorkspaceIndex::from_documents(
+            analyses.iter().map(|(doc, analysis)| (*doc, analysis)),
+        );
+        let caller = &analyses.iter().find(|(doc, _)| *doc == uri).unwrap().1;
+        let registry = tcl_registry::model::ingress::static_context_for(dialect).commands();
+        WorkspaceView { index: &index, uri }
+            .refine_diagnostics(caller.diagnostics.clone(), caller, registry, |_| false)
+            .iter()
+            .filter(|d| d.code == DiagCode::W002)
+            .map(|d| d.span.start())
+            .collect()
+    }
+
+    const CALLER: &str = "file:///proj/caller.tcl";
+    const LIBRARY: &str = "file:///proj/compat.tcl";
+
+    /// TP: a command the active dialect lacks (`dict` under Tcl 8.4), which
+    /// nothing in the workspace defines, keeps its W002.
+    #[test]
+    fn w002_stays_without_a_workspace_definition() {
+        let docs = [
+            (CALLER, "dict create a 1\n"),
+            (LIBRARY, "proc helper {} {}\n"),
+        ];
+        assert_eq!(refined_w002("tcl8.4", &docs, CALLER), [0]);
+    }
+
+    /// FP: another document's `proc dict` answers the call, so it reaches
+    /// that proc, not the builtin Tcl 8.4 lacks (tclsh 8.4 sourcing both runs
+    /// cleanly).
+    #[test]
+    fn w002_goes_when_another_document_defines_the_proc() {
+        let docs = [
+            (CALLER, "dict create a 1\n"),
+            (LIBRARY, "proc dict {args} {}\n"),
+        ];
+        assert_eq!(refined_w002("tcl8.4", &docs, CALLER), Vec::<u32>::new());
+    }
+
+    /// A same-document `proc dict` written after a top-level `dict` call does
+    /// not answer it (tclsh 8.4: `invalid command name "dict"`); the
+    /// workspace holding that same document is no reason to drop the W002.
+    #[test]
+    fn w002_stays_for_a_later_same_document_definition() {
+        let docs = [(CALLER, "dict create a 1\nproc dict {args} {}\n")];
+        assert_eq!(refined_w002("tcl8.4", &docs, CALLER), [0]);
     }
 }

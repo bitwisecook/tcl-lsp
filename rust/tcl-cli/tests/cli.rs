@@ -807,7 +807,16 @@ fn diag_positioned_rows(out: &[u8]) -> Vec<(String, String, u64, u64)> {
 
 /// `tcl diag` over `scratch`'s `inputs` (a file name each), as positioned rows.
 fn diag_rows_in(scratch: &Scratch, inputs: &[&str]) -> Vec<(String, String, u64, u64)> {
+    diag_rows_in_with(scratch, &[], inputs)
+}
+
+fn diag_rows_in_with(
+    scratch: &Scratch,
+    flags: &[&str],
+    inputs: &[&str],
+) -> Vec<(String, String, u64, u64)> {
     let mut args: Vec<String> = vec!["diag".to_owned(), "--json".to_owned()];
+    args.extend(flags.iter().map(|flag| (*flag).to_owned()));
     args.extend(inputs.iter().map(|name| {
         scratch
             .0
@@ -1392,6 +1401,29 @@ fn diag_shares_procs_across_inputs_and_sourced_files() {
     assert_eq!(
         diag_rows_in(&scratch, &["nosrc.tcl", "plib.tcl"]),
         vec![row("nosrc.tcl", "E003", 2, 1)]
+    );
+}
+
+/// A command the active dialect lacks is no W002 when another input defines
+/// the proc the call resolves to: Jim's test files call
+/// `::tcltest::cleanupTests`, which the `tcltest.tcl` they source defines, and
+/// jimsh runs them cleanly. With no such definition the W002 stays.
+#[test]
+fn diag_drops_w002_for_a_proc_another_input_defines() {
+    let scratch = Scratch::new("w002-cross-file");
+    scratch.write(
+        "tcltest.tcl",
+        "namespace eval ::tcltest {}\nproc ::tcltest::cleanupTests {} {}\n",
+    );
+    scratch.write("case.test", "::tcltest::cleanupTests\n");
+    let jim = ["--dialect", "jim"];
+    assert_eq!(
+        diag_rows_in_with(&scratch, &jim, &["case.test"]),
+        vec![row("case.test", "W002", 1, 1)]
+    );
+    assert_eq!(
+        diag_rows_in_with(&scratch, &jim, &["case.test", "tcltest.tcl"]),
+        vec![]
     );
 }
 

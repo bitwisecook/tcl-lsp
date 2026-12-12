@@ -767,6 +767,9 @@ impl DiagCode {
     ///
     /// The set is intentionally tiny and intrinsic to what these codes *mean*:
     ///
+    /// - **W002** — "command disabled in the active dialect": suppressed once
+    ///   another workspace document defines the command the call resolves to
+    ///   (`refine_workspace_index_w002`).
     /// - **W120** — "command used without a corresponding `package require`":
     ///   suppressed once the workspace package database shows the command's
     ///   package is (transitively) available (`refine_workspace_w120`).
@@ -782,7 +785,7 @@ impl DiagCode {
     /// than re-encoding the code set.
     #[must_use]
     pub const fn refined_by_workspace(self) -> bool {
-        matches!(self, Self::W120 | Self::W123)
+        matches!(self, Self::W002 | Self::W120 | Self::W123)
     }
 
     /// The one-line description rendered in the published code tables.
@@ -959,20 +962,21 @@ mod tests {
     }
 
     #[test]
-    fn refined_by_workspace_is_exactly_w120_and_w123() {
+    fn refined_by_workspace_is_exactly_w002_w120_and_w123() {
         // The progressive fast tier holds back exactly the codes a
         // workspace / cross-file pass can retract.  Pin the whole set so it
         // cannot silently grow (which would delay a stable diagnostic) or shrink
         // (which would resurface a startup false positive).
         for &code in DiagCode::ALL {
-            let expected = matches!(code, DiagCode::W120 | DiagCode::W123);
+            let expected = matches!(code, DiagCode::W002 | DiagCode::W120 | DiagCode::W123);
             assert_eq!(
                 code.refined_by_workspace(),
                 expected,
                 "{code} misclassified: refined_by_workspace must be true iff the \
-                 code is W120 or W123",
+                 code is W002, W120 or W123",
             );
         }
+        assert!(DiagCode::W002.refined_by_workspace());
         assert!(DiagCode::W120.refined_by_workspace());
         assert!(DiagCode::W123.refined_by_workspace());
         assert!(!DiagCode::W121.refined_by_workspace());

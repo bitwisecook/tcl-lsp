@@ -2649,6 +2649,14 @@ pub struct AnalysisResult {
     /// not also silence the cross-file arity error.  Empty when the W123 emitter's
     /// knowability gates fire (e.g. a dynamic `package require` / `unknown` proc).
     pub unresolved_command_sites: Vec<(Span, String)>,
+    /// Call sites of commands disabled in the active dialect — `(span, name)`,
+    /// the span the W002 diagnostic is raised at (the command head, or head
+    /// through subcommand word) — that no same-document definition answers.
+    /// Recorded **regardless of whether W002 is disabled**, so a cross-file
+    /// consumer settles the call against the workspace and drops the W002 a
+    /// sibling document's proc answers. Distinct from
+    /// [`Self::unresolved_command_sites`], whose meaning is W123's.
+    pub disabled_command_sites: Vec<(Span, String)>,
     /// Lexical regions whose body runs in a scoped command environment
     /// (`report::defstyle` style scripts, …).  The W123 unknown-command pass
     /// treats a bare head inside one of these regions as known when it resolves

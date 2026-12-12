@@ -55,6 +55,16 @@ that resolves to a same-file `proc`, `interp alias`, static `rename` target,
 tcl-lsp: stub` declaration is never flagged — Tcl resolves the call to that
 definition, not to the disabled builtin, so there is nothing to warn about.
 
+Workspace definitions count too. When the editor, or `tcl diag` given
+several files, knows another document that defines a proc, class or command
+link the call resolves to, the W002 is dropped. Jim's test files are the
+common case: they call `::tcltest::cleanupTests`, which the `tcltest.tcl` they
+`source` defines. The call is settled through its own `Tcl_FindCommand`
+candidates (the lookup go-to-definition uses), and only a definition in
+*another* document counts: this document's own definitions were already
+judged in source order. A proc that merely shares the command's bare tail in
+some other namespace does not drop it.
+
 W002 also needs the dialect that has the command to be **related** to the
 document's own. A `tcl8.4` document writing a `tcl8.6` command, a `jim`
 document writing a Tcl command Jim's roster omits (`coroutine`), and a

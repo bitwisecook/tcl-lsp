@@ -2678,6 +2678,11 @@ impl Analyser {
             if facts.resolves_to_user(&cmd_name, &ns, path, enforce_order, call_off) {
                 continue;
             }
+            if diag.code == DiagCode::W002 {
+                self.result
+                    .disabled_command_sites
+                    .push((diag.span, cmd_name.clone()));
+            }
             let mut diag = diag;
             if let Some(unreached) = self.unreached_same_named_proc(&cmd_name) {
                 // A compatibility shim such as `proc ::oo::Helpers::callback`

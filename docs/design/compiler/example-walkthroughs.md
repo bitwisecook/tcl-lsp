@@ -3969,7 +3969,7 @@ owned by
 ### The fast tier
 
 Every analyser code no workspace pass can retract — `is_fast_tier`, i.e.
-`!DiagCode::refined_by_workspace()`, which excludes only `W120` and `W123` —
+`!DiagCode::refined_by_workspace()`, which excludes only `W002`, `W120` and `W123` —
 plus the pure source-style lints:
 
 ```

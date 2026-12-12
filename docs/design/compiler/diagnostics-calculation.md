@@ -15,7 +15,7 @@ document of 500 lines or more (see
 
 - every analyser diagnostic no workspace pass can retract — syntax (`E*`),
   semantic (`W*`, `H*`, `I*`), iRules (`IRULE*`) — i.e. every code for which
-  `DiagCode::refined_by_workspace()` is false; only W120 and W123 are
+  `DiagCode::refined_by_workspace()` is false; only W002, W120 and W123 are
   excluded;
 - the pure source-style lints from `tcl_lsp_core::source_style` (W111, W112,
   W115, W118).

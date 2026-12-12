@@ -94,8 +94,8 @@ use tcl_lsp_core::completion::{
     CompletionKind as CoreCompletionKind,
 };
 use tcl_lsp_core::cross_file_calls::{
-    CrossFileCalls, cross_file_arity_diagnostics, refine_workspace_index_w123,
-    settle_call_against_workspace, settle_cross_file_calls,
+    CrossFileCalls, cross_file_arity_diagnostics, refine_workspace_index_w002,
+    refine_workspace_index_w123, settle_call_against_workspace, settle_cross_file_calls,
 };
 use tcl_lsp_core::declaration as core_declaration;
 use tcl_lsp_core::definition::{self as core_definition, LspRange as CoreLspRange};
@@ -6327,12 +6327,13 @@ async fn run_deep_diagnostics(
     //
     // Demanded only when they can change a verdict: the inheritance when there
     // is a W120 or W123 to refine, the settled calls when the analyser
-    // recorded any unresolved site at all. A document with neither pays
+    // recorded any unresolved or disabled-command site at all. A document with neither pays
     // nothing.
     let needs_inheritance = analyser_diags
         .iter()
         .any(|d| d.code == DiagCode::W120 || d.code == DiagCode::W123);
-    let needs_settling = !analysis.unresolved_command_sites.is_empty();
+    let needs_settling = !analysis.unresolved_command_sites.is_empty()
+        || !analysis.disabled_command_sites.is_empty();
     let (inheritance, settled_calls) = if needs_inheritance || needs_settling {
         let index = inputs.workspace_index.read().await;
         (
@@ -6446,7 +6447,7 @@ async fn run_deep_diagnostics(
 /// source of truth for which codes a workspace / cross-file pass can retract) —
 /// this consumer only *asks* it, never re-encodes the set.  A code is fast
 /// unless the deep pass might refine it away; the deep pass only ever *removes*
-/// those (currently W120/W123) and *adds* new diagnostics (compiler/optimiser,
+/// those (currently W002/W120/W123) and *adds* new diagnostics (compiler/optimiser,
 /// synthesised cross-file arity), so the fast tier is a strict subset of the
 /// deep tier — no fast-tier diagnostic is ever contradicted (no false-positive
 /// flicker).
@@ -6956,6 +6957,8 @@ async fn refine_and_lift_diagnostics(
     // And any W123 the *workspace index* resolves — a proc / class in a
     // sibling document.  Its math-function tier is always on; its whole-project
     // tier is opt-in via `crossFileResolution`.
+    // And any W002 whose call another document's definition answers.
+    let analyser_diags = refine_workspace_index_w002(analyser_diags, &refinement.settled_calls);
     let mut analyser_diags = refine_workspace_index_w123(
         analyser_diags,
         analysis.as_ref(),
@@ -22368,7 +22371,9 @@ impl Backend {
         // suppresses the same W123s and raises the same arity errors the push
         // path does. Both surfaces must agree; see
         // `published_analyser_diagnostics`.
-        let settled_calls = if analysis.unresolved_command_sites.is_empty() {
+        let settled_calls = if analysis.unresolved_command_sites.is_empty()
+            && analysis.disabled_command_sites.is_empty()
+        {
             CrossFileCalls::default()
         } else {
             let index = self.workspace_index.read().await;
@@ -22405,6 +22410,7 @@ impl Backend {
         } else {
             None
         };
+        let analyser_diags = refine_workspace_index_w002(analyser_diags, &settled_calls);
         let mut out = refine_workspace_index_w123(
             analyser_diags,
             analysis,
@@ -32919,13 +32925,15 @@ mod tests {
         diags.iter().any(|d| d.code == DiagCode::W120)
     }
 
-    /// The progressive fast tier must exclude exactly the two
-    /// workspace-refined analyser codes — W120 (missing `package require`) and
-    /// W123 (unresolved command) — and nothing else. Publishing either
-    /// un-refined resurfaces a startup false-positive W120.
+    /// The progressive fast tier must exclude exactly the three
+    /// workspace-refined analyser codes — W002 (disabled in the dialect, unless
+    /// another document defines the command), W120 (missing `package require`)
+    /// and W123 (unresolved command) — and nothing else. Publishing any of
+    /// them un-refined resurfaces a false positive the deep pass retracts.
     #[test]
     fn fast_tier_excludes_only_workspace_refined_codes() {
-        // The two deferred codes are the whole exclusion set.
+        // The three deferred codes are the whole exclusion set.
+        assert!(!is_fast_tier(DiagCode::W002));
         assert!(!is_fast_tier(DiagCode::W120));
         assert!(!is_fast_tier(DiagCode::W123));
 
@@ -32954,10 +32962,11 @@ mod tests {
         // actually refine (which would delay a stable diagnostic for no reason).
         for code in DiagCode::ALL {
             let excluded = !is_fast_tier(*code);
-            let is_workspace_refined = matches!(code, DiagCode::W120 | DiagCode::W123);
+            let is_workspace_refined =
+                matches!(code, DiagCode::W002 | DiagCode::W120 | DiagCode::W123);
             assert_eq!(
                 excluded, is_workspace_refined,
-                "{code}: fast-tier exclusion must match exactly the W120/W123 \
+                "{code}: fast-tier exclusion must match exactly the W002/W120/W123 \
                  workspace-refined set",
             );
         }
