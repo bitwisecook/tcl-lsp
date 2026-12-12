@@ -215,7 +215,10 @@ class RolloutTests(unittest.TestCase):
         self.assertEqual(rollout.weights("east").blue, 10_000)
         self.assertEqual(rollout.weights("west").blue, 10_000)
         self.assertEqual(
-            [(row.object.authority, row.restoring, row.applied) for row in rollout.writes],
+            [
+                (row.object.authority, row.restoring, row.applied)
+                for row in rollout.writes
+            ],
             [
                 ("east", False, True),
                 ("west", False, True),
