@@ -18,3 +18,18 @@ python3 "$probe" lsp diagnostics "$repro" --server-bin "$bin/tcl-lsp-server" \
   --language-id "tcl$release" --settle --require-fresh --json
 "tclsh$release" "$repro"
 ```
+
+## Fresh product baseline
+
+The clean build at `rust` `2a6f742b1` reports only the statement-level W140 at CLI 1:13 and LSP 0:12 on all five profiles. The two substitution sites, procedure witness, quoted and expression forms, and other missing-child witnesses are silent. All valid controls stay quiet. CLI and settled LSP agree on all 85 case and profile pairs. [Baseline comparisons](baseline.tsv)
+
+The original and follow-up upstream #2289 files remain clear of W140. The separate uncalled-creator control still warns at CLI 5:13 and LSP 4:12. Each of these three controls passed on all five profiles. [Upstream revisions](../rc-external-inventory.md)
+
+The compiler regression failed first on the exact script. It returned line 1 where the test expects lines 1, 2 and 3. It checks whole-file and per-item analysis before comparing against those expected lines.
+
+```sh
+cargo test --locked -p tcl-compiler --lib \
+  w140_tracks_interpreter_evals_inside_command_substitutions_2911
+cargo test --locked -p tcl-lsp-server --test e2e \
+  diagnostics::w140_marks_interpreter_paths_inside_command_substitutions_2911 -- --exact
+```

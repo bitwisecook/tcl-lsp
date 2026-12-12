@@ -1820,8 +1820,8 @@
     "note": "Fresh CLI and settled LSP on rust 2a6f742b1 miss T100 in all three alias forms on Tcl 8.4–9.1. The clean overwrite prints clean and still gets T100. The earlier-read, unrelated-cell and direct-read controls agree with expectations. Deferred pending a shared per-cell reaching-write fact that preserves ordering through alias bindings and overwrites. See notes/release-2.2.8/2823/README.md and https://github.com/bitwisecook/tcl-lsp/issues/2823#issuecomment-7659711814."
   },
   "2911": {
-    "status": "investigating",
-    "note": "Filed 2026-12-11 by the maintainer while verifying #2289 upstream. W140 misses `interp eval` into a never-created child inside a `[...]` substitution (statement form warns). Likely owner: the pending_w140 walk in analyser/diagnostics/interp_existence.rs. Not yet reproduced by the audit. Target 2.2.8. 2026-12-12: GitHub and the current tracker show no active owner. The issue worktree starts from rust 2a6f742b1. All five Tcl releases reproduce the missing-child failures. The exact lines, quoted and expression forms, and interpreter order and domain controls are recorded in notes/release-2.2.8/2911/README.md.",
+    "status": "reproduced",
+    "note": "Filed 2026-12-11 by the maintainer while verifying #2289 upstream. W140 misses `interp eval` into a never-created child inside a `[...]` substitution (statement form warns). Likely owner: the pending_w140 walk in analyser/diagnostics/interp_existence.rs. Not yet reproduced by the audit. Target 2.2.8. 2026-12-12: GitHub and the current tracker show no active owner. The issue worktree starts from rust 2a6f742b1. All five Tcl releases reproduce the missing-child failures. The exact lines, quoted and expression forms, and interpreter order and domain controls are recorded in notes/release-2.2.8/2911/README.md. Fresh CLI and settled LSP on rust 2a6f742b1 miss both exact substitution warnings and keep the statement warning. Both surfaces agree in all 85 case and profile pairs. All 15 earlier #2289 controls pass. The compiler regression failed on the exact missing lines.",
     "owner": "2.2.8 audit, codex/audit-2911-nested-interp"
   },
   "2912": {
