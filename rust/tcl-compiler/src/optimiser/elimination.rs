@@ -300,7 +300,7 @@ fn assignment_safe_to_delete_with_effect(stmt: &Statement, effect: EffectCtx<'_>
 /// place under 8.4. O109, O126 and O108 deleted those statements and let the
 /// program run on (#2249). The proof:
 ///
-/// * a typed command must still denote the builtin the statement models;
+/// * a typed command cannot have a known binding outside the builtin the statement models;
 /// * a statement the solver proved raises where a handler is thrown to
 ///   ([`crate::sccp::SccpResult::raised`]) never qualifies: its effect is
 ///   the raise, and the handler runs on without its later statements;
@@ -500,7 +500,7 @@ impl<'a> RaiseProof<'a> {
         stmt: &Statement,
         def: &(String, u32),
     ) -> bool {
-        if self.fu.cfg.unproven_command_bindings.contains(&stmt.span())
+        if self.fu.cfg.rebound_command_bindings.contains(&stmt.span())
             || self.fu.sccp.raised.contains(&(block, idx))
             || !self.assignment_target_cannot_raise(block, idx, stmt)
         {

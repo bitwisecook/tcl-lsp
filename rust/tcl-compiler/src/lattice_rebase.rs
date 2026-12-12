@@ -83,7 +83,7 @@ pub(crate) fn rebase_function_unit(fu: &mut FunctionUnit, delta: i64) {
     for site in &mut fu.cfg.command_binding_sites {
         shift(&mut site.span, delta);
     }
-    fu.cfg.unproven_command_bindings = std::mem::take(&mut fu.cfg.unproven_command_bindings)
+    fu.cfg.rebound_command_bindings = std::mem::take(&mut fu.cfg.rebound_command_bindings)
         .into_iter()
         .map(|mut span| {
             shift(&mut span, delta);
