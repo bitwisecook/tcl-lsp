@@ -38,7 +38,7 @@ cargo test --locked -p tcl-compiler --test value_transfer_witnesses \
 
 ## Integrated validation
 
-The C188 branch includes merged C187 from `2a6f742b1`. The merge retained both independent regression tests. `make codegen` completed with no generated-file changes, and `cargo xtask registry-axes --check` passed. The full compiler suite passed 10,714 tests with six existing ignored tests. The registry passed all 1,487 tests. A fresh CLI and LSP build of `ae733ae87` repeated all 35 matching comparisons. The local gates are running on that head.
+The C188 branch includes merged C187 from `2a6f742b1`. The merge retained both independent regression tests. `make codegen` completed with no generated-file changes, and `cargo xtask registry-axes --check` passed. The full compiler suite passed 10,714 tests with six existing ignored tests. The registry passed all 1,487 tests. A fresh CLI and LSP build of `ae733ae87` repeated all 35 matching comparisons. Both `make rust-check` and `make prep-pr NPROC=4` passed on that head, including all 30 smoke tests. [PR #2926](https://github.com/bitwisecook/tcl-lsp/pull/2926)
 
 ```sh
 cargo test --locked -p tcl-registry -p tcl-compiler
