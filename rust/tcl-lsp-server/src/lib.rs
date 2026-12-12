@@ -6447,7 +6447,7 @@ async fn run_deep_diagnostics(
 /// source of truth for which codes a workspace / cross-file pass can retract) —
 /// this consumer only *asks* it, never re-encodes the set.  A code is fast
 /// unless the deep pass might refine it away; the deep pass only ever *removes*
-/// those (currently W120/W123) and *adds* new diagnostics (compiler/optimiser,
+/// those (currently W002/W120/W123) and *adds* new diagnostics (compiler/optimiser,
 /// synthesised cross-file arity), so the fast tier is a strict subset of the
 /// deep tier — no fast-tier diagnostic is ever contradicted (no false-positive
 /// flicker).
@@ -32925,13 +32925,15 @@ mod tests {
         diags.iter().any(|d| d.code == DiagCode::W120)
     }
 
-    /// The progressive fast tier must exclude exactly the two
-    /// workspace-refined analyser codes — W120 (missing `package require`) and
-    /// W123 (unresolved command) — and nothing else. Publishing either
-    /// un-refined resurfaces a startup false-positive W120.
+    /// The progressive fast tier must exclude exactly the three
+    /// workspace-refined analyser codes — W002 (disabled in the dialect, unless
+    /// another document defines the command), W120 (missing `package require`)
+    /// and W123 (unresolved command) — and nothing else. Publishing any of
+    /// them un-refined resurfaces a false positive the deep pass retracts.
     #[test]
     fn fast_tier_excludes_only_workspace_refined_codes() {
-        // The two deferred codes are the whole exclusion set.
+        // The three deferred codes are the whole exclusion set.
+        assert!(!is_fast_tier(DiagCode::W002));
         assert!(!is_fast_tier(DiagCode::W120));
         assert!(!is_fast_tier(DiagCode::W123));
 
@@ -32960,10 +32962,11 @@ mod tests {
         // actually refine (which would delay a stable diagnostic for no reason).
         for code in DiagCode::ALL {
             let excluded = !is_fast_tier(*code);
-            let is_workspace_refined = matches!(code, DiagCode::W120 | DiagCode::W123);
+            let is_workspace_refined =
+                matches!(code, DiagCode::W002 | DiagCode::W120 | DiagCode::W123);
             assert_eq!(
                 excluded, is_workspace_refined,
-                "{code}: fast-tier exclusion must match exactly the W120/W123 \
+                "{code}: fast-tier exclusion must match exactly the W002/W120/W123 \
                  workspace-refined set",
             );
         }

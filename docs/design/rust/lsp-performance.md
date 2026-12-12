@@ -120,7 +120,7 @@ pass replaces it for the same version when it lands. Correctness rests on three
 properties:
 
 - **Flicker-safe partition.** The fast tier excludes exactly the codes a
-  workspace or cross-file pass can *retract* — W120 and W123, classified once on
+  workspace or cross-file pass can *retract* — W002, W120 and W123, classified once on
   `DiagCode::refined_by_workspace`, which the LSP layer only asks. The deep pass
   otherwise only *adds* diagnostics, so the fast tier is a strict subset and no
   fast-tier diagnostic is ever contradicted.
