@@ -382,6 +382,17 @@ fn dispatch(command: &Command) -> anyhow::Result<u8> {
             ssh_port,
             connection,
         } => commands::tmsh_read::run(*kind, path, *via, fields, *ssh_port, connection),
+        Command::Binding => {
+            use std::io::{Read, Write};
+
+            use tcl_bigip_rest::bindings::{MAX_REQUEST_BYTES, invoke_bytes};
+            let mut request = Vec::new();
+            std::io::stdin()
+                .take((MAX_REQUEST_BYTES as u64) + 1)
+                .read_to_end(&mut request)?;
+            writeln!(std::io::stdout().lock(), "{}", invoke_bytes(&request)?)?;
+            Ok(0)
+        }
         Command::EstatePlan { manifest, archive } => commands::estate_plan::run(manifest, archive),
         Command::ApplicationPlan { manifest } => commands::application_plan::run(manifest),
         Command::Fetch {

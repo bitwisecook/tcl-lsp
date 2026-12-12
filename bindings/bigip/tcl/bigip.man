@@ -1,0 +1,23 @@
+[manpage_begin bigip::binding n 1.0]
+[moddesc {Offline BIG-IP management}]
+[titledesc {Invoke a versioned offline BIG-IP request}]
+[require Tcl 8.6]
+[require bigip::binding 1.0]
+[description]
+Add the directory containing pkgIndex.tcl to auto_path. The package uses an
+installed f5-query executable.
+[list_begin definitions]
+[call [cmd ::bigip::invoke] [arg request] [opt [arg executable]]]
+Pass one JSON request string. The return value contains result or error.
+A failed process raises a Tcl error.
+[list_end]
+[example {
+lappend auto_path /path/to/bindings/bigip/tcl
+package require bigip::binding
+set request {{"version":1,"operation":"monitor_policy","input":"/Common/tcp"}}
+puts [::bigip::invoke $request]
+}]
+[section {JSON integration}]
+Applications using Tcllib can build input with json::write and decode the
+response with json::json2dict. See the shared README for other operations.
+[manpage_end]

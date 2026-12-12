@@ -40,6 +40,7 @@ impl CooperativeFence {
     ///
     /// # Errors
     /// Returns an error if acknowledgements disagree about the transaction or order.
+    #[cfg(not(target_family = "wasm"))]
     pub fn check_queue_order(
         fence: crate::api::QueuedCommand,
         mutation: crate::api::QueuedCommand,

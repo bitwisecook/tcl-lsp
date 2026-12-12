@@ -28,7 +28,6 @@ repository.workspace = true
 authors.workspace = true
 
 [dependencies]
-httpdate = "1"
 hex = "0.4"
 base64 = "0.23"
 serde = { version = "1", features = ["derive"] }
@@ -38,6 +37,8 @@ tcl-bigip = { path = "../tcl-bigip" }
 tcl-bigip-io = { path = "../tcl-bigip-io" }
 tcl-compiler = { path = "../tcl-compiler" }
 thiserror = "2"
+[target.'cfg(not(target_family = "wasm"))'.dependencies]
+httpdate = "1"
 ureq = "3"
 
 [target.'cfg(unix)'.dependencies]

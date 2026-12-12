@@ -25,39 +25,15 @@ use std::{
 };
 
 use anyhow::Context;
-use serde_json::json;
-use tcl_bigip_rest::application::Release;
+use tcl_bigip_rest::{application::Release, bindings::application_preview};
 
 pub(crate) fn run(path: &Path) -> anyhow::Result<u8> {
     let file = File::open(path)
         .with_context(|| format!("opening application manifest {}", path.display()))?;
     let release: Release =
         serde_json::from_reader(BufReader::new(file)).context("decoding application manifest")?;
-    let application = release.topology.application.clone();
-    let blue = release.blue_revision.clone();
-    let green = release.green_revision.clone();
-    let stages: Vec<_> = release.plan()?.into_iter().map(|stage| {
-        let steps: Vec<_> = stage.estate.steps().iter().map(|step| {
-            json!({"id": step.object.id, "requires": step.object.requires, "activation": step.activation})
-        }).collect();
-        json!({
-            "stage": stage.number,
-            "promotion": stage.promotion,
-            "estate_revision": stage.estate.revision(),
-            "allocations": stage.allocations,
-            "steps": steps,
-        })
-    }).collect();
     let mut stdout = io::stdout().lock();
-    serde_json::to_writer_pretty(
-        &mut stdout,
-        &json!({
-            "application": application,
-            "blue_revision": blue,
-            "green_revision": green,
-            "stages": stages,
-        }),
-    )?;
+    serde_json::to_writer_pretty(&mut stdout, &application_preview(release)?)?;
     writeln!(stdout)?;
     Ok(0)
 }

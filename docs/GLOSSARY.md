@@ -1990,7 +1990,8 @@ checks the intended forward operation and its inverse before writes.
 ### BIG-IP target dialect
 
 The reported TMOS release and build together with the driver surface and
-API version. Native operation evidence is scoped to this combination. A tmsh
+API version. Native operation evidence is scoped to this combination. The
+offline binding protocol has its own request version. A tmsh
 read can travel over SSH or the iControl REST Bash utility.
 [Target dialects](design/f5/bigip-registry-architecture.md#target-dialects-and-operation-evidence)
 

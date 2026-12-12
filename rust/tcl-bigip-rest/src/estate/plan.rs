@@ -245,6 +245,7 @@ impl Plan {
     /// Refresh the qualified projections through their designated management
     /// writers. Unavailable or unqualified reads stay unknown.
     #[must_use]
+    #[cfg(not(target_family = "wasm"))]
     pub fn observe_appliances<T: crate::transport::Transport>(
         &self,
         devices: &BTreeMap<String, &crate::appliance::Appliance<T>>,
@@ -269,6 +270,7 @@ pub trait ReadSource {
     fn observe_for_preview(&self, writer: &str, id: &ObjectId, desired: &Value) -> Observation;
 }
 
+#[cfg(not(target_family = "wasm"))]
 impl<T: crate::transport::Transport> ReadSource for crate::appliance::Appliance<T> {
     fn observe_for_preview(&self, writer: &str, id: &ObjectId, _: &Value) -> Observation {
         self.estate_observation(writer, id)

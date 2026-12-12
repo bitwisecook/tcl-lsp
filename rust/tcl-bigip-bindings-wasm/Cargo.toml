@@ -1,0 +1,17 @@
+[workspace]
+
+[package]
+name = "tcl-bigip-bindings-wasm"
+description = "Offline BIG-IP language bindings for browser WebAssembly"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.96"
+license = "AGPL-3.0-or-later"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+tcl-bigip-rest = { path = "../tcl-bigip-rest" }
+wasm-bindgen = "=0.2.130"

@@ -98,6 +98,13 @@ transaction starts. A check reports denied forward or inverse operations
 before the coordinator makes changes.
 [Estate worker routing](../../design/f5/bigip-estate-operations.md#route-workers-and-check-a-plan)
 
+### Use the offline API from another language
+
+The native bindings and process clients use the same versioned operation
+contracts for estate previews, application plans, monitor policies, and
+captured profiling data.
+[Binding guides](../../../bindings/bigip/README.md)
+
 ### Read an object through tmsh
 
 Choose SSH or iControl REST explicitly. For example, read a pool's

@@ -27,14 +27,19 @@ pub use replay::{
     Frame, Occurrence, OpcodeOccurrence, RecordOrder, Replay, ReplayScope, StackCount, replay,
 };
 
+#[cfg(not(target_family = "wasm"))]
 use std::{collections::BTreeSet, time::Duration};
 
 use serde::Serialize;
+#[cfg(not(target_family = "wasm"))]
 use serde_json::Value;
 
+#[cfg(not(target_family = "wasm"))]
 use crate::api::DeviceIdentity;
 
+#[cfg(not(target_family = "wasm"))]
 pub(crate) const RULE_STATS_KIND: &str = "tm:ltm:rule:rulestats";
+#[cfg(not(target_family = "wasm"))]
 pub(crate) const CONNECTION_STATS_KIND: &str = "tm:sys:connection:connectionstats";
 
 /// Serialise counters as decimal strings for lossless JSON consumers.
@@ -68,6 +73,7 @@ pub struct RuleTiming {
 }
 
 #[derive(Clone, Debug, Eq, PartialEq, Serialize)]
+#[cfg(not(target_family = "wasm"))]
 pub struct TimingSample {
     pub device: DeviceIdentity,
     pub timing: RuleTiming,
@@ -81,6 +87,7 @@ pub struct ExecutionDelta {
     pub elapsed_nanoseconds: Counter,
 }
 
+#[cfg(not(target_family = "wasm"))]
 impl TimingSample {
     /// A lossless count and elapsed interval for executions per second.
     /// A different device, revision, or decreasing counter starts a new baseline.
@@ -148,6 +155,7 @@ pub struct ConnectionLeg {
     pub packets_out: Option<Counter>,
 }
 
+#[cfg(not(target_family = "wasm"))]
 pub(crate) fn decode_timing(
     body: &Value,
     rule: &str,
@@ -199,6 +207,7 @@ pub(crate) fn decode_timing(
     })
 }
 
+#[cfg(not(target_family = "wasm"))]
 pub(crate) fn decode_connections(
     body: &Value,
     port: u16,
@@ -231,6 +240,7 @@ pub(crate) fn decode_connections(
     })
 }
 
+#[cfg(not(target_family = "wasm"))]
 fn leg(fields: &Value, prefix: &str) -> ConnectionLeg {
     let addr = |suffix| description(fields, &format!("{prefix}{suffix}")).map(str::to_owned);
     let read = |suffix| counter(fields, &format!("{prefix}{suffix}"));
@@ -247,10 +257,12 @@ fn leg(fields: &Value, prefix: &str) -> ConnectionLeg {
     }
 }
 
+#[cfg(not(target_family = "wasm"))]
 fn description<'a>(fields: &'a Value, key: &str) -> Option<&'a str> {
     fields.get(key)?.get("description")?.as_str()
 }
 
+#[cfg(not(target_family = "wasm"))]
 fn counter(fields: &Value, key: &str) -> Option<Counter> {
     fields.get(key)?.get("value")?.as_u64().map(Counter)
 }

@@ -1241,6 +1241,10 @@ ordered iRule attachment edits and their inverses. Native operation evidence is 
 Use `--archive WRITER=FORMAT:PATH` to preview against an SCF, UCS or
 recognised QKView snapshot.
 
+The offline BIG-IP API has clients for Rust, Python, Go, C, C++, Tcl,
+Ruby, Java, JavaScript, TypeScript and browser WebAssembly.
+[Language bindings and manuals](bindings/bigip/README.md)
+
 The `f5orchestrator` Python package exposes typed graphs from SCF, UCS
 and recognised QKView snapshots. Rehearse blue/green and staged canary
 rollouts with fixture-backed promotion and rollback. Pool views expose typed monitor

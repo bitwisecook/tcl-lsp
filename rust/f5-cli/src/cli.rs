@@ -572,6 +572,9 @@ pub enum Command {
         connection: ProfileConnection,
     },
 
+    /// Read a versioned offline request from stdin and write its JSON response.
+    Binding,
+
     /// Preview a BIG-IP estate deployment from a JSON manifest.
     EstatePlan {
         /// Manifest and optional observed state.

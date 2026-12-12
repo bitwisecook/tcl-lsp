@@ -13,6 +13,11 @@ single-stage blue/green rollout.
 [Current Rust and wider proposed Python APIs](bigip-rust-python-examples.md) ·
 [Execution contract](bigip-orchestration-execution.md)
 
+The [version 1 offline bindings](../../../bindings/bigip/README.md)
+implement the preview, monitor-policy and profiling operations in the
+published operation table. The examples below describe the wider typed
+interfaces where marked as proposed.
+
 ## The same checkout workflow in every binding
 
 | Step | Operation | Expected result |

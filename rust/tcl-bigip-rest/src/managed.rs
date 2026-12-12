@@ -18,34 +18,43 @@
 
 //! Backend-neutral reads used by estate planning.
 
+#[cfg(not(target_family = "wasm"))]
 mod connections;
 mod monitors;
+#[cfg(not(target_family = "wasm"))]
 mod tmsh;
 
+#[cfg(not(target_family = "wasm"))]
 pub use connections::{
     Connection, ConnectionDriver, ConnectionQuery, ConnectionTable, Endpoint, LegCounters,
 };
 pub use monitors::{MonitorPolicy, MonitorPolicyError};
+#[cfg(not(target_family = "wasm"))]
 pub use tmsh::{TmshDriver, TmshList, TmshTransport};
 
 use serde_json::Value;
 
+#[cfg(not(target_family = "wasm"))]
 use crate::{
     api::Class,
     appliance::{self, Appliance},
+    transport::{Delivery, Transport},
+};
+use crate::{
     archive::ArchiveDriver,
     lifecycle::{Kind, ObjectId, Observation},
-    transport::{Delivery, Transport},
 };
 
 #[derive(Debug, thiserror::Error)]
 pub enum ReadError {
+    #[cfg(not(target_family = "wasm"))]
     #[error(transparent)]
     Rest(#[from] appliance::Error),
     #[error("{0}")]
     Driver(String),
 }
 
+#[cfg(not(target_family = "wasm"))]
 impl ReadError {
     #[must_use]
     pub fn class(&self) -> Option<Class> {
@@ -76,6 +85,7 @@ pub trait ReadDriver {
     ) -> Result<Observation, ReadError>;
 }
 
+#[cfg(not(target_family = "wasm"))]
 impl<T: Transport> ReadDriver for Appliance<T> {
     fn observe(
         &self,

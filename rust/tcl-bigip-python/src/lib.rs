@@ -23,6 +23,7 @@ mod rollout;
 
 #[pymodule(name = "_native")]
 fn native(module: &Bound<'_, PyModule>) -> PyResult<()> {
+    module.add_function(wrap_pyfunction!(invoke_json, module)?)?;
     module.add_class::<graph::Graph>()?;
     module.add_class::<graph::GraphObject>()?;
     module.add_class::<graph::VirtualServer>()?;
@@ -43,4 +44,10 @@ fn native(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_class::<rollout::WriteReceipt>()?;
     module.add_class::<rollout::ManagedObjectId>()?;
     Ok(())
+}
+
+#[pyfunction]
+fn invoke_json(request: &str) -> PyResult<String> {
+    tcl_bigip_rest::bindings::invoke(request)
+        .map_err(|error| pyo3::exceptions::PyValueError::new_err(error.to_string()))
 }
