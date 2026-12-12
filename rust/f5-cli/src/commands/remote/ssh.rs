@@ -203,6 +203,7 @@ async fn run_command(
     command: &str,
     require_complete_stdout: bool,
 ) -> Result<String, String> {
+    const LIMIT: usize = 8 * 1024 * 1024;
     let mut channel = handle
         .channel_open_session()
         .await
@@ -212,7 +213,6 @@ async fn run_command(
         .await
         .map_err(|e| format!("ssh exec: {e}"))?;
 
-    const LIMIT: usize = 8 * 1024 * 1024;
     let mut stdout = Vec::new();
     let mut stderr = Vec::new();
     let mut exit: Option<u32> = None;
