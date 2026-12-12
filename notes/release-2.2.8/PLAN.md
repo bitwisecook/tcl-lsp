@@ -22,7 +22,7 @@ The v2.2.7 [tcltest baseline](tcltest-baseline/README.md) records the current ev
 - **C217:** A read-modify-write whose variable or array name is entirely runtime-selected can still lose an earlier store. Deferred pending the dynamic-name read projection. [Repros](../../2822/follow-up)
 - **#2263:** a read after `[unset x]` folds to `1` (O102). Deferred to the recorded group 7 owner, whose nested-unbind draft is pending. [Draft and controls](../../2263/g7/draft-report.md)
 - **#2307:** O109 deletes the final `incr go`. Deferred to the recorded group 10 owner pending C49, the shared implicit-result contract. [Evidence and ownership](../../2307/README.md)
-- **C211:** `if {[catch {p maybe}]}` folds to `if {0} {}`. [Baseline and failing regression](c211/README.md)
+- **C211:** merged through #2923 and verified complete on rust `f593e57d4`. An unproven procedure completion keeps `if {[catch {p maybe}]}` intact, with the known normal and error controls still folding. [Repro and verification](c211/README.md)
 - **C199:** O108/O109 delete a typed `incr` that the module shadows with a side-effecting proc. [Reference witnesses and controls](c199/README.md)
 - **#2327:** deferred to the recorded group 7 owner pending the SinkFacts draft. The switch-arm overwrite, nested v2, and `[incr x]` switch-subject cases still change output. [Latest re-check](https://github.com/bitwisecook/tcl-lsp/issues/2327#issuecomment-7616022126)
 - **#2410:** deferred to the recorded group 7 owner pending the GlobalWriteInfo linked-writes draft. The `upvar #0` alias and `c` → `twice ::g` cases still forward a stale value across a procedure call. [Latest re-check](https://github.com/bitwisecook/tcl-lsp/issues/2410#issuecomment-7616022442)

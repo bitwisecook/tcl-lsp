@@ -31,4 +31,13 @@ The regression passes, with the exact and nested-word conditions retained and th
 
 After merging current rust `029a79b06` into the issue branch, the full CLI suite passed (454 tests) and the compiler suite passed (10,711 tests). The fresh product comparisons on the integrated branch matched the 25 candidate rows, including each diagnostic coordinate.
 
-The change is commit `b8962516f`. Both repository gates passed at `f4e830d80`, including 30 smoke tests. [PR #2923](https://github.com/bitwisecook/tcl-lsp/pull/2923) is open for review and CI.
+The change is commit `b8962516f`. Both repository gates passed at `f4e830d80`, including 30 smoke tests. [PR #2923](https://github.com/bitwisecook/tcl-lsp/pull/2923) passed all 32 applicable checks and received a [clean review on that head](https://github.com/bitwisecook/tcl-lsp/pull/2923#issuecomment-7654121059).
+
+## Merged verification
+
+The PR merged into rust at `f593e57d497654a4ae39ae020bb8b11ad76ddbd5`. With no builds running, `cargo clean` cleared the shared audit target before the CLI and LSP build above. The fresh product re-check matched all 25 [candidate rows](candidate.tsv), including the retained W302 and diagnostic coordinates. The exact program prints `bad` then `2` on every pinned Tcl release. The same regression passes on merged rust. [Verification comment](https://github.com/bitwisecook/tcl-lsp/pull/2923#issuecomment-7654730927)
+
+```sh
+cargo test --locked -p tcl-cli --test value_transfers_cli_opt \
+  opt_keeps_a_catch_whose_callee_may_raise -- --exact
+```
