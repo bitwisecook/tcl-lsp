@@ -18,7 +18,7 @@ flowchart TD
     Managed["Managed adapter · identity · observations · commands · stats"]
     Rest["iControl REST · operation decoding and classification"]
     Transport["Origin-bound HTTPS · credentials · delivery"]
-    Tmsh["tmsh read carrier · SSH or REST"]
+    Tmsh["tmsh read carrier · SSH · REST fixture"]
     Archive["SCF · UCS · QKView read driver"]
     Model["Typed BIG-IP model · graph · registry"]
     Profile["Timing · connection stats · captured trace and bytecode"]
@@ -49,7 +49,7 @@ flowchart TD
 
 | Task | Current path |
 | --- | --- |
-| Inspect an authorised device | Native REST and qualified tmsh reads. Capability depends on endpoint, appliance build, role and partition. |
+| Inspect an authorised device | Native REST reads and qualified tmsh reads over SSH. Capability depends on endpoint, appliance build, role and partition. |
 | Inspect a saved snapshot | SCF, UCS and supported QKView layouts. Coverage and provenance travel with observations. |
 | Preview multi-device changes | Native Rust, the CLI or the versioned offline binding API. |
 | Rehearse a release and rollback | In-process Rust coordinator using fixture workers, or Python's `FixtureRollout`. |

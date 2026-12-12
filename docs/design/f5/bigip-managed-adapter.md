@@ -119,7 +119,9 @@ authenticated exec channel and requires a successful exit with complete
 UTF-8 stdout. The iControl REST carrier submits the same typed request to
 `/mgmt/tm/util/bash`. It checks the REST envelope and a command-completion
 trailer. The carrier is explicit because the utility has different role
-requirements from the native REST object endpoints.
+requirements from the native REST object endpoints. The current transport
+blocks the utility POST before transmission. Live CLI tmsh reads use SSH,
+and isolated fixtures exercise the REST command decoder.
 
 The decoder requires one complete stanza matching the requested kind and
 path. It uses the same configuration parser and field projections as

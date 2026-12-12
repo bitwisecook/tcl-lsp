@@ -1256,8 +1256,9 @@ Rust callers can bind workers by estate authority, check forward and inverse
 operations before applying, and drive application stages with explicit gate
 decisions. [Estate worker routing](docs/design/f5/bigip-estate-operations.md#route-workers-and-check-a-plan) · [Rollout execution](docs/design/f5/bigip-application-rollouts.md#release-execution-and-telemetry-adapters)
 
-Use `f5-query tmsh-read` to inspect a rule, virtual server or pool with
-tmsh over SSH or iControl REST.
+Use `f5-query tmsh-read --via ssh` to inspect a rule, virtual server or pool.
+The REST carrier requires a Bash utility POST, which the current HTTPS
+transport blocks.
 [tmsh usage](docs/kcs/features/kcs-feature-f5-cli.md#read-an-object-through-tmsh)
 
 Use `f5-query application-plan` to preview blue/green and progressive
@@ -1265,8 +1266,8 @@ traffic shifts from an application manifest offline. The planner validates
 pool member addresses and virtual destinations.
 [Application rollouts](docs/design/f5/bigip-application-rollouts.md#preview-an-offline-rollout)
 
-The native CLI uses the shared iControl REST library for live BIG-IP
-fetch, pull and push. [REST architecture](docs/design/f5/bigip-rest-workspace-sync.md)
+The native CLI shares the iControl REST library for BIG-IP workspace
+operations. Native REST configuration writes remain disabled. [REST architecture](docs/design/f5/bigip-rest-workspace-sync.md)
 
 F5 support is a first-class part of tcl-lsp, and large enough to have its own
 document: **[README-f5.md](README-f5.md)**.

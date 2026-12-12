@@ -12,7 +12,7 @@ planned and observed state.
 | Driver | Usage | Coverage |
 | --- | --- | --- |
 | iControl REST | `Appliance::connect(Api::new(transport))` | Device-stamped iRule source and ordered attachments, log and profiling reads, connection stats, and qualified estate projections for rule source and virtual attachments. |
-| tmsh | `TmshDriver::new(writer, carrier)` | Read a qualified rule, virtual or pool over the CLI's SSH carrier or the REST carrier. The decoder needs exactly one stanza matching the requested kind and path. |
+| tmsh | `TmshDriver::new(writer, carrier)` | Read a qualified rule, virtual or pool over the CLI's SSH carrier. The REST carrier is available to scripted tests. The decoder needs exactly one stanza matching the requested kind and path. |
 | Archive | `ArchiveDriver::open(path, format, passphrase)` | Read captured projections, inventory and provenance. Archive observations are historical. |
 | Fixture | A scripted transport or typed read driver | Replay exact responses and exercise error, recovery and change planning paths offline. |
 
@@ -43,16 +43,19 @@ latency analysis needs separately timed observations.
 
 ## Read an object or stats
 
-On a configured authorised device, use the same managed projection with
-either carrier. See the CLI reference for credential resolution and flags.
+On a configured authorised device, use SSH for tmsh projections and native
+iControl REST for connection stats. See the CLI reference for credential
+resolution and flags.
 
 ```sh
-f5-query tmsh-read virtual /Common/checkout --via rest --host bigip.example.net \
-  --field destination --field rule_paths
 f5-query tmsh-read virtual /Common/checkout --via ssh --host bigip.example.net \
   --field destination --field rule_paths
 f5-query profile connections 443 --host bigip.example.net
 ```
+
+The REST tmsh carrier uses the Bash utility POST. The native transport
+rejects that POST before sending it, even if the credential would otherwise
+have permission. The typed carrier and decoder can be exercised with fixtures.
 
 ## Commands, artefacts and qualification
 

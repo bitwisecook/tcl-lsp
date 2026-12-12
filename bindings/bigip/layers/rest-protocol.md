@@ -66,8 +66,10 @@ different handling even if they share an HTTP status.
 
 ## Read retries
 
-Retry only where the adapter recognises a permitted read retry and limits
-the attempt count. It can pace a `Busy` response using `Retry-After`.
+The adapter can retry GET after a connection failure or a recognised
+`Busy` response, for a maximum of three attempts. It uses `Retry-After`
+when available and returns the response when the required delay exceeds
+five seconds.
 A transaction submission whose effect is uncertain belongs to
 [readback and reconciliation](object-lifecycle.md#reconciliation), with its
 original writer and transaction context. The strict decoder deliberately

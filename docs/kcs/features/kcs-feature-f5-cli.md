@@ -107,17 +107,18 @@ captured profiling data.
 
 ### Read an object through tmsh
 
-Choose SSH or iControl REST explicitly. For example, read a pool's
-monitor policy through SSH, or read a virtual server through iControl REST.
+Use SSH to read a pool's monitor policy or a virtual server's destination
+and ordered rule paths.
 
 ```bash
 f5-query tmsh-read pool /Common/checkout --via ssh --host bigip.example.net --field monitor_policy
-f5-query tmsh-read virtual /Common/checkout --via rest --host bigip.example.net --field destination --field rule_paths
+f5-query tmsh-read virtual /Common/checkout --via ssh --host bigip.example.net --field destination --field rule_paths
 ```
 
-Use `--ssh-port` for a nonstandard SSH port or `--port` for HTTPS.
-REST requires a role allowed to run the Bash utility. The response is a
-read-only observation suitable for previewing an estate plan.
+Use `--ssh-port` for a nonstandard management port. The response is a
+read-only observation suitable for an estate preview. The CLI also exposes
+a REST carrier. It needs a Bash utility POST, which the current transport
+rejects before transmission.
 [Managed adapter](../../design/f5/bigip-managed-adapter.md#tmsh-over-ssh-or-icontrol-rest)
 
 ### Inspect an archive graph from Python
