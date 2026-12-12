@@ -49,3 +49,7 @@ cargo test --locked -p tcl-compiler --lib -- \
 The CLI identified the fresh build as `82bf4ca2c`. Fresh CLI and settled LSP probes matched all 35 rows from the first candidate. The additional condition control matched on all five references, with full stdout, stderr, exit status and Tcl completion and result unchanged. The CLI W113 on the replacement at 3:10 maps to settled LSP 2:9. [Condition comparison](condition-rebind.tsv)
 
 The external expression witnesses for #2498, #2500, #2502, #2503 and #2504 also retained their prior diagnostic verdicts in both products on Tcl 8.6 and 9.0 profiles. The CLI enabled S100–S102 when checking the shimmer cases. These are candidate controls. The full external re-check uses the fresh RC build.
+
+## Review head
+
+Clippy identified a missing statement terminator in the Rust surface walk. The formatting fix at `b1a8f2ad1` was rebuilt, and fresh CLI, settled LSP and runtime probes repeated all 40 comparisons. The full compiler suite ran at `82bf4ca2c` before this formatting change. `make rust-check` and `make prep-pr NPROC=4` passed at `b1a8f2ad1`, including all 30 smoke tests. [PR #2925](https://github.com/bitwisecook/tcl-lsp/pull/2925)
