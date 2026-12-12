@@ -21,4 +21,17 @@ python3 "$probe" lsp diagnostics "$repro" --server-bin "$bin/tcl-lsp-server" \
 "tclsh$release" "$repro"
 ```
 
-The comparison runs the original and transformed text at the same temporary file path and records stdout, stderr, exit status, `catch` completion code and result. The test-first regression `optimisation_keeps_caller_writes_from_a_rebound_autoload_handler` is running against the baseline.
+The comparison runs the original and transformed text at the same temporary file path and records stdout, stderr, exit status, `catch` completion code and result. The test-first regression `optimisation_keeps_caller_writes_from_a_rebound_autoload_handler` failed on the baseline with `1` instead of `99` on Tcl 8.4.20.
+
+## Candidate
+
+The registry's `AutoloadedLibraryProc` trait identifies library commands that can reach the interpreter's fallback before loading. The existing command-binding resolver adds a replacement handler as a possible target alongside the library implementation. Explicit local bindings and the original handler retain their precedence and ordinary effects.
+
+The regression passed at `5c0164f64`, including the second lazy command, preloaded library and default-handler controls. The default-handler case still folds `return $x` to `return 1`. A fresh product build then matched all 35 original and transformed comparisons on the five reference releases. CLI and settled LSP diagnostics agreed after coordinate conversion. [Candidate comparisons](candidate.tsv)
+
+The local `parray` control still reports W210 on `a` in both builds even though the namespaced `proc parray` never reads the variable. The other diagnostic in this control is W214 for the unused `name` parameter. C222 tracks the W210 observation separately.
+
+```sh
+cargo test --locked -p tcl-compiler --test value_transfer_witnesses \
+  optimisation_keeps_caller_writes_from_a_rebound_autoload_handler -- --exact
+```

@@ -24,8 +24,8 @@ The v2.2.7 [tcltest baseline](tcltest-baseline/README.md) records the current ev
 - **C221:** deferred pending the command-table entry proof for sourced code. A sourced replacement for `set` can still lose an observable call through O126. [Repro and ordinary-library control](c221/README.md)
 - **#2327:** deferred to the recorded group 7 owner pending the SinkFacts draft. The switch-arm overwrite, nested v2, and `[incr x]` switch-subject cases still change output. [Latest re-check](https://github.com/bitwisecook/tcl-lsp/issues/2327#issuecomment-7616022126)
 - **#2410:** deferred to the recorded group 7 owner pending the GlobalWriteInfo linked-writes draft. The `upvar #0` alias and `c` → `twice ::g` cases still forward a stale value across a procedure call. [Latest re-check](https://github.com/bitwisecook/tcl-lsp/issues/2410#issuecomment-7616022442)
-- **C187:** a user `::tcl::mathfunc` can write the caller frame. The exact rewrite printed `1` where Tcl prints `99` on 8.5–9.1. The candidate preserves the call’s effects in all 40 comparisons. The compiler suite and both local gates passed. PR #2925 is awaiting CI and review. [Repros and controls](c187/README.md) [PR #2925](https://github.com/bitwisecook/tcl-lsp/pull/2925)
-- **C188:** the fresh `rust` build reproduces the `99` to `1` rewrite through `parray` and `auto_reset` on Tcl 8.4–9.1. The regression is running. [Repros and controls](c188/README.md)
+- **C187:** a user `::tcl::mathfunc` can write the caller frame. The exact rewrite printed `1` where Tcl prints `99` on 8.5–9.1. The candidate preserves the call’s effects in all 40 comparisons. The compiler suite and both local gates passed. PR #2925 merged at `2a6f742b1` after 32 successful CI checks and clean review. Fresh merged verification is running. [Repros and controls](c187/README.md) [PR #2925](https://github.com/bitwisecook/tcl-lsp/pull/2925)
+- **C188:** the fresh `rust` build reproduces the `99` to `1` rewrite through `parray` and `auto_reset` on Tcl 8.4–9.1. The regression failed first at Tcl 8.4.20. The candidate passes it and all 35 fresh comparisons. [Repros and controls](c188/README.md)
 
 ## 3. Lost warnings (false negatives)
 - **#2823:** taint does not follow `upvar 0`, `global` or `::x`. Join taint over the existing same-frame cell classes (`store_observers::root_frame_peers`, `var_observability::same_frame_alias_targets`). Do not add a third copy.
@@ -41,6 +41,7 @@ The v2.2.7 [tcltest baseline](tcltest-baseline/README.md) records the current ev
 - #2438/C215: `string index [string repeat a 3] 9` gets no W232.
 - **#2912:** deferred pending source-mapped reads within tcltest scripts. W210 still points to the `test` head. [Re-check](tcltest-baseline/README.md)
 - **C220:** deferred Tcl 8.4 W210 on a rebound typed increment. [Repro and builtin control](c199/builtin-existence.md)
+- **C222:** deferred W210 on a namespace-local `parray` procedure pending resolved variable-read roles. [Repro and comparisons](c188/README.md)
 - A spurious W211 on `set from 1` inside `proc G {} {uplevel 1 {set from 1}}` (found during C214).
 - [Triaged the 2.2.7 re-check observations](recheck-observations/README.md). C218 is a SpecTcl procedure-frame gap, C219 is a Tcl 9.0 W123 resolution gap, and synthesising pack hover without authored metadata is an editor enhancement. The note records the three deferrals and their controls.
 

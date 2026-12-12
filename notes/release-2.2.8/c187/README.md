@@ -53,3 +53,5 @@ The external expression witnesses for #2498, #2500, #2502, #2503 and #2504 also 
 ## Review head
 
 Clippy identified a missing statement terminator in the Rust surface walk. The formatting fix at `b1a8f2ad1` was rebuilt, and fresh CLI, settled LSP and runtime probes repeated all 40 comparisons. The full compiler suite ran at `82bf4ca2c` before this formatting change. `make rust-check` and `make prep-pr NPROC=4` passed at `b1a8f2ad1`, including all 30 smoke tests. [PR #2925](https://github.com/bitwisecook/tcl-lsp/pull/2925)
+
+PR #2925 merged at `2a6f742b1` after 32 successful checks. The completed review on `b1a8f2ad1` had no findings, and there were no inline review threads. The clean build and exact merged probes are running. [Review](https://github.com/bitwisecook/tcl-lsp/pull/2925#issuecomment-7657770923)
