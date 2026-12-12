@@ -41,3 +41,9 @@ After the C188 merge, a clean build at `b58cd0e25` also stays quiet on the two s
 The first candidate emitted an extra W140 if the earlier creation was in an empty-path `interp eval`, a `catch` body, or a selected `if` arm. Each exact script prints `VALUE` and exits 0 on all five Tcl releases. Routing nested eval bodies through the existing interpreter handlers and carrying possible creations from conditional body walks cleared those 15 warnings.
 
 The second candidate emitted W140 when a computed interpreter path created a child. That script prints `child` and `VALUE` on all five references. The creation now records the existing interpreter uncertainty fact when its parent is unresolved. [Failing candidate comparisons](creation-control-red.tsv)
+
+## Candidate verification
+
+Fresh CLI and settled LSP builds based on `b58cd0e25` report all three exact sites across the five Tcl profiles. CLI positions are 1:13, 2:20 and 3:19. Settled LSP positions are 0:12, 1:19 and 2:18. The procedure, quoted word, braced expression and relative-child forms warn at the expected sites. All valid controls stay quiet, including the four additional creation cases and both short-circuit cases.
+
+The 115 product comparisons agree with the reference cases. All 15 earlier #2289 comparisons are unchanged. Other CLI and settled LSP diagnostics are unchanged across the 95 fixtures and profiles captured on the two fresh baseline builds. [Candidate comparisons](candidate.tsv)
