@@ -6,23 +6,24 @@ and writes one JSON response. Build it with `cargo build -p f5-cli --bin
 f5-query`. Rust and Python invoke the same operations in-process, and the
 browser runs them in WebAssembly.
 
+Start with the [runnable SDK examples by layer and language](examples/README.md).
 Each manual links to its public reference, including individual objects and
 member anchors where the binding exposes them. See the
 [native documentation builds](rendered/native-tools.md) for the language tools.
 
-| Language | Rendered manual | Documentation source |
-| --- | --- | --- |
-| Rust | [Rust binding](rendered/rust.md) | [Rustdoc](../../rust/tcl-bigip-rest/src/bindings.rs) |
-| Python | [Python binding](rendered/python.md) | [Sphinx](../../rust/tcl-bigip-python/docs/index.rst) |
-| Go | [Go binding](rendered/go.md) | [Package documentation](go/doc.go) |
-| C | [C binding](rendered/c.md) | [Doxygen](c/manual.dox) |
-| C++ | [C++ binding](rendered/cpp.md) | [Doxygen](cpp/manual.dox) |
-| Tcl | [Tcl binding](rendered/tcl.md) | [doctools](tcl/bigip.man) |
-| Ruby | [Ruby binding](rendered/ruby.md) | [RDoc](ruby/README.rdoc) |
-| Java | [Java binding](rendered/java.md) | [Javadoc](java/src/org/tcllsp/bigip/package-info.java) |
-| JavaScript | [Node.js guide](js/README.md) | |
-| TypeScript | [TypeScript guide](js/typescript.md) | [TSDoc declarations](js/index.d.mts) |
-| WebAssembly | [Browser manual](../../rust/tcl-bigip-bindings-wasm/README.md) | |
+| Language | Rendered manual | Documentation source | Runnable example |
+| --- | --- | --- | --- |
+| Rust | [Rust binding](rendered/rust.md) | [Rustdoc](../../rust/tcl-bigip-rest/src/bindings.rs) | [Example](examples/README.md#rust) |
+| Python | [Python binding](rendered/python.md) | [Sphinx](../../rust/tcl-bigip-python/docs/index.rst) | [Example](examples/README.md#python) |
+| Go | [Go binding](rendered/go.md) | [Package documentation](go/doc.go) | [Example](examples/README.md#go) |
+| C | [C binding](rendered/c.md) | [Doxygen](c/manual.dox) | [Example](examples/README.md#c-c11) |
+| C++ | [C++ binding](rendered/cpp.md) | [Doxygen](cpp/manual.dox) | [Example](examples/README.md#c-c17) |
+| Tcl | [Tcl binding](rendered/tcl.md) | [doctools](tcl/bigip.man) | [Example](examples/README.md#tcl) |
+| Ruby | [Ruby binding](rendered/ruby.md) | [RDoc](ruby/README.rdoc) | [Example](examples/README.md#ruby) |
+| Java | [Java binding](rendered/java.md) | [Javadoc](java/src/org/tcllsp/bigip/package-info.java) | [Example](examples/README.md#java) |
+| JavaScript | [Node.js guide](js/README.md) | | [Example](examples/README.md#javascript) |
+| TypeScript | [TypeScript guide](js/typescript.md) | [TSDoc declarations](js/index.d.mts) | [Example](examples/README.md#typescript) |
+| WebAssembly | [Browser manual](../../rust/tcl-bigip-bindings-wasm/README.md) | | [Example](examples/README.md#webassembly) |
 
 ## Management stack
 

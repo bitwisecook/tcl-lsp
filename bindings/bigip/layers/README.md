@@ -1,6 +1,6 @@
 # BIG-IP management stack
 
-[Language manuals](../README.md) · [Rust API](../rendered/rust.md) · [Offline protocol](../rendered/protocol/README.md)
+[Language manuals](../README.md) · [Runnable SDK examples](../examples/README.md) · [Rust API](../rendered/rust.md) · [Offline protocol](../rendered/protocol/README.md)
 
 Start at the highest layer whose output matches the task. Use application
 rollout for a staged traffic change, estate for a dependency-ordered plan
