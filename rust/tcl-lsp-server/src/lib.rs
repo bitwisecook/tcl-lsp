@@ -94,8 +94,8 @@ use tcl_lsp_core::completion::{
     CompletionKind as CoreCompletionKind,
 };
 use tcl_lsp_core::cross_file_calls::{
-    CrossFileCalls, cross_file_arity_diagnostics, refine_workspace_index_w123,
-    settle_call_against_workspace, settle_cross_file_calls,
+    CrossFileCalls, cross_file_arity_diagnostics, refine_workspace_index_w002,
+    refine_workspace_index_w123, settle_call_against_workspace, settle_cross_file_calls,
 };
 use tcl_lsp_core::declaration as core_declaration;
 use tcl_lsp_core::definition::{self as core_definition, LspRange as CoreLspRange};
@@ -6327,12 +6327,13 @@ async fn run_deep_diagnostics(
     //
     // Demanded only when they can change a verdict: the inheritance when there
     // is a W120 or W123 to refine, the settled calls when the analyser
-    // recorded any unresolved site at all. A document with neither pays
+    // recorded any unresolved or disabled-command site at all. A document with neither pays
     // nothing.
     let needs_inheritance = analyser_diags
         .iter()
         .any(|d| d.code == DiagCode::W120 || d.code == DiagCode::W123);
-    let needs_settling = !analysis.unresolved_command_sites.is_empty();
+    let needs_settling = !analysis.unresolved_command_sites.is_empty()
+        || !analysis.disabled_command_sites.is_empty();
     let (inheritance, settled_calls) = if needs_inheritance || needs_settling {
         let index = inputs.workspace_index.read().await;
         (
@@ -6956,6 +6957,8 @@ async fn refine_and_lift_diagnostics(
     // And any W123 the *workspace index* resolves — a proc / class in a
     // sibling document.  Its math-function tier is always on; its whole-project
     // tier is opt-in via `crossFileResolution`.
+    // And any W002 whose call another document's definition answers.
+    let analyser_diags = refine_workspace_index_w002(analyser_diags, &refinement.settled_calls);
     let mut analyser_diags = refine_workspace_index_w123(
         analyser_diags,
         analysis.as_ref(),
@@ -22368,7 +22371,9 @@ impl Backend {
         // suppresses the same W123s and raises the same arity errors the push
         // path does. Both surfaces must agree; see
         // `published_analyser_diagnostics`.
-        let settled_calls = if analysis.unresolved_command_sites.is_empty() {
+        let settled_calls = if analysis.unresolved_command_sites.is_empty()
+            && analysis.disabled_command_sites.is_empty()
+        {
             CrossFileCalls::default()
         } else {
             let index = self.workspace_index.read().await;
@@ -22405,6 +22410,7 @@ impl Backend {
         } else {
             None
         };
+        let analyser_diags = refine_workspace_index_w002(analyser_diags, &settled_calls);
         let mut out = refine_workspace_index_w123(
             analyser_diags,
             analysis,

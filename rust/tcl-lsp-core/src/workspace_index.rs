@@ -5460,14 +5460,42 @@ impl WorkspaceIndex {
         qualified_name: &str,
         has_builtin: bool,
     ) -> bool {
+        self.command_exists_for_call_outside(qualified_name, has_builtin, None)
+    }
+
+    /// [`Self::workspace_command_exists_for_call`], counting only definitions
+    /// a document other than `uri` contributes — for a consumer whose
+    /// analyser has already judged this document's own definitions in source
+    /// order.
+    #[must_use]
+    pub fn foreign_command_exists_for_call(
+        &self,
+        qualified_name: &str,
+        has_builtin: bool,
+        uri: &str,
+    ) -> bool {
+        self.command_exists_for_call_outside(qualified_name, has_builtin, Some(uri))
+    }
+
+    fn command_exists_for_call_outside(
+        &self,
+        qualified_name: &str,
+        has_builtin: bool,
+        excluded: Option<&str>,
+    ) -> bool {
         let target = qualified_name.trim_start_matches("::");
+        let counts = |def_uri: &str| excluded != Some(def_uri);
         self.live_procs().any(|p| {
-            (!has_builtin || !p.nested) && p.qualified_name.trim_start_matches("::") == target
+            counts(&p.uri)
+                && (!has_builtin || !p.nested)
+                && p.qualified_name.trim_start_matches("::") == target
         }) || self
             .live_classes()
-            .any(|c| c.qualified_name.trim_start_matches("::") == target)
+            .any(|c| counts(&c.uri) && c.qualified_name.trim_start_matches("::") == target)
             || self.live_command_links().into_iter().any(|l| {
-                (!has_builtin || !l.nested) && l.linked_qname.trim_start_matches("::") == target
+                counts(&l.uri)
+                    && (!has_builtin || !l.nested)
+                    && l.linked_qname.trim_start_matches("::") == target
             })
     }
 
