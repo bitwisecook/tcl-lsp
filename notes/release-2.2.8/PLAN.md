@@ -24,7 +24,8 @@ The v2.2.7 [tcltest baseline](tcltest-baseline/README.md) records the current ev
 - **#2307:** O109 deletes the final `incr go`. Deferred to the recorded group 10 owner pending C49, the shared implicit-result contract. [Evidence and ownership](../../2307/README.md)
 - **C211:** `if {[catch {p maybe}]}` folds to `if {0} {}`.
 - **C199:** O108/O109 delete a typed `incr` that the module shadows with a side-effecting proc.
-- **#2327 and #2410:** the remaining variants (`[incr x]` switch subject, nested v2, `upvar #0` alias, `c` → `twice ::g`).
+- **#2327:** deferred to the recorded group 7 owner pending the SinkFacts draft. The switch-arm overwrite, nested v2, and `[incr x]` switch-subject cases still change output. [Latest re-check](https://github.com/bitwisecook/tcl-lsp/issues/2327#issuecomment-7616022126)
+- **#2410:** deferred to the recorded group 7 owner pending the GlobalWriteInfo linked-writes draft. The `upvar #0` alias and `c` → `twice ::g` cases still forward a stale value across a procedure call. [Latest re-check](https://github.com/bitwisecook/tcl-lsp/issues/2410#issuecomment-7616022442)
 - **C187 and C188:** a user `::tcl::mathfunc` that writes the caller frame, and a rebound `unknown` reached through `parray`.
 
 ## 3. Lost warnings (false negatives)
