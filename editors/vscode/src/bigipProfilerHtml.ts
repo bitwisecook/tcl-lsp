@@ -16,6 +16,8 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import { existsSync, readFileSync } from "fs";
+import { join } from "path";
 import { explorerCoreScript } from "./compilerExplorerHtml";
 
 interface CfgEdge {
@@ -61,6 +63,11 @@ declare function drawOrthogonalEdges(
 declare function acquireVsCodeApi(): {
   postMessage(message: { action: string; pc?: number }): void;
 };
+
+declare function renderBigipCountFlame(
+  element: HTMLElement,
+  stacks: CountStack[],
+): (() => void) | undefined;
 
 interface CountStack {
   stack: string[];
@@ -186,6 +193,7 @@ function runProfiler(): void {
   let selectedPcs = new Set<number>();
   let editedPcs = new Set<number>();
   let lostPcs = new Set<number>();
+  let redrawFlame: (() => void) | undefined;
   let redrawCfg: (() => void) | undefined;
   let updateCfgSource: ((reveal: boolean) => boolean) | undefined;
   let updateSourceRows: ((reveal: boolean) => void) | undefined;
@@ -281,61 +289,10 @@ function runProfiler(): void {
     content.append(output);
   }
 
-  interface Node {
-    label: string;
-    count: bigint;
-    children: Map<string, Node>;
-  }
-
-  function flameGraph(stacks: CountStack[]): HTMLElement {
-    const root: Node = { label: "", count: 0n, children: new Map() };
-    for (const row of stacks) {
-      if (!/^[0-9]+$/.test(row.count) || row.stack.length > 256) {
-        continue;
-      }
-      const count = BigInt(row.count);
-      root.count += count;
-      let node = root;
-      for (const label of row.stack) {
-        let child = node.children.get(label);
-        if (!child) {
-          child = { label, count: 0n, children: new Map() };
-          node.children.set(label, child);
-        }
-        child.count += count;
-        node = child;
-      }
-    }
+  function flameGraph(): HTMLElement {
     const graph = document.createElement("section");
     graph.className = "flame";
     graph.setAttribute("aria-label", "Stack counts by frame");
-    if (root.count === 0n) {
-      graph.textContent = "No complete stacks in this capture.";
-      return graph;
-    }
-    const rows: HTMLDivElement[] = [];
-    const percent = (value: bigint) => Number((value * 100000n) / root.count) / 1000;
-    function draw(parent: Node, depth: number, offset: bigint): void {
-      for (const node of parent.children.values()) {
-        if (!rows[depth]) {
-          const row = document.createElement("div");
-          row.className = "flame-row";
-          rows.push(row);
-        }
-        const cell = document.createElement("div");
-        cell.className = "flame-cell";
-        cell.style.left = `${percent(offset)}%`;
-        cell.style.width = `${percent(node.count)}%`;
-        cell.style.setProperty("--depth", String(depth % 4));
-        cell.title = `${node.label} · ${node.count} occurrences`;
-        cell.textContent = `${node.label} · ${node.count}`;
-        rows[depth].append(cell);
-        draw(node, depth + 1, offset);
-        offset += node.count;
-      }
-    }
-    draw(root, 0, 0n);
-    graph.append(...rows);
     return graph;
   }
 
@@ -352,7 +309,13 @@ function runProfiler(): void {
       control.setAttribute("aria-pressed", String(unit === kind));
       selector.append(control);
     }
-    content.append(selector, flameGraph(data[unit]));
+    const graph = flameGraph();
+    content.append(selector, graph);
+    if (typeof renderBigipCountFlame === "function") {
+      redrawFlame = renderBigipCountFlame(graph, data[unit]);
+    } else {
+      graph.textContent = "The stack chart asset is unavailable.";
+    }
     paragraph(
       `${data.incomplete_events} incomplete events · ${data.malformed_lines.length} malformed records · ${data.unattributed_records} unattributed records · ${data.capture_notices.length} capture notices`,
     );
@@ -976,6 +939,7 @@ function runProfiler(): void {
 
   function render(): void {
     updateSourceRows = undefined;
+    redrawFlame = undefined;
     redrawCfg = undefined;
     updateCfgSource = undefined;
     content.replaceChildren();
@@ -991,7 +955,10 @@ function runProfiler(): void {
     }
   }
 
-  window.addEventListener("resize", () => redrawCfg?.());
+  window.addEventListener("resize", () => {
+    redrawFlame?.();
+    redrawCfg?.();
+  });
   for (const control of document.querySelectorAll<HTMLButtonElement>("[data-action]")) {
     control.onclick = () => vscode.postMessage({ action: control.dataset.action ?? "" });
   }
@@ -1066,6 +1033,13 @@ function runProfiler(): void {
   );
 }
 
+function countFlameScript(nonce: string): string {
+  const file = join(__dirname, "bigip-flame-webview.js");
+  if (!existsSync(file)) return "";
+  const data = readFileSync(file).toString("base64");
+  return `<script nonce="${nonce}" src="data:text/javascript;base64,${data}"></script>`;
+}
+
 export function profilerHtml(nonce: string): string {
   return `<!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8">
@@ -1127,8 +1101,10 @@ export function profilerHtml(nonce: string): string {
   .replay-sequence li span:first-child { display: inline-block; min-width: 7em; color: var(--vscode-descriptionForeground); }
   .replay-sequence li span + span { margin-left: calc(var(--frame-depth) * 0.9em); }
   .flame { margin: 12px 0; }
-  .flame-row { position: relative; height: 26px; }
-  .flame-cell { position: absolute; box-sizing: border-box; height: 24px; padding: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border: 1px solid var(--vscode-panel-border); background-color: hsl(calc(31 + var(--depth) * 18) 68% 63%); color: #201509; }
+  .d3-flame-graph { display: block; width: auto; height: auto; max-width: 100%; padding: 0; }
+  .d3-flame-graph rect { stroke: var(--vscode-panel-border); cursor: zoom-in; }
+  .d3-flame-graph-label { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; padding: 3px 4px; color: #201509; }
+  .d3-flame-graph .fade { opacity: .6; }
 </style></head>
 <body><nav aria-label="Profiler views">
 <button data-action="timing">Observe timing</button>
@@ -1138,5 +1114,6 @@ export function profilerHtml(nonce: string): string {
 <button data-action="stop">Stop</button>
 </nav><p id="status" role="status">Choose an observation or open a captured trace.</p><main id="content"></main>
 ${explorerCoreScript(nonce)}
+${countFlameScript(nonce)}
 <script nonce="${nonce}">(${runProfiler.toString()})();</script></body></html>`;
 }

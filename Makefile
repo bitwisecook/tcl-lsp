@@ -1816,9 +1816,10 @@ $(CANONICAL_TK_MD): $(ROOT)ai/claude/skills/_prompts/tk_system.md
 
 compile: $(OUT_DIR)/extension.browser.js ## Compile the TypeScript extension
 
-$(OUT_DIR)/extension.js: $(TS_SRCS) $(EXT_DIR)/tsconfig.json $(NPM_STAMP) $(CANONICAL_DIAG) $(CANONICAL_MANIFEST) $(CANONICAL_IRULES_MD) $(CANONICAL_TCL_MD) $(CANONICAL_TK_MD)
+$(OUT_DIR)/extension.js: $(TS_SRCS) $(EXT_DIR)/src/bigipFlame.mjs $(EXT_DIR)/scripts/bundle-bigip-flame.mjs $(EXT_DIR)/tsconfig.json $(NPM_STAMP) $(CANONICAL_DIAG) $(CANONICAL_MANIFEST) $(CANONICAL_IRULES_MD) $(CANONICAL_TCL_MD) $(CANONICAL_TK_MD)
 	@echo "==> Compiling TypeScript"
 	cd $(EXT_DIR) && $(TSC) -p ./
+	cd $(EXT_DIR) && $(NPM) run bundle:bigip-flame
 	@mkdir -p $(OUT_DIR)/chat/canonical
 	@cp $(CANONICAL_DIR)/* $(OUT_DIR)/chat/canonical/
 	@cp $(EXPLORER_STATIC)/explorer-core.js $(OUT_DIR)/explorer-core.js

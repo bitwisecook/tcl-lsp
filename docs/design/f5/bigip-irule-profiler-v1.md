@@ -284,7 +284,11 @@ its attributable prefix in replay. Only complete groups contribute to
 aggregate counts. For the flamegraph, aggregate represented
 occurrences by stack path, adding each weight to its ancestors once.
 Default to command-VM invocation count, with an opcode count toggle if
-available. Mark incomplete and ambiguous groups and restrict folded export
+available. The desktop VS Code extension bundles `d3-flame-graph` locally for
+zoom and frame layout. Widths show proportions and labels preserve exact
+occurrence counts. A time-ordered flame chart needs event timing evidence
+from [LAB-16](bigip-lab-evidence-register.md). Mark incomplete and ambiguous
+groups and restrict folded export
 to reconstructable stacks. A compiler-derived control-flow graph can help
 navigate source. V1 annotates a unique handler range from the verified
 snapshot. Multiple plausible handlers or stale source show candidate
