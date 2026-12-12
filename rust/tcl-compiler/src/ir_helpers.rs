@@ -902,7 +902,7 @@ pub(crate) fn evaluated_command_substitution_surfaces<'a>(
             );
         }
         Statement::AssignValue { value, .. } => {
-            push_command_substitution_text(value, &mut surfaces)
+            push_command_substitution_text(value, &mut surfaces);
         }
         Statement::Incr { amount, .. } => {
             if let Some(amount) = amount {
