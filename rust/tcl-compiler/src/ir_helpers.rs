@@ -1051,6 +1051,9 @@ pub(crate) struct VariableWriteEffects {
     /// *observed*, not overwritten, so a consumer that records the write must
     /// record this read with it or the feeding store looks dead (#2050).
     pub read_names: Vec<String>,
+    /// Arrays a computed-key update may observe. Their values are live, and
+    /// an update that creates an element can start with no array.
+    pub computed_key_reads: Vec<String>,
     pub opaque: bool,
 }
 
@@ -1113,10 +1116,11 @@ pub(crate) fn variable_read_effects_from_commands<'a>(
 /// The array a recovered name word that substitutes reads as a whole: the
 /// [`crate::existence_query::ElementKey::Computed`] array of its spelling.
 fn computed_key_word_array(word: &CommandWord) -> Option<&str> {
-    if word.expanded || word.braced_literal {
-        return None;
-    }
-    crate::existence_query::element_key(&word.text)?.computed_array()
+    crate::existence_query::element_key(computed_key_word(word)?)?.computed_array()
+}
+
+fn computed_key_word(word: &CommandWord) -> Option<&str> {
+    (!word.expanded && !word.braced_literal).then_some(word.text.as_str())
 }
 
 /// The array an existence query under a computed key observes without
@@ -1185,6 +1189,19 @@ pub(crate) fn variable_write_effects_from_commands<'a>(
         let projection = registry
             .variable_write_projection(InvocationWords::structured(head.invocation_word(), &args));
         out.opaque |= projection.opaque_variable_frame;
+        // A read-modify-write through a computed key may observe any element
+        // of the array. Keep the opaque write while recording that read.
+        for index in projection.unnamed_read_before_write_indices {
+            if let Some(array) = words
+                .get(index + 1)
+                .and_then(computed_key_word)
+                .and_then(crate::existence_query::source_element_key)
+                .and_then(crate::existence_query::ElementKey::computed_array)
+                && !out.computed_key_reads.iter().any(|name| name == array)
+            {
+                out.computed_key_reads.push(array.to_owned());
+            }
+        }
         for name in projection.read_before_write_names {
             if !out.read_names.contains(&name) {
                 out.read_names.push(name);
