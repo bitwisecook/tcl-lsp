@@ -54,7 +54,15 @@ cargo test --locked -p tcl-compiler -p tcl-registry
 
 ## Updated base and pull request
 
-The change is commit `7bc808344`. After merging `rust` at `14bd3e929` into the branch, both regressions passed again. Fresh CLI and LSP binaries matched the existing results on every fixture and reference release. `make rust-check` and `make prep-pr` both passed at `14e04bfe4`. [PR #2922](https://github.com/bitwisecook/tcl-lsp/pull/2922) is open for CI and review.
+The change is commit `7bc808344`. After merging `rust` at `14bd3e929` into the branch, both regressions passed again. Fresh CLI and LSP binaries matched the existing results on every fixture and reference release. `make rust-check` and `make prep-pr` both passed at `14e04bfe4`. [PR #2922](https://github.com/bitwisecook/tcl-lsp/pull/2922) passed all 32 applicable CI checks with a clean review on the branch commit.
+
+## Verification on rust
+
+PR #2922 merged at `029a79b06`. Both regression tests are on rust and pass on that commit. Clean CLI and settled LSP builds match the previous diagnostics and all 70 runtime comparisons, including the `if` and `return` controls. The exact program prints `2` in Tcl 8.4.20 through 9.1.0 with its store retained. [Merged verification matrix](merged-validation.tsv)
+
+The first post-merge rebuild reused registry and compiler artifacts from the shared target after the C211 worktree had used it. It reproduced the pre-fix output despite the merge tree matching the reviewed branch. With the build idle, `cargo clean` cleared that target. The rerun compiled both owning crates from the merged worktree and passed the differential checks and both tests.
+
+The GitHub issue is closed completed. [Verification comment](https://github.com/bitwisecook/tcl-lsp/issues/2822#issuecomment-7652899264)
 
 ## C217 follow-up
 

@@ -1,0 +1,71 @@
+fixture_and_profile	matches	stdout	stderr	exit	completion_and_result	cli_1_based	lsp_0_based
+append-tcl8.4	True	"""1y\n"""	""""""	0	0 {}		
+append-tcl8.5	True	"""1y\n"""	""""""	0	0 {}		
+append-tcl8.6	True	"""1y\n"""	""""""	0	0 {}		
+append-tcl9.0	True	"""1y\n"""	""""""	0	0 {}		
+append-tcl9.1	True	"""1y\n"""	""""""	0	0 {}		
+braced-tcl8.4	True	"""y\n"""	""""""	0	0 {}	W211 1:17	W211 0:16
+braced-tcl8.5	True	"""y\n"""	""""""	0	0 {}	W211 1:17	W211 0:16
+braced-tcl8.6	True	"""y\n"""	""""""	0	0 {}	W211 1:17	W211 0:16
+braced-tcl9.0	True	"""y\n"""	""""""	0	0 {}	W211 1:17	W211 0:16
+braced-tcl9.1	True	"""y\n"""	""""""	0	0 {}	W211 1:17	W211 0:16
+creates-array-tcl8.4	True	"""y\n"""	""""""	0	0 {}		
+creates-array-tcl8.5	True	"""y\n"""	""""""	0	0 {}		
+creates-array-tcl8.6	True	"""y\n"""	""""""	0	0 {}		
+creates-array-tcl9.0	True	"""y\n"""	""""""	0	0 {}		
+creates-array-tcl9.1	True	"""y\n"""	""""""	0	0 {}		
+incr-tcl8.4	True	"""2\n"""	""""""	0	0 {}		
+incr-tcl8.5	True	"""2\n"""	""""""	0	0 {}		
+incr-tcl8.6	True	"""2\n"""	""""""	0	0 {}		
+incr-tcl9.0	True	"""2\n"""	""""""	0	0 {}		
+incr-tcl9.1	True	"""2\n"""	""""""	0	0 {}		
+lappend-tcl8.4	True	"""1 y\n"""	""""""	0	0 {}		
+lappend-tcl8.5	True	"""1 y\n"""	""""""	0	0 {}		
+lappend-tcl8.6	True	"""1 y\n"""	""""""	0	0 {}		
+lappend-tcl9.0	True	"""1 y\n"""	""""""	0	0 {}		
+lappend-tcl9.1	True	"""1 y\n"""	""""""	0	0 {}		
+literal-tcl8.4	True	"""y\n"""	""""""	0	0 {}	W211 1:17	W211 0:16
+literal-tcl8.5	True	"""y\n"""	""""""	0	0 {}	W211 1:17	W211 0:16
+literal-tcl8.6	True	"""y\n"""	""""""	0	0 {}	W211 1:17	W211 0:16
+literal-tcl9.0	True	"""y\n"""	""""""	0	0 {}	W211 1:17	W211 0:16
+literal-tcl9.1	True	"""y\n"""	""""""	0	0 {}	W211 1:17	W211 0:16
+punctuation-tcl8.4	True	"""2\n"""	""""""	0	0 {}		
+punctuation-tcl8.5	True	"""2\n"""	""""""	0	0 {}		
+punctuation-tcl8.6	True	"""2\n"""	""""""	0	0 {}		
+punctuation-tcl9.0	True	"""2\n"""	""""""	0	0 {}		
+punctuation-tcl9.1	True	"""2\n"""	""""""	0	0 {}		
+quoted-tcl8.4	True	"""2\n"""	""""""	0	0 {}		
+quoted-tcl8.5	True	"""2\n"""	""""""	0	0 {}		
+quoted-tcl8.6	True	"""2\n"""	""""""	0	0 {}		
+quoted-tcl9.0	True	"""2\n"""	""""""	0	0 {}		
+quoted-tcl9.1	True	"""2\n"""	""""""	0	0 {}		
+real-read-tcl8.4	True	""""""	"""can't read \""a\"": no such variable\n    while executing\n\""list $a [append a($k) y]\""\n    (procedure \""p\"" line 1)\n    invoked from within\n\""p x\""\n    (file \""/tmp/audit-2822-x0xjey17/repro.tcl\"" line 2)\n"""	1	"1 {can't read ""a"": no such variable}"	W210 1:25	W210 0:24
+real-read-tcl8.5	True	""""""	"""can't read \""a\"": no such variable\n    while executing\n\""list $a [append a($k) y]\""\n    (procedure \""p\"" line 1)\n    invoked from within\n\""p x\""\n    (file \""/tmp/audit-2822-n1dp2krr/repro.tcl\"" line 2)\n"""	1	"1 {can't read ""a"": no such variable}"	W210 1:25	W210 0:24
+real-read-tcl8.6	True	""""""	"""can't read \""a\"": no such variable\n    while executing\n\""list $a [append a($k) y]\""\n    (procedure \""p\"" line 1)\n    invoked from within\n\""p x\""\n    (file \""/tmp/audit-2822-pt1fcob0/repro.tcl\"" line 2)\n"""	1	"1 {can't read ""a"": no such variable}"	W210 1:25	W210 0:24
+real-read-tcl9.0	True	""""""	"""can't read \""a\"": no such variable\n    while executing\n\""list $a [append a($k) y]\""\n    (procedure \""p\"" line 1)\n    invoked from within\n\""p x\""\n    (file \""/tmp/audit-2822-2_43z3kk/repro.tcl\"" line 2)\n"""	1	"1 {can't read ""a"": no such variable}"	W210 1:25	W210 0:24
+real-read-tcl9.1	True	""""""	"""can't read \""a\"": no such variable\n    while executing\n\""list $a [append a($k) y]\""\n    (procedure \""p\"" line 1)\n    invoked from within\n\""p x\""\n    (file \""/tmp/audit-2822-4eqmeqmw/repro.tcl\"" line 2)\n"""	1	"1 {can't read ""a"": no such variable}"	W210 1:25	W210 0:24
+space-tcl8.4	True	"""2\n"""	""""""	0	0 {}		
+space-tcl8.5	True	"""2\n"""	""""""	0	0 {}		
+space-tcl8.6	True	"""2\n"""	""""""	0	0 {}		
+space-tcl9.0	True	"""2\n"""	""""""	0	0 {}		
+space-tcl9.1	True	"""2\n"""	""""""	0	0 {}		
+statement-tcl8.4	True	"""2\n"""	""""""	0	0 {}		
+statement-tcl8.5	True	"""2\n"""	""""""	0	0 {}		
+statement-tcl8.6	True	"""2\n"""	""""""	0	0 {}		
+statement-tcl9.0	True	"""2\n"""	""""""	0	0 {}		
+statement-tcl9.1	True	"""2\n"""	""""""	0	0 {}		
+unset-key-tcl8.4	True	""""""	"""can't read \""k\"": no such variable\n    while executing\n\""incr a($k)\""\n    (procedure \""p\"" line 1)\n    invoked from within\n\""p\""\n    (file \""/tmp/audit-2822-dyut1uo7/repro.tcl\"" line 2)\n"""	1	"1 {can't read ""k"": no such variable}"	W210 1:38	W210 0:37
+unset-key-tcl8.5	True	""""""	"""can't read \""k\"": no such variable\n    while executing\n\""incr a($k)\""\n    (procedure \""p\"" line 1)\n    invoked from within\n\""p\""\n    (file \""/tmp/audit-2822-bxxwulzb/repro.tcl\"" line 2)\n"""	1	"1 {can't read ""k"": no such variable}"	W210 1:38	W210 0:37
+unset-key-tcl8.6	True	""""""	"""can't read \""k\"": no such variable\n    while executing\n\""incr a($k)\""\n    (procedure \""p\"" line 1)\n    invoked from within\n\""p\""\n    (file \""/tmp/audit-2822-axpecyno/repro.tcl\"" line 2)\n"""	1	"1 {can't read ""k"": no such variable}"	W210 1:38	W210 0:37
+unset-key-tcl9.0	True	""""""	"""can't read \""k\"": no such variable\n    while executing\n\""incr a($k)\""\n    (procedure \""p\"" line 1)\n    invoked from within\n\""p\""\n    (file \""/tmp/audit-2822-4xbgddbe/repro.tcl\"" line 2)\n"""	1	"1 {can't read ""k"": no such variable}"	W210 1:38	W210 0:37
+unset-key-tcl9.1	True	""""""	"""can't read \""k\"": no such variable\n    while executing\n\""incr a($k)\""\n    (procedure \""p\"" line 1)\n    invoked from within\n\""p\""\n    (file \""/tmp/audit-2822-2cq4vt6r/repro.tcl\"" line 2)\n"""	1	"1 {can't read ""k"": no such variable}"	W210 1:38	W210 0:37
+condition-tcl8.4	True	"""yes\n"""	""""""	0	0 {}		
+condition-tcl8.5	True	"""yes\n"""	""""""	0	0 {}		
+condition-tcl8.6	True	"""yes\n"""	""""""	0	0 {}		
+condition-tcl9.0	True	"""yes\n"""	""""""	0	0 {}		
+condition-tcl9.1	True	"""yes\n"""	""""""	0	0 {}		
+return-tcl8.4	True	"""2\n"""	""""""	0	0 {}		
+return-tcl8.5	True	"""2\n"""	""""""	0	0 {}		
+return-tcl8.6	True	"""2\n"""	""""""	0	0 {}		
+return-tcl9.0	True	"""2\n"""	""""""	0	0 {}		
+return-tcl9.1	True	"""2\n"""	""""""	0	0 {}		

@@ -4,7 +4,6 @@
 2912	W210 in a tcltest script is anchored on `test`, not the read
 2911	W140 misses `interp eval` inside a command substitution
 2823	Taint does not follow a same-frame alias: a tainted write through upvar 0, a global link or the root-frame ::x spelling reaches eval with no T100
-2822	A read-modify-write of a computed-key element in a command substitution does not read the array: O126 deletes the live element store (miscompile)
 2759	Check Tcl/Tk 9.0.5 widget command contracts
 2758	Verify Tcl 9.1 macOS paths and Windows command discovery
 2757	Audit Tcl 9.1 public C API and bootstrap compatibility

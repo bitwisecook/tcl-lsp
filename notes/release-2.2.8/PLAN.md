@@ -18,7 +18,7 @@ The v2.2.7 [tcltest baseline](tcltest-baseline/README.md) records the current ev
 - **#2290** (georgtree): open until 364/501 are withdrawn by a proof rather than the computed-payload fallback. Low priority.
 
 ## 2. Programs `tcl opt` miscompiles (output changes)
-- **#2822:** O126 deletes a store that `[incr a($k)]` reads, and a false W211 comes with it. Owner: `CommandRegistry::variable_write_projection` (`registry.rs` READS_BEFORE_WRITE handles literal names only) and `ir_helpers::variable_write_effects_from_commands`. Mirror #2879's read side (`computed_key_word_array`). [Repros and evidence](../../2822/README.md)
+- **#2822:** merged through #2922 and verified complete on rust `029a79b06`. O126 and W211 now account for the read by `[incr a($k)]`. Owner: `CommandRegistry::variable_write_projection` (`registry.rs` READS_BEFORE_WRITE handles literal names only) and `ir_helpers::variable_write_effects_from_commands`. Mirror #2879's read side (`computed_key_word_array`). [Repros and evidence](../../2822/README.md)
 - **C217:** A read-modify-write whose variable or array name is entirely runtime-selected can still lose an earlier store. Deferred pending the dynamic-name read projection. [Repros](../../2822/follow-up)
 - **#2263:** a read after `[unset x]` folds to `1` (O102). Deferred to the recorded group 7 owner, whose nested-unbind draft is pending. [Draft and controls](../../2263/g7/draft-report.md)
 - **#2307:** O109 deletes the final `incr go`. Deferred to the recorded group 10 owner pending C49, the shared implicit-result contract. [Evidence and ownership](../../2307/README.md)
