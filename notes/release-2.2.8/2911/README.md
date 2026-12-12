@@ -2,7 +2,7 @@
 
 The [exact report](repros/exact.tcl) contains one statement-level evaluation and two command substitutions. Run each line separately to observe the three missing-child errors, since the first error would stop the complete script. The [procedure form](repros/proc.tcl) also raises `could not find interpreter`. The [uncalled creator](repros/uncalled-creator.tcl) and [no creator](repros/no-creator.tcl) come from the earlier #2289 investigation. [#2911](https://github.com/bitwisecook/tcl-lsp/issues/2911)
 
-Tcl 8.4.20, 8.5.19, 8.6.18, 9.0.5 and 9.1.0 agree on all cases. Creating the child before evaluation works, including when creation supplies the path argument. Creating it after the evaluation or deleting it beforehand raises the missing-child error. A skipped deletion leaves the child available, including deletions in the right operand of a short-circuited expression. Child paths are relative to the enclosing interpreter, and the empty and whitespace-only paths select the current interpreter. Tcl also executes the replacement `interp` procedure without an interpreter lookup. [120 Tcl results](tcl-reference.json)
+Tcl 8.4.20, 8.5.19, 8.6.18, 9.0.5 and 9.1.0 agree on all cases. Creating the child before evaluation works, including when creation supplies the path argument. Creating it after the evaluation or deleting it beforehand raises the missing-child error. A skipped deletion leaves the child available, including deletions in the right operand of a short-circuited expression. Child paths are relative to the enclosing interpreter, and the empty and whitespace-only paths select the current interpreter. Tcl also executes the replacement `interp` procedure without an interpreter lookup. [140 Tcl results](tcl-reference.json)
 
 Run the cases from the ordinary issue worktree. Set `repro` to a fixture in [repros](repros) and repeat with `release` set to `8.4`, `8.5`, `8.6`, `9.0` and `9.1`.
 
@@ -35,3 +35,9 @@ cargo test --locked -p tcl-lsp-server --test e2e \
 ```
 
 After the C188 merge, a clean build at `b58cd0e25` also stays quiet on the two short-circuit controls across all five profiles. Both programs print `VALUE`, with empty stderr and exit 0. [Short-circuit baseline](short-circuit-baseline.tsv)
+
+## Creation controls
+
+The first candidate emitted an extra W140 if the earlier creation was in an empty-path `interp eval`, a `catch` body, or a selected `if` arm. Each exact script prints `VALUE` and exits 0 on all five Tcl releases. Routing nested eval bodies through the existing interpreter handlers and carrying possible creations from conditional body walks cleared those 15 warnings.
+
+The second candidate emitted W140 when a computed interpreter path created a child. That script prints `child` and `VALUE` on all five references. The creation now records the existing interpreter uncertainty fact when its parent is unresolved. [Failing candidate comparisons](creation-control-red.tsv)

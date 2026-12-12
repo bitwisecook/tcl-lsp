@@ -838,5 +838,145 @@
     "stdout": "VALUE\n",
     "stderr": "",
     "exit": 0
+  },
+  {
+    "case": "create-in-current-eval",
+    "release": "8.4",
+    "stdout": "VALUE\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "create-in-current-eval",
+    "release": "8.5",
+    "stdout": "VALUE\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "create-in-current-eval",
+    "release": "8.6",
+    "stdout": "VALUE\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "create-in-current-eval",
+    "release": "9.0",
+    "stdout": "VALUE\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "create-in-current-eval",
+    "release": "9.1",
+    "stdout": "VALUE\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "create-in-caught-body",
+    "release": "8.4",
+    "stdout": "VALUE\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "create-in-caught-body",
+    "release": "8.5",
+    "stdout": "VALUE\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "create-in-caught-body",
+    "release": "8.6",
+    "stdout": "VALUE\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "create-in-caught-body",
+    "release": "9.0",
+    "stdout": "VALUE\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "create-in-caught-body",
+    "release": "9.1",
+    "stdout": "VALUE\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "create-in-selected-arm",
+    "release": "8.4",
+    "stdout": "VALUE\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "create-in-selected-arm",
+    "release": "8.5",
+    "stdout": "VALUE\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "create-in-selected-arm",
+    "release": "8.6",
+    "stdout": "VALUE\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "create-in-selected-arm",
+    "release": "9.0",
+    "stdout": "VALUE\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "create-in-selected-arm",
+    "release": "9.1",
+    "stdout": "VALUE\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "create-under-computed-parent",
+    "release": "8.4",
+    "stdout": "child\nVALUE\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "create-under-computed-parent",
+    "release": "8.5",
+    "stdout": "child\nVALUE\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "create-under-computed-parent",
+    "release": "8.6",
+    "stdout": "child\nVALUE\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "create-under-computed-parent",
+    "release": "9.0",
+    "stdout": "child\nVALUE\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "create-under-computed-parent",
+    "release": "9.1",
+    "stdout": "child\nVALUE\n",
+    "stderr": "",
+    "exit": 0
   }
 ]
