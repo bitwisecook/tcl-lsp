@@ -685,9 +685,22 @@ pub(crate) fn collect_expr_commands(expr: &ExprNode, out: &mut Vec<String>) {
     collect_expr_commands_at(expr, out, 0);
 }
 
-/// Tcl source fragments owned by `stmt` whose `[...]` substitutions execute
-/// while the statement is evaluated, plus whether a bounded expression walk
-/// had to give up.
+enum CommandSurface<'a> {
+    Word(&'a str),
+    MathCall { function: &'a str, arity: usize },
+}
+
+impl<'a> CommandSurface<'a> {
+    fn word(&self) -> Option<&'a str> {
+        match self {
+            Self::Word(text) => Some(text),
+            Self::MathCall { .. } => None,
+        }
+    }
+}
+
+/// Source words and expression function calls in statement evaluation order,
+/// plus whether the bounded expression walk had to give up.
 ///
 /// This is the shared statement-shape inventory for effect consumers.  It is
 /// intentionally conservative: where structured IR does not retain enough
@@ -697,14 +710,13 @@ pub(crate) fn collect_expr_commands(expr: &ExprNode, out: &mut Vec<String>) {
 /// Callers still lex the returned fragments with the active document's
 /// [`LexerConfig`] before interpreting command words.
 pub(crate) struct EvaluatedCommandSubstitutionSurfaces<'a> {
-    /// Source fragments which may contain executed command substitutions.
-    pub texts: Vec<&'a str>,
+    surfaces: Vec<CommandSurface<'a>>,
     /// The expression walk exceeded its shared recursion limit.
     pub opaque: bool,
     /// At least one collected surface is conditionally evaluated by Tcl
     /// short-circuit/ternary control flow or by a later `elseif` clause.
     pub conditional: bool,
-    /// The first of [`Self::texts`] is an assignment's target word, which Tcl
+    /// The first of [`Self::surfaces`] is an assignment's target word, which Tcl
     /// substitutes before the value word.
     pub target: bool,
 }
@@ -737,9 +749,9 @@ fn substituted_target_word(stmt: &Statement) -> Option<&str> {
     }
 }
 
-fn push_command_substitution_text<'a>(text: &'a str, out: &mut Vec<&'a str>) {
+fn push_command_substitution_text<'a>(text: &'a str, out: &mut Vec<CommandSurface<'a>>) {
     if text.contains('[') {
-        out.push(text);
+        out.push(CommandSurface::Word(text));
     }
 }
 
@@ -758,63 +770,79 @@ fn expression_substitution_text(operand: &ExprNode) -> Option<&str> {
 
 fn collect_expr_command_surface_refs<'a>(
     expr: &'a ExprNode,
-    out: &mut Vec<&'a str>,
+    out: &mut Vec<CommandSurface<'a>>,
     opaque: &mut bool,
     conditional: &mut bool,
     policy: crate::tcl_expr_eval::FoldPolicy,
 ) {
-    crate::var_refs::visit_expression_operands(expr, policy, &mut |operand, optional| {
-        if let Some(text) = expression_substitution_text(operand) {
-            out.push(text);
-            *conditional |= optional || matches!(operand, ExprNode::Raw { .. });
-        } else if matches!(
-            operand,
-            ExprNode::Binary { .. }
-                | ExprNode::Unary { .. }
-                | ExprNode::Ternary { .. }
-                | ExprNode::Call { .. }
-        ) {
-            *opaque = true;
+    use crate::var_refs::ExpressionStep;
+    crate::var_refs::visit_expression_steps(expr, policy, &mut |step| match step {
+        ExpressionStep::Operand {
+            node,
+            conditional: optional,
+            ..
+        } => {
+            if let Some(text) = expression_substitution_text(node) {
+                out.push(CommandSurface::Word(text));
+                *conditional |= optional || matches!(node, ExprNode::Raw { .. });
+            } else if matches!(
+                node,
+                ExprNode::Binary { .. }
+                    | ExprNode::Unary { .. }
+                    | ExprNode::Ternary { .. }
+                    | ExprNode::Call { .. }
+            ) {
+                *opaque = true;
+            }
         }
+        ExpressionStep::MathCall {
+            function,
+            arity,
+            conditional: optional,
+        } => {
+            out.push(CommandSurface::MathCall { function, arity });
+            *conditional |= optional;
+        }
+        _ => {}
     });
 }
 
 fn collect_control_command_substitution_surfaces<'a>(
     stmt: &'a Statement,
     policy: crate::tcl_expr_eval::FoldPolicy,
-    texts: &mut Vec<&'a str>,
+    surfaces: &mut Vec<CommandSurface<'a>>,
     opaque: &mut bool,
     conditional: &mut bool,
 ) {
     match stmt {
         Statement::If { clauses, .. } => {
             for (index, clause) in clauses.iter().enumerate() {
-                let before = texts.len();
+                let before = surfaces.len();
                 collect_expr_command_surface_refs(
                     &clause.condition,
-                    texts,
+                    surfaces,
                     opaque,
                     conditional,
                     policy,
                 );
-                if index != 0 && texts.len() != before {
+                if index != 0 && surfaces.len() != before {
                     *conditional = true;
                 }
             }
         }
         Statement::For { condition, .. } | Statement::While { condition, .. } => {
-            collect_expr_command_surface_refs(condition, texts, opaque, conditional, policy);
+            collect_expr_command_surface_refs(condition, surfaces, opaque, conditional, policy);
         }
         Statement::Foreach { iterators, .. } => {
             for iterator in iterators.iter().filter(|iterator| !iterator.list_braced) {
-                push_command_substitution_text(&iterator.list_arg, texts);
+                push_command_substitution_text(&iterator.list_arg, surfaces);
             }
         }
         Statement::Catch {
             raw_args, tokens, ..
         } => {
             for arg in unbraced_words(raw_args, tokens.as_ref()) {
-                push_command_substitution_text(arg, texts);
+                push_command_substitution_text(arg, surfaces);
             }
         }
         Statement::Try { raw_args, .. } => {
@@ -822,7 +850,7 @@ fn collect_control_command_substitution_surfaces<'a>(
             // literal-body substitutions are harmless over-approximation and
             // the recursively lowered bodies supply the exact coverage.
             for arg in raw_args {
-                push_command_substitution_text(arg, texts);
+                push_command_substitution_text(arg, surfaces);
             }
         }
         Statement::Switch {
@@ -832,10 +860,10 @@ fn collect_control_command_substitution_surfaces<'a>(
             ..
         } => {
             if !subject_braced {
-                push_command_substitution_text(subject, texts);
+                push_command_substitution_text(subject, surfaces);
             }
             for arm in arms.iter().filter(|arm| !arm.pattern_braced) {
-                push_command_substitution_text(&arm.pattern, texts);
+                push_command_substitution_text(&arm.pattern, surfaces);
             }
         }
         _ => {}
@@ -854,29 +882,31 @@ pub(crate) fn evaluated_command_substitution_surfaces<'a>(
     registry: &CommandRegistry,
 ) -> EvaluatedCommandSubstitutionSurfaces<'a> {
     let policy = crate::tcl_expr_eval::FoldPolicy::from_registry(registry);
-    let mut texts = Vec::new();
+    let mut surfaces = Vec::new();
     let mut opaque = false;
     let mut conditional = false;
     // Tcl substitutes the target word before the value word, so a
     // `set a([incr i]) 5` runs its `incr` ahead of the store (#2339).
     if let Some(name) = substituted_target_word(stmt) {
-        push_command_substitution_text(name, &mut texts);
+        push_command_substitution_text(name, &mut surfaces);
     }
-    let target = !texts.is_empty();
+    let target = !surfaces.is_empty();
     match stmt {
         Statement::AssignExpr { expr, .. } | Statement::ExprEval { expr, .. } => {
             collect_expr_command_surface_refs(
                 expr,
-                &mut texts,
+                &mut surfaces,
                 &mut opaque,
                 &mut conditional,
                 policy,
             );
         }
-        Statement::AssignValue { value, .. } => push_command_substitution_text(value, &mut texts),
+        Statement::AssignValue { value, .. } => {
+            push_command_substitution_text(value, &mut surfaces);
+        }
         Statement::Incr { amount, .. } => {
             if let Some(amount) = amount {
-                push_command_substitution_text(amount, &mut texts);
+                push_command_substitution_text(amount, &mut surfaces);
             }
         }
         Statement::Call {
@@ -899,7 +929,7 @@ pub(crate) fn evaluated_command_substitution_surfaces<'a>(
                 tokens.as_ref(),
                 registry,
             ) {
-                push_command_substitution_text(arg, &mut texts);
+                push_command_substitution_text(arg, &mut surfaces);
             }
         }
         Statement::Return {
@@ -909,12 +939,12 @@ pub(crate) fn evaluated_command_substitution_surfaces<'a>(
             ..
         } => {
             if !braced && let Some(value) = value {
-                push_command_substitution_text(value, &mut texts);
+                push_command_substitution_text(value, &mut surfaces);
             }
             if let Some(expr) = expr {
                 collect_expr_command_surface_refs(
                     expr,
-                    &mut texts,
+                    &mut surfaces,
                     &mut opaque,
                     &mut conditional,
                     policy,
@@ -924,13 +954,13 @@ pub(crate) fn evaluated_command_substitution_surfaces<'a>(
         _ => collect_control_command_substitution_surfaces(
             stmt,
             policy,
-            &mut texts,
+            &mut surfaces,
             &mut opaque,
             &mut conditional,
         ),
     }
     EvaluatedCommandSubstitutionSurfaces {
-        texts,
+        surfaces,
         opaque,
         conditional,
         target,
@@ -1647,11 +1677,11 @@ impl FrameExpressionWalk<'_> {
         let context = self.context;
         let policy = crate::tcl_expr_eval::FoldPolicy::from_registry(context.registry);
         let expr = crate::parse_expr_for_profile(text, context.registry.profile());
-        let mut texts = Vec::new();
+        let mut surfaces = Vec::new();
         let mut conditional = context.conditional;
         collect_expr_command_surface_refs(
             &expr,
-            &mut texts,
+            &mut surfaces,
             &mut out.opaque,
             &mut conditional,
             policy,
@@ -1660,8 +1690,8 @@ impl FrameExpressionWalk<'_> {
             conditional,
             ..*context
         };
-        for text in texts {
-            walk_text(text, &context, self.depth + 1, self.reach, out);
+        for surface in &surfaces {
+            walk_surface(surface, &context, self.depth + 1, self.reach, out);
         }
     }
 }
@@ -1847,7 +1877,10 @@ pub(crate) fn command_substitutions_in_surfaces_with_replay(
 ) -> EvaluatedCommandSubstitutions {
     walk_surfaces(
         &EvaluatedCommandSubstitutionSurfaces {
-            texts: surfaces.to_vec(),
+            surfaces: surfaces
+                .iter()
+                .map(|text| CommandSurface::Word(text))
+                .collect(),
             opaque: initially_opaque,
             conditional,
             target: false,
@@ -1882,8 +1915,8 @@ fn walk_surfaces(
         observe,
         conditional: surfaces.conditional,
     };
-    for (at, text) in surfaces.texts.iter().enumerate() {
-        walk_text(text, &context, 0, Reach::Statement, &mut out);
+    for (at, surface) in surfaces.surfaces.iter().enumerate() {
+        walk_surface(surface, &context, 0, Reach::Statement, &mut out);
         if surfaces.target && at == 0 {
             out.in_target = out.evaluation_order.len();
         }
@@ -1891,7 +1924,53 @@ fn walk_surfaces(
     out
 }
 
-/// Recover commands from command substitutions nested in one expression.
+fn walk_surface(
+    surface: &CommandSurface<'_>,
+    context: &SubstitutionWalkContext<'_>,
+    depth: u32,
+    reach: Reach,
+    out: &mut EvaluatedCommandSubstitutions,
+) {
+    match *surface {
+        CommandSurface::Word(text) => walk_text(text, context, depth, reach, out),
+        CommandSurface::MathCall { function, arity } => {
+            if context
+                .registry
+                .profile()
+                .is_some_and(|profile| !tcl_registry::mathfunc::command_wrappers_available(profile))
+            {
+                return;
+            }
+            let head = format!(
+                "{}::{function}",
+                tcl_registry::mathfunc::MATHFUNC_NAMESPACE_RELATIVE
+            );
+            let mut words = Vec::with_capacity(arity + 1);
+            words.push(CommandWord {
+                raw: head.clone(),
+                text: head,
+                substituted: false,
+                expanded: false,
+                braced_literal: false,
+            });
+            // The expression has already evaluated these operands. Their
+            // Tcl values can differ from their source spellings.
+            words.extend((0..arity).map(|_| CommandWord {
+                raw: String::new(),
+                text: String::new(),
+                substituted: true,
+                expanded: false,
+                braced_literal: false,
+            }));
+            if let Some(observe) = context.observe {
+                observe(&words, context.conditional);
+            }
+            out.record(reach, words);
+        }
+    }
+}
+
+/// Recover command substitutions and math function invocations in one expression.
 #[must_use]
 pub(crate) fn expression_command_substitutions(
     expr: &ExprNode,
@@ -1908,15 +1987,18 @@ pub(crate) fn expression_command_substitutions_with_replay(
     heads: Option<EmbeddedHeadResolver<'_>>,
     observe: Option<EmbeddedCommandObserver<'_>>,
 ) -> EvaluatedCommandSubstitutions {
-    let mut texts = Vec::new();
+    let mut surfaces = Vec::new();
     let mut opaque = false;
     let mut conditional = false;
     let policy = crate::tcl_expr_eval::FoldPolicy::from_registry(registry);
-    collect_expr_command_surface_refs(expr, &mut texts, &mut opaque, &mut conditional, policy);
-    command_substitutions_in_surfaces_with_replay(
-        &texts,
-        opaque,
-        conditional,
+    collect_expr_command_surface_refs(expr, &mut surfaces, &mut opaque, &mut conditional, policy);
+    walk_surfaces(
+        &EvaluatedCommandSubstitutionSurfaces {
+            surfaces,
+            opaque,
+            conditional,
+            target: false,
+        },
         registry,
         heads,
         observe,
@@ -1947,9 +2029,9 @@ pub(crate) fn statement_substituted_reads(
         .collect();
     let surfaces = evaluated_command_substitution_surfaces(stmt, registry);
     for text in surfaces
-        .texts
+        .surfaces
         .iter()
-        .copied()
+        .filter_map(CommandSurface::word)
         .chain(embedded.in_frame_texts.iter().map(String::as_str))
     {
         reads.extend(scanner.scan_word(text, registry));
@@ -1970,12 +2052,19 @@ pub(crate) fn condition_substituted_reads(
         .vars_element_qualified_with_config(scanner.lexer_config())
         .into_iter()
         .collect();
-    let mut texts: Vec<&str> = Vec::new();
+    let mut surfaces = Vec::new();
     let (mut opaque, mut conditional) = (false, false);
     let policy = crate::tcl_expr_eval::FoldPolicy::from_registry(registry);
-    collect_expr_command_surface_refs(condition, &mut texts, &mut opaque, &mut conditional, policy);
-    for text in texts
-        .into_iter()
+    collect_expr_command_surface_refs(
+        condition,
+        &mut surfaces,
+        &mut opaque,
+        &mut conditional,
+        policy,
+    );
+    for text in surfaces
+        .iter()
+        .filter_map(CommandSurface::word)
         .chain(embedded.in_frame_texts.iter().map(String::as_str))
     {
         reads.extend(scanner.scan_word(text, registry));

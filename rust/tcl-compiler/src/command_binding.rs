@@ -5179,6 +5179,17 @@ impl ModuleCommandMutations {
         })
     }
 
+    /// The named rebindings touch only math functions. With any other
+    /// rebinding, a prior typed statement might itself dispatch different code.
+    pub(crate) fn rebindings_confined_to_math_functions(&self) -> bool {
+        self.rebinding_subjects == RebindingSubjects::AllNameable
+            && !self.rebound.is_empty()
+            && self
+                .rebound
+                .iter()
+                .all(|name| tcl_registry::mathfunc::is_in_mathfunc_namespace(name))
+    }
+
     /// True when `command_name` is not clobbered by any body mutation —
     /// i.e. the optimiser may still fold it with its original builtin
     /// semantics.

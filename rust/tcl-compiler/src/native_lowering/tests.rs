@@ -298,6 +298,25 @@ fn renaming_a_math_function_stops_the_native_arm() {
 }
 
 #[test]
+fn a_prior_math_dispatch_in_a_condition_prevents_an_expression_entry_proof() {
+    let source = "rename ::tcl::mathfunc::abs {}\nif {unloaded()} {}\nputs [expr {abs(-2)}]\n";
+    let (function, _) = lower(source, native_config()).expect("lowers");
+    let ops = all_ops(&function);
+    assert!(
+        ops.iter()
+            .any(|op| matches!(op, NativeOp::MathFunc { name, .. } if name == "unloaded"))
+    );
+    assert!(
+        ops.iter()
+            .any(|op| matches!(op, NativeOp::NestedInvoke { .. }))
+    );
+    assert!(
+        !ops.iter()
+            .any(|op| matches!(op, NativeOp::MathFunc { name, .. } if name == "abs"))
+    );
+}
+
+#[test]
 fn double_division_takes_the_runtime_operator() {
     // C Tcl raises ARITH DOMAIN for `0.0/0.0` but yields Inf for `1.0/0.0`,
     // and the double lattice cannot prove a divisor non-zero, so division
