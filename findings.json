@@ -1516,7 +1516,7 @@
     "key": "C188",
     "status": "reproduced",
     "title": "A rebound unknown reached through a library proc (parray) is folded past by O100",
-    "evidence": "Found during #2408 triage (group 8, notes/2408/group8/repro/unk2408.tcl). The rewrite prints 1 where pinned tclsh prints 99: parray's autoload goes through the module's own unknown, which writes the caller frame. Independent of transfer summaries; not filed yet. 2026-12-12: GitHub and the tracker showed no existing owner. The audit worktree starts at rust 88b8f77b0. Fresh baseline reproduction is running.",
+    "evidence": "Found during #2408 triage (group 8, notes/2408/group8/repro/unk2408.tcl). The rewrite prints 1 where pinned tclsh prints 99: parray's autoload goes through the module's own unknown, which writes the caller frame. Independent of transfer summaries; not filed yet. 2026-12-12: GitHub and the tracker showed no existing owner. The audit worktree starts at rust 88b8f77b0. The clean CLI and settled LSP build reproduced the exact 99-to-1 mismatch on every pinned Tcl release. The auto_reset control reproduces the same mismatch, and five contrast controls agree with their rewrites. Repro commands and the 35 comparisons are in notes/release-2.2.8/c188/README.md. The test-first regression is running.",
     "owner": "2.2.8 audit, codex/audit-c188-autoload-handler"
   },
   {

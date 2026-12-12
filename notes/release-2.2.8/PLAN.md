@@ -25,7 +25,7 @@ The v2.2.7 [tcltest baseline](tcltest-baseline/README.md) records the current ev
 - **#2327:** deferred to the recorded group 7 owner pending the SinkFacts draft. The switch-arm overwrite, nested v2, and `[incr x]` switch-subject cases still change output. [Latest re-check](https://github.com/bitwisecook/tcl-lsp/issues/2327#issuecomment-7616022126)
 - **#2410:** deferred to the recorded group 7 owner pending the GlobalWriteInfo linked-writes draft. The `upvar #0` alias and `c` → `twice ::g` cases still forward a stale value across a procedure call. [Latest re-check](https://github.com/bitwisecook/tcl-lsp/issues/2410#issuecomment-7616022442)
 - **C187:** a user `::tcl::mathfunc` can write the caller frame. The exact rewrite printed `1` where Tcl prints `99` on 8.5–9.1. The candidate preserves the call’s effects in all 40 comparisons. The compiler suite and both local gates passed. PR #2925 is awaiting CI and review. [Repros and controls](c187/README.md) [PR #2925](https://github.com/bitwisecook/tcl-lsp/pull/2925)
-- **C188:** a rebound `unknown` reached through `parray`.
+- **C188:** the fresh `rust` build reproduces the `99` to `1` rewrite through `parray` and `auto_reset` on Tcl 8.4–9.1. The regression is running. [Repros and controls](c188/README.md)
 
 ## 3. Lost warnings (false negatives)
 - **#2823:** taint does not follow `upvar 0`, `global` or `::x`. Join taint over the existing same-frame cell classes (`store_observers::root_frame_peers`, `var_observability::same_frame_alias_targets`). Do not add a third copy.
