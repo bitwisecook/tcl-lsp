@@ -1,0 +1,492 @@
+[
+  {
+    "fixture": "braced-data.irul",
+    "release": "8.4",
+    "stdout": "",
+    "stderr": "invalid command name \"when\"\n    while executing\n\"when CLIENT_DATA {\n    set c {[clock s]}\n}\"\n    (file \"braced-data.irul\" line 1)\n",
+    "exit": 1
+  },
+  {
+    "fixture": "braced-data.irul",
+    "release": "8.5",
+    "stdout": "",
+    "stderr": "invalid command name \"when\"\n    while executing\n\"when CLIENT_DATA {\n    set c {[clock s]}\n}\"\n    (file \"braced-data.irul\" line 1)\n",
+    "exit": 1
+  },
+  {
+    "fixture": "braced-data.irul",
+    "release": "8.6",
+    "stdout": "",
+    "stderr": "invalid command name \"when\"\n    while executing\n\"when CLIENT_DATA {\n    set c {[clock s]}\n}\"\n    (file \"braced-data.irul\" line 1)\n",
+    "exit": 1
+  },
+  {
+    "fixture": "braced-data.irul",
+    "release": "9.0",
+    "stdout": "",
+    "stderr": "invalid command name \"when\"\n    while executing\n\"when CLIENT_DATA {\n    set c {[clock s]}\n}\"\n    (file \"braced-data.irul\" line 1)\n",
+    "exit": 1
+  },
+  {
+    "fixture": "braced-data.irul",
+    "release": "9.1",
+    "stdout": "",
+    "stderr": "invalid command name \"when\"\n    while executing\n\"when CLIENT_DATA {\n    set c {[clock s]}\n}\"\n    (file \"braced-data.irul\" line 1)\n",
+    "exit": 1
+  },
+  {
+    "fixture": "catch-body.tcl",
+    "release": "8.4",
+    "stdout": "3\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "fixture": "catch-body.tcl",
+    "release": "8.5",
+    "stdout": "3\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "fixture": "catch-body.tcl",
+    "release": "8.6",
+    "stdout": "3\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "fixture": "catch-body.tcl",
+    "release": "9.0",
+    "stdout": "3\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "fixture": "catch-body.tcl",
+    "release": "9.1",
+    "stdout": "3\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "fixture": "class-method.tcl",
+    "release": "8.4",
+    "stdout": "",
+    "stderr": "invalid command name \"oo::class\"\n    while executing\n\"oo::class create Example {\n    method length {} {\n        return [string le abc]\n    }\n}\"\n    (file \"class-method.tcl\" line 1)\n",
+    "exit": 1
+  },
+  {
+    "fixture": "class-method.tcl",
+    "release": "8.5",
+    "stdout": "",
+    "stderr": "invalid command name \"oo::class\"\n    while executing\n\"oo::class create Example {\n    method length {} {\n        return [string le abc]\n    }\n}\"\n    (file \"class-method.tcl\" line 1)\n",
+    "exit": 1
+  },
+  {
+    "fixture": "class-method.tcl",
+    "release": "8.6",
+    "stdout": "3\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "fixture": "class-method.tcl",
+    "release": "9.0",
+    "stdout": "3\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "fixture": "class-method.tcl",
+    "release": "9.1",
+    "stdout": "3\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "fixture": "exact.irul",
+    "release": "8.4",
+    "stdout": "",
+    "stderr": "invalid command name \"when\"\n    while executing\n\"when CLIENT_DATA {\n    set c [clock s]\n}\"\n    (file \"exact.irul\" line 1)\n",
+    "exit": 1
+  },
+  {
+    "fixture": "exact.irul",
+    "release": "8.5",
+    "stdout": "",
+    "stderr": "invalid command name \"when\"\n    while executing\n\"when CLIENT_DATA {\n    set c [clock s]\n}\"\n    (file \"exact.irul\" line 1)\n",
+    "exit": 1
+  },
+  {
+    "fixture": "exact.irul",
+    "release": "8.6",
+    "stdout": "",
+    "stderr": "invalid command name \"when\"\n    while executing\n\"when CLIENT_DATA {\n    set c [clock s]\n}\"\n    (file \"exact.irul\" line 1)\n",
+    "exit": 1
+  },
+  {
+    "fixture": "exact.irul",
+    "release": "9.0",
+    "stdout": "",
+    "stderr": "invalid command name \"when\"\n    while executing\n\"when CLIENT_DATA {\n    set c [clock s]\n}\"\n    (file \"exact.irul\" line 1)\n",
+    "exit": 1
+  },
+  {
+    "fixture": "exact.irul",
+    "release": "9.1",
+    "stdout": "",
+    "stderr": "invalid command name \"when\"\n    while executing\n\"when CLIENT_DATA {\n    set c [clock s]\n}\"\n    (file \"exact.irul\" line 1)\n",
+    "exit": 1
+  },
+  {
+    "fixture": "example-2.irul",
+    "release": "8.4",
+    "stdout": "",
+    "stderr": "invalid command name \"when\"\n    while executing\n\"when CLIENT_DATA {\n    set c [\n        clock s]\n}\"\n    (file \"example-2.irul\" line 1)\n",
+    "exit": 1
+  },
+  {
+    "fixture": "example-2.irul",
+    "release": "8.5",
+    "stdout": "",
+    "stderr": "invalid command name \"when\"\n    while executing\n\"when CLIENT_DATA {\n    set c [\n        clock s]\n}\"\n    (file \"example-2.irul\" line 1)\n",
+    "exit": 1
+  },
+  {
+    "fixture": "example-2.irul",
+    "release": "8.6",
+    "stdout": "",
+    "stderr": "invalid command name \"when\"\n    while executing\n\"when CLIENT_DATA {\n    set c [\n        clock s]\n}\"\n    (file \"example-2.irul\" line 1)\n",
+    "exit": 1
+  },
+  {
+    "fixture": "example-2.irul",
+    "release": "9.0",
+    "stdout": "",
+    "stderr": "invalid command name \"when\"\n    while executing\n\"when CLIENT_DATA {\n    set c [\n        clock s]\n}\"\n    (file \"example-2.irul\" line 1)\n",
+    "exit": 1
+  },
+  {
+    "fixture": "example-2.irul",
+    "release": "9.1",
+    "stdout": "",
+    "stderr": "invalid command name \"when\"\n    while executing\n\"when CLIENT_DATA {\n    set c [\n        clock s]\n}\"\n    (file \"example-2.irul\" line 1)\n",
+    "exit": 1
+  },
+  {
+    "fixture": "file-scope.tcl",
+    "release": "8.4",
+    "stdout": "3\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "fixture": "file-scope.tcl",
+    "release": "8.5",
+    "stdout": "3\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "fixture": "file-scope.tcl",
+    "release": "8.6",
+    "stdout": "3\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "fixture": "file-scope.tcl",
+    "release": "9.0",
+    "stdout": "3\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "fixture": "file-scope.tcl",
+    "release": "9.1",
+    "stdout": "3\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "fixture": "multiline-screenshot.irul",
+    "release": "8.4",
+    "stdout": "",
+    "stderr": "invalid command name \"when\"\n    while executing\n\"when CLIENT_ACCEPTED {\n    set maxquery 2\n    set holdtime 10\n}\"\n    (file \"multiline-screenshot.irul\" line 1)\n",
+    "exit": 1
+  },
+  {
+    "fixture": "multiline-screenshot.irul",
+    "release": "8.5",
+    "stdout": "",
+    "stderr": "invalid command name \"when\"\n    while executing\n\"when CLIENT_ACCEPTED {\n    set maxquery 2\n    set holdtime 10\n}\"\n    (file \"multiline-screenshot.irul\" line 1)\n",
+    "exit": 1
+  },
+  {
+    "fixture": "multiline-screenshot.irul",
+    "release": "8.6",
+    "stdout": "",
+    "stderr": "invalid command name \"when\"\n    while executing\n\"when CLIENT_ACCEPTED {\n    set maxquery 2\n    set holdtime 10\n}\"\n    (file \"multiline-screenshot.irul\" line 1)\n",
+    "exit": 1
+  },
+  {
+    "fixture": "multiline-screenshot.irul",
+    "release": "9.0",
+    "stdout": "",
+    "stderr": "invalid command name \"when\"\n    while executing\n\"when CLIENT_ACCEPTED {\n    set maxquery 2\n    set holdtime 10\n}\"\n    (file \"multiline-screenshot.irul\" line 1)\n",
+    "exit": 1
+  },
+  {
+    "fixture": "multiline-screenshot.irul",
+    "release": "9.1",
+    "stdout": "",
+    "stderr": "invalid command name \"when\"\n    while executing\n\"when CLIENT_ACCEPTED {\n    set maxquery 2\n    set holdtime 10\n}\"\n    (file \"multiline-screenshot.irul\" line 1)\n",
+    "exit": 1
+  },
+  {
+    "fixture": "namespace-proc.tcl",
+    "release": "8.4",
+    "stdout": "3\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "fixture": "namespace-proc.tcl",
+    "release": "8.5",
+    "stdout": "3\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "fixture": "namespace-proc.tcl",
+    "release": "8.6",
+    "stdout": "3\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "fixture": "namespace-proc.tcl",
+    "release": "9.0",
+    "stdout": "3\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "fixture": "namespace-proc.tcl",
+    "release": "9.1",
+    "stdout": "3\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "fixture": "ordinary-proc.tcl",
+    "release": "8.4",
+    "stdout": "3\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "fixture": "ordinary-proc.tcl",
+    "release": "8.5",
+    "stdout": "3\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "fixture": "ordinary-proc.tcl",
+    "release": "8.6",
+    "stdout": "3\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "fixture": "ordinary-proc.tcl",
+    "release": "9.0",
+    "stdout": "3\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "fixture": "ordinary-proc.tcl",
+    "release": "9.1",
+    "stdout": "3\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "fixture": "rebound-runtime-eval.irul",
+    "release": "8.4",
+    "stdout": "",
+    "stderr": "invalid command name \"when\"\n    while executing\n\"when CLIENT_DATA {\n    set ignore [eval {rename clock {}}]\n    set c [clock s]\n}\"\n    (file \"rebound-runtime-eval.irul\" line 1)\n",
+    "exit": 1
+  },
+  {
+    "fixture": "rebound-runtime-eval.irul",
+    "release": "8.5",
+    "stdout": "",
+    "stderr": "invalid command name \"when\"\n    while executing\n\"when CLIENT_DATA {\n    set ignore [eval {rename clock {}}]\n    set c [clock s]\n}\"\n    (file \"rebound-runtime-eval.irul\" line 1)\n",
+    "exit": 1
+  },
+  {
+    "fixture": "rebound-runtime-eval.irul",
+    "release": "8.6",
+    "stdout": "",
+    "stderr": "invalid command name \"when\"\n    while executing\n\"when CLIENT_DATA {\n    set ignore [eval {rename clock {}}]\n    set c [clock s]\n}\"\n    (file \"rebound-runtime-eval.irul\" line 1)\n",
+    "exit": 1
+  },
+  {
+    "fixture": "rebound-runtime-eval.irul",
+    "release": "9.0",
+    "stdout": "",
+    "stderr": "invalid command name \"when\"\n    while executing\n\"when CLIENT_DATA {\n    set ignore [eval {rename clock {}}]\n    set c [clock s]\n}\"\n    (file \"rebound-runtime-eval.irul\" line 1)\n",
+    "exit": 1
+  },
+  {
+    "fixture": "rebound-runtime-eval.irul",
+    "release": "9.1",
+    "stdout": "",
+    "stderr": "invalid command name \"when\"\n    while executing\n\"when CLIENT_DATA {\n    set ignore [eval {rename clock {}}]\n    set c [clock s]\n}\"\n    (file \"rebound-runtime-eval.irul\" line 1)\n",
+    "exit": 1
+  },
+  {
+    "fixture": "same-line-screenshot.irul",
+    "release": "8.4",
+    "stdout": "",
+    "stderr": "invalid command name \"when\"\n    while executing\n\"when CLIENT_ACCEPTED {\n    set maxquery 2\n    set holdtime 10\n}\"\n    (file \"same-line-screenshot.irul\" line 1)\n",
+    "exit": 1
+  },
+  {
+    "fixture": "same-line-screenshot.irul",
+    "release": "8.5",
+    "stdout": "",
+    "stderr": "invalid command name \"when\"\n    while executing\n\"when CLIENT_ACCEPTED {\n    set maxquery 2\n    set holdtime 10\n}\"\n    (file \"same-line-screenshot.irul\" line 1)\n",
+    "exit": 1
+  },
+  {
+    "fixture": "same-line-screenshot.irul",
+    "release": "8.6",
+    "stdout": "",
+    "stderr": "invalid command name \"when\"\n    while executing\n\"when CLIENT_ACCEPTED {\n    set maxquery 2\n    set holdtime 10\n}\"\n    (file \"same-line-screenshot.irul\" line 1)\n",
+    "exit": 1
+  },
+  {
+    "fixture": "same-line-screenshot.irul",
+    "release": "9.0",
+    "stdout": "",
+    "stderr": "invalid command name \"when\"\n    while executing\n\"when CLIENT_ACCEPTED {\n    set maxquery 2\n    set holdtime 10\n}\"\n    (file \"same-line-screenshot.irul\" line 1)\n",
+    "exit": 1
+  },
+  {
+    "fixture": "same-line-screenshot.irul",
+    "release": "9.1",
+    "stdout": "",
+    "stderr": "invalid command name \"when\"\n    while executing\n\"when CLIENT_ACCEPTED {\n    set maxquery 2\n    set holdtime 10\n}\"\n    (file \"same-line-screenshot.irul\" line 1)\n",
+    "exit": 1
+  },
+  {
+    "fixture": "secondary-http.irul",
+    "release": "8.4",
+    "stdout": "",
+    "stderr": "invalid command name \"when\"\n    while executing\n\"when HTTP_REQUEST {\n    puts [HTTP::he]\n}\"\n    (file \"secondary-http.irul\" line 1)\n",
+    "exit": 1
+  },
+  {
+    "fixture": "secondary-http.irul",
+    "release": "8.5",
+    "stdout": "",
+    "stderr": "invalid command name \"when\"\n    while executing\n\"when HTTP_REQUEST {\n    puts [HTTP::he]\n}\"\n    (file \"secondary-http.irul\" line 1)\n",
+    "exit": 1
+  },
+  {
+    "fixture": "secondary-http.irul",
+    "release": "8.6",
+    "stdout": "",
+    "stderr": "invalid command name \"when\"\n    while executing\n\"when HTTP_REQUEST {\n    puts [HTTP::he]\n}\"\n    (file \"secondary-http.irul\" line 1)\n",
+    "exit": 1
+  },
+  {
+    "fixture": "secondary-http.irul",
+    "release": "9.0",
+    "stdout": "",
+    "stderr": "invalid command name \"when\"\n    while executing\n\"when HTTP_REQUEST {\n    puts [HTTP::he]\n}\"\n    (file \"secondary-http.irul\" line 1)\n",
+    "exit": 1
+  },
+  {
+    "fixture": "secondary-http.irul",
+    "release": "9.1",
+    "stdout": "",
+    "stderr": "invalid command name \"when\"\n    while executing\n\"when HTTP_REQUEST {\n    puts [HTTP::he]\n}\"\n    (file \"secondary-http.irul\" line 1)\n",
+    "exit": 1
+  },
+  {
+    "fixture": "secondary-string.irul",
+    "release": "8.4",
+    "stdout": "",
+    "stderr": "invalid command name \"when\"\n    while executing\n\"when CLIENT_DATA {\n    set x [string le]\n}\"\n    (file \"secondary-string.irul\" line 1)\n",
+    "exit": 1
+  },
+  {
+    "fixture": "secondary-string.irul",
+    "release": "8.5",
+    "stdout": "",
+    "stderr": "invalid command name \"when\"\n    while executing\n\"when CLIENT_DATA {\n    set x [string le]\n}\"\n    (file \"secondary-string.irul\" line 1)\n",
+    "exit": 1
+  },
+  {
+    "fixture": "secondary-string.irul",
+    "release": "8.6",
+    "stdout": "",
+    "stderr": "invalid command name \"when\"\n    while executing\n\"when CLIENT_DATA {\n    set x [string le]\n}\"\n    (file \"secondary-string.irul\" line 1)\n",
+    "exit": 1
+  },
+  {
+    "fixture": "secondary-string.irul",
+    "release": "9.0",
+    "stdout": "",
+    "stderr": "invalid command name \"when\"\n    while executing\n\"when CLIENT_DATA {\n    set x [string le]\n}\"\n    (file \"secondary-string.irul\" line 1)\n",
+    "exit": 1
+  },
+  {
+    "fixture": "secondary-string.irul",
+    "release": "9.1",
+    "stdout": "",
+    "stderr": "invalid command name \"when\"\n    while executing\n\"when CLIENT_DATA {\n    set x [string le]\n}\"\n    (file \"secondary-string.irul\" line 1)\n",
+    "exit": 1
+  },
+  {
+    "fixture": "switch-arm.tcl",
+    "release": "8.4",
+    "stdout": "3\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "fixture": "switch-arm.tcl",
+    "release": "8.5",
+    "stdout": "3\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "fixture": "switch-arm.tcl",
+    "release": "8.6",
+    "stdout": "3\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "fixture": "switch-arm.tcl",
+    "release": "9.0",
+    "stdout": "3\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "fixture": "switch-arm.tcl",
+    "release": "9.1",
+    "stdout": "3\n",
+    "stderr": "",
+    "exit": 0
+  }
+]

@@ -10,7 +10,7 @@ The v2.2.7 [tcltest baseline](tcltest-baseline/README.md) records the current ev
 
 ## 1. External reports (people other than the maintainer)
 - **#2117** (torbenmu): #2917 clears both original screenshots. The imported and qualified early-read controls still miss W210. Deferred with #2913 and #2915 pending ordered, source-mapped reads and bindings for registry-selected tcltest scripts. The shared owner is `crate::realm::HeadVerdict` (S16) and the tcltest registry spec. [Re-check and controls](tcltest-baseline/README.md)
-- **#2733** (00mfg): completion is still missing inside a proc in `namespace eval`, a `switch` arm, a `catch` body and an `oo::class` method body.
+- **#2733** (00mfg): completion is still missing inside a proc in `namespace eval`, a `switch` arm, a `catch` body and an `oo::class` method body. The audit worktree starts from `b58cd0e25`. [Reported positions and Tcl controls](2733/README.md)
 - **#2577** (nico-robert): waiting on the reporter for a full file and their setup. Nothing to do until they reply.
 - **#2290** (georgtree): open until 364/501 are withdrawn by a proof rather than the computed-payload fallback. Low priority.
 

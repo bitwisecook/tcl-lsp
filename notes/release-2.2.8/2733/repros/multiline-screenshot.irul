@@ -1,0 +1,11 @@
+when CLIENT_ACCEPTED {
+    set maxquery 2
+    set holdtime 10
+}
+
+when CLIENT_DATA {
+    set srcip [IP::client_addr]
+    set c [
+        clock s
+        ]
+}

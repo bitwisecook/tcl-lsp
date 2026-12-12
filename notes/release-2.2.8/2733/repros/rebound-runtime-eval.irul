@@ -1,0 +1,4 @@
+when CLIENT_DATA {
+    set ignore [eval {rename clock {}}]
+    set c [clock s]
+}
