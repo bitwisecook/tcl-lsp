@@ -64,6 +64,94 @@ fn opt_keeps_the_store_behind_a_nested_increment() {
     assert!(out.contains("set n 1"), "{out}");
 }
 
+/// #2822: a read-modify-write inside a substitution observes an earlier
+/// store to the selected element, even when the key is computed.
+#[test]
+fn computed_key_read_modify_write_keeps_the_element_store() {
+    let programs = [
+        (
+            "proc p {k} { set a(x) 1; puts [incr a($k)] }\np x\n",
+            "2\n",
+            true,
+        ),
+        (
+            "proc p {k} { set a(x) 1; set r [lappend a($k) y]; puts $r }\np x\n",
+            "1 y\n",
+            true,
+        ),
+        (
+            "proc p {k} { set a(x) 1; set r [append a($k) y]; puts $r }\np x\n",
+            "1y\n",
+            true,
+        ),
+        (
+            "proc p {k} { set a(x) 1; puts [incr \"a($k)\"] }\np x\n",
+            "2\n",
+            true,
+        ),
+        (
+            "proc p {k} { set a(x) 1; incr a($k); puts $a(x) }\np x\n",
+            "2\n",
+            true,
+        ),
+        (
+            "proc p {} { set a(x) 1; puts [lappend a(y) y] }\np\n",
+            "y\n",
+            false,
+        ),
+        (
+            "proc p {} { set a(x) 1; puts [lappend {a($k)} y] }\np\n",
+            "y\n",
+            false,
+        ),
+    ];
+    for (series, tclsh) in tclshs_from("8.4") {
+        for (source, printed, store_used) in programs {
+            let original = run_tclsh_file(Path::new(&tclsh), source).expect("run original");
+            assert!(
+                original.success() && original.stderr.is_empty(),
+                "{original:?}"
+            );
+            assert_eq!(
+                original.stdout,
+                printed.as_bytes(),
+                "tclsh{series}: {source}"
+            );
+
+            let optimised = statements_of(&opt_under(source, series));
+            let rewritten = run_tclsh_file(Path::new(&tclsh), &optimised).expect("run rewrite");
+            assert_eq!(rewritten, original, "tclsh{series}:\n{optimised}");
+            assert_eq!(optimised.contains("set a(x) 1"), store_used, "{optimised}");
+
+            let warnings = diagnostics_at(source, &format!("tcl{series}"), &[]);
+            assert_eq!(
+                warnings.iter().any(|(_, _, code)| code == "W211"),
+                !store_used,
+                "{series}: {source}\n{warnings:?}",
+            );
+        }
+    }
+}
+
+/// A known array name may contain spaces or punctuation, and some updates
+/// can create their array when it is absent.
+#[test]
+fn computed_key_updates_observe_stores_and_can_create_arrays() {
+    let source = "proc p {k} {\n    set a-b(x) 1\n    set {a b(x)} 1\n    \
+                  puts [incr a-b($k)]\n    puts [incr \"a b($k)\"]\n    \
+                  puts [append new($k) y]\n}\np x\n";
+    let optimised = opt_under(source, "8.6");
+    assert!(optimised.contains("set a-b(x) 1"), "{optimised}");
+    assert!(optimised.contains("set {a b(x)} 1"), "{optimised}");
+    let warnings = diagnostics_at(source, "tcl8.6", &[]);
+    assert!(
+        !warnings
+            .iter()
+            .any(|(_, _, code)| matches!(code.as_str(), "W210" | "W211")),
+        "{warnings:?}"
+    );
+}
+
 /// #2214: a `::`-qualified global a nested `incr` writes is a
 /// global write in its procedure's summary, so `set hits 0` and `puts
 /// $hits` around `bump`'s `[incr ::hits]` are both kept — the program

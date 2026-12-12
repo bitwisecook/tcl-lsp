@@ -5481,9 +5481,8 @@ impl CommandRegistry {
     pub fn variable_write_projection(&self, words: InvocationWords<'_>) -> VariableWriteProjection {
         let Some(name) = words.head_literal() else {
             return VariableWriteProjection {
-                literal_names: Vec::new(),
-                read_before_write_names: Vec::new(),
                 opaque_variable_frame: true,
+                ..VariableWriteProjection::default()
             };
         };
         let Some(invocation) = self
@@ -5555,7 +5554,7 @@ impl CommandRegistry {
             return with_reads(projection);
         }
 
-        with_reads(self.arg_role_variable_writes(name, words))
+        with_reads(self.arg_role_variable_writes(name, words, reads_before_write))
     }
 
     /// The [`ArgRole::VarWrite`] half of [`Self::variable_write_projection`]:
@@ -5566,6 +5565,7 @@ impl CommandRegistry {
         &self,
         name: &str,
         words: InvocationWords<'_>,
+        reads_before_write: bool,
     ) -> VariableWriteProjection {
         let args = words.arguments();
         if (args.literal_at(0).is_some()
@@ -5586,9 +5586,8 @@ impl CommandRegistry {
         }
         let Some(indices) = self.arg_indices_for_role_words(name, args, ArgRole::VarWrite) else {
             return VariableWriteProjection {
-                literal_names: Vec::new(),
-                read_before_write_names: Vec::new(),
                 opaque_variable_frame: self.may_have_arg_role(name, ArgRole::VarWrite),
+                ..VariableWriteProjection::default()
             };
         };
         let spellings: Vec<&str> = (0..args.len())
@@ -5618,7 +5617,12 @@ impl CommandRegistry {
                         projection.literal_names.push(effective_name);
                     }
                 }
-                _ => projection.opaque_variable_frame = true,
+                _ => {
+                    projection.opaque_variable_frame = true;
+                    if reads_before_write {
+                        projection.unnamed_read_before_write_indices.push(index);
+                    }
+                }
             }
         }
         projection

@@ -90,12 +90,10 @@ pub(crate) enum ElementKey<'a> {
         /// The key, as spelled.
         key: &'a str,
     },
-    /// `base(key)` whose key substitutes (`$`, `[` or `\`) under a bareword
-    /// base: some element of the local array `array`, which the spelling
-    /// does not name. Reading it reads the array, and an existence query of
-    /// it observes the array.
+    /// `base(key)` whose key substitutes under a literal array name.
+    /// Reading it may observe any element of that array.
     Computed {
-        /// The bareword array.
+        /// The array, as spelled.
         array: &'a str,
     },
 }
@@ -133,18 +131,27 @@ impl<'a> ElementKey<'a> {
 /// `TclObjLookupVarEx` admits.
 #[must_use]
 pub(crate) fn element_key(spelt: &str) -> Option<ElementKey<'_>> {
+    source_element_key(spelt).filter(|key| match key {
+        ElementKey::Literal { .. } => true,
+        ElementKey::Computed { array } => array
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || byte == b'_'),
+    })
+}
+
+/// Classify a name word whose spelling still contains its substitutions.
+/// A literal array prefix is enough to record liveness for a computed key.
+pub(crate) fn source_element_key(spelt: &str) -> Option<ElementKey<'_>> {
     let (array, key) = crate::naming::split_element_ref(spelt)?;
-    if array.is_empty() {
+    let substitutes = |part: &str| part.contains(['$', '[', '\\']);
+    if array.is_empty() || substitutes(array) {
         return None;
     }
-    let substitutes = |part: &str| part.contains(['$', '[', '\\']);
-    if !substitutes(array) && !substitutes(key) {
-        return Some(ElementKey::Literal { array, key });
+    if substitutes(key) {
+        Some(ElementKey::Computed { array })
+    } else {
+        Some(ElementKey::Literal { array, key })
     }
-    array
-        .bytes()
-        .all(|byte| byte.is_ascii_alphanumeric() || byte == b'_')
-        .then_some(ElementKey::Computed { array })
 }
 
 #[cfg(test)]
