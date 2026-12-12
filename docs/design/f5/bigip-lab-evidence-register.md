@@ -10,6 +10,8 @@ requires its own evidence.
 [Mutation probes](bigip-irule-profiling-probe.md#qualify-object-mutations-in-icontrol-rest-and-tmsh) ·
 [Estate acceptance](bigip-estate-operations.md#lab-acceptance)
 
+[Standalone 21.1 lab results and remaining gaps](../../../evidence/bigip/questions/pr-2787/README.md)
+
 ## Start with the shared inputs
 
 | ID | Question or input | Return from the lab |
