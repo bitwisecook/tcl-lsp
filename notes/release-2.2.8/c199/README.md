@@ -74,4 +74,4 @@ cargo test --locked -p tcl-cli --test value_transfers_cli_opt -- \
   opt_keeps_updates_with_rebound_command_heads
 ```
 
-The full rerun at `674d6ac39` passed 455 CLI tests and 10,711 compiler tests. The compiler suite reported its six existing ignored tests. `make rust-check` and `make prep-pr NPROC=4` passed, including all 30 smoke tests. [PR #2924](https://github.com/bitwisecook/tcl-lsp/pull/2924)
+The full rerun at `674d6ac39` passed 455 CLI tests and 10,711 compiler tests. The compiler suite reported its six existing ignored tests. `make rust-check` and `make prep-pr NPROC=4` passed, including all 30 smoke tests. [PR #2924](https://github.com/bitwisecook/tcl-lsp/pull/2924) · [Clean review on that head](https://github.com/bitwisecook/tcl-lsp/pull/2924#issuecomment-7656622046)

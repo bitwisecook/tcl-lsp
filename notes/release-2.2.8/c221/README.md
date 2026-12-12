@@ -1,6 +1,6 @@
 # C221 a sourced file can rebind a later typed store
 
-The [rebound fixture](repros/rebound/main.tcl) sources a library that replaces `::set` with a procedure that prints every assigned value. The original prints `1`, `2`, `2` on separate lines. Full `tcl opt` on the C199 candidate at `674d6ac39` removes the first `set s 1` through O126. The rewrite prints `2`, `2`. The [ordinary-library control](repros/control/main.tcl) prints `2` both ways. This holds on Tcl 8.4.20, 8.5.19, 8.6.18, 9.0.5 and 9.1.0. Each run exits 0 with empty stderr and completes with Tcl code 0 and an empty result.
+The [rebound fixture](repros/rebound/main.tcl) sources a library that replaces `::set` with a procedure that prints every assigned value. The original prints `1`, `2`, `2` on separate lines. Full `tcl opt` on a clean build of `rust` `f593e57d4` removes the first `set s 1` through O126. The C199 candidate at `674d6ac39` produced the same comparison and diagnostics for both fixtures. The rewrite prints `2`, `2`. The [ordinary-library control](repros/control/main.tcl) prints `2` both ways. This holds on Tcl 8.4.20, 8.5.19, 8.6.18, 9.0.5 and 9.1.0. Each run exits 0 with empty stderr and completes with Tcl code 0 and an empty result.
 
 Fresh CLI and settled LSP report W220, `Assignment to 's' is never read`, on the first store in both programs. It is at CLI 2:16 and LSP 1:15 on all five profiles.
 

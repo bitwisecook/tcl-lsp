@@ -4,7 +4,9 @@ The [exact group 8 witness](../../2408/group8/repro/mf2408.tcl) calls `poke(1)` 
 
 On the four releases that provide the math-function namespace, the [local-result control](repros/mathfunc-local-result.tcl) and [short-circuit control](repros/mathfunc-short-circuit.tcl) both print `1` and exit 0. On 8.4.20 they fail at the same definition. The [builtin control](repros/mathfunc-no-rebind.tcl) prints `1 1` on all five releases. The [archived secondary witness](../../2408/group8/repro/mf2408b.tcl) defines a replacement for `abs` but never calls it. It has empty stdout and exits 0 on 8.5–9.1, and exits 1 at its definition on 8.4.
 
-The audit worktree begins at `rust` `f593e57d4`. This is reference-shell evidence. Fresh product comparisons are pending.
+Fresh CLI and LSP on `rust` `f593e57d4` reproduce four runtime differences. On Tcl 8.5–9.1 the exact program prints `99`, and the O100 rewrite prints `1`. Both forms have empty stderr, exit 0 and complete with an empty Tcl result. On 8.4 both forms fail at the procedure definition with the same error. All controls match their rewrites. CLI and settled LSP report the unused `z` assignment at 2:25 and 1:24 respectively for the exact witness. [25 baseline comparisons](baseline.tsv)
+
+The compiler regression `optimisation_keeps_caller_writes_from_math_functions` failed first on Tcl 8.5.19. Its rewrite kept the math call and forwarded the stale `return 1`. The CFG for `f` carries `y#1 = const(1)` straight through `poke(1)` because it records no caller-frame write for the call.
 
 ```sh
 cargo build --locked -p tcl-cli -p tcl-lsp-server
