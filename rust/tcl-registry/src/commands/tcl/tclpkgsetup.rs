@@ -110,7 +110,9 @@ pub fn spec() -> CommandSpec {
         // deferred path-traversal/code-execution shape `auto_mkindex.rs`,
         // `pkg_mkindex.rs`, and `tcl_findlibrary.rs` already carry this
         // trait for.
-        traits: Traits::OVERRIDABLE_LIBRARY_PROC | Traits::TAINT_SINK,
+        traits: Traits::OVERRIDABLE_LIBRARY_PROC
+            | Traits::AUTOLOADED_LIBRARY_PROC
+            | Traits::TAINT_SINK,
         // `tclPkgSetup dir pkg version files` — exactly four mandatory
         // positional words, no `?…?` optional marker anywhere: `proc
         // tclPkgSetup {dir pkg version files} {...}` takes exactly those

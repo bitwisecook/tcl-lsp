@@ -64,7 +64,9 @@ pub fn spec() -> CommandSpec {
         // `dir` points) and, downstream, seeds `auto_index` entries
         // (`[list source [file join $dir <file>]]`) that `auto_load` will
         // later `source` with no sandbox at all.
-        traits: Traits::OVERRIDABLE_LIBRARY_PROC | Traits::TAINT_SINK,
+        traits: Traits::OVERRIDABLE_LIBRARY_PROC
+            | Traits::AUTOLOADED_LIBRARY_PROC
+            | Traits::TAINT_SINK,
         // `auto_mkindex_old dir ?pattern ...?` — `dir` required,
         // `pattern` variadic (0 or more, defaulting to `*.tcl` when none are
         // given): every real `library/auto.tcl` defines

@@ -117,7 +117,7 @@ pub fn spec() -> CommandSpec {
         // a safe interpreter), `tclPkgUnknown` explicitly special-cases
         // `[interp issafe]` in its own body, and every version installs
         // it as the safe interpreter's `package unknown` handler too.
-        traits: Traits::OVERRIDABLE_LIBRARY_PROC,
+        traits: Traits::OVERRIDABLE_LIBRARY_PROC | Traits::AUTOLOADED_LIBRARY_PROC,
         // The tight floor across every version without over-flagging a
         // legal call: Tcl 8.4's `{name version {exact {}}}` needs at
         // least 2 words (and no more than 3), but Tcl 8.5 through 9.1's

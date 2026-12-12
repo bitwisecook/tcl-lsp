@@ -397,6 +397,12 @@ non-dispatching statement, `SyntheticMarker::UnseenCall`, beside the call (or
 ahead of a host statement whose command substitution makes it), so codegen
 does not invoke the handler twice.
 
+The registry's `AUTOLOADED_LIBRARY_PROC` trait marks library commands that
+can start absent. If the binding lattice sees a replacement fallback handler,
+it includes the handler as a possible target with the written command name
+prepended to its arguments. The registry implementation remains possible for
+an already loaded command and represents the default handler's autoload path.
+
 The historical may-binding state remains a module-wide union for reachability;
 it therefore retains a registry fallback alongside a source-defined procedure.
 Consumers that need execution-point facts use the separate source binding

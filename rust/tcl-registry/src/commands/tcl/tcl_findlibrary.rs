@@ -114,7 +114,9 @@ pub fn spec() -> CommandSpec {
         // selects which environment variable is trusted as a search
         // directory — so taint reaching any of the six arguments is a
         // hazard, not just `initScript` alone.
-        traits: Traits::OVERRIDABLE_LIBRARY_PROC | Traits::TAINT_SINK,
+        traits: Traits::OVERRIDABLE_LIBRARY_PROC
+            | Traits::AUTOLOADED_LIBRARY_PROC
+            | Traits::TAINT_SINK,
         // `tcl_findLibrary basename version patch initScript enVarName
         // varName` — exactly six mandatory positional words. No `?…?`
         // optional marker appears anywhere in the SYNOPSIS of any of the

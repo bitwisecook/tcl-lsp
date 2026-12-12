@@ -91,7 +91,7 @@ pub fn spec() -> CommandSpec {
             // autoloaded, and available for a script to redefine — so
             // redefining it must not fire the W113 "overrides a
             // built-in" warning.
-            | Traits::OVERRIDABLE_LIBRARY_PROC,
+            | Traits::OVERRIDABLE_LIBRARY_PROC | Traits::AUTOLOADED_LIBRARY_PROC,
         surface: Some(SpecSurface::TCL90_PLUS),
         arity: Arity::new(1, 2),
         return_type: Some(TclType::String),

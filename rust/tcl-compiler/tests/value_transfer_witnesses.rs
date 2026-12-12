@@ -9835,3 +9835,37 @@ fn optimisation_keeps_caller_writes_from_math_functions() {
         }
     }
 }
+
+#[test]
+fn optimisation_keeps_caller_writes_from_a_rebound_autoload_handler() {
+    let rebound = "rename unknown _unknown\n\
+        proc unknown {args} {uplevel 1 {set x 99}; return}\n\
+        proc p {} {set x 1; array set a {k v}; parray a; return $x}\n\
+        puts [p]\n";
+    let preloaded = format!("auto_load parray\n{rebound}");
+    let original_handler = "proc p {} {set x 1; array set a {k v}; parray a; return $x}\n\
+        puts [p]\n";
+    let second_library_command = "rename unknown _unknown\n\
+        proc unknown {args} {uplevel 1 {set x 99}; return}\n\
+        proc p {} {set x 1; auto_reset; return $x}\n\
+        puts [p]\n";
+    for (series, tclsh) in releases_on_path() {
+        let dialect = dialect_of(series);
+        for (source, stdout) in [
+            (rebound, "99\n"),
+            (second_library_command, "99\n"),
+            (preloaded.as_str(), "a(k) = v\n1\n"),
+            (original_handler, "a(k) = v\n1\n"),
+        ] {
+            let expected = Some((true, stdout.to_owned()));
+            let (rewritten, _) = optimised(source, &dialect);
+            assert_eq!(run_script(&tclsh, source), expected, "Tcl {series}");
+            assert_eq!(
+                run_script(&tclsh, &rewritten),
+                expected,
+                "Tcl {series}:\n{rewritten}"
+            );
+        }
+        assert!(optimised(original_handler, &dialect).0.contains("return 1"));
+    }
+}

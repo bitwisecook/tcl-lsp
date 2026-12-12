@@ -122,6 +122,12 @@ enum MayBinding {
     Unknown,
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum UnresolvedDispatch {
+    Missing,
+    Autoloadable,
+}
+
 /// Immutable registry facts shared by every may-state in one analysis.
 ///
 /// A command-binding walk forks and joins at every structured statement. The
@@ -147,6 +153,8 @@ impl PartialEq for BindingBaseline {
         self.semantics.binding_names() == other.semantics.binding_names()
             && self.semantics.unresolved_command_handlers()
                 == other.semantics.unresolved_command_handlers()
+            && self.semantics.autoloaded_library_commands()
+                == other.semantics.autoloaded_library_commands()
             && self.declared == other.declared
             && self.execution_trace == other.execution_trace
     }
@@ -179,6 +187,11 @@ impl BindingBaseline {
     /// declares as a plain call.
     fn binds(&self, key: &str) -> bool {
         self.semantics.binding_names().contains(key) || self.declared.contains_key(key)
+    }
+
+    fn may_autoload(&self, key: &str) -> bool {
+        self.semantics.autoloaded_library_commands().contains(key)
+            && !self.declared.contains_key(key)
     }
 }
 
@@ -1789,13 +1802,20 @@ impl ModuleCommandBindings {
         visiting: &mut BTreeSet<String>,
     ) -> bool {
         let Some(key) = self.lookup_key(name, namespace) else {
-            // Sparse state omits untouched registry commands. Any other
-            // absent literal is dispatched through this dialect's active
-            // registry-declared unknown-handler carrier, when one exists.
-            if self.baseline.binds(&nqn(name)) {
-                return false;
+            let key = nqn(name);
+            if !self.baseline.binds(&key) {
+                return self.unresolved_target_may_be_unknown(
+                    name,
+                    visiting,
+                    UnresolvedDispatch::Missing,
+                );
             }
-            return self.unresolved_target_may_be_unknown(name, visiting);
+            return self.baseline.may_autoload(&key)
+                && self.unresolved_target_may_be_unknown(
+                    name,
+                    visiting,
+                    UnresolvedDispatch::Autoloadable,
+                );
         };
         if !visiting.insert(key.clone()) {
             return true;
@@ -1809,14 +1829,52 @@ impl ModuleCommandBindings {
             {
                 self.resolve_target_may_be_unknown(name, "::", visiting)
             }
-            MayBinding::Missing => self.unresolved_target_may_be_unknown(name, visiting),
-            MayBinding::Target(target) if target.terminal => false,
+            MayBinding::Missing => {
+                self.unresolved_target_may_be_unknown(name, visiting, UnresolvedDispatch::Missing)
+            }
+            MayBinding::Target(target) if target.terminal => {
+                self.library_binding_may_autoload(&key, target)
+                    && self.unresolved_target_may_be_unknown(
+                        name,
+                        visiting,
+                        UnresolvedDispatch::Autoloadable,
+                    )
+            }
             MayBinding::Target(target) => {
                 self.resolve_target_may_be_unknown(&target.command, "::", visiting)
             }
         });
         visiting.remove(&key);
         unknown
+    }
+
+    fn library_binding_may_autoload(&self, key: &str, target: &ResolvedCommandTarget) -> bool {
+        self.baseline.may_autoload(key)
+            && target.registry_backed
+            && target.prepended.is_empty()
+            && nqn(&target.command) == key
+    }
+
+    /// While a library command could still be unloaded, add any replacement
+    /// handler's effects to the library implementation's registry effects.
+    /// The shipped handler's ordinary autoload path is represented by the
+    /// registry implementation itself.
+    fn unresolved_handlers(
+        &self,
+        missing_name: &str,
+        dispatch: UnresolvedDispatch,
+    ) -> impl Iterator<Item = &str> {
+        let missing_key = nqn(missing_name);
+        self.baseline
+            .semantics
+            .unresolved_command_handlers()
+            .iter()
+            .filter(move |handler| {
+                **handler != missing_key
+                    && (dispatch == UnresolvedDispatch::Missing
+                        || self.bindings.contains_key(*handler))
+            })
+            .map(String::as_str)
     }
 
     /// Whether Tcl's registry-declared unresolved-command fallback can reach
@@ -1826,13 +1884,9 @@ impl ModuleCommandBindings {
         &self,
         missing_name: &str,
         visiting: &mut BTreeSet<String>,
+        dispatch: UnresolvedDispatch,
     ) -> bool {
-        let missing_key = nqn(missing_name);
-        self.baseline
-            .semantics
-            .unresolved_command_handlers()
-            .iter()
-            .filter(|handler| **handler != missing_key)
+        self.unresolved_handlers(missing_name, dispatch)
             .any(|handler| self.resolve_target_may_be_unknown(handler, "::", visiting))
     }
 
@@ -1843,17 +1897,18 @@ impl ModuleCommandBindings {
         &self,
         missing_name: &str,
         visiting: &mut BTreeSet<String>,
+        dispatch: UnresolvedDispatch,
     ) -> BTreeSet<ResolvedCommandTarget> {
-        let missing_key = nqn(missing_name);
         let mut resolved = BTreeSet::new();
-        for handler in self
-            .baseline
-            .semantics
-            .unresolved_command_handlers()
-            .iter()
-            .filter(|handler| **handler != missing_key)
-        {
+        for handler in self.unresolved_handlers(missing_name, dispatch) {
             for mut terminal in self.resolve_targets(handler, "::", visiting) {
+                if dispatch == UnresolvedDispatch::Autoloadable
+                    && terminal.registry_backed
+                    && terminal.prepended.is_empty()
+                    && nqn(&terminal.command) == handler
+                {
+                    continue;
+                }
                 terminal.prepended.push(missing_name.to_owned());
                 resolved.insert(terminal);
             }
@@ -1868,16 +1923,25 @@ impl ModuleCommandBindings {
         visiting: &mut BTreeSet<String>,
     ) -> BTreeSet<ResolvedCommandTarget> {
         let Some(key) = self.lookup_key(name, namespace) else {
-            if self.baseline.binds(&nqn(name)) {
-                return BTreeSet::from([ResolvedCommandTarget {
-                    command: name.to_owned(),
-                    prepended: Vec::new(),
-                    registry_backed: true,
-                    terminal: true,
-                    retained_definition: false,
-                }]);
+            let key = nqn(name);
+            if !self.baseline.binds(&key) {
+                return self.unresolved_targets(name, visiting, UnresolvedDispatch::Missing);
             }
-            return self.unresolved_targets(name, visiting);
+            let mut resolved = BTreeSet::from([ResolvedCommandTarget {
+                command: name.to_owned(),
+                prepended: Vec::new(),
+                registry_backed: true,
+                terminal: true,
+                retained_definition: false,
+            }]);
+            if self.baseline.may_autoload(&key) {
+                resolved.extend(self.unresolved_targets(
+                    name,
+                    visiting,
+                    UnresolvedDispatch::Autoloadable,
+                ));
+            }
+            return resolved;
         };
         if !visiting.insert(key.clone()) {
             return BTreeSet::new();
@@ -1893,6 +1957,13 @@ impl ModuleCommandBindings {
                     resolved.extend(self.resolve_targets(name, "::", visiting));
                 }
                 MayBinding::Target(target) if target.terminal => {
+                    if self.library_binding_may_autoload(&key, target) {
+                        resolved.extend(self.unresolved_targets(
+                            name,
+                            visiting,
+                            UnresolvedDispatch::Autoloadable,
+                        ));
+                    }
                     resolved.insert(target.clone());
                 }
                 MayBinding::Target(target) => {
@@ -1904,7 +1975,11 @@ impl ModuleCommandBindings {
                     }
                 }
                 MayBinding::Missing => {
-                    resolved.extend(self.unresolved_targets(name, visiting));
+                    resolved.extend(self.unresolved_targets(
+                        name,
+                        visiting,
+                        UnresolvedDispatch::Missing,
+                    ));
                 }
                 MayBinding::Unknown => {}
             }
