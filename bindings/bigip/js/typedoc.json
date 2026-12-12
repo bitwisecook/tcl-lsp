@@ -1,0 +1,9 @@
+{
+  "name": "BIG-IP TypeScript binding",
+  "entryPoints": ["index.d.mts"],
+  "readme": "typescript.md",
+  "tsconfig": "tsconfig.docs.json",
+  "router": "kind",
+  "cleanOutputDir": true,
+  "treatWarningsAsErrors": true
+}

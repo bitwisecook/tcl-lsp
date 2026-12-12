@@ -26,9 +26,17 @@
 #include <string>
 #include <string_view>
 
+/** Offline BIG-IP requests using C++17. */
 namespace bigip {
 
-/** Execute a version 1 request and return its complete JSON envelope. */
+/**
+ * Execute a version 1 request and return its complete JSON envelope.
+ * @param request UTF-8 request as a JSON object.
+ * @param executable Executable path or nullptr to use f5-query from PATH.
+ * @return Owned response string. An operation rejection is in its error member.
+ * @throws std::invalid_argument If the request contains a NUL byte.
+ * @throws std::runtime_error If the process or response fails.
+ */
 inline std::string invoke(std::string_view request, const char *executable = nullptr) {
     if (request.find('\0') != std::string_view::npos) {
         throw std::invalid_argument("BIG-IP request contains a NUL byte");

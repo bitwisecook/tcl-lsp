@@ -17,7 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 /**
- * Offline BIG-IP planning and profiler requests from Java.
+ * Offline BIG-IP planning and profiler requests through {@link org.tcllsp.bigip.Client}.
  * Compile with the JDK and put f5-query on PATH. Generate the manual with
  * {@code javadoc -d api src/org/tcllsp/bigip/*.java}.
  *

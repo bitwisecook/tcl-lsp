@@ -27,3 +27,10 @@ puts [::bigip::invoke $request]
 ## JSON integration
 
 Applications using Tcllib can build input with json::write and decode the response with json::json2dict. See the shared README for other operations.
+
+## API reference
+
+- [::bigip::invoke](#synopsis)
+- [JSON integration](#json-integration)
+
+[Operations and error codes](protocol/README.md)

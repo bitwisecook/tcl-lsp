@@ -18,3 +18,9 @@ int main() {
 bigip::invoke returns an owned std::string containing the JSON envelope. Use your JSON library to inspect the result or operation error. A transport failure throws std::runtime_error. An embedded NUL throws std::invalid_argument.
 
 Run doxygen c/Doxyfile from the binding directory to generate this manual.
+
+## API reference
+
+- [bigip::invoke](cpp/invoke.md)
+
+[Operations and error codes](protocol/README.md)

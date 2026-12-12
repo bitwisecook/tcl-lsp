@@ -16,3 +16,9 @@ code. Process and JSON failures throw ordinary JavaScript errors.
 
 See the [operations](../README.md#requests-and-responses) and
 [Wasm guide](../../../rust/tcl-bigip-bindings-wasm/README.md) for browsers.
+
+## API reference
+
+- [invoke](../rendered/javascript/invoke.md)
+- [BindingError](../rendered/javascript/binding-error.md)
+- [Operations and error codes](../rendered/protocol/README.md)

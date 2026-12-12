@@ -53,3 +53,47 @@ Prepare a release over a simulated all-blue estate.
 rollback()
 
 Compensate the current stage and report any unresolved objects.
+
+## Graph example
+
+Run this setup before trying the graph object examples.
+
+```python
+from f5orchestrator import Graph
+
+graph = Graph.from_scf("""
+ltm pool /Common/backend {
+    monitor min 1 of { /Common/tcp /Common/https }
+    members { /Common/192.0.2.20:8443 { } }
+}
+ltm virtual /Common/checkout {
+    destination /Common/[2001:db8::10%0]:any
+    pool /Common/backend
+}
+""", authority="east")
+vs = graph.virtual_server("/Common/checkout")
+pool = graph.pool("/Common/backend")
+assert vs.pool.path == pool.path
+```
+
+## API reference
+
+- [`Endpoint`](python/endpoint.md)
+- [`FixtureRollout`](python/fixture-rollout.md)
+- [`Graph`](python/graph.md)
+- [`GraphObject`](python/graph-object.md)
+- [`ManagedObjectId`](python/managed-object-id.md)
+- [`Pool`](python/pool.md)
+- [`PoolLink`](python/pool-link.md)
+- [`PoolMember`](python/pool-member.md)
+- [`PoolMonitorMode`](python/pool-monitor-mode.md)
+- [`PoolMonitorPolicy`](python/pool-monitor-policy.md)
+- [`RolloutMode`](python/rollout-mode.md)
+- [`RolloutOutcome`](python/rollout-outcome.md)
+- [`TrafficWeights`](python/traffic-weights.md)
+- [`UnresolvedReferenceError`](python/unresolved-reference-error.md)
+- [`VirtualServer`](python/virtual-server.md)
+- [`WriteReceipt`](python/write-receipt.md)
+- [`invoke`](python/invoke.md)
+
+See the [fixture walkthrough](../../../rust/tcl-bigip-python/README.md) for archive reads and staged promotion with compensation.

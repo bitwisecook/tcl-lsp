@@ -18,16 +18,9 @@ raises BigIP::BindingError. A subprocess failure raises IOError.
 Render this guide and the API documentation using
 `rdoc README.rdoc lib/bigip.rb`. See the parent README for operations.
 
-## class BigIP::Client
+## API reference
 
-Calls the installed f5-query executable for an offline operation.
+- [BigIP::Client](ruby/client.md)
+- [BigIP::BindingError](ruby/binding-error.md)
 
-### Public Class Methods
-
-#### new (executable: "f5-query")
-
-### Public Instance Methods
-
-#### invoke (operation, input)
-
-Returns the operation result with string keys.
+[Operations and error codes](protocol/README.md)

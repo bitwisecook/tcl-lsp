@@ -4,7 +4,7 @@
 
 From the parent binding directory, build the POSIX transport with
 
-```c
+```sh
 cc -std=c11 -c c/bigip.c -o bigip.o
 doxygen c/Doxyfile
 ```
@@ -23,35 +23,10 @@ if (bigip_invoke(NULL,
 
 Use the application's JSON library to inspect the result or error. For C++17, see the [BIG-IP C++ binding](cpp.md).
 
-## C API
+## API reference
 
-### `bigip_status`
+- [bigip_status](c/bigip_status.md)
+- [bigip_invoke](c/bigip_invoke.md)
+- [bigip_free](c/bigip_free.md)
 
-| Status | Meaning |
-| --- | --- |
-| `BIGIP_OK` | A JSON response was received. |
-| `BIGIP_INVALID_ARGUMENT` | A required argument was missing. |
-| `BIGIP_PROCESS_ERROR` | The process could not run the request. |
-| `BIGIP_OUTPUT_ERROR` | The response could not be read. |
-
-### `bigip_invoke`
-
-```c
-bigip_status bigip_invoke(const char *executable, const char *request, char **response);
-```
-
-| Parameter | Meaning |
-| --- | --- |
-| `executable` | Path or name of `f5-query`. Use `NULL` to search `PATH`. |
-| `request` | NUL-terminated UTF-8 version 1 request. |
-| `response` | Receives the NUL-terminated JSON envelope on success. Set to `NULL` on failure. |
-
-The return value reports transport status. Operation errors are carried in the JSON envelope.
-
-### `bigip_free`
-
-```c
-void bigip_free(char *response);
-```
-
-Release the response returned by `bigip_invoke`.
+[Operations and error codes](protocol/README.md)

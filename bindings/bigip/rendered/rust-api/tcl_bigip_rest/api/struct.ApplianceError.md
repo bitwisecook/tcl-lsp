@@ -1,0 +1,340 @@
+# Struct ApplianceError
+
+<!-- Generated with render-rust-reference.py. -->
+
+[Rust manual](../../../rust.md)
+
+``` rust
+pub struct ApplianceError {
+    pub method: Method,
+    pub path: String,
+    pub class: Class,
+    pub delivery: Delivery,
+    pub status: StatusCode,
+    pub api_error: Option<i64>,
+    pub mcpd: Option<McpdCode>,
+    pub message: String,
+    pub retry_after: Option<String>,
+    pub warning: Option<String>,
+    pub evidence: Option<Evidence>,
+    pub authentication_issue: Option<AuthenticationIssue>,
+}
+```
+
+<a name="fields"></a>
+
+## Fields
+
+`method: Method``path: `[`String`](https://doc.rust-lang.org/1.100.1/alloc/string/struct.String.html "struct alloc::string::String")`class: `[`Class`](enum.Class.md "enum tcl_bigip_rest::api::Class")`delivery: `[`Delivery`](../transport/enum.Delivery.md "enum tcl_bigip_rest::transport::Delivery")`status: StatusCode``api_error: `[`Option`](https://doc.rust-lang.org/1.100.1/core/option/enum.Option.html "enum core::option::Option")`<`[`i64`](https://doc.rust-lang.org/1.100.1/std/primitive.i64.html)`>``mcpd: `[`Option`](https://doc.rust-lang.org/1.100.1/core/option/enum.Option.html "enum core::option::Option")`<`[`McpdCode`](struct.McpdCode.md "struct tcl_bigip_rest::api::McpdCode")`>``message: `[`String`](https://doc.rust-lang.org/1.100.1/alloc/string/struct.String.html "struct alloc::string::String")`retry_after: `[`Option`](https://doc.rust-lang.org/1.100.1/core/option/enum.Option.html "enum core::option::Option")`<`[`String`](https://doc.rust-lang.org/1.100.1/alloc/string/struct.String.html "struct alloc::string::String")`>``warning: `[`Option`](https://doc.rust-lang.org/1.100.1/core/option/enum.Option.html "enum core::option::Option")`<`[`String`](https://doc.rust-lang.org/1.100.1/alloc/string/struct.String.html "struct alloc::string::String")`>``evidence: `[`Option`](https://doc.rust-lang.org/1.100.1/core/option/enum.Option.html "enum core::option::Option")`<`[`Evidence`](enum.Evidence.md "enum tcl_bigip_rest::api::Evidence")`>``authentication_issue: `[`Option`](https://doc.rust-lang.org/1.100.1/core/option/enum.Option.html "enum core::option::Option")`<`[`AuthenticationIssue`](enum.AuthenticationIssue.md "enum tcl_bigip_rest::api::AuthenticationIssue")`>`
+
+<a name="trait-implementations"></a>
+
+## Trait Implementations
+
+<a name="trait-implementations-list"></a>
+
+<a name="impl-Debug-for-ApplianceError"></a>
+
+[Source](../../../../../../rust/tcl-bigip-rest/src/response.rs#L74)
+
+### impl [Debug](https://doc.rust-lang.org/1.100.1/core/fmt/trait.Debug.html "trait core::fmt::Debug") for [ApplianceError](struct.ApplianceError.md "struct tcl_bigip_rest::api::ApplianceError")
+
+<a name="method.fmt"></a>
+
+[Source](../../../../../../rust/tcl-bigip-rest/src/response.rs#L74)
+
+#### fn [fmt](https://doc.rust-lang.org/1.100.1/core/fmt/trait.Debug.html#tymethod.fmt)(&self, f: &mut [Formatter](https://doc.rust-lang.org/1.100.1/core/fmt/struct.Formatter.html "struct core::fmt::Formatter")\<'\_\>) -\> [Result](https://doc.rust-lang.org/1.100.1/core/fmt/type.Result.html "type core::fmt::Result")
+
+Formats the value using the given formatter. [Read more](https://doc.rust-lang.org/1.100.1/core/fmt/trait.Debug.html#tymethod.fmt)
+
+<a name="impl-Display-for-ApplianceError"></a>
+
+[Source](../../../../../../rust/tcl-bigip-rest/src/response.rs#L74)
+
+### impl [Display](https://doc.rust-lang.org/1.100.1/core/fmt/trait.Display.html "trait core::fmt::Display") for [ApplianceError](struct.ApplianceError.md "struct tcl_bigip_rest::api::ApplianceError")
+
+<a name="method.fmt-1"></a>
+
+[Source](../../../../../../rust/tcl-bigip-rest/src/response.rs#L74)
+
+#### fn [fmt](https://doc.rust-lang.org/1.100.1/core/fmt/trait.Display.html#tymethod.fmt)(&self, \_\_formatter: &mut [Formatter](https://doc.rust-lang.org/1.100.1/core/fmt/struct.Formatter.html "struct core::fmt::Formatter")\<'\_\>) -\> [Result](https://doc.rust-lang.org/1.100.1/core/fmt/type.Result.html "type core::fmt::Result")
+
+Formats the value using the given formatter. [Read more](https://doc.rust-lang.org/1.100.1/core/fmt/trait.Display.html#tymethod.fmt)
+
+<a name="impl-Error-for-ApplianceError"></a>
+
+[Source](../../../../../../rust/tcl-bigip-rest/src/response.rs#L74)
+
+### impl [Error](https://doc.rust-lang.org/1.100.1/core/error/trait.Error.html "trait core::error::Error") for [ApplianceError](struct.ApplianceError.md "struct tcl_bigip_rest::api::ApplianceError")
+
+<a name="method.source"></a>
+
+1.30.0 · [Source](https://doc.rust-lang.org/1.100.1/src/core/error.rs.html#111)
+
+#### fn [source](https://doc.rust-lang.org/1.100.1/core/error/trait.Error.html#method.source)(&self) -\> [Option](https://doc.rust-lang.org/1.100.1/core/option/enum.Option.html "enum core::option::Option")\<&(dyn [Error](https://doc.rust-lang.org/1.100.1/core/error/trait.Error.html "trait core::error::Error") + 'static)\>
+
+Returns the lower-level source of this error, if any. [Read more](https://doc.rust-lang.org/1.100.1/core/error/trait.Error.html#method.source)
+
+<a name="method.description"></a>
+
+1.0.0 · [Source](https://doc.rust-lang.org/1.100.1/src/core/error.rs.html#137)
+
+#### fn [description](https://doc.rust-lang.org/1.100.1/core/error/trait.Error.html#method.description)(&self) -\> &[str](https://doc.rust-lang.org/1.100.1/std/primitive.str.html)
+
+👎Deprecated since 1.42.0:
+
+use the Display impl or to_string()
+
+[Read more](https://doc.rust-lang.org/1.100.1/core/error/trait.Error.html#method.description)
+
+<a name="method.cause"></a>
+
+1.0.0 · [Source](https://doc.rust-lang.org/1.100.1/src/core/error.rs.html#147)
+
+#### fn [cause](https://doc.rust-lang.org/1.100.1/core/error/trait.Error.html#method.cause)(&self) -\> [Option](https://doc.rust-lang.org/1.100.1/core/option/enum.Option.html "enum core::option::Option")\<&dyn [Error](https://doc.rust-lang.org/1.100.1/core/error/trait.Error.html "trait core::error::Error")\>
+
+👎Deprecated since 1.33.0:
+
+replaced by Error::source, which can support downcasting
+
+<a name="method.provide"></a>
+
+[Source](https://doc.rust-lang.org/1.100.1/src/core/error.rs.html#260)
+
+#### fn [provide](https://doc.rust-lang.org/1.100.1/core/error/trait.Error.html#method.provide)\<'a\>(&'a self, request: &mut [Request](https://doc.rust-lang.org/1.100.1/core/error/struct.Request.html "struct core::error::Request")\<'a\>)
+
+🔬This is a nightly-only experimental API. (`error_generic_member_access`)
+
+Provides type-based access to context intended for error reports. [Read more](https://doc.rust-lang.org/1.100.1/core/error/trait.Error.html#method.provide)
+
+<a name="impl-From%253CBox%253CApplianceError%253E%253E-for-Error"></a>
+
+[Source](../../../../../../rust/tcl-bigip-rest/src/api.rs#L39)
+
+### impl [From](https://doc.rust-lang.org/1.100.1/core/convert/trait.From.html "trait core::convert::From")\<[Box](https://doc.rust-lang.org/1.100.1/alloc/boxed/struct.Box.html "struct alloc::boxed::Box")\<[ApplianceError](struct.ApplianceError.md "struct tcl_bigip_rest::api::ApplianceError")\>\> for [Error](enum.Error.md "enum tcl_bigip_rest::api::Error")
+
+<a name="method.from"></a>
+
+[Source](../../../../../../rust/tcl-bigip-rest/src/api.rs#L34)
+
+#### fn [from](https://doc.rust-lang.org/1.100.1/core/convert/trait.From.html#tymethod.from)(source: [Box](https://doc.rust-lang.org/1.100.1/alloc/boxed/struct.Box.html "struct alloc::boxed::Box")\<[ApplianceError](struct.ApplianceError.md "struct tcl_bigip_rest::api::ApplianceError")\>) -\> Self
+
+Converts to this type from the input type.
+
+<a name="synthetic-implementations"></a>
+
+## Auto Trait Implementations
+
+<a name="synthetic-implementations-list"></a>
+
+<a name="impl-Freeze-for-ApplianceError"></a>
+
+### impl [Freeze](https://doc.rust-lang.org/1.100.1/core/marker/trait.Freeze.html "trait core::marker::Freeze") for [ApplianceError](struct.ApplianceError.md "struct tcl_bigip_rest::api::ApplianceError")
+
+<a name="impl-RefUnwindSafe-for-ApplianceError"></a>
+
+### impl [RefUnwindSafe](https://doc.rust-lang.org/1.100.1/core/panic/unwind_safe/trait.RefUnwindSafe.html "trait core::panic::unwind_safe::RefUnwindSafe") for [ApplianceError](struct.ApplianceError.md "struct tcl_bigip_rest::api::ApplianceError")
+
+<a name="impl-Send-for-ApplianceError"></a>
+
+### impl [Send](https://doc.rust-lang.org/1.100.1/core/marker/trait.Send.html "trait core::marker::Send") for [ApplianceError](struct.ApplianceError.md "struct tcl_bigip_rest::api::ApplianceError")
+
+<a name="impl-Sync-for-ApplianceError"></a>
+
+### impl [Sync](https://doc.rust-lang.org/1.100.1/core/marker/trait.Sync.html "trait core::marker::Sync") for [ApplianceError](struct.ApplianceError.md "struct tcl_bigip_rest::api::ApplianceError")
+
+<a name="impl-Unpin-for-ApplianceError"></a>
+
+### impl [Unpin](https://doc.rust-lang.org/1.100.1/core/marker/trait.Unpin.html "trait core::marker::Unpin") for [ApplianceError](struct.ApplianceError.md "struct tcl_bigip_rest::api::ApplianceError")
+
+<a name="impl-UnsafeUnpin-for-ApplianceError"></a>
+
+### impl [UnsafeUnpin](https://doc.rust-lang.org/1.100.1/core/marker/trait.UnsafeUnpin.html "trait core::marker::UnsafeUnpin") for [ApplianceError](struct.ApplianceError.md "struct tcl_bigip_rest::api::ApplianceError")
+
+<a name="impl-UnwindSafe-for-ApplianceError"></a>
+
+### impl [UnwindSafe](https://doc.rust-lang.org/1.100.1/core/panic/unwind_safe/trait.UnwindSafe.html "trait core::panic::unwind_safe::UnwindSafe") for [ApplianceError](struct.ApplianceError.md "struct tcl_bigip_rest::api::ApplianceError")
+
+<a name="blanket-implementations"></a>
+
+## Blanket Implementations
+
+<a name="blanket-implementations-list"></a>
+
+<a name="impl-Any-for-T"></a>
+
+[Source](https://doc.rust-lang.org/1.100.1/src/core/any.rs.html#141)
+
+### impl\<T\> [Any](https://doc.rust-lang.org/1.100.1/core/any/trait.Any.html "trait core::any::Any") for T
+
+where T: 'static + ?[Sized](https://doc.rust-lang.org/1.100.1/core/marker/trait.Sized.html "trait core::marker::Sized"),
+
+<a name="method.type_id"></a>
+
+[Source](https://doc.rust-lang.org/1.100.1/src/core/any.rs.html#142)
+
+#### fn [type_id](https://doc.rust-lang.org/1.100.1/core/any/trait.Any.html#tymethod.type_id)(&self) -\> [TypeId](https://doc.rust-lang.org/1.100.1/core/any/struct.TypeId.html "struct core::any::TypeId")
+
+Gets the `TypeId` of `self`. [Read more](https://doc.rust-lang.org/1.100.1/core/any/trait.Any.html#tymethod.type_id)
+
+<a name="impl-AsTaggedExplicit%253C%27a%2C%2BE%253E-for-T"></a>
+
+### impl\<'a, T, E\> AsTaggedExplicit\<'a, E\> for T
+
+where T: 'a,
+
+<a name="method.explicit"></a>
+
+#### fn explicit(self, class: Class, tag: [u32](https://doc.rust-lang.org/1.100.1/std/primitive.u32.html)) -\> TaggedParser\<'a, Explicit, Self, E\>
+
+<a name="impl-AsTaggedImplicit%253C%27a%2C%2BE%253E-for-T"></a>
+
+### impl\<'a, T, E\> AsTaggedImplicit\<'a, E\> for T
+
+where T: 'a,
+
+<a name="method.implicit"></a>
+
+#### fn implicit( self, class: Class, constructed: [bool](https://doc.rust-lang.org/1.100.1/std/primitive.bool.html), tag: [u32](https://doc.rust-lang.org/1.100.1/std/primitive.u32.html), ) -\> TaggedParser\<'a, Implicit, Self, E\>
+
+<a name="impl-Borrow%253CT%253E-for-T"></a>
+
+[Source](https://doc.rust-lang.org/1.100.1/src/core/borrow.rs.html#212)
+
+### impl\<T\> [Borrow](https://doc.rust-lang.org/1.100.1/core/borrow/trait.Borrow.html "trait core::borrow::Borrow")\<T\> for T
+
+where T: ?[Sized](https://doc.rust-lang.org/1.100.1/core/marker/trait.Sized.html "trait core::marker::Sized"),
+
+<a name="method.borrow"></a>
+
+[Source](https://doc.rust-lang.org/1.100.1/src/core/borrow.rs.html#214)
+
+#### fn [borrow](https://doc.rust-lang.org/1.100.1/core/borrow/trait.Borrow.html#tymethod.borrow)(&self) -\> [&T](https://doc.rust-lang.org/1.100.1/std/primitive.reference.html)
+
+Immutably borrows from an owned value. [Read more](https://doc.rust-lang.org/1.100.1/core/borrow/trait.Borrow.html#tymethod.borrow)
+
+<a name="impl-BorrowMut%253CT%253E-for-T"></a>
+
+[Source](https://doc.rust-lang.org/1.100.1/src/core/borrow.rs.html#221)
+
+### impl\<T\> [BorrowMut](https://doc.rust-lang.org/1.100.1/core/borrow/trait.BorrowMut.html "trait core::borrow::BorrowMut")\<T\> for T
+
+where T: ?[Sized](https://doc.rust-lang.org/1.100.1/core/marker/trait.Sized.html "trait core::marker::Sized"),
+
+<a name="method.borrow_mut"></a>
+
+[Source](https://doc.rust-lang.org/1.100.1/src/core/borrow.rs.html#222)
+
+#### fn [borrow_mut](https://doc.rust-lang.org/1.100.1/core/borrow/trait.BorrowMut.html#tymethod.borrow_mut)(&mut self) -\> [&mut T](https://doc.rust-lang.org/1.100.1/std/primitive.reference.html)
+
+Mutably borrows from an owned value. [Read more](https://doc.rust-lang.org/1.100.1/core/borrow/trait.BorrowMut.html#tymethod.borrow_mut)
+
+<a name="impl-From%253CT%253E-for-T"></a>
+
+[Source](https://doc.rust-lang.org/1.100.1/src/core/convert/mod.rs.html#787)
+
+### impl\<T\> [From](https://doc.rust-lang.org/1.100.1/core/convert/trait.From.html "trait core::convert::From")\<T\> for T
+
+<a name="method.from-1"></a>
+
+[Source](https://doc.rust-lang.org/1.100.1/src/core/convert/mod.rs.html#790)
+
+#### fn [from](https://doc.rust-lang.org/1.100.1/core/convert/trait.From.html#tymethod.from)(t: T) -\> T
+
+Returns the argument unchanged.
+
+<a name="impl-Into%253CU%253E-for-T"></a>
+
+[Source](https://doc.rust-lang.org/1.100.1/src/core/convert/mod.rs.html#769-771)
+
+### impl\<T, U\> [Into](https://doc.rust-lang.org/1.100.1/core/convert/trait.Into.html "trait core::convert::Into")\<U\> for T
+
+where U: [From](https://doc.rust-lang.org/1.100.1/core/convert/trait.From.html "trait core::convert::From")\<T\>,
+
+<a name="method.into"></a>
+
+[Source](https://doc.rust-lang.org/1.100.1/src/core/convert/mod.rs.html#779)
+
+#### fn [into](https://doc.rust-lang.org/1.100.1/core/convert/trait.Into.html#tymethod.into)(self) -\> U
+
+Calls `U::from(self)`.
+
+That is, this conversion is whatever the implementation of [`From`](https://doc.rust-lang.org/1.100.1/core/convert/trait.From.html "trait core::convert::From")`<T> for U` chooses to do.
+
+<a name="impl-Same-for-T"></a>
+
+[Source](https://docs.rs/typenum/1.20.1/src/typenum/type_operators.rs.html#34)
+
+### impl\<T\> [Same](https://docs.rs/typenum/1.20.1/typenum/type_operators/trait.Same.html "trait typenum::type_operators::Same") for T
+
+<a name="associatedtype.Output"></a>
+
+[Source](https://docs.rs/typenum/1.20.1/src/typenum/type_operators.rs.html#35)
+
+#### type [Output](https://docs.rs/typenum/1.20.1/typenum/type_operators/trait.Same.html#associatedtype.Output) = T
+
+Should always be `Self`
+
+<a name="impl-ToString-for-T"></a>
+
+[Source](https://doc.rust-lang.org/1.100.1/src/alloc/string.rs.html#2967)
+
+### impl\<T\> [ToString](https://doc.rust-lang.org/1.100.1/alloc/string/trait.ToString.html "trait alloc::string::ToString") for T
+
+where T: [Display](https://doc.rust-lang.org/1.100.1/core/fmt/trait.Display.html "trait core::fmt::Display") + ?[Sized](https://doc.rust-lang.org/1.100.1/core/marker/trait.Sized.html "trait core::marker::Sized"),
+
+<a name="method.to_string"></a>
+
+[Source](https://doc.rust-lang.org/1.100.1/src/alloc/string.rs.html#2969)
+
+#### fn [to_string](https://doc.rust-lang.org/1.100.1/alloc/string/trait.ToString.html#tymethod.to_string)(&self) -\> [String](https://doc.rust-lang.org/1.100.1/alloc/string/struct.String.html "struct alloc::string::String")
+
+Converts the given value to a `String`. [Read more](https://doc.rust-lang.org/1.100.1/alloc/string/trait.ToString.html#tymethod.to_string)
+
+<a name="impl-TryFrom%253CU%253E-for-T"></a>
+
+[Source](https://doc.rust-lang.org/1.100.1/src/core/convert/mod.rs.html#814-816)
+
+### impl\<T, U\> [TryFrom](https://doc.rust-lang.org/1.100.1/core/convert/trait.TryFrom.html "trait core::convert::TryFrom")\<U\> for T
+
+where U: [Into](https://doc.rust-lang.org/1.100.1/core/convert/trait.Into.html "trait core::convert::Into")\<T\>,
+
+<a name="associatedtype.Error"></a>
+
+[Source](https://doc.rust-lang.org/1.100.1/src/core/convert/mod.rs.html#818)
+
+#### type [Error](https://doc.rust-lang.org/1.100.1/core/convert/trait.TryFrom.html#associatedtype.Error) = [!](https://doc.rust-lang.org/1.100.1/std/primitive.never.html)
+
+The type returned in the event of a conversion error.
+
+<a name="method.try_from"></a>
+
+[Source](https://doc.rust-lang.org/1.100.1/src/core/convert/mod.rs.html#821)
+
+#### fn [try_from](https://doc.rust-lang.org/1.100.1/core/convert/trait.TryFrom.html#tymethod.try_from)(value: U) -\> [Result](https://doc.rust-lang.org/1.100.1/core/result/enum.Result.html "enum core::result::Result")\<T, [!](https://doc.rust-lang.org/1.100.1/std/primitive.never.html)\>
+
+Performs the conversion.
+
+<a name="impl-TryInto%253CU%253E-for-T"></a>
+
+[Source](https://doc.rust-lang.org/1.100.1/src/core/convert/mod.rs.html#798-800)
+
+### impl\<T, U\> [TryInto](https://doc.rust-lang.org/1.100.1/core/convert/trait.TryInto.html "trait core::convert::TryInto")\<U\> for T
+
+where U: [TryFrom](https://doc.rust-lang.org/1.100.1/core/convert/trait.TryFrom.html "trait core::convert::TryFrom")\<T\>,
+
+<a name="associatedtype.Error-1"></a>
+
+[Source](https://doc.rust-lang.org/1.100.1/src/core/convert/mod.rs.html#802)
+
+#### type [Error](https://doc.rust-lang.org/1.100.1/core/convert/trait.TryInto.html#associatedtype.Error) = \<U as [TryFrom](https://doc.rust-lang.org/1.100.1/core/convert/trait.TryFrom.html "trait core::convert::TryFrom")\<T\>\>::[Error](https://doc.rust-lang.org/1.100.1/core/convert/trait.TryFrom.html#associatedtype.Error "type core::convert::TryFrom::Error")
+
+The type returned in the event of a conversion error.
+
+<a name="method.try_into"></a>
+
+[Source](https://doc.rust-lang.org/1.100.1/src/core/convert/mod.rs.html#805)
+
+#### fn [try_into](https://doc.rust-lang.org/1.100.1/core/convert/trait.TryInto.html#tymethod.try_into)(self) -\> [Result](https://doc.rust-lang.org/1.100.1/core/result/enum.Result.html "enum core::result::Result")\<U, \<U as [TryFrom](https://doc.rust-lang.org/1.100.1/core/convert/trait.TryFrom.html "trait core::convert::TryFrom")\<T\>\>::[Error](https://doc.rust-lang.org/1.100.1/core/convert/trait.TryFrom.html#associatedtype.Error "type core::convert::TryFrom::Error")\>
+
+Performs the conversion.

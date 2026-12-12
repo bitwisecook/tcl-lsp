@@ -1,49 +1,37 @@
 # BIG-IP Rust bindings
 
-[Manual index](../README.md) · [Source](../../../rust/tcl-bigip-rest/src/bindings.rs)
+[Manual index](../README.md) · [Crate source](../../../rust/tcl-bigip-rest/src/lib.rs)
 
-Versioned, offline requests for language bindings and Wasm hosts.
+## API reference
+
+Open the [complete crate reference](rust-api/tcl_bigip_rest/index.md).
+Each module indexes its structs, enums, traits, functions, and constants.
+Each object page links its fields, variants, associated items, and source.
+
+| Layer | Reference | Direct example link |
+| --- | --- | --- |
+| HTTP transport | [transport](rust-api/tcl_bigip_rest/transport/index.md) | [Client::new](rust-api/tcl_bigip_rest/transport/struct.Client.md#method.new) |
+| REST protocol | [api](rust-api/tcl_bigip_rest/api/index.md) | [Api::object](rust-api/tcl_bigip_rest/api/struct.Api.md#method.object) |
+| Managed appliance | [appliance](rust-api/tcl_bigip_rest/appliance/index.md) · [managed](rust-api/tcl_bigip_rest/managed/index.md) | [MonitorPolicy](rust-api/tcl_bigip_rest/managed/enum.MonitorPolicy.md) |
+| Archive readers | [archive](rust-api/tcl_bigip_rest/archive/index.md) | [ArchiveDriver](rust-api/tcl_bigip_rest/archive/struct.ArchiveDriver.md) |
+| Object lifecycle and estate | [lifecycle](rust-api/tcl_bigip_rest/lifecycle/index.md) · [estate](rust-api/tcl_bigip_rest/estate/index.md) | [Plan::build](rust-api/tcl_bigip_rest/estate/struct.Plan.md#method.build) |
+| Application rollout | [application](rust-api/tcl_bigip_rest/application/index.md) | [Rollout::advance](rust-api/tcl_bigip_rest/application/struct.Rollout.md#method.advance) |
+| Timing, profiling and bytecode | [profile](rust-api/tcl_bigip_rest/profile/index.md) | [disassemble](rust-api/tcl_bigip_rest/profile/fn.disassemble.md) |
+| Offline language protocol | [bindings](rust-api/tcl_bigip_rest/bindings/index.md) | [invoke](rust-api/tcl_bigip_rest/bindings/fn.invoke.md) |
+
+## Example
 
 ```rust
 use tcl_bigip_rest::bindings::invoke;
 
-let json = invoke(r#"{"version":1,"operation":"monitor_policy","input":"/Common/tcp"}"#)?;
-let response: serde_json::Value = serde_json::from_str(&json)?;
-assert_eq!(response["result"]["mode"], "all_of");
+fn main() -> serde_json::Result<()> {
+    let request = r#"{"version":1,"operation":"monitor_policy","input":"/Common/tcp"}"#;
+    let response: serde_json::Value = serde_json::from_str(&invoke(request)?)?;
+    assert_eq!(response["result"]["mode"], "all_of");
+    Ok(())
+}
 ```
 
-## invoke
-
-```rust
-pub fn invoke(request: &str) -> Result<String>
-```
-
-Dispatch one request. The returned JSON always carries the protocol version.
-
-### Errors
-
-Returns a serialisation error if the envelope could not be encoded.
-
-## invoke_bytes
-
-```rust
-pub fn invoke_bytes(request: &[u8]) -> Result<String>
-```
-
-Dispatch a UTF-8 JSON request received as raw bytes.
-
-### Errors
-
-Returns a serialisation error if the envelope could not be encoded.
-
-## application_preview
-
-```rust
-pub fn application_preview(release: Release) -> Result<Value, Error>
-```
-
-Render the same offline application preview used by the command line.
-
-### Errors
-
-Rejects an invalid release or topology.
+For native driver reads, archive access, estate planning and rollout fixture
+examples, use the [Rust and Python walkthrough](../../../docs/design/f5/bigip-rust-python-examples.md).
+The [offline protocol](protocol/README.md) describes the cross-language wire format.

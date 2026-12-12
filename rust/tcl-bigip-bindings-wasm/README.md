@@ -25,3 +25,9 @@ console.log(envelope.result);
 The module uses the [shared operation table](../../bindings/bigip/README.md#requests-and-responses).
 It runs on in-memory data. Build API documentation with
 `cargo doc --manifest-path rust/tcl-bigip-bindings-wasm/Cargo.toml --target wasm32-unknown-unknown --no-deps`.
+
+## API reference
+
+- [Module initialisation](#big-ip-browser-webassembly)
+- [invoke](../../bindings/bigip/rendered/wasm/invoke.md)
+- [Operations and error codes](../../bindings/bigip/rendered/protocol/README.md)

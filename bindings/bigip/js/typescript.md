@@ -20,3 +20,17 @@ strings, and callers can convert them to `bigint` when doing arithmetic.
 `{ executable, timeout }` argument selects the local binary and sets the
 process timeout in milliseconds. See the [Node.js guide](README.md) for the
 runtime interface.
+
+## API reference
+
+- [`ObjectId`](../rendered/typescript/object-id.md)
+- [`MonitorPolicy`](../rendered/typescript/monitor-policy.md)
+- [`PlanStep`](../rendered/typescript/plan-step.md)
+- [`PreviewStep`](../rendered/typescript/preview-step.md)
+- [`WeightedTarget`](../rendered/typescript/weighted-target.md)
+- [`ApplicationPlan`](../rendered/typescript/application-plan.md)
+- [`ReplayInput`](../rendered/typescript/replay-input.md)
+- [`Replay`](../rendered/typescript/replay.md)
+- [`Options`](../rendered/typescript/options.md)
+- [`BindingError`](../rendered/typescript/binding-error.md)
+- [`invoke`](../rendered/typescript/invoke.md)

@@ -20,17 +20,30 @@ import { spawnSync } from "node:child_process";
 
 /** A rejected BIG-IP operation, with a stable code and diagnostic. */
 export class BindingError extends Error {
+  /**
+   * @param {string} code Machine-readable rejection code.
+   * @param {string} message Diagnostic returned by the operation.
+   */
   constructor(code, message) {
     super(message);
+    /** Machine-readable rejection code. @type {string} */
     this.code = code;
   }
 }
 
 /**
  * Execute an offline request using f5-query.
+ * @example
+ * import { invoke } from "./index.mjs";
+ * const policy = invoke("monitor_policy", "/Common/tcp");
+ * console.log(policy.monitors);
+ * @throws {BindingError} The operation returned a rejection.
+ * @throws {Error} The process failed or returned an invalid response.
  * @param {string} operation Registered operation name.
  * @param {unknown} input Operation-specific data.
- * @param {{executable?: string, timeout?: number}} [options] Process settings.
+ * @param {object} [options] Process settings.
+ * @param {string} [options.executable=f5-query] Executable path or program name.
+ * @param {number} [options.timeout=30000] Timeout in milliseconds.
  * @returns {unknown} Parsed result.
  */
 export function invoke(operation, input, { executable = "f5-query", timeout = 30000 } = {}) {
