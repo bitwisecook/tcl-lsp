@@ -36,7 +36,7 @@ The first full compiler run failed `renaming_a_math_function_stops_the_native_ar
 
 On Tcl 8.5–9.1, a replacement `unknown` receives `tcl::mathfunc::noSuch 6` when `expr {noSuch(6)}` runs. Tcl 8.4 reports `unknown math function`. The follow-up retains that effect and uses the existing dispatch contents analysis to prove the standalone `expr` word's entry when named rebindings concern only math functions. An earlier math call in a condition widens the proof before later words. The [condition-rebind witness](repros/condition-rebind.tcl) prints `expr-rebound` on Tcl 8.5–9.1 and fails at the math function definition on Tcl 8.4.
 
-Both native controls passed at `82bf4ca2c`, including the original test unchanged. The full compiler suite and fresh product checks are rerunning.
+Both native controls passed at `82bf4ca2c`, including the original test unchanged. The full `cargo test --locked -p tcl-compiler` run passed 10,713 tests with six existing ignored tests. A fresh product build is checking the original cases and controls.
 
 ```sh
 cargo test --locked -p tcl-compiler --lib -- \
