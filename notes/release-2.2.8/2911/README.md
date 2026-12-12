@@ -2,7 +2,7 @@
 
 The [exact report](repros/exact.tcl) contains one statement-level evaluation and two command substitutions. Run each line separately to observe the three missing-child errors, since the first error would stop the complete script. The [procedure form](repros/proc.tcl) also raises `could not find interpreter`. The [uncalled creator](repros/uncalled-creator.tcl) and [no creator](repros/no-creator.tcl) come from the earlier #2289 investigation. [#2911](https://github.com/bitwisecook/tcl-lsp/issues/2911)
 
-Tcl 8.4.20, 8.5.19, 8.6.18, 9.0.5 and 9.1.0 agree on all cases. Creating the child before evaluation works, including when creation supplies the path argument. Creating it after the evaluation or deleting it beforehand raises the missing-child error. A skipped deletion leaves the child available. Child paths are relative to the enclosing interpreter, and the empty and whitespace-only paths select the current interpreter. Tcl also executes the replacement `interp` procedure without an interpreter lookup. [110 Tcl results](tcl-reference.json)
+Tcl 8.4.20, 8.5.19, 8.6.18, 9.0.5 and 9.1.0 agree on all cases. Creating the child before evaluation works, including when creation supplies the path argument. Creating it after the evaluation or deleting it beforehand raises the missing-child error. A skipped deletion leaves the child available, including deletions in the right operand of a short-circuited expression. Child paths are relative to the enclosing interpreter, and the empty and whitespace-only paths select the current interpreter. Tcl also executes the replacement `interp` procedure without an interpreter lookup. [120 Tcl results](tcl-reference.json)
 
 Run the cases from the ordinary issue worktree. Set `repro` to a fixture in [repros](repros) and repeat with `release` set to `8.4`, `8.5`, `8.6`, `9.0` and `9.1`.
 
@@ -25,7 +25,7 @@ The clean build at `rust` `2a6f742b1` reports only the statement-level W140 at C
 
 The original and follow-up upstream #2289 files remain clear of W140. The separate uncalled-creator control still warns at CLI 5:13 and LSP 4:12. Each of these three controls passed on all five profiles. [Upstream revisions](../rc-external-inventory.md)
 
-The compiler regression failed first on the exact script. It returned line 1 where the test expects lines 1, 2 and 3. It checks whole-file and per-item analysis before comparing against those expected lines.
+The compiler regression failed first on the exact script. It returned line 1 where the test expects lines 1, 2 and 3. It checks whole-file and per-item analysis before comparing against those expected lines. The LSP regression also failed on the exact script. It only returned the range 0:12–0:20 and missed the ranges on lines 1 and 2.
 
 ```sh
 cargo test --locked -p tcl-compiler --lib \
@@ -33,3 +33,5 @@ cargo test --locked -p tcl-compiler --lib \
 cargo test --locked -p tcl-lsp-server --test e2e \
   diagnostics::w140_marks_interpreter_paths_inside_command_substitutions_2911 -- --exact
 ```
+
+After the C188 merge, a clean build at `b58cd0e25` also stays quiet on the two short-circuit controls across all five profiles. Both programs print `VALUE`, with empty stderr and exit 0. [Short-circuit baseline](short-circuit-baseline.tsv)

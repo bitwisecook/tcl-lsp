@@ -60,4 +60,6 @@ cargo test --locked -p tcl-spec-studio
 
 At `c4e9cd0e8`, all 456 CLI, 10,714 compiler and 1,487 registry tests passed, with six existing compiler tests ignored. A fresh product build repeated the same 35 matching comparisons. `make rust-check` and `make prep-pr NPROC=4` passed, including all 30 smoke tests. That head is published on #2926. [Re-review request](https://github.com/bitwisecook/tcl-lsp/pull/2926#issuecomment-7660762260)
 
-PR #2926 merged at `b58cd0e25` after all 32 applicable CI checks passed and the re-review of `c4e9cd0e8` completed with no findings. The fresh merged-build verification is pending. [CI run](https://github.com/bitwisecook/tcl-lsp/actions/runs/49031820117) [Re-review](https://github.com/bitwisecook/tcl-lsp/pull/2926#issuecomment-7659076806)
+PR #2926 merged at `b58cd0e25` after all 32 applicable CI checks passed and the re-review of `c4e9cd0e8` completed with no findings. [CI run](https://github.com/bitwisecook/tcl-lsp/actions/runs/49031820117) [Re-review](https://github.com/bitwisecook/tcl-lsp/pull/2926#issuecomment-7659076806)
+
+Verified complete on a clean build of merged `rust` at `b58cd0e25`. The exact report and six controls repeated the 35 candidate comparisons across Tcl 8.4–9.1. Original and transformed stdout, stderr, Tcl result and exit status matched. Fresh CLI and settled LSP diagnostics matched after coordinate conversion. Both the compiler and CLI regression tests passed on the merge commit. [Verification comment](https://github.com/bitwisecook/tcl-lsp/pull/2926#issuecomment-7661149128)

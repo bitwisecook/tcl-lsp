@@ -768,5 +768,75 @@
     "stdout": "VALUE\n",
     "stderr": "",
     "exit": 0
+  },
+  {
+    "case": "short-circuit-delete",
+    "release": "8.4",
+    "stdout": "VALUE\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "short-circuit-delete",
+    "release": "8.5",
+    "stdout": "VALUE\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "short-circuit-delete",
+    "release": "8.6",
+    "stdout": "VALUE\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "short-circuit-delete",
+    "release": "9.0",
+    "stdout": "VALUE\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "short-circuit-delete",
+    "release": "9.1",
+    "stdout": "VALUE\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "short-circuit-child-delete",
+    "release": "8.4",
+    "stdout": "VALUE\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "short-circuit-child-delete",
+    "release": "8.5",
+    "stdout": "VALUE\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "short-circuit-child-delete",
+    "release": "8.6",
+    "stdout": "VALUE\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "short-circuit-child-delete",
+    "release": "9.0",
+    "stdout": "VALUE\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "short-circuit-child-delete",
+    "release": "9.1",
+    "stdout": "VALUE\n",
+    "stderr": "",
+    "exit": 0
   }
 ]
