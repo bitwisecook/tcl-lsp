@@ -1,6 +1,6 @@
 # iControl REST protocol
 
-[Stack manual](README.md) · [REST API](../rendered/rust-api/tcl_bigip_rest/api/index.md)
+[Stack manual](README.md) · [iControl REST endpoint reference](../icontrolrest/README.md) · [REST API](../rendered/rust-api/tcl_bigip_rest/api/index.md)
 
 `Api<T>` takes a transport and uses operation-specific decoders for native
 iControl REST. It preserves native paths and transaction IDs. Managed names

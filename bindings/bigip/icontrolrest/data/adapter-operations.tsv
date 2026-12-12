@@ -1,0 +1,19 @@
+path	method	coverage	entry_point	reference
+/mgmt/shared/authn/login	POST	Authentication	Client managed token	../rendered/rust-api/tcl_bigip_rest/transport/enum.Authentication.md#variant.ManagedToken
+/mgmt/shared/authz/tokens/{token}	DELETE	Authentication	Client::close	../rendered/rust-api/tcl_bigip_rest/transport/struct.Client.md#method.close
+/mgmt/shared/file-transfer/ucs-downloads/{file}	GET	Decoded read	Appliance::download_ucs	../rendered/rust-api/tcl_bigip_rest/appliance/struct.Appliance.md#method.download_ucs
+/mgmt/tm/cm/device	GET	Decoded read	Api::device_identity	../rendered/rust-api/tcl_bigip_rest/api/struct.Api.md#method.device_identity
+/mgmt/tm/ltm/rule/{resource-id}	GET	Managed read	Appliance::rule_source	../rendered/rust-api/tcl_bigip_rest/appliance/struct.Appliance.md#method.rule_source
+/mgmt/tm/ltm/rule/{resource-id}	PATCH	Fixture only	Appliance::ensure_rule_source	../rendered/rust-api/tcl_bigip_rest/appliance/struct.Appliance.md#method.ensure_rule_source
+/mgmt/tm/ltm/rule/{resource-id}/stats	GET	Decoded read	Api::rule_timing	../rendered/rust-api/tcl_bigip_rest/api/struct.Api.md#method.rule_timing
+/mgmt/tm/ltm/virtual/{resource-id}	GET	Managed read	Appliance::attachments	../rendered/rust-api/tcl_bigip_rest/appliance/struct.Appliance.md#method.attachments
+/mgmt/tm/ltm/virtual/{resource-id}	PATCH	Fixture only	Appliance::edit_attachments	../rendered/rust-api/tcl_bigip_rest/appliance/struct.Appliance.md#method.edit_attachments
+/mgmt/tm/sys/connection	GET	Decoded read	Api::connections	../rendered/rust-api/tcl_bigip_rest/api/struct.Api.md#method.connections
+/mgmt/tm/sys/log/ltm/stats	GET	Decoded read	Api::ltm_log	../rendered/rust-api/tcl_bigip_rest/api/struct.Api.md#method.ltm_log
+/mgmt/tm/sys/ucs	POST	Fixture only	Api::save_ucs	../rendered/rust-api/tcl_bigip_rest/api/struct.Api.md#method.save_ucs
+/mgmt/tm/sys/version	GET	Decoded read	Api::version	../rendered/rust-api/tcl_bigip_rest/api/struct.Api.md#method.version
+/mgmt/tm/transaction	POST	Fixture only	Api::begin	../rendered/rust-api/tcl_bigip_rest/api/struct.Api.md#method.begin
+/mgmt/tm/transaction/{transaction-id}	GET	Decoded read	Api::transaction_state	../rendered/rust-api/tcl_bigip_rest/api/struct.Api.md#method.transaction_state
+/mgmt/tm/transaction/{transaction-id}	PATCH	Fixture only	Api::commit	../rendered/rust-api/tcl_bigip_rest/api/struct.Api.md#method.commit
+/mgmt/tm/transaction/{transaction-id}	DELETE	Fixture only	Api::discard	../rendered/rust-api/tcl_bigip_rest/api/struct.Api.md#method.discard
+/mgmt/tm/util/bash	POST	Fixture only	TmshTransport via Api	../rendered/rust-api/tcl_bigip_rest/managed/trait.TmshTransport.md#tymethod.list

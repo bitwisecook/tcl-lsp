@@ -77,6 +77,17 @@ the API module combines wire operations with decoding. Extract that
 interface while keeping the following REST-specific interpretation in its
 managed driver. [Managed appliance adapter](bigip-managed-adapter.md)
 
+## Endpoint inventory and adapter conformance
+
+The [iControl REST endpoint reference](../../../bindings/bigip/icontrolrest/README.md)
+indexes the F5-published URI declarations and every route in the captured
+21.1.0.1 resolver inventory. It carries documented methods, raw OPTIONS
+outcomes, evidence pointers and named adapter coverage separately. A new
+resource enters the typed adapter when its response envelope and operation
+semantics are known for the relevant build and role. Managed mutations also
+need forward and inverse qualification. Use version-scoped data for
+discovery and qualification. Keep operation-family decoding generic.
+
 ## Delivery
 
 Every exchange has one delivery value.

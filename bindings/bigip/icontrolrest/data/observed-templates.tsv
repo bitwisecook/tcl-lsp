@@ -1,0 +1,14 @@
+path	evidence
+/mgmt/tm/ltm/pool/{resource-id}/members/{member-id}	LAB-07
+/mgmt/tm/ltm/rule-profiler/{resource-id}	LAB-16
+/mgmt/tm/ltm/rule-profiler/{resource-id}/stats	LAB-16
+/mgmt/tm/ltm/virtual/{resource-id}/profiles	LAB-07
+/mgmt/tm/ltm/virtual/{resource-id}/profiles/{profile-id}	LAB-07
+/mgmt/tm/task/sys/ucs	LAB-12
+/mgmt/tm/task/sys/ucs/{task-id}	LAB-12
+/mgmt/tm/task/sys/ucs/{task-id}/result	LAB-12
+/mgmt/shared/authz/tokens/{token}	LAB-04
+/mgmt/shared/file-transfer/ucs-downloads/{file}	LAB-12
+/mgmt/tm/ltm/rule/{resource-id}/stats	LAB-16
+/mgmt/tm/sys/log/ltm/stats	LAB-05
+/mgmt/tm/transaction/{transaction-id}	LAB-09

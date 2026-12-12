@@ -30,6 +30,8 @@ Read the [layer manuals](layers/README.md) for transport, REST, managed
 appliance operations, the typed model and archives, object lifecycle,
 estate orchestration, traffic allocation, profiling and host integration.
 Each layer links to its reference, examples, and qualification limits.
+The [iControl REST endpoint reference](icontrolrest/README.md) indexes the
+F5-documented surface and the complete captured 21.1.0.1 route inventory.
 
 ## Requests and responses
 

@@ -320,4 +320,6 @@ rule-source PATCH. IRule Manager was the lowest tested role that committed
 the fenced rule-source operation on the standalone lab build. Direct
 rule-source PATCH and additional combinations of objects remain separate
 qualification cases. The 1,942-route discovery TSV is still pending.
+The [endpoint reference](../../../bindings/bigip/icontrolrest/README.md)
+indexes the separate 12 December inventory and retains its provenance.
 [Roles transcript](bigip-21-rest-api-roles.md) · [Fencing transcript](bigip-21-transaction-fencing.md)

@@ -273,6 +273,8 @@ feeds, and the `f5` CLI.
   — application releases, traffic allocation policy, promotion and recovery.
 - [BIG-IP management stack manual](../../bindings/bigip/layers/README.md)
   — layer-by-layer API usage, qualification and recovery.
+- [iControl REST endpoint reference](../../bindings/bigip/icontrolrest/README.md)
+  — documented URI templates, captured routes, methods, and typed adapter coverage.
 - [bigip-estate-operations.md](f5/bigip-estate-operations.md)
   — cross-appliance topology, desired-state plans and FQDN publication.
 - [bigip-irule-profiler-v1.md](f5/bigip-irule-profiler-v1.md)
