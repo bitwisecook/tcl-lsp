@@ -33,10 +33,10 @@ The v2.2.7 [tcltest baseline](tcltest-baseline/README.md) records the current ev
 - **#2823:** taint does not follow `upvar 0`, `global` or `::x`. Join taint over the existing same-frame cell classes (`store_observers::root_frame_peers`, `var_observability::same_frame_alias_targets`). Do not add a third copy.
 - **#2913, #2914 and #2915:** W210 is masked in tcltest files (see 1).
 - **#2911:** W140 misses `interp eval` inside `[...]`. Look at the `pending_w140` walk in `interp_existence.rs`.
-- **C10:** an `upvar` name that comes from a loop over a parameter (the #2576 `ldset {opts}` shape) still silences W210.
+- **C10:** deferred to the recorded group 6 owner pending the loop-selected caller-name effect. All five pinned Tcl releases error at the final `msg` read in [the exact fixture](../../2576/group6/a3.tcl), and the valid `a0` control exits 0.
 
 ## 4. False warnings and editor gaps
-- #2658/C3: W210 after a same-command alias write.
+- **#2658/C3:** deferred to the recorded group 6 owner pending the ordered-read and variable-trace proof after a same-command alias write. [Recovery draft and controls](../../2658/current-owner-contract.md)
 - C213: W210 and an earlier substitution in the same command.
 - #2143: definition and hover for a factory-made proc; a braced factory body still gets W123.
 - #2438/C215: `string index [string repeat a 3] 9` gets no W232.
@@ -47,9 +47,9 @@ The v2.2.7 [tcltest baseline](tcltest-baseline/README.md) records the current ev
 
 ## 5. Engine parity with C Tcl
 
-The [separate Tcl 9.0.4 reference](reference-toolchains.md) covers the patchlevel named in #2177, #2189 and #2275.
+The [additional reference interpreters](reference-toolchains.md) cover Tcl 9.0.4 for #2177, #2189 and #2275, Tcl 9.1b0 for #2177, and the nine Jim releases for #2658.
 
-- #2349: the 8.4/8.5 `couldn't set variable` wording, and the standalone runtime's `couldn't set match variable`.
+- **#2349:** deferred to the recorded group 2 owner. The prerequisite #2815 merged, and the validated candidate remains local to that owner. The missing 8.4/8.5 wrapper and the standalone `couldn't set match variable` remain open. [Candidate evidence and runtime comparisons](../../2349/README.md)
 - #2189: C82, C83 and C87.
 - #2177: C58, C22 and C64; `case` on 8.4–8.6.
 - #2269 and #2275: the `interp alias` describe forms, and `alias`/`aliases` in the child.
