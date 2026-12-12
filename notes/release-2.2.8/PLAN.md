@@ -44,6 +44,9 @@ The v2.2.7 [tcltest baseline](tcltest-baseline/README.md) records the current ev
 - [Triaged the 2.2.7 re-check observations](recheck-observations/README.md). C218 is a SpecTcl procedure-frame gap, C219 is a Tcl 9.0 W123 resolution gap, and synthesising pack hover without authored metadata is an editor enhancement. The note records the three deferrals and their controls.
 
 ## 5. Engine parity with C Tcl
+
+The [separate Tcl 9.0.4 reference](reference-toolchains.md) covers the patchlevel named in #2177, #2189 and #2275.
+
 - #2349: the 8.4/8.5 `couldn't set variable` wording, and the standalone runtime's `couldn't set match variable`.
 - #2189: C82, C83 and C87.
 - #2177: C58, C22 and C64; `case` on 8.4–8.6.
