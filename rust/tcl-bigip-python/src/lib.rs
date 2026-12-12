@@ -28,6 +28,8 @@ fn native(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_class::<graph::VirtualServer>()?;
     module.add_class::<graph::Pool>()?;
     module.add_class::<graph::PoolMember>()?;
+    module.add_class::<graph::PoolMonitorMode>()?;
+    module.add_class::<graph::PoolMonitorPolicy>()?;
     module.add_class::<graph::Endpoint>()?;
     module.add_class::<graph::PoolLink>()?;
     module.add(

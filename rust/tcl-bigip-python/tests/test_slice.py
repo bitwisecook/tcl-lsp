@@ -29,6 +29,7 @@ from f5orchestrator import (
     FixtureRollout,
     Graph,
     Pool,
+    PoolMonitorMode,
     RolloutMode,
     UnresolvedReferenceError,
 )
@@ -88,6 +89,21 @@ class GraphTests(unittest.TestCase):
             ],
         )
         self.assertEqual(graph.pool_link(vs).parent.authority, "east")
+
+    def test_monitor_quorum_keeps_the_threshold_and_qualified_paths(self):
+        graph = Graph.from_scf(
+            SCF.replace(
+                "ltm pool /Common/App/shared {",
+                "ltm pool /Common/App/shared {\n"
+                "    monitor min 1 of { /Common/tcp /Common/App/https }",
+            )
+        )
+        monitor = graph.virtual_server("/Common/App/vs").pool.monitor_policy
+        self.assertEqual(monitor.mode, PoolMonitorMode.AtLeast)
+        self.assertEqual(monitor.minimum, 1)
+        self.assertEqual(monitor.monitor_paths, ["/Common/tcp", "/Common/App/https"])
+        original = Graph.from_scf(SCF).virtual_server("/Common/App/vs")
+        self.assertIsNone(original.pool.monitor_policy)
 
     def test_unresolved_unset_and_cross_snapshot_links(self):
         graph = Graph.from_scf(SCF)

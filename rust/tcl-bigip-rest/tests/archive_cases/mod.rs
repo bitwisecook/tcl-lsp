@@ -126,3 +126,65 @@ fn archive_reader_checks_layout_duplicates_and_size() {
     assert!(config_members(&supported, 2, 65536).is_err());
     assert!(config_members(&supported, 4096, 20).is_err());
 }
+
+#[test]
+fn managed_archive_normalises_monitor_policy_and_irule_names() {
+    use tcl_bigip_rest::managed::{MonitorPolicy, ReadDriver};
+
+    let path = std::env::temp_dir().join(format!("managed-monitor-{}.scf", std::process::id()));
+    fs::write(
+        &path,
+        format!(
+            "{RULE}{VIRTUAL}ltm pool /Tenant/web {{
+    monitor min 2 of {{ /Tenant/tcp /Tenant/App/http /Common/icmp }}
+}}
+"
+        ),
+    )
+    .unwrap();
+    let driver = ArchiveDriver::open(&path, Format::Scf, &PassphraseOptions::default());
+    fs::remove_file(path).unwrap();
+    let driver = driver.unwrap();
+    let observe = |kind, partition, name, projection: &serde_json::Value| {
+        ReadDriver::observe(&driver, "east", &id(kind, partition, name), projection).unwrap()
+    };
+    let monitor = json!({"mode":"at_least","minimum":2,
+        "monitors":["/Tenant/tcp","/Tenant/App/http","/Common/icmp"]});
+    assert!(matches!(
+        observe(Kind::Pool, "Tenant", "web", &json!({"monitor_policy":null})),
+        Observation::Present { value, .. } if value["monitor_policy"] == monitor
+    ));
+    assert!(matches!(
+        observe(Kind::Virtual, "Tenant", "checkout", &json!({"rule_paths":[]})),
+        Observation::Present { value, .. } if value["rule_paths"] == json!(["/Tenant/test", "/Common/second"])
+    ));
+    assert!(matches!(
+        observe(Kind::Rule, "Common", "test", &json!({"source":""})),
+        Observation::Present { value, .. } if value["source"].as_str().unwrap().contains("HTTP_REQUEST")
+    ));
+    for (syntax, mode) in [
+        ("default", "inherit"),
+        ("none", "disabled"),
+        ("/Common/tcp", "all_of"),
+        ("/Common/http and /Common/icmp", "all_of"),
+    ] {
+        assert_eq!(
+            MonitorPolicy::parse(syntax).unwrap().projection()["mode"],
+            mode
+        );
+    }
+    let quorum =
+        MonitorPolicy::parse("min 2 of { /Tenant/tcp /Tenant/App/http /Common/icmp }").unwrap();
+    assert_eq!(quorum.projection(), monitor);
+    assert_eq!(
+        quorum.tmsh_expression().unwrap(),
+        "min 2 of { /Tenant/tcp /Tenant/App/http /Common/icmp }"
+    );
+    for syntax in [
+        "min 3 of { /Common/tcp }",
+        "min 1 of { /Common/tcp } junk }",
+        "tcp",
+    ] {
+        assert!(MonitorPolicy::parse(syntax).is_err());
+    }
+}

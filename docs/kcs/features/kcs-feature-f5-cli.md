@@ -103,7 +103,8 @@ before the coordinator makes changes.
 Install the `f5orchestrator` binding with maturin. Use `Graph.from_scf`
 to inspect virtual destinations and linked pools. IP hosts are Python
 `ipaddress` values. Use `Graph.from_archive` to open an SCF, UCS or recognised
-QKView on disk. `FixtureRollout` rehearses blue/green and staged canary
+QKView on disk. Use `pool.monitor_policy` to inspect the configured monitor
+paths and quorum. `FixtureRollout` rehearses blue/green and staged canary
 promotions in memory. A failed stage returns to the preceding allocation.
 [Python usage](../../../rust/tcl-bigip-python/README.md)
 

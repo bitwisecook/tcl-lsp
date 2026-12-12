@@ -261,6 +261,11 @@ fn project(object: &ModelObject, key: &str, is_qkview: bool) -> Option<Value> {
         (ModelObject::VirtualServer(virtual_server), "pool") if !virtual_server.pool.is_empty() => {
             Some(json!(virtual_server.pool))
         }
+        (ModelObject::Pool(pool), "monitor_policy") => {
+            crate::managed::MonitorPolicy::parse(&pool.monitor)
+                .ok()
+                .map(|policy| policy.projection())
+        }
         (ModelObject::Pool(pool), "members") if !pool.members.is_empty() => {
             let members = pool
                 .members

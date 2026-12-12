@@ -4,7 +4,10 @@ This PyO3 package exposes typed views of SCF, UCS and recognised QKView
 snapshots and fixture-backed blue/green and canary rollouts. An immutable graph exposes virtual
 destinations, default pools, typed pool members and resolved pool links
 with their source object and property. IPv4 and IPv6 hosts are Python
-`ipaddress` objects. Route domain and port stay on the endpoint.
+`ipaddress` objects. Route domain and port stay on the endpoint. A pool's
+`monitor_policy` carries its typed mode, qualified monitor paths and any
+quorum threshold. A snapshot that omits the monitor expression yields
+`None`.
 
 Build and install into an active virtual environment with maturin from
 the repository root.

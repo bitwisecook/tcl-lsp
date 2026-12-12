@@ -127,6 +127,64 @@ fn stats_decode_connections_and_keep_role_denials_typed() {
 }
 
 #[test]
+fn managed_connection_table_names_each_endpoint_and_preserves_leg_counters() {
+    use tcl_bigip_rest::managed::{ConnectionDriver, ConnectionQuery};
+
+    let body = evidence("tm:sys:connection:connectionstats", 0);
+    let script = Script::new([Step::json("GET", CONNECTIONS, &body)]);
+    let table = Api::new(&script)
+        .connection_table(ConnectionQuery {
+            listener_port: 19_960,
+        })
+        .unwrap();
+    let [row] = table.connections.as_slice() else {
+        panic!("expected one managed connection");
+    };
+    assert_eq!(row.client.address.to_string(), "192.168.9.80");
+    assert_eq!(row.listener.port, Some(19_960));
+    assert_eq!(row.appliance.as_ref().unwrap().port, Some(15_201));
+    assert_eq!(row.origin.as_ref().unwrap().port, Some(19_990));
+    assert_eq!(row.ip_protocol, Some(6));
+    assert_eq!(row.client_leg.bytes_received, Some(Counter(2512)));
+    assert_eq!(row.origin_leg.packets_received, Some(Counter(4)));
+}
+
+#[test]
+fn managed_connection_preserves_ipv6_route_domain_and_missing_origin() {
+    use tcl_bigip_rest::managed::{ConnectionDriver, ConnectionQuery};
+
+    let mut body = evidence("tm:sys:connection:connectionstats", 0);
+    let fields = body["entries"]
+        .as_object_mut()
+        .unwrap()
+        .values_mut()
+        .next()
+        .unwrap()["nestedStats"]["entries"]
+        .as_object_mut()
+        .unwrap();
+    fields.insert(
+        "csClientAddr".into(),
+        serde_json::json!({"description":"2001:db8::1%0"}),
+    );
+    fields.retain(|name, _| !name.starts_with("ss"));
+    let script = Script::new([Step::json("GET", CONNECTIONS, &body)]);
+    let table = Api::new(&script)
+        .connection_table(ConnectionQuery {
+            listener_port: 19_960,
+        })
+        .unwrap();
+    let row = &table.connections[0];
+    assert_eq!(
+        row.client.address.addr,
+        "2001:db8::1".parse::<std::net::IpAddr>().unwrap()
+    );
+    assert_eq!(row.client.address.route_domain, Some(0));
+    assert_eq!(row.origin, None);
+    assert_eq!(row.appliance, None);
+    assert_eq!(row.origin_leg.bytes_sent, None);
+}
+
+#[test]
 fn replay_counts_completed_scoped_frames_in_either_delivery_order() {
     let scope = ReplayScope {
         virtual_path: "/Common/__tcl_lsp_probe_fu21_p3_vs",

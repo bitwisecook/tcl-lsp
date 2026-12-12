@@ -37,7 +37,10 @@ use tcl_bigip::{
 };
 
 use tcl_bigip_io::{PassphraseOptions, ucs::ConfigMember};
-use tcl_bigip_rest::archive::{ArchiveSnapshot, Format, Provenance};
+use tcl_bigip_rest::{
+    archive::{ArchiveSnapshot, Format, Provenance},
+    managed::MonitorPolicy,
+};
 
 create_exception!(f5orchestrator, UnresolvedReferenceError, PyLookupError);
 
@@ -392,6 +395,19 @@ impl Pool {
     }
 
     #[getter]
+    fn monitor_policy(&self) -> PyResult<Option<PoolMonitorPolicy>> {
+        let Some(ModelObject::Pool(object)) = &self.0.node().object else {
+            return Ok(None);
+        };
+        if object.monitor.is_empty() {
+            return Ok(None);
+        }
+        MonitorPolicy::parse(&object.monitor)
+            .map(|policy| Some(policy.into()))
+            .map_err(|error| PyValueError::new_err(error.to_string()))
+    }
+
+    #[getter]
     fn members(&self) -> Vec<PoolMember> {
         let Some(ModelObject::Pool(object)) = &self.0.node().object else {
             return Vec::new();
@@ -420,6 +436,43 @@ impl Pool {
                 })
             })
             .collect()
+    }
+}
+
+#[pyclass(frozen, eq, from_py_object, module = "f5orchestrator")]
+#[derive(Clone, Copy, PartialEq)]
+pub(crate) enum PoolMonitorMode {
+    Inherit,
+    Disabled,
+    AllOf,
+    AtLeast,
+}
+
+#[pyclass(frozen, module = "f5orchestrator")]
+pub(crate) struct PoolMonitorPolicy {
+    #[pyo3(get)]
+    mode: PoolMonitorMode,
+    #[pyo3(get)]
+    minimum: Option<usize>,
+    #[pyo3(get)]
+    monitor_paths: Vec<String>,
+}
+
+impl From<MonitorPolicy> for PoolMonitorPolicy {
+    fn from(policy: MonitorPolicy) -> Self {
+        let (mode, minimum, monitors) = match policy {
+            MonitorPolicy::Inherit => (PoolMonitorMode::Inherit, None, Vec::new()),
+            MonitorPolicy::Disabled => (PoolMonitorMode::Disabled, None, Vec::new()),
+            MonitorPolicy::AllOf(monitors) => (PoolMonitorMode::AllOf, None, monitors),
+            MonitorPolicy::AtLeast { minimum, monitors } => {
+                (PoolMonitorMode::AtLeast, Some(minimum), monitors)
+            }
+        };
+        Self {
+            mode,
+            minimum,
+            monitor_paths: monitors.iter().map(ToString::to_string).collect(),
+        }
     }
 }
 

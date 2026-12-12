@@ -1243,7 +1243,8 @@ recognised QKView snapshot.
 
 The `f5orchestrator` Python package exposes typed graphs from SCF, UCS
 and recognised QKView snapshots. Rehearse blue/green and staged canary
-rollouts with fixture-backed promotion and rollback.
+rollouts with fixture-backed promotion and rollback. Pool views expose typed monitor
+policies, including quorum thresholds.
 [Python package](rust/tcl-bigip-python/README.md)
 
 Rust callers can bind workers by estate authority, check forward and inverse

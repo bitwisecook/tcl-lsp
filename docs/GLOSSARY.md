@@ -1998,7 +1998,8 @@ API version. Native operation evidence is scoped to this combination.
 An immutable view of a BIG-IP configuration and its resolved references.
 A pool link identifies the source object and property that names the
 pool. The Python binding exposes typed views from SCF, UCS and recognised
-QKView snapshots.
+QKView snapshots. A pool monitor policy retains its mode, monitor paths
+and any minimum number of successful checks.
 [Typed graph navigation](design/f5/bigip-registry-architecture.md#typed-graph-navigation)
 
 ### BIG-IP managed mutation

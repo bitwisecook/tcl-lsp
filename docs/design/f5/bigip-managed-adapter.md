@@ -83,6 +83,33 @@ mutation outcomes of unchanged, applied, superseded, refused or uncertain,
 with enough evidence to recover. Retry qualified reads within bounds.
 Reconcile a possibly submitted write without issuing a second mutation.
 
+## Managed names and structured reads
+
+Managed projections use `source` for iRule text and `rule_paths` for the
+ordered list attached to a virtual server. The REST wire names are
+`apiAnonymous` and `rules`. Existing manifests using either wire name
+continue to work. A projection that names the same property twice fails
+because the caller supplied two candidates for one value.
+
+A pool's `monitor_policy` groups monitor paths with the policy that uses
+them. The modes are `inherit`, `disabled`, `all_of` and `at_least`.
+A single monitor uses `all_of` with one path. A quorum keeps its explicit
+minimum and ordered paths, including partitions and folders. The archive
+driver uses the shared tmsh expression parser. The managed policy also
+renders a canonical tmsh expression for a validated change plan. Missing and unfamiliar
+forms stay unknown. Qualifying REST reads and writes for other shapes
+requires captured pool and member responses.
+
+`ConnectionDriver::connection_table` names four endpoints by their roles
+in the flow. `client` connects to `listener`. `appliance` is the
+source used by the BIG-IP to connect to `origin`. The REST adapter maps
+the two native legs and returns typed IPv4 or IPv6 addresses with route
+domains and optional ports. Counters are sent and received from the
+appliance's perspective. Missing origin data stays absent. The
+connection table reports observations and has no timing or request
+identity implied by those tuples.
+[Connection response](bigip-21-rest-api-roles.md#step-4-network-observations)
+
 ## Planning object and relationship mutations
 
 The shared value model names object create, update and delete separately.

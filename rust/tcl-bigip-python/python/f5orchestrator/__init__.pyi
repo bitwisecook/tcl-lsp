@@ -45,6 +45,22 @@ class Pool:
     def path(self) -> str: ...
     @property
     def members(self) -> list[PoolMember]: ...
+    @property
+    def monitor_policy(self) -> PoolMonitorPolicy | None: ...
+
+class PoolMonitorMode:
+    Inherit: ClassVar[PoolMonitorMode]
+    Disabled: ClassVar[PoolMonitorMode]
+    AllOf: ClassVar[PoolMonitorMode]
+    AtLeast: ClassVar[PoolMonitorMode]
+
+class PoolMonitorPolicy:
+    @property
+    def mode(self) -> PoolMonitorMode: ...
+    @property
+    def minimum(self) -> int | None: ...
+    @property
+    def monitor_paths(self) -> list[str]: ...
 
 class VirtualServer:
     @property

@@ -121,7 +121,8 @@ impl MonitorExpression {
         let minimum: i64 = rest[..of_idx].trim().parse().ok()?;
         let body_start_in_rest = of_idx + " of ".len();
         let body = rest[body_start_in_rest..].trim_start();
-        if !body.starts_with('{') || !body.trim_end().ends_with('}') {
+        let members = body.strip_prefix('{')?.trim_end().strip_suffix('}')?;
+        if members.contains(['{', '}']) {
             return None;
         }
         // Walk *text* to find each monitor token between { and }.
@@ -186,7 +187,7 @@ impl MonitorExpression {
                 expect_monitor = true;
             }
         }
-        if monitors.is_empty() {
+        if expect_monitor {
             return None;
         }
         let mode = if monitors.len() == 1 {
@@ -373,6 +374,8 @@ mod tests {
     #[test]
     fn rejects_bad_chain() {
         assert!(MonitorExpression::try_parse("/Common/a or /Common/b").is_none());
+        assert!(MonitorExpression::try_parse("/Common/a and").is_none());
+        assert!(MonitorExpression::try_parse("min 1 of { /Common/a } junk }").is_none());
         assert!(MonitorExpression::try_parse("").is_none());
     }
 }

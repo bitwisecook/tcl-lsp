@@ -18,13 +18,21 @@
 
 //! Backend-neutral reads used by estate planning.
 
+mod connections;
+mod monitors;
+
+pub use connections::{
+    Connection, ConnectionDriver, ConnectionQuery, ConnectionTable, Endpoint, LegCounters,
+};
+pub use monitors::{MonitorPolicy, MonitorPolicyError};
+
 use serde_json::Value;
 
 use crate::{
     api::Class,
     appliance::{self, Appliance},
     archive::ArchiveDriver,
-    lifecycle::{ObjectId, Observation},
+    lifecycle::{Kind, ObjectId, Observation},
     transport::{Delivery, Transport},
 };
 
@@ -73,17 +81,9 @@ impl<T: Transport> ReadDriver for Appliance<T> {
         id: &ObjectId,
         projection: &Value,
     ) -> Result<Observation, ReadError> {
-        let observed = self.estate_observation(writer, id)?;
-        if let Observation::Present { value, .. } = &observed {
-            let complete = projection
-                .as_object()
-                .zip(value.as_object())
-                .is_some_and(|(requested, observed)| requested.keys().eq(observed.keys()));
-            if !complete {
-                return Ok(Observation::Unknown);
-            }
-        }
-        Ok(observed)
+        projected(id.kind, projection, |_| {
+            Ok(self.estate_observation(writer, id)?)
+        })
     }
 }
 
@@ -94,6 +94,57 @@ impl ReadDriver for ArchiveDriver {
         id: &ObjectId,
         projection: &Value,
     ) -> Result<Observation, ReadError> {
-        Ok(self.observe(id, projection))
+        projected(id.kind, projection, |native| Ok(self.observe(id, native)))
     }
+}
+
+// Keep this mapping scoped by kind. Native names remain valid in old manifests.
+const PROPERTY_NAMES: &[(Kind, &str, &str)] = &[
+    (Kind::Rule, "source", "apiAnonymous"),
+    (Kind::Virtual, "rule_paths", "rules"),
+];
+
+fn projected(
+    kind: Kind,
+    projection: &Value,
+    observe: impl FnOnce(&Value) -> Result<Observation, ReadError>,
+) -> Result<Observation, ReadError> {
+    let Some(requested) = projection.as_object().filter(|fields| !fields.is_empty()) else {
+        return Ok(Observation::Unknown);
+    };
+    let native = |field: &str| -> String {
+        PROPERTY_NAMES
+            .iter()
+            .find(|&&(owner, managed, _)| owner == kind && managed == field)
+            .map_or(field, |&(_, _, native)| native)
+            .into()
+    };
+    let wire_fields: serde_json::Map<_, _> = requested
+        .keys()
+        .map(|key| (native(key), Value::Null))
+        .collect();
+    if wire_fields.len() != requested.len() {
+        return Err(ReadError::Driver(
+            "projection names the same property twice".into(),
+        ));
+    }
+    let mut observed = observe(&Value::Object(wire_fields))?;
+    if let Observation::Present { value, .. } = &mut observed {
+        let Some(source) = value.as_object_mut() else {
+            return Ok(Observation::Unknown);
+        };
+        let fields: Option<serde_json::Map<_, _>> = requested
+            .keys()
+            .map(|key| {
+                source
+                    .remove(&native(key))
+                    .map(|field| (key.clone(), field))
+            })
+            .collect();
+        let Some(fields) = fields else {
+            return Ok(Observation::Unknown);
+        };
+        *value = Value::Object(fields);
+    }
+    Ok(observed)
 }

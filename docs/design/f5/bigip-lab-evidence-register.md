@@ -80,3 +80,15 @@ been qualified.
   counting unit, synchronisation uncertainty and minimum usable sample.
   Rehearse a failed stage and distinguish routing readback from traffic
   observed at the origin.
+
+- LAB-06 and LAB-07 need explicit pool and pool-member monitor expressions
+  from REST and tmsh. Include omitted values, inherited and disabled
+  states, single monitors, all-of, quorum, nested folders, member
+  overrides, custom monitor parameters and rejected expressions. Capture
+  how short names resolve when the same monitor name exists in the pool
+  folder, its partition root and `/Common`. Record
+  the before-image and exact inverse for each qualified mutation.
+- LAB-13 and LAB-14 need connection table samples for IPv4, IPv6, explicit
+  route domains and a client handshake with no backend connection. Capture
+  filter support, placeholders, difference from tmsh and paired packet
+  counts for the direction associated with each native counter.
