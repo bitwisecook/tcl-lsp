@@ -1703,5 +1703,17 @@
     "status": "deferred",
     "title": "A read-modify-write of a runtime-selected variable name can lose the preceding store",
     "evidence": "The #2822 candidate still deletes set a(x) 1 when [incr $n] receives a(x), or [incr ${name}($k)] computes the array base. Tcl 8.4.20 through 9.1.0 print 2 and exit 0 on both originals. The rewrites exit 1 with a missing element on 8.4.20 and print 1 on 8.5.19 through 9.1.0. See notes/2822/follow-up. Deferred because a runtime-selected base needs conservative read effects from the existing dynamic-name owner, whereas #2822 retains a known array read at that statement."
+  },
+  {
+    "key": "C218",
+    "status": "deferred",
+    "title": "SpecTcl procedure parameters are absent from the lowered body",
+    "evidence": "The #2532 pack shape still draws W210 on a formal parameter in CLI and settled LSP. The existing procedure lowering binds it and retains W210 for a genuinely absent name. Deferred to the loadable procedure-definition contract. See notes/release-2.2.8/recheck-observations/README.md."
+  },
+  {
+    "key": "C219",
+    "status": "deferred",
+    "title": "An unreachable TclOO shim suppresses W123 on a global call under Tcl 9.0",
+    "evidence": "The #2574 shape loses W123 when ::oo::Helpers::callback is declared but unreachable at a global call. Tcl 9.0.5 rejects the call with or without the shim. The method control succeeds. Deferred to the command-existence oracle and its qualified-candidate lookup. See notes/release-2.2.8/recheck-observations/README.md."
   }
 ]

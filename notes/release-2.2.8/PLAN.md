@@ -41,7 +41,7 @@ The v2.2.7 [tcltest baseline](tcltest-baseline/README.md) records the current ev
 - #2438/C215: `string index [string repeat a 3] 9` gets no W232.
 - #2912: the W210 anchor in tcltest scripts.
 - A spurious W211 on `set from 1` inside `proc G {} {uplevel 1 {set from 1}}` (found during C214).
-- Triage the 2.2.7 re-check observations in `notes/release-2.2.7/README.md`: a #2532 ParamList W210, a missing #2574 9.0 W002, and pack hover without a `hover {}` block.
+- [Triaged the 2.2.7 re-check observations](recheck-observations/README.md). C218 is a SpecTcl procedure-frame gap, C219 is a Tcl 9.0 W123 resolution gap, and synthesising pack hover without authored metadata is an editor enhancement. The note records the three deferrals and their controls.
 
 ## 5. Engine parity with C Tcl
 - #2349: the 8.4/8.5 `couldn't set variable` wording, and the standalone runtime's `couldn't set match variable`.
