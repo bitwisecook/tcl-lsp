@@ -20,8 +20,8 @@ The v2.2.7 [tcltest baseline](tcltest-baseline/README.md) records the current ev
 ## 2. Programs `tcl opt` miscompiles (output changes)
 - **#2822:** O126 deletes a store that `[incr a($k)]` reads, and a false W211 comes with it. Owner: `CommandRegistry::variable_write_projection` (`registry.rs` READS_BEFORE_WRITE handles literal names only) and `ir_helpers::variable_write_effects_from_commands`. Mirror #2879's read side (`computed_key_word_array`). [Repros and evidence](../../2822/README.md)
 - **C217:** A read-modify-write whose variable or array name is entirely runtime-selected can still lose an earlier store. Deferred pending the dynamic-name read projection. [Repros](../../2822/follow-up)
-- **#2263:** a read after `[unset x]` folds to `1` (O102).
-- **#2307:** O109 deletes the final `incr go`.
+- **#2263:** a read after `[unset x]` folds to `1` (O102). Deferred to the recorded group 7 owner, whose nested-unbind draft is pending. [Draft and controls](../../2263/g7/draft-report.md)
+- **#2307:** O109 deletes the final `incr go`. Deferred to the recorded group 10 owner pending C49, the shared implicit-result contract. [Evidence and ownership](../../2307/README.md)
 - **C211:** `if {[catch {p maybe}]}` folds to `if {0} {}`.
 - **C199:** O108/O109 delete a typed `incr` that the module shadows with a side-effecting proc.
 - **#2327 and #2410:** the remaining variants (`[incr x]` switch subject, nested v2, `upvar #0` alias, `c` → `twice ::g`).

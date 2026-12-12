@@ -39,6 +39,8 @@ Fresh CLI and settled LSP agree across all five Tcl profiles after the fix. The 
 
 The added array-name control failed before the compiler change because the optimiser dropped the stores for `a-b` and `a b`. A separate probe found W210 on a valid `append` that creates its array. The final change projects those computed-key reads into the existing synthetic word effects, so they participate in store liveness and W210 continues to check the actual substituted words.
 
+The same store is retained when the update supplies an `if` condition or a `return` value. Each original and rewrite agreed under all five reference shells.
+
 ## C217 follow-up
 
 The [runtime-selected name controls](follow-up) still lose the prior element store. Both originals print `2`. On Tcl 8.4.20 the rewrites exit 1 with a missing element error, and on Tcl 8.5.19 through 9.1.0 they print `1`. Run them with the same `tcl opt` and tclsh commands above. They need a conservative read effect for a wholly computed variable or array name.
