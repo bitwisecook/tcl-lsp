@@ -75,3 +75,7 @@ cargo test --locked -p tcl-cli --test value_transfers_cli_opt -- \
 ```
 
 The full rerun at `674d6ac39` passed 455 CLI tests and 10,711 compiler tests. The compiler suite reported its six existing ignored tests. `make rust-check` and `make prep-pr NPROC=4` passed, including all 30 smoke tests. [PR #2924](https://github.com/bitwisecook/tcl-lsp/pull/2924) · [Clean review on that head](https://github.com/bitwisecook/tcl-lsp/pull/2924#issuecomment-7656622046)
+
+## Merged verification
+
+PR #2924 passed 32 CI checks and merged into `rust` at `88b8f77b0`. From that checkout, `cargo clean` followed by `cargo build --locked -p tcl-cli -p tcl-lsp-server` produced fresh binaries. The probe commands above gave the same 35 comparisons as the reviewed branch. All four exact reports and the three controls agreed on stdout, stderr, completion, result and exit status across the five Tcl profiles. Fresh CLI and settled LSP diagnostics still agreed on coordinates. The same focused test command passed all seven tests on merged `rust`. [Verification comment](https://github.com/bitwisecook/tcl-lsp/pull/2924#issuecomment-7657054134)
