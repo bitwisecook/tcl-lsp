@@ -275,6 +275,8 @@ feeds, and the `f5` CLI.
   — layer-by-layer API usage, qualification and recovery.
 - [iControl REST endpoint reference](../../bindings/bigip/icontrolrest/README.md)
   — documented URI templates, captured routes, methods, and typed adapter coverage.
+- [tmsh topic reference](../../bindings/bigip/tmsh/README.md)
+  — vendor shell topics, versioned 21.x captures and managed read coverage.
 - [bigip-estate-operations.md](f5/bigip-estate-operations.md)
   — cross-appliance topology, desired-state plans and FQDN publication.
 - [bigip-irule-profiler-v1.md](f5/bigip-irule-profiler-v1.md)

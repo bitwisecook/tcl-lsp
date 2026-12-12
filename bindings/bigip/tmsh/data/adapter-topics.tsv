@@ -1,0 +1,4 @@
+topic	operation	fields
+ltm pool	list over SSH	monitor_policy, members
+ltm rule	list over SSH	source
+ltm virtual	list over SSH	destination, pool, rule_paths

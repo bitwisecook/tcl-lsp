@@ -1,6 +1,6 @@
 # Managed appliance and drivers
 
-[Stack manual](README.md) · [Managed API](../rendered/rust-api/tcl_bigip_rest/managed/index.md) · [Appliance API](../rendered/rust-api/tcl_bigip_rest/appliance/index.md)
+[Stack manual](README.md) · [tmsh reference](../tmsh/README.md) · [Managed API](../rendered/rust-api/tcl_bigip_rest/managed/index.md) · [Appliance API](../rendered/rust-api/tcl_bigip_rest/appliance/index.md)
 
 Read one configuration authority through its designated writer. The managed
 layer translates native names and result shapes into a common observation,

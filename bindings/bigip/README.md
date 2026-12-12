@@ -32,6 +32,8 @@ estate orchestration, traffic allocation, profiling and host integration.
 Each layer links to its reference, examples, and qualification limits.
 The [iControl REST endpoint reference](icontrolrest/README.md) indexes the
 F5-documented surface and the complete captured 21.1.0.1 route inventory.
+The [tmsh reference](tmsh/README.md) indexes F5's native shell manual and
+locally rendered BIG-IP 21.x evidence.
 
 ## Requests and responses
 

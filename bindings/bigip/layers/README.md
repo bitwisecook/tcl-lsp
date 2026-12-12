@@ -37,7 +37,7 @@ flowchart TD
 | --- | --- |
 | [Transport](transport.md) | Management origins, TLS, credentials, deadlines, delivery and recorded transports |
 | [iControl REST protocol](rest-protocol.md) | Native requests, response classification, collections, transactions, range transfers and the [endpoint index](../icontrolrest/README.md) |
-| [Managed appliance and drivers](managed-appliance.md) | REST and tmsh reads, normalised properties, connections, typed stats and job ownership |
+| [Managed appliance and drivers](managed-appliance.md) | REST and [tmsh](../tmsh/README.md) reads, normalised properties, connections, typed stats and job ownership |
 | [Model, graph and archives](model-and-archives.md) | Registry, typed values, source references, snapshot coverage and consumption by query/report |
 | [Object lifecycle](object-lifecycle.md) | Observations, forward and inverse mutations, checked attachment edits, fencing and recovery |
 | [Estate orchestration](estate.md) | Authorities, plan validation, preflight, journalling, worker routing, compensation and retirement |

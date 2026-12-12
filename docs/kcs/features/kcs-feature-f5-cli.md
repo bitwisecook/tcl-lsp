@@ -119,7 +119,8 @@ Use `--ssh-port` for a nonstandard management port. The response is a
 read-only observation suitable for an estate preview. The CLI also exposes
 a REST carrier. It needs a Bash utility POST, which the current transport
 rejects before transmission.
-[Managed adapter](../../design/f5/bigip-managed-adapter.md#tmsh-over-ssh-or-icontrol-rest)
+[Managed adapter](../../design/f5/bigip-managed-adapter.md#tmsh-over-ssh-or-icontrol-rest) ·
+[tmsh topic reference](../../../bindings/bigip/tmsh/README.md)
 
 ### Inspect an archive graph from Python
 

@@ -130,7 +130,8 @@ tmsh content digest identifies the preview output. It cannot serve as an
 appliance revision for a checked mutation, and the driver grants no
 write capabilities.
 
-See the [tmsh example](../../kcs/features/kcs-feature-f5-cli.md#read-an-object-through-tmsh)
+See the [tmsh topic reference](../../../bindings/bigip/tmsh/README.md),
+the [tmsh example](../../kcs/features/kcs-feature-f5-cli.md#read-an-object-through-tmsh)
 and the [lab evidence register](bigip-lab-evidence-register.md).
 
 ## Planning object and relationship mutations
