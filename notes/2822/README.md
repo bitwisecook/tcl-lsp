@@ -1,0 +1,34 @@
+# #2822 computed-key read-modify-write
+
+The [exact report](repros/incr.tcl) uses `puts [incr a($k)]` after `set a(x) 1`. Fresh binaries built on `cdf9d6e100` remove the store with O126. CLI W211 starts at 1:18 and settled LSP W211 at 0:17 on all five profiles. No suppression accounts for either result.
+
+| Repro | Original | Baseline `tcl opt --profile full` |
+| --- | --- | --- |
+| `incr` | `2` | Tcl 8.4.20 exits 1 with `can't read "a(x)": no such variable`. Tcl 8.5.19 through 9.1.0 print `1`. |
+| `lappend` | `1 y` | `y` on all five releases |
+| `append` | `1y` | `y` on all five releases |
+| `quoted` | `2` | Same as the unquoted `incr` |
+| `statement` | `2` | `2` and no W211 |
+| `literal` and `braced` | `y` | `y` and W211 on `a(x)` |
+| `unset-key` | Error on `$k` | The same error and W210 at CLI 1:38 / LSP 0:37 |
+
+The new `computed_key_read_modify_write_keeps_the_element_store` CLI test failed on the exact `incr` witness before the production change. The rewritten program exited 1 under Tcl 8.4.20, and the original exited 0 and printed `2`. The candidate carries unnamed read-before-write target indices out of the registry's existing argument-role projection. The substitution effect pass uses its existing computed-key classifier to retain the parent array read and leaves the write opaque.
+
+Run from the issue worktree with the pinned Tcl shells on `PATH` and the active build target in `CARGO_TARGET_DIR`. Set `repro` to one file under `repros/` and `rewrite` to a temporary file. Repeat for each of the five `release` values `8.4`, `8.5`, `8.6`, `9.0`, `9.1`.
+
+```sh
+cargo build --locked -p tcl-cli -p tcl-lsp-server
+probe=.claude/skills/tcl-probe/tcl_probe.py
+bin="$CARGO_TARGET_DIR/debug"
+python3 "$probe" diag "$repro" --tcl-bin "$bin/tcl" --dialect "tcl$release" \
+  --code W211 --code W210 --show-suppressed --require-fresh --json
+python3 "$probe" lsp diagnostics "$repro" --server-bin "$bin/tcl-lsp-server" \
+  --language-id "tcl$release" --settle --require-fresh --json
+"$bin/tcl" opt --profile full --dialect "tcl$release" "$repro" > "$rewrite"
+"tclsh$release" "$repro"
+"tclsh$release" "$rewrite"
+TCL_LSP_REQUIRE_TCLSH=1 cargo test --locked -p tcl-cli --test value_transfers_cli_opt \
+  computed_key_read_modify_write_keeps_the_element_store -- --exact
+```
+
+The comparison ran each version at the same temporary script path to keep Tcl's error-location output comparable. It captured stdout, stderr and exit status and also sourced both scripts under `catch`, recording the completion code and result as a Tcl list.
