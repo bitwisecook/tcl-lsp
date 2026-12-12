@@ -1983,7 +1983,8 @@ convergence through the authority's own membership.
 ### BIG-IP estate virtual transaction
 
 An estate plan executed through a journal. It coordinates local commits
-and compensates completed changes in reverse dependency order on failure.
+and compensates completed changes in reverse dependency order on failure. The worker preflight
+checks the intended forward operation and its inverse before writes.
 [Estate recovery](design/f5/bigip-estate-operations.md#apply-roll-forward-and-roll-back)
 
 ### BIG-IP target dialect

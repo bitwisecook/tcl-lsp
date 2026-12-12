@@ -17,7 +17,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 use super::*;
-use tcl_bigip_rest::application::{Ingress, Release, Stage, Strategy};
+use tcl_bigip_rest::application::{
+    GateDecision, Ingress, Progress, Release, Rollout, Stage, Strategy,
+};
 
 fn release(rollout: Strategy) -> Release {
     let mut topology = manifest();
@@ -140,7 +142,7 @@ fn blue_green_promotes_and_rolls_back_without_writing_to_dependencies() {
     let pending = Coordinator::new(&stage.estate, &mut backend, &mut store)
         .rollback(&mut journal)
         .unwrap();
-    assert!(pending.is_empty());
+    assert_eq!(pending, []);
     assert_eq!(journal.mode(), Mode::RolledBack);
     assert_eq!(backend.writes.len(), 4);
     assert!(
@@ -208,7 +210,7 @@ fn stale_promotion_is_blocked_before_any_scope_changes() {
             .apply(&mut journal)
             .is_err()
     );
-    assert!(backend.writes.is_empty());
+    assert_eq!(backend.writes, []);
 }
 
 #[test]
@@ -267,7 +269,7 @@ fn equivalent_endpoint_spellings_use_typed_readback_and_bad_values_block() {
             .apply(&mut journal)
             .is_err()
     );
-    assert!(backend.writes.is_empty());
+    assert_eq!(backend.writes, []);
 }
 
 #[test]
@@ -282,4 +284,57 @@ fn malformed_pool_member_prevents_rollout_planning() {
         .unwrap();
     pool.desired = json!({"members":["2001:db8::2%3:8443"]});
     assert!(release.plan().unwrap_err().to_string().contains(".members"));
+}
+
+#[test]
+fn resumed_canary_waits_for_approval_and_rejection_restores_blue() {
+    let release = release(Strategy::Canary {
+        stages: vec![
+            BTreeMap::from([("east".into(), 500)]),
+            BTreeMap::from([("east".into(), 10_000), ("west".into(), 10_000)]),
+        ],
+    });
+    let ingress = release.ingress.clone();
+    let mut rollout = Rollout::new(release.clone()).unwrap();
+    let mut backend = Fixture::default();
+    initialise(&rollout.stages()[1], &mut backend);
+    initialise(&rollout.stages()[0], &mut backend);
+    let mut store = Store {
+        fail_at_complete: true,
+        ..Store::default()
+    };
+    assert!(matches!(
+        rollout.advance(&mut backend, &mut store, GateDecision::Approve),
+        Err(Error::Storage(_))
+    ));
+    assert_eq!(rollout.mode(), Mode::Apply);
+    assert_eq!(rollout.current_stage().number, 1);
+    store.fail_at_complete = false;
+    assert_eq!(
+        rollout
+            .advance(&mut backend, &mut store, GateDecision::Approve)
+            .unwrap(),
+        Progress::Verified
+    );
+    assert_eq!(backend.writes.len(), 1);
+    let journal = serde_json::from_slice(store.saved.as_deref().unwrap()).unwrap();
+    let mut rollout = Rollout::new(release).unwrap().resume(journal).unwrap();
+    assert_eq!(rollout.current_stage().number, 1);
+    assert_eq!(
+        rollout
+            .advance(&mut backend, &mut store, GateDecision::Hold)
+            .unwrap(),
+        Progress::Held
+    );
+    assert_eq!(green(&backend, &ingress["east"]), 500);
+    assert_eq!(backend.writes.len(), 1);
+    assert_eq!(
+        rollout
+            .advance(&mut backend, &mut store, GateDecision::Reject)
+            .unwrap(),
+        Progress::RolledBack
+    );
+    assert_eq!(green(&backend, &ingress["east"]), 0);
+    assert_eq!(green(&backend, &ingress["west"]), 0);
+    assert_eq!(backend.writes.len(), 2);
 }

@@ -140,7 +140,7 @@ impl Journal {
         Ok(Self::new(next))
     }
 
-    pub(super) fn matches_plan(&self, plan: &Plan) -> bool {
+    pub(crate) fn matches_plan(&self, plan: &Plan) -> bool {
         self.manifest == plan.manifest
             && self.steps.len() == plan.steps.len()
             && self.baselines == plan.baselines
@@ -203,6 +203,24 @@ impl<'a, B: Backend, S: JournalStore> VirtualTransaction<'a, B, S> {
         }
     }
 
+    /// Check every proposed change and its inverse before any write or checkpoint.
+    ///
+    /// # Errors
+    /// Returns all failed observations and qualifications in dependency order.
+    pub fn check(&mut self) -> Result<(), Vec<Error>> {
+        let errors: Vec<_> = self
+            .plan
+            .steps
+            .iter()
+            .filter_map(|step| self.prepare(step).err())
+            .collect();
+        if errors.is_empty() {
+            Ok(())
+        } else {
+            Err(errors)
+        }
+    }
+
     /// Reconcile previously submitted steps before applying outstanding work.
     /// On failure, switch to rollback and protect dependencies of unresolved steps.
     ///
@@ -224,8 +242,7 @@ impl<'a, B: Backend, S: JournalStore> VirtualTransaction<'a, B, S> {
                 return self.failed(journal, cause);
             }
         }
-        journal.mode = Mode::Complete;
-        self.save(journal)
+        self.set_mode(journal, Mode::Complete)
     }
 
     /// Restore in reverse dependency order. A pending consumer protects all
@@ -239,8 +256,7 @@ impl<'a, B: Backend, S: JournalStore> VirtualTransaction<'a, B, S> {
         if journal.mode == Mode::RolledBack {
             return Ok(Vec::new());
         }
-        journal.mode = Mode::Rollback;
-        self.save(journal)?;
+        self.set_mode(journal, Mode::Rollback)?;
         let mut protected = BTreeSet::new();
         let mut pending = Vec::new();
         for index in (0..self.plan.steps.len()).rev() {
@@ -269,8 +285,7 @@ impl<'a, B: Backend, S: JournalStore> VirtualTransaction<'a, B, S> {
             }
         }
         if pending.is_empty() {
-            journal.mode = Mode::RolledBack;
-            self.save(journal)?;
+            self.set_mode(journal, Mode::RolledBack)?;
         }
         Ok(pending)
     }
@@ -298,23 +313,27 @@ impl<'a, B: Backend, S: JournalStore> VirtualTransaction<'a, B, S> {
             if journal.steps[index] != StepState::Pending {
                 continue;
             }
-            let authority = self.authority(step);
-            let observed = self
-                .backend
-                .observe(authority, &step.object.id)
-                .map_err(|why| blocked(step, why))?;
-            if !self.plan.allocation_matches(step, &observed) {
-                return Err(blocked(
-                    step,
-                    "serving allocation differs from the stage baseline",
-                ));
-            }
-            if !observed.usable() || !self.plan.matches(step, &observed) {
-                self.qualify(step, &observed)?;
-            }
+            let observed = self.prepare(step)?;
             self.record(journal, index, StepState::Ready { before: observed })?;
         }
         Ok(())
+    }
+
+    fn prepare(&mut self, step: &PlanStep) -> Result<Observation, Error> {
+        let observed = self
+            .backend
+            .observe(self.authority(step), &step.object.id)
+            .map_err(|why| blocked(step, why))?;
+        if !self.plan.allocation_matches(step, &observed) {
+            return Err(blocked(
+                step,
+                "serving allocation differs from the stage baseline",
+            ));
+        }
+        if !observed.usable() || !self.plan.matches(step, &observed) {
+            self.qualify(step, &observed)?;
+        }
+        Ok(observed)
     }
 
     fn advance(&mut self, journal: &mut Journal, index: usize) -> Result<(), Error> {
@@ -556,8 +575,21 @@ impl<'a, B: Backend, S: JournalStore> VirtualTransaction<'a, B, S> {
         index: usize,
         state: StepState,
     ) -> Result<(), Error> {
-        journal.steps[index] = state;
-        self.save(journal)
+        let previous = std::mem::replace(&mut journal.steps[index], state);
+        if let Err(error) = self.save(journal) {
+            journal.steps[index] = previous;
+            return Err(error);
+        }
+        Ok(())
+    }
+
+    fn set_mode(&mut self, journal: &mut Journal, mode: Mode) -> Result<(), Error> {
+        let previous = std::mem::replace(&mut journal.mode, mode);
+        if let Err(error) = self.save(journal) {
+            journal.mode = previous;
+            return Err(error);
+        }
+        Ok(())
     }
 
     fn save(&mut self, journal: &Journal) -> Result<(), Error> {

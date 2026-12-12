@@ -32,8 +32,9 @@ use serde_json::json;
 use tcl_bigip_io::PassphraseOptions;
 use tcl_bigip_rest::{
     archive::{ArchiveDriver, Format},
-    estate::{Manifest, Plan, ReadSource},
+    estate::{Manifest, Plan},
     lifecycle::{ObjectId, Observation},
+    managed::ReadDriver,
 };
 
 #[derive(Deserialize)]
@@ -64,10 +65,10 @@ pub(crate) fn run(path: &Path, archive: &[String]) -> anyhow::Result<u8> {
     }
     let bound_sources = archives
         .iter()
-        .map(|(writer, source)| (writer.clone(), source as &dyn ReadSource))
+        .map(|(writer, source)| (writer.clone(), source as &dyn ReadDriver))
         .collect();
-    for (id, observation) in plan.observe_sources(&bound_sources) {
-        if observed.insert(id, observation).is_some() {
+    for (id, observation) in plan.inspect(&bound_sources) {
+        if observed.insert(id, observation?).is_some() {
             bail!("estate observations overlap with an explicitly bound archive");
         }
     }
@@ -84,7 +85,7 @@ pub(crate) fn run(path: &Path, archive: &[String]) -> anyhow::Result<u8> {
             &mut stdout,
             &json!({
                 "archive_sources": sources,
-            "archive_access": "read_only",
+                "archive_access": "read_only",
                 "steps": preview,
             }),
         )?;

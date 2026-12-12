@@ -402,6 +402,16 @@ are additional inputs to the checked sweep.
 [Existing cleanup analysis](../../../rust/tcl-bigip/src/cleanup.rs) ·
 [Object lifecycle boundary](bigip-rest-workspace-sync.md#object-lifecycle)
 
+## Route workers and check a plan
+
+Bind one worker per configuration authority with `estate::Router`. The
+binding must match the full authority configuration, including its
+designated writer. The router rejects missing or changed bindings.
+`VirtualTransaction::check` collects failed reads and operation
+qualifications before any write or checkpoint. The transaction repeats
+preflight at apply time using the current observations. A failure to
+persist a journal transition retains the preceding recovery state.
+
 ## Lab acceptance
 
 - Inventory one LTM HA group per site, one DNS sync group and the required

@@ -24,6 +24,7 @@ pub mod application;
 pub mod archive;
 pub mod estate;
 pub mod lifecycle;
+pub mod managed;
 pub mod profile;
 pub mod transport;
 

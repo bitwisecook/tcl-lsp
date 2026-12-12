@@ -150,6 +150,15 @@ acknowledgement never advances a traffic gate. On restart, resume the
 existing stage and observation window from the committed release record.
 [Orchestration execution](bigip-orchestration-execution.md)
 
+The in-process Rust `Rollout` controller consumes explicit hold, approve
+and reject decisions. It revalidates a verified stage before opening the
+next estate transaction. Rejection compensates the current stage and
+reports pending objects if recovery must continue. The caller stores the
+estate checkpoint through `JournalStore` and supplies it to `Rollout::resume`.
+The controller matches the checkpoint to an exact stage plan. The caller
+owns the release record, gate decisions and coordination rights. The
+Python fixture uses the same Rust stage controller.
+
 A telemetry adapter can read BIG-IP stats, application logs, metrics or
 synthetic traffic checks. Evidence is scoped to a deployment, serving
 scope and measurement unit. A gate records its policy revision, evidence

@@ -62,6 +62,14 @@ An observed operation leaves all those checks in force.
 | Artefacts | Expose named acquisition and retrieval, completion checks, bounded streaming, provenance and owned cleanup for SCF, UCS, QKView and supported capture formats. Local parsing and archive handling remain with their existing libraries. |
 | Logs and profiling | Expose scoped reads and named capture operations. Manage the per-device queue, expiry, stop, collection and recovery here. [Profiler workflow](bigip-irule-profiler-v1.md) |
 
+`managed::ReadDriver` is the first common driver contract. It accepts a
+writer, native object ID and desired projection. `Plan::inspect` dispatches
+per designated writer and returns a result for each read. A historical
+archive uses the same contract as a connected REST appliance. Unknown
+coverage and a failed read have separate representations. REST read errors
+retain the response class, delivery and appliance diagnostic. Collection
+pagination stays on the requested REST resource.
+
 Use registry-backed types for managed object projections and validation.
 Preserve wire data at the driver boundary and retain provenance on
 unmodelled observations. Qualified write projections report which fields

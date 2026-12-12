@@ -64,3 +64,19 @@ capture scoped to disposable lab objects and synthetic traffic under the
 existing lab cleanup contract. The repository keeps live writes disabled
 until the relevant operations, inverse, permissions and recovery have
 been qualified.
+
+## Additional driver inputs
+
+- LAB-02 and LAB-03 also need the legacy iControl service definitions or
+  WSDLs for supported builds if that driver is in scope. Capture native
+  operation names, resource identifiers, response envelopes and session
+  authentication. Record which REST, tmsh and iControl operations share
+  transaction boundaries and which run separately.
+- LAB-04 and LAB-09 need principal-specific results for both directions
+  of each checked operation. Include read-only credentials that can
+  inspect the object but cannot qualify the inverse.
+- LAB-11 and LAB-14 need observations that can qualify a release gate.
+  Include the serving scope, deployment identity, collection window,
+  counting unit, synchronisation uncertainty and minimum usable sample.
+  Rehearse a failed stage and distinguish routing readback from traffic
+  observed at the origin.

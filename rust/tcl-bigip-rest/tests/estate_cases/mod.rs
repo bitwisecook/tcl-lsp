@@ -158,6 +158,7 @@ struct Fixture {
     values: BTreeMap<ObjectId, Observation>,
     writes: Vec<(ObjectId, bool)>,
     fail: Option<ObjectId>,
+    denied: Option<ObjectId>,
     fail_after_apply: bool,
     unavailable: Option<ObjectId>,
     fail_drain: bool,
@@ -178,7 +179,10 @@ impl Backend for Fixture {
             .unwrap_or_else(|| absent("0")))
     }
 
-    fn qualify(&mut self, _: &Authority, _: CheckedChange<'_>) -> Result<(), String> {
+    fn qualify(&mut self, _: &Authority, change: CheckedChange<'_>) -> Result<(), String> {
+        if self.denied.as_ref() == Some(change.object) {
+            return Err("principal cannot perform the forward operation or its inverse".into());
+        }
         Ok(())
     }
 
@@ -267,10 +271,14 @@ impl Backend for Fixture {
 struct Store {
     saved: Option<Vec<u8>>,
     fail_at_intent: bool,
+    fail_at_complete: bool,
 }
 
 impl JournalStore for Store {
     fn checkpoint(&mut self, journal: &Journal) -> Result<(), String> {
+        if self.fail_at_complete && journal.mode() == Mode::Complete {
+            return Err("cannot checkpoint completion".into());
+        }
         if self.fail_at_intent
             && journal
                 .states()
@@ -736,5 +744,73 @@ mod durable {
         symlink(&destination, dir.0.join("estate-journal.redb")).unwrap();
         assert!(DurableJournal::open(&dir.0, &plan, &[8; 32]).is_err());
         assert_eq!(fs::read(destination).unwrap(), b"sentinel");
+    }
+}
+
+fn bind_workers<'a>(
+    manifest: &Manifest,
+    workers: &'a mut BTreeMap<String, Fixture>,
+) -> tcl_bigip_rest::estate::Router<'a> {
+    let mut router = tcl_bigip_rest::estate::Router::default();
+    for (id, worker) in workers {
+        router
+            .bind(id.clone(), manifest.authorities[id].clone(), worker)
+            .unwrap();
+    }
+    router
+}
+
+#[test]
+fn estate_router_blocks_a_denied_plan_then_compensates_a_failed_dns_commit() {
+    let manifest = manifest();
+    let dns_id = manifest.publication.authority.clone();
+    let plan = Plan::build(manifest.clone()).unwrap();
+    let mut workers: BTreeMap<_, _> = manifest
+        .authorities
+        .keys()
+        .map(|id| (id.clone(), Fixture::default()))
+        .collect();
+    workers.get_mut(&dns_id).unwrap().denied = Some(manifest.publication.clone());
+    let mut store = Store::default();
+    {
+        let mut router = bind_workers(&manifest, &mut workers);
+        let errors = Coordinator::new(&plan, &mut router, &mut store)
+            .check()
+            .unwrap_err();
+        assert_eq!(errors.len(), 1);
+        assert!(errors[0].to_string().contains("principal cannot perform"));
+    }
+    assert!(store.saved.is_none());
+    assert!(workers.values().all(|worker| worker.writes.is_empty()));
+
+    let dns = workers.get_mut(&dns_id).unwrap();
+    dns.denied = None;
+    dns.fail = Some(manifest.publication.clone());
+    let mut journal = Journal::new(&plan);
+    {
+        let mut router = bind_workers(&manifest, &mut workers);
+        let error = Coordinator::new(&plan, &mut router, &mut store)
+            .apply(&mut journal)
+            .unwrap_err();
+        assert!(matches!(error, Error::ApplyFailed { pending, .. } if pending.is_empty()));
+    }
+    assert_eq!(journal.mode(), Mode::RolledBack);
+    for site in ["east", "west"] {
+        let worker = &workers[site];
+        let operations: Vec<_> = worker
+            .writes
+            .iter()
+            .map(|(id, undo)| (id.kind, *undo))
+            .collect();
+        assert_eq!(
+            operations,
+            [
+                (Kind::Pool, false),
+                (Kind::Virtual, false),
+                (Kind::Virtual, true),
+                (Kind::Pool, true),
+            ]
+        );
+        assert!(worker.values.values().all(Observation::is_absent));
     }
 }

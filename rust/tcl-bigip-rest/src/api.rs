@@ -196,6 +196,7 @@ impl<T: Transport> Api<T> {
     /// Returns transport or appliance errors if any page or link is invalid.
     pub fn collection(&self, path: &str, kind: &str) -> Result<Collection, Error> {
         let mut path = self.transport.page_path(path)?;
+        let resource = path.split('?').next().unwrap_or_default().to_owned();
         let mut seen = BTreeSet::new();
         let mut collection = Collection {
             items: Vec::new(),
@@ -230,6 +231,9 @@ impl<T: Transport> Api<T> {
                 None if received == page.total_items => return Ok(collection),
                 Some(link) if received < page.total_items && received > previous => {
                     path = self.transport.page_path(&link)?;
+                    if path.split('?').next() != Some(resource.as_str()) {
+                        break;
+                    }
                 }
                 _ => break,
             }

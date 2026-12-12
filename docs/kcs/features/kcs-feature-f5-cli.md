@@ -93,6 +93,11 @@ qualified folders. The command operates on the local manifest and needs
 no appliance connection.
 [Application rollout example](../../design/f5/bigip-application-rollouts.md#preview-an-offline-rollout)
 
+The Rust estate API can check a plan against its bound workers before a
+transaction starts. A check reports denied forward or inverse operations
+before the coordinator makes changes.
+[Estate worker routing](../../design/f5/bigip-estate-operations.md#route-workers-and-check-a-plan)
+
 ### Inspect an archive graph from Python
 
 Install the `f5orchestrator` binding with maturin. Use `Graph.from_scf`

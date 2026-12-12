@@ -311,10 +311,16 @@ impl<T: Transport> Appliance<T> {
             Kind::Virtual => ATTACHMENTS,
             _ => return Ok(Observation::Unknown),
         };
-        let snapshot: Snapshot<Value> = self.read(resource, &object.name)?;
+        let snapshot = match self.read::<Value>(resource, &object.name) {
+            Err(Error::Api(error)) if error.class() == Some(Class::NotFound) => None,
+            result => Some(result?),
+        };
         if self.api.device_identity()? != *identity {
             return Err(Error::WrongDevice(object.name.clone()));
         }
+        let Some(snapshot) = snapshot else {
+            return Ok(Observation::Absent);
+        };
         Ok(snapshot
             .generation
             .map_or(Observation::Unknown, |generation| Observation::Present {

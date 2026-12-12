@@ -23,26 +23,17 @@ use pyo3::{
     prelude::*,
 };
 use tcl_bigip_rest::{
-    application::{Ingress, Release},
-    estate::{
-        Authority, Backend, Error, Journal, JournalStore, Mode, Plan, PlanStep, VirtualTransaction,
-        WeightedTarget,
-    },
+    application::{GateDecision, Ingress, Release, Rollout},
+    estate::{Authority, Backend, Error, Journal, JournalStore, Mode, PlanStep, WeightedTarget},
     lifecycle::{Change, CheckedChange, ObjectId, Observation, WriteResult},
 };
 
 #[pyclass(module = "f5orchestrator")]
 pub(crate) struct FixtureRollout {
-    stages: Vec<FixtureStage>,
-    current: usize,
+    rollout: Rollout,
     ingress: BTreeMap<String, Ingress>,
     backend: FixtureBackend,
     checkpoint: FixtureCheckpoint,
-}
-
-struct FixtureStage {
-    plan: Plan,
-    journal: Journal,
 }
 
 #[pymethods]
@@ -55,35 +46,27 @@ impl FixtureRollout {
         let owner = release.topology.application.clone();
         let ingress = release.ingress.clone();
         let mut values = BTreeMap::new();
-        let stages = release
-            .plan()
-            .map_err(|error| PyValueError::new_err(error.to_string()))?
-            .into_iter()
-            .map(|stage| {
-                let plan = stage.estate;
-                for step in plan.steps() {
-                    let id = &step.object.id;
-                    values
-                        .entry(id.clone())
-                        .or_insert_with(|| Observation::Present {
-                            revision: "baseline".into(),
-                            owner: Some(owner.clone()),
-                            value: plan
-                                .allocation_before(id)
-                                .unwrap_or(&step.object.desired)
-                                .clone(),
-                            restorable: true,
-                        });
-                }
-                FixtureStage {
-                    journal: Journal::new(&plan),
-                    plan,
-                }
-            })
-            .collect();
+        let rollout =
+            Rollout::new(release).map_err(|error| PyValueError::new_err(error.to_string()))?;
+        for stage in rollout.stages() {
+            let plan = &stage.estate;
+            for step in plan.steps() {
+                let id = &step.object.id;
+                values
+                    .entry(id.clone())
+                    .or_insert_with(|| Observation::Present {
+                        revision: "baseline".into(),
+                        owner: Some(owner.clone()),
+                        value: plan
+                            .allocation_before(id)
+                            .unwrap_or(&step.object.desired)
+                            .clone(),
+                        restorable: true,
+                    });
+            }
+        }
         Ok(Self {
-            stages,
-            current: 0,
+            rollout,
             ingress,
             backend: FixtureBackend {
                 values,
@@ -95,12 +78,12 @@ impl FixtureRollout {
 
     #[getter]
     fn stage_count(&self) -> usize {
-        self.stages.len()
+        self.rollout.stages().len()
     }
 
     #[getter]
     fn current_stage(&self) -> usize {
-        self.current + 1
+        self.rollout.current_stage().number
     }
 
     /// Apply the current stage, advancing after a verified previous stage.
@@ -117,16 +100,13 @@ impl FixtureRollout {
         let reject = listener(reject_site)?;
         self.backend.fail_verification = listener(fail_verification_site)?;
         self.backend.reject = reject;
-        if self.stages[self.current].journal.mode() == Mode::Complete
-            && self.current + 1 < self.stages.len()
-        {
-            self.current += 1;
-        }
-        let stage = &mut self.stages[self.current];
-        let result = VirtualTransaction::new(&stage.plan, &mut self.backend, &mut self.checkpoint)
-            .apply(&mut stage.journal);
+        let result = self.rollout.advance(
+            &mut self.backend,
+            &mut self.checkpoint,
+            GateDecision::Approve,
+        );
         match result {
-            Ok(()) => Ok(self.outcome(None, Vec::new())),
+            Ok(_) => Ok(self.outcome(None, Vec::new())),
             Err(Error::ApplyFailed { cause, pending }) => {
                 Ok(self.outcome(Some(cause.to_string()), pending))
             }
@@ -136,9 +116,9 @@ impl FixtureRollout {
 
     /// Compensate the current stage and report any unresolved objects.
     fn rollback(&mut self) -> PyResult<RolloutOutcome> {
-        let stage = &mut self.stages[self.current];
-        let pending = VirtualTransaction::new(&stage.plan, &mut self.backend, &mut self.checkpoint)
-            .rollback(&mut stage.journal)
+        let pending = self
+            .rollout
+            .rollback(&mut self.backend, &mut self.checkpoint)
             .map_err(|error| PyRuntimeError::new_err(error.to_string()))?;
         Ok(self.outcome(None, pending))
     }
@@ -180,7 +160,7 @@ impl FixtureRollout {
 
     fn outcome(&self, failure: Option<String>, pending: Vec<ObjectId>) -> RolloutOutcome {
         RolloutOutcome {
-            mode: self.stages[self.current].journal.mode().into(),
+            mode: self.rollout.mode().into(),
             failure,
             pending: pending.into_iter().map(ManagedObjectId).collect(),
         }

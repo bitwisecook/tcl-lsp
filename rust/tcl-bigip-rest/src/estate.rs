@@ -24,6 +24,7 @@ mod coordinator;
 mod journal;
 mod plan;
 mod retirement;
+mod router;
 
 pub use allocation::{Allocation, WeightedTarget};
 /// Compatibility name for the estate virtual transaction.
@@ -36,6 +37,8 @@ pub use plan::{
 pub use retirement::{
     Retirement, RetirementCandidate, RetirementInventory, RetirementObject, SweepResult,
 };
+
+pub use router::Router;
 
 #[cfg(unix)]
 pub use journal::{DurableJournal, JournalError};

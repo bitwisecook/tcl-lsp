@@ -224,6 +224,24 @@ impl Plan {
             .collect()
     }
 
+    /// Read explicitly bound drivers and preserve individual read failures.
+    #[must_use]
+    pub fn inspect(
+        &self,
+        drivers: &BTreeMap<String, &dyn crate::managed::ReadDriver>,
+    ) -> BTreeMap<ObjectId, Result<Observation, crate::managed::ReadError>> {
+        self.steps
+            .iter()
+            .filter_map(|step| {
+                let id = &step.object.id;
+                let writer = &self.manifest.authorities[&id.authority].writer;
+                drivers
+                    .get(writer)
+                    .map(|driver| (id.clone(), driver.observe(writer, id, &step.object.desired)))
+            })
+            .collect()
+    }
+
     /// Refresh the qualified projections through their designated management
     /// writers. Unavailable or unqualified reads stay unknown.
     #[must_use]

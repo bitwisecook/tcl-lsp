@@ -18,6 +18,10 @@
 
 //! Offline blue/green and canary release planning over estate allocations.
 
+mod rollout;
+
+pub use rollout::{GateDecision, Progress, Rollout};
+
 use std::collections::{BTreeMap, BTreeSet};
 
 use serde::Deserialize;

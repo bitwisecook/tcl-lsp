@@ -347,6 +347,59 @@ fn attachment_edits_preserve_order_and_plan_exact_inverses() {
     assert!(script.0.borrow().is_empty());
 }
 
+fn local_device(machine: &str) -> [Step; 2] {
+    [
+        Step::json(
+            "GET",
+            "/mgmt/tm/sys/version",
+            &json!({"entries": {"version": {"nestedStats": {"entries": {
+                "Version": {"description":"21.1.0.1"}, "Build": {"description":"0.0.26"}
+            }}}}}),
+        ),
+        Step::json(
+            "GET",
+            "/mgmt/tm/cm/device",
+            &json!({"items": [{"selfDevice":true, "machineId":machine}]}),
+        ),
+    ]
+}
+
+#[test]
+fn managed_read_preserves_rest_denial_and_delivery() {
+    use tcl_bigip_rest::{
+        api::Class,
+        lifecycle::{Kind, ObjectId},
+        managed::ReadDriver,
+        transport::Delivery,
+    };
+    let denied = answered(
+        "GET",
+        RULE_PATH,
+        400,
+        &json!({"code":400, "apiError":3, "message":"01070822:3: Access Denied"}),
+    );
+    let script = Script::new(
+        local_device("lab")
+            .into_iter()
+            .chain(local_device("lab"))
+            .chain([denied]),
+    );
+    let appliance = Appliance::connect(Api::new(&script)).unwrap();
+    let object = ObjectId {
+        authority: "east".into(),
+        partition: "Common".into(),
+        kind: Kind::Rule,
+        name: RULE.into(),
+    };
+    let error = appliance
+        .observe("machineId:lab", &object, &json!({"apiAnonymous":""}))
+        .unwrap_err();
+    assert_eq!(error.class(), Some(Class::Denied));
+    assert_eq!(error.delivery(), Some(Delivery::Answered));
+    assert!(error.to_string().contains("Access Denied"));
+    assert!(script.0.borrow().is_empty());
+}
+
 #[test]
 fn rest_attachment_evidence_uses_the_connected_release_and_build() {
     let selected = || {
@@ -364,26 +417,12 @@ fn rest_attachment_evidence_uses_the_connected_release_and_build() {
         response
     };
     let script = Script(
-        RefCell::new(VecDeque::from([
-            Step::json(
-                "GET",
-                "/mgmt/tm/sys/version",
-                &json!({
-                    "entries": {"version": {"nestedStats": {"entries": {
-                        "Version": {"description":"21.1.0.1"}, "Build": {"description":"0.0.26"}
-                    }}}}
-                }),
-            ),
-            Step::json(
-                "GET",
-                "/mgmt/tm/cm/device",
-                &json!({
-                    "items": [{"selfDevice":true, "machineId":"lab"}]
-                }),
-            ),
-            selected(),
-            selected(),
-        ])),
+        RefCell::new(
+            local_device("lab")
+                .into_iter()
+                .chain([selected(), selected()])
+                .collect(),
+        ),
         "unused",
         false,
     );
@@ -1011,9 +1050,15 @@ fn paging_re_pins_localhost_and_requires_a_complete_result() {
             PATH,
             &json!({"kind": KIND, "items": [{}], "startIndex": 1, "itemsPerPage": 1, "totalItems": 2, "nextLink": "https://another.invalid/mgmt/tm/ltm/rule?$skip=1"}),
         ),
+        Step::json(
+            "GET",
+            PATH,
+            &json!({"kind": KIND, "items": [{}], "startIndex": 1, "itemsPerPage": 1, "totalItems": 2, "nextLink": "https://localhost/mgmt/tm/ltm/virtual?$skip=1"}),
+        ),
     ]);
     let api = Api::new(&script);
     assert_eq!(api.collection(PATH, KIND).unwrap().items.len(), 2);
+    assert!(api.collection(PATH, KIND).is_err());
     assert!(api.collection(PATH, KIND).is_err());
     assert!(script.0.borrow().is_empty());
 }
