@@ -17,3 +17,10 @@ TCL_LSP_TCL_REFERENCE_MANIFEST="$ref/reference-toolchains.tsv" \
   printf 'puts [info patchlevel]\n' | env -u TCL_LIBRARY ./tclsh
 )
 ```
+
+The unmodified `package.test` from this tree reproduces the #2189 C Tcl baseline. It reports 403 total, 395 passed, eight skipped, and zero failures. Seven skips are under `testpreferstable` and one is Windows-only.
+
+```bash
+cd "$ref/tcl9.0.4/tests"
+env -u TCL_LIBRARY ../unix/tclsh package.test
+```
