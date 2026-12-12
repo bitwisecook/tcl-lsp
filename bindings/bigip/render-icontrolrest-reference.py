@@ -135,6 +135,83 @@ def row_text(path, capture, vendor, adapter, observed):
     return f"| {path_field} | {probe} | {references} | {lab_links(ids)} | {bindings} |"
 
 
+def v21_inventory(capture, observed):
+    scopes = {
+        "SYS": ("/mgmt/tm/sys",),
+        "CM": ("/mgmt/cm", "/mgmt/tm/cm"),
+        "LTM": ("/mgmt/tm/ltm",),
+        "GTM": ("/mgmt/tm/gtm",),
+        "AFM": ("/mgmt/tm/security",),
+        "APM": ("/mgmt/tm/apm", "/mgmt/tm/access"),
+        "PEM": ("/mgmt/tm/pem",),
+    }
+    paths = sorted(capture.keys() | observed.keys())
+    groups = defaultdict(list)
+    for path in paths:
+        groups[module(path)].append(path)
+    required = {name for namespaces in scopes.values() for name in namespaces}
+    if missing := required - groups.keys():
+        raise ValueError(f"v21 inventory is missing namespaces: {sorted(missing)}")
+    builds = ", ".join(sorted({row["build"] for row in capture.values()}))
+    summary = (
+        f"This inventory contains {len(paths):,} paths and templates. "
+        f"The lab advertised {len(capture):,} paths on BIG-IP VE {builds}. "
+        f"The remaining {len(paths) - len(capture):,} entries are separately evidenced templates."
+    )
+    lines = [
+        "# BIG-IP v21 iControl REST endpoint inventory",
+        "",
+        MARKER,
+        "",
+        "[REST reference](../README.md) · [All source editions](README.md) · [Lab handoff](../v21-capture-request.md)",
+        "",
+        summary,
+        "The capture used admin [All] on a standalone VE. Its module provisioning and build limit the result.",
+        "OPTIONS status and Allow describe the recorded exchange. Each path links to the full reference row, including vendor and SDK coverage.",
+        "",
+        "| Required area | REST namespaces | v21 paths and templates |",
+        "| --- | --- | ---: |",
+    ]
+    for area, namespaces in scopes.items():
+        links = " · ".join(f"[`{name}`](#{anchor(name)})" for name in namespaces)
+        count = sum(len(groups[name]) for name in namespaces)
+        lines.append(f"| {area} | {links} | {count} |")
+    lines.extend(
+        [
+            "",
+            "AFM is indexed under the broader `security` namespace. The APM and CM rows include their related REST namespaces.",
+            "",
+            f"## All {len(groups)} captured namespaces",
+            "",
+        ]
+    )
+    lines.extend(f"- [`{name}`](#{anchor(name)})" for name in sorted(groups))
+    for name, items in sorted(groups.items()):
+        lines.extend(
+            [
+                "",
+                f'<a name="{anchor(name)}"></a>',
+                f"### {name}",
+                "",
+                "| Path or template | Advertised by | OPTIONS status | Allow | Other lab evidence |",
+                "| --- | --- | ---: | --- | --- |",
+            ]
+        )
+        for path in items:
+            row = capture.get(path, {})
+            link = f"[`{path}`]({module_file(name)}#{anchor(path)})"
+            resolver = row.get("advertised_by", "—")
+            evidence = {item["evidence"] for item in observed.get(path, ())}
+            evidence.update(
+                item for item in row.get("other_exchanges", "").split() if item != "-"
+            )
+            lines.append(
+                f"| {link} | {resolver} | {row.get('options_status', '—')} | "
+                f"{row.get('allow') or '—'} | {lab_links(evidence)} |"
+            )
+    return "\n".join(lines) + "\n"
+
+
 def render():
     capture = captured_routes()
     vendor = grouped_by_path(rows(VENDOR))
@@ -158,7 +235,7 @@ def render():
         "",
         MARKER,
         "",
-        "[iControl REST reference](../README.md)",
+        "[iControl REST reference](../README.md) · [BIG-IP v21 endpoint inventory](v21.md)",
         "",
         f"{len(paths):,} distinct paths and templates across {len(modules)} modules.",
         f"The index includes {len(capture):,} advertised paths from the 21.1.0.1 lab",
@@ -187,12 +264,20 @@ def render():
         ]
         lines.extend(
             row_text(
-                path, capture.get(path), vendor[path], adapter[path], observed[path]
+                path,
+                capture.get(path),
+                vendor.get(path, ()),
+                adapter.get(path, ()),
+                observed.get(path, ()),
             )
             for path in paths
         )
         files[filename] = "\n".join(lines) + "\n"
-    return {"README.md": "\n".join(overview) + "\n", **files}
+    return {
+        "README.md": "\n".join(overview) + "\n",
+        "v21.md": v21_inventory(capture, observed),
+        **files,
+    }
 
 
 def main():

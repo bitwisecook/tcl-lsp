@@ -12,6 +12,8 @@ requires its own evidence.
 
 [Standalone 21.1 lab results and remaining gaps](../../../evidence/bigip/questions/pr-2787/README.md)
 
+[v21 REST endpoint inventory and lab follow-up](../../../bindings/bigip/icontrolrest/v21-capture-request.md)
+
 ## Start with the shared inputs
 
 | ID | Question or input | Return from the lab |
