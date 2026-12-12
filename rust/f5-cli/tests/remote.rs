@@ -366,3 +366,35 @@ fn estate_preview_labels_archive_sources_and_preserves_unknown_objects() {
     );
     assert!(!out.contains("192.0.2.20"));
 }
+
+#[test]
+fn tmsh_read_requires_an_explicit_carrier_and_qualified_path() {
+    let (_, error, code) = run(
+        &[
+            "tmsh-read",
+            "pool",
+            "/Common/backend",
+            "--field",
+            "monitor_policy",
+        ],
+        &[],
+    );
+    assert_ne!(code, 0);
+    assert!(error.contains("--via"), "{error}");
+    for carrier in ["ssh", "rest"] {
+        let (_, error, code) = run(
+            &[
+                "tmsh-read",
+                "pool",
+                "backend",
+                "--via",
+                carrier,
+                "--field",
+                "monitor_policy",
+            ],
+            &[],
+        );
+        assert_ne!(code, 0);
+        assert!(error.contains("partition prefix"), "{error}");
+    }
+}

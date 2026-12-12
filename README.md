@@ -1251,6 +1251,10 @@ Rust callers can bind workers by estate authority, check forward and inverse
 operations before applying, and drive application stages with explicit gate
 decisions. [Estate worker routing](docs/design/f5/bigip-estate-operations.md#route-workers-and-check-a-plan) · [Rollout execution](docs/design/f5/bigip-application-rollouts.md#release-execution-and-telemetry-adapters)
 
+Use `f5-query tmsh-read` to inspect a rule, virtual server or pool with
+tmsh over SSH or iControl REST.
+[tmsh usage](docs/kcs/features/kcs-feature-f5-cli.md#read-an-object-through-tmsh)
+
 Use `f5-query application-plan` to preview blue/green and progressive
 traffic shifts from an application manifest offline. The planner validates
 pool member addresses and virtual destinations.

@@ -296,6 +296,24 @@ impl<T: Transport> Api<T> {
         .into())
     }
 
+    pub(crate) fn bash_command_result(&self, arguments: &str) -> Result<String, Error> {
+        let response = self.json(
+            Method::POST,
+            "/mgmt/tm/util/bash",
+            Some(&json!({"command": "run", "utilCmdArgs": arguments})),
+            HeaderMap::new(),
+            |value| {
+                value.get("kind").and_then(Value::as_str) == Some("tm:util:bash:runstate")
+                    && value.get("command").and_then(Value::as_str) == Some("run")
+                    && value.get("commandResult").is_some_and(Value::is_string)
+            },
+        )?;
+        response.body()["commandResult"]
+            .as_str()
+            .map(str::to_owned)
+            .ok_or_else(|| Error::Response("Bash command result is missing".into()))
+    }
+
     /// Initiate a UCS save by name.
     ///
     /// # Errors

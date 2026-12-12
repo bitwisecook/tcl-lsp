@@ -110,6 +110,27 @@ connection table reports observations and has no timing or request
 identity implied by those tuples.
 [Connection response](bigip-21-rest-api-roles.md#step-4-network-observations)
 
+## tmsh over SSH or iControl REST
+
+`TmshDriver` implements the same projected read interface for LTM rules,
+virtual servers and pools. It issues a typed `tmsh list` request on a
+canonical partition-qualified path. The SSH carrier uses the existing
+authenticated exec channel and requires a successful exit with complete
+UTF-8 stdout. The iControl REST carrier submits the same typed request to
+`/mgmt/tm/util/bash`. It checks the REST envelope and a command-completion
+trailer. The carrier is explicit because the utility has different role
+requirements from the native REST object endpoints.
+
+The decoder requires one complete stanza matching the requested kind and
+path. It uses the same configuration parser and field projections as
+the archive adapter. Missing or unsupported fields remain unknown. A
+tmsh content digest identifies the preview output. It cannot serve as an
+appliance revision for a checked mutation, and the driver grants no
+write capabilities.
+
+See the [tmsh example](../../kcs/features/kcs-feature-f5-cli.md#read-an-object-through-tmsh)
+and the [lab evidence register](bigip-lab-evidence-register.md).
+
 ## Planning object and relationship mutations
 
 The shared value model names object create, update and delete separately.

@@ -32,7 +32,7 @@ use crate::model::{BigipGenericObject, ModelObject};
 use crate::range::Range;
 
 use super::header::{ObjectTypeIndex, parse_generic_header};
-use super::helpers::{Block, extract_blocks};
+use super::helpers::{Block, extract_blocks, scan_blocks};
 
 /// One typed object placed in a `BigipConfig` collection. `table_name`
 /// is the `BigipConfig` attribute it belongs to.
@@ -82,6 +82,13 @@ const NO_PARTITION_PREFIX: &[(&str, &str)] = &[
 #[must_use]
 pub fn parse_bigip_conf(source: &str, default_partition: &str) -> BigipConfig {
     parse_blocks(source, default_partition, extract_blocks(source))
+}
+
+/// Parse a complete response containing exactly one stanza.
+#[must_use]
+pub fn parse_single_bigip_conf(source: &str, default_partition: &str) -> Option<BigipConfig> {
+    let (blocks, complete) = scan_blocks(source, |_| {});
+    (complete && blocks.len() == 1).then(|| parse_blocks(source, default_partition, blocks))
 }
 
 pub(crate) fn parse_blocks(

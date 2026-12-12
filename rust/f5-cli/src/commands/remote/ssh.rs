@@ -201,6 +201,7 @@ async fn connect(credentials: &Credentials) -> Result<client::Handle<AcceptServe
 async fn run_command(
     handle: &client::Handle<AcceptServerKey>,
     command: &str,
+    require_complete_stdout: bool,
 ) -> Result<String, String> {
     let mut channel = handle
         .channel_open_session()
@@ -211,6 +212,7 @@ async fn run_command(
         .await
         .map_err(|e| format!("ssh exec: {e}"))?;
 
+    const LIMIT: usize = 8 * 1024 * 1024;
     let mut stdout = Vec::new();
     let mut stderr = Vec::new();
     let mut exit: Option<u32> = None;
@@ -221,9 +223,12 @@ async fn run_command(
             ChannelMsg::ExitStatus { exit_status } => exit = Some(exit_status),
             _ => {}
         }
+        if stdout.len() + stderr.len() > LIMIT {
+            return Err("SSH command output exceeds 8 MiB".into());
+        }
     }
 
-    if exit.is_some_and(|code| code != 0) {
+    if let Some(exit) = exit.filter(|code| *code != 0) {
         let detail = String::from_utf8_lossy(&stderr);
         let detail = detail.trim();
         let detail = if detail.is_empty() {
@@ -232,11 +237,48 @@ async fn run_command(
             detail.to_owned()
         };
         return Err(format!(
-            "remote command `{command}` exited {}: {detail}",
-            exit.unwrap_or_default()
+            "remote command `{command}` exited {exit}: {detail}"
         ));
     }
-    Ok(String::from_utf8_lossy(&stdout).into_owned())
+    if !require_complete_stdout {
+        return Ok(String::from_utf8_lossy(&stdout).into_owned());
+    }
+    if exit.is_none() {
+        return Err("SSH command ended without an exit status".into());
+    }
+    if !stderr.is_empty() {
+        let diagnostic = String::from_utf8_lossy(&stderr)
+            .chars()
+            .take(512)
+            .collect::<String>();
+        return Err(format!("SSH command reported stderr: {diagnostic}"));
+    }
+    String::from_utf8(stdout).map_err(|_| "SSH command output is not UTF-8".into())
+}
+
+pub(in crate::commands) struct TmshSsh<'a>(pub &'a Credentials);
+
+impl tcl_bigip_rest::managed::TmshTransport for TmshSsh<'_> {
+    fn list(
+        &self,
+        request: &tcl_bigip_rest::managed::TmshList<'_>,
+    ) -> Result<String, tcl_bigip_rest::managed::ReadError> {
+        use tcl_bigip_rest::managed::ReadError;
+        let runtime = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .map_err(|error| ReadError::Driver(error.to_string()))?;
+        runtime.block_on(async {
+            let command = request.shell_command();
+            tokio::time::timeout(Duration::from_secs(30), async {
+                let handle = connect(self.0).await?;
+                run_command(&handle, &command, true).await
+            })
+            .await
+            .map_err(|_| ReadError::Driver("tmsh SSH read timed out".into()))?
+            .map_err(ReadError::Driver)
+        })
+    }
 }
 
 /// Download `remote_path` from the device over the SFTP subsystem.
@@ -280,14 +322,14 @@ async fn fetch_async(
 
     if matches!(fmt, "scf" | "both") {
         let (command, path) = scf_save(name);
-        run_command(&handle, &command).await?;
+        run_command(&handle, &command, false).await?;
         let bytes = sftp_download(&handle, &path).await?;
         scf_text = String::from_utf8_lossy(&bytes).into_owned();
     }
 
     if matches!(fmt, "ucs" | "both") {
         let (command, path) = ucs_save(name);
-        run_command(&handle, &command).await?;
+        run_command(&handle, &command, false).await?;
         let bytes = sftp_download(&handle, &path).await?;
         if scf_text.is_empty() {
             scf_text = tcl_bigip_io::ucs_to_scf(&bytes, false).map_err(|e| e.to_string())?;

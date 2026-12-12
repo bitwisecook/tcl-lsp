@@ -92,3 +92,12 @@ been qualified.
   route domains and a client handshake with no backend connection. Capture
   filter support, placeholders, difference from tmsh and paired packet
   counts for the direction associated with each native counter.
+
+- For LAB-03, capture the same read through the SSH exec channel and
+  iControl REST Bash utility. Include stock and restricted shells,
+  stdout and stderr, command status, administrator and minimal roles,
+  absolute paths in nested folders, object missing or access denied,
+  omitted fields and truncated responses. Confirm how the REST utility
+  passes command arguments, returns diagnostics and handles long output.
+  Include paired `show sys connection` outputs for the same observations
+  in LAB-13 and LAB-14.

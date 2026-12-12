@@ -50,5 +50,6 @@ pub mod secrets;
 pub mod split;
 pub mod stats;
 pub mod tmsh;
+pub mod tmsh_read;
 pub mod unredact;
 pub mod validate;

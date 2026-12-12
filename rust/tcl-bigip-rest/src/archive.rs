@@ -184,13 +184,8 @@ impl ArchiveDriver {
 
     fn add(&mut self, source: &str, partition: &str) {
         for row in parse_bigip_conf(source, partition).objects {
-            let kind = match row.object {
-                ModelObject::Rule(_) => Kind::Rule,
-                ModelObject::VirtualServer(_) => Kind::Virtual,
-                ModelObject::Pool(_) => Kind::Pool,
-                ModelObject::GtmPool(_) => Kind::DnsPool,
-                ModelObject::GtmWideip(_) => Kind::WideIp,
-                _ => continue,
+            let Some(kind) = model_kind(&row.object) else {
+                continue;
             };
             self.objects
                 .entry((kind, row.full_path))
@@ -224,10 +219,10 @@ impl ArchiveDriver {
         if !id.qualified_in_partition() {
             return Observation::Unknown;
         }
-        let is_qkview = matches!(self.provenance.format, Format::Qkview);
+        let implicit_empty_rules = !matches!(self.provenance.format, Format::Qkview);
         let projected: Option<serde_json::Map<_, _>> = fields
             .keys()
-            .map(|key| project(object, key, is_qkview).map(|value| (key.clone(), value)))
+            .map(|key| project(object, key, implicit_empty_rules).map(|value| (key.clone(), value)))
             .collect();
         projected.map_or(Observation::Unknown, |fields| Observation::Present {
             value: Value::Object(fields),
@@ -244,7 +239,22 @@ impl crate::estate::ReadSource for ArchiveDriver {
     }
 }
 
-fn project(object: &ModelObject, key: &str, is_qkview: bool) -> Option<Value> {
+pub(crate) fn model_kind(object: &ModelObject) -> Option<Kind> {
+    Some(match object {
+        ModelObject::Rule(_) => Kind::Rule,
+        ModelObject::VirtualServer(_) => Kind::Virtual,
+        ModelObject::Pool(_) => Kind::Pool,
+        ModelObject::GtmPool(_) => Kind::DnsPool,
+        ModelObject::GtmWideip(_) => Kind::WideIp,
+        _ => return None,
+    })
+}
+
+pub(crate) fn project(
+    object: &ModelObject,
+    key: &str,
+    implicit_empty_rules: bool,
+) -> Option<Value> {
     match (object, key) {
         (ModelObject::Rule(rule), "apiAnonymous") if !rule.source.is_empty() => {
             Some(json!(rule.source))
@@ -254,7 +264,7 @@ fn project(object: &ModelObject, key: &str, is_qkview: bool) -> Option<Value> {
             Some(json!(Endpoint::parse(&destination).ok()?.to_string()))
         }
         (ModelObject::VirtualServer(virtual_server), "rules")
-            if !is_qkview || !virtual_server.rules.is_empty() =>
+            if implicit_empty_rules || !virtual_server.rules.is_empty() =>
         {
             Some(json!(virtual_server.rules.paths()))
         }

@@ -20,11 +20,13 @@
 
 mod connections;
 mod monitors;
+mod tmsh;
 
 pub use connections::{
     Connection, ConnectionDriver, ConnectionQuery, ConnectionTable, Endpoint, LegCounters,
 };
 pub use monitors::{MonitorPolicy, MonitorPolicyError};
+pub use tmsh::{TmshDriver, TmshList, TmshTransport};
 
 use serde_json::Value;
 

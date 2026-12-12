@@ -553,6 +553,25 @@ pub enum Command {
         command: ProfileCommand,
     },
 
+    /// Read one BIG-IP object with tmsh.
+    TmshRead {
+        #[arg(value_enum)]
+        kind: TmshKind,
+        /// Fully qualified BIG-IP object path.
+        path: String,
+        /// Management carrier for the tmsh command.
+        #[arg(long, value_enum)]
+        via: TmshCarrier,
+        /// Managed properties to read as one projection.
+        #[arg(long = "field", required = true)]
+        fields: Vec<String>,
+        /// SSH management port.
+        #[arg(long)]
+        ssh_port: Option<u16>,
+        #[command(flatten)]
+        connection: ProfileConnection,
+    },
+
     /// Preview a BIG-IP estate deployment from a JSON manifest.
     EstatePlan {
         /// Manifest and optional observed state.
@@ -802,6 +821,19 @@ pub enum Command {
         #[command(subcommand)]
         action: IruleCommand,
     },
+}
+
+#[derive(Clone, Copy, Debug, clap::ValueEnum)]
+pub enum TmshKind {
+    Rule,
+    Virtual,
+    Pool,
+}
+
+#[derive(Clone, Copy, Debug, clap::ValueEnum)]
+pub enum TmshCarrier {
+    Ssh,
+    Rest,
 }
 
 #[derive(Debug, clap::Args)]
