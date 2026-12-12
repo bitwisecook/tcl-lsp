@@ -1,0 +1,132 @@
+{
+  "accessAttempts": "vm212-ha-seed/access-attempts.jsonl",
+  "additionalDynamicTemplates": 7,
+  "advertisedLinks": "vm212-ha-seed/advertised-links.tsv",
+  "advertisedPaths": 1876,
+  "anonymousControl": {
+    "resolvers": {
+      "/mgmt/cm": "vm212-ha-seed/anonymous-resolver-cm.http.gz",
+      "/mgmt/shared": "vm212-ha-seed/anonymous-resolver-shared.http.gz",
+      "/mgmt/tm": "vm212-ha-seed/anonymous-resolver-tm.http.gz"
+    },
+    "role": "anonymous REST; root SSH for TMSH metadata only",
+    "statuses": {
+      "401": 40
+    },
+    "transport": "HTTP appliance loopback :8100 via SSH; management SSH through existing Tank namespace"
+  },
+  "attemptedMethods": [
+    "GET",
+    "OPTIONS"
+  ],
+  "build": "0.0.26",
+  "captureDate": "2026-12-12T22:31:18.714285+00:00",
+  "coverage": "authenticated-route-inventory",
+  "date": "2026-12-12",
+  "directResolverPaths": 1876,
+  "directRootComparison": {
+    "legacyOnly": [],
+    "thisCaptureOnly": []
+  },
+  "directoryAndRoleExchanges": "vm212-ha-seed/discovery.jsonl.gz",
+  "directoryCount": 130,
+  "directoryPending": 0,
+  "dynamicCompletion": {
+    "pending": 0,
+    "record": "dynamic-completion",
+    "requests": 21,
+    "role": "admin"
+  },
+  "dynamicTemplates": "vm212-ha-seed/dynamic-templates.tsv",
+  "expectedTotalsByRoot": {
+    "/mgmt/cm": 14,
+    "/mgmt/shared": 143,
+    "/mgmt/tm": 1719
+  },
+  "guestControls": {
+    "200": 25,
+    "400": 4,
+    "401": 10,
+    "403": 1,
+    "404": 16
+  },
+  "hotfix": "Point Release 1; active HD1.1 only, no separate hotfix shown",
+  "id": "vm212-ha-seed",
+  "inventoryCommand": "collect-authenticated.py",
+  "keyReceipt": "Dedicated RSA public key installed live via unlocked console; root authentication verified",
+  "license": "Guest console reported NO LICENSE",
+  "managementIdentity": "Proxmox VM 212, guest address checked on VGA console, SSH host key pinned from console",
+  "optionsJsonl": "vm212-ha-seed/options.jsonl.gz",
+  "optionsMediaType": {
+    "application/json;charset=utf-8": 1876
+  },
+  "optionsResponses": 1876,
+  "optionsStatuses": {
+    "200": 714,
+    "400": 601,
+    "403": 2,
+    "404": 552,
+    "406": 7
+  },
+  "pagination": "no authenticated directory to traverse",
+  "partition": "all-partitions",
+  "platform": "BIG-IP Virtual Edition Z100",
+  "provisioning": {
+    "afm": "none",
+    "apm": "none",
+    "asm": "none",
+    "avr": "none",
+    "cgnat": "none",
+    "dos": "none",
+    "fps": "none",
+    "gtm": "none",
+    "ilx": "none",
+    "lc": "none",
+    "ltm": "nominal",
+    "pem": "none",
+    "sslo": "none",
+    "swg": "none",
+    "urldb": "none"
+  },
+  "recursiveComparison": {
+    "legacyOnly": [],
+    "thisCaptureOnly": []
+  },
+  "release": "21.1.0.1",
+  "resolvers": {
+    "/mgmt/cm": {
+      "file": "vm212-ha-seed/resolver-cm.http.gz",
+      "links": 14,
+      "nextLink": null,
+      "omittedFields": [],
+      "originalBody": false,
+      "status": 200
+    },
+    "/mgmt/shared": {
+      "file": "vm212-ha-seed/resolver-shared.http.gz",
+      "links": 143,
+      "nextLink": null,
+      "omittedFields": [],
+      "originalBody": false,
+      "status": 200
+    },
+    "/mgmt/tm": {
+      "file": "vm212-ha-seed/resolver-tm.http.gz",
+      "links": 1719,
+      "nextLink": null,
+      "omittedFields": [],
+      "originalBody": false,
+      "status": 200
+    }
+  },
+  "role": "Administrator",
+  "routeTsv": "vm212-ha-seed/routes.tsv",
+  "savedUserCleanup": "vm212-ha-seed/account-cleanup.txt",
+  "statuses": {
+    "401": 40
+  },
+  "temporaryAccountsRemoved": true,
+  "topology": "three NICs; trust-only, disconnected peer; local active traffic group",
+  "transport": "HTTPS appliance loopback :443 via host-verified SSH; pinned configured TLS certificate",
+  "vmId": 212
+}

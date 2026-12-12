@@ -15,7 +15,7 @@
 | <a name="route-mgmt--shared--authn--providers"></a>`/mgmt/shared/authn/providers` | 400; no Allow | — | — | — |
 | <a name="route-mgmt--shared--authn--providers--local--groups"></a>`/mgmt/shared/authn/providers/local/groups` | 400; no Allow | — | — | — |
 | <a name="route-mgmt--shared--authn--providers--remote"></a>`/mgmt/shared/authn/providers/remote` | 400; no Allow | — | — | — |
-| <a name="route-mgmt--shared--authn--providers--remote--2c18e486-683a-3db1-a645-ad8523223b72--users"></a>`/mgmt/shared/authn/providers/remote/2c18e486-683a-3db1-a645-ad8523223b72/users` | 400; no Allow | — | — | — |
+| <a name="route-mgmt--shared--authn--providers--remote--auth-provider-id--users"></a>`/mgmt/shared/authn/providers/remote/<auth-provider-id>/users` | 400; no Allow | — | — | — |
 | <a name="route-mgmt--shared--authn--root"></a>`/mgmt/shared/authn/root` | 400; no Allow | — | — | — |
 | <a name="route-mgmt--shared--authz--effective-permissions"></a>`/mgmt/shared/authz/effective-permissions` | 400; no Allow | — | — | — |
 | <a name="route-mgmt--shared--authz--local-roles"></a>`/mgmt/shared/authz/local-roles` | 404; no Allow | — | — | — |

@@ -2,7 +2,7 @@
 
 [BIG-IP v21 endpoints](modules/v21.md) · [Management stack](../layers/README.md) · [tmsh reference](../tmsh/README.md) · [Endpoint index by module](modules/README.md) · [Typed Rust API](../layers/rest-protocol.md)
 
-The index brings together F5's public endpoint reference, one appliance's
+The index brings together F5's public endpoint reference, the lab appliances'
 advertised routes and the current adapter operations. Every indexed path
 has a linkable row. Start with a module or follow one of these common routes.
 
@@ -19,7 +19,7 @@ has a linkable row. Start with a module or follow one of these common routes.
 | Column | Meaning |
 | --- | --- |
 | Path or template | A path from a resolver, an F5 URI, or an explicitly listed dynamic route. `{resource-id}` represents F5's `~resource id` placeholder. Concrete identifiers depend on the resource's natural key, partition and folder rules. |
-| Lab OPTIONS status and Allow | The answer captured from BIG-IP VE **21.1.0.1 build 0.0.26**, using **admin [All]**. A blank result means LAB-02 did not send OPTIONS to that template. An observed status or Allow header describes that exchange. Verify the specific operation, role, provisioned modules and target build before using it. |
+| Lab OPTIONS status and Allow | The answer captured from BIG-IP VE **21.1.0.1 build 0.0.26**, using **admin [All]**. The profile manifests link the other captures. A blank result means LAB-02 did not send OPTIONS to that template. An observed status or Allow header describes that exchange. Verify the specific operation, role, provisioned modules and target build before using it. |
 | F5 documented methods | The method list published for that exact collection or resource template. Follow the link for the resource's natural key, properties, defaults and access mode when F5 publishes them. |
 | Lab evidence | References to additional lab work. Follow the identified LAB row to see the exact methods, resource, role, payload and readback. A collection link can summarise tests performed on particular children. |
 | Adapter | A named implementation or fixture-facing entry point. A blank cell leaves the resource at the raw wire or generic decoder boundary, where the caller supplies the operation contract. |
@@ -28,12 +28,12 @@ The documented and observed methods can differ. For example, F5 lists
 `OPTIONS, GET` on the pool collection in its public reference, while this
 appliance advertised more verbs for the same path. Use the separate columns
 to find the right evidence. The device inventory covers the three native
-resolver indexes, `/mgmt/tm`, `/mgmt/shared` and `/mgmt/cm`. Dynamic
-children, additional builds, provisioning profiles and role-specific
-surfaces require their own captures. The separate 8 December 21.1 lab
-reported 1,942 routes. Its TSV is pending, so this reference uses the
-available 12 December inventory and retains the earlier count as a separate
-observation. BIG-IP Next and SOAP iControl have separate API contracts.
+resolver indexes, `/mgmt/tm`, `/mgmt/shared` and `/mgmt/cm`. The
+[v21 evidence bundle](../../../evidence/bigip/questions/pr-2787/v21-rest/README.md)
+includes dynamic children found in historical transcripts, the methods
+actually exercised, and open build, provisioning and role combinations.
+The separate 8 December 21.1 lab reported 1,942 routes. Its path set
+remains unavailable. BIG-IP Next and SOAP iControl have separate API contracts.
 [Earlier discovery notes](../../../docs/design/f5/bigip-rest-workspace-sync.md#big-ip-211-rest-discovery-evidence)
 
 ## Operations and payloads

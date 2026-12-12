@@ -29,8 +29,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 MANUAL = ROOT / "bindings/bigip/icontrolrest"
 LAB = ROOT / "evidence/bigip/questions/pr-2787"
+V21_EVIDENCE = LAB / "v21-rest"
+V21_EVIDENCE_LINK = "../../../../evidence/bigip/questions/pr-2787/v21-rest"
 ROUTES = LAB / "LAB-02-21.1.0.1-0.0.26-routes.tsv"
-OPTIONS = LAB / "LAB-02-options.jsonl.gz"
+OPTIONS = V21_EVIDENCE / "21.1.0.1-0.0.26-standalone-admin-all-options.jsonl.gz"
 VENDOR = MANUAL / "data/f5-clouddocs-endpoints.tsv"
 ADAPTER = MANUAL / "data/adapter-operations.tsv"
 OBSERVED = MANUAL / "data/observed-templates.tsv"
@@ -42,14 +44,14 @@ def rows(path):
         return list(csv.DictReader(stream, delimiter="\t"))
 
 
-def captured_routes():
+def captured_routes(routes_file, options_file):
     inventory = {}
-    for route in rows(ROUTES):
+    for route in rows(routes_file):
         path = route["path"]
         if path in inventory:
             raise ValueError(f"duplicate captured route {path}")
         inventory[path] = route
-    with gzip.open(OPTIONS, "rt", encoding="utf-8") as stream:
+    with gzip.open(options_file, "rt", encoding="utf-8") as stream:
         exchanges = [json.loads(line) for line in stream]
     if (
         len(exchanges) != len(inventory)
@@ -58,13 +60,30 @@ def captured_routes():
         raise ValueError("route inventory and OPTIONS identities differ")
     for row in exchanges:
         route = inventory[row["path"]]
-        if (str(row["status"]), row["allow"], row["apiStatus"]) != (
+        if (
+            str(row.get("status", "unavailable")),
+            row.get("allow", ""),
+            row.get("apiStatus", ""),
+        ) != (
             route["options_status"],
             route["allow"],
             route["api_status"],
         ):
             raise ValueError(f"OPTIONS metadata differs for {row['path']}")
-    return inventory
+        route["exercised_methods"] = ", ".join(
+            method for method in row["exercisedMethods"] if method != "OPTIONS"
+        )
+    canonical = {}
+    for path, route in inventory.items():
+        identity = re.sub(
+            r"(/authn/providers/(?:tmos|remote)/)[0-9a-fA-F-]{24,}(/users)$",
+            r"\1<auth-provider-id>\2",
+            path,
+        )
+        if identity in canonical:
+            raise ValueError(f"duplicate canonical route {identity}")
+        canonical[identity] = route
+    return canonical
 
 
 def grouped_by_path(items):
@@ -135,7 +154,7 @@ def row_text(path, capture, vendor, adapter, observed):
     return f"| {path_field} | {probe} | {references} | {lab_links(ids)} | {bindings} |"
 
 
-def v21_inventory(capture, observed):
+def v21_inventory(capture, observed, templates, profiles, manifests):
     scopes = {
         "SYS": ("/mgmt/tm/sys",),
         "CM": ("/mgmt/cm", "/mgmt/tm/cm"),
@@ -153,9 +172,10 @@ def v21_inventory(capture, observed):
     if missing := required - groups.keys():
         raise ValueError(f"v21 inventory is missing namespaces: {sorted(missing)}")
     builds = ", ".join(sorted({row["build"] for row in capture.values()}))
+    authenticated = sum(manifest["routeTsv"] is not None for _, manifest in manifests)
     summary = (
         f"This inventory contains {len(paths):,} paths and templates. "
-        f"The lab advertised {len(capture):,} paths on BIG-IP VE {builds}. "
+        f"The lab advertised {len(capture):,} distinct paths across the captured profiles on BIG-IP VE {builds}. "
         f"The remaining {len(paths) - len(capture):,} entries are separately evidenced templates."
     )
     lines = [
@@ -166,8 +186,9 @@ def v21_inventory(capture, observed):
         "[REST reference](../README.md) · [All source editions](README.md) · [Lab handoff](../v21-capture-request.md)",
         "",
         summary,
-        "The capture used admin [All] on a standalone VE. Its module provisioning and build limit the result.",
-        "OPTIONS status and Allow describe the recorded exchange. Each path links to the full reference row, including vendor and SDK coverage.",
+        "The authenticated route captures used admin [All]. Each profile has its own OPTIONS status, Allow, media type and API status evidence.",
+        "The reference row shows the first captured OPTIONS exchange for that path. The linked profile files carry the per-profile results.",
+        "An advertised path without a profile annotation appeared in every authenticated capture.",
         "",
         "| Required area | REST namespaces | v21 paths and templates |",
         "| --- | --- | ---: |",
@@ -180,6 +201,32 @@ def v21_inventory(capture, observed):
         [
             "",
             "AFM is indexed under the broader `security` namespace. The APM and CM rows include their related REST namespaces.",
+            "",
+            "## Build and provisioning evidence",
+            "",
+            "| Capture | TMOS build | Provisioning and topology | Advertised paths |",
+            "| --- | --- | --- | ---: |",
+        ]
+    )
+    for path, manifest in manifests:
+        build = manifest["release"] and f"{manifest['release']}-{manifest['build']}"
+        provision = ", ".join(
+            key.upper()
+            for key, level in (manifest["provisioning"] or {}).items()
+            if level != "none"
+        )
+        context = "; ".join(part for part in (provision, manifest["topology"]) if part)
+        total = manifest["advertisedPaths"]
+        count = "open" if total is None else f"{total:,}"
+        lines.append(
+            f"| [{manifest['id']}]({V21_EVIDENCE_LINK}/{path.name}) | "
+            f"{build or 'unverified'} | {context or 'unverified'} | {count} |"
+        )
+    lines.extend(
+        [
+            "",
+            f"[Capture files, counts and open gaps]({V21_EVIDENCE_LINK}/README.md) · "
+            f"[Dynamic templates and method evidence]({V21_EVIDENCE_LINK}/dynamic-templates.tsv)",
             "",
             f"## All {len(groups)} captured namespaces",
             "",
@@ -205,18 +252,60 @@ def v21_inventory(capture, observed):
             evidence.update(
                 item for item in row.get("other_exchanges", "").split() if item != "-"
             )
+            links = lab_links(evidence)
+            methods = row.get("exercised_methods")
+            if path in templates:
+                for source, item in templates[path]:
+                    links += f" · [template]({V21_EVIDENCE_LINK}/{source})"
+                    if item["exercised_methods"] != "unknown":
+                        links += f" `{item['exercised_methods']}`"
+            if methods and methods != "unknown":
+                links += f" · historical `{methods}`"
+            if row and len(profiles[path]) != authenticated:
+                for profile, source in profiles[path]:
+                    links += f" · [{profile}]({V21_EVIDENCE_LINK}/{source})"
             lines.append(
                 f"| {link} | {resolver} | {row.get('options_status', '—')} | "
-                f"{row.get('allow') or '—'} | {lab_links(evidence)} |"
+                f"{row.get('allow') or '—'} | {links} |"
             )
     return "\n".join(lines) + "\n"
 
 
 def render():
-    capture = captured_routes()
+    capture = captured_routes(ROUTES, OPTIONS)
+    manifests = [
+        (path, json.loads(path.read_text(encoding="utf-8")))
+        for path in sorted(V21_EVIDENCE.glob("*-manifest.json"))
+    ]
+    profiles = defaultdict(list)
+    for path in capture:
+        profiles[path].append(("standalone", f"../{ROUTES.name}"))
+    template_sources = ["dynamic-templates.tsv"]
+    for _, manifest in manifests:
+        routes_file, options_file = manifest["routeTsv"], manifest["optionsJsonl"]
+        if not routes_file or routes_file.startswith("../"):
+            continue
+        profile_routes = captured_routes(
+            V21_EVIDENCE / routes_file, V21_EVIDENCE / options_file
+        )
+        for path, route in profile_routes.items():
+            capture.setdefault(path, route)
+            profiles[path].append((manifest["id"], routes_file))
+        template_sources.append(manifest["dynamicTemplates"])
     vendor = grouped_by_path(rows(VENDOR))
     adapter = grouped_by_path(rows(ADAPTER))
     observed = grouped_by_path(rows(OBSERVED))
+    templates = defaultdict(list)
+    for source in template_sources:
+        seen = set()
+        for item in rows(V21_EVIDENCE / source):
+            path = item["path_template"]
+            if path in seen:
+                raise ValueError(f"duplicate dynamic v21 template in {source}: {path}")
+            seen.add(path)
+            templates[path].append((source, item))
+            if path not in observed:
+                observed[path].append({"evidence": "LAB-02"})
     modules = defaultdict(list)
     for path in sorted(
         capture.keys() | vendor.keys() | adapter.keys() | observed.keys()
@@ -275,7 +364,7 @@ def render():
         files[filename] = "\n".join(lines) + "\n"
     return {
         "README.md": "\n".join(overview) + "\n",
-        "v21.md": v21_inventory(capture, observed),
+        "v21.md": v21_inventory(capture, observed, templates, profiles, manifests),
         **files,
     }
 

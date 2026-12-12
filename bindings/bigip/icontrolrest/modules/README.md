@@ -4,8 +4,8 @@
 
 [iControl REST reference](../README.md) · [BIG-IP v21 endpoint inventory](v21.md)
 
-2,834 distinct paths and templates across 32 modules.
-The index includes 1,876 advertised paths from the 21.1.0.1 lab
+2,862 distinct paths and templates across 32 modules.
+The index includes 1,882 advertised paths from the 21.1.0.1 lab
 and 1,765 documented URI templates from F5 CloudDocs.
 
 | Module | Paths and templates | Advertised in lab | F5 URI templates |
@@ -18,26 +18,26 @@ and 1,765 documented URI templates from F5 CloudDocs.
 | [`/mgmt/tm/analytics`](tm-analytics.md) | 357 | 271 | 172 |
 | [`/mgmt/tm/api-protection`](tm-api-protection.md) | 7 | 7 | 0 |
 | [`/mgmt/tm/apiprotection`](tm-apiprotection.md) | 2 | 2 | 0 |
-| [`/mgmt/tm/apm`](tm-apm.md) | 390 | 229 | 322 |
+| [`/mgmt/tm/apm`](tm-apm.md) | 391 | 229 | 322 |
 | [`/mgmt/tm/asm`](tm-asm.md) | 7 | 7 | 0 |
 | [`/mgmt/tm/auth`](tm-auth.md) | 31 | 15 | 30 |
 | [`/mgmt/tm/cli`](tm-cli.md) | 18 | 11 | 14 |
 | [`/mgmt/tm/cloud`](tm-cloud.md) | 7 | 7 | 0 |
-| [`/mgmt/tm/cm`](tm-cm.md) | 28 | 17 | 20 |
+| [`/mgmt/tm/cm`](tm-cm.md) | 29 | 17 | 20 |
 | [`/mgmt/tm/file`](tm-file.md) | 8 | 8 | 0 |
-| [`/mgmt/tm/gtm`](tm-gtm.md) | 142 | 78 | 122 |
+| [`/mgmt/tm/gtm`](tm-gtm.md) | 143 | 78 | 122 |
 | [`/mgmt/tm/ilx`](tm-ilx.md) | 10 | 5 | 8 |
 | [`/mgmt/tm/live-update`](tm-live-update.md) | 35 | 35 | 0 |
-| [`/mgmt/tm/ltm`](tm-ltm.md) | 498 | 287 | 391 |
-| [`/mgmt/tm/net`](tm-net.md) | 186 | 104 | 144 |
-| [`/mgmt/tm/pem`](tm-pem.md) | 78 | 50 | 52 |
+| [`/mgmt/tm/ltm`](tm-ltm.md) | 505 | 289 | 391 |
+| [`/mgmt/tm/net`](tm-net.md) | 187 | 104 | 144 |
+| [`/mgmt/tm/pem`](tm-pem.md) | 82 | 54 | 52 |
 | [`/mgmt/tm/saas`](tm-saas.md) | 9 | 9 | 0 |
-| [`/mgmt/tm/security`](tm-security.md) | 306 | 208 | 156 |
+| [`/mgmt/tm/security`](tm-security.md) | 315 | 208 | 156 |
 | [`/mgmt/tm/services`](tm-services.md) | 1 | 1 | 0 |
 | [`/mgmt/tm/shared`](tm-shared.md) | 5 | 5 | 0 |
-| [`/mgmt/tm/sys`](tm-sys.md) | 388 | 246 | 270 |
+| [`/mgmt/tm/sys`](tm-sys.md) | 390 | 246 | 270 |
 | [`/mgmt/tm/task`](tm-task.md) | 4 | 1 | 0 |
-| [`/mgmt/tm/transaction`](tm-transaction.md) | 2 | 1 | 0 |
+| [`/mgmt/tm/transaction`](tm-transaction.md) | 4 | 1 | 0 |
 | [`/mgmt/tm/util`](tm-util.md) | 53 | 52 | 2 |
 | [`/mgmt/tm/vcmp`](tm-vcmp.md) | 15 | 11 | 8 |
 | [`/mgmt/tm/wam`](tm-wam.md) | 36 | 10 | 34 |

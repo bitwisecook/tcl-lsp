@@ -135,7 +135,8 @@
 | <a name="route-mgmt--tm--gtm--traffic"></a>`/mgmt/tm/gtm/traffic` | 404; no Allow | — | — | — |
 | <a name="route-mgmt--tm--gtm--wideip"></a>`/mgmt/tm/gtm/wideip` | 404; no Allow | — | — | — |
 | <a name="route-mgmt--tm--gtm--wideip--a"></a>`/mgmt/tm/gtm/wideip/a` | 404; no Allow | [collection](https://clouddocs.f5.com/api/icontrol-rest/APIRef_tm_gtm_wideip_a.html#rest-endpoints) OPTIONS, GET | — | — |
-| <a name="route-mgmt--tm--gtm--wideip--a--resource-id"></a>`/mgmt/tm/gtm/wideip/a/{resource-id}` | — | [resource](https://clouddocs.f5.com/api/icontrol-rest/APIRef_tm_gtm_wideip_a.html#rest-endpoints) OPTIONS, GET, PUT, PATCH, DELETE, POST | — | — |
+| <a name="route-mgmt--tm--gtm--wideip--a--resource-id"></a>`/mgmt/tm/gtm/wideip/a/{resource-id}` | — | [resource](https://clouddocs.f5.com/api/icontrol-rest/APIRef_tm_gtm_wideip_a.html#rest-endpoints) OPTIONS, GET, PUT, PATCH, DELETE, POST | [LAB-02](../../../../evidence/bigip/questions/pr-2787/README.md#evidence-index) | — |
+| <a name="route-mgmt--tm--gtm--wideip--a--resource-id--stats"></a>`/mgmt/tm/gtm/wideip/a/{resource-id}/stats` | — | — | [LAB-02](../../../../evidence/bigip/questions/pr-2787/README.md#evidence-index) | — |
 | <a name="route-mgmt--tm--gtm--wideip--aaaa"></a>`/mgmt/tm/gtm/wideip/aaaa` | 404; no Allow | [collection](https://clouddocs.f5.com/api/icontrol-rest/APIRef_tm_gtm_wideip_aaaa.html#rest-endpoints) OPTIONS, GET | — | — |
 | <a name="route-mgmt--tm--gtm--wideip--aaaa--resource-id"></a>`/mgmt/tm/gtm/wideip/aaaa/{resource-id}` | — | [resource](https://clouddocs.f5.com/api/icontrol-rest/APIRef_tm_gtm_wideip_aaaa.html#rest-endpoints) OPTIONS, GET, PUT, PATCH, DELETE, POST | — | — |
 | <a name="route-mgmt--tm--gtm--wideip--cname"></a>`/mgmt/tm/gtm/wideip/cname` | 404; no Allow | [collection](https://clouddocs.f5.com/api/icontrol-rest/APIRef_tm_gtm_wideip_cname.html#rest-endpoints) OPTIONS, GET | — | — |

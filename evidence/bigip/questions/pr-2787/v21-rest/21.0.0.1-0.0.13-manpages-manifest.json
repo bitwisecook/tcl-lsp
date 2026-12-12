@@ -1,0 +1,22 @@
+{
+  "advertisedPaths": null,
+  "build": "0.0.13",
+  "coverage": "open; installed manpages only",
+  "date": null,
+  "evidence": "../manpages/tmsh-man-21.0.0.1-0.0.13.roff.gz",
+  "expectedTotalsByRoot": {
+    "/mgmt/cm": null,
+    "/mgmt/shared": null,
+    "/mgmt/tm": null
+  },
+  "hotfix": null,
+  "id": "21.0.0.1-0.0.13-manpages",
+  "optionsJsonl": null,
+  "partition": null,
+  "platform": null,
+  "provisioning": null,
+  "release": "21.0.0.1",
+  "role": null,
+  "routeTsv": null,
+  "topology": null
+}

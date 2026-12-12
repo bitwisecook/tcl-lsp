@@ -7,6 +7,14 @@ its [raw evidence](../../../evidence/bigip/questions/pr-2787/README.md#evidence-
 Preserve the supplied captures and report gaps for configurations the lab
 cannot provide.
 
+## Returned evidence
+
+[Build and profile manifests, route files, dynamic templates and open
+gaps](../../../evidence/bigip/questions/pr-2787/v21-rest/README.md) record
+the authenticated standalone capture and the live access outcomes.
+The generated [v21 inventory](modules/v21.md#build-and-provisioning-evidence)
+links each manifest.
+
 ## Priority matrix
 
 | Axis | Evidence to return |

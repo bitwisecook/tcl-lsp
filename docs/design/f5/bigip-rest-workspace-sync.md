@@ -71,6 +71,11 @@ permissions, JSON fields, side effects or write guarantees of a specific
 operation on a given device. For example, OPTIONS on `/mgmt/tm/transaction`
 returned 403 or 429 while the explicit transaction POST succeeded.
 
+The preserved 12 December resolver sets contain 1,876 unique advertised
+paths. The earlier 1,942-route count is 66 higher. The earlier path set
+remains unavailable, so the difference has no verified per-route
+attribution. [Resolver provenance, build manifests and dynamic evidence](../../../evidence/bigip/questions/pr-2787/v21-rest/README.md)
+
 Discover from the configured management origin. Read both `items[].link`
 and `items[].reference.link` where the index provides them. Keep route and
 pagination links pinned to the same appliance, extracting path and query

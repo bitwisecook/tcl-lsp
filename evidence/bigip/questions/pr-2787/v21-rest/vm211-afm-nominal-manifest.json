@@ -1,0 +1,131 @@
+{
+  "accessAttempts": null,
+  "additionalDynamicTemplates": 33,
+  "advertisedLinks": "vm211-afm-nominal/advertised-links.tsv",
+  "advertisedPaths": 1882,
+  "anonymousControl": null,
+  "attemptedMethods": [
+    "GET",
+    "OPTIONS"
+  ],
+  "build": "0.0.26",
+  "captureDate": "2026-12-12T22:38:29.397090+00:00",
+  "coverage": "authenticated-route-inventory",
+  "date": "2026-12-12",
+  "directResolverPaths": 1876,
+  "directRootComparison": {
+    "legacyOnly": [],
+    "thisCaptureOnly": []
+  },
+  "directoryAndRoleExchanges": "vm211-afm-nominal/discovery.jsonl.gz",
+  "directoryCount": 132,
+  "directoryPending": 0,
+  "dynamicCompletion": {
+    "pending": 0,
+    "record": "dynamic-completion",
+    "requests": 88,
+    "role": "admin"
+  },
+  "dynamicTemplates": "vm211-afm-nominal/dynamic-templates.tsv",
+  "expectedTotalsByRoot": {
+    "/mgmt/cm": 14,
+    "/mgmt/shared": 143,
+    "/mgmt/tm": 1719
+  },
+  "guestControls": {
+    "200": 43,
+    "400": 2,
+    "401": 10,
+    "403": 1
+  },
+  "hotfix": "Point Release 1; active HD1.1 only, no separate hotfix shown",
+  "id": "vm211-afm-nominal",
+  "inventoryCommand": "collect-authenticated.py",
+  "licenseSignals": {
+    "AFM": "licensed and nominal",
+    "APM": "licensed and provisioned",
+    "GTM/DNS": "licensed and provisioned",
+    "PEM": "license unverified, not provisioned"
+  },
+  "optionsJsonl": "vm211-afm-nominal/options.jsonl.gz",
+  "optionsMediaType": {
+    "application/json;charset=utf-8": 1882
+  },
+  "optionsResponses": 1882,
+  "optionsStatuses": {
+    "200": 1412,
+    "400": 434,
+    "403": 3,
+    "404": 26,
+    "406": 7
+  },
+  "pagination": "no authenticated directory to traverse",
+  "partition": "all-partitions",
+  "platform": "BIG-IP Virtual Edition Z100",
+  "provisioning": {
+    "afm": "nominal",
+    "apm": "nominal",
+    "asm": "nominal",
+    "avr": "none",
+    "cgnat": "none",
+    "dos": "none",
+    "fps": "none",
+    "gtm": "nominal",
+    "ilx": "none",
+    "lc": "none",
+    "ltm": "nominal",
+    "pem": "none",
+    "sslo": "none",
+    "swg": "none",
+    "urldb": "none"
+  },
+  "provisioningReceipt": "vm211-afm-nominal/provisioning.txt",
+  "recursiveComparison": {
+    "legacyOnly": [],
+    "thisCaptureOnly": [
+      "/mgmt/tm/ltm/classification/stats/stats",
+      "/mgmt/tm/ltm/classification/updates/stats",
+      "/mgmt/tm/pem/global-settings/stats",
+      "/mgmt/tm/pem/profile/stats",
+      "/mgmt/tm/pem/sessiondb/stats",
+      "/mgmt/tm/pem/stats/stats"
+    ]
+  },
+  "release": "21.1.0.1",
+  "resolvers": {
+    "/mgmt/cm": {
+      "file": "vm211-afm-nominal/resolver-cm.http.gz",
+      "links": 14,
+      "nextLink": null,
+      "omittedFields": [],
+      "originalBody": false,
+      "status": 200
+    },
+    "/mgmt/shared": {
+      "file": "vm211-afm-nominal/resolver-shared.http.gz",
+      "links": 143,
+      "nextLink": null,
+      "omittedFields": [],
+      "originalBody": false,
+      "status": 200
+    },
+    "/mgmt/tm": {
+      "file": "vm211-afm-nominal/resolver-tm.http.gz",
+      "links": 1719,
+      "nextLink": null,
+      "omittedFields": [],
+      "originalBody": false,
+      "status": 200
+    }
+  },
+  "role": "Administrator",
+  "routeTsv": "vm211-afm-nominal/routes.tsv",
+  "savedUserCleanup": "vm211-afm-nominal/account-cleanup.txt",
+  "statuses": {
+    "401": 40
+  },
+  "temporaryAccountsRemoved": true,
+  "topology": "three NICs; active for /Common/traffic-group-1; sync-only, configured peer disconnected",
+  "transport": "HTTPS appliance loopback :443 via host-verified SSH; pinned configured TLS certificate",
+  "vmId": 211
+}

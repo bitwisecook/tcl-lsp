@@ -22,6 +22,7 @@
 | <a name="route-mgmt--tm--pem--global-settings--quota-mgmt--resource-id"></a>`/mgmt/tm/pem/global-settings/quota-mgmt/{resource-id}` | — | [resource](https://clouddocs.f5.com/api/icontrol-rest/APIRef_tm_pem_global-settings_quota-mgmt.html#rest-endpoints) OPTIONS, GET, PUT, PATCH | — | — |
 | <a name="route-mgmt--tm--pem--global-settings--session-mgmt-attributes"></a>`/mgmt/tm/pem/global-settings/session-mgmt-attributes` | 404; no Allow | [collection](https://clouddocs.f5.com/api/icontrol-rest/APIRef_tm_pem_global-settings_session-mgmt-attributes.html#rest-endpoints) OPTIONS, GET | — | — |
 | <a name="route-mgmt--tm--pem--global-settings--session-mgmt-attributes--resource-id"></a>`/mgmt/tm/pem/global-settings/session-mgmt-attributes/{resource-id}` | — | [resource](https://clouddocs.f5.com/api/icontrol-rest/APIRef_tm_pem_global-settings_session-mgmt-attributes.html#rest-endpoints) OPTIONS, GET, PUT, PATCH | — | — |
+| <a name="route-mgmt--tm--pem--global-settings--stats"></a>`/mgmt/tm/pem/global-settings/stats` | 400; no Allow | — | — | — |
 | <a name="route-mgmt--tm--pem--global-settings--subscriber-activity-log"></a>`/mgmt/tm/pem/global-settings/subscriber-activity-log` | 404; no Allow | [collection](https://clouddocs.f5.com/api/icontrol-rest/APIRef_tm_pem_global-settings_subscriber-activity-log.html#rest-endpoints) OPTIONS, GET | — | — |
 | <a name="route-mgmt--tm--pem--global-settings--subscriber-activity-log--resource-id"></a>`/mgmt/tm/pem/global-settings/subscriber-activity-log/{resource-id}` | — | [resource](https://clouddocs.f5.com/api/icontrol-rest/APIRef_tm_pem_global-settings_subscriber-activity-log.html#rest-endpoints) OPTIONS, GET, PUT, PATCH, POST | — | — |
 | <a name="route-mgmt--tm--pem--interception-endpoint"></a>`/mgmt/tm/pem/interception-endpoint` | 404; no Allow | [collection](https://clouddocs.f5.com/api/icontrol-rest/APIRef_tm_pem_interception-endpoint.html#rest-endpoints) OPTIONS, GET | — | — |
@@ -43,6 +44,7 @@
 | <a name="route-mgmt--tm--pem--profile--radius-aaa--resource-id"></a>`/mgmt/tm/pem/profile/radius-aaa/{resource-id}` | — | [resource](https://clouddocs.f5.com/api/icontrol-rest/APIRef_tm_pem_profile_radius-aaa.html#rest-endpoints) OPTIONS, GET, PUT, PATCH, DELETE, POST | — | — |
 | <a name="route-mgmt--tm--pem--profile--spm"></a>`/mgmt/tm/pem/profile/spm` | 404; no Allow | [collection](https://clouddocs.f5.com/api/icontrol-rest/APIRef_tm_pem_profile_spm.html#rest-endpoints) OPTIONS, GET | — | — |
 | <a name="route-mgmt--tm--pem--profile--spm--resource-id"></a>`/mgmt/tm/pem/profile/spm/{resource-id}` | — | [resource](https://clouddocs.f5.com/api/icontrol-rest/APIRef_tm_pem_profile_spm.html#rest-endpoints) OPTIONS, GET, PUT, PATCH, DELETE, POST | — | — |
+| <a name="route-mgmt--tm--pem--profile--stats"></a>`/mgmt/tm/pem/profile/stats` | 400; no Allow | — | — | — |
 | <a name="route-mgmt--tm--pem--profile--subscriber-mgmt"></a>`/mgmt/tm/pem/profile/subscriber-mgmt` | 404; no Allow | [collection](https://clouddocs.f5.com/api/icontrol-rest/APIRef_tm_pem_profile_subscriber-mgmt.html#rest-endpoints) OPTIONS, GET | — | — |
 | <a name="route-mgmt--tm--pem--profile--subscriber-mgmt--resource-id"></a>`/mgmt/tm/pem/profile/subscriber-mgmt/{resource-id}` | — | [resource](https://clouddocs.f5.com/api/icontrol-rest/APIRef_tm_pem_profile_subscriber-mgmt.html#rest-endpoints) OPTIONS, GET, PUT, PATCH, DELETE, POST | — | — |
 | <a name="route-mgmt--tm--pem--protocol"></a>`/mgmt/tm/pem/protocol` | 404; no Allow | — | — | — |
@@ -65,6 +67,7 @@
 | <a name="route-mgmt--tm--pem--service-chain-endpoint"></a>`/mgmt/tm/pem/service-chain-endpoint` | 404; no Allow | [collection](https://clouddocs.f5.com/api/icontrol-rest/APIRef_tm_pem_service-chain-endpoint.html#rest-endpoints) OPTIONS, GET | — | — |
 | <a name="route-mgmt--tm--pem--service-chain-endpoint--resource-id"></a>`/mgmt/tm/pem/service-chain-endpoint/{resource-id}` | — | [resource](https://clouddocs.f5.com/api/icontrol-rest/APIRef_tm_pem_service-chain-endpoint.html#rest-endpoints) OPTIONS, GET, PUT, PATCH, DELETE, POST | — | — |
 | <a name="route-mgmt--tm--pem--sessiondb"></a>`/mgmt/tm/pem/sessiondb` | 404; no Allow | [collection](https://clouddocs.f5.com/api/icontrol-rest/APIRef_tm_pem_sessiondb.html#rest-endpoints) OPTIONS, GET | — | — |
+| <a name="route-mgmt--tm--pem--sessiondb--stats"></a>`/mgmt/tm/pem/sessiondb/stats` | 400; no Allow | — | — | — |
 | <a name="route-mgmt--tm--pem--sessiondb--resource-id"></a>`/mgmt/tm/pem/sessiondb/{resource-id}` | — | [resource](https://clouddocs.f5.com/api/icontrol-rest/APIRef_tm_pem_sessiondb.html#rest-endpoints) OPTIONS, GET, PUT, PATCH, DELETE, POST | — | — |
 | <a name="route-mgmt--tm--pem--stats"></a>`/mgmt/tm/pem/stats` | 404; no Allow | — | — | — |
 | <a name="route-mgmt--tm--pem--stats--action"></a>`/mgmt/tm/pem/stats/action` | 404; no Allow | — | — | — |
@@ -77,6 +80,7 @@
 | <a name="route-mgmt--tm--pem--stats--persistence"></a>`/mgmt/tm/pem/stats/persistence` | 404; no Allow | — | — | — |
 | <a name="route-mgmt--tm--pem--stats--radius"></a>`/mgmt/tm/pem/stats/radius` | 404; no Allow | — | — | — |
 | <a name="route-mgmt--tm--pem--stats--sd"></a>`/mgmt/tm/pem/stats/sd` | 404; no Allow | — | — | — |
+| <a name="route-mgmt--tm--pem--stats--stats"></a>`/mgmt/tm/pem/stats/stats` | 400; no Allow | — | — | — |
 | <a name="route-mgmt--tm--pem--stats--subscriber"></a>`/mgmt/tm/pem/stats/subscriber` | 404; no Allow | — | — | — |
 | <a name="route-mgmt--tm--pem--stats--tethering"></a>`/mgmt/tm/pem/stats/tethering` | 404; no Allow | — | — | — |
 | <a name="route-mgmt--tm--pem--subscriber"></a>`/mgmt/tm/pem/subscriber` | 404; no Allow | [collection](https://clouddocs.f5.com/api/icontrol-rest/APIRef_tm_pem_subscriber.html#rest-endpoints) OPTIONS, GET | — | — |

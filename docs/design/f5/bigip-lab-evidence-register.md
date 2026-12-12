@@ -23,6 +23,14 @@ requires its own evidence.
 | LAB-03 | What does tmsh document for each build? | Supply versioned manpages or help exports with object hierarchy, syntax, properties, value ranges or enums, defaults, typed references, field mutability, collection operators and transaction commands. Prioritise LTM virtuals, pools, nodes, profiles, monitors, rules and data groups, then GTM Wide IP, pools and server virtuals, security and ASM/WAF, device groups, logs and artefact commands. Include the same pages from older builds where practical so changes can become versioned schema rows. |
 | LAB-04 | What can least-privilege principals do? | For each operation and inverse return allowed and denied exchanges by role and partition. Include credential classes for service accounts and record how each is scoped without retaining secret values. Exercise transaction begin, enqueue, commit and readback separately from direct writes. Include token login/expiry/revocation, missing or expired authentication and role-denial examples. |
 
+[LAB-01 and LAB-02 follow-up](../../../evidence/bigip/questions/pr-2787/v21-rest/README.md)
+records authenticated discovery on both guests and the temporary AFM
+profile. Build manifests, route TSVs, OPTIONS and resolver responses,
+dynamic templates, and restoration receipts are linked from that bundle.
+LAB-04 now includes a Guest versus Administrator comparison for resolver
+and worker reads. Operator and narrower partition comparisons remain
+open. Both devices reported a disconnected peer for LAB-10.
+
 Manpages and route metadata can seed the registry and establish the
 candidates for capture. Record the supplied syntax verbatim with its
 edition or build. Preserve the observed native request and readback for

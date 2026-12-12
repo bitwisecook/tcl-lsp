@@ -23,6 +23,16 @@ Captured on 12 December 2026 on BIG-IP VE 21.1.0.1 build 0.0.26. Checklist and a
 | LAB-15 | A deliberate edit changed the rule generation and source digest. Reverting restored the source digest with a newer generation. The tested `/bytecode` child returned 400 for guest and admin. Existing privileged extraction established exact attribution for a synthetic rule. [Source/digest and REST candidate](raw/13-native-pcap-and-bytecode.txt.gz), [bytecode control](../../../../docs/design/f5/bigip-21-tmm-bytecode.md), [source costs and trace](../../../../docs/design/f5/bigip-21-source-costs.md) | Supported end-to-end acquisition of bytecode, literals and exact source maps with editor credentials. |
 | LAB-16 | Reused lifecycle evidence for setup, contention, per-TMM first-hit expiry, explicit stop, reconnect, and verified delete. Reused the role transcript for legacy timing samples. Profiler timestamps were measured as emission time. [Lifecycle summary](../../../../docs/design/f5/bigip-21-profiler-lifecycle.md), [lifecycle transcript](../../../../scripts/dev/bigip-probes/results/bigip-21-follow-up/PROF-2-lifecycle-20261209T075251Z.txt), [legacy timing](../../../../docs/design/f5/bigip-21-rest-api-roles.md#step-2-legacy-timing-counters) | Paired timing source and real frame durations, supported state/retrieval guarantees, and managed capture qualification. |
 
+## v21 inventory follow-up
+
+[Machine-readable LAB-01 and LAB-02 results and open gaps](v21-rest/README.md)
+preserve the standalone sweep and add authenticated sweeps for both guests,
+including VM 211 with licensed AFM at nominal provisioning. The bundle
+links per-profile route and method evidence, the original and dynamic
+template sources, anonymous and Guest controls, and the AFM restoration
+receipt. The separate 1,942-route report still lacks its raw path set.
+The paired-HA question remains open.
+
 ## Documented, advertised and exercised
 
 - **Documented.** The [F5 iControl REST guide](https://cdn.f5.com/websites/devcentral.f5.com/downloads/icontrol-rest-api-user-guide-16-1-0.pdf#page=49) documents the asynchronous create, validate, poll and result sequence. The two [tmsh editions](manpages/) provide installed hierarchy, syntax, values, defaults and operators for the captured topic set. The collection command was `TERM=dumb COLUMNS=100 tmsh -q help <topic>`. The older extract contains file names and original roff. The supplemental export retains the current build's stderr on failures and built-in help for transaction and move.
