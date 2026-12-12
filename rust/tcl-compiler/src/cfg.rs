@@ -387,6 +387,8 @@ pub struct Function {
     /// CFG. Codegen records these dependencies directly rather than attempting
     /// to reconstruct them from flattened blocks.
     pub command_binding_sites: Vec<CommandBindingSite>,
+    /// Typed source commands whose original builtin binding is unproven.
+    pub(crate) unproven_command_bindings: FxHashSet<Span>,
     /// Exact user-procedure definitions whose bodies were inlined into this
     /// function and therefore no longer have a surviving call instruction.
     pub procedure_binding_requirements: Vec<tcl_runtime_api::ProcedureBindingIdentity>,
@@ -487,6 +489,7 @@ impl Function {
             catch_ends: Vec::new(),
             inline_body_error_sites: Vec::new(),
             command_binding_sites: Vec::new(),
+            unproven_command_bindings: FxHashSet::default(),
             procedure_binding_requirements: Vec::new(),
             procedure_calls: std::sync::Arc::default(),
             command_boundary_sites: HashMap::new(),

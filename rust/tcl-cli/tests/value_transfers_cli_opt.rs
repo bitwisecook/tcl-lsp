@@ -1535,6 +1535,60 @@ fn opt_folds_a_caller_where_the_module_shadows_a_builtin_it_does_not_name() {
     }
 }
 
+/// A typed update can call a shadowing procedure with observable effects
+/// even when its destination appears dead to the optimiser (C199).
+#[test]
+fn opt_keeps_updates_with_rebound_command_heads() {
+    let programs = [
+        (
+            "proc incr {args} {puts side; return 0}\n\
+             proc go {} {set y 0; incr y}\ngo\nincr z\nputs done\n",
+            true,
+            "side\nside\ndone\n",
+        ),
+        (
+            "proc incr {args} {puts side; return 0}\n\
+             proc go {} {set y 0; incr y; return}\ngo\n",
+            true,
+            "side\n",
+        ),
+        (
+            "namespace eval ns {\n    proc incr {args} {puts side; return 0}\n\
+                 proc go {} {set y 0; incr y; return}\n}\nns::go\nputs done\n",
+            true,
+            "side\ndone\n",
+        ),
+        (
+            "proc incr {args} {rename bump {}; proc bump {name} {upvar 1 $name v; set v 7}; return 0}\n\
+             proc bump {name} {upvar 1 $name v; set v [expr {$v + 1}]}\n\
+             proc c {} {set x 0; bump x; return $x}\n\
+             proc go {} {set y 0; incr y}\ngo\nputs [c]\n",
+            true,
+            "7\n",
+        ),
+        (
+            "proc incr {args} {interp alias {} bump {} set x 5; return 0}\n\
+             proc bump {name} {upvar 1 $name v; set v [expr {$v + 1}]}\n\
+             proc c {} {set x 0; bump x; return $x}\nincr y\nputs [c]\n",
+            false,
+            "",
+        ),
+    ];
+    let builtin = "proc go {} {set y 0; incr y; return}\ngo\nputs done\n";
+    for (series, tclsh) in tclshs_from("8.4") {
+        for (program, succeeds, output) in programs {
+            assert_eq!(
+                run_tclsh(&tclsh, program),
+                Some((succeeds, output.to_owned())),
+                "tclsh{series}:\n{program}"
+            );
+            rewrite_behaves_alike(program, series, &tclsh);
+        }
+        let optimised = rewrite_behaves_alike(builtin, series, &tclsh);
+        assert!(!optimised.contains("incr y"), "tclsh{series}:\n{optimised}");
+    }
+}
+
 /// A procedure that calls one the file defines later has a transfer summary
 /// where the load cannot run it first, so `tcl opt` folds `puts [c]` to the
 /// `puts 2` it gives with the callee defined first (#2407); the original and

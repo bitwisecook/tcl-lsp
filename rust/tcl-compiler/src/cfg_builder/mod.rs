@@ -470,6 +470,7 @@ pub(crate) struct CfgBuilder<'a> {
     /// Structured command dependencies collected from every recursively
     /// flattened IR script in this function.
     command_binding_sites: Vec<CommandBindingSite>,
+    unproven_command_bindings: FxHashSet<Span>,
     /// User-procedure dependencies retained by executable IR inlining.
     procedure_binding_requirements: Vec<tcl_runtime_api::ProcedureBindingIdentity>,
     /// Block name to exact owning structured Tcl command for synthetic runtime
@@ -631,6 +632,7 @@ impl<'a> CfgBuilder<'a> {
             last_terminal_block: None,
             inline_body_error_sites: Vec::new(),
             command_binding_sites: Vec::new(),
+            unproven_command_bindings: FxHashSet::default(),
             procedure_binding_requirements: Vec::new(),
             command_boundary_sites: HashMap::new(),
             condition_owners: HashMap::new(),
@@ -2283,6 +2285,7 @@ impl<'a> CfgBuilder<'a> {
             .collect();
         func.inline_body_error_sites = std::mem::take(&mut self.inline_body_error_sites);
         func.command_binding_sites = std::mem::take(&mut self.command_binding_sites);
+        func.unproven_command_bindings = std::mem::take(&mut self.unproven_command_bindings);
         func.procedure_binding_requirements =
             std::mem::take(&mut self.procedure_binding_requirements);
         func.condition_owners = std::mem::take(&mut self.condition_owners);
@@ -2317,6 +2320,19 @@ impl<'a> CfgBuilder<'a> {
         func
     }
 
+    fn record_command_binding_site(&mut self, site: CommandBindingSite) {
+        let bindings = self.bindings_before_call(site.span);
+        if !crate::command_binding::command_binding_site_is_exact(
+            &site,
+            bindings,
+            &self.invocation_namespace,
+            self.registry,
+        ) {
+            self.unproven_command_bindings.insert(site.span);
+        }
+        self.command_binding_sites.push(site);
+    }
+
     /// Lower a script (sequence of IR statements) into CFG blocks.
     ///
     /// `block_name` is the block where the first statement lands.
@@ -2330,8 +2346,9 @@ impl<'a> CfgBuilder<'a> {
     /// so the result is a truncated-but-valid CFG rather than a stack
     /// overflow.
     fn lower_script(&mut self, script: &Script, block_name: &str) -> Option<String> {
-        self.command_binding_sites
-            .extend(script.command_binding_sites.iter().cloned());
+        for site in script.command_binding_sites.iter().cloned() {
+            self.record_command_binding_site(site);
+        }
         self.procedure_binding_requirements
             .extend(script.procedure_binding_requirements.iter().cloned());
         self.depth += 1;
@@ -2602,7 +2619,7 @@ impl<'a> CfgBuilder<'a> {
             "return value invokes an opaque embedded command",
         );
         if let Some(binding) = command_binding {
-            self.command_binding_sites.push(CommandBindingSite {
+            self.record_command_binding_site(CommandBindingSite {
                 span: *span,
                 binding: binding.clone(),
                 shape: tcl_registry::release_compilation::InvocationShape::counted(usize::from(

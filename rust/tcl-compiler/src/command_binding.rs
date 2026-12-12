@@ -2897,8 +2897,20 @@ fn collect_binding_states(
     }
 }
 
-/// Whether one typed-lowering dependency still denotes exactly the registry
+/// Whether a typed-lowering dependency still denotes the registry
 /// implementation consumed by the compiler at this execution point.
+pub(crate) fn command_binding_site_is_exact(
+    site: &crate::ir::CommandBindingSite,
+    bindings: &ModuleCommandBindings,
+    namespace: &crate::ir_helpers::ExecutionNamespace,
+    registry: &CommandRegistry,
+) -> bool {
+    matches!(
+        command_binding_site_target(site, bindings, namespace, registry),
+        SiteTarget::TheBuiltin
+    )
+}
+
 /// What the head of a command typed lowering consumed denotes where the
 /// command runs.
 enum SiteTarget {
