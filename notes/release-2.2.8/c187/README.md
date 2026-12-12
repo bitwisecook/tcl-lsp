@@ -43,3 +43,9 @@ cargo test --locked -p tcl-compiler --lib -- \
   renaming_a_math_function_stops_the_native_arm \
   a_prior_math_dispatch_in_a_condition_prevents_an_expression_entry_proof
 ```
+
+## Fresh integrated probes
+
+The CLI identified the fresh build as `82bf4ca2c`. Fresh CLI and settled LSP probes matched all 35 rows from the first candidate. The additional condition control matched on all five references, with full stdout, stderr, exit status and Tcl completion and result unchanged. The CLI W113 on the replacement at 3:10 maps to settled LSP 2:9. [Condition comparison](condition-rebind.tsv)
+
+The external expression witnesses for #2498, #2500, #2502, #2503 and #2504 also retained their prior diagnostic verdicts in both products on Tcl 8.6 and 9.0 profiles. The CLI enabled S100–S102 when checking the shimmer cases. These are candidate controls. The full external re-check uses the fresh RC build.

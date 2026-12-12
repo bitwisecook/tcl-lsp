@@ -1,0 +1,6 @@
+fixture_and_profile	matches	stdout	exit	stderr_first_line	cli_1_based	lsp_0_based
+condition-rebind-tcl8.4	True	""""""	1	"can't create procedure ""::tcl::mathfunc::poke"": unknown namespace"	[('W113', 3, 10)]	[('W113', 2, 9)]
+condition-rebind-tcl8.5	True	"""expr-rebound\n"""	0		[('W113', 3, 10)]	[('W113', 2, 9)]
+condition-rebind-tcl8.6	True	"""expr-rebound\n"""	0		[('W113', 3, 10)]	[('W113', 2, 9)]
+condition-rebind-tcl9.0	True	"""expr-rebound\n"""	0		[('W113', 3, 10)]	[('W113', 2, 9)]
+condition-rebind-tcl9.1	True	"""expr-rebound\n"""	0		[('W113', 3, 10)]	[('W113', 2, 9)]
