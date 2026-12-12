@@ -48,3 +48,4 @@ Every file is a gzip-compressed UTF-8 transcript. Decompress with `gzip -cd <fil
 | LAB-12 | [Native SCF export](12-native-scf-file-export.txt.gz) · [Explicit tar-option control](12-scf-explicit-tar-option-control.txt.gz) | Native ASCII and PGP configurations, implicit companion layout, parser refusal, saved-config comparison and cleanup. |
 | LAB-04, LAB-12 | [Native iHealth async receipt](12-native-ihealth-async-receipt.txt.gz) · [File follow-up](12-native-ihealth-file-followup.txt.gz) | Task reached COMPLETED before any named archive could be verified. Same-worker DELETE was denied. |
 | LAB-04, LAB-12 | [Native QKView REST timeout](12-qkview-native-rest-timeout.txt.gz) | Resource-admin HTML 500, exact truncated file check, and cleanup. |
+| LAB-04, LAB-12, LAB-13 | [QKView creation and REST ranges](12-qkview-ssh-create-rest-range.txt.gz) | Valid native QKView, sampled binary equality, resource-admin denial and exact absence after cleanup. |
