@@ -41,6 +41,17 @@ The added array-name control failed before the compiler change because the optim
 
 The same store is retained when the update supplies an `if` condition or a `return` value. Each original and rewrite agreed under all five reference shells.
 
+## Touched crate suites
+
+The full CLI suite passed across its unit, integration and doc targets (452 passing tests). The compiler and registry suites passed (12,198 passing tests), including the WASM link controls. Six pre-existing manually run tests remained ignored under the repository's normal test tier.
+
+Two CLI report tests first failed with `outsideWorkspace: false`. The sandbox exposed an empty `/tmp/.git`, so the report treated `/tmp` as the project root and classified its sibling fixtures as within it. Re-running the unchanged `report` target in the same worktree without that injected marker passed all 15 tests. The remaining targets then ran serially with the same toolchain and sources.
+
+```sh
+cargo test --locked -p tcl-cli --test report
+cargo test --locked -p tcl-compiler -p tcl-registry
+```
+
 ## C217 follow-up
 
 The [runtime-selected name controls](follow-up) still lose the prior element store. Both originals print `2`. On Tcl 8.4.20 the rewrites exit 1 with a missing element error, and on Tcl 8.5.19 through 9.1.0 they print `1`. Run them with the same `tcl opt` and tclsh commands above. They need a conservative read effect for a wholly computed variable or array name.
