@@ -56,6 +56,13 @@ bytes were sent, including a connect-phase timeout. REST archive
 creation is disabled pending qualification of acknowledgement and cleanup.
 An incomplete UCS transfer is reported as a fetch error.
 
+### Find an iControl REST endpoint
+
+The Rust driver shares its route catalog with the v21 endpoint reference.
+Use it to find a route template and see which appliance profiles advertised
+it. Each capture records the build, role and method evidence.
+[v21 endpoint inventory](../../../bindings/bigip/icontrolrest/modules/v21.md)
+
 ### Preview a BIG-IP estate deployment
 
 Run `f5-query estate-plan path/to/estate.json`. The output orders the

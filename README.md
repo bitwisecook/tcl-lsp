@@ -1241,6 +1241,11 @@ ordered iRule attachment edits and their inverses. Native operation evidence is 
 Use `--archive WRITER=FORMAT:PATH` to preview against an SCF, UCS or
 recognised QKView snapshot.
 
+The Rust iControl REST driver exposes a versioned route catalog and managed
+reads of native objects, collections and statistics.
+[BIG-IP v21 endpoint inventory](bindings/bigip/icontrolrest/modules/v21.md) ·
+[Rust read adapter](bindings/bigip/layers/rest-protocol.md#catalogued-v21-reads)
+
 The offline BIG-IP API has clients for Rust, Python, Go, C, C++, Tcl,
 Ruby, Java, JavaScript, TypeScript and browser WebAssembly.
 [Language bindings and manuals](bindings/bigip/README.md) ·

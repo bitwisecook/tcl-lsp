@@ -30,6 +30,8 @@ pub mod lifecycle;
 pub mod managed;
 pub mod profile;
 #[cfg(not(target_family = "wasm"))]
+pub mod routes;
+#[cfg(not(target_family = "wasm"))]
 pub mod transport;
 
 #[cfg(not(target_family = "wasm"))]

@@ -2004,6 +2004,13 @@ QKView snapshots. A pool monitor policy retains its mode, monitor paths
 and any minimum number of successful checks.
 [Typed graph navigation](design/f5/bigip-registry-architecture.md#typed-graph-navigation)
 
+### BIG-IP route catalog
+
+The reference paths and templates available to the Rust iControl REST
+driver, with vendor declarations and capture evidence per appliance
+profile. A route can have different OPTIONS outcomes between profiles.
+[Route catalog and managed reads](../bindings/bigip/layers/rest-protocol.md#catalogued-v21-reads)
+
 ### BIG-IP managed mutation
 
 A typed object or field change grounded in an observed configuration.

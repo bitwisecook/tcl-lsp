@@ -270,7 +270,7 @@ impl<T: Transport> Api<T> {
         }
     }
 
-    fn json(
+    pub(crate) fn json(
         &self,
         method: Method,
         path: &str,
@@ -520,7 +520,7 @@ impl<T: Transport> Api<T> {
         )
     }
 
-    fn request(
+    pub(crate) fn request(
         &self,
         method: Method,
         path: &str,
@@ -791,9 +791,13 @@ pub fn object_path(collection: &str, name: &str) -> String {
 /// Encode a BIG-IP object name as one URI segment.
 #[must_use]
 pub fn object_id(name: &str) -> String {
-    let mut encoded = String::with_capacity(name.len());
-    for byte in name.bytes() {
-        if byte == b'/' && name.starts_with('/') {
+    encode_component(name, name.starts_with('/'))
+}
+
+pub(crate) fn encode_component(value: &str, qualified_name: bool) -> String {
+    let mut encoded = String::with_capacity(value.len());
+    for byte in value.bytes() {
+        if byte == b'/' && qualified_name {
             encoded.push('~');
         } else if byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'.' | b'-' | b'~') {
             encoded.push(char::from(byte));

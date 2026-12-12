@@ -239,6 +239,12 @@ impl<T: Transport> Appliance<T> {
         Ok(Self { api, identity })
     }
 
+    /// Identity established when this appliance session connected.
+    #[must_use]
+    pub fn identity(&self) -> Option<&DeviceIdentity> {
+        self.identity.as_ref()
+    }
+
     /// Access protocol operations on the same connection.
     #[must_use]
     pub fn api(&self) -> &Api<T> {

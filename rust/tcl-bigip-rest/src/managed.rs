@@ -22,6 +22,8 @@
 mod connections;
 mod monitors;
 #[cfg(not(target_family = "wasm"))]
+mod rest;
+#[cfg(not(target_family = "wasm"))]
 mod tmsh;
 
 #[cfg(not(target_family = "wasm"))]
@@ -29,6 +31,8 @@ pub use connections::{
     Connection, ConnectionDriver, ConnectionQuery, ConnectionTable, Endpoint, LegCounters,
 };
 pub use monitors::{MonitorPolicy, MonitorPolicyError};
+#[cfg(not(target_family = "wasm"))]
+pub use rest::{EndpointRead, ReadShape, ReadValue};
 #[cfg(not(target_family = "wasm"))]
 pub use tmsh::{TmshDriver, TmshList, TmshTransport};
 

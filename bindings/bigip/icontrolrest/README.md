@@ -52,6 +52,10 @@ giving them mutation capability.
 
 ## Read a route from Rust
 
+The generator also produces the [Rust route catalog](../../../rust/tcl-bigip-rest/data/v21-routes.json).
+Use the [catalogued read adapter](../layers/rest-protocol.md#catalogued-v21-reads)
+for template binding, per-profile evidence and managed JSON decoding.
+
 Use the same transport for an unfamiliar read operation. This example
 preserves the native response for inspection. Compare status and response
 shape to the operation's evidence before acting on the result.

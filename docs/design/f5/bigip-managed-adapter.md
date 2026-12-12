@@ -209,3 +209,14 @@ values from different writers, lost acknowledgements and recovery after
 disconnect. Apply the same contract tests to future drivers, then qualify
 their target-specific operations. Live mutation remains disabled.
 [Workspace integration](bigip-rest-workspace-sync.md)
+
+
+## Catalogued REST reads
+
+The REST driver loads a sorted catalog generated from the same resolver,
+vendor and dynamic-template data as the endpoint manual. Its typed read
+adapter takes a response contract and returns a device-stamped result
+through the existing REST classification and pagination rules. Endpoint
+discovery supplies no RBAC grant, lifecycle ownership or restorable
+before-image. Estate still uses qualified object projections.
+[Driver API and example](../../../bindings/bigip/layers/rest-protocol.md#catalogued-v21-reads)

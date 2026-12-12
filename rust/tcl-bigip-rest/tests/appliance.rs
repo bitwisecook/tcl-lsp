@@ -17,6 +17,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 mod archive_cases;
+mod route_cases;
 mod tmsh_cases;
 
 use std::cell::RefCell;
