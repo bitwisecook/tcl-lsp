@@ -141,7 +141,9 @@ pub fn spec() -> CommandSpec {
         // traversal / arbitrary file write via `open $dir/pkgIndex.tcl
         // w`), and later becomes a `source`d file itself the first time
         // some interpreter's `package require` triggers the auto-loader.
-        traits: Traits::OVERRIDABLE_LIBRARY_PROC | Traits::TAINT_SINK,
+        traits: Traits::OVERRIDABLE_LIBRARY_PROC
+            | Traits::AUTOLOADED_LIBRARY_PROC
+            | Traits::TAINT_SINK,
         // `pkg_mkIndex ?options...? dir ?pattern ...?` — `dir` is the only
         // required word; every option is a boolean flag or a single-value
         // switch recognised ahead of it, and `pattern` is 0 or more

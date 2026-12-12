@@ -84,7 +84,9 @@ pub fn spec() -> CommandSpec {
         // failure partway through can also leave the process's working
         // directory changed to `dir`, since `cd $oldDir` only runs on the
         // success path and the one `try`/`on error` in the loop.
-        traits: Traits::OVERRIDABLE_LIBRARY_PROC | Traits::TAINT_SINK,
+        traits: Traits::OVERRIDABLE_LIBRARY_PROC
+            | Traits::AUTOLOADED_LIBRARY_PROC
+            | Traits::TAINT_SINK,
         // `auto_mkindex dir ?pattern ...?` — `dir` required,
         // `pattern` variadic (0 or more, defaulting to `*.tcl` when none
         // are given): Tcl's own `library/auto.tcl` defines

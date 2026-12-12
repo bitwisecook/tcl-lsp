@@ -600,6 +600,7 @@ pub struct EffectiveRegistrySemantics {
     commands: FxHashMap<&'static str, EffectiveCommandSemantics>,
     binding_names: BTreeSet<String>,
     unresolved_command_handlers: BTreeSet<String>,
+    autoloaded_library_commands: BTreeSet<String>,
     /// The namespaces and ensemble implementation namespaces a fresh
     /// interpreter holds, seeded together so the two agree.
     topology: NamespaceTopology,
@@ -714,6 +715,12 @@ impl EffectiveRegistrySemantics {
         &self.unresolved_command_handlers
     }
 
+    /// Rooted spellings whose effective library implementation is autoloaded.
+    #[must_use]
+    pub const fn autoloaded_library_commands(&self) -> &BTreeSet<String> {
+        &self.autoloaded_library_commands
+    }
+
     /// Canonical namespaces other than `::` that exist before a script runs:
     /// those holding a builtin the interpreter ships (not a package's), and
     /// their ancestors. `proc ::tcl::mathfunc::f` needs no `namespace eval`
@@ -726,7 +733,7 @@ impl EffectiveRegistrySemantics {
 
     /// Stable fingerprint of the command-binding domain.
     ///
-    /// Callers must still compare the two sets for equality; this value exists
+    /// Callers must still compare the sets for equality; this value exists
     /// so state hashes never walk the full registry universe.
     #[must_use]
     pub const fn binding_fingerprint(&self) -> u64 {
@@ -2953,6 +2960,7 @@ impl CommandRegistry {
             let mut commands = FxHashMap::default();
             let mut binding_names = BTreeSet::new();
             let mut unresolved_command_handlers = BTreeSet::new();
+            let mut autoloaded_library_commands = BTreeSet::new();
             let mut topology = NamespaceTopology::default();
             for (&name, specs) in &self.by_name {
                 let canonical = tcl_syntax::naming::normalise_qualified_name(name);
@@ -2977,6 +2985,9 @@ impl CommandRegistry {
                     .owning_package()
                     .is_none_or(|package| self.is_ambient_package(package));
                 let canonical = tcl_syntax::naming::normalise_qualified_name(name);
+                if spec.traits.contains(Traits::AUTOLOADED_LIBRARY_PROC) {
+                    autoloaded_library_commands.insert(canonical.clone());
+                }
                 if shipped {
                     topology.add_namespace(tcl_syntax::naming::key_holder_and_tail(&canonical).0);
                 }
@@ -3005,10 +3016,12 @@ impl CommandRegistry {
             let mut hasher = std::collections::hash_map::DefaultHasher::new();
             binding_names.hash(&mut hasher);
             unresolved_command_handlers.hash(&mut hasher);
+            autoloaded_library_commands.hash(&mut hasher);
             Arc::new(EffectiveRegistrySemantics {
                 commands,
                 binding_names,
                 unresolved_command_handlers,
+                autoloaded_library_commands,
                 topology,
                 binding_fingerprint: hasher.finish(),
             })

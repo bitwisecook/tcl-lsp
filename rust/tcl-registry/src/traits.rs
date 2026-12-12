@@ -1299,6 +1299,11 @@ declare_traits! {
     /// Returns one HTTP header value. The header name is the subcommand's
     /// sole operand.
     ReadsHttpHeaderValue => READS_HTTP_HEADER_VALUE, Irules, "reads a single named HTTP header value";
+
+    /// A standard-library command indexed for autoload rather than installed
+    /// by interpreter bootstrap. Before it loads, invocation can reach the
+    /// interpreter's current unresolved-command handler.
+    AutoloadedLibraryProc => AUTOLOADED_LIBRARY_PROC, Packages, "loads through the unresolved-command handler on first use";
 }
 
 /// Declare the required end-to-end example for every behavioural trait.
@@ -1423,6 +1428,7 @@ declare_trait_examples! {
     LoadsExternalUnit => flow!("package require json\nset value [json::json2dict {\"ok\":true}]\nputs $value"; (0, "package"); (0, "package require json", "loads another compilation unit"), (1, "json::json2dict", "uses a command it supplied"), (2, "$value", "observes the external result"));
     ExportsCommand => flow!("namespace eval demo { proc run {} {return ok}; namespace export run }\nnamespace import demo::run\nputs [run]"; (0, "namespace"); (0, "namespace export run", "publishes the command name"), (1, "namespace import demo::run", "binds it in another namespace"), (2, "run", "dispatches through the exported API"));
     UnresolvedCommandHandler => flow!("proc unknown {command args} { return [list missing $command] }\nset result [doesNotExist value]\nputs $result"; (0, "unknown"); (0, "proc unknown", "defines the fallback handler"), (1, "doesNotExist value", "cannot resolve normally and dispatches to it"), (2, "$result", "observes missing doesNotExist"));
+    AutoloadedLibraryProc => flow!("array set values {left 1}\nset installed [namespace which -command parray]\nparray values"; (2, "parray"); (1, "[namespace which -command parray]", "checks whether the library command is installed"), (0, "values {left 1}", "supplies the array to display"));
     EvaluatesInShiftedFrame => flow!("set value global\nproc caller {} { set value local; uplevel #0 {set value} }\nputs [caller]"; (1, "uplevel"); (0, "value global", "defines state in the selected frame"), (1, "uplevel #0", "runs the body in the global frame"), (2, "caller", "returns global, not local"));
     InstallsNamedDefinition => flow!("set name dynamic\nproc $name {} { return ok }\nputs [$name]"; (1, "proc"); (0, "dynamic", "supplies the definition name"), (1, "proc $name", "installs the named command"), (2, "$name", "dispatches to the installed definition"));
     TclooMethodContext => flow!("oo::class create Widget { method run {} { my render }; method render {} {return ok} }\nputs [[Widget new] run]"; (0, "my"); (0, "my render", "resolves only inside this method context"), (1, "run", "observes the method dispatch"));
