@@ -24,6 +24,13 @@ member anchors where the binding exposes them. See the
 | TypeScript | [TypeScript guide](js/typescript.md) | [TSDoc declarations](js/index.d.mts) |
 | WebAssembly | [Browser manual](../../rust/tcl-bigip-bindings-wasm/README.md) | |
 
+## Management stack
+
+Read the [layer manuals](layers/README.md) for transport, REST, managed
+appliance operations, the typed model and archives, object lifecycle,
+estate orchestration, traffic allocation, profiling and host integration.
+Each layer links to its reference, examples, and qualification limits.
+
 ## Requests and responses
 
 The [protocol reference](rendered/protocol/README.md) gives the input,

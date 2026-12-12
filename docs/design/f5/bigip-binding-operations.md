@@ -7,8 +7,8 @@ store. No queue, worker service or hosted orchestration is needed. The
 examples exercise the same Rust model and orchestration rules. Live writes
 remain disabled. Actual QKView generation and live rollout require their
 own device, operation and credential qualification.
-The working Python slice covers SCF graph reads and a fixture-backed
-single-stage blue/green rollout.
+The working Python binding covers SCF, UCS and supported QKView graph reads,
+plus fixture-backed blue/green and canary rollouts.
 [Buildable Python examples](../../../rust/tcl-bigip-python/README.md) ·
 [Current Rust and wider proposed Python APIs](bigip-rust-python-examples.md) ·
 [Execution contract](bigip-orchestration-execution.md)

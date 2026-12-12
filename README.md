@@ -1243,7 +1243,8 @@ recognised QKView snapshot.
 
 The offline BIG-IP API has clients for Rust, Python, Go, C, C++, Tcl,
 Ruby, Java, JavaScript, TypeScript and browser WebAssembly.
-[Language bindings and manuals](bindings/bigip/README.md)
+[Language bindings and manuals](bindings/bigip/README.md) ·
+[Management stack by layer](bindings/bigip/layers/README.md)
 
 The `f5orchestrator` Python package exposes typed graphs from SCF, UCS
 and recognised QKView snapshots. Rehearse blue/green and staged canary

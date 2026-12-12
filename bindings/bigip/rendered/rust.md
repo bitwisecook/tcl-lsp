@@ -1,6 +1,6 @@
 # BIG-IP Rust bindings
 
-[Manual index](../README.md) · [Crate source](../../../rust/tcl-bigip-rest/src/lib.rs)
+[Manual index](../README.md) · [Stack manual](../layers/README.md) · [Crate source](../../../rust/tcl-bigip-rest/src/lib.rs)
 
 ## API reference
 

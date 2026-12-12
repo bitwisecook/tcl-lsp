@@ -271,6 +271,8 @@ feeds, and the `f5` CLI.
   correlation, and editor profiling across backends.
 - [bigip-application-rollouts.md](f5/bigip-application-rollouts.md)
   — application releases, traffic allocation policy, promotion and recovery.
+- [BIG-IP management stack manual](../../bindings/bigip/layers/README.md)
+  — layer-by-layer API usage, qualification and recovery.
 - [bigip-estate-operations.md](f5/bigip-estate-operations.md)
   — cross-appliance topology, desired-state plans and FQDN publication.
 - [bigip-irule-profiler-v1.md](f5/bigip-irule-profiler-v1.md)

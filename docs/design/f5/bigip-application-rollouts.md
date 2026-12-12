@@ -39,10 +39,11 @@ while traffic drains. Stage plans assume the previous stage has verified.
 Native traffic allocation, telemetry-driven promotion and durable
 application-layer release control are future work.
 
-The Python `FixtureRollout` runs a single blue/green stage from a
-validated release manifest. It simulates an all-blue baseline in memory.
-Callers can promote, read each site's weights, and request rollback, or
-inject a refusal to exercise automatic compensation.
+The Python `FixtureRollout` rehearses blue/green promotion and staged canary
+releases from a validated manifest, starting with an all-blue baseline in
+memory. Callers can apply one stage at a time, read weights, and request
+rollback. They can inject a refusal or failed verification to exercise
+automatic compensation.
 [Python package and tests](../../../rust/tcl-bigip-python/README.md)
 
 ## Application and release model
