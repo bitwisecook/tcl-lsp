@@ -552,6 +552,11 @@ pub(crate) enum ExpressionStep<'a> {
         bound: bool,
         conditional: bool,
     },
+    MathCall {
+        function: &'a str,
+        arity: usize,
+        conditional: bool,
+    },
     Fork,
     Alternate {
         completes: bool,
@@ -559,6 +564,18 @@ pub(crate) enum ExpressionStep<'a> {
     Merge {
         completes: bool,
     },
+}
+
+/// Visit reachable operands and math function invocations in evaluation order.
+pub(crate) fn visit_expression_steps<'a>(
+    expr: &'a ExprNode,
+    policy: FoldPolicy,
+    visit: &mut impl FnMut(ExpressionStep<'a>),
+) {
+    walk_expression_paths(expr, policy, false, &mut |step| {
+        visit(step);
+        false
+    });
 }
 
 pub(crate) fn visit_expression_paths_before_error<'a>(
@@ -668,7 +685,7 @@ impl ExpressionWalk<'_> {
                     Unknown
                 }
             }
-            ExprNode::Call { args, .. } => {
+            ExprNode::Call { function, args, .. } => {
                 let mut bound = bound;
                 for arg in args {
                     if descend(arg, bound, conditional, visit) == NoValue {
@@ -676,6 +693,11 @@ impl ExpressionWalk<'_> {
                     }
                     bound = self.bound_after(arg, bound, None);
                 }
+                visit(ExpressionStep::MathCall {
+                    function,
+                    arity: args.len(),
+                    conditional,
+                });
                 Unknown
             }
             // A compound operand can change the binding during its own

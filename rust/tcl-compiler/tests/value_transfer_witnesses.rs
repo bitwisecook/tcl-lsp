@@ -9808,3 +9808,30 @@ fn a_parameter_is_seeded_with_what_the_callee_receives() {
     let optimised = whole_program_rewrite(kept, "tcl9.0");
     assert!(optimised.contains("return kept"), "{optimised}");
 }
+
+#[test]
+fn optimisation_keeps_caller_writes_from_math_functions() {
+    const PROGRAM: &str = concat!(
+        "proc ::tcl::mathfunc::poke {x} {uplevel 1 {set y 99}; return $x}\n",
+        "proc f {} {set y 1; set z [expr {poke(1)}]; return $y}\n",
+        "puts [f]\n",
+    );
+    let pure = PROGRAM.replace("uplevel 1 {set y 99}; ", "");
+    let skipped = PROGRAM.replace("poke(1)", "0 && poke(1)");
+    for (release, tclsh) in releases_on_path() {
+        for (source, output) in [(PROGRAM, "99\n"), (pure.as_str(), "1\n"), (&skipped, "1\n")] {
+            let expected = if release == "8.4" {
+                (false, String::new())
+            } else {
+                (true, output.to_owned())
+            };
+            assert_eq!(run_script(&tclsh, source), Some(expected.clone()));
+            let (rewritten, _) = optimised(source, &dialect_of(release));
+            assert_eq!(
+                run_script(&tclsh, &rewritten),
+                Some(expected),
+                "Tcl {release}:\n{rewritten}"
+            );
+        }
+    }
+}
