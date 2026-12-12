@@ -1113,8 +1113,8 @@ pub(super) fn script_value_write_projection(
     );
     tcl_registry::VariableWriteProjection {
         literal_names: names.into_iter().collect(),
-        read_before_write_names: Vec::new(),
         opaque_variable_frame: opaque,
+        ..tcl_registry::VariableWriteProjection::default()
     }
 }
 

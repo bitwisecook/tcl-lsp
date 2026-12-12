@@ -292,6 +292,8 @@ struct EmbeddedSubstExtras {
     /// `[append s x]`), and those the statement's words read beside a write
     /// ([`CfgBuilder::read_beside_writes`]).
     reads: Vec<String>,
+    /// Array reads for liveness before a computed-key update.
+    computed_key_reads: Vec<String>,
     /// An embedded callee runs an unreadable script at the global frame.
     opaque_global: bool,
     /// An embedded command is one the module cannot see.
@@ -694,9 +696,8 @@ impl<'a> CfgBuilder<'a> {
                 return tcl_registry::VariableWriteProjection::default();
             }
             return tcl_registry::VariableWriteProjection {
-                literal_names: Vec::new(),
-                read_before_write_names: Vec::new(),
                 opaque_variable_frame: true,
+                ..tcl_registry::VariableWriteProjection::default()
             };
         };
         self.command_bindings
@@ -1388,7 +1389,8 @@ impl<'a> CfgBuilder<'a> {
         //    `[upvar_proc arg]` / `[global_write_proc arg]` substitutions.
         let EmbeddedSubstExtras {
             defs: embedded_extras,
-            reads: embedded_reads,
+            reads: mut embedded_reads,
+            computed_key_reads,
             opaque_global: embedded_opaque_global,
             unseen: substitution_unseen,
         } = self.embedded_subst_extras(&stmt, embedded);
@@ -1396,6 +1398,7 @@ impl<'a> CfgBuilder<'a> {
         if direct_extras.is_empty()
             && embedded_extras.is_empty()
             && embedded_reads.is_empty()
+            && computed_key_reads.is_empty()
             && !embedded_opaque_global
         {
             let out = match direct_opaque_barrier {
@@ -1447,6 +1450,15 @@ impl<'a> CfgBuilder<'a> {
             if let Some(barrier) = opaque_barrier {
                 out.push(barrier);
             }
+            // The update may initialise an absent array. Record its read
+            // on the word effects so W210 still checks the host's own reads.
+            if !computed_key_reads.is_empty() {
+                out.push(Statement::word_effects(
+                    stmt.span(),
+                    (Vec::new(), computed_key_reads),
+                    crate::ir::WordEffectsHost::Statement,
+                ));
+            }
             out.push(stmt);
             if let Some(barrier) = direct_opaque_barrier {
                 out.push(barrier);
@@ -1461,6 +1473,7 @@ impl<'a> CfgBuilder<'a> {
         if let Some(barrier) = opaque_barrier {
             out.push(barrier);
         }
+        embedded_reads.extend(computed_key_reads);
         if !embedded_extras.is_empty() || !embedded_reads.is_empty() {
             out.push(Statement::word_effects(
                 stmt.span(),
@@ -1660,6 +1673,7 @@ impl<'a> CfgBuilder<'a> {
         EmbeddedSubstExtras {
             defs: embedded_extras,
             reads,
+            computed_key_reads: writes.computed_key_reads,
             opaque_global: embedded_opaque_global,
             unseen: self.embedded_reaches_unseen(stmt),
         }
@@ -1872,11 +1886,14 @@ impl<'a> CfgBuilder<'a> {
         // dynamic read's effect on dead-store elimination is already owned by
         // `dynamic_names.reads`, which abstains for the whole function.
         let mut reads = writes.read_names;
-        for name in crate::ir_helpers::variable_read_effects_from_commands(
+        let role_reads = crate::ir_helpers::variable_read_effects_from_commands(
             embedded.all_commands(),
             self.registry,
-        )
-        .names
+        );
+        for name in role_reads
+            .names
+            .into_iter()
+            .chain(writes.computed_key_reads)
         {
             if !reads.contains(&name) {
                 reads.push(name);
@@ -2628,7 +2645,8 @@ impl<'a> CfgBuilder<'a> {
         self.record_alias_observed(stmt, &embedded);
         let EmbeddedSubstExtras {
             defs: extras,
-            reads: extra_reads,
+            reads: mut extra_reads,
+            computed_key_reads,
             opaque_global: opaque,
             unseen,
         } = self.embedded_subst_extras(stmt, &embedded);
@@ -2650,6 +2668,7 @@ impl<'a> CfgBuilder<'a> {
                 )),
             });
         }
+        extra_reads.extend(computed_key_reads);
         if !extras.is_empty() || !extra_reads.is_empty() {
             self.block_mut(current)
                 .statements

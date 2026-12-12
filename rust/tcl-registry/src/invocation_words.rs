@@ -373,6 +373,9 @@ pub struct VariableWriteProjection {
     /// effect consumer needs the read as much as the write: the store that
     /// feeds `[incr n]` is observed by it, not overwritten by it.
     pub read_before_write_names: Vec<String>,
+    /// Argument indices of read-before-write targets whose names substitute.
+    /// A caller with the source words can still identify the array in `a($k)`.
+    pub unnamed_read_before_write_indices: Vec<usize>,
     /// Whether the invocation may write another, unnameable variable cell.
     pub opaque_variable_frame: bool,
 }
