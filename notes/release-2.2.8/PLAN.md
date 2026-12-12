@@ -1,0 +1,56 @@
+# 2.2.8 plan (target: the week after v2.2.7)
+
+v2.2.7 was released on 2026-12-12 from `cdf9d6e100`. After the release:
+- **#2917** (0a98b0b862) checks tcltest support against real tclsh, tcltest and jimsh behaviour. Re-check #2117, #2912, #2913 and #2915 against it before starting on them.
+- **#2919** fixes the win32 `unused_mut` error. The PR gate does not compile for Windows.
+
+Order: miscompiles and lost warnings first, then external reports, then false warnings and editor gaps, then engine parity. Structural follow-ups come only when a fix needs them.
+
+## 1. External reports (people other than the maintainer)
+- **#2117** (torbenmu): false W210 on `err` under an imported `test`.
+  - Fix together with #2913 and #2915; all three are about how a tcltest `test` head resolves.
+  - The imported short name is still treated as unseen code, and the qualified `::tcltest::test` never reaches the tcltest script handling.
+  - The owner is the head resolver (`crate::realm` HeadVerdict, S16) plus the tcltest registry spec.
+  - Check what #2917 changed first.
+- **#2733** (00mfg): completion is still missing inside a proc in `namespace eval`, a `switch` arm, a `catch` body and an `oo::class` method body.
+- **#2577** (nico-robert): waiting on the reporter for a full file and their setup. Nothing to do until they reply.
+- **#2290** (georgtree): open until 364/501 are withdrawn by a proof rather than the computed-payload fallback. Low priority.
+
+## 2. Programs `tcl opt` miscompiles (output changes)
+- **#2822:** O126 deletes a store that `[incr a($k)]` reads, and a false W211 comes with it. Owner: `CommandRegistry::variable_write_projection` (`registry.rs` READS_BEFORE_WRITE handles literal names only) and `ir_helpers::variable_write_effects_from_commands`. Mirror #2879's read side (`computed_key_word_array`). Evidence: tracker `notes`, plus the #2822 issue comment of 2026-12-11.
+- **#2263:** a read after `[unset x]` folds to `1` (O102).
+- **#2307:** O109 deletes the final `incr go`.
+- **C211:** `if {[catch {p maybe}]}` folds to `if {0} {}`.
+- **C199:** O108/O109 delete a typed `incr` that the module shadows with a side-effecting proc.
+- **#2327 and #2410:** the remaining variants (`[incr x]` switch subject, nested v2, `upvar #0` alias, `c` → `twice ::g`).
+- **C187 and C188:** a user `::tcl::mathfunc` that writes the caller frame, and a rebound `unknown` reached through `parray`.
+
+## 3. Lost warnings (false negatives)
+- **#2823:** taint does not follow `upvar 0`, `global` or `::x`. Join taint over the existing same-frame cell classes (`store_observers::root_frame_peers`, `var_observability::same_frame_alias_targets`). Do not add a third copy.
+- **#2913, #2914 and #2915:** W210 is masked in tcltest files (see 1).
+- **#2911:** W140 misses `interp eval` inside `[...]`. Look at the `pending_w140` walk in `interp_existence.rs`.
+- **C10:** an `upvar` name that comes from a loop over a parameter (the #2576 `ldset {opts}` shape) still silences W210.
+
+## 4. False warnings and editor gaps
+- #2658/C3: W210 after a same-command alias write.
+- C213: W210 and an earlier substitution in the same command.
+- #2143: definition and hover for a factory-made proc; a braced factory body still gets W123.
+- #2438/C215: `string index [string repeat a 3] 9` gets no W232.
+- #2912: the W210 anchor in tcltest scripts.
+- A spurious W211 on `set from 1` inside `proc G {} {uplevel 1 {set from 1}}` (found during C214).
+- Triage the 2.2.7 re-check observations in `notes/release-2.2.7/README.md`: a #2532 ParamList W210, a missing #2574 9.0 W002, and pack hover without a `hover {}` block.
+
+## 5. Engine parity with C Tcl
+- #2349: the 8.4/8.5 `couldn't set variable` wording, and the standalone runtime's `couldn't set match variable`.
+- #2189: C82, C83 and C87.
+- #2177: C58, C22 and C64; `case` on 8.4–8.6.
+- #2269 and #2275: the `interp alias` describe forms, and `alias`/`aliases` in the child.
+- C212: `string is double` on 8.4.
+
+## 6. Structural follow-ups (only when a fix above needs them)
+S1 `NumberRead` (C212, C158), S14 `ElementKey` into `tcl-syntax::naming` (#2822), S19 retiring #2844's `CallGraph`, S24 the `DocumentCommandSurface` fold, and S26 `BodyUnit::execution_namespace`. The full list is in `notes/pr-train/2026-12-09-merge-train.md`.
+
+## Blocked
+- #2324, #2453 and #2544: need a design decision.
+- #2551: needs group 8's caller-frame slice.
+- #2577: waiting on the reporter.
