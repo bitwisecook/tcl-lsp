@@ -54,4 +54,16 @@ The external expression witnesses for #2498, #2500, #2502, #2503 and #2504 also 
 
 Clippy identified a missing statement terminator in the Rust surface walk. The formatting fix at `b1a8f2ad1` was rebuilt, and fresh CLI, settled LSP and runtime probes repeated all 40 comparisons. The full compiler suite ran at `82bf4ca2c` before this formatting change. `make rust-check` and `make prep-pr NPROC=4` passed at `b1a8f2ad1`, including all 30 smoke tests. [PR #2925](https://github.com/bitwisecook/tcl-lsp/pull/2925)
 
-PR #2925 merged at `2a6f742b1` after 32 successful checks. The completed review on `b1a8f2ad1` had no findings, and there were no inline review threads. The clean build and exact merged probes are running. [Review](https://github.com/bitwisecook/tcl-lsp/pull/2925#issuecomment-7657770923)
+PR #2925 merged at `2a6f742b1` after 32 successful checks. The completed review on `b1a8f2ad1` had no findings, and there were no inline review threads. The clean merged build has the same source tree as the reviewed head. [Review](https://github.com/bitwisecook/tcl-lsp/pull/2925#issuecomment-7657770923)
+
+## Merged verification
+
+After advancing the checkout to `rust` `2a6f742b1`, `cargo clean` and `cargo build --locked -p tcl-cli -p tcl-lsp-server` produced fresh binaries. The 35 original candidate rows and the five condition rows matched the reviewed results exactly. Across Tcl 8.4–9.1 the original and rewritten scripts agreed on stdout, stderr, exit status, Tcl completion code and Tcl result. CLI and settled LSP diagnostics agreed after coordinate conversion. The compiler regression and both native controls passed on this checkout. [Verification comment](https://github.com/bitwisecook/tcl-lsp/pull/2925#issuecomment-7658578380)
+
+```sh
+cargo test --locked -p tcl-compiler --test value_transfer_witnesses \
+  optimisation_keeps_caller_writes_from_math_functions -- --exact
+cargo test --locked -p tcl-compiler --lib -- \
+  renaming_a_math_function_stops_the_native_arm \
+  a_prior_math_dispatch_in_a_condition_prevents_an_expression_entry_proof
+```
