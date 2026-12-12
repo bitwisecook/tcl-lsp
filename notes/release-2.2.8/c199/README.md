@@ -61,3 +61,15 @@ The first integrated suite run saw the Cloud executor's synthetic `/tmp/.git`. T
 export TMPDIR="$(mktemp -d /var/tmp/tcl-lsp-audit.XXXXXXXX)"
 cargo test --locked -p tcl-cli -p tcl-compiler
 ```
+
+## Named binding check
+
+The first integrated optimiser suite failed three existing controls. The initial check kept overwritten stores when a later source or unseen command made the command domain opaque. The refined check at `674d6ac39` uses named binding alternatives and the existing namespace-resolution facts. The store observers continue to account for the effects of unseen code.
+
+All seven focused product tests passed, including the three failed controls and `opt_keeps_updates_with_rebound_command_heads`. A fresh CLI and LSP build reproduced all 30 candidate rows. A [forced namespace import](repros/namespace-import.tcl) also prints `side` then `done` before and after rewriting on each pinned shell. Its CLI W113 at 3:10 and settled LSP W113 at 2:9 agree. [Five additional comparisons](namespace-import.tsv)
+
+```sh
+cargo test --locked -p tcl-cli --test value_transfers_cli_opt -- \
+  opt_keeps_a_store_ opt_still_rewrites_a_store_nothing_else_observes \
+  opt_keeps_updates_with_rebound_command_heads
+```
