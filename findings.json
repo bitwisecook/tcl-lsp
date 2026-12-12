@@ -1453,9 +1453,9 @@
   },
   {
     "key": "C178",
-    "status": "filed",
-    "title": "Taint does not follow a same-frame alias (upvar 0, global link, root-frame ::x)",
-    "evidence": "Found by group 7 while validating #2305. `set x clean; set ::x [gets stdin]; eval $x` at the top level, `upvar 0 x y; set y [gets stdin]; eval $x` and `global g; set ::g [gets stdin]; eval $g` in a proc draw W101 but no T100, on 79857da25 and with the #2305 fix; `eval $::x` (same spelling) does draw T100. Taint follows SSA names and joins nothing across an alias. Filed as #2823. Owner: unassigned."
+    "status": "deferred",
+    "title": "T100 misses input values read through same-frame aliases",
+    "evidence": "Filed as #2823 by group 7. Clean CLI and settled LSP at rust 2a6f742b1 miss T100 through upvar 0, global and alternate root-frame spellings on all five Tcl profiles. The clean-overwrite control prints clean but still draws T100. Deferred pending shared per-cell reaching writes. See notes/release-2.2.8/2823/README.md for the exact scripts, four controls and 35 comparisons."
   },
   {
     "key": "C179",
@@ -1501,9 +1501,10 @@
   },
   {
     "key": "C186",
-    "status": "reproduced",
+    "status": "investigating",
     "title": "W140 never fires for an interp eval inside a command substitution",
-    "evidence": "Found during #2289 (group 12, notes/2289/group12/witness w17, w18). Two scripts: `puts [interp eval ghost {set x VALUE}]` with no creation anywhere, and `proc New {} { interp create vectorCoreChild }` followed by `puts [interp eval vectorCoreChild {set x VALUE}]`. Pinned tclsh 8.4.20, 8.5.19, 8.6.18, 9.0.5 and 9.1.0 raise `could not find interpreter` on both. `tcl diag --json --dialect tcl8.6` draws no W140 on either, both with the #2289 fix (rust 14ab98ca7d + patch) and at 79857da256, while the same evals outside the brackets draw W140. The eval inside `[...]` never reaches handle_interp_eval_command's existence check. Pre-existing and not changed by #2289."
+    "evidence": "Found during #2289 (group 12, notes/2289/group12/witness w17, w18). Two scripts: `puts [interp eval ghost {set x VALUE}]` with no creation anywhere, and `proc New {} { interp create vectorCoreChild }` followed by `puts [interp eval vectorCoreChild {set x VALUE}]`. Pinned tclsh 8.4.20, 8.5.19, 8.6.18, 9.0.5 and 9.1.0 raise `could not find interpreter` on both. `tcl diag --json --dialect tcl8.6` draws no W140 on either, both with the #2289 fix (rust 14ab98ca7d + patch) and at 79857da256, while the same evals outside the brackets draw W140. The eval inside `[...]` never reaches handle_interp_eval_command's existence check. Pre-existing and not changed by #2289. Tracked as #2911. The 2.2.8 audit worktree starts from rust 2a6f742b1.",
+    "owner": "2.2.8 audit, codex/audit-2911-nested-interp"
   },
   {
     "key": "C187",

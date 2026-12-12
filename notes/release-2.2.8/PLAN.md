@@ -28,10 +28,10 @@ The v2.2.7 [tcltest baseline](tcltest-baseline/README.md) records the current ev
 - **C188:** the fresh `rust` build reproduces the `99` to `1` rewrite through `parray` and `auto_reset` on Tcl 8.4–9.1. The regression failed first at Tcl 8.4.20. The integrated candidate passes the regression, both crate suites and all 35 fresh comparisons. Both local gates passed, and PR #2926 is awaiting CI and review. [Repros and controls](c188/README.md) [PR #2926](https://github.com/bitwisecook/tcl-lsp/pull/2926)
 
 ## 3. Lost warnings (false negatives)
-- **#2823:** taint does not follow `upvar 0`, `global` or `::x`. Join taint over the existing same-frame cell classes (`store_observers::root_frame_peers`, `var_observability::same_frame_alias_targets`). Do not add a third copy.
+- **#2823 / C178:** deferred pending shared per-cell reaching writes. The three alias forms miss T100 on Tcl 8.4–9.1, and a clean overwrite through an alias leaves an extra warning. Preserve the earlier-read and unrelated-cell controls. [Fresh repro and controls](2823/README.md)
 - **#2913 and #2915:** deferred with #2117. The imported short name reaches an unseen-call marker, and qualified `::tcltest::test` misses the script handling. [Re-check](tcltest-baseline/README.md)
 - **#2914:** deferred pending isolation of package loading and namespace import in the binding timeline. The no-import control still misses W210. [Re-check](tcltest-baseline/README.md)
-- **#2911:** W140 misses `interp eval` inside `[...]`. Look at the `pending_w140` walk in `interp_existence.rs`.
+- **#2911 / C186:** investigating missing W140 on `interp eval` inside `[...]` from `rust` `2a6f742b1`. The shared owner is the existing `pending_w140` walk in `interp_existence.rs`.
 - **C10:** deferred to the recorded group 6 owner pending the loop-selected caller-name effect. All five pinned Tcl releases error at the final `msg` read in [the exact fixture](../../2576/group6/a3.tcl), and the valid `a0` control exits 0.
 
 ## 4. False warnings and editor gaps
