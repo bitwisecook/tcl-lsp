@@ -1447,9 +1447,9 @@
   },
   {
     "key": "C177",
-    "status": "filed",
+    "status": "behaviour verified",
     "title": "A read-modify-write of a computed-key element in a command substitution does not read the array; O126 deletes the live element store",
-    "evidence": "Found by group 7 while drafting #2268. `proc p {k} { set a(x) 1; puts [incr a($k)] }; p x` prints 2 on tclsh 8.4.20-9.1.0 and 1 after `tcl opt --profile full` (O126 removes `set a(x) 1`); `set r [lappend a($k) y]` likewise. The substitution's variable effects go through embedded_subst_extras -> variable_write_effects_from_commands -> variable_write_projection, which treats the computed-key target as InvocationWord::Dynamic (opaque barrier, no read). Filed as #2822 (notes in group 7 scratch, repro rnew/incr-computed.tcl). Owner: unassigned."
+    "evidence": "Found by group 7 while drafting #2268. `proc p {k} { set a(x) 1; puts [incr a($k)] }; p x` prints 2 on tclsh 8.4.20-9.1.0 and 1 after `tcl opt --profile full` (O126 removes `set a(x) 1`); `set r [lappend a($k) y]` likewise. The substitution's variable effects go through embedded_subst_extras -> variable_write_effects_from_commands -> variable_write_projection, which treats the computed-key target as InvocationWord::Dynamic (opaque barrier, no read). Filed as #2822 (notes in group 7 scratch, repro rnew/incr-computed.tcl). Owner: unassigned. 2026-12-12: the red/green CLI regression and candidate live in the current audit. See notes/2822/README.md. Fresh candidate CLI, settled LSP, and original/rewritten Tcl behaviour pass all 60 comparisons. Crate suites, repository gates, review, merge and fresh rust confirmation remain pending. See notes/2822/candidate-validation.tsv."
   },
   {
     "key": "C178",
@@ -1697,5 +1697,11 @@
     "owner": "unowned (2026-12-11 sweep)",
     "title": "W210 is silent for any local read after a call that may write the caller's frame (since #2885)",
     "evidence": "W210 is silent for any local read after a call that may write the caller's frame. Bisected on rust's first-parent merges from 234fe399f3 to fdac253532 with the exact #2290 tclmeasure source: the 364:13 W210 disappears at 0ac8ee9520 (merge of #2885, the #2576 helper-created-variable fix, `dynamic_names`). Since then the diagnostic treats every local as possibly set after an unseen `uplevel 1` write (FromTo) or an unknown call such as argparse. Renaming line 364's `$data` to a never-set variable still draws no W210, and `proc a {} {F; puts $nodata}` with `proc F {} {uplevel 1 [list set from 1]}` is silent while plain `puts $nodata` warns. So #2290's warnings went away by losing true positives, not by a proof. Fix: limit the possible definitions to names the helper can write (literal names in its uplevel/upvar payload, as #2576's ldset case needs), and treat a computed or unseen payload as possibly writing any name only under the Lenient policy with an explicit residual; keep #2290's exact-source product test. Owner: S12 UnseenEffects / S13 W210 verdict; first introduced by #2885. 2026-12-11: fixed by PR #2916 (merge 66d110fabb). A caller-frame script counts as spelling its writes only when every command it runs is a registry builtin with known frame effects (absolute and relative heads and substitutions at any depth), it raises no by-name write barrier and sources no file; then only its literal names count as set under the Lenient policy. Computed or unseen payloads stay lenient; the Sound policy is unchanged. Two Codex P2 findings (absolute callee; sourced body in the seen-code fallback) fixed in 6b5fc1ce8b, re-review clean. Repro: W210 in `a` at 2:20 and `b` at 3:17, CLI and LSP agree with tclsh 8.4-9.1. #2576 cases unchanged; #2290 364/501 stay clean because FromTo's payload is computed. C10 (loop-element upvar name) remains."
+  },
+  {
+    "key": "C217",
+    "status": "deferred",
+    "title": "A read-modify-write of a runtime-selected variable name can lose the preceding store",
+    "evidence": "The #2822 candidate still deletes set a(x) 1 when [incr $n] receives a(x), or [incr ${name}($k)] computes the array base. Tcl 8.4.20 through 9.1.0 print 2 and exit 0 on both originals. The rewrites exit 1 with a missing element on 8.4.20 and print 1 on 8.5.19 through 9.1.0. See notes/2822/follow-up. Deferred because a runtime-selected base needs conservative read effects from the existing dynamic-name owner, whereas #2822 retains a known array read at that statement."
   }
 ]

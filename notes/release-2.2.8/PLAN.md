@@ -1,25 +1,25 @@
 # 2.2.8 plan (target: the week after v2.2.7)
 
-v2.2.7 was released on 2026-12-12 from `cdf9d6e100`. After the release:
-- **#2917** (0a98b0b862) checks tcltest support against real tclsh, tcltest and jimsh behaviour. Re-check #2117, #2912, #2913 and #2915 against it before starting on them.
+v2.2.7 was released on 2026-12-12 from `cdf9d6e100`. It includes:
+- **#2917** (0a98b0b862), which checks tcltest support against real tclsh, tcltest and jimsh behaviour.
 - **#2919** fixes the win32 `unused_mut` error. The PR gate does not compile for Windows.
 
-Order: miscompiles and lost warnings first, then external reports, then false warnings and editor gaps, then engine parity. Structural follow-ups come only when a fix needs them.
+Start with the tcltest re-check. Then work through miscompiles in `tcl opt`, lost warnings, remaining external reports and editor gaps, and engine parity. Structural follow-ups come only when a fix needs them.
 
-The v2.2.7 [tcltest baseline](tcltest-baseline/README.md) records the current evidence and deferral reasons for #2117 and #2912–#2915. #2917 clears both original #2117 false positives. The two early-read controls still need ordered test-body facts, and #2914 also reproduces without `namespace import`.
+The v2.2.7 [tcltest baseline](tcltest-baseline/README.md) records the current evidence and deferral reasons for #2117 and #2912–#2915.
 
 ## 1. External reports (people other than the maintainer)
-- **#2117** (torbenmu): false W210 on `err` under an imported `test`.
-  - Fix together with #2913 and #2915; all three are about how a tcltest `test` head resolves.
+- **#2117** (torbenmu): #2917 clears both original screenshots. The imported and qualified early-read controls still miss W210.
+  - Fix the remaining controls together with #2913 and #2915. Retain ordered W210 reads and bindings for the resolved tcltest scripts.
   - The imported short name is still treated as unseen code, and the qualified `::tcltest::test` never reaches the tcltest script handling.
   - The owner is the head resolver (`crate::realm` HeadVerdict, S16) plus the tcltest registry spec.
-  - Check what #2917 changed first.
 - **#2733** (00mfg): completion is still missing inside a proc in `namespace eval`, a `switch` arm, a `catch` body and an `oo::class` method body.
 - **#2577** (nico-robert): waiting on the reporter for a full file and their setup. Nothing to do until they reply.
 - **#2290** (georgtree): open until 364/501 are withdrawn by a proof rather than the computed-payload fallback. Low priority.
 
 ## 2. Programs `tcl opt` miscompiles (output changes)
-- **#2822:** O126 deletes a store that `[incr a($k)]` reads, and a false W211 comes with it. Owner: `CommandRegistry::variable_write_projection` (`registry.rs` READS_BEFORE_WRITE handles literal names only) and `ir_helpers::variable_write_effects_from_commands`. Mirror #2879's read side (`computed_key_word_array`). Evidence: tracker `notes`, plus the #2822 issue comment of 2026-12-11.
+- **#2822:** O126 deletes a store that `[incr a($k)]` reads, and a false W211 comes with it. Owner: `CommandRegistry::variable_write_projection` (`registry.rs` READS_BEFORE_WRITE handles literal names only) and `ir_helpers::variable_write_effects_from_commands`. Mirror #2879's read side (`computed_key_word_array`). [Repros and evidence](../../2822/README.md)
+- **C217:** A read-modify-write whose variable or array name is entirely runtime-selected can still lose an earlier store. Deferred pending the dynamic-name read projection. [Repros](../../2822/follow-up)
 - **#2263:** a read after `[unset x]` folds to `1` (O102).
 - **#2307:** O109 deletes the final `incr go`.
 - **C211:** `if {[catch {p maybe}]}` folds to `if {0} {}`.
@@ -51,6 +51,10 @@ The v2.2.7 [tcltest baseline](tcltest-baseline/README.md) records the current ev
 
 ## 6. Structural follow-ups (only when a fix above needs them)
 S1 `NumberRead` (C212, C158), S14 `ElementKey` into `tcl-syntax::naming` (#2822), S19 retiring #2844's `CallGraph`, S24 the `DocumentCommandSurface` fold, and S26 `BodyUnit::execution_namespace`. The full list is in `notes/pr-train/2026-12-09-merge-train.md`.
+
+## Before the RC
+
+Run the [external-report inventory](rc-external-inventory.md) on the fresh candidate and reconcile issues opened since 2026-12-12.
 
 ## Blocked
 - #2324, #2453 and #2544: need a design decision.

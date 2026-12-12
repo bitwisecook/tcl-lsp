@@ -32,3 +32,13 @@ TCL_LSP_REQUIRE_TCLSH=1 cargo test --locked -p tcl-cli --test value_transfers_cl
 ```
 
 The comparison ran each version at the same temporary script path to keep Tcl's error-location output comparable. It captured stdout, stderr and exit status and also sourced both scripts under `catch`, recording the completion code and result as a Tcl list.
+
+## Candidate check
+
+Fresh CLI and settled LSP agree across all five Tcl profiles after the fix. The 12 fixtures match their originals in stdout, stderr, result and exit status on the five corresponding reference shells. The three original substitutions and the punctuation and space variants retain their stores. The literal and braced controls retain W211. A missing key variable and an actual read of an unset array still draw W210. The append that creates an array is clear. [60 comparisons](candidate-validation.tsv)
+
+The added array-name control failed before the compiler change because the optimiser dropped the stores for `a-b` and `a b`. A separate probe found W210 on a valid `append` that creates its array. The final change projects those computed-key reads into the existing synthetic word effects, so they participate in store liveness and W210 continues to check the actual substituted words.
+
+## C217 follow-up
+
+The [runtime-selected name controls](follow-up) still lose the prior element store. Both originals print `2`. On Tcl 8.4.20 the rewrites exit 1 with a missing element error, and on Tcl 8.5.19 through 9.1.0 they print `1`. Run them with the same `tcl opt` and tclsh commands above. They need a conservative read effect for a wholly computed variable or array name.

@@ -1,0 +1,61 @@
+fixture	profile	original and rewrite match	CLI diagnostics (1-based)	settled LSP diagnostics (0-based)
+append	tcl8.4	yes	none	none
+append	tcl8.5	yes	none	none
+append	tcl8.6	yes	none	none
+append	tcl9.0	yes	none	none
+append	tcl9.1	yes	none	none
+braced	tcl8.4	yes	W211 1:17	W211 0:16
+braced	tcl8.5	yes	W211 1:17	W211 0:16
+braced	tcl8.6	yes	W211 1:17	W211 0:16
+braced	tcl9.0	yes	W211 1:17	W211 0:16
+braced	tcl9.1	yes	W211 1:17	W211 0:16
+creates-array	tcl8.4	yes	none	none
+creates-array	tcl8.5	yes	none	none
+creates-array	tcl8.6	yes	none	none
+creates-array	tcl9.0	yes	none	none
+creates-array	tcl9.1	yes	none	none
+incr	tcl8.4	yes	none	none
+incr	tcl8.5	yes	none	none
+incr	tcl8.6	yes	none	none
+incr	tcl9.0	yes	none	none
+incr	tcl9.1	yes	none	none
+lappend	tcl8.4	yes	none	none
+lappend	tcl8.5	yes	none	none
+lappend	tcl8.6	yes	none	none
+lappend	tcl9.0	yes	none	none
+lappend	tcl9.1	yes	none	none
+literal	tcl8.4	yes	W211 1:17	W211 0:16
+literal	tcl8.5	yes	W211 1:17	W211 0:16
+literal	tcl8.6	yes	W211 1:17	W211 0:16
+literal	tcl9.0	yes	W211 1:17	W211 0:16
+literal	tcl9.1	yes	W211 1:17	W211 0:16
+punctuation	tcl8.4	yes	none	none
+punctuation	tcl8.5	yes	none	none
+punctuation	tcl8.6	yes	none	none
+punctuation	tcl9.0	yes	none	none
+punctuation	tcl9.1	yes	none	none
+quoted	tcl8.4	yes	none	none
+quoted	tcl8.5	yes	none	none
+quoted	tcl8.6	yes	none	none
+quoted	tcl9.0	yes	none	none
+quoted	tcl9.1	yes	none	none
+real-read	tcl8.4	yes	W210 1:25	W210 0:24
+real-read	tcl8.5	yes	W210 1:25	W210 0:24
+real-read	tcl8.6	yes	W210 1:25	W210 0:24
+real-read	tcl9.0	yes	W210 1:25	W210 0:24
+real-read	tcl9.1	yes	W210 1:25	W210 0:24
+space	tcl8.4	yes	none	none
+space	tcl8.5	yes	none	none
+space	tcl8.6	yes	none	none
+space	tcl9.0	yes	none	none
+space	tcl9.1	yes	none	none
+statement	tcl8.4	yes	none	none
+statement	tcl8.5	yes	none	none
+statement	tcl8.6	yes	none	none
+statement	tcl9.0	yes	none	none
+statement	tcl9.1	yes	none	none
+unset-key	tcl8.4	yes	W210 1:38	W210 0:37
+unset-key	tcl8.5	yes	W210 1:38	W210 0:37
+unset-key	tcl8.6	yes	W210 1:38	W210 0:37
+unset-key	tcl9.0	yes	W210 1:38	W210 0:37
+unset-key	tcl9.1	yes	W210 1:38	W210 0:37
