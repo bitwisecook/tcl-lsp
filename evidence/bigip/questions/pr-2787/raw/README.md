@@ -25,3 +25,8 @@ Every file is a gzip-compressed UTF-8 transcript. Decompress with `gzip -cd <fil
 | LAB-12 | [Explicit partitions SCF](12-scf-explicit-partition-attempt.txt.gz) | The parser refused combining a file export with a partition list. |
 | LAB-04, LAB-13 | [Native capture file and metadata replay](13-native-pcap-file-and-replay.txt.gz) | Admin native file capture, REST and SSH replay, denied methods, role help matrix and exact cleanup. |
 | LAB-04, LAB-07, LAB-09, LAB-12 | [Follow-up residue check](17-follow-up-saved-files-and-archives.txt.gz) | No running probe account or generated archive. Saved-file matches are recorded separately. |
+| LAB-12 | [Native QKView completion](12-qkview-native-completion.txt.gz) | Finished under the longer deadline, recorded member categories and actual output size, and removed the archive and scratch path. |
+| LAB-04, LAB-13 | [Resource-admin capture and deadline](13-resource-admin-pcap-deadline.txt.gz) | Successful packet capture and replay. The idle capture survived client timeout and was cleaned up by exact file and process. |
+| LAB-13, LAB-14 | [Nonzero-domain client flow](13-nonzero-route-domain-client-flow.txt.gz) · [Origin-route refusal](13-route-domain-origin-route-refusal.txt.gz) | Tagged client handshake, paired REST and tmsh observations, origin-route prerequisite and teardown. |
+| LAB-04, LAB-14 | [Certificate chain and profile](14-certificate-chain-and-profile.txt.gz) | Synthetic CA and leaf, admin and guest projections, verified removal of the profile, certificates, key object and scratch directory. |
+| LAB-04, LAB-07, LAB-09, LAB-12 | [Later residue check](17-route-archive-residue-check.txt.gz) | Running account, saved-file and archive checks after this batch. |
