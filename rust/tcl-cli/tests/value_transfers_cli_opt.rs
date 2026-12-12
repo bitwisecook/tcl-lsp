@@ -1619,6 +1619,22 @@ fn opt_keeps_updates_with_rebound_command_heads() {
     }
 }
 
+/// An unloaded library command can call a replacement handler that writes
+/// the calling procedure's frame (C188).
+#[test]
+fn opt_keeps_caller_writes_from_a_rebound_autoload_handler() {
+    let source = "rename unknown _unknown\n\
+        proc unknown {args} {uplevel 1 {set x 99}; return}\n\
+        proc p {} {set x 1; array set a {k v}; parray a; return $x}\n\
+        puts [p]\n";
+    let default_handler = "proc p {} {set x 1; array set a {k v}; parray a; return $x}\n\
+        puts [p]\n";
+    let already_loaded = format!("auto_load parray\n{source}");
+    both_print(source, &RELEASES, "99\n");
+    both_print(&already_loaded, &RELEASES, "a(k) = v\n1\n");
+    both_print(default_handler, &RELEASES, "a(k) = v\n1\n");
+}
+
 /// A procedure that calls one the file defines later has a transfer summary
 /// where the load cannot run it first, so `tcl opt` folds `puts [c]` to the
 /// `puts 2` it gives with the callee defined first (#2407); the original and
