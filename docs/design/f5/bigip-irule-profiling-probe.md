@@ -6,6 +6,9 @@ profiling views across backends. Record the result per TMOS build, platform,
 identity and transport. The commands and endpoints below are probes. Live
 results are linked from [Evidence answers](#evidence-answers-for-the-blocked-work).
 
+The [lab evidence register](bigip-lab-evidence-register.md) lists cross-stack
+requests and the evidence to return for each one.
+
 ## BIG-IP API requirement
 
 Every live editor capability must use a verified, supported BIG-IP API on the

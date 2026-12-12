@@ -264,6 +264,8 @@ feeds, and the `f5` CLI.
   contexts as one parser, the `}{` separator and brace-continuation rules,
   the disabled-command surface, the 8.4-versus-8.5 discriminators, and rule
   priority order.
+- [bigip-lab-evidence-register.md](f5/bigip-lab-evidence-register.md)
+  — lab handoff for versioned REST and tmsh data, writes, rollout and diagnostics.
 - [bigip-irule-profiling-probe.md](f5/bigip-irule-profiling-probe.md)
   — lab probes for deployment, timing counters, execution traces, packet
   correlation, and editor profiling across backends.
