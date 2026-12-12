@@ -1,6 +1,6 @@
 # PR 2787 BIG-IP lab evidence
 
-Captured on 12 December 2026 on BIG-IP VE 21.1.0.1 build 0.0.26. Checklist and acceptance sources are the [LAB register](https://github.com/bitwisecook/tcl-lsp/pull/2787#issuecomment-7652494545), [profiling and REST probe runbook](../../../../docs/design/f5/bigip-irule-profiling-probe.md), [estate acceptance](../../../../docs/design/f5/bigip-estate-operations.md#lab-acceptance), and [REST response contract](../../../../docs/design/f5/bigip-rest-response-contract.md).
+Captured on 12 December 2026 on BIG-IP VE 21.1.0.1 build 0.0.26. Checklist and acceptance sources are the [LAB register](../../../../docs/design/f5/bigip-lab-evidence-register.md), [profiling and REST probe runbook](../../../../docs/design/f5/bigip-irule-profiling-probe.md), [estate acceptance](../../../../docs/design/f5/bigip-estate-operations.md#lab-acceptance), and [REST response contract](../../../../docs/design/f5/bigip-rest-response-contract.md).
 
 ## Evidence index
 
