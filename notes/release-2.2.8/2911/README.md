@@ -7,6 +7,7 @@ Tcl 8.4.20, 8.5.19, 8.6.18, 9.0.5 and 9.1.0 agree on all cases. Creating the chi
 Run the cases from the ordinary issue worktree. Set `repro` to a fixture in [repros](repros) and repeat with `release` set to `8.4`, `8.5`, `8.6`, `9.0` and `9.1`.
 
 ```sh
+export CARGO_PROFILE_DEV_OPT_LEVEL=1 CARGO_PROFILE_TEST_OPT_LEVEL=1
 cargo clean
 cargo build --locked -p tcl-cli -p tcl-lsp-server
 probe=.claude/skills/tcl-probe/tcl_probe.py

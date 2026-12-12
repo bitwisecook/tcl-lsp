@@ -57,3 +57,5 @@ cargo test --locked -p tcl-cli --test value_transfers_cli_opt \
 UPDATE_REFERENCE=1 cargo test --locked -p tcl-spec-studio --test reference_doc
 cargo test --locked -p tcl-spec-studio
 ```
+
+At `c4e9cd0e8`, all 456 CLI, 10,714 compiler and 1,487 registry tests passed, with six existing compiler tests ignored. A fresh product build repeated the same 35 matching comparisons. `make rust-check` and `make prep-pr NPROC=4` passed, including all 30 smoke tests. That head is published on #2926. [Re-review request](https://github.com/bitwisecook/tcl-lsp/pull/2926#issuecomment-7660762260)
