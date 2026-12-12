@@ -59,7 +59,7 @@ use super::{
 use crate::codegen::structured::command_text;
 use crate::command_binding::ModuleCommandMutations;
 use crate::dispatch_proof::{
-    DispatchEntryAssumption, DispatchProofAnalysis, analyse_dispatch_stability,
+    DispatchEntryAssumption, DispatchProofAnalysis, analyse_dispatch_stability_with_word_entries,
 };
 use crate::executable_ir::{
     ExecutableArgvId, ExecutableBlock, ExecutableExpr, ExecutableFunction, ExecutableInstruction,
@@ -253,10 +253,12 @@ impl<'a> Lowerer<'a> {
             ledger,
             demotion,
             mutations,
-            proofs: analyse_dispatch_stability(
+            proofs: analyse_dispatch_stability_with_word_entries(
                 input.function,
                 input.entry_assumption,
                 tcl_lexer::LexerConfig::for_profile(profile),
+                mutations.has_dynamic_mutation()
+                    && mutations.rebindings_confined_to_math_functions(),
             ),
             numbers: Numbers::of_dialect_name(environment),
             dialect: profile,
@@ -706,7 +708,11 @@ impl<'a> Lowerer<'a> {
                 if self.declined_nodes.contains_key(node) {
                     return self.finish(*completion, Some(node), StatementOutcome::Empty);
                 }
-                match self.attempt(|this| this.lower_word(word, 0)) {
+                let site = (
+                    u32::try_from(block_index).unwrap_or(u32::MAX),
+                    u32::try_from(position).unwrap_or(u32::MAX),
+                );
+                match self.attempt(|this| this.lower_word(word, 0, Some(site))) {
                     Ok(id) => {
                         self.exec_values.insert(*value, id);
                         self.finish(*completion, Some(node), StatementOutcome::Native)
@@ -1045,7 +1051,7 @@ impl<'a> Lowerer<'a> {
                     self.write_cell(&place, boxed, shadow);
                     return StatementOutcome::Native;
                 }
-                match self.attempt(|this| this.lower_word(&word, 0)) {
+                match self.attempt(|this| this.lower_word(&word, 0, None)) {
                     Ok(value) => {
                         self.write_cell(&place, value, value);
                         StatementOutcome::Native
@@ -1266,6 +1272,7 @@ impl<'a> Lowerer<'a> {
         &mut self,
         word: &WordExpr,
         depth: u32,
+        site: Option<(u32, u32)>,
     ) -> Result<NativeValueId, NativeLoweringDecline> {
         if depth > MAX_WORD_DEPTH {
             return Err(NativeLoweringDecline::WordNestingTooDeep);
@@ -1284,7 +1291,7 @@ impl<'a> Lowerer<'a> {
                 Ok(self.boxed(value))
             }
             WordExpr::CommandSubstitution { spelling, source } => {
-                self.lower_command_substitution(spelling, source, depth)
+                self.lower_command_substitution(spelling, source, depth, site)
             }
             WordExpr::Template { parts, .. } => {
                 if parts.is_empty() {
@@ -1305,7 +1312,7 @@ impl<'a> Lowerer<'a> {
                             self.boxed(value)
                         }
                         WordPart::CommandSubstitution { spelling, source } => {
-                            self.lower_command_substitution(spelling, source, depth)?
+                            self.lower_command_substitution(spelling, source, depth, None)?
                         }
                         WordPart::Opaque { .. } => return Err(NativeLoweringDecline::OpaqueWord),
                     });
@@ -1325,14 +1332,15 @@ impl<'a> Lowerer<'a> {
         }
     }
 
-    /// A `[…]` word: a native expression when the registry resolves it to the
-    /// expression hook over one braced literal and the module keeps `expr`
-    /// bound to its builtin, else a nested generic invocation.
+    /// A `[…]` word specialises the expression hook over one braced literal
+    /// when dispatch to the builtin is proven. A standalone substitution may
+    /// prove its entry even if evaluating the expression later changes bindings.
     fn lower_command_substitution(
         &mut self,
         spelling: &str,
         source: &SourceSite,
         depth: u32,
+        site: Option<(u32, u32)>,
     ) -> Result<NativeValueId, NativeLoweringDecline> {
         let inner = nested_words(spelling, source, self.lexer_config)?;
         if let Ok(RegistryInvocationResolution::Resolved(facts)) =
@@ -1342,7 +1350,8 @@ impl<'a> Lowerer<'a> {
                 == NativeLowering::Structured(LoweringHookId::Expr)
             && inner.len() == 2
             && let WordExpr::BracedLiteral { text, .. } = &inner[1]
-            && self.command_trusted(&facts.canonical_command)
+            && (self.command_trusted(&facts.canonical_command)
+                || site.is_some_and(|site| self.proofs.word_dispatch_is_stable(site, &facts)))
         {
             let expr = tcl_syntax::expr::parser::parse_expr_for_profile(text, self.dialect);
             let value = self.lower_expression_text(&expr, text);
@@ -1350,7 +1359,7 @@ impl<'a> Lowerer<'a> {
         }
         let mut argv = Vec::with_capacity(inner.len());
         for word in &inner {
-            argv.push(self.lower_word(word, depth + 1)?);
+            argv.push(self.lower_word(word, depth + 1, None)?);
         }
         self.max_argc = self.max_argc.max(argv.len());
         let dst = self.new_value(NativeType::Obj, Representation::Boxed(None));

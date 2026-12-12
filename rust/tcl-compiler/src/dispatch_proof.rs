@@ -1058,6 +1058,7 @@ impl SiteDispatchProof {
 #[derive(Debug, Clone, Default)]
 pub struct DispatchProofAnalysis {
     sites: FxHashMap<(u32, u32), SiteDispatchProof>,
+    word_entries: FxHashMap<(u32, u32), Arc<WorldContents>>,
 }
 
 impl DispatchProofAnalysis {
@@ -1066,6 +1067,22 @@ impl DispatchProofAnalysis {
     #[must_use]
     pub fn site(&self, block: u32, instruction: u32) -> Option<&SiteDispatchProof> {
         self.sites.get(&(block, instruction))
+    }
+
+    /// Whether a standalone substitution word starts with the registry's
+    /// dispatch for a resolved call whose arguments are inert.
+    pub(crate) fn word_dispatch_is_stable(
+        &self,
+        site: (u32, u32),
+        resolved: &tcl_registry::InvocationFacts,
+    ) -> bool {
+        let Some(state) = self.word_entries.get(&site) else {
+            return false;
+        };
+        let subject = normalise_name(&resolved.canonical_command);
+        DispatchDependencies::BASE
+            .iter()
+            .all(|domain| domain_stable_for_subject(state, domain, &subject))
     }
 }
 
@@ -1131,6 +1148,17 @@ pub fn analyse_dispatch_stability(
     function: &ExecutableFunction,
     entry: DispatchEntryAssumption,
     lexer_config: tcl_lexer::LexerConfig,
+) -> DispatchProofAnalysis {
+    analyse_dispatch_stability_with_word_entries(function, entry, lexer_config, false)
+}
+
+/// Optionally retain entry states for standalone substitution words, which
+/// native lowering may specialise before their inner call changes the world.
+pub(crate) fn analyse_dispatch_stability_with_word_entries(
+    function: &ExecutableFunction,
+    entry: DispatchEntryAssumption,
+    lexer_config: tcl_lexer::LexerConfig,
+    capture_word_entries: bool,
 ) -> DispatchProofAnalysis {
     let block_count = function.blocks.len();
     if block_count == 0 {
@@ -1203,7 +1231,7 @@ pub fn analyse_dispatch_stability(
         else {
             continue;
         };
-        capture_block_sites(function, block, &state, &mut analysis);
+        capture_block_sites(function, block, &state, &mut analysis, capture_word_entries);
     }
     analysis
 }
@@ -1363,6 +1391,7 @@ fn capture_block_sites(
     block: usize,
     entry: &Arc<WorldContents>,
     analysis: &mut DispatchProofAnalysis,
+    capture_word_entries: bool,
 ) {
     let block_id = u32::try_from(block).unwrap_or(u32::MAX);
     let mut state = Arc::clone(entry);
@@ -1378,6 +1407,18 @@ fn capture_block_sites(
             analysis
                 .sites
                 .insert((block_id, u32::try_from(index).unwrap_or(u32::MAX)), proof);
+        }
+        if capture_word_entries
+            && !state.fully_widened()
+            && let ExecutableInstruction::EvaluateWord {
+                word: WordExpr::CommandSubstitution { .. },
+                ..
+            } = instruction
+        {
+            analysis.word_entries.insert(
+                (block_id, u32::try_from(index).unwrap_or(u32::MAX)),
+                Arc::clone(&state),
+            );
         }
         let site = TrackVersion::Site {
             block: block_id,
@@ -1487,10 +1528,10 @@ fn apply_instruction<'f>(
             }
             None
         }
-        // A condition or operand containing a command substitution still
-        // widens, exactly as a word evaluation does.
+        // An expression can dispatch through a command substitution, a math
+        // function, or a variable trace before choosing its successor.
         ExecutableInstruction::EvaluateExpr { expr, .. } => {
-            if executable_expr_world_hazard(expr) && !state.fully_widened() {
+            if !state.fully_widened() && executable_expr_world_hazard(state, expr) {
                 Arc::make_mut(state).widen_all(site);
             }
             None
@@ -1500,10 +1541,13 @@ fn apply_instruction<'f>(
 
 /// Whether evaluating a structured-control operand can run commands that
 /// change mutable world contents.
-fn executable_expr_world_hazard(expr: &crate::executable_ir::ExecutableExpr) -> bool {
+fn executable_expr_world_hazard(
+    state: &WorldContents,
+    expr: &crate::executable_ir::ExecutableExpr,
+) -> bool {
     use crate::executable_ir::ExecutableExpr;
     match expr {
-        ExecutableExpr::Condition { expr, .. } => !expr.command_texts().is_empty(),
+        ExecutableExpr::Condition { expr, .. } => expr_world_hazard(state, expr),
         ExecutableExpr::Operand { text, braced } => !*braced && text.contains('['),
         ExecutableExpr::TrapPrefix { .. } => false,
     }
