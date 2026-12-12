@@ -314,6 +314,8 @@ fn file_identity(metadata: &fs::Metadata) -> io::Result<Vec<u8>> {
         .created()?
         .duration_since(std::time::SystemTime::UNIX_EPOCH)
         .map_err(io::Error::other)?;
+    // Only Unix appends device and inode; elsewhere the creation time stands alone.
+    #[cfg_attr(not(unix), allow(unused_mut))]
     let mut identity = created.as_nanos().to_le_bytes().to_vec();
     #[cfg(unix)]
     {
