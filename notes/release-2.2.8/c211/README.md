@@ -30,3 +30,5 @@ A protected script runs its commands under a policy that requires a proved proce
 The regression passes, with the exact and nested-word conditions retained and the valid-argument and direct-error conditions still folded. The false I230 disappears in both CLI and settled LSP for the exact program. W302 remains on every case. All 25 runtime comparisons agree on stdout, stderr, exit, completion, and result. [Candidate validation](candidate.tsv)
 
 After merging current rust `029a79b06` into the issue branch, the full CLI suite passed (454 tests) and the compiler suite passed (10,711 tests). The fresh product comparisons on the integrated branch matched the 25 candidate rows, including each diagnostic coordinate.
+
+The change is commit `b8962516f`. Both repository gates passed at `f4e830d80`, including 30 smoke tests. [PR #2923](https://github.com/bitwisecook/tcl-lsp/pull/2923) is open for review and CI.
