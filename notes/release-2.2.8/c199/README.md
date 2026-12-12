@@ -1,6 +1,6 @@
 # C199 a rebound typed update can still be eliminated
 
-The [group 8 witnesses](../../2408/group8) are `m1.tcl`, `m2.tcl`, `r3.tcl`, and `r7.tcl`. The reproduced area was the optimizer's shared dead-store and transitive-elimination proof. The issue worktree starts on `rust` at `029a79b06`. A fresh product build is queued behind C211's use of the shared target.
+The [group 8 witnesses](../../2408/group8) are `m1.tcl`, `m2.tcl`, `r3.tcl`, and `r7.tcl`. The reproduced area was the optimizer's shared dead-store and transitive-elimination proof. The issue worktree starts on `rust` at `029a79b06`. The baseline used fresh CLI and LSP binaries from a clean build in that worktree.
 
 The original programs agree across Tcl 8.4.20, 8.5.19, 8.6.18, 9.0.5, and 9.1.0. `m1` prints `side`, `side`, and `done` on separate lines. `m2` prints `side`. `r3` prints `7`. `r7` exits 1 with no stdout and a wrong-arity error from `bump x` after the alias has rebound it. Run the four programs directly with each reference shell and capture stdout, stderr, and exit status before comparing the published rewrite.
 
@@ -21,4 +21,25 @@ namespace eval ns {
 }
 ns::go
 puts done
+```
+
+## Product baseline and regression
+
+The full optimiser deletes the typed call in all five profiles for `m1`, `m2`, `r3`, and the namespace-shadow control. The first `m1` output line is lost on Tcl 8.4.20 and both are lost on the later releases. `r7` keeps its original error on 8.4.20, and its rewrite prints `1` and exits 0 on the other four releases. The proven builtin dead-store control still prints `done` and its increment is removable. CLI and settled LSP agree after conversion from 1-based to 0-based coordinates. [Thirty baseline comparisons](baseline.tsv)
+
+Before the fix, the new `opt_keeps_updates_with_rebound_command_heads` regression failed on the exact `m1` witness under Tcl 8.4.20. The original prints `side\nside\ndone\n`. The rewritten program prints `side\ndone\n`.
+
+From the issue worktree, select each pinned Tcl release and an absolute fixture path from the linked group 8 witnesses. These are the commands used by the audit probes.
+
+```sh
+cargo build --locked -p tcl-cli -p tcl-lsp-server
+probe=.claude/skills/tcl-probe/tcl_probe.py
+bin="$CARGO_TARGET_DIR/debug"
+python3 "$probe" diag "$repro" --tcl-bin "$bin/tcl" --dialect "tcl$release" \
+  --show-suppressed --require-fresh --json
+python3 "$probe" lsp diagnostics "$repro" --server-bin "$bin/tcl-lsp-server" \
+  --language-id "tcl$release" --settle --require-fresh --json
+"$bin/tcl" opt --profile full --dialect "tcl$release" "$repro"
+cargo test --locked -p tcl-cli --test value_transfers_cli_opt \
+  opt_keeps_updates_with_rebound_command_heads -- --exact
 ```
