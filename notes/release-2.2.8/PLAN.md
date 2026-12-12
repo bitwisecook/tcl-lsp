@@ -40,6 +40,7 @@ The v2.2.7 [tcltest baseline](tcltest-baseline/README.md) records the current ev
 - #2143: definition and hover for a factory-made proc; a braced factory body still gets W123.
 - #2438/C215: `string index [string repeat a 3] 9` gets no W232.
 - #2912: the W210 anchor in tcltest scripts.
+- **C220:** deferred Tcl 8.4 W210 on a rebound typed increment. [Repro and builtin control](c199/builtin-existence.md)
 - A spurious W211 on `set from 1` inside `proc G {} {uplevel 1 {set from 1}}` (found during C214).
 - [Triaged the 2.2.7 re-check observations](recheck-observations/README.md). C218 is a SpecTcl procedure-frame gap, C219 is a Tcl 9.0 W123 resolution gap, and synthesising pack hover without authored metadata is an editor enhancement. The note records the three deferrals and their controls.
 

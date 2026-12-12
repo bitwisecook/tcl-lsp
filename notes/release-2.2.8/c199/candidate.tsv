@@ -1,0 +1,31 @@
+fixture_and_profile	matches	stdout	exit	stderr_first_line	cli_1_based	lsp_0_based
+builtin-dead-tcl8.4	True	"""done\n"""	0			
+builtin-dead-tcl8.5	True	"""done\n"""	0			
+builtin-dead-tcl8.6	True	"""done\n"""	0			
+builtin-dead-tcl9.0	True	"""done\n"""	0			
+builtin-dead-tcl9.1	True	"""done\n"""	0			
+m1-tcl8.4	True	"""side\nside\ndone\n"""	0		W113 1:6, W210 4:1	W113 0:5, W210 3:0
+m1-tcl8.5	True	"""side\nside\ndone\n"""	0		W113 1:6	W113 0:5
+m1-tcl8.6	True	"""side\nside\ndone\n"""	0		W113 1:6	W113 0:5
+m1-tcl9.0	True	"""side\nside\ndone\n"""	0		W113 1:6	W113 0:5
+m1-tcl9.1	True	"""side\nside\ndone\n"""	0		W113 1:6	W113 0:5
+m2-tcl8.4	True	"""side\n"""	0		W113 1:6	W113 0:5
+m2-tcl8.5	True	"""side\n"""	0		W113 1:6	W113 0:5
+m2-tcl8.6	True	"""side\n"""	0		W113 1:6	W113 0:5
+m2-tcl9.0	True	"""side\n"""	0		W113 1:6	W113 0:5
+m2-tcl9.1	True	"""side\n"""	0		W113 1:6	W113 0:5
+namespace-shadow-tcl8.4	True	"""side\ndone\n"""	0		W113 2:10	W113 1:9
+namespace-shadow-tcl8.5	True	"""side\ndone\n"""	0		W113 2:10	W113 1:9
+namespace-shadow-tcl8.6	True	"""side\ndone\n"""	0		W113 2:10	W113 1:9
+namespace-shadow-tcl9.0	True	"""side\ndone\n"""	0		W113 2:10	W113 1:9
+namespace-shadow-tcl9.1	True	"""side\ndone\n"""	0		W113 2:10	W113 1:9
+r3-tcl8.4	True	"""7\n"""	0		W113 1:6	W113 0:5
+r3-tcl8.5	True	"""7\n"""	0		W113 1:6	W113 0:5
+r3-tcl8.6	True	"""7\n"""	0		W113 1:6	W113 0:5
+r3-tcl9.0	True	"""7\n"""	0		W113 1:6	W113 0:5
+r3-tcl9.1	True	"""7\n"""	0		W113 1:6	W113 0:5
+r7-tcl8.4	True	""""""	1	"wrong # args: should be ""set varName ?newValue?"""	W113 1:6, W210 4:1	W113 0:5, W210 3:0
+r7-tcl8.5	True	""""""	1	"wrong # args: should be ""set varName ?newValue?"""	W113 1:6	W113 0:5
+r7-tcl8.6	True	""""""	1	"wrong # args: should be ""set varName ?newValue?"""	W113 1:6	W113 0:5
+r7-tcl9.0	True	""""""	1	"wrong # args: should be ""set varName ?newValue?"""	W113 1:6	W113 0:5
+r7-tcl9.1	True	""""""	1	"wrong # args: should be ""set varName ?newValue?"""	W113 1:6	W113 0:5
