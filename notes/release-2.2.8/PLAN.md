@@ -9,10 +9,7 @@ Start with the tcltest re-check. Then work through miscompiles in `tcl opt`, los
 The v2.2.7 [tcltest baseline](tcltest-baseline/README.md) records the current evidence and deferral reasons for #2117 and #2912–#2915.
 
 ## 1. External reports (people other than the maintainer)
-- **#2117** (torbenmu): #2917 clears both original screenshots. The imported and qualified early-read controls still miss W210.
-  - Fix the remaining controls together with #2913 and #2915. Retain ordered W210 reads and bindings for the resolved tcltest scripts.
-  - The imported short name is still treated as unseen code, and the qualified `::tcltest::test` never reaches the tcltest script handling.
-  - The owner is the head resolver (`crate::realm` HeadVerdict, S16) plus the tcltest registry spec.
+- **#2117** (torbenmu): #2917 clears both original screenshots. The imported and qualified early-read controls still miss W210. Deferred with #2913 and #2915 pending ordered, source-mapped reads and bindings for registry-selected tcltest scripts. The shared owner is `crate::realm::HeadVerdict` (S16) and the tcltest registry spec. [Re-check and controls](tcltest-baseline/README.md)
 - **#2733** (00mfg): completion is still missing inside a proc in `namespace eval`, a `switch` arm, a `catch` body and an `oo::class` method body.
 - **#2577** (nico-robert): waiting on the reporter for a full file and their setup. Nothing to do until they reply.
 - **#2290** (georgtree): open until 364/501 are withdrawn by a proof rather than the computed-payload fallback. Low priority.
@@ -23,7 +20,7 @@ The v2.2.7 [tcltest baseline](tcltest-baseline/README.md) records the current ev
 - **#2263:** a read after `[unset x]` folds to `1` (O102). Deferred to the recorded group 7 owner, whose nested-unbind draft is pending. [Draft and controls](../../2263/g7/draft-report.md)
 - **#2307:** O109 deletes the final `incr go`. Deferred to the recorded group 10 owner pending C49, the shared implicit-result contract. [Evidence and ownership](../../2307/README.md)
 - **C211:** merged through #2923 and verified complete on rust `f593e57d4`. An unproven procedure completion keeps `if {[catch {p maybe}]}` intact, with the known normal and error controls still folding. [Repro and verification](c211/README.md)
-- **C199:** O108/O109 delete a typed `incr` that the module shadows with a side-effecting proc. [Reference witnesses and controls](c199/README.md)
+- **C199:** the candidate keeps typed calls that can resolve to another command. The regression and all 30 product comparisons pass. The integrated crate suites and repository gates precede the PR. [Reference witnesses and controls](c199/README.md)
 - **#2327:** deferred to the recorded group 7 owner pending the SinkFacts draft. The switch-arm overwrite, nested v2, and `[incr x]` switch-subject cases still change output. [Latest re-check](https://github.com/bitwisecook/tcl-lsp/issues/2327#issuecomment-7616022126)
 - **#2410:** deferred to the recorded group 7 owner pending the GlobalWriteInfo linked-writes draft. The `upvar #0` alias and `c` → `twice ::g` cases still forward a stale value across a procedure call. [Latest re-check](https://github.com/bitwisecook/tcl-lsp/issues/2410#issuecomment-7616022442)
 - **C187:** a user `::tcl::mathfunc` can write the caller frame. [Exact witness and reference controls](c187/README.md)
@@ -31,7 +28,8 @@ The v2.2.7 [tcltest baseline](tcltest-baseline/README.md) records the current ev
 
 ## 3. Lost warnings (false negatives)
 - **#2823:** taint does not follow `upvar 0`, `global` or `::x`. Join taint over the existing same-frame cell classes (`store_observers::root_frame_peers`, `var_observability::same_frame_alias_targets`). Do not add a third copy.
-- **#2913, #2914 and #2915:** W210 is masked in tcltest files (see 1).
+- **#2913 and #2915:** deferred with #2117. The imported short name reaches an unseen-call marker, and qualified `::tcltest::test` misses the script handling. [Re-check](tcltest-baseline/README.md)
+- **#2914:** deferred pending isolation of package loading and namespace import in the binding timeline. The no-import control still misses W210. [Re-check](tcltest-baseline/README.md)
 - **#2911:** W140 misses `interp eval` inside `[...]`. Look at the `pending_w140` walk in `interp_existence.rs`.
 - **C10:** deferred to the recorded group 6 owner pending the loop-selected caller-name effect. All five pinned Tcl releases error at the final `msg` read in [the exact fixture](../../2576/group6/a3.tcl), and the valid `a0` control exits 0.
 
@@ -40,7 +38,7 @@ The v2.2.7 [tcltest baseline](tcltest-baseline/README.md) records the current ev
 - C213: W210 and an earlier substitution in the same command.
 - #2143: definition and hover for a factory-made proc; a braced factory body still gets W123.
 - #2438/C215: `string index [string repeat a 3] 9` gets no W232.
-- #2912: the W210 anchor in tcltest scripts.
+- **#2912:** deferred pending source-mapped reads within tcltest scripts. W210 still points to the `test` head. [Re-check](tcltest-baseline/README.md)
 - **C220:** deferred Tcl 8.4 W210 on a rebound typed increment. [Repro and builtin control](c199/builtin-existence.md)
 - A spurious W211 on `set from 1` inside `proc G {} {uplevel 1 {set from 1}}` (found during C214).
 - [Triaged the 2.2.7 re-check observations](recheck-observations/README.md). C218 is a SpecTcl procedure-frame gap, C219 is a Tcl 9.0 W123 resolution gap, and synthesising pack hover without authored metadata is an editor enhancement. The note records the three deferrals and their controls.

@@ -52,3 +52,12 @@ CFG construction retains the source spans whose structured command binding is un
 The new regression passes. All 30 original and rewritten programs agree on stdout, stderr, result, completion and exit status. The source-bound builtin control still eliminates its dead increment. The candidate is commit `fe0e52f7e`, and the audit branch merged current rust `f593e57d4` before its full suites. [Candidate matrix](candidate.tsv)
 
 The Tcl 8.4 profile still has a separate [W210 diagnostic gap](builtin-existence.md) on the rebound command.
+
+## Suite scratch directory
+
+The first integrated suite run saw the Cloud executor's synthetic `/tmp/.git`. Two report tests then treated their external fixture as part of the workspace. Both tests passed in a private directory under `/var/tmp` with no Git ancestor. The full rerun in that directory passed all 15 report tests and continued to the optimiser and compiler suites.
+
+```sh
+export TMPDIR="$(mktemp -d /var/tmp/tcl-lsp-audit.XXXXXXXX)"
+cargo test --locked -p tcl-cli -p tcl-compiler
+```
