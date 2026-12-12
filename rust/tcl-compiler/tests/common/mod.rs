@@ -326,6 +326,7 @@ pub fn describe_analysis_divergence(
     vec_field!(parts, got, want, ambiguous_instance_names);
     map_field!(parts, got, want, object_methods);
     vec_field!(parts, got, want, unresolved_command_sites);
+    vec_field!(parts, got, want, disabled_command_sites);
     vec_field!(parts, got, want, scoped_command_regions);
     map_field!(parts, got, want, scoped_sibling_defs);
     // `hierarchy_cache` is skipped: a derived cache, its `PartialEq` is
