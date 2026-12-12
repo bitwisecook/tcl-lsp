@@ -29,7 +29,7 @@ flowchart LR
 
 ## Alphabetic index
 
-[Admissibility](#admissibility) · [Artefact identity manifest and runtime context](#artefact-identity-manifest-and-runtime-context) · [AST](#ast) · [Barrier](#barrier) · [Basic block](#basic-block) · [C extension shim](#c-extension-shim) · [Call-site evidence](#call-site-evidence) · [Cell write](#cell-write) · [CFG](#cfg) · [Clause grammar](#clause-grammar) · [Codegen](#codegen) · [Codegen optimisation pass](#codegen-optimisation-pass) · [Command walk](#command-walk) · [CommandSpec](#commandspec) · [Compilation unit](#compilation-unit) · [Compiled artefact](#compiled-artefact) · [Completion path](#completion-path) · [Concrete syntax tree (CST) / red-green tree](#concrete-syntax-tree-cst--red-green-tree) · [Constant folding](#constant-folding) · [CSE](#cse) · [Data-flow graph](#data-flow-graph) · [DCE](#dce) · [Def-use chains](#def-use-chains) · [Dependency tier and codegen capability](#dependency-tier-and-codegen-capability) · [Diagnostic policy](#diagnostic-policy) · [Diagnostic report](#diagnostic-report) · [dialect](#dialect) · [Dispatch-stability proof](#dispatch-stability-proof) · [Dominance frontier](#dominance-frontier) · [Dominator / idom](#dominator--idom) · [environment](#environment) · [Edge refinement](#edge-refinement) · [Escape tag](#escape-tag) · [Evaluator generation](#evaluator-generation) · [Evaluator route](#evaluator-route) · [Existence](#existence) · [Finding](#finding) · [FormSpec](#formspec) · [Frame-only var](#frame-only-var) · [GVN](#gvn) · [Guard identity](#guard-identity) · [ICIP](#icip) · [InstCombine](#instcombine) · [Interpreter domain](#interpreter-domain) · [IPA](#ipa) · [IR](#ir) · [Keyed update](#keyed-update) · [Lattice](#lattice) · [LCP](#lcp) · [Lexing](#lexing) · [LICM](#licm) · [Lifecycle (registry)](#lifecycle-registry) · [Liveness](#liveness) · [Load tree](#load-tree) · [Lowering](#lowering) · [LVT](#lvt) · [Member effect](#member-effect) · [Memory-SSA](#memory-ssa) · [Native proc entry](#native-proc-entry) · [Object handle](#object-handle) · [ObjectClassSpec](#objectclassspec) · [package](#package) · [Option effect](#option-effect) · [Pattern recognition](#pattern-recognition) · [Phi node (φ)](#phi-node-φ) · [Rendered-value properties](#rendered-value-properties) · [Requirement straddle](#requirement-straddle) · [Runtime backing](#runtime-backing) · [salsa](#salsa) · [SCCP](#sccp) · [Shimmer](#shimmer) · [Side-effects](#side-effects) · [Site claim and pack fact stamp](#site-claim-and-pack-fact-stamp) · [Source edge](#source-edge) · [Special variable](#special-variable) · [SSA](#ssa) · [SSA value key](#ssa-value-key) · [Strength reduction](#strength-reduction) · [SubCommand](#subcommand) · [Symbol-definer command](#symbol-definer-command) · [Tail position](#tail-position) · [Tail-call optimisation](#tail-call-optimisation) · [Taint analysis](#taint-analysis) · [Taint colour](#taint-colour) · [Taint sink](#taint-sink) · [Taint source](#taint-source) · [Template word](#template-word) · [Trace](#trace) · [Transfer summary](#transfer-summary) · [Type inference](#type-inference) · [Unit linkage](#unit-linkage) · [Unused procs elimination](#unused-procs-elimination) · [Value provenance](#value-provenance) · [Value transfer](#value-transfer) · [ValueOps](#valueops) · [Var-escape analysis](#var-escape-analysis) · [Version floor](#version-floor) · [VEX](#vex) · [Workspace index](#workspace-index) · [World-state contents lattice](#world-state-contents-lattice)
+[Admissibility](#admissibility) · [Artefact identity manifest and runtime context](#artefact-identity-manifest-and-runtime-context) · [AST](#ast) · [Barrier](#barrier) · [Basic block](#basic-block) · [C extension shim](#c-extension-shim) · [Call-site evidence](#call-site-evidence) · [Cell write](#cell-write) · [CFG](#cfg) · [Clause grammar](#clause-grammar) · [Codegen](#codegen) · [Codegen optimisation pass](#codegen-optimisation-pass) · [Command walk](#command-walk) · [CommandSpec](#commandspec) · [Compilation unit](#compilation-unit) · [Compiled artefact](#compiled-artefact) · [Completion path](#completion-path) · [Concrete syntax tree (CST) / red-green tree](#concrete-syntax-tree-cst--red-green-tree) · [Configuration authority](#configuration-authority) · [Constant folding](#constant-folding) · [CSE](#cse) · [Data-flow graph](#data-flow-graph) · [DCE](#dce) · [Def-use chains](#def-use-chains) · [Dependency tier and codegen capability](#dependency-tier-and-codegen-capability) · [Diagnostic policy](#diagnostic-policy) · [Diagnostic report](#diagnostic-report) · [dialect](#dialect) · [Dispatch-stability proof](#dispatch-stability-proof) · [Dominance frontier](#dominance-frontier) · [Dominator / idom](#dominator--idom) · [environment](#environment) · [Edge refinement](#edge-refinement) · [Escape tag](#escape-tag) · [Evaluator generation](#evaluator-generation) · [Evaluator route](#evaluator-route) · [Estate journal](#estate-journal) · [Existence](#existence) · [Finding](#finding) · [FormSpec](#formspec) · [Frame-only var](#frame-only-var) · [GVN](#gvn) · [Guard identity](#guard-identity) · [ICIP](#icip) · [iControl REST transaction](#icontrol-rest-transaction) · [iRule timing counters](#irule-timing-counters) · [InstCombine](#instcombine) · [Interpreter domain](#interpreter-domain) · [IPA](#ipa) · [IR](#ir) · [Keyed update](#keyed-update) · [Lattice](#lattice) · [LCP](#lcp) · [Lexing](#lexing) · [LICM](#licm) · [Lifecycle (registry)](#lifecycle-registry) · [Liveness](#liveness) · [Load tree](#load-tree) · [Lowering](#lowering) · [LVT](#lvt) · [Member effect](#member-effect) · [Memory-SSA](#memory-ssa) · [Native proc entry](#native-proc-entry) · [Object handle](#object-handle) · [ObjectClassSpec](#objectclassspec) · [package](#package) · [Option effect](#option-effect) · [Pattern recognition](#pattern-recognition) · [Phi node (φ)](#phi-node-φ) · [Rendered-value properties](#rendered-value-properties) · [Requirement straddle](#requirement-straddle) · [Runtime backing](#runtime-backing) · [salsa](#salsa) · [SCCP](#sccp) · [Shimmer](#shimmer) · [Side-effects](#side-effects) · [Site claim and pack fact stamp](#site-claim-and-pack-fact-stamp) · [Source edge](#source-edge) · [Special variable](#special-variable) · [SSA](#ssa) · [SSA value key](#ssa-value-key) · [Strength reduction](#strength-reduction) · [SubCommand](#subcommand) · [Symbol-definer command](#symbol-definer-command) · [Tail position](#tail-position) · [Tail-call optimisation](#tail-call-optimisation) · [Taint analysis](#taint-analysis) · [Taint colour](#taint-colour) · [Taint sink](#taint-sink) · [Taint source](#taint-source) · [Template word](#template-word) · [Trace](#trace) · [Transfer summary](#transfer-summary) · [Type inference](#type-inference) · [Unit linkage](#unit-linkage) · [Unused procs elimination](#unused-procs-elimination) · [Value provenance](#value-provenance) · [Value transfer](#value-transfer) · [ValueOps](#valueops) · [Var-escape analysis](#var-escape-analysis) · [Version floor](#version-floor) · [VEX](#vex) · [Workspace index](#workspace-index) · [World-state contents lattice](#world-state-contents-lattice)
 
 ---
 
@@ -1965,3 +1965,106 @@ Vulnerability Exploitability eXchange. A machine-readable statement of how a
 known vulnerability applies to a specific product or deployment. The BIG-IP
 report uses CycloneDX VEX to record a CVE’s applicability and the configuration
 evidence behind it. [BIG-IP VEX contract](design/f5/bigip-vex.md)
+
+### iControl REST transaction
+
+A BIG-IP REST object that queues configuration operations for appliance
+validation and commit. The coordination header associates a request with
+the transaction. Conflict protection requires a write precondition that
+the target enforces at commit. [Shared REST design](design/f5/bigip-rest-workspace-sync.md)
+
+### Configuration authority
+
+The standalone appliance or sync group responsible for specific BIG-IP
+resources. The estate plan assigns a designated writer and tracks
+convergence through the authority's own membership.
+[Estate operations](design/f5/bigip-estate-operations.md)
+
+### BIG-IP estate virtual transaction
+
+An estate plan executed through a journal. It coordinates local commits
+and compensates completed changes in reverse dependency order on failure.
+[Estate recovery](design/f5/bigip-estate-operations.md#apply-roll-forward-and-roll-back)
+
+### BIG-IP target dialect
+
+The reported TMOS release and build together with the driver surface and
+API version. Native operation evidence is scoped to this combination.
+[Target dialects](design/f5/bigip-registry-architecture.md#target-dialects-and-operation-evidence)
+
+### BIG-IP graph snapshot
+
+An immutable view of a BIG-IP configuration and its resolved references.
+A pool link identifies the source object and property that names the
+pool. The Python binding exposes typed views into a single SCF snapshot.
+[Typed graph navigation](design/f5/bigip-registry-architecture.md#typed-graph-navigation)
+
+### BIG-IP managed mutation
+
+A typed object or field change grounded in an observed configuration.
+Its inverse describes the operation needed to restore the original value.
+For ordered collections, an inverse can require replacing the entire list.
+[Managed mutation planning](design/f5/bigip-managed-adapter.md#planning-object-and-relationship-mutations)
+
+### BIG-IP archive driver
+
+A read-only view of configuration recorded in an SCF, UCS or supported
+QKView. It identifies the source by file digest and supplies historical
+observations for estate preview.
+[Archive preview](design/f5/bigip-estate-operations.md#preview-from-read-only-archives)
+
+### iRule timing counters
+
+Cumulative executions, failures and aborts together with the reported
+minimum, average and maximum cycles for an iRule event. A count delta
+between two samples can yield an execution rate when the appliance and
+rule revision match. [Profiler metrics](design/f5/bigip-irule-profiler-v1.md#metrics-and-attribution)
+
+### iRule trace frame
+
+A recorded entry and its matching exit for an event, rule, VM or command.
+The replay sequence uses input line numbers and preserves nesting. It
+marks frames for which the capture contains no matched exit. Individual
+opcode occurrences identify their capture line and enclosing frame.
+[Trace reconstruction](design/f5/bigip-irule-profiler-v1.md#metrics-and-attribution)
+
+### iRule branch attribution
+
+Reconstruction of the branch targets taken by a captured handler. The
+profiler matches its opcode records against the matching deployed
+bytecode and reports branch shares for uniquely resolved event paths.
+The Tcl-style listing labels jump arrows with their observed branch shares.
+[Profiler attribution](design/f5/bigip-irule-profiler-v1.md#attribute-a-saved-trace-to-handler-bytecode)
+
+### BIG-IP disassembly
+
+An offset-ordered listing of a captured handler's VM
+instructions and operands. The compiled command map links instructions to
+half-open UTF-8 byte ranges in the captured Tcl handler. Linked ranges in a
+local editor are tracked as text moves. An edited range still identifies
+captured opcodes, whose metrics describe the captured revision.
+[Profiler design](design/f5/bigip-irule-profiler-v1.md#disassemble-bytecode-and-navigate-to-source)
+
+### BIG-IP connection legs
+
+The client-side and server-side tuples of a BIG-IP connection. Each leg
+reports cumulative bytes and packets in both directions.
+[Connection evidence](design/f5/bigip-21-rest-api-roles.md#step-4-network-observations)
+
+### BIG-IP endpoint
+
+An IP or DNS host with an optional partition and folder prefix,
+route domain and port. An omitted route domain or port is distinct
+from explicit zero. [Managed object projections](design/f5/bigip-registry-architecture.md#managed-object-projections)
+
+### Application traffic allocation
+
+The planned split of traffic at a named ingress across downstream
+deployments. A rollout stage records the expected allocation and desired
+weights by scope. [Application rollouts](design/f5/bigip-application-rollouts.md)
+
+### Estate journal
+
+The encrypted record of a BIG-IP estate plan's intent, observations and
+recovery state. The local coordinator store keeps claims for unresolved
+plans across restarts. [Journal operation](design/f5/bigip-estate-operations.md#journal-operation-and-recovery)

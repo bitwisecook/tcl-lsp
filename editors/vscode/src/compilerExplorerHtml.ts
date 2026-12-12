@@ -87,8 +87,12 @@ function jsDataUri(js: string): string {
   return `data:text/javascript;base64,${Buffer.from(ascii, "utf8").toString("base64")}`;
 }
 
-export function getWebviewHtml(): string {
+export function explorerCoreScript(nonce: string): string {
   const coreJsDataUri = jsDataUri(readFileSync(findCoreJs(), "utf-8"));
+  return `<script nonce="${nonce}" src="${coreJsDataUri}"></script>`;
+}
+
+export function getWebviewHtml(): string {
   const nonce = String(Math.random()).replace(".", "") + String(Date.now());
 
   // Inline the Rust → WASM explorer module so the webview compiles in-process
@@ -1142,7 +1146,7 @@ window.addEventListener('unhandledrejection', function(event) {
   }
 });
 </script>
-<script nonce="${nonce}" src="${coreJsDataUri}"></script>
+${explorerCoreScript(nonce)}
 ${wasmInjection}
 <script nonce="${nonce}">
 

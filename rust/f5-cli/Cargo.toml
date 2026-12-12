@@ -40,6 +40,7 @@ anyhow = "1"
 tcl-cli-support = { path = "../tcl-cli-support" }
 tcl-bigip = { path = "../tcl-bigip" }
 tcl-bigip-io = { path = "../tcl-bigip-io" }
+tcl-bigip-rest = { path = "../tcl-bigip-rest" }
 tcl-bigip-query = { path = "../tcl-bigip-query" }
 tcl-irules = { path = "../tcl-irules" }
 tcl-irule-test = { path = "../tcl-irule-test" }
@@ -51,11 +52,7 @@ serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }
 regex = "1"
 indexmap = "2"
-# Remote verbs (`fetch` / `push` / `pull`): iControl REST over `ureq` + `rustls`,
-# Basic-auth encoding, and UTC fetch timestamps. All pure-Rust / unsafe-free and
-# already present in the workspace lockfile.
-ureq = "3"
-base64 = "0.23"
+# UTC fetch timestamps and credential prompts.
 jiff = { version = "1", default-features = false, features = ["std"] }
 rpassword = "7"
 # SSH fetch transport: the pure-Rust `russh` client + `russh-sftp` subsystem,

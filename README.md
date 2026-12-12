@@ -1229,6 +1229,30 @@ See [KCS: Proc arg traits](docs/kcs/kcs-qa-when-is-a-proc-parameter-treated-as-a
 
 ## F5 BIG-IP
 
+Use `f5-query profile` or **Open BIG-IP Profiler** in desktop VS Code
+to inspect iRule timing, step through captured frames and opcodes,
+disassemble captured bytecode, navigate between Tcl ranges and opcodes, and see branch percentages on the jump arrows in a Tcl-style bytecode listing.
+[Read-only profiling](docs/design/f5/bigip-irule-profiler-v1.md#use-the-read-only-profiler)
+
+Use `f5-query estate-plan` to preview a multi-appliance BIG-IP deployment
+from a JSON manifest. The estate library exposes a journalled `VirtualTransaction` and can
+recover encrypted local checkpoints across restarts. The managed API plans
+ordered iRule attachment edits and their inverses. Native operation evidence is scoped to the appliance build and driver. [Managed mutations](docs/design/f5/bigip-managed-adapter.md#planning-object-and-relationship-mutations) · [Estate planning](docs/design/f5/bigip-estate-operations.md#use-the-estate-planner)
+Use `--archive WRITER=FORMAT:PATH` to preview against an SCF, UCS or
+recognised QKView snapshot.
+
+The `f5orchestrator` Python package exposes typed SCF graph views and a
+fixture-backed blue/green promotion with rollback.
+[Python package](rust/tcl-bigip-python/README.md)
+
+Use `f5-query application-plan` to preview blue/green and progressive
+traffic shifts from an application manifest offline. The planner validates
+pool member addresses and virtual destinations.
+[Application rollouts](docs/design/f5/bigip-application-rollouts.md#preview-an-offline-rollout)
+
+The native CLI uses the shared iControl REST library for live BIG-IP
+fetch, pull and push. [REST architecture](docs/design/f5/bigip-rest-workspace-sync.md)
+
 F5 support is a first-class part of tcl-lsp, and large enough to have its own
 document: **[README-f5.md](README-f5.md)**.
 

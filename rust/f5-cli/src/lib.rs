@@ -373,6 +373,9 @@ fn dispatch(command: &Command) -> anyhow::Result<u8> {
             output,
             force,
         } => commands::enrich_wireshark::run_enrich_wireshark(config, output, *force),
+        Command::Profile { command } => commands::profile::run(command),
+        Command::EstatePlan { manifest, archive } => commands::estate_plan::run(manifest, archive),
+        Command::ApplicationPlan { manifest } => commands::application_plan::run(manifest),
         Command::Fetch {
             host,
             user,

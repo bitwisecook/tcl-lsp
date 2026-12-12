@@ -2,9 +2,9 @@
 
 Use an isolated BIG-IP 21.x lab. The reference traffic stack is BIG-IP VE **21.1.0.1 build 0.0.26** with LTM, TCP and HTTP profiles, and HTTP/1.1. Use the same build when available. Record different builds and profile stacks as separate runs. The earlier `be65b55` run covers R1, H1, and S1–S6 in that configuration. [Prior appliance results](https://github.com/bitwisecook/tcl-lsp/blob/be65b557ca892de2875053d66dad1b41513f85d2/docs/design/f5/bigip-appliance-confirmation.md)
 
-The recorded BIG-IP 21.1.0.1 runs cover LOAD-1 through SCOPE-1. The December 8 comparison run measured arithmetic completion in LOAD-2, equality precedence in RE-3, distinct HTTP/2 stream IDs in STATE-3, selected-member field getters in STATE-4, table count and touch behavior in STATE-6, attached TCP teardown in STATE-8, and VM instruction tracing in PERF-3. Each evidence record links the observed build and context to the raw transcript and records its E4 status. [BIG-IP 21.1 follow-up results](https://github.com/bitwisecook/tcl-lsp/blob/00aaafcb923875e4f3b0f4f05a5215282e40271a/docs/design/f5/bigip-21-follow-up-results.md#2026-12-08-follow-up-comparisons)
+The recorded BIG-IP 21.1.0.1 run covers LOAD-1 through SCOPE-1. The 2026-12-08 comparisons cover arithmetic completion in LOAD-2, equality precedence in RE-3, distinct HTTP/2 stream IDs in STATE-3, selected-member field getters in STATE-4, table count touch behavior in STATE-6, attached TCP teardown in STATE-8, and VM instruction profiling in PERF-3. [BIG-IP 21.1 follow-up results](bigip-21-follow-up-results.md)
 
-The current diagnostics and replay cases have their required appliance observations. The SCOPE-1 comparison can extend coverage when a second BIG-IP 21.x build is available. A controlled rerun of PERF-1 and PERF-2 on one TMM could improve whole-event cost comparisons. PERF-3 established the instruction sequences, and attribution of individual instruction durations would require a verified timing field. [PERF-3 counters and completeness](https://github.com/bitwisecook/tcl-lsp/blob/00aaafcb923875e4f3b0f4f05a5215282e40271a/docs/design/f5/bigip-21-follow-up-results.md#perf-3-vm-instruction-profiling-2026-12-08)
+Those open comparisons were measured on 2026-12-08 on the same build. The results and the evidence for both runs are linked under [Collected evidence](#collected-evidence).
 
 Use temporary objects, synthetic values, marked requests, and small bodies. The echo backend should return the exact request target, headers needed by the case, body length and bytes, and a backend connection ID. A client marker should survive independent of the rule variable being tested. Run the correctness cases with tracing and the timing cases without per-request tracing. Remove the temporary objects after capturing the results.
 
@@ -49,6 +49,44 @@ Use the E4 driver for eligible unattached probes. Give each created object a uni
 A traffic run attaches a rule to a virtual server. Record it as appliance traffic evidence with `e4_conforming: false`, including the attachment and the reason for the deviation. Use an isolated test virtual and the same named-object and cleanup controls. Record LTM or GTM, client and server protocols, profiles, the rules in attachment and priority order, and the scope of any temporary instrumentation. Capture its initial and restored state. [Traffic evidence and conformity](bigip-irule-parser-measurements.md#what-this-run-did-not-do)
 
 Preserve the exact rule body or fixture revision, driver and inputs, setup and teardown output, and raw measurements or full errors. Use the probe layout for definitions, materialized rules and transcripts. Each summary row should identify the source and state what was actually observed, including load versus execution and the measurement unit. Add a hermetic model fixture when a measured semantic difference is consumed by the analyser. [Probe layout](../../../scripts/dev/bigip-probes/README.md#layout)
+
+### Collected evidence
+
+Each case has a four-field evidence record in the results file. [Evidence records](bigip-21-follow-up-results.md#evidence-records)
+
+The 2026-12-07 run's client-side notes were not retained. Its appliance-side log, audit and cleanup records were recovered on 2026-12-08. That run attached rules to `bnc*` test virtuals and saved the configuration during the run. The saved configuration still holds 48 of its objects. [Cleanup and E4 status of the 2026-12-07 run](bigip-21-follow-up-results.md#cleanup-and-e4-status-of-the-2026-12-07-run) · [Recovered appliance records](../../../scripts/dev/bigip-probes/results/bigip-21-follow-up/2026-12-07-run/)
+
+The 2026-12-08 comparisons used probe-owned names, collision checks, teardown at exit, absence proofs and no configuration save. [Transcripts](../../../scripts/dev/bigip-probes/results/bigip-21-follow-up/) · [Loaded objects](../../../scripts/dev/bigip-probes/irules/bigip-21-follow-up/) · [Drivers](../../../scripts/dev/bigip-probes/lib/fu21/)
+
+| ID | 2026-12-07 run | 2026-12-08 comparison |
+| --- | --- | --- |
+| LOAD-1 | [Results](bigip-21-follow-up-results.md#load-1-rule-source-size-limit-and-unicode-storage) | — |
+| LOAD-2 | [Results](bigip-21-follow-up-results.md#load-2-math-function-lookup-vs-evaluation) | [Results](bigip-21-follow-up-results.md#load-2-arithmetic-completion-2026-12-08) · [Transcript](../../../scripts/dev/bigip-probes/results/bigip-21-follow-up/LOAD-2-arith-20261208T100610Z.txt) |
+| RE-1 | [Results](bigip-21-follow-up-results.md#re-1-regex-vs-string-operator-equivalence) | — |
+| RE-2 | [Results](bigip-21-follow-up-results.md#re-2-regex-address--hostname-controls) | — |
+| RE-3 | [Results](bigip-21-follow-up-results.md#re-3-bare-matches-semantics-and-precedence) | [Results](bigip-21-follow-up-results.md#re-3-equality-tier-2026-12-08) · [Transcript](../../../scripts/dev/bigip-probes/results/bigip-21-follow-up/RE-3-equality-20261208T100739Z.txt) |
+| PERF-1 | [Results](bigip-21-follow-up-results.md#perf-1--tmm-regex-event-timing-slot-4) | — |
+| HTTP-1 | [Results](bigip-21-follow-up-results.md#http-1--whole-query-vs-named-extraction) | — |
+| HTTP-2 | [Results](bigip-21-follow-up-results.md#http-2--path-boundaries-normalization-snapshots) | — |
+| HTTP-3 | [Results](bigip-21-follow-up-results.md#http-3--authority-and-duplicate-headers) | — |
+| STATE-1 | [Results](bigip-21-follow-up-results.md#state-1--response-commitment-and-cached-headers-across-handlers-slot-3) | — |
+| STATE-2 | [Results](bigip-21-follow-up-results.md#state-2--http-collection-thresholds-and-generations-slot-3) | — |
+| STATE-3 | [Results](bigip-21-follow-up-results.md#state-3--concurrent-http2-streams-slot-4) | [Results](bigip-21-follow-up-results.md#state-3-stream-ids-2026-12-08) · [Transcript](../../../scripts/dev/bigip-probes/results/bigip-21-follow-up/STATE-3-stream-ids-20261208T101619Z.txt) |
+| STATE-4 | [Results](bigip-21-follow-up-results.md#state-4--selection-attachment-retry-and-reselection-slot-4) | [Results](bigip-21-follow-up-results.md#state-4-field-getters-2026-12-08) · [Transcript](../../../scripts/dev/bigip-probes/results/bigip-21-follow-up/STATE-4-field-getters-20261208T101755Z.txt) |
+| STATE-5 | [Results](bigip-21-follow-up-results.md#state-5--timer-scope-across-request-boundaries-and-closure-slot-3) | — |
+| STATE-6 | [Results](bigip-21-follow-up-results.md#state-6--table-timeout-lifetime-and-touch-slot-4) | [Results](bigip-21-follow-up-results.md#state-6-count-and-touch-2026-12-08) · [Transcript](../../../scripts/dev/bigip-probes/results/bigip-21-follow-up/STATE-6-count-touch-20261208T102033Z.txt) |
+| STATE-7 | [Results](bigip-21-follow-up-results.md#state-7--rule_init-execution-vs-rule-loading) | — |
+| STATE-8 | [Results](bigip-21-follow-up-results.md#state-8--tcp-collection-side-and-release-slot-3) | [Results](bigip-21-follow-up-results.md#state-8-attached-teardown-2026-12-08) · [Transcript](../../../scripts/dev/bigip-probes/results/bigip-21-follow-up/STATE-8-attached-teardown-20261208T102220Z.txt) |
+| GROUP-1 | [Results](bigip-21-follow-up-results.md#group-1--data-group-direction-ordering-exact-lookups) | — |
+| PERF-2 | [Results](bigip-21-follow-up-results.md#perf-2--repeated-transformations-and-data-group-lookup-timing-slot-4) | — |
+| PERF-3 | Not run | [Results](bigip-21-follow-up-results.md#perf-3-vm-instruction-profiling-2026-12-08) · [Transcript](../../../scripts/dev/bigip-probes/results/bigip-21-follow-up/PERF-3-vm-profile-20261208T103406Z.txt) |
+| SCOPE-1 | [Results](bigip-21-follow-up-results.md#scope-1-second-build--gtm-vocabulary) | — |
+
+The iControl REST access an editor integration needs (rule attach, legacy timing counters, profiler lifecycle and retrieval, and flow data) was measured per role on 2026-12-08. [REST minimum privilege](bigip-21-rest-api-roles.md)
+
+The same day, queued REST transactions were tested against a competing writer, and resident TMM bytecode was captured with its source map. [REST transactions](bigip-21-rest-transactions.md) · [TMM bytecode](bigip-21-tmm-bytecode.md)
+
+On 2026-12-09 the editor-integration gaps were probed over REST: cooperative transaction fencing, the managed profiler lifecycle, and source costs, branch percentages and cross-leg latency. [Transaction fencing](bigip-21-transaction-fencing.md) · [Profiler lifecycle](bigip-21-profiler-lifecycle.md) · [Source costs](bigip-21-source-costs.md)
 
 ## Rule loading
 

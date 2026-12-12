@@ -240,6 +240,20 @@ feeds, and the `f5` CLI.
 
 - [bigip-appliance-confirmation.md](f5/bigip-appliance-confirmation.md)
   — BIG-IP 21.x experiments for regex commands, HTTP accessors, and event state.
+- [bigip-21-rest-api-roles.md](f5/bigip-21-rest-api-roles.md)
+  — measured REST permissions for attach, timing and profiling.
+- [bigip-21-rest-transactions.md](f5/bigip-21-rest-transactions.md)
+  — observed results of stale transaction writes.
+- [bigip-21-transaction-fencing.md](f5/bigip-21-transaction-fencing.md)
+  — cooperative fencing, lifecycle markers and disconnected commits.
+- [bigip-21-profiler-lifecycle.md](f5/bigip-21-profiler-lifecycle.md)
+  — per-TMM expiry, recovery, publisher delivery and emission time.
+- [bigip-21-source-costs.md](f5/bigip-21-source-costs.md)
+  — instruction attribution, branch counts and cross-leg clocks.
+- [bigip-21-tmm-bytecode.md](f5/bigip-21-tmm-bytecode.md)
+  — resident bytecode lab controls and the redistributable fixture.
+- [bigip-21-follow-up-results.md](f5/bigip-21-follow-up-results.md)
+  — build-specific appliance evidence and transcripts.
 - [bigip-21-follow-up-runbook.md](f5/bigip-21-follow-up-runbook.md)
   — pending appliance tests, TMM timing controls, and the results format.
 - [tcl-regex-and-irules-analysis.md](f5/tcl-regex-and-irules-analysis.md)
@@ -250,6 +264,28 @@ feeds, and the `f5` CLI.
   contexts as one parser, the `}{` separator and brace-continuation rules,
   the disabled-command surface, the 8.4-versus-8.5 discriminators, and rule
   priority order.
+- [bigip-irule-profiling-probe.md](f5/bigip-irule-profiling-probe.md)
+  — lab probes for deployment, timing counters, execution traces, packet
+  correlation, and editor profiling across backends.
+- [bigip-application-rollouts.md](f5/bigip-application-rollouts.md)
+  — application releases, traffic allocation policy, promotion and recovery.
+- [bigip-estate-operations.md](f5/bigip-estate-operations.md)
+  — cross-appliance topology, desired-state plans and FQDN publication.
+- [bigip-irule-profiler-v1.md](f5/bigip-irule-profiler-v1.md)
+  — REST operations, permissions, capture recovery, timing and replay.
+- [bigip-rest-workspace-sync.md](f5/bigip-rest-workspace-sync.md)
+  — shared REST inventory, artefact collection, live rule saves and logs.
+- [bigip-rust-python-examples.md](f5/bigip-rust-python-examples.md)
+  — driver, capture, profiling and deployment examples from Rust and Python.
+- [bigip-binding-operations.md](f5/bigip-binding-operations.md)
+  — cross-binding examples from stats and QKView to an in-process rollout.
+- [bigip-orchestration-execution.md](f5/bigip-orchestration-execution.md)
+  — in-process execution, caller-supplied dispatch and storage, and worker recovery.
+- [bigip-managed-adapter.md](f5/bigip-managed-adapter.md)
+  — backend-neutral appliance operations, write guarantees and receipts.
+- [bigip-rest-response-contract.md](f5/bigip-rest-response-contract.md)
+  — how iControl REST exchanges become typed readings: delivery, classes,
+  decoders and verified absence.
 - [bigip-registry-architecture.md](f5/bigip-registry-architecture.md) — the
   registry contract for BIG-IP object kinds and value specs (parse / project
   / render / references), and source-range fidelity.

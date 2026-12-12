@@ -1,0 +1,151 @@
+{
+  "manifest": {
+    "application": "checkout",
+    "revision": "r1",
+    "authorities": {
+      "east": {
+        "kind": "ltm",
+        "writer": "east-a",
+        "members": [
+          "east-a"
+        ]
+      },
+      "dns": {
+        "kind": "dns",
+        "writer": "dns-a",
+        "members": [
+          "dns-a"
+        ]
+      }
+    },
+    "sites": [
+      {
+        "name": "east",
+        "listener": {
+          "authority": "east",
+          "partition": "Common",
+          "kind": "virtual",
+          "name": "/Common/checkout"
+        },
+        "dns_member": {
+          "authority": "dns",
+          "partition": "Common",
+          "kind": "dns_server_virtual",
+          "name": "/Common/checkout-east"
+        }
+      }
+    ],
+    "publication": {
+      "authority": "dns",
+      "partition": "Common",
+      "kind": "wide_ip",
+      "name": "/Common/checkout.example.net"
+    },
+    "objects": [
+      {
+        "id": {
+          "authority": "east",
+          "partition": "Common",
+          "kind": "pool",
+          "name": "/Common/checkout-backend"
+        },
+        "desired": {
+          "members": [
+            "192.0.2.20:8443"
+          ]
+        },
+        "requires": []
+      },
+      {
+        "id": {
+          "authority": "east",
+          "partition": "Common",
+          "kind": "virtual",
+          "name": "/Common/checkout"
+        },
+        "desired": {
+          "destination": "192.0.2.10:443"
+        },
+        "requires": [
+          {
+            "authority": "east",
+            "partition": "Common",
+            "kind": "pool",
+            "name": "/Common/checkout-backend"
+          }
+        ]
+      },
+      {
+        "id": {
+          "authority": "dns",
+          "partition": "Common",
+          "kind": "dns_server_virtual",
+          "name": "/Common/checkout-east"
+        },
+        "desired": {
+          "destination": "192.0.2.10:443"
+        },
+        "requires": [
+          {
+            "authority": "east",
+            "partition": "Common",
+            "kind": "virtual",
+            "name": "/Common/checkout"
+          }
+        ]
+      },
+      {
+        "id": {
+          "authority": "dns",
+          "partition": "Common",
+          "kind": "dns_pool",
+          "name": "/Common/checkout-a"
+        },
+        "desired": {
+          "record_type": "A"
+        },
+        "requires": [
+          {
+            "authority": "dns",
+            "partition": "Common",
+            "kind": "dns_server_virtual",
+            "name": "/Common/checkout-east"
+          }
+        ]
+      },
+      {
+        "id": {
+          "authority": "dns",
+          "partition": "Common",
+          "kind": "wide_ip",
+          "name": "/Common/checkout.example.net"
+        },
+        "desired": {
+          "record_type": "A"
+        },
+        "requires": [
+          {
+            "authority": "dns",
+            "partition": "Common",
+            "kind": "dns_pool",
+            "name": "/Common/checkout-a"
+          }
+        ]
+      }
+    ]
+  },
+  "observed": [
+    {
+      "id": {
+        "authority": "east",
+        "partition": "Common",
+        "kind": "pool",
+        "name": "/Common/checkout-backend"
+      },
+      "observation": {
+        "state": "versioned_absent",
+        "revision": "fixture/absence/0"
+      }
+    }
+  ]
+}

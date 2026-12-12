@@ -73,6 +73,7 @@ members = [
     "rust/bpf-tcl",
     "rust/tcl-bigip",
     "rust/tcl-bigip-io",
+    "rust/tcl-bigip-rest",
     "rust/tcl-bigip-query",
     "rust/bigip-report-gen/rust",
     "rust/tcl-f5mku",
@@ -105,6 +106,7 @@ exclude = [
     # libpython, which the rest of the workspace must not require. See
     # `rust/bigip-report-gen/python/` and the `f5report` Python package it backs.
     "rust/bigip-report-gen/python",
+    "rust/tcl-bigip-python",
     # wasm32 build of the query engine for the report's in-browser console.
     # Excluded for the same reasons as bigip-query-py: wasm-bindgen glue needs
     # `unsafe`, and it targets wasm32 with its own lockfile.
