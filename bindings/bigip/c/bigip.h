@@ -25,12 +25,16 @@
 extern "C" {
 #endif
 
-/** @file Versioned offline BIG-IP requests over the f5-query process. */
+/** @file
+ * Versioned offline BIG-IP requests over the f5-query process.
+ */
+
+/** Transport status for a versioned request. */
 typedef enum {
-    BIGIP_OK = 0,
-    BIGIP_INVALID_ARGUMENT,
-    BIGIP_PROCESS_ERROR,
-    BIGIP_OUTPUT_ERROR
+    BIGIP_OK = 0, /**< A JSON response was received. */
+    BIGIP_INVALID_ARGUMENT, /**< A required argument was missing. */
+    BIGIP_PROCESS_ERROR, /**< The process could not run the request. */
+    BIGIP_OUTPUT_ERROR /**< The response could not be read. */
 } bigip_status;
 
 /**
