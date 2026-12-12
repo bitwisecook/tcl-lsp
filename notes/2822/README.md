@@ -52,6 +52,10 @@ cargo test --locked -p tcl-cli --test report
 cargo test --locked -p tcl-compiler -p tcl-registry
 ```
 
+## Updated base and pull request
+
+The change is commit `7bc808344`. After merging `rust` at `14bd3e929` into the branch, both regressions passed again. Fresh CLI and LSP binaries matched the existing results on every fixture and reference release. `make rust-check` and `make prep-pr` both passed at `14e04bfe4`. [PR #2922](https://github.com/bitwisecook/tcl-lsp/pull/2922) is open for CI and review.
+
 ## C217 follow-up
 
 The [runtime-selected name controls](follow-up) still lose the prior element store. Both originals print `2`. On Tcl 8.4.20 the rewrites exit 1 with a missing element error, and on Tcl 8.5.19 through 9.1.0 they print `1`. Run them with the same `tcl opt` and tclsh commands above. They need a conservative read effect for a wholly computed variable or array name.
