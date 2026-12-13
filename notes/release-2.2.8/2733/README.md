@@ -47,4 +47,6 @@ Tcl 8.6.18, 9.0.5 and 9.1.0 also run three method controls. A [local procedure](
 
 The positioned substitution is present for `[string le abc]` in the written method body. The candidate's whole-module binding check filters both the class definer and the substitution head, even in a file containing just the class definition. The observed binding verdict accepts both names in the positive case and rejects `string` in the receiver-local shadow control.
 
-The next candidate uses the observed binding verdict for the method sites alongside their written owner and lexical binding checks. Its fresh build was interrupted before verification. The method-local, receiver-local and rebound-definer controls are ready to repeat with the original completion matrix.
+The next candidate uses the observed binding verdict for the method sites alongside their written owner and lexical binding checks. The fresh build passed all 58 completion comparisons with unchanged CLI and settled LSP diagnostics. It also passed all 15 comparisons for the method-local, receiver-local and rebound-definer controls. The six focused language-server regressions passed on this candidate.
+
+The [receiver eval control](repros/method-receiver-eval.tcl) defines its own `string` using the object's exported `eval` method. Tcl 8.6.18, 9.0.5 and 9.1.0 print `receiver-local` and exit 0. Tcl 8.4.20 and 8.5.19 reject the class definer. The second candidate still offers the built-in `length` for each TclOO profile in this control. [Fresh completion comparisons](second-candidate.tsv)
