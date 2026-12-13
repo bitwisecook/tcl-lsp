@@ -1,0 +1,163 @@
+[
+  {
+    "release": "0.76",
+    "case": "exact",
+    "status": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "release": "0.76",
+    "case": "two-word-statics",
+    "status": 0,
+    "stdout": "1\n2\n",
+    "stderr": ""
+  },
+  {
+    "release": "0.77",
+    "case": "exact",
+    "status": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "release": "0.77",
+    "case": "two-word-statics",
+    "status": 0,
+    "stdout": "1\n2\n",
+    "stderr": ""
+  },
+  {
+    "release": "0.78",
+    "case": "exact",
+    "status": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "release": "0.78",
+    "case": "two-word-statics",
+    "status": 0,
+    "stdout": "1\n2\n",
+    "stderr": ""
+  },
+  {
+    "release": "0.79",
+    "case": "exact",
+    "status": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "release": "0.79",
+    "case": "two-word-statics",
+    "status": 0,
+    "stdout": "1\n2\n",
+    "stderr": ""
+  },
+  {
+    "release": "0.80",
+    "case": "exact",
+    "status": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "release": "0.80",
+    "case": "two-word-statics",
+    "status": 0,
+    "stdout": "1\n2\n",
+    "stderr": ""
+  },
+  {
+    "release": "0.81",
+    "case": "exact",
+    "status": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "release": "0.81",
+    "case": "two-word-statics",
+    "status": 0,
+    "stdout": "1\n2\n",
+    "stderr": ""
+  },
+  {
+    "release": "0.82",
+    "case": "exact",
+    "status": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "release": "0.82",
+    "case": "two-word-statics",
+    "status": 0,
+    "stdout": "1\n2\n",
+    "stderr": ""
+  },
+  {
+    "release": "0.83",
+    "case": "exact",
+    "status": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "release": "0.83",
+    "case": "two-word-statics",
+    "status": 0,
+    "stdout": "1\n2\n",
+    "stderr": ""
+  },
+  {
+    "release": "0.84",
+    "case": "exact",
+    "status": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "release": "0.84",
+    "case": "two-word-statics",
+    "status": 0,
+    "stdout": "1\n2\n",
+    "stderr": ""
+  },
+  {
+    "release": "8.4",
+    "case": "exact",
+    "status": 1,
+    "stdout": "",
+    "stderr": "wrong # args: should be \"proc name args body\"\n    while executing\n\"proc {system model} {} {{model \"\"}} {\n\tif {$model ne \"\"} { return $model }\n\tif {[catch {set fp [open /etc/model r]}]} {\n\t\tset model {HD[R]}\n\t} else {\n...\"\n    (file \"exact.tcl\" line 1)\n"
+  },
+  {
+    "release": "8.5",
+    "case": "exact",
+    "status": 1,
+    "stdout": "",
+    "stderr": "wrong # args: should be \"proc name args body\"\n    while executing\n\"proc {system model} {} {{model \"\"}} {\n\tif {$model ne \"\"} { return $model }\n\tif {[catch {set fp [open /etc/model r]}]} {\n\t\tset model {HD[R]}\n\t} else {\n...\"\n    (file \"exact.tcl\" line 1)\n"
+  },
+  {
+    "release": "8.6",
+    "case": "exact",
+    "status": 1,
+    "stdout": "",
+    "stderr": "wrong # args: should be \"proc name args body\"\n    while executing\n\"proc {system model} {} {{model \"\"}} {\n\tif {$model ne \"\"} { return $model }\n\tif {[catch {set fp [open /etc/model r]}]} {\n\t\tset model {HD[R]}\n\t} else {\n...\"\n    (file \"exact.tcl\" line 1)\n"
+  },
+  {
+    "release": "9.0",
+    "case": "exact",
+    "status": 1,
+    "stdout": "",
+    "stderr": "wrong # args: should be \"proc name args body\"\n    while executing\n\"proc {system model} {} {{model \"\"}} {\n\tif {$model ne \"\"} { return $model }\n\tif {[catch {set fp [open /etc/model r]}]} {\n\t\tset model {HD[R]}\n\t} else {\n...\"\n    (file \"exact.tcl\" line 1)\n"
+  },
+  {
+    "release": "9.1",
+    "case": "exact",
+    "status": 1,
+    "stdout": "",
+    "stderr": "wrong # args: should be \"proc name args body\"\n    while executing\n\"proc {system model} {} {{model \"\"}} {\n\tif {$model ne \"\"} { return $model }\n\tif {[catch {set fp [open /etc/model r]}]} {\n\t\tset model {HD[R]}\n\t} else {\n...\"\n    (file \"exact.tcl\" line 1)\n"
+  }
+]

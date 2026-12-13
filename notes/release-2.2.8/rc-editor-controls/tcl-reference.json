@@ -1,0 +1,352 @@
+[
+  {
+    "case": "2265",
+    "release": "8.4",
+    "status": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "case": "2265",
+    "release": "8.5",
+    "status": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "case": "2265",
+    "release": "8.6",
+    "status": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "case": "2265",
+    "release": "9.0",
+    "status": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "case": "2265",
+    "release": "9.1",
+    "status": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "case": "2265-direct",
+    "release": "8.4",
+    "status": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "case": "2265-direct",
+    "release": "8.5",
+    "status": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "case": "2265-direct",
+    "release": "8.6",
+    "status": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "case": "2265-direct",
+    "release": "9.0",
+    "status": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "case": "2265-direct",
+    "release": "9.1",
+    "status": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "case": "2497",
+    "release": "8.4",
+    "status": 1,
+    "stdout": "",
+    "stderr": "invalid command name \"oo::class\"\n    while executing\n\"oo::class create BaseAxis {\n    constructor {} {}\n\n    method preparePosition {bj} {\n        my CalculateAxisPosition\n    }\n\n}\"\n    (file \"exact.tcl\" line 1)\n"
+  },
+  {
+    "case": "2497",
+    "release": "8.5",
+    "status": 1,
+    "stdout": "",
+    "stderr": "invalid command name \"oo::class\"\n    while executing\n\"oo::class create BaseAxis {\n    constructor {} {}\n\n    method preparePosition {bj} {\n        my CalculateAxisPosition\n    }\n\n}\"\n    (file \"exact.tcl\" line 1)\n"
+  },
+  {
+    "case": "2497",
+    "release": "8.6",
+    "status": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "case": "2497",
+    "release": "9.0",
+    "status": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "case": "2497",
+    "release": "9.1",
+    "status": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "case": "2497-run",
+    "release": "8.4",
+    "status": 1,
+    "stdout": "",
+    "stderr": "invalid command name \"oo::class\"\n    while executing\n\"oo::class create BaseAxis {\n    constructor {} {}\n\n    method preparePosition {bj} {\n        my CalculateAxisPosition\n    }\n\n}\"\n    (file \"2497-run.tcl\" line 1)\n"
+  },
+  {
+    "case": "2497-run",
+    "release": "8.5",
+    "status": 1,
+    "stdout": "",
+    "stderr": "invalid command name \"oo::class\"\n    while executing\n\"oo::class create BaseAxis {\n    constructor {} {}\n\n    method preparePosition {bj} {\n        my CalculateAxisPosition\n    }\n\n}\"\n    (file \"2497-run.tcl\" line 1)\n"
+  },
+  {
+    "case": "2497-run",
+    "release": "8.6",
+    "status": 0,
+    "stdout": "reached\n",
+    "stderr": ""
+  },
+  {
+    "case": "2497-run",
+    "release": "9.0",
+    "status": 0,
+    "stdout": "reached\n",
+    "stderr": ""
+  },
+  {
+    "case": "2497-run",
+    "release": "9.1",
+    "status": 0,
+    "stdout": "reached\n",
+    "stderr": ""
+  },
+  {
+    "case": "2497-unrelated",
+    "release": "8.4",
+    "status": 1,
+    "stdout": "",
+    "stderr": "invalid command name \"oo::class\"\n    while executing\n\"oo::class create BaseAxis {\n    constructor {} {}\n\n    method preparePosition {bj} {\n        my CalculateAxisPosition\n    }\n\n}\"\n    (file \"2497-unrelated.tcl\" line 1)\n"
+  },
+  {
+    "case": "2497-unrelated",
+    "release": "8.5",
+    "status": 1,
+    "stdout": "",
+    "stderr": "invalid command name \"oo::class\"\n    while executing\n\"oo::class create BaseAxis {\n    constructor {} {}\n\n    method preparePosition {bj} {\n        my CalculateAxisPosition\n    }\n\n}\"\n    (file \"2497-unrelated.tcl\" line 1)\n"
+  },
+  {
+    "case": "2497-unrelated",
+    "release": "8.6",
+    "status": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "case": "2497-unrelated",
+    "release": "9.0",
+    "status": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "case": "2497-unrelated",
+    "release": "9.1",
+    "status": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "case": "2573",
+    "release": "8.4",
+    "status": 1,
+    "stdout": "",
+    "stderr": "invalid command name \"oo::define\"\n    while executing\n\"oo::define $class {\n        # 0 references | 0 references | 0 references\n        method myMethod {args} {\n\n        }\n    }\"\n    (\"foreach\" body line 3)\n    invoked from within\n\"foreach class {\n    class1\n    class2\n    class3\n} {\n   # 1 reference | 1 reference | 1 reference\n    oo::define $class {\n        # 0 references | 0 r...\"\n    (file \"exact.tcl\" line 1)\n"
+  },
+  {
+    "case": "2573",
+    "release": "8.5",
+    "status": 1,
+    "stdout": "",
+    "stderr": "invalid command name \"oo::define\"\n    while executing\n\"oo::define $class {\n        # 0 references | 0 references | 0 references\n        method myMethod {args} {\n\n        }\n    }\"\n    (\"foreach\" body line 3)\n    invoked from within\n\"foreach class {\n    class1\n    class2\n    class3\n} {\n   # 1 reference | 1 reference | 1 reference\n    oo::define $class {\n        # 0 references | 0 r...\"\n    (file \"exact.tcl\" line 1)\n"
+  },
+  {
+    "case": "2573",
+    "release": "8.6",
+    "status": 1,
+    "stdout": "",
+    "stderr": "class1 does not refer to an object\n    while executing\n\"oo::define $class {\n        # 0 references | 0 references | 0 references\n        method myMethod {args} {\n\n        }\n    }\"\n    (\"foreach\" body line 3)\n    invoked from within\n\"foreach class {\n    class1\n    class2\n    class3\n} {\n   # 1 reference | 1 reference | 1 reference\n    oo::define $class {\n        # 0 references | 0 r...\"\n    (file \"exact.tcl\" line 1)\n"
+  },
+  {
+    "case": "2573",
+    "release": "9.0",
+    "status": 1,
+    "stdout": "",
+    "stderr": "class1 does not refer to an object\n    while executing\n\"oo::define $class {\n        # 0 references | 0 references | 0 references\n        method myMethod {args} {\n\n        }\n    }\"\n    (\"foreach\" body line 3)\n    invoked from within\n\"foreach class {\n    class1\n    class2\n    class3\n} {\n   # 1 reference | 1 reference | 1 reference\n    oo::define $class {\n        # 0 references | 0 r...\"\n    (file \"exact.tcl\" line 1)\n"
+  },
+  {
+    "case": "2573",
+    "release": "9.1",
+    "status": 1,
+    "stdout": "",
+    "stderr": "class1 does not refer to an object\n    while executing\n\"oo::define $class {\n        # 0 references | 0 references | 0 references\n        method myMethod {args} {\n\n        }\n    }\"\n    (\"foreach\" body line 3)\n    invoked from within\n\"foreach class {\n    class1\n    class2\n    class3\n} {\n   # 1 reference | 1 reference | 1 reference\n    oo::define $class {\n        # 0 references | 0 r...\"\n    (file \"exact.tcl\" line 1)\n"
+  },
+  {
+    "case": "2573-reference",
+    "release": "8.4",
+    "status": 1,
+    "stdout": "",
+    "stderr": "invalid command name \"oo::class\"\n    while executing\n\"oo::class create $class\"\n    (\"foreach\" body line 1)\n    invoked from within\n\"foreach class {class1 class2 class3} {oo::class create $class}\"\n    (file \"2573-reference.tcl\" line 1)\n"
+  },
+  {
+    "case": "2573-reference",
+    "release": "8.5",
+    "status": 1,
+    "stdout": "",
+    "stderr": "invalid command name \"oo::class\"\n    while executing\n\"oo::class create $class\"\n    (\"foreach\" body line 1)\n    invoked from within\n\"foreach class {class1 class2 class3} {oo::class create $class}\"\n    (file \"2573-reference.tcl\" line 1)\n"
+  },
+  {
+    "case": "2573-reference",
+    "release": "8.6",
+    "status": 0,
+    "stdout": "reached\n",
+    "stderr": ""
+  },
+  {
+    "case": "2573-reference",
+    "release": "9.0",
+    "status": 0,
+    "stdout": "reached\n",
+    "stderr": ""
+  },
+  {
+    "case": "2573-reference",
+    "release": "9.1",
+    "status": 0,
+    "stdout": "reached\n",
+    "stderr": ""
+  },
+  {
+    "case": "2728",
+    "release": "8.4",
+    "status": 1,
+    "stdout": "",
+    "stderr": "invalid command name \"oo::class\"\n    while executing\n\"oo::class create myclass {\n    variable _globalOptions\n\n    constructor {args} {\n        set _globalOptions [list]\n    }\n\n    method globalOptions {} ...\"\n    (file \"exact.tcl\" line 1)\n"
+  },
+  {
+    "case": "2728",
+    "release": "8.5",
+    "status": 1,
+    "stdout": "",
+    "stderr": "invalid command name \"oo::class\"\n    while executing\n\"oo::class create myclass {\n    variable _globalOptions\n\n    constructor {args} {\n        set _globalOptions [list]\n    }\n\n    method globalOptions {} ...\"\n    (file \"exact.tcl\" line 1)\n"
+  },
+  {
+    "case": "2728",
+    "release": "8.6",
+    "status": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "case": "2728",
+    "release": "9.0",
+    "status": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "case": "2728",
+    "release": "9.1",
+    "status": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "case": "2728-combo",
+    "release": "8.4",
+    "status": 1,
+    "stdout": "",
+    "stderr": "invalid command name \"oo::class\"\n    while executing\n\"oo::class create myclass {\n    variable _globalOptions\n\n    constructor {args} {\n        set _globalOptions [list]\n    }\n\n    method globalOptions {} ...\"\n    (file \"2728-combo.tcl\" line 1)\n"
+  },
+  {
+    "case": "2728-combo",
+    "release": "8.5",
+    "status": 1,
+    "stdout": "",
+    "stderr": "invalid command name \"oo::class\"\n    while executing\n\"oo::class create myclass {\n    variable _globalOptions\n\n    constructor {args} {\n        set _globalOptions [list]\n    }\n\n    method globalOptions {} ...\"\n    (file \"2728-combo.tcl\" line 1)\n"
+  },
+  {
+    "case": "2728-combo",
+    "release": "8.6",
+    "status": 0,
+    "stdout": "reached\n",
+    "stderr": ""
+  },
+  {
+    "case": "2728-combo",
+    "release": "9.0",
+    "status": 0,
+    "stdout": "reached\n",
+    "stderr": ""
+  },
+  {
+    "case": "2728-combo",
+    "release": "9.1",
+    "status": 0,
+    "stdout": "reached\n",
+    "stderr": ""
+  },
+  {
+    "case": "2728-unknown",
+    "release": "8.4",
+    "status": 1,
+    "stdout": "",
+    "stderr": "invalid command name \"oo::class\"\n    while executing\n\"oo::class create myclass {\n    variable _globalOptions\n\n    constructor {args} {\n        set _globalOptions [list]\n    }\n\n    method globalOptions {} ...\"\n    (file \"2728-unknown.tcl\" line 1)\n"
+  },
+  {
+    "case": "2728-unknown",
+    "release": "8.5",
+    "status": 1,
+    "stdout": "",
+    "stderr": "invalid command name \"oo::class\"\n    while executing\n\"oo::class create myclass {\n    variable _globalOptions\n\n    constructor {args} {\n        set _globalOptions [list]\n    }\n\n    method globalOptions {} ...\"\n    (file \"2728-unknown.tcl\" line 1)\n"
+  },
+  {
+    "case": "2728-unknown",
+    "release": "8.6",
+    "status": 1,
+    "stdout": "",
+    "stderr": "unknown method \"nosuch\": must be destroy or globalOptions\n    while executing\n\"$class nosuch\"\n    invoked from within\n\"if {[llength [$class nosuch]]} {\n    puts \"Global options\"\n}\"\n    (file \"2728-unknown.tcl\" line 16)\n"
+  },
+  {
+    "case": "2728-unknown",
+    "release": "9.0",
+    "status": 1,
+    "stdout": "",
+    "stderr": "unknown method \"nosuch\": must be destroy or globalOptions\n    while executing\n\"$class nosuch\"\n    invoked from within\n\"if {[llength [$class nosuch]]} {\n    puts \"Global options\"\n}\"\n    (file \"2728-unknown.tcl\" line 16)\n"
+  },
+  {
+    "case": "2728-unknown",
+    "release": "9.1",
+    "status": 1,
+    "stdout": "",
+    "stderr": "unknown method \"nosuch\": must be destroy or globalOptions\n    while executing\n\"$class nosuch\"\n    invoked from within\n\"if {[llength [$class nosuch]]} {\n    puts \"Global options\"\n}\"\n    (file \"2728-unknown.tcl\" line 16)\n"
+  }
+]
