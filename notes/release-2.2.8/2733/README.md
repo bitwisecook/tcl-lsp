@@ -36,3 +36,9 @@ The four LSP regressions failed on the fresh baseline. The namespace procedure r
 ```sh
 cargo test --locked -p tcl-lsp-server --test e2e completion::completion_2733_
 ```
+
+## Initial candidate
+
+The fresh CLI and settled LSP diagnostics match the baseline for all 58 pairs. The namespace, catch and two switch examples now offer the registry `length` item on all five profiles. The namespace shadow and both reporter screenshot positions still return the expected items. Method completion is still missing on the three TclOO profiles. Removing the object call or switching to a named receiver also leaves it missing. [Fresh candidate comparisons](first-candidate.tsv)
+
+Tcl 8.6.18, 9.0.5 and 9.1.0 also run three method controls. A [local procedure](repros/method-local-proc.tcl) selects `local`, a [receiver-local procedure](repros/method-receiver-shadow.tcl) selects `instance-local`, and the [replacement definer](repros/class-definer-rebound.tcl) prints `ignored` and leaves the braced body inert. The first candidate shows no registry `length` item for these controls. [Tcl results](method-control-tcl-reference.json)
