@@ -5170,8 +5170,7 @@ impl Analyser {
     ///   there: the same name at the same word, which [`Self::define_var`]
     ///   re-defines idempotently, and the link the alias set is kept.
     /// - [`tcl_registry::Traits::DESTROYS_VARIABLE`] (`unset`): its
-    ///   `VarWrite` role marks a *removal* target (an SSA def that kills the
-    ///   value), not a binding to record.
+    ///   `VarWrite` roles identify the cells whose constant values expire.
     ///
     /// A name [`Self::bind_value_word_assignment`] also binds (`set`'s) is
     /// bound twice for one word: [`Self::define_var`]'s re-definition path is
@@ -5189,12 +5188,11 @@ impl Analyser {
         scope_path: &[usize],
     ) {
         use tcl_registry::arg_role::ArgRole;
-        let Some((Some(roles), appends_from)) =
+        let Some((Some(roles), appends_from, destroys_variables)) =
             self.read_spelled_invocation(cmd_name, args, |call| {
-                let opted_out = call.semantics.traits.intersects(
-                    tcl_registry::Traits::CREATES_SCOPE_ALIAS
-                        | tcl_registry::Traits::DESTROYS_VARIABLE,
-                );
+                let traits = call.semantics.traits;
+                let opted_out = traits.contains(tcl_registry::Traits::CREATES_SCOPE_ALIAS);
+                let destroys_variables = traits.contains(tcl_registry::Traits::DESTROYS_VARIABLE);
                 let appends_from = match call.semantics.var_elements_effect {
                     Some(tcl_registry::VarElementsEffect::AppendsListElements { values_from }) => {
                         Some(call.semantics.argument_offset + usize::from(values_from))
@@ -5204,6 +5202,7 @@ impl Analyser {
                 (
                     (!opted_out).then(|| call.arg_roles()).flatten(),
                     appends_from,
+                    destroys_variables,
                 )
             })
         else {
@@ -5229,6 +5228,31 @@ impl Analyser {
             match role {
                 ArgRole::LoopVarList if !word_substitutes(text, tok) => {
                     self.define_vars_from_list(text, tok, scope_path);
+                }
+                ArgRole::VarWrite if destroys_variables => {
+                    if names_static_variable(text, tok) {
+                        self.clear_const_string(text, scope_path);
+                        if crate::naming::is_qualified(text.as_bytes())
+                            && super::scope::scope_at(&self.result.global_scope, scope_path)
+                                .is_some_and(|scope| {
+                                    matches!(
+                                        scope.kind,
+                                        super::types::ScopeKind::Global
+                                            | super::types::ScopeKind::Namespace
+                                    )
+                                })
+                        {
+                            let namespace = self.command_resolution_namespace(scope_path);
+                            let name = crate::naming::qualify(&namespace, text);
+                            let (holder, local) = crate::naming::key_holder_and_tail(&name);
+                            if holder == namespace {
+                                self.clear_const_string(local, scope_path);
+                            }
+                        }
+                    } else {
+                        self.const_strings.remove(scope_path);
+                        self.nondominating_consts.remove(scope_path);
+                    }
                 }
                 ArgRole::VarWrite if names_static_variable(text, tok) => {
                     self.define_var(text, tok, scope_path, false, None);

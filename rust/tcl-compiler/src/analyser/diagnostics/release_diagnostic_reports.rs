@@ -843,6 +843,55 @@ fn w140_uses_tcl_concatenation_at_script_word_boundaries_2911() {
     assert_eq!(w140_lines(split), [1], "{split}");
 }
 
+#[test]
+fn w140_follows_a_substitution_after_a_protected_read_2911() {
+    let present = r#"set prefix ""; catch {puts $prefix[interp create child]}; puts [interp eval child {set x 1}]"#;
+    assert!(w140_lines(present).is_empty(), "{present}");
+    let absent = "catch {puts $missing[interp create child]}; puts [interp eval child {set x 1}]";
+    assert_eq!(w140_lines(absent), [1], "{absent}");
+    let deleted = r#"set prefix ""; unset prefix; catch {puts $prefix[interp create child]}; puts [interp eval child {set x 1}]"#;
+    assert_eq!(w140_lines(deleted), [1], "{deleted}");
+    let deleted_global = r#"set prefix ""; unset ::prefix; catch {puts $prefix[interp create child]}; puts [interp eval child {set x 1}]"#;
+    assert_eq!(w140_lines(deleted_global), [1], "{deleted_global}");
+    let deleted_by_name = r#"set prefix ""; set key prefix; unset $key; catch {puts $prefix[interp create child]}; puts [interp eval child {set x 1}]"#;
+    assert_eq!(w140_lines(deleted_by_name), [1], "{deleted_by_name}");
+    let deleted_in_word = r#"set prefix ""; catch {puts $prefix[unset prefix]$prefix[interp create child]}; puts [interp eval child {set x 1}]"#;
+    assert_eq!(w140_lines(deleted_in_word), [1], "{deleted_in_word}");
+    let skipped = "interp create child; catch {puts $missing[interp delete child]}; \
+                   puts [interp eval child {set x 1}]";
+    assert!(w140_lines(skipped).is_empty(), "{skipped}");
+}
+
+#[test]
+fn w140_uses_the_resolved_nested_script_head_2911() {
+    let renamed = "rename eval run; puts [run {interp create child}]; \
+                   puts [interp eval child {set x 1}]";
+    assert!(w140_lines(renamed).is_empty(), "{renamed}");
+    let joined = "rename eval run; puts [run {interp create} child]; \
+                  puts [interp eval child {set x 1}]";
+    assert!(w140_lines(joined).is_empty(), "{joined}");
+    let deleted = "rename eval run; interp create child; puts [run {interp delete child}]; \
+                   puts [interp eval child {set x 1}]";
+    assert_eq!(w140_lines(deleted), [1], "{deleted}");
+    let shadowed = "proc eval {args} {return {}}; puts [eval {interp create child}]; \
+                    puts [interp eval child {set x 1}]";
+    assert_eq!(w140_lines(shadowed), [1], "{shadowed}");
+}
+
+#[test]
+fn w140_checks_the_cell_removed_before_a_protected_read_2911() {
+    let root_alias = r#"set prefix ""; unset :::prefix; catch {puts $prefix[interp create child]}; puts [interp eval child {set x 1}]"#;
+    assert_eq!(w140_lines(root_alias), [1], "{root_alias}");
+    let root_relative = r#"set ::prefix ""; unset prefix; catch {puts ${::prefix}[interp create child]}; puts [interp eval child {set x 1}]"#;
+    assert_eq!(w140_lines(root_relative), [1], "{root_relative}");
+    let aliased = r#"proc p {} {global prefix; set prefix ""; unset ::prefix; catch {puts $prefix[interp create child]}; puts [interp eval child {set x 1}]}; p"#;
+    assert_eq!(w140_lines(aliased), [1], "{aliased}");
+    let namespace = r#"namespace eval demo {set prefix ""; unset ::demo::prefix; catch {puts $prefix[interp create child]}; puts [interp eval child {set x 1}]}"#;
+    assert_eq!(w140_lines(namespace), [1], "{namespace}");
+    let present = r#"namespace eval demo {set prefix ""; catch {puts $prefix[interp create child]}; puts [interp eval child {set x 1}]}"#;
+    assert!(w140_lines(present).is_empty(), "{present}");
+}
+
 // Issue #2289: Tcl 8.4 to 9.1 all raise `could not find interpreter` when
 // nothing that runs before the eval creates the child.
 #[test]
