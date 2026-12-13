@@ -1739,5 +1739,12 @@
     "status": "deferred",
     "title": "W210 uses the library read role for a namespace-local parray procedure",
     "evidence": "During the C188 controls, a namespace-local proc parray takes a name parameter and prints local. It never reads its caller’s variable. The original and rewritten programs print local and 1 on all five pinned Tcl releases. Fresh products at rust 88b8f77b0 and the candidate 5c0164f64 both emit W210 on a at CLI 5:25 and settled LSP 4:24. Deferred pending use of the resolved command identity when deriving variable-read roles. See notes/release-2.2.8/c188/repros/local-binding.tcl, baseline.tsv and candidate.tsv."
+  },
+  {
+    "key": "C223",
+    "status": "deferred",
+    "owner": "procedure execution order and W140 interpreter existence",
+    "title": "W140 misses a child deletion that executes in a called procedure",
+    "evidence": "The called-delete-only, same-procedure-read and body-local-delete controls raise a missing-interpreter error on every pinned Tcl release. Fresh CLI on fe81edb5f warns only in called-delete-only and also falsely warns for its uncalled twin. Settled LSP is quiet on all three. Deferred pending a proof that a procedure and its deletion definitely run before the eval. The current EagerInvocations fact records when a procedure may run. Repros and coordinates are in notes/release-2.2.8/2911/deferred-deletion/README.md."
   }
 ]

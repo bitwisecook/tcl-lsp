@@ -4,7 +4,7 @@ The [reported script](exact.tcl) creates `child` at load time and defines `Reset
 
 A deletion that runs at load time raises on the final eval and both products warn. A sibling procedure that reads the live child and a call to `Reset` that re-creates it both print `1` and stay quiet.
 
-Three further cases raise after a deletion executes in a called procedure. The direct caller case currently warns only in CLI. The read within the deleting procedure and the procedure-local creation case are quiet on both surfaces. The existing procedure-run fact records when a call may run. These cases need a proof that the deletion definitely runs before the eval.
+C223 records three further cases that raise after a deletion executes in a called procedure. The direct caller case currently warns only in CLI. The read within the deleting procedure and the procedure-local creation case are quiet on both surfaces. The existing procedure-run fact records when a call may run. These cases need a proof that the deletion definitely runs before the eval.
 
 ```sh
 probe=.claude/skills/tcl-probe/tcl_probe.py
@@ -15,3 +15,9 @@ python3 "$probe" lsp diagnostics "$path" --server-bin "$CARGO_TARGET_DIR/debug/t
 "tclsh$release" "$fixture"
 cargo test --locked -p tcl-compiler --lib w140_deferred_deletion_preserves_a_load_time_child_2911
 ```
+
+## Regression
+
+The new compiler test failed on the reported program before the handler changed. It found W140 on line 1 and expected no finding. The additional assertions cover an uncalled standalone deletion, an uncalled deletion without re-creation, a called reset, a sibling procedure read and a load-time deletion.
+
+The handler now retains the recorded load-time child while analysing a deferred deletion. All nine W140 regressions passed.
