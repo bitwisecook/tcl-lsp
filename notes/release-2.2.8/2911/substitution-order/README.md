@@ -27,3 +27,5 @@ All seven compiler regressions and the [35 new fresh product comparisons](candid
 The same build repeated all 250 earlier case and profile comparisons with unchanged observed results, including all 15 earlier #2289 checks. All 285 comparisons pass.
 
 The compiler, registry and language-server suites passed 10,721, 1,487 and 2,547 tests. `make rust-check` passed. `make prep-pr` is running on the same candidate.
+
+The local candidate `fc6bc1cb7` passed both pre-PR gates and all 30 smoke tests. The smoke-built CLI and server repeated all 35 substitution-order comparisons. The merge from `rust` `d3f6e2d34` moved one source reference in the generated registry ledger. The ledger was regenerated on the combined tree at `07e29ffe5`. The fresh comparisons, crate suites and pre-PR gates are running on that merge.
