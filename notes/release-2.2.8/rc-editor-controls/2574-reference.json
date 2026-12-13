@@ -1,0 +1,177 @@
+[
+  {
+    "case": "2574-global-bound",
+    "release": "8.4",
+    "status": 1,
+    "stdout": "",
+    "stderr": "can't create procedure \"::oo::Helpers::callback\": unknown namespace\n    while executing\n\"proc ::oo::Helpers::callback {method args} {\n        # Compatibility implementation for Tcl 8.6.\n        list [uplevel 1 {namespace which my}] $method...\"\n    invoked from within\n\"if {[package vcompare [package present Tcl] 8.7] < 0} {\n    proc ::oo::Helpers::callback {method args} {\n        # Compatibility implementation for Tc...\"\n    (file \"2574-global-bound.tcl\" line 2)\n"
+  },
+  {
+    "case": "2574-global-bound",
+    "release": "8.5",
+    "status": 1,
+    "stdout": "",
+    "stderr": "can't create procedure \"::oo::Helpers::callback\": unknown namespace\n    while executing\n\"proc ::oo::Helpers::callback {method args} {\n        # Compatibility implementation for Tcl 8.6.\n        list [uplevel 1 {namespace which my}] $method...\"\n    invoked from within\n\"if {[package vcompare [package present Tcl] 8.7] < 0} {\n    proc ::oo::Helpers::callback {method args} {\n        # Compatibility implementation for Tc...\"\n    (file \"2574-global-bound.tcl\" line 2)\n"
+  },
+  {
+    "case": "2574-global-bound",
+    "release": "8.6",
+    "status": 1,
+    "stdout": "",
+    "stderr": "invalid command name \"callback\"\n    while executing\n\"callback Runtime $ws\"\n    invoked from within\n\"after 300 [callback Runtime $ws]\"\n    (file \"2574-global-bound.tcl\" line 9)\n"
+  },
+  {
+    "case": "2574-global-bound",
+    "release": "9.0",
+    "status": 1,
+    "stdout": "",
+    "stderr": "invalid command name \"callback\"\n    while executing\n\"callback Runtime $ws\"\n    invoked from within\n\"after 300 [callback Runtime $ws]\"\n    (file \"2574-global-bound.tcl\" line 9)\n"
+  },
+  {
+    "case": "2574-global-bound",
+    "release": "9.1",
+    "status": 1,
+    "stdout": "",
+    "stderr": "invalid command name \"callback\"\n    while executing\n\"callback Runtime $ws\"\n    invoked from within\n\"after 300 [callback Runtime $ws]\"\n    (file \"2574-global-bound.tcl\" line 9)\n"
+  },
+  {
+    "case": "2574-global-no-shim",
+    "release": "8.4",
+    "status": 1,
+    "stdout": "",
+    "stderr": "invalid command name \"callback\"\n    while executing\n\"callback Runtime $ws\"\n    invoked from within\n\"after 300 [callback Runtime $ws]\"\n    (file \"2574-global-no-shim.tcl\" line 2)\n"
+  },
+  {
+    "case": "2574-global-no-shim",
+    "release": "8.5",
+    "status": 1,
+    "stdout": "",
+    "stderr": "invalid command name \"callback\"\n    while executing\n\"callback Runtime $ws\"\n    invoked from within\n\"after 300 [callback Runtime $ws]\"\n    (file \"2574-global-no-shim.tcl\" line 2)\n"
+  },
+  {
+    "case": "2574-global-no-shim",
+    "release": "8.6",
+    "status": 1,
+    "stdout": "",
+    "stderr": "invalid command name \"callback\"\n    while executing\n\"callback Runtime $ws\"\n    invoked from within\n\"after 300 [callback Runtime $ws]\"\n    (file \"2574-global-no-shim.tcl\" line 2)\n"
+  },
+  {
+    "case": "2574-global-no-shim",
+    "release": "9.0",
+    "status": 1,
+    "stdout": "",
+    "stderr": "invalid command name \"callback\"\n    while executing\n\"callback Runtime $ws\"\n    invoked from within\n\"after 300 [callback Runtime $ws]\"\n    (file \"2574-global-no-shim.tcl\" line 2)\n"
+  },
+  {
+    "case": "2574-global-no-shim",
+    "release": "9.1",
+    "status": 1,
+    "stdout": "",
+    "stderr": "invalid command name \"callback\"\n    while executing\n\"callback Runtime $ws\"\n    invoked from within\n\"after 300 [callback Runtime $ws]\"\n    (file \"2574-global-no-shim.tcl\" line 2)\n"
+  },
+  {
+    "case": "2574-method-no-shim",
+    "release": "8.4",
+    "status": 1,
+    "stdout": "",
+    "stderr": "invalid command name \"oo::class\"\n    while executing\n\"oo::class create Example {\n    method Runtime {} {return}\n    method start {ws} {return [callback Runtime $ws]}\n}\"\n    (file \"2574-method-no-shim.tcl\" line 1)\n"
+  },
+  {
+    "case": "2574-method-no-shim",
+    "release": "8.5",
+    "status": 1,
+    "stdout": "",
+    "stderr": "invalid command name \"oo::class\"\n    while executing\n\"oo::class create Example {\n    method Runtime {} {return}\n    method start {ws} {return [callback Runtime $ws]}\n}\"\n    (file \"2574-method-no-shim.tcl\" line 1)\n"
+  },
+  {
+    "case": "2574-method-no-shim",
+    "release": "8.6",
+    "status": 1,
+    "stdout": "",
+    "stderr": "invalid command name \"callback\"\n    while executing\n\"callback Runtime $ws\"\n    (class \"::Example\" method \"start\" line 1)\n    invoked from within\n\"[Example new] start object\"\n    invoked from within\n\"puts [[Example new] start object]\"\n    (file \"2574-method-no-shim.tcl\" line 5)\n"
+  },
+  {
+    "case": "2574-method-no-shim",
+    "release": "9.0",
+    "status": 0,
+    "stdout": "::oo::Obj22::my Runtime object\n",
+    "stderr": ""
+  },
+  {
+    "case": "2574-method-no-shim",
+    "release": "9.1",
+    "status": 0,
+    "stdout": "::oo::Obj22::my Runtime object\n",
+    "stderr": ""
+  },
+  {
+    "case": "2574-method",
+    "release": "8.4",
+    "status": 1,
+    "stdout": "",
+    "stderr": "can't create procedure \"::oo::Helpers::callback\": unknown namespace\n    while executing\n\"proc ::oo::Helpers::callback {method args} {\n        # Compatibility implementation for Tcl 8.6.\n        list [uplevel 1 {namespace which my}] $method...\"\n    invoked from within\n\"if {[package vcompare [package present Tcl] 8.7] < 0} {\n    proc ::oo::Helpers::callback {method args} {\n        # Compatibility implementation for Tc...\"\n    (file \"2574-method.tcl\" line 1)\n"
+  },
+  {
+    "case": "2574-method",
+    "release": "8.5",
+    "status": 1,
+    "stdout": "",
+    "stderr": "can't create procedure \"::oo::Helpers::callback\": unknown namespace\n    while executing\n\"proc ::oo::Helpers::callback {method args} {\n        # Compatibility implementation for Tcl 8.6.\n        list [uplevel 1 {namespace which my}] $method...\"\n    invoked from within\n\"if {[package vcompare [package present Tcl] 8.7] < 0} {\n    proc ::oo::Helpers::callback {method args} {\n        # Compatibility implementation for Tc...\"\n    (file \"2574-method.tcl\" line 1)\n"
+  },
+  {
+    "case": "2574-method",
+    "release": "8.6",
+    "status": 0,
+    "stdout": "::oo::Obj12::my Runtime object\n",
+    "stderr": ""
+  },
+  {
+    "case": "2574-method",
+    "release": "9.0",
+    "status": 0,
+    "stdout": "::oo::Obj22::my Runtime object\n",
+    "stderr": ""
+  },
+  {
+    "case": "2574-method",
+    "release": "9.1",
+    "status": 0,
+    "stdout": "::oo::Obj22::my Runtime object\n",
+    "stderr": ""
+  },
+  {
+    "case": "exact",
+    "release": "8.4",
+    "status": 1,
+    "stdout": "",
+    "stderr": "can't create procedure \"::oo::Helpers::callback\": unknown namespace\n    while executing\n\"proc ::oo::Helpers::callback {method args} {\n        # Compatibility implementation for Tcl 8.6.\n        list [uplevel 1 {namespace which my}] $method...\"\n    invoked from within\n\"if {[package vcompare [package present Tcl] 8.7] < 0} {\n    proc ::oo::Helpers::callback {method args} {\n        # Compatibility implementation for Tc...\"\n    (file \"exact.tcl\" line 1)\n"
+  },
+  {
+    "case": "exact",
+    "release": "8.5",
+    "status": 1,
+    "stdout": "",
+    "stderr": "can't create procedure \"::oo::Helpers::callback\": unknown namespace\n    while executing\n\"proc ::oo::Helpers::callback {method args} {\n        # Compatibility implementation for Tcl 8.6.\n        list [uplevel 1 {namespace which my}] $method...\"\n    invoked from within\n\"if {[package vcompare [package present Tcl] 8.7] < 0} {\n    proc ::oo::Helpers::callback {method args} {\n        # Compatibility implementation for Tc...\"\n    (file \"exact.tcl\" line 1)\n"
+  },
+  {
+    "case": "exact",
+    "release": "8.6",
+    "status": 1,
+    "stdout": "",
+    "stderr": "can't read \"ws\": no such variable\n    while executing\n\"callback Runtime $ws\"\n    invoked from within\n\"after 300 [callback Runtime $ws]\"\n    (file \"exact.tcl\" line 8)\n"
+  },
+  {
+    "case": "exact",
+    "release": "9.0",
+    "status": 1,
+    "stdout": "",
+    "stderr": "can't read \"ws\": no such variable\n    while executing\n\"callback Runtime $ws\"\n    invoked from within\n\"after 300 [callback Runtime $ws]\"\n    (file \"exact.tcl\" line 8)\n"
+  },
+  {
+    "case": "exact",
+    "release": "9.1",
+    "status": 1,
+    "stdout": "",
+    "stderr": "can't read \"ws\": no such variable\n    while executing\n\"callback Runtime $ws\"\n    invoked from within\n\"after 300 [callback Runtime $ws]\"\n    (file \"exact.tcl\" line 8)\n"
+  }
+]
