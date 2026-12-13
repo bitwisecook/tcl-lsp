@@ -1753,5 +1753,12 @@
     "owner": "string repeat value rule in the command registry",
     "title": "A folded string repeat can change a leading-zero count or remove a Tcl error",
     "evidence": "Fresh rust d3f6e2d34 tcl opt turns the Tcl 8.4\u20138.6 output 8 {} into 10 a for a count of 010. A count of 09 changes the result from exit 1 to exit 0. Six comparisons use a matching optimiser profile and Tcl release. The failure shares the repeat value rule with #2438/C215. Repros and 275 rewrite comparisons are in notes/release-2.2.8/2438/README.md."
+  },
+  {
+    "key": "C226",
+    "status": "investigating",
+    "owner": "2.2.8 audit, codex/audit-c214-caller-store",
+    "title": "W211 on a write made in the caller frame of uplevel",
+    "evidence": "C214 follow-up. The exact script is proc G {} {uplevel 1 {set from 1}}. Tcl 8.4 through 9.1 run all eight fixtures successfully. A caller reads the value 1 in the explicit braced and list-form controls. The separate same-frame local remains a W211 control. Fresh CLI and settled LSP baseline pending. See notes/release-2.2.8/c214-w211/README.md."
   }
 ]

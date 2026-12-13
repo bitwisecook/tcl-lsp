@@ -1,0 +1,137 @@
+{
+  "glob": {
+    "8.4": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "8.5": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "8.6": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "9.0": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "9.1": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    }
+  },
+  "regexp": {
+    "8.4": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "8.5": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "8.6": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "9.0": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "9.1": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    }
+  },
+  "shadow": {
+    "8.4": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [switch -- a {a {interp create child}}; interp eval child {set x 1}]\"\n    (file \"shadow.tcl\" line 2)\n"
+    },
+    "8.5": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [switch -- a {a {interp create child}}; interp eval child {set x 1}]\"\n    (file \"shadow.tcl\" line 2)\n"
+    },
+    "8.6": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [switch -- a {a {interp create child}}; interp eval child {set x 1}]\"\n    (file \"shadow.tcl\" line 2)\n"
+    },
+    "9.0": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [switch -- a {a {interp create child}}; interp eval child {set x 1}]\"\n    (file \"shadow.tcl\" line 2)\n"
+    },
+    "9.1": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [switch -- a {a {interp create child}}; interp eval child {set x 1}]\"\n    (file \"shadow.tcl\" line 2)\n"
+    }
+  },
+  "default-is-data": {
+    "8.4": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [switch -- a {default {interp create child} b {set x 1}}; interp eval child {set x 1}]\"\n    (file \"default-is-data.tcl\" line 1)\n"
+    },
+    "8.5": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [switch -- a {default {interp create child} b {set x 1}}; interp eval child {set x 1}]\"\n    (file \"default-is-data.tcl\" line 1)\n"
+    },
+    "8.6": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [switch -- a {default {interp create child} b {set x 1}}; interp eval child {set x 1}]\"\n    (file \"default-is-data.tcl\" line 1)\n"
+    },
+    "9.0": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [switch -- a {default {interp create child} b {set x 1}}; interp eval child {set x 1}]\"\n    (file \"default-is-data.tcl\" line 1)\n"
+    },
+    "9.1": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [switch -- a {default {interp create child} b {set x 1}}; interp eval child {set x 1}]\"\n    (file \"default-is-data.tcl\" line 1)\n"
+    }
+  },
+  "false-delete": {
+    "8.4": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "8.5": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "8.6": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "9.0": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "9.1": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    }
+  }
+}

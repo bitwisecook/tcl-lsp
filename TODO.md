@@ -2,7 +2,7 @@
 
 The release was published on 10 September 2026 at 19:16:09 UTC. The initial inventory has 412 issues, 49 open and 363 closed. Initial `rust` head is `5d64999c9`.
 
-**386 of 418 issues assigned here verified complete.** 39 issues are assigned to another chat, and 1 issue is excluded by request. 2 security issues are deferred. 0 issue has been handed off. The audit has added 286 findings.
+**386 of 418 issues assigned here verified complete.** 39 issues are assigned to another chat, and 1 issue is excluded by request. 2 security issues are deferred. 0 issue has been handed off. The audit has added 287 findings.
 
 0 issues have no individual review yet. 29 issues assigned here were open at the latest GitHub check.
 
@@ -325,6 +325,7 @@ Correctness fixes take priority. Standalone performance changes are queued for t
 - [deferred] C222 W210 uses the library read role for a namespace-local parray procedure. During the C188 controls, a namespace-local proc parray takes a name parameter and prints local. It never reads its caller’s variable. The original and rewritten programs print local and 1 on all five pinned Tcl releases. Fresh products at rust 88b8f77b0 and the candidate 5c0164f64 both emit W210 on a at CLI 5:25 and settled LSP 4:24. Deferred pending use of the resolved command identity when deriving variable-read roles. See notes/release-2.2.8/c188/repros/local-binding.tcl, baseline.tsv and candidate.tsv.
 - [deferred] C223 W140 misses a child deletion that executes in a called procedure. The called-delete-only, same-procedure-read and body-local-delete controls raise a missing-interpreter error on every pinned Tcl release. Fresh CLI on fe81edb5f warns only in called-delete-only and also falsely warns for its uncalled twin. Settled LSP is quiet on all three. The b83cc0868 candidate keeps both surfaces quiet for the uncalled control. Both now miss the three called-procedure cases. Deferred pending a proof that a procedure and its deletion definitely run before the eval. The current EagerInvocations fact records when a procedure may run. Repros and coordinates are in notes/release-2.2.8/2911/deferred-deletion/README.md.
 - [fixing] C224 A folded string repeat can change a leading-zero count or remove a Tcl error. Fresh rust d3f6e2d34 tcl opt turns the Tcl 8.4–8.6 output 8 {} into 10 a for a count of 010. A count of 09 changes the result from exit 1 to exit 0. Six comparisons use a matching optimiser profile and Tcl release. The failure shares the repeat value rule with #2438/C215. Repros and 275 rewrite comparisons are in notes/release-2.2.8/2438/README.md.
+- [investigating] C226 W211 on a write made in the caller frame of uplevel. C214 follow-up. The exact script is proc G {} {uplevel 1 {set from 1}}. Tcl 8.4 through 9.1 run all eight fixtures successfully. A caller reads the value 1 in the explicit braced and list-form controls. The separate same-frame local remains a W211 control. Fresh CLI and settled LSP baseline pending. See notes/release-2.2.8/c214-w211/README.md.
 
 ## Added since the initial inventory (48)
 

@@ -1,0 +1,218 @@
+{
+  "exact": {
+    "8.4": {
+      "code": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    "8.5": {
+      "code": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    "8.6": {
+      "code": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    "9.0": {
+      "code": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    "9.1": {
+      "code": 0,
+      "stdout": "",
+      "stderr": ""
+    }
+  },
+  "caller-read": {
+    "8.4": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "8.5": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "8.6": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "9.0": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "9.1": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    }
+  },
+  "caller-list": {
+    "8.4": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "8.5": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "8.6": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "9.0": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "9.1": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    }
+  },
+  "caller-other-local": {
+    "8.4": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "8.5": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "8.6": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "9.0": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "9.1": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    }
+  },
+  "same-spelling": {
+    "8.4": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "8.5": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "8.6": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "9.0": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "9.1": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    }
+  },
+  "local-control": {
+    "8.4": {
+      "code": 0,
+      "stdout": "ok\n",
+      "stderr": ""
+    },
+    "8.5": {
+      "code": 0,
+      "stdout": "ok\n",
+      "stderr": ""
+    },
+    "8.6": {
+      "code": 0,
+      "stdout": "ok\n",
+      "stderr": ""
+    },
+    "9.0": {
+      "code": 0,
+      "stdout": "ok\n",
+      "stderr": ""
+    },
+    "9.1": {
+      "code": 0,
+      "stdout": "ok\n",
+      "stderr": ""
+    }
+  },
+  "level-zero": {
+    "8.4": {
+      "code": 0,
+      "stdout": "ok\n",
+      "stderr": ""
+    },
+    "8.5": {
+      "code": 0,
+      "stdout": "ok\n",
+      "stderr": ""
+    },
+    "8.6": {
+      "code": 0,
+      "stdout": "ok\n",
+      "stderr": ""
+    },
+    "9.0": {
+      "code": 0,
+      "stdout": "ok\n",
+      "stderr": ""
+    },
+    "9.1": {
+      "code": 0,
+      "stdout": "ok\n",
+      "stderr": ""
+    }
+  },
+  "absolute-zero": {
+    "8.4": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "8.5": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "8.6": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "9.0": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "9.1": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    }
+  }
+}

@@ -6,6 +6,8 @@ No match, an unselected creation and a literal pattern that spells an interprete
 
 The nested diagnostic walk currently treats the whole written case list as one script. The invocation walk already decodes the list through the registry case descriptor. Both walks share positioned child syntax. The regression exercises the selected creation in the review, the related list shapes and the existing missing-child controls. Before the fix, the exact witness failed with `left: [1]` and `right: []`. The [draft patch](candidate.patch) shares the positioned list and arm parses between the two walks and passes the already-decoded list values to the registry selection transfer. Validation is pending.
 
+The glob, regexp and unselected-delete controls succeed on all five Tcl releases. A user-defined `switch` and a `default` pattern before the final arm retain the missing-child error. [Additional Tcl results](additional-controls/tcl-results.json)
+
 ```sh
 probe=.claude/skills/tcl-probe/tcl_probe.py
 python3 "$probe" diag "$path" --tcl-bin "$products/tcl" \

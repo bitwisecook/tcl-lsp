@@ -1,5 +1,5 @@
 diff --git a/rust/tcl-compiler/src/analyser/commands.rs b/rust/tcl-compiler/src/analyser/commands.rs
-index 2aca922f6..2925b4d5b 100644
+index 2aca922f6..ea015cddb 100644
 --- a/rust/tcl-compiler/src/analyser/commands.rs
 +++ b/rust/tcl-compiler/src/analyser/commands.rs
 @@ -34 +34 @@ use tcl_lexer::{Lexer, LexerConfig, SourceMap, Span, Token, TokenType};
@@ -9,10 +9,10 @@ index 2aca922f6..2925b4d5b 100644
 -use crate::segmenter::SegmentedCommand;
 +use crate::segmenter::{CaseListClauses, SegmentedCommand};
 @@ -40,0 +41 @@ use crate::signature_scan::command_prefix::CommandPrefixWords;
-+use crate::value_transfer::{WordForm, literal_selection_with_list};
++use crate::value_transfer::{LiteralSelection, WordForm, literal_selection_with_list};
 @@ -182,0 +184 @@ struct NestedSyntax {
 +    case_lists: RefCell<HashMap<Token, Arc<CaseListClauses>>>,
-@@ -196,0 +199,19 @@ impl NestedSyntax {
+@@ -196,0 +199,24 @@ impl NestedSyntax {
 +
 +    fn case_list(
 +        &self,
@@ -22,17 +22,22 @@ index 2aca922f6..2925b4d5b 100644
 +        case: &CaseListSpec,
 +        config: LexerConfig,
 +    ) -> Arc<CaseListClauses> {
-+        Arc::clone(self.case_lists.borrow_mut().entry(token).or_insert_with(|| {
-+            Arc::new(crate::segmenter::read_case_list_clauses(
-+                sm.source(),
-+                text,
-+                token,
-+                case,
-+                config,
-+            ))
-+        }))
++        Arc::clone(
++            self.case_lists
++                .borrow_mut()
++                .entry(token)
++                .or_insert_with(|| {
++                    Arc::new(crate::segmenter::read_case_list_clauses(
++                        sm.source(),
++                        text,
++                        token,
++                        case,
++                        config,
++                    ))
++                }),
++        )
 +    }
-@@ -6757,6 +6778 @@ fn record_command_invocations(
+@@ -6757,6 +6783 @@ fn record_command_invocations(
 -        // The `switch … {pattern body …}` list-form arg is a Tcl *list*,
 -        // not a script — the registry still marks it `Body`, but walking
 -        // it as one mis-reads a pattern as a command head.  It is
@@ -40,7 +45,7 @@ index 2aca922f6..2925b4d5b 100644
 -        // into pattern/body pairs and descend each arm *body*.
 -        let switch_list_idx = case_list_body_index(registry, name, &args);
 +        let case_list = case_list_argument(registry, name, &args);
-@@ -6777,24 +6793,7 @@ fn record_command_invocations(
+@@ -6777,24 +6798,7 @@ fn record_command_invocations(
 -            if switch_list_idx == Some(index) {
 -                let Some((case, _)) = registry.case_invocation(
 -                    name,
@@ -72,7 +77,7 @@ index 2aca922f6..2925b4d5b 100644
 +                for (_, arm) in &list.clauses {
 +                    if let Some(arm_token) = case_script_token(&case, arm) {
 +                        for inner in collected.syntax.segments(sm, arm_token, config).iter() {
-@@ -6991,37 +6990,48 @@ fn collect_nested_segment(
+@@ -6991,29 +6995,60 @@ fn collect_nested_segment(
 -            let plan = seg
 -                .argv
 -                .first()
@@ -102,14 +107,6 @@ index 2aca922f6..2925b4d5b 100644
 -                    .cloned()
 -                {
 -                    collect_nested_segment(
--                        walk,
--                        inner,
--                        out,
--                        depth + 1,
--                        NestedCommandRegion::ScriptArgument,
--                        body,
--                    );
--                    body = body.after_predecessor();
 +            collect_nested_bodies(walk, registry, seg, &args, out, depth + 1, execution);
 +        }
 +    }
@@ -134,17 +131,24 @@ index 2aca922f6..2925b4d5b 100644
 +    let plan = call_known
 +        .then(|| registry.clause_plan(seg.name(), args))
 +        .flatten();
-+    let effects =
-+        interpreter_body_execution(plan.as_ref(), args, seg.arg_tokens(), seg.arg_single_token());
++    let effects = interpreter_body_execution(
++        plan.as_ref(),
++        args,
++        seg.arg_tokens(),
++        seg.arg_single_token(),
++    );
 +    let case_list = case_list_argument(registry, seg.name(), args);
-+    for (index, text, token) in written_body_arguments(registry, seg.name(), args, seg.arg_tokens()) {
++    for (index, text, token) in written_body_arguments(registry, seg.name(), args, seg.arg_tokens())
++    {
 +        if let Some((case, list_index)) = case_list
 +            && list_index == index
 +        {
 +            if !head_known {
 +                continue;
 +            }
-+            let list = walk.syntax.case_list(walk.sm, text, token, &case, walk.config);
++            let list = walk
++                .syntax
++                .case_list(walk.sm, text, token, &case, walk.config);
 +            let selected = if call_known && list.exact {
 +                case_list_selection(registry, seg, args, list_index, &list, walk.config)
 +            } else {
@@ -152,13 +156,29 @@ index 2aca922f6..2925b4d5b 100644
 +            };
 +            for (arm_index, (_, arm)) in list.clauses.iter().enumerate() {
 +                if let Some(arm_token) = case_script_token(&case, arm) {
-+                    let arm_execution = match selected {
-+                        Some(Some(chosen)) if chosen == arm_index => InterpreterExecution::Definite,
-+                        Some(_) => InterpreterExecution::Skipped,
-+                        None => InterpreterExecution::Possible,
++                    let arm_execution = match selected
++                        .as_ref()
++                        .map(|selection| selection.fact.bodies.as_slice())
++                    {
++                        Some([Some(chosen)]) if *chosen == arm_index => {
++                            InterpreterExecution::Definite
++                        }
++                        Some([_]) => InterpreterExecution::Skipped,
++                        _ => InterpreterExecution::Possible,
 +                    };
-+                    collect_nested_script(walk, arm_token, out, depth, arm_execution.within(execution));
-@@ -7029,0 +7040,7 @@ fn collect_nested_segment(
++                    collect_nested_script(
+@@ -7021 +7056 @@ fn collect_nested_segment(
+-                        inner,
++                        arm_token,
+@@ -7023,3 +7058,2 @@ fn collect_nested_segment(
+-                        depth + 1,
+-                        NestedCommandRegion::ScriptArgument,
+-                        body,
++                        depth,
++                        arm_execution.within(execution),
+@@ -7027 +7060,0 @@ fn collect_nested_segment(
+-                    body = body.after_predecessor();
+@@ -7029,0 +7063,7 @@ fn collect_nested_segment(
 +        } else {
 +            let body = effects
 +                .get(&index)
@@ -166,7 +186,7 @@ index 2aca922f6..2925b4d5b 100644
 +                .unwrap_or(InterpreterExecution::Possible)
 +                .within(execution);
 +            collect_nested_script(walk, token, out, depth, body);
-@@ -7032 +7049,55 @@ fn collect_nested_segment(
+@@ -7032 +7072,74 @@ fn collect_nested_segment(
 -    out.push(nested);
 +}
 +
@@ -177,7 +197,7 @@ index 2aca922f6..2925b4d5b 100644
 +    list_index: usize,
 +    list: &CaseListClauses,
 +    config: LexerConfig,
-+) -> Option<Option<usize>> {
++) -> Option<LiteralSelection> {
 +    use std::borrow::Cow;
 +    use tcl_syntax::word_rules::WordValueRules;
 +
@@ -188,13 +208,24 @@ index 2aca922f6..2925b4d5b 100644
 +        .zip(seg.arg_tokens())
 +        .zip(seg.arg_single_token())
 +        .zip(quoted)
-+        .map(|(((&word, token), &single), quoted)| match token.kind {
-+            TokenType::Str if single => (rules.collapse_braced_word(word), WordForm::Braced),
-+            TokenType::Esc if single && !word.contains(['$', '[', '\\']) => {
-+                (Cow::Borrowed(word), if quoted { WordForm::Quoted } else { WordForm::Bare })
-+            }
-+            _ => (Cow::Borrowed(word), WordForm::Unproven),
-+        })
++        .enumerate()
++        .map(
++            |(index, (((&word, token), &single), quoted))| match token.kind {
++                TokenType::Str if single && index == list_index => {
++                    (Cow::Borrowed(word), WordForm::Braced)
++                }
++                TokenType::Str if single => (rules.collapse_braced_word(word), WordForm::Braced),
++                TokenType::Esc if single && !word.contains(['$', '[', '\\']) => (
++                    Cow::Borrowed(word),
++                    if quoted {
++                        WordForm::Quoted
++                    } else {
++                        WordForm::Bare
++                    },
++                ),
++                _ => (Cow::Borrowed(word), WordForm::Unproven),
++            },
++        )
 +        .collect();
 +    let words: Vec<_> = words
 +        .iter()
@@ -205,11 +236,7 @@ index 2aca922f6..2925b4d5b 100644
 +        .iter()
 +        .flat_map(|((pattern, _), (body, _))| [pattern.as_str(), body.as_str()])
 +        .collect();
-+    let selection = literal_selection_with_list(registry, seg.name(), &words, list_index, &elements)?;
-+    match selection.fact.bodies.as_slice() {
-+        [chosen] => Some(*chosen),
-+        _ => None,
-+    }
++    literal_selection_with_list(registry, seg.name(), &words, list_index, &elements)
 +}
 +
 +fn collect_nested_script(
@@ -219,11 +246,23 @@ index 2aca922f6..2925b4d5b 100644
 +    depth: u32,
 +    mut execution: InterpreterExecution,
 +) {
-+    for inner in walk.syntax.segments(walk.sm, token, walk.config).iter().cloned() {
-+        collect_nested_segment(walk, inner, out, depth, NestedCommandRegion::ScriptArgument, execution);
++    for inner in walk
++        .syntax
++        .segments(walk.sm, token, walk.config)
++        .iter()
++        .cloned()
++    {
++        collect_nested_segment(
++            walk,
++            inner,
++            out,
++            depth,
++            NestedCommandRegion::ScriptArgument,
++            execution,
++        );
 +        execution = execution.after_predecessor();
 +    }
-@@ -7132,7 +7203,11 @@ fn script_concatenates(
+@@ -7132,7 +7245,11 @@ fn script_concatenates(
 -fn case_list_body_index(registry: &CommandRegistry, name: &str, args: &[&str]) -> Option<usize> {
 -    let dialect = registry
 -        .profile()
@@ -243,10 +282,10 @@ index 2aca922f6..2925b4d5b 100644
 +fn case_script_token(case: &CaseListSpec, (text, token): &(String, Token)) -> Option<Token> {
 +    (case.fallthrough_body != Some(text.as_str()) && token.kind == TokenType::Str).then_some(*token)
 diff --git a/rust/tcl-compiler/src/analyser/diagnostics/release_diagnostic_reports.rs b/rust/tcl-compiler/src/analyser/diagnostics/release_diagnostic_reports.rs
-index ce3688dab..5fff63610 100644
+index ce3688dab..2ebad2360 100644
 --- a/rust/tcl-compiler/src/analyser/diagnostics/release_diagnostic_reports.rs
 +++ b/rust/tcl-compiler/src/analyser/diagnostics/release_diagnostic_reports.rs
-@@ -738,0 +739,42 @@ fn w140_deferred_deletion_preserves_a_load_time_child_2911() {
+@@ -738,0 +739,60 @@ fn w140_deferred_deletion_preserves_a_load_time_child_2911() {
 +#[test]
 +fn w140_follows_selected_case_list_bodies_in_substitutions_2911() {
 +    for (source, expected) in [
@@ -267,6 +306,14 @@ index ce3688dab..5fff63610 100644
 +            &[][..],
 +        ),
 +        (
++            "puts [switch -glob -- ab {a* {interp create child}}; interp eval child {set x 1}]",
++            &[][..],
++        ),
++        (
++            "puts [switch -regexp -- abc {{^a} {interp create child}}; interp eval child {set x 1}]",
++            &[][..],
++        ),
++        (
 +            "puts [switch -- b {a {interp create child}}; interp eval child {set x 1}]",
 +            &[1][..],
 +        ),
@@ -284,13 +331,23 @@ index ce3688dab..5fff63610 100644
 +             puts [switch -- a {a {interp delete child}}; interp eval child {set x 1}]",
 +            &[2][..],
 +        ),
++        (
++            "interp create child\n\
++             puts [switch -- b {a {interp delete child}}; interp eval child {set x 1}]",
++            &[][..],
++        ),
++        (
++            "proc switch {args} {return ok}\n\
++             puts [switch -- a {a {interp create child}}; interp eval child {set x 1}]",
++            &[2][..],
++        ),
 +    ] {
 +        assert_eq!(w140_lines(source), expected, "{source}");
 +    }
 +}
 +
 diff --git a/rust/tcl-compiler/src/segmenter.rs b/rust/tcl-compiler/src/segmenter.rs
-index 4af735398..a2d9e9211 100644
+index 4af735398..46f1b06fb 100644
 --- a/rust/tcl-compiler/src/segmenter.rs
 +++ b/rust/tcl-compiler/src/segmenter.rs
 @@ -570,0 +571,9 @@ pub fn flatten_clause_list_elements_with_config(
@@ -320,7 +377,7 @@ index 4af735398..a2d9e9211 100644
 +        // The source-positioned list reader retains the outer braced word's
 +        // continuations. It also keeps its historical escape decoding for
 +        // editor consumers, so only reuse values that need neither rewrite.
-+        exact &= element.literal && !raw.contains("\\\n");
++        exact &= element.literal && !element.has_continuation;
 @@ -596 +615 @@ pub fn flatten_clause_list_elements_with_config(
 -            return Vec::new();
 +            return (Vec::new(), false);
@@ -405,14 +462,17 @@ index 4af735398..a2d9e9211 100644
 +    }
 +    body
 diff --git a/rust/tcl-compiler/src/value_transfer.rs b/rust/tcl-compiler/src/value_transfer.rs
-index 4cdc177a4..425c7ca9c 100644
+index 4cdc177a4..19b95c622 100644
 --- a/rust/tcl-compiler/src/value_transfer.rs
 +++ b/rust/tcl-compiler/src/value_transfer.rs
-@@ -6455,0 +6456,3 @@ fn plan_clause_count(
+@@ -6455,0 +6456,6 @@ fn plan_clause_count(
 +            if let Some(elements) = inputs.exact_list_elements(*list) {
-+                return elements.len().is_multiple_of(2).then_some(elements.len() / 2);
++                return elements
++                    .len()
++                    .is_multiple_of(2)
++                    .then_some(elements.len() / 2);
 +            }
-@@ -8531,0 +8535,21 @@ pub(crate) fn literal_selection(
+@@ -8531,0 +8538,27 @@ pub(crate) fn literal_selection(
 +) -> Option<LiteralSelection> {
 +    literal_selection_over(registry, head, words, subject, None)
 +}
@@ -425,7 +485,13 @@ index 4cdc177a4..425c7ca9c 100644
 +    list_index: usize,
 +    elements: &[&str],
 +) -> Option<LiteralSelection> {
-+    literal_selection_over(registry, head, words, None, Some((OperandId(list_index), elements)))
++    literal_selection_over(
++        registry,
++        head,
++        words,
++        None,
++        Some((OperandId(list_index), elements)),
++    )
 +}
 +
 +fn literal_selection_over(
@@ -434,7 +500,7 @@ index 4cdc177a4..425c7ca9c 100644
 +    words: &[(&str, WordForm)],
 +    subject: Option<&str>,
 +    list: Option<(OperandId, &[&str])>,
-@@ -8549 +8573,9 @@ pub(crate) fn literal_selection(
+@@ -8549 +8582,9 @@ pub(crate) fn literal_selection(
 -    let mut inputs = literal_selection_inputs(command, words, profile);
 +    let inputs_for = |words| {
 +        let inputs = literal_selection_inputs(command, words, profile);
@@ -445,7 +511,7 @@ index 4cdc177a4..425c7ca9c 100644
 +    };
 +    let proven;
 +    let mut inputs = inputs_for(words);
-@@ -8552,3 +8584,4 @@ pub(crate) fn literal_selection(
+@@ -8552,3 +8593,4 @@ pub(crate) fn literal_selection(
 -        let mut proven = words.to_vec();
 -        *proven.get_mut(at.0)? = (value, WordForm::Bare);
 -        inputs = literal_selection_inputs(command, &proven, profile);
@@ -453,7 +519,7 @@ index 4cdc177a4..425c7ca9c 100644
 +        *exact_words.get_mut(at.0)? = (value, WordForm::Bare);
 +        proven = exact_words;
 +        inputs = inputs_for(&proven);
-@@ -8562,0 +8596,5 @@ pub(crate) fn literal_selection(
+@@ -8562,0 +8605,5 @@ pub(crate) fn literal_selection(
 +    if let Some((id, _)) = list
 +        && arms != CaseArms::List(id)
 +    {
@@ -493,7 +559,7 @@ index f1ca6fb5e..a40cfc17a 100644
 +    }
 +
 diff --git a/rust/tcl-registry/src/value_transfer/selection.rs b/rust/tcl-registry/src/value_transfer/selection.rs
-index 4885d8696..c36c52db8 100644
+index 4885d8696..53c2738d3 100644
 --- a/rust/tcl-registry/src/value_transfer/selection.rs
 +++ b/rust/tcl-registry/src/value_transfer/selection.rs
 @@ -314 +314 @@ impl SwitchSemantics {
@@ -504,19 +570,40 @@ index 4885d8696..c36c52db8 100644
 +        let clauses = clause_words(&mut ops, input, &arms, (&argv, first), None)?;
 @@ -524,0 +525 @@ fn clause_words(
 +    input: &dyn AnalysisInputs,
-@@ -531,3 +532,7 @@ fn clause_words(
+@@ -531,3 +532,10 @@ fn clause_words(
 -            let elements = ops
 -                .list_elements(&argv[list.0 - first])
 -                .map_err(|error| ops.decline_value(&error))?;
 +            let elements = if let Some(elements) = input.exact_list_elements(*list) {
 +                ops.charge(WorkUnits::try_from(elements.len()).unwrap_or(WorkUnits::MAX))?;
-+                elements.iter().map(|&element| ConstValue::text(element)).collect()
++                elements
++                    .iter()
++                    .map(|&element| ConstValue::text(element))
++                    .collect()
 +            } else {
 +                ops.list_elements(&argv[list.0 - first])
 +                    .map_err(|error| ops.decline_value(&error))?
 +            };
-@@ -557,0 +563 @@ fn clauses(
+@@ -557,0 +566 @@ fn clauses(
 +    input: &dyn AnalysisInputs,
-@@ -562 +568 @@ fn clauses(
+@@ -562 +571 @@ fn clauses(
 -    let words = clause_words(ops, arms, argv, fallthrough)?;
 +    let words = clause_words(ops, input, arms, argv, fallthrough)?;
+diff --git a/rust/tcl-syntax/src/list.rs b/rust/tcl-syntax/src/list.rs
+index 4d5ae058d..f2c106ba1 100644
+--- a/rust/tcl-syntax/src/list.rs
++++ b/rust/tcl-syntax/src/list.rs
+@@ -221,0 +222,3 @@ pub struct Element {
++    /// Whether the source contains a line continuation in this element.
++    /// An outer braced script word can collapse it before the list is read.
++    pub has_continuation: bool,
+@@ -253,0 +257 @@ fn find_element_bytes(bytes: &[u8], start: usize) -> Result<Option<Element>, Lis
++    let mut has_continuation = false;
+@@ -316,0 +321,2 @@ fn find_element_bytes(bytes: &[u8], start: usize) -> Result<Option<Element>, Lis
++                    let continuation = bytes[pos + 1] == b'\n';
++                    has_continuation |= continuation;
+@@ -322 +328 @@ fn find_element_bytes(bytes: &[u8], start: usize) -> Result<Option<Element>, Lis
+-                    if open_braces == 0 && bytes[pos + 1] == b'\n' {
++                    if open_braces == 0 && continuation {
+@@ -356,0 +363 @@ fn find_element_bytes(bytes: &[u8], start: usize) -> Result<Option<Element>, Lis
++        has_continuation,
