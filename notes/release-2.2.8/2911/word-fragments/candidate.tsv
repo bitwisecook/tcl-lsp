@@ -1,0 +1,46 @@
+case	tcl	tcl_exit	stdout	stderr_first_line	cli	settled_lsp
+bare-variable	8.4	0	1		quiet	quiet
+bare-variable	8.5	0	1		quiet	quiet
+bare-variable	8.6	0	1		quiet	quiet
+bare-variable	9.0	0	1		quiet	quiet
+bare-variable	9.1	0	1		quiet	quiet
+braced-dollar	8.4	1		"could not find interpreter ""child"""	1:94	0:93
+braced-dollar	8.5	1		"could not find interpreter ""child"""	1:94	0:93
+braced-dollar	8.6	1		"could not find interpreter ""child"""	1:94	0:93
+braced-dollar	9.0	1		"could not find interpreter ""child"""	1:94	0:93
+braced-dollar	9.1	1		"could not find interpreter ""child"""	1:94	0:93
+computed-head	8.4	0	1		quiet	quiet
+computed-head	8.5	0	1		quiet	quiet
+computed-head	8.6	0	1		quiet	quiet
+computed-head	9.0	0	1		quiet	quiet
+computed-head	9.1	0	1		quiet	quiet
+deletion-first	8.4	1		"could not find interpreter ""child"""	1:101	0:100
+deletion-first	8.5	1		"could not find interpreter ""child"""	1:101	0:100
+deletion-first	8.6	1		"could not find interpreter ""child"""	1:101	0:100
+deletion-first	9.0	1		"could not find interpreter ""child"""	1:101	0:100
+deletion-first	9.1	1		"could not find interpreter ""child"""	1:101	0:100
+escaped-dollar	8.4	1		"could not find interpreter ""child"""	1:101	0:100
+escaped-dollar	8.5	1		"could not find interpreter ""child"""	1:101	0:100
+escaped-dollar	8.6	1		"could not find interpreter ""child"""	1:101	0:100
+escaped-dollar	9.0	1		"could not find interpreter ""child"""	1:101	0:100
+escaped-dollar	9.1	1		"could not find interpreter ""child"""	1:101	0:100
+exact	8.4	0	1		quiet	quiet
+exact	8.5	0	1		quiet	quiet
+exact	8.6	0	1		quiet	quiet
+exact	9.0	0	1		quiet	quiet
+exact	9.1	0	1		quiet	quiet
+missing-element	8.4	0	1		quiet	quiet
+missing-element	8.5	0	1		quiet	quiet
+missing-element	8.6	0	1		quiet	quiet
+missing-element	9.0	0	1		quiet	quiet
+missing-element	9.1	0	1		quiet	quiet
+nested-catch	8.4	0	1		quiet	quiet
+nested-catch	8.5	0	1		quiet	quiet
+nested-catch	8.6	0	1		quiet	quiet
+nested-catch	9.0	0	1		quiet	quiet
+nested-catch	9.1	0	1		quiet	quiet
+outside-protection	8.4	1		"could not find interpreter ""child"""	1:113	0:112
+outside-protection	8.5	1		"could not find interpreter ""child"""	1:113	0:112
+outside-protection	8.6	1		"could not find interpreter ""child"""	1:113	0:112
+outside-protection	9.0	1		"could not find interpreter ""child"""	1:113	0:112
+outside-protection	9.1	1		"could not find interpreter ""child"""	1:113	0:112
