@@ -25,3 +25,5 @@ The candidate carries protection into the existing word and script walks. A late
 All seven compiler regressions and the [35 new fresh product comparisons](candidate.tsv) passed. The exact error-first case is quiet on both surfaces. The reversed case retains W140 at CLI 3:19 and settled LSP 2:18. A deletion after the catch also warns, at CLI 4:19 and settled LSP 3:18.
 
 The same build repeated all 250 earlier case and profile comparisons with unchanged observed results, including all 15 earlier #2289 checks. All 285 comparisons pass.
+
+The compiler, registry and language-server suites passed 10,721, 1,487 and 2,547 tests. `make rust-check` passed. `make prep-pr` is running on the same candidate.
