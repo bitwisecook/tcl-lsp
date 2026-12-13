@@ -19,3 +19,7 @@ The added compiler regression failed on the first-substitution script with W140 
 ```sh
 cargo test --locked -p tcl-compiler --lib w140_standalone_protected_body_can_stop_before_deletion_2911
 ```
+
+The candidate carries protection into the existing word and script walks. A later command or substitution can leave the interpreter unchanged when an earlier step stops evaluation. No additional parse is needed.
+
+All seven compiler regressions and the [35 new fresh product comparisons](candidate.tsv) passed. The exact error-first case is quiet on both surfaces. The reversed case retains W140 at CLI 3:19 and settled LSP 2:18. A deletion after the catch also warns, at CLI 4:19 and settled LSP 3:18.

@@ -1,0 +1,36 @@
+case	tcl	tcl_exit	stdout	stderr_first_line	cli	settled_lsp
+commands-in-one-substitution	8.4	0	1		quiet	quiet
+commands-in-one-substitution	8.5	0	1		quiet	quiet
+commands-in-one-substitution	8.6	0	1		quiet	quiet
+commands-in-one-substitution	9.0	0	1		quiet	quiet
+commands-in-one-substitution	9.1	0	1		quiet	quiet
+deletion-after-protected-command	8.4	1		"could not find interpreter ""child"""	4:19	3:18
+deletion-after-protected-command	8.5	1		"could not find interpreter ""child"""	4:19	3:18
+deletion-after-protected-command	8.6	1		"could not find interpreter ""child"""	4:19	3:18
+deletion-after-protected-command	9.0	1		"could not find interpreter ""child"""	4:19	3:18
+deletion-after-protected-command	9.1	1		"could not find interpreter ""child"""	4:19	3:18
+different-order	8.4	1		"could not find interpreter ""child"""	3:19	2:18
+different-order	8.5	1		"could not find interpreter ""child"""	3:19	2:18
+different-order	8.6	1		"could not find interpreter ""child"""	3:19	2:18
+different-order	9.0	1		"could not find interpreter ""child"""	3:19	2:18
+different-order	9.1	1		"could not find interpreter ""child"""	3:19	2:18
+error-in-delete-arguments	8.4	0	1		quiet	quiet
+error-in-delete-arguments	8.5	0	1		quiet	quiet
+error-in-delete-arguments	8.6	0	1		quiet	quiet
+error-in-delete-arguments	9.0	0	1		quiet	quiet
+error-in-delete-arguments	9.1	0	1		quiet	quiet
+first-command-substitutions	8.4	0	1		quiet	quiet
+first-command-substitutions	8.5	0	1		quiet	quiet
+first-command-substitutions	8.6	0	1		quiet	quiet
+first-command-substitutions	9.0	0	1		quiet	quiet
+first-command-substitutions	9.1	0	1		quiet	quiet
+nested-catch	8.4	0	1		quiet	quiet
+nested-catch	8.5	0	1		quiet	quiet
+nested-catch	8.6	0	1		quiet	quiet
+nested-catch	9.0	0	1		quiet	quiet
+nested-catch	9.1	0	1		quiet	quiet
+quoted-substitutions	8.4	0	1		quiet	quiet
+quoted-substitutions	8.5	0	1		quiet	quiet
+quoted-substitutions	8.6	0	1		quiet	quiet
+quoted-substitutions	9.0	0	1		quiet	quiet
+quoted-substitutions	9.1	0	1		quiet	quiet
