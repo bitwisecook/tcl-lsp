@@ -21,3 +21,13 @@ cargo test --locked -p tcl-compiler --lib w140_deferred_deletion_preserves_a_loa
 The new compiler test failed on the reported program before the handler changed. It found W140 on line 1 and expected no finding. The additional assertions cover an uncalled standalone deletion, an uncalled deletion without re-creation, a called reset, a sibling procedure read and a load-time deletion.
 
 The handler now retains the recorded load-time child while analysing a deferred deletion. All nine W140 regressions passed. Fresh CLI and settled LSP at candidate `b83cc0868` agree with Tcl in all 30 comparisons for the reported program and its five related controls. All 330 earlier comparisons also passed. Both surfaces are quiet in the 15 C223 comparisons where Tcl raises. [Candidate positions](candidate.tsv)
+
+## Workspace recovery
+
+The workspace reset while `make rust-check` was running. Commit `326cef19d` restores the [same source and test diff](candidate.patch). Before the reset, the compiler, registry and language-server suites passed with 10,723, 1,487 and 2,553 tests respectively. All 45 native Tcl runs reproduced after restoring the interpreters. Both pre-PR gates restarted on the restored commit.
+
+From the product worktree, replay the saved comparison matrix after a fresh build.
+
+```sh
+python3 "$evidence_dir/replay.py" "$products" "$reference_bin_dir" "$results"
+```
