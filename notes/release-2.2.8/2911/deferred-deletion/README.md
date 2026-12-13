@@ -20,4 +20,4 @@ cargo test --locked -p tcl-compiler --lib w140_deferred_deletion_preserves_a_loa
 
 The new compiler test failed on the reported program before the handler changed. It found W140 on line 1 and expected no finding. The additional assertions cover an uncalled standalone deletion, an uncalled deletion without re-creation, a called reset, a sibling procedure read and a load-time deletion.
 
-The handler now retains the recorded load-time child while analysing a deferred deletion. All nine W140 regressions passed.
+The handler now retains the recorded load-time child while analysing a deferred deletion. All nine W140 regressions passed. Fresh CLI and settled LSP at candidate `b83cc0868` agree with Tcl in all 30 comparisons for the reported program and its five related controls. All 330 earlier comparisons also passed. Both surfaces are quiet in the 15 C223 comparisons where Tcl raises. [Candidate positions](candidate.tsv)

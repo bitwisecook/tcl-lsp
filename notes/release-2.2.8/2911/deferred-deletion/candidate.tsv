@@ -1,0 +1,46 @@
+case	tcl	tcl_exit	stdout	stderr_first_line	CLI 1-based	settled LSP 0-based
+body-local-delete	8.4	1		"could not find interpreter ""child"""	quiet	quiet
+body-local-delete	8.5	1		"could not find interpreter ""child"""	quiet	quiet
+body-local-delete	8.6	1		"could not find interpreter ""child"""	quiet	quiet
+body-local-delete	9.0	1		"could not find interpreter ""child"""	quiet	quiet
+body-local-delete	9.1	1		"could not find interpreter ""child"""	quiet	quiet
+called-delete-only	8.4	1		"could not find interpreter ""child"""	quiet	quiet
+called-delete-only	8.5	1		"could not find interpreter ""child"""	quiet	quiet
+called-delete-only	8.6	1		"could not find interpreter ""child"""	quiet	quiet
+called-delete-only	9.0	1		"could not find interpreter ""child"""	quiet	quiet
+called-delete-only	9.1	1		"could not find interpreter ""child"""	quiet	quiet
+called-reset	8.4	0	1		quiet	quiet
+called-reset	8.5	0	1		quiet	quiet
+called-reset	8.6	0	1		quiet	quiet
+called-reset	9.0	0	1		quiet	quiet
+called-reset	9.1	0	1		quiet	quiet
+exact	8.4	0	1		quiet	quiet
+exact	8.5	0	1		quiet	quiet
+exact	8.6	0	1		quiet	quiet
+exact	9.0	0	1		quiet	quiet
+exact	9.1	0	1		quiet	quiet
+load-time-delete	8.4	1		"could not find interpreter ""child"""	3:19	2:18
+load-time-delete	8.5	1		"could not find interpreter ""child"""	3:19	2:18
+load-time-delete	8.6	1		"could not find interpreter ""child"""	3:19	2:18
+load-time-delete	9.0	1		"could not find interpreter ""child"""	3:19	2:18
+load-time-delete	9.1	1		"could not find interpreter ""child"""	3:19	2:18
+same-procedure-read	8.4	1		"could not find interpreter ""child"""	quiet	quiet
+same-procedure-read	8.5	1		"could not find interpreter ""child"""	quiet	quiet
+same-procedure-read	8.6	1		"could not find interpreter ""child"""	quiet	quiet
+same-procedure-read	9.0	1		"could not find interpreter ""child"""	quiet	quiet
+same-procedure-read	9.1	1		"could not find interpreter ""child"""	quiet	quiet
+sibling-procedure-read	8.4	0	1		quiet	quiet
+sibling-procedure-read	8.5	0	1		quiet	quiet
+sibling-procedure-read	8.6	0	1		quiet	quiet
+sibling-procedure-read	9.0	0	1		quiet	quiet
+sibling-procedure-read	9.1	0	1		quiet	quiet
+standalone-uncalled	8.4	0	1		quiet	quiet
+standalone-uncalled	8.5	0	1		quiet	quiet
+standalone-uncalled	8.6	0	1		quiet	quiet
+standalone-uncalled	9.0	0	1		quiet	quiet
+standalone-uncalled	9.1	0	1		quiet	quiet
+uncalled-delete-only	8.4	0	1		quiet	quiet
+uncalled-delete-only	8.5	0	1		quiet	quiet
+uncalled-delete-only	8.6	0	1		quiet	quiet
+uncalled-delete-only	9.0	0	1		quiet	quiet
+uncalled-delete-only	9.1	0	1		quiet	quiet
