@@ -805,6 +805,44 @@ puts [switch -- a? {a\? {interp delete child}}; interp eval child {set x 1}]";
     assert_eq!(w140_lines(deletion), [2], "{deletion}");
 }
 
+#[test]
+fn w140_visits_substitutions_after_a_variable_fragment_2911() {
+    let create =
+        r#"set prefix ""; puts $prefix[interp create child]; puts [interp eval child {set x 1}]"#;
+    assert!(w140_lines(create).is_empty(), "{create}");
+    let delete = r#"interp create child; set prefix ""; puts $prefix[interp delete child]; puts [interp eval child {set x 1}]"#;
+    assert_eq!(w140_lines(delete), [1], "{delete}");
+    let skipped = "interp create child; catch {puts $missing[interp delete child]}; \
+                   puts [interp eval child {set x 1}]";
+    assert!(w140_lines(skipped).is_empty(), "{skipped}");
+}
+
+#[test]
+fn w140_follows_concatenated_scripts_in_substitutions_2911() {
+    let create = "puts [eval {interp create} child; interp eval child {set x 1}]";
+    assert!(w140_lines(create).is_empty(), "{create}");
+    let delete = "interp create child; \
+                  puts [eval {interp delete} child; interp eval child {set x 1}]";
+    assert_eq!(w140_lines(delete), [1], "{delete}");
+    let shadowed = "proc eval {args} {return {}}; \
+                    puts [eval {interp create} child; interp eval child {set x 1}]";
+    assert_eq!(w140_lines(shadowed), [1], "{shadowed}");
+}
+
+#[test]
+fn w140_uses_tcl_concatenation_at_script_word_boundaries_2911() {
+    let lines = "puts [eval {interp create\n} child; interp eval child {set x 1}]";
+    assert!(w140_lines(lines).is_empty(), "{lines}");
+    let comment =
+        "puts [eval {# skip this line\n} {interp create child}; interp eval child {set x 1}]";
+    assert_eq!(w140_lines(comment), [2], "{comment}");
+    let interior =
+        "puts [eval {# skip this line\ninterp create} child; interp eval child {set x 1}]";
+    assert!(w140_lines(interior).is_empty(), "{interior}");
+    let split = r#"puts [eval "interp create {{" "child}}"; interp eval {{   child}} {set x 1}]"#;
+    assert_eq!(w140_lines(split), [1], "{split}");
+}
+
 // Issue #2289: Tcl 8.4 to 9.1 all raise `could not find interpreter` when
 // nothing that runs before the eval creates the child.
 #[test]
