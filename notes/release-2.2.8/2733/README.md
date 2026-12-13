@@ -65,7 +65,9 @@ make rust-check
 make prep-pr NPROC=4
 ```
 
-CI and Performance passed on `0c72ee694` with 32 successful checks and 16 skips. Review found no issues on that head. PR #2928 merged to rust at `d3f6e2d34`. The 110 Tcl reference runs matched again on the merge checkout. Fresh CLI and settled LSP verification are pending. [Review](https://github.com/bitwisecook/tcl-lsp/pull/2928#issuecomment-7667601979) [Merge](https://github.com/bitwisecook/tcl-lsp/commit/d3f6e2d34d3cf7c74ff6fb8dd15e606c4c9333a9) [PR](https://github.com/bitwisecook/tcl-lsp/pull/2928) [CI](https://github.com/bitwisecook/tcl-lsp/actions/runs/49077817668) [Performance](https://github.com/bitwisecook/tcl-lsp/actions/runs/49077817669)
+CI and Performance passed on `0c72ee694` with 32 successful checks and 16 skips. Review found no issues on that head. PR #2928 merged to rust at `d3f6e2d34`. The four completion contexts and original iRules examples passed on a clean merge build. The CLI identified itself as `tcl 0.1.0+gd3f6e2d3`. All 78 fresh completion and diagnostic comparisons, six LSP regressions and 110 Tcl reference executions passed after the merge. Issue #2733 is closed. [Review](https://github.com/bitwisecook/tcl-lsp/pull/2928#issuecomment-7667601979) [Merge](https://github.com/bitwisecook/tcl-lsp/commit/d3f6e2d34d3cf7c74ff6fb8dd15e606c4c9333a9) [PR](https://github.com/bitwisecook/tcl-lsp/pull/2928) [CI](https://github.com/bitwisecook/tcl-lsp/actions/runs/49077817668) [Performance](https://github.com/bitwisecook/tcl-lsp/actions/runs/49077817669)
+
+[Merged comparisons](merged.tsv) [Merged Tcl reference results](merged-tcl-reference.json) [Verification comment](https://github.com/bitwisecook/tcl-lsp/issues/2733#issuecomment-7669910853)
 
 ## C93 follow-up
 

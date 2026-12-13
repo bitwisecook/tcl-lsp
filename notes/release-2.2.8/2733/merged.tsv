@@ -1,0 +1,79 @@
+case	profile	completion position (0-based)	target completion items	CLI active diagnostics (1-based)	settled LSP diagnostics (0-based)
+braced-data	tcl-irule	1:19	scan (built-in)	W211@2:9	W211@1:8
+catch-body	tcl8.4	1:19	length (Return number of characters.)		
+catch-body	tcl8.5	1:19	length (Return number of characters.)		
+catch-body	tcl8.6	1:19	length (Return number of characters.)		
+catch-body	tcl9.0	1:19	length (Return number of characters.)		
+catch-body	tcl9.1	1:19	length (Return number of characters.)		
+class-method	tcl8.4	2:25		W002@1:1	W002@0:0
+class-method	tcl8.5	2:25		W002@1:1	W002@0:0
+class-method	tcl8.6	2:25	length (Return number of characters.)		
+class-method	tcl9.0	2:25	length (Return number of characters.)		
+class-method	tcl9.1	2:25	length (Return number of characters.)		
+exact	tcl-irule	1:18	scan (Parse a date/time string.), seconds (Return current time in seconds.)	W211@2:9, W145@2:18	W211@1:8, W145@1:17
+example-2	tcl-irule	2:15	scan (Parse a date/time string.), seconds (Return current time in seconds.)	W211@2:9, W145@3:15	W211@1:8, W145@2:14
+file-scope	tcl8.4	0:15	length (Return number of characters.)		
+file-scope	tcl8.5	0:15	length (Return number of characters.)		
+file-scope	tcl8.6	0:15	length (Return number of characters.)		
+file-scope	tcl9.0	0:15	length (Return number of characters.)		
+file-scope	tcl9.1	0:15	length (Return number of characters.)		
+inline-switch	tcl8.4	0:30	length (Return number of characters.)	I231@1:13	I231@0:12
+inline-switch	tcl8.5	0:30	length (Return number of characters.)	I231@1:13	I231@0:12
+inline-switch	tcl8.6	0:30	length (Return number of characters.)	I231@1:13	I231@0:12
+inline-switch	tcl9.0	0:30	length (Return number of characters.)	I231@1:13	I231@0:12
+inline-switch	tcl9.1	0:30	length (Return number of characters.)	I231@1:13	I231@0:12
+multiline-screenshot	tcl-irule	8:15	scan (Parse a date/time string.), seconds (Return current time in seconds.)	W211@2:9, W211@3:9, W211@7:9, W211@8:9, W145@9:15	W211@1:8, W211@2:8, W211@6:8, W211@7:8, W145@8:14
+namespace-proc	tcl8.4	2:28	length (Return number of characters.)		
+namespace-proc	tcl8.5	2:28	length (Return number of characters.)		
+namespace-proc	tcl8.6	2:28	length (Return number of characters.)		
+namespace-proc	tcl9.0	2:28	length (Return number of characters.)		
+namespace-proc	tcl9.1	2:28	length (Return number of characters.)		
+namespace-shadow	tcl8.4	2:37	length ((no args))	W113@2:10, W214@2:18, W214@2:29	W113@1:9, W214@1:17, W214@1:28
+namespace-shadow	tcl8.5	2:37	length ((no args))	W113@2:10, W214@2:18, W214@2:29	W113@1:9, W214@1:17, W214@1:28
+namespace-shadow	tcl8.6	2:37	length ((no args))	W113@2:10, W214@2:18, W214@2:29	W113@1:9, W214@1:17, W214@1:28
+namespace-shadow	tcl9.0	2:37	length ((no args))	W113@2:10, W214@2:18, W214@2:29	W113@1:9, W214@1:17, W214@1:28
+namespace-shadow	tcl9.1	2:37	length ((no args))	W113@2:10, W214@2:18, W214@2:29	W113@1:9, W214@1:17, W214@1:28
+ordinary-proc	tcl8.4	1:21	length (Return number of characters.)		
+ordinary-proc	tcl8.5	1:21	length (Return number of characters.)		
+ordinary-proc	tcl8.6	1:21	length (Return number of characters.)		
+ordinary-proc	tcl9.0	1:21	length (Return number of characters.)		
+ordinary-proc	tcl9.1	1:21	length (Return number of characters.)		
+rebound-catch	tcl8.4	2:22		W113@2:6, W214@2:13, W302@3:1	W113@1:5, W214@1:12, W302@2:0
+rebound-catch	tcl8.5	2:22		W113@2:6, W214@2:13, W302@3:1	W113@1:5, W214@1:12, W302@2:0
+rebound-catch	tcl8.6	2:22		W113@2:6, W214@2:13, W302@3:1	W113@1:5, W214@1:12, W302@2:0
+rebound-catch	tcl9.0	2:22		W113@2:6, W214@2:13, W302@3:1	W113@1:5, W214@1:12, W302@2:0
+rebound-catch	tcl9.1	2:22		W113@2:6, W214@2:13, W302@3:1	W113@1:5, W214@1:12, W302@2:0
+rebound-runtime-eval	tcl-irule	2:18	scan (built-in)	W211@2:9, IRULE2004@2:23, W211@3:9, W145@3:18	W211@1:8, IRULE2004@1:22, W211@2:8, W145@2:17
+rebound-switch	tcl8.4	2:31		W113@2:6	W113@1:5
+rebound-switch	tcl8.5	2:31		W113@2:6	W113@1:5
+rebound-switch	tcl8.6	2:31		W113@2:6	W113@1:5
+rebound-switch	tcl9.0	2:31		W113@2:6	W113@1:5
+rebound-switch	tcl9.1	2:31		W113@2:6	W113@1:5
+same-line-screenshot	tcl-irule	7:18	scan (Parse a date/time string.), seconds (Return current time in seconds.)	W211@2:9, W211@3:9, W211@7:9, W211@8:9, W145@8:18	W211@1:8, W211@2:8, W211@6:8, W211@7:8, W145@7:17
+secondary-http	tcl-irule	1:18	HTTP::header (built-in)	W002@2:5, W123@2:5	W002@1:4, W123@1:4
+secondary-string	tcl-irule	1:20	length (Return number of characters.)	W211@2:9, E002@2:12	W211@1:8, E002@1:11
+switch-arm	tcl8.4	1:22	length (Return number of characters.)	I231@2:5	I231@1:4
+switch-arm	tcl8.5	1:22	length (Return number of characters.)	I231@2:5	I231@1:4
+switch-arm	tcl8.6	1:22	length (Return number of characters.)	I231@2:5	I231@1:4
+switch-arm	tcl9.0	1:22	length (Return number of characters.)	I231@2:5	I231@1:4
+switch-arm	tcl9.1	1:22	length (Return number of characters.)	I231@2:5	I231@1:4
+class-definer-rebound	tcl8.4	4:25		W214@2:28, W218@2:33, W214@2:38, W002@3:1	W214@1:27, W218@1:32, W214@1:37, W002@2:0
+class-definer-rebound	tcl8.5	4:25		W214@2:28, W218@2:33, W214@2:38, W002@3:1	W214@1:27, W218@1:32, W214@1:37, W002@2:0
+class-definer-rebound	tcl8.6	4:25		W214@2:28, W218@2:33, W214@2:38	W214@1:27, W218@1:32, W214@1:37
+class-definer-rebound	tcl9.0	4:25		W214@2:28, W218@2:33, W214@2:38	W214@1:27, W218@1:32, W214@1:37
+class-definer-rebound	tcl9.1	4:25		W214@2:28, W218@2:33, W214@2:38	W214@1:27, W218@1:32, W214@1:37
+method-local-proc	tcl8.4	3:25		W002@1:1, W113@3:14	W002@0:0, W113@2:13
+method-local-proc	tcl8.5	3:25		W002@1:1, W113@3:14	W002@0:0, W113@2:13
+method-local-proc	tcl8.6	3:25		W113@3:14	W113@2:13
+method-local-proc	tcl9.0	3:25		W113@3:14	W113@2:13
+method-local-proc	tcl9.1	3:25		W113@3:14	W113@2:13
+method-receiver-eval	tcl8.4	0:50		W002@1:1, W002@3:1, W308@4:6	W002@0:0, W002@2:0, W308@3:5
+method-receiver-eval	tcl8.5	0:50		W002@1:1, W002@3:1, W308@4:6	W002@0:0, W002@2:0, W308@3:5
+method-receiver-eval	tcl8.6	0:50			
+method-receiver-eval	tcl9.0	0:50			
+method-receiver-eval	tcl9.1	0:50			
+method-receiver-shadow	tcl8.4	2:25		W002@1:1, W002@7:17, W214@8:5, W214@8:5, W113@8:10	W002@0:0, W002@6:16, W214@7:4, W214@7:4, W113@7:9
+method-receiver-shadow	tcl8.5	2:25		W002@1:1, W002@7:17, W214@8:5, W214@8:5, W113@8:10	W002@0:0, W002@6:16, W214@7:4, W214@7:4, W113@7:9
+method-receiver-shadow	tcl8.6	2:25		W214@8:5, W214@8:5, W113@8:10	W214@7:4, W214@7:4, W113@7:9
+method-receiver-shadow	tcl9.0	2:25		W214@8:5, W214@8:5, W113@8:10	W214@7:4, W214@7:4, W113@7:9
+method-receiver-shadow	tcl9.1	2:25		W214@8:5, W214@8:5, W113@8:10	W214@7:4, W214@7:4, W113@7:9
