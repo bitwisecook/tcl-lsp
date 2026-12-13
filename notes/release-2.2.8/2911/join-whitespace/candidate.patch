@@ -1,0 +1,417 @@
+diff --git a/rust/tcl-compiler/src/analyser/commands.rs b/rust/tcl-compiler/src/analyser/commands.rs
+index ea015cddb..a53932bab 100644
+--- a/rust/tcl-compiler/src/analyser/commands.rs
++++ b/rust/tcl-compiler/src/analyser/commands.rs
+@@ -178,0 +179,2 @@ struct NestedCommand {
++type NestedSegments = Arc<[SegmentedCommand]>;
++
+@@ -183 +185 @@ struct NestedSyntax {
+-    segments: RefCell<HashMap<Token, Arc<[SegmentedCommand]>>>,
++    segments: RefCell<HashMap<Token, NestedSegments>>,
+@@ -184,0 +187 @@ struct NestedSyntax {
++    concatenated_scripts: RefCell<HashMap<Span, Option<NestedSegments>>>,
+@@ -188,6 +191 @@ impl NestedSyntax {
+-    fn segments(
+-        &self,
+-        sm: &SourceMap<'_>,
+-        token: Token,
+-        config: LexerConfig,
+-    ) -> Arc<[SegmentedCommand]> {
++    fn segments(&self, sm: &SourceMap<'_>, token: Token, config: LexerConfig) -> NestedSegments {
+@@ -222,0 +221,43 @@ impl NestedSyntax {
++
++    fn concatenated_script(
++        &self,
++        sm: &SourceMap<'_>,
++        seg: &SegmentedCommand,
++        first: usize,
++        config: LexerConfig,
++    ) -> Option<NestedSegments> {
++        let words = seg.texts.get(first + 1..)?;
++        let tokens = seg.arg_tokens().get(first..)?;
++        let span = Span::new(tokens.first()?.span.start(), tokens.last()?.span.end());
++        self.concatenated_scripts
++            .borrow_mut()
++            .entry(span)
++            .or_insert_with(|| {
++                let (script, span) =
++                    super::utils::concat_script_window(words, tokens, sm.source())?;
++                let segments = crate::segmenter::segment_commands_with_offset_and_config(
++                    &script,
++                    span.start(),
++                    config,
++                );
++                // Padding preserves separators. A script word spanning two
++                // source arguments can instead include those spaces as data.
++                let mut source_words = tokens.iter().peekable();
++                for word in segments.iter().flat_map(|command| &command.argv) {
++                    while source_words
++                        .peek()
++                        .is_some_and(|source| source.span.end() <= word.span.start())
++                    {
++                        source_words.next();
++                    }
++                    let source = source_words.peek()?;
++                    if word.span.start() < source.span.start()
++                        || word.span.end() > source.span.end()
++                    {
++                        return None;
++                    }
++                }
++                Some(segments.into())
++            })
++            .clone()
++    }
+@@ -228,0 +270 @@ struct NestedHeads<'a> {
++    bindings: &'a crate::realm::CommandBindingRealm,
+@@ -232 +274 @@ impl<'a> NestedHeads<'a> {
+-    fn new(syntax: &'a NestedSyntax) -> Self {
++    fn new(syntax: &'a NestedSyntax, bindings: &'a crate::realm::CommandBindingRealm) -> Self {
+@@ -236,0 +279 @@ impl<'a> NestedHeads<'a> {
++            bindings,
+@@ -4613 +4656 @@ impl Analyser {
+-        let mut collected = NestedHeads::new(syntax);
++        let mut collected = NestedHeads::new(syntax, &self.head_identities);
+@@ -4640 +4683,4 @@ impl Analyser {
+-        self.push_collected_heads(collected.heads, scope_path);
++        let NestedHeads {
++            heads, expr_tokens, ..
++        } = collected;
++        self.push_collected_heads(heads, scope_path);
+@@ -4644 +4690 @@ impl Analyser {
+-        for expr_tok in collected.expr_tokens {
++        for expr_tok in expr_tokens {
+@@ -4831 +4877,8 @@ impl Analyser {
+-                    TokenType::Var => execution = execution.after_predecessor(),
++                    TokenType::Var => {
++                        execution = collect_variable_word_substitutions(
++                            &walk,
++                            word_fragments.get(word_index).map_or(&[], Vec::as_slice),
++                            &mut nested,
++                            execution,
++                        );
++                    }
+@@ -5330 +5383 @@ impl Analyser {
+-        let mut collected = NestedHeads::new(syntax);
++        let mut collected = NestedHeads::new(syntax, &self.head_identities);
+@@ -5345 +5398,4 @@ impl Analyser {
+-        self.push_collected_heads(collected.heads, scope_path);
++        let NestedHeads {
++            heads, expr_tokens, ..
++        } = collected;
++        self.push_collected_heads(heads, scope_path);
+@@ -5349 +5405 @@ impl Analyser {
+-        for nested in collected.expr_tokens {
++        for nested in expr_tokens {
+@@ -6783,9 +6839,5 @@ fn record_command_invocations(
+-        let case_list = case_list_argument(registry, name, &args);
+-        // Definition commands are excluded from the plain-script body
+-        // descent for the same reason as `collect_segment_recursive`: their
+-        // bodies are definer grammars (member keywords, not commands), and
+-        // the real handlers walk them — recording `property`/`constructor`
+-        // here would draw spurious W123s.
+-        let bodies = if definition_handler_owns_body(registry, name)
+-            || (region != NestedCommandRegion::Expression
+-                && interp_handler_owns_nested_body(registry, name, &args))
++        // Definition bodies and the nested interpreter bodies handled by
++        // their dispatchers have their own invocation walks.
++        if !definition_handler_owns_body(registry, name)
++            && (region == NestedCommandRegion::Expression
++                || !interp_handler_owns_nested_body(registry, name, &args))
+@@ -6793,35 +6845 @@ fn record_command_invocations(
+-            Vec::new()
+-        } else {
+-            written_body_arguments(registry, name, &args, arg_tokens)
+-        };
+-        for (index, text, token) in bodies {
+-            if let Some((case, list_index)) = case_list
+-                && list_index == index
+-            {
+-                let list = collected.syntax.case_list(sm, text, token, &case, config);
+-                for (_, arm) in &list.clauses {
+-                    if let Some(arm_token) = case_script_token(&case, arm) {
+-                        for inner in collected.syntax.segments(sm, arm_token, config).iter() {
+-                            record_command_invocations(
+-                                sm,
+-                                Some(registry),
+-                                inner,
+-                                config,
+-                                collected,
+-                                NestedCommandRegion::ScriptArgument,
+-                            );
+-                        }
+-                    }
+-                }
+-                continue;
+-            }
+-            for inner in collected.syntax.segments(sm, token, config).iter() {
+-                record_command_invocations(
+-                    sm,
+-                    Some(registry),
+-                    inner,
+-                    config,
+-                    collected,
+-                    NestedCommandRegion::ScriptArgument,
+-                );
+-            }
++            record_nested_body_invocations(sm, registry, seg, &args, config, collected);
+@@ -6846,0 +6865,51 @@ fn record_command_invocations(
++fn record_nested_body_invocations(
++    sm: &SourceMap<'_>,
++    registry: &CommandRegistry,
++    seg: &SegmentedCommand,
++    args: &[&str],
++    config: LexerConfig,
++    collected: &mut NestedHeads<'_>,
++) {
++    let name = seg.name();
++    let syntax = collected.syntax;
++    let bindings = collected.bindings;
++    let mut record_script = |segments: NestedSegments| {
++        for inner in segments.iter() {
++            record_command_invocations(
++                sm,
++                Some(registry),
++                inner,
++                config,
++                collected,
++                NestedCommandRegion::ScriptArgument,
++            );
++        }
++    };
++    if let Some(index) = concatenating_body_index(registry, name, args) {
++        if !nested_head_known(seg, Some(bindings)) {
++            return;
++        }
++        if seg.expand_word.is_none()
++            && let Some(segments) = syntax.concatenated_script(sm, seg, index, config)
++        {
++            record_script(segments);
++            return;
++        }
++    }
++    let case_list = case_list_argument(registry, name, args);
++    for (index, text, token) in written_body_arguments(registry, name, args, seg.arg_tokens()) {
++        if let Some((case, list_index)) = case_list
++            && list_index == index
++        {
++            let list = syntax.case_list(sm, text, token, &case, config);
++            for (_, arm) in &list.clauses {
++                if let Some(arm_token) = case_script_token(&case, arm) {
++                    record_script(syntax.segments(sm, arm_token, config));
++                }
++            }
++        } else {
++            record_script(syntax.segments(sm, token, config));
++        }
++    }
++}
++
+@@ -6936,0 +7006,29 @@ fn collect_substitution_segments_at(
++fn collect_variable_word_substitutions(
++    walk: &NestedWalk<'_, '_>,
++    fragments: &[crate::segmenter::WordFragment],
++    out: &mut Vec<NestedCommand>,
++    mut execution: InterpreterExecution,
++) -> InterpreterExecution {
++    execution = execution.after_predecessor();
++    // A read can stop a protected script. Effects after it require a proof
++    // that execution reaches the suffix.
++    if !execution.is_definite() {
++        return execution;
++    }
++    for fragment in fragments
++        .iter()
++        .filter(|part| part.token.kind == TokenType::Cmd)
++    {
++        collect_substitution_segments_at(
++            walk,
++            fragment.token,
++            out,
++            0,
++            NestedCommandRegion::Substitution,
++            execution,
++        );
++        execution = execution.after_predecessor();
++    }
++    execution
++}
++
+@@ -7010,5 +7108 @@ fn collect_nested_bodies(
+-    let head_known = seg.argv.first().is_some_and(|head| {
+-        walk.bindings.is_none_or(|realm| {
+-            realm.head_words(seg.name(), head.span.start()).resolved == seg.name()
+-        })
+-    });
++    let head_known = nested_head_known(seg, walk.bindings);
+@@ -7015,0 +7110,20 @@ fn collect_nested_bodies(
++    if let Some(index) = concatenating_body_index(registry, seg.name(), args) {
++        if !head_known {
++            return;
++        }
++        if call_known
++            && let Some(script) = walk
++                .syntax
++                .concatenated_script(walk.sm, seg, index, walk.config)
++        {
++            let entry = if registry.frame_effect(seg.name()).is_some_and(|effect| {
++                effect.layout == tcl_registry::frame_effect::FrameArgLayout::ScriptInCurrentFrame
++            }) {
++                execution
++            } else {
++                InterpreterExecution::Possible.within(execution)
++            };
++            collect_nested_script_segments(walk, &script, out, depth, entry);
++            return;
++        }
++    }
+@@ -7073,0 +7188,11 @@ fn collect_nested_bodies(
++fn nested_head_known(
++    seg: &SegmentedCommand,
++    bindings: Option<&crate::realm::CommandBindingRealm>,
++) -> bool {
++    seg.argv.first().is_some_and(|head| {
++        bindings.is_none_or(|realm| {
++            realm.head_words(seg.name(), head.span.start()).resolved == seg.name()
++        })
++    })
++}
++
+@@ -7127,0 +7253,11 @@ fn collect_nested_script(
++    execution: InterpreterExecution,
++) {
++    let segments = walk.syntax.segments(walk.sm, token, walk.config);
++    collect_nested_script_segments(walk, &segments, out, depth, execution);
++}
++
++fn collect_nested_script_segments(
++    walk: &NestedWalk<'_, '_>,
++    segments: &[SegmentedCommand],
++    out: &mut Vec<NestedCommand>,
++    depth: u32,
+@@ -7130,6 +7266 @@ fn collect_nested_script(
+-    for inner in walk
+-        .syntax
+-        .segments(walk.sm, token, walk.config)
+-        .iter()
+-        .cloned()
+-    {
++    for inner in segments.iter().cloned() {
+@@ -7243,0 +7375,23 @@ fn script_concatenates(
++fn concatenating_body_index(
++    registry: &CommandRegistry,
++    name: &str,
++    args: &[&str],
++) -> Option<usize> {
++    use tcl_registry::Traits;
++
++    if args.len() < 2
++        || !registry
++            .get(name)?
++            .traits
++            .contains(Traits::SCRIPT_CONCATENATES_ARGS)
++        || registry
++            .invocation_traits(name, args, registry.own_surface_query())
++            .contains(Traits::SCRIPT_APPENDS_LIST_ARGS)
++    {
++        return None;
++    }
++    let indices = registry.arg_indices_for_role(name, args, ArgRole::Body);
++    let first = *indices.first()?;
++    (first + 1 < args.len()).then_some(first)
++}
++
+diff --git a/rust/tcl-compiler/src/analyser/diagnostics/release_diagnostic_reports.rs b/rust/tcl-compiler/src/analyser/diagnostics/release_diagnostic_reports.rs
+index 125442431..b7e5ab14d 100644
+--- a/rust/tcl-compiler/src/analyser/diagnostics/release_diagnostic_reports.rs
++++ b/rust/tcl-compiler/src/analyser/diagnostics/release_diagnostic_reports.rs
+@@ -807,0 +808,38 @@ puts [switch -- a? {a\? {interp delete child}}; interp eval child {set x 1}]";
++#[test]
++fn w140_visits_substitutions_after_a_variable_fragment_2911() {
++    let create =
++        r#"set prefix ""; puts $prefix[interp create child]; puts [interp eval child {set x 1}]"#;
++    assert!(w140_lines(create).is_empty(), "{create}");
++    let delete = r#"interp create child; set prefix ""; puts $prefix[interp delete child]; puts [interp eval child {set x 1}]"#;
++    assert_eq!(w140_lines(delete), [1], "{delete}");
++    let skipped = "interp create child; catch {puts $missing[interp delete child]}; \
++                   puts [interp eval child {set x 1}]";
++    assert!(w140_lines(skipped).is_empty(), "{skipped}");
++}
++
++#[test]
++fn w140_follows_concatenated_scripts_in_substitutions_2911() {
++    let create = "puts [eval {interp create} child; interp eval child {set x 1}]";
++    assert!(w140_lines(create).is_empty(), "{create}");
++    let delete = "interp create child; \
++                  puts [eval {interp delete} child; interp eval child {set x 1}]";
++    assert_eq!(w140_lines(delete), [1], "{delete}");
++    let shadowed = "proc eval {args} {return {}}; \
++                    puts [eval {interp create} child; interp eval child {set x 1}]";
++    assert_eq!(w140_lines(shadowed), [1], "{shadowed}");
++}
++
++#[test]
++fn w140_uses_tcl_concatenation_at_script_word_boundaries_2911() {
++    let lines = "puts [eval {interp create\n} child; interp eval child {set x 1}]";
++    assert!(w140_lines(lines).is_empty(), "{lines}");
++    let comment =
++        "puts [eval {# skip this line\n} {interp create child}; interp eval child {set x 1}]";
++    assert_eq!(w140_lines(comment), [2], "{comment}");
++    let interior =
++        "puts [eval {# skip this line\ninterp create} child; interp eval child {set x 1}]";
++    assert!(w140_lines(interior).is_empty(), "{interior}");
++    let split = r#"puts [eval "interp create {{" "child}}"; interp eval {{   child}} {set x 1}]"#;
++    assert_eq!(w140_lines(split), [1], "{split}");
++}
++
+diff --git a/rust/tcl-compiler/src/analyser/utils.rs b/rust/tcl-compiler/src/analyser/utils.rs
+index eb512f6ab..c68f7acd8 100644
+--- a/rust/tcl-compiler/src/analyser/utils.rs
++++ b/rust/tcl-compiler/src/analyser/utils.rs
+@@ -1701,7 +1701,5 @@ pub fn irules_top_level_only(registry: &CommandRegistry) -> HashSet<String> {
+-/// holding each word's content bytes at their real offsets and a space
+-/// everywhere else (delimiters, inter-word gaps). Script parsing treats
+-/// any whitespace run as one separator, so the window parses into exactly
+-/// the words the trimmed-and-joined text would — `Tcl_ConcatObj`'s trim,
+-/// drop, and single-space steps all degenerate to "more whitespace" —
+-/// while every span the walk records maps to the source bytes it
+-/// describes.
++/// holding each word's trimmed content bytes at their real offsets and a
++/// space everywhere else (delimiters, trimmed edges and inter-word gaps).
++/// Interior newlines retain their Tcl meaning. Padding between script words
++/// keeps their source offsets while allowing the parser to see them as one
++/// command.
+@@ -1765 +1763,7 @@ pub fn concat_script_window(
+-        let off = content_start.checked_sub(start)?;
++        let trimmed = tcl_cmd_core::list::trim_concat_element(word);
++        if trimmed.is_empty() {
++            continue;
++        }
++        // The shared trimmer returns a slice of the original word.
++        let leading = trimmed.as_ptr().addr() - word.as_ptr().addr();
++        let off = (content_start + leading).checked_sub(start)?;
+@@ -1767,2 +1771,2 @@ pub fn concat_script_window(
+-            .get_mut(off..off + word.len())?
+-            .copy_from_slice(word.as_bytes());
++            .get_mut(off..off + trimmed.len())?
++            .copy_from_slice(trimmed.as_bytes());
+@@ -1834,0 +1839,19 @@ mod concat_script_window_tests {
++    #[test]
++    fn concat_window_trims_word_edge_newlines_and_keeps_interior_newlines() {
++        let src = "eval {\n# first\ninterp create\n} child";
++        let (texts, tokens) = tail(
++            src,
++            5,
++            &[
++                ("\n# first\ninterp create\n", TokenType::Str),
++                ("child", TokenType::Esc),
++            ],
++        );
++        let (script, span) = concat_script_window(&texts, &tokens, src).expect("static script");
++        assert_eq!(script.matches('\n').count(), 1, "{script:?}");
++        let offset = usize::try_from(span.start()).unwrap();
++        for word in ["# first", "interp create", "child"] {
++            assert_eq!(offset + script.find(word).unwrap(), src.find(word).unwrap());
++        }
++    }
++
