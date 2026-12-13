@@ -1,0 +1,36 @@
+case	tcl	tcl_exit	stdout	stderr_first_line	cli	settled_lsp
+exact	8.4	1		"could not find interpreter ""child"""	quiet	quiet
+exact	8.5	1		"could not find interpreter ""child"""	quiet	quiet
+exact	8.6	1		"could not find interpreter ""child"""	quiet	quiet
+exact	9.0	1		"could not find interpreter ""child"""	quiet	quiet
+exact	9.1	1		"could not find interpreter ""child"""	quiet	quiet
+caught-create	8.4	1		"could not find interpreter ""child"""	quiet	quiet
+caught-create	8.5	1		"could not find interpreter ""child"""	quiet	quiet
+caught-create	8.6	1		"could not find interpreter ""child"""	quiet	quiet
+caught-create	9.0	1		"could not find interpreter ""child"""	quiet	quiet
+caught-create	9.1	1		"could not find interpreter ""child"""	quiet	quiet
+before-and-after	8.4	1	1	"could not find interpreter ""child"""	quiet	quiet
+before-and-after	8.5	1	1	"could not find interpreter ""child"""	quiet	quiet
+before-and-after	8.6	1	1	"could not find interpreter ""child"""	quiet	quiet
+before-and-after	9.0	1	1	"could not find interpreter ""child"""	quiet	quiet
+before-and-after	9.1	1	1	"could not find interpreter ""child"""	quiet	quiet
+recreated	8.4	0	1		quiet	quiet
+recreated	8.5	0	1		quiet	quiet
+recreated	8.6	0	1		quiet	quiet
+recreated	9.0	0	1		quiet	quiet
+recreated	9.1	0	1		quiet	quiet
+skipped-delete	8.4	0	1		quiet	quiet
+skipped-delete	8.5	0	1		quiet	quiet
+skipped-delete	8.6	0	1		quiet	quiet
+skipped-delete	9.0	0	1		quiet	quiet
+skipped-delete	9.1	0	1		quiet	quiet
+uncalled-delete	8.4	0	1		quiet	quiet
+uncalled-delete	8.5	0	1		quiet	quiet
+uncalled-delete	8.6	0	1		quiet	quiet
+uncalled-delete	9.0	0	1		quiet	quiet
+uncalled-delete	9.1	0	1		quiet	quiet
+called-creator-after-delete	8.4	0	1		quiet	quiet
+called-creator-after-delete	8.5	0	1		quiet	quiet
+called-creator-after-delete	8.6	0	1		quiet	quiet
+called-creator-after-delete	9.0	0	1		quiet	quiet
+called-creator-after-delete	9.1	0	1		quiet	quiet
