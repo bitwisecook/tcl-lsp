@@ -1822,7 +1822,7 @@
   },
   "2911": {
     "status": "PR open",
-    "note": "PR #2927 checks W140 inside substitutions and keeps the path ranges from the exact report. The review follow-up handles creation in later arguments and nested braced conditions. It also preserves the taken and skipped deletion controls. All 160 fresh CLI and settled LSP comparisons passed across the five pinned Tcl profiles, and the four compiler regressions passed. The full compiler, registry and LSP suites passed. The pre-PR gates are running. See notes/release-2.2.8/2911/README.md and https://github.com/bitwisecook/tcl-lsp/pull/2927.",
+    "note": "PR #2927 checks W140 inside substitutions and keeps the path ranges from the exact report. The review follow-up handles creation in later arguments and nested braced conditions. It also preserves the taken and skipped deletion controls. All 160 fresh CLI and settled LSP comparisons passed across the five pinned Tcl profiles, and the four compiler regressions passed. The full compiler, registry and LSP suites passed. The additional protected-body control reproduced a false W140 after a caught error interrupted a deletion. The new regression failed on that case and now passes with the other four. Fresh product comparisons and the gates are running. See notes/release-2.2.8/2911/README.md and https://github.com/bitwisecook/tcl-lsp/pull/2927.",
     "owner": "2.2.8 audit, codex/audit-2911-nested-interp"
   },
   "2912": {

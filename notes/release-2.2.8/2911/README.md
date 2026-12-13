@@ -76,4 +76,10 @@ The initial CI run could not complete its test shard after the runner lost commu
 
 The review candidate retains the path word for the warning range and uses the argument execution position for the existence check. Braced conditions and nested command invocations share the existing positioned syntax. Registry clause selection distinguishes taken bodies from skipped ones. The four compiler regressions and all 160 fresh product comparisons passed, including the 115 previous cases, 15 earlier #2289 checks and 30 review controls. [Review candidate comparisons](review-followup.tsv)
 
-The review candidate passed 10,718 compiler tests, 1,487 registry tests and 2,547 language-server tests. The first language-server run observed an extra semantic-token refresh after a cancelled request. The focused rerun and then the full suite passed without test changes. The pre-PR gates are running.
+The review candidate passed 10,718 compiler tests, 1,487 registry tests and 2,547 language-server tests. The first language-server run observed an extra semantic-token refresh after a cancelled request. The focused rerun and then the full suite passed without test changes. The pre-PR gates were restarted after the protected-body control exposed one more execution-order case.
+
+## Protected-body control
+
+A nested catch returns control after an error. If the child deletion follows the error, Tcl prints `VALUE` and exits 0. If the deletion comes first, the last eval raises `could not find interpreter` and Tcl exits 1. Both outcomes hold on all five pinned Tcl releases. [Error before deletion](review-repros/abort-before-delete.tcl) [Deletion before error](review-repros/delete-before-abort.tcl)
+
+The fresh review candidate on the Tcl 9.0 profile reports W140 for both scripts at CLI 3:19 and settled LSP 2:18. The new compiler regression failed at the same read in the first script. The updated walk records the protected body entry and treats later commands as possible effects because an earlier command can stop the body. All five focused compiler regressions pass with this change. The fresh product comparisons and pre-PR gates are running.
