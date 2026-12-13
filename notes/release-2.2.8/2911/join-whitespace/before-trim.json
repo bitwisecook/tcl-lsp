@@ -1,0 +1,217 @@
+[
+  {
+    "case": "interior-newline",
+    "release": "8.4",
+    "tcl": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "case": "interior-newline",
+    "release": "8.5",
+    "tcl": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "case": "interior-newline",
+    "release": "8.6",
+    "tcl": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "case": "interior-newline",
+    "release": "9.0",
+    "tcl": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "case": "interior-newline",
+    "release": "9.1",
+    "tcl": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "case": "terminated-comment",
+    "release": "8.4",
+    "tcl": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [eval {# skip this line\n} {interp create child}; interp eval child {set x 1}]\"\n    (file \"terminated-comment.tcl\" line 1)\n"
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "case": "terminated-comment",
+    "release": "8.5",
+    "tcl": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [eval {# skip this line\n} {interp create child}; interp eval child {set x 1}]\"\n    (file \"terminated-comment.tcl\" line 1)\n"
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "case": "terminated-comment",
+    "release": "8.6",
+    "tcl": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [eval {# skip this line\n} {interp create child}; interp eval child {set x 1}]\"\n    (file \"terminated-comment.tcl\" line 1)\n"
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "case": "terminated-comment",
+    "release": "9.0",
+    "tcl": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [eval {# skip this line\n} {interp create child}; interp eval child {set x 1}]\"\n    (file \"terminated-comment.tcl\" line 1)\n"
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "case": "terminated-comment",
+    "release": "9.1",
+    "tcl": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [eval {# skip this line\n} {interp create child}; interp eval child {set x 1}]\"\n    (file \"terminated-comment.tcl\" line 1)\n"
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "case": "trailing-newline",
+    "release": "8.4",
+    "tcl": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "cli": [
+      [
+        2,
+        22
+      ]
+    ],
+    "lsp": [
+      [
+        1,
+        21
+      ]
+    ]
+  },
+  {
+    "case": "trailing-newline",
+    "release": "8.5",
+    "tcl": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "cli": [
+      [
+        2,
+        22
+      ]
+    ],
+    "lsp": [
+      [
+        1,
+        21
+      ]
+    ]
+  },
+  {
+    "case": "trailing-newline",
+    "release": "8.6",
+    "tcl": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "cli": [
+      [
+        2,
+        22
+      ]
+    ],
+    "lsp": [
+      [
+        1,
+        21
+      ]
+    ]
+  },
+  {
+    "case": "trailing-newline",
+    "release": "9.0",
+    "tcl": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "cli": [
+      [
+        2,
+        22
+      ]
+    ],
+    "lsp": [
+      [
+        1,
+        21
+      ]
+    ]
+  },
+  {
+    "case": "trailing-newline",
+    "release": "9.1",
+    "tcl": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "cli": [
+      [
+        2,
+        22
+      ]
+    ],
+    "lsp": [
+      [
+        1,
+        21
+      ]
+    ]
+  }
+]

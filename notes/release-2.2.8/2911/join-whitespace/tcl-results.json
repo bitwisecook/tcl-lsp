@@ -1,0 +1,110 @@
+{
+  "interior-newline": {
+    "8.4": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "8.5": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "8.6": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "9.0": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "9.1": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    }
+  },
+  "terminated-comment": {
+    "8.4": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [eval {# skip this line\n} {interp create child}; interp eval child {set x 1}]\"\n    (file \"terminated-comment.tcl\" line 1)\n"
+    },
+    "8.5": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [eval {# skip this line\n} {interp create child}; interp eval child {set x 1}]\"\n    (file \"terminated-comment.tcl\" line 1)\n"
+    },
+    "8.6": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [eval {# skip this line\n} {interp create child}; interp eval child {set x 1}]\"\n    (file \"terminated-comment.tcl\" line 1)\n"
+    },
+    "9.0": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [eval {# skip this line\n} {interp create child}; interp eval child {set x 1}]\"\n    (file \"terminated-comment.tcl\" line 1)\n"
+    },
+    "9.1": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [eval {# skip this line\n} {interp create child}; interp eval child {set x 1}]\"\n    (file \"terminated-comment.tcl\" line 1)\n"
+    }
+  },
+  "trailing-newline": {
+    "8.4": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "8.5": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "8.6": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "9.0": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "9.1": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    }
+  },
+  "split-path": {
+    "8.4": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"{   child}\"\n    while executing\n\"interp eval {{   child}} {set x 1}\"\n    invoked from within\n\"puts [eval \"interp create {{\" \"child}}\"; interp eval {{   child}} {set x 1}]\"\n    (file \"split-path.tcl\" line 1)\n"
+    },
+    "8.5": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"{   child}\"\n    while executing\n\"interp eval {{   child}} {set x 1}\"\n    invoked from within\n\"puts [eval \"interp create {{\" \"child}}\"; interp eval {{   child}} {set x 1}]\"\n    (file \"split-path.tcl\" line 1)\n"
+    },
+    "8.6": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"{   child}\"\n    while executing\n\"interp eval {{   child}} {set x 1}\"\n    invoked from within\n\"puts [eval \"interp create {{\" \"child}}\"; interp eval {{   child}} {set x 1}]\"\n    (file \"split-path.tcl\" line 1)\n"
+    },
+    "9.0": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"{   child}\"\n    while executing\n\"interp eval {{   child}} {set x 1}\"\n    invoked from within\n\"puts [eval \"interp create {{\" \"child}}\"; interp eval {{   child}} {set x 1}]\"\n    (file \"split-path.tcl\" line 1)\n"
+    },
+    "9.1": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"{   child}\"\n    while executing\n\"interp eval {{   child}} {set x 1}\"\n    invoked from within\n\"puts [eval \"interp create {{\" \"child}}\"; interp eval {{   child}} {set x 1}]\"\n    (file \"split-path.tcl\" line 1)\n"
+    }
+  }
+}
