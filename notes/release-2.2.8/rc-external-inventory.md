@@ -12,6 +12,6 @@ GitHub listed 28 issues by external reporters closed since the v2.2.5 publicatio
 - #2733 remains open for four completion contexts. Its original iRules cases and the completed follow-up controls shipped in 2.2.7. Re-check those on the RC too, including both screenshot positions. [2.2.7 issue verification](https://github.com/bitwisecook/tcl-lsp/issues/2733#issuecomment-7621885015)
 - #2021 was closed after the reporter had not reproduced the orphaned 2.2.3 server on 2.2.4. The maintainer's closing comment identifies no fix in the v2.2.5-to-RC range, so this case is outside the fixed-report re-check. [#2021 closing comment](https://github.com/bitwisecook/tcl-lsp/issues/2021#issuecomment-7458584486)
 
-The [editor reference controls](rc-editor-controls/README.md) record Tcl and Jim runtime results for #2265, #2497, #2573, #2728 and #2166.
+The [editor reference controls](rc-editor-controls/README.md) record Tcl and Jim runtime results for the semantic-token, expression, method-reference and Jim reports.
 
 Refresh the list before the RC, including any newly fixed external reports and any issues opened after this inventory. The catalogued receipts are pre-RC evidence.

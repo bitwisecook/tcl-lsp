@@ -1,0 +1,107 @@
+[
+  {
+    "case": "2507-brace",
+    "release": "8.4",
+    "status": 0,
+    "stdout": "6\n",
+    "stderr": ""
+  },
+  {
+    "case": "2507-brace",
+    "release": "8.5",
+    "status": 0,
+    "stdout": "6\n",
+    "stderr": ""
+  },
+  {
+    "case": "2507-brace",
+    "release": "8.6",
+    "status": 0,
+    "stdout": "6\n",
+    "stderr": ""
+  },
+  {
+    "case": "2507-brace",
+    "release": "9.0",
+    "status": 0,
+    "stdout": "6\n",
+    "stderr": ""
+  },
+  {
+    "case": "2507-brace",
+    "release": "9.1",
+    "status": 0,
+    "stdout": "6\n",
+    "stderr": ""
+  },
+  {
+    "case": "2507-runtime",
+    "release": "8.4",
+    "status": 0,
+    "stdout": "255 17 118 6\n",
+    "stderr": ""
+  },
+  {
+    "case": "2507-runtime",
+    "release": "8.5",
+    "status": 0,
+    "stdout": "255 17 118 6\n",
+    "stderr": ""
+  },
+  {
+    "case": "2507-runtime",
+    "release": "8.6",
+    "status": 0,
+    "stdout": "255 17 118 6\n",
+    "stderr": ""
+  },
+  {
+    "case": "2507-runtime",
+    "release": "9.0",
+    "status": 0,
+    "stdout": "255 17 118 6\n",
+    "stderr": ""
+  },
+  {
+    "case": "2507-runtime",
+    "release": "9.1",
+    "status": 0,
+    "stdout": "255 17 118 6\n",
+    "stderr": ""
+  },
+  {
+    "case": "2507-scan",
+    "release": "8.4",
+    "status": 0,
+    "stdout": "255 17 118 6\n",
+    "stderr": ""
+  },
+  {
+    "case": "2507-scan",
+    "release": "8.5",
+    "status": 0,
+    "stdout": "255 17 118 6\n",
+    "stderr": ""
+  },
+  {
+    "case": "2507-scan",
+    "release": "8.6",
+    "status": 0,
+    "stdout": "255 17 118 6\n",
+    "stderr": ""
+  },
+  {
+    "case": "2507-scan",
+    "release": "9.0",
+    "status": 0,
+    "stdout": "255 17 118 6\n",
+    "stderr": ""
+  },
+  {
+    "case": "2507-scan",
+    "release": "9.1",
+    "status": 0,
+    "stdout": "255 17 118 6\n",
+    "stderr": ""
+  }
+]
