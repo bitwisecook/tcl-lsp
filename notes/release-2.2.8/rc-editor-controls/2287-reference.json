@@ -1,0 +1,107 @@
+[
+  {
+    "case": "2287-collision",
+    "release": "8.4",
+    "status": 1,
+    "stdout": "",
+    "stderr": "can't import command \"test\": already exists\n    while executing\n\"namespace import ::tcltest::*\"\n    (in namespace eval \"::nativeTest\" script line 3)\n    invoked from within\n\"namespace eval ::nativeTest {\n    proc test {args} {return local}\n    namespace import ::tcltest::*\n    test after {local command} -body {set x 1} -re...\"\n    (file \"2287-collision.tcl\" line 2)\n"
+  },
+  {
+    "case": "2287-collision",
+    "release": "8.5",
+    "status": 1,
+    "stdout": "",
+    "stderr": "can't import command \"test\": already exists\n    while executing\n\"namespace import ::tcltest::*\"\n    (in namespace eval \"::nativeTest\" script line 3)\n    invoked from within\n\"namespace eval ::nativeTest {\n    proc test {args} {return local}\n    namespace import ::tcltest::*\n    test after {local command} -body {set x 1} -re...\"\n    (file \"2287-collision.tcl\" line 2)\n"
+  },
+  {
+    "case": "2287-collision",
+    "release": "8.6",
+    "status": 1,
+    "stdout": "",
+    "stderr": "can't import command \"test\": already exists\n    while executing\n\"namespace import ::tcltest::*\"\n    (in namespace eval \"::nativeTest\" script line 3)\n    invoked from within\n\"namespace eval ::nativeTest {\n    proc test {args} {return local}\n    namespace import ::tcltest::*\n    test after {local command} -body {set x 1} -re...\"\n    (file \"2287-collision.tcl\" line 2)\n"
+  },
+  {
+    "case": "2287-collision",
+    "release": "9.0",
+    "status": 1,
+    "stdout": "",
+    "stderr": "can't import command \"test\": already exists\n    while executing\n\"namespace import ::tcltest::*\"\n    (in namespace eval \"::nativeTest\" script line 3)\n    invoked from within\n\"namespace eval ::nativeTest {\n    proc test {args} {return local}\n    namespace import ::tcltest::*\n    test after {local command} -body {set x 1} -re...\"\n    (file \"2287-collision.tcl\" line 2)\n"
+  },
+  {
+    "case": "2287-collision",
+    "release": "9.1",
+    "status": 1,
+    "stdout": "",
+    "stderr": "can't import command \"test\": already exists\n    while executing\n\"namespace import ::tcltest::*\"\n    (in namespace eval \"::nativeTest\" script line 3)\n    invoked from within\n\"namespace eval ::nativeTest {\n    proc test {args} {return local}\n    namespace import ::tcltest::*\n    test after {local command} -body {set x 1} -re...\"\n    (file \"2287-collision.tcl\" line 2)\n"
+  },
+  {
+    "case": "2287-forget",
+    "release": "8.4",
+    "status": 1,
+    "stdout": "",
+    "stderr": "invalid command name \"test\"\n    while executing\n\"test after {forgotten import} -body {set x 1} -result 1\"\n    (in namespace eval \"::nativeTest\" script line 4)\n    invoked from within\n\"namespace eval ::nativeTest {\n    namespace import ::tcltest::*\n    namespace forget ::tcltest::test\n    test after {forgotten import} -body {set x 1}...\"\n    (file \"2287-forget.tcl\" line 2)\n"
+  },
+  {
+    "case": "2287-forget",
+    "release": "8.5",
+    "status": 1,
+    "stdout": "",
+    "stderr": "invalid command name \"test\"\n    while executing\n\"test after {forgotten import} -body {set x 1} -result 1\"\n    (in namespace eval \"::nativeTest\" script line 4)\n    invoked from within\n\"namespace eval ::nativeTest {\n    namespace import ::tcltest::*\n    namespace forget ::tcltest::test\n    test after {forgotten import} -body {set x 1}...\"\n    (file \"2287-forget.tcl\" line 2)\n"
+  },
+  {
+    "case": "2287-forget",
+    "release": "8.6",
+    "status": 1,
+    "stdout": "",
+    "stderr": "invalid command name \"test\"\n    while executing\n\"test after {forgotten import} -body {set x 1} -result 1\"\n    (in namespace eval \"::nativeTest\" script line 4)\n    invoked from within\n\"namespace eval ::nativeTest {\n    namespace import ::tcltest::*\n    namespace forget ::tcltest::test\n    test after {forgotten import} -body {set x 1}...\"\n    (file \"2287-forget.tcl\" line 2)\n"
+  },
+  {
+    "case": "2287-forget",
+    "release": "9.0",
+    "status": 1,
+    "stdout": "",
+    "stderr": "invalid command name \"test\"\n    while executing\n\"test after {forgotten import} -body {set x 1} -result 1\"\n    (in namespace eval \"::nativeTest\" script line 4)\n    invoked from within\n\"namespace eval ::nativeTest {\n    namespace import ::tcltest::*\n    namespace forget ::tcltest::test\n    test after {forgotten import} -body {set x 1}...\"\n    (file \"2287-forget.tcl\" line 2)\n"
+  },
+  {
+    "case": "2287-forget",
+    "release": "9.1",
+    "status": 1,
+    "stdout": "",
+    "stderr": "invalid command name \"test\"\n    while executing\n\"test after {forgotten import} -body {set x 1} -result 1\"\n    (in namespace eval \"::nativeTest\" script line 4)\n    invoked from within\n\"namespace eval ::nativeTest {\n    namespace import ::tcltest::*\n    namespace forget ::tcltest::test\n    test after {forgotten import} -body {set x 1}...\"\n    (file \"2287-forget.tcl\" line 2)\n"
+  },
+  {
+    "case": "2287-source-order",
+    "release": "8.4",
+    "status": 0,
+    "stdout": "invalid command name \"test\"\ndone\n",
+    "stderr": ""
+  },
+  {
+    "case": "2287-source-order",
+    "release": "8.5",
+    "status": 0,
+    "stdout": "invalid command name \"test\"\ndone\n",
+    "stderr": ""
+  },
+  {
+    "case": "2287-source-order",
+    "release": "8.6",
+    "status": 0,
+    "stdout": "invalid command name \"test\"\ndone\n",
+    "stderr": ""
+  },
+  {
+    "case": "2287-source-order",
+    "release": "9.0",
+    "status": 0,
+    "stdout": "invalid command name \"test\"\ndone\n",
+    "stderr": ""
+  },
+  {
+    "case": "2287-source-order",
+    "release": "9.1",
+    "status": 0,
+    "stdout": "invalid command name \"test\"\ndone\n",
+    "stderr": ""
+  }
+]
