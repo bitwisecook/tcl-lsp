@@ -1,0 +1,46 @@
+case	tcl	tcl_exit	stdout	stderr_first_line	cli	settled_lsp
+exact	8.4	0	1		1:89	0:88
+exact	8.5	0	1		1:89	0:88
+exact	8.6	0	1		1:89	0:88
+exact	9.0	0	1		1:89	0:88
+exact	9.1	0	1		1:89	0:88
+delete-first	8.4	1		"could not find interpreter ""child"""	1:89	0:88
+delete-first	8.5	1		"could not find interpreter ""child"""	1:89	0:88
+delete-first	8.6	1		"could not find interpreter ""child"""	1:89	0:88
+delete-first	9.0	1		"could not find interpreter ""child"""	1:89	0:88
+delete-first	9.1	1		"could not find interpreter ""child"""	1:89	0:88
+direct-create	8.4	0	1		1:82	0:81
+direct-create	8.5	0	1		1:82	0:81
+direct-create	8.6	0	1		1:82	0:81
+direct-create	9.0	0	1		1:82	0:81
+direct-create	9.1	0	1		1:82	0:81
+conditional-delete	8.4	0	1		quiet	quiet
+conditional-delete	8.5	0	1		quiet	quiet
+conditional-delete	8.6	0	1		quiet	quiet
+conditional-delete	9.0	0	1		quiet	quiet
+conditional-delete	9.1	0	1		quiet	quiet
+comment-first	8.4	1		"could not find interpreter ""child"""	6:19	5:18
+comment-first	8.5	1		"could not find interpreter ""child"""	6:19	5:18
+comment-first	8.6	1		"could not find interpreter ""child"""	6:19	5:18
+comment-first	9.0	1		"could not find interpreter ""child"""	6:19	5:18
+comment-first	9.1	1		"could not find interpreter ""child"""	6:19	5:18
+nested-catch	8.4	0	1		3:19	2:18
+nested-catch	8.5	0	1		3:19	2:18
+nested-catch	8.6	0	1		3:19	2:18
+nested-catch	9.0	0	1		3:19	2:18
+nested-catch	9.1	0	1		3:19	2:18
+state-restored	8.4	1		"could not find interpreter ""child"""	4:19	3:18
+state-restored	8.5	1		"could not find interpreter ""child"""	4:19	3:18
+state-restored	8.6	1		"could not find interpreter ""child"""	4:19	3:18
+state-restored	9.0	1		"could not find interpreter ""child"""	4:19	3:18
+state-restored	9.1	1		"could not find interpreter ""child"""	4:19	3:18
+try-control	8.4	1		"invalid command name ""try"""	1:102	0:101
+try-control	8.5	1		"invalid command name ""try"""	1:102	0:101
+try-control	8.6	0	1		1:102	0:101
+try-control	9.0	0	1		1:102	0:101
+try-control	9.1	0	1		1:102	0:101
+try-delete-first	8.4	1		"invalid command name ""try"""	1:102	0:101
+try-delete-first	8.5	1		"invalid command name ""try"""	1:102	0:101
+try-delete-first	8.6	1		"could not find interpreter ""child"""	1:102	0:101
+try-delete-first	9.0	1		"could not find interpreter ""child"""	1:102	0:101
+try-delete-first	9.1	1		"could not find interpreter ""child"""	1:102	0:101
