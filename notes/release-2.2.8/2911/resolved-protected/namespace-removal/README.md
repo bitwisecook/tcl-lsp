@@ -4,7 +4,7 @@ The same fresh candidate that matched the initial 60 comparisons missed W140 on 
 
 The first draft invalidated the variable value by its written spelling. The follow-up uses the shared canonical namespace name for a removal in the current namespace and uses local scalar facts for the protected read. The tracked variable definition must identify a local cell, so an alias does not supply that proof. The Rust controls cover the four errors and the successful namespace case.
 
-The earlier candidate passed 10,731 compiler tests. It also matched 570 of 595 earlier diagnostic comparisons, reproduced the 25 C223, C225 and C227 cases, and preserved all 575 prior rewrite outcomes. The gate wrapper is paused before `make prep-pr` while the additional spelling controls are incorporated.
+The earlier candidate passed 10,731 compiler tests. It also matched 570 of 595 earlier diagnostic comparisons, reproduced the 25 C223, C225 and C227 cases, and preserved all 575 prior rewrite outcomes. The earlier wrapper stopped after `make rust-check`. The fresh follow-up CLI and settled LSP now match Tcl on all 85 protected-read and renamed-command comparisons across the five pinned releases. W140 returns at the child path for all 20 removed-value cases, and the five bound namespace controls stay clear. [Fresh comparisons](candidate.json) [Candidate patch](candidate.patch) [Binary hashes](candidate-binaries.sha256)
 
 ```sh
 cargo test --locked -p tcl-compiler --lib 2911

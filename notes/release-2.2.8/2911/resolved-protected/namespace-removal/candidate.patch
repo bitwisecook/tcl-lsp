@@ -1,0 +1,345 @@
+diff --git a/rust/tcl-compiler/src/analyser/commands.rs b/rust/tcl-compiler/src/analyser/commands.rs
+index a53932bab..7ef626a38 100644
+--- a/rust/tcl-compiler/src/analyser/commands.rs
++++ b/rust/tcl-compiler/src/analyser/commands.rs
+@@ -4878 +4878 @@ impl Analyser {
+-                        execution = collect_variable_word_substitutions(
++                        execution = self.collect_variable_word_substitutions(
+@@ -4882,0 +4883 @@ impl Analyser {
++                            scope_path,
+@@ -4894,0 +4896,58 @@ impl Analyser {
++    fn collect_variable_word_substitutions(
++        &self,
++        walk: &NestedWalk<'_, '_>,
++        fragments: &[crate::segmenter::WordFragment],
++        out: &mut Vec<NestedCommand>,
++        mut execution: InterpreterExecution,
++        scope_path: &[usize],
++    ) -> InterpreterExecution {
++        if execution == InterpreterExecution::Skipped {
++            return execution;
++        }
++        let requires_binding = execution != InterpreterExecution::Definite;
++        for fragment in fragments {
++            match fragment.token.kind {
++                TokenType::Var => {
++                    execution = execution.after_predecessor();
++                    if requires_binding {
++                        // Earlier substitutions can change the frame. Before
++                        // them, a dominating local write keeps the suffix possible.
++                        let name = walk.sm.token_text(fragment.token);
++                        if !out.is_empty() || !self.has_protected_local_value(name, scope_path) {
++                            return execution;
++                        }
++                    }
++                }
++                TokenType::Cmd => {
++                    collect_substitution_segments_at(
++                        walk,
++                        fragment.token,
++                        out,
++                        0,
++                        NestedCommandRegion::Substitution,
++                        execution,
++                    );
++                    execution = execution.after_predecessor();
++                }
++                _ => {}
++            }
++        }
++        execution
++    }
++
++    fn has_protected_local_value(&self, name: &str, scope_path: &[usize]) -> bool {
++        !crate::naming::is_qualified(name.as_bytes())
++            && !name.contains('(')
++            && super::scope::scope_at(&self.result.global_scope, scope_path)
++                .filter(|scope| scope.kind != super::types::ScopeKind::Uplevel)
++                .and_then(|scope| scope.variables.get(name))
++                .is_some_and(|variable| variable.link_target.is_none())
++            && self
++                .const_strings
++                .get(scope_path)
++                .is_some_and(|values| values.contains_key(name))
++            && self
++                .lookup_dominating_const_string(name, scope_path)
++                .is_some()
++    }
++
+@@ -6823 +6882,2 @@ fn record_command_invocations(
+-    if let (Some(registry), Some(name)) = (registry, seg.texts.first()) {
++    let name = nested_registry_head(seg, Some(collected.bindings));
++    if let (Some(registry), Some(name)) = (registry, name) {
+@@ -6836 +6896 @@ fn record_command_invocations(
+-    if let (Some(registry), Some(name)) = (registry, seg.texts.first()) {
++    if let (Some(registry), Some(name)) = (registry, name) {
+@@ -6845 +6905 @@ fn record_command_invocations(
+-            record_nested_body_invocations(sm, registry, seg, &args, config, collected);
++            record_nested_body_invocations(sm, registry, name, seg, &args, config, collected);
+@@ -6867,0 +6928 @@ fn record_nested_body_invocations(
++    name: &str,
+@@ -6873 +6933,0 @@ fn record_nested_body_invocations(
+-    let name = seg.name();
+@@ -6875 +6934,0 @@ fn record_nested_body_invocations(
+-    let bindings = collected.bindings;
+@@ -6888,10 +6947,6 @@ fn record_nested_body_invocations(
+-    if let Some(index) = concatenating_body_index(registry, name, args) {
+-        if !nested_head_known(seg, Some(bindings)) {
+-            return;
+-        }
+-        if seg.expand_word.is_none()
+-            && let Some(segments) = syntax.concatenated_script(sm, seg, index, config)
+-        {
+-            record_script(segments);
+-            return;
+-        }
++    if seg.expand_word.is_none()
++        && let Some(index) = concatenating_body_index(registry, name, args)
++        && let Some(segments) = syntax.concatenated_script(sm, seg, index, config)
++    {
++        record_script(segments);
++        return;
+@@ -7006,29 +7060,0 @@ fn collect_substitution_segments_at(
+-fn collect_variable_word_substitutions(
+-    walk: &NestedWalk<'_, '_>,
+-    fragments: &[crate::segmenter::WordFragment],
+-    out: &mut Vec<NestedCommand>,
+-    mut execution: InterpreterExecution,
+-) -> InterpreterExecution {
+-    execution = execution.after_predecessor();
+-    // A read can stop a protected script. Effects after it require a proof
+-    // that execution reaches the suffix.
+-    if !execution.is_definite() {
+-        return execution;
+-    }
+-    for fragment in fragments
+-        .iter()
+-        .filter(|part| part.token.kind == TokenType::Cmd)
+-    {
+-        collect_substitution_segments_at(
+-            walk,
+-            fragment.token,
+-            out,
+-            0,
+-            NestedCommandRegion::Substitution,
+-            execution,
+-        );
+-        execution = execution.after_predecessor();
+-    }
+-    execution
+-}
+-
+@@ -7082 +7108,3 @@ fn collect_nested_segment(
+-    if let Some(registry) = walk.registry {
++    if let Some(registry) = walk.registry
++        && let Some(name) = nested_registry_head(seg, walk.bindings)
++    {
+@@ -7085 +7113 @@ fn collect_nested_segment(
+-        for index in registry.arg_indices_for_role(seg.name(), &args, ArgRole::Expr) {
++        for index in registry.arg_indices_for_role(name, &args, ArgRole::Expr) {
+@@ -7090,2 +7118,2 @@ fn collect_nested_segment(
+-        if !definition_handler_owns_body(registry, seg.name())
+-            && !interp_handler_owns_nested_body(registry, seg.name(), &args)
++        if !definition_handler_owns_body(registry, name)
++            && !interp_handler_owns_nested_body(registry, name, &args)
+@@ -7093 +7121 @@ fn collect_nested_segment(
+-            collect_nested_bodies(walk, registry, seg, &args, out, depth + 1, execution);
++            collect_nested_bodies(walk, name, seg, &args, out, depth + 1, execution);
+@@ -7101 +7129 @@ fn collect_nested_bodies(
+-    registry: &CommandRegistry,
++    name: &str,
+@@ -7108,21 +7136,22 @@ fn collect_nested_bodies(
+-    let head_known = nested_head_known(seg, walk.bindings);
+-    let call_known = head_known && seg.expand_word.is_none();
+-    if let Some(index) = concatenating_body_index(registry, seg.name(), args) {
+-        if !head_known {
+-            return;
+-        }
+-        if call_known
+-            && let Some(script) = walk
+-                .syntax
+-                .concatenated_script(walk.sm, seg, index, walk.config)
+-        {
+-            let entry = if registry.frame_effect(seg.name()).is_some_and(|effect| {
+-                effect.layout == tcl_registry::frame_effect::FrameArgLayout::ScriptInCurrentFrame
+-            }) {
+-                execution
+-            } else {
+-                InterpreterExecution::Possible.within(execution)
+-            };
+-            collect_nested_script_segments(walk, &script, out, depth, entry);
+-            return;
+-        }
++    let Some(registry) = walk.registry else {
++        return;
++    };
++    let call_known = seg.expand_word.is_none();
++    let concat_index = concatenating_body_index(registry, name, args);
++    let same_frame_script = call_known
++        && registry.frame_effect(name).is_some_and(|effect| {
++            effect.layout == tcl_registry::frame_effect::FrameArgLayout::ScriptInCurrentFrame
++        });
++    if call_known
++        && let Some(index) = concat_index
++        && let Some(script) = walk
++            .syntax
++            .concatenated_script(walk.sm, seg, index, walk.config)
++    {
++        let entry = if same_frame_script {
++            execution
++        } else {
++            InterpreterExecution::Possible.within(execution)
++        };
++        collect_nested_script_segments(walk, &script, out, depth, entry);
++        return;
+@@ -7129,0 +7159,5 @@ fn collect_nested_bodies(
++    let default_execution = if same_frame_script && concat_index.is_none() {
++        InterpreterExecution::Definite
++    } else {
++        InterpreterExecution::Possible
++    };
+@@ -7131 +7165 @@ fn collect_nested_bodies(
+-        .then(|| registry.clause_plan(seg.name(), args))
++        .then(|| registry.clause_plan(name, args))
+@@ -7139,3 +7173,2 @@ fn collect_nested_bodies(
+-    let case_list = case_list_argument(registry, seg.name(), args);
+-    for (index, text, token) in written_body_arguments(registry, seg.name(), args, seg.arg_tokens())
+-    {
++    let case_list = case_list_argument(registry, name, args);
++    for (index, text, token) in written_body_arguments(registry, name, args, seg.arg_tokens()) {
+@@ -7145,3 +7177,0 @@ fn collect_nested_bodies(
+-            if !head_known {
+-                continue;
+-            }
+@@ -7152 +7182 @@ fn collect_nested_bodies(
+-                case_list_selection(registry, seg, args, list_index, &list, walk.config)
++                case_list_selection(registry, name, seg, args, list_index, &list, walk.config)
+@@ -7181 +7211 @@ fn collect_nested_bodies(
+-                .unwrap_or(InterpreterExecution::Possible)
++                .unwrap_or(default_execution)
+@@ -7188,9 +7218,10 @@ fn collect_nested_bodies(
+-fn nested_head_known(
+-    seg: &SegmentedCommand,
+-    bindings: Option<&crate::realm::CommandBindingRealm>,
+-) -> bool {
+-    seg.argv.first().is_some_and(|head| {
+-        bindings.is_none_or(|realm| {
+-            realm.head_words(seg.name(), head.span.start()).resolved == seg.name()
+-        })
+-    })
++fn nested_registry_head<'a>(
++    seg: &'a SegmentedCommand,
++    bindings: Option<&'a crate::realm::CommandBindingRealm>,
++) -> Option<&'a str> {
++    let head = seg.argv.first()?;
++    let written = seg.name();
++    let resolved = bindings.map_or(written, |realm| {
++        realm.head_words(written, head.span.start()).resolved
++    });
++    (!resolved.is_empty()).then_some(resolved)
+@@ -7200,0 +7232 @@ fn case_list_selection(
++    name: &str,
+@@ -7245 +7277 @@ fn case_list_selection(
+-    literal_selection_with_list(registry, seg.name(), &words, list_index, &elements)
++    literal_selection_with_list(registry, name, &words, list_index, &elements)
+diff --git a/rust/tcl-compiler/src/analyser/diagnostics/release_diagnostic_reports.rs b/rust/tcl-compiler/src/analyser/diagnostics/release_diagnostic_reports.rs
+index b7e5ab14d..358775258 100644
+--- a/rust/tcl-compiler/src/analyser/diagnostics/release_diagnostic_reports.rs
++++ b/rust/tcl-compiler/src/analyser/diagnostics/release_diagnostic_reports.rs
+@@ -845,0 +846,49 @@ fn w140_uses_tcl_concatenation_at_script_word_boundaries_2911() {
++#[test]
++fn w140_follows_a_substitution_after_a_protected_read_2911() {
++    let present = r#"set prefix ""; catch {puts $prefix[interp create child]}; puts [interp eval child {set x 1}]"#;
++    assert!(w140_lines(present).is_empty(), "{present}");
++    let absent = "catch {puts $missing[interp create child]}; puts [interp eval child {set x 1}]";
++    assert_eq!(w140_lines(absent), [1], "{absent}");
++    let deleted = r#"set prefix ""; unset prefix; catch {puts $prefix[interp create child]}; puts [interp eval child {set x 1}]"#;
++    assert_eq!(w140_lines(deleted), [1], "{deleted}");
++    let deleted_global = r#"set prefix ""; unset ::prefix; catch {puts $prefix[interp create child]}; puts [interp eval child {set x 1}]"#;
++    assert_eq!(w140_lines(deleted_global), [1], "{deleted_global}");
++    let deleted_by_name = r#"set prefix ""; set key prefix; unset $key; catch {puts $prefix[interp create child]}; puts [interp eval child {set x 1}]"#;
++    assert_eq!(w140_lines(deleted_by_name), [1], "{deleted_by_name}");
++    let deleted_in_word = r#"set prefix ""; catch {puts $prefix[unset prefix]$prefix[interp create child]}; puts [interp eval child {set x 1}]"#;
++    assert_eq!(w140_lines(deleted_in_word), [1], "{deleted_in_word}");
++    let skipped = "interp create child; catch {puts $missing[interp delete child]}; \
++                   puts [interp eval child {set x 1}]";
++    assert!(w140_lines(skipped).is_empty(), "{skipped}");
++}
++
++#[test]
++fn w140_uses_the_resolved_nested_script_head_2911() {
++    let renamed = "rename eval run; puts [run {interp create child}]; \
++                   puts [interp eval child {set x 1}]";
++    assert!(w140_lines(renamed).is_empty(), "{renamed}");
++    let joined = "rename eval run; puts [run {interp create} child]; \
++                  puts [interp eval child {set x 1}]";
++    assert!(w140_lines(joined).is_empty(), "{joined}");
++    let deleted = "rename eval run; interp create child; puts [run {interp delete child}]; \
++                   puts [interp eval child {set x 1}]";
++    assert_eq!(w140_lines(deleted), [1], "{deleted}");
++    let shadowed = "proc eval {args} {return {}}; puts [eval {interp create child}]; \
++                    puts [interp eval child {set x 1}]";
++    assert_eq!(w140_lines(shadowed), [1], "{shadowed}");
++}
++
++#[test]
++fn w140_checks_the_cell_removed_before_a_protected_read_2911() {
++    let root_alias = r#"set prefix ""; unset :::prefix; catch {puts $prefix[interp create child]}; puts [interp eval child {set x 1}]"#;
++    assert_eq!(w140_lines(root_alias), [1], "{root_alias}");
++    let root_relative = r#"set ::prefix ""; unset prefix; catch {puts ${::prefix}[interp create child]}; puts [interp eval child {set x 1}]"#;
++    assert_eq!(w140_lines(root_relative), [1], "{root_relative}");
++    let aliased = r#"proc p {} {global prefix; set prefix ""; unset ::prefix; catch {puts $prefix[interp create child]}; puts [interp eval child {set x 1}]}; p"#;
++    assert_eq!(w140_lines(aliased), [1], "{aliased}");
++    let namespace = r#"namespace eval demo {set prefix ""; unset ::demo::prefix; catch {puts $prefix[interp create child]}; puts [interp eval child {set x 1}]}"#;
++    assert_eq!(w140_lines(namespace), [1], "{namespace}");
++    let present = r#"namespace eval demo {set prefix ""; catch {puts $prefix[interp create child]}; puts [interp eval child {set x 1}]}"#;
++    assert!(w140_lines(present).is_empty(), "{present}");
++}
++
+diff --git a/rust/tcl-compiler/src/analyser/handlers.rs b/rust/tcl-compiler/src/analyser/handlers.rs
+index c0c6c8401..b08d5631d 100644
+--- a/rust/tcl-compiler/src/analyser/handlers.rs
++++ b/rust/tcl-compiler/src/analyser/handlers.rs
+@@ -5173,2 +5173 @@ impl Analyser {
+-    ///   `VarWrite` role marks a *removal* target (an SSA def that kills the
+-    ///   value), not a binding to record.
++    ///   `VarWrite` roles identify the cells whose constant values expire.
+@@ -5192 +5191 @@ impl Analyser {
+-        let Some((Some(roles), appends_from)) =
++        let Some((Some(roles), appends_from, destroys_variables)) =
+@@ -5194,4 +5193,3 @@ impl Analyser {
+-                let opted_out = call.semantics.traits.intersects(
+-                    tcl_registry::Traits::CREATES_SCOPE_ALIAS
+-                        | tcl_registry::Traits::DESTROYS_VARIABLE,
+-                );
++                let traits = call.semantics.traits;
++                let opted_out = traits.contains(tcl_registry::Traits::CREATES_SCOPE_ALIAS);
++                let destroys_variables = traits.contains(tcl_registry::Traits::DESTROYS_VARIABLE);
+@@ -5206,0 +5205 @@ impl Analyser {
++                    destroys_variables,
+@@ -5232,0 +5232,25 @@ impl Analyser {
++                ArgRole::VarWrite if destroys_variables => {
++                    if names_static_variable(text, tok) {
++                        self.clear_const_string(text, scope_path);
++                        if crate::naming::is_qualified(text.as_bytes())
++                            && super::scope::scope_at(&self.result.global_scope, scope_path)
++                                .is_some_and(|scope| {
++                                    matches!(
++                                        scope.kind,
++                                        super::types::ScopeKind::Global
++                                            | super::types::ScopeKind::Namespace
++                                    )
++                                })
++                        {
++                            let namespace = self.command_resolution_namespace(scope_path);
++                            let name = crate::naming::qualify(&namespace, text);
++                            let (holder, local) = crate::naming::key_holder_and_tail(&name);
++                            if holder == namespace {
++                                self.clear_const_string(local, scope_path);
++                            }
++                        }
++                    } else {
++                        self.const_strings.remove(scope_path);
++                        self.nondominating_consts.remove(scope_path);
++                    }
++                }
