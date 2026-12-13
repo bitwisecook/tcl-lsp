@@ -1,0 +1,226 @@
+{
+  "exact": {
+    "8.4": {
+      "exit": 0,
+      "stdout": "8080\n",
+      "stderr": ""
+    },
+    "8.5": {
+      "exit": 0,
+      "stdout": "8080\n",
+      "stderr": ""
+    },
+    "8.6": {
+      "exit": 0,
+      "stdout": "8080\n",
+      "stderr": ""
+    },
+    "9.0": {
+      "exit": 0,
+      "stdout": "8080\n",
+      "stderr": ""
+    },
+    "9.1": {
+      "exit": 0,
+      "stdout": "8080\n",
+      "stderr": ""
+    },
+    "9.0.4": {
+      "exit": 0,
+      "stdout": "8080\n",
+      "stderr": ""
+    }
+  },
+  "braced-body": {
+    "8.4": {
+      "exit": 0,
+      "stdout": "hi\n",
+      "stderr": ""
+    },
+    "8.5": {
+      "exit": 0,
+      "stdout": "hi\n",
+      "stderr": ""
+    },
+    "8.6": {
+      "exit": 0,
+      "stdout": "hi\n",
+      "stderr": ""
+    },
+    "9.0": {
+      "exit": 0,
+      "stdout": "hi\n",
+      "stderr": ""
+    },
+    "9.1": {
+      "exit": 0,
+      "stdout": "hi\n",
+      "stderr": ""
+    },
+    "9.0.4": {
+      "exit": 0,
+      "stdout": "hi\n",
+      "stderr": ""
+    }
+  },
+  "call-before-factory": {
+    "8.4": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "invalid command name \"port\"\n    while executing\n\"port ignored\"\n    invoked from within\n\"puts [port ignored]\"\n    (file \"call-before-factory.tcl\" line 4)\n"
+    },
+    "8.5": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "invalid command name \"port\"\n    while executing\n\"port ignored\"\n    invoked from within\n\"puts [port ignored]\"\n    (file \"call-before-factory.tcl\" line 4)\n"
+    },
+    "8.6": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "invalid command name \"port\"\n    while executing\n\"port ignored\"\n    invoked from within\n\"puts [port ignored]\"\n    (file \"call-before-factory.tcl\" line 4)\n"
+    },
+    "9.0": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "invalid command name \"port\"\n    while executing\n\"port ignored\"\n    invoked from within\n\"puts [port ignored]\"\n    (file \"call-before-factory.tcl\" line 4)\n"
+    },
+    "9.1": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "invalid command name \"port\"\n    while executing\n\"port ignored\"\n    invoked from within\n\"puts [port ignored]\"\n    (file \"call-before-factory.tcl\" line 4)\n"
+    },
+    "9.0.4": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "invalid command name \"port\"\n    while executing\n\"port ignored\"\n    invoked from within\n\"puts [port ignored]\"\n    (file \"call-before-factory.tcl\" line 4)\n"
+    }
+  },
+  "unrelated-command": {
+    "8.4": {
+      "exit": 1,
+      "stdout": "8080\n",
+      "stderr": "invalid command name \"nosuch\"\n    while executing\n\"nosuch 1\"\n    invoked from within\n\"puts [nosuch 1]\"\n    (file \"unrelated-command.tcl\" line 6)\n"
+    },
+    "8.5": {
+      "exit": 1,
+      "stdout": "8080\n",
+      "stderr": "invalid command name \"nosuch\"\n    while executing\n\"nosuch 1\"\n    invoked from within\n\"puts [nosuch 1]\"\n    (file \"unrelated-command.tcl\" line 6)\n"
+    },
+    "8.6": {
+      "exit": 1,
+      "stdout": "8080\n",
+      "stderr": "invalid command name \"nosuch\"\n    while executing\n\"nosuch 1\"\n    invoked from within\n\"puts [nosuch 1]\"\n    (file \"unrelated-command.tcl\" line 6)\n"
+    },
+    "9.0": {
+      "exit": 1,
+      "stdout": "8080\n",
+      "stderr": "invalid command name \"nosuch\"\n    while executing\n\"nosuch 1\"\n    invoked from within\n\"puts [nosuch 1]\"\n    (file \"unrelated-command.tcl\" line 6)\n"
+    },
+    "9.1": {
+      "exit": 1,
+      "stdout": "8080\n",
+      "stderr": "invalid command name \"nosuch\"\n    while executing\n\"nosuch 1\"\n    invoked from within\n\"puts [nosuch 1]\"\n    (file \"unrelated-command.tcl\" line 6)\n"
+    },
+    "9.0.4": {
+      "exit": 1,
+      "stdout": "8080\n",
+      "stderr": "invalid command name \"nosuch\"\n    while executing\n\"nosuch 1\"\n    invoked from within\n\"puts [nosuch 1]\"\n    (file \"unrelated-command.tcl\" line 6)\n"
+    }
+  },
+  "deleted-child": {
+    "8.4": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "invalid command name \"port\"\n    while executing\n\"port ignored\"\n    invoked from within\n\"puts [port ignored]\"\n    (file \"deleted-child.tcl\" line 6)\n"
+    },
+    "8.5": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "invalid command name \"port\"\n    while executing\n\"port ignored\"\n    invoked from within\n\"puts [port ignored]\"\n    (file \"deleted-child.tcl\" line 6)\n"
+    },
+    "8.6": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "invalid command name \"port\"\n    while executing\n\"port ignored\"\n    invoked from within\n\"puts [port ignored]\"\n    (file \"deleted-child.tcl\" line 6)\n"
+    },
+    "9.0": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "invalid command name \"port\"\n    while executing\n\"port ignored\"\n    invoked from within\n\"puts [port ignored]\"\n    (file \"deleted-child.tcl\" line 6)\n"
+    },
+    "9.1": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "invalid command name \"port\"\n    while executing\n\"port ignored\"\n    invoked from within\n\"puts [port ignored]\"\n    (file \"deleted-child.tcl\" line 6)\n"
+    },
+    "9.0.4": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "invalid command name \"port\"\n    while executing\n\"port ignored\"\n    invoked from within\n\"puts [port ignored]\"\n    (file \"deleted-child.tcl\" line 6)\n"
+    }
+  },
+  "math-function": {
+    "8.4": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "unknown math function \"port\"\n    while executing\n\"expr {port(1)}\"\n    invoked from within\n\"puts [expr {port(1)}]\"\n    (file \"math-function.tcl\" line 5)\n"
+    },
+    "8.5": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "invalid command name \"tcl::mathfunc::port\"\n    while executing\n\"expr {port(1)}\"\n    invoked from within\n\"puts [expr {port(1)}]\"\n    (file \"math-function.tcl\" line 5)\n"
+    },
+    "8.6": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "invalid command name \"tcl::mathfunc::port\"\n    while executing\n\"expr {port(1)}\"\n    invoked from within\n\"puts [expr {port(1)}]\"\n    (file \"math-function.tcl\" line 5)\n"
+    },
+    "9.0": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "invalid command name \"tcl::mathfunc::port\"\n    while executing\n\"expr {port(1)}\"\n    invoked from within\n\"puts [expr {port(1)}]\"\n    (file \"math-function.tcl\" line 5)\n"
+    },
+    "9.1": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "invalid command name \"tcl::mathfunc::port\"\n    while executing\n\"expr {port(1)}\"\n    invoked from within\n\"puts [expr {port(1)}]\"\n    (file \"math-function.tcl\" line 5)\n"
+    },
+    "9.0.4": {
+      "exit": 1,
+      "stdout": "",
+      "stderr": "invalid command name \"tcl::mathfunc::port\"\n    while executing\n\"expr {port(1)}\"\n    invoked from within\n\"puts [expr {port(1)}]\"\n    (file \"math-function.tcl\" line 5)\n"
+    }
+  },
+  "redefined-child": {
+    "8.4": {
+      "exit": 0,
+      "stdout": "8080\n9090\n",
+      "stderr": ""
+    },
+    "8.5": {
+      "exit": 0,
+      "stdout": "8080\n9090\n",
+      "stderr": ""
+    },
+    "8.6": {
+      "exit": 0,
+      "stdout": "8080\n9090\n",
+      "stderr": ""
+    },
+    "9.0": {
+      "exit": 0,
+      "stdout": "8080\n9090\n",
+      "stderr": ""
+    },
+    "9.1": {
+      "exit": 0,
+      "stdout": "8080\n9090\n",
+      "stderr": ""
+    },
+    "9.0.4": {
+      "exit": 0,
+      "stdout": "8080\n9090\n",
+      "stderr": ""
+    }
+  }
+}

@@ -1,0 +1,36 @@
+case	profile	CLI 1-based	settled LSP 0-based	LSP hover and definition at 0-based call
+braced-body	8.4	W123@3:7	W123@2:6	2:6 NO_HOVER, 0 targets
+braced-body	8.5	W123@3:7	W123@2:6	2:6 NO_HOVER, 0 targets
+braced-body	8.6	W123@3:7	W123@2:6	2:6 NO_HOVER, 0 targets
+braced-body	9.0	W123@3:7	W123@2:6	2:6 NO_HOVER, 0 targets
+braced-body	9.1	W123@3:7	W123@2:6	2:6 NO_HOVER, 0 targets
+call-before-factory	8.4	W214@1:30, W123@4:7, W214@5:1	W214@0:29, W123@3:6, W214@4:0	3:6 NO_HOVER, 0 targets
+call-before-factory	8.5	W214@1:30, W123@4:7, W214@5:1	W214@0:29, W123@3:6, W214@4:0	3:6 NO_HOVER, 0 targets
+call-before-factory	8.6	W214@1:30, W123@4:7, W214@5:1	W214@0:29, W123@3:6, W214@4:0	3:6 NO_HOVER, 0 targets
+call-before-factory	9.0	W214@1:30, W123@4:7, W214@5:1	W214@0:29, W123@3:6, W214@4:0	3:6 NO_HOVER, 0 targets
+call-before-factory	9.1	W214@1:30, W123@4:7, W214@5:1	W214@0:29, W123@3:6, W214@4:0	3:6 NO_HOVER, 0 targets
+deleted-child	8.4	W214@1:30, W214@4:1, W123@6:7	W214@0:29, W214@3:0, W123@5:6	5:6 NO_HOVER, 0 targets
+deleted-child	8.5	W214@1:30, W214@4:1, W123@6:7	W214@0:29, W214@3:0, W123@5:6	5:6 NO_HOVER, 0 targets
+deleted-child	8.6	W214@1:30, W214@4:1, W123@6:7	W214@0:29, W214@3:0, W123@5:6	5:6 NO_HOVER, 0 targets
+deleted-child	9.0	W214@1:30, W214@4:1, W123@6:7	W214@0:29, W214@3:0, W123@5:6	5:6 NO_HOVER, 0 targets
+deleted-child	9.1	W214@1:30, W214@4:1, W123@6:7	W214@0:29, W214@3:0, W123@5:6	5:6 NO_HOVER, 0 targets
+exact	8.4	W214@1:30, W214@4:1	W214@0:29, W214@3:0	4:6 NO_HOVER, 0 targets
+exact	8.5	W214@1:30, W214@4:1	W214@0:29, W214@3:0	4:6 NO_HOVER, 0 targets
+exact	8.6	W214@1:30, W214@4:1	W214@0:29, W214@3:0	4:6 NO_HOVER, 0 targets
+exact	9.0	W214@1:30, W214@4:1	W214@0:29, W214@3:0	4:6 NO_HOVER, 0 targets
+exact	9.1	W214@1:30, W214@4:1	W214@0:29, W214@3:0	4:6 NO_HOVER, 0 targets
+math-function	8.4	W214@1:30, W214@4:1, W123@5:13	W214@0:29, W214@3:0, W123@4:12	4:12 NO_HOVER, 0 targets
+math-function	8.5	W214@1:30, W214@4:1, W123@5:13	W214@0:29, W214@3:0, W123@4:12	4:12 NO_HOVER, 0 targets
+math-function	8.6	W214@1:30, W214@4:1, W123@5:13	W214@0:29, W214@3:0, W123@4:12	4:12 NO_HOVER, 0 targets
+math-function	9.0	W214@1:30, W214@4:1, W123@5:13	W214@0:29, W214@3:0, W123@4:12	4:12 NO_HOVER, 0 targets
+math-function	9.1	W214@1:30, W214@4:1, W123@5:13	W214@0:29, W214@3:0, W123@4:12	4:12 NO_HOVER, 0 targets
+redefined-child	8.4	W214@1:30, W123@5:7, W214@6:1	W214@0:29, W123@4:6, W214@5:0	4:6 NO_HOVER, 0 targets / 6:6 NO_HOVER, 0 targets
+redefined-child	8.5	W214@1:30, W123@5:7, W214@6:1	W214@0:29, W123@4:6, W214@5:0	4:6 NO_HOVER, 0 targets / 6:6 NO_HOVER, 0 targets
+redefined-child	8.6	W214@1:30, W123@5:7, W214@6:1	W214@0:29, W123@4:6, W214@5:0	4:6 NO_HOVER, 0 targets / 6:6 NO_HOVER, 0 targets
+redefined-child	9.0	W214@1:30, W123@5:7, W214@6:1	W214@0:29, W123@4:6, W214@5:0	4:6 NO_HOVER, 0 targets / 6:6 NO_HOVER, 0 targets
+redefined-child	9.1	W214@1:30, W123@5:7, W214@6:1	W214@0:29, W123@4:6, W214@5:0	4:6 NO_HOVER, 0 targets / 6:6 NO_HOVER, 0 targets
+unrelated-command	8.4	W214@1:30, W214@4:1, W123@6:7	W214@0:29, W214@3:0, W123@5:6	4:6 NO_HOVER, 0 targets / 5:6 NO_HOVER, 0 targets
+unrelated-command	8.5	W214@1:30, W214@4:1, W123@6:7	W214@0:29, W214@3:0, W123@5:6	4:6 NO_HOVER, 0 targets / 5:6 NO_HOVER, 0 targets
+unrelated-command	8.6	W214@1:30, W214@4:1, W123@6:7	W214@0:29, W214@3:0, W123@5:6	4:6 NO_HOVER, 0 targets / 5:6 NO_HOVER, 0 targets
+unrelated-command	9.0	W214@1:30, W214@4:1, W123@6:7	W214@0:29, W214@3:0, W123@5:6	4:6 NO_HOVER, 0 targets / 5:6 NO_HOVER, 0 targets
+unrelated-command	9.1	W214@1:30, W214@4:1, W123@6:7	W214@0:29, W214@3:0, W123@5:6	4:6 NO_HOVER, 0 targets / 5:6 NO_HOVER, 0 targets
