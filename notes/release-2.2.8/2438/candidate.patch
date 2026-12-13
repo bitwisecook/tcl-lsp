@@ -25,6 +25,40 @@ index 55ad3bbed..fd3af3840 100644
 +    }
 +}
 +
+diff --git a/rust/tcl-cmd-core/src/string.rs b/rust/tcl-cmd-core/src/string.rs
+index 1f409ff5c..382e41fca 100644
+--- a/rust/tcl-cmd-core/src/string.rs
++++ b/rust/tcl-cmd-core/src/string.rs
+@@ -244,2 +244,15 @@ pub fn reverse_byte_units(bytes: &[u8], model: StringCharacterModel) -> Option<T
+-/// `string repeat str count` — `count` (clamped at 0) copies, with the result
+-/// size put to the allocator before anything is written.
++/// `string repeat str count` with its count read by the runtime.
++///
++/// # Errors
++/// Returns the count conversion error or the error from [`repeat_count`].
++pub fn repeat<O: ValueOps>(
++    ops: &mut O,
++    s: &O::Value,
++    count: &O::Value,
++) -> Result<O::Value, CmdError> {
++    let count = ops.as_int(count)?;
++    repeat_count(ops, s, count)
++}
++
++/// Repeat a value by its resolved count, with the result size put to the
++/// allocator before anything is written.
+@@ -269,6 +282,5 @@ pub fn reverse_byte_units(bytes: &[u8], model: StringCharacterModel) -> Option<T
+-pub fn repeat<O: ValueOps>(
+-    ops: &mut O,
+-    s: &O::Value,
+-    count: &O::Value,
+-) -> Result<O::Value, CmdError> {
+-    let n = ops.as_int(count)?;
++///
++/// # Errors
++/// Returns an error when the result exceeds the value size or allocation
++/// limits.
++pub fn repeat_count<O: ValueOps>(ops: &mut O, s: &O::Value, n: i64) -> Result<O::Value, CmdError> {
 diff --git a/rust/tcl-compiler/src/analyser/diagnostics/tests.rs b/rust/tcl-compiler/src/analyser/diagnostics/tests.rs
 index ff395c269..1309cd30f 100644
 --- a/rust/tcl-compiler/src/analyser/diagnostics/tests.rs
@@ -88,7 +122,7 @@ index 11ea95ddd..a32193376 100644
 -        ),
 +        semantics: SemanticsDeclaration::Declared(&crate::value_transfer::builtins::STRING_REPEAT),
 diff --git a/rust/tcl-registry/src/value_transfer/builtins.rs b/rust/tcl-registry/src/value_transfer/builtins.rs
-index 380e6afb6..05a4a505b 100644
+index 380e6afb6..a7aa38213 100644
 --- a/rust/tcl-registry/src/value_transfer/builtins.rs
 +++ b/rust/tcl-registry/src/value_transfer/builtins.rs
 @@ -374,0 +375,85 @@ impl CommandSemantics for StringRangeSemantics {
@@ -124,7 +158,7 @@ index 380e6afb6..05a4a505b 100644
 +            .ok_or(DeclineReason::Unsupported)?;
 +        ops.charge(u64::try_from(copies).unwrap_or(u64::MAX))?;
 +        ops.charge_bytes(u64::try_from(bytes).unwrap_or(u64::MAX))?;
-+        tcl_cmd_core::string::repeat(ops, subject, &ConstValue::int(count))
++        tcl_cmd_core::string::repeat_count(ops, subject, count)
 +            .map_err(|error| ops.decline(&error))
 +    }
 +}

@@ -1,0 +1,56 @@
+case	profile	CLI 1-based
+assigned	8.4	W232@2:17
+assigned	8.5	W232@2:17
+assigned	8.6	W232@2:17
+assigned	9.0	W232@2:17
+assigned	9.1	W232@2:17
+invalid-count-control	8.4	quiet
+invalid-count-control	8.5	quiet
+invalid-count-control	8.6	quiet
+invalid-count-control	9.0	quiet
+invalid-count-control	9.1	quiet
+literal-controls	8.4	W230@1:16, W230@3:11, W232@5:17
+literal-controls	8.5	W230@1:16, W230@3:11, W232@5:17
+literal-controls	8.6	W230@1:16, W230@3:11, W232@5:17
+literal-controls	9.0	W230@1:16, W230@3:11, W232@5:17
+literal-controls	9.1	W230@1:16, W230@3:11, W232@5:17
+nested	8.4	W230@1:24, W230@2:21, W232@4:40
+nested	8.5	W230@1:24, W230@2:21, W232@4:40
+nested	8.6	W230@1:24, W230@2:21, W232@4:40
+nested	9.0	W230@1:24, W230@2:21, W232@4:40
+nested	9.1	W230@1:24, W230@2:21, W232@4:40
+radix-control	8.4	quiet
+radix-control	8.5	quiet
+radix-control	8.6	quiet
+radix-control	9.0	quiet
+radix-control	9.1	quiet
+repeat-prefix	8.4	W232@1:48
+repeat-prefix	8.5	W232@1:48
+repeat-prefix	8.6	W232@1:48
+repeat-prefix	9.0	W232@1:48
+repeat-prefix	9.1	W232@1:48
+repeat-range	8.4	W232@1:46
+repeat-range	8.5	W232@1:46
+repeat-range	8.6	W232@1:46
+repeat-range	9.0	W232@1:46
+repeat-range	9.1	W232@1:46
+repeat-shadow	8.4	quiet
+repeat-shadow	8.5	quiet
+repeat-shadow	8.6	quiet
+repeat-shadow	9.0	quiet
+repeat-shadow	9.1	quiet
+repeat-zero	8.4	W232@1:46, W232@1:84
+repeat-zero	8.5	W232@1:46, W232@1:84
+repeat-zero	8.6	W232@1:46, W232@1:84
+repeat-zero	9.0	W232@1:46, W232@1:84
+repeat-zero	9.1	W232@1:46, W232@1:84
+report	8.4	W230@1:21, W230@2:27, W232@3:34
+report	8.5	W230@1:21, W230@2:27, W232@3:34
+report	8.6	W230@1:21, W230@2:27, W232@3:34
+report	9.0	W230@1:21, W230@2:27, W232@3:34
+report	9.1	W230@1:21, W230@2:27, W232@3:34
+shadow-control	8.4	quiet
+shadow-control	8.5	quiet
+shadow-control	8.6	quiet
+shadow-control	9.0	quiet
+shadow-control	9.1	quiet
