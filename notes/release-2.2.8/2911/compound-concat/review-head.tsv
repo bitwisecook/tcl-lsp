@@ -1,0 +1,61 @@
+case	Tcl release	Tcl exit	CLI 1-based	settled LSP 0-based	matches
+concat-deletion	8.4	1	[]	[]	no
+concat-deletion	8.5	1	[]	[]	no
+concat-deletion	8.6	1	[]	[]	no
+concat-deletion	9.0	1	[]	[]	no
+concat-deletion	9.1	1	[]	[]	no
+concat-exact	8.4	0	[[1, 47]]	[[0, 46]]	no
+concat-exact	8.5	0	[[1, 47]]	[[0, 46]]	no
+concat-exact	8.6	0	[[1, 47]]	[[0, 46]]	no
+concat-exact	9.0	0	[[1, 47]]	[[0, 46]]	no
+concat-exact	9.1	0	[[1, 47]]	[[0, 46]]	no
+concat-no-child	8.4	1	[[1, 47]]	[[0, 46]]	yes
+concat-no-child	8.5	1	[[1, 47]]	[[0, 46]]	yes
+concat-no-child	8.6	1	[[1, 47]]	[[0, 46]]	yes
+concat-no-child	9.0	1	[[1, 47]]	[[0, 46]]	yes
+concat-no-child	9.1	1	[[1, 47]]	[[0, 46]]	yes
+concat-protected-deletion	8.4	0	[]	[]	yes
+concat-protected-deletion	8.5	0	[]	[]	yes
+concat-protected-deletion	8.6	0	[]	[]	yes
+concat-protected-deletion	9.0	0	[]	[]	yes
+concat-protected-deletion	9.1	0	[]	[]	yes
+concat-shadow	8.4	1	[[2, 47]]	[[1, 46]]	yes
+concat-shadow	8.5	1	[[2, 47]]	[[1, 46]]	yes
+concat-shadow	8.6	1	[[2, 47]]	[[1, 46]]	yes
+concat-shadow	9.0	1	[[2, 47]]	[[1, 46]]	yes
+concat-shadow	9.1	1	[[2, 47]]	[[1, 46]]	yes
+concat-standalone	8.4	0	[]	[]	yes
+concat-standalone	8.5	0	[]	[]	yes
+concat-standalone	8.6	0	[]	[]	yes
+concat-standalone	9.0	0	[]	[]	yes
+concat-standalone	9.1	0	[]	[]	yes
+variable-deletion	8.4	1	[]	[]	no
+variable-deletion	8.5	1	[]	[]	no
+variable-deletion	8.6	1	[]	[]	no
+variable-deletion	9.0	1	[]	[]	no
+variable-deletion	9.1	1	[]	[]	no
+variable-exact	8.4	0	[[1, 69]]	[[0, 68]]	no
+variable-exact	8.5	0	[[1, 69]]	[[0, 68]]	no
+variable-exact	8.6	0	[[1, 69]]	[[0, 68]]	no
+variable-exact	9.0	0	[[1, 69]]	[[0, 68]]	no
+variable-exact	9.1	0	[[1, 69]]	[[0, 68]]	no
+variable-index	8.4	0	[[1, 78]]	[[0, 77]]	no
+variable-index	8.5	0	[[1, 78]]	[[0, 77]]	no
+variable-index	8.6	0	[[1, 78]]	[[0, 77]]	no
+variable-index	9.0	0	[[1, 78]]	[[0, 77]]	no
+variable-index	9.1	0	[[1, 78]]	[[0, 77]]	no
+variable-missing	8.4	1	[[2, 19]]	[[1, 18]]	yes
+variable-missing	8.5	1	[[2, 19]]	[[1, 18]]	yes
+variable-missing	8.6	1	[[2, 19]]	[[1, 18]]	yes
+variable-missing	9.0	1	[[2, 19]]	[[1, 18]]	yes
+variable-missing	9.1	1	[[2, 19]]	[[1, 18]]	yes
+variable-protected-deletion	8.4	0	[]	[]	yes
+variable-protected-deletion	8.5	0	[]	[]	yes
+variable-protected-deletion	8.6	0	[]	[]	yes
+variable-protected-deletion	9.0	0	[]	[]	yes
+variable-protected-deletion	9.1	0	[]	[]	yes
+variable-quoted	8.4	0	[]	[]	yes
+variable-quoted	8.5	0	[]	[]	yes
+variable-quoted	8.6	0	[]	[]	yes
+variable-quoted	9.0	0	[]	[]	yes
+variable-quoted	9.1	0	[]	[]	yes
