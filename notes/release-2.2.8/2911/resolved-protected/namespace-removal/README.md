@@ -8,6 +8,8 @@ The earlier candidate passed 10,731 compiler tests. It also matched 570 of 595 e
 
 The full replay matched 595 diagnostic comparisons and reproduced the 25 C223, C225 and C227 outcomes. All 700 original-versus-rewritten comparisons preserved stdout, stderr, Tcl completion and result, and exit status. The complete compiler suite passed 10,732 tests, including all 17 focused W140 regressions, with six existing ignores. [Replay totals](candidate-summary.json) [425 protected-read and rename rewrite comparisons](candidate-rewrites.json)
 
+The tested source is pushed at `c46b28643`. Both `make rust-check` and `make prep-pr` passed, including all 30 smoke tests. The two review threads have replies and a fresh review was requested. [CI](https://github.com/bitwisecook/tcl-lsp/actions/runs/49179598862) [Performance](https://github.com/bitwisecook/tcl-lsp/actions/runs/49179598865) [Review request](https://github.com/bitwisecook/tcl-lsp/pull/2927#issuecomment-7682703138)
+
 ```sh
 cargo test --locked -p tcl-compiler --lib 2911
 "$reference_tclsh" "$fixture"
