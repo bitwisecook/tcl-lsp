@@ -95,3 +95,5 @@ The compiler regression first failed with no W140 for the exact review case. Aft
 ```sh
 cargo test --locked -p tcl-compiler --lib _2911
 ```
+
+The follow-up is on PR #2927 at `5fd5a84d7`. The compiler, registry, and language-server suites passed 10,720, 1,487, and 2,547 tests. The compiler run was repeated with a writable test temp directory after two sidecar tests could not create fixtures. Both pre-PR gates passed, including the 30 smoke tests. The smoke-tier binaries repeated all 35 new comparisons with the same positions and outcomes. The review thread has a reply, and a new review is requested on this head. [Review reply](https://github.com/bitwisecook/tcl-lsp/pull/2927#discussion_r4902616411) [Review request](https://github.com/bitwisecook/tcl-lsp/pull/2927#issuecomment-7666779065) [CI](https://github.com/bitwisecook/tcl-lsp/actions/runs/49072133582) [Performance](https://github.com/bitwisecook/tcl-lsp/actions/runs/49072133560)
