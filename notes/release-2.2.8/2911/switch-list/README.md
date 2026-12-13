@@ -8,7 +8,7 @@ The nested diagnostic walk currently treats the whole written case list as one s
 
 The glob, regexp and unselected-delete controls succeed on all five Tcl releases. A user-defined `switch` and a `default` pattern before the final arm retain the missing-child error. [Additional Tcl results](additional-controls/tcl-results.json)
 
-The escaped-pattern controls exposed a second W140 gap in that candidate. An unselected creation and a selected deletion both make Tcl raise on every pinned release. Both products omitted W140 in all ten fresh comparisons. The new regression failed on those outcomes before the draft began sharing the lexer's decoded list values and its release agreement. All 11 focused W140 tests passed with the lexer change, including the escaped patterns. The updated CLI and LSP replay is pending. [Escaped-pattern witnesses and results](escaped-patterns)
+The escaped-pattern controls exposed a second W140 gap in that candidate. An unselected creation and a selected deletion both make Tcl raise on every pinned release. Both products omitted W140 in all ten fresh comparisons. The new regression failed on those outcomes before the draft began sharing the lexer's decoded list values and its release agreement. All 11 focused W140 tests passed with the lexer change. The rebuilt CLI and settled LSP also match Tcl in every escaped-pattern comparison. W140 points to CLI 1:60 and LSP 0:59 for the unselected creation, and CLI 2:61 and LSP 1:60 for the selected deletion, across all five Tcl profiles. [Fresh comparison table](escaped-patterns/candidate.tsv) [Binary hashes](candidate-binaries.sha256) [Escaped-pattern witnesses and results](escaped-patterns)
 
 ```sh
 probe=.claude/skills/tcl-probe/tcl_probe.py

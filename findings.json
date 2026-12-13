@@ -259,9 +259,9 @@
   },
   {
     "key": "C22",
-    "status": "fixing",
+    "status": "deferred",
     "title": "Regexp and regsub start bounds use the wrong release grammar",
-    "evidence": "Pinned Tcl 8.4 accepts a plain integer and Tcl 8.5 onward use release-specific index syntax with end equal to the subject length. C validates every -start during option parsing even if later replaced. All five ASCII baseline pairs disagree. Shared index-owner patches are staged in 2177/start-review. Regsub capture addressing and out-of-range empty regexp matches are tracked separately."
+    "evidence": "Pinned Tcl 8.4 accepts a plain integer and Tcl 8.5 onward use release-specific index syntax with end equal to the subject length. C validates every -start during option parsing even if later replaced. All five ASCII baseline pairs disagree. Shared index-owner patches are staged in 2177/start-review. Regsub capture addressing and out-of-range empty regexp matches are tracked separately. 2026-12-13 release 2.2.8 audit: deferred to the recorded group 9 owner and its shared index-grammar draft. The Tcl 8.4 and later start-index results are in notes/release-2.2.8/engine-reference/2177."
   },
   {
     "key": "C23",
@@ -583,9 +583,9 @@
   },
   {
     "key": "C58",
-    "status": "reproduced",
+    "status": "deferred",
     "title": "Legacy full-range string comparison differs from literal input",
-    "evidence": "Pinned Tcl 8.4/8.5 say a supplementary literal equals its complete string range. TclVM returns 0 even though encoded hex is identical. Both products agree on the reported range length, so compare through the shared release-unit model. See #2177 and /tmp/tcl-since-225/2177/regex-review. Pinned Tcl 8.4/8.5 also compare equal to the four corresponding glyphs. Tcl 8.6 compares the two UTF-16 halves and Tcl 9 uses scalars. A shared comparator, generic and bytecode guards, and a separate expression mismatch are documented in 2177/compare-review. Candidate validation is pending."
+    "evidence": "Pinned Tcl 8.4/8.5 say a supplementary literal equals its complete string range. TclVM returns 0 even though encoded hex is identical. Both products agree on the reported range length, so compare through the shared release-unit model. See #2177 and /tmp/tcl-since-225/2177/regex-review. Pinned Tcl 8.4/8.5 also compare equal to the four corresponding glyphs. Tcl 8.6 compares the two UTF-16 halves and Tcl 9 uses scalars. A shared comparator, generic and bytecode guards, and a separate expression mismatch are documented in 2177/compare-review. Candidate validation is pending. 2026-12-13 release 2.2.8 audit: deferred to the recorded group 9 owner and its command comparison draft. See notes/2177/compare-review/README.md and notes/release-2.2.8/engine-reference/2177."
   },
   {
     "key": "P41",
@@ -625,9 +625,9 @@
   },
   {
     "key": "C64",
-    "status": "reproduced",
+    "status": "deferred",
     "title": "Regexp past-end empty match reports different index boundaries",
-    "evidence": "The pinned Tcl grammar matrix shows a past-end regexp start can produce a zero-width result beyond the subject. The corresponding regsub does not substitute. Separate the shared numeric grammar from the match-loop boundary before changing either. See 2177/start-review."
+    "evidence": "The pinned Tcl grammar matrix shows a past-end regexp start can produce a zero-width result beyond the subject. The corresponding regsub does not substitute. Separate the shared numeric grammar from the match-loop boundary before changing either. See 2177/start-review. 2026-12-13 release 2.2.8 audit: deferred to the recorded group 9 owner. The past-end zero-width match and substitution controls are in notes/release-2.2.8/engine-reference/2177."
   },
   {
     "key": "C65",
@@ -763,15 +763,15 @@
   },
   {
     "key": "C82",
-    "status": "reproduced",
+    "status": "deferred",
     "title": "A new TclVM interpreter reads the process environment instead of the attached host for its package preference",
-    "evidence": "Original Tcl 9.0.4 package-13.1 returns `latest` after setting `::env(TCL_PKG_PREFER_LATEST)` before creating the child. TclVM returns `stable`. Check the child bootstrap against the same host environment adapter used by Tcl writes. Terra reproduced the exact upstream case on pinned 8.6, 9.0 and 9.1 and lifecycle checks on 8.5 through 9.1. An empty-valued key also selects latest in newly created C Tcl children; existing children retain their latch after the key is cleared. TclVM returns stable for all. Read that key during fresh bootstrap from the existing attached-host snapshot and keep set_host refresh independent. See notes/2189-c82/current."
+    "evidence": "Original Tcl 9.0.4 package-13.1 returns `latest` after setting `::env(TCL_PKG_PREFER_LATEST)` before creating the child. TclVM returns `stable`. Check the child bootstrap against the same host environment adapter used by Tcl writes. Terra reproduced the exact upstream case on pinned 8.6, 9.0 and 9.1 and lifecycle checks on 8.5 through 9.1. An empty-valued key also selects latest in newly created C Tcl children; existing children retain their latch after the key is cleared. TclVM returns stable for all. Read that key during fresh bootstrap from the existing attached-host snapshot and keep set_host refresh independent. See notes/2189-c82/current. 2026-12-13 release 2.2.8 audit: deferred to the existing package handoff and child-bootstrap draft. See notes/2189-c82/current/owner.md."
   },
   {
     "key": "C83",
-    "status": "reproduced",
+    "status": "deferred",
     "title": "Package loader registration treats equivalent version spellings as different entries",
-    "evidence": "All five pinned Tcl releases replace the first entry’s script when `1.0` and `1.0.0` are registered for the same package and retain its original spelling in `package versions`. The updated native runner lists both spellings and can select the earlier script. Pinned controls confirm the same replacement for leading/trailing zero components, prerelease components on 8.5 and later, and Tcl 9 build suffixes. Distinct prerelease and very large numeric revisions stay separate. An off-tree shared-key draft reuses the parsed version grammar and one output buffer. Use that identity at registration and lookup without a new whole-table scan. Runtime adapter tests remain pending. Found while reviewing #2189. Luna checked the split key patches against the latest `rust` and added a 4,096-zero guard. The key makes one output allocation in addition to the existing parser’s segment vector and preserves candidate ordering. The indexed adapter design keeps the first display spelling and latest script, uses a name range in the standalone ordered map, and avoids scanning unrelated registrations. The existing VM repin contract preserves user entries that become invalid and excludes them from selection. The staged approach rebuilds the active index on a release-family change and preserves inactive winning registrations. No existing contract requires recovering a registration already replaced by an equivalent alias. See notes/2189-c83/c83-identity-design.md."
+    "evidence": "All five pinned Tcl releases replace the first entry’s script when `1.0` and `1.0.0` are registered for the same package and retain its original spelling in `package versions`. The updated native runner lists both spellings and can select the earlier script. Pinned controls confirm the same replacement for leading/trailing zero components, prerelease components on 8.5 and later, and Tcl 9 build suffixes. Distinct prerelease and very large numeric revisions stay separate. An off-tree shared-key draft reuses the parsed version grammar and one output buffer. Use that identity at registration and lookup without a new whole-table scan. Runtime adapter tests remain pending. Found while reviewing #2189. Luna checked the split key patches against the latest `rust` and added a 4,096-zero guard. The key makes one output allocation in addition to the existing parser’s segment vector and preserves candidate ordering. The indexed adapter design keeps the first display spelling and latest script, uses a name range in the standalone ordered map, and avoids scanning unrelated registrations. The existing VM repin contract preserves user entries that become invalid and excludes them from selection. The staged approach rebuilds the active index on a release-family change and preserves inactive winning registrations. No existing contract requires recovering a registration already replaced by an equivalent alias. See notes/2189-c83/c83-identity-design.md. 2026-12-13 release 2.2.8 audit: deferred pending a shared identity rule that preserves registrations across a release pin change. See notes/2189-c83/c83-identity-design.md."
   },
   {
     "key": "C84",
@@ -799,9 +799,9 @@
   },
   {
     "key": "C87",
-    "status": "reproduced",
+    "status": "deferred",
     "title": "Standalone package discovery misses a direct provide from the unknown callback",
-    "evidence": "Pinned Tcl 8.6.18 and 9.0.4 both complete `package require direct 2.0` with `0 2.0 2.0` when the callback provides the version. The fresh standalone CLI on both profiles returns a missing-package error while its provided version is 2.0. An expanded five-release matrix confirms C Tcl 8.4 and 8.5 skip the newly registered loader when a callback has already provided. Tcl 8.6 and later execute it. The fresh standalone runtime misses direct provides on all five releases and also runs the legacy loader. The fresh native runtime skips the modern loader. The revised test-first and implementation patches use a shared release predicate. The eight product controls include the ordinary loader and callback error. Fresh red and green runs are pending. Tracked separately from C78 callback argv. Pinned Tcl 9.0.5 repeats the modern-order control. The initial candidate still adds an absent-package lookup on legacy Tcl because provided versions and loaders use separate maps. The staged review describes reusing the package state and selected loader script. A callback-created loader that provides the wrong version confirms the separate C88 completion gap. Pinned Tcl 8.4 and 8.5 keep a conflicting directly provided version and skip the registered loader. Tcl 8.6 through 9.1 run the loader, report WRONGPROVIDE and clear the stale provide. The distinct shared release predicate belongs at the after-unknown boundary. The C88 after-fix engines will serve as the next baseline."
+    "evidence": "Pinned Tcl 8.6.18 and 9.0.4 both complete `package require direct 2.0` with `0 2.0 2.0` when the callback provides the version. The fresh standalone CLI on both profiles returns a missing-package error while its provided version is 2.0. An expanded five-release matrix confirms C Tcl 8.4 and 8.5 skip the newly registered loader when a callback has already provided. Tcl 8.6 and later execute it. The fresh standalone runtime misses direct provides on all five releases and also runs the legacy loader. The fresh native runtime skips the modern loader. The revised test-first and implementation patches use a shared release predicate. The eight product controls include the ordinary loader and callback error. Fresh red and green runs are pending. Tracked separately from C78 callback argv. Pinned Tcl 9.0.5 repeats the modern-order control. The initial candidate still adds an absent-package lookup on legacy Tcl because provided versions and loaders use separate maps. The staged review describes reusing the package state and selected loader script. A callback-created loader that provides the wrong version confirms the separate C88 completion gap. Pinned Tcl 8.4 and 8.5 keep a conflicting directly provided version and skip the registered loader. Tcl 8.6 through 9.1 run the loader, report WRONGPROVIDE and clear the stale provide. The distinct shared release predicate belongs at the after-unknown boundary. The C88 after-fix engines will serve as the next baseline. 2026-12-13 release 2.2.8 audit: deferred to the existing package handoff. Its callback-order draft needs the paired runtime replay including C88 retry controls. See notes/2189-c87/c87-single-borrow-assessment.md."
   },
   {
     "key": "C88",

@@ -1,0 +1,11 @@
+case	Tcl release	Tcl exit	CLI 1-based	settled LSP 0-based
+escaped-unselected	8.4	1	[[1, 60]]	[[0, 59]]
+escaped-unselected	8.5	1	[[1, 60]]	[[0, 59]]
+escaped-unselected	8.6	1	[[1, 60]]	[[0, 59]]
+escaped-unselected	9.0	1	[[1, 60]]	[[0, 59]]
+escaped-unselected	9.1	1	[[1, 60]]	[[0, 59]]
+escaped-selected-delete	8.4	1	[[2, 61]]	[[1, 60]]
+escaped-selected-delete	8.5	1	[[2, 61]]	[[1, 60]]
+escaped-selected-delete	8.6	1	[[2, 61]]	[[1, 60]]
+escaped-selected-delete	9.0	1	[[2, 61]]	[[1, 60]]
+escaped-selected-delete	9.1	1	[[2, 61]]	[[1, 60]]
