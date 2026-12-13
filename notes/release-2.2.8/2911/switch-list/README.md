@@ -4,7 +4,7 @@ The [reported script](exact.tcl) prints `1` on every pinned Tcl release. Fresh P
 
 No match, an unselected creation and a literal pattern that spells an interpreter command all raise a missing-child error and retain W140. A selected deletion still lacks W140. A clause list read from a variable supplies a separate value-dependent control. It prints `1` in Tcl and draws W140 in both products.
 
-The nested diagnostic walk currently treats the whole written case list as one script. The invocation walk already decodes the list through the registry case descriptor. Both walks share positioned child syntax. The regression exercises the selected creation in the review, the related list shapes and the existing missing-child controls.
+The nested diagnostic walk currently treats the whole written case list as one script. The invocation walk already decodes the list through the registry case descriptor. Both walks share positioned child syntax. The regression exercises the selected creation in the review, the related list shapes and the existing missing-child controls. Before the fix, the exact witness failed with `left: [1]` and `right: []`. The [draft patch](candidate.patch) shares the positioned list and arm parses between the two walks and passes the already-decoded list values to the registry selection transfer. Validation is pending.
 
 ```sh
 probe=.claude/skills/tcl-probe/tcl_probe.py
