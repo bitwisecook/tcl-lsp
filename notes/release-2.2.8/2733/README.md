@@ -50,3 +50,7 @@ The positioned substitution is present for `[string le abc]` in the written meth
 The next candidate uses the observed binding verdict for the method sites alongside their written owner and lexical binding checks. The fresh build passed all 58 completion comparisons with unchanged CLI and settled LSP diagnostics. It also passed all 15 comparisons for the method-local, receiver-local and rebound-definer controls. The six focused language-server regressions passed on this candidate.
 
 The [receiver eval control](repros/method-receiver-eval.tcl) defines its own `string` using the object's exported `eval` method. Tcl 8.6.18, 9.0.5 and 9.1.0 print `receiver-local` and exit 0. Tcl 8.4.20 and 8.5.19 reject the class definer. The second candidate still offers the built-in `length` for each TclOO profile in this control. [Fresh completion comparisons](second-candidate.tsv)
+
+## Receiver-frame completion
+
+The third candidate uses the compiler's existing receiver-frame analysis for retained TclOO method bodies. It offers `string length` in the reported method on Tcl 8.6–9.1 and preserves the receiver's own `string` when the object defines it through `eval`. The namespace, switch, catch and original iRules examples still return the expected items. Fresh CLI and settled LSP diagnostics are unchanged across the 58 original pairs and 20 TclOO binding controls. [Fresh candidate comparisons](third-candidate.tsv) [Receiver eval Tcl results](receiver-eval-tcl-reference.json)
