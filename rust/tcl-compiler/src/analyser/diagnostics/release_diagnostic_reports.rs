@@ -667,6 +667,44 @@ fn w140_standalone_protected_body_can_stop_before_deletion_2911() {
     assert!(w140_lines(direct).is_empty(), "{direct}");
 }
 
+#[test]
+fn w140_tracks_protected_word_fragments_in_order_2911() {
+    let create = "if 1 {interp create child}; ";
+    let read = "; puts [interp eval child {set x 1}]";
+    for (body, expected) in [
+        (
+            r#"catch {list "prefix$missing [interp delete child]"}"#,
+            &[][..],
+        ),
+        (
+            r#"set code [catch {list "prefix$missing [interp delete child]"}]"#,
+            &[][..],
+        ),
+        (
+            r#"catch {list "prefix [interp delete child] $missing"}"#,
+            &[1][..],
+        ),
+        (
+            r#"catch {list "prefix\$missing [interp delete child]"}"#,
+            &[1][..],
+        ),
+        ("catch {list {$missing} [interp delete child]}", &[1][..]),
+        ("catch {list $missing [interp delete child]}", &[][..]),
+        (r#"catch {"prefix$missing" [interp delete child]}"#, &[][..]),
+        (
+            r#"set a(other) 1; catch {list "prefix$a(missing) [interp delete child]"}"#,
+            &[][..],
+        ),
+        (
+            r#"set missing present; list "prefix$missing [interp delete child]""#,
+            &[1][..],
+        ),
+    ] {
+        let source = format!("{create}{body}{read}");
+        assert_eq!(w140_lines(&source), expected, "{source}");
+    }
+}
+
 // Issue #2289: Tcl 8.4 to 9.1 all raise `could not find interpreter` when
 // nothing that runs before the eval creates the child.
 #[test]

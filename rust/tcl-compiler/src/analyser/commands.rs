@@ -1466,7 +1466,7 @@ impl Analyser {
                 scope_path,
                 presubstituted_args,
             };
-            self.analyse_command_arguments(&site, arg_tokens_in);
+            self.analyse_command_arguments(&site, arg_tokens_in, word_fragments);
 
             // Record variable-as-command and
             // command-substitution-as-command call sites so the
@@ -1519,7 +1519,12 @@ impl Analyser {
     }
 
     /// Record argument references before diagnosing their nested commands.
-    fn analyse_command_arguments(&mut self, site: &DispatchSite<'_>, arg_tokens_in: &[Token]) {
+    fn analyse_command_arguments(
+        &mut self,
+        site: &DispatchSite<'_>,
+        arg_tokens_in: &[Token],
+        word_fragments: &[Vec<crate::segmenter::WordFragment>],
+    ) {
         let DispatchSite {
             cmd_name,
             args,
@@ -1566,7 +1571,12 @@ impl Analyser {
         // Reuse the same positioned syntax for diagnostics in substitutions
         // and braced expressions.
         if !presubstituted_args {
-            self.run_nested_command_diagnostics(arg_tokens_in, scope_path, &nested_syntax);
+            self.run_nested_command_diagnostics(
+                arg_tokens_in,
+                word_fragments,
+                scope_path,
+                &nested_syntax,
+            );
             self.run_nested_expr_diagnostics(
                 cmd_name,
                 args,
@@ -4694,6 +4704,7 @@ impl Analyser {
     fn run_nested_command_diagnostics(
         &mut self,
         arg_tokens_in: &[Token],
+        word_fragments: &[Vec<crate::segmenter::WordFragment>],
         scope_path: &[usize],
         syntax: &NestedSyntax,
     ) {
@@ -4718,7 +4729,7 @@ impl Analyser {
                 syntax,
                 bindings: Some(&self.head_identities),
             };
-            for arg_tok in arg_tokens_in {
+            for (word_index, arg_tok) in arg_tokens_in.iter().enumerate() {
                 let start = arg_tok.span.start() as usize;
                 let end = arg_tok.span.end() as usize;
                 if start > self.source.len() || end > self.source.len() || start > end {
@@ -4749,13 +4760,30 @@ impl Analyser {
                         let Some(arg_src) = Analyser::source_slice(&self.source, start, end) else {
                             continue;
                         };
-                        if !arg_src.contains('[') {
-                            continue;
-                        }
-                        for (off, inner) in top_level_cmd_subst_regions(arg_src) {
+                        let first_read_end = if execution == InterpreterExecution::Protected {
+                            word_fragments
+                                .get(word_index)
+                                .into_iter()
+                                .flatten()
+                                .find(|fragment| fragment.token.kind == TokenType::Var)
+                                .map(|fragment| fragment.token.span.end())
+                        } else {
+                            None
+                        };
+                        let substitutions = if arg_src.contains('[') {
+                            top_level_cmd_subst_regions(arg_src)
+                        } else {
+                            Vec::new()
+                        };
+                        for (off, inner) in substitutions {
                             let off = u32::try_from(off)
                                 .expect("byte offset fits in u32 for in-memory source");
                             let base = arg_tok.span.start() + off;
+                            // The read can fail after substitutions inside its index
+                            // and before the next substitution in the word.
+                            if first_read_end.is_some_and(|end| end < base) {
+                                execution = execution.after_predecessor();
+                            }
                             for seg in crate::segmenter::segment_commands_with_offset_and_config(
                                 inner, base, config,
                             ) {
@@ -4769,6 +4797,9 @@ impl Analyser {
                                 );
                                 execution = execution.after_predecessor();
                             }
+                        }
+                        if first_read_end.is_some() {
+                            execution = execution.after_predecessor();
                         }
                     }
                     TokenType::Var => execution = execution.after_predecessor(),
