@@ -645,7 +645,7 @@ impl Analyser {
                 .is_ok_and(|idx| self.original_event_bodies[idx] == body.span)
     }
 
-    fn event_control_body_owners(&self, body: Token) -> Option<Arc<[tcl_lexer::Span]>> {
+    pub(super) fn event_control_body_owners(&self, body: Token) -> Option<Arc<[Span]>> {
         let (body_span, owners) = self.event_control_body.as_ref()?;
         (body.span == *body_span).then(|| Arc::clone(owners))
     }
@@ -1872,8 +1872,8 @@ impl Analyser {
                 arg_tokens,
                 arg_single,
                 scope_path,
-                self.completion_root_head
-                    .filter(|head| *head == cmd_tok.span),
+                self.written_completion_head(cmd_tok, cmd_name)
+                    .filter(|_| !self.profile.is_irules()),
             ),
             Hook::OptProc => self.handle_opt_proc_command(args, arg_tokens, arg_single, scope_path),
             // `interp eval path { … }` — the child interpreter's script is
@@ -1883,9 +1883,13 @@ impl Analyser {
             Hook::OoDefine => {
                 self.handle_oo_define_command(cmd_name, args, arg_tokens, arg_single, scope_path)
             }
-            Hook::NamespaceEval => {
-                self.handle_namespace_eval_command(args, arg_tokens, arg_single, scope_path)
-            }
+            Hook::NamespaceEval => self.handle_namespace_eval_command_with_completion_owner(
+                args,
+                arg_tokens,
+                arg_single,
+                scope_path,
+                self.written_completion_head(cmd_tok, cmd_name),
+            ),
             // uplevel #0 { body } — opens a global-frame child scope so
             // the body's locals don't leak into the enclosing proc's
             // variable set.  Only the `#0` form is consumed; other
@@ -1893,18 +1897,27 @@ impl Analyser {
             Hook::Uplevel => self.handle_uplevel_command(args, arg_tokens, scope_path),
             // The handler walks its own body, so it opens the same capture
             // scope the generic body walk would.
-            Hook::Foreach => {
+            Hook::Foreach | Hook::Catch => {
                 let body =
                     self.hooked_control_body(cmd_name, args, arg_tokens, arg_single, cmd_tok);
                 let enclosing = body.map(|(owner, body)| self.set_event_control_body(owner, body));
-                let handled = self.handle_foreach_command(cmd_name, args, arg_tokens, scope_path);
+                let handled = if hook == Hook::Catch {
+                    self.handle_catch_command(args, arg_tokens, scope_path)
+                } else {
+                    self.handle_foreach_command(cmd_name, args, arg_tokens, scope_path)
+                };
                 if let Some(enclosing) = enclosing {
                     self.event_control_body = enclosing;
                 }
                 handled
             }
-            Hook::Switch => self.handle_switch_command(cmd_name, args, arg_tokens, scope_path),
-            Hook::Catch => self.handle_catch_command(args, arg_tokens, scope_path),
+            Hook::Switch => self.handle_switch_command_with_completion_owner(
+                cmd_name,
+                args,
+                arg_tokens,
+                scope_path,
+                self.written_completion_head(cmd_tok, cmd_name),
+            ),
             // apply {{params} body} — owns its body walk (binds params,
             // analyses element 1) so the generic `ArgRole::Body`
             // recursion never mis-reads the parameter list as a command.
@@ -3064,11 +3077,13 @@ impl Analyser {
         body_cmd: &str,
         traits: tcl_registry::Traits,
     ) -> Option<tcl_lexer::Span> {
-        self.event_control_owner.filter(|owner| {
-            *owner == cmd_tok.span
-                && self.source.get(owner.as_range()) == Some(body_cmd)
-                && traits.contains(tcl_registry::Traits::CONTROL_FLOW)
-        })
+        self.written_completion_head(cmd_tok, body_cmd)
+            .filter(|_| traits.contains(tcl_registry::Traits::CONTROL_FLOW))
+    }
+
+    pub(super) fn written_completion_head(&self, tok: Token, name: &str) -> Option<Span> {
+        self.event_control_owner
+            .filter(|owner| *owner == tok.span && self.source.get(owner.as_range()) == Some(name))
     }
 
     /// The written owner and body word of a command whose hook walks its own
@@ -3099,37 +3114,45 @@ impl Analyser {
             return None;
         };
         let body_tok = *arg_tokens.get(body)?;
-        let control_flow =
-            body_depths(plan.as_ref(), body, traits).1 && arg_single.get(body) == Some(&true);
+        let (conditional, control_flow) = body_depths(plan.as_ref(), body, traits);
+        let captures_body = (conditional || control_flow) && arg_single.get(body) == Some(&true);
         Some((
             self.written_control_owner(cmd_tok, cmd_name, traits)
-                .filter(|_| control_flow),
+                .filter(|_| captures_body),
             body_tok,
         ))
     }
 
-    fn set_event_control_body(
+    pub(super) fn set_event_control_body(
         &mut self,
         owner: Option<tcl_lexer::Span>,
         body: Token,
     ) -> Option<(tcl_lexer::Span, Arc<[tcl_lexer::Span]>)> {
-        let body_owner = owner
-            .filter(|_| {
-                body.kind == TokenType::Str
-                    && body.content_offset == 1
-                    && self.source.as_bytes().get(body.span.end() as usize) == Some(&b'}')
-            })
+        let owners = self.written_body_completion_owners(owner, body);
+        self.replace_event_control_body(body, owners)
+    }
+
+    pub(super) fn written_body_completion_owners(
+        &self,
+        owner: Option<Span>,
+        body: Token,
+    ) -> Option<Arc<[Span]>> {
+        owner
+            .filter(|_| self.is_written_braced_body(body))
             .map(|owner| {
                 let parents = self
                     .event_control_body
                     .as_ref()
                     .map(|(_, owners)| owners.as_ref());
-                (
-                    body.span,
-                    super::scope::extend_control_body_owners(parents, owner),
-                )
-            });
-        std::mem::replace(&mut self.event_control_body, body_owner)
+                super::scope::extend_control_body_owners(parents, owner)
+            })
+    }
+
+    pub(super) fn is_written_braced_body(&self, body: Token) -> bool {
+        body.kind == TokenType::Str
+            && body.content_offset == 1
+            && self.source.as_bytes().get(body.span.start() as usize) == Some(&b'{')
+            && tcl_lexer::word_closer_offset_at(&self.source, body.span).is_some()
     }
 
     /// The scoped command environment `body_cmd`'s spec declares for its

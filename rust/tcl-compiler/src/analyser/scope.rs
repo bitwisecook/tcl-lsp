@@ -266,7 +266,7 @@ pub fn command_resolution_namespace_at(root: &Scope, byte_offset: u32) -> String
 /// called there.
 #[must_use]
 pub fn innermost_scope_reaches_oo_helpers(root: &Scope, byte_offset: u32) -> bool {
-    innermost_oo_frame(root, byte_offset, |child| child.oo_global_resolution)
+    innermost_member_frame(root, byte_offset).is_some_and(|frame| frame.oo_global_resolution)
 }
 
 /// The **implicit `namespace path`** a bare command word written at
@@ -324,30 +324,30 @@ pub fn implicit_command_namespace_path_at(
 /// class is an object.
 #[must_use]
 pub fn innermost_scope_is_oo_method_frame(root: &Scope, byte_offset: u32) -> bool {
-    innermost_oo_frame(root, byte_offset, |child| child.oo_method_frame)
+    oo_method_frame_at(root, byte_offset).is_some()
+}
+
+/// The receiver-selected method frame containing a written position, if any.
+#[must_use]
+pub fn oo_method_frame_at(root: &Scope, byte_offset: u32) -> Option<&Scope> {
+    innermost_member_frame(root, byte_offset).filter(|frame| frame.oo_method_frame)
 }
 
 /// Shared descent for the two `TclOO` frame predicates above: walk to the
-/// innermost containing scope, remembering what the *last*
-/// namespace-resolution-affecting scope kind on the way down said.
-///
-/// A `namespace eval` (or any other scope kind) nested inside a method body
-/// leaves the method's object-context resolution behind, exactly like
-/// [`ScopeKind::Namespace`] resets nothing in
-/// [`advance_command_resolution_namespace`] but a `Proc` / `Method` /
-/// `Uplevel` scope does.
-fn innermost_oo_frame(root: &Scope, byte_offset: u32, method_says: fn(&Scope) -> bool) -> bool {
-    let mut reaches = false;
+/// innermost containing scope, keeping the member frame until another
+/// method, procedure or `uplevel` scope supersedes it.
+fn innermost_member_frame(root: &Scope, byte_offset: u32) -> Option<&Scope> {
+    let mut frame = None;
     let mut cursor = root;
     while let Some(child) = innermost_containing_child(cursor, byte_offset) {
-        reaches = match child.kind {
-            ScopeKind::Namespace | ScopeKind::Global => reaches,
-            ScopeKind::Method => method_says(child),
-            ScopeKind::Proc | ScopeKind::Uplevel => false,
+        frame = match child.kind {
+            ScopeKind::Namespace | ScopeKind::Global => frame,
+            ScopeKind::Method => Some(child),
+            ScopeKind::Proc | ScopeKind::Uplevel => None,
         };
         cursor = child;
     }
-    reaches
+    frame
 }
 
 /// The [`VarDef`] a `::`-qualified variable reference names — `base_name`

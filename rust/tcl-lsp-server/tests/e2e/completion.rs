@@ -945,6 +945,140 @@ fn tcl_subcommands_complete_inside_root_and_proc_control_bodies() {
     }
 }
 
+fn string_subcommand_in_written_body(source: &str) -> Option<String> {
+    let mut lsp = irule_completion_server_2733();
+    let uri = unique_uri("tcl");
+    lsp.open_ready(&uri, source);
+    let needle = "string le";
+    let (line, text) = source
+        .lines()
+        .enumerate()
+        .find(|(_, line)| line.contains(needle))
+        .unwrap();
+    let column = text.find(needle).unwrap() + needle.len();
+    let items = by_label(
+        &mut lsp,
+        &uri,
+        u32::try_from(line).unwrap(),
+        u32::try_from(column).unwrap(),
+    );
+    items
+        .get("length")
+        .and_then(|item| item["detail"].as_str())
+        .map(str::to_owned)
+}
+
+#[test]
+fn completion_2733_inside_namespace_proc() {
+    let source = "namespace eval ns {
+    proc length {} {
+        set value [string le abc]
+        return $value
+    }
+}
+puts [ns::length]
+";
+    assert_eq!(
+        string_subcommand_in_written_body(source).as_deref(),
+        Some("Return number of characters.")
+    );
+}
+
+#[test]
+fn completion_2733_inside_switch_arm() {
+    let source = "switch -- a {
+    a {puts [string le abc]}
+    default {puts other}
+}
+";
+    assert_eq!(
+        string_subcommand_in_written_body(source).as_deref(),
+        Some("Return number of characters.")
+    );
+}
+
+#[test]
+fn completion_2733_inside_catch_body() {
+    let source = "catch {
+    puts [string le abc]
+} result
+";
+    assert_eq!(
+        string_subcommand_in_written_body(source).as_deref(),
+        Some("Return number of characters.")
+    );
+}
+
+#[test]
+fn completion_2733_inside_class_method() {
+    let source = "oo::class create Example {
+    method length {} {
+        return [string le abc]
+    }
+}
+set instance [Example new]
+puts [$instance length]
+";
+    assert_eq!(
+        string_subcommand_in_written_body(source).as_deref(),
+        Some("Return number of characters.")
+    );
+}
+
+#[test]
+fn completion_2733_keeps_namespace_shadowing() {
+    let source = "namespace eval ns {
+    proc string {subcommand argument} {return local}
+    proc length {} {return [string le abc]}
+}
+puts [ns::length]
+";
+    assert_ne!(
+        string_subcommand_in_written_body(source).as_deref(),
+        Some("Return number of characters.")
+    );
+}
+
+#[test]
+fn completion_2733_keeps_tcloo_command_bindings() {
+    let call = "set instance [Example new]\nputs [$instance length]\n";
+    let receiver_local = "set instance [Example new]
+namespace eval [info object namespace $instance] {
+    proc string {subcommand argument} {return instance-local}
+}
+puts [$instance length]
+";
+    let receiver_eval = "set instance [Example new]
+oo::objdefine $instance export eval
+$instance eval {proc string {subcommand argument} {return instance-local}}
+puts [$instance length]
+";
+    let rebound_definer = "rename ::oo::define::method {}
+proc ::oo::define::method {name args body} {puts ignored}
+";
+    for (before_class, in_method, after_class) in [
+        ("", "proc string {subcommand argument} {return local}", call),
+        ("", "", receiver_local),
+        ("", "", receiver_eval),
+        (rebound_definer, "", ""),
+    ] {
+        let source = format!(
+            "{before_class}oo::class create Example {{
+    method length {{}} {{
+        {in_method}
+        return [string le abc]
+    }}
+}}
+{after_class}"
+        );
+        assert_ne!(
+            string_subcommand_in_written_body(&source).as_deref(),
+            Some("Return number of characters."),
+            "{source}"
+        );
+    }
+}
+
 #[test]
 fn tcl_proc_body_with_rebound_definer_keeps_ordinary_completion() {
     let mut lsp = irule_completion_server_2733();

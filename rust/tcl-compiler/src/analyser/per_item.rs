@@ -181,10 +181,9 @@ pub struct DeferredBody {
     pub body_text: std::sync::Arc<str>,
     /// The body's `Str` token (absolute span) — drives offset arithmetic.
     pub body_tok: Token,
-    /// The written definer head owning the body's substitution geometry:
-    /// present only for an original global Tcl procedure body while
-    /// substitution capture is on. The isolated pass reads only presence.
-    pub completion_owner: Option<tcl_lexer::Span>,
+    /// The written heads owning the body's substitution geometry, outermost
+    /// first. The isolated pass reads only presence.
+    pub completion_owner: Option<std::sync::Arc<[tcl_lexer::Span]>>,
     /// Path to the already-created (empty) proc / method scope to fill.
     pub scope_path: Vec<usize>,
     /// `true` for an OO method/constructor/destructor body (analysed in an
@@ -929,10 +928,10 @@ impl Analyser {
         let line_delta = i32::try_from(self.cached_line_index.line_at(delta)).unwrap_or(i32::MAX);
         rebase_fragment(&mut frag, delta, line_delta);
         let sites = std::mem::take(&mut frag.result.event_substitution_commands);
-        if let Some(owner) = db.completion_owner
+        if let Some(owners) = &db.completion_owner
             && !self.event_capture_revoked
         {
-            self.graft_proc_substitutions(sites, owner, delta);
+            self.graft_proc_substitutions(sites, owners, delta);
         }
 
         let proc_scope = std::mem::replace(
@@ -960,7 +959,7 @@ impl Analyser {
     fn graft_proc_substitutions(
         &mut self,
         sites: Vec<super::types::EventSubstitutionCommand>,
-        owner: tcl_lexer::Span,
+        owners: &[tcl_lexer::Span],
         delta: u32,
     ) {
         type Chain = std::sync::Arc<[tcl_lexer::Span]>;
@@ -973,7 +972,9 @@ impl Analyser {
                 site.insertion_end += delta;
                 let relative = site.control_body_owners.take().unwrap_or_default();
                 let chain = chains.entry(relative).or_insert_with_key(|relative| {
-                    std::iter::once(owner)
+                    owners
+                        .iter()
+                        .copied()
                         .chain(relative.iter().map(|span| shift(*span, delta)))
                         .collect()
                 });
@@ -1557,7 +1558,9 @@ pub fn analyse_proc_body_isolated<S: std::hash::BuildHasher>(
     // them at the definer head.
     a.replace_event_control_body(
         body_tok,
-        db.completion_owner.map(|_| std::sync::Arc::from([])),
+        db.completion_owner
+            .as_ref()
+            .map(|_| std::sync::Arc::from([])),
     );
     if db.is_method || !db.seeded_variables.is_empty() {
         a.analyse_body(&db.body_text, body_tok, &proc_path);
