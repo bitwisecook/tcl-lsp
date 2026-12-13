@@ -288,6 +288,25 @@ pub(crate) enum ReceiverKind {
     Either,
 }
 
+/// Whether the enclosing source path will execute interpreter operations.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub(super) enum InterpreterExecution {
+    #[default]
+    Definite,
+    Possible,
+    Skipped,
+}
+
+impl InterpreterExecution {
+    pub(super) const fn within(self, parent: Self) -> Self {
+        match (self, parent) {
+            (Self::Skipped, _) | (_, Self::Skipped) => Self::Skipped,
+            (Self::Possible, _) | (_, Self::Possible) => Self::Possible,
+            (Self::Definite, Self::Definite) => Self::Definite,
+        }
+    }
+}
+
 /// One `interp eval` into a literal child the walk had not seen created.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PendingInterpEval {
@@ -297,6 +316,9 @@ pub struct PendingInterpEval {
     pub path: String,
     /// Span of the path word.
     pub span: Span,
+    /// Position reached after substituting the arguments, before the eval
+    /// executes its script.
+    pub evaluated_arguments_at: u32,
     /// The eval sits in a procedure or method body, so it runs at call
     /// time and any creation in the document may precede it.
     pub in_body: bool,
@@ -963,6 +985,7 @@ pub struct Analyser {
     /// created. [`Self::flush_w140_diagnostics`] decides them once every
     /// creation and call in the document is known.
     pub(super) pending_w140: Vec<PendingInterpEval>,
+    pub(super) interpreter_execution: InterpreterExecution,
     /// Per-interpreter **deletion epochs** (temporal identity): `interp
     /// delete` bumps the path's epoch, so a later
     /// re-creation of the same path is a *fresh* domain — its evaluation
@@ -1865,6 +1888,7 @@ impl Analyser {
             possible_interp_creates: HashMap::new(),
             created_interp_keys: HashSet::new(),
             pending_w140: Vec::new(),
+            interpreter_execution: InterpreterExecution::Definite,
             interp_epochs: HashMap::new(),
             interp_path_stack: Vec::new(),
             safe_interp_stack: Vec::new(),
@@ -3721,6 +3745,7 @@ impl Analyser {
         self.possible_interp_creates.clear();
         self.created_interp_keys.clear();
         self.pending_w140.clear();
+        self.interpreter_execution = InterpreterExecution::Definite;
         self.context = None;
         self.environment = None;
         self.command_trust = None;

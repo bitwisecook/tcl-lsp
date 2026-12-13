@@ -92,7 +92,12 @@ impl Analyser {
             .get(&site.key)
             .is_some_and(|offsets| {
                 offsets.iter().any(|&off| {
-                    self.creator_may_run_before(off, site.span.start(), invocations, stored)
+                    self.creator_may_run_before(
+                        off,
+                        site.evaluated_arguments_at,
+                        invocations,
+                        stored,
+                    )
                 })
             })
     }

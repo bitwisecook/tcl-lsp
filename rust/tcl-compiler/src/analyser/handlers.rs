@@ -3334,6 +3334,10 @@ impl Analyser {
                 key: key.clone(),
                 path: args[1].clone(),
                 span: tok.span,
+                evaluated_arguments_at: arg_tokens[1..]
+                    .iter()
+                    .rfind(|word| word.kind != TokenType::Str)
+                    .map_or(tok.span.start(), |word| word.span.end()),
                 in_body,
             });
         }
@@ -3673,8 +3677,8 @@ impl Analyser {
     ///
     /// Dispatched via [`tcl_registry::hooks::AnalyserHookId::InterpDelete`].
     pub fn handle_interp_delete_command(&mut self, args: &[String]) {
-        // A conditional deletion leaves the child possibly available.
-        if self.conditional_depth > 0 {
+        // A guarded deletion leaves the child possibly available.
+        if self.interpreter_execution != super::state::InterpreterExecution::Definite {
             return;
         }
         for word in &args[1..] {

@@ -539,6 +539,47 @@ fn w140_tracks_interpreter_evals_inside_command_substitutions_2911() {
     }
 }
 
+#[test]
+fn w140_preserves_standalone_interpreter_deletions_2911() {
+    for deletion in [
+        "if {1} {interp delete child}",
+        "catch {interp delete child}",
+    ] {
+        let source =
+            format!("interp create child\n{deletion}\ninterp eval child {{set x VALUE}}\n");
+        assert_eq!(w140_lines(&source), [3], "{source}");
+    }
+}
+
+#[test]
+fn w140_sees_interpreter_created_in_later_argument_2911() {
+    let source = "puts [interp eval child [if 1 {interp create child; list set x 1}]]\n";
+    assert_eq!(w140_lines(source), [], "{source}");
+
+    let skipped = "puts [interp eval child [if 0 {interp create child; list set x 1}]]\n";
+    assert_eq!(w140_lines(skipped), [1], "{skipped}");
+}
+
+#[test]
+fn w140_sees_interpreter_created_in_braced_condition_2911() {
+    let source = "puts [if {[interp create child] ne \"\"} {interp eval child {set x 1}}]\n";
+    assert_eq!(w140_lines(source), [], "{source}");
+}
+
+#[test]
+fn w140_preserves_interpreter_when_protected_script_stops_before_deletion_2911() {
+    for (body, expected) in [
+        ("error early; interp delete child", &[][..]),
+        ("interp delete child; error late", &[3][..]),
+    ] {
+        let source = format!(
+            "interp create child\nset status [catch {{{body}}}]\n\
+             puts [interp eval child {{set x VALUE}}]\n"
+        );
+        assert_eq!(w140_lines(&source), expected, "{source}");
+    }
+}
+
 // Issue #2289: Tcl 8.4 to 9.1 all raise `could not find interpreter` when
 // nothing that runs before the eval creates the child.
 #[test]
