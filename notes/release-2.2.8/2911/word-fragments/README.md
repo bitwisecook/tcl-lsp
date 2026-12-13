@@ -14,3 +14,5 @@ python3 "$probe" lsp diagnostics "$path" --server-bin "$CARGO_TARGET_DIR/debug/t
   --language-id "tcl$release" --settle --require-fresh --json
 cargo test --locked -p tcl-compiler --lib w140_tracks_protected_word_fragments_in_order_2911
 ```
+
+The new compiler regression failed on the exact report with W140 at the final eval. The candidate uses the source spans from the retained word fragments to account for the read at its position. A read that follows a command substitution cannot stop that earlier command. All 340 saved Tcl reference executions across the #2911 fixtures replayed with identical results. Candidate verification is running.
