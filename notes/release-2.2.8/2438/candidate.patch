@@ -14,6 +14,13 @@ index 1e042840d..3b67ce553 100644
 @@ -205 +205 @@ has a program for each, with the tool's observed behaviour.
 -| W230, W232 (literal half) | `analyser/bounds_checks.rs`; `proven.rs` | the literal container and index, then the proven words: a container a route computes is checked (`set l [list a b c]` or `[split "a,b,c" ,]`, then `lindex $l 9`, gives W230), written in the call itself too (`lindex [list a b c] 9`, #2438), including one `lrange`, `lreverse`, `lrepeat`, `concat` or `join` builds (#2437); one no route computes is not (`lsort` has no value route; `string index [string repeat a 3] 9` stays unchecked) |
 +| W230, W232 (literal half) | `analyser/bounds_checks.rs`; `proven.rs` | the literal container and index, then the proven words: a container a route computes is checked (`set l [list a b c]` or `[split "a,b,c" ,]`, then `lindex $l 9`, gives W230), written in the call itself too (`lindex [list a b c] 9`, #2438), including one `lrange`, `lreverse`, `lrepeat`, `concat` or `join` builds (#2437). W232 also checks `string index [string repeat a 3] 9` through the repeat route (#2438). A command without a value route, such as `lsort`, leaves the container unproven |
+diff --git a/docs/generated/value-transfers.md b/docs/generated/value-transfers.md
+index 2bdd94b54..bdc3eb9aa 100644
+--- a/docs/generated/value-transfers.md
++++ b/docs/generated/value-transfers.md
+@@ -784 +784 @@ Every command, subcommand, and declaring form, resolved through the value-transf
+-| `string repeat` | subcommand | bpf, cadence-eda-tcl, expect, f5-iapps, f5-irules, f5-tmsh, intel-quartus-eda-tcl, mentor-eda-tcl, microchip-libero-eda-tcl, spectcl, sslictcl, synopsys-eda-tcl, tcl8.4, tcl8.5, tcl8.6, tcl9.0, tcl9.1, tk, xilinx-eda-tcl | declared (subcommand) · `no-route:unauthored` | none (unauthored) · callback fold | — | no | — | — | — |
++| `string repeat` | subcommand | bpf, cadence-eda-tcl, expect, f5-iapps, f5-irules, f5-tmsh, intel-quartus-eda-tcl, mentor-eda-tcl, microchip-libero-eda-tcl, spectcl, sslictcl, synopsys-eda-tcl, tcl8.4, tcl8.5, tcl8.6, tcl9.0, tcl9.1, tk, xilinx-eda-tcl | declared (subcommand) · `string-repeat` | direct `string-repeat` | registry | yes | — | — | — |
 diff --git a/docs/kcs/codes/kcs-diagnostic-w232-string-index-out-of-range.md b/docs/kcs/codes/kcs-diagnostic-w232-string-index-out-of-range.md
 index 6ed43fb26..43aaa03e7 100644
 --- a/docs/kcs/codes/kcs-diagnostic-w232-string-index-out-of-range.md
