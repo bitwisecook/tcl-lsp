@@ -42,3 +42,9 @@ cargo test --locked -p tcl-lsp-server --test e2e completion::completion_2733_
 The fresh CLI and settled LSP diagnostics match the baseline for all 58 pairs. The namespace, catch and two switch examples now offer the registry `length` item on all five profiles. The namespace shadow and both reporter screenshot positions still return the expected items. Method completion is still missing on the three TclOO profiles. Removing the object call or switching to a named receiver also leaves it missing. [Fresh candidate comparisons](first-candidate.tsv)
 
 Tcl 8.6.18, 9.0.5 and 9.1.0 also run three method controls. A [local procedure](repros/method-local-proc.tcl) selects `local`, a [receiver-local procedure](repros/method-receiver-shadow.tcl) selects `instance-local`, and the [replacement definer](repros/class-definer-rebound.tcl) prints `ignored` and leaves the braced body inert. The first candidate shows no registry `length` item for these controls. [Tcl results](method-control-tcl-reference.json)
+
+## TclOO binding trace
+
+The positioned substitution is present for `[string le abc]` in the written method body. The candidate's whole-module binding check filters both the class definer and the substitution head, even in a file containing just the class definition. The observed binding verdict accepts both names in the positive case and rejects `string` in the receiver-local shadow control.
+
+The next candidate uses the observed binding verdict for the method sites alongside their written owner and lexical binding checks. Its fresh build was interrupted before verification. The method-local, receiver-local and rebound-definer controls are ready to repeat with the original completion matrix.
