@@ -885,7 +885,6 @@ fn manufacturer_layout(
 
 /// Bundled arguments for [`Analyser::walk_proc_body_in_new_scope`] — kept
 /// under clippy's argument-count limit (mirrors `TaintScan` in `taint.rs`).
-#[derive(Clone, Copy)]
 #[allow(clippy::struct_field_names)]
 struct ProcBodyWalkArgs<'a> {
     /// Parent scope path, *before* the new proc scope is pushed.
@@ -905,9 +904,8 @@ struct ProcBodyWalkArgs<'a> {
     body_text: &'a str,
     body_tok: Token,
     ns_prefix: &'a str,
-    /// The written root definer head that owns the body's completion
-    /// geometry, when the definition qualifies.
-    completion_owner: Option<Span>,
+    /// The written command heads that own the body's completion geometry.
+    completion_owner: Option<std::sync::Arc<[Span]>>,
 }
 
 /// One element of a static-variable list.
@@ -2197,26 +2195,30 @@ impl Analyser {
                 body_text: &args[words.body],
                 body_tok,
                 ns_prefix: &ns_prefix,
-                completion_owner: completion_owner.filter(|owner| {
-                    path.is_empty()
-                        && ns_prefix == "::"
-                        && self.source.get(owner.as_range()) == Some(cmd_name)
-                        && arg_single.get(words.body) == Some(&true)
-                        && self.is_written_global_proc_body(&qualified, body_tok, &args[words.body])
-                }),
+                completion_owner: self.written_body_completion_owners(
+                    completion_owner.filter(|_| {
+                        self.proc_completion_scope(&path, &qualified, &ns_prefix)
+                            && arg_single.get(words.body) == Some(&true)
+                            && super::scope::inner_of(&self.source, body_tok)
+                                .is_some_and(|(inner, _)| inner == args[words.body])
+                    }),
+                    body_tok,
+                ),
             });
         }
 
         true
     }
 
-    /// A single-segment global name whose body is the written `{…}` word, so
-    /// body offsets map one-to-one onto the source.
-    fn is_written_global_proc_body(&self, qualified: &str, body: Token, text: &str) -> bool {
-        crate::naming::key_segments(qualified).len() == 1
-            && body.content_offset == 1
-            && tcl_lexer::word_closer_offset_at(&self.source, body.span).is_some()
-            && super::scope::inner_of(&self.source, body).is_some_and(|(inner, _)| inner == text)
+    /// Root definitions and definitions in a captured namespace script have
+    /// a source-mapped command frame for completion.
+    fn proc_completion_scope(&self, path: &[usize], qualified: &str, namespace: &str) -> bool {
+        if path.is_empty() {
+            namespace == "::" && crate::naming::key_segments(qualified).len() == 1
+        } else {
+            super::scope::scope_at(&self.result.global_scope, path)
+                .is_some_and(|scope| scope.kind == super::types::ScopeKind::Namespace)
+        }
     }
 
     fn is_valid_irules_procedure_declaration(
@@ -2448,12 +2450,9 @@ impl Analyser {
         body_tok: Token,
         child_path: &[usize],
         no_statics: bool,
-        completion_owner: Option<Span>,
+        completion_owner: Option<std::sync::Arc<[Span]>>,
     ) {
-        let enclosing = self.replace_event_control_body(
-            body_tok,
-            completion_owner.map(|owner| std::sync::Arc::from([owner])),
-        );
+        let enclosing = self.replace_event_control_body(body_tok, completion_owner);
         if no_statics {
             self.analyse_irules_proc_body(body_text, body_tok, child_path);
         } else {
@@ -3091,6 +3090,19 @@ impl Analyser {
         arg_single: &[bool],
         scope_path: &[usize],
     ) -> bool {
+        self.handle_namespace_eval_command_with_completion_owner(
+            args, arg_tokens, arg_single, scope_path, None,
+        )
+    }
+
+    pub(super) fn handle_namespace_eval_command_with_completion_owner(
+        &mut self,
+        args: &[String],
+        arg_tokens: &[Token],
+        arg_single: &[bool],
+        scope_path: &[usize],
+        completion_owner: Option<Span>,
+    ) -> bool {
         if args.len() < 2 {
             return false;
         }
@@ -3207,7 +3219,15 @@ impl Analyser {
         if args.len() > 3 {
             self.analyse_namespace_eval_tail(args, arg_tokens, &child_path);
         } else if let (Some(text), Some(tok)) = (body_text, body_tok) {
+            let owner = completion_owner.filter(|_| {
+                arg_single
+                    .get(1..3)
+                    .is_some_and(|words| words == [true, true])
+                    && !crate::naming::is_dynamic_word(&args[1])
+            });
+            let enclosing = self.set_event_control_body(owner, tok);
             self.analyse_body(&text, tok, &child_path);
+            self.event_control_body = enclosing;
         }
         true
     }
@@ -4873,6 +4893,19 @@ impl Analyser {
         arg_tokens: &[Token],
         scope_path: &[usize],
     ) -> bool {
+        self.handle_switch_command_with_completion_owner(
+            cmd_name, args, arg_tokens, scope_path, None,
+        )
+    }
+
+    pub(super) fn handle_switch_command_with_completion_owner(
+        &mut self,
+        cmd_name: &str,
+        args: &[String],
+        arg_tokens: &[Token],
+        scope_path: &[usize],
+        completion_owner: Option<Span>,
+    ) -> bool {
         let Some(registry) = self.registry.as_deref() else {
             return true;
         };
@@ -4893,6 +4926,7 @@ impl Analyser {
             let Some(body_tok) = arg_tokens.get(i).copied() else {
                 return true;
             };
+            let owner = completion_owner.filter(|_| self.is_written_braced_body(body_tok));
             let clauses = crate::segmenter::flatten_case_list_clauses(
                 &self.source,
                 &body_text,
@@ -4931,7 +4965,7 @@ impl Analyser {
                     );
                 }
                 if case.fallthrough_body != Some(body_text.as_str()) {
-                    self.analyse_control_flow_body(body_text, *body_tok, scope_path);
+                    self.analyse_switch_arm(body_text, *body_tok, scope_path, owner);
                 }
             }
         } else if let Some(i) = invocation.inline_clause_start {
@@ -4963,11 +4997,23 @@ impl Analyser {
                 if let Some(body_tok) = arg_tokens.get(body_index).copied()
                     && case.fallthrough_body != Some(body_text.as_str())
                 {
-                    self.analyse_control_flow_body(body_text, body_tok, scope_path);
+                    self.analyse_switch_arm(body_text, body_tok, scope_path, completion_owner);
                 }
             }
         }
         true
+    }
+
+    fn analyse_switch_arm(
+        &mut self,
+        body_text: &str,
+        body_tok: Token,
+        scope_path: &[usize],
+        completion_owner: Option<Span>,
+    ) {
+        let enclosing = self.set_event_control_body(completion_owner, body_tok);
+        self.analyse_control_flow_body(body_text, body_tok, scope_path);
+        self.event_control_body = enclosing;
     }
 
     /// Record one ``switch -regexp`` arm's pattern.  Skipped for
@@ -9429,6 +9475,7 @@ impl Analyser {
         scope_path: &[usize],
         cmd_tok: Token,
     ) -> bool {
+        let completion_owner = self.written_completion_head(cmd_tok, cmd_name);
         // Every metaclass name behaves the same shape — ``cmd_name
         // create Name ?body?`` — so the cmd-name guard widens to the full set
         // and the recorded ``metaclass`` field still distinguishes
@@ -9556,6 +9603,8 @@ impl Analyser {
         // ``class_methods`` from the OO-define subcommands.
         if let (Some(body_text), Some(body_tok)) = (args.get(layout.body_arg), body_tok_opt) {
             let definer_disabled = self.command_dialect_disabled(cmd_name);
+            let owner = completion_owner.filter(|_| user_factory.is_none() && !definer_disabled);
+            let enclosing = self.set_event_control_body(owner, body_tok);
             self.parse_oo_definition_body(
                 body_text,
                 body_tok,
@@ -9564,6 +9613,7 @@ impl Analyser {
                 grammar.map(|grammar| (grammar, TclOoDefinitionSide::Class)),
                 definer_disabled,
             );
+            self.event_control_body = enclosing;
         }
         // **W315** — a retraction the body could not legally make. Drained
         // here, after the whole body walk, so a class extended by several

@@ -481,9 +481,7 @@ pub struct Analyser {
     /// runtime eval, an unknown binding in an unfinished event): nothing
     /// further is captured for the rest of the run.
     pub(super) event_capture_revoked: bool,
-    /// The written head of the root command being walked, when that command
-    /// is part of the original, unrecovered stream and capture is on.
-    pub(super) completion_root_head: Option<tcl_lexer::Span>,
+    /// The written head of the command being walked in a capture region.
     pub(super) event_control_owner: Option<tcl_lexer::Span>,
     pub(super) event_control_body: Option<(tcl_lexer::Span, Arc<[tcl_lexer::Span]>)>,
     /// Public accumulator returned by [`Analyser::analyse`].
@@ -1832,7 +1830,6 @@ impl Analyser {
             capture_event_substitutions: false,
             original_event_bodies: Vec::new(),
             event_capture_revoked: false,
-            completion_root_head: None,
             event_control_owner: None,
             event_control_body: None,
             current_scope_path: Vec::new(),
@@ -2697,13 +2694,9 @@ impl Analyser {
                 && !self.event_capture_revoked
                 && cmd_idx < original_command_count
                 && &cmd == cmd_ref;
-            // A written root head may own the bodies its registry traits
-            // declare: control-flow bodies through `event_control_owner`, a
-            // procedure body through the definer hook.
-            self.completion_root_head = written_root
+            self.event_control_owner = written_root
                 .then(|| super::scope::written_control_head(&self.source, &cmd))
                 .flatten();
-            self.event_control_owner = self.completion_root_head;
             self.process_command(
                 &cmd.texts,
                 &cmd.argv,
@@ -2712,7 +2705,6 @@ impl Analyser {
                 &cmd.word_fragments,
                 &base_path,
             );
-            self.completion_root_head = None;
             self.event_control_owner = None;
             self.emit_w216_brace_then_paren(&cmd);
             self.record_arg_var_reads_with_event_capture(

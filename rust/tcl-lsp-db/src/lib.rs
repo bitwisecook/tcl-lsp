@@ -2037,8 +2037,8 @@ fn isolated_body_fragment(
         body_text: Arc::clone(key.body_text(db)),
         body_tok: tcl_lexer::Token::new(tcl_lexer::TokenType::Str, tcl_lexer::Span::new(0, 0)),
         // Only presence is read by the isolated pass; the graft supplies the
-        // real head.
-        completion_owner: capture_substitutions.then_some(tcl_lexer::Span::empty(0)),
+        // written heads.
+        completion_owner: capture_substitutions.then(|| Arc::from([])),
         scope_path: Vec::new(),
         is_method: key.is_method(db),
         oo_global_resolution: key.oo_global_resolution(db),
@@ -4116,26 +4116,70 @@ fn accumulate_event_substitutions(
     analysis: &AnalysisResult,
     mut sites: Vec<tcl_compiler::analyser::EventSubstitutionCommand>,
 ) {
+    use tcl_compiler::analyser::oo_method_frame_at;
+    use tcl_compiler::sccp::FoldTrust;
+
+    if sites.is_empty() {
+        return;
+    }
     let mut owner_trust = HashMap::new();
+    let unchanged_oo_definition_namespaces = std::cell::OnceCell::new();
     sites.retain(|site| {
+        let offset = site.head.start();
+        let method = (!is_irules && site.control_body_owners.is_some())
+            .then(|| oo_method_frame_at(&analysis.global_scope, offset))
+            .flatten();
+        let trust = if let Some(method) = method {
+            // The method analysis has already checked whether relative heads
+            // can resolve through a receiver-selected namespace.
+            let guarded = unit
+                .methods
+                .get(&method.name)
+                .is_none_or(|function| function.complexity_guarded);
+            let retained_site = unit
+                .ir_module
+                .methods
+                .get(&method.name)
+                .and_then(|definition| definition.span)
+                .is_some_and(|span| span.start() <= offset && offset < span.end());
+            if guarded
+                || !retained_site
+                || !*unchanged_oo_definition_namespaces.get_or_init(|| {
+                    use tcl_registry::definer::TclOoDefinitionSide;
+                    [TclOoDefinitionSide::Class, TclOoDefinitionSide::Object]
+                        .into_iter()
+                        .all(|side| {
+                            !unit
+                                .command_mutations
+                                .rebinds_under(&format!("{}::", side.namespace()))
+                        })
+                })
+            {
+                return false;
+            }
+            FoldTrust::ObservedBindings
+        } else {
+            FoldTrust::WholeModule
+        };
         let owners_are_builtins = site.control_body_owners.as_deref().is_none_or(|owners| {
             owners.iter().all(|owner| {
-                *owner_trust.entry(*owner).or_insert_with(|| {
-                    text.get(owner.as_range()).is_some_and(|head| {
-                        let name = tcl_compiler::naming::qualify("::", head);
-                        unit.command_mutations.trusts(head)
-                            && !analysis.all_procs.contains_key(&name)
-                            && !analysis.destroyed_commands.contains_key(&name)
+                *owner_trust
+                    .entry((*owner, method.is_some()))
+                    .or_insert_with(|| {
+                        text.get(owner.as_range()).is_some_and(|head| {
+                            completion_head_is_builtin(unit, analysis, head, owner.start(), trust)
+                        })
                     })
-                })
             })
         });
         owners_are_builtins
             && text.get(site.head.as_range()).is_some_and(|head| {
                 if is_irules {
                     unit.command_mutations.observed_binding_is_the_builtin(head)
-                } else {
+                } else if site.control_body_owners.is_none() {
                     unit.command_mutations.trusts(head)
+                } else {
+                    completion_head_is_builtin(unit, analysis, head, offset, trust)
                 }
             })
     });
@@ -4144,6 +4188,38 @@ fn accumulate_event_substitutions(
         sites.sort_unstable_by_key(|site| site.head.start());
         EventSubstitutionSites(registry_generation, sites.into()).accumulate(db);
     }
+}
+
+/// A written head can use the global registry grammar only while closer
+/// command bindings in its scope or `TclOO` namespace path cannot shadow it.
+fn completion_head_is_builtin(
+    unit: &CompilationUnit,
+    analysis: &AnalysisResult,
+    head: &str,
+    offset: u32,
+    trust: tcl_compiler::sccp::FoldTrust,
+) -> bool {
+    use tcl_compiler::analyser::{
+        command_resolution_namespace_at, implicit_command_namespace_path_at,
+    };
+    use tcl_compiler::naming::qualify;
+
+    let unchanged = |namespace: &str| {
+        let name = qualify(namespace, head);
+        unit.command_mutations
+            .builtin_verdict(&name, trust)
+            .trusted()
+            && !analysis.all_procs.contains_key(&name)
+            && !analysis.destroyed_commands.contains_key(&name)
+    };
+    unchanged("::")
+        && (head.starts_with("::")
+            || (unchanged(&command_resolution_namespace_at(
+                &analysis.global_scope,
+                offset,
+            )) && implicit_command_namespace_path_at(&analysis.global_scope, offset)
+                .iter()
+                .all(|namespace| unchanged(namespace))))
 }
 
 #[salsa::accumulator]
