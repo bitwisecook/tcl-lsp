@@ -8,7 +8,9 @@ The [suffix controls](double-tail.tcl) also distinguish the two readers. Tcl 8.4
 
 The 8.4 implementation first attempts an unsigned integer read if `TclLooksLikeInt` accepts the shape. A full read returns immediately, including its range result. The remaining forms use C `strtod`, which accepts the leading-zero decimal and hexadecimal floating-point cases. Tcl 8.5 and later read through `TclParseNumber`. The existing numeric owner distinguishes runtime, expression and command reads. The current `string is double` runtime route asks the shared `number::parse` reader for a prefix. [Tcl 8.4 implementation](https://github.com/tcltk/tcl/blob/core-8-4-20/generic/tclCmdMZ.c)
 
-The audit worktree starts from `rust` `d3f6e2d34`. Fresh TclVM, standalone runtime, CLI and settled LSP baselines are pending.
+Both fresh engines on `rust` `d3f6e2d34` print `09 0` and `0x1p3 0` in the exact Tcl 8.4 comparison. Each engine matches 20 of 25 executions. All five divergences are on Tcl 8.4, including the original vector, the exact report, and the prefix, range and suffix controls. Fresh CLI and settled LSP agree on all 25 diagnostic comparisons for the emitted codes. The runtime difference is visible in the command result and `-failindex`. [Fresh results](fresh-products.json) [Binary hashes](binaries.sha256)
+
+Defer to the S1 numeric read. Tcl 8.4 needs a shared read for both its wide-integer pass and the C floating-point prefix, with the original range and character offsets for both runtimes. The existing prefix parser currently supplies expression-style rules. The [C228 optimiser follow-up](../../c228/README.md) records a separate release-dependent fold in the same command.
 
 ```sh
 cargo build --locked -p tcl-cli -p tcl-lsp-server -p tcl-vm-cli

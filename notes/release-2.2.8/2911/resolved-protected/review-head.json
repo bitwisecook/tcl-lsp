@@ -1,0 +1,642 @@
+[
+  {
+    "case": "protected-delete-missing",
+    "release": "8.4",
+    "tcl": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "case": "protected-delete-missing",
+    "release": "8.5",
+    "tcl": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "case": "protected-delete-missing",
+    "release": "8.6",
+    "tcl": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "case": "protected-delete-missing",
+    "release": "9.0",
+    "tcl": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "case": "protected-delete-missing",
+    "release": "9.1",
+    "tcl": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "case": "protected-exact",
+    "release": "8.4",
+    "tcl": {
+      "code": 0,
+      "stdout": "child\n1\n",
+      "stderr": ""
+    },
+    "cli": [
+      [
+        1,
+        77
+      ]
+    ],
+    "lsp": [
+      [
+        0,
+        76
+      ]
+    ]
+  },
+  {
+    "case": "protected-exact",
+    "release": "8.5",
+    "tcl": {
+      "code": 0,
+      "stdout": "child\n1\n",
+      "stderr": ""
+    },
+    "cli": [
+      [
+        1,
+        77
+      ]
+    ],
+    "lsp": [
+      [
+        0,
+        76
+      ]
+    ]
+  },
+  {
+    "case": "protected-exact",
+    "release": "8.6",
+    "tcl": {
+      "code": 0,
+      "stdout": "child\n1\n",
+      "stderr": ""
+    },
+    "cli": [
+      [
+        1,
+        77
+      ]
+    ],
+    "lsp": [
+      [
+        0,
+        76
+      ]
+    ]
+  },
+  {
+    "case": "protected-exact",
+    "release": "9.0",
+    "tcl": {
+      "code": 0,
+      "stdout": "child\n1\n",
+      "stderr": ""
+    },
+    "cli": [
+      [
+        1,
+        77
+      ]
+    ],
+    "lsp": [
+      [
+        0,
+        76
+      ]
+    ]
+  },
+  {
+    "case": "protected-exact",
+    "release": "9.1",
+    "tcl": {
+      "code": 0,
+      "stdout": "child\n1\n",
+      "stderr": ""
+    },
+    "cli": [
+      [
+        1,
+        77
+      ]
+    ],
+    "lsp": [
+      [
+        0,
+        76
+      ]
+    ]
+  },
+  {
+    "case": "protected-missing",
+    "release": "8.4",
+    "tcl": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"protected-missing.tcl\" line 1)\n"
+    },
+    "cli": [
+      [
+        1,
+        63
+      ]
+    ],
+    "lsp": [
+      [
+        0,
+        62
+      ]
+    ]
+  },
+  {
+    "case": "protected-missing",
+    "release": "8.5",
+    "tcl": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"protected-missing.tcl\" line 1)\n"
+    },
+    "cli": [
+      [
+        1,
+        63
+      ]
+    ],
+    "lsp": [
+      [
+        0,
+        62
+      ]
+    ]
+  },
+  {
+    "case": "protected-missing",
+    "release": "8.6",
+    "tcl": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"protected-missing.tcl\" line 1)\n"
+    },
+    "cli": [
+      [
+        1,
+        63
+      ]
+    ],
+    "lsp": [
+      [
+        0,
+        62
+      ]
+    ]
+  },
+  {
+    "case": "protected-missing",
+    "release": "9.0",
+    "tcl": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"protected-missing.tcl\" line 1)\n"
+    },
+    "cli": [
+      [
+        1,
+        63
+      ]
+    ],
+    "lsp": [
+      [
+        0,
+        62
+      ]
+    ]
+  },
+  {
+    "case": "protected-missing",
+    "release": "9.1",
+    "tcl": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"protected-missing.tcl\" line 1)\n"
+    },
+    "cli": [
+      [
+        1,
+        63
+      ]
+    ],
+    "lsp": [
+      [
+        0,
+        62
+      ]
+    ]
+  },
+  {
+    "case": "rename-delete",
+    "release": "8.4",
+    "tcl": {
+      "code": 1,
+      "stdout": "\n",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"rename-delete.tcl\" line 1)\n"
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "case": "rename-delete",
+    "release": "8.5",
+    "tcl": {
+      "code": 1,
+      "stdout": "\n",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"rename-delete.tcl\" line 1)\n"
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "case": "rename-delete",
+    "release": "8.6",
+    "tcl": {
+      "code": 1,
+      "stdout": "\n",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"rename-delete.tcl\" line 1)\n"
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "case": "rename-delete",
+    "release": "9.0",
+    "tcl": {
+      "code": 1,
+      "stdout": "\n",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"rename-delete.tcl\" line 1)\n"
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "case": "rename-delete",
+    "release": "9.1",
+    "tcl": {
+      "code": 1,
+      "stdout": "\n",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"rename-delete.tcl\" line 1)\n"
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "case": "rename-exact",
+    "release": "8.4",
+    "tcl": {
+      "code": 0,
+      "stdout": "child\n1\n",
+      "stderr": ""
+    },
+    "cli": [
+      [
+        1,
+        70
+      ]
+    ],
+    "lsp": [
+      [
+        0,
+        69
+      ]
+    ]
+  },
+  {
+    "case": "rename-exact",
+    "release": "8.5",
+    "tcl": {
+      "code": 0,
+      "stdout": "child\n1\n",
+      "stderr": ""
+    },
+    "cli": [
+      [
+        1,
+        70
+      ]
+    ],
+    "lsp": [
+      [
+        0,
+        69
+      ]
+    ]
+  },
+  {
+    "case": "rename-exact",
+    "release": "8.6",
+    "tcl": {
+      "code": 0,
+      "stdout": "child\n1\n",
+      "stderr": ""
+    },
+    "cli": [
+      [
+        1,
+        70
+      ]
+    ],
+    "lsp": [
+      [
+        0,
+        69
+      ]
+    ]
+  },
+  {
+    "case": "rename-exact",
+    "release": "9.0",
+    "tcl": {
+      "code": 0,
+      "stdout": "child\n1\n",
+      "stderr": ""
+    },
+    "cli": [
+      [
+        1,
+        70
+      ]
+    ],
+    "lsp": [
+      [
+        0,
+        69
+      ]
+    ]
+  },
+  {
+    "case": "rename-exact",
+    "release": "9.1",
+    "tcl": {
+      "code": 0,
+      "stdout": "child\n1\n",
+      "stderr": ""
+    },
+    "cli": [
+      [
+        1,
+        70
+      ]
+    ],
+    "lsp": [
+      [
+        0,
+        69
+      ]
+    ]
+  },
+  {
+    "case": "rename-join",
+    "release": "8.4",
+    "tcl": {
+      "code": 0,
+      "stdout": "child\n1\n",
+      "stderr": ""
+    },
+    "cli": [
+      [
+        1,
+        70
+      ]
+    ],
+    "lsp": [
+      [
+        0,
+        69
+      ]
+    ]
+  },
+  {
+    "case": "rename-join",
+    "release": "8.5",
+    "tcl": {
+      "code": 0,
+      "stdout": "child\n1\n",
+      "stderr": ""
+    },
+    "cli": [
+      [
+        1,
+        70
+      ]
+    ],
+    "lsp": [
+      [
+        0,
+        69
+      ]
+    ]
+  },
+  {
+    "case": "rename-join",
+    "release": "8.6",
+    "tcl": {
+      "code": 0,
+      "stdout": "child\n1\n",
+      "stderr": ""
+    },
+    "cli": [
+      [
+        1,
+        70
+      ]
+    ],
+    "lsp": [
+      [
+        0,
+        69
+      ]
+    ]
+  },
+  {
+    "case": "rename-join",
+    "release": "9.0",
+    "tcl": {
+      "code": 0,
+      "stdout": "child\n1\n",
+      "stderr": ""
+    },
+    "cli": [
+      [
+        1,
+        70
+      ]
+    ],
+    "lsp": [
+      [
+        0,
+        69
+      ]
+    ]
+  },
+  {
+    "case": "rename-join",
+    "release": "9.1",
+    "tcl": {
+      "code": 0,
+      "stdout": "child\n1\n",
+      "stderr": ""
+    },
+    "cli": [
+      [
+        1,
+        70
+      ]
+    ],
+    "lsp": [
+      [
+        0,
+        69
+      ]
+    ]
+  },
+  {
+    "case": "rename-ordered",
+    "release": "8.4",
+    "tcl": {
+      "code": 1,
+      "stdout": "child\n\n",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"rename-ordered.tcl\" line 4)\n"
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "case": "rename-ordered",
+    "release": "8.5",
+    "tcl": {
+      "code": 1,
+      "stdout": "child\n\n",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"rename-ordered.tcl\" line 4)\n"
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "case": "rename-ordered",
+    "release": "8.6",
+    "tcl": {
+      "code": 1,
+      "stdout": "child\n\n",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"rename-ordered.tcl\" line 4)\n"
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "case": "rename-ordered",
+    "release": "9.0",
+    "tcl": {
+      "code": 1,
+      "stdout": "child\n\n",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"rename-ordered.tcl\" line 4)\n"
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "case": "rename-ordered",
+    "release": "9.1",
+    "tcl": {
+      "code": 1,
+      "stdout": "child\n\n",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"rename-ordered.tcl\" line 4)\n"
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "case": "shadow-single",
+    "release": "8.4",
+    "tcl": {
+      "code": 1,
+      "stdout": "\n",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"shadow-single.tcl\" line 1)\n"
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "case": "shadow-single",
+    "release": "8.5",
+    "tcl": {
+      "code": 1,
+      "stdout": "\n",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"shadow-single.tcl\" line 1)\n"
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "case": "shadow-single",
+    "release": "8.6",
+    "tcl": {
+      "code": 1,
+      "stdout": "\n",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"shadow-single.tcl\" line 1)\n"
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "case": "shadow-single",
+    "release": "9.0",
+    "tcl": {
+      "code": 1,
+      "stdout": "\n",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"shadow-single.tcl\" line 1)\n"
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "case": "shadow-single",
+    "release": "9.1",
+    "tcl": {
+      "code": 1,
+      "stdout": "\n",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"shadow-single.tcl\" line 1)\n"
+    },
+    "cli": [],
+    "lsp": []
+  }
+]

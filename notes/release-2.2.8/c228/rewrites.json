@@ -1,0 +1,2327 @@
+[
+  {
+    "fixture": "leading-zero-double.tcl",
+    "profile": "8.4",
+    "release": "8.4",
+    "rewrite": "list 1 1 1 \\\n     [string is double -failindex attr 09junk] $attr\n\n\n# -------------\n# optimised: 3 rewrite(s)\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {1 1 1 0 2}\n",
+        "stderr": ""
+      }
+    },
+    "rewritten": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {1 1 1 0 2}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "fixture": "leading-zero-double.tcl",
+    "profile": "8.4",
+    "release": "8.5",
+    "rewrite": "list 1 1 1 \\\n     [string is double -failindex attr 09junk] $attr\n\n\n# -------------\n# optimised: 3 rewrite(s)\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n",
+    "matches": false,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {0 0 0 0 1}\n",
+        "stderr": ""
+      }
+    },
+    "rewritten": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {1 1 1 0 1}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "fixture": "leading-zero-double.tcl",
+    "profile": "8.4",
+    "release": "8.6",
+    "rewrite": "list 1 1 1 \\\n     [string is double -failindex attr 09junk] $attr\n\n\n# -------------\n# optimised: 3 rewrite(s)\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n",
+    "matches": false,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {0 0 0 0 1}\n",
+        "stderr": ""
+      }
+    },
+    "rewritten": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {1 1 1 0 1}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "fixture": "leading-zero-double.tcl",
+    "profile": "8.4",
+    "release": "9.0",
+    "rewrite": "list 1 1 1 \\\n     [string is double -failindex attr 09junk] $attr\n\n\n# -------------\n# optimised: 3 rewrite(s)\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {1 1 1 0 2}\n",
+        "stderr": ""
+      }
+    },
+    "rewritten": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {1 1 1 0 2}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "fixture": "leading-zero-double.tcl",
+    "profile": "8.4",
+    "release": "9.1",
+    "rewrite": "list 1 1 1 \\\n     [string is double -failindex attr 09junk] $attr\n\n\n# -------------\n# optimised: 3 rewrite(s)\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {1 1 1 0 2}\n",
+        "stderr": ""
+      }
+    },
+    "rewritten": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {1 1 1 0 2}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "fixture": "leading-zero-double.tcl",
+    "profile": "8.5",
+    "release": "8.4",
+    "rewrite": "list 1 1 1 \\\n     [string is double -failindex attr 09junk] $attr\n\n\n# -------------\n# optimised: 3 rewrite(s)\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {1 1 1 0 2}\n",
+        "stderr": ""
+      }
+    },
+    "rewritten": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {1 1 1 0 2}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "fixture": "leading-zero-double.tcl",
+    "profile": "8.5",
+    "release": "8.5",
+    "rewrite": "list 1 1 1 \\\n     [string is double -failindex attr 09junk] $attr\n\n\n# -------------\n# optimised: 3 rewrite(s)\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n",
+    "matches": false,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {0 0 0 0 1}\n",
+        "stderr": ""
+      }
+    },
+    "rewritten": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {1 1 1 0 1}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "fixture": "leading-zero-double.tcl",
+    "profile": "8.5",
+    "release": "8.6",
+    "rewrite": "list 1 1 1 \\\n     [string is double -failindex attr 09junk] $attr\n\n\n# -------------\n# optimised: 3 rewrite(s)\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n",
+    "matches": false,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {0 0 0 0 1}\n",
+        "stderr": ""
+      }
+    },
+    "rewritten": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {1 1 1 0 1}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "fixture": "leading-zero-double.tcl",
+    "profile": "8.5",
+    "release": "9.0",
+    "rewrite": "list 1 1 1 \\\n     [string is double -failindex attr 09junk] $attr\n\n\n# -------------\n# optimised: 3 rewrite(s)\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {1 1 1 0 2}\n",
+        "stderr": ""
+      }
+    },
+    "rewritten": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {1 1 1 0 2}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "fixture": "leading-zero-double.tcl",
+    "profile": "8.5",
+    "release": "9.1",
+    "rewrite": "list 1 1 1 \\\n     [string is double -failindex attr 09junk] $attr\n\n\n# -------------\n# optimised: 3 rewrite(s)\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {1 1 1 0 2}\n",
+        "stderr": ""
+      }
+    },
+    "rewritten": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {1 1 1 0 2}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "fixture": "leading-zero-double.tcl",
+    "profile": "8.6",
+    "release": "8.4",
+    "rewrite": "list 1 1 1 \\\n     [string is double -failindex attr 09junk] $attr\n\n\n# -------------\n# optimised: 3 rewrite(s)\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {1 1 1 0 2}\n",
+        "stderr": ""
+      }
+    },
+    "rewritten": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {1 1 1 0 2}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "fixture": "leading-zero-double.tcl",
+    "profile": "8.6",
+    "release": "8.5",
+    "rewrite": "list 1 1 1 \\\n     [string is double -failindex attr 09junk] $attr\n\n\n# -------------\n# optimised: 3 rewrite(s)\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n",
+    "matches": false,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {0 0 0 0 1}\n",
+        "stderr": ""
+      }
+    },
+    "rewritten": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {1 1 1 0 1}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "fixture": "leading-zero-double.tcl",
+    "profile": "8.6",
+    "release": "8.6",
+    "rewrite": "list 1 1 1 \\\n     [string is double -failindex attr 09junk] $attr\n\n\n# -------------\n# optimised: 3 rewrite(s)\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n",
+    "matches": false,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {0 0 0 0 1}\n",
+        "stderr": ""
+      }
+    },
+    "rewritten": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {1 1 1 0 1}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "fixture": "leading-zero-double.tcl",
+    "profile": "8.6",
+    "release": "9.0",
+    "rewrite": "list 1 1 1 \\\n     [string is double -failindex attr 09junk] $attr\n\n\n# -------------\n# optimised: 3 rewrite(s)\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {1 1 1 0 2}\n",
+        "stderr": ""
+      }
+    },
+    "rewritten": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {1 1 1 0 2}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "fixture": "leading-zero-double.tcl",
+    "profile": "8.6",
+    "release": "9.1",
+    "rewrite": "list 1 1 1 \\\n     [string is double -failindex attr 09junk] $attr\n\n\n# -------------\n# optimised: 3 rewrite(s)\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {1 1 1 0 2}\n",
+        "stderr": ""
+      }
+    },
+    "rewritten": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {1 1 1 0 2}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "fixture": "leading-zero-double.tcl",
+    "profile": "9.0",
+    "release": "8.4",
+    "rewrite": "list 1 1 1 \\\n     [string is double -failindex attr 09junk] $attr\n\n\n# -------------\n# optimised: 3 rewrite(s)\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {1 1 1 0 2}\n",
+        "stderr": ""
+      }
+    },
+    "rewritten": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {1 1 1 0 2}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "fixture": "leading-zero-double.tcl",
+    "profile": "9.0",
+    "release": "8.5",
+    "rewrite": "list 1 1 1 \\\n     [string is double -failindex attr 09junk] $attr\n\n\n# -------------\n# optimised: 3 rewrite(s)\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n",
+    "matches": false,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {0 0 0 0 1}\n",
+        "stderr": ""
+      }
+    },
+    "rewritten": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {1 1 1 0 1}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "fixture": "leading-zero-double.tcl",
+    "profile": "9.0",
+    "release": "8.6",
+    "rewrite": "list 1 1 1 \\\n     [string is double -failindex attr 09junk] $attr\n\n\n# -------------\n# optimised: 3 rewrite(s)\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n",
+    "matches": false,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {0 0 0 0 1}\n",
+        "stderr": ""
+      }
+    },
+    "rewritten": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {1 1 1 0 1}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "fixture": "leading-zero-double.tcl",
+    "profile": "9.0",
+    "release": "9.0",
+    "rewrite": "list 1 1 1 \\\n     [string is double -failindex attr 09junk] $attr\n\n\n# -------------\n# optimised: 3 rewrite(s)\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {1 1 1 0 2}\n",
+        "stderr": ""
+      }
+    },
+    "rewritten": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {1 1 1 0 2}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "fixture": "leading-zero-double.tcl",
+    "profile": "9.0",
+    "release": "9.1",
+    "rewrite": "list 1 1 1 \\\n     [string is double -failindex attr 09junk] $attr\n\n\n# -------------\n# optimised: 3 rewrite(s)\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {1 1 1 0 2}\n",
+        "stderr": ""
+      }
+    },
+    "rewritten": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {1 1 1 0 2}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "fixture": "leading-zero-double.tcl",
+    "profile": "9.1",
+    "release": "8.4",
+    "rewrite": "list 1 1 1 \\\n     [string is double -failindex attr 09junk] $attr\n\n\n# -------------\n# optimised: 3 rewrite(s)\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {1 1 1 0 2}\n",
+        "stderr": ""
+      }
+    },
+    "rewritten": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {1 1 1 0 2}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "fixture": "leading-zero-double.tcl",
+    "profile": "9.1",
+    "release": "8.5",
+    "rewrite": "list 1 1 1 \\\n     [string is double -failindex attr 09junk] $attr\n\n\n# -------------\n# optimised: 3 rewrite(s)\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n",
+    "matches": false,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {0 0 0 0 1}\n",
+        "stderr": ""
+      }
+    },
+    "rewritten": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {1 1 1 0 1}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "fixture": "leading-zero-double.tcl",
+    "profile": "9.1",
+    "release": "8.6",
+    "rewrite": "list 1 1 1 \\\n     [string is double -failindex attr 09junk] $attr\n\n\n# -------------\n# optimised: 3 rewrite(s)\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n",
+    "matches": false,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {0 0 0 0 1}\n",
+        "stderr": ""
+      }
+    },
+    "rewritten": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {1 1 1 0 1}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "fixture": "leading-zero-double.tcl",
+    "profile": "9.1",
+    "release": "9.0",
+    "rewrite": "list 1 1 1 \\\n     [string is double -failindex attr 09junk] $attr\n\n\n# -------------\n# optimised: 3 rewrite(s)\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {1 1 1 0 2}\n",
+        "stderr": ""
+      }
+    },
+    "rewritten": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {1 1 1 0 2}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "fixture": "leading-zero-double.tcl",
+    "profile": "9.1",
+    "release": "9.1",
+    "rewrite": "list 1 1 1 \\\n     [string is double -failindex attr 09junk] $attr\n\n\n# -------------\n# optimised: 3 rewrite(s)\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {1 1 1 0 2}\n",
+        "stderr": ""
+      }
+    },
+    "rewritten": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {1 1 1 0 2}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "fixture": "literal-double.tcl",
+    "profile": "8.4",
+    "release": "8.4",
+    "rewrite": "puts 1\nputs [string is double 0x1p3]\n\n\n# -------------\n# optimised: 1 rewrite(s)\n# O129  Fold constant builtin command substitution\n",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "1\n1\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "1\n1\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewritten": {
+      "direct": {
+        "exit": 0,
+        "stdout": "1\n1\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "1\n1\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "fixture": "literal-double.tcl",
+    "profile": "8.4",
+    "release": "8.5",
+    "rewrite": "puts 1\nputs [string is double 0x1p3]\n\n\n# -------------\n# optimised: 1 rewrite(s)\n# O129  Fold constant builtin command substitution\n",
+    "matches": false,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "0\n0\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0\n0\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewritten": {
+      "direct": {
+        "exit": 0,
+        "stdout": "1\n0\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "1\n0\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "fixture": "literal-double.tcl",
+    "profile": "8.4",
+    "release": "8.6",
+    "rewrite": "puts 1\nputs [string is double 0x1p3]\n\n\n# -------------\n# optimised: 1 rewrite(s)\n# O129  Fold constant builtin command substitution\n",
+    "matches": false,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "0\n0\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0\n0\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewritten": {
+      "direct": {
+        "exit": 0,
+        "stdout": "1\n0\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "1\n0\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "fixture": "literal-double.tcl",
+    "profile": "8.4",
+    "release": "9.0",
+    "rewrite": "puts 1\nputs [string is double 0x1p3]\n\n\n# -------------\n# optimised: 1 rewrite(s)\n# O129  Fold constant builtin command substitution\n",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "1\n0\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "1\n0\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewritten": {
+      "direct": {
+        "exit": 0,
+        "stdout": "1\n0\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "1\n0\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "fixture": "literal-double.tcl",
+    "profile": "8.4",
+    "release": "9.1",
+    "rewrite": "puts 1\nputs [string is double 0x1p3]\n\n\n# -------------\n# optimised: 1 rewrite(s)\n# O129  Fold constant builtin command substitution\n",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "1\n0\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "1\n0\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewritten": {
+      "direct": {
+        "exit": 0,
+        "stdout": "1\n0\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "1\n0\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "fixture": "literal-double.tcl",
+    "profile": "8.5",
+    "release": "8.4",
+    "rewrite": "puts 1\nputs [string is double 0x1p3]\n\n\n# -------------\n# optimised: 1 rewrite(s)\n# O129  Fold constant builtin command substitution\n",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "1\n1\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "1\n1\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewritten": {
+      "direct": {
+        "exit": 0,
+        "stdout": "1\n1\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "1\n1\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "fixture": "literal-double.tcl",
+    "profile": "8.5",
+    "release": "8.5",
+    "rewrite": "puts 1\nputs [string is double 0x1p3]\n\n\n# -------------\n# optimised: 1 rewrite(s)\n# O129  Fold constant builtin command substitution\n",
+    "matches": false,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "0\n0\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0\n0\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewritten": {
+      "direct": {
+        "exit": 0,
+        "stdout": "1\n0\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "1\n0\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "fixture": "literal-double.tcl",
+    "profile": "8.5",
+    "release": "8.6",
+    "rewrite": "puts 1\nputs [string is double 0x1p3]\n\n\n# -------------\n# optimised: 1 rewrite(s)\n# O129  Fold constant builtin command substitution\n",
+    "matches": false,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "0\n0\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0\n0\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewritten": {
+      "direct": {
+        "exit": 0,
+        "stdout": "1\n0\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "1\n0\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "fixture": "literal-double.tcl",
+    "profile": "8.5",
+    "release": "9.0",
+    "rewrite": "puts 1\nputs [string is double 0x1p3]\n\n\n# -------------\n# optimised: 1 rewrite(s)\n# O129  Fold constant builtin command substitution\n",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "1\n0\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "1\n0\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewritten": {
+      "direct": {
+        "exit": 0,
+        "stdout": "1\n0\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "1\n0\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "fixture": "literal-double.tcl",
+    "profile": "8.5",
+    "release": "9.1",
+    "rewrite": "puts 1\nputs [string is double 0x1p3]\n\n\n# -------------\n# optimised: 1 rewrite(s)\n# O129  Fold constant builtin command substitution\n",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "1\n0\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "1\n0\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewritten": {
+      "direct": {
+        "exit": 0,
+        "stdout": "1\n0\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "1\n0\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "fixture": "literal-double.tcl",
+    "profile": "8.6",
+    "release": "8.4",
+    "rewrite": "puts 1\nputs [string is double 0x1p3]\n\n\n# -------------\n# optimised: 1 rewrite(s)\n# O129  Fold constant builtin command substitution\n",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "1\n1\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "1\n1\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewritten": {
+      "direct": {
+        "exit": 0,
+        "stdout": "1\n1\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "1\n1\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "fixture": "literal-double.tcl",
+    "profile": "8.6",
+    "release": "8.5",
+    "rewrite": "puts 1\nputs [string is double 0x1p3]\n\n\n# -------------\n# optimised: 1 rewrite(s)\n# O129  Fold constant builtin command substitution\n",
+    "matches": false,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "0\n0\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0\n0\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewritten": {
+      "direct": {
+        "exit": 0,
+        "stdout": "1\n0\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "1\n0\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "fixture": "literal-double.tcl",
+    "profile": "8.6",
+    "release": "8.6",
+    "rewrite": "puts 1\nputs [string is double 0x1p3]\n\n\n# -------------\n# optimised: 1 rewrite(s)\n# O129  Fold constant builtin command substitution\n",
+    "matches": false,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "0\n0\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0\n0\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewritten": {
+      "direct": {
+        "exit": 0,
+        "stdout": "1\n0\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "1\n0\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "fixture": "literal-double.tcl",
+    "profile": "8.6",
+    "release": "9.0",
+    "rewrite": "puts 1\nputs [string is double 0x1p3]\n\n\n# -------------\n# optimised: 1 rewrite(s)\n# O129  Fold constant builtin command substitution\n",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "1\n0\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "1\n0\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewritten": {
+      "direct": {
+        "exit": 0,
+        "stdout": "1\n0\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "1\n0\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "fixture": "literal-double.tcl",
+    "profile": "8.6",
+    "release": "9.1",
+    "rewrite": "puts 1\nputs [string is double 0x1p3]\n\n\n# -------------\n# optimised: 1 rewrite(s)\n# O129  Fold constant builtin command substitution\n",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "1\n0\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "1\n0\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewritten": {
+      "direct": {
+        "exit": 0,
+        "stdout": "1\n0\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "1\n0\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "fixture": "literal-double.tcl",
+    "profile": "9.0",
+    "release": "8.4",
+    "rewrite": "puts 1\nputs [string is double 0x1p3]\n\n\n# -------------\n# optimised: 1 rewrite(s)\n# O129  Fold constant builtin command substitution\n",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "1\n1\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "1\n1\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewritten": {
+      "direct": {
+        "exit": 0,
+        "stdout": "1\n1\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "1\n1\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "fixture": "literal-double.tcl",
+    "profile": "9.0",
+    "release": "8.5",
+    "rewrite": "puts 1\nputs [string is double 0x1p3]\n\n\n# -------------\n# optimised: 1 rewrite(s)\n# O129  Fold constant builtin command substitution\n",
+    "matches": false,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "0\n0\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0\n0\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewritten": {
+      "direct": {
+        "exit": 0,
+        "stdout": "1\n0\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "1\n0\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "fixture": "literal-double.tcl",
+    "profile": "9.0",
+    "release": "8.6",
+    "rewrite": "puts 1\nputs [string is double 0x1p3]\n\n\n# -------------\n# optimised: 1 rewrite(s)\n# O129  Fold constant builtin command substitution\n",
+    "matches": false,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "0\n0\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0\n0\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewritten": {
+      "direct": {
+        "exit": 0,
+        "stdout": "1\n0\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "1\n0\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "fixture": "literal-double.tcl",
+    "profile": "9.0",
+    "release": "9.0",
+    "rewrite": "puts 1\nputs [string is double 0x1p3]\n\n\n# -------------\n# optimised: 1 rewrite(s)\n# O129  Fold constant builtin command substitution\n",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "1\n0\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "1\n0\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewritten": {
+      "direct": {
+        "exit": 0,
+        "stdout": "1\n0\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "1\n0\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "fixture": "literal-double.tcl",
+    "profile": "9.0",
+    "release": "9.1",
+    "rewrite": "puts 1\nputs [string is double 0x1p3]\n\n\n# -------------\n# optimised: 1 rewrite(s)\n# O129  Fold constant builtin command substitution\n",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "1\n0\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "1\n0\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewritten": {
+      "direct": {
+        "exit": 0,
+        "stdout": "1\n0\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "1\n0\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "fixture": "literal-double.tcl",
+    "profile": "9.1",
+    "release": "8.4",
+    "rewrite": "puts 1\nputs [string is double 0x1p3]\n\n\n# -------------\n# optimised: 1 rewrite(s)\n# O129  Fold constant builtin command substitution\n",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "1\n1\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "1\n1\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewritten": {
+      "direct": {
+        "exit": 0,
+        "stdout": "1\n1\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "1\n1\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "fixture": "literal-double.tcl",
+    "profile": "9.1",
+    "release": "8.5",
+    "rewrite": "puts 1\nputs [string is double 0x1p3]\n\n\n# -------------\n# optimised: 1 rewrite(s)\n# O129  Fold constant builtin command substitution\n",
+    "matches": false,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "0\n0\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0\n0\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewritten": {
+      "direct": {
+        "exit": 0,
+        "stdout": "1\n0\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "1\n0\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "fixture": "literal-double.tcl",
+    "profile": "9.1",
+    "release": "8.6",
+    "rewrite": "puts 1\nputs [string is double 0x1p3]\n\n\n# -------------\n# optimised: 1 rewrite(s)\n# O129  Fold constant builtin command substitution\n",
+    "matches": false,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "0\n0\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0\n0\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewritten": {
+      "direct": {
+        "exit": 0,
+        "stdout": "1\n0\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "1\n0\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "fixture": "literal-double.tcl",
+    "profile": "9.1",
+    "release": "9.0",
+    "rewrite": "puts 1\nputs [string is double 0x1p3]\n\n\n# -------------\n# optimised: 1 rewrite(s)\n# O129  Fold constant builtin command substitution\n",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "1\n0\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "1\n0\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewritten": {
+      "direct": {
+        "exit": 0,
+        "stdout": "1\n0\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "1\n0\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "fixture": "literal-double.tcl",
+    "profile": "9.1",
+    "release": "9.1",
+    "rewrite": "puts 1\nputs [string is double 0x1p3]\n\n\n# -------------\n# optimised: 1 rewrite(s)\n# O129  Fold constant builtin command substitution\n",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "1\n0\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "1\n0\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewritten": {
+      "direct": {
+        "exit": 0,
+        "stdout": "1\n0\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "1\n0\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "fixture": "stable-double.tcl",
+    "profile": "8.4",
+    "release": "8.4",
+    "rewrite": "list 1 1 1 \\\n     1 0 1\n\n\n# -------------\n# optimised: 6 rewrite(s)\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {1 1 1 1 0 1}\n",
+        "stderr": ""
+      }
+    },
+    "rewritten": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {1 1 1 1 0 1}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "fixture": "stable-double.tcl",
+    "profile": "8.4",
+    "release": "8.5",
+    "rewrite": "list 1 1 1 \\\n     1 0 1\n\n\n# -------------\n# optimised: 6 rewrite(s)\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {1 1 1 1 0 1}\n",
+        "stderr": ""
+      }
+    },
+    "rewritten": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {1 1 1 1 0 1}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "fixture": "stable-double.tcl",
+    "profile": "8.4",
+    "release": "8.6",
+    "rewrite": "list 1 1 1 \\\n     1 0 1\n\n\n# -------------\n# optimised: 6 rewrite(s)\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {1 1 1 1 0 1}\n",
+        "stderr": ""
+      }
+    },
+    "rewritten": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {1 1 1 1 0 1}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "fixture": "stable-double.tcl",
+    "profile": "8.4",
+    "release": "9.0",
+    "rewrite": "list 1 1 1 \\\n     1 0 1\n\n\n# -------------\n# optimised: 6 rewrite(s)\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {1 1 1 1 0 1}\n",
+        "stderr": ""
+      }
+    },
+    "rewritten": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {1 1 1 1 0 1}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "fixture": "stable-double.tcl",
+    "profile": "8.4",
+    "release": "9.1",
+    "rewrite": "list 1 1 1 \\\n     1 0 1\n\n\n# -------------\n# optimised: 6 rewrite(s)\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {1 1 1 1 0 1}\n",
+        "stderr": ""
+      }
+    },
+    "rewritten": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {1 1 1 1 0 1}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "fixture": "stable-double.tcl",
+    "profile": "8.5",
+    "release": "8.4",
+    "rewrite": "list 1 1 1 \\\n     1 0 1\n\n\n# -------------\n# optimised: 6 rewrite(s)\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {1 1 1 1 0 1}\n",
+        "stderr": ""
+      }
+    },
+    "rewritten": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {1 1 1 1 0 1}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "fixture": "stable-double.tcl",
+    "profile": "8.5",
+    "release": "8.5",
+    "rewrite": "list 1 1 1 \\\n     1 0 1\n\n\n# -------------\n# optimised: 6 rewrite(s)\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {1 1 1 1 0 1}\n",
+        "stderr": ""
+      }
+    },
+    "rewritten": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {1 1 1 1 0 1}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "fixture": "stable-double.tcl",
+    "profile": "8.5",
+    "release": "8.6",
+    "rewrite": "list 1 1 1 \\\n     1 0 1\n\n\n# -------------\n# optimised: 6 rewrite(s)\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {1 1 1 1 0 1}\n",
+        "stderr": ""
+      }
+    },
+    "rewritten": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {1 1 1 1 0 1}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "fixture": "stable-double.tcl",
+    "profile": "8.5",
+    "release": "9.0",
+    "rewrite": "list 1 1 1 \\\n     1 0 1\n\n\n# -------------\n# optimised: 6 rewrite(s)\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {1 1 1 1 0 1}\n",
+        "stderr": ""
+      }
+    },
+    "rewritten": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {1 1 1 1 0 1}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "fixture": "stable-double.tcl",
+    "profile": "8.5",
+    "release": "9.1",
+    "rewrite": "list 1 1 1 \\\n     1 0 1\n\n\n# -------------\n# optimised: 6 rewrite(s)\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {1 1 1 1 0 1}\n",
+        "stderr": ""
+      }
+    },
+    "rewritten": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {1 1 1 1 0 1}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "fixture": "stable-double.tcl",
+    "profile": "8.6",
+    "release": "8.4",
+    "rewrite": "list 1 1 1 \\\n     1 0 1\n\n\n# -------------\n# optimised: 6 rewrite(s)\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {1 1 1 1 0 1}\n",
+        "stderr": ""
+      }
+    },
+    "rewritten": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {1 1 1 1 0 1}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "fixture": "stable-double.tcl",
+    "profile": "8.6",
+    "release": "8.5",
+    "rewrite": "list 1 1 1 \\\n     1 0 1\n\n\n# -------------\n# optimised: 6 rewrite(s)\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {1 1 1 1 0 1}\n",
+        "stderr": ""
+      }
+    },
+    "rewritten": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {1 1 1 1 0 1}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "fixture": "stable-double.tcl",
+    "profile": "8.6",
+    "release": "8.6",
+    "rewrite": "list 1 1 1 \\\n     1 0 1\n\n\n# -------------\n# optimised: 6 rewrite(s)\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {1 1 1 1 0 1}\n",
+        "stderr": ""
+      }
+    },
+    "rewritten": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {1 1 1 1 0 1}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "fixture": "stable-double.tcl",
+    "profile": "8.6",
+    "release": "9.0",
+    "rewrite": "list 1 1 1 \\\n     1 0 1\n\n\n# -------------\n# optimised: 6 rewrite(s)\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {1 1 1 1 0 1}\n",
+        "stderr": ""
+      }
+    },
+    "rewritten": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {1 1 1 1 0 1}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "fixture": "stable-double.tcl",
+    "profile": "8.6",
+    "release": "9.1",
+    "rewrite": "list 1 1 1 \\\n     1 0 1\n\n\n# -------------\n# optimised: 6 rewrite(s)\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {1 1 1 1 0 1}\n",
+        "stderr": ""
+      }
+    },
+    "rewritten": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {1 1 1 1 0 1}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "fixture": "stable-double.tcl",
+    "profile": "9.0",
+    "release": "8.4",
+    "rewrite": "list 1 1 1 \\\n     1 0 1\n\n\n# -------------\n# optimised: 6 rewrite(s)\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {1 1 1 1 0 1}\n",
+        "stderr": ""
+      }
+    },
+    "rewritten": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {1 1 1 1 0 1}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "fixture": "stable-double.tcl",
+    "profile": "9.0",
+    "release": "8.5",
+    "rewrite": "list 1 1 1 \\\n     1 0 1\n\n\n# -------------\n# optimised: 6 rewrite(s)\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {1 1 1 1 0 1}\n",
+        "stderr": ""
+      }
+    },
+    "rewritten": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {1 1 1 1 0 1}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "fixture": "stable-double.tcl",
+    "profile": "9.0",
+    "release": "8.6",
+    "rewrite": "list 1 1 1 \\\n     1 0 1\n\n\n# -------------\n# optimised: 6 rewrite(s)\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {1 1 1 1 0 1}\n",
+        "stderr": ""
+      }
+    },
+    "rewritten": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {1 1 1 1 0 1}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "fixture": "stable-double.tcl",
+    "profile": "9.0",
+    "release": "9.0",
+    "rewrite": "list 1 1 1 \\\n     1 0 1\n\n\n# -------------\n# optimised: 6 rewrite(s)\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {1 1 1 1 0 1}\n",
+        "stderr": ""
+      }
+    },
+    "rewritten": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {1 1 1 1 0 1}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "fixture": "stable-double.tcl",
+    "profile": "9.0",
+    "release": "9.1",
+    "rewrite": "list 1 1 1 \\\n     1 0 1\n\n\n# -------------\n# optimised: 6 rewrite(s)\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {1 1 1 1 0 1}\n",
+        "stderr": ""
+      }
+    },
+    "rewritten": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {1 1 1 1 0 1}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "fixture": "stable-double.tcl",
+    "profile": "9.1",
+    "release": "8.4",
+    "rewrite": "list 1 1 1 \\\n     1 0 1\n\n\n# -------------\n# optimised: 6 rewrite(s)\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {1 1 1 1 0 1}\n",
+        "stderr": ""
+      }
+    },
+    "rewritten": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {1 1 1 1 0 1}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "fixture": "stable-double.tcl",
+    "profile": "9.1",
+    "release": "8.5",
+    "rewrite": "list 1 1 1 \\\n     1 0 1\n\n\n# -------------\n# optimised: 6 rewrite(s)\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {1 1 1 1 0 1}\n",
+        "stderr": ""
+      }
+    },
+    "rewritten": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {1 1 1 1 0 1}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "fixture": "stable-double.tcl",
+    "profile": "9.1",
+    "release": "8.6",
+    "rewrite": "list 1 1 1 \\\n     1 0 1\n\n\n# -------------\n# optimised: 6 rewrite(s)\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {1 1 1 1 0 1}\n",
+        "stderr": ""
+      }
+    },
+    "rewritten": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {1 1 1 1 0 1}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "fixture": "stable-double.tcl",
+    "profile": "9.1",
+    "release": "9.0",
+    "rewrite": "list 1 1 1 \\\n     1 0 1\n\n\n# -------------\n# optimised: 6 rewrite(s)\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {1 1 1 1 0 1}\n",
+        "stderr": ""
+      }
+    },
+    "rewritten": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {1 1 1 1 0 1}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "fixture": "stable-double.tcl",
+    "profile": "9.1",
+    "release": "9.1",
+    "rewrite": "list 1 1 1 \\\n     1 0 1\n\n\n# -------------\n# optimised: 6 rewrite(s)\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n# O129  Fold constant builtin command substitution\n",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {1 1 1 1 0 1}\n",
+        "stderr": ""
+      }
+    },
+    "rewritten": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {1 1 1 1 0 1}\n",
+        "stderr": ""
+      }
+    }
+  }
+]
