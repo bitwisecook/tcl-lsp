@@ -47,3 +47,15 @@ The second candidate emitted W140 when a computed interpreter path created a chi
 Fresh CLI and settled LSP builds based on `b58cd0e25` report all three exact sites across the five Tcl profiles. CLI positions are 1:13, 2:20 and 3:19. Settled LSP positions are 0:12, 1:19 and 2:18. The procedure, quoted word, braced expression and relative-child forms warn at the expected sites. All valid controls stay quiet, including the four additional creation cases and both short-circuit cases.
 
 The 115 product comparisons agree with the reference cases. All 15 earlier #2289 comparisons are unchanged. Other CLI and settled LSP diagnostics are unchanged across the 95 fixtures and profiles captured on the two fresh baseline builds. [Candidate comparisons](candidate.tsv)
+
+## Pull request
+
+The compiler suite passed 10,715 tests and the language-server suite passed 2,547 tests. Each suite has six existing ignored tests. `make rust-check` and `make prep-pr` passed on `2b14ffcfa`, including all 30 smoke tests. A fresh build of the same Rust source repeated all 115 exact and control comparisons and all 15 earlier #2289 checks. [PR #2927](https://github.com/bitwisecook/tcl-lsp/pull/2927)
+
+```sh
+export CARGO_PROFILE_TEST_DEBUG=0 TCL_LSP_REQUIRE_TCLSH=1 TCL_REQUIRE_WASM_LINK=1
+cargo test --locked -p tcl-compiler
+cargo test --locked -p tcl-lsp-server
+make rust-check
+make prep-pr NPROC=4
+```
