@@ -2251,7 +2251,7 @@ pub struct EventSubstitutionCommand {
     pub first_argument: Option<Span>,
     /// The final cursor position assigned to this command.
     pub insertion_end: u32,
-    /// Written control-flow heads enclosing this substitution, outermost first.
+    /// Written heads whose executable bodies enclose this substitution, outermost first.
     pub control_body_owners: Option<Arc<[Span]>>,
 }
 

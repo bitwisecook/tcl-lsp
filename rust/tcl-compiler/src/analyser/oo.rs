@@ -1121,7 +1121,18 @@ impl Analyser {
                 var_decl_spans.entry(name).or_insert(span);
             }
         }
-        for mb in method_bodies.iter().chain(accessor_bodies.iter()) {
+        let completion_owners = self.event_control_body_owners(body_tok);
+        let methods = method_bodies
+            .iter()
+            .map(|mb| (mb, completion_owners.as_ref()));
+        let accessors = accessor_bodies.iter().map(|mb| (mb, None));
+        for (mb, owners) in methods.chain(accessors) {
+            let owners = owners.filter(|_| {
+                self.is_written_braced_body(mb.body_tok)
+                    && super::scope::inner_of(&self.source, mb.body_tok)
+                        .is_some_and(|(inner, _)| inner == mb.body_text)
+            });
+            let enclosing = self.replace_event_control_body(mb.body_tok, owners.cloned());
             self.walk_method_body(
                 &class_variables,
                 &var_decl_spans,
@@ -1130,6 +1141,7 @@ impl Analyser {
                 mb,
                 oo_global,
             );
+            self.event_control_body = enclosing;
         }
     }
 
@@ -1848,7 +1860,7 @@ impl Analyser {
                 namespace,
                 scope_name: method_qn,
                 params: mb.params.clone(),
-                completion_owner: None,
+                completion_owner: self.event_control_body_owners(mb.body_tok),
                 // The shell walk above already seeded these with their real
                 // declaration spans; the graft keeps the shell's span, so
                 // the deferred body pass only needs the names.
