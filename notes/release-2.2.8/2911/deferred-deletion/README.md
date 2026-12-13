@@ -24,7 +24,7 @@ The handler now retains the recorded load-time child while analysing a deferred 
 
 ## Workspace recovery
 
-The workspace reset while `make rust-check` was running. Commit `326cef19d` restores the [same source and test diff](candidate.patch). Before the reset, the compiler, registry and language-server suites passed with 10,723, 1,487 and 2,553 tests respectively. All 45 native Tcl runs reproduced after restoring the interpreters. Both pre-PR gates restarted on the restored commit.
+The workspace reset while `make rust-check` was running. Commit `326cef19d` restores the [same source and test diff](candidate.patch). Before the reset, the compiler, registry and language-server suites passed with 10,723, 1,487 and 2,553 tests respectively. All 45 native Tcl runs reproduced after restoring the interpreters. Both pre-PR gates passed on the restored commit, including all 30 smoke tests. The gate-built binaries exactly repeated all 45 saved diagnostic comparisons and their Tcl outcomes. [Binary checksums](candidate-binaries.sha256) [Review reply](https://github.com/bitwisecook/tcl-lsp/pull/2927#discussion_r4905254600) [Re-review request](https://github.com/bitwisecook/tcl-lsp/pull/2927#issuecomment-7676781071)
 
 From the product worktree, replay the saved comparison matrix after a fresh build.
 
