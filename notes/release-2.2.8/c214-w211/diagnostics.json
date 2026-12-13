@@ -1,0 +1,642 @@
+[
+  {
+    "case": "exact",
+    "release": "8.4",
+    "tcl": {
+      "code": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "case": "exact",
+    "release": "8.5",
+    "tcl": {
+      "code": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "case": "exact",
+    "release": "8.6",
+    "tcl": {
+      "code": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "case": "exact",
+    "release": "9.0",
+    "tcl": {
+      "code": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "case": "exact",
+    "release": "9.1",
+    "tcl": {
+      "code": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "case": "caller-read",
+    "release": "8.4",
+    "tcl": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "case": "caller-read",
+    "release": "8.5",
+    "tcl": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "case": "caller-read",
+    "release": "8.6",
+    "tcl": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "case": "caller-read",
+    "release": "9.0",
+    "tcl": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "case": "caller-read",
+    "release": "9.1",
+    "tcl": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "case": "caller-list",
+    "release": "8.4",
+    "tcl": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "case": "caller-list",
+    "release": "8.5",
+    "tcl": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "case": "caller-list",
+    "release": "8.6",
+    "tcl": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "case": "caller-list",
+    "release": "9.0",
+    "tcl": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "case": "caller-list",
+    "release": "9.1",
+    "tcl": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "case": "caller-other-local",
+    "release": "8.4",
+    "tcl": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "cli": [
+      [
+        1,
+        40
+      ]
+    ],
+    "lsp": [
+      [
+        0,
+        39
+      ]
+    ]
+  },
+  {
+    "case": "caller-other-local",
+    "release": "8.5",
+    "tcl": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "cli": [
+      [
+        1,
+        40
+      ]
+    ],
+    "lsp": [
+      [
+        0,
+        39
+      ]
+    ]
+  },
+  {
+    "case": "caller-other-local",
+    "release": "8.6",
+    "tcl": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "cli": [
+      [
+        1,
+        40
+      ]
+    ],
+    "lsp": [
+      [
+        0,
+        39
+      ]
+    ]
+  },
+  {
+    "case": "caller-other-local",
+    "release": "9.0",
+    "tcl": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "cli": [
+      [
+        1,
+        40
+      ]
+    ],
+    "lsp": [
+      [
+        0,
+        39
+      ]
+    ]
+  },
+  {
+    "case": "caller-other-local",
+    "release": "9.1",
+    "tcl": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "cli": [
+      [
+        1,
+        40
+      ]
+    ],
+    "lsp": [
+      [
+        0,
+        39
+      ]
+    ]
+  },
+  {
+    "case": "same-spelling",
+    "release": "8.4",
+    "tcl": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "cli": [
+      [
+        1,
+        40
+      ]
+    ],
+    "lsp": [
+      [
+        0,
+        39
+      ]
+    ]
+  },
+  {
+    "case": "same-spelling",
+    "release": "8.5",
+    "tcl": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "cli": [
+      [
+        1,
+        40
+      ]
+    ],
+    "lsp": [
+      [
+        0,
+        39
+      ]
+    ]
+  },
+  {
+    "case": "same-spelling",
+    "release": "8.6",
+    "tcl": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "cli": [
+      [
+        1,
+        40
+      ]
+    ],
+    "lsp": [
+      [
+        0,
+        39
+      ]
+    ]
+  },
+  {
+    "case": "same-spelling",
+    "release": "9.0",
+    "tcl": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "cli": [
+      [
+        1,
+        40
+      ]
+    ],
+    "lsp": [
+      [
+        0,
+        39
+      ]
+    ]
+  },
+  {
+    "case": "same-spelling",
+    "release": "9.1",
+    "tcl": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "cli": [
+      [
+        1,
+        40
+      ]
+    ],
+    "lsp": [
+      [
+        0,
+        39
+      ]
+    ]
+  },
+  {
+    "case": "local-control",
+    "release": "8.4",
+    "tcl": {
+      "code": 0,
+      "stdout": "ok\n",
+      "stderr": ""
+    },
+    "cli": [
+      [
+        1,
+        16
+      ]
+    ],
+    "lsp": [
+      [
+        0,
+        15
+      ]
+    ]
+  },
+  {
+    "case": "local-control",
+    "release": "8.5",
+    "tcl": {
+      "code": 0,
+      "stdout": "ok\n",
+      "stderr": ""
+    },
+    "cli": [
+      [
+        1,
+        16
+      ]
+    ],
+    "lsp": [
+      [
+        0,
+        15
+      ]
+    ]
+  },
+  {
+    "case": "local-control",
+    "release": "8.6",
+    "tcl": {
+      "code": 0,
+      "stdout": "ok\n",
+      "stderr": ""
+    },
+    "cli": [
+      [
+        1,
+        16
+      ]
+    ],
+    "lsp": [
+      [
+        0,
+        15
+      ]
+    ]
+  },
+  {
+    "case": "local-control",
+    "release": "9.0",
+    "tcl": {
+      "code": 0,
+      "stdout": "ok\n",
+      "stderr": ""
+    },
+    "cli": [
+      [
+        1,
+        16
+      ]
+    ],
+    "lsp": [
+      [
+        0,
+        15
+      ]
+    ]
+  },
+  {
+    "case": "local-control",
+    "release": "9.1",
+    "tcl": {
+      "code": 0,
+      "stdout": "ok\n",
+      "stderr": ""
+    },
+    "cli": [
+      [
+        1,
+        16
+      ]
+    ],
+    "lsp": [
+      [
+        0,
+        15
+      ]
+    ]
+  },
+  {
+    "case": "level-zero",
+    "release": "8.4",
+    "tcl": {
+      "code": 0,
+      "stdout": "ok\n",
+      "stderr": ""
+    },
+    "cli": [
+      [
+        1,
+        27
+      ]
+    ],
+    "lsp": [
+      [
+        0,
+        26
+      ]
+    ]
+  },
+  {
+    "case": "level-zero",
+    "release": "8.5",
+    "tcl": {
+      "code": 0,
+      "stdout": "ok\n",
+      "stderr": ""
+    },
+    "cli": [
+      [
+        1,
+        27
+      ]
+    ],
+    "lsp": [
+      [
+        0,
+        26
+      ]
+    ]
+  },
+  {
+    "case": "level-zero",
+    "release": "8.6",
+    "tcl": {
+      "code": 0,
+      "stdout": "ok\n",
+      "stderr": ""
+    },
+    "cli": [
+      [
+        1,
+        27
+      ]
+    ],
+    "lsp": [
+      [
+        0,
+        26
+      ]
+    ]
+  },
+  {
+    "case": "level-zero",
+    "release": "9.0",
+    "tcl": {
+      "code": 0,
+      "stdout": "ok\n",
+      "stderr": ""
+    },
+    "cli": [
+      [
+        1,
+        27
+      ]
+    ],
+    "lsp": [
+      [
+        0,
+        26
+      ]
+    ]
+  },
+  {
+    "case": "level-zero",
+    "release": "9.1",
+    "tcl": {
+      "code": 0,
+      "stdout": "ok\n",
+      "stderr": ""
+    },
+    "cli": [
+      [
+        1,
+        27
+      ]
+    ],
+    "lsp": [
+      [
+        0,
+        26
+      ]
+    ]
+  },
+  {
+    "case": "absolute-zero",
+    "release": "8.4",
+    "tcl": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "case": "absolute-zero",
+    "release": "8.5",
+    "tcl": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "case": "absolute-zero",
+    "release": "8.6",
+    "tcl": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "case": "absolute-zero",
+    "release": "9.0",
+    "tcl": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "case": "absolute-zero",
+    "release": "9.1",
+    "tcl": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  }
+]

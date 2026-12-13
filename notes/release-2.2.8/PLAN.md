@@ -45,7 +45,7 @@ The v2.2.7 [tcltest baseline](tcltest-baseline/README.md) records the current ev
 - **#2912:** deferred pending source-mapped reads within tcltest scripts. W210 still points to the `test` head. [Re-check](tcltest-baseline/README.md)
 - **C220:** deferred Tcl 8.4 W210 on a rebound typed increment. [Repro and builtin control](c199/builtin-existence.md)
 - **C222:** deferred W210 on a namespace-local `parray` procedure pending resolved variable-read roles. [Repro and comparisons](c188/README.md)
-- **C226** (C214 follow-up): investigating W211 on `set from 1` inside `proc G {} {uplevel 1 {set from 1}}`. All 40 Tcl reference runs passed. Fresh CLI and settled LSP comparison pending. [Exact witness and frame controls](c214-w211/README.md)
+- **C226** (C214 follow-up): verified complete on `rust` `d3f6e2d34`. Fresh CLI and settled LSP stay clear on `proc G {} {uplevel 1 {set from 1}}` across Tcl 8.4–9.1. All 40 fresh comparisons and six existing frame regressions passed. The regression for caller writes is already on `rust` via `4a25ee4670`. [Exact witness and frame controls](c214-w211/README.md)
 - [Triaged the 2.2.7 re-check observations](recheck-observations/README.md). C218 is a SpecTcl procedure-frame gap, C219 is a Tcl 9.0 W123 resolution gap, and synthesising pack hover without authored metadata is an editor enhancement. The note records the three deferrals and their controls.
 
 ## 5. Engine parity with C Tcl
