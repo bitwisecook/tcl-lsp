@@ -55,7 +55,7 @@ The [receiver eval control](repros/method-receiver-eval.tcl) defines its own `st
 
 The third candidate uses the compiler's existing receiver-frame analysis for retained TclOO method bodies. It offers `string length` in the reported method on Tcl 8.6–9.1 and preserves the receiver's own `string` when the object defines it through `eval`. The namespace, switch, catch and original iRules examples still return the expected items. Fresh CLI and settled LSP diagnostics are unchanged across the 58 original pairs and 20 TclOO binding controls. All six focused completion regressions passed on the third candidate. [Fresh candidate comparisons](third-candidate.tsv) [Receiver eval Tcl results](receiver-eval-tcl-reference.json)
 
-The third candidate passed 10,714 compiler tests, 150 database tests, and 2,552 language-server tests. The first `rust-check` required Markdown backticks in a documentation comment. The corrected source is running both pre-PR gates.
+The third candidate passed 10,714 compiler tests, 150 database tests, and 2,552 language-server tests. The first `rust-check` required Markdown backticks in a documentation comment. The final Rust check also required refreshing one line reference in the generated registry ledger. Both pre-PR gates passed, including 30 smoke tests. Fresh gate binaries repeated all 78 completion and diagnostic comparisons.
 
 ```sh
 cargo test --locked -p tcl-compiler
@@ -64,3 +64,5 @@ cargo test --locked -p tcl-lsp-server
 make rust-check
 make prep-pr NPROC=4
 ```
+
+PR #2928 is open at `0c72ee694`. Performance passed. CI and review are pending. [PR](https://github.com/bitwisecook/tcl-lsp/pull/2928) [CI](https://github.com/bitwisecook/tcl-lsp/actions/runs/49077817668) [Performance](https://github.com/bitwisecook/tcl-lsp/actions/runs/49077817669)
