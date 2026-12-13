@@ -65,7 +65,7 @@ make rust-check
 make prep-pr NPROC=4
 ```
 
-PR #2928 is open at `0c72ee694`. Performance passed. CI and review are pending. [PR](https://github.com/bitwisecook/tcl-lsp/pull/2928) [CI](https://github.com/bitwisecook/tcl-lsp/actions/runs/49077817668) [Performance](https://github.com/bitwisecook/tcl-lsp/actions/runs/49077817669)
+PR #2928 is open at `0c72ee694`. CI passed with 31 successful jobs and 15 skips. Performance passed. Review is pending. [PR](https://github.com/bitwisecook/tcl-lsp/pull/2928) [CI](https://github.com/bitwisecook/tcl-lsp/actions/runs/49077817668) [Performance](https://github.com/bitwisecook/tcl-lsp/actions/runs/49077817669)
 
 ## C93 follow-up
 

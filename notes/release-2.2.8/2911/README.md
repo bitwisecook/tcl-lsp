@@ -105,3 +105,9 @@ Review of `5fd5a84d7` identified a W140 when a standalone `catch` catches an err
 CI passed on `5fd5a84d7` with 31 successful jobs and 15 skips. The standalone catch review thread remains open. [CI](https://github.com/bitwisecook/tcl-lsp/actions/runs/49072133582)
 
 Fresh products at `5fd5a84d7` report the exact false W140 at CLI 1:89 and settled LSP 0:88 on Tcl 8.4–9.1. The direct creation, nested catches and supported `try` case also warn where Tcl prints `1`. The deletion-first, leading-comment and post-catch deletion controls warn at the expected final reads. The Tcl 8.4 and 8.5 `try` probes are version controls for W002. [45 fresh CLI and settled LSP comparisons](standalone-protected/pr-head.tsv)
+
+The compiler regression failed on the exact review script. It recorded W140 on the final eval where the test expects silence. The local follow-up uses the existing protected-script timing rule in the standalone body walk as well as the substitution walk.
+
+```sh
+cargo test --locked -p tcl-compiler --lib w140_standalone_protected_body_can_stop_before_deletion_2911
+```
