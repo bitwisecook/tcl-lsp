@@ -1755,6 +1755,12 @@
     "evidence": "Fresh rust d3f6e2d34 tcl opt turns the Tcl 8.4\u20138.6 output 8 {} into 10 a for a count of 010. A count of 09 changes the result from exit 1 to exit 0. Six comparisons use a matching optimiser profile and Tcl release. The failure shares the repeat value rule with #2438/C215. The first candidate CLI preserves stdout, stderr, exit, completion and result in all 275 rewrite comparisons. Repros and comparisons are in notes/release-2.2.8/2438/README.md."
   },
   {
+    "key": "C225",
+    "status": "deferred",
+    "title": "W140 after a child is created by a computed case list",
+    "evidence": "The computed list in notes/release-2.2.8/2911/switch-list/list-with-substitution.tcl prints 1 on Tcl 8.4–9.1. A freshly built CLI and settled LSP both report W140 on all five profiles. CLI 2:38 and LSP 1:37. A fix needs the proven value of the list at the call and source positions for the selected script, which are distinct from the written-list fix in #2911."
+  },
+  {
     "key": "C226",
     "status": "investigating",
     "owner": "2.2.8 audit, codex/audit-c214-caller-store",

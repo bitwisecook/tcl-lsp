@@ -282,10 +282,10 @@ index 2aca922f6..ea015cddb 100644
 +fn case_script_token(case: &CaseListSpec, (text, token): &(String, Token)) -> Option<Token> {
 +    (case.fallthrough_body != Some(text.as_str()) && token.kind == TokenType::Str).then_some(*token)
 diff --git a/rust/tcl-compiler/src/analyser/diagnostics/release_diagnostic_reports.rs b/rust/tcl-compiler/src/analyser/diagnostics/release_diagnostic_reports.rs
-index ce3688dab..2ebad2360 100644
+index ce3688dab..125442431 100644
 --- a/rust/tcl-compiler/src/analyser/diagnostics/release_diagnostic_reports.rs
 +++ b/rust/tcl-compiler/src/analyser/diagnostics/release_diagnostic_reports.rs
-@@ -738,0 +739,60 @@ fn w140_deferred_deletion_preserves_a_load_time_child_2911() {
+@@ -738,0 +739,69 @@ fn w140_deferred_deletion_preserves_a_load_time_child_2911() {
 +#[test]
 +fn w140_follows_selected_case_list_bodies_in_substitutions_2911() {
 +    for (source, expected) in [
@@ -346,8 +346,17 @@ index ce3688dab..2ebad2360 100644
 +    }
 +}
 +
++#[test]
++fn w140_selects_case_list_patterns_with_escapes_2911() {
++    let unselected = r"puts [switch -- a {a\? {interp create child}}; interp eval child {set x 1}]";
++    assert_eq!(w140_lines(unselected), [1], "{unselected}");
++    let deletion = r"interp create child
++puts [switch -- a? {a\? {interp delete child}}; interp eval child {set x 1}]";
++    assert_eq!(w140_lines(deletion), [2], "{deletion}");
++}
++
 diff --git a/rust/tcl-compiler/src/segmenter.rs b/rust/tcl-compiler/src/segmenter.rs
-index 4af735398..46f1b06fb 100644
+index 4af735398..4d5151aa1 100644
 --- a/rust/tcl-compiler/src/segmenter.rs
 +++ b/rust/tcl-compiler/src/segmenter.rs
 @@ -570,0 +571,9 @@ pub fn flatten_clause_list_elements_with_config(
@@ -374,17 +383,22 @@ index 4af735398..46f1b06fb 100644
 +            Err(_) => return (elements, false),
 +        };
 @@ -584,0 +600,4 @@ pub fn flatten_clause_list_elements_with_config(
-+        // The source-positioned list reader retains the outer braced word's
-+        // continuations. It also keeps its historical escape decoding for
-+        // editor consumers, so only reuse values that need neither rewrite.
-+        exact &= element.literal && !element.has_continuation;
-@@ -596 +615 @@ pub fn flatten_clause_list_elements_with_config(
++        // The source-positioned list retains the outer braced word's
++        // continuations. A continuation can change the list before Tcl
++        // splits it, so the positioned values cannot prove selection there.
++        exact &= !element.has_continuation;
+@@ -588 +607,3 @@ pub fn flatten_clause_list_elements_with_config(
+-            tcl_lexer::backslash_subst(raw).into_owned()
++            let (value, agrees) = config.read_escapes_with_agreement(raw);
++            exact &= agrees;
++            value.into_owned()
+@@ -596 +617 @@ pub fn flatten_clause_list_elements_with_config(
 -            return Vec::new();
 +            return (Vec::new(), false);
-@@ -625 +644 @@ pub fn flatten_clause_list_elements_with_config(
+@@ -625 +646 @@ pub fn flatten_clause_list_elements_with_config(
 -            break;
 +            return (elements, false);
-@@ -629 +648,7 @@ pub fn flatten_clause_list_elements_with_config(
+@@ -629 +650,7 @@ pub fn flatten_clause_list_elements_with_config(
 -    elements
 +}
 +
@@ -393,7 +407,7 @@ index 4af735398..46f1b06fb 100644
 +pub(crate) struct CaseListClauses {
 +    pub clauses: Vec<CaseListClause>,
 +    pub exact: bool,
-@@ -643,2 +668,21 @@ pub fn flatten_case_list_clauses(
+@@ -643,2 +670,21 @@ pub fn flatten_case_list_clauses(
 -) -> Vec<((String, Token), (String, Token))> {
 -    let elements = flatten_clause_list_elements_with_config(source, text, tok, config);
 +) -> Vec<CaseListClause> {
@@ -417,10 +431,10 @@ index 4af735398..46f1b06fb 100644
 +        .collect();
 +        return CaseListClauses { clauses, exact };
 +    }
-@@ -649 +693 @@ pub fn flatten_case_list_clauses(
+@@ -649 +695 @@ pub fn flatten_case_list_clauses(
 -    tcl_syntax::case_list::split_case_list(text, &shape)
 +    let clauses = tcl_syntax::case_list::split_case_list(text, &shape)
-@@ -657,16 +701,2 @@ pub fn flatten_case_list_clauses(
+@@ -657,16 +703,2 @@ pub fn flatten_case_list_clauses(
 -            let mut body = elements.get(body_index).cloned()?;
 -            // A non-braced, literal case action is still a script the
 -            // case-list command evaluates.  It has no substitution barrier,
@@ -439,7 +453,7 @@ index 4af735398..46f1b06fb 100644
 -            Some((pattern, body))
 +            let body = elements.get(body_index).cloned()?;
 +            Some((pattern, case_clause_body(source, body)))
-@@ -674 +704,20 @@ pub fn flatten_case_list_clauses(
+@@ -674 +706,20 @@ pub fn flatten_case_list_clauses(
 -        .collect()
 +        .collect();
 +    CaseListClauses {
@@ -525,6 +539,23 @@ index 4cdc177a4..19b95c622 100644
 +    {
 +        return None;
 +    }
+diff --git a/rust/tcl-lexer/src/lexer.rs b/rust/tcl-lexer/src/lexer.rs
+index 4ae419ac8..d757d4b3d 100644
+--- a/rust/tcl-lexer/src/lexer.rs
++++ b/rust/tcl-lexer/src/lexer.rs
+@@ -378,0 +379,9 @@ impl LexerConfig {
++        let (value, agrees) = self.read_escapes_with_agreement(text);
++        agrees.then_some(value)
++    }
++
++    /// The configured grammar's decoded text and whether all target grammars
++    /// agree on it. Positioned editor walks can retain the configured value
++    /// while withholding a proof when the targets differ.
++    #[must_use]
++    pub fn read_escapes_with_agreement<'t>(&self, text: &'t str) -> (Cow<'t, str>, bool) {
+@@ -386 +395 @@ impl LexerConfig {
+-        (!apart).then_some(value)
++        (value, !apart)
 diff --git a/rust/tcl-registry/src/value_transfer/inputs.rs b/rust/tcl-registry/src/value_transfer/inputs.rs
 index b31860bb4..17ac62673 100644
 --- a/rust/tcl-registry/src/value_transfer/inputs.rs

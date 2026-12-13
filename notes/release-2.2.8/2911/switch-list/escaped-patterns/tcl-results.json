@@ -1,0 +1,56 @@
+{
+  "escaped-unselected": {
+    "8.4": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [switch -- a {a\\? {interp create child}}; interp eval child {set x 1}]\"\n    (file \"escaped-unselected.tcl\" line 1)\n"
+    },
+    "8.5": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [switch -- a {a\\? {interp create child}}; interp eval child {set x 1}]\"\n    (file \"escaped-unselected.tcl\" line 1)\n"
+    },
+    "8.6": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [switch -- a {a\\? {interp create child}}; interp eval child {set x 1}]\"\n    (file \"escaped-unselected.tcl\" line 1)\n"
+    },
+    "9.0": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [switch -- a {a\\? {interp create child}}; interp eval child {set x 1}]\"\n    (file \"escaped-unselected.tcl\" line 1)\n"
+    },
+    "9.1": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [switch -- a {a\\? {interp create child}}; interp eval child {set x 1}]\"\n    (file \"escaped-unselected.tcl\" line 1)\n"
+    }
+  },
+  "escaped-selected-delete": {
+    "8.4": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [switch -- a? {a\\? {interp delete child}}; interp eval child {set x 1}]\"\n    (file \"escaped-selected-delete.tcl\" line 2)\n"
+    },
+    "8.5": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [switch -- a? {a\\? {interp delete child}}; interp eval child {set x 1}]\"\n    (file \"escaped-selected-delete.tcl\" line 2)\n"
+    },
+    "8.6": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [switch -- a? {a\\? {interp delete child}}; interp eval child {set x 1}]\"\n    (file \"escaped-selected-delete.tcl\" line 2)\n"
+    },
+    "9.0": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [switch -- a? {a\\? {interp delete child}}; interp eval child {set x 1}]\"\n    (file \"escaped-selected-delete.tcl\" line 2)\n"
+    },
+    "9.1": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [switch -- a? {a\\? {interp delete child}}; interp eval child {set x 1}]\"\n    (file \"escaped-selected-delete.tcl\" line 2)\n"
+    }
+  }
+}
