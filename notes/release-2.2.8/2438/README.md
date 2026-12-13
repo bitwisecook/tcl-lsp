@@ -37,3 +37,7 @@ The CLI built by the passing integration test reports W232 at 3:34 on all five p
 The rebuilt CLI and settled LSP agree in all 60 diagnostic comparisons. The original W230 positions are CLI 1:21 and 2:27, and LSP 0:20 and 1:26. W232 now lands at CLI 3:34 and LSP 2:33 on all five profiles. The assigned, nested, range and count controls agree across both surfaces. [Diagnostic positions](candidate-diagnostics.tsv) [Binary hashes](candidate-binaries.sha256)
 
 All 300 rewrite comparisons preserve stdout, stderr, exit status, completion and result. That includes 25 runs of the byte-array control. The matching result columns show the common outcome of original and transformed source. `cargo xtask value-transfers` also passed and regenerated the `string repeat` inventory row. The crate suites and repository gates are pending. [Rewrite results](candidate-rewrites.tsv)
+
+## Legacy callback control
+
+The combined crate run passed the original CLI and compiler regressions, then the registry suite rejected a negative repeat count result from the legacy fold callback. The existing test expects the callback to decline a negative count. Tcl returns the empty string, which the shared direct evaluator supplies to diagnostics and source rewrites. The candidate keeps the callback's sign check at its entry point. The registry control, revised product comparisons and both repository gates are pending.

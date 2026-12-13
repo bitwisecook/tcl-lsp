@@ -123,7 +123,7 @@ index ff395c269..1309cd30f 100644
 +            &["9"],
 +        ),
 diff --git a/rust/tcl-registry/src/commands/tcl/string_.rs b/rust/tcl-registry/src/commands/tcl/string_.rs
-index 11ea95ddd..a32193376 100644
+index 11ea95ddd..613a192a9 100644
 --- a/rust/tcl-registry/src/commands/tcl/string_.rs
 +++ b/rust/tcl-registry/src/commands/tcl/string_.rs
 @@ -158,8 +158 @@ pub(crate) fn fold_cat(args: &[&str]) -> Option<String> {
@@ -136,10 +136,10 @@ index 11ea95ddd..a32193376 100644
 -/// 1 MiB output cap).  No char transformation → sound for any input.
 -/// A negative count fails the `usize` parse → bails.
 +/// `string repeat string count` through the shared direct route.
-@@ -167,14 +160,7 @@ pub(crate) fn fold_repeat(args: &[&str]) -> Option<String> {
+@@ -167 +160 @@ pub(crate) fn fold_repeat(args: &[&str]) -> Option<String> {
 -    let [s, count] = args else {
--        return None;
--    };
++    let [_, count] = args else {
+@@ -170,8 +163,2 @@ pub(crate) fn fold_repeat(args: &[&str]) -> Option<String> {
 -    let n: usize = count.trim().parse().ok()?;
 -    if n > 10_000 {
 -        return None;
@@ -148,8 +148,9 @@ index 11ea95ddd..a32193376 100644
 -        .checked_mul(n)
 -        .is_none_or(|bytes| bytes > MAX_FOLD_OUTPUT_BYTES)
 -    {
--        return None;
--    }
++    // The legacy fold callback leaves negative counts for the runtime.
++    if count.trim_start().starts_with('-') {
+@@ -180 +167,7 @@ pub(crate) fn fold_repeat(args: &[&str]) -> Option<String> {
 -    Some(s.repeat(n))
 +    crate::value_transfer::evaluate_literal(
 +        &crate::value_transfer::builtins::STRING_REPEAT,
@@ -158,7 +159,7 @@ index 11ea95ddd..a32193376 100644
 +        args,
 +        None,
 +    )
-@@ -1570,3 +1556 @@ static SUBCOMMANDS: &[SubCommand] = &[
+@@ -1570,3 +1563 @@ static SUBCOMMANDS: &[SubCommand] = &[
 -        semantics: SemanticsDeclaration::Declared(
 -            &crate::value_transfer::builtins::ROUTE_UNAUTHORED,
 -        ),
