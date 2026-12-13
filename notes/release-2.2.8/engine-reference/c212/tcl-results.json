@@ -106,5 +106,32 @@
       "stdout": "0x1p-1074 0 3\n0x1p-1075 0 3\n0x3p-1075 0 3\n0x1.0000000000000001p-1074 0 3\n0x1.fffffffffffffp1023 0 3\n0x1.fffffffffffff7p1023 0 3\n0x1.fffffffffffff8p1023 0 3\n0x1p1024 0 3\n0x1p-1023 0 3\n0x1.0000000000001p-1023 0 3\n0x1.fffffffffffffp-1023 0 3\n0x0p-9999 0 3\n0x0.0p99999999999 0 3\n18446744073709551615 1 unchanged\n18446744073709551616 1 unchanged\n{18446744073709551616 } 1 unchanged\n",
       "stderr": ""
     }
+  },
+  "double-tail": {
+    "8.4": {
+      "code": 0,
+      "stdout": "1 1 untouched\n2 1 untouched\n3 1 untouched\n4 1 untouched\n5 1 untouched\n6 0 0\n7 1 untouched\n8 0 0\n9 1 untouched\n10 1 untouched\n",
+      "stderr": ""
+    },
+    "8.5": {
+      "code": 0,
+      "stdout": "1 0 3\n2 0 3\n3 1 untouched\n4 0 3\n5 0 1\n6 0 0\n7 0 1\n8 0 0\n9 1 untouched\n10 1 untouched\n",
+      "stderr": ""
+    },
+    "8.6": {
+      "code": 0,
+      "stdout": "1 0 3\n2 0 3\n3 1 untouched\n4 0 3\n5 0 1\n6 0 0\n7 0 1\n8 0 0\n9 1 untouched\n10 1 untouched\n",
+      "stderr": ""
+    },
+    "9.0": {
+      "code": 0,
+      "stdout": "1 0 3\n2 0 3\n3 1 untouched\n4 0 3\n5 0 1\n6 0 0\n7 0 1\n8 0 0\n9 1 untouched\n10 1 untouched\n",
+      "stderr": ""
+    },
+    "9.1": {
+      "code": 0,
+      "stdout": "1 0 3\n2 0 3\n3 1 untouched\n4 0 3\n5 0 1\n6 0 0\n7 0 1\n8 0 0\n9 1 untouched\n10 1 untouched\n",
+      "stderr": ""
+    }
   }
 }
