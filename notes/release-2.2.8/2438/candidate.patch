@@ -1,0 +1,201 @@
+diff --git a/rust/tcl-cli/tests/cli.rs b/rust/tcl-cli/tests/cli.rs
+index 55ad3bbed..fd3af3840 100644
+--- a/rust/tcl-cli/tests/cli.rs
++++ b/rust/tcl-cli/tests/cli.rs
+@@ -4558,0 +4559,22 @@ fn run_on_source_without_panic(verb_args: &[&str], dialect: Option<&str>, source
++/// Tcl 8 reads a leading-zero repeat count as octal and Tcl 9 reads it
++/// as decimal. Source rewrites preserve the count where the releases disagree.
++#[test]
++fn repeat_with_a_release_dependent_count_is_left_to_run_2438() {
++    for dialect in FOLD_DIALECTS.into_iter().filter(|d| *d != Some("jim")) {
++        for source in [
++            "puts [list [string length [string repeat a 010]] [string index [string repeat a 010] 8]]",
++            "puts [string index [string repeat a 09] 9]",
++        ] {
++            let optimised =
++                run_on_source_without_panic(&["opt", "--profile", "full"], dialect, source);
++            assert!(optimised.contains(source), "{dialect:?}: {optimised}");
++        }
++        let optimised = run_on_source_without_panic(
++            &["opt", "--profile", "full"],
++            dialect,
++            "puts [string repeat a 3]",
++        );
++        assert!(optimised.contains("puts aaa\n"), "{dialect:?}: {optimised}");
++    }
++}
++
+diff --git a/rust/tcl-compiler/src/analyser/diagnostics/tests.rs b/rust/tcl-compiler/src/analyser/diagnostics/tests.rs
+index ff395c269..1309cd30f 100644
+--- a/rust/tcl-compiler/src/analyser/diagnostics/tests.rs
++++ b/rust/tcl-compiler/src/analyser/diagnostics/tests.rs
+@@ -2195,2 +2195,2 @@ fn a_nested_index_reads_only_what_the_substitution_sees() {
+-/// another (#2438). A command with no declared route (`string repeat`,
+-/// `lindex`) proves nothing, and neither does one a procedure of the file
++/// another (#2438). A command with no declared route (`lindex`) proves
++/// nothing, and neither does one a procedure of the file
+@@ -2216 +2216 @@ fn a_substituted_container_is_read_as_its_route_evaluates_it() {
+-    let rows: [(&str, DiagCode, &[&str]); 12] = [
++    let rows: [(&str, DiagCode, &[&str]); 14] = [
+@@ -2226 +2226,7 @@ fn a_substituted_container_is_read_as_its_route_evaluates_it() {
+-        (repro, DiagCode::W232, &[]),
++        (repro, DiagCode::W232, &["9"]),
++        ("string index [string repeat a 3] 2\n", DiagCode::W232, &[]),
++        (
++            "string index [string repeat a 0x3] 9\n",
++            DiagCode::W232,
++            &["9"],
++        ),
+diff --git a/rust/tcl-registry/src/commands/tcl/string_.rs b/rust/tcl-registry/src/commands/tcl/string_.rs
+index 11ea95ddd..a32193376 100644
+--- a/rust/tcl-registry/src/commands/tcl/string_.rs
++++ b/rust/tcl-registry/src/commands/tcl/string_.rs
+@@ -158,8 +158 @@ pub(crate) fn fold_cat(args: &[&str]) -> Option<String> {
+-/// Cap on a single constant-fold's materialised output (1 MiB). `s` may
+-/// already be large from a nested fold, so bounding only the repeat count
+-/// leaves an allocation bomb; bound the product and bail above the cap.
+-const MAX_FOLD_OUTPUT_BYTES: usize = 1 << 20;
+-
+-/// `string repeat string count` — repeat (bounded by a 10000 count cap and a
+-/// 1 MiB output cap).  No char transformation → sound for any input.
+-/// A negative count fails the `usize` parse → bails.
++/// `string repeat string count` through the shared direct route.
+@@ -167,14 +160,7 @@ pub(crate) fn fold_repeat(args: &[&str]) -> Option<String> {
+-    let [s, count] = args else {
+-        return None;
+-    };
+-    let n: usize = count.trim().parse().ok()?;
+-    if n > 10_000 {
+-        return None;
+-    }
+-    if s.len()
+-        .checked_mul(n)
+-        .is_none_or(|bytes| bytes > MAX_FOLD_OUTPUT_BYTES)
+-    {
+-        return None;
+-    }
+-    Some(s.repeat(n))
++    crate::value_transfer::evaluate_literal(
++        &crate::value_transfer::builtins::STRING_REPEAT,
++        "string",
++        Some("repeat"),
++        args,
++        None,
++    )
+@@ -1570,3 +1556 @@ static SUBCOMMANDS: &[SubCommand] = &[
+-        semantics: SemanticsDeclaration::Declared(
+-            &crate::value_transfer::builtins::ROUTE_UNAUTHORED,
+-        ),
++        semantics: SemanticsDeclaration::Declared(&crate::value_transfer::builtins::STRING_REPEAT),
+diff --git a/rust/tcl-registry/src/value_transfer/builtins.rs b/rust/tcl-registry/src/value_transfer/builtins.rs
+index 380e6afb6..05a4a505b 100644
+--- a/rust/tcl-registry/src/value_transfer/builtins.rs
++++ b/rust/tcl-registry/src/value_transfer/builtins.rs
+@@ -374,0 +375,85 @@ impl CommandSemantics for StringRangeSemantics {
++/// The bounded `string repeat` value used by diagnostics and source rewrites.
++#[derive(Debug, Clone, Copy, PartialEq, Eq)]
++pub struct StringRepeatSemantics;
++
++/// `string repeat string count`.
++pub static STRING_REPEAT: StringRepeatSemantics = StringRepeatSemantics;
++
++impl StringRepeatSemantics {
++    const NEEDS: Needs = Needs::NUMERAL_GRAMMAR.union(Needs::SOURCE_ENCODING);
++    const REVISION: u64 = 1;
++
++    fn repeat(
++        ops: &mut ConstOps<'_>,
++        subject: &ConstValue,
++        count: &ConstValue,
++    ) -> Result<ConstValue, DeclineReason> {
++        let text = ops.admissible_text(subject)?;
++        let spelling = ops.text_of(count)?;
++        // Source rewrites also run on Tcl releases with a different numeral
++        // grammar. The count and result must fit Tcl 8.x's C int bounds.
++        let count = tcl_syntax::number::Numbers::Unknown
++            .parse_wide(&spelling)
++            .filter(|count| (i64::from(i32::MIN)..=10_000).contains(count))
++            .ok_or(DeclineReason::Unsupported)?;
++        let copies = usize::try_from(count.max(0)).map_err(|_| DeclineReason::Unsupported)?;
++        let bytes = text
++            .len()
++            .checked_mul(copies)
++            .filter(|&bytes| bytes <= 1 << 20)
++            .ok_or(DeclineReason::Unsupported)?;
++        ops.charge(u64::try_from(copies).unwrap_or(u64::MAX))?;
++        ops.charge_bytes(u64::try_from(bytes).unwrap_or(u64::MAX))?;
++        tcl_cmd_core::string::repeat(ops, subject, &ConstValue::int(count))
++            .map_err(|error| ops.decline(&error))
++    }
++}
++
++impl CommandSemantics for StringRepeatSemantics {
++    fn identity(&self) -> &'static str {
++        NativeEvalId::StringRepeat.as_str()
++    }
++
++    fn route(&self) -> EvalRoute {
++        EvalRoute::Direct {
++            id: NativeEvalId::StringRepeat,
++        }
++    }
++
++    fn transfer(
++        &self,
++        domain: FactDomain,
++        _input: &dyn AnalysisInputs,
++        _budget: &mut Budget,
++    ) -> TransferAnswer {
++        result_type_transfer(domain, TclType::String)
++    }
++
++    fn evaluate(&self, input: &dyn AnalysisInputs, budget: &mut Budget) -> EvalAnswer {
++        let view = input.invocation();
++        let args = match exact_operands(input, view.argument_offset..view.operands.len()) {
++            Ok(args) => args,
++            Err(answer) => return answer,
++        };
++        let [subject, count] = args.as_slice() else {
++            return EvalAnswer::Declined(DeclineReason::Unsupported);
++        };
++        let id = NativeEvalId::StringRepeat;
++        match run_core(input, budget, (id, Self::REVISION), Self::NEEDS, |ops| {
++            Self::repeat(ops, subject, count)
++        }) {
++            Ok((value, target)) => pure_outcome(
++                id,
++                Self::REVISION,
++                value,
++                TclType::String,
++                DependencyEvidence {
++                    release: target.release,
++                    ..DependencyEvidence::default()
++                },
++            ),
++            Err(answer) => answer,
++        }
++    }
++}
++
+diff --git a/rust/tcl-registry/src/value_transfer/route.rs b/rust/tcl-registry/src/value_transfer/route.rs
+index 70bc045a6..b29c92938 100644
+--- a/rust/tcl-registry/src/value_transfer/route.rs
++++ b/rust/tcl-registry/src/value_transfer/route.rs
+@@ -359,0 +360,2 @@ pub enum NativeEvalId {
++    /// `string repeat string count`: the bounded shared repeat operation.
++    StringRepeat,
+@@ -517,0 +520 @@ impl NativeEvalId {
++        Self::StringRepeat,
+@@ -597,0 +601 @@ impl NativeEvalId {
++            Self::StringRepeat => "string-repeat",
+@@ -678,0 +683 @@ impl NativeEvalId {
++            | Self::StringRepeat
+diff --git a/rust/tcl-registry/tests/value_transfers.rs b/rust/tcl-registry/tests/value_transfers.rs
+index 9ba016712..f74be41a4 100644
+--- a/rust/tcl-registry/tests/value_transfers.rs
++++ b/rust/tcl-registry/tests/value_transfers.rs
+@@ -3909 +3909 @@ const PINNED_ROUTE_STAMPS: &[(&str, &str, &str)] = &[
+-    ("string repeat", "none:unauthored", "-"),
++    ("string repeat", "direct:string-repeat", "registry"),
+@@ -4392,0 +4393 @@ fn route_label(route: EvalRoute) -> &'static str {
++            NativeEvalId::StringRepeat => "direct:string-repeat",
