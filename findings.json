@@ -1684,10 +1684,10 @@
   },
   {
     "key": "C215",
-    "status": "re-checking",
+    "status": "fixing",
     "owner": "2.2.8 audit, codex/audit-2438-string-repeat",
     "title": "`string index [string repeat a 3] 9` gets no W232 on any dialect in CLI or LSP, although `tcl opt` folds the container to `{}`",
-    "evidence": "`string index [string repeat a 3] 9` gets no W232 on any dialect in CLI or LSP, although `tcl opt` folds the container to `{}`. The remaining part of #2438 (reopened 2026-12-11). The re-check covers the shared index-range diagnostic and the repeat value route."
+    "evidence": "`string index [string repeat a 3] 9` gets no W232 on any dialect in CLI or LSP, although `tcl opt` folds the container to `{}`. The remaining part of #2438 (reopened 2026-12-11). The re-check covers the shared index-range diagnostic and the repeat value route. Fresh rust d3f6e2d34 reproduces the report on all five profiles. The literal, assigned literal, and nested controls retain W230/W232. The repeat route must preserve the C224 count controls. See notes/release-2.2.8/2438/README.md."
   },
   {
     "key": "C216",
@@ -1746,5 +1746,12 @@
     "owner": "procedure execution order and W140 interpreter existence",
     "title": "W140 misses a child deletion that executes in a called procedure",
     "evidence": "The called-delete-only, same-procedure-read and body-local-delete controls raise a missing-interpreter error on every pinned Tcl release. Fresh CLI on fe81edb5f warns only in called-delete-only and also falsely warns for its uncalled twin. Settled LSP is quiet on all three. The b83cc0868 candidate keeps both surfaces quiet for the uncalled control. Both now miss the three called-procedure cases. Deferred pending a proof that a procedure and its deletion definitely run before the eval. The current EagerInvocations fact records when a procedure may run. Repros and coordinates are in notes/release-2.2.8/2911/deferred-deletion/README.md."
+  },
+  {
+    "key": "C224",
+    "status": "fixing",
+    "owner": "string repeat value rule in the command registry",
+    "title": "A folded string repeat can change a leading-zero count or remove a Tcl error",
+    "evidence": "Fresh rust d3f6e2d34 tcl opt turns the Tcl 8.4\u20138.6 output 8 {} into 10 a for a count of 010. A count of 09 changes the result from exit 1 to exit 0. Six comparisons use a matching optimiser profile and Tcl release. The failure shares the repeat value rule with #2438/C215. Repros and 275 rewrite comparisons are in notes/release-2.2.8/2438/README.md."
   }
 ]

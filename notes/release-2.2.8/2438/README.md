@@ -18,3 +18,11 @@ python3 "$probe" lsp diagnostics "$path" --server-bin "$CARGO_TARGET_DIR/debug/t
   --language-id "tcl$release" --settle --require-fresh --json
 "$CARGO_TARGET_DIR/debug/tcl" opt --profile full --dialect "tcl$release" "$path"
 ```
+
+## Fresh product baseline
+
+A clean build of rust `d3f6e2d34` supplied both binaries. In all 55 comparisons, CLI and settled LSP agree after converting coordinates. The two original list-index calls keep W230 on every profile. Both surfaces miss W232 on the original repeat call on all five profiles. The literal and variable controls retain their warnings, and the in-range and shadowed controls stay quiet. [Fresh diagnostic positions](fresh-diagnostics.tsv)
+
+The optimiser ran under each of the five profiles and every output ran on the five pinned Tcl interpreters. The matrix compares stdout, stderr, exit status and Tcl completion and result. Thirty of 275 runs differ. On Tcl 8.4–8.6 the leading-zero witness prints `8 {}` before optimisation and `10 a` afterwards. The invalid octal count changes from exit 1 to exit 0. Both failures reproduce when the optimiser profile and the interpreter release match. C224 records those rewrites. [Original and transformed results](fresh-rewrites.tsv)
+
+The compiler regression now expects W232 at the reported index and retains the earlier controls. The CLI regression expects disputed repeat counts to execute at runtime and keeps the fold for `string repeat a 3`. Both regressions are running against unchanged production code.
