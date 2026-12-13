@@ -39,7 +39,7 @@ The v2.2.7 [tcltest baseline](tcltest-baseline/README.md) records the current ev
 - **#2658/C3:** deferred to the recorded group 6 owner pending the ordered-read and variable-trace proof after a same-command alias write. [Recovery draft and controls](../../2658/current-owner-contract.md)
 - **C213:** deferred pending existence facts at each ordered variable read. Fresh CLI and settled LSP on `d3f6e2d34` agree on all 85 comparisons. Twenty warn despite successful Tcl runs, and six miss a Tcl error. The before-write and different-frame controls retain W210. [Exact repros and controls](c213/README.md)
 - **#2143:** deferred pending per-declaration source and binding-lifetime records for factory-made procedures. Fresh CLI and settled LSP agree on all 35 diagnostic comparisons. Hover and definition are missing on the exact report, and W123 still fires for the braced form and a call before later redefinition. [Exact repro and controls](2143/README.md)
-- #2438/C215: `string index [string repeat a 3] 9` gets no W232.
+- **#2438/C215:** re-checking `string index [string repeat a 3] 9` on `codex/audit-2438-string-repeat`. The prepared Tcl controls distinguish an out-of-range index from repeat counts that change meaning by release.
 - **#2912:** deferred pending source-mapped reads within tcltest scripts. W210 still points to the `test` head. [Re-check](tcltest-baseline/README.md)
 - **C220:** deferred Tcl 8.4 W210 on a rebound typed increment. [Repro and builtin control](c199/builtin-existence.md)
 - **C222:** deferred W210 on a namespace-local `parray` procedure pending resolved variable-read roles. [Repro and comparisons](c188/README.md)

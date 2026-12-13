@@ -1684,10 +1684,10 @@
   },
   {
     "key": "C215",
-    "status": "reproduced",
-    "owner": "unowned (2026-12-11 sweep)",
+    "status": "re-checking",
+    "owner": "2.2.8 audit, codex/audit-2438-string-repeat",
     "title": "`string index [string repeat a 3] 9` gets no W232 on any dialect in CLI or LSP, although `tcl opt` folds the container to `{}`",
-    "evidence": "`string index [string repeat a 3] 9` gets no W232 on any dialect in CLI or LSP, although `tcl opt` folds the container to `{}`. The remaining part of #2438 (reopened 2026-12-11). Owner: the shared index-range diagnostic, unassigned."
+    "evidence": "`string index [string repeat a 3] 9` gets no W232 on any dialect in CLI or LSP, although `tcl opt` folds the container to `{}`. The remaining part of #2438 (reopened 2026-12-11). The re-check covers the shared index-range diagnostic and the repeat value route."
   },
   {
     "key": "C216",
