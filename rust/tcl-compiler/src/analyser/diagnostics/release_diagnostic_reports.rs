@@ -705,6 +705,37 @@ fn w140_tracks_protected_word_fragments_in_order_2911() {
     }
 }
 
+#[test]
+fn w140_deferred_deletion_preserves_a_load_time_child_2911() {
+    let create = "interp create child; ";
+    let read = "; puts [interp eval child {set x 1}]";
+    for (middle, expected) in [
+        (
+            "proc Reset {} {set ignored [interp delete child]; interp create child}",
+            &[][..],
+        ),
+        (
+            "proc Reset {} {interp delete child; interp create child}",
+            &[][..],
+        ),
+        (
+            "proc Remove {} {set ignored [interp delete child]}",
+            &[][..],
+        ),
+        (
+            "proc Reset {} {set ignored [interp delete child]; interp create child}; Reset",
+            &[][..],
+        ),
+        ("set ignored [interp delete child]", &[1][..]),
+    ] {
+        let source = format!("{create}{middle}{read}");
+        assert_eq!(w140_lines(&source), expected, "{source}");
+    }
+    let sibling = "interp create child; proc Remove {} {set ignored [interp delete child]}; \
+                   proc Read {} {puts [interp eval child {set x 1}]}; Read";
+    assert!(w140_lines(sibling).is_empty(), "{sibling}");
+}
+
 // Issue #2289: Tcl 8.4 to 9.1 all raise `could not find interpreter` when
 // nothing that runs before the eval creates the child.
 #[test]

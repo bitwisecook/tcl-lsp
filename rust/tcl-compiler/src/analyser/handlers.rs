@@ -3723,7 +3723,9 @@ impl Analyser {
             // The path names the interpreter wherever a `rename` moved the
             // command that handles it (`InterpState::path`).
             let known = self.interpreters.len();
-            self.interpreters.retain(|_, state| state.path != key);
+            // Only a deletion reached during load can retire load-time state.
+            self.interpreters
+                .retain(|_, state| state.path != key || (!load_time && state.load_time));
             if self.interpreters.len() != known {
                 *self.interp_epochs.entry(key).or_insert(0) += 1;
             }
