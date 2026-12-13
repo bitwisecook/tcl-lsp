@@ -18,4 +18,6 @@ All 223 saved Tcl and Jim reference runs replayed with identical stdout, stderr 
 
 The corrected preflight on the #2438 candidate covered all 28 external reports. It passed 399 product checks and 358 Tcl and Jim reference checks. That includes all 78 #2733 completion comparisons in isolated workspaces and its 110 Tcl runs. It reproduced the 10 existing #2117 early-read gaps across the five profiles. [Preflight binary hashes](2438/candidate-binaries.sha256)
 
+The RC adds the default directory and explicit directory branches of #2555. All ten native Tcl runs wrote `foo bar` plus a newline and exited zero. The diagnostic replay checks all five profiles for the exact script. [File-output reference runs](rc-diagnostic-controls/2555-reference.json)
+
 Refresh the list before the RC, including any newly fixed external reports and any issues opened after this inventory. The catalogued receipts are pre-RC evidence.

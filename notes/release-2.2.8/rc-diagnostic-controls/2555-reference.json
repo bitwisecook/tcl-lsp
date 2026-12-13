@@ -1,0 +1,102 @@
+[
+  {
+    "table": "2555/exact.tcl",
+    "case": "2555-default-dir",
+    "release": "8.4",
+    "matches": true,
+    "exit": 0,
+    "stdout": "",
+    "stderr": "",
+    "contents": "foo bar\n"
+  },
+  {
+    "table": "2555/exact.tcl",
+    "case": "2555-arg-dir",
+    "release": "8.4",
+    "matches": true,
+    "exit": 0,
+    "stdout": "",
+    "stderr": "",
+    "contents": "foo bar\n"
+  },
+  {
+    "table": "2555/exact.tcl",
+    "case": "2555-default-dir",
+    "release": "8.5",
+    "matches": true,
+    "exit": 0,
+    "stdout": "",
+    "stderr": "",
+    "contents": "foo bar\n"
+  },
+  {
+    "table": "2555/exact.tcl",
+    "case": "2555-arg-dir",
+    "release": "8.5",
+    "matches": true,
+    "exit": 0,
+    "stdout": "",
+    "stderr": "",
+    "contents": "foo bar\n"
+  },
+  {
+    "table": "2555/exact.tcl",
+    "case": "2555-default-dir",
+    "release": "8.6",
+    "matches": true,
+    "exit": 0,
+    "stdout": "",
+    "stderr": "",
+    "contents": "foo bar\n"
+  },
+  {
+    "table": "2555/exact.tcl",
+    "case": "2555-arg-dir",
+    "release": "8.6",
+    "matches": true,
+    "exit": 0,
+    "stdout": "",
+    "stderr": "",
+    "contents": "foo bar\n"
+  },
+  {
+    "table": "2555/exact.tcl",
+    "case": "2555-default-dir",
+    "release": "9.0",
+    "matches": true,
+    "exit": 0,
+    "stdout": "",
+    "stderr": "",
+    "contents": "foo bar\n"
+  },
+  {
+    "table": "2555/exact.tcl",
+    "case": "2555-arg-dir",
+    "release": "9.0",
+    "matches": true,
+    "exit": 0,
+    "stdout": "",
+    "stderr": "",
+    "contents": "foo bar\n"
+  },
+  {
+    "table": "2555/exact.tcl",
+    "case": "2555-default-dir",
+    "release": "9.1",
+    "matches": true,
+    "exit": 0,
+    "stdout": "",
+    "stderr": "",
+    "contents": "foo bar\n"
+  },
+  {
+    "table": "2555/exact.tcl",
+    "case": "2555-arg-dir",
+    "release": "9.1",
+    "matches": true,
+    "exit": 0,
+    "stdout": "",
+    "stderr": "",
+    "contents": "foo bar\n"
+  }
+]
