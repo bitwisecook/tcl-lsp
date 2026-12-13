@@ -1,0 +1,162 @@
+{
+  "c82-upstream": {
+    "8.4": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "invalid command name \"try\"\n    while executing\n\"try {\n        lappend res [$ip eval {package prefer}]\n        foreach mode $args {\n            lappend res [$ip eval [list package prefer $mode]]\n    ...\"\n    (procedure \"prefer\" line 3)\n    invoked from within\n\"prefer\"\n    invoked from within\n\"puts [prefer]\"\n    (file \"c82-upstream.tcl\" line 14)\n"
+    },
+    "8.5": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "invalid command name \"try\"\n    while executing\n\"try {\n        lappend res [$ip eval {package prefer}]\n        foreach mode $args {\n            lappend res [$ip eval [list package prefer $mode]]\n    ...\"\n    (procedure \"prefer\" line 3)\n    invoked from within\n\"prefer\"\n    invoked from within\n\"puts [prefer]\"\n    (file \"c82-upstream.tcl\" line 14)\n"
+    },
+    "8.6": {
+      "code": 0,
+      "stdout": "latest\n",
+      "stderr": ""
+    },
+    "9.0": {
+      "code": 0,
+      "stdout": "latest\n",
+      "stderr": ""
+    },
+    "9.1": {
+      "code": 0,
+      "stdout": "latest\n",
+      "stderr": ""
+    },
+    "9.0.4": {
+      "code": 0,
+      "stdout": "latest\n",
+      "stderr": ""
+    }
+  },
+  "c82-lifecycle": {
+    "8.4": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "bad option \"prefer\": must be forget, ifneeded, names, present, provide, require, unknown, vcompare, versions, or vsatisfies\n    while executing\n\"package prefer\"\n    invoked from within\n\"$ip eval {package prefer}\"\n    (procedure \"childPreference\" line 3)\n    invoked from within\n\"childPreference\"\n    invoked from within\n\"list clear [childPreference]\"\n    invoked from within\n\"puts [list clear [childPreference]]\"\n    (file \"c82-lifecycle.tcl\" line 8)\n"
+    },
+    "8.5": {
+      "code": 0,
+      "stdout": "clear stable\nupstream-13.1 latest\ninitial latest\nexisting-after-clear latest recreated-after-clear stable\nexisting-after-set latest recreated-after-set latest\n",
+      "stderr": ""
+    },
+    "8.6": {
+      "code": 0,
+      "stdout": "clear stable\nupstream-13.1 latest\ninitial latest\nexisting-after-clear latest recreated-after-clear stable\nexisting-after-set latest recreated-after-set latest\n",
+      "stderr": ""
+    },
+    "9.0": {
+      "code": 0,
+      "stdout": "clear stable\nupstream-13.1 latest\ninitial latest\nexisting-after-clear latest recreated-after-clear stable\nexisting-after-set latest recreated-after-set latest\n",
+      "stderr": ""
+    },
+    "9.1": {
+      "code": 0,
+      "stdout": "clear stable\nupstream-13.1 latest\ninitial latest\nexisting-after-clear latest recreated-after-clear stable\nexisting-after-set latest recreated-after-set latest\n",
+      "stderr": ""
+    },
+    "9.0.4": {
+      "code": 0,
+      "stdout": "clear stable\nupstream-13.1 latest\ninitial latest\nexisting-after-clear latest recreated-after-clear stable\nexisting-after-set latest recreated-after-set latest\n",
+      "stderr": ""
+    }
+  },
+  "c83-equivalent": {
+    "8.4": {
+      "code": 0,
+      "stdout": "1.0 {set ::second two} {set ::second two}\n",
+      "stderr": ""
+    },
+    "8.5": {
+      "code": 0,
+      "stdout": "1.0 {set ::second two} {set ::second two}\n",
+      "stderr": ""
+    },
+    "8.6": {
+      "code": 0,
+      "stdout": "1.0 {set ::second two} {set ::second two}\n",
+      "stderr": ""
+    },
+    "9.0": {
+      "code": 0,
+      "stdout": "1.0 {set ::second two} {set ::second two}\n",
+      "stderr": ""
+    },
+    "9.1": {
+      "code": 0,
+      "stdout": "1.0 {set ::second two} {set ::second two}\n",
+      "stderr": ""
+    },
+    "9.0.4": {
+      "code": 0,
+      "stdout": "1.0 {set ::second two} {set ::second two}\n",
+      "stderr": ""
+    }
+  },
+  "c87-direct-provide": {
+    "8.4": {
+      "code": 0,
+      "stdout": "1.0\n1.0\n",
+      "stderr": ""
+    },
+    "8.5": {
+      "code": 0,
+      "stdout": "1.0\n1.0\n",
+      "stderr": ""
+    },
+    "8.6": {
+      "code": 0,
+      "stdout": "1.0\n1.0\n",
+      "stderr": ""
+    },
+    "9.0": {
+      "code": 0,
+      "stdout": "1.0\n1.0\n",
+      "stderr": ""
+    },
+    "9.1": {
+      "code": 0,
+      "stdout": "1.0\n1.0\n",
+      "stderr": ""
+    },
+    "9.0.4": {
+      "code": 0,
+      "stdout": "1.0\n1.0\n",
+      "stderr": ""
+    }
+  },
+  "c87-provide-and-loader": {
+    "8.4": {
+      "code": 0,
+      "stdout": "1 {version conflict for package \"p\": have 1.0, need 2.0}\nprovided 1.0\n",
+      "stderr": ""
+    },
+    "8.5": {
+      "code": 0,
+      "stdout": "1 {version conflict for package \"p\": have 1.0, need 2.0}\nprovided 1.0\n",
+      "stderr": ""
+    },
+    "8.6": {
+      "code": 0,
+      "stdout": "loader\n1 {conflicting versions provided for package \"p\": 1.0, then 2.0}\nprovided {}\n",
+      "stderr": ""
+    },
+    "9.0": {
+      "code": 0,
+      "stdout": "loader\n1 {conflicting versions provided for package \"p\": 1.0, then 2.0}\nprovided {}\n",
+      "stderr": ""
+    },
+    "9.1": {
+      "code": 0,
+      "stdout": "loader\n1 {conflicting versions provided for package \"p\": 1.0, then 2.0}\nprovided {}\n",
+      "stderr": ""
+    },
+    "9.0.4": {
+      "code": 0,
+      "stdout": "loader\n1 {conflicting versions provided for package \"p\": 1.0, then 2.0}\nprovided {}\n",
+      "stderr": ""
+    }
+  }
+}

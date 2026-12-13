@@ -1,0 +1,162 @@
+{
+  "qualified-creation": {
+    "8.4": {
+      "code": 0,
+      "stdout": "1\nb\n",
+      "stderr": ""
+    },
+    "8.5": {
+      "code": 0,
+      "stdout": "1\nb\n",
+      "stderr": ""
+    },
+    "8.6": {
+      "code": 0,
+      "stdout": "1\nb\n",
+      "stderr": ""
+    },
+    "9.0": {
+      "code": 0,
+      "stdout": "1\nb\n",
+      "stderr": ""
+    },
+    "9.1": {
+      "code": 0,
+      "stdout": "1\nb\n",
+      "stderr": ""
+    },
+    "9.0.4": {
+      "code": 0,
+      "stdout": "1\nb\n",
+      "stderr": ""
+    }
+  },
+  "qualified-describe": {
+    "8.4": {
+      "code": 0,
+      "stdout": "lindex\n",
+      "stderr": ""
+    },
+    "8.5": {
+      "code": 0,
+      "stdout": "lindex\n",
+      "stderr": ""
+    },
+    "8.6": {
+      "code": 0,
+      "stdout": "lindex\n",
+      "stderr": ""
+    },
+    "9.0": {
+      "code": 0,
+      "stdout": "lindex\n",
+      "stderr": ""
+    },
+    "9.1": {
+      "code": 0,
+      "stdout": "lindex\n",
+      "stderr": ""
+    },
+    "9.0.4": {
+      "code": 0,
+      "stdout": "lindex\n",
+      "stderr": ""
+    }
+  },
+  "child-aliases": {
+    "8.4": {
+      "code": 0,
+      "stdout": "foo\nfoo\nx y\n",
+      "stderr": ""
+    },
+    "8.5": {
+      "code": 0,
+      "stdout": "foo\nfoo\nx y\n",
+      "stderr": ""
+    },
+    "8.6": {
+      "code": 0,
+      "stdout": "foo\nfoo\nx y\n",
+      "stderr": ""
+    },
+    "9.0": {
+      "code": 0,
+      "stdout": "foo\nfoo\nx y\n",
+      "stderr": ""
+    },
+    "9.1": {
+      "code": 0,
+      "stdout": "foo\nfoo\nx y\n",
+      "stderr": ""
+    },
+    "9.0.4": {
+      "code": 0,
+      "stdout": "foo\nfoo\nx y\n",
+      "stderr": ""
+    }
+  },
+  "renamed-alias": {
+    "8.4": {
+      "code": 0,
+      "stdout": "foo\nlist prefix\nprefix x\n",
+      "stderr": ""
+    },
+    "8.5": {
+      "code": 0,
+      "stdout": "foo\nlist prefix\nprefix x\n",
+      "stderr": ""
+    },
+    "8.6": {
+      "code": 0,
+      "stdout": "foo\nlist prefix\nprefix x\n",
+      "stderr": ""
+    },
+    "9.0": {
+      "code": 0,
+      "stdout": "foo\nlist prefix\nprefix x\n",
+      "stderr": ""
+    },
+    "9.1": {
+      "code": 0,
+      "stdout": "foo\nlist prefix\nprefix x\n",
+      "stderr": ""
+    },
+    "9.0.4": {
+      "code": 0,
+      "stdout": "foo\nlist prefix\nprefix x\n",
+      "stderr": ""
+    }
+  },
+  "describe-prefix": {
+    "8.4": {
+      "code": 0,
+      "stdout": "lindex {a b c}\nb\n",
+      "stderr": ""
+    },
+    "8.5": {
+      "code": 0,
+      "stdout": "lindex {a b c}\nb\n",
+      "stderr": ""
+    },
+    "8.6": {
+      "code": 0,
+      "stdout": "lindex {a b c}\nb\n",
+      "stderr": ""
+    },
+    "9.0": {
+      "code": 0,
+      "stdout": "lindex {a b c}\nb\n",
+      "stderr": ""
+    },
+    "9.1": {
+      "code": 0,
+      "stdout": "lindex {a b c}\nb\n",
+      "stderr": ""
+    },
+    "9.0.4": {
+      "code": 0,
+      "stdout": "lindex {a b c}\nb\n",
+      "stderr": ""
+    }
+  }
+}

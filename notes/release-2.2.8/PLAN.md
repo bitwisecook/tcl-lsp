@@ -47,7 +47,7 @@ The v2.2.7 [tcltest baseline](tcltest-baseline/README.md) records the current ev
 
 ## 5. Engine parity with C Tcl
 
-The [additional reference interpreters](reference-toolchains.md) cover Tcl 9.0.4 for #2177, #2189 and #2275, Tcl 9.1b0 for #2177, and the nine Jim releases for #2658.
+The [additional reference interpreters](reference-toolchains.md) cover Tcl 9.0.4 for #2177, #2189 and #2275, Tcl 9.1b0 for #2177, and the nine Jim releases for #2658. The [engine parity reference results](engine-reference/README.md) capture the native outcomes for the remaining engine fixtures.
 
 - **#2349:** deferred to the recorded group 2 owner. The prerequisite #2815 merged, and the validated candidate remains local to that owner. The missing 8.4/8.5 wrapper and the standalone `couldn't set match variable` remain open. [Candidate evidence and runtime comparisons](../../2349/README.md)
 - #2189: C82, C83 and C87.

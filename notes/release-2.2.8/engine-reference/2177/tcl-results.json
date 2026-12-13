@@ -1,0 +1,224 @@
+{
+  "reported-character-indices": {
+    "8.4": {
+      "code": 0,
+      "stdout": "length 6\nfirst 5\nlast 5\nregexp {{5 5}}\nrange 2\nreplace 0 6\nmap 6\nindex 0 240\nindex 1 157\nindex 2 132\nindex 3 158\n",
+      "stderr": ""
+    },
+    "8.5": {
+      "code": 0,
+      "stdout": "length 6\nfirst 5\nlast 5\nregexp {{5 5}}\nrange 2\nreplace 0 6\nmap 6\nindex 0 240\nindex 1 157\nindex 2 132\nindex 3 158\n",
+      "stderr": ""
+    },
+    "8.6": {
+      "code": 0,
+      "stdout": "length 4\nfirst 3\nlast 3\nregexp {{3 3}}\nrange 2\nreplace 0 4\nmap 4\nindex 0 55348\nindex 1 56606\nindex 2 {}\nindex 3 {}\n",
+      "stderr": ""
+    },
+    "9.0": {
+      "code": 0,
+      "stdout": "length 3\nfirst 2\nlast 2\nregexp {{2 2}}\nrange 2\nreplace 0 3\nmap 3\nindex 0 119070\nindex 1 {}\nindex 2 {}\nindex 3 {}\n",
+      "stderr": ""
+    },
+    "9.1": {
+      "code": 0,
+      "stdout": "length 3\nfirst 2\nlast 2\nregexp {{2 2}}\nrange 2\nreplace 0 3\nmap 3\nindex 0 119070\nindex 1 {}\nindex 2 {}\nindex 3 {}\n",
+      "stderr": ""
+    },
+    "9.0.4": {
+      "code": 0,
+      "stdout": "length 3\nfirst 2\nlast 2\nregexp {{2 2}}\nrange 2\nreplace 0 3\nmap 3\nindex 0 119070\nindex 1 {}\nindex 2 {}\nindex 3 {}\n",
+      "stderr": ""
+    },
+    "9.1b0": {
+      "code": 0,
+      "stdout": "length 3\nfirst 2\nlast 2\nregexp {{2 2}}\nrange 2\nreplace 0 3\nmap 3\nindex 0 119070\nindex 1 {}\nindex 2 {}\nindex 3 {}\n",
+      "stderr": ""
+    }
+  },
+  "c58-full-range": {
+    "8.4": {
+      "code": 0,
+      "stdout": "1 0 4\n",
+      "stderr": ""
+    },
+    "8.5": {
+      "code": 0,
+      "stdout": "1 0 4\n",
+      "stderr": ""
+    },
+    "8.6": {
+      "code": 0,
+      "stdout": "1 0 2\n",
+      "stderr": ""
+    },
+    "9.0": {
+      "code": 0,
+      "stdout": "1 0 1\n",
+      "stderr": ""
+    },
+    "9.1": {
+      "code": 0,
+      "stdout": "1 0 1\n",
+      "stderr": ""
+    },
+    "9.0.4": {
+      "code": 0,
+      "stdout": "1 0 1\n",
+      "stderr": ""
+    },
+    "9.1b0": {
+      "code": 0,
+      "stdout": "1 0 1\n",
+      "stderr": ""
+    }
+  },
+  "c22-regexp-start": {
+    "8.4": {
+      "code": 0,
+      "stdout": "1 {expected integer but got \"end-1\"}\n",
+      "stderr": ""
+    },
+    "8.5": {
+      "code": 0,
+      "stdout": "0 c\n",
+      "stderr": ""
+    },
+    "8.6": {
+      "code": 0,
+      "stdout": "0 c\n",
+      "stderr": ""
+    },
+    "9.0": {
+      "code": 0,
+      "stdout": "0 c\n",
+      "stderr": ""
+    },
+    "9.1": {
+      "code": 0,
+      "stdout": "0 c\n",
+      "stderr": ""
+    },
+    "9.0.4": {
+      "code": 0,
+      "stdout": "0 c\n",
+      "stderr": ""
+    },
+    "9.1b0": {
+      "code": 0,
+      "stdout": "0 c\n",
+      "stderr": ""
+    }
+  },
+  "c22-regsub-start": {
+    "8.4": {
+      "code": 0,
+      "stdout": "1 {expected integer but got \"end-1\"}\n",
+      "stderr": ""
+    },
+    "8.5": {
+      "code": 0,
+      "stdout": "0 abX\n",
+      "stderr": ""
+    },
+    "8.6": {
+      "code": 0,
+      "stdout": "0 abX\n",
+      "stderr": ""
+    },
+    "9.0": {
+      "code": 0,
+      "stdout": "0 abX\n",
+      "stderr": ""
+    },
+    "9.1": {
+      "code": 0,
+      "stdout": "0 abX\n",
+      "stderr": ""
+    },
+    "9.0.4": {
+      "code": 0,
+      "stdout": "0 abX\n",
+      "stderr": ""
+    },
+    "9.1b0": {
+      "code": 0,
+      "stdout": "0 abX\n",
+      "stderr": ""
+    }
+  },
+  "c64-past-end": {
+    "8.4": {
+      "code": 0,
+      "stdout": "{{5 4}} abcd\n",
+      "stderr": ""
+    },
+    "8.5": {
+      "code": 0,
+      "stdout": "{{5 4}} abcd\n",
+      "stderr": ""
+    },
+    "8.6": {
+      "code": 0,
+      "stdout": "{{5 4}} abcd\n",
+      "stderr": ""
+    },
+    "9.0": {
+      "code": 0,
+      "stdout": "{{5 4}} abcd\n",
+      "stderr": ""
+    },
+    "9.1": {
+      "code": 0,
+      "stdout": "{{5 4}} abcd\n",
+      "stderr": ""
+    },
+    "9.0.4": {
+      "code": 0,
+      "stdout": "{{5 4}} abcd\n",
+      "stderr": ""
+    },
+    "9.1b0": {
+      "code": 0,
+      "stdout": "{{5 4}} abcd\n",
+      "stderr": ""
+    }
+  },
+  "case": {
+    "8.4": {
+      "code": 0,
+      "stdout": "matched\n",
+      "stderr": ""
+    },
+    "8.5": {
+      "code": 0,
+      "stdout": "matched\n",
+      "stderr": ""
+    },
+    "8.6": {
+      "code": 0,
+      "stdout": "matched\n",
+      "stderr": ""
+    },
+    "9.0": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "invalid command name \"case\"\n    while executing\n\"case x in {x {puts matched} default {puts default}}\"\n    (file \"case.tcl\" line 1)\n"
+    },
+    "9.1": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "invalid command name \"case\"\n    while executing\n\"case x in {x {puts matched} default {puts default}}\"\n    (file \"case.tcl\" line 1)\n"
+    },
+    "9.0.4": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "invalid command name \"case\"\n    while executing\n\"case x in {x {puts matched} default {puts default}}\"\n    (file \"case.tcl\" line 1)\n"
+    },
+    "9.1b0": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "invalid command name \"case\"\n    while executing\n\"case x in {x {puts matched} default {puts default}}\"\n    (file \"case.tcl\" line 1)\n"
+    }
+  }
+}

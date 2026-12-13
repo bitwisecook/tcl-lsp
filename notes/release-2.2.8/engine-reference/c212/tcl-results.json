@@ -1,0 +1,56 @@
+{
+  "sii4": {
+    "8.4": {
+      "code": 0,
+      "stdout": "09 inline=0 strict=0 cmd=0 dbl=1/1\n010 inline=1 strict=1 cmd=1 dbl=1/1\n0o17 inline=0 strict=0 cmd=0 dbl=0/0\n0b11 inline=0 strict=0 cmd=0 dbl=0/0\n1_000 inline=0 strict=0 cmd=0 dbl=0/0\n0d12 inline=0 strict=0 cmd=0 dbl=0/0\n{ 7 } inline=1 strict=1 cmd=1 dbl=1/1\n4294967296 inline=0 strict=0 cmd=0 dbl=1/1\n18446744073709551615 inline=1 strict=1 cmd=1 dbl=1/1\n1e3 inline=0 strict=0 cmd=0 dbl=1/1\n0x1p3 inline=0 strict=0 cmd=0 dbl=1/1\nInf inline=0 strict=0 cmd=0 dbl=1/1\nNaN inline=0 strict=0 cmd=0 dbl=1/1\n0 0\n",
+      "stderr": ""
+    },
+    "8.5": {
+      "code": 0,
+      "stdout": "09 inline=0 strict=0 cmd=0 dbl=0/0\n010 inline=1 strict=1 cmd=1 dbl=1/1\n0o17 inline=1 strict=1 cmd=1 dbl=1/1\n0b11 inline=1 strict=1 cmd=1 dbl=1/1\n1_000 inline=0 strict=0 cmd=0 dbl=0/0\n0d12 inline=0 strict=0 cmd=0 dbl=0/0\n{ 7 } inline=1 strict=1 cmd=1 dbl=1/1\n4294967296 inline=0 strict=0 cmd=0 dbl=1/1\n18446744073709551615 inline=1 strict=1 cmd=1 dbl=1/1\n1e3 inline=0 strict=0 cmd=0 dbl=1/1\n0x1p3 inline=0 strict=0 cmd=0 dbl=0/0\nInf inline=0 strict=0 cmd=0 dbl=1/1\nNaN inline=0 strict=0 cmd=0 dbl=1/1\n0 0\n",
+      "stderr": ""
+    },
+    "8.6": {
+      "code": 0,
+      "stdout": "09 inline=0 strict=0 cmd=0 dbl=0/0\n010 inline=1 strict=1 cmd=1 dbl=1/1\n0o17 inline=1 strict=1 cmd=1 dbl=1/1\n0b11 inline=1 strict=1 cmd=1 dbl=1/1\n1_000 inline=0 strict=0 cmd=0 dbl=0/0\n0d12 inline=0 strict=0 cmd=0 dbl=0/0\n{ 7 } inline=1 strict=1 cmd=1 dbl=1/1\n4294967296 inline=0 strict=0 cmd=0 dbl=1/1\n18446744073709551615 inline=0 strict=0 cmd=0 dbl=1/1\n1e3 inline=0 strict=0 cmd=0 dbl=1/1\n0x1p3 inline=0 strict=0 cmd=0 dbl=0/0\nInf inline=0 strict=0 cmd=0 dbl=1/1\nNaN inline=0 strict=0 cmd=0 dbl=1/1\n0 0\n",
+      "stderr": ""
+    },
+    "9.0": {
+      "code": 0,
+      "stdout": "09 inline=1 strict=1 cmd=1 dbl=1/1\n010 inline=1 strict=1 cmd=1 dbl=1/1\n0o17 inline=1 strict=1 cmd=1 dbl=1/1\n0b11 inline=1 strict=1 cmd=1 dbl=1/1\n1_000 inline=1 strict=1 cmd=1 dbl=1/1\n0d12 inline=1 strict=1 cmd=1 dbl=1/1\n{ 7 } inline=1 strict=1 cmd=1 dbl=1/1\n4294967296 inline=1 strict=1 cmd=1 dbl=1/1\n18446744073709551615 inline=1 strict=1 cmd=1 dbl=1/1\n1e3 inline=0 strict=0 cmd=0 dbl=1/1\n0x1p3 inline=0 strict=0 cmd=0 dbl=0/0\nInf inline=0 strict=0 cmd=0 dbl=1/1\nNaN inline=0 strict=0 cmd=0 dbl=1/1\n1 1\n",
+      "stderr": ""
+    },
+    "9.1": {
+      "code": 0,
+      "stdout": "09 inline=1 strict=1 cmd=1 dbl=1/1\n010 inline=1 strict=1 cmd=1 dbl=1/1\n0o17 inline=1 strict=1 cmd=1 dbl=1/1\n0b11 inline=1 strict=1 cmd=1 dbl=1/1\n1_000 inline=1 strict=1 cmd=1 dbl=1/1\n0d12 inline=1 strict=1 cmd=1 dbl=1/1\n{ 7 } inline=1 strict=1 cmd=1 dbl=1/1\n4294967296 inline=1 strict=1 cmd=1 dbl=1/1\n18446744073709551615 inline=1 strict=1 cmd=1 dbl=1/1\n1e3 inline=0 strict=0 cmd=0 dbl=1/1\n0x1p3 inline=0 strict=0 cmd=0 dbl=0/0\nInf inline=0 strict=0 cmd=0 dbl=1/1\nNaN inline=0 strict=0 cmd=0 dbl=1/1\n1 1\n",
+      "stderr": ""
+    }
+  },
+  "exact-double": {
+    "8.4": {
+      "code": 0,
+      "stdout": "09 1\n0x1p3 1\n",
+      "stderr": ""
+    },
+    "8.5": {
+      "code": 0,
+      "stdout": "09 0\n0x1p3 0\n",
+      "stderr": ""
+    },
+    "8.6": {
+      "code": 0,
+      "stdout": "09 0\n0x1p3 0\n",
+      "stderr": ""
+    },
+    "9.0": {
+      "code": 0,
+      "stdout": "09 1\n0x1p3 0\n",
+      "stderr": ""
+    },
+    "9.1": {
+      "code": 0,
+      "stdout": "09 1\n0x1p3 0\n",
+      "stderr": ""
+    }
+  }
+}
