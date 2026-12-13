@@ -1,0 +1,16 @@
+fixture	optimiser profile	Tcl releases with matching stdout, stderr, exit, completion and result
+exact.tcl	tcl8.4	8.4, 8.5, 8.6, 9.0, 9.1
+exact.tcl	tcl8.5	8.4, 8.5, 8.6, 9.0, 9.1
+exact.tcl	tcl8.6	8.4, 8.5, 8.6, 9.0, 9.1
+exact.tcl	tcl9.0	8.4, 8.5, 8.6, 9.0, 9.1
+exact.tcl	tcl9.1	8.4, 8.5, 8.6, 9.0, 9.1
+escaped-selected-delete.tcl	tcl8.4	8.4, 8.5, 8.6, 9.0, 9.1
+escaped-selected-delete.tcl	tcl8.5	8.4, 8.5, 8.6, 9.0, 9.1
+escaped-selected-delete.tcl	tcl8.6	8.4, 8.5, 8.6, 9.0, 9.1
+escaped-selected-delete.tcl	tcl9.0	8.4, 8.5, 8.6, 9.0, 9.1
+escaped-selected-delete.tcl	tcl9.1	8.4, 8.5, 8.6, 9.0, 9.1
+escaped-unselected.tcl	tcl8.4	8.4, 8.5, 8.6, 9.0, 9.1
+escaped-unselected.tcl	tcl8.5	8.4, 8.5, 8.6, 9.0, 9.1
+escaped-unselected.tcl	tcl8.6	8.4, 8.5, 8.6, 9.0, 9.1
+escaped-unselected.tcl	tcl9.0	8.4, 8.5, 8.6, 9.0, 9.1
+escaped-unselected.tcl	tcl9.1	8.4, 8.5, 8.6, 9.0, 9.1
