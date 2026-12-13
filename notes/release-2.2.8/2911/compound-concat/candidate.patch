@@ -1,24 +1,16 @@
 diff --git a/rust/tcl-compiler/src/analyser/commands.rs b/rust/tcl-compiler/src/analyser/commands.rs
-index ea015cddb..e8da8e4b0 100644
+index ea015cddb..65338e920 100644
 --- a/rust/tcl-compiler/src/analyser/commands.rs
 +++ b/rust/tcl-compiler/src/analyser/commands.rs
-@@ -176,21 +176,19 @@ struct NestedCommand {
-     execution: InterpreterExecution,
- }
- 
+@@ -178,0 +179,2 @@ struct NestedCommand {
 +type NestedSegments = Arc<[SegmentedCommand]>;
 +
- /// The invocation and diagnostic walks share the same positioned child
- /// segments while processing one command.
- #[derive(Default)]
- struct NestedSyntax {
+@@ -183 +185 @@ struct NestedSyntax {
 -    segments: RefCell<HashMap<Token, Arc<[SegmentedCommand]>>>,
 +    segments: RefCell<HashMap<Token, NestedSegments>>,
-     case_lists: RefCell<HashMap<Token, Arc<CaseListClauses>>>,
+@@ -184,0 +187 @@ struct NestedSyntax {
 +    concatenated_scripts: RefCell<HashMap<Span, Option<NestedSegments>>>,
- }
- 
- impl NestedSyntax {
+@@ -188,6 +191 @@ impl NestedSyntax {
 -    fn segments(
 -        &self,
 -        sm: &SourceMap<'_>,
@@ -26,13 +18,7 @@ index ea015cddb..e8da8e4b0 100644
 -        config: LexerConfig,
 -    ) -> Arc<[SegmentedCommand]> {
 +    fn segments(&self, sm: &SourceMap<'_>, token: Token, config: LexerConfig) -> NestedSegments {
-         Arc::clone(self.segments.borrow_mut().entry(token).or_insert_with(|| {
-             let descended = descend_token(sm, token, config);
-             segments_from_tree(descended.tree(), sm).into()
-@@ -220,20 +218,50 @@ impl NestedSyntax {
-                 }),
-         )
-     }
+@@ -222,0 +221,28 @@ impl NestedSyntax {
 +
 +    fn concatenated_script(
 +        &self,
@@ -61,39 +47,26 @@ index ea015cddb..e8da8e4b0 100644
 +            })
 +            .clone()
 +    }
- }
- 
- struct NestedHeads<'a> {
-     heads: Vec<CollectedHead>,
-     expr_tokens: Vec<Token>,
-     syntax: &'a NestedSyntax,
+@@ -228,0 +255 @@ struct NestedHeads<'a> {
 +    bindings: &'a crate::realm::CommandBindingRealm,
- }
- 
- impl<'a> NestedHeads<'a> {
+@@ -232 +259 @@ impl<'a> NestedHeads<'a> {
 -    fn new(syntax: &'a NestedSyntax) -> Self {
 +    fn new(syntax: &'a NestedSyntax, bindings: &'a crate::realm::CommandBindingRealm) -> Self {
-         Self {
-             heads: Vec::new(),
-             expr_tokens: Vec::new(),
-             syntax,
+@@ -236,0 +264 @@ impl<'a> NestedHeads<'a> {
 +            bindings,
-         }
-     }
- }
-@@ -4610,7 +4638,7 @@ impl Analyser {
-         // Collect the inner heads first (this borrows `self.source`
-         // through the `SourceMap`); resolve + push afterwards so the
-         // immutable source borrow has ended.
+@@ -4613 +4641 @@ impl Analyser {
 -        let mut collected = NestedHeads::new(syntax);
 +        let mut collected = NestedHeads::new(syntax, &self.head_identities);
-         {
-             let sm = Analyser::source_map(
-                 &self.source,
-@@ -4828,7 +4856,14 @@ impl Analyser {
-                             execution = execution.after_predecessor();
-                         }
-                     }
+@@ -4640 +4668,4 @@ impl Analyser {
+-        self.push_collected_heads(collected.heads, scope_path);
++        let NestedHeads {
++            heads, expr_tokens, ..
++        } = collected;
++        self.push_collected_heads(heads, scope_path);
+@@ -4644 +4675 @@ impl Analyser {
+-        for expr_tok in collected.expr_tokens {
++        for expr_tok in expr_tokens {
+@@ -4831 +4862,8 @@ impl Analyser {
 -                    TokenType::Var => execution = execution.after_predecessor(),
 +                    TokenType::Var => {
 +                        execution = collect_variable_word_substitutions(
@@ -103,22 +76,19 @@ index ea015cddb..e8da8e4b0 100644
 +                            execution,
 +                        );
 +                    }
-                     _ => {}
-                 }
-             }
-@@ -5327,7 +5362,7 @@ impl Analyser {
-         syntax: &NestedSyntax,
-     ) {
-         let config = self.lexer_config();
+@@ -5330 +5368 @@ impl Analyser {
 -        let mut collected = NestedHeads::new(syntax);
 +        let mut collected = NestedHeads::new(syntax, &self.head_identities);
-         {
-             let sm = Analyser::source_map(
-                 &self.source,
-@@ -6780,51 +6815,13 @@ fn record_command_invocations(
-     if let (Some(registry), Some(name)) = (registry, seg.texts.first()) {
-         let args: Vec<&str> = seg.texts.iter().skip(1).map(String::as_str).collect();
-         let arg_tokens = seg.argv.get(1..).unwrap_or_default();
+@@ -5345 +5383,4 @@ impl Analyser {
+-        self.push_collected_heads(collected.heads, scope_path);
++        let NestedHeads {
++            heads, expr_tokens, ..
++        } = collected;
++        self.push_collected_heads(heads, scope_path);
+@@ -5349 +5390 @@ impl Analyser {
+-        for nested in collected.expr_tokens {
++        for nested in expr_tokens {
+@@ -6783,9 +6824,5 @@ fn record_command_invocations(
 -        let case_list = case_list_argument(registry, name, &args);
 -        // Definition commands are excluded from the plain-script body
 -        // descent for the same reason as `collect_segment_recursive`: their
@@ -133,7 +103,7 @@ index ea015cddb..e8da8e4b0 100644
 +        if !definition_handler_owns_body(registry, name)
 +            && (region == NestedCommandRegion::Expression
 +                || !interp_handler_owns_nested_body(registry, name, &args))
-         {
+@@ -6793,35 +6830 @@ fn record_command_invocations(
 -            Vec::new()
 -        } else {
 -            written_body_arguments(registry, name, &args, arg_tokens)
@@ -170,13 +140,7 @@ index ea015cddb..e8da8e4b0 100644
 -                );
 -            }
 +            record_nested_body_invocations(sm, registry, seg, &args, config, collected);
-         }
-         // Expr arguments (`if` / `while` / `expr` / … conditions): a
-         // command substitution inside the expression is an invocation
-@@ -6844,6 +6841,57 @@ fn record_command_invocations(
-     }
- }
- 
+@@ -6846,0 +6850,51 @@ fn record_command_invocations(
 +fn record_nested_body_invocations(
 +    sm: &SourceMap<'_>,
 +    registry: &CommandRegistry,
@@ -228,13 +192,7 @@ index ea015cddb..e8da8e4b0 100644
 +    }
 +}
 +
- /// Record a nested command's callback heads with the arguments its registry
- /// entry appends when invoking them.
- fn record_nested_command_prefixes(
-@@ -6934,6 +6982,35 @@ fn collect_substitution_segments_at(
-     }
- }
- 
+@@ -6936,0 +6991,29 @@ fn collect_substitution_segments_at(
 +fn collect_variable_word_substitutions(
 +    walk: &NestedWalk<'_, '_>,
 +    fragments: &[crate::segmenter::WordFragment],
@@ -264,20 +222,14 @@ index ea015cddb..e8da8e4b0 100644
 +    execution
 +}
 +
- /// Recurse into one (already-segmented) substitution command's nested
- /// ``[…]`` substitutions and registry-resolved bodies, then record the
- /// command itself.  All of these live inside an outer ``[…]`` (the entry
-@@ -7007,12 +7084,28 @@ fn collect_nested_bodies(
-     depth: u32,
-     execution: InterpreterExecution,
- ) {
+@@ -7010,5 +7093 @@ fn collect_nested_bodies(
 -    let head_known = seg.argv.first().is_some_and(|head| {
 -        walk.bindings.is_none_or(|realm| {
 -            realm.head_words(seg.name(), head.span.start()).resolved == seg.name()
 -        })
 -    });
 +    let head_known = nested_head_known(seg, walk.bindings);
-     let call_known = head_known && seg.expand_word.is_none();
+@@ -7015,0 +7095,20 @@ fn collect_nested_bodies(
 +    if let Some(index) = concatenating_body_index(registry, seg.name(), args) {
 +        if !head_known {
 +            return;
@@ -298,13 +250,7 @@ index ea015cddb..e8da8e4b0 100644
 +            return;
 +        }
 +    }
-     let plan = call_known
-         .then(|| registry.clause_plan(seg.name(), args))
-         .flatten();
-@@ -7071,6 +7164,17 @@ fn collect_nested_bodies(
-     }
- }
- 
+@@ -7073,0 +7173,11 @@ fn collect_nested_bodies(
 +fn nested_head_known(
 +    seg: &SegmentedCommand,
 +    bindings: Option<&crate::realm::CommandBindingRealm>,
@@ -316,13 +262,7 @@ index ea015cddb..e8da8e4b0 100644
 +    })
 +}
 +
- fn case_list_selection(
-     registry: &CommandRegistry,
-     seg: &SegmentedCommand,
-@@ -7125,14 +7229,20 @@ fn collect_nested_script(
-     token: Token,
-     out: &mut Vec<NestedCommand>,
-     depth: u32,
+@@ -7127,0 +7238,11 @@ fn collect_nested_script(
 +    execution: InterpreterExecution,
 +) {
 +    let segments = walk.syntax.segments(walk.sm, token, walk.config);
@@ -334,8 +274,7 @@ index ea015cddb..e8da8e4b0 100644
 +    segments: &[SegmentedCommand],
 +    out: &mut Vec<NestedCommand>,
 +    depth: u32,
-     mut execution: InterpreterExecution,
- ) {
+@@ -7130,6 +7251 @@ fn collect_nested_script(
 -    for inner in walk
 -        .syntax
 -        .segments(walk.sm, token, walk.config)
@@ -343,13 +282,7 @@ index ea015cddb..e8da8e4b0 100644
 -        .cloned()
 -    {
 +    for inner in segments.iter().cloned() {
-         collect_nested_segment(
-             walk,
-             inner,
-@@ -7241,6 +7351,29 @@ fn script_concatenates(
-     })
- }
- 
+@@ -7243,0 +7360,23 @@ fn script_concatenates(
 +fn concatenating_body_index(
 +    registry: &CommandRegistry,
 +    name: &str,
@@ -373,17 +306,11 @@ index ea015cddb..e8da8e4b0 100644
 +    (first + 1 < args.len()).then_some(first)
 +}
 +
- /// Registry-owned case-list layout for the generic nested-command walker.
- fn case_list_argument(
-     registry: &CommandRegistry,
 diff --git a/rust/tcl-compiler/src/analyser/diagnostics/release_diagnostic_reports.rs b/rust/tcl-compiler/src/analyser/diagnostics/release_diagnostic_reports.rs
 index 125442431..884093873 100644
 --- a/rust/tcl-compiler/src/analyser/diagnostics/release_diagnostic_reports.rs
 +++ b/rust/tcl-compiler/src/analyser/diagnostics/release_diagnostic_reports.rs
-@@ -805,6 +805,30 @@ puts [switch -- a? {a\? {interp delete child}}; interp eval child {set x 1}]";
-     assert_eq!(w140_lines(deletion), [2], "{deletion}");
- }
- 
+@@ -807,0 +808,24 @@ puts [switch -- a? {a\? {interp delete child}}; interp eval child {set x 1}]";
 +#[test]
 +fn w140_visits_substitutions_after_a_variable_fragment_2911() {
 +    let create =
@@ -408,6 +335,3 @@ index 125442431..884093873 100644
 +    assert_eq!(w140_lines(shadowed), [1], "{shadowed}");
 +}
 +
- // Issue #2289: Tcl 8.4 to 9.1 all raise `could not find interpreter` when
- // nothing that runs before the eval creates the child.
- #[test]
