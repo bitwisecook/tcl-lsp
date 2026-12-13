@@ -65,3 +65,11 @@ make prep-pr NPROC=4
 The review identified two ways an interpreter can be created before `interp eval` runs. Every pinned Tcl prints `1` when a later argument creates the child, and when a braced condition in a nested command creates it. A skipped creation in that later argument raises the missing-child error. [Argument order](https://github.com/bitwisecook/tcl-lsp/pull/2927#discussion_r4901443237) [Braced condition](https://github.com/bitwisecook/tcl-lsp/pull/2927#discussion_r4901443241)
 
 The extra deletion controls confirm that `if {1} {interp delete child}` and `catch {interp delete child}` leave the child missing. A skipped deletion still lets the eval print `VALUE`. A clean build of `rust` `b58cd0e25` emits W140 at CLI 3:13 and LSP 2:12 for both taken deletions on all five profiles. The other four bracket cases are quiet on this build. The PR head still needs a fresh comparison for all six cases. [Repros](review-repros) [Tcl results](review-tcl-reference.json) [Fresh rust baseline](review-rust-baseline.tsv)
+
+The clean PR-head build at `2b14ffcfa` confirmed both review reports on all five profiles. The later-argument case reports W140 at CLI 1:19 and LSP 0:18. The braced-condition case reports it at CLI 1:53 and LSP 0:52. Both previously reported taken deletions are silent on that head. The skipped deletion remains quiet, and the skipped creation still warns. All three new compiler regressions failed for the expected reasons. The earlier substitution regression passed. [Fresh PR-head comparisons](review-pr-head.tsv)
+
+```sh
+cargo test --locked -p tcl-compiler --lib _2911
+```
+
+The initial CI run could not complete its test shard after the runner lost communication. The review follow-up will need green CI and clean review on its own head. [Initial CI shard](https://github.com/bitwisecook/tcl-lsp/actions/runs/49044835541/job/150859651122)

@@ -30,3 +30,9 @@ python3 "$probe" lsp completion "$repro" --server-bin "$bin/tcl-lsp-server" \
 All 58 cases used fresh CLI diagnostics, settled LSP diagnostics and completion after diagnostics settled in the same LSP session. The `length` item at 2:28 in the namespace case points to the local procedure and has detail `(no args)`. The braced switch arm at 1:22, the inline switch arm at 0:30 and the catch body at 1:19 miss the `string length` item on all five profiles. The method at 2:25 misses it on Tcl 8.6–9.1. Tcl 8.4 and 8.5 lack `oo::class` and both products report W002 on the definer. [Baseline positions and diagnostics](baseline.tsv)
 
 The file-scope and ordinary-procedure controls offer the registry item. Both screenshots and both reporter examples still offer `scan` and `seconds`. The secondary `string` and `HTTP::` cases still offer `length` and `HTTP::header`. The inert and rebound cases preserve ordinary completion.
+
+The four LSP regressions failed on the fresh baseline. The namespace procedure returned `(no args)`, and the switch arm, catch body and method returned no registry `length` item. The namespace-shadowing control passed.
+
+```sh
+cargo test --locked -p tcl-lsp-server --test e2e completion::completion_2733_
+```
