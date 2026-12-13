@@ -59,3 +59,9 @@ cargo test --locked -p tcl-lsp-server
 make rust-check
 make prep-pr NPROC=4
 ```
+
+## Review controls
+
+The review identified two ways an interpreter can be created before `interp eval` runs. Every pinned Tcl prints `1` when a later argument creates the child, and when a braced condition in a nested command creates it. A skipped creation in that later argument raises the missing-child error. [Argument order](https://github.com/bitwisecook/tcl-lsp/pull/2927#discussion_r4901443237) [Braced condition](https://github.com/bitwisecook/tcl-lsp/pull/2927#discussion_r4901443241)
+
+The extra deletion controls confirm that `if {1} {interp delete child}` and `catch {interp delete child}` leave the child missing. A skipped deletion still lets the eval print `VALUE`. A clean build of `rust` `b58cd0e25` emits W140 at CLI 3:13 and LSP 2:12 for both taken deletions on all five profiles. The other four bracket cases are quiet on this build. The PR head still needs a fresh comparison for all six cases. [Repros](review-repros) [Tcl results](review-tcl-reference.json) [Fresh rust baseline](review-rust-baseline.tsv)

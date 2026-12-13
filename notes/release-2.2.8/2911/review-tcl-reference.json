@@ -1,0 +1,212 @@
+[
+  {
+    "case": "always-delete",
+    "release": "8.4",
+    "status": 1,
+    "stdout": "",
+    "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x VALUE}\"\n    (file \"always-delete.tcl\" line 3)\n"
+  },
+  {
+    "case": "always-delete",
+    "release": "8.5",
+    "status": 1,
+    "stdout": "",
+    "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x VALUE}\"\n    (file \"always-delete.tcl\" line 3)\n"
+  },
+  {
+    "case": "always-delete",
+    "release": "8.6",
+    "status": 1,
+    "stdout": "",
+    "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x VALUE}\"\n    (file \"always-delete.tcl\" line 3)\n"
+  },
+  {
+    "case": "always-delete",
+    "release": "9.0",
+    "status": 1,
+    "stdout": "",
+    "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x VALUE}\"\n    (file \"always-delete.tcl\" line 3)\n"
+  },
+  {
+    "case": "always-delete",
+    "release": "9.1",
+    "status": 1,
+    "stdout": "",
+    "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x VALUE}\"\n    (file \"always-delete.tcl\" line 3)\n"
+  },
+  {
+    "case": "caught-delete",
+    "release": "8.4",
+    "status": 1,
+    "stdout": "",
+    "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x VALUE}\"\n    (file \"caught-delete.tcl\" line 3)\n"
+  },
+  {
+    "case": "caught-delete",
+    "release": "8.5",
+    "status": 1,
+    "stdout": "",
+    "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x VALUE}\"\n    (file \"caught-delete.tcl\" line 3)\n"
+  },
+  {
+    "case": "caught-delete",
+    "release": "8.6",
+    "status": 1,
+    "stdout": "",
+    "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x VALUE}\"\n    (file \"caught-delete.tcl\" line 3)\n"
+  },
+  {
+    "case": "caught-delete",
+    "release": "9.0",
+    "status": 1,
+    "stdout": "",
+    "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x VALUE}\"\n    (file \"caught-delete.tcl\" line 3)\n"
+  },
+  {
+    "case": "caught-delete",
+    "release": "9.1",
+    "status": 1,
+    "stdout": "",
+    "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x VALUE}\"\n    (file \"caught-delete.tcl\" line 3)\n"
+  },
+  {
+    "case": "creation-in-later-argument",
+    "release": "8.4",
+    "status": 0,
+    "stdout": "1\n",
+    "stderr": ""
+  },
+  {
+    "case": "creation-in-later-argument",
+    "release": "8.5",
+    "status": 0,
+    "stdout": "1\n",
+    "stderr": ""
+  },
+  {
+    "case": "creation-in-later-argument",
+    "release": "8.6",
+    "status": 0,
+    "stdout": "1\n",
+    "stderr": ""
+  },
+  {
+    "case": "creation-in-later-argument",
+    "release": "9.0",
+    "status": 0,
+    "stdout": "1\n",
+    "stderr": ""
+  },
+  {
+    "case": "creation-in-later-argument",
+    "release": "9.1",
+    "status": 0,
+    "stdout": "1\n",
+    "stderr": ""
+  },
+  {
+    "case": "creation-in-nested-condition",
+    "release": "8.4",
+    "status": 0,
+    "stdout": "1\n",
+    "stderr": ""
+  },
+  {
+    "case": "creation-in-nested-condition",
+    "release": "8.5",
+    "status": 0,
+    "stdout": "1\n",
+    "stderr": ""
+  },
+  {
+    "case": "creation-in-nested-condition",
+    "release": "8.6",
+    "status": 0,
+    "stdout": "1\n",
+    "stderr": ""
+  },
+  {
+    "case": "creation-in-nested-condition",
+    "release": "9.0",
+    "status": 0,
+    "stdout": "1\n",
+    "stderr": ""
+  },
+  {
+    "case": "creation-in-nested-condition",
+    "release": "9.1",
+    "status": 0,
+    "stdout": "1\n",
+    "stderr": ""
+  },
+  {
+    "case": "guarded-delete",
+    "release": "8.4",
+    "status": 0,
+    "stdout": "VALUE\n",
+    "stderr": ""
+  },
+  {
+    "case": "guarded-delete",
+    "release": "8.5",
+    "status": 0,
+    "stdout": "VALUE\n",
+    "stderr": ""
+  },
+  {
+    "case": "guarded-delete",
+    "release": "8.6",
+    "status": 0,
+    "stdout": "VALUE\n",
+    "stderr": ""
+  },
+  {
+    "case": "guarded-delete",
+    "release": "9.0",
+    "status": 0,
+    "stdout": "VALUE\n",
+    "stderr": ""
+  },
+  {
+    "case": "guarded-delete",
+    "release": "9.1",
+    "status": 0,
+    "stdout": "VALUE\n",
+    "stderr": ""
+  },
+  {
+    "case": "uncalled-later-argument",
+    "release": "8.4",
+    "status": 1,
+    "stdout": "",
+    "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child [if 0 {interp create child; list set x 1}]\"\n    invoked from within\n\"puts [interp eval child [if 0 {interp create child; list set x 1}]]\"\n    (file \"uncalled-later-argument.tcl\" line 1)\n"
+  },
+  {
+    "case": "uncalled-later-argument",
+    "release": "8.5",
+    "status": 1,
+    "stdout": "",
+    "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child [if 0 {interp create child; list set x 1}]\"\n    invoked from within\n\"puts [interp eval child [if 0 {interp create child; list set x 1}]]\"\n    (file \"uncalled-later-argument.tcl\" line 1)\n"
+  },
+  {
+    "case": "uncalled-later-argument",
+    "release": "8.6",
+    "status": 1,
+    "stdout": "",
+    "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child [if 0 {interp create child; list set x 1}]\"\n    invoked from within\n\"puts [interp eval child [if 0 {interp create child; list set x 1}]]\"\n    (file \"uncalled-later-argument.tcl\" line 1)\n"
+  },
+  {
+    "case": "uncalled-later-argument",
+    "release": "9.0",
+    "status": 1,
+    "stdout": "",
+    "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child [if 0 {interp create child; list set x 1}]\"\n    invoked from within\n\"puts [interp eval child [if 0 {interp create child; list set x 1}]]\"\n    (file \"uncalled-later-argument.tcl\" line 1)\n"
+  },
+  {
+    "case": "uncalled-later-argument",
+    "release": "9.1",
+    "status": 1,
+    "stdout": "",
+    "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child [if 0 {interp create child; list set x 1}]\"\n    invoked from within\n\"puts [interp eval child [if 0 {interp create child; list set x 1}]]\"\n    (file \"uncalled-later-argument.tcl\" line 1)\n"
+  }
+]

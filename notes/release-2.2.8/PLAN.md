@@ -10,7 +10,7 @@ The v2.2.7 [tcltest baseline](tcltest-baseline/README.md) records the current ev
 
 ## 1. External reports (people other than the maintainer)
 - **#2117** (torbenmu): #2917 clears both original screenshots. The imported and qualified early-read controls still miss W210. Deferred with #2913 and #2915 pending ordered, source-mapped reads and bindings for registry-selected tcltest scripts. The shared owner is `crate::realm::HeadVerdict` (S16) and the tcltest registry spec. [Re-check and controls](tcltest-baseline/README.md)
-- **#2733** (00mfg): completion is still missing inside a proc in `namespace eval`, a `switch` arm, a `catch` body and an `oo::class` method body. The audit worktree starts from `b58cd0e25`. [Reported positions and Tcl controls](2733/README.md)
+- **#2733** (00mfg): completion is still missing inside a proc in `namespace eval`, a `switch` arm, a `catch` body and an `oo::class` method body. A clean build of `b58cd0e25` reproduced all four contexts and confirmed the reporter’s iRules positions. [Reported positions and Tcl controls](2733/README.md)
 - **#2577** (nico-robert): waiting on the reporter for a full file and their setup. Nothing to do until they reply.
 - **#2290** (georgtree): open until 364/501 are withdrawn by a proof rather than the computed-payload fallback. Low priority.
 
@@ -31,7 +31,7 @@ The v2.2.7 [tcltest baseline](tcltest-baseline/README.md) records the current ev
 - **#2823 / C178:** deferred pending shared per-cell reaching writes. The three alias forms miss T100 on Tcl 8.4–9.1, and a clean overwrite through an alias leaves an extra warning. Preserve the earlier-read and unrelated-cell controls. [Fresh repro and controls](2823/README.md)
 - **#2913 and #2915:** deferred with #2117. The imported short name reaches an unseen-call marker, and qualified `::tcltest::test` misses the script handling. [Re-check](tcltest-baseline/README.md)
 - **#2914:** deferred pending isolation of package loading and namespace import in the binding timeline. The no-import control still misses W210. [Re-check](tcltest-baseline/README.md)
-- **#2911 / C186:** reproduced missing W140 on `interp eval` inside `[...]` on a fresh build of `rust` `2a6f742b1`. The candidate uses the existing interpreter handlers and passes 115 fresh comparisons plus 15 earlier #2289 checks. The compiler and LSP suites and both pre-push gates passed. [PR #2927](https://github.com/bitwisecook/tcl-lsp/pull/2927) is open at `2b14ffcfa`. [Exact repro and Tcl controls](2911/README.md)
+- **#2911 / C186:** reproduced missing W140 on `interp eval` inside `[...]` on a fresh build of `rust` `2a6f742b1`. The candidate uses the existing interpreter handlers and passes 115 fresh comparisons plus 15 earlier #2289 checks. The compiler and LSP suites and both pre-push gates passed. [PR #2927](https://github.com/bitwisecook/tcl-lsp/pull/2927) is open at `2b14ffcfa`. The review raised two interpreter ordering checks, and the fresh `rust` baseline confirms both taken-deletion controls. [Exact repro and Tcl controls](2911/README.md)
 - **C10:** deferred to the recorded group 6 owner pending the loop-selected caller-name effect. All five pinned Tcl releases error at the final `msg` read in [the exact fixture](../../2576/group6/a3.tcl), and the valid `a0` control exits 0.
 
 ## 4. False warnings and editor gaps
