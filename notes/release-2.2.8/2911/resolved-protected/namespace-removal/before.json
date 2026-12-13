@@ -1,0 +1,277 @@
+[
+  {
+    "case": "alias-unset",
+    "release": "8.4",
+    "tcl": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    (procedure \"p\" line 6)\n    invoked from within\n\"p\"\n    (file \"alias-unset.tcl\" line 8)\n"
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "case": "alias-unset",
+    "release": "8.5",
+    "tcl": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    (procedure \"p\" line 6)\n    invoked from within\n\"p\"\n    (file \"alias-unset.tcl\" line 8)\n"
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "case": "alias-unset",
+    "release": "8.6",
+    "tcl": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    (procedure \"p\" line 6)\n    invoked from within\n\"p\"\n    (file \"alias-unset.tcl\" line 8)\n"
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "case": "alias-unset",
+    "release": "9.0",
+    "tcl": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    (procedure \"p\" line 6)\n    invoked from within\n\"p\"\n    (file \"alias-unset.tcl\" line 8)\n"
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "case": "alias-unset",
+    "release": "9.1",
+    "tcl": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    (procedure \"p\" line 6)\n    invoked from within\n\"p\"\n    (file \"alias-unset.tcl\" line 8)\n"
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "case": "namespace-absolute",
+    "release": "8.4",
+    "tcl": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    (in namespace eval \"::demo\" script line 5)\n    invoked from within\n\"namespace eval demo {\n    set prefix \"\"\n    unset ::demo::prefix\n    catch {puts $prefix[interp create child]}\n    puts [interp eval child {set x 1}]\n...\"\n    (file \"namespace-absolute.tcl\" line 1)\n"
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "case": "namespace-absolute",
+    "release": "8.5",
+    "tcl": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    (in namespace eval \"::demo\" script line 5)\n    invoked from within\n\"namespace eval demo {\n    set prefix \"\"\n    unset ::demo::prefix\n    catch {puts $prefix[interp create child]}\n    puts [interp eval child {set x 1}]\n...\"\n    (file \"namespace-absolute.tcl\" line 1)\n"
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "case": "namespace-absolute",
+    "release": "8.6",
+    "tcl": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    (in namespace eval \"::demo\" script line 5)\n    invoked from within\n\"namespace eval demo {\n    set prefix \"\"\n    unset ::demo::prefix\n    catch {puts $prefix[interp create child]}\n    puts [interp eval child {set x 1}]\n...\"\n    (file \"namespace-absolute.tcl\" line 1)\n"
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "case": "namespace-absolute",
+    "release": "9.0",
+    "tcl": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    (in namespace eval \"::demo\" script line 5)\n    invoked from within\n\"namespace eval demo {\n    set prefix \"\"\n    unset ::demo::prefix\n    catch {puts $prefix[interp create child]}\n    puts [interp eval child {set x 1}]\n...\"\n    (file \"namespace-absolute.tcl\" line 1)\n"
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "case": "namespace-absolute",
+    "release": "9.1",
+    "tcl": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    (in namespace eval \"::demo\" script line 5)\n    invoked from within\n\"namespace eval demo {\n    set prefix \"\"\n    unset ::demo::prefix\n    catch {puts $prefix[interp create child]}\n    puts [interp eval child {set x 1}]\n...\"\n    (file \"namespace-absolute.tcl\" line 1)\n"
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "case": "namespace-present",
+    "release": "8.4",
+    "tcl": {
+      "code": 0,
+      "stdout": "child\n1\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "case": "namespace-present",
+    "release": "8.5",
+    "tcl": {
+      "code": 0,
+      "stdout": "child\n1\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "case": "namespace-present",
+    "release": "8.6",
+    "tcl": {
+      "code": 0,
+      "stdout": "child\n1\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "case": "namespace-present",
+    "release": "9.0",
+    "tcl": {
+      "code": 0,
+      "stdout": "child\n1\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "case": "namespace-present",
+    "release": "9.1",
+    "tcl": {
+      "code": 0,
+      "stdout": "child\n1\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "case": "root-colon-run",
+    "release": "8.4",
+    "tcl": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"root-colon-run.tcl\" line 1)\n"
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "case": "root-colon-run",
+    "release": "8.5",
+    "tcl": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"root-colon-run.tcl\" line 1)\n"
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "case": "root-colon-run",
+    "release": "8.6",
+    "tcl": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"root-colon-run.tcl\" line 1)\n"
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "case": "root-colon-run",
+    "release": "9.0",
+    "tcl": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"root-colon-run.tcl\" line 1)\n"
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "case": "root-colon-run",
+    "release": "9.1",
+    "tcl": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"root-colon-run.tcl\" line 1)\n"
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "case": "root-relative",
+    "release": "8.4",
+    "tcl": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"root-relative.tcl\" line 1)\n"
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "case": "root-relative",
+    "release": "8.5",
+    "tcl": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"root-relative.tcl\" line 1)\n"
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "case": "root-relative",
+    "release": "8.6",
+    "tcl": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"root-relative.tcl\" line 1)\n"
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "case": "root-relative",
+    "release": "9.0",
+    "tcl": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"root-relative.tcl\" line 1)\n"
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "case": "root-relative",
+    "release": "9.1",
+    "tcl": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"root-relative.tcl\" line 1)\n"
+    },
+    "cli": [],
+    "lsp": []
+  }
+]

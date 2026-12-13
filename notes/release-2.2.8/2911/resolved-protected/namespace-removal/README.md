@@ -1,0 +1,17 @@
+# Variable removal through qualified names
+
+The same fresh candidate that matched the initial 60 comparisons missed W140 on four more removal controls in all five Tcl profiles. In the [leading colon run](root-colon-run.tcl), [current namespace](namespace-absolute.tcl), [relative spelling](root-relative.tcl) and [global alias](alias-unset.tcl) scripts, all five Tcl interpreters raise because the read stopped the child creation. Fresh CLI and settled LSP were quiet on those 20 comparisons. The [namespace value that remains bound](namespace-present.tcl) still creates the child and is quiet on all five profiles. [Tcl outcomes](tcl-results.json) [Fresh product comparison](before.json)
+
+The first draft invalidated the variable value by its written spelling. The follow-up uses the shared canonical namespace name for a removal in the current namespace and uses local scalar facts for the protected read. The tracked variable definition must identify a local cell, so an alias does not supply that proof. The Rust controls cover the four errors and the successful namespace case.
+
+The earlier candidate passed 10,731 compiler tests. It also matched 570 of 595 earlier diagnostic comparisons, reproduced the 25 C223, C225 and C227 cases, and preserved all 575 prior rewrite outcomes. The gate wrapper is paused before `make prep-pr` while the additional spelling controls are incorporated.
+
+```sh
+cargo test --locked -p tcl-compiler --lib 2911
+"$reference_tclsh" "$fixture"
+probe=.claude/skills/tcl-probe/tcl_probe.py
+python3 "$probe" diag "$fixture" --tcl-bin "$products/tcl" \
+  --dialect "tcl$release" --show-suppressed --require-fresh --json
+python3 "$probe" lsp diagnostics "$fixture" --server-bin "$products/tcl-lsp-server" \
+  --language-id "tcl$release" --settle --require-fresh --json
+```
