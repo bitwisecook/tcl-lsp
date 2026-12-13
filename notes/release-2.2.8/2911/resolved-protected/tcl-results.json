@@ -241,5 +241,86 @@
       "stdout": "",
       "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"protected-unset.tcl\" line 1)\n"
     }
+  },
+  "protected-ordered-unset": {
+    "8.4": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"protected-ordered-unset.tcl\" line 1)\n"
+    },
+    "8.5": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"protected-ordered-unset.tcl\" line 1)\n"
+    },
+    "8.6": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"protected-ordered-unset.tcl\" line 1)\n"
+    },
+    "9.0": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"protected-ordered-unset.tcl\" line 1)\n"
+    },
+    "9.1": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"protected-ordered-unset.tcl\" line 1)\n"
+    }
+  },
+  "protected-global-unset": {
+    "8.4": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"protected-global-unset.tcl\" line 1)\n"
+    },
+    "8.5": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"protected-global-unset.tcl\" line 1)\n"
+    },
+    "8.6": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"protected-global-unset.tcl\" line 1)\n"
+    },
+    "9.0": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"protected-global-unset.tcl\" line 1)\n"
+    },
+    "9.1": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"protected-global-unset.tcl\" line 1)\n"
+    }
+  },
+  "protected-computed-unset": {
+    "8.4": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"protected-computed-unset.tcl\" line 1)\n"
+    },
+    "8.5": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"protected-computed-unset.tcl\" line 1)\n"
+    },
+    "8.6": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"protected-computed-unset.tcl\" line 1)\n"
+    },
+    "9.0": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"protected-computed-unset.tcl\" line 1)\n"
+    },
+    "9.1": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"protected-computed-unset.tcl\" line 1)\n"
+    }
   }
 }
