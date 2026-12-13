@@ -736,6 +736,75 @@ fn w140_deferred_deletion_preserves_a_load_time_child_2911() {
     assert!(w140_lines(sibling).is_empty(), "{sibling}");
 }
 
+#[test]
+fn w140_follows_selected_case_list_bodies_in_substitutions_2911() {
+    for (source, expected) in [
+        (
+            "puts [switch -- a {a {interp create child}}; interp eval child {set x 1}]",
+            &[][..],
+        ),
+        (
+            "puts [switch -- a {b {set y 0} default {interp create child}}; interp eval child {set x 1}]",
+            &[][..],
+        ),
+        (
+            "puts [switch -- a {a - b {interp create child}}; interp eval child {set x 1}]",
+            &[][..],
+        ),
+        (
+            "puts [switch -- a a {interp create child}; interp eval child {set x 1}]",
+            &[][..],
+        ),
+        (
+            "puts [switch -glob -- ab {a* {interp create child}}; interp eval child {set x 1}]",
+            &[][..],
+        ),
+        (
+            "puts [switch -regexp -- abc {{^a} {interp create child}}; interp eval child {set x 1}]",
+            &[][..],
+        ),
+        (
+            "puts [switch -- b {a {interp create child}}; interp eval child {set x 1}]",
+            &[1][..],
+        ),
+        (
+            "puts [switch -- a {a {set y 0} b {interp create child}}; interp eval child {set x 1}]",
+            &[1][..],
+        ),
+        (
+            "puts [switch -- a {{interp create child} {set y 0} default {set y 1}}; \
+             interp eval child {set x 1}]",
+            &[1][..],
+        ),
+        (
+            "interp create child\n\
+             puts [switch -- a {a {interp delete child}}; interp eval child {set x 1}]",
+            &[2][..],
+        ),
+        (
+            "interp create child\n\
+             puts [switch -- b {a {interp delete child}}; interp eval child {set x 1}]",
+            &[][..],
+        ),
+        (
+            "proc switch {args} {return ok}\n\
+             puts [switch -- a {a {interp create child}}; interp eval child {set x 1}]",
+            &[2][..],
+        ),
+    ] {
+        assert_eq!(w140_lines(source), expected, "{source}");
+    }
+}
+
+#[test]
+fn w140_selects_case_list_patterns_with_escapes_2911() {
+    let unselected = r"puts [switch -- a {a\? {interp create child}}; interp eval child {set x 1}]";
+    assert_eq!(w140_lines(unselected), [1], "{unselected}");
+    let deletion = r"interp create child
+puts [switch -- a? {a\? {interp delete child}}; interp eval child {set x 1}]";
+    assert_eq!(w140_lines(deletion), [2], "{deletion}");
+}
+
 // Issue #2289: Tcl 8.4 to 9.1 all raise `could not find interpreter` when
 // nothing that runs before the eval creates the child.
 #[test]

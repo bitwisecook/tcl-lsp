@@ -31,13 +31,14 @@ use std::sync::{Arc, OnceLock};
 
 use tcl_core_types::DiagCode;
 use tcl_lexer::{Lexer, LexerConfig, SourceMap, Span, Token, TokenType};
-use tcl_registry::{AppendedArity, ArgRole, CommandRegistry};
+use tcl_registry::{AppendedArity, ArgRole, CaseListSpec, CommandRegistry};
 
 use crate::depth_guard::MAX_BRACKET_TEXT_DEPTH;
 use crate::parsing::syntax::descend::{descend_token, written_body_arguments};
 use crate::parsing::syntax::segment::segments_from_tree;
-use crate::segmenter::SegmentedCommand;
+use crate::segmenter::{CaseListClauses, SegmentedCommand};
 use crate::signature_scan::command_prefix::CommandPrefixWords;
+use crate::value_transfer::{LiteralSelection, WordForm, literal_selection_with_list};
 
 use super::diagnostics::BodyPosition;
 use super::state::{Analyser, InterpreterExecution};
@@ -180,6 +181,7 @@ struct NestedCommand {
 #[derive(Default)]
 struct NestedSyntax {
     segments: RefCell<HashMap<Token, Arc<[SegmentedCommand]>>>,
+    case_lists: RefCell<HashMap<Token, Arc<CaseListClauses>>>,
 }
 
 impl NestedSyntax {
@@ -193,6 +195,30 @@ impl NestedSyntax {
             let descended = descend_token(sm, token, config);
             segments_from_tree(descended.tree(), sm).into()
         }))
+    }
+
+    fn case_list(
+        &self,
+        sm: &SourceMap<'_>,
+        text: &str,
+        token: Token,
+        case: &CaseListSpec,
+        config: LexerConfig,
+    ) -> Arc<CaseListClauses> {
+        Arc::clone(
+            self.case_lists
+                .borrow_mut()
+                .entry(token)
+                .or_insert_with(|| {
+                    Arc::new(crate::segmenter::read_case_list_clauses(
+                        sm.source(),
+                        text,
+                        token,
+                        case,
+                        config,
+                    ))
+                }),
+        )
     }
 }
 
@@ -6754,12 +6780,7 @@ fn record_command_invocations(
     if let (Some(registry), Some(name)) = (registry, seg.texts.first()) {
         let args: Vec<&str> = seg.texts.iter().skip(1).map(String::as_str).collect();
         let arg_tokens = seg.argv.get(1..).unwrap_or_default();
-        // The `switch … {pattern body …}` list-form arg is a Tcl *list*,
-        // not a script — the registry still marks it `Body`, but walking
-        // it as one mis-reads a pattern as a command head.  It is
-        // special-cased: parse the list
-        // into pattern/body pairs and descend each arm *body*.
-        let switch_list_idx = case_list_body_index(registry, name, &args);
+        let case_list = case_list_argument(registry, name, &args);
         // Definition commands are excluded from the plain-script body
         // descent for the same reason as `collect_segment_recursive`: their
         // bodies are definer grammars (member keywords, not commands), and
@@ -6774,30 +6795,13 @@ fn record_command_invocations(
             written_body_arguments(registry, name, &args, arg_tokens)
         };
         for (index, text, token) in bodies {
-            if switch_list_idx == Some(index) {
-                let Some((case, _)) = registry.case_invocation(
-                    name,
-                    &args,
-                    registry
-                        .profile()
-                        .map(tcl_dialect::DialectProfile::surface_query),
-                ) else {
-                    continue;
-                };
-                let clauses = crate::segmenter::flatten_case_list_clauses(
-                    sm.source(),
-                    text,
-                    token,
-                    &case,
-                    config,
-                );
-                for (_, (arm_text, arm_tok)) in clauses {
-                    // The case list's fall-through body runs the next arm's
-                    // script and is none of its own.
-                    if case.fallthrough_body != Some(arm_text.as_str())
-                        && arm_tok.kind == TokenType::Str
-                    {
-                        for inner in collected.syntax.segments(sm, arm_tok, config).iter() {
+            if let Some((case, list_index)) = case_list
+                && list_index == index
+            {
+                let list = collected.syntax.case_list(sm, text, token, &case, config);
+                for (_, arm) in &list.clauses {
+                    if let Some(arm_token) = case_script_token(&case, arm) {
+                        for inner in collected.syntax.segments(sm, arm_token, config).iter() {
                             record_command_invocations(
                                 sm,
                                 Some(registry),
@@ -6988,48 +6992,157 @@ fn collect_nested_segment(
         if !definition_handler_owns_body(registry, seg.name())
             && !interp_handler_owns_nested_body(registry, seg.name(), &args)
         {
-            let plan = seg
-                .argv
-                .first()
-                .filter(|head| {
-                    walk.bindings.is_none_or(|realm| {
-                        realm.head_words(seg.name(), head.span.start()).resolved == seg.name()
-                    }) && seg.expand_word.is_none()
-                })
-                .and_then(|_| registry.clause_plan(seg.name(), &args));
-            let effects = interpreter_body_execution(
-                plan.as_ref(),
-                &args,
-                arg_tokens,
-                seg.single_token_word.get(1..).unwrap_or_default(),
-            );
-            for (index, _, token) in written_body_arguments(registry, seg.name(), &args, arg_tokens)
-            {
-                let mut body = effects
-                    .get(&index)
-                    .copied()
-                    .unwrap_or(InterpreterExecution::Possible)
-                    .within(execution);
-                for inner in walk
-                    .syntax
-                    .segments(walk.sm, token, walk.config)
-                    .iter()
-                    .cloned()
-                {
-                    collect_nested_segment(
-                        walk,
-                        inner,
-                        out,
-                        depth + 1,
-                        NestedCommandRegion::ScriptArgument,
-                        body,
-                    );
-                    body = body.after_predecessor();
-                }
-            }
+            collect_nested_bodies(walk, registry, seg, &args, out, depth + 1, execution);
         }
     }
     out.push(nested);
+}
+
+fn collect_nested_bodies(
+    walk: &NestedWalk<'_, '_>,
+    registry: &CommandRegistry,
+    seg: &SegmentedCommand,
+    args: &[&str],
+    out: &mut Vec<NestedCommand>,
+    depth: u32,
+    execution: InterpreterExecution,
+) {
+    let head_known = seg.argv.first().is_some_and(|head| {
+        walk.bindings.is_none_or(|realm| {
+            realm.head_words(seg.name(), head.span.start()).resolved == seg.name()
+        })
+    });
+    let call_known = head_known && seg.expand_word.is_none();
+    let plan = call_known
+        .then(|| registry.clause_plan(seg.name(), args))
+        .flatten();
+    let effects = interpreter_body_execution(
+        plan.as_ref(),
+        args,
+        seg.arg_tokens(),
+        seg.arg_single_token(),
+    );
+    let case_list = case_list_argument(registry, seg.name(), args);
+    for (index, text, token) in written_body_arguments(registry, seg.name(), args, seg.arg_tokens())
+    {
+        if let Some((case, list_index)) = case_list
+            && list_index == index
+        {
+            if !head_known {
+                continue;
+            }
+            let list = walk
+                .syntax
+                .case_list(walk.sm, text, token, &case, walk.config);
+            let selected = if call_known && list.exact {
+                case_list_selection(registry, seg, args, list_index, &list, walk.config)
+            } else {
+                None
+            };
+            for (arm_index, (_, arm)) in list.clauses.iter().enumerate() {
+                if let Some(arm_token) = case_script_token(&case, arm) {
+                    let arm_execution = match selected
+                        .as_ref()
+                        .map(|selection| selection.fact.bodies.as_slice())
+                    {
+                        Some([Some(chosen)]) if *chosen == arm_index => {
+                            InterpreterExecution::Definite
+                        }
+                        Some([_]) => InterpreterExecution::Skipped,
+                        _ => InterpreterExecution::Possible,
+                    };
+                    collect_nested_script(
+                        walk,
+                        arm_token,
+                        out,
+                        depth,
+                        arm_execution.within(execution),
+                    );
+                }
+            }
+        } else {
+            let body = effects
+                .get(&index)
+                .copied()
+                .unwrap_or(InterpreterExecution::Possible)
+                .within(execution);
+            collect_nested_script(walk, token, out, depth, body);
+        }
+    }
+}
+
+fn case_list_selection(
+    registry: &CommandRegistry,
+    seg: &SegmentedCommand,
+    args: &[&str],
+    list_index: usize,
+    list: &CaseListClauses,
+    config: LexerConfig,
+) -> Option<LiteralSelection> {
+    use std::borrow::Cow;
+    use tcl_syntax::word_rules::WordValueRules;
+
+    let rules = WordValueRules::from_config(&config);
+    let quoted = crate::lowering::structured::quoted_word_flags(seg.arg_tokens(), args.len());
+    let words: Vec<_> = args
+        .iter()
+        .zip(seg.arg_tokens())
+        .zip(seg.arg_single_token())
+        .zip(quoted)
+        .enumerate()
+        .map(
+            |(index, (((&word, token), &single), quoted))| match token.kind {
+                TokenType::Str if single && index == list_index => {
+                    (Cow::Borrowed(word), WordForm::Braced)
+                }
+                TokenType::Str if single => (rules.collapse_braced_word(word), WordForm::Braced),
+                TokenType::Esc if single && !word.contains(['$', '[', '\\']) => (
+                    Cow::Borrowed(word),
+                    if quoted {
+                        WordForm::Quoted
+                    } else {
+                        WordForm::Bare
+                    },
+                ),
+                _ => (Cow::Borrowed(word), WordForm::Unproven),
+            },
+        )
+        .collect();
+    let words: Vec<_> = words
+        .iter()
+        .map(|(word, form)| (word.as_ref(), *form))
+        .collect();
+    let elements: Vec<_> = list
+        .clauses
+        .iter()
+        .flat_map(|((pattern, _), (body, _))| [pattern.as_str(), body.as_str()])
+        .collect();
+    literal_selection_with_list(registry, seg.name(), &words, list_index, &elements)
+}
+
+fn collect_nested_script(
+    walk: &NestedWalk<'_, '_>,
+    token: Token,
+    out: &mut Vec<NestedCommand>,
+    depth: u32,
+    mut execution: InterpreterExecution,
+) {
+    for inner in walk
+        .syntax
+        .segments(walk.sm, token, walk.config)
+        .iter()
+        .cloned()
+    {
+        collect_nested_segment(
+            walk,
+            inner,
+            out,
+            depth,
+            NestedCommandRegion::ScriptArgument,
+            execution,
+        );
+        execution = execution.after_predecessor();
+    }
 }
 
 /// Visit the live command substitutions of a braced expression, in the
@@ -7129,13 +7242,17 @@ fn script_concatenates(
 }
 
 /// Registry-owned case-list layout for the generic nested-command walker.
-fn case_list_body_index(registry: &CommandRegistry, name: &str, args: &[&str]) -> Option<usize> {
-    let dialect = registry
-        .profile()
-        .map(tcl_dialect::DialectProfile::surface_query);
-    registry
-        .case_invocation(name, args, dialect)
-        .and_then(|(_, invocation)| invocation.clause_list_index)
+fn case_list_argument(
+    registry: &CommandRegistry,
+    name: &str,
+    args: &[&str],
+) -> Option<(CaseListSpec, usize)> {
+    let (case, invocation) = registry.case_invocation(name, args, registry.own_surface_query())?;
+    Some((case, invocation.clause_list_index?))
+}
+
+fn case_script_token(case: &CaseListSpec, (text, token): &(String, Token)) -> Option<Token> {
+    (case.fallthrough_body != Some(text.as_str()) && token.kind == TokenType::Str).then_some(*token)
 }
 
 /// Top-level ``[...]`` command-substitution regions in `text`, as
