@@ -1,0 +1,272 @@
+{
+  "array-delete": {
+    "8.4": {
+      "code": 1,
+      "stdout": "ok\n",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"array-delete.tcl\" line 1)\n"
+    },
+    "8.5": {
+      "code": 1,
+      "stdout": "ok\n",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"array-delete.tcl\" line 1)\n"
+    },
+    "8.6": {
+      "code": 1,
+      "stdout": "ok\n",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"array-delete.tcl\" line 1)\n"
+    },
+    "9.0": {
+      "code": 1,
+      "stdout": "ok\n",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"array-delete.tcl\" line 1)\n"
+    },
+    "9.1": {
+      "code": 1,
+      "stdout": "ok\n",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"array-delete.tcl\" line 1)\n"
+    }
+  },
+  "array-exact": {
+    "8.4": {
+      "code": 0,
+      "stdout": "ok\n1\n",
+      "stderr": ""
+    },
+    "8.5": {
+      "code": 0,
+      "stdout": "ok\n1\n",
+      "stderr": ""
+    },
+    "8.6": {
+      "code": 0,
+      "stdout": "ok\n1\n",
+      "stderr": ""
+    },
+    "9.0": {
+      "code": 0,
+      "stdout": "ok\n1\n",
+      "stderr": ""
+    },
+    "9.1": {
+      "code": 0,
+      "stdout": "ok\n1\n",
+      "stderr": ""
+    }
+  },
+  "array-explicit": {
+    "8.4": {
+      "code": 0,
+      "stdout": "ok\n1\n",
+      "stderr": ""
+    },
+    "8.5": {
+      "code": 0,
+      "stdout": "ok\n1\n",
+      "stderr": ""
+    },
+    "8.6": {
+      "code": 0,
+      "stdout": "ok\n1\n",
+      "stderr": ""
+    },
+    "9.0": {
+      "code": 0,
+      "stdout": "ok\n1\n",
+      "stderr": ""
+    },
+    "9.1": {
+      "code": 0,
+      "stdout": "ok\n1\n",
+      "stderr": ""
+    }
+  },
+  "array-read-stops": {
+    "8.4": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "8.5": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "8.6": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "9.0": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "9.1": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    }
+  },
+  "delete-both": {
+    "8.4": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-both.tcl\" line 1)\n"
+    },
+    "8.5": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-both.tcl\" line 1)\n"
+    },
+    "8.6": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-both.tcl\" line 1)\n"
+    },
+    "9.0": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-both.tcl\" line 1)\n"
+    },
+    "9.1": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-both.tcl\" line 1)\n"
+    }
+  },
+  "delete-duplicate": {
+    "8.4": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "8.5": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "8.6": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "9.0": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "9.1": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    }
+  },
+  "delete-exact": {
+    "8.4": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "8.5": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "8.6": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "9.0": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "9.1": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    }
+  },
+  "delete-false-arm": {
+    "8.4": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "8.5": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "8.6": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "9.0": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "9.1": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    }
+  },
+  "delete-first": {
+    "8.4": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-first.tcl\" line 1)\n"
+    },
+    "8.5": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-first.tcl\" line 1)\n"
+    },
+    "8.6": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-first.tcl\" line 1)\n"
+    },
+    "9.0": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-first.tcl\" line 1)\n"
+    },
+    "9.1": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-first.tcl\" line 1)\n"
+    }
+  },
+  "delete-true-arm": {
+    "8.4": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-true-arm.tcl\" line 1)\n"
+    },
+    "8.5": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-true-arm.tcl\" line 1)\n"
+    },
+    "8.6": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-true-arm.tcl\" line 1)\n"
+    },
+    "9.0": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-true-arm.tcl\" line 1)\n"
+    },
+    "9.1": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-true-arm.tcl\" line 1)\n"
+    }
+  }
+}

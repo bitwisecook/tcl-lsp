@@ -1,0 +1,952 @@
+[
+  {
+    "case": "array-delete",
+    "release": "8.4",
+    "tcl": {
+      "code": 1,
+      "stdout": "ok\n",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"array-delete.tcl\" line 1)\n"
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "case": "array-delete",
+    "release": "8.5",
+    "tcl": {
+      "code": 1,
+      "stdout": "ok\n",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"array-delete.tcl\" line 1)\n"
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "case": "array-delete",
+    "release": "8.6",
+    "tcl": {
+      "code": 1,
+      "stdout": "ok\n",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"array-delete.tcl\" line 1)\n"
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "case": "array-delete",
+    "release": "9.0",
+    "tcl": {
+      "code": 1,
+      "stdout": "ok\n",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"array-delete.tcl\" line 1)\n"
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "case": "array-delete",
+    "release": "9.1",
+    "tcl": {
+      "code": 1,
+      "stdout": "ok\n",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"array-delete.tcl\" line 1)\n"
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "case": "array-exact",
+    "release": "8.4",
+    "tcl": {
+      "code": 0,
+      "stdout": "ok\n1\n",
+      "stderr": ""
+    },
+    "cli": [
+      [
+        1,
+        79
+      ]
+    ],
+    "lsp": [
+      [
+        0,
+        78
+      ]
+    ]
+  },
+  {
+    "case": "array-exact",
+    "release": "8.5",
+    "tcl": {
+      "code": 0,
+      "stdout": "ok\n1\n",
+      "stderr": ""
+    },
+    "cli": [
+      [
+        1,
+        79
+      ]
+    ],
+    "lsp": [
+      [
+        0,
+        78
+      ]
+    ]
+  },
+  {
+    "case": "array-exact",
+    "release": "8.6",
+    "tcl": {
+      "code": 0,
+      "stdout": "ok\n1\n",
+      "stderr": ""
+    },
+    "cli": [
+      [
+        1,
+        79
+      ]
+    ],
+    "lsp": [
+      [
+        0,
+        78
+      ]
+    ]
+  },
+  {
+    "case": "array-exact",
+    "release": "9.0",
+    "tcl": {
+      "code": 0,
+      "stdout": "ok\n1\n",
+      "stderr": ""
+    },
+    "cli": [
+      [
+        1,
+        79
+      ]
+    ],
+    "lsp": [
+      [
+        0,
+        78
+      ]
+    ]
+  },
+  {
+    "case": "array-exact",
+    "release": "9.1",
+    "tcl": {
+      "code": 0,
+      "stdout": "ok\n1\n",
+      "stderr": ""
+    },
+    "cli": [
+      [
+        1,
+        79
+      ]
+    ],
+    "lsp": [
+      [
+        0,
+        78
+      ]
+    ]
+  },
+  {
+    "case": "array-explicit",
+    "release": "8.4",
+    "tcl": {
+      "code": 0,
+      "stdout": "ok\n1\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "case": "array-explicit",
+    "release": "8.5",
+    "tcl": {
+      "code": 0,
+      "stdout": "ok\n1\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "case": "array-explicit",
+    "release": "8.6",
+    "tcl": {
+      "code": 0,
+      "stdout": "ok\n1\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "case": "array-explicit",
+    "release": "9.0",
+    "tcl": {
+      "code": 0,
+      "stdout": "ok\n1\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "case": "array-explicit",
+    "release": "9.1",
+    "tcl": {
+      "code": 0,
+      "stdout": "ok\n1\n",
+      "stderr": ""
+    },
+    "cli": [],
+    "lsp": []
+  },
+  {
+    "case": "array-read-stops",
+    "release": "8.4",
+    "tcl": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "cli": [
+      [
+        1,
+        87
+      ]
+    ],
+    "lsp": [
+      [
+        0,
+        86
+      ]
+    ]
+  },
+  {
+    "case": "array-read-stops",
+    "release": "8.5",
+    "tcl": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "cli": [
+      [
+        1,
+        87
+      ]
+    ],
+    "lsp": [
+      [
+        0,
+        86
+      ]
+    ]
+  },
+  {
+    "case": "array-read-stops",
+    "release": "8.6",
+    "tcl": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "cli": [
+      [
+        1,
+        87
+      ]
+    ],
+    "lsp": [
+      [
+        0,
+        86
+      ]
+    ]
+  },
+  {
+    "case": "array-read-stops",
+    "release": "9.0",
+    "tcl": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "cli": [
+      [
+        1,
+        87
+      ]
+    ],
+    "lsp": [
+      [
+        0,
+        86
+      ]
+    ]
+  },
+  {
+    "case": "array-read-stops",
+    "release": "9.1",
+    "tcl": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "cli": [
+      [
+        1,
+        87
+      ]
+    ],
+    "lsp": [
+      [
+        0,
+        86
+      ]
+    ]
+  },
+  {
+    "case": "delete-both",
+    "release": "8.4",
+    "tcl": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-both.tcl\" line 1)\n"
+    },
+    "cli": [
+      [
+        1,
+        107
+      ]
+    ],
+    "lsp": [
+      [
+        0,
+        106
+      ]
+    ]
+  },
+  {
+    "case": "delete-both",
+    "release": "8.5",
+    "tcl": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-both.tcl\" line 1)\n"
+    },
+    "cli": [
+      [
+        1,
+        107
+      ]
+    ],
+    "lsp": [
+      [
+        0,
+        106
+      ]
+    ]
+  },
+  {
+    "case": "delete-both",
+    "release": "8.6",
+    "tcl": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-both.tcl\" line 1)\n"
+    },
+    "cli": [
+      [
+        1,
+        107
+      ]
+    ],
+    "lsp": [
+      [
+        0,
+        106
+      ]
+    ]
+  },
+  {
+    "case": "delete-both",
+    "release": "9.0",
+    "tcl": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-both.tcl\" line 1)\n"
+    },
+    "cli": [
+      [
+        1,
+        107
+      ]
+    ],
+    "lsp": [
+      [
+        0,
+        106
+      ]
+    ]
+  },
+  {
+    "case": "delete-both",
+    "release": "9.1",
+    "tcl": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-both.tcl\" line 1)\n"
+    },
+    "cli": [
+      [
+        1,
+        107
+      ]
+    ],
+    "lsp": [
+      [
+        0,
+        106
+      ]
+    ]
+  },
+  {
+    "case": "delete-duplicate",
+    "release": "8.4",
+    "tcl": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "cli": [
+      [
+        1,
+        113
+      ]
+    ],
+    "lsp": [
+      [
+        0,
+        112
+      ]
+    ]
+  },
+  {
+    "case": "delete-duplicate",
+    "release": "8.5",
+    "tcl": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "cli": [
+      [
+        1,
+        113
+      ]
+    ],
+    "lsp": [
+      [
+        0,
+        112
+      ]
+    ]
+  },
+  {
+    "case": "delete-duplicate",
+    "release": "8.6",
+    "tcl": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "cli": [
+      [
+        1,
+        113
+      ]
+    ],
+    "lsp": [
+      [
+        0,
+        112
+      ]
+    ]
+  },
+  {
+    "case": "delete-duplicate",
+    "release": "9.0",
+    "tcl": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "cli": [
+      [
+        1,
+        113
+      ]
+    ],
+    "lsp": [
+      [
+        0,
+        112
+      ]
+    ]
+  },
+  {
+    "case": "delete-duplicate",
+    "release": "9.1",
+    "tcl": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "cli": [
+      [
+        1,
+        113
+      ]
+    ],
+    "lsp": [
+      [
+        0,
+        112
+      ]
+    ]
+  },
+  {
+    "case": "delete-exact",
+    "release": "8.4",
+    "tcl": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "cli": [
+      [
+        1,
+        88
+      ]
+    ],
+    "lsp": [
+      [
+        0,
+        87
+      ]
+    ]
+  },
+  {
+    "case": "delete-exact",
+    "release": "8.5",
+    "tcl": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "cli": [
+      [
+        1,
+        88
+      ]
+    ],
+    "lsp": [
+      [
+        0,
+        87
+      ]
+    ]
+  },
+  {
+    "case": "delete-exact",
+    "release": "8.6",
+    "tcl": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "cli": [
+      [
+        1,
+        88
+      ]
+    ],
+    "lsp": [
+      [
+        0,
+        87
+      ]
+    ]
+  },
+  {
+    "case": "delete-exact",
+    "release": "9.0",
+    "tcl": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "cli": [
+      [
+        1,
+        88
+      ]
+    ],
+    "lsp": [
+      [
+        0,
+        87
+      ]
+    ]
+  },
+  {
+    "case": "delete-exact",
+    "release": "9.1",
+    "tcl": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "cli": [
+      [
+        1,
+        88
+      ]
+    ],
+    "lsp": [
+      [
+        0,
+        87
+      ]
+    ]
+  },
+  {
+    "case": "delete-false-arm",
+    "release": "8.4",
+    "tcl": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "cli": [
+      [
+        1,
+        116
+      ]
+    ],
+    "lsp": [
+      [
+        0,
+        115
+      ]
+    ]
+  },
+  {
+    "case": "delete-false-arm",
+    "release": "8.5",
+    "tcl": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "cli": [
+      [
+        1,
+        116
+      ]
+    ],
+    "lsp": [
+      [
+        0,
+        115
+      ]
+    ]
+  },
+  {
+    "case": "delete-false-arm",
+    "release": "8.6",
+    "tcl": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "cli": [
+      [
+        1,
+        116
+      ]
+    ],
+    "lsp": [
+      [
+        0,
+        115
+      ]
+    ]
+  },
+  {
+    "case": "delete-false-arm",
+    "release": "9.0",
+    "tcl": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "cli": [
+      [
+        1,
+        116
+      ]
+    ],
+    "lsp": [
+      [
+        0,
+        115
+      ]
+    ]
+  },
+  {
+    "case": "delete-false-arm",
+    "release": "9.1",
+    "tcl": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "cli": [
+      [
+        1,
+        116
+      ]
+    ],
+    "lsp": [
+      [
+        0,
+        115
+      ]
+    ]
+  },
+  {
+    "case": "delete-first",
+    "release": "8.4",
+    "tcl": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-first.tcl\" line 1)\n"
+    },
+    "cli": [
+      [
+        1,
+        88
+      ]
+    ],
+    "lsp": [
+      [
+        0,
+        87
+      ]
+    ]
+  },
+  {
+    "case": "delete-first",
+    "release": "8.5",
+    "tcl": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-first.tcl\" line 1)\n"
+    },
+    "cli": [
+      [
+        1,
+        88
+      ]
+    ],
+    "lsp": [
+      [
+        0,
+        87
+      ]
+    ]
+  },
+  {
+    "case": "delete-first",
+    "release": "8.6",
+    "tcl": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-first.tcl\" line 1)\n"
+    },
+    "cli": [
+      [
+        1,
+        88
+      ]
+    ],
+    "lsp": [
+      [
+        0,
+        87
+      ]
+    ]
+  },
+  {
+    "case": "delete-first",
+    "release": "9.0",
+    "tcl": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-first.tcl\" line 1)\n"
+    },
+    "cli": [
+      [
+        1,
+        88
+      ]
+    ],
+    "lsp": [
+      [
+        0,
+        87
+      ]
+    ]
+  },
+  {
+    "case": "delete-first",
+    "release": "9.1",
+    "tcl": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-first.tcl\" line 1)\n"
+    },
+    "cli": [
+      [
+        1,
+        88
+      ]
+    ],
+    "lsp": [
+      [
+        0,
+        87
+      ]
+    ]
+  },
+  {
+    "case": "delete-true-arm",
+    "release": "8.4",
+    "tcl": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-true-arm.tcl\" line 1)\n"
+    },
+    "cli": [
+      [
+        1,
+        116
+      ]
+    ],
+    "lsp": [
+      [
+        0,
+        115
+      ]
+    ]
+  },
+  {
+    "case": "delete-true-arm",
+    "release": "8.5",
+    "tcl": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-true-arm.tcl\" line 1)\n"
+    },
+    "cli": [
+      [
+        1,
+        116
+      ]
+    ],
+    "lsp": [
+      [
+        0,
+        115
+      ]
+    ]
+  },
+  {
+    "case": "delete-true-arm",
+    "release": "8.6",
+    "tcl": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-true-arm.tcl\" line 1)\n"
+    },
+    "cli": [
+      [
+        1,
+        116
+      ]
+    ],
+    "lsp": [
+      [
+        0,
+        115
+      ]
+    ]
+  },
+  {
+    "case": "delete-true-arm",
+    "release": "9.0",
+    "tcl": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-true-arm.tcl\" line 1)\n"
+    },
+    "cli": [
+      [
+        1,
+        116
+      ]
+    ],
+    "lsp": [
+      [
+        0,
+        115
+      ]
+    ]
+  },
+  {
+    "case": "delete-true-arm",
+    "release": "9.1",
+    "tcl": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-true-arm.tcl\" line 1)\n"
+    },
+    "cli": [
+      [
+        1,
+        116
+      ]
+    ],
+    "lsp": [
+      [
+        0,
+        115
+      ]
+    ]
+  }
+]

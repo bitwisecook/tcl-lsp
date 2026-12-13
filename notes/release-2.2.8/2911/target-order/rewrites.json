@@ -1,0 +1,8002 @@
+[
+  {
+    "fixture": "array-delete.tcl",
+    "profile": "8.4",
+    "release": "8.4",
+    "matches": true,
+    "results": [
+      [
+        [
+          1,
+          "ok\n",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"array-delete.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "ok\n1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          1,
+          "ok\n",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"array-delete.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "ok\n1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "array-delete.tcl",
+    "profile": "8.4",
+    "release": "8.5",
+    "matches": true,
+    "results": [
+      [
+        [
+          1,
+          "ok\n",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"array-delete.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "ok\n1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          1,
+          "ok\n",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"array-delete.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "ok\n1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "array-delete.tcl",
+    "profile": "8.4",
+    "release": "8.6",
+    "matches": true,
+    "results": [
+      [
+        [
+          1,
+          "ok\n",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"array-delete.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "ok\n1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          1,
+          "ok\n",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"array-delete.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "ok\n1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "array-delete.tcl",
+    "profile": "8.4",
+    "release": "9.0",
+    "matches": true,
+    "results": [
+      [
+        [
+          1,
+          "ok\n",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"array-delete.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "ok\n1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          1,
+          "ok\n",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"array-delete.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "ok\n1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "array-delete.tcl",
+    "profile": "8.4",
+    "release": "9.1",
+    "matches": true,
+    "results": [
+      [
+        [
+          1,
+          "ok\n",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"array-delete.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "ok\n1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          1,
+          "ok\n",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"array-delete.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "ok\n1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "array-delete.tcl",
+    "profile": "8.5",
+    "release": "8.4",
+    "matches": true,
+    "results": [
+      [
+        [
+          1,
+          "ok\n",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"array-delete.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "ok\n1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          1,
+          "ok\n",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"array-delete.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "ok\n1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "array-delete.tcl",
+    "profile": "8.5",
+    "release": "8.5",
+    "matches": true,
+    "results": [
+      [
+        [
+          1,
+          "ok\n",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"array-delete.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "ok\n1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          1,
+          "ok\n",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"array-delete.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "ok\n1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "array-delete.tcl",
+    "profile": "8.5",
+    "release": "8.6",
+    "matches": true,
+    "results": [
+      [
+        [
+          1,
+          "ok\n",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"array-delete.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "ok\n1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          1,
+          "ok\n",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"array-delete.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "ok\n1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "array-delete.tcl",
+    "profile": "8.5",
+    "release": "9.0",
+    "matches": true,
+    "results": [
+      [
+        [
+          1,
+          "ok\n",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"array-delete.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "ok\n1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          1,
+          "ok\n",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"array-delete.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "ok\n1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "array-delete.tcl",
+    "profile": "8.5",
+    "release": "9.1",
+    "matches": true,
+    "results": [
+      [
+        [
+          1,
+          "ok\n",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"array-delete.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "ok\n1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          1,
+          "ok\n",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"array-delete.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "ok\n1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "array-delete.tcl",
+    "profile": "8.6",
+    "release": "8.4",
+    "matches": true,
+    "results": [
+      [
+        [
+          1,
+          "ok\n",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"array-delete.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "ok\n1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          1,
+          "ok\n",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"array-delete.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "ok\n1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "array-delete.tcl",
+    "profile": "8.6",
+    "release": "8.5",
+    "matches": true,
+    "results": [
+      [
+        [
+          1,
+          "ok\n",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"array-delete.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "ok\n1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          1,
+          "ok\n",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"array-delete.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "ok\n1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "array-delete.tcl",
+    "profile": "8.6",
+    "release": "8.6",
+    "matches": true,
+    "results": [
+      [
+        [
+          1,
+          "ok\n",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"array-delete.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "ok\n1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          1,
+          "ok\n",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"array-delete.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "ok\n1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "array-delete.tcl",
+    "profile": "8.6",
+    "release": "9.0",
+    "matches": true,
+    "results": [
+      [
+        [
+          1,
+          "ok\n",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"array-delete.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "ok\n1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          1,
+          "ok\n",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"array-delete.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "ok\n1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "array-delete.tcl",
+    "profile": "8.6",
+    "release": "9.1",
+    "matches": true,
+    "results": [
+      [
+        [
+          1,
+          "ok\n",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"array-delete.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "ok\n1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          1,
+          "ok\n",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"array-delete.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "ok\n1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "array-delete.tcl",
+    "profile": "9.0",
+    "release": "8.4",
+    "matches": true,
+    "results": [
+      [
+        [
+          1,
+          "ok\n",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"array-delete.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "ok\n1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          1,
+          "ok\n",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"array-delete.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "ok\n1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "array-delete.tcl",
+    "profile": "9.0",
+    "release": "8.5",
+    "matches": true,
+    "results": [
+      [
+        [
+          1,
+          "ok\n",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"array-delete.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "ok\n1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          1,
+          "ok\n",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"array-delete.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "ok\n1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "array-delete.tcl",
+    "profile": "9.0",
+    "release": "8.6",
+    "matches": true,
+    "results": [
+      [
+        [
+          1,
+          "ok\n",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"array-delete.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "ok\n1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          1,
+          "ok\n",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"array-delete.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "ok\n1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "array-delete.tcl",
+    "profile": "9.0",
+    "release": "9.0",
+    "matches": true,
+    "results": [
+      [
+        [
+          1,
+          "ok\n",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"array-delete.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "ok\n1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          1,
+          "ok\n",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"array-delete.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "ok\n1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "array-delete.tcl",
+    "profile": "9.0",
+    "release": "9.1",
+    "matches": true,
+    "results": [
+      [
+        [
+          1,
+          "ok\n",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"array-delete.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "ok\n1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          1,
+          "ok\n",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"array-delete.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "ok\n1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "array-delete.tcl",
+    "profile": "9.1",
+    "release": "8.4",
+    "matches": true,
+    "results": [
+      [
+        [
+          1,
+          "ok\n",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"array-delete.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "ok\n1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          1,
+          "ok\n",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"array-delete.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "ok\n1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "array-delete.tcl",
+    "profile": "9.1",
+    "release": "8.5",
+    "matches": true,
+    "results": [
+      [
+        [
+          1,
+          "ok\n",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"array-delete.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "ok\n1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          1,
+          "ok\n",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"array-delete.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "ok\n1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "array-delete.tcl",
+    "profile": "9.1",
+    "release": "8.6",
+    "matches": true,
+    "results": [
+      [
+        [
+          1,
+          "ok\n",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"array-delete.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "ok\n1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          1,
+          "ok\n",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"array-delete.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "ok\n1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "array-delete.tcl",
+    "profile": "9.1",
+    "release": "9.0",
+    "matches": true,
+    "results": [
+      [
+        [
+          1,
+          "ok\n",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"array-delete.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "ok\n1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          1,
+          "ok\n",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"array-delete.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "ok\n1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "array-delete.tcl",
+    "profile": "9.1",
+    "release": "9.1",
+    "matches": true,
+    "results": [
+      [
+        [
+          1,
+          "ok\n",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"array-delete.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "ok\n1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          1,
+          "ok\n",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"array-delete.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "ok\n1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "array-exact.tcl",
+    "profile": "8.4",
+    "release": "8.4",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "ok\n1\n",
+          ""
+        ],
+        [
+          0,
+          "ok\n1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "ok\n1\n",
+          ""
+        ],
+        [
+          0,
+          "ok\n1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "array-exact.tcl",
+    "profile": "8.4",
+    "release": "8.5",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "ok\n1\n",
+          ""
+        ],
+        [
+          0,
+          "ok\n1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "ok\n1\n",
+          ""
+        ],
+        [
+          0,
+          "ok\n1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "array-exact.tcl",
+    "profile": "8.4",
+    "release": "8.6",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "ok\n1\n",
+          ""
+        ],
+        [
+          0,
+          "ok\n1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "ok\n1\n",
+          ""
+        ],
+        [
+          0,
+          "ok\n1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "array-exact.tcl",
+    "profile": "8.4",
+    "release": "9.0",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "ok\n1\n",
+          ""
+        ],
+        [
+          0,
+          "ok\n1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "ok\n1\n",
+          ""
+        ],
+        [
+          0,
+          "ok\n1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "array-exact.tcl",
+    "profile": "8.4",
+    "release": "9.1",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "ok\n1\n",
+          ""
+        ],
+        [
+          0,
+          "ok\n1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "ok\n1\n",
+          ""
+        ],
+        [
+          0,
+          "ok\n1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "array-exact.tcl",
+    "profile": "8.5",
+    "release": "8.4",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "ok\n1\n",
+          ""
+        ],
+        [
+          0,
+          "ok\n1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "ok\n1\n",
+          ""
+        ],
+        [
+          0,
+          "ok\n1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "array-exact.tcl",
+    "profile": "8.5",
+    "release": "8.5",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "ok\n1\n",
+          ""
+        ],
+        [
+          0,
+          "ok\n1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "ok\n1\n",
+          ""
+        ],
+        [
+          0,
+          "ok\n1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "array-exact.tcl",
+    "profile": "8.5",
+    "release": "8.6",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "ok\n1\n",
+          ""
+        ],
+        [
+          0,
+          "ok\n1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "ok\n1\n",
+          ""
+        ],
+        [
+          0,
+          "ok\n1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "array-exact.tcl",
+    "profile": "8.5",
+    "release": "9.0",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "ok\n1\n",
+          ""
+        ],
+        [
+          0,
+          "ok\n1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "ok\n1\n",
+          ""
+        ],
+        [
+          0,
+          "ok\n1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "array-exact.tcl",
+    "profile": "8.5",
+    "release": "9.1",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "ok\n1\n",
+          ""
+        ],
+        [
+          0,
+          "ok\n1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "ok\n1\n",
+          ""
+        ],
+        [
+          0,
+          "ok\n1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "array-exact.tcl",
+    "profile": "8.6",
+    "release": "8.4",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "ok\n1\n",
+          ""
+        ],
+        [
+          0,
+          "ok\n1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "ok\n1\n",
+          ""
+        ],
+        [
+          0,
+          "ok\n1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "array-exact.tcl",
+    "profile": "8.6",
+    "release": "8.5",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "ok\n1\n",
+          ""
+        ],
+        [
+          0,
+          "ok\n1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "ok\n1\n",
+          ""
+        ],
+        [
+          0,
+          "ok\n1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "array-exact.tcl",
+    "profile": "8.6",
+    "release": "8.6",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "ok\n1\n",
+          ""
+        ],
+        [
+          0,
+          "ok\n1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "ok\n1\n",
+          ""
+        ],
+        [
+          0,
+          "ok\n1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "array-exact.tcl",
+    "profile": "8.6",
+    "release": "9.0",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "ok\n1\n",
+          ""
+        ],
+        [
+          0,
+          "ok\n1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "ok\n1\n",
+          ""
+        ],
+        [
+          0,
+          "ok\n1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "array-exact.tcl",
+    "profile": "8.6",
+    "release": "9.1",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "ok\n1\n",
+          ""
+        ],
+        [
+          0,
+          "ok\n1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "ok\n1\n",
+          ""
+        ],
+        [
+          0,
+          "ok\n1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "array-exact.tcl",
+    "profile": "9.0",
+    "release": "8.4",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "ok\n1\n",
+          ""
+        ],
+        [
+          0,
+          "ok\n1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "ok\n1\n",
+          ""
+        ],
+        [
+          0,
+          "ok\n1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "array-exact.tcl",
+    "profile": "9.0",
+    "release": "8.5",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "ok\n1\n",
+          ""
+        ],
+        [
+          0,
+          "ok\n1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "ok\n1\n",
+          ""
+        ],
+        [
+          0,
+          "ok\n1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "array-exact.tcl",
+    "profile": "9.0",
+    "release": "8.6",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "ok\n1\n",
+          ""
+        ],
+        [
+          0,
+          "ok\n1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "ok\n1\n",
+          ""
+        ],
+        [
+          0,
+          "ok\n1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "array-exact.tcl",
+    "profile": "9.0",
+    "release": "9.0",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "ok\n1\n",
+          ""
+        ],
+        [
+          0,
+          "ok\n1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "ok\n1\n",
+          ""
+        ],
+        [
+          0,
+          "ok\n1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "array-exact.tcl",
+    "profile": "9.0",
+    "release": "9.1",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "ok\n1\n",
+          ""
+        ],
+        [
+          0,
+          "ok\n1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "ok\n1\n",
+          ""
+        ],
+        [
+          0,
+          "ok\n1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "array-exact.tcl",
+    "profile": "9.1",
+    "release": "8.4",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "ok\n1\n",
+          ""
+        ],
+        [
+          0,
+          "ok\n1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "ok\n1\n",
+          ""
+        ],
+        [
+          0,
+          "ok\n1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "array-exact.tcl",
+    "profile": "9.1",
+    "release": "8.5",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "ok\n1\n",
+          ""
+        ],
+        [
+          0,
+          "ok\n1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "ok\n1\n",
+          ""
+        ],
+        [
+          0,
+          "ok\n1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "array-exact.tcl",
+    "profile": "9.1",
+    "release": "8.6",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "ok\n1\n",
+          ""
+        ],
+        [
+          0,
+          "ok\n1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "ok\n1\n",
+          ""
+        ],
+        [
+          0,
+          "ok\n1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "array-exact.tcl",
+    "profile": "9.1",
+    "release": "9.0",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "ok\n1\n",
+          ""
+        ],
+        [
+          0,
+          "ok\n1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "ok\n1\n",
+          ""
+        ],
+        [
+          0,
+          "ok\n1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "array-exact.tcl",
+    "profile": "9.1",
+    "release": "9.1",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "ok\n1\n",
+          ""
+        ],
+        [
+          0,
+          "ok\n1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "ok\n1\n",
+          ""
+        ],
+        [
+          0,
+          "ok\n1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "array-explicit.tcl",
+    "profile": "8.4",
+    "release": "8.4",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "ok\n1\n",
+          ""
+        ],
+        [
+          0,
+          "ok\n1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "ok\n1\n",
+          ""
+        ],
+        [
+          0,
+          "ok\n1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "array-explicit.tcl",
+    "profile": "8.4",
+    "release": "8.5",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "ok\n1\n",
+          ""
+        ],
+        [
+          0,
+          "ok\n1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "ok\n1\n",
+          ""
+        ],
+        [
+          0,
+          "ok\n1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "array-explicit.tcl",
+    "profile": "8.4",
+    "release": "8.6",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "ok\n1\n",
+          ""
+        ],
+        [
+          0,
+          "ok\n1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "ok\n1\n",
+          ""
+        ],
+        [
+          0,
+          "ok\n1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "array-explicit.tcl",
+    "profile": "8.4",
+    "release": "9.0",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "ok\n1\n",
+          ""
+        ],
+        [
+          0,
+          "ok\n1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "ok\n1\n",
+          ""
+        ],
+        [
+          0,
+          "ok\n1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "array-explicit.tcl",
+    "profile": "8.4",
+    "release": "9.1",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "ok\n1\n",
+          ""
+        ],
+        [
+          0,
+          "ok\n1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "ok\n1\n",
+          ""
+        ],
+        [
+          0,
+          "ok\n1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "array-explicit.tcl",
+    "profile": "8.5",
+    "release": "8.4",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "ok\n1\n",
+          ""
+        ],
+        [
+          0,
+          "ok\n1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "ok\n1\n",
+          ""
+        ],
+        [
+          0,
+          "ok\n1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "array-explicit.tcl",
+    "profile": "8.5",
+    "release": "8.5",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "ok\n1\n",
+          ""
+        ],
+        [
+          0,
+          "ok\n1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "ok\n1\n",
+          ""
+        ],
+        [
+          0,
+          "ok\n1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "array-explicit.tcl",
+    "profile": "8.5",
+    "release": "8.6",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "ok\n1\n",
+          ""
+        ],
+        [
+          0,
+          "ok\n1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "ok\n1\n",
+          ""
+        ],
+        [
+          0,
+          "ok\n1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "array-explicit.tcl",
+    "profile": "8.5",
+    "release": "9.0",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "ok\n1\n",
+          ""
+        ],
+        [
+          0,
+          "ok\n1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "ok\n1\n",
+          ""
+        ],
+        [
+          0,
+          "ok\n1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "array-explicit.tcl",
+    "profile": "8.5",
+    "release": "9.1",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "ok\n1\n",
+          ""
+        ],
+        [
+          0,
+          "ok\n1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "ok\n1\n",
+          ""
+        ],
+        [
+          0,
+          "ok\n1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "array-explicit.tcl",
+    "profile": "8.6",
+    "release": "8.4",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "ok\n1\n",
+          ""
+        ],
+        [
+          0,
+          "ok\n1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "ok\n1\n",
+          ""
+        ],
+        [
+          0,
+          "ok\n1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "array-explicit.tcl",
+    "profile": "8.6",
+    "release": "8.5",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "ok\n1\n",
+          ""
+        ],
+        [
+          0,
+          "ok\n1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "ok\n1\n",
+          ""
+        ],
+        [
+          0,
+          "ok\n1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "array-explicit.tcl",
+    "profile": "8.6",
+    "release": "8.6",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "ok\n1\n",
+          ""
+        ],
+        [
+          0,
+          "ok\n1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "ok\n1\n",
+          ""
+        ],
+        [
+          0,
+          "ok\n1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "array-explicit.tcl",
+    "profile": "8.6",
+    "release": "9.0",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "ok\n1\n",
+          ""
+        ],
+        [
+          0,
+          "ok\n1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "ok\n1\n",
+          ""
+        ],
+        [
+          0,
+          "ok\n1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "array-explicit.tcl",
+    "profile": "8.6",
+    "release": "9.1",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "ok\n1\n",
+          ""
+        ],
+        [
+          0,
+          "ok\n1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "ok\n1\n",
+          ""
+        ],
+        [
+          0,
+          "ok\n1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "array-explicit.tcl",
+    "profile": "9.0",
+    "release": "8.4",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "ok\n1\n",
+          ""
+        ],
+        [
+          0,
+          "ok\n1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "ok\n1\n",
+          ""
+        ],
+        [
+          0,
+          "ok\n1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "array-explicit.tcl",
+    "profile": "9.0",
+    "release": "8.5",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "ok\n1\n",
+          ""
+        ],
+        [
+          0,
+          "ok\n1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "ok\n1\n",
+          ""
+        ],
+        [
+          0,
+          "ok\n1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "array-explicit.tcl",
+    "profile": "9.0",
+    "release": "8.6",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "ok\n1\n",
+          ""
+        ],
+        [
+          0,
+          "ok\n1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "ok\n1\n",
+          ""
+        ],
+        [
+          0,
+          "ok\n1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "array-explicit.tcl",
+    "profile": "9.0",
+    "release": "9.0",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "ok\n1\n",
+          ""
+        ],
+        [
+          0,
+          "ok\n1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "ok\n1\n",
+          ""
+        ],
+        [
+          0,
+          "ok\n1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "array-explicit.tcl",
+    "profile": "9.0",
+    "release": "9.1",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "ok\n1\n",
+          ""
+        ],
+        [
+          0,
+          "ok\n1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "ok\n1\n",
+          ""
+        ],
+        [
+          0,
+          "ok\n1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "array-explicit.tcl",
+    "profile": "9.1",
+    "release": "8.4",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "ok\n1\n",
+          ""
+        ],
+        [
+          0,
+          "ok\n1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "ok\n1\n",
+          ""
+        ],
+        [
+          0,
+          "ok\n1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "array-explicit.tcl",
+    "profile": "9.1",
+    "release": "8.5",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "ok\n1\n",
+          ""
+        ],
+        [
+          0,
+          "ok\n1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "ok\n1\n",
+          ""
+        ],
+        [
+          0,
+          "ok\n1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "array-explicit.tcl",
+    "profile": "9.1",
+    "release": "8.6",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "ok\n1\n",
+          ""
+        ],
+        [
+          0,
+          "ok\n1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "ok\n1\n",
+          ""
+        ],
+        [
+          0,
+          "ok\n1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "array-explicit.tcl",
+    "profile": "9.1",
+    "release": "9.0",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "ok\n1\n",
+          ""
+        ],
+        [
+          0,
+          "ok\n1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "ok\n1\n",
+          ""
+        ],
+        [
+          0,
+          "ok\n1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "array-explicit.tcl",
+    "profile": "9.1",
+    "release": "9.1",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "ok\n1\n",
+          ""
+        ],
+        [
+          0,
+          "ok\n1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "ok\n1\n",
+          ""
+        ],
+        [
+          0,
+          "ok\n1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "array-read-stops.tcl",
+    "profile": "8.4",
+    "release": "8.4",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "array-read-stops.tcl",
+    "profile": "8.4",
+    "release": "8.5",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "array-read-stops.tcl",
+    "profile": "8.4",
+    "release": "8.6",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "array-read-stops.tcl",
+    "profile": "8.4",
+    "release": "9.0",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "array-read-stops.tcl",
+    "profile": "8.4",
+    "release": "9.1",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "array-read-stops.tcl",
+    "profile": "8.5",
+    "release": "8.4",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "array-read-stops.tcl",
+    "profile": "8.5",
+    "release": "8.5",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "array-read-stops.tcl",
+    "profile": "8.5",
+    "release": "8.6",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "array-read-stops.tcl",
+    "profile": "8.5",
+    "release": "9.0",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "array-read-stops.tcl",
+    "profile": "8.5",
+    "release": "9.1",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "array-read-stops.tcl",
+    "profile": "8.6",
+    "release": "8.4",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "array-read-stops.tcl",
+    "profile": "8.6",
+    "release": "8.5",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "array-read-stops.tcl",
+    "profile": "8.6",
+    "release": "8.6",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "array-read-stops.tcl",
+    "profile": "8.6",
+    "release": "9.0",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "array-read-stops.tcl",
+    "profile": "8.6",
+    "release": "9.1",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "array-read-stops.tcl",
+    "profile": "9.0",
+    "release": "8.4",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "array-read-stops.tcl",
+    "profile": "9.0",
+    "release": "8.5",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "array-read-stops.tcl",
+    "profile": "9.0",
+    "release": "8.6",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "array-read-stops.tcl",
+    "profile": "9.0",
+    "release": "9.0",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "array-read-stops.tcl",
+    "profile": "9.0",
+    "release": "9.1",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "array-read-stops.tcl",
+    "profile": "9.1",
+    "release": "8.4",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "array-read-stops.tcl",
+    "profile": "9.1",
+    "release": "8.5",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "array-read-stops.tcl",
+    "profile": "9.1",
+    "release": "8.6",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "array-read-stops.tcl",
+    "profile": "9.1",
+    "release": "9.0",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "array-read-stops.tcl",
+    "profile": "9.1",
+    "release": "9.1",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-both.tcl",
+    "profile": "8.4",
+    "release": "8.4",
+    "matches": true,
+    "results": [
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-both.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-both.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-both.tcl",
+    "profile": "8.4",
+    "release": "8.5",
+    "matches": true,
+    "results": [
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-both.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-both.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-both.tcl",
+    "profile": "8.4",
+    "release": "8.6",
+    "matches": true,
+    "results": [
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-both.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-both.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-both.tcl",
+    "profile": "8.4",
+    "release": "9.0",
+    "matches": true,
+    "results": [
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-both.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-both.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-both.tcl",
+    "profile": "8.4",
+    "release": "9.1",
+    "matches": true,
+    "results": [
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-both.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-both.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-both.tcl",
+    "profile": "8.5",
+    "release": "8.4",
+    "matches": true,
+    "results": [
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-both.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-both.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-both.tcl",
+    "profile": "8.5",
+    "release": "8.5",
+    "matches": true,
+    "results": [
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-both.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-both.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-both.tcl",
+    "profile": "8.5",
+    "release": "8.6",
+    "matches": true,
+    "results": [
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-both.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-both.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-both.tcl",
+    "profile": "8.5",
+    "release": "9.0",
+    "matches": true,
+    "results": [
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-both.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-both.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-both.tcl",
+    "profile": "8.5",
+    "release": "9.1",
+    "matches": true,
+    "results": [
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-both.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-both.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-both.tcl",
+    "profile": "8.6",
+    "release": "8.4",
+    "matches": true,
+    "results": [
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-both.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-both.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-both.tcl",
+    "profile": "8.6",
+    "release": "8.5",
+    "matches": true,
+    "results": [
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-both.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-both.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-both.tcl",
+    "profile": "8.6",
+    "release": "8.6",
+    "matches": true,
+    "results": [
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-both.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-both.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-both.tcl",
+    "profile": "8.6",
+    "release": "9.0",
+    "matches": true,
+    "results": [
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-both.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-both.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-both.tcl",
+    "profile": "8.6",
+    "release": "9.1",
+    "matches": true,
+    "results": [
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-both.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-both.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-both.tcl",
+    "profile": "9.0",
+    "release": "8.4",
+    "matches": true,
+    "results": [
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-both.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-both.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-both.tcl",
+    "profile": "9.0",
+    "release": "8.5",
+    "matches": true,
+    "results": [
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-both.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-both.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-both.tcl",
+    "profile": "9.0",
+    "release": "8.6",
+    "matches": true,
+    "results": [
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-both.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-both.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-both.tcl",
+    "profile": "9.0",
+    "release": "9.0",
+    "matches": true,
+    "results": [
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-both.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-both.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-both.tcl",
+    "profile": "9.0",
+    "release": "9.1",
+    "matches": true,
+    "results": [
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-both.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-both.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-both.tcl",
+    "profile": "9.1",
+    "release": "8.4",
+    "matches": true,
+    "results": [
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-both.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-both.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-both.tcl",
+    "profile": "9.1",
+    "release": "8.5",
+    "matches": true,
+    "results": [
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-both.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-both.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-both.tcl",
+    "profile": "9.1",
+    "release": "8.6",
+    "matches": true,
+    "results": [
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-both.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-both.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-both.tcl",
+    "profile": "9.1",
+    "release": "9.0",
+    "matches": true,
+    "results": [
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-both.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-both.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-both.tcl",
+    "profile": "9.1",
+    "release": "9.1",
+    "matches": true,
+    "results": [
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-both.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-both.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-duplicate.tcl",
+    "profile": "8.4",
+    "release": "8.4",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-duplicate.tcl",
+    "profile": "8.4",
+    "release": "8.5",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-duplicate.tcl",
+    "profile": "8.4",
+    "release": "8.6",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-duplicate.tcl",
+    "profile": "8.4",
+    "release": "9.0",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-duplicate.tcl",
+    "profile": "8.4",
+    "release": "9.1",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-duplicate.tcl",
+    "profile": "8.5",
+    "release": "8.4",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-duplicate.tcl",
+    "profile": "8.5",
+    "release": "8.5",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-duplicate.tcl",
+    "profile": "8.5",
+    "release": "8.6",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-duplicate.tcl",
+    "profile": "8.5",
+    "release": "9.0",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-duplicate.tcl",
+    "profile": "8.5",
+    "release": "9.1",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-duplicate.tcl",
+    "profile": "8.6",
+    "release": "8.4",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-duplicate.tcl",
+    "profile": "8.6",
+    "release": "8.5",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-duplicate.tcl",
+    "profile": "8.6",
+    "release": "8.6",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-duplicate.tcl",
+    "profile": "8.6",
+    "release": "9.0",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-duplicate.tcl",
+    "profile": "8.6",
+    "release": "9.1",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-duplicate.tcl",
+    "profile": "9.0",
+    "release": "8.4",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-duplicate.tcl",
+    "profile": "9.0",
+    "release": "8.5",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-duplicate.tcl",
+    "profile": "9.0",
+    "release": "8.6",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-duplicate.tcl",
+    "profile": "9.0",
+    "release": "9.0",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-duplicate.tcl",
+    "profile": "9.0",
+    "release": "9.1",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-duplicate.tcl",
+    "profile": "9.1",
+    "release": "8.4",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-duplicate.tcl",
+    "profile": "9.1",
+    "release": "8.5",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-duplicate.tcl",
+    "profile": "9.1",
+    "release": "8.6",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-duplicate.tcl",
+    "profile": "9.1",
+    "release": "9.0",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-duplicate.tcl",
+    "profile": "9.1",
+    "release": "9.1",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-exact.tcl",
+    "profile": "8.4",
+    "release": "8.4",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-exact.tcl",
+    "profile": "8.4",
+    "release": "8.5",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-exact.tcl",
+    "profile": "8.4",
+    "release": "8.6",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-exact.tcl",
+    "profile": "8.4",
+    "release": "9.0",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-exact.tcl",
+    "profile": "8.4",
+    "release": "9.1",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-exact.tcl",
+    "profile": "8.5",
+    "release": "8.4",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-exact.tcl",
+    "profile": "8.5",
+    "release": "8.5",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-exact.tcl",
+    "profile": "8.5",
+    "release": "8.6",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-exact.tcl",
+    "profile": "8.5",
+    "release": "9.0",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-exact.tcl",
+    "profile": "8.5",
+    "release": "9.1",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-exact.tcl",
+    "profile": "8.6",
+    "release": "8.4",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-exact.tcl",
+    "profile": "8.6",
+    "release": "8.5",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-exact.tcl",
+    "profile": "8.6",
+    "release": "8.6",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-exact.tcl",
+    "profile": "8.6",
+    "release": "9.0",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-exact.tcl",
+    "profile": "8.6",
+    "release": "9.1",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-exact.tcl",
+    "profile": "9.0",
+    "release": "8.4",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-exact.tcl",
+    "profile": "9.0",
+    "release": "8.5",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-exact.tcl",
+    "profile": "9.0",
+    "release": "8.6",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-exact.tcl",
+    "profile": "9.0",
+    "release": "9.0",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-exact.tcl",
+    "profile": "9.0",
+    "release": "9.1",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-exact.tcl",
+    "profile": "9.1",
+    "release": "8.4",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-exact.tcl",
+    "profile": "9.1",
+    "release": "8.5",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-exact.tcl",
+    "profile": "9.1",
+    "release": "8.6",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-exact.tcl",
+    "profile": "9.1",
+    "release": "9.0",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-exact.tcl",
+    "profile": "9.1",
+    "release": "9.1",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-false-arm.tcl",
+    "profile": "8.4",
+    "release": "8.4",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-false-arm.tcl",
+    "profile": "8.4",
+    "release": "8.5",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-false-arm.tcl",
+    "profile": "8.4",
+    "release": "8.6",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-false-arm.tcl",
+    "profile": "8.4",
+    "release": "9.0",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-false-arm.tcl",
+    "profile": "8.4",
+    "release": "9.1",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-false-arm.tcl",
+    "profile": "8.5",
+    "release": "8.4",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-false-arm.tcl",
+    "profile": "8.5",
+    "release": "8.5",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-false-arm.tcl",
+    "profile": "8.5",
+    "release": "8.6",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-false-arm.tcl",
+    "profile": "8.5",
+    "release": "9.0",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-false-arm.tcl",
+    "profile": "8.5",
+    "release": "9.1",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-false-arm.tcl",
+    "profile": "8.6",
+    "release": "8.4",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-false-arm.tcl",
+    "profile": "8.6",
+    "release": "8.5",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-false-arm.tcl",
+    "profile": "8.6",
+    "release": "8.6",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-false-arm.tcl",
+    "profile": "8.6",
+    "release": "9.0",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-false-arm.tcl",
+    "profile": "8.6",
+    "release": "9.1",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-false-arm.tcl",
+    "profile": "9.0",
+    "release": "8.4",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-false-arm.tcl",
+    "profile": "9.0",
+    "release": "8.5",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-false-arm.tcl",
+    "profile": "9.0",
+    "release": "8.6",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-false-arm.tcl",
+    "profile": "9.0",
+    "release": "9.0",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-false-arm.tcl",
+    "profile": "9.0",
+    "release": "9.1",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-false-arm.tcl",
+    "profile": "9.1",
+    "release": "8.4",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-false-arm.tcl",
+    "profile": "9.1",
+    "release": "8.5",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-false-arm.tcl",
+    "profile": "9.1",
+    "release": "8.6",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-false-arm.tcl",
+    "profile": "9.1",
+    "release": "9.0",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-false-arm.tcl",
+    "profile": "9.1",
+    "release": "9.1",
+    "matches": true,
+    "results": [
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          0,
+          "1\n",
+          ""
+        ],
+        [
+          0,
+          "1\n0 {}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-first.tcl",
+    "profile": "8.4",
+    "release": "8.4",
+    "matches": true,
+    "results": [
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-first.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-first.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-first.tcl",
+    "profile": "8.4",
+    "release": "8.5",
+    "matches": true,
+    "results": [
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-first.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-first.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-first.tcl",
+    "profile": "8.4",
+    "release": "8.6",
+    "matches": true,
+    "results": [
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-first.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-first.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-first.tcl",
+    "profile": "8.4",
+    "release": "9.0",
+    "matches": true,
+    "results": [
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-first.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-first.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-first.tcl",
+    "profile": "8.4",
+    "release": "9.1",
+    "matches": true,
+    "results": [
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-first.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-first.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-first.tcl",
+    "profile": "8.5",
+    "release": "8.4",
+    "matches": true,
+    "results": [
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-first.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-first.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-first.tcl",
+    "profile": "8.5",
+    "release": "8.5",
+    "matches": true,
+    "results": [
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-first.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-first.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-first.tcl",
+    "profile": "8.5",
+    "release": "8.6",
+    "matches": true,
+    "results": [
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-first.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-first.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-first.tcl",
+    "profile": "8.5",
+    "release": "9.0",
+    "matches": true,
+    "results": [
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-first.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-first.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-first.tcl",
+    "profile": "8.5",
+    "release": "9.1",
+    "matches": true,
+    "results": [
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-first.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-first.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-first.tcl",
+    "profile": "8.6",
+    "release": "8.4",
+    "matches": true,
+    "results": [
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-first.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-first.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-first.tcl",
+    "profile": "8.6",
+    "release": "8.5",
+    "matches": true,
+    "results": [
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-first.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-first.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-first.tcl",
+    "profile": "8.6",
+    "release": "8.6",
+    "matches": true,
+    "results": [
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-first.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-first.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-first.tcl",
+    "profile": "8.6",
+    "release": "9.0",
+    "matches": true,
+    "results": [
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-first.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-first.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-first.tcl",
+    "profile": "8.6",
+    "release": "9.1",
+    "matches": true,
+    "results": [
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-first.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-first.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-first.tcl",
+    "profile": "9.0",
+    "release": "8.4",
+    "matches": true,
+    "results": [
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-first.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-first.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-first.tcl",
+    "profile": "9.0",
+    "release": "8.5",
+    "matches": true,
+    "results": [
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-first.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-first.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-first.tcl",
+    "profile": "9.0",
+    "release": "8.6",
+    "matches": true,
+    "results": [
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-first.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-first.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-first.tcl",
+    "profile": "9.0",
+    "release": "9.0",
+    "matches": true,
+    "results": [
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-first.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-first.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-first.tcl",
+    "profile": "9.0",
+    "release": "9.1",
+    "matches": true,
+    "results": [
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-first.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-first.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-first.tcl",
+    "profile": "9.1",
+    "release": "8.4",
+    "matches": true,
+    "results": [
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-first.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-first.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-first.tcl",
+    "profile": "9.1",
+    "release": "8.5",
+    "matches": true,
+    "results": [
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-first.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-first.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-first.tcl",
+    "profile": "9.1",
+    "release": "8.6",
+    "matches": true,
+    "results": [
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-first.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-first.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-first.tcl",
+    "profile": "9.1",
+    "release": "9.0",
+    "matches": true,
+    "results": [
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-first.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-first.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-first.tcl",
+    "profile": "9.1",
+    "release": "9.1",
+    "matches": true,
+    "results": [
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-first.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-first.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-true-arm.tcl",
+    "profile": "8.4",
+    "release": "8.4",
+    "matches": true,
+    "results": [
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-true-arm.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-true-arm.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-true-arm.tcl",
+    "profile": "8.4",
+    "release": "8.5",
+    "matches": true,
+    "results": [
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-true-arm.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-true-arm.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-true-arm.tcl",
+    "profile": "8.4",
+    "release": "8.6",
+    "matches": true,
+    "results": [
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-true-arm.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-true-arm.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-true-arm.tcl",
+    "profile": "8.4",
+    "release": "9.0",
+    "matches": true,
+    "results": [
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-true-arm.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-true-arm.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-true-arm.tcl",
+    "profile": "8.4",
+    "release": "9.1",
+    "matches": true,
+    "results": [
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-true-arm.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-true-arm.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-true-arm.tcl",
+    "profile": "8.5",
+    "release": "8.4",
+    "matches": true,
+    "results": [
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-true-arm.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-true-arm.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-true-arm.tcl",
+    "profile": "8.5",
+    "release": "8.5",
+    "matches": true,
+    "results": [
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-true-arm.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-true-arm.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-true-arm.tcl",
+    "profile": "8.5",
+    "release": "8.6",
+    "matches": true,
+    "results": [
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-true-arm.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-true-arm.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-true-arm.tcl",
+    "profile": "8.5",
+    "release": "9.0",
+    "matches": true,
+    "results": [
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-true-arm.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-true-arm.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-true-arm.tcl",
+    "profile": "8.5",
+    "release": "9.1",
+    "matches": true,
+    "results": [
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-true-arm.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-true-arm.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-true-arm.tcl",
+    "profile": "8.6",
+    "release": "8.4",
+    "matches": true,
+    "results": [
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-true-arm.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-true-arm.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-true-arm.tcl",
+    "profile": "8.6",
+    "release": "8.5",
+    "matches": true,
+    "results": [
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-true-arm.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-true-arm.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-true-arm.tcl",
+    "profile": "8.6",
+    "release": "8.6",
+    "matches": true,
+    "results": [
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-true-arm.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-true-arm.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-true-arm.tcl",
+    "profile": "8.6",
+    "release": "9.0",
+    "matches": true,
+    "results": [
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-true-arm.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-true-arm.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-true-arm.tcl",
+    "profile": "8.6",
+    "release": "9.1",
+    "matches": true,
+    "results": [
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-true-arm.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-true-arm.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-true-arm.tcl",
+    "profile": "9.0",
+    "release": "8.4",
+    "matches": true,
+    "results": [
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-true-arm.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-true-arm.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-true-arm.tcl",
+    "profile": "9.0",
+    "release": "8.5",
+    "matches": true,
+    "results": [
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-true-arm.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-true-arm.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-true-arm.tcl",
+    "profile": "9.0",
+    "release": "8.6",
+    "matches": true,
+    "results": [
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-true-arm.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-true-arm.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-true-arm.tcl",
+    "profile": "9.0",
+    "release": "9.0",
+    "matches": true,
+    "results": [
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-true-arm.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-true-arm.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-true-arm.tcl",
+    "profile": "9.0",
+    "release": "9.1",
+    "matches": true,
+    "results": [
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-true-arm.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-true-arm.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-true-arm.tcl",
+    "profile": "9.1",
+    "release": "8.4",
+    "matches": true,
+    "results": [
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-true-arm.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-true-arm.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-true-arm.tcl",
+    "profile": "9.1",
+    "release": "8.5",
+    "matches": true,
+    "results": [
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-true-arm.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-true-arm.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-true-arm.tcl",
+    "profile": "9.1",
+    "release": "8.6",
+    "matches": true,
+    "results": [
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-true-arm.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-true-arm.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-true-arm.tcl",
+    "profile": "9.1",
+    "release": "9.0",
+    "matches": true,
+    "results": [
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-true-arm.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-true-arm.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ]
+    ]
+  },
+  {
+    "fixture": "delete-true-arm.tcl",
+    "profile": "9.1",
+    "release": "9.1",
+    "matches": true,
+    "results": [
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-true-arm.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ],
+      [
+        [
+          1,
+          "",
+          "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"delete-true-arm.tcl\" line 1)\n"
+        ],
+        [
+          0,
+          "1 {could not find interpreter \"child\"}\n",
+          ""
+        ]
+      ]
+    ]
+  }
+]
