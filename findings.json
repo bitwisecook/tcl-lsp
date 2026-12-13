@@ -1677,10 +1677,10 @@
   },
   {
     "key": "C213",
-    "status": "investigating",
+    "status": "deferred",
     "owner": "2.2.8 audit, codex/audit-c213-substitution-order",
     "title": "W210 and an earlier substitution in the same command",
-    "evidence": "W210 and an earlier substitution in the same command. False W210 when an earlier `[eval {set x 1}]` or `[uplevel 0 {...}]` in the same command defines the name; missed W210 for `puts \"$a(j) [set a(j) 1]\"`, which raises in tclsh. Found while verifying #2374 on rust fdac253532. Related to C3. Owner: S13 W210 read verdict. GitHub and the tracker showed no active owner on 2026-12-13. Replayed 17 scripts on Tcl 8.4–9.1. The exact same-frame scalar writes succeed on all five releases, and the earlier array read raises on all five. The different-frame, unrelated-scalar, and earlier scalar read controls also raise. Fresh CLI and settled LSP recheck pending. See notes/release-2.2.8/c213/README.md."
+    "evidence": "W210 and an earlier substitution in the same command. False W210 when an earlier `[eval {set x 1}]` or `[uplevel 0 {...}]` in the same command defines the name; missed W210 for `puts \"$a(j) [set a(j) 1]\"`, which raises in tclsh. Found while verifying #2374 on rust fdac253532. Related to C3. Owner: S13 W210 read verdict. GitHub and the tracker showed no active owner on 2026-12-13. Replayed 17 scripts on Tcl 8.4–9.1. The exact same-frame scalar writes succeed on all five releases, and the earlier array read raises on all five. The different-frame, unrelated-scalar, and earlier scalar read controls also raise. A clean build of rust d3f6e2d34 reproduced the report. All 85 CLI and settled LSP pairs agree on W210 positions. Twenty pairs warn on scripts Tcl runs successfully, and six miss a Tcl error. The other 59 pairs preserve the reference behaviour. Deferred pending positioned read and write effects from the existing substitution walk, including the resolved frame. See notes/release-2.2.8/c213/README.md."
   },
   {
     "key": "C215",

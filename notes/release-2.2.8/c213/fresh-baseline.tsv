@@ -1,0 +1,86 @@
+case	release	Tcl exit	Tcl stdout	Tcl stderr first line	CLI W210 (1-based)	settled LSP W210 (0-based)
+s0	8.4	0	1 1			
+s0	8.5	0	1 1			
+s0	8.6	0	1 1			
+s0	9.0	0	1 1			
+s0	9.1	0	1 1			
+s1	8.4	0	1 1		2:28	1:27
+s1	8.5	0	1 1		2:28	1:27
+s1	8.6	0	1 1		2:28	1:27
+s1	9.0	0	1 1		2:28	1:27
+s1	9.1	0	1 1		2:28	1:27
+s2	8.4	0	1 1		2:33	1:32
+s2	8.5	0	1 1		2:33	1:32
+s2	8.6	0	1 1		2:33	1:32
+s2	9.0	0	1 1		2:33	1:32
+s2	9.1	0	1 1		2:33	1:32
+s3	8.4	0	1 1		4:28	3:27
+s3	8.5	0	1 1		4:28	3:27
+s3	8.6	0	1 1		4:28	3:27
+s3	9.0	0	1 1		4:28	3:27
+s3	9.1	0	1 1		4:28	3:27
+x0	8.4	0	1 1			
+x0	8.5	0	1 1			
+x0	8.6	0	1 1			
+x0	9.0	0	1 1			
+x0	9.1	0	1 1			
+x1	8.4	0	1 1			
+x1	8.5	0	1 1			
+x1	8.6	0	1 1			
+x1	9.0	0	1 1			
+x1	9.1	0	1 1			
+x2	8.4	0	1			
+x2	8.5	0	1			
+x2	8.6	0	1			
+x2	9.0	0	1			
+x2	9.1	0	1			
+x3	8.4	1		"can't read ""a(j)"": no such element in array"		
+x3	8.5	0	1 1			
+x3	8.6	0	1 1			
+x3	9.0	0	1 1			
+x3	9.1	0	1 1			
+x4	8.4	1		"can't read ""a(j)"": no such element in array"		
+x4	8.5	1		"can't read ""a(j)"": no such element in array"		
+x4	8.6	1		"can't read ""a(j)"": no such element in array"		
+x4	9.0	1		"can't read ""a(j)"": no such element in array"		
+x4	9.1	1		"can't read ""a(j)"": no such element in array"		
+x5	8.4	0	1 1			
+x5	8.5	0	1 1			
+x5	8.6	0	1 1			
+x5	9.0	0	1 1			
+x5	9.1	0	1 1			
+x6	8.4	0	4			
+x6	8.5	0	4			
+x6	8.6	0	4			
+x6	9.0	0	4			
+x6	9.1	0	4			
+x7	8.4	0	1 1			
+x7	8.5	0	1 1			
+x7	8.6	0	1 1			
+x7	9.0	0	1 1			
+x7	9.1	0	1 1			
+x8	8.4	0	1			
+x8	8.5	0	1			
+x8	8.6	0	1			
+x8	9.0	0	1			
+x8	9.1	0	1			
+x9	8.4	0	1 1		4:31	3:30
+x9	8.5	0	1 1		4:31	3:30
+x9	8.6	0	1 1		4:31	3:30
+x9	9.0	0	1 1		4:31	3:30
+x9	9.1	0	1 1		4:31	3:30
+scalar-read-first	8.4	1		"can't read ""x"": no such variable"	1:18	0:17
+scalar-read-first	8.5	1		"can't read ""x"": no such variable"	1:18	0:17
+scalar-read-first	8.6	1		"can't read ""x"": no such variable"	1:18	0:17
+scalar-read-first	9.0	1		"can't read ""x"": no such variable"	1:18	0:17
+scalar-read-first	9.1	1		"can't read ""x"": no such variable"	1:18	0:17
+different-frame	8.4	1		"can't read ""x"": no such variable"	1:41	0:40
+different-frame	8.5	1		"can't read ""x"": no such variable"	1:41	0:40
+different-frame	8.6	1		"can't read ""x"": no such variable"	1:41	0:40
+different-frame	9.0	1		"can't read ""x"": no such variable"	1:41	0:40
+different-frame	9.1	1		"can't read ""x"": no such variable"	1:41	0:40
+unrelated-scalar	8.4	1		"can't read ""x"": no such variable"	1:35	0:34
+unrelated-scalar	8.5	1		"can't read ""x"": no such variable"	1:35	0:34
+unrelated-scalar	8.6	1		"can't read ""x"": no such variable"	1:35	0:34
+unrelated-scalar	9.0	1		"can't read ""x"": no such variable"	1:35	0:34
+unrelated-scalar	9.1	1		"can't read ""x"": no such variable"	1:35	0:34

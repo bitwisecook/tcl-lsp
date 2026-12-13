@@ -20,4 +20,14 @@ python3 "$probe" lsp diagnostics "$path" --server-bin "$CARGO_TARGET_DIR/debug/t
   --language-id "tcl$release" --settle --require-fresh --json
 ```
 
-Fresh CLI and settled LSP baseline pending.
+## Fresh product re-check
+
+A clean build of rust `d3f6e2d34` reproduced the report. CLI and settled LSP agree on W210 in all 85 product comparisons. [Fresh baseline and coordinates](fresh-baseline.tsv)
+
+- The reported `eval` and `uplevel 0` cases warn at CLI 2:28 and 2:33 and settled LSP 1:27 and 1:32 on every profile. The scalar read after `unset` and the array element written again by `eval` also warn on every profile. All four programs succeed in the five Tcl releases.
+- The earlier array read in [x4](x4.tcl) raises in all five Tcl releases and has no W210 in either product. The [8.4 increment control](x3.tcl) raises an absent-element error on that release and is also quiet.
+- The remaining 59 case and profile pairs agree with Tcl. The three missing scalar controls retain W210. The direct same-command write and successful array cases stay quiet.
+
+## Release disposition
+
+Deferred pending existence facts at ordered reads within a command. The current read verdict uses the pre-statement existence fact and suppresses literal-element findings if that statement has a substitution. The existing substitution-write suppression also indexes effects by statement rather than by the position reached during substitution. The fix needs the existing word and script walk to retain the resolved frame and effects up to each read. The before-write and different-frame controls show why broadening the statement-level suppression would lose valid warnings. The same source-order requirement applies to the [C3 alias controls](../../2658/current-owner-contract.md).

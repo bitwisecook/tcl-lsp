@@ -36,7 +36,7 @@ The v2.2.7 [tcltest baseline](tcltest-baseline/README.md) records the current ev
 
 ## 4. False warnings and editor gaps
 - **#2658/C3:** deferred to the recorded group 6 owner pending the ordered-read and variable-trace proof after a same-command alias write. [Recovery draft and controls](../../2658/current-owner-contract.md)
-- **C213:** W210 and an earlier substitution in the same command. The issue worktree starts at `d3f6e2d34`. All 85 native Tcl runs establish the expected behaviour, including the Tcl 8.4 increment control. Fresh CLI and settled LSP recheck pending. [Exact repros and controls](c213/README.md)
+- **C213:** deferred pending existence facts at each ordered variable read. Fresh CLI and settled LSP on `d3f6e2d34` agree on all 85 comparisons. Twenty warn despite successful Tcl runs, and six miss a Tcl error. The before-write and different-frame controls retain W210. [Exact repros and controls](c213/README.md)
 - #2143: definition and hover for a factory-made proc; a braced factory body still gets W123.
 - #2438/C215: `string index [string repeat a 3] 9` gets no W232.
 - **#2912:** deferred pending source-mapped reads within tcltest scripts. W210 still points to the `test` head. [Re-check](tcltest-baseline/README.md)
