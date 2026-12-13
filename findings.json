@@ -1765,6 +1765,6 @@
     "status": "investigating",
     "owner": "2.2.8 audit, codex/audit-c214-caller-store",
     "title": "W211 on a write made in the caller frame of uplevel",
-    "evidence": "C214 follow-up. The exact script is proc G {} {uplevel 1 {set from 1}}. Tcl 8.4 through 9.1 run all eight fixtures successfully. A caller reads the value 1 in the explicit braced and list-form controls. The separate same-frame local remains a W211 control. Fresh CLI and settled LSP baseline pending. See notes/release-2.2.8/c214-w211/README.md."
+    "evidence": "C214 follow-up. The exact script is proc G {} {uplevel 1 {set from 1}}. Tcl 8.4 through 9.1 run all eight fixtures successfully. A caller reads the value 1 in the explicit braced and list-form controls. The separate same-frame local remains a W211 control. The existing FP-DS-11 compiler regression covers the same caller-frame write and is already on rust through 4a25ee4670. The fresh exact CLI, settled LSP and compiler regression on rust are pending. See notes/release-2.2.8/c214-w211/README.md."
   }
 ]
