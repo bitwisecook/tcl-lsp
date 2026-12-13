@@ -1,0 +1,46 @@
+case	Tcl profile	Tcl exit	Tcl stdout	CLI W140 1-based	settled LSP W140 0-based
+bare-list-pattern	8.4	1		1:84	0:83
+bare-list-pattern	8.5	1		1:84	0:83
+bare-list-pattern	8.6	1		1:84	0:83
+bare-list-pattern	9.0	1		1:84	0:83
+bare-list-pattern	9.1	1		1:84	0:83
+default-arm	8.4	0	1	1:76	0:75
+default-arm	8.5	0	1	1:76	0:75
+default-arm	8.6	0	1	1:76	0:75
+default-arm	9.0	0	1	1:76	0:75
+default-arm	9.1	0	1	1:76	0:75
+deletion	8.4	1		quiet	quiet
+deletion	8.5	1		quiet	quiet
+deletion	8.6	1		quiet	quiet
+deletion	9.0	1		quiet	quiet
+deletion	9.1	1		quiet	quiet
+exact	8.4	0	1	1:58	0:57
+exact	8.5	0	1	1:58	0:57
+exact	8.6	0	1	1:58	0:57
+exact	9.0	0	1	1:58	0:57
+exact	9.1	0	1	1:58	0:57
+fallthrough	8.4	0	1	1:62	0:61
+fallthrough	8.5	0	1	1:62	0:61
+fallthrough	8.6	0	1	1:62	0:61
+fallthrough	9.0	0	1	1:62	0:61
+fallthrough	9.1	0	1	1:62	0:61
+inline-arms	8.4	0	1	quiet	quiet
+inline-arms	8.5	0	1	quiet	quiet
+inline-arms	8.6	0	1	quiet	quiet
+inline-arms	9.0	0	1	quiet	quiet
+inline-arms	9.1	0	1	quiet	quiet
+list-with-substitution	8.4	0	1	2:38	1:37
+list-with-substitution	8.5	0	1	2:38	1:37
+list-with-substitution	8.6	0	1	2:38	1:37
+list-with-substitution	9.0	0	1	2:38	1:37
+list-with-substitution	9.1	0	1	2:38	1:37
+no-match	8.4	1		1:58	0:57
+no-match	8.5	1		1:58	0:57
+no-match	8.6	1		1:58	0:57
+no-match	9.0	1		1:58	0:57
+no-match	9.1	1		1:58	0:57
+unselected-arm	8.4	1		1:70	0:69
+unselected-arm	8.5	1		1:70	0:69
+unselected-arm	8.6	1		1:70	0:69
+unselected-arm	9.0	1		1:70	0:69
+unselected-arm	9.1	1		1:70	0:69

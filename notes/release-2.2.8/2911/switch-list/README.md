@@ -1,0 +1,16 @@
+# W140 inside a list-form switch arm
+
+The [reported script](exact.tcl) prints `1` on every pinned Tcl release. Fresh PR binaries at `326cef19d` report W140 at CLI 1:58 and settled LSP 0:57 on all five profiles. The list-form default and fall-through arms produce the same false warning. The inline arms stay quiet. [Review finding](https://github.com/bitwisecook/tcl-lsp/pull/2927#discussion_r4905307238) [Fresh comparisons](pr-head.tsv) [45 native Tcl runs](tcl-results.json)
+
+No match, an unselected creation and a literal pattern that spells an interpreter command all raise a missing-child error and retain W140. A selected deletion still lacks W140. A clause list read from a variable supplies a separate value-dependent control. It prints `1` in Tcl and draws W140 in both products.
+
+The nested diagnostic walk currently treats the whole written case list as one script. The invocation walk already decodes the list through the registry case descriptor. Both walks share positioned child syntax. The regression exercises the selected creation in the review, the related list shapes and the existing missing-child controls.
+
+```sh
+probe=.claude/skills/tcl-probe/tcl_probe.py
+python3 "$probe" diag "$path" --tcl-bin "$products/tcl" \
+  --dialect "tcl$release" --show-suppressed --require-fresh --json
+python3 "$probe" lsp diagnostics "$path" --server-bin "$products/tcl-lsp-server" \
+  --language-id "tcl$release" --settle --require-fresh --json
+cargo test --locked -p tcl-compiler --lib w140_follows_selected_case_list_bodies_in_substitutions_2911
+```

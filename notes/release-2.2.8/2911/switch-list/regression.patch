@@ -1,0 +1,47 @@
+diff --git a/rust/tcl-compiler/src/analyser/diagnostics/release_diagnostic_reports.rs b/rust/tcl-compiler/src/analyser/diagnostics/release_diagnostic_reports.rs
+index ce3688dab..5fff63610 100644
+--- a/rust/tcl-compiler/src/analyser/diagnostics/release_diagnostic_reports.rs
++++ b/rust/tcl-compiler/src/analyser/diagnostics/release_diagnostic_reports.rs
+@@ -738,0 +739,42 @@ fn w140_deferred_deletion_preserves_a_load_time_child_2911() {
++#[test]
++fn w140_follows_selected_case_list_bodies_in_substitutions_2911() {
++    for (source, expected) in [
++        (
++            "puts [switch -- a {a {interp create child}}; interp eval child {set x 1}]",
++            &[][..],
++        ),
++        (
++            "puts [switch -- a {b {set y 0} default {interp create child}}; interp eval child {set x 1}]",
++            &[][..],
++        ),
++        (
++            "puts [switch -- a {a - b {interp create child}}; interp eval child {set x 1}]",
++            &[][..],
++        ),
++        (
++            "puts [switch -- a a {interp create child}; interp eval child {set x 1}]",
++            &[][..],
++        ),
++        (
++            "puts [switch -- b {a {interp create child}}; interp eval child {set x 1}]",
++            &[1][..],
++        ),
++        (
++            "puts [switch -- a {a {set y 0} b {interp create child}}; interp eval child {set x 1}]",
++            &[1][..],
++        ),
++        (
++            "puts [switch -- a {{interp create child} {set y 0} default {set y 1}}; \
++             interp eval child {set x 1}]",
++            &[1][..],
++        ),
++        (
++            "interp create child\n\
++             puts [switch -- a {a {interp delete child}}; interp eval child {set x 1}]",
++            &[2][..],
++        ),
++    ] {
++        assert_eq!(w140_lines(source), expected, "{source}");
++    }
++}
++
