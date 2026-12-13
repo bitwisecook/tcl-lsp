@@ -580,6 +580,47 @@ fn w140_preserves_interpreter_when_protected_script_stops_before_deletion_2911()
     }
 }
 
+#[test]
+fn w140_definite_deletion_ends_conditional_creation_2911() {
+    for (source, expected) in [
+        (
+            "if 1 {interp create child}; interp delete child; interp eval child {set x 1}",
+            &[1][..],
+        ),
+        (
+            "catch {interp create child}\ninterp delete child\ninterp eval child {set x 1}\n",
+            &[3][..],
+        ),
+        (
+            "if 1 {interp create child}\nputs [interp eval child {set x 1}]\n\
+             interp delete child\nputs [interp eval child {set x 1}]\n",
+            &[4][..],
+        ),
+        (
+            "if 1 {interp create child}\ninterp delete child\n\
+             catch {interp create child}\nputs [interp eval child {set x 1}]\n",
+            &[][..],
+        ),
+        (
+            "if 1 {interp create child}\nif 0 {interp delete child}\n\
+             puts [interp eval child {set x 1}]\n",
+            &[][..],
+        ),
+        (
+            "if 1 {interp create child}\nproc Remove {} {interp delete child}\n\
+             puts [interp eval child {set x 1}]\n",
+            &[][..],
+        ),
+        (
+            "if 1 {interp create child}\ninterp delete child\n\
+             proc New {} {interp create child}\nNew\nputs [interp eval child {set x 1}]\n",
+            &[][..],
+        ),
+    ] {
+        assert_eq!(w140_lines(source), expected, "{source}");
+    }
+}
+
 // Issue #2289: Tcl 8.4 to 9.1 all raise `could not find interpreter` when
 // nothing that runs before the eval creates the child.
 #[test]

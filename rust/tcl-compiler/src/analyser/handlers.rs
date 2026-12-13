@@ -3330,6 +3330,7 @@ impl Analyser {
                 .any(|state| state.path == key && (in_body || state.load_time))
             && let Some(tok) = arg_tokens.get(1)
         {
+            let load_deletion_epoch = self.interp_load_deletion_epoch(&key);
             self.pending_w140.push(super::state::PendingInterpEval {
                 key: key.clone(),
                 path: args[1].clone(),
@@ -3338,6 +3339,7 @@ impl Analyser {
                     .iter()
                     .rfind(|word| word.kind != TokenType::Str)
                     .map_or(tok.span.start(), |word| word.span.end()),
+                load_deletion_epoch,
                 in_body,
             });
         }
@@ -3650,10 +3652,14 @@ impl Analyser {
         let load_time = match body_site {
             None => true,
             Some(site) => {
+                let creation = super::state::PossibleInterpCreation {
+                    offset: site,
+                    load_deletion_epoch: self.interp_load_deletion_epoch(&key),
+                };
                 self.possible_interp_creates
                     .entry(key.clone())
                     .or_default()
-                    .push(site);
+                    .push(creation);
                 self.interpreters
                     .get(&key)
                     .is_some_and(|state| state.load_time)
@@ -3676,17 +3682,24 @@ impl Analyser {
     /// domain.
     ///
     /// Dispatched via [`tcl_registry::hooks::AnalyserHookId::InterpDelete`].
-    pub fn handle_interp_delete_command(&mut self, args: &[String]) {
+    pub fn handle_interp_delete_command(&mut self, args: &[String], scope_path: &[usize]) {
         // A guarded deletion leaves the child possibly available.
         if self.interpreter_execution != super::state::InterpreterExecution::Definite {
             return;
         }
+        let load_time = !self.scope_path_in_proc_body(scope_path);
         for word in &args[1..] {
             if crate::naming::is_dynamic_word(word) {
                 self.dynamic_interp_ops = true;
                 continue;
             }
             let key = self.qualified_interp_key(word);
+            if load_time {
+                *self
+                    .interp_load_deletion_epochs
+                    .entry(key.clone())
+                    .or_default() += 1;
+            }
             // The path names the interpreter wherever a `rename` moved the
             // command that handles it (`InterpState::path`).
             let known = self.interpreters.len();
@@ -3695,6 +3708,13 @@ impl Analyser {
                 *self.interp_epochs.entry(key).or_insert(0) += 1;
             }
         }
+    }
+
+    fn interp_load_deletion_epoch(&self, key: &str) -> u32 {
+        self.interp_load_deletion_epochs
+            .get(key)
+            .copied()
+            .unwrap_or(0)
     }
 
     /// Handle `interp hide path cmdName ?hiddenName?` — mark the command

@@ -307,6 +307,13 @@ impl InterpreterExecution {
     }
 }
 
+/// A conditional or deferred creation that may supply a later eval.
+#[derive(Debug, Clone, Copy)]
+pub(super) struct PossibleInterpCreation {
+    pub(super) offset: u32,
+    pub(super) load_deletion_epoch: u32,
+}
+
 /// One `interp eval` into a literal child the walk had not seen created.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PendingInterpEval {
@@ -319,6 +326,8 @@ pub struct PendingInterpEval {
     /// Position reached after substituting the arguments, before the eval
     /// executes its script.
     pub evaluated_arguments_at: u32,
+    /// Definite load-time deletions for this path before the eval executes.
+    pub load_deletion_epoch: u32,
     /// The eval sits in a procedure or method body, so it runs at call
     /// time and any creation in the document may precede it.
     pub in_body: bool,
@@ -976,9 +985,12 @@ pub struct Analyser {
     /// existence is then unknowable and the W140 unknown-interpreter
     /// diagnostic abstains file-wide.
     pub(super) dynamic_interp_ops: bool,
-    /// Creating-command offsets for each named child whose creation is in a
-    /// procedure, method or conditional script.
-    pub(super) possible_interp_creates: HashMap<String, Vec<u32>>,
+    /// Creations of each named child in a procedure, method or conditional
+    /// script, with their positions in the load-time deletion history.
+    pub(super) possible_interp_creates: HashMap<String, Vec<PossibleInterpCreation>>,
+    /// Definite load-time deletions retire earlier possible creations for
+    /// subsequent evals of the same path.
+    pub(super) interp_load_deletion_epochs: HashMap<String, u32>,
     /// Every named child the document creates, wherever the creation sits.
     pub(super) created_interp_keys: HashSet<String>,
     /// `interp eval` sites into a literal child the walk had not seen
@@ -1886,6 +1898,7 @@ impl Analyser {
             interpreters: HashMap::new(),
             dynamic_interp_ops: false,
             possible_interp_creates: HashMap::new(),
+            interp_load_deletion_epochs: HashMap::new(),
             created_interp_keys: HashSet::new(),
             pending_w140: Vec::new(),
             interpreter_execution: InterpreterExecution::Definite,
@@ -3743,6 +3756,7 @@ impl Analyser {
         self.event_capture_revoked = false;
         self.registry = None;
         self.possible_interp_creates.clear();
+        self.interp_load_deletion_epochs.clear();
         self.created_interp_keys.clear();
         self.pending_w140.clear();
         self.interpreter_execution = InterpreterExecution::Definite;

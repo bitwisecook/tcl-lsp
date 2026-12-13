@@ -2085,7 +2085,7 @@ impl Analyser {
                 false
             }
             Hook::InterpDelete => {
-                self.handle_interp_delete_command(args);
+                self.handle_interp_delete_command(args, scope_path);
                 false
             }
             Hook::InterpHide => {
@@ -5178,7 +5178,9 @@ impl Analyser {
                     site.scope_path,
                 );
             }
-            Some(Hook::InterpDelete) => self.handle_interp_delete_command(site.args),
+            Some(Hook::InterpDelete) => {
+                self.handle_interp_delete_command(site.args, site.scope_path);
+            }
             _ => {}
         }
     }
