@@ -14,4 +14,6 @@ GitHub listed 28 issues by external reporters closed since the v2.2.5 publicatio
 
 The [editor reference controls](rc-editor-controls/README.md) record Tcl and Jim runtime results for the semantic-token, expression, method-reference and Jim reports. The [diagnostic reference controls](rc-diagnostic-controls/README.md) cover the dynamic read, missing reads, nested expression, interpolated call and caller-frame reports, including the pack hover dry run.
 
+All 223 saved Tcl and Jim reference runs replayed with identical stdout, stderr and exit status. The RC verification harness repeats them alongside the fresh CLI and settled LSP probes.
+
 Refresh the list before the RC, including any newly fixed external reports and any issues opened after this inventory. The catalogued receipts are pre-RC evidence.

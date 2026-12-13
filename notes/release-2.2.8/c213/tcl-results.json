@@ -1,0 +1,461 @@
+{
+  "s0": {
+    "8.4": {
+      "code": 0,
+      "stdout": "1 1\n",
+      "stderr": ""
+    },
+    "8.5": {
+      "code": 0,
+      "stdout": "1 1\n",
+      "stderr": ""
+    },
+    "8.6": {
+      "code": 0,
+      "stdout": "1 1\n",
+      "stderr": ""
+    },
+    "9.0": {
+      "code": 0,
+      "stdout": "1 1\n",
+      "stderr": ""
+    },
+    "9.1": {
+      "code": 0,
+      "stdout": "1 1\n",
+      "stderr": ""
+    }
+  },
+  "s1": {
+    "8.4": {
+      "code": 0,
+      "stdout": "1 1\n",
+      "stderr": ""
+    },
+    "8.5": {
+      "code": 0,
+      "stdout": "1 1\n",
+      "stderr": ""
+    },
+    "8.6": {
+      "code": 0,
+      "stdout": "1 1\n",
+      "stderr": ""
+    },
+    "9.0": {
+      "code": 0,
+      "stdout": "1 1\n",
+      "stderr": ""
+    },
+    "9.1": {
+      "code": 0,
+      "stdout": "1 1\n",
+      "stderr": ""
+    }
+  },
+  "s2": {
+    "8.4": {
+      "code": 0,
+      "stdout": "1 1\n",
+      "stderr": ""
+    },
+    "8.5": {
+      "code": 0,
+      "stdout": "1 1\n",
+      "stderr": ""
+    },
+    "8.6": {
+      "code": 0,
+      "stdout": "1 1\n",
+      "stderr": ""
+    },
+    "9.0": {
+      "code": 0,
+      "stdout": "1 1\n",
+      "stderr": ""
+    },
+    "9.1": {
+      "code": 0,
+      "stdout": "1 1\n",
+      "stderr": ""
+    }
+  },
+  "s3": {
+    "8.4": {
+      "code": 0,
+      "stdout": "1 1\n",
+      "stderr": ""
+    },
+    "8.5": {
+      "code": 0,
+      "stdout": "1 1\n",
+      "stderr": ""
+    },
+    "8.6": {
+      "code": 0,
+      "stdout": "1 1\n",
+      "stderr": ""
+    },
+    "9.0": {
+      "code": 0,
+      "stdout": "1 1\n",
+      "stderr": ""
+    },
+    "9.1": {
+      "code": 0,
+      "stdout": "1 1\n",
+      "stderr": ""
+    }
+  },
+  "x0": {
+    "8.4": {
+      "code": 0,
+      "stdout": "1 1\n",
+      "stderr": ""
+    },
+    "8.5": {
+      "code": 0,
+      "stdout": "1 1\n",
+      "stderr": ""
+    },
+    "8.6": {
+      "code": 0,
+      "stdout": "1 1\n",
+      "stderr": ""
+    },
+    "9.0": {
+      "code": 0,
+      "stdout": "1 1\n",
+      "stderr": ""
+    },
+    "9.1": {
+      "code": 0,
+      "stdout": "1 1\n",
+      "stderr": ""
+    }
+  },
+  "x1": {
+    "8.4": {
+      "code": 0,
+      "stdout": "1 1\n",
+      "stderr": ""
+    },
+    "8.5": {
+      "code": 0,
+      "stdout": "1 1\n",
+      "stderr": ""
+    },
+    "8.6": {
+      "code": 0,
+      "stdout": "1 1\n",
+      "stderr": ""
+    },
+    "9.0": {
+      "code": 0,
+      "stdout": "1 1\n",
+      "stderr": ""
+    },
+    "9.1": {
+      "code": 0,
+      "stdout": "1 1\n",
+      "stderr": ""
+    }
+  },
+  "x2": {
+    "8.4": {
+      "code": 0,
+      "stdout": " 1\n",
+      "stderr": ""
+    },
+    "8.5": {
+      "code": 0,
+      "stdout": " 1\n",
+      "stderr": ""
+    },
+    "8.6": {
+      "code": 0,
+      "stdout": " 1\n",
+      "stderr": ""
+    },
+    "9.0": {
+      "code": 0,
+      "stdout": " 1\n",
+      "stderr": ""
+    },
+    "9.1": {
+      "code": 0,
+      "stdout": " 1\n",
+      "stderr": ""
+    }
+  },
+  "x3": {
+    "8.4": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "can't read \"a(j)\": no such element in array\n    (reading value of variable to increment)\n    invoked from within\n\"incr a(j)\"\n    (procedure \"p\" line 3)\n    invoked from within\n\"p\"\n    (file \"x3.tcl\" line 5)\n"
+    },
+    "8.5": {
+      "code": 0,
+      "stdout": "1 1\n",
+      "stderr": ""
+    },
+    "8.6": {
+      "code": 0,
+      "stdout": "1 1\n",
+      "stderr": ""
+    },
+    "9.0": {
+      "code": 0,
+      "stdout": "1 1\n",
+      "stderr": ""
+    },
+    "9.1": {
+      "code": 0,
+      "stdout": "1 1\n",
+      "stderr": ""
+    }
+  },
+  "x4": {
+    "8.4": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "can't read \"a(j)\": no such element in array\n    while executing\n\"puts \"$a(j) [set a(j) 1]\"\"\n    (procedure \"p\" line 3)\n    invoked from within\n\"p\"\n    (file \"x4.tcl\" line 5)\n"
+    },
+    "8.5": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "can't read \"a(j)\": no such element in array\n    while executing\n\"puts \"$a(j) [set a(j) 1]\"\"\n    (procedure \"p\" line 3)\n    invoked from within\n\"p\"\n    (file \"x4.tcl\" line 5)\n"
+    },
+    "8.6": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "can't read \"a(j)\": no such element in array\n    while executing\n\"puts \"$a(j) [set a(j) 1]\"\"\n    (procedure \"p\" line 3)\n    invoked from within\n\"p\"\n    (file \"x4.tcl\" line 5)\n"
+    },
+    "9.0": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "can't read \"a(j)\": no such element in array\n    while executing\n\"puts \"$a(j) [set a(j) 1]\"\"\n    (procedure \"p\" line 3)\n    invoked from within\n\"p\"\n    (file \"x4.tcl\" line 5)\n"
+    },
+    "9.1": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "can't read \"a(j)\": no such element in array\n    while executing\n\"puts \"$a(j) [set a(j) 1]\"\"\n    (procedure \"p\" line 3)\n    invoked from within\n\"p\"\n    (file \"x4.tcl\" line 5)\n"
+    }
+  },
+  "x5": {
+    "8.4": {
+      "code": 0,
+      "stdout": "1 1\n",
+      "stderr": ""
+    },
+    "8.5": {
+      "code": 0,
+      "stdout": "1 1\n",
+      "stderr": ""
+    },
+    "8.6": {
+      "code": 0,
+      "stdout": "1 1\n",
+      "stderr": ""
+    },
+    "9.0": {
+      "code": 0,
+      "stdout": "1 1\n",
+      "stderr": ""
+    },
+    "9.1": {
+      "code": 0,
+      "stdout": "1 1\n",
+      "stderr": ""
+    }
+  },
+  "x6": {
+    "8.4": {
+      "code": 0,
+      "stdout": "4\n",
+      "stderr": ""
+    },
+    "8.5": {
+      "code": 0,
+      "stdout": "4\n",
+      "stderr": ""
+    },
+    "8.6": {
+      "code": 0,
+      "stdout": "4\n",
+      "stderr": ""
+    },
+    "9.0": {
+      "code": 0,
+      "stdout": "4\n",
+      "stderr": ""
+    },
+    "9.1": {
+      "code": 0,
+      "stdout": "4\n",
+      "stderr": ""
+    }
+  },
+  "x7": {
+    "8.4": {
+      "code": 0,
+      "stdout": "1 1\n",
+      "stderr": ""
+    },
+    "8.5": {
+      "code": 0,
+      "stdout": "1 1\n",
+      "stderr": ""
+    },
+    "8.6": {
+      "code": 0,
+      "stdout": "1 1\n",
+      "stderr": ""
+    },
+    "9.0": {
+      "code": 0,
+      "stdout": "1 1\n",
+      "stderr": ""
+    },
+    "9.1": {
+      "code": 0,
+      "stdout": "1 1\n",
+      "stderr": ""
+    }
+  },
+  "x8": {
+    "8.4": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "8.5": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "8.6": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "9.0": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "9.1": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    }
+  },
+  "x9": {
+    "8.4": {
+      "code": 0,
+      "stdout": "1 1\n",
+      "stderr": ""
+    },
+    "8.5": {
+      "code": 0,
+      "stdout": "1 1\n",
+      "stderr": ""
+    },
+    "8.6": {
+      "code": 0,
+      "stdout": "1 1\n",
+      "stderr": ""
+    },
+    "9.0": {
+      "code": 0,
+      "stdout": "1 1\n",
+      "stderr": ""
+    },
+    "9.1": {
+      "code": 0,
+      "stdout": "1 1\n",
+      "stderr": ""
+    }
+  },
+  "scalar-read-first": {
+    "8.4": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "can't read \"x\": no such variable\n    while executing\n\"puts \"$x [eval {set x 1}]\"\"\n    (procedure \"p\" line 1)\n    invoked from within\n\"p\"\n    (file \"scalar-read-first.tcl\" line 2)\n"
+    },
+    "8.5": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "can't read \"x\": no such variable\n    while executing\n\"puts \"$x [eval {set x 1}]\"\"\n    (procedure \"p\" line 1)\n    invoked from within\n\"p\"\n    (file \"scalar-read-first.tcl\" line 2)\n"
+    },
+    "8.6": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "can't read \"x\": no such variable\n    while executing\n\"puts \"$x [eval {set x 1}]\"\"\n    (procedure \"p\" line 1)\n    invoked from within\n\"p\"\n    (file \"scalar-read-first.tcl\" line 2)\n"
+    },
+    "9.0": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "can't read \"x\": no such variable\n    while executing\n\"puts \"$x [eval {set x 1}]\"\"\n    (procedure \"p\" line 1)\n    invoked from within\n\"p\"\n    (file \"scalar-read-first.tcl\" line 2)\n"
+    },
+    "9.1": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "can't read \"x\": no such variable\n    while executing\n\"puts \"$x [eval {set x 1}]\"\"\n    (procedure \"p\" line 1)\n    invoked from within\n\"p\"\n    (file \"scalar-read-first.tcl\" line 2)\n"
+    }
+  },
+  "different-frame": {
+    "8.4": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "can't read \"x\": no such variable\n    while executing\n\"puts \"[uplevel #0 {set x 1}] $x\"\"\n    (procedure \"p\" line 1)\n    invoked from within\n\"p\"\n    (file \"different-frame.tcl\" line 2)\n"
+    },
+    "8.5": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "can't read \"x\": no such variable\n    while executing\n\"puts \"[uplevel #0 {set x 1}] $x\"\"\n    (procedure \"p\" line 1)\n    invoked from within\n\"p\"\n    (file \"different-frame.tcl\" line 2)\n"
+    },
+    "8.6": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "can't read \"x\": no such variable\n    while executing\n\"puts \"[uplevel #0 {set x 1}] $x\"\"\n    (procedure \"p\" line 1)\n    invoked from within\n\"p\"\n    (file \"different-frame.tcl\" line 2)\n"
+    },
+    "9.0": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "can't read \"x\": no such variable\n    while executing\n\"puts \"[uplevel #0 {set x 1}] $x\"\"\n    (procedure \"p\" line 1)\n    invoked from within\n\"p\"\n    (file \"different-frame.tcl\" line 2)\n"
+    },
+    "9.1": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "can't read \"x\": no such variable\n    while executing\n\"puts \"[uplevel #0 {set x 1}] $x\"\"\n    (procedure \"p\" line 1)\n    invoked from within\n\"p\"\n    (file \"different-frame.tcl\" line 2)\n"
+    }
+  },
+  "unrelated-scalar": {
+    "8.4": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "can't read \"x\": no such variable\n    while executing\n\"puts \"[eval {set y 1}] $x\"\"\n    (procedure \"p\" line 1)\n    invoked from within\n\"p\"\n    (file \"unrelated-scalar.tcl\" line 2)\n"
+    },
+    "8.5": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "can't read \"x\": no such variable\n    while executing\n\"puts \"[eval {set y 1}] $x\"\"\n    (procedure \"p\" line 1)\n    invoked from within\n\"p\"\n    (file \"unrelated-scalar.tcl\" line 2)\n"
+    },
+    "8.6": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "can't read \"x\": no such variable\n    while executing\n\"puts \"[eval {set y 1}] $x\"\"\n    (procedure \"p\" line 1)\n    invoked from within\n\"p\"\n    (file \"unrelated-scalar.tcl\" line 2)\n"
+    },
+    "9.0": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "can't read \"x\": no such variable\n    while executing\n\"puts \"[eval {set y 1}] $x\"\"\n    (procedure \"p\" line 1)\n    invoked from within\n\"p\"\n    (file \"unrelated-scalar.tcl\" line 2)\n"
+    },
+    "9.1": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "can't read \"x\": no such variable\n    while executing\n\"puts \"[eval {set y 1}] $x\"\"\n    (procedure \"p\" line 1)\n    invoked from within\n\"p\"\n    (file \"unrelated-scalar.tcl\" line 2)\n"
+    }
+  }
+}

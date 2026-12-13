@@ -1677,10 +1677,10 @@
   },
   {
     "key": "C213",
-    "status": "reproduced",
-    "owner": "unowned (2026-12-11 sweep)",
+    "status": "investigating",
+    "owner": "2.2.8 audit, codex/audit-c213-substitution-order",
     "title": "W210 and an earlier substitution in the same command",
-    "evidence": "W210 and an earlier substitution in the same command. False W210 when an earlier `[eval {set x 1}]` or `[uplevel 0 {...}]` in the same command defines the name; missed W210 for `puts \"$a(j) [set a(j) 1]\"`, which raises in tclsh. Found while verifying #2374 on rust fdac253532. Related to C3. Owner: S13 W210 read verdict, unassigned."
+    "evidence": "W210 and an earlier substitution in the same command. False W210 when an earlier `[eval {set x 1}]` or `[uplevel 0 {...}]` in the same command defines the name; missed W210 for `puts \"$a(j) [set a(j) 1]\"`, which raises in tclsh. Found while verifying #2374 on rust fdac253532. Related to C3. Owner: S13 W210 read verdict. GitHub and the tracker showed no active owner on 2026-12-13. Replayed 17 scripts on Tcl 8.4–9.1. The exact same-frame scalar writes succeed on all five releases, and the earlier array read raises on all five. The different-frame, unrelated-scalar, and earlier scalar read controls also raise. Fresh CLI and settled LSP recheck pending. See notes/release-2.2.8/c213/README.md."
   },
   {
     "key": "C215",
