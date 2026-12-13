@@ -1,0 +1,110 @@
+{
+  "apply-body": {
+    "8.4": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "invalid command name \"apply\"\n    while executing\n\"apply {{} {return [string le abc]}}\"\n    invoked from within\n\"puts [apply {{} {return [string le abc]}}]\"\n    (file \"apply-body.tcl\" line 1)\n"
+    },
+    "8.5": {
+      "code": 0,
+      "stdout": "3\n",
+      "stderr": ""
+    },
+    "8.6": {
+      "code": 0,
+      "stdout": "3\n",
+      "stderr": ""
+    },
+    "9.0": {
+      "code": 0,
+      "stdout": "3\n",
+      "stderr": ""
+    },
+    "9.1": {
+      "code": 0,
+      "stdout": "3\n",
+      "stderr": ""
+    }
+  },
+  "uplevel-body": {
+    "8.4": {
+      "code": 0,
+      "stdout": "3\n",
+      "stderr": ""
+    },
+    "8.5": {
+      "code": 0,
+      "stdout": "3\n",
+      "stderr": ""
+    },
+    "8.6": {
+      "code": 0,
+      "stdout": "3\n",
+      "stderr": ""
+    },
+    "9.0": {
+      "code": 0,
+      "stdout": "3\n",
+      "stderr": ""
+    },
+    "9.1": {
+      "code": 0,
+      "stdout": "3\n",
+      "stderr": ""
+    }
+  },
+  "expr-index": {
+    "8.4": {
+      "code": 0,
+      "stdout": "7\n",
+      "stderr": ""
+    },
+    "8.5": {
+      "code": 0,
+      "stdout": "7\n",
+      "stderr": ""
+    },
+    "8.6": {
+      "code": 0,
+      "stdout": "7\n",
+      "stderr": ""
+    },
+    "9.0": {
+      "code": 0,
+      "stdout": "7\n",
+      "stderr": ""
+    },
+    "9.1": {
+      "code": 0,
+      "stdout": "7\n",
+      "stderr": ""
+    }
+  },
+  "nested-proc": {
+    "8.4": {
+      "code": 0,
+      "stdout": "3\n",
+      "stderr": ""
+    },
+    "8.5": {
+      "code": 0,
+      "stdout": "3\n",
+      "stderr": ""
+    },
+    "8.6": {
+      "code": 0,
+      "stdout": "3\n",
+      "stderr": ""
+    },
+    "9.0": {
+      "code": 0,
+      "stdout": "3\n",
+      "stderr": ""
+    },
+    "9.1": {
+      "code": 0,
+      "stdout": "3\n",
+      "stderr": ""
+    }
+  }
+}

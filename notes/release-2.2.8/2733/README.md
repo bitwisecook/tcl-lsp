@@ -66,3 +66,7 @@ make prep-pr NPROC=4
 ```
 
 PR #2928 is open at `0c72ee694`. Performance passed. CI and review are pending. [PR](https://github.com/bitwisecook/tcl-lsp/pull/2928) [CI](https://github.com/bitwisecook/tcl-lsp/actions/runs/49077817668) [Performance](https://github.com/bitwisecook/tcl-lsp/actions/runs/49077817669)
+
+## C93 follow-up
+
+The wider C93 finding still includes a procedure declared inside another procedure, `apply`, `uplevel`, and an array index in `expr`. The fresh PR binaries omit the registry `length` item in all four positions. The pinned Tcl scripts execute in every supported profile, with `apply` introduced in Tcl 8.5. These remaining C93 contexts are deferred pending capture of their written executable positions through the existing syntax walk. [Cases and results](c93-follow-up)
