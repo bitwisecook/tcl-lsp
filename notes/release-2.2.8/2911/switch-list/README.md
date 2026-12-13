@@ -18,3 +18,5 @@ python3 "$probe" lsp diagnostics "$path" --server-bin "$products/tcl-lsp-server"
   --language-id "tcl$release" --settle --require-fresh --json
 cargo test --locked -p tcl-compiler --lib w140_follows_selected_case_list_bodies_in_substitutions_2911
 ```
+
+The rebuilt products match Tcl on all 75 written and inline controls. The five computed-list comparisons still reproduce C225. The original W140 comparison suite and local gates are running. [Complete candidate switch-arm results](candidate.tsv)

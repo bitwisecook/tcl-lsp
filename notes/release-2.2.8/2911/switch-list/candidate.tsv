@@ -1,0 +1,81 @@
+case	Tcl release	Tcl exit	CLI 1-based	settled LSP 0-based	matches
+bare-list-pattern	8.4	1	[[1, 84]]	[[0, 83]]	yes
+bare-list-pattern	8.5	1	[[1, 84]]	[[0, 83]]	yes
+bare-list-pattern	8.6	1	[[1, 84]]	[[0, 83]]	yes
+bare-list-pattern	9.0	1	[[1, 84]]	[[0, 83]]	yes
+bare-list-pattern	9.1	1	[[1, 84]]	[[0, 83]]	yes
+default-arm	8.4	0	[]	[]	yes
+default-arm	8.5	0	[]	[]	yes
+default-arm	8.6	0	[]	[]	yes
+default-arm	9.0	0	[]	[]	yes
+default-arm	9.1	0	[]	[]	yes
+deletion	8.4	1	[[2, 58]]	[[1, 57]]	yes
+deletion	8.5	1	[[2, 58]]	[[1, 57]]	yes
+deletion	8.6	1	[[2, 58]]	[[1, 57]]	yes
+deletion	9.0	1	[[2, 58]]	[[1, 57]]	yes
+deletion	9.1	1	[[2, 58]]	[[1, 57]]	yes
+exact	8.4	0	[]	[]	yes
+exact	8.5	0	[]	[]	yes
+exact	8.6	0	[]	[]	yes
+exact	9.0	0	[]	[]	yes
+exact	9.1	0	[]	[]	yes
+fallthrough	8.4	0	[]	[]	yes
+fallthrough	8.5	0	[]	[]	yes
+fallthrough	8.6	0	[]	[]	yes
+fallthrough	9.0	0	[]	[]	yes
+fallthrough	9.1	0	[]	[]	yes
+inline-arms	8.4	0	[]	[]	yes
+inline-arms	8.5	0	[]	[]	yes
+inline-arms	8.6	0	[]	[]	yes
+inline-arms	9.0	0	[]	[]	yes
+inline-arms	9.1	0	[]	[]	yes
+list-with-substitution	8.4	0	[[2, 38]]	[[1, 37]]	C225
+list-with-substitution	8.5	0	[[2, 38]]	[[1, 37]]	C225
+list-with-substitution	8.6	0	[[2, 38]]	[[1, 37]]	C225
+list-with-substitution	9.0	0	[[2, 38]]	[[1, 37]]	C225
+list-with-substitution	9.1	0	[[2, 38]]	[[1, 37]]	C225
+no-match	8.4	1	[[1, 58]]	[[0, 57]]	yes
+no-match	8.5	1	[[1, 58]]	[[0, 57]]	yes
+no-match	8.6	1	[[1, 58]]	[[0, 57]]	yes
+no-match	9.0	1	[[1, 58]]	[[0, 57]]	yes
+no-match	9.1	1	[[1, 58]]	[[0, 57]]	yes
+unselected-arm	8.4	1	[[1, 70]]	[[0, 69]]	yes
+unselected-arm	8.5	1	[[1, 70]]	[[0, 69]]	yes
+unselected-arm	8.6	1	[[1, 70]]	[[0, 69]]	yes
+unselected-arm	9.0	1	[[1, 70]]	[[0, 69]]	yes
+unselected-arm	9.1	1	[[1, 70]]	[[0, 69]]	yes
+glob	8.4	0	[]	[]	yes
+glob	8.5	0	[]	[]	yes
+glob	8.6	0	[]	[]	yes
+glob	9.0	0	[]	[]	yes
+glob	9.1	0	[]	[]	yes
+regexp	8.4	0	[]	[]	yes
+regexp	8.5	0	[]	[]	yes
+regexp	8.6	0	[]	[]	yes
+regexp	9.0	0	[]	[]	yes
+regexp	9.1	0	[]	[]	yes
+shadow	8.4	1	[[2, 58]]	[[1, 57]]	yes
+shadow	8.5	1	[[2, 58]]	[[1, 57]]	yes
+shadow	8.6	1	[[2, 58]]	[[1, 57]]	yes
+shadow	9.0	1	[[2, 58]]	[[1, 57]]	yes
+shadow	9.1	1	[[2, 58]]	[[1, 57]]	yes
+default-is-data	8.4	1	[[1, 76]]	[[0, 75]]	yes
+default-is-data	8.5	1	[[1, 76]]	[[0, 75]]	yes
+default-is-data	8.6	1	[[1, 76]]	[[0, 75]]	yes
+default-is-data	9.0	1	[[1, 76]]	[[0, 75]]	yes
+default-is-data	9.1	1	[[1, 76]]	[[0, 75]]	yes
+false-delete	8.4	0	[]	[]	yes
+false-delete	8.5	0	[]	[]	yes
+false-delete	8.6	0	[]	[]	yes
+false-delete	9.0	0	[]	[]	yes
+false-delete	9.1	0	[]	[]	yes
+escaped-unselected	8.4	1	[[1, 60]]	[[0, 59]]	yes
+escaped-unselected	8.5	1	[[1, 60]]	[[0, 59]]	yes
+escaped-unselected	8.6	1	[[1, 60]]	[[0, 59]]	yes
+escaped-unselected	9.0	1	[[1, 60]]	[[0, 59]]	yes
+escaped-unselected	9.1	1	[[1, 60]]	[[0, 59]]	yes
+escaped-selected-delete	8.4	1	[[2, 61]]	[[1, 60]]	yes
+escaped-selected-delete	8.5	1	[[2, 61]]	[[1, 60]]	yes
+escaped-selected-delete	8.6	1	[[2, 61]]	[[1, 60]]	yes
+escaped-selected-delete	9.0	1	[[2, 61]]	[[1, 60]]	yes
+escaped-selected-delete	9.1	1	[[2, 61]]	[[1, 60]]	yes
