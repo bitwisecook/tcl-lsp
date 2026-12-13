@@ -89,3 +89,9 @@ The fresh review candidate on the Tcl 9.0 profile reports W140 for both scripts 
 The follow-up review identified a missing warning after a definite `interp delete` follows a possible `interp create`. The five pinned Tcl releases exit 1 on both the selected `if` and successful `catch` creations followed by a deletion. When one eval comes before the deletion and one after, Tcl prints `1` before reporting the missing interpreter. Re-creation, a skipped deletion, an uncalled deleting procedure and a creator called after deletion all print `1` and exit 0. [Review](https://github.com/bitwisecook/tcl-lsp/pull/2927#discussion_r4902193876) [Exact repro](review-repros/definite-exact.tcl) [Tcl results](definite-delete-tcl-reference.json)
 
 Fresh binaries from the current PR head `4ac89f9ae` miss W140 on the exact one-line repro, the caught creation and the eval after deletion in the two-eval control. The exact path is at CLI 1:62 and settled LSP 0:61. The caught creation expects CLI 3:19 and LSP 2:18, and the two-eval case expects CLI 4:19 and LSP 3:18. The four successful controls stay quiet on all profiles. [Fresh PR-head comparisons](definite-delete-pr-head.tsv)
+
+The compiler regression first failed with no W140 for the exact review case. After the interpreter walk carried definite load-time deletions into the existence check, all six focused regressions passed. The new candidate warns only at the final eval in the two-eval control. All 35 new CLI and settled LSP comparisons agree with Tcl 8.4–9.1, and all 170 earlier comparisons match their prior evidence. [Fresh candidate comparisons](definite-delete-candidate.tsv)
+
+```sh
+cargo test --locked -p tcl-compiler --lib _2911
+```
