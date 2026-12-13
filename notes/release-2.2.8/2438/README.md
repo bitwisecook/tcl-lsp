@@ -31,3 +31,9 @@ The compiler regression now expects W232 at the reported index and retains the e
 ## First candidate CLI replay
 
 The CLI built by the passing integration test reports W232 at 3:34 on all five profiles. The original W230 positions remain 1:21 and 2:27. The in-range and shadowed controls stay quiet. Every one of the 275 original-versus-rewritten comparisons matches Tcl for stdout, stderr, exit status, completion and result. CLI SHA-256 `b0374df6752bd37570653d341ddd6020f65928366087eaa0671fd2a21e27d885`. The working patch now passes the already-resolved count to the shared repeat core without converting it back to a word. Both products need a fresh replay with that refactor. [CLI diagnostic positions](preliminary-cli.tsv)
+
+## Fresh candidate replay
+
+The rebuilt CLI and settled LSP agree in all 60 diagnostic comparisons. The original W230 positions are CLI 1:21 and 2:27, and LSP 0:20 and 1:26. W232 now lands at CLI 3:34 and LSP 2:33 on all five profiles. The assigned, nested, range and count controls agree across both surfaces. [Diagnostic positions](candidate-diagnostics.tsv) [Binary hashes](candidate-binaries.sha256)
+
+All 300 rewrite comparisons preserve stdout, stderr, exit status, completion and result. That includes 25 runs of the byte-array control. The matching result columns show the common outcome of original and transformed source. The crate suites and repository gates are pending. [Rewrite results](candidate-rewrites.tsv)

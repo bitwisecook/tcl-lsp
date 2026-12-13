@@ -1,0 +1,61 @@
+case	profile	CLI 1-based	settled LSP 0-based
+assigned	8.4	W232@2:17	W232@1:16
+assigned	8.5	W232@2:17	W232@1:16
+assigned	8.6	W232@2:17	W232@1:16
+assigned	9.0	W232@2:17	W232@1:16
+assigned	9.1	W232@2:17	W232@1:16
+invalid-count-control	8.4	quiet	quiet
+invalid-count-control	8.5	quiet	quiet
+invalid-count-control	8.6	quiet	quiet
+invalid-count-control	9.0	quiet	quiet
+invalid-count-control	9.1	quiet	quiet
+literal-controls	8.4	W230@1:16, W230@3:11, W232@5:17	W230@0:15, W230@2:10, W232@4:16
+literal-controls	8.5	W230@1:16, W230@3:11, W232@5:17	W230@0:15, W230@2:10, W232@4:16
+literal-controls	8.6	W230@1:16, W230@3:11, W232@5:17	W230@0:15, W230@2:10, W232@4:16
+literal-controls	9.0	W230@1:16, W230@3:11, W232@5:17	W230@0:15, W230@2:10, W232@4:16
+literal-controls	9.1	W230@1:16, W230@3:11, W232@5:17	W230@0:15, W230@2:10, W232@4:16
+nested	8.4	W230@1:24, W230@2:21, W232@4:40	W230@0:23, W230@1:20, W232@3:39
+nested	8.5	W230@1:24, W230@2:21, W232@4:40	W230@0:23, W230@1:20, W232@3:39
+nested	8.6	W230@1:24, W230@2:21, W232@4:40	W230@0:23, W230@1:20, W232@3:39
+nested	9.0	W230@1:24, W230@2:21, W232@4:40	W230@0:23, W230@1:20, W232@3:39
+nested	9.1	W230@1:24, W230@2:21, W232@4:40	W230@0:23, W230@1:20, W232@3:39
+radix-control	8.4	quiet	quiet
+radix-control	8.5	quiet	quiet
+radix-control	8.6	quiet	quiet
+radix-control	9.0	quiet	quiet
+radix-control	9.1	quiet	quiet
+repeat-bytes	8.4	quiet	quiet
+repeat-bytes	8.5	quiet	quiet
+repeat-bytes	8.6	quiet	quiet
+repeat-bytes	9.0	quiet	quiet
+repeat-bytes	9.1	quiet	quiet
+repeat-prefix	8.4	W232@1:48	W232@0:47
+repeat-prefix	8.5	W232@1:48	W232@0:47
+repeat-prefix	8.6	W232@1:48	W232@0:47
+repeat-prefix	9.0	W232@1:48	W232@0:47
+repeat-prefix	9.1	W232@1:48	W232@0:47
+repeat-range	8.4	W232@1:46	W232@0:45
+repeat-range	8.5	W232@1:46	W232@0:45
+repeat-range	8.6	W232@1:46	W232@0:45
+repeat-range	9.0	W232@1:46	W232@0:45
+repeat-range	9.1	W232@1:46	W232@0:45
+repeat-shadow	8.4	quiet	quiet
+repeat-shadow	8.5	quiet	quiet
+repeat-shadow	8.6	quiet	quiet
+repeat-shadow	9.0	quiet	quiet
+repeat-shadow	9.1	quiet	quiet
+repeat-zero	8.4	W232@1:46, W232@1:84	W232@0:45, W232@0:83
+repeat-zero	8.5	W232@1:46, W232@1:84	W232@0:45, W232@0:83
+repeat-zero	8.6	W232@1:46, W232@1:84	W232@0:45, W232@0:83
+repeat-zero	9.0	W232@1:46, W232@1:84	W232@0:45, W232@0:83
+repeat-zero	9.1	W232@1:46, W232@1:84	W232@0:45, W232@0:83
+report	8.4	W230@1:21, W230@2:27, W232@3:34	W230@0:20, W230@1:26, W232@2:33
+report	8.5	W230@1:21, W230@2:27, W232@3:34	W230@0:20, W230@1:26, W232@2:33
+report	8.6	W230@1:21, W230@2:27, W232@3:34	W230@0:20, W230@1:26, W232@2:33
+report	9.0	W230@1:21, W230@2:27, W232@3:34	W230@0:20, W230@1:26, W232@2:33
+report	9.1	W230@1:21, W230@2:27, W232@3:34	W230@0:20, W230@1:26, W232@2:33
+shadow-control	8.4	quiet	quiet
+shadow-control	8.5	quiet	quiet
+shadow-control	8.6	quiet	quiet
+shadow-control	9.0	quiet	quiet
+shadow-control	9.1	quiet	quiet
