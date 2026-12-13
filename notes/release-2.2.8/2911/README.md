@@ -97,3 +97,7 @@ cargo test --locked -p tcl-compiler --lib _2911
 ```
 
 The follow-up is on PR #2927 at `5fd5a84d7`. The compiler, registry, and language-server suites passed 10,720, 1,487, and 2,547 tests. The compiler run was repeated with a writable test temp directory after two sidecar tests could not create fixtures. Both pre-PR gates passed, including the 30 smoke tests. The smoke-tier binaries repeated all 35 new comparisons with the same positions and outcomes. The review thread has a reply, and a new review is requested on this head. [Review reply](https://github.com/bitwisecook/tcl-lsp/pull/2927#discussion_r4902616411) [Review request](https://github.com/bitwisecook/tcl-lsp/pull/2927#issuecomment-7666779065) [CI](https://github.com/bitwisecook/tcl-lsp/actions/runs/49072133582) [Performance](https://github.com/bitwisecook/tcl-lsp/actions/runs/49072133560)
+
+## Standalone protected script
+
+Review of `5fd5a84d7` identified a W140 when a standalone `catch` catches an error before its written deletion. The exact script prints `1` and exits 0 on every pinned Tcl. The direct creation, skipped deletion and nested catches have the same result. A deletion before the error, a deletion after the enclosing catch, and a deletion preceded by a comment each leave the child missing. `try` has the same outcomes on Tcl 8.6–9.1. Tcl 8.4 and 8.5 reject `try`. [Review finding](https://github.com/bitwisecook/tcl-lsp/pull/2927#discussion_r4902633451) [Exact repro](standalone-protected/exact.tcl) [45 Tcl reference runs](standalone-protected/tcl-results.json)
