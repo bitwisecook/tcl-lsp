@@ -52,5 +52,59 @@
       "stdout": "09 1\n0x1p3 0\n",
       "stderr": ""
     }
+  },
+  "double-controls": {
+    "8.4": {
+      "code": 0,
+      "stdout": "09 1 1 unchanged\n09junk 0 0 2\n{ 09 } 1 1 unchanged\n012 1 1 unchanged\n012.0 1 1 unchanged\n0x1f 1 1 unchanged\n0x1p3 1 1 unchanged\n0x1p-3 1 1 unchanged\n0x1p3junk 0 0 5\n0x1.2 1 1 unchanged\n-0x1p3 1 1 unchanged\n+0X1P3 1 1 unchanged\n0x1p 0 0 3\n0x 0 0 1\n0b11 0 0 1\n0o17 0 0 1\nInf 1 1 unchanged\n-Infinity 1 1 unchanged\nNaN 1 1 unchanged\n1e400 0 0 -1\n1e400x 0 0 -1\n1e-400 0 0 -1\n0x1p2000 0 0 -1\n0x1.8p2 1 1 unchanged\n{\\t 0x1p3} 0 0 0\n{} 1 0 unchanged\n{ } 0 0 0\n-0.0 1 1 unchanged\n.5 1 1 unchanged\n3e2 1 1 unchanged\n",
+      "stderr": ""
+    },
+    "8.5": {
+      "code": 0,
+      "stdout": "09 0 0 1\n09junk 0 0 1\n{ 09 } 0 0 2\n012 1 1 unchanged\n012.0 1 1 unchanged\n0x1f 1 1 unchanged\n0x1p3 0 0 3\n0x1p-3 0 0 3\n0x1p3junk 0 0 3\n0x1.2 0 0 3\n-0x1p3 0 0 4\n+0X1P3 0 0 4\n0x1p 0 0 3\n0x 0 0 1\n0b11 1 1 unchanged\n0o17 1 1 unchanged\nInf 1 1 unchanged\n-Infinity 1 1 unchanged\nNaN 1 1 unchanged\n1e400 1 1 unchanged\n1e400x 0 0 5\n1e-400 1 1 unchanged\n0x1p2000 0 0 3\n0x1.8p2 0 0 3\n{\\t 0x1p3} 0 0 0\n{} 1 0 unchanged\n{ } 0 0 0\n-0.0 1 1 unchanged\n.5 1 1 unchanged\n3e2 1 1 unchanged\n",
+      "stderr": ""
+    },
+    "8.6": {
+      "code": 0,
+      "stdout": "09 0 0 1\n09junk 0 0 1\n{ 09 } 0 0 2\n012 1 1 unchanged\n012.0 1 1 unchanged\n0x1f 1 1 unchanged\n0x1p3 0 0 3\n0x1p-3 0 0 3\n0x1p3junk 0 0 3\n0x1.2 0 0 3\n-0x1p3 0 0 4\n+0X1P3 0 0 4\n0x1p 0 0 3\n0x 0 0 1\n0b11 1 1 unchanged\n0o17 1 1 unchanged\nInf 1 1 unchanged\n-Infinity 1 1 unchanged\nNaN 1 1 unchanged\n1e400 1 1 unchanged\n1e400x 0 0 5\n1e-400 1 1 unchanged\n0x1p2000 0 0 3\n0x1.8p2 0 0 3\n{\\t 0x1p3} 0 0 0\n{} 1 0 unchanged\n{ } 0 0 0\n-0.0 1 1 unchanged\n.5 1 1 unchanged\n3e2 1 1 unchanged\n",
+      "stderr": ""
+    },
+    "9.0": {
+      "code": 0,
+      "stdout": "09 1 1 unchanged\n09junk 0 0 2\n{ 09 } 1 1 unchanged\n012 1 1 unchanged\n012.0 1 1 unchanged\n0x1f 1 1 unchanged\n0x1p3 0 0 3\n0x1p-3 0 0 3\n0x1p3junk 0 0 3\n0x1.2 0 0 3\n-0x1p3 0 0 4\n+0X1P3 0 0 4\n0x1p 0 0 3\n0x 0 0 1\n0b11 1 1 unchanged\n0o17 1 1 unchanged\nInf 1 1 unchanged\n-Infinity 1 1 unchanged\nNaN 1 1 unchanged\n1e400 1 1 unchanged\n1e400x 0 0 5\n1e-400 1 1 unchanged\n0x1p2000 0 0 3\n0x1.8p2 0 0 3\n{\\t 0x1p3} 0 0 0\n{} 1 0 unchanged\n{ } 0 0 0\n-0.0 1 1 unchanged\n.5 1 1 unchanged\n3e2 1 1 unchanged\n",
+      "stderr": ""
+    },
+    "9.1": {
+      "code": 0,
+      "stdout": "09 1 1 unchanged\n09junk 0 0 2\n{ 09 } 1 1 unchanged\n012 1 1 unchanged\n012.0 1 1 unchanged\n0x1f 1 1 unchanged\n0x1p3 0 0 3\n0x1p-3 0 0 3\n0x1p3junk 0 0 3\n0x1.2 0 0 3\n-0x1p3 0 0 4\n+0X1P3 0 0 4\n0x1p 0 0 3\n0x 0 0 1\n0b11 1 1 unchanged\n0o17 1 1 unchanged\nInf 1 1 unchanged\n-Infinity 1 1 unchanged\nNaN 1 1 unchanged\n1e400 1 1 unchanged\n1e400x 0 0 5\n1e-400 1 1 unchanged\n0x1p2000 0 0 3\n0x1.8p2 0 0 3\n{\\t 0x1p3} 0 0 0\n{} 1 0 unchanged\n{ } 0 0 0\n-0.0 1 1 unchanged\n.5 1 1 unchanged\n3e2 1 1 unchanged\n",
+      "stderr": ""
+    }
+  },
+  "double-bounds": {
+    "8.4": {
+      "code": 0,
+      "stdout": "0x1p-1074 1 unchanged\n0x1p-1075 0 -1\n0x3p-1075 0 -1\n0x1.0000000000000001p-1074 0 -1\n0x1.fffffffffffffp1023 1 unchanged\n0x1.fffffffffffff7p1023 1 unchanged\n0x1.fffffffffffff8p1023 0 -1\n0x1p1024 0 -1\n0x1p-1023 1 unchanged\n0x1.0000000000001p-1023 0 -1\n0x1.fffffffffffffp-1023 0 -1\n0x0p-9999 1 unchanged\n0x0.0p99999999999 1 unchanged\n18446744073709551615 1 unchanged\n18446744073709551616 0 -1\n{18446744073709551616 } 1 unchanged\n",
+      "stderr": ""
+    },
+    "8.5": {
+      "code": 0,
+      "stdout": "0x1p-1074 0 3\n0x1p-1075 0 3\n0x3p-1075 0 3\n0x1.0000000000000001p-1074 0 3\n0x1.fffffffffffffp1023 0 3\n0x1.fffffffffffff7p1023 0 3\n0x1.fffffffffffff8p1023 0 3\n0x1p1024 0 3\n0x1p-1023 0 3\n0x1.0000000000001p-1023 0 3\n0x1.fffffffffffffp-1023 0 3\n0x0p-9999 0 3\n0x0.0p99999999999 0 3\n18446744073709551615 1 unchanged\n18446744073709551616 1 unchanged\n{18446744073709551616 } 1 unchanged\n",
+      "stderr": ""
+    },
+    "8.6": {
+      "code": 0,
+      "stdout": "0x1p-1074 0 3\n0x1p-1075 0 3\n0x3p-1075 0 3\n0x1.0000000000000001p-1074 0 3\n0x1.fffffffffffffp1023 0 3\n0x1.fffffffffffff7p1023 0 3\n0x1.fffffffffffff8p1023 0 3\n0x1p1024 0 3\n0x1p-1023 0 3\n0x1.0000000000001p-1023 0 3\n0x1.fffffffffffffp-1023 0 3\n0x0p-9999 0 3\n0x0.0p99999999999 0 3\n18446744073709551615 1 unchanged\n18446744073709551616 1 unchanged\n{18446744073709551616 } 1 unchanged\n",
+      "stderr": ""
+    },
+    "9.0": {
+      "code": 0,
+      "stdout": "0x1p-1074 0 3\n0x1p-1075 0 3\n0x3p-1075 0 3\n0x1.0000000000000001p-1074 0 3\n0x1.fffffffffffffp1023 0 3\n0x1.fffffffffffff7p1023 0 3\n0x1.fffffffffffff8p1023 0 3\n0x1p1024 0 3\n0x1p-1023 0 3\n0x1.0000000000001p-1023 0 3\n0x1.fffffffffffffp-1023 0 3\n0x0p-9999 0 3\n0x0.0p99999999999 0 3\n18446744073709551615 1 unchanged\n18446744073709551616 1 unchanged\n{18446744073709551616 } 1 unchanged\n",
+      "stderr": ""
+    },
+    "9.1": {
+      "code": 0,
+      "stdout": "0x1p-1074 0 3\n0x1p-1075 0 3\n0x3p-1075 0 3\n0x1.0000000000000001p-1074 0 3\n0x1.fffffffffffffp1023 0 3\n0x1.fffffffffffff7p1023 0 3\n0x1.fffffffffffff8p1023 0 3\n0x1p1024 0 3\n0x1p-1023 0 3\n0x1.0000000000001p-1023 0 3\n0x1.fffffffffffffp-1023 0 3\n0x0p-9999 0 3\n0x0.0p99999999999 0 3\n18446744073709551615 1 unchanged\n18446744073709551616 1 unchanged\n{18446744073709551616 } 1 unchanged\n",
+      "stderr": ""
+    }
   }
 }

@@ -16,4 +16,6 @@ The [editor reference controls](rc-editor-controls/README.md) record Tcl and Jim
 
 All 223 saved Tcl and Jim reference runs replayed with identical stdout, stderr and exit status. The five #2117 witnesses also match their 25 saved Tcltest outcomes, including the two early-read controls. The editor preflight passes all 52 checks after each control without a sibling-workspace dependency opens in its own folder. The #2181 pack lifecycle and #2288 case preflights pass all seven and 23 checks respectively. The preflight walked the #2502 report on all five Tcl releases. Tcl 8.4 exits at the missing `dict` and Tcl 8.5 exits at the later missing `lmap`, as previously recorded. The RC probe checks W210 at CLI 12:20 and 16:4 on 8.4 and its absence on 8.5–9.1. [#2502 prior verification](https://github.com/bitwisecook/tcl-lsp/issues/2502#issuecomment-6629101423)
 
+The corrected preflight passed 239 fresh CLI and settled LSP diagnostic checks. It also reproduced the 10 existing #2117 early-read gaps across the five profiles.
+
 Refresh the list before the RC, including any newly fixed external reports and any issues opened after this inventory. The catalogued receipts are pre-RC evidence.

@@ -1670,10 +1670,10 @@
   },
   {
     "key": "C212",
-    "status": "reproduced",
-    "owner": "unowned (2026-12-11 sweep)",
+    "status": "investigating",
+    "owner": "2.2.8 audit, codex/audit-c212-double-class",
     "title": "On Tcl 8.4, `string is double 09` and `string is double 0x1p3` return 1 in tclsh 8.4.20 but 0 in tclvm",
-    "evidence": "On Tcl 8.4, `string is double 09` and `string is double 0x1p3` return 1 in tclsh 8.4.20 but 0 in tclvm. Found in the #2333 group 12 vectors on rust fdac253532 (87 of 90 match; the other two are C158). Owner: tcl-cmd-core numeric reads per release (S1), unassigned."
+    "evidence": "On Tcl 8.4, `string is double 09` and `string is double 0x1p3` return 1 in tclsh 8.4.20 but 0 in tclvm. Found in the #2333 group 12 vectors on rust fdac253532 (87 of 90 match; the other two are C158). Owner: tcl-cmd-core numeric reads per release (S1), unassigned. The audit confirmed no active PR for C212 and opened a worktree at rust d3f6e2d34. The exact Tcl witness and 20 native reference executions cover leading-zero decimal, hexadecimal and range controls on 8.4–9.1. Fresh product baselines are pending. See notes/release-2.2.8/engine-reference/c212/README.md."
   },
   {
     "key": "C213",
