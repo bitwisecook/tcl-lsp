@@ -6,6 +6,8 @@ The first draft invalidated the variable value by its written spelling. The foll
 
 The earlier candidate passed 10,731 compiler tests. It also matched 570 of 595 earlier diagnostic comparisons, reproduced the 25 C223, C225 and C227 cases, and preserved all 575 prior rewrite outcomes. The earlier wrapper stopped after `make rust-check`. The fresh follow-up CLI and settled LSP now match Tcl on all 85 protected-read and renamed-command comparisons across the five pinned releases. W140 returns at the child path for all 20 removed-value cases, and the five bound namespace controls stay clear. [Fresh comparisons](candidate.json) [Candidate patch](candidate.patch) [Binary hashes](candidate-binaries.sha256)
 
+The full replay matched 595 diagnostic comparisons and reproduced the 25 C223, C225 and C227 outcomes. All 700 original-versus-rewritten comparisons preserved stdout, stderr, Tcl completion and result, and exit status. The complete compiler suite passed 10,732 tests, including all 17 focused W140 regressions, with six existing ignores. [Replay totals](candidate-summary.json) [425 protected-read and rename rewrite comparisons](candidate-rewrites.json)
+
 ```sh
 cargo test --locked -p tcl-compiler --lib 2911
 "$reference_tclsh" "$fixture"

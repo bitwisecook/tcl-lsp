@@ -1,0 +1,33 @@
+{
+  "tcl_profiles": [
+    "8.4",
+    "8.5",
+    "8.6",
+    "9.0",
+    "9.1"
+  ],
+  "diagnostics": {
+    "prior-comparisons": 360,
+    "compound-concat": 55,
+    "2911-switch-list": 40,
+    "2911-switch-list-extra": 25,
+    "2911-switch-list-escaped": 10,
+    "whitespace": 20,
+    "resolved-protected": 85
+  },
+  "deferred": {
+    "C223": 15,
+    "C227": 5,
+    "C225": 5
+  },
+  "rewrites": {
+    "switch-rewrites": 75,
+    "compound-concat-rewrites": 200,
+    "resolved-protected-rewrites": 425
+  },
+  "compiler_tests": {
+    "passed": 10732,
+    "focused": 17,
+    "existing_ignored": 6
+  }
+}
