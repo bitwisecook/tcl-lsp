@@ -111,3 +111,5 @@ The compiler regression failed on the exact review script. It recorded W140 on t
 ```sh
 cargo test --locked -p tcl-compiler --lib w140_standalone_protected_body_can_stop_before_deletion_2911
 ```
+
+All seven focused regressions pass with the common protected-script timing. Fresh CLI and settled LSP stay quiet for the exact catch, direct creation and nested catch cases on all five profiles. They warn for the three deletion controls and the supported `try` deletion-first case. The four `try` cases on Tcl 8.4 and 8.5 retain W002 at the unavailable command. All 45 new checks and 205 earlier comparisons passed. [Fresh candidate comparisons](standalone-protected/candidate.tsv)
