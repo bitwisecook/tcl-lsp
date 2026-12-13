@@ -1,0 +1,11 @@
+case	tcl	tcl_exit	stdout	stderr_first_line	cli	settled_lsp
+abort-before-delete	8.4	0	VALUE		quiet	quiet
+abort-before-delete	8.5	0	VALUE		quiet	quiet
+abort-before-delete	8.6	0	VALUE		quiet	quiet
+abort-before-delete	9.0	0	VALUE		quiet	quiet
+abort-before-delete	9.1	0	VALUE		quiet	quiet
+delete-before-abort	8.4	1		"could not find interpreter ""child"""	3:19	2:18
+delete-before-abort	8.5	1		"could not find interpreter ""child"""	3:19	2:18
+delete-before-abort	8.6	1		"could not find interpreter ""child"""	3:19	2:18
+delete-before-abort	9.0	1		"could not find interpreter ""child"""	3:19	2:18
+delete-before-abort	9.1	1		"could not find interpreter ""child"""	3:19	2:18
