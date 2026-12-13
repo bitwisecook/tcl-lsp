@@ -1,0 +1,38 @@
+{
+  "base_revision": "b778236632638017da529b5e43a926210723d3ef",
+  "diagnostic_matches": 510,
+  "diagnostic_comparisons": 535,
+  "W140_compiler_regressions": 14,
+  "positioned_join_tests": 7,
+  "compiler_suite_passed": 10729,
+  "compiler_suite_existing_ignores": 6,
+  "prior_controls": {
+    "original": 115,
+    "review": 30,
+    "protected-body": 10,
+    "definite-delete": 35,
+    "standalone-protected": 45,
+    "substitution-order": 35,
+    "word-fragments": 45,
+    "deferred-deletion": 45,
+    "2289": 15
+  },
+  "known_outcomes": {
+    "C223": 15,
+    "C225": 5,
+    "C227": 5
+  },
+  "rewrite_matches_by_fixture": {
+    "exact.tcl": 25,
+    "escaped-selected-delete.tcl": 25,
+    "escaped-unselected.tcl": 25,
+    "interior-newline.tcl": 25,
+    "split-path.tcl": 25,
+    "terminated-comment.tcl": 25,
+    "trailing-newline.tcl": 25,
+    "variable-exact.tcl": 25,
+    "variable-deletion.tcl": 25,
+    "concat-exact.tcl": 25,
+    "concat-deletion.tcl": 25
+  }
+}
