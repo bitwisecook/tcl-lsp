@@ -1,0 +1,245 @@
+{
+  "body-local-delete": {
+    "8.4": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    (procedure \"RemoveThenRead\" line 4)\n    invoked from within\n\"RemoveThenRead\"\n    (file \"body-local-delete.tcl\" line 6)\n"
+    },
+    "8.5": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    (procedure \"RemoveThenRead\" line 4)\n    invoked from within\n\"RemoveThenRead\"\n    (file \"body-local-delete.tcl\" line 6)\n"
+    },
+    "8.6": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    (procedure \"RemoveThenRead\" line 4)\n    invoked from within\n\"RemoveThenRead\"\n    (file \"body-local-delete.tcl\" line 6)\n"
+    },
+    "9.0": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    (procedure \"RemoveThenRead\" line 4)\n    invoked from within\n\"RemoveThenRead\"\n    (file \"body-local-delete.tcl\" line 6)\n"
+    },
+    "9.1": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    (procedure \"RemoveThenRead\" line 4)\n    invoked from within\n\"RemoveThenRead\"\n    (file \"body-local-delete.tcl\" line 6)\n"
+    }
+  },
+  "called-delete-only": {
+    "8.4": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"called-delete-only.tcl\" line 4)\n"
+    },
+    "8.5": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"called-delete-only.tcl\" line 4)\n"
+    },
+    "8.6": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"called-delete-only.tcl\" line 4)\n"
+    },
+    "9.0": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"called-delete-only.tcl\" line 4)\n"
+    },
+    "9.1": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"called-delete-only.tcl\" line 4)\n"
+    }
+  },
+  "called-reset": {
+    "8.4": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "8.5": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "8.6": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "9.0": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "9.1": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    }
+  },
+  "exact": {
+    "8.4": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "8.5": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "8.6": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "9.0": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "9.1": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    }
+  },
+  "load-time-delete": {
+    "8.4": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"load-time-delete.tcl\" line 3)\n"
+    },
+    "8.5": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"load-time-delete.tcl\" line 3)\n"
+    },
+    "8.6": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"load-time-delete.tcl\" line 3)\n"
+    },
+    "9.0": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"load-time-delete.tcl\" line 3)\n"
+    },
+    "9.1": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    invoked from within\n\"puts [interp eval child {set x 1}]\"\n    (file \"load-time-delete.tcl\" line 3)\n"
+    }
+  },
+  "same-procedure-read": {
+    "8.4": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    (procedure \"RemoveThenRead\" line 3)\n    invoked from within\n\"RemoveThenRead\"\n    (file \"same-procedure-read.tcl\" line 6)\n"
+    },
+    "8.5": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    (procedure \"RemoveThenRead\" line 3)\n    invoked from within\n\"RemoveThenRead\"\n    (file \"same-procedure-read.tcl\" line 6)\n"
+    },
+    "8.6": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    (procedure \"RemoveThenRead\" line 3)\n    invoked from within\n\"RemoveThenRead\"\n    (file \"same-procedure-read.tcl\" line 6)\n"
+    },
+    "9.0": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    (procedure \"RemoveThenRead\" line 3)\n    invoked from within\n\"RemoveThenRead\"\n    (file \"same-procedure-read.tcl\" line 6)\n"
+    },
+    "9.1": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "could not find interpreter \"child\"\n    while executing\n\"interp eval child {set x 1}\"\n    (procedure \"RemoveThenRead\" line 3)\n    invoked from within\n\"RemoveThenRead\"\n    (file \"same-procedure-read.tcl\" line 6)\n"
+    }
+  },
+  "sibling-procedure-read": {
+    "8.4": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "8.5": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "8.6": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "9.0": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "9.1": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    }
+  },
+  "standalone-uncalled": {
+    "8.4": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "8.5": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "8.6": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "9.0": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "9.1": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    }
+  },
+  "uncalled-delete-only": {
+    "8.4": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "8.5": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "8.6": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "9.0": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "9.1": {
+      "code": 0,
+      "stdout": "1\n",
+      "stderr": ""
+    }
+  }
+}

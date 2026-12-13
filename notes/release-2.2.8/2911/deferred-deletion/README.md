@@ -1,0 +1,17 @@
+# W140 after analysing a deferred interpreter deletion
+
+The [reported script](exact.tcl) creates `child` at load time and defines `Reset` without calling it. It prints `1` on every pinned Tcl release. Both fresh products at `fe81edb5f` report W140 at the final eval, at CLI 1:112 and settled LSP 0:111. Both products also warn when the uncalled deletion is a standalone command followed by re-creation. Removing the re-creation leaves a CLI-only false warning in the uncalled form. [Review finding](https://github.com/bitwisecook/tcl-lsp/pull/2927#discussion_r4904815215) [Fresh PR-head positions](pr-head.tsv) [45 Tcl reference runs](tcl-results.json)
+
+A deletion that runs at load time raises on the final eval and both products warn. A sibling procedure that reads the live child and a call to `Reset` that re-creates it both print `1` and stay quiet.
+
+Three further cases raise after a deletion executes in a called procedure. The direct caller case currently warns only in CLI. The read within the deleting procedure and the procedure-local creation case are quiet on both surfaces. The existing procedure-run fact records when a call may run. These cases need a proof that the deletion definitely runs before the eval.
+
+```sh
+probe=.claude/skills/tcl-probe/tcl_probe.py
+python3 "$probe" diag "$path" --tcl-bin "$CARGO_TARGET_DIR/debug/tcl" \
+  --dialect "tcl$release" --show-suppressed --require-fresh --json
+python3 "$probe" lsp diagnostics "$path" --server-bin "$CARGO_TARGET_DIR/debug/tcl-lsp-server" \
+  --language-id "tcl$release" --settle --require-fresh --json
+"tclsh$release" "$fixture"
+cargo test --locked -p tcl-compiler --lib w140_deferred_deletion_preserves_a_load_time_child_2911
+```
