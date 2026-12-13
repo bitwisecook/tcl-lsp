@@ -101,3 +101,5 @@ The follow-up is on PR #2927 at `5fd5a84d7`. The compiler, registry, and languag
 ## Standalone protected script
 
 Review of `5fd5a84d7` identified a W140 when a standalone `catch` catches an error before its written deletion. The exact script prints `1` and exits 0 on every pinned Tcl. The direct creation, skipped deletion and nested catches have the same result. A deletion before the error, a deletion after the enclosing catch, and a deletion preceded by a comment each leave the child missing. `try` has the same outcomes on Tcl 8.6–9.1. Tcl 8.4 and 8.5 reject `try`. [Review finding](https://github.com/bitwisecook/tcl-lsp/pull/2927#discussion_r4902633451) [Exact repro](standalone-protected/exact.tcl) [45 Tcl reference runs](standalone-protected/tcl-results.json)
+
+CI passed on `5fd5a84d7` with 31 successful jobs and 15 skips. The standalone catch review thread remains open. [CI](https://github.com/bitwisecook/tcl-lsp/actions/runs/49072133582)
