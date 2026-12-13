@@ -293,6 +293,8 @@ pub(crate) enum ReceiverKind {
 pub(super) enum InterpreterExecution {
     #[default]
     Definite,
+    /// This step runs, but its completion can stop the enclosing protected script.
+    Protected,
     Possible,
     Skipped,
 }
@@ -302,8 +304,20 @@ impl InterpreterExecution {
         match (self, parent) {
             (Self::Skipped, _) | (_, Self::Skipped) => Self::Skipped,
             (Self::Possible, _) | (_, Self::Possible) => Self::Possible,
+            (Self::Protected, _) | (_, Self::Protected) => Self::Protected,
             (Self::Definite, Self::Definite) => Self::Definite,
         }
+    }
+
+    pub(super) const fn after_predecessor(self) -> Self {
+        match self {
+            Self::Protected => Self::Possible,
+            _ => self,
+        }
+    }
+
+    pub(super) const fn is_definite(self) -> bool {
+        matches!(self, Self::Definite | Self::Protected)
     }
 }
 

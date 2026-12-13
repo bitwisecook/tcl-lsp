@@ -621,6 +621,52 @@ fn w140_definite_deletion_ends_conditional_creation_2911() {
     }
 }
 
+#[test]
+fn w140_standalone_protected_body_can_stop_before_deletion_2911() {
+    let create = "if 1 {interp create child}; ";
+    let read = "; puts [interp eval child {set x 1}]";
+    for (body, expected) in [
+        ("catch {error early; interp delete child}", &[][..]),
+        ("catch {interp delete child; error later}", &[1][..]),
+        ("catch {if 0 {interp delete child}}", &[][..]),
+        (
+            "catch {\n# leading comment\ninterp delete child\n}",
+            &[4][..],
+        ),
+        ("catch {catch {error early; interp delete child}}", &[][..]),
+        (
+            "catch {error early; interp delete child}; interp delete child",
+            &[1][..],
+        ),
+        (
+            "try {error early; interp delete child} on error {} {}",
+            &[][..],
+        ),
+        (
+            "try {interp delete child; error later} on error {} {}",
+            &[1][..],
+        ),
+        ("catch {list [error early] [interp delete child]}", &[][..]),
+        ("catch {list [interp delete child] [error later]}", &[1][..]),
+        (
+            "catch {list \"[error early] [interp delete child]\"}",
+            &[][..],
+        ),
+        ("catch {list [error early; interp delete child]}", &[][..]),
+        ("catch {interp delete child [error early]}", &[][..]),
+        (
+            "set code [catch {list [error early] [interp delete child]}]",
+            &[][..],
+        ),
+    ] {
+        let source = format!("{create}{body}{read}");
+        assert_eq!(w140_lines(&source), expected, "{source}");
+    }
+    let direct = "interp create child; catch {error early; interp delete child}; \
+                  puts [interp eval child {set x 1}]";
+    assert!(w140_lines(direct).is_empty(), "{direct}");
+}
+
 // Issue #2289: Tcl 8.4 to 9.1 all raise `could not find interpreter` when
 // nothing that runs before the eval creates the child.
 #[test]

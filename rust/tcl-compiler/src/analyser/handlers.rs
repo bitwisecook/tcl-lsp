@@ -3684,7 +3684,7 @@ impl Analyser {
     /// Dispatched via [`tcl_registry::hooks::AnalyserHookId::InterpDelete`].
     pub fn handle_interp_delete_command(&mut self, args: &[String], scope_path: &[usize]) {
         // A guarded deletion leaves the child possibly available.
-        if self.interpreter_execution != super::state::InterpreterExecution::Definite {
+        if !self.interpreter_execution.is_definite() {
             return;
         }
         let load_time = !self.scope_path_in_proc_body(scope_path);
@@ -5021,7 +5021,7 @@ impl Analyser {
         // handler's own contract — see the doc comment above).
         if let Some(body_tok) = arg_tokens.first().copied() {
             self.conditional_depth += 1;
-            self.analyse_body(&args[0], body_tok, scope_path);
+            self.analyse_protected_body(&args[0], body_tok, scope_path);
             self.conditional_depth -= 1;
         }
         // The result-var / options-var positions come from the registry's
