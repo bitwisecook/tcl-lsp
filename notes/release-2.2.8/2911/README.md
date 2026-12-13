@@ -73,3 +73,5 @@ cargo test --locked -p tcl-compiler --lib _2911
 ```
 
 The initial CI run could not complete its test shard after the runner lost communication. The review follow-up will need green CI and clean review on its own head. [Initial CI shard](https://github.com/bitwisecook/tcl-lsp/actions/runs/49044835541/job/150859651122)
+
+The review candidate retains the path word for the warning range and uses the argument execution position for the existence check. Braced conditions and nested command invocations share the existing positioned syntax. Registry clause selection distinguishes taken bodies from skipped ones. The four compiler regressions and all 160 fresh product comparisons passed, including the 115 previous cases, 15 earlier #2289 checks and 30 review controls. The full crate suites and gates are pending. [Review candidate comparisons](review-followup.tsv)
