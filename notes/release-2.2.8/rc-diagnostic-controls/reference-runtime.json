@@ -1,0 +1,667 @@
+[
+  {
+    "case": "2499-dynamic-read-runtime",
+    "release": "8.4",
+    "stdout": "2\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "2499-dynamic-read-runtime",
+    "release": "8.5",
+    "stdout": "2\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "2499-dynamic-read-runtime",
+    "release": "8.6",
+    "stdout": "2\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "2499-dynamic-read-runtime",
+    "release": "9.0",
+    "stdout": "2\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "2499-dynamic-read-runtime",
+    "release": "9.1",
+    "stdout": "2\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "2499-dynamic-write",
+    "release": "8.4",
+    "stdout": "",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "2499-dynamic-write",
+    "release": "8.5",
+    "stdout": "",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "2499-dynamic-write",
+    "release": "8.6",
+    "stdout": "",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "2499-dynamic-write",
+    "release": "9.0",
+    "stdout": "",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "2499-dynamic-write",
+    "release": "9.1",
+    "stdout": "",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "2501-missing",
+    "release": "8.4",
+    "stdout": "",
+    "stderr": "can't read \"nostart\": no such variable\n    while executing\n\"puts $nostart\"\n    (file \"2501-missing.tcl\" line 4)\n",
+    "exit": 1
+  },
+  {
+    "case": "2501-missing",
+    "release": "8.5",
+    "stdout": "",
+    "stderr": "can't read \"nostart\": no such variable\n    while executing\n\"puts $nostart\"\n    (file \"2501-missing.tcl\" line 4)\n",
+    "exit": 1
+  },
+  {
+    "case": "2501-missing",
+    "release": "8.6",
+    "stdout": "",
+    "stderr": "can't read \"nostart\": no such variable\n    while executing\n\"puts $nostart\"\n    (file \"2501-missing.tcl\" line 4)\n",
+    "exit": 1
+  },
+  {
+    "case": "2501-missing",
+    "release": "9.0",
+    "stdout": "",
+    "stderr": "can't read \"nostart\": no such variable\n    while executing\n\"puts $nostart\"\n    (file \"2501-missing.tcl\" line 4)\n",
+    "exit": 1
+  },
+  {
+    "case": "2501-missing",
+    "release": "9.1",
+    "stdout": "",
+    "stderr": "can't read \"nostart\": no such variable\n    while executing\n\"puts $nostart\"\n    (file \"2501-missing.tcl\" line 4)\n",
+    "exit": 1
+  },
+  {
+    "case": "2502-missing",
+    "release": "8.4",
+    "stdout": "",
+    "stderr": "can't read \"missing\": no such variable\n    while executing\n\"puts $missing\"\n    (procedure \"f\" line 3)\n    invoked from within\n\"f\"\n    (file \"2502-missing.tcl\" line 5)\n",
+    "exit": 1
+  },
+  {
+    "case": "2502-missing",
+    "release": "8.5",
+    "stdout": "",
+    "stderr": "can't read \"missing\": no such variable\n    while executing\n\"puts $missing\"\n    (procedure \"f\" line 3)\n    invoked from within\n\"f\"\n    (file \"2502-missing.tcl\" line 5)\n",
+    "exit": 1
+  },
+  {
+    "case": "2502-missing",
+    "release": "8.6",
+    "stdout": "",
+    "stderr": "can't read \"missing\": no such variable\n    while executing\n\"puts $missing\"\n    (procedure \"f\" line 3)\n    invoked from within\n\"f\"\n    (file \"2502-missing.tcl\" line 5)\n",
+    "exit": 1
+  },
+  {
+    "case": "2502-missing",
+    "release": "9.0",
+    "stdout": "",
+    "stderr": "can't read \"missing\": no such variable\n    while executing\n\"puts $missing\"\n    (procedure \"f\" line 3)\n    invoked from within\n\"f\"\n    (file \"2502-missing.tcl\" line 5)\n",
+    "exit": 1
+  },
+  {
+    "case": "2502-missing",
+    "release": "9.1",
+    "stdout": "",
+    "stderr": "can't read \"missing\": no such variable\n    while executing\n\"puts $missing\"\n    (procedure \"f\" line 3)\n    invoked from within\n\"f\"\n    (file \"2502-missing.tcl\" line 5)\n",
+    "exit": 1
+  },
+  {
+    "case": "2503-nested-expression",
+    "release": "8.4",
+    "stdout": "",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "2503-nested-expression",
+    "release": "8.5",
+    "stdout": "",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "2503-nested-expression",
+    "release": "8.6",
+    "stdout": "",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "2503-nested-expression",
+    "release": "9.0",
+    "stdout": "",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "2503-nested-expression",
+    "release": "9.1",
+    "stdout": "",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "2505-interpolated",
+    "release": "8.4",
+    "stdout": "",
+    "stderr": "can't read \"x\": no such variable\n    while executing\n\"uplevel #0 \"puts $x\"\"\n    (file \"2505-interpolated.tcl\" line 1)\n",
+    "exit": 1
+  },
+  {
+    "case": "2505-interpolated",
+    "release": "8.5",
+    "stdout": "",
+    "stderr": "can't read \"x\": no such variable\n    while executing\n\"uplevel #0 \"puts $x\"\"\n    (file \"2505-interpolated.tcl\" line 1)\n",
+    "exit": 1
+  },
+  {
+    "case": "2505-interpolated",
+    "release": "8.6",
+    "stdout": "",
+    "stderr": "can't read \"x\": no such variable\n    while executing\n\"uplevel #0 \"puts $x\"\"\n    (file \"2505-interpolated.tcl\" line 1)\n",
+    "exit": 1
+  },
+  {
+    "case": "2505-interpolated",
+    "release": "9.0",
+    "stdout": "",
+    "stderr": "can't read \"x\": no such variable\n    while executing\n\"uplevel #0 \"puts $x\"\"\n    (file \"2505-interpolated.tcl\" line 1)\n",
+    "exit": 1
+  },
+  {
+    "case": "2505-interpolated",
+    "release": "9.1",
+    "stdout": "",
+    "stderr": "can't read \"x\": no such variable\n    while executing\n\"uplevel #0 \"puts $x\"\"\n    (file \"2505-interpolated.tcl\" line 1)\n",
+    "exit": 1
+  },
+  {
+    "case": "2501/exact.tcl",
+    "release": "8.4",
+    "stdout": "",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "2501/exact.tcl",
+    "release": "8.5",
+    "stdout": "",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "2501/exact.tcl",
+    "release": "8.6",
+    "stdout": "",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "2501/exact.tcl",
+    "release": "9.0",
+    "stdout": "",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "2501/exact.tcl",
+    "release": "9.1",
+    "stdout": "",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "2502/exact.tcl",
+    "release": "8.4",
+    "stdout": "",
+    "stderr": "invalid command name \"dict\"\n    while executing\n\"dict create \\\n    bg #ffffff \\\n    bc #cbd5e1 \\\n    bw 1 \\\n    radius {8 8 8 8} \\\n    pad {0 0 0 0} \\\n    shadow {} \\\n    snap 1\"\n    invoked from within\n\"set style [dict create \\\n    bg #ffffff \\\n    bc #cbd5e1 \\\n    bw 1 \\\n    radius {8 8 8 8} \\\n    pad {0 0 0 0} \\\n    shadow {} \\\n    snap 1]\"\n    (file \"exact.tcl\" line 1)\n",
+    "exit": 1
+  },
+  {
+    "case": "2502/exact.tcl",
+    "release": "8.5",
+    "stdout": "",
+    "stderr": "invalid command name \"lmap\"\n    while executing\n\"lmap r $radius {\n    expr {min(1, 2 / 2.0, 3 / 2.0)}\n}\"\n    invoked from within\n\"set radius [lmap r $radius {\n    expr {min(1, 2 / 2.0, 3 / 2.0)}\n}]\"\n    (file \"exact.tcl\" line 12)\n",
+    "exit": 1
+  },
+  {
+    "case": "2502/exact.tcl",
+    "release": "8.6",
+    "stdout": "",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "2502/exact.tcl",
+    "release": "9.0",
+    "stdout": "",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "2502/exact.tcl",
+    "release": "9.1",
+    "stdout": "",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "2503/exact.tcl",
+    "release": "8.4",
+    "stdout": "",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "2503/exact.tcl",
+    "release": "8.5",
+    "stdout": "",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "2503/exact.tcl",
+    "release": "8.6",
+    "stdout": "",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "2503/exact.tcl",
+    "release": "9.0",
+    "stdout": "",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "2503/exact.tcl",
+    "release": "9.1",
+    "stdout": "",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "2505/exact.tcl",
+    "release": "8.4",
+    "stdout": "hello\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "2505/exact.tcl",
+    "release": "8.5",
+    "stdout": "hello\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "2505/exact.tcl",
+    "release": "8.6",
+    "stdout": "hello\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "2505/exact.tcl",
+    "release": "9.0",
+    "stdout": "hello\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "2505/exact.tcl",
+    "release": "9.1",
+    "stdout": "hello\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "2505/example-2.tcl",
+    "release": "8.4",
+    "stdout": "hello\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "2505/example-2.tcl",
+    "release": "8.5",
+    "stdout": "hello\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "2505/example-2.tcl",
+    "release": "8.6",
+    "stdout": "hello\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "2505/example-2.tcl",
+    "release": "9.0",
+    "stdout": "hello\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "2505/example-2.tcl",
+    "release": "9.1",
+    "stdout": "hello\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "group6/a0.tcl",
+    "release": "8.4",
+    "stdout": "some text\n\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "group6/a0.tcl",
+    "release": "8.5",
+    "stdout": "some text\n\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "group6/a0.tcl",
+    "release": "8.6",
+    "stdout": "some text\n\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "group6/a0.tcl",
+    "release": "9.0",
+    "stdout": "some text\n\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "group6/a0.tcl",
+    "release": "9.1",
+    "stdout": "some text\n\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "group6/a1.tcl",
+    "release": "8.4",
+    "stdout": "some text\nsome text\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "group6/a1.tcl",
+    "release": "8.5",
+    "stdout": "some text\nsome text\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "group6/a1.tcl",
+    "release": "8.6",
+    "stdout": "some text\nsome text\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "group6/a1.tcl",
+    "release": "9.0",
+    "stdout": "some text\nsome text\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "group6/a1.tcl",
+    "release": "9.1",
+    "stdout": "some text\nsome text\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "group6/a2.tcl",
+    "release": "8.4",
+    "stdout": "\n\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "group6/a2.tcl",
+    "release": "8.5",
+    "stdout": "\n\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "group6/a2.tcl",
+    "release": "8.6",
+    "stdout": "\n\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "group6/a2.tcl",
+    "release": "9.0",
+    "stdout": "\n\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "group6/a2.tcl",
+    "release": "9.1",
+    "stdout": "\n\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "group6/a3.tcl",
+    "release": "8.4",
+    "stdout": "some text\n",
+    "stderr": "can't read \"msg\": no such variable\n    while executing\n\"return $msg\"\n    (procedure \"infoErrorProc\" line 12)\n    invoked from within\n\"infoErrorProc \"\"\"\n    invoked from within\n\"puts [infoErrorProc \"\"]\"\n    (file \"a3.tcl\" line 21)\n",
+    "exit": 1
+  },
+  {
+    "case": "group6/a3.tcl",
+    "release": "8.5",
+    "stdout": "some text\n",
+    "stderr": "can't read \"msg\": no such variable\n    while executing\n\"return $msg\"\n    (procedure \"infoErrorProc\" line 12)\n    invoked from within\n\"infoErrorProc \"\"\"\n    invoked from within\n\"puts [infoErrorProc \"\"]\"\n    (file \"a3.tcl\" line 21)\n",
+    "exit": 1
+  },
+  {
+    "case": "group6/a3.tcl",
+    "release": "8.6",
+    "stdout": "some text\n",
+    "stderr": "can't read \"msg\": no such variable\n    while executing\n\"return $msg\"\n    (procedure \"infoErrorProc\" line 12)\n    invoked from within\n\"infoErrorProc \"\"\"\n    invoked from within\n\"puts [infoErrorProc \"\"]\"\n    (file \"a3.tcl\" line 21)\n",
+    "exit": 1
+  },
+  {
+    "case": "group6/a3.tcl",
+    "release": "9.0",
+    "stdout": "some text\n",
+    "stderr": "can't read \"msg\": no such variable\n    while executing\n\"return $msg\"\n    (procedure \"infoErrorProc\" line 12)\n    invoked from within\n\"infoErrorProc \"\"\"\n    invoked from within\n\"puts [infoErrorProc \"\"]\"\n    (file \"a3.tcl\" line 21)\n",
+    "exit": 1
+  },
+  {
+    "case": "group6/a3.tcl",
+    "release": "9.1",
+    "stdout": "some text\n",
+    "stderr": "can't read \"msg\": no such variable\n    while executing\n\"return $msg\"\n    (procedure \"infoErrorProc\" line 12)\n    invoked from within\n\"infoErrorProc \"\"\"\n    invoked from within\n\"puts [infoErrorProc \"\"]\"\n    (file \"a3.tcl\" line 21)\n",
+    "exit": 1
+  },
+  {
+    "case": "group6/a4.tcl",
+    "release": "8.4",
+    "stdout": "\n\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "group6/a4.tcl",
+    "release": "8.5",
+    "stdout": "\n\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "group6/a4.tcl",
+    "release": "8.6",
+    "stdout": "\n\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "group6/a4.tcl",
+    "release": "9.0",
+    "stdout": "\n\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "group6/a4.tcl",
+    "release": "9.1",
+    "stdout": "\n\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "group6/a5.tcl",
+    "release": "8.4",
+    "stdout": "\n\n\n\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "group6/a5.tcl",
+    "release": "8.5",
+    "stdout": "\n\n\n\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "group6/a5.tcl",
+    "release": "8.6",
+    "stdout": "\n\n\n\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "group6/a5.tcl",
+    "release": "9.0",
+    "stdout": "\n\n\n\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "group6/a5.tcl",
+    "release": "9.1",
+    "stdout": "\n\n\n\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "group6/a6.tcl",
+    "release": "8.4",
+    "stdout": "\n\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "group6/a6.tcl",
+    "release": "8.5",
+    "stdout": "\n\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "group6/a6.tcl",
+    "release": "8.6",
+    "stdout": "\n\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "group6/a6.tcl",
+    "release": "9.0",
+    "stdout": "\n\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "group6/a6.tcl",
+    "release": "9.1",
+    "stdout": "\n\n",
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "case": "group6/c0.tcl",
+    "release": "8.4",
+    "stdout": "x\n",
+    "stderr": "can't read \"msg\": no such variable\n    while executing\n\"return $msg\"\n    (procedure \"p\" line 5)\n    invoked from within\n\"p 0\"\n    invoked from within\n\"puts [p 0]\"\n    (file \"c0.tcl\" line 8)\n",
+    "exit": 1
+  },
+  {
+    "case": "group6/c0.tcl",
+    "release": "8.5",
+    "stdout": "x\n",
+    "stderr": "can't read \"msg\": no such variable\n    while executing\n\"return $msg\"\n    (procedure \"p\" line 5)\n    invoked from within\n\"p 0\"\n    invoked from within\n\"puts [p 0]\"\n    (file \"c0.tcl\" line 8)\n",
+    "exit": 1
+  },
+  {
+    "case": "group6/c0.tcl",
+    "release": "8.6",
+    "stdout": "x\n",
+    "stderr": "can't read \"msg\": no such variable\n    while executing\n\"return $msg\"\n    (procedure \"p\" line 5)\n    invoked from within\n\"p 0\"\n    invoked from within\n\"puts [p 0]\"\n    (file \"c0.tcl\" line 8)\n",
+    "exit": 1
+  },
+  {
+    "case": "group6/c0.tcl",
+    "release": "9.0",
+    "stdout": "x\n",
+    "stderr": "can't read \"msg\": no such variable\n    while executing\n\"return $msg\"\n    (procedure \"p\" line 5)\n    invoked from within\n\"p 0\"\n    invoked from within\n\"puts [p 0]\"\n    (file \"c0.tcl\" line 8)\n",
+    "exit": 1
+  },
+  {
+    "case": "group6/c0.tcl",
+    "release": "9.1",
+    "stdout": "x\n",
+    "stderr": "can't read \"msg\": no such variable\n    while executing\n\"return $msg\"\n    (procedure \"p\" line 5)\n    invoked from within\n\"p 0\"\n    invoked from within\n\"puts [p 0]\"\n    (file \"c0.tcl\" line 8)\n",
+    "exit": 1
+  }
+]
