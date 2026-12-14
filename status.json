@@ -2215,7 +2215,7 @@
   },
   "3026": {
     "status": "reproduced",
-    "note": "Both runtimes refuse array startsearch on a populated array in a fresh build of 2ed70fb85. All eight Tcl reference builds enumerate both elements, finish the search and reject the retired handle. Queued for engine parity. [Repro](notes/2936/controls/array-search-members.tcl)"
+    "note": "Both runtimes refuse array startsearch on a populated array in a fresh build of 2ed70fb85. All eight Tcl reference builds enumerate both elements, finish the search and reject the retired handle. Queued for engine parity. [Repro](notes/2936/controls/array-search-members.tcl) C236 covers the missing array statistics member on fresh rust fb95256f8. All eight reference runs and successful array controls are in the [existing issue update](https://github.com/bitwisecook/tcl-lsp/issues/3026#issuecomment-7716522430)."
   },
   "3027": {
     "status": "reproduced",

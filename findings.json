@@ -2078,5 +2078,12 @@
     "status": "reproduced",
     "title": "Match Tcl background-error delivery for default and custom handlers",
     "evidence": "In a fresh build at 10a95de46, the standalone runtime drops the default callback and returns an empty handler query. The TclVM default callback works, and its custom callback is absent from the second update after the custom prefix has been set. All eight Tcl 8.4–9.1 reference builds preserve the release-specific option and callback controls. [Repro](notes/2936/controls/default-bgerror-control.tcl)"
+  },
+  {
+    "key": "C236",
+    "github_issue": "3026",
+    "status": "reproduced",
+    "title": "Both runtimes omit the public array statistics subcommand",
+    "evidence": "A fresh merged rust build at fb95256f8 refuses array statistics for a populated array. TclVM 8.6–9.1 reports an invalid private command. TclVM 8.4 and 8.5 and the standalone runtime report an unknown subcommand. All eight Tcl 8.4–9.1 references report 2 entries in table, 4 buckets. Both runtimes retain the array existence, size and sorted names control, and all eight CLI and settled LSP pairs agree. This contributes to C172’s incomplete option lists. [Repro](notes/2936/controls/array-statistics.tcl) [Existing array issue](https://github.com/bitwisecook/tcl-lsp/issues/3026#issuecomment-7716522430)."
   }
 ]
