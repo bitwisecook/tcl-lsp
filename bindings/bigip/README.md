@@ -1,12 +1,16 @@
-# BIG-IP SDK and reference catalogues
+# BIG-IP SDK and references
 
 The management wrappers, language manuals and examples live in
 [bigip-control-rs](https://github.com/bitwisecook/bigip-control-rs/tree/main/wrapper).
 
-This repository indexes the [iControl REST endpoints](icontrolrest/README.md)
-from F5 documentation and the captured BIG-IP 21.1.0.1 route inventory. The
-[tmsh reference](tmsh/README.md) indexes F5's shell manuals and locally
-rendered BIG-IP 21.x evidence.
+[F5 iControl REST reference](https://clouddocs.f5.com/api/icontrol-rest/) ·
+[F5 tmsh reference](https://clouddocs.f5.com/cli/tmsh-reference/latest/) ·
+[Versioned REST route data](https://github.com/bitwisecook/bigip-control-rs/blob/main/rust/tcl-bigip-rest/data/v21-routes.json)
+
+The private [BIG-IP catalog](https://github.com/bitwisecook/bigip-catalog)
+holds the captured route discovery, tmsh help and manpages, and their source
+and rendering tools. Those captures support lab qualification and catalogue
+refreshes.
 
 ## Rust dependency source
 

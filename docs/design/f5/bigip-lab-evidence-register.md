@@ -12,7 +12,7 @@ requires its own evidence.
 
 [Standalone 21.1 lab results and remaining gaps](../../../evidence/bigip/questions/pr-2787/README.md)
 
-[v21 REST endpoint inventory and lab follow-up](../../../bindings/bigip/icontrolrest/v21-capture-request.md)
+[v21 REST endpoint inventory and lab follow-up](https://github.com/bitwisecook/bigip-catalog/blob/main/bindings/bigip/icontrolrest/v21-capture-request.md)
 
 ## Start with the shared inputs
 
@@ -23,7 +23,7 @@ requires its own evidence.
 | LAB-03 | What does tmsh document for each build? | Supply versioned manpages or help exports with object hierarchy, syntax, properties, value ranges or enums, defaults, typed references, field mutability, collection operators and transaction commands. Prioritise LTM virtuals, pools, nodes, profiles, monitors, rules and data groups, then GTM Wide IP, pools and server virtuals, security and ASM/WAF, device groups, logs and artefact commands. Include the same pages from older builds where practical so changes can become versioned schema rows. |
 | LAB-04 | What can least-privilege principals do? | For each operation and inverse return allowed and denied exchanges by role and partition. Include credential classes for service accounts and record how each is scoped without retaining secret values. Exercise transaction begin, enqueue, commit and readback separately from direct writes. Include token login/expiry/revocation, missing or expired authentication and role-denial examples. |
 
-[LAB-01 and LAB-02 follow-up](../../../evidence/bigip/questions/pr-2787/v21-rest/README.md)
+[LAB-01 and LAB-02 follow-up](https://github.com/bitwisecook/bigip-catalog/blob/main/evidence/bigip/questions/pr-2787/v21-rest/README.md)
 records authenticated discovery on both guests and the temporary AFM
 profile. Build manifests, route TSVs, OPTIONS and resolver responses,
 dynamic templates, and restoration receipts are linked from that bundle.

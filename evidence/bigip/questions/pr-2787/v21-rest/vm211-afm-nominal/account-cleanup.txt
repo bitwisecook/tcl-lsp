@@ -1,6 +1,0 @@
-tmsh save sys config user-only wait
-running before: 0
-saved before: 2
-Saving running configuration...
-  /config/bigip_user.conf
-saved after: 0

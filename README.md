@@ -1243,7 +1243,7 @@ recognised QKView snapshot.
 
 The Rust iControl REST driver in [bigip-control-rs](https://github.com/bitwisecook/bigip-control-rs) exposes a versioned route catalog and managed
 reads of native objects, collections and statistics.
-[BIG-IP v21 endpoint inventory](bindings/bigip/icontrolrest/modules/v21.md) ·
+[BIG-IP v21 endpoint inventory](https://github.com/bitwisecook/bigip-control-rs/blob/main/rust/tcl-bigip-rest/data/v21-routes.json) ·
 [Rust read adapter](https://github.com/bitwisecook/bigip-control-rs/blob/main/wrapper/layers/rest-protocol.md#catalogued-v21-reads)
 
 The offline BIG-IP API has clients for Rust, Python, Go, C, C++, Tcl,

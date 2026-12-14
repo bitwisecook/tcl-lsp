@@ -79,10 +79,9 @@ managed driver. [Managed appliance adapter](bigip-managed-adapter.md)
 
 ## Endpoint inventory and adapter conformance
 
-The [iControl REST endpoint reference](../../../bindings/bigip/icontrolrest/README.md)
-indexes the F5-published URI declarations and every route in the captured
-21.1.0.1 resolver inventory. It carries documented methods, raw OPTIONS
-outcomes, evidence pointers and named adapter coverage separately. A new
+The [F5 iControl REST reference](https://clouddocs.f5.com/api/icontrol-rest/)
+publishes vendor URI declarations. The [adapter route catalogue](https://github.com/bitwisecook/bigip-control-rs/blob/main/rust/tcl-bigip-rest/data/v21-routes.json)
+records paths, versioned discovery evidence and method observations separately. A new
 resource enters the typed adapter when its response envelope and operation
 semantics are known for the relevant build and role. Managed mutations also
 need forward and inverse qualification. Use version-scoped data for

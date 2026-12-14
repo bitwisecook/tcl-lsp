@@ -74,7 +74,7 @@ returned 403 or 429 while the explicit transaction POST succeeded.
 The preserved 12 December resolver sets contain 1,876 unique advertised
 paths. The earlier 1,942-route count is 66 higher. The earlier path set
 remains unavailable, so the difference has no verified per-route
-attribution. [Resolver provenance, build manifests and dynamic evidence](../../../evidence/bigip/questions/pr-2787/v21-rest/README.md)
+attribution. [Resolver provenance, build manifests and dynamic evidence](https://github.com/bitwisecook/bigip-catalog/blob/main/evidence/bigip/questions/pr-2787/v21-rest/README.md)
 
 Discover from the configured management origin. Read both `items[].link`
 and `items[].reference.link` where the index provides them. Keep route and
@@ -325,6 +325,6 @@ rule-source PATCH. IRule Manager was the lowest tested role that committed
 the fenced rule-source operation on the standalone lab build. Direct
 rule-source PATCH and additional combinations of objects remain separate
 qualification cases. The 1,942-route discovery TSV is still pending.
-The [endpoint reference](../../../bindings/bigip/icontrolrest/README.md)
-indexes the separate 12 December inventory and retains its provenance.
+The [adapter route catalogue](https://github.com/bitwisecook/bigip-control-rs/blob/main/rust/tcl-bigip-rest/data/v21-routes.json)
+records the separate 12 December inventory and its provenance.
 [Roles transcript](bigip-21-rest-api-roles.md) · [Fencing transcript](bigip-21-transaction-fencing.md)
