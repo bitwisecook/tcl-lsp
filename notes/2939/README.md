@@ -41,3 +41,5 @@ The candidate passed 715 tests with none ignored, including both new regressions
 After merging rust `be00f1758` into the issue branch at `80c698726`, the same 715 tests and 25 fresh comparisons passed again. This run cleared the workspace crate artifacts from the shared Cargo target before rebuilding. The repository gates are running against this integrated tree.
 
 Both `make rust-check` and `make prep-pr` passed on `80c698726`. The candidate is open in [PR #3021](https://github.com/bitwisecook/tcl-lsp/pull/3021) and [the review for this head](https://github.com/bitwisecook/tcl-lsp/pull/3021#issuecomment-7698910466) completed without findings. Merge and a clean replay of the merge commit remain pending.
+
+[PR #3021](https://github.com/bitwisecook/tcl-lsp/pull/3021) merged at `9e1c5040d` after 32 successful CI checks. The merged-build replay is running from a detached copy of that commit after cleaning the shared workspace crate artifacts.

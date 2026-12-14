@@ -34,8 +34,8 @@ The [residual issue index](notes/residual-issues.md) links structural follow-ups
 | fixing | 4 |
 | partly fixed | 3 |
 | security deferred | 2 |
-| PR open | 1 |
 | closed not planned | 1 |
+| merged pending verification | 1 |
 
 ## Findings added during the audit
 
@@ -391,7 +391,7 @@ The [residual issue index](notes/residual-issues.md) links structural follow-ups
 - [open] [#2936](https://github.com/bitwisecook/tcl-lsp/issues/2936) [audit S6/S25] Unify registry availability checks and derive registry facts — Tracks S6, S25, C121, C172, C173, C174. See the [residual issue index](notes/residual-issues.md) for linked evidence.
 - [open] [#2937](https://github.com/bitwisecook/tcl-lsp/issues/2937) [audit S7] Represent namespace event guards in the shared runtime API — Tracks S7. See the [residual issue index](notes/residual-issues.md) for linked evidence.
 - [fixing] [#2938](https://github.com/bitwisecook/tcl-lsp/issues/2938) [audit S8] Centralize parse fault frame end by release — Candidate 9577da085 passes all 65 CLI/settled LSP and TclVM comparisons. The suites are running. The separate standalone continuation metadata gap is C230 in #3008. See [parse-frame evidence](notes/2938/README.md).
-- [PR open] [#2939](https://github.com/bitwisecook/tcl-lsp/issues/2939) [audit S10] Share stored NUL conversion with the C shim — PR #3021 at 80c698726 passed 715 tests, 25 fresh five-release comparisons, both repository gates and code review. CI and merged-build verification are pending. See [the stored-NUL evidence](notes/2939/README.md).
+- [merged pending verification] [#2939](https://github.com/bitwisecook/tcl-lsp/issues/2939) [audit S10] Share stored NUL conversion with the C shim — PR #3021 merged at 9e1c5040d after 32 successful CI checks and clean review. The clean merged worktree build and five-release replay are running. See [the stored-NUL evidence](notes/2939/README.md).
 - [open] [#2940](https://github.com/bitwisecook/tcl-lsp/issues/2940) [audit S11] Complete interpreter profile and pin inheritance — Tracks S11, C175. See the [residual issue index](notes/residual-issues.md) for linked evidence.
 - [verified complete] [#2941](https://github.com/bitwisecook/tcl-lsp/issues/2941) [audit S14] Move element-key classification into tcl-syntax naming — Verified complete from a clean build of rust be00f1758 after [PR #3020](https://github.com/bitwisecook/tcl-lsp/pull/3020). All 72 explorer controls, 115 CLI/LSP comparisons, 575 Tcl rewrite comparisons and three focused regressions passed. The issue is closed. [Evidence and controls](notes/2941/README.md)
 - [open] [#2942](https://github.com/bitwisecook/tcl-lsp/issues/2942) [audit S15] Derive upvar pairing from shared registry roles — Tracks S15. See the [residual issue index](notes/residual-issues.md) for linked evidence.

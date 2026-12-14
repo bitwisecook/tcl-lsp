@@ -33,3 +33,5 @@ Build `tcl`, `tcl-lsp-server` and `tclvm` with `cargo build --locked -p tcl-cli 
 ## Fresh candidate
 
 Fresh `9577da085` passes all 65 CLI/settled LSP pairs and all 65 TclVM comparisons of stdout, stderr and exit status. The exact uncaught `einfo4.tcl` and `einfo5.tcl` runs and both parse-error endpoint matrices now agree across all five references. The standalone runtime also passes 56 comparable results. Its five continued-body results still differ at the procedure line, with the quoted control unchanged. This is tracked as C230 with a [repro on the existing runtime frame issue #3008](https://github.com/bitwisecook/tcl-lsp/issues/3008#issuecomment-7699335118). TclVM covers both body positions in the #2938 replay.
+
+The standalone runtime also matches all ten original `einfo4.tcl` and `einfo5.tcl` runs through `catch {source report.tcl} result`, comparing the completion code, result and full `::errorInfo` when it errors. The full VM CLI `script_errors` suite passed ten tests, including both new regressions.
