@@ -47,8 +47,9 @@ The Rust modules are:
    in `command_mocks.tcl`, and only for a command whose declared
    `runtime_backing` is `None` or `HostNative`: a shipped builtin or a Tcl
    body is supplied by the interpreter, so it needs no mock and the table
-   holds none. They must never be edited by hand: `cargo xtask
-   gen-irule-test-data` regenerates them and `make xtask-check` detects drift.
+   holds none. The measured prefix block in `expr_ops.tcl` comes from the F5
+   core expression grammar. Regenerate these assets with `cargo xtask
+   gen-irule-test-data`. `make xtask-check` detects drift.
    `_mock_stubs.tcl` is a single data table consumed by one generic
    `::itest::cmd::_stub` proc rather than ~1500 individual stub procs, because
    defining that many proc bodies cost seconds of compilation on every fresh

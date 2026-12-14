@@ -117,7 +117,6 @@ pub fn spec() -> CommandSpec {
             | Traits::BYTE_COMPILED
             | Traits::LANGUAGE_KEYWORD
             | Traits::CREATES_BARRIER
-            | Traits::CREATES_SCOPE_ALIAS
             | Traits::ALIASES_GLOBAL
             | Traits::CREATES_DYNAMIC_BARRIER
             | Traits::FRAME_HASH_BUILTIN,

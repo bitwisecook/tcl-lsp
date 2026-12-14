@@ -236,6 +236,9 @@ pub struct ExprGrammar {
     pub word_operators: &'static [WordOperator],
     /// The family's binding-power table.
     pub precedence: PrecedenceTable,
+    /// Prefix symbols measured to bind before the family's extended word
+    /// comparisons. An empty slice records no additional measurements.
+    pub measured_word_comparison_prefixes: &'static [&'static str],
     /// Symbolic (non-word) operators beyond the shared C-Tcl set,
     /// release-gated within the family: Jim's `<<<` / `>>>` rotates
     /// (every modelled release) and `=*` / `=~` (0.84 only).
@@ -751,6 +754,7 @@ const EXPR_TCL84: ExprGrammar = ExprGrammar {
     comments: ExprCommentStyle::None,
     word_operators: TCL_WORDS_84,
     precedence: TCL_PRECEDENCE,
+    measured_word_comparison_prefixes: &[],
     symbolic_operators: &[],
     mathfuncs: tcl_set(Release::TCL_8_4),
     arity: ExprArity::Concatenating,
@@ -792,6 +796,9 @@ const EXPR_F5_TCL: ExprGrammar = ExprGrammar {
     comments: ExprCommentStyle::None,
     word_operators: F5_TCL_WORDS,
     precedence: F5_TCL_PRECEDENCE,
+    // BIG-IP 21.1 groups `!` and its word spelling `not` before `contains`
+    // and `starts_with` (bigip-irule-parser-measurements.md, §4a).
+    measured_word_comparison_prefixes: &["!"],
     symbolic_operators: &[],
     mathfuncs: tcl_set(Release::TCL_8_4),
     arity: ExprArity::Concatenating,
@@ -825,6 +832,7 @@ const EXPR_JIM_0_76: ExprGrammar = ExprGrammar {
     comments: ExprCommentStyle::None,
     word_operators: JIM_WORDS_0_76,
     precedence: JIM_PRECEDENCE_0_76,
+    measured_word_comparison_prefixes: &[],
     symbolic_operators: JIM_SYMBOLIC,
     mathfuncs: jim_set(Release::JIM_0_76),
     arity: ExprArity::Concatenating,

@@ -411,6 +411,45 @@ fn a_tk_pin_gates_subcommands_at_its_86_point() {
     }
 }
 
+#[test]
+fn a_tk_pin_exposes_only_the_tcl_commands_in_its_running_core() {
+    let mut tk = Interp::new();
+    tk.set_dialect_profile(tcl_dialect::DialectProfile::tk());
+    assert_eq!(
+        run(&mut tk, "info commands lseq"),
+        (Code::Ok, String::new())
+    );
+    assert_eq!(
+        run(&mut tk, "lseq 1 3"),
+        (Code::Error, "invalid command name \"lseq\"".to_owned())
+    );
+    assert_eq!(run(&mut tk, "list a b"), (Code::Ok, "a b".to_owned()));
+}
+
+#[test]
+fn qualified_ensemble_members_follow_their_release() {
+    let script = "list [info commands ::tcl::array::for] [info commands ::tcl::string::insert]";
+    for version in TclVersion::ALL {
+        let mut interp = at(version);
+        let expected = if version >= TclVersion::V9_0 {
+            "::tcl::array::for ::tcl::string::insert"
+        } else {
+            "{} {}"
+        };
+        assert_eq!(
+            run(&mut interp, script),
+            (Code::Ok, expected.to_owned()),
+            "{version:?}"
+        );
+    }
+    let mut interp = at(TclVersion::V9_0);
+    let run_members = "array set a {key value}; ::tcl::array::for {k v} a {set seen [list $k $v]}; list $seen [::tcl::string::insert abc 1 X]";
+    assert_eq!(
+        run(&mut interp, run_members),
+        (Code::Ok, "{key value} aXbc".to_owned())
+    );
+}
+
 /// The subcommand list a "must be ..." refusal names, or `None` where the
 /// answer is no such refusal.
 fn refusal_table(out: &str) -> Option<Vec<String>> {
@@ -475,4 +514,31 @@ fn vendor_pins_admit_no_subcommand_their_release_lacks() {
         refusal_table(&run(&mut irules, "trace zzbogus").1),
         Some(vec!["variable".into(), "vdelete".into(), "vinfo".into()])
     );
+}
+
+#[test]
+fn invokehidden_enters_a_namespace_frame() {
+    let script = r"namespace eval ::dst {set v selected}
+namespace eval ::caller {
+    namespace eval dst {set v nested}
+    proc probe {} {
+        set v local
+        list [interp invokehidden {} -namespace dst append v] $v [namespace current]
+    }
+}
+interp hide {} append
+::caller::probe
+";
+    for release in [
+        TclVersion::V8_5,
+        TclVersion::V8_6,
+        TclVersion::V9_0,
+        TclVersion::V9_1,
+    ] {
+        assert_eq!(
+            run(&mut at(release), script),
+            (Code::Ok, "selected local ::caller".to_owned()),
+            "{release:?}"
+        );
+    }
 }

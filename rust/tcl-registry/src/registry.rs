@@ -1451,7 +1451,26 @@ fn shared_specs(
     cell: &'static OnceLock<&'static [CommandSpec]>,
     build: fn() -> Vec<CommandSpec>,
 ) -> &'static [CommandSpec] {
-    cell.get_or_init(|| &*Vec::leak(build()))
+    cell.get_or_init(|| {
+        let mut specs = build();
+        for spec in &mut specs {
+            if spec.semantics.alias_frame().is_some() {
+                spec.traits |= Traits::CREATES_SCOPE_ALIAS;
+            }
+            if spec
+                .subcommands
+                .iter()
+                .any(|sub| !sub.creates_scope_alias && sub.creates_scope_alias())
+            {
+                let mut subcommands = spec.subcommands.to_vec();
+                for sub in &mut subcommands {
+                    sub.creates_scope_alias = sub.creates_scope_alias();
+                }
+                spec.subcommands = subcommands.leak();
+            }
+        }
+        specs.leak()
+    })
 }
 
 /// Declare a `fn() -> &'static [CommandSpec]` wrapping one group's builder in
@@ -2398,6 +2417,37 @@ impl CommandRegistry {
         name: &str,
         dialect: Option<SurfaceQuery<'_>>,
     ) -> Option<&'static CommandSpec> {
+        self.lookup_for_surface(name, dialect).0
+    }
+
+    /// Whether a runtime builtin is available under this surface. Private
+    /// ensemble members read their parent's release gate. Other names without
+    /// registry declarations retain their runtime visibility.
+    #[must_use]
+    pub fn builtin_visible_for_surface(
+        &self,
+        name: &str,
+        dialect: Option<SurfaceQuery<'_>>,
+    ) -> bool {
+        let (visible, declared) = self.lookup_for_surface(name, dialect);
+        if declared || visible.is_some() {
+            return visible.is_some();
+        }
+        let Some((ensemble, member)) = crate::commands::tcl::release_gated_runtime_member(name)
+        else {
+            return true;
+        };
+        self.get_for_surface(ensemble, dialect)
+            .and_then(|spec| spec.resolve_subcommand_for_dialect(member, dialect))
+            .is_some_and(|sub| sub.name == member)
+    }
+
+    /// Resolve the visible spec and distinguish a hidden declaration from an unknown name.
+    fn lookup_for_surface(
+        &self,
+        name: &str,
+        dialect: Option<SurfaceQuery<'_>>,
+    ) -> (Option<&'static CommandSpec>, bool) {
         let dialect = dialect.map(|query| {
             query.with_availability_windows(
                 query
@@ -2406,14 +2456,29 @@ impl CommandRegistry {
             )
         });
         if let Some(specs) = self.by_name.get(name) {
-            return self.best_visible(specs, dialect);
+            return (self.best_visible(specs, dialect), true);
         }
         if let Some(rooted) = relative_qualified_rooted(name) {
-            return self.best_visible(self.by_name.get(rooted.as_str())?, dialect);
+            return self
+                .by_name
+                .get(rooted.as_str())
+                .map_or((None, false), |specs| {
+                    (self.best_visible(specs, dialect), true)
+                });
         }
-        let unrooted = name.strip_prefix("::")?;
-        let spec = self.best_visible(self.by_name.get(unrooted)?, dialect)?;
-        rooted_fallback_allowed(name, spec).then_some(spec)
+        let Some(specs) = name
+            .strip_prefix("::")
+            .and_then(|bare| self.by_name.get(bare))
+        else {
+            return (None, false);
+        };
+        let visible = self
+            .best_visible(specs, dialect)
+            .filter(|spec| rooted_fallback_allowed(name, spec));
+        let declared = specs
+            .last()
+            .is_some_and(|spec| rooted_fallback_allowed(name, spec));
+        (visible, declared)
     }
 
     /// Resolve `head` the way this registry's own availability rules
