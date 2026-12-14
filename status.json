@@ -1847,11 +1847,11 @@
   },
   "2934": {
     "status": "fixing",
-    "note": "[PR #3024](https://github.com/bitwisecook/tcl-lsp/pull/3024) is open at aba059e13. Both local gates, 830 crate tests and doctests, 14 fresh product comparisons and 84 original-versus-rewrite checks passed. CI and review are running. See [the character-unit evidence](notes/2934/README.md)."
+    "note": "[PR #3024](https://github.com/bitwisecook/tcl-lsp/pull/3024) merged into rust at b5111f380 after 32 successful CI checks and clean review. The clean merged build and exact replays are running. See [the character-unit evidence](notes/2934/README.md)."
   },
   "2935": {
     "status": "fixing",
-    "note": "The clean baseline at e3cdf459a reproduced failed-access staging and trace-code differences across 88 fresh CLI, settled LSP and runtime comparison rows. The standalone regressions fail on Tcl 8.5 access staging and on Tcl 8.4 errorInfo. The removed-link lifetime case is C232 in #3013. The shared fix is in progress. See [the variable-miss evidence](notes/2935/README.md)."
+    "note": "The clean baseline at e3cdf459a reproduced failed-access staging and trace-code differences across 88 fresh CLI, settled LSP and runtime comparison rows. The standalone regressions fail on Tcl 8.5 access staging and on Tcl 8.4 errorInfo. The removed-link lifetime case is C232 in #3013. The shared fix passed 49 trace tests and 21 TclVM CLI tests. The candidate at 7969bb6d6 awaits the full product replay and gates. See [the variable-miss evidence](notes/2935/README.md)."
   },
   "2936": {
     "status": "fixing",
