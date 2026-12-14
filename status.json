@@ -1871,7 +1871,7 @@
   },
   "2940": {
     "status": "open",
-    "note": "Tracks S11, C175. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+    "note": "The worker entry point already calls Vm::inherit_pin on rust 9e1c5040d. Child state still copies the derived pin fields separately, and DocumentEnvironment::runtime_profile remains open. C175 concerns pack-backed specialisation and stays in the performance queue. See the [residual issue index](notes/residual-issues.md)."
   },
   "2941": {
     "status": "verified complete",
