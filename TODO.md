@@ -2,9 +2,9 @@
 
 The release was published on 10 September 2026 at 19:16:09 UTC. The initial inventory has 412 issues, 49 open and 363 closed. Initial `rust` head is `5d64999c9`.
 
-**390 of 510 issues assigned here verified complete.** 39 issues are assigned to another chat. The audit excludes 3 issues and records 0 handoffs. The audit has added 294 findings.
+**391 of 510 issues assigned here verified complete.** 39 issues are assigned to another chat. The audit excludes 3 issues and records 0 handoffs. The audit has added 294 findings.
 
-0 issues have no individual review yet. 116 issues assigned here were open at the latest GitHub check.
+0 issues have no individual review yet. 115 issues assigned here were open at the latest GitHub check.
 
 `[ ]` means the individual review has not started. `[verified complete]` requires evidence the reported behaviour and its relevant controls pass through the affected product, the fix sits in the shared owning layer, and the fix is merged on `rust`. GitHub closure and labels must also be confirmed. Merge ancestry on its own keeps an issue `[investigating]`. `[behaviour verified]` records passing product and interpreter checks pending proof of the equivalent shared implementation on rust. The linked report is the source for issue scope.
 
@@ -20,16 +20,16 @@ The [residual issue index](notes/residual-issues.md) links structural follow-ups
 
 | Status | Issues |
 | --- | ---: |
-| verified complete | 390 |
+| verified complete | 391 |
 | other chat | 39 |
 | performance test | 34 |
 | investigating | 27 |
 | deferred | 18 |
 | open | 12 |
 | reproduced | 11 |
-| fixing | 5 |
 | performance bad | 5 |
 | blocked | 4 |
+| fixing | 4 |
 | partly fixed | 3 |
 | closed not planned | 1 |
 
@@ -383,7 +383,7 @@ The [residual issue index](notes/residual-issues.md) links structural follow-ups
 - [deferred] [#2914](https://github.com/bitwisecook/tcl-lsp/issues/2914) A proc defined after `namespace import` is an unseen call, masking W210 — 2026-12-12 on rust cdf9d6e100: The exact repro and the control that removes the import both miss W210. The retained proc is preceded by package require in both. Isolate package-load opacity from import effects before changing the head resolver. See notes/release-2.2.8/tcltest-baseline/README.md.
 - [deferred] [#2915](https://github.com/bitwisecook/tcl-lsp/issues/2915) W210 never checks scripts of a qualified `::tcltest::test` — 2026-12-12 on rust cdf9d6e100: Qualified calls still lower as unsupported-body barriers and their reads are silent. A change to argument roles alone would use unordered body bindings and still miss the early-read control. See notes/release-2.2.8/tcltest-baseline/README.md.
 - [fixing] [#2933](https://github.com/bitwisecook/tcl-lsp/issues/2933) [audit S1] Unify release-specific numeric reads — Fresh candidate products pass 105 CLI/settled LSP and TclVM comparisons, 150 selected-release or generic rewrites and 40 exact C158 rows. The existing three-model compiler test expects the same wide increment result in two contexts that Tcl 9 distinguishes. That witness awaits a decision. The standalone array-base write codes remain in #2935. See [the numeric read evidence](notes/2933/README.md).
-- [fixing] [#2934](https://github.com/bitwisecook/tcl-lsp/issues/2934) [audit S2] Share release-specific character unit reading — [PR #3024](https://github.com/bitwisecook/tcl-lsp/pull/3024) merged into rust at b5111f380 after 32 successful CI checks and clean review. The clean merged build and exact replays are running. See [the character-unit evidence](notes/2934/README.md).
+- [verified complete] [#2934](https://github.com/bitwisecook/tcl-lsp/issues/2934) [audit S2] Share release-specific character unit reading — [PR #3024](https://github.com/bitwisecook/tcl-lsp/pull/3024) merged into rust at b5111f380 after 32 successful CI checks and clean review. The fresh merged build passed 830 crate tests and doctests, 14 CLI/settled LSP and engine comparisons, and 84 rewrite comparisons. [Evidence](notes/2934/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/2934#issuecomment-7707797259).
 - [fixing] [#2935](https://github.com/bitwisecook/tcl-lsp/issues/2935) [audit S4] Share variable miss classification across runtimes — The clean baseline at e3cdf459a reproduced failed-access staging and trace-code differences across 88 fresh CLI, settled LSP and runtime comparison rows. The standalone regressions fail on Tcl 8.5 access staging and on Tcl 8.4 errorInfo. The removed-link lifetime case is C232 in #3013. The shared fix passed 49 trace tests and 21 TclVM CLI tests. The candidate at 7969bb6d6 awaits the full product replay and gates. See [the variable-miss evidence](notes/2935/README.md).
 - [fixing] [#2936](https://github.com/bitwisecook/tcl-lsp/issues/2936) [audit S6/S25] Unify registry availability checks and derive registry facts — S6/S25 have a candidate for release gating and derived registry facts. The Tk ceiling regression is red on the current VM. The full ensemble inventories and exact issue-worktree replay are pending. See [the registry evidence](notes/2936/README.md).
 - [fixing] [#2937](https://github.com/bitwisecook/tcl-lsp/issues/2937) [audit S7] Represent namespace event guards in the shared runtime API — Candidate a15453ccb routes typed namespace events through the shared runtime API. The new owner regression is red on the baseline and green in the shared module. All five native releases have been replayed. Fresh product comparisons and gates are pending. See [namespace event evidence](notes/2937/README.md).

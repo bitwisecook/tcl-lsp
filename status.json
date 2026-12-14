@@ -1846,8 +1846,8 @@
     "note": "Fresh candidate products pass 105 CLI/settled LSP and TclVM comparisons, 150 selected-release or generic rewrites and 40 exact C158 rows. The existing three-model compiler test expects the same wide increment result in two contexts that Tcl 9 distinguishes. That witness awaits a decision. The standalone array-base write codes remain in #2935. See [the numeric read evidence](notes/2933/README.md)."
   },
   "2934": {
-    "status": "fixing",
-    "note": "[PR #3024](https://github.com/bitwisecook/tcl-lsp/pull/3024) merged into rust at b5111f380 after 32 successful CI checks and clean review. The clean merged build and exact replays are running. See [the character-unit evidence](notes/2934/README.md)."
+    "status": "verified complete",
+    "note": "[PR #3024](https://github.com/bitwisecook/tcl-lsp/pull/3024) merged into rust at b5111f380 after 32 successful CI checks and clean review. The fresh merged build passed 830 crate tests and doctests, 14 CLI/settled LSP and engine comparisons, and 84 rewrite comparisons. [Evidence](notes/2934/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/2934#issuecomment-7707797259)."
   },
   "2935": {
     "status": "fixing",
