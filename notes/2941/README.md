@@ -47,3 +47,5 @@ The final alias candidate is `d3b0fbb34`. `cargo test --locked -p tcl-compiler -
 Both local gates passed for d3b0fbb34, and [PR #3020](https://github.com/bitwisecook/tcl-lsp/pull/3020) is open into rust. CI and review are pending. The issue remains open until the fresh merged-build replay.
 
 The [review of d3b0fbb34](https://github.com/bitwisecook/tcl-lsp/pull/3020#issuecomment-7696265565) completed with no findings. CI is still running on that commit.
+
+PR #3020 merged into rust at be00f1758 after 32 successful CI checks, two configured skips and a clean review of d3b0fbb34. The merge has both expected parents. The fresh merged-build replay is running.

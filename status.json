@@ -1875,7 +1875,7 @@
   },
   "2941": {
     "status": "fixing",
-    "note": "S14 and C50 are in [PR #3020](https://github.com/bitwisecook/tcl-lsp/pull/3020) after both local gates passed. C47 and C48 pass the fresh baseline controls. Review is clean. CI and merged-build verification are pending. See [candidate evidence](notes/2941/README.md)."
+    "note": "S14 and C50 merged into rust at be00f1758 through [PR #3020](https://github.com/bitwisecook/tcl-lsp/pull/3020) after both local gates, 32 CI checks and clean review. The fresh merged-build verification is running. See [evidence and controls](notes/2941/README.md)."
   },
   "2942": {
     "status": "open",
