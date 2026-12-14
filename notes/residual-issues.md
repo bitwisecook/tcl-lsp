@@ -67,6 +67,7 @@ Use the saved evidence to establish a current baseline for older observations an
 | [#3019](https://github.com/bitwisecook/tcl-lsp/issues/3019) | C93, C99 | Preserve subcommand completion in nested executable and array-index positions |
 | [#3026](https://github.com/bitwisecook/tcl-lsp/issues/3026) | C233 | Implement Tcl array search subcommands in both runtimes |
 | [#3027](https://github.com/bitwisecook/tcl-lsp/issues/3027) | C234 | Implement interp cancel in TclVM and the standalone runtime |
+| [#3029](https://github.com/bitwisecook/tcl-lsp/issues/3029) | C235 | Match Tcl background-error delivery for default and custom handlers |
 
 ## Performance and tooling
 

@@ -4560,5 +4560,12 @@
     "title": "Implement interp cancel in TclVM and the standalone runtime",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3027",
     "added_after_initial_inventory": true
+  },
+  {
+    "number": 3029,
+    "state": "open",
+    "title": "Match Tcl background-error delivery for default and custom handlers",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3029",
+    "added_after_initial_inventory": true
   }
 ]

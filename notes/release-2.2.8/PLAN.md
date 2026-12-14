@@ -63,6 +63,7 @@ The [additional reference interpreters](reference-toolchains.md) cover Tcl 9.0.4
 - The S1 candidate for **C212 / #2933** fixes Tcl 8.4 reads of `09` and `0x1p3` in both engines. The exact, prefix, hexadecimal range and suffix controls agree on Tcl 8.4–9.1, with the same fresh CLI and settled LSP diagnostics. [Exact witness](engine-reference/c212/README.md) [Candidate replay](../2933/README.md)
 - **#3026 / C233:** Both runtimes refuse array startsearch on a populated array in a fresh build of 2ed70fb85. All eight Tcl reference builds enumerate both elements, finish the search and reject the retired handle. [Repro](../2936/controls/array-search-members.tcl) [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3026)
 - **#3027 / C234:** Both runtimes refuse interp cancel in the 8.6–9.1 rows on a fresh build of 2ed70fb85. Tcl 8.6–9.1 cancel the next evaluation in the child, while Tcl 8.4 and 8.5 refuse the option. [Repro](../2936/controls/interp-cancel-control.tcl) [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3027)
+- **#3029 / C235:** In a fresh build at 10a95de46, the standalone runtime drops the default callback and returns an empty handler query. The TclVM default callback works, and its custom callback is absent from the second update after the custom prefix has been set. All eight Tcl 8.4–9.1 reference builds preserve the release-specific option and callback controls. [Repro](../2936/controls/default-bgerror-control.tcl) [Issue](https://github.com/bitwisecook/tcl-lsp/issues/3029)
 
 ## 6. Structural follow-ups
 
@@ -78,7 +79,7 @@ S8 merged through [PR #3022](https://github.com/bitwisecook/tcl-lsp/pull/3022) a
 
 S4 merged through [PR #3025](https://github.com/bitwisecook/tcl-lsp/pull/3025) at `76e4e124c` after 32 passing checks and a clean review. The fresh merged replay passed 96 diagnostic pairs, 192 targeted runtime comparisons, eight complete errorInfo controls and 70 regression tests. #2935 is verified complete and closed. [Verification](https://github.com/bitwisecook/tcl-lsp/issues/2935#issuecomment-7711246121) [Repros and results](../2935/README.md)
 
-The clean S6/S25 baseline reproduced the Tcl 8.4 option gate and the Tcl 8.5 namespace selection failures. The candidate uses the selected non-procedure namespace frame and restores the caller's context. [Registry evidence](../2936/README.md)
+S6/S25 is in [PR #3028](https://github.com/bitwisecook/tcl-lsp/pull/3028) after both local gates and 84 fresh CLI and settled LSP comparisons. The candidate uses the selected non-procedure namespace frame and restores the caller's context. The remaining array-search, cancellation and background-handler behavior is tracked in #3026, #3027 and #3029. [Registry evidence](../2936/README.md)
 
 The wider backlog includes these older open structural reports.
 

@@ -1855,11 +1855,11 @@
   },
   "2936": {
     "status": "fixing",
-    "note": "All 50 CLI and settled LSP pairs agreed on the clean baseline at b5111f380. The two VM CLI regressions reproduced the Tcl 8.4 option gate and the ignored namespace selection. The standalone also used the caller’s locals in the explicit-namespace procedure control. The registry cache and both TclVM CLI regressions passed at a1409e001. The integrated TclVM suite reproduced the qualified-name release gate on Tcl 8.4. The shared declaration lookup at 2ed70fb85 passed all 46 TclVM and 13 standalone surface tests. At 2ed70fb85 all 76 fresh CLI and settled LSP comparisons agreed, and the qualified-builtin, invocation-option, namespace-frame and namespace refusal controls matched Tcl. The full registry suite found metadata drift that the candidate at 46d82b5d7 addresses. All 1,488 registry and 10,713 compiler tests and doctests passed at 46d82b5d7. The existing TclVM test pins the older namespace refusal wording. 261790e3d preserves that wording and retains C173 in the standalone runtime. All touched workspace and standalone suites passed. The Rust gate passed on 10a95de46. The PR gate and all 30 smoke tests also passed. The final fresh product replay is in progress. See [the registry evidence](notes/2936/README.md)."
+    "note": "All 50 CLI and settled LSP pairs agreed on the clean baseline at b5111f380. The two VM CLI regressions reproduced the Tcl 8.4 option gate and the ignored namespace selection. The standalone also used the caller’s locals in the explicit-namespace procedure control. The registry cache and both TclVM CLI regressions passed at a1409e001. The integrated TclVM suite reproduced the qualified-name release gate on Tcl 8.4. The shared declaration lookup at 2ed70fb85 passed all 46 TclVM and 13 standalone surface tests. At 2ed70fb85 all 76 fresh CLI and settled LSP comparisons agreed, and the qualified-builtin, invocation-option, namespace-frame and namespace refusal controls matched Tcl. The full registry suite found metadata drift that the candidate at 46d82b5d7 addresses. All 1,488 registry and 10,713 compiler tests and doctests passed at 46d82b5d7. The existing TclVM test pins the older namespace refusal wording. 261790e3d preserves that wording and retains C173 in the standalone runtime. All touched workspace and standalone suites passed. The Rust gate passed on 10a95de46. The PR gate and all 30 smoke tests also passed. The final fresh replay agreed on all 84 CLI and settled LSP pairs, and passed the targeted engine controls. [PR #3028](https://github.com/bitwisecook/tcl-lsp/pull/3028) is open at 10a95de46. The background-error residual is tracked in #3029. See [the registry evidence](notes/2936/README.md)."
   },
   "2937": {
     "status": "fixing",
-    "note": "Candidate a15453ccb routes typed namespace events through the shared runtime API. The new owner regression is red on the baseline and green in the shared module. All five native releases have been replayed. Fresh product comparisons and gates are pending. See [namespace event evidence](notes/2937/README.md)."
+    "note": "Candidate a15453ccb routes typed namespace events through the shared runtime API. The new owner regression is red on the baseline and green in the shared module. All five native releases have been replayed. Fresh product comparisons and gates are pending. See [namespace event evidence](notes/2937/README.md). The fresh issue-worktree baseline on rust 76e4e124c is running while PR #3028 is in CI."
   },
   "2938": {
     "status": "verified complete",
@@ -2216,5 +2216,9 @@
   "3027": {
     "status": "reproduced",
     "note": "Both runtimes refuse interp cancel in the 8.6–9.1 rows on a fresh build of 2ed70fb85. Tcl 8.6–9.1 cancel the next evaluation in the child, while Tcl 8.4 and 8.5 refuse the option. Queued for engine parity. [Repro](notes/2936/controls/interp-cancel-control.tcl)"
+  },
+  "3029": {
+    "status": "reproduced",
+    "note": "In a fresh build at 10a95de46, the standalone runtime drops the default callback and returns an empty handler query. The TclVM default callback works, and its custom callback is absent from the second update after the custom prefix has been set. All eight Tcl 8.4–9.1 reference builds preserve the release-specific option and callback controls. Queued for engine parity. [Repro](notes/2936/controls/default-bgerror-control.tcl)"
   }
 }
