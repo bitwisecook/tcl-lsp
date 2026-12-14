@@ -1863,7 +1863,7 @@
   },
   "2938": {
     "status": "PR open",
-    "note": "PR #3022 at cc58feb12 passed rust-check and prep-pr with 30 smoke tests. The integrated candidate passed all 65 CLI/settled LSP and TclVM comparisons, 14,791 workspace tests and 1,050 standalone tests. CI, review and the merged-build replay are pending. The standalone continuation metadata gap is C230 in #3008. See [parse-frame evidence](notes/2938/README.md)."
+    "note": "PR #3022 passed the initial local gates. Review found an eval loop frame regression reproduced on cc58feb12. The local follow-up 14e424dbc passes all eleven error-frame tests and matches the five pinned Tcl releases plus 8.6.14. Fresh products, suites and gates are running before re-review. The standalone continuation metadata gap is C230 in #3008. See [parse-frame evidence](notes/2938/README.md)."
   },
   "2939": {
     "status": "verified complete",
