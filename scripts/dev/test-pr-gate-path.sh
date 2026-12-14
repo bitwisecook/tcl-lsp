@@ -185,9 +185,10 @@ require_line "$web_frontends" "$web_frontends_condition" \
 [ "$(printf '%s\n' "$web_frontends" | grep -Ec '^      RUN_WEB_FRONTENDS:' || true)" = 1 ] ||
     fail 'web-frontends must define exactly one run condition'
 web_if_lines=$(printf '%s\n' "$web_frontends" | grep -Ec "^        if: env.RUN_WEB_FRONTENDS == 'true'" || true)
-[ "$web_if_lines" = 6 ] ||
-    fail 'all six conditional web-frontends steps must use the exact run condition'
+[ "$web_if_lines" = 7 ] ||
+    fail 'all seven conditional web-frontends steps must use the exact run condition'
 for web_step_name in \
+    'Fetch pinned bigip-rs' \
     'Set up Node' \
     'Enable Corepack (pin npm via packageManager)' \
     'Cache npm registry' \

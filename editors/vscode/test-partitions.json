@@ -9,8 +9,8 @@
   ],
   "expected_tests": {
     "single_root": {
-      "identities": 979,
-      "passed": 978,
+      "identities": 982,
+      "passed": 981,
       "pending": 1
     },
     "multi_folder": {
@@ -47,6 +47,7 @@
     "1": [
       "aliasTracking.test.js",
       "arityLoopPrecision.test.js",
+      "bigipProfilerSource.test.js",
       "callHierarchy.test.js",
       "chatUtilities.test.js",
       "closedFileRetention.test.js",
