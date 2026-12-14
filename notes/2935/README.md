@@ -35,3 +35,5 @@ The candidate at `7969bb6d6` shares the byte-preserving variable error formatter
 The fresh candidate at `7969bb6d6` passed all 96 CLI and settled LSP pairs, including the same 88 diagnostic results as the baseline. Both engines match C124, C125, C152, the array-element link and Tcl 9.1 child variable access, and all 88 individual read/write rows and 16 lookup-frame rows. Each of the six builds with structured variable error codes matches all 12 array-base write rows in `incrm.tcl`. The remaining numeric conversions are in #2933, and the bare target after its last link is gone remains C232 in #3013. The full crate suites and gates are running.
 
 The [complete errorInfo control](full-frames/incr-lookup-full-frames.tcl) also passed all five primary release comparisons on the fresh candidate. Both engines match the native result, code and full trace stack, and CLI and settled LSP diagnostics agree.
+
+The serial touched-crate suites passed 2,049 `tcl-cmd-core`, `tcl-vm` and `tcl-vm-cli` tests and doctests, and 1,054 `tcl-runtime` tests and doctests with `--features engine`. Both VM-on-WASM coroutine tests passed. The local pre-push gates are running.
