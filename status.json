@@ -1843,7 +1843,7 @@
   },
   "2933": {
     "status": "fixing",
-    "note": "S1, C34, C60, C61, C146, C157, C158, C212 and C228 have a candidate. The full issue-worktree build is pending. See [the numeric read evidence](notes/2933/README.md)."
+    "note": "The S1 candidate includes the release-dependent increment controls for C167 and C231. The exact baseline build and replay are running from current rust 9e1c5040d in this issue worktree. See [the numeric read evidence](notes/2933/README.md)."
   },
   "2934": {
     "status": "fixing",
@@ -1862,8 +1862,8 @@
     "note": "Candidate a15453ccb routes typed namespace events through the shared runtime API. The new owner regression is red on the baseline and green in the shared module. All five native releases have been replayed. Fresh product comparisons and gates are pending. See [namespace event evidence](notes/2937/README.md)."
   },
   "2938": {
-    "status": "fixing",
-    "note": "Candidate b4633cb23 passes all 65 CLI/settled LSP and TclVM comparisons, 14,791 workspace tests and 1,050 standalone tests. The focused tests and rust-check passed after lint and owner-check fixes. Prep-pr is running on cc58feb12. The standalone continuation metadata gap is C230 in #3008. See [parse-frame evidence](notes/2938/README.md)."
+    "status": "PR open",
+    "note": "PR #3022 at cc58feb12 passed rust-check and prep-pr with 30 smoke tests. The integrated candidate passed all 65 CLI/settled LSP and TclVM comparisons, 14,791 workspace tests and 1,050 standalone tests. CI, review and the merged-build replay are pending. The standalone continuation metadata gap is C230 in #3008. See [parse-frame evidence](notes/2938/README.md)."
   },
   "2939": {
     "status": "verified complete",
