@@ -1,0 +1,1333 @@
+[
+  {
+    "issue": 2265,
+    "case": "exact",
+    "profile": "tcl8.6",
+    "matches": true,
+    "evidence": [
+      [
+        0,
+        19,
+        "length",
+        "string"
+      ],
+      [
+        0,
+        26,
+        "abcdef",
+        "string"
+      ]
+    ]
+  },
+  {
+    "issue": 2287,
+    "case": "7d18e358184a79242093a90a895c98eb4091eaa1-local.test",
+    "profile": "tcl8.6",
+    "matches": true,
+    "evidence": 44
+  },
+  {
+    "issue": 2287,
+    "case": "7d18e358184a79242093a90a895c98eb4091eaa1.test",
+    "profile": "tcl8.6",
+    "matches": true,
+    "evidence": 44
+  },
+  {
+    "issue": 2287,
+    "case": "8f97791d186f5a4e4c63799778e36b42fe5b8c59-local.test",
+    "profile": "tcl8.6",
+    "matches": true,
+    "evidence": 44
+  },
+  {
+    "issue": 2287,
+    "case": "8f97791d186f5a4e4c63799778e36b42fe5b8c59.test",
+    "profile": "tcl8.6",
+    "matches": true,
+    "evidence": 44
+  },
+  {
+    "issue": 2287,
+    "case": "2287-forget",
+    "profile": "tcl8.6",
+    "matches": true,
+    "evidence": 0
+  },
+  {
+    "issue": 2287,
+    "case": "2287-collision",
+    "profile": "tcl8.6",
+    "matches": true,
+    "evidence": 0
+  },
+  {
+    "issue": 2287,
+    "case": "2287-source-order",
+    "profile": "tcl8.6",
+    "matches": true,
+    "evidence": 2
+  },
+  {
+    "issue": 2497,
+    "case": "exact-method CalculateAxisPosition",
+    "profile": "tcl8.6",
+    "matches": true,
+    "evidence": {
+      "lenses": [
+        {
+          "file": "exact.tcl",
+          "line0": 14,
+          "col0": 11,
+          "end_line0": 14,
+          "end_col0": 32,
+          "text": "CalculateAxisPosition",
+          "unresolved_title": null,
+          "resolved_title": "1 reference",
+          "count": 1,
+          "command": "tcl-lsp.showReferences",
+          "argument_locations": 1,
+          "refs_excl_decl": 1,
+          "agree": true
+        }
+      ],
+      "references": {
+        "status": "OK",
+        "raw_was_null": false,
+        "count": 2,
+        "declaration": [
+          {
+            "file": "exact.tcl",
+            "line0": 14,
+            "col0": 11,
+            "end_line0": 14,
+            "end_col0": 32,
+            "text": "CalculateAxisPosition"
+          }
+        ],
+        "declaration_included": true,
+        "locations": [
+          {
+            "file": "exact.tcl",
+            "line0": 4,
+            "col0": 11,
+            "end_line0": 4,
+            "end_col0": 32,
+            "text": "CalculateAxisPosition"
+          },
+          {
+            "file": "exact.tcl",
+            "line0": 14,
+            "col0": 11,
+            "end_line0": 14,
+            "end_col0": 32,
+            "text": "CalculateAxisPosition"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "issue": 2573,
+    "case": "exact-method myMethod",
+    "profile": "tcl8.6",
+    "matches": true,
+    "evidence": {
+      "lenses": [
+        {
+          "file": "exact.tcl",
+          "line0": 8,
+          "col0": 15,
+          "end_line0": 8,
+          "end_col0": 23,
+          "text": "myMethod",
+          "unresolved_title": "0 references",
+          "resolved_title": "0 references",
+          "count": 0,
+          "command": "",
+          "argument_locations": null,
+          "refs_excl_decl": 0,
+          "agree": true
+        }
+      ],
+      "references": {
+        "status": "OK",
+        "raw_was_null": false,
+        "count": 1,
+        "declaration": [
+          {
+            "file": "exact.tcl",
+            "line0": 8,
+            "col0": 15,
+            "end_line0": 8,
+            "end_col0": 23,
+            "text": "myMethod"
+          }
+        ],
+        "declaration_included": true,
+        "locations": [
+          {
+            "file": "exact.tcl",
+            "line0": 8,
+            "col0": 15,
+            "end_line0": 8,
+            "end_col0": 23,
+            "text": "myMethod"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "issue": 2728,
+    "case": "exact-method globalOptions",
+    "profile": "tcl8.6",
+    "matches": true,
+    "evidence": {
+      "lenses": [
+        {
+          "file": "exact.tcl",
+          "line0": 7,
+          "col0": 11,
+          "end_line0": 7,
+          "end_col0": 24,
+          "text": "globalOptions",
+          "unresolved_title": null,
+          "resolved_title": "1 reference",
+          "count": 1,
+          "command": "tcl-lsp.showReferences",
+          "argument_locations": 1,
+          "refs_excl_decl": 1,
+          "agree": true
+        }
+      ],
+      "references": {
+        "status": "OK",
+        "raw_was_null": false,
+        "count": 2,
+        "declaration": [
+          {
+            "file": "exact.tcl",
+            "line0": 7,
+            "col0": 11,
+            "end_line0": 7,
+            "end_col0": 24,
+            "text": "globalOptions"
+          }
+        ],
+        "declaration_included": true,
+        "locations": [
+          {
+            "file": "exact.tcl",
+            "line0": 7,
+            "col0": 11,
+            "end_line0": 7,
+            "end_col0": 24,
+            "text": "globalOptions"
+          },
+          {
+            "file": "exact.tcl",
+            "line0": 15,
+            "col0": 21,
+            "end_line0": 15,
+            "end_col0": 34,
+            "text": "globalOptions"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "issue": 2728,
+    "case": "2728-combo-method globalOptions",
+    "profile": "tcl8.6",
+    "matches": true,
+    "evidence": {
+      "lenses": [
+        {
+          "file": "2728-combo.tcl",
+          "line0": 7,
+          "col0": 11,
+          "end_line0": 7,
+          "end_col0": 24,
+          "text": "globalOptions",
+          "unresolved_title": null,
+          "resolved_title": "4 references",
+          "count": 4,
+          "command": "tcl-lsp.showReferences",
+          "argument_locations": 4,
+          "refs_excl_decl": 4,
+          "agree": true
+        }
+      ],
+      "references": {
+        "status": "OK",
+        "raw_was_null": false,
+        "count": 5,
+        "declaration": [
+          {
+            "file": "2728-combo.tcl",
+            "line0": 7,
+            "col0": 11,
+            "end_line0": 7,
+            "end_col0": 24,
+            "text": "globalOptions"
+          }
+        ],
+        "declaration_included": true,
+        "locations": [
+          {
+            "file": "2728-combo.tcl",
+            "line0": 7,
+            "col0": 11,
+            "end_line0": 7,
+            "end_col0": 24,
+            "text": "globalOptions"
+          },
+          {
+            "file": "2728-combo.tcl",
+            "line0": 15,
+            "col0": 21,
+            "end_line0": 15,
+            "end_col0": 34,
+            "text": "globalOptions"
+          },
+          {
+            "file": "2728-combo.tcl",
+            "line0": 23,
+            "col0": 23,
+            "end_line0": 23,
+            "end_col0": 36,
+            "text": "globalOptions"
+          },
+          {
+            "file": "2728-combo.tcl",
+            "line0": 24,
+            "col0": 20,
+            "end_line0": 24,
+            "end_col0": 33,
+            "text": "globalOptions"
+          },
+          {
+            "file": "2728-combo.tcl",
+            "line0": 25,
+            "col0": 7,
+            "end_line0": 25,
+            "end_col0": 20,
+            "text": "globalOptions"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "issue": 2728,
+    "case": "2728-combo-method other",
+    "profile": "tcl8.6",
+    "matches": true,
+    "evidence": {
+      "lenses": [
+        {
+          "file": "2728-combo.tcl",
+          "line0": 22,
+          "col0": 26,
+          "end_line0": 22,
+          "end_col0": 31,
+          "text": "other",
+          "unresolved_title": null,
+          "resolved_title": "2 references",
+          "count": 2,
+          "command": "tcl-lsp.showReferences",
+          "argument_locations": 2,
+          "refs_excl_decl": 2,
+          "agree": true
+        }
+      ],
+      "references": {
+        "status": "OK",
+        "raw_was_null": false,
+        "count": 3,
+        "declaration": [
+          {
+            "file": "2728-combo.tcl",
+            "line0": 22,
+            "col0": 26,
+            "end_line0": 22,
+            "end_col0": 31,
+            "text": "other"
+          }
+        ],
+        "declaration_included": true,
+        "locations": [
+          {
+            "file": "2728-combo.tcl",
+            "line0": 22,
+            "col0": 26,
+            "end_line0": 22,
+            "end_col0": 31,
+            "text": "other"
+          },
+          {
+            "file": "2728-combo.tcl",
+            "line0": 26,
+            "col0": 19,
+            "end_line0": 26,
+            "end_col0": 24,
+            "text": "other"
+          },
+          {
+            "file": "2728-combo.tcl",
+            "line0": 27,
+            "col0": 12,
+            "end_line0": 27,
+            "end_col0": 17,
+            "text": "other"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "issue": 2728,
+    "case": "unknown-method",
+    "profile": "tcl8.6",
+    "matches": true,
+    "evidence": [
+      {
+        "file": "2728-unknown.tcl",
+        "line0": 15,
+        "col0": 21,
+        "end_line0": 15,
+        "end_col0": 27,
+        "text": "nosuch",
+        "line1": 16,
+        "col1": 22,
+        "severity": "warning",
+        "code": "W308",
+        "message": "Unknown method 'nosuch' on class '::myclass'"
+      }
+    ]
+  },
+  {
+    "issue": 2507,
+    "case": "exact",
+    "profile": "tcl8.6",
+    "matches": true,
+    "evidence": {
+      "positions": [
+        {
+          "file": "exact.tcl",
+          "line0": 0,
+          "col0": 12,
+          "end_line0": 0,
+          "end_col0": 42,
+          "text": "0x[string range $hex_clean 0 1",
+          "line1": 1,
+          "col1": 13,
+          "severity": "info",
+          "code": "O111",
+          "message": "Consider using scan with %x for hexadecimal conversion. Direct bracing changes the expression's syntax."
+        },
+        {
+          "file": "exact.tcl",
+          "line0": 0,
+          "col0": 12,
+          "end_line0": 0,
+          "end_col0": 42,
+          "text": "0x[string range $hex_clean 0 1",
+          "line1": 1,
+          "col1": 13,
+          "severity": "error",
+          "code": "W100",
+          "message": "Expression is not braced: may cause double substitution and prevents byte-compilation. Consider using scan with %x to convert the hexadecimal value."
+        },
+        {
+          "file": "exact.tcl",
+          "line0": 1,
+          "col0": 12,
+          "end_line0": 1,
+          "end_col0": 42,
+          "text": "0x[string range $hex_clean 2 3",
+          "line1": 2,
+          "col1": 13,
+          "severity": "info",
+          "code": "O111",
+          "message": "Consider using scan with %x for hexadecimal conversion. Direct bracing changes the expression's syntax."
+        },
+        {
+          "file": "exact.tcl",
+          "line0": 1,
+          "col0": 12,
+          "end_line0": 1,
+          "end_col0": 42,
+          "text": "0x[string range $hex_clean 2 3",
+          "line1": 2,
+          "col1": 13,
+          "severity": "error",
+          "code": "W100",
+          "message": "Expression is not braced: may cause double substitution and prevents byte-compilation. Consider using scan with %x to convert the hexadecimal value."
+        },
+        {
+          "file": "exact.tcl",
+          "line0": 2,
+          "col0": 12,
+          "end_line0": 2,
+          "end_col0": 42,
+          "text": "0x[string range $hex_clean 4 5",
+          "line1": 3,
+          "col1": 13,
+          "severity": "info",
+          "code": "O111",
+          "message": "Consider using scan with %x for hexadecimal conversion. Direct bracing changes the expression's syntax."
+        },
+        {
+          "file": "exact.tcl",
+          "line0": 2,
+          "col0": 12,
+          "end_line0": 2,
+          "end_col0": 42,
+          "text": "0x[string range $hex_clean 4 5",
+          "line1": 3,
+          "col1": 13,
+          "severity": "error",
+          "code": "W100",
+          "message": "Expression is not braced: may cause double substitution and prevents byte-compilation. Consider using scan with %x to convert the hexadecimal value."
+        }
+      ],
+      "action_counts": [
+        0,
+        0,
+        0
+      ]
+    }
+  },
+  {
+    "issue": 2507,
+    "case": "2507-brace",
+    "profile": "tcl8.6",
+    "matches": true,
+    "evidence": {
+      "positions": [
+        {
+          "file": "2507-brace.tcl",
+          "line0": 1,
+          "col0": 11,
+          "end_line0": 1,
+          "end_col0": 17,
+          "text": "$n + 1",
+          "line1": 2,
+          "col1": 12,
+          "severity": "info",
+          "code": "O111",
+          "message": "Brace expression text (for example, `expr {...}` / `if {...}`) to pass a single static argument, enabling bytecode compilation and avoiding per-evaluation substitution/parsing overhead."
+        },
+        {
+          "file": "2507-brace.tcl",
+          "line0": 1,
+          "col0": 11,
+          "end_line0": 1,
+          "end_col0": 17,
+          "text": "$n + 1",
+          "line1": 2,
+          "col1": 12,
+          "severity": "error",
+          "code": "W100",
+          "message": "Expression is not braced: may cause double substitution and prevents byte-compilation. Use expr {...} instead."
+        }
+      ],
+      "action_counts": [
+        2
+      ]
+    }
+  },
+  {
+    "issue": 2574,
+    "case": "exact",
+    "profile": "tcl8.6",
+    "matches": true,
+    "evidence": [
+      {
+        "file": "exact.tcl",
+        "line0": 7,
+        "col0": 11,
+        "end_line0": 7,
+        "end_col0": 19,
+        "text": "callback",
+        "line1": 8,
+        "col1": 12,
+        "severity": "warning",
+        "code": "W002",
+        "message": "'callback' is disabled in the active dialect profile (available in: Tcl 9.0, Tcl 9.1); this document defines '::oo::Helpers::callback', which a call here does not reach"
+      }
+    ]
+  },
+  {
+    "issue": 2574,
+    "case": "2574-method",
+    "profile": "tcl8.6",
+    "matches": true,
+    "evidence": []
+  },
+  {
+    "issue": 2574,
+    "case": "2574-method-no-shim",
+    "profile": "tcl8.6",
+    "matches": true,
+    "evidence": [
+      {
+        "file": "2574-method-no-shim.tcl",
+        "line0": 2,
+        "col0": 31,
+        "end_line0": 2,
+        "end_col0": 39,
+        "text": "callback",
+        "line1": 3,
+        "col1": 32,
+        "severity": "warning",
+        "code": "W002",
+        "message": "'callback' is disabled in the active dialect profile (available in: Tcl 9.0, Tcl 9.1)"
+      }
+    ]
+  },
+  {
+    "issue": 2242,
+    "case": "pack-hover",
+    "profile": "tcl8.6",
+    "matches": true,
+    "evidence": {
+      "command": {
+        "status": "NO_HOVER",
+        "contents": null,
+        "range": null
+      },
+      "subcommand": {
+        "status": "OK",
+        "contents": "**`cad box`** \u2014 subcommand\n\nSubcommand of `cad`.\n",
+        "range": null
+      }
+    }
+  },
+  {
+    "issue": 2265,
+    "case": "exact",
+    "profile": "tcl9.0",
+    "matches": true,
+    "evidence": [
+      [
+        0,
+        19,
+        "length",
+        "string"
+      ],
+      [
+        0,
+        26,
+        "abcdef",
+        "string"
+      ]
+    ]
+  },
+  {
+    "issue": 2287,
+    "case": "7d18e358184a79242093a90a895c98eb4091eaa1-local.test",
+    "profile": "tcl9.0",
+    "matches": true,
+    "evidence": 44
+  },
+  {
+    "issue": 2287,
+    "case": "7d18e358184a79242093a90a895c98eb4091eaa1.test",
+    "profile": "tcl9.0",
+    "matches": true,
+    "evidence": 44
+  },
+  {
+    "issue": 2287,
+    "case": "8f97791d186f5a4e4c63799778e36b42fe5b8c59-local.test",
+    "profile": "tcl9.0",
+    "matches": true,
+    "evidence": 44
+  },
+  {
+    "issue": 2287,
+    "case": "8f97791d186f5a4e4c63799778e36b42fe5b8c59.test",
+    "profile": "tcl9.0",
+    "matches": true,
+    "evidence": 44
+  },
+  {
+    "issue": 2287,
+    "case": "2287-forget",
+    "profile": "tcl9.0",
+    "matches": true,
+    "evidence": 0
+  },
+  {
+    "issue": 2287,
+    "case": "2287-collision",
+    "profile": "tcl9.0",
+    "matches": true,
+    "evidence": 0
+  },
+  {
+    "issue": 2287,
+    "case": "2287-source-order",
+    "profile": "tcl9.0",
+    "matches": true,
+    "evidence": 2
+  },
+  {
+    "issue": 2497,
+    "case": "exact-method CalculateAxisPosition",
+    "profile": "tcl9.0",
+    "matches": true,
+    "evidence": {
+      "lenses": [
+        {
+          "file": "exact.tcl",
+          "line0": 14,
+          "col0": 11,
+          "end_line0": 14,
+          "end_col0": 32,
+          "text": "CalculateAxisPosition",
+          "unresolved_title": null,
+          "resolved_title": "1 reference",
+          "count": 1,
+          "command": "tcl-lsp.showReferences",
+          "argument_locations": 1,
+          "refs_excl_decl": 1,
+          "agree": true
+        }
+      ],
+      "references": {
+        "status": "OK",
+        "raw_was_null": false,
+        "count": 2,
+        "declaration": [
+          {
+            "file": "exact.tcl",
+            "line0": 14,
+            "col0": 11,
+            "end_line0": 14,
+            "end_col0": 32,
+            "text": "CalculateAxisPosition"
+          }
+        ],
+        "declaration_included": true,
+        "locations": [
+          {
+            "file": "exact.tcl",
+            "line0": 4,
+            "col0": 11,
+            "end_line0": 4,
+            "end_col0": 32,
+            "text": "CalculateAxisPosition"
+          },
+          {
+            "file": "exact.tcl",
+            "line0": 14,
+            "col0": 11,
+            "end_line0": 14,
+            "end_col0": 32,
+            "text": "CalculateAxisPosition"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "issue": 2573,
+    "case": "exact-method myMethod",
+    "profile": "tcl9.0",
+    "matches": true,
+    "evidence": {
+      "lenses": [
+        {
+          "file": "exact.tcl",
+          "line0": 8,
+          "col0": 15,
+          "end_line0": 8,
+          "end_col0": 23,
+          "text": "myMethod",
+          "unresolved_title": "0 references",
+          "resolved_title": "0 references",
+          "count": 0,
+          "command": "",
+          "argument_locations": null,
+          "refs_excl_decl": 0,
+          "agree": true
+        }
+      ],
+      "references": {
+        "status": "OK",
+        "raw_was_null": false,
+        "count": 1,
+        "declaration": [
+          {
+            "file": "exact.tcl",
+            "line0": 8,
+            "col0": 15,
+            "end_line0": 8,
+            "end_col0": 23,
+            "text": "myMethod"
+          }
+        ],
+        "declaration_included": true,
+        "locations": [
+          {
+            "file": "exact.tcl",
+            "line0": 8,
+            "col0": 15,
+            "end_line0": 8,
+            "end_col0": 23,
+            "text": "myMethod"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "issue": 2728,
+    "case": "exact-method globalOptions",
+    "profile": "tcl9.0",
+    "matches": true,
+    "evidence": {
+      "lenses": [
+        {
+          "file": "exact.tcl",
+          "line0": 7,
+          "col0": 11,
+          "end_line0": 7,
+          "end_col0": 24,
+          "text": "globalOptions",
+          "unresolved_title": null,
+          "resolved_title": "1 reference",
+          "count": 1,
+          "command": "tcl-lsp.showReferences",
+          "argument_locations": 1,
+          "refs_excl_decl": 1,
+          "agree": true
+        }
+      ],
+      "references": {
+        "status": "OK",
+        "raw_was_null": false,
+        "count": 2,
+        "declaration": [
+          {
+            "file": "exact.tcl",
+            "line0": 7,
+            "col0": 11,
+            "end_line0": 7,
+            "end_col0": 24,
+            "text": "globalOptions"
+          }
+        ],
+        "declaration_included": true,
+        "locations": [
+          {
+            "file": "exact.tcl",
+            "line0": 7,
+            "col0": 11,
+            "end_line0": 7,
+            "end_col0": 24,
+            "text": "globalOptions"
+          },
+          {
+            "file": "exact.tcl",
+            "line0": 15,
+            "col0": 21,
+            "end_line0": 15,
+            "end_col0": 34,
+            "text": "globalOptions"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "issue": 2728,
+    "case": "2728-combo-method globalOptions",
+    "profile": "tcl9.0",
+    "matches": true,
+    "evidence": {
+      "lenses": [
+        {
+          "file": "2728-combo.tcl",
+          "line0": 7,
+          "col0": 11,
+          "end_line0": 7,
+          "end_col0": 24,
+          "text": "globalOptions",
+          "unresolved_title": null,
+          "resolved_title": "4 references",
+          "count": 4,
+          "command": "tcl-lsp.showReferences",
+          "argument_locations": 4,
+          "refs_excl_decl": 4,
+          "agree": true
+        }
+      ],
+      "references": {
+        "status": "OK",
+        "raw_was_null": false,
+        "count": 5,
+        "declaration": [
+          {
+            "file": "2728-combo.tcl",
+            "line0": 7,
+            "col0": 11,
+            "end_line0": 7,
+            "end_col0": 24,
+            "text": "globalOptions"
+          }
+        ],
+        "declaration_included": true,
+        "locations": [
+          {
+            "file": "2728-combo.tcl",
+            "line0": 7,
+            "col0": 11,
+            "end_line0": 7,
+            "end_col0": 24,
+            "text": "globalOptions"
+          },
+          {
+            "file": "2728-combo.tcl",
+            "line0": 15,
+            "col0": 21,
+            "end_line0": 15,
+            "end_col0": 34,
+            "text": "globalOptions"
+          },
+          {
+            "file": "2728-combo.tcl",
+            "line0": 23,
+            "col0": 23,
+            "end_line0": 23,
+            "end_col0": 36,
+            "text": "globalOptions"
+          },
+          {
+            "file": "2728-combo.tcl",
+            "line0": 24,
+            "col0": 20,
+            "end_line0": 24,
+            "end_col0": 33,
+            "text": "globalOptions"
+          },
+          {
+            "file": "2728-combo.tcl",
+            "line0": 25,
+            "col0": 7,
+            "end_line0": 25,
+            "end_col0": 20,
+            "text": "globalOptions"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "issue": 2728,
+    "case": "2728-combo-method other",
+    "profile": "tcl9.0",
+    "matches": true,
+    "evidence": {
+      "lenses": [
+        {
+          "file": "2728-combo.tcl",
+          "line0": 22,
+          "col0": 26,
+          "end_line0": 22,
+          "end_col0": 31,
+          "text": "other",
+          "unresolved_title": null,
+          "resolved_title": "2 references",
+          "count": 2,
+          "command": "tcl-lsp.showReferences",
+          "argument_locations": 2,
+          "refs_excl_decl": 2,
+          "agree": true
+        }
+      ],
+      "references": {
+        "status": "OK",
+        "raw_was_null": false,
+        "count": 3,
+        "declaration": [
+          {
+            "file": "2728-combo.tcl",
+            "line0": 22,
+            "col0": 26,
+            "end_line0": 22,
+            "end_col0": 31,
+            "text": "other"
+          }
+        ],
+        "declaration_included": true,
+        "locations": [
+          {
+            "file": "2728-combo.tcl",
+            "line0": 22,
+            "col0": 26,
+            "end_line0": 22,
+            "end_col0": 31,
+            "text": "other"
+          },
+          {
+            "file": "2728-combo.tcl",
+            "line0": 26,
+            "col0": 19,
+            "end_line0": 26,
+            "end_col0": 24,
+            "text": "other"
+          },
+          {
+            "file": "2728-combo.tcl",
+            "line0": 27,
+            "col0": 12,
+            "end_line0": 27,
+            "end_col0": 17,
+            "text": "other"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "issue": 2728,
+    "case": "unknown-method",
+    "profile": "tcl9.0",
+    "matches": true,
+    "evidence": [
+      {
+        "file": "2728-unknown.tcl",
+        "line0": 15,
+        "col0": 21,
+        "end_line0": 15,
+        "end_col0": 27,
+        "text": "nosuch",
+        "line1": 16,
+        "col1": 22,
+        "severity": "warning",
+        "code": "W308",
+        "message": "Unknown method 'nosuch' on class '::myclass'"
+      }
+    ]
+  },
+  {
+    "issue": 2507,
+    "case": "exact",
+    "profile": "tcl9.0",
+    "matches": true,
+    "evidence": {
+      "positions": [
+        {
+          "file": "exact.tcl",
+          "line0": 0,
+          "col0": 12,
+          "end_line0": 0,
+          "end_col0": 42,
+          "text": "0x[string range $hex_clean 0 1",
+          "line1": 1,
+          "col1": 13,
+          "severity": "info",
+          "code": "O111",
+          "message": "Consider using scan with %x for hexadecimal conversion. Direct bracing changes the expression's syntax."
+        },
+        {
+          "file": "exact.tcl",
+          "line0": 0,
+          "col0": 12,
+          "end_line0": 0,
+          "end_col0": 42,
+          "text": "0x[string range $hex_clean 0 1",
+          "line1": 1,
+          "col1": 13,
+          "severity": "error",
+          "code": "W100",
+          "message": "Expression is not braced: may cause double substitution and prevents byte-compilation. Consider using scan with %x to convert the hexadecimal value."
+        },
+        {
+          "file": "exact.tcl",
+          "line0": 1,
+          "col0": 12,
+          "end_line0": 1,
+          "end_col0": 42,
+          "text": "0x[string range $hex_clean 2 3",
+          "line1": 2,
+          "col1": 13,
+          "severity": "info",
+          "code": "O111",
+          "message": "Consider using scan with %x for hexadecimal conversion. Direct bracing changes the expression's syntax."
+        },
+        {
+          "file": "exact.tcl",
+          "line0": 1,
+          "col0": 12,
+          "end_line0": 1,
+          "end_col0": 42,
+          "text": "0x[string range $hex_clean 2 3",
+          "line1": 2,
+          "col1": 13,
+          "severity": "error",
+          "code": "W100",
+          "message": "Expression is not braced: may cause double substitution and prevents byte-compilation. Consider using scan with %x to convert the hexadecimal value."
+        },
+        {
+          "file": "exact.tcl",
+          "line0": 2,
+          "col0": 12,
+          "end_line0": 2,
+          "end_col0": 42,
+          "text": "0x[string range $hex_clean 4 5",
+          "line1": 3,
+          "col1": 13,
+          "severity": "info",
+          "code": "O111",
+          "message": "Consider using scan with %x for hexadecimal conversion. Direct bracing changes the expression's syntax."
+        },
+        {
+          "file": "exact.tcl",
+          "line0": 2,
+          "col0": 12,
+          "end_line0": 2,
+          "end_col0": 42,
+          "text": "0x[string range $hex_clean 4 5",
+          "line1": 3,
+          "col1": 13,
+          "severity": "error",
+          "code": "W100",
+          "message": "Expression is not braced: may cause double substitution and prevents byte-compilation. Consider using scan with %x to convert the hexadecimal value."
+        }
+      ],
+      "action_counts": [
+        0,
+        0,
+        0
+      ]
+    }
+  },
+  {
+    "issue": 2507,
+    "case": "2507-brace",
+    "profile": "tcl9.0",
+    "matches": true,
+    "evidence": {
+      "positions": [
+        {
+          "file": "2507-brace.tcl",
+          "line0": 1,
+          "col0": 11,
+          "end_line0": 1,
+          "end_col0": 17,
+          "text": "$n + 1",
+          "line1": 2,
+          "col1": 12,
+          "severity": "info",
+          "code": "O111",
+          "message": "Brace expression text (for example, `expr {...}` / `if {...}`) to pass a single static argument, enabling bytecode compilation and avoiding per-evaluation substitution/parsing overhead."
+        },
+        {
+          "file": "2507-brace.tcl",
+          "line0": 1,
+          "col0": 11,
+          "end_line0": 1,
+          "end_col0": 17,
+          "text": "$n + 1",
+          "line1": 2,
+          "col1": 12,
+          "severity": "error",
+          "code": "W100",
+          "message": "Expression is not braced: may cause double substitution and prevents byte-compilation. Use expr {...} instead."
+        }
+      ],
+      "action_counts": [
+        2
+      ]
+    }
+  },
+  {
+    "issue": 2574,
+    "case": "exact",
+    "profile": "tcl9.0",
+    "matches": true,
+    "evidence": []
+  },
+  {
+    "issue": 2574,
+    "case": "2574-method",
+    "profile": "tcl9.0",
+    "matches": true,
+    "evidence": []
+  },
+  {
+    "issue": 2574,
+    "case": "2574-method-no-shim",
+    "profile": "tcl9.0",
+    "matches": true,
+    "evidence": []
+  },
+  {
+    "issue": 2242,
+    "case": "pack-hover",
+    "profile": "tcl9.0",
+    "matches": true,
+    "evidence": {
+      "command": {
+        "status": "NO_HOVER",
+        "contents": null,
+        "range": null
+      },
+      "subcommand": {
+        "status": "OK",
+        "contents": "**`cad box`** \u2014 subcommand\n\nSubcommand of `cad`.\n",
+        "range": null
+      }
+    }
+  },
+  {
+    "issue": 2532,
+    "case": "2532-False-0",
+    "profile": "tcl",
+    "matches": true,
+    "evidence": [
+      "keyword"
+    ]
+  },
+  {
+    "issue": 2532,
+    "case": "2532-False-1",
+    "profile": "tcl",
+    "matches": true,
+    "evidence": [
+      "keyword"
+    ]
+  },
+  {
+    "issue": 2532,
+    "case": "2532-False-2",
+    "profile": "tcl",
+    "matches": true,
+    "evidence": [
+      "keyword"
+    ]
+  },
+  {
+    "issue": 2532,
+    "case": "2532-True-0",
+    "profile": "tcl",
+    "matches": true,
+    "evidence": [
+      "keyword"
+    ]
+  },
+  {
+    "issue": 2532,
+    "case": "2532-True-1",
+    "profile": "tcl",
+    "matches": true,
+    "evidence": [
+      "keyword"
+    ]
+  },
+  {
+    "issue": 2532,
+    "case": "2532-True-2",
+    "profile": "tcl",
+    "matches": true,
+    "evidence": [
+      "keyword"
+    ]
+  },
+  {
+    "issue": 2532,
+    "case": "2532-no-lib-False-0",
+    "profile": "tcl",
+    "matches": true,
+    "evidence": [
+      "keyword"
+    ]
+  },
+  {
+    "issue": 2532,
+    "case": "2532-no-lib-False-1",
+    "profile": "tcl",
+    "matches": true,
+    "evidence": [
+      "keyword"
+    ]
+  },
+  {
+    "issue": 2532,
+    "case": "2532-no-lib-False-2",
+    "profile": "tcl",
+    "matches": true,
+    "evidence": [
+      "keyword"
+    ]
+  },
+  {
+    "issue": 2166,
+    "case": "exact",
+    "profile": "tcl-jim",
+    "matches": true,
+    "evidence": [
+      {
+        "file": "exact.tcl",
+        "line0": 2,
+        "col0": 6,
+        "end_line0": 2,
+        "end_col0": 11,
+        "text": "catch",
+        "line1": 3,
+        "col1": 7,
+        "severity": "hint",
+        "code": "W302",
+        "message": "catch without a result variable silently swallows errors. Consider capturing the result: catch {\u2026} result"
+      }
+    ]
+  },
+  {
+    "issue": 2166,
+    "case": "shebang",
+    "profile": "tcl",
+    "matches": true,
+    "evidence": []
+  },
+  {
+    "issue": 2166,
+    "case": "exact",
+    "profile": "tcl8.6",
+    "matches": true,
+    "evidence": [
+      {
+        "file": "exact.tcl",
+        "line0": 0,
+        "col0": 24,
+        "end_line0": 0,
+        "end_col0": 33,
+        "text": "{model \"\"",
+        "line1": 1,
+        "col1": 25,
+        "severity": "hint",
+        "code": "W123",
+        "message": "Unknown command 'model \"\"'"
+      },
+      {
+        "file": "exact.tcl",
+        "line0": 0,
+        "col0": 36,
+        "end_line0": 9,
+        "end_col0": 1,
+        "text": "{\n\tif {$model ne \"\"} { return $model }\n\tif {[catch {set fp [open /etc/model r]}]} {\n\t\tset model {HD[R]}\n\t} else {\n\t\tset model [string trim [read $fp]]\n\t\tclose $fp\n\t}\n\treturn $model\n}",
+        "line1": 1,
+        "col1": 37,
+        "severity": "error",
+        "code": "E003",
+        "message": "Too many arguments for 'proc': expected at most 3, got 4 \u2014 usage: proc name args body"
+      }
+    ]
+  }
+]

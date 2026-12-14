@@ -1,0 +1,333 @@
+[
+  {
+    "fixture": "probe_dir.tcl",
+    "method": "reporter-session",
+    "matches": true,
+    "snapshots": {
+      "first analysis": {
+        "tokens": "first analysis            9 tokens :: # tcl-dialect: bugrepro=comment  myblock=function  myblock=function  set=function  x=variable  1=number  other=function  expr=function  {$x > 1}=string",
+        "codes": [
+          "W210"
+        ]
+      },
+      "after one edit": {
+        "tokens": "after one edit            9 tokens :: # tcl-dialect: bugrepro=comment  myblock=function  myblock=function  set=function  x=variable  1=number  other=function  expr=function  {$x > 1}=string",
+        "codes": [
+          "W210"
+        ]
+      },
+      "after dialect override": {
+        "tokens": "after dialect override    9 tokens :: # tcl-dialect: bugrepro=comment  myblock=function  myblock=function  set=function  x=variable  1=number  other=function  expr=function  {$x > 1}=string",
+        "codes": [
+          "W210"
+        ]
+      }
+    },
+    "diagnostic_phases": [
+      [
+        "W123",
+        "W210"
+      ],
+      [
+        "W210"
+      ],
+      [
+        "W210"
+      ]
+    ],
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "fixture": "probe.brp",
+    "method": "reporter-session",
+    "matches": true,
+    "snapshots": {
+      "first analysis": {
+        "tokens": "first analysis            8 tokens :: myblock=function  myblock=function  set=function  x=variable  1=number  other=function  expr=function  {$x > 1}=string",
+        "codes": [
+          "W210"
+        ]
+      },
+      "after one edit": {
+        "tokens": "after one edit            8 tokens :: myblock=function  myblock=function  set=function  x=variable  1=number  other=function  expr=function  {$x > 1}=string",
+        "codes": [
+          "W210"
+        ]
+      },
+      "after dialect override": {
+        "tokens": "after dialect override    8 tokens :: myblock=function  myblock=function  set=function  x=variable  1=number  other=function  expr=function  {$x > 1}=string",
+        "codes": [
+          "W210"
+        ]
+      }
+    },
+    "diagnostic_phases": [
+      [
+        "W123",
+        "W210"
+      ],
+      [
+        "W210"
+      ],
+      [
+        "W210"
+      ]
+    ],
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "fixture": "probe.tcl",
+    "method": "reporter-session",
+    "matches": true,
+    "snapshots": {
+      "first analysis": {
+        "tokens": "first analysis            8 tokens :: myblock=function  myblock=function  set=function  x=variable  1=number  other=function  expr=function  {$x > 1}=string",
+        "codes": [
+          "W210"
+        ]
+      },
+      "after one edit": {
+        "tokens": "after one edit            8 tokens :: myblock=function  myblock=function  set=function  x=variable  1=number  other=function  expr=function  {$x > 1}=string",
+        "codes": [
+          "W210"
+        ]
+      },
+      "after dialect override": {
+        "tokens": "after dialect override    8 tokens :: myblock=function  myblock=function  set=function  x=variable  1=number  other=function  expr=function  {$x > 1}=string",
+        "codes": [
+          "W210"
+        ]
+      }
+    },
+    "diagnostic_phases": [
+      [
+        "W123",
+        "W210"
+      ],
+      [
+        "W210"
+      ],
+      [
+        "W210"
+      ]
+    ],
+    "stderr": "",
+    "exit": 0
+  },
+  {
+    "fixture": "probe_dir.tcl",
+    "workspace": "2181",
+    "method": "settled-reopen",
+    "matches": true,
+    "dialect": "bugrepro",
+    "first": {
+      "count": 1,
+      "version": 1,
+      "publish": "settled",
+      "diagnostics": [
+        {
+          "file": "probe_dir.tcl",
+          "line0": 1,
+          "col0": 0,
+          "end_line0": 8,
+          "end_col0": 1,
+          "text": "myblock {\n    myblock {\n        set x 1\n    }\n    other {\n        expr {$x > 1}\n    }\n}",
+          "line1": 2,
+          "col1": 1,
+          "severity": "warning",
+          "code": "W210",
+          "message": "Variable 'x' is read before it is set"
+        }
+      ]
+    },
+    "reopened": {
+      "count": 1,
+      "version": 1,
+      "publish": "settled",
+      "diagnostics": [
+        {
+          "file": "probe_dir.tcl",
+          "line0": 1,
+          "col0": 0,
+          "end_line0": 8,
+          "end_col0": 1,
+          "text": "myblock {\n    myblock {\n        set x 1\n    }\n    other {\n        expr {$x > 1}\n    }\n}",
+          "line1": 2,
+          "col1": 1,
+          "severity": "warning",
+          "code": "W210",
+          "message": "Variable 'x' is read before it is set"
+        }
+      ]
+    }
+  },
+  {
+    "fixture": "probe.brp",
+    "workspace": "2181",
+    "method": "settled-reopen",
+    "matches": true,
+    "dialect": "bugrepro",
+    "first": {
+      "count": 1,
+      "version": 1,
+      "publish": "settled",
+      "diagnostics": [
+        {
+          "file": "probe.brp",
+          "line0": 0,
+          "col0": 0,
+          "end_line0": 7,
+          "end_col0": 1,
+          "text": "myblock {\n    myblock {\n        set x 1\n    }\n    other {\n        expr {$x > 1}\n    }\n}",
+          "line1": 1,
+          "col1": 1,
+          "severity": "warning",
+          "code": "W210",
+          "message": "Variable 'x' is read before it is set"
+        }
+      ]
+    },
+    "reopened": {
+      "count": 1,
+      "version": 1,
+      "publish": "settled",
+      "diagnostics": [
+        {
+          "file": "probe.brp",
+          "line0": 0,
+          "col0": 0,
+          "end_line0": 7,
+          "end_col0": 1,
+          "text": "myblock {\n    myblock {\n        set x 1\n    }\n    other {\n        expr {$x > 1}\n    }\n}",
+          "line1": 1,
+          "col1": 1,
+          "severity": "warning",
+          "code": "W210",
+          "message": "Variable 'x' is read before it is set"
+        }
+      ]
+    }
+  },
+  {
+    "fixture": "probe.tcl",
+    "workspace": "2181",
+    "method": "settled-reopen",
+    "matches": true,
+    "dialect": "tcl8.6",
+    "first": {
+      "count": 1,
+      "version": 1,
+      "publish": "settled",
+      "diagnostics": [
+        {
+          "file": "probe.tcl",
+          "line0": 0,
+          "col0": 0,
+          "end_line0": 7,
+          "end_col0": 1,
+          "text": "myblock {\n    myblock {\n        set x 1\n    }\n    other {\n        expr {$x > 1}\n    }\n}",
+          "line1": 1,
+          "col1": 1,
+          "severity": "warning",
+          "code": "W210",
+          "message": "Variable 'x' is read before it is set"
+        }
+      ]
+    },
+    "reopened": {
+      "count": 1,
+      "version": 1,
+      "publish": "settled",
+      "diagnostics": [
+        {
+          "file": "probe.tcl",
+          "line0": 0,
+          "col0": 0,
+          "end_line0": 7,
+          "end_col0": 1,
+          "text": "myblock {\n    myblock {\n        set x 1\n    }\n    other {\n        expr {$x > 1}\n    }\n}",
+          "line1": 1,
+          "col1": 1,
+          "severity": "warning",
+          "code": "W210",
+          "message": "Variable 'x' is read before it is set"
+        }
+      ]
+    }
+  },
+  {
+    "fixture": "probe.tcl",
+    "workspace": "2181-unloaded",
+    "method": "settled-reopen",
+    "matches": true,
+    "dialect": "tcl8.6",
+    "first": {
+      "count": 2,
+      "version": 1,
+      "publish": "settled",
+      "diagnostics": [
+        {
+          "file": "probe.tcl",
+          "line0": 0,
+          "col0": 0,
+          "end_line0": 0,
+          "end_col0": 7,
+          "text": "myblock",
+          "line1": 1,
+          "col1": 1,
+          "severity": "hint",
+          "code": "W123",
+          "message": "Unknown command 'myblock'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub myblock {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+        },
+        {
+          "file": "probe.tcl",
+          "line0": 0,
+          "col0": 0,
+          "end_line0": 7,
+          "end_col0": 1,
+          "text": "myblock {\n    myblock {\n        set x 1\n    }\n    other {\n        expr {$x > 1}\n    }\n}",
+          "line1": 1,
+          "col1": 1,
+          "severity": "warning",
+          "code": "W210",
+          "message": "Variable 'x' is read before it is set"
+        }
+      ]
+    },
+    "reopened": {
+      "count": 2,
+      "version": 1,
+      "publish": "settled",
+      "diagnostics": [
+        {
+          "file": "probe.tcl",
+          "line0": 0,
+          "col0": 0,
+          "end_line0": 0,
+          "end_col0": 7,
+          "text": "myblock",
+          "line1": 1,
+          "col1": 1,
+          "severity": "hint",
+          "code": "W123",
+          "message": "Unknown command 'myblock'. The call widens the variables held at it, in a procedure's own frame its locals; a `# tcl-lsp: stub myblock {\u2026} -frame own` (or `-frame none`) declaration keeps them when every argument is a value, name, pattern or channel and no flag but `-pure` or `-unsafe` is set."
+        },
+        {
+          "file": "probe.tcl",
+          "line0": 0,
+          "col0": 0,
+          "end_line0": 7,
+          "end_col0": 1,
+          "text": "myblock {\n    myblock {\n        set x 1\n    }\n    other {\n        expr {$x > 1}\n    }\n}",
+          "line1": 1,
+          "col1": 1,
+          "severity": "warning",
+          "code": "W210",
+          "message": "Variable 'x' is read before it is set"
+        }
+      ]
+    }
+  }
+]

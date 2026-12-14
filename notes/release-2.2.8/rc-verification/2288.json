@@ -1,0 +1,186 @@
+{
+  "tool": "tcl-probe cases",
+  "casefile": "/workspace/wt/audit-228-tracker/notes/2288/c13-cases.toml",
+  "binaries": [
+    {
+      "path": "/workspace/audit-tooling/target/release/tcl",
+      "mtime": "2026-12-14T01:04:50Z",
+      "stale": false,
+      "newest_source": "specs/upf.tclspec",
+      "newest_source_mtime": "2026-12-14T00:54:02Z"
+    },
+    {
+      "path": "/workspace/audit-tooling/target/release/tcl-lsp-server",
+      "mtime": "2026-12-14T01:07:06Z",
+      "stale": false,
+      "newest_source": "specs/upf.tclspec",
+      "newest_source_mtime": "2026-12-14T00:54:02Z"
+    }
+  ],
+  "warnings": [],
+  "results": [
+    {
+      "case": "eval-plus-builder-draws-w105",
+      "dialect": "tcl8.4",
+      "check": "diag codes [W105@2:6]",
+      "passed": true,
+      "detail": []
+    },
+    {
+      "case": "eval-plus-builder-draws-w105",
+      "dialect": "tcl8.4",
+      "check": "oracle 'can\\'t read \"secret\"'",
+      "passed": true,
+      "detail": []
+    },
+    {
+      "case": "eval-plus-builder-draws-w105",
+      "dialect": "tcl8.5",
+      "check": "diag codes [W105@2:6]",
+      "passed": true,
+      "detail": []
+    },
+    {
+      "case": "eval-plus-builder-draws-w105",
+      "dialect": "tcl8.5",
+      "check": "oracle 'can\\'t read \"secret\"'",
+      "passed": true,
+      "detail": []
+    },
+    {
+      "case": "eval-plus-builder-draws-w105",
+      "dialect": "tcl8.6",
+      "check": "diag codes [W105@2:6]",
+      "passed": true,
+      "detail": []
+    },
+    {
+      "case": "eval-plus-builder-draws-w105",
+      "dialect": "tcl8.6",
+      "check": "oracle 'can\\'t read \"secret\"'",
+      "passed": true,
+      "detail": []
+    },
+    {
+      "case": "eval-plus-builder-draws-w105",
+      "dialect": "tcl9.0",
+      "check": "diag codes [W105@2:6]",
+      "passed": true,
+      "detail": []
+    },
+    {
+      "case": "eval-plus-builder-draws-w105",
+      "dialect": "tcl9.0",
+      "check": "oracle 'can\\'t read \"secret\"'",
+      "passed": true,
+      "detail": []
+    },
+    {
+      "case": "eval-plus-builder-draws-w105",
+      "dialect": "tcl9.1",
+      "check": "diag codes [W105@2:6]",
+      "passed": true,
+      "detail": []
+    },
+    {
+      "case": "eval-plus-builder-draws-w105",
+      "dialect": "tcl9.1",
+      "check": "oracle 'can\\'t read \"secret\"'",
+      "passed": true,
+      "detail": []
+    },
+    {
+      "case": "eval-plus-builder-draws-w105",
+      "dialect": null,
+      "check": "lsp diagnostics settled publish",
+      "passed": true,
+      "detail": []
+    },
+    {
+      "case": "eval-builder-control-clean",
+      "dialect": "tcl8.6",
+      "check": "diag absent [W105]",
+      "passed": true,
+      "detail": []
+    },
+    {
+      "case": "eval-builder-control-clean",
+      "dialect": "tcl8.6",
+      "check": "oracle 'ok'",
+      "passed": true,
+      "detail": []
+    },
+    {
+      "case": "eval-builder-control-clean",
+      "dialect": "tcl9.0",
+      "check": "diag absent [W105]",
+      "passed": true,
+      "detail": []
+    },
+    {
+      "case": "eval-builder-control-clean",
+      "dialect": "tcl9.0",
+      "check": "oracle 'ok'",
+      "passed": true,
+      "detail": []
+    },
+    {
+      "case": "eval-builder-control-clean",
+      "dialect": null,
+      "check": "lsp diagnostics settled publish",
+      "passed": true,
+      "detail": []
+    },
+    {
+      "case": "eval-quoted-composite-control",
+      "dialect": "tcl8.6",
+      "check": "diag codes [W105@3:6, W105@4:6]",
+      "passed": true,
+      "detail": []
+    },
+    {
+      "case": "eval-quoted-composite-control",
+      "dialect": "tcl9.0",
+      "check": "diag codes [W105@3:6, W105@4:6]",
+      "passed": true,
+      "detail": []
+    },
+    {
+      "case": "tk-bind-plus-clean",
+      "dialect": "tcl8.6",
+      "check": "diag absent [W105]",
+      "passed": true,
+      "detail": []
+    },
+    {
+      "case": "tk-bind-plus-clean",
+      "dialect": "tcl9.0",
+      "check": "diag absent [W105]",
+      "passed": true,
+      "detail": []
+    },
+    {
+      "case": "tk-bind-plus-clean",
+      "dialect": null,
+      "check": "lsp diagnostics settled publish",
+      "passed": true,
+      "detail": []
+    },
+    {
+      "case": "tk-bind-interpolated-control",
+      "dialect": "tcl8.6",
+      "check": "diag codes [W105@2:32]",
+      "passed": true,
+      "detail": []
+    },
+    {
+      "case": "tk-bind-interpolated-control",
+      "dialect": "tcl9.0",
+      "check": "diag codes [W105@2:32]",
+      "passed": true,
+      "detail": []
+    }
+  ],
+  "passed": 23,
+  "failed": 0
+}

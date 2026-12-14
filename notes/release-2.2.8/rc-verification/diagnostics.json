@@ -1,0 +1,3983 @@
+[
+  {
+    "case": "2242-built-in-arity",
+    "profile": "tcl8.4",
+    "code": "E003",
+    "cli": [
+      [
+        1,
+        19
+      ]
+    ],
+    "lsp": [
+      [
+        0,
+        18
+      ]
+    ],
+    "cli_expected": [
+      [
+        1,
+        19
+      ]
+    ],
+    "lsp_expected": [
+      [
+        0,
+        18
+      ]
+    ],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2242-built-in-arity",
+    "profile": "tcl8.5",
+    "code": "E003",
+    "cli": [
+      [
+        1,
+        19
+      ]
+    ],
+    "lsp": [
+      [
+        0,
+        18
+      ]
+    ],
+    "cli_expected": [
+      [
+        1,
+        19
+      ]
+    ],
+    "lsp_expected": [
+      [
+        0,
+        18
+      ]
+    ],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2242-built-in-arity",
+    "profile": "tcl8.6",
+    "code": "E003",
+    "cli": [
+      [
+        1,
+        19
+      ]
+    ],
+    "lsp": [
+      [
+        0,
+        18
+      ]
+    ],
+    "cli_expected": [
+      [
+        1,
+        19
+      ]
+    ],
+    "lsp_expected": [
+      [
+        0,
+        18
+      ]
+    ],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2242-built-in-arity",
+    "profile": "tcl9.0",
+    "code": "E003",
+    "cli": [
+      [
+        1,
+        19
+      ]
+    ],
+    "lsp": [
+      [
+        0,
+        18
+      ]
+    ],
+    "cli_expected": [
+      [
+        1,
+        19
+      ]
+    ],
+    "lsp_expected": [
+      [
+        0,
+        18
+      ]
+    ],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2242-built-in-arity",
+    "profile": "tcl9.1",
+    "code": "E003",
+    "cli": [
+      [
+        1,
+        19
+      ]
+    ],
+    "lsp": [
+      [
+        0,
+        18
+      ]
+    ],
+    "cli_expected": [
+      [
+        1,
+        19
+      ]
+    ],
+    "lsp_expected": [
+      [
+        0,
+        18
+      ]
+    ],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2242-original",
+    "profile": "tcl8.4",
+    "code": "E002",
+    "cli": [
+      [
+        3,
+        1
+      ]
+    ],
+    "lsp": [
+      [
+        2,
+        0
+      ]
+    ],
+    "cli_expected": [
+      [
+        3,
+        1
+      ]
+    ],
+    "lsp_expected": [
+      [
+        2,
+        0
+      ]
+    ],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2242-original",
+    "profile": "tcl8.5",
+    "code": "E002",
+    "cli": [
+      [
+        3,
+        1
+      ]
+    ],
+    "lsp": [
+      [
+        2,
+        0
+      ]
+    ],
+    "cli_expected": [
+      [
+        3,
+        1
+      ]
+    ],
+    "lsp_expected": [
+      [
+        2,
+        0
+      ]
+    ],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2242-original",
+    "profile": "tcl8.6",
+    "code": "E002",
+    "cli": [
+      [
+        3,
+        1
+      ]
+    ],
+    "lsp": [
+      [
+        2,
+        0
+      ]
+    ],
+    "cli_expected": [
+      [
+        3,
+        1
+      ]
+    ],
+    "lsp_expected": [
+      [
+        2,
+        0
+      ]
+    ],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2242-original",
+    "profile": "tcl9.0",
+    "code": "E002",
+    "cli": [
+      [
+        3,
+        1
+      ]
+    ],
+    "lsp": [
+      [
+        2,
+        0
+      ]
+    ],
+    "cli_expected": [
+      [
+        3,
+        1
+      ]
+    ],
+    "lsp_expected": [
+      [
+        2,
+        0
+      ]
+    ],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2242-original",
+    "profile": "tcl9.1",
+    "code": "E002",
+    "cli": [
+      [
+        3,
+        1
+      ]
+    ],
+    "lsp": [
+      [
+        2,
+        0
+      ]
+    ],
+    "cli_expected": [
+      [
+        3,
+        1
+      ]
+    ],
+    "lsp_expected": [
+      [
+        2,
+        0
+      ]
+    ],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2242-override",
+    "profile": "tcl8.4",
+    "code": "E002",
+    "cli": [
+      [
+        5,
+        1
+      ]
+    ],
+    "lsp": [
+      [
+        4,
+        0
+      ]
+    ],
+    "cli_expected": [
+      [
+        5,
+        1
+      ]
+    ],
+    "lsp_expected": [
+      [
+        4,
+        0
+      ]
+    ],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2242-override",
+    "profile": "tcl8.5",
+    "code": "E002",
+    "cli": [
+      [
+        5,
+        1
+      ]
+    ],
+    "lsp": [
+      [
+        4,
+        0
+      ]
+    ],
+    "cli_expected": [
+      [
+        5,
+        1
+      ]
+    ],
+    "lsp_expected": [
+      [
+        4,
+        0
+      ]
+    ],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2242-override",
+    "profile": "tcl8.6",
+    "code": "E002",
+    "cli": [
+      [
+        5,
+        1
+      ]
+    ],
+    "lsp": [
+      [
+        4,
+        0
+      ]
+    ],
+    "cli_expected": [
+      [
+        5,
+        1
+      ]
+    ],
+    "lsp_expected": [
+      [
+        4,
+        0
+      ]
+    ],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2242-override",
+    "profile": "tcl9.0",
+    "code": "E002",
+    "cli": [
+      [
+        5,
+        1
+      ]
+    ],
+    "lsp": [
+      [
+        4,
+        0
+      ]
+    ],
+    "cli_expected": [
+      [
+        5,
+        1
+      ]
+    ],
+    "lsp_expected": [
+      [
+        4,
+        0
+      ]
+    ],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2242-override",
+    "profile": "tcl9.1",
+    "code": "E002",
+    "cli": [
+      [
+        5,
+        1
+      ]
+    ],
+    "lsp": [
+      [
+        4,
+        0
+      ]
+    ],
+    "cli_expected": [
+      [
+        5,
+        1
+      ]
+    ],
+    "lsp_expected": [
+      [
+        4,
+        0
+      ]
+    ],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2242-sufficient",
+    "profile": "tcl8.4",
+    "code": "E002",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2242-sufficient",
+    "profile": "tcl8.5",
+    "code": "E002",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2242-sufficient",
+    "profile": "tcl8.6",
+    "code": "E002",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2242-sufficient",
+    "profile": "tcl9.0",
+    "code": "E002",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2242-sufficient",
+    "profile": "tcl9.1",
+    "code": "E002",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2499-dynamic-write",
+    "profile": "tcl8.4",
+    "code": "W212",
+    "cli": [
+      [
+        1,
+        20
+      ]
+    ],
+    "lsp": [
+      [
+        0,
+        19
+      ]
+    ],
+    "cli_expected": [
+      [
+        1,
+        20
+      ]
+    ],
+    "lsp_expected": [
+      [
+        0,
+        19
+      ]
+    ],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2499-dynamic-write",
+    "profile": "tcl8.5",
+    "code": "W212",
+    "cli": [
+      [
+        1,
+        20
+      ]
+    ],
+    "lsp": [
+      [
+        0,
+        19
+      ]
+    ],
+    "cli_expected": [
+      [
+        1,
+        20
+      ]
+    ],
+    "lsp_expected": [
+      [
+        0,
+        19
+      ]
+    ],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2499-dynamic-write",
+    "profile": "tcl8.6",
+    "code": "W212",
+    "cli": [
+      [
+        1,
+        20
+      ]
+    ],
+    "lsp": [
+      [
+        0,
+        19
+      ]
+    ],
+    "cli_expected": [
+      [
+        1,
+        20
+      ]
+    ],
+    "lsp_expected": [
+      [
+        0,
+        19
+      ]
+    ],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2499-dynamic-write",
+    "profile": "tcl9.0",
+    "code": "W212",
+    "cli": [
+      [
+        1,
+        20
+      ]
+    ],
+    "lsp": [
+      [
+        0,
+        19
+      ]
+    ],
+    "cli_expected": [
+      [
+        1,
+        20
+      ]
+    ],
+    "lsp_expected": [
+      [
+        0,
+        19
+      ]
+    ],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2499-dynamic-write",
+    "profile": "tcl9.1",
+    "code": "W212",
+    "cli": [
+      [
+        1,
+        20
+      ]
+    ],
+    "lsp": [
+      [
+        0,
+        19
+      ]
+    ],
+    "cli_expected": [
+      [
+        1,
+        20
+      ]
+    ],
+    "lsp_expected": [
+      [
+        0,
+        19
+      ]
+    ],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2499-runtime-read",
+    "profile": "tcl8.4",
+    "code": "W212",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2499-runtime-read",
+    "profile": "tcl8.5",
+    "code": "W212",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2499-runtime-read",
+    "profile": "tcl8.6",
+    "code": "W212",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2499-runtime-read",
+    "profile": "tcl9.0",
+    "code": "W212",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2499-runtime-read",
+    "profile": "tcl9.1",
+    "code": "W212",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2501-missing",
+    "profile": "tcl8.4",
+    "code": "W210",
+    "cli": [
+      [
+        4,
+        6
+      ]
+    ],
+    "lsp": [
+      [
+        3,
+        5
+      ]
+    ],
+    "cli_expected": [
+      [
+        4,
+        6
+      ]
+    ],
+    "lsp_expected": [
+      [
+        3,
+        5
+      ]
+    ],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2501-missing",
+    "profile": "tcl8.5",
+    "code": "W210",
+    "cli": [
+      [
+        4,
+        6
+      ]
+    ],
+    "lsp": [
+      [
+        3,
+        5
+      ]
+    ],
+    "cli_expected": [
+      [
+        4,
+        6
+      ]
+    ],
+    "lsp_expected": [
+      [
+        3,
+        5
+      ]
+    ],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2501-missing",
+    "profile": "tcl8.6",
+    "code": "W210",
+    "cli": [
+      [
+        4,
+        6
+      ]
+    ],
+    "lsp": [
+      [
+        3,
+        5
+      ]
+    ],
+    "cli_expected": [
+      [
+        4,
+        6
+      ]
+    ],
+    "lsp_expected": [
+      [
+        3,
+        5
+      ]
+    ],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2501-missing",
+    "profile": "tcl9.0",
+    "code": "W210",
+    "cli": [
+      [
+        4,
+        6
+      ]
+    ],
+    "lsp": [
+      [
+        3,
+        5
+      ]
+    ],
+    "cli_expected": [
+      [
+        4,
+        6
+      ]
+    ],
+    "lsp_expected": [
+      [
+        3,
+        5
+      ]
+    ],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2501-missing",
+    "profile": "tcl9.1",
+    "code": "W210",
+    "cli": [
+      [
+        4,
+        6
+      ]
+    ],
+    "lsp": [
+      [
+        3,
+        5
+      ]
+    ],
+    "cli_expected": [
+      [
+        4,
+        6
+      ]
+    ],
+    "lsp_expected": [
+      [
+        3,
+        5
+      ]
+    ],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2502-missing",
+    "profile": "tcl8.4",
+    "code": "W210",
+    "cli": [
+      [
+        3,
+        10
+      ]
+    ],
+    "lsp": [
+      [
+        2,
+        9
+      ]
+    ],
+    "cli_expected": [
+      [
+        3,
+        10
+      ]
+    ],
+    "lsp_expected": [
+      [
+        2,
+        9
+      ]
+    ],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2502-missing",
+    "profile": "tcl8.5",
+    "code": "W210",
+    "cli": [
+      [
+        3,
+        10
+      ]
+    ],
+    "lsp": [
+      [
+        2,
+        9
+      ]
+    ],
+    "cli_expected": [
+      [
+        3,
+        10
+      ]
+    ],
+    "lsp_expected": [
+      [
+        2,
+        9
+      ]
+    ],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2502-missing",
+    "profile": "tcl8.6",
+    "code": "W210",
+    "cli": [
+      [
+        3,
+        10
+      ]
+    ],
+    "lsp": [
+      [
+        2,
+        9
+      ]
+    ],
+    "cli_expected": [
+      [
+        3,
+        10
+      ]
+    ],
+    "lsp_expected": [
+      [
+        2,
+        9
+      ]
+    ],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2502-missing",
+    "profile": "tcl9.0",
+    "code": "W210",
+    "cli": [
+      [
+        3,
+        10
+      ]
+    ],
+    "lsp": [
+      [
+        2,
+        9
+      ]
+    ],
+    "cli_expected": [
+      [
+        3,
+        10
+      ]
+    ],
+    "lsp_expected": [
+      [
+        2,
+        9
+      ]
+    ],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2502-missing",
+    "profile": "tcl9.1",
+    "code": "W210",
+    "cli": [
+      [
+        3,
+        10
+      ]
+    ],
+    "lsp": [
+      [
+        2,
+        9
+      ]
+    ],
+    "cli_expected": [
+      [
+        3,
+        10
+      ]
+    ],
+    "lsp_expected": [
+      [
+        2,
+        9
+      ]
+    ],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2503-nested-expression",
+    "profile": "tcl8.4",
+    "code": "W114",
+    "cli": [
+      [
+        1,
+        7
+      ]
+    ],
+    "lsp": [
+      [
+        0,
+        6
+      ]
+    ],
+    "cli_expected": [
+      [
+        1,
+        7
+      ]
+    ],
+    "lsp_expected": [
+      [
+        0,
+        6
+      ]
+    ],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2503-nested-expression",
+    "profile": "tcl8.5",
+    "code": "W114",
+    "cli": [
+      [
+        1,
+        7
+      ]
+    ],
+    "lsp": [
+      [
+        0,
+        6
+      ]
+    ],
+    "cli_expected": [
+      [
+        1,
+        7
+      ]
+    ],
+    "lsp_expected": [
+      [
+        0,
+        6
+      ]
+    ],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2503-nested-expression",
+    "profile": "tcl8.6",
+    "code": "W114",
+    "cli": [
+      [
+        1,
+        7
+      ]
+    ],
+    "lsp": [
+      [
+        0,
+        6
+      ]
+    ],
+    "cli_expected": [
+      [
+        1,
+        7
+      ]
+    ],
+    "lsp_expected": [
+      [
+        0,
+        6
+      ]
+    ],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2503-nested-expression",
+    "profile": "tcl9.0",
+    "code": "W114",
+    "cli": [
+      [
+        1,
+        7
+      ]
+    ],
+    "lsp": [
+      [
+        0,
+        6
+      ]
+    ],
+    "cli_expected": [
+      [
+        1,
+        7
+      ]
+    ],
+    "lsp_expected": [
+      [
+        0,
+        6
+      ]
+    ],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2503-nested-expression",
+    "profile": "tcl9.1",
+    "code": "W114",
+    "cli": [
+      [
+        1,
+        7
+      ]
+    ],
+    "lsp": [
+      [
+        0,
+        6
+      ]
+    ],
+    "cli_expected": [
+      [
+        1,
+        7
+      ]
+    ],
+    "lsp_expected": [
+      [
+        0,
+        6
+      ]
+    ],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2505-interpolated",
+    "profile": "tcl8.4",
+    "code": "W301",
+    "cli": [
+      [
+        1,
+        12
+      ]
+    ],
+    "lsp": [
+      [
+        0,
+        11
+      ]
+    ],
+    "cli_expected": [
+      [
+        1,
+        12
+      ]
+    ],
+    "lsp_expected": [
+      [
+        0,
+        11
+      ]
+    ],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2505-interpolated",
+    "profile": "tcl8.5",
+    "code": "W301",
+    "cli": [
+      [
+        1,
+        12
+      ]
+    ],
+    "lsp": [
+      [
+        0,
+        11
+      ]
+    ],
+    "cli_expected": [
+      [
+        1,
+        12
+      ]
+    ],
+    "lsp_expected": [
+      [
+        0,
+        11
+      ]
+    ],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2505-interpolated",
+    "profile": "tcl8.6",
+    "code": "W301",
+    "cli": [
+      [
+        1,
+        12
+      ]
+    ],
+    "lsp": [
+      [
+        0,
+        11
+      ]
+    ],
+    "cli_expected": [
+      [
+        1,
+        12
+      ]
+    ],
+    "lsp_expected": [
+      [
+        0,
+        11
+      ]
+    ],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2505-interpolated",
+    "profile": "tcl9.0",
+    "code": "W301",
+    "cli": [
+      [
+        1,
+        12
+      ]
+    ],
+    "lsp": [
+      [
+        0,
+        11
+      ]
+    ],
+    "cli_expected": [
+      [
+        1,
+        12
+      ]
+    ],
+    "lsp_expected": [
+      [
+        0,
+        11
+      ]
+    ],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2505-interpolated",
+    "profile": "tcl9.1",
+    "code": "W301",
+    "cli": [
+      [
+        1,
+        12
+      ]
+    ],
+    "lsp": [
+      [
+        0,
+        11
+      ]
+    ],
+    "cli_expected": [
+      [
+        1,
+        12
+      ]
+    ],
+    "lsp_expected": [
+      [
+        0,
+        11
+      ]
+    ],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2505-single-line",
+    "profile": "tcl8.4",
+    "code": "W301",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2505-single-line",
+    "profile": "tcl8.5",
+    "code": "W301",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2505-single-line",
+    "profile": "tcl8.6",
+    "code": "W301",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2505-single-line",
+    "profile": "tcl9.0",
+    "code": "W301",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2505-single-line",
+    "profile": "tcl9.1",
+    "code": "W301",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2576-a1",
+    "profile": "tcl8.4",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2576-a1",
+    "profile": "tcl8.5",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2576-a1",
+    "profile": "tcl8.6",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2576-a1",
+    "profile": "tcl9.0",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2576-a1",
+    "profile": "tcl9.1",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2576-a2",
+    "profile": "tcl8.4",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2576-a2",
+    "profile": "tcl8.5",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2576-a2",
+    "profile": "tcl8.6",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2576-a2",
+    "profile": "tcl9.0",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2576-a2",
+    "profile": "tcl9.1",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2576-a3",
+    "profile": "tcl8.4",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2576-a3",
+    "profile": "tcl8.5",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2576-a3",
+    "profile": "tcl8.6",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2576-a3",
+    "profile": "tcl9.0",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2576-a3",
+    "profile": "tcl9.1",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2576-a4",
+    "profile": "tcl8.4",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2576-a4",
+    "profile": "tcl8.5",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2576-a4",
+    "profile": "tcl8.6",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2576-a4",
+    "profile": "tcl9.0",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2576-a4",
+    "profile": "tcl9.1",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2576-a5",
+    "profile": "tcl8.4",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2576-a5",
+    "profile": "tcl8.5",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2576-a5",
+    "profile": "tcl8.6",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2576-a5",
+    "profile": "tcl9.0",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2576-a5",
+    "profile": "tcl9.1",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2576-a6",
+    "profile": "tcl8.4",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2576-a6",
+    "profile": "tcl8.5",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2576-a6",
+    "profile": "tcl8.6",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2576-a6",
+    "profile": "tcl9.0",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2576-a6",
+    "profile": "tcl9.1",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2498-exact",
+    "profile": "tcl8.4",
+    "code": "S100",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2498-exact",
+    "profile": "tcl8.5",
+    "code": "S100",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2498-exact",
+    "profile": "tcl8.6",
+    "code": "S100",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2498-exact",
+    "profile": "tcl9.0",
+    "code": "S100",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2498-exact",
+    "profile": "tcl9.1",
+    "code": "S100",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2499-exact",
+    "profile": "tcl8.4",
+    "code": "W212",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2499-exact",
+    "profile": "tcl8.5",
+    "code": "W212",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2499-exact",
+    "profile": "tcl8.6",
+    "code": "W212",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2499-exact",
+    "profile": "tcl9.0",
+    "code": "W212",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2499-exact",
+    "profile": "tcl9.1",
+    "code": "W212",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2500-exact",
+    "profile": "tcl8.4",
+    "code": "S100",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2500-exact",
+    "profile": "tcl8.5",
+    "code": "S100",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2500-exact",
+    "profile": "tcl8.6",
+    "code": "S100",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2500-exact",
+    "profile": "tcl9.0",
+    "code": "S100",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2500-exact",
+    "profile": "tcl9.1",
+    "code": "S100",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2500-exact",
+    "profile": "tcl8.4",
+    "code": "S101",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2500-exact",
+    "profile": "tcl8.5",
+    "code": "S101",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2500-exact",
+    "profile": "tcl8.6",
+    "code": "S101",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2500-exact",
+    "profile": "tcl9.0",
+    "code": "S101",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2500-exact",
+    "profile": "tcl9.1",
+    "code": "S101",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2500-exact",
+    "profile": "tcl8.4",
+    "code": "S102",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2500-exact",
+    "profile": "tcl8.5",
+    "code": "S102",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2500-exact",
+    "profile": "tcl8.6",
+    "code": "S102",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2500-exact",
+    "profile": "tcl9.0",
+    "code": "S102",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2500-exact",
+    "profile": "tcl9.1",
+    "code": "S102",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2501-exact",
+    "profile": "tcl8.4",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2501-exact",
+    "profile": "tcl8.5",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2501-exact",
+    "profile": "tcl8.6",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2501-exact",
+    "profile": "tcl9.0",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2501-exact",
+    "profile": "tcl9.1",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2503-exact",
+    "profile": "tcl8.4",
+    "code": "W114",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2503-exact",
+    "profile": "tcl8.5",
+    "code": "W114",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2503-exact",
+    "profile": "tcl8.6",
+    "code": "W114",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2503-exact",
+    "profile": "tcl9.0",
+    "code": "W114",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2503-exact",
+    "profile": "tcl9.1",
+    "code": "W114",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2504-exact",
+    "profile": "tcl8.4",
+    "code": "S101",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2504-exact",
+    "profile": "tcl8.5",
+    "code": "S101",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2504-exact",
+    "profile": "tcl8.6",
+    "code": "S101",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2504-exact",
+    "profile": "tcl9.0",
+    "code": "S101",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2504-exact",
+    "profile": "tcl9.1",
+    "code": "S101",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2505-exact",
+    "profile": "tcl8.4",
+    "code": "W301",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2505-exact",
+    "profile": "tcl8.5",
+    "code": "W301",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2505-exact",
+    "profile": "tcl8.6",
+    "code": "W301",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2505-exact",
+    "profile": "tcl9.0",
+    "code": "W301",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2505-exact",
+    "profile": "tcl9.1",
+    "code": "W301",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2506-exact",
+    "profile": "tcl8.4",
+    "code": "T100",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2506-exact",
+    "profile": "tcl8.5",
+    "code": "T100",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2506-exact",
+    "profile": "tcl8.6",
+    "code": "T100",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2506-exact",
+    "profile": "tcl9.0",
+    "code": "T100",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2506-exact",
+    "profile": "tcl9.1",
+    "code": "T100",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2555-exact",
+    "profile": "tcl8.4",
+    "cli": [
+      [
+        8,
+        18
+      ]
+    ],
+    "lsp": [
+      [
+        7,
+        17
+      ]
+    ],
+    "cli_expected": [
+      [
+        8,
+        18
+      ]
+    ],
+    "lsp_expected": [
+      [
+        7,
+        17
+      ]
+    ],
+    "known_gap": false,
+    "matches": true,
+    "check": 1
+  },
+  {
+    "case": "2555-exact",
+    "profile": "tcl8.5",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true,
+    "check": 1
+  },
+  {
+    "case": "2555-exact",
+    "profile": "tcl8.6",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true,
+    "check": 1
+  },
+  {
+    "case": "2555-exact",
+    "profile": "tcl9.0",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true,
+    "check": 1
+  },
+  {
+    "case": "2555-exact",
+    "profile": "tcl9.1",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true,
+    "check": 1
+  },
+  {
+    "case": "2555-exact",
+    "profile": "tcl8.4",
+    "cli": [
+      [
+        8,
+        1
+      ]
+    ],
+    "lsp": [
+      [
+        7,
+        0
+      ]
+    ],
+    "cli_expected": [
+      [
+        8,
+        1
+      ]
+    ],
+    "lsp_expected": [
+      [
+        7,
+        0
+      ]
+    ],
+    "known_gap": false,
+    "matches": true,
+    "check": 2
+  },
+  {
+    "case": "2555-exact",
+    "profile": "tcl8.5",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true,
+    "check": 2
+  },
+  {
+    "case": "2555-exact",
+    "profile": "tcl8.6",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true,
+    "check": 2
+  },
+  {
+    "case": "2555-exact",
+    "profile": "tcl9.0",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true,
+    "check": 2
+  },
+  {
+    "case": "2555-exact",
+    "profile": "tcl9.1",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true,
+    "check": 2
+  },
+  {
+    "case": "2575-exact",
+    "profile": "tcl8.4",
+    "code": "S101",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2575-exact",
+    "profile": "tcl8.5",
+    "code": "S101",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2575-exact",
+    "profile": "tcl8.6",
+    "code": "S101",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2575-exact",
+    "profile": "tcl9.0",
+    "code": "S101",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2575-exact",
+    "profile": "tcl9.1",
+    "code": "S101",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2576-exact",
+    "profile": "tcl8.4",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2576-exact",
+    "profile": "tcl8.5",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2576-exact",
+    "profile": "tcl8.6",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2576-exact",
+    "profile": "tcl9.0",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2576-exact",
+    "profile": "tcl9.1",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2502-exact",
+    "profile": "tcl8.5",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2502-exact",
+    "profile": "tcl8.6",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2502-exact",
+    "profile": "tcl9.0",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2502-exact",
+    "profile": "tcl9.1",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2502-8.4-no-dict",
+    "profile": "tcl8.4",
+    "code": "W210",
+    "cli": [
+      [
+        12,
+        20
+      ],
+      [
+        16,
+        4
+      ]
+    ],
+    "lsp": [
+      [
+        11,
+        19
+      ],
+      [
+        15,
+        3
+      ]
+    ],
+    "cli_expected": [
+      [
+        12,
+        20
+      ],
+      [
+        16,
+        4
+      ]
+    ],
+    "lsp_expected": [
+      [
+        11,
+        19
+      ],
+      [
+        15,
+        3
+      ]
+    ],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2286-case-1",
+    "profile": "tcl8.4",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2286-case-1",
+    "profile": "tcl8.5",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2286-case-1",
+    "profile": "tcl8.6",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2286-case-1",
+    "profile": "tcl9.0",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2286-case-1",
+    "profile": "tcl9.1",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2286-case-2",
+    "profile": "tcl8.4",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2286-case-2",
+    "profile": "tcl8.5",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2286-case-2",
+    "profile": "tcl8.6",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2286-case-2",
+    "profile": "tcl9.0",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2286-case-2",
+    "profile": "tcl9.1",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2286-case-3",
+    "profile": "tcl8.4",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2286-case-3",
+    "profile": "tcl8.5",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2286-case-3",
+    "profile": "tcl8.6",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2286-case-3",
+    "profile": "tcl9.0",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2286-case-3",
+    "profile": "tcl9.1",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2286-case-4",
+    "profile": "tcl8.4",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2286-case-4",
+    "profile": "tcl8.5",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2286-case-4",
+    "profile": "tcl8.6",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2286-case-4",
+    "profile": "tcl9.0",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2286-case-4",
+    "profile": "tcl9.1",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2286-7d18e35",
+    "profile": "tcl8.4",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2286-7d18e35",
+    "profile": "tcl8.5",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2286-7d18e35",
+    "profile": "tcl8.6",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2286-7d18e35",
+    "profile": "tcl9.0",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2286-7d18e35",
+    "profile": "tcl9.1",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2286-8f97791",
+    "profile": "tcl8.4",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2286-8f97791",
+    "profile": "tcl8.5",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2286-8f97791",
+    "profile": "tcl8.6",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2286-8f97791",
+    "profile": "tcl9.0",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2286-8f97791",
+    "profile": "tcl9.1",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2286-t9",
+    "profile": "tcl8.4",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2286-t9",
+    "profile": "tcl8.5",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2286-t9",
+    "profile": "tcl8.6",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2286-t9",
+    "profile": "tcl9.0",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2286-t9",
+    "profile": "tcl9.1",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2286-m0",
+    "profile": "tcl8.4",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2286-m0",
+    "profile": "tcl8.5",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2286-m0",
+    "profile": "tcl8.6",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2286-m0",
+    "profile": "tcl9.0",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2286-m0",
+    "profile": "tcl9.1",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2286-q0",
+    "profile": "tcl8.4",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2286-q0",
+    "profile": "tcl8.5",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2286-q0",
+    "profile": "tcl8.6",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2286-q0",
+    "profile": "tcl9.0",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2286-q0",
+    "profile": "tcl9.1",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2286-v8",
+    "profile": "tcl8.4",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2286-v8",
+    "profile": "tcl8.5",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2286-v8",
+    "profile": "tcl8.6",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2286-v8",
+    "profile": "tcl9.0",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2286-v8",
+    "profile": "tcl9.1",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2286-missing",
+    "profile": "tcl8.4",
+    "code": "W210",
+    "cli": [
+      [
+        3,
+        1
+      ]
+    ],
+    "lsp": [
+      [
+        2,
+        0
+      ]
+    ],
+    "cli_expected": [
+      [
+        3,
+        1
+      ]
+    ],
+    "lsp_expected": [
+      [
+        2,
+        0
+      ]
+    ],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2286-missing",
+    "profile": "tcl8.5",
+    "code": "W210",
+    "cli": [
+      [
+        3,
+        1
+      ]
+    ],
+    "lsp": [
+      [
+        2,
+        0
+      ]
+    ],
+    "cli_expected": [
+      [
+        3,
+        1
+      ]
+    ],
+    "lsp_expected": [
+      [
+        2,
+        0
+      ]
+    ],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2286-missing",
+    "profile": "tcl8.6",
+    "code": "W210",
+    "cli": [
+      [
+        3,
+        1
+      ]
+    ],
+    "lsp": [
+      [
+        2,
+        0
+      ]
+    ],
+    "cli_expected": [
+      [
+        3,
+        1
+      ]
+    ],
+    "lsp_expected": [
+      [
+        2,
+        0
+      ]
+    ],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2286-missing",
+    "profile": "tcl9.0",
+    "code": "W210",
+    "cli": [
+      [
+        3,
+        1
+      ]
+    ],
+    "lsp": [
+      [
+        2,
+        0
+      ]
+    ],
+    "cli_expected": [
+      [
+        3,
+        1
+      ]
+    ],
+    "lsp_expected": [
+      [
+        2,
+        0
+      ]
+    ],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2286-missing",
+    "profile": "tcl9.1",
+    "code": "W210",
+    "cli": [
+      [
+        3,
+        1
+      ]
+    ],
+    "lsp": [
+      [
+        2,
+        0
+      ]
+    ],
+    "cli_expected": [
+      [
+        3,
+        1
+      ]
+    ],
+    "lsp_expected": [
+      [
+        2,
+        0
+      ]
+    ],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2289-original",
+    "profile": "tcl8.4",
+    "code": "W140",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2289-original",
+    "profile": "tcl8.5",
+    "code": "W140",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2289-original",
+    "profile": "tcl8.6",
+    "code": "W140",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2289-original",
+    "profile": "tcl9.0",
+    "code": "W140",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2289-original",
+    "profile": "tcl9.1",
+    "code": "W140",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2289-follow-up",
+    "profile": "tcl8.4",
+    "code": "W140",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2289-follow-up",
+    "profile": "tcl8.5",
+    "code": "W140",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2289-follow-up",
+    "profile": "tcl8.6",
+    "code": "W140",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2289-follow-up",
+    "profile": "tcl9.0",
+    "code": "W140",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2289-follow-up",
+    "profile": "tcl9.1",
+    "code": "W140",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2289-uncalled",
+    "profile": "tcl8.4",
+    "code": "W140",
+    "cli": [
+      [
+        5,
+        13
+      ]
+    ],
+    "lsp": [
+      [
+        4,
+        12
+      ]
+    ],
+    "cli_expected": [
+      [
+        5,
+        13
+      ]
+    ],
+    "lsp_expected": [
+      [
+        4,
+        12
+      ]
+    ],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2289-uncalled",
+    "profile": "tcl8.5",
+    "code": "W140",
+    "cli": [
+      [
+        5,
+        13
+      ]
+    ],
+    "lsp": [
+      [
+        4,
+        12
+      ]
+    ],
+    "cli_expected": [
+      [
+        5,
+        13
+      ]
+    ],
+    "lsp_expected": [
+      [
+        4,
+        12
+      ]
+    ],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2289-uncalled",
+    "profile": "tcl8.6",
+    "code": "W140",
+    "cli": [
+      [
+        5,
+        13
+      ]
+    ],
+    "lsp": [
+      [
+        4,
+        12
+      ]
+    ],
+    "cli_expected": [
+      [
+        5,
+        13
+      ]
+    ],
+    "lsp_expected": [
+      [
+        4,
+        12
+      ]
+    ],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2289-uncalled",
+    "profile": "tcl9.0",
+    "code": "W140",
+    "cli": [
+      [
+        5,
+        13
+      ]
+    ],
+    "lsp": [
+      [
+        4,
+        12
+      ]
+    ],
+    "cli_expected": [
+      [
+        5,
+        13
+      ]
+    ],
+    "lsp_expected": [
+      [
+        4,
+        12
+      ]
+    ],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2289-uncalled",
+    "profile": "tcl9.1",
+    "code": "W140",
+    "cli": [
+      [
+        5,
+        13
+      ]
+    ],
+    "lsp": [
+      [
+        4,
+        12
+      ]
+    ],
+    "cli_expected": [
+      [
+        5,
+        13
+      ]
+    ],
+    "lsp_expected": [
+      [
+        4,
+        12
+      ]
+    ],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2117-imported",
+    "profile": "tcl8.4",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2117-imported",
+    "profile": "tcl8.5",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2117-imported",
+    "profile": "tcl8.6",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2117-imported",
+    "profile": "tcl9.0",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2117-imported",
+    "profile": "tcl9.1",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2117-qualified",
+    "profile": "tcl8.4",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2117-qualified",
+    "profile": "tcl8.5",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2117-qualified",
+    "profile": "tcl8.6",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2117-qualified",
+    "profile": "tcl9.0",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2117-qualified",
+    "profile": "tcl9.1",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2117-missing",
+    "profile": "tcl8.4",
+    "code": "W210",
+    "cli": [
+      [
+        4,
+        1
+      ]
+    ],
+    "lsp": [
+      [
+        3,
+        0
+      ]
+    ],
+    "cli_expected": [
+      [
+        4,
+        1
+      ]
+    ],
+    "lsp_expected": [
+      [
+        3,
+        0
+      ]
+    ],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2117-missing",
+    "profile": "tcl8.5",
+    "code": "W210",
+    "cli": [
+      [
+        4,
+        1
+      ]
+    ],
+    "lsp": [
+      [
+        3,
+        0
+      ]
+    ],
+    "cli_expected": [
+      [
+        4,
+        1
+      ]
+    ],
+    "lsp_expected": [
+      [
+        3,
+        0
+      ]
+    ],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2117-missing",
+    "profile": "tcl8.6",
+    "code": "W210",
+    "cli": [
+      [
+        4,
+        1
+      ]
+    ],
+    "lsp": [
+      [
+        3,
+        0
+      ]
+    ],
+    "cli_expected": [
+      [
+        4,
+        1
+      ]
+    ],
+    "lsp_expected": [
+      [
+        3,
+        0
+      ]
+    ],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2117-missing",
+    "profile": "tcl9.0",
+    "code": "W210",
+    "cli": [
+      [
+        4,
+        1
+      ]
+    ],
+    "lsp": [
+      [
+        3,
+        0
+      ]
+    ],
+    "cli_expected": [
+      [
+        4,
+        1
+      ]
+    ],
+    "lsp_expected": [
+      [
+        3,
+        0
+      ]
+    ],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2117-missing",
+    "profile": "tcl9.1",
+    "code": "W210",
+    "cli": [
+      [
+        4,
+        1
+      ]
+    ],
+    "lsp": [
+      [
+        3,
+        0
+      ]
+    ],
+    "cli_expected": [
+      [
+        4,
+        1
+      ]
+    ],
+    "lsp_expected": [
+      [
+        3,
+        0
+      ]
+    ],
+    "known_gap": false,
+    "matches": true
+  },
+  {
+    "case": "2117-imported-early",
+    "profile": "tcl8.4",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": true,
+    "matches": true
+  },
+  {
+    "case": "2117-imported-early",
+    "profile": "tcl8.5",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": true,
+    "matches": true
+  },
+  {
+    "case": "2117-imported-early",
+    "profile": "tcl8.6",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": true,
+    "matches": true
+  },
+  {
+    "case": "2117-imported-early",
+    "profile": "tcl9.0",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": true,
+    "matches": true
+  },
+  {
+    "case": "2117-imported-early",
+    "profile": "tcl9.1",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": true,
+    "matches": true
+  },
+  {
+    "case": "2117-qualified-early",
+    "profile": "tcl8.4",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": true,
+    "matches": true
+  },
+  {
+    "case": "2117-qualified-early",
+    "profile": "tcl8.5",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": true,
+    "matches": true
+  },
+  {
+    "case": "2117-qualified-early",
+    "profile": "tcl8.6",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": true,
+    "matches": true
+  },
+  {
+    "case": "2117-qualified-early",
+    "profile": "tcl9.0",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": true,
+    "matches": true
+  },
+  {
+    "case": "2117-qualified-early",
+    "profile": "tcl9.1",
+    "code": "W210",
+    "cli": [],
+    "lsp": [],
+    "cli_expected": [],
+    "lsp_expected": [],
+    "known_gap": true,
+    "matches": true
+  }
+]

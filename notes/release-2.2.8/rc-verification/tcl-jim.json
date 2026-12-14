@@ -1,0 +1,2409 @@
+[
+  {
+    "table": "rc-diagnostic-controls/reference-runtime.json",
+    "case": "2499-dynamic-read-runtime",
+    "release": "8.4",
+    "matches": true,
+    "exit": 0,
+    "stdout": "2\n",
+    "stderr": ""
+  },
+  {
+    "table": "rc-diagnostic-controls/reference-runtime.json",
+    "case": "2499-dynamic-read-runtime",
+    "release": "8.5",
+    "matches": true,
+    "exit": 0,
+    "stdout": "2\n",
+    "stderr": ""
+  },
+  {
+    "table": "rc-diagnostic-controls/reference-runtime.json",
+    "case": "2499-dynamic-read-runtime",
+    "release": "8.6",
+    "matches": true,
+    "exit": 0,
+    "stdout": "2\n",
+    "stderr": ""
+  },
+  {
+    "table": "rc-diagnostic-controls/reference-runtime.json",
+    "case": "2499-dynamic-read-runtime",
+    "release": "9.0",
+    "matches": true,
+    "exit": 0,
+    "stdout": "2\n",
+    "stderr": ""
+  },
+  {
+    "table": "rc-diagnostic-controls/reference-runtime.json",
+    "case": "2499-dynamic-read-runtime",
+    "release": "9.1",
+    "matches": true,
+    "exit": 0,
+    "stdout": "2\n",
+    "stderr": ""
+  },
+  {
+    "table": "rc-diagnostic-controls/reference-runtime.json",
+    "case": "2499-dynamic-write",
+    "release": "8.4",
+    "matches": true,
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "table": "rc-diagnostic-controls/reference-runtime.json",
+    "case": "2499-dynamic-write",
+    "release": "8.5",
+    "matches": true,
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "table": "rc-diagnostic-controls/reference-runtime.json",
+    "case": "2499-dynamic-write",
+    "release": "8.6",
+    "matches": true,
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "table": "rc-diagnostic-controls/reference-runtime.json",
+    "case": "2499-dynamic-write",
+    "release": "9.0",
+    "matches": true,
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "table": "rc-diagnostic-controls/reference-runtime.json",
+    "case": "2499-dynamic-write",
+    "release": "9.1",
+    "matches": true,
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "table": "rc-diagnostic-controls/reference-runtime.json",
+    "case": "2501-missing",
+    "release": "8.4",
+    "matches": true,
+    "exit": 1,
+    "stdout": "",
+    "stderr": "can't read \"nostart\": no such variable\n    while executing\n\"puts $nostart\"\n    (file \"2501-missing.tcl\" line 4)\n"
+  },
+  {
+    "table": "rc-diagnostic-controls/reference-runtime.json",
+    "case": "2501-missing",
+    "release": "8.5",
+    "matches": true,
+    "exit": 1,
+    "stdout": "",
+    "stderr": "can't read \"nostart\": no such variable\n    while executing\n\"puts $nostart\"\n    (file \"2501-missing.tcl\" line 4)\n"
+  },
+  {
+    "table": "rc-diagnostic-controls/reference-runtime.json",
+    "case": "2501-missing",
+    "release": "8.6",
+    "matches": true,
+    "exit": 1,
+    "stdout": "",
+    "stderr": "can't read \"nostart\": no such variable\n    while executing\n\"puts $nostart\"\n    (file \"2501-missing.tcl\" line 4)\n"
+  },
+  {
+    "table": "rc-diagnostic-controls/reference-runtime.json",
+    "case": "2501-missing",
+    "release": "9.0",
+    "matches": true,
+    "exit": 1,
+    "stdout": "",
+    "stderr": "can't read \"nostart\": no such variable\n    while executing\n\"puts $nostart\"\n    (file \"2501-missing.tcl\" line 4)\n"
+  },
+  {
+    "table": "rc-diagnostic-controls/reference-runtime.json",
+    "case": "2501-missing",
+    "release": "9.1",
+    "matches": true,
+    "exit": 1,
+    "stdout": "",
+    "stderr": "can't read \"nostart\": no such variable\n    while executing\n\"puts $nostart\"\n    (file \"2501-missing.tcl\" line 4)\n"
+  },
+  {
+    "table": "rc-diagnostic-controls/reference-runtime.json",
+    "case": "2502-missing",
+    "release": "8.4",
+    "matches": true,
+    "exit": 1,
+    "stdout": "",
+    "stderr": "can't read \"missing\": no such variable\n    while executing\n\"puts $missing\"\n    (procedure \"f\" line 3)\n    invoked from within\n\"f\"\n    (file \"2502-missing.tcl\" line 5)\n"
+  },
+  {
+    "table": "rc-diagnostic-controls/reference-runtime.json",
+    "case": "2502-missing",
+    "release": "8.5",
+    "matches": true,
+    "exit": 1,
+    "stdout": "",
+    "stderr": "can't read \"missing\": no such variable\n    while executing\n\"puts $missing\"\n    (procedure \"f\" line 3)\n    invoked from within\n\"f\"\n    (file \"2502-missing.tcl\" line 5)\n"
+  },
+  {
+    "table": "rc-diagnostic-controls/reference-runtime.json",
+    "case": "2502-missing",
+    "release": "8.6",
+    "matches": true,
+    "exit": 1,
+    "stdout": "",
+    "stderr": "can't read \"missing\": no such variable\n    while executing\n\"puts $missing\"\n    (procedure \"f\" line 3)\n    invoked from within\n\"f\"\n    (file \"2502-missing.tcl\" line 5)\n"
+  },
+  {
+    "table": "rc-diagnostic-controls/reference-runtime.json",
+    "case": "2502-missing",
+    "release": "9.0",
+    "matches": true,
+    "exit": 1,
+    "stdout": "",
+    "stderr": "can't read \"missing\": no such variable\n    while executing\n\"puts $missing\"\n    (procedure \"f\" line 3)\n    invoked from within\n\"f\"\n    (file \"2502-missing.tcl\" line 5)\n"
+  },
+  {
+    "table": "rc-diagnostic-controls/reference-runtime.json",
+    "case": "2502-missing",
+    "release": "9.1",
+    "matches": true,
+    "exit": 1,
+    "stdout": "",
+    "stderr": "can't read \"missing\": no such variable\n    while executing\n\"puts $missing\"\n    (procedure \"f\" line 3)\n    invoked from within\n\"f\"\n    (file \"2502-missing.tcl\" line 5)\n"
+  },
+  {
+    "table": "rc-diagnostic-controls/reference-runtime.json",
+    "case": "2503-nested-expression",
+    "release": "8.4",
+    "matches": true,
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "table": "rc-diagnostic-controls/reference-runtime.json",
+    "case": "2503-nested-expression",
+    "release": "8.5",
+    "matches": true,
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "table": "rc-diagnostic-controls/reference-runtime.json",
+    "case": "2503-nested-expression",
+    "release": "8.6",
+    "matches": true,
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "table": "rc-diagnostic-controls/reference-runtime.json",
+    "case": "2503-nested-expression",
+    "release": "9.0",
+    "matches": true,
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "table": "rc-diagnostic-controls/reference-runtime.json",
+    "case": "2503-nested-expression",
+    "release": "9.1",
+    "matches": true,
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "table": "rc-diagnostic-controls/reference-runtime.json",
+    "case": "2505-interpolated",
+    "release": "8.4",
+    "matches": true,
+    "exit": 1,
+    "stdout": "",
+    "stderr": "can't read \"x\": no such variable\n    while executing\n\"uplevel #0 \"puts $x\"\"\n    (file \"2505-interpolated.tcl\" line 1)\n"
+  },
+  {
+    "table": "rc-diagnostic-controls/reference-runtime.json",
+    "case": "2505-interpolated",
+    "release": "8.5",
+    "matches": true,
+    "exit": 1,
+    "stdout": "",
+    "stderr": "can't read \"x\": no such variable\n    while executing\n\"uplevel #0 \"puts $x\"\"\n    (file \"2505-interpolated.tcl\" line 1)\n"
+  },
+  {
+    "table": "rc-diagnostic-controls/reference-runtime.json",
+    "case": "2505-interpolated",
+    "release": "8.6",
+    "matches": true,
+    "exit": 1,
+    "stdout": "",
+    "stderr": "can't read \"x\": no such variable\n    while executing\n\"uplevel #0 \"puts $x\"\"\n    (file \"2505-interpolated.tcl\" line 1)\n"
+  },
+  {
+    "table": "rc-diagnostic-controls/reference-runtime.json",
+    "case": "2505-interpolated",
+    "release": "9.0",
+    "matches": true,
+    "exit": 1,
+    "stdout": "",
+    "stderr": "can't read \"x\": no such variable\n    while executing\n\"uplevel #0 \"puts $x\"\"\n    (file \"2505-interpolated.tcl\" line 1)\n"
+  },
+  {
+    "table": "rc-diagnostic-controls/reference-runtime.json",
+    "case": "2505-interpolated",
+    "release": "9.1",
+    "matches": true,
+    "exit": 1,
+    "stdout": "",
+    "stderr": "can't read \"x\": no such variable\n    while executing\n\"uplevel #0 \"puts $x\"\"\n    (file \"2505-interpolated.tcl\" line 1)\n"
+  },
+  {
+    "table": "rc-diagnostic-controls/reference-runtime.json",
+    "case": "2501/exact.tcl",
+    "release": "8.4",
+    "matches": true,
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "table": "rc-diagnostic-controls/reference-runtime.json",
+    "case": "2501/exact.tcl",
+    "release": "8.5",
+    "matches": true,
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "table": "rc-diagnostic-controls/reference-runtime.json",
+    "case": "2501/exact.tcl",
+    "release": "8.6",
+    "matches": true,
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "table": "rc-diagnostic-controls/reference-runtime.json",
+    "case": "2501/exact.tcl",
+    "release": "9.0",
+    "matches": true,
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "table": "rc-diagnostic-controls/reference-runtime.json",
+    "case": "2501/exact.tcl",
+    "release": "9.1",
+    "matches": true,
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "table": "rc-diagnostic-controls/reference-runtime.json",
+    "case": "2502/exact.tcl",
+    "release": "8.4",
+    "matches": true,
+    "exit": 1,
+    "stdout": "",
+    "stderr": "invalid command name \"dict\"\n    while executing\n\"dict create \\\n    bg #ffffff \\\n    bc #cbd5e1 \\\n    bw 1 \\\n    radius {8 8 8 8} \\\n    pad {0 0 0 0} \\\n    shadow {} \\\n    snap 1\"\n    invoked from within\n\"set style [dict create \\\n    bg #ffffff \\\n    bc #cbd5e1 \\\n    bw 1 \\\n    radius {8 8 8 8} \\\n    pad {0 0 0 0} \\\n    shadow {} \\\n    snap 1]\"\n    (file \"exact.tcl\" line 1)\n"
+  },
+  {
+    "table": "rc-diagnostic-controls/reference-runtime.json",
+    "case": "2502/exact.tcl",
+    "release": "8.5",
+    "matches": true,
+    "exit": 1,
+    "stdout": "",
+    "stderr": "invalid command name \"lmap\"\n    while executing\n\"lmap r $radius {\n    expr {min(1, 2 / 2.0, 3 / 2.0)}\n}\"\n    invoked from within\n\"set radius [lmap r $radius {\n    expr {min(1, 2 / 2.0, 3 / 2.0)}\n}]\"\n    (file \"exact.tcl\" line 12)\n"
+  },
+  {
+    "table": "rc-diagnostic-controls/reference-runtime.json",
+    "case": "2502/exact.tcl",
+    "release": "8.6",
+    "matches": true,
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "table": "rc-diagnostic-controls/reference-runtime.json",
+    "case": "2502/exact.tcl",
+    "release": "9.0",
+    "matches": true,
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "table": "rc-diagnostic-controls/reference-runtime.json",
+    "case": "2502/exact.tcl",
+    "release": "9.1",
+    "matches": true,
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "table": "rc-diagnostic-controls/reference-runtime.json",
+    "case": "2503/exact.tcl",
+    "release": "8.4",
+    "matches": true,
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "table": "rc-diagnostic-controls/reference-runtime.json",
+    "case": "2503/exact.tcl",
+    "release": "8.5",
+    "matches": true,
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "table": "rc-diagnostic-controls/reference-runtime.json",
+    "case": "2503/exact.tcl",
+    "release": "8.6",
+    "matches": true,
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "table": "rc-diagnostic-controls/reference-runtime.json",
+    "case": "2503/exact.tcl",
+    "release": "9.0",
+    "matches": true,
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "table": "rc-diagnostic-controls/reference-runtime.json",
+    "case": "2503/exact.tcl",
+    "release": "9.1",
+    "matches": true,
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "table": "rc-diagnostic-controls/reference-runtime.json",
+    "case": "2505/exact.tcl",
+    "release": "8.4",
+    "matches": true,
+    "exit": 0,
+    "stdout": "hello\n",
+    "stderr": ""
+  },
+  {
+    "table": "rc-diagnostic-controls/reference-runtime.json",
+    "case": "2505/exact.tcl",
+    "release": "8.5",
+    "matches": true,
+    "exit": 0,
+    "stdout": "hello\n",
+    "stderr": ""
+  },
+  {
+    "table": "rc-diagnostic-controls/reference-runtime.json",
+    "case": "2505/exact.tcl",
+    "release": "8.6",
+    "matches": true,
+    "exit": 0,
+    "stdout": "hello\n",
+    "stderr": ""
+  },
+  {
+    "table": "rc-diagnostic-controls/reference-runtime.json",
+    "case": "2505/exact.tcl",
+    "release": "9.0",
+    "matches": true,
+    "exit": 0,
+    "stdout": "hello\n",
+    "stderr": ""
+  },
+  {
+    "table": "rc-diagnostic-controls/reference-runtime.json",
+    "case": "2505/exact.tcl",
+    "release": "9.1",
+    "matches": true,
+    "exit": 0,
+    "stdout": "hello\n",
+    "stderr": ""
+  },
+  {
+    "table": "rc-diagnostic-controls/reference-runtime.json",
+    "case": "2505/example-2.tcl",
+    "release": "8.4",
+    "matches": true,
+    "exit": 0,
+    "stdout": "hello\n",
+    "stderr": ""
+  },
+  {
+    "table": "rc-diagnostic-controls/reference-runtime.json",
+    "case": "2505/example-2.tcl",
+    "release": "8.5",
+    "matches": true,
+    "exit": 0,
+    "stdout": "hello\n",
+    "stderr": ""
+  },
+  {
+    "table": "rc-diagnostic-controls/reference-runtime.json",
+    "case": "2505/example-2.tcl",
+    "release": "8.6",
+    "matches": true,
+    "exit": 0,
+    "stdout": "hello\n",
+    "stderr": ""
+  },
+  {
+    "table": "rc-diagnostic-controls/reference-runtime.json",
+    "case": "2505/example-2.tcl",
+    "release": "9.0",
+    "matches": true,
+    "exit": 0,
+    "stdout": "hello\n",
+    "stderr": ""
+  },
+  {
+    "table": "rc-diagnostic-controls/reference-runtime.json",
+    "case": "2505/example-2.tcl",
+    "release": "9.1",
+    "matches": true,
+    "exit": 0,
+    "stdout": "hello\n",
+    "stderr": ""
+  },
+  {
+    "table": "rc-diagnostic-controls/reference-runtime.json",
+    "case": "group6/a0.tcl",
+    "release": "8.4",
+    "matches": true,
+    "exit": 0,
+    "stdout": "some text\n\n",
+    "stderr": ""
+  },
+  {
+    "table": "rc-diagnostic-controls/reference-runtime.json",
+    "case": "group6/a0.tcl",
+    "release": "8.5",
+    "matches": true,
+    "exit": 0,
+    "stdout": "some text\n\n",
+    "stderr": ""
+  },
+  {
+    "table": "rc-diagnostic-controls/reference-runtime.json",
+    "case": "group6/a0.tcl",
+    "release": "8.6",
+    "matches": true,
+    "exit": 0,
+    "stdout": "some text\n\n",
+    "stderr": ""
+  },
+  {
+    "table": "rc-diagnostic-controls/reference-runtime.json",
+    "case": "group6/a0.tcl",
+    "release": "9.0",
+    "matches": true,
+    "exit": 0,
+    "stdout": "some text\n\n",
+    "stderr": ""
+  },
+  {
+    "table": "rc-diagnostic-controls/reference-runtime.json",
+    "case": "group6/a0.tcl",
+    "release": "9.1",
+    "matches": true,
+    "exit": 0,
+    "stdout": "some text\n\n",
+    "stderr": ""
+  },
+  {
+    "table": "rc-diagnostic-controls/reference-runtime.json",
+    "case": "group6/a1.tcl",
+    "release": "8.4",
+    "matches": true,
+    "exit": 0,
+    "stdout": "some text\nsome text\n",
+    "stderr": ""
+  },
+  {
+    "table": "rc-diagnostic-controls/reference-runtime.json",
+    "case": "group6/a1.tcl",
+    "release": "8.5",
+    "matches": true,
+    "exit": 0,
+    "stdout": "some text\nsome text\n",
+    "stderr": ""
+  },
+  {
+    "table": "rc-diagnostic-controls/reference-runtime.json",
+    "case": "group6/a1.tcl",
+    "release": "8.6",
+    "matches": true,
+    "exit": 0,
+    "stdout": "some text\nsome text\n",
+    "stderr": ""
+  },
+  {
+    "table": "rc-diagnostic-controls/reference-runtime.json",
+    "case": "group6/a1.tcl",
+    "release": "9.0",
+    "matches": true,
+    "exit": 0,
+    "stdout": "some text\nsome text\n",
+    "stderr": ""
+  },
+  {
+    "table": "rc-diagnostic-controls/reference-runtime.json",
+    "case": "group6/a1.tcl",
+    "release": "9.1",
+    "matches": true,
+    "exit": 0,
+    "stdout": "some text\nsome text\n",
+    "stderr": ""
+  },
+  {
+    "table": "rc-diagnostic-controls/reference-runtime.json",
+    "case": "group6/a2.tcl",
+    "release": "8.4",
+    "matches": true,
+    "exit": 0,
+    "stdout": "\n\n",
+    "stderr": ""
+  },
+  {
+    "table": "rc-diagnostic-controls/reference-runtime.json",
+    "case": "group6/a2.tcl",
+    "release": "8.5",
+    "matches": true,
+    "exit": 0,
+    "stdout": "\n\n",
+    "stderr": ""
+  },
+  {
+    "table": "rc-diagnostic-controls/reference-runtime.json",
+    "case": "group6/a2.tcl",
+    "release": "8.6",
+    "matches": true,
+    "exit": 0,
+    "stdout": "\n\n",
+    "stderr": ""
+  },
+  {
+    "table": "rc-diagnostic-controls/reference-runtime.json",
+    "case": "group6/a2.tcl",
+    "release": "9.0",
+    "matches": true,
+    "exit": 0,
+    "stdout": "\n\n",
+    "stderr": ""
+  },
+  {
+    "table": "rc-diagnostic-controls/reference-runtime.json",
+    "case": "group6/a2.tcl",
+    "release": "9.1",
+    "matches": true,
+    "exit": 0,
+    "stdout": "\n\n",
+    "stderr": ""
+  },
+  {
+    "table": "rc-diagnostic-controls/reference-runtime.json",
+    "case": "group6/a3.tcl",
+    "release": "8.4",
+    "matches": true,
+    "exit": 1,
+    "stdout": "some text\n",
+    "stderr": "can't read \"msg\": no such variable\n    while executing\n\"return $msg\"\n    (procedure \"infoErrorProc\" line 12)\n    invoked from within\n\"infoErrorProc \"\"\"\n    invoked from within\n\"puts [infoErrorProc \"\"]\"\n    (file \"a3.tcl\" line 21)\n"
+  },
+  {
+    "table": "rc-diagnostic-controls/reference-runtime.json",
+    "case": "group6/a3.tcl",
+    "release": "8.5",
+    "matches": true,
+    "exit": 1,
+    "stdout": "some text\n",
+    "stderr": "can't read \"msg\": no such variable\n    while executing\n\"return $msg\"\n    (procedure \"infoErrorProc\" line 12)\n    invoked from within\n\"infoErrorProc \"\"\"\n    invoked from within\n\"puts [infoErrorProc \"\"]\"\n    (file \"a3.tcl\" line 21)\n"
+  },
+  {
+    "table": "rc-diagnostic-controls/reference-runtime.json",
+    "case": "group6/a3.tcl",
+    "release": "8.6",
+    "matches": true,
+    "exit": 1,
+    "stdout": "some text\n",
+    "stderr": "can't read \"msg\": no such variable\n    while executing\n\"return $msg\"\n    (procedure \"infoErrorProc\" line 12)\n    invoked from within\n\"infoErrorProc \"\"\"\n    invoked from within\n\"puts [infoErrorProc \"\"]\"\n    (file \"a3.tcl\" line 21)\n"
+  },
+  {
+    "table": "rc-diagnostic-controls/reference-runtime.json",
+    "case": "group6/a3.tcl",
+    "release": "9.0",
+    "matches": true,
+    "exit": 1,
+    "stdout": "some text\n",
+    "stderr": "can't read \"msg\": no such variable\n    while executing\n\"return $msg\"\n    (procedure \"infoErrorProc\" line 12)\n    invoked from within\n\"infoErrorProc \"\"\"\n    invoked from within\n\"puts [infoErrorProc \"\"]\"\n    (file \"a3.tcl\" line 21)\n"
+  },
+  {
+    "table": "rc-diagnostic-controls/reference-runtime.json",
+    "case": "group6/a3.tcl",
+    "release": "9.1",
+    "matches": true,
+    "exit": 1,
+    "stdout": "some text\n",
+    "stderr": "can't read \"msg\": no such variable\n    while executing\n\"return $msg\"\n    (procedure \"infoErrorProc\" line 12)\n    invoked from within\n\"infoErrorProc \"\"\"\n    invoked from within\n\"puts [infoErrorProc \"\"]\"\n    (file \"a3.tcl\" line 21)\n"
+  },
+  {
+    "table": "rc-diagnostic-controls/reference-runtime.json",
+    "case": "group6/a4.tcl",
+    "release": "8.4",
+    "matches": true,
+    "exit": 0,
+    "stdout": "\n\n",
+    "stderr": ""
+  },
+  {
+    "table": "rc-diagnostic-controls/reference-runtime.json",
+    "case": "group6/a4.tcl",
+    "release": "8.5",
+    "matches": true,
+    "exit": 0,
+    "stdout": "\n\n",
+    "stderr": ""
+  },
+  {
+    "table": "rc-diagnostic-controls/reference-runtime.json",
+    "case": "group6/a4.tcl",
+    "release": "8.6",
+    "matches": true,
+    "exit": 0,
+    "stdout": "\n\n",
+    "stderr": ""
+  },
+  {
+    "table": "rc-diagnostic-controls/reference-runtime.json",
+    "case": "group6/a4.tcl",
+    "release": "9.0",
+    "matches": true,
+    "exit": 0,
+    "stdout": "\n\n",
+    "stderr": ""
+  },
+  {
+    "table": "rc-diagnostic-controls/reference-runtime.json",
+    "case": "group6/a4.tcl",
+    "release": "9.1",
+    "matches": true,
+    "exit": 0,
+    "stdout": "\n\n",
+    "stderr": ""
+  },
+  {
+    "table": "rc-diagnostic-controls/reference-runtime.json",
+    "case": "group6/a5.tcl",
+    "release": "8.4",
+    "matches": true,
+    "exit": 0,
+    "stdout": "\n\n\n\n",
+    "stderr": ""
+  },
+  {
+    "table": "rc-diagnostic-controls/reference-runtime.json",
+    "case": "group6/a5.tcl",
+    "release": "8.5",
+    "matches": true,
+    "exit": 0,
+    "stdout": "\n\n\n\n",
+    "stderr": ""
+  },
+  {
+    "table": "rc-diagnostic-controls/reference-runtime.json",
+    "case": "group6/a5.tcl",
+    "release": "8.6",
+    "matches": true,
+    "exit": 0,
+    "stdout": "\n\n\n\n",
+    "stderr": ""
+  },
+  {
+    "table": "rc-diagnostic-controls/reference-runtime.json",
+    "case": "group6/a5.tcl",
+    "release": "9.0",
+    "matches": true,
+    "exit": 0,
+    "stdout": "\n\n\n\n",
+    "stderr": ""
+  },
+  {
+    "table": "rc-diagnostic-controls/reference-runtime.json",
+    "case": "group6/a5.tcl",
+    "release": "9.1",
+    "matches": true,
+    "exit": 0,
+    "stdout": "\n\n\n\n",
+    "stderr": ""
+  },
+  {
+    "table": "rc-diagnostic-controls/reference-runtime.json",
+    "case": "group6/a6.tcl",
+    "release": "8.4",
+    "matches": true,
+    "exit": 0,
+    "stdout": "\n\n",
+    "stderr": ""
+  },
+  {
+    "table": "rc-diagnostic-controls/reference-runtime.json",
+    "case": "group6/a6.tcl",
+    "release": "8.5",
+    "matches": true,
+    "exit": 0,
+    "stdout": "\n\n",
+    "stderr": ""
+  },
+  {
+    "table": "rc-diagnostic-controls/reference-runtime.json",
+    "case": "group6/a6.tcl",
+    "release": "8.6",
+    "matches": true,
+    "exit": 0,
+    "stdout": "\n\n",
+    "stderr": ""
+  },
+  {
+    "table": "rc-diagnostic-controls/reference-runtime.json",
+    "case": "group6/a6.tcl",
+    "release": "9.0",
+    "matches": true,
+    "exit": 0,
+    "stdout": "\n\n",
+    "stderr": ""
+  },
+  {
+    "table": "rc-diagnostic-controls/reference-runtime.json",
+    "case": "group6/a6.tcl",
+    "release": "9.1",
+    "matches": true,
+    "exit": 0,
+    "stdout": "\n\n",
+    "stderr": ""
+  },
+  {
+    "table": "rc-diagnostic-controls/reference-runtime.json",
+    "case": "group6/c0.tcl",
+    "release": "8.4",
+    "matches": true,
+    "exit": 1,
+    "stdout": "x\n",
+    "stderr": "can't read \"msg\": no such variable\n    while executing\n\"return $msg\"\n    (procedure \"p\" line 5)\n    invoked from within\n\"p 0\"\n    invoked from within\n\"puts [p 0]\"\n    (file \"c0.tcl\" line 8)\n"
+  },
+  {
+    "table": "rc-diagnostic-controls/reference-runtime.json",
+    "case": "group6/c0.tcl",
+    "release": "8.5",
+    "matches": true,
+    "exit": 1,
+    "stdout": "x\n",
+    "stderr": "can't read \"msg\": no such variable\n    while executing\n\"return $msg\"\n    (procedure \"p\" line 5)\n    invoked from within\n\"p 0\"\n    invoked from within\n\"puts [p 0]\"\n    (file \"c0.tcl\" line 8)\n"
+  },
+  {
+    "table": "rc-diagnostic-controls/reference-runtime.json",
+    "case": "group6/c0.tcl",
+    "release": "8.6",
+    "matches": true,
+    "exit": 1,
+    "stdout": "x\n",
+    "stderr": "can't read \"msg\": no such variable\n    while executing\n\"return $msg\"\n    (procedure \"p\" line 5)\n    invoked from within\n\"p 0\"\n    invoked from within\n\"puts [p 0]\"\n    (file \"c0.tcl\" line 8)\n"
+  },
+  {
+    "table": "rc-diagnostic-controls/reference-runtime.json",
+    "case": "group6/c0.tcl",
+    "release": "9.0",
+    "matches": true,
+    "exit": 1,
+    "stdout": "x\n",
+    "stderr": "can't read \"msg\": no such variable\n    while executing\n\"return $msg\"\n    (procedure \"p\" line 5)\n    invoked from within\n\"p 0\"\n    invoked from within\n\"puts [p 0]\"\n    (file \"c0.tcl\" line 8)\n"
+  },
+  {
+    "table": "rc-diagnostic-controls/reference-runtime.json",
+    "case": "group6/c0.tcl",
+    "release": "9.1",
+    "matches": true,
+    "exit": 1,
+    "stdout": "x\n",
+    "stderr": "can't read \"msg\": no such variable\n    while executing\n\"return $msg\"\n    (procedure \"p\" line 5)\n    invoked from within\n\"p 0\"\n    invoked from within\n\"puts [p 0]\"\n    (file \"c0.tcl\" line 8)\n"
+  },
+  {
+    "table": "rc-editor-controls/tcl-reference.json",
+    "case": "2265",
+    "release": "8.4",
+    "matches": true,
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "table": "rc-editor-controls/tcl-reference.json",
+    "case": "2265",
+    "release": "8.5",
+    "matches": true,
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "table": "rc-editor-controls/tcl-reference.json",
+    "case": "2265",
+    "release": "8.6",
+    "matches": true,
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "table": "rc-editor-controls/tcl-reference.json",
+    "case": "2265",
+    "release": "9.0",
+    "matches": true,
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "table": "rc-editor-controls/tcl-reference.json",
+    "case": "2265",
+    "release": "9.1",
+    "matches": true,
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "table": "rc-editor-controls/tcl-reference.json",
+    "case": "2265-direct",
+    "release": "8.4",
+    "matches": true,
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "table": "rc-editor-controls/tcl-reference.json",
+    "case": "2265-direct",
+    "release": "8.5",
+    "matches": true,
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "table": "rc-editor-controls/tcl-reference.json",
+    "case": "2265-direct",
+    "release": "8.6",
+    "matches": true,
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "table": "rc-editor-controls/tcl-reference.json",
+    "case": "2265-direct",
+    "release": "9.0",
+    "matches": true,
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "table": "rc-editor-controls/tcl-reference.json",
+    "case": "2265-direct",
+    "release": "9.1",
+    "matches": true,
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "table": "rc-editor-controls/tcl-reference.json",
+    "case": "2497",
+    "release": "8.4",
+    "matches": true,
+    "exit": 1,
+    "stdout": "",
+    "stderr": "invalid command name \"oo::class\"\n    while executing\n\"oo::class create BaseAxis {\n    constructor {} {}\n\n    method preparePosition {bj} {\n        my CalculateAxisPosition\n    }\n\n}\"\n    (file \"exact.tcl\" line 1)\n"
+  },
+  {
+    "table": "rc-editor-controls/tcl-reference.json",
+    "case": "2497",
+    "release": "8.5",
+    "matches": true,
+    "exit": 1,
+    "stdout": "",
+    "stderr": "invalid command name \"oo::class\"\n    while executing\n\"oo::class create BaseAxis {\n    constructor {} {}\n\n    method preparePosition {bj} {\n        my CalculateAxisPosition\n    }\n\n}\"\n    (file \"exact.tcl\" line 1)\n"
+  },
+  {
+    "table": "rc-editor-controls/tcl-reference.json",
+    "case": "2497",
+    "release": "8.6",
+    "matches": true,
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "table": "rc-editor-controls/tcl-reference.json",
+    "case": "2497",
+    "release": "9.0",
+    "matches": true,
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "table": "rc-editor-controls/tcl-reference.json",
+    "case": "2497",
+    "release": "9.1",
+    "matches": true,
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "table": "rc-editor-controls/tcl-reference.json",
+    "case": "2497-run",
+    "release": "8.4",
+    "matches": true,
+    "exit": 1,
+    "stdout": "",
+    "stderr": "invalid command name \"oo::class\"\n    while executing\n\"oo::class create BaseAxis {\n    constructor {} {}\n\n    method preparePosition {bj} {\n        my CalculateAxisPosition\n    }\n\n}\"\n    (file \"2497-run.tcl\" line 1)\n"
+  },
+  {
+    "table": "rc-editor-controls/tcl-reference.json",
+    "case": "2497-run",
+    "release": "8.5",
+    "matches": true,
+    "exit": 1,
+    "stdout": "",
+    "stderr": "invalid command name \"oo::class\"\n    while executing\n\"oo::class create BaseAxis {\n    constructor {} {}\n\n    method preparePosition {bj} {\n        my CalculateAxisPosition\n    }\n\n}\"\n    (file \"2497-run.tcl\" line 1)\n"
+  },
+  {
+    "table": "rc-editor-controls/tcl-reference.json",
+    "case": "2497-run",
+    "release": "8.6",
+    "matches": true,
+    "exit": 0,
+    "stdout": "reached\n",
+    "stderr": ""
+  },
+  {
+    "table": "rc-editor-controls/tcl-reference.json",
+    "case": "2497-run",
+    "release": "9.0",
+    "matches": true,
+    "exit": 0,
+    "stdout": "reached\n",
+    "stderr": ""
+  },
+  {
+    "table": "rc-editor-controls/tcl-reference.json",
+    "case": "2497-run",
+    "release": "9.1",
+    "matches": true,
+    "exit": 0,
+    "stdout": "reached\n",
+    "stderr": ""
+  },
+  {
+    "table": "rc-editor-controls/tcl-reference.json",
+    "case": "2497-unrelated",
+    "release": "8.4",
+    "matches": true,
+    "exit": 1,
+    "stdout": "",
+    "stderr": "invalid command name \"oo::class\"\n    while executing\n\"oo::class create BaseAxis {\n    constructor {} {}\n\n    method preparePosition {bj} {\n        my CalculateAxisPosition\n    }\n\n}\"\n    (file \"2497-unrelated.tcl\" line 1)\n"
+  },
+  {
+    "table": "rc-editor-controls/tcl-reference.json",
+    "case": "2497-unrelated",
+    "release": "8.5",
+    "matches": true,
+    "exit": 1,
+    "stdout": "",
+    "stderr": "invalid command name \"oo::class\"\n    while executing\n\"oo::class create BaseAxis {\n    constructor {} {}\n\n    method preparePosition {bj} {\n        my CalculateAxisPosition\n    }\n\n}\"\n    (file \"2497-unrelated.tcl\" line 1)\n"
+  },
+  {
+    "table": "rc-editor-controls/tcl-reference.json",
+    "case": "2497-unrelated",
+    "release": "8.6",
+    "matches": true,
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "table": "rc-editor-controls/tcl-reference.json",
+    "case": "2497-unrelated",
+    "release": "9.0",
+    "matches": true,
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "table": "rc-editor-controls/tcl-reference.json",
+    "case": "2497-unrelated",
+    "release": "9.1",
+    "matches": true,
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "table": "rc-editor-controls/tcl-reference.json",
+    "case": "2573",
+    "release": "8.4",
+    "matches": true,
+    "exit": 1,
+    "stdout": "",
+    "stderr": "invalid command name \"oo::define\"\n    while executing\n\"oo::define $class {\n        # 0 references | 0 references | 0 references\n        method myMethod {args} {\n\n        }\n    }\"\n    (\"foreach\" body line 3)\n    invoked from within\n\"foreach class {\n    class1\n    class2\n    class3\n} {\n   # 1 reference | 1 reference | 1 reference\n    oo::define $class {\n        # 0 references | 0 r...\"\n    (file \"exact.tcl\" line 1)\n"
+  },
+  {
+    "table": "rc-editor-controls/tcl-reference.json",
+    "case": "2573",
+    "release": "8.5",
+    "matches": true,
+    "exit": 1,
+    "stdout": "",
+    "stderr": "invalid command name \"oo::define\"\n    while executing\n\"oo::define $class {\n        # 0 references | 0 references | 0 references\n        method myMethod {args} {\n\n        }\n    }\"\n    (\"foreach\" body line 3)\n    invoked from within\n\"foreach class {\n    class1\n    class2\n    class3\n} {\n   # 1 reference | 1 reference | 1 reference\n    oo::define $class {\n        # 0 references | 0 r...\"\n    (file \"exact.tcl\" line 1)\n"
+  },
+  {
+    "table": "rc-editor-controls/tcl-reference.json",
+    "case": "2573",
+    "release": "8.6",
+    "matches": true,
+    "exit": 1,
+    "stdout": "",
+    "stderr": "class1 does not refer to an object\n    while executing\n\"oo::define $class {\n        # 0 references | 0 references | 0 references\n        method myMethod {args} {\n\n        }\n    }\"\n    (\"foreach\" body line 3)\n    invoked from within\n\"foreach class {\n    class1\n    class2\n    class3\n} {\n   # 1 reference | 1 reference | 1 reference\n    oo::define $class {\n        # 0 references | 0 r...\"\n    (file \"exact.tcl\" line 1)\n"
+  },
+  {
+    "table": "rc-editor-controls/tcl-reference.json",
+    "case": "2573",
+    "release": "9.0",
+    "matches": true,
+    "exit": 1,
+    "stdout": "",
+    "stderr": "class1 does not refer to an object\n    while executing\n\"oo::define $class {\n        # 0 references | 0 references | 0 references\n        method myMethod {args} {\n\n        }\n    }\"\n    (\"foreach\" body line 3)\n    invoked from within\n\"foreach class {\n    class1\n    class2\n    class3\n} {\n   # 1 reference | 1 reference | 1 reference\n    oo::define $class {\n        # 0 references | 0 r...\"\n    (file \"exact.tcl\" line 1)\n"
+  },
+  {
+    "table": "rc-editor-controls/tcl-reference.json",
+    "case": "2573",
+    "release": "9.1",
+    "matches": true,
+    "exit": 1,
+    "stdout": "",
+    "stderr": "class1 does not refer to an object\n    while executing\n\"oo::define $class {\n        # 0 references | 0 references | 0 references\n        method myMethod {args} {\n\n        }\n    }\"\n    (\"foreach\" body line 3)\n    invoked from within\n\"foreach class {\n    class1\n    class2\n    class3\n} {\n   # 1 reference | 1 reference | 1 reference\n    oo::define $class {\n        # 0 references | 0 r...\"\n    (file \"exact.tcl\" line 1)\n"
+  },
+  {
+    "table": "rc-editor-controls/tcl-reference.json",
+    "case": "2573-reference",
+    "release": "8.4",
+    "matches": true,
+    "exit": 1,
+    "stdout": "",
+    "stderr": "invalid command name \"oo::class\"\n    while executing\n\"oo::class create $class\"\n    (\"foreach\" body line 1)\n    invoked from within\n\"foreach class {class1 class2 class3} {oo::class create $class}\"\n    (file \"2573-reference.tcl\" line 1)\n"
+  },
+  {
+    "table": "rc-editor-controls/tcl-reference.json",
+    "case": "2573-reference",
+    "release": "8.5",
+    "matches": true,
+    "exit": 1,
+    "stdout": "",
+    "stderr": "invalid command name \"oo::class\"\n    while executing\n\"oo::class create $class\"\n    (\"foreach\" body line 1)\n    invoked from within\n\"foreach class {class1 class2 class3} {oo::class create $class}\"\n    (file \"2573-reference.tcl\" line 1)\n"
+  },
+  {
+    "table": "rc-editor-controls/tcl-reference.json",
+    "case": "2573-reference",
+    "release": "8.6",
+    "matches": true,
+    "exit": 0,
+    "stdout": "reached\n",
+    "stderr": ""
+  },
+  {
+    "table": "rc-editor-controls/tcl-reference.json",
+    "case": "2573-reference",
+    "release": "9.0",
+    "matches": true,
+    "exit": 0,
+    "stdout": "reached\n",
+    "stderr": ""
+  },
+  {
+    "table": "rc-editor-controls/tcl-reference.json",
+    "case": "2573-reference",
+    "release": "9.1",
+    "matches": true,
+    "exit": 0,
+    "stdout": "reached\n",
+    "stderr": ""
+  },
+  {
+    "table": "rc-editor-controls/tcl-reference.json",
+    "case": "2728",
+    "release": "8.4",
+    "matches": true,
+    "exit": 1,
+    "stdout": "",
+    "stderr": "invalid command name \"oo::class\"\n    while executing\n\"oo::class create myclass {\n    variable _globalOptions\n\n    constructor {args} {\n        set _globalOptions [list]\n    }\n\n    method globalOptions {} ...\"\n    (file \"exact.tcl\" line 1)\n"
+  },
+  {
+    "table": "rc-editor-controls/tcl-reference.json",
+    "case": "2728",
+    "release": "8.5",
+    "matches": true,
+    "exit": 1,
+    "stdout": "",
+    "stderr": "invalid command name \"oo::class\"\n    while executing\n\"oo::class create myclass {\n    variable _globalOptions\n\n    constructor {args} {\n        set _globalOptions [list]\n    }\n\n    method globalOptions {} ...\"\n    (file \"exact.tcl\" line 1)\n"
+  },
+  {
+    "table": "rc-editor-controls/tcl-reference.json",
+    "case": "2728",
+    "release": "8.6",
+    "matches": true,
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "table": "rc-editor-controls/tcl-reference.json",
+    "case": "2728",
+    "release": "9.0",
+    "matches": true,
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "table": "rc-editor-controls/tcl-reference.json",
+    "case": "2728",
+    "release": "9.1",
+    "matches": true,
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "table": "rc-editor-controls/tcl-reference.json",
+    "case": "2728-combo",
+    "release": "8.4",
+    "matches": true,
+    "exit": 1,
+    "stdout": "",
+    "stderr": "invalid command name \"oo::class\"\n    while executing\n\"oo::class create myclass {\n    variable _globalOptions\n\n    constructor {args} {\n        set _globalOptions [list]\n    }\n\n    method globalOptions {} ...\"\n    (file \"2728-combo.tcl\" line 1)\n"
+  },
+  {
+    "table": "rc-editor-controls/tcl-reference.json",
+    "case": "2728-combo",
+    "release": "8.5",
+    "matches": true,
+    "exit": 1,
+    "stdout": "",
+    "stderr": "invalid command name \"oo::class\"\n    while executing\n\"oo::class create myclass {\n    variable _globalOptions\n\n    constructor {args} {\n        set _globalOptions [list]\n    }\n\n    method globalOptions {} ...\"\n    (file \"2728-combo.tcl\" line 1)\n"
+  },
+  {
+    "table": "rc-editor-controls/tcl-reference.json",
+    "case": "2728-combo",
+    "release": "8.6",
+    "matches": true,
+    "exit": 0,
+    "stdout": "reached\n",
+    "stderr": ""
+  },
+  {
+    "table": "rc-editor-controls/tcl-reference.json",
+    "case": "2728-combo",
+    "release": "9.0",
+    "matches": true,
+    "exit": 0,
+    "stdout": "reached\n",
+    "stderr": ""
+  },
+  {
+    "table": "rc-editor-controls/tcl-reference.json",
+    "case": "2728-combo",
+    "release": "9.1",
+    "matches": true,
+    "exit": 0,
+    "stdout": "reached\n",
+    "stderr": ""
+  },
+  {
+    "table": "rc-editor-controls/tcl-reference.json",
+    "case": "2728-unknown",
+    "release": "8.4",
+    "matches": true,
+    "exit": 1,
+    "stdout": "",
+    "stderr": "invalid command name \"oo::class\"\n    while executing\n\"oo::class create myclass {\n    variable _globalOptions\n\n    constructor {args} {\n        set _globalOptions [list]\n    }\n\n    method globalOptions {} ...\"\n    (file \"2728-unknown.tcl\" line 1)\n"
+  },
+  {
+    "table": "rc-editor-controls/tcl-reference.json",
+    "case": "2728-unknown",
+    "release": "8.5",
+    "matches": true,
+    "exit": 1,
+    "stdout": "",
+    "stderr": "invalid command name \"oo::class\"\n    while executing\n\"oo::class create myclass {\n    variable _globalOptions\n\n    constructor {args} {\n        set _globalOptions [list]\n    }\n\n    method globalOptions {} ...\"\n    (file \"2728-unknown.tcl\" line 1)\n"
+  },
+  {
+    "table": "rc-editor-controls/tcl-reference.json",
+    "case": "2728-unknown",
+    "release": "8.6",
+    "matches": true,
+    "exit": 1,
+    "stdout": "",
+    "stderr": "unknown method \"nosuch\": must be destroy or globalOptions\n    while executing\n\"$class nosuch\"\n    invoked from within\n\"if {[llength [$class nosuch]]} {\n    puts \"Global options\"\n}\"\n    (file \"2728-unknown.tcl\" line 16)\n"
+  },
+  {
+    "table": "rc-editor-controls/tcl-reference.json",
+    "case": "2728-unknown",
+    "release": "9.0",
+    "matches": true,
+    "exit": 1,
+    "stdout": "",
+    "stderr": "unknown method \"nosuch\": must be destroy or globalOptions\n    while executing\n\"$class nosuch\"\n    invoked from within\n\"if {[llength [$class nosuch]]} {\n    puts \"Global options\"\n}\"\n    (file \"2728-unknown.tcl\" line 16)\n"
+  },
+  {
+    "table": "rc-editor-controls/tcl-reference.json",
+    "case": "2728-unknown",
+    "release": "9.1",
+    "matches": true,
+    "exit": 1,
+    "stdout": "",
+    "stderr": "unknown method \"nosuch\": must be destroy or globalOptions\n    while executing\n\"$class nosuch\"\n    invoked from within\n\"if {[llength [$class nosuch]]} {\n    puts \"Global options\"\n}\"\n    (file \"2728-unknown.tcl\" line 16)\n"
+  },
+  {
+    "table": "rc-editor-controls/2287-reference.json",
+    "case": "2287-collision",
+    "release": "8.4",
+    "matches": true,
+    "exit": 1,
+    "stdout": "",
+    "stderr": "can't import command \"test\": already exists\n    while executing\n\"namespace import ::tcltest::*\"\n    (in namespace eval \"::nativeTest\" script line 3)\n    invoked from within\n\"namespace eval ::nativeTest {\n    proc test {args} {return local}\n    namespace import ::tcltest::*\n    test after {local command} -body {set x 1} -re...\"\n    (file \"2287-collision.tcl\" line 2)\n"
+  },
+  {
+    "table": "rc-editor-controls/2287-reference.json",
+    "case": "2287-collision",
+    "release": "8.5",
+    "matches": true,
+    "exit": 1,
+    "stdout": "",
+    "stderr": "can't import command \"test\": already exists\n    while executing\n\"namespace import ::tcltest::*\"\n    (in namespace eval \"::nativeTest\" script line 3)\n    invoked from within\n\"namespace eval ::nativeTest {\n    proc test {args} {return local}\n    namespace import ::tcltest::*\n    test after {local command} -body {set x 1} -re...\"\n    (file \"2287-collision.tcl\" line 2)\n"
+  },
+  {
+    "table": "rc-editor-controls/2287-reference.json",
+    "case": "2287-collision",
+    "release": "8.6",
+    "matches": true,
+    "exit": 1,
+    "stdout": "",
+    "stderr": "can't import command \"test\": already exists\n    while executing\n\"namespace import ::tcltest::*\"\n    (in namespace eval \"::nativeTest\" script line 3)\n    invoked from within\n\"namespace eval ::nativeTest {\n    proc test {args} {return local}\n    namespace import ::tcltest::*\n    test after {local command} -body {set x 1} -re...\"\n    (file \"2287-collision.tcl\" line 2)\n"
+  },
+  {
+    "table": "rc-editor-controls/2287-reference.json",
+    "case": "2287-collision",
+    "release": "9.0",
+    "matches": true,
+    "exit": 1,
+    "stdout": "",
+    "stderr": "can't import command \"test\": already exists\n    while executing\n\"namespace import ::tcltest::*\"\n    (in namespace eval \"::nativeTest\" script line 3)\n    invoked from within\n\"namespace eval ::nativeTest {\n    proc test {args} {return local}\n    namespace import ::tcltest::*\n    test after {local command} -body {set x 1} -re...\"\n    (file \"2287-collision.tcl\" line 2)\n"
+  },
+  {
+    "table": "rc-editor-controls/2287-reference.json",
+    "case": "2287-collision",
+    "release": "9.1",
+    "matches": true,
+    "exit": 1,
+    "stdout": "",
+    "stderr": "can't import command \"test\": already exists\n    while executing\n\"namespace import ::tcltest::*\"\n    (in namespace eval \"::nativeTest\" script line 3)\n    invoked from within\n\"namespace eval ::nativeTest {\n    proc test {args} {return local}\n    namespace import ::tcltest::*\n    test after {local command} -body {set x 1} -re...\"\n    (file \"2287-collision.tcl\" line 2)\n"
+  },
+  {
+    "table": "rc-editor-controls/2287-reference.json",
+    "case": "2287-forget",
+    "release": "8.4",
+    "matches": true,
+    "exit": 1,
+    "stdout": "",
+    "stderr": "invalid command name \"test\"\n    while executing\n\"test after {forgotten import} -body {set x 1} -result 1\"\n    (in namespace eval \"::nativeTest\" script line 4)\n    invoked from within\n\"namespace eval ::nativeTest {\n    namespace import ::tcltest::*\n    namespace forget ::tcltest::test\n    test after {forgotten import} -body {set x 1}...\"\n    (file \"2287-forget.tcl\" line 2)\n"
+  },
+  {
+    "table": "rc-editor-controls/2287-reference.json",
+    "case": "2287-forget",
+    "release": "8.5",
+    "matches": true,
+    "exit": 1,
+    "stdout": "",
+    "stderr": "invalid command name \"test\"\n    while executing\n\"test after {forgotten import} -body {set x 1} -result 1\"\n    (in namespace eval \"::nativeTest\" script line 4)\n    invoked from within\n\"namespace eval ::nativeTest {\n    namespace import ::tcltest::*\n    namespace forget ::tcltest::test\n    test after {forgotten import} -body {set x 1}...\"\n    (file \"2287-forget.tcl\" line 2)\n"
+  },
+  {
+    "table": "rc-editor-controls/2287-reference.json",
+    "case": "2287-forget",
+    "release": "8.6",
+    "matches": true,
+    "exit": 1,
+    "stdout": "",
+    "stderr": "invalid command name \"test\"\n    while executing\n\"test after {forgotten import} -body {set x 1} -result 1\"\n    (in namespace eval \"::nativeTest\" script line 4)\n    invoked from within\n\"namespace eval ::nativeTest {\n    namespace import ::tcltest::*\n    namespace forget ::tcltest::test\n    test after {forgotten import} -body {set x 1}...\"\n    (file \"2287-forget.tcl\" line 2)\n"
+  },
+  {
+    "table": "rc-editor-controls/2287-reference.json",
+    "case": "2287-forget",
+    "release": "9.0",
+    "matches": true,
+    "exit": 1,
+    "stdout": "",
+    "stderr": "invalid command name \"test\"\n    while executing\n\"test after {forgotten import} -body {set x 1} -result 1\"\n    (in namespace eval \"::nativeTest\" script line 4)\n    invoked from within\n\"namespace eval ::nativeTest {\n    namespace import ::tcltest::*\n    namespace forget ::tcltest::test\n    test after {forgotten import} -body {set x 1}...\"\n    (file \"2287-forget.tcl\" line 2)\n"
+  },
+  {
+    "table": "rc-editor-controls/2287-reference.json",
+    "case": "2287-forget",
+    "release": "9.1",
+    "matches": true,
+    "exit": 1,
+    "stdout": "",
+    "stderr": "invalid command name \"test\"\n    while executing\n\"test after {forgotten import} -body {set x 1} -result 1\"\n    (in namespace eval \"::nativeTest\" script line 4)\n    invoked from within\n\"namespace eval ::nativeTest {\n    namespace import ::tcltest::*\n    namespace forget ::tcltest::test\n    test after {forgotten import} -body {set x 1}...\"\n    (file \"2287-forget.tcl\" line 2)\n"
+  },
+  {
+    "table": "rc-editor-controls/2287-reference.json",
+    "case": "2287-source-order",
+    "release": "8.4",
+    "matches": true,
+    "exit": 0,
+    "stdout": "invalid command name \"test\"\ndone\n",
+    "stderr": ""
+  },
+  {
+    "table": "rc-editor-controls/2287-reference.json",
+    "case": "2287-source-order",
+    "release": "8.5",
+    "matches": true,
+    "exit": 0,
+    "stdout": "invalid command name \"test\"\ndone\n",
+    "stderr": ""
+  },
+  {
+    "table": "rc-editor-controls/2287-reference.json",
+    "case": "2287-source-order",
+    "release": "8.6",
+    "matches": true,
+    "exit": 0,
+    "stdout": "invalid command name \"test\"\ndone\n",
+    "stderr": ""
+  },
+  {
+    "table": "rc-editor-controls/2287-reference.json",
+    "case": "2287-source-order",
+    "release": "9.0",
+    "matches": true,
+    "exit": 0,
+    "stdout": "invalid command name \"test\"\ndone\n",
+    "stderr": ""
+  },
+  {
+    "table": "rc-editor-controls/2287-reference.json",
+    "case": "2287-source-order",
+    "release": "9.1",
+    "matches": true,
+    "exit": 0,
+    "stdout": "invalid command name \"test\"\ndone\n",
+    "stderr": ""
+  },
+  {
+    "table": "rc-editor-controls/2507-reference.json",
+    "case": "2507-brace",
+    "release": "8.4",
+    "matches": true,
+    "exit": 0,
+    "stdout": "6\n",
+    "stderr": ""
+  },
+  {
+    "table": "rc-editor-controls/2507-reference.json",
+    "case": "2507-brace",
+    "release": "8.5",
+    "matches": true,
+    "exit": 0,
+    "stdout": "6\n",
+    "stderr": ""
+  },
+  {
+    "table": "rc-editor-controls/2507-reference.json",
+    "case": "2507-brace",
+    "release": "8.6",
+    "matches": true,
+    "exit": 0,
+    "stdout": "6\n",
+    "stderr": ""
+  },
+  {
+    "table": "rc-editor-controls/2507-reference.json",
+    "case": "2507-brace",
+    "release": "9.0",
+    "matches": true,
+    "exit": 0,
+    "stdout": "6\n",
+    "stderr": ""
+  },
+  {
+    "table": "rc-editor-controls/2507-reference.json",
+    "case": "2507-brace",
+    "release": "9.1",
+    "matches": true,
+    "exit": 0,
+    "stdout": "6\n",
+    "stderr": ""
+  },
+  {
+    "table": "rc-editor-controls/2507-reference.json",
+    "case": "2507-runtime",
+    "release": "8.4",
+    "matches": true,
+    "exit": 0,
+    "stdout": "255 17 118 6\n",
+    "stderr": ""
+  },
+  {
+    "table": "rc-editor-controls/2507-reference.json",
+    "case": "2507-runtime",
+    "release": "8.5",
+    "matches": true,
+    "exit": 0,
+    "stdout": "255 17 118 6\n",
+    "stderr": ""
+  },
+  {
+    "table": "rc-editor-controls/2507-reference.json",
+    "case": "2507-runtime",
+    "release": "8.6",
+    "matches": true,
+    "exit": 0,
+    "stdout": "255 17 118 6\n",
+    "stderr": ""
+  },
+  {
+    "table": "rc-editor-controls/2507-reference.json",
+    "case": "2507-runtime",
+    "release": "9.0",
+    "matches": true,
+    "exit": 0,
+    "stdout": "255 17 118 6\n",
+    "stderr": ""
+  },
+  {
+    "table": "rc-editor-controls/2507-reference.json",
+    "case": "2507-runtime",
+    "release": "9.1",
+    "matches": true,
+    "exit": 0,
+    "stdout": "255 17 118 6\n",
+    "stderr": ""
+  },
+  {
+    "table": "rc-editor-controls/2507-reference.json",
+    "case": "2507-scan",
+    "release": "8.4",
+    "matches": true,
+    "exit": 0,
+    "stdout": "255 17 118 6\n",
+    "stderr": ""
+  },
+  {
+    "table": "rc-editor-controls/2507-reference.json",
+    "case": "2507-scan",
+    "release": "8.5",
+    "matches": true,
+    "exit": 0,
+    "stdout": "255 17 118 6\n",
+    "stderr": ""
+  },
+  {
+    "table": "rc-editor-controls/2507-reference.json",
+    "case": "2507-scan",
+    "release": "8.6",
+    "matches": true,
+    "exit": 0,
+    "stdout": "255 17 118 6\n",
+    "stderr": ""
+  },
+  {
+    "table": "rc-editor-controls/2507-reference.json",
+    "case": "2507-scan",
+    "release": "9.0",
+    "matches": true,
+    "exit": 0,
+    "stdout": "255 17 118 6\n",
+    "stderr": ""
+  },
+  {
+    "table": "rc-editor-controls/2507-reference.json",
+    "case": "2507-scan",
+    "release": "9.1",
+    "matches": true,
+    "exit": 0,
+    "stdout": "255 17 118 6\n",
+    "stderr": ""
+  },
+  {
+    "table": "rc-editor-controls/2574-reference.json",
+    "case": "2574-global-bound",
+    "release": "8.4",
+    "matches": true,
+    "exit": 1,
+    "stdout": "",
+    "stderr": "can't create procedure \"::oo::Helpers::callback\": unknown namespace\n    while executing\n\"proc ::oo::Helpers::callback {method args} {\n        # Compatibility implementation for Tcl 8.6.\n        list [uplevel 1 {namespace which my}] $method...\"\n    invoked from within\n\"if {[package vcompare [package present Tcl] 8.7] < 0} {\n    proc ::oo::Helpers::callback {method args} {\n        # Compatibility implementation for Tc...\"\n    (file \"2574-global-bound.tcl\" line 2)\n"
+  },
+  {
+    "table": "rc-editor-controls/2574-reference.json",
+    "case": "2574-global-bound",
+    "release": "8.5",
+    "matches": true,
+    "exit": 1,
+    "stdout": "",
+    "stderr": "can't create procedure \"::oo::Helpers::callback\": unknown namespace\n    while executing\n\"proc ::oo::Helpers::callback {method args} {\n        # Compatibility implementation for Tcl 8.6.\n        list [uplevel 1 {namespace which my}] $method...\"\n    invoked from within\n\"if {[package vcompare [package present Tcl] 8.7] < 0} {\n    proc ::oo::Helpers::callback {method args} {\n        # Compatibility implementation for Tc...\"\n    (file \"2574-global-bound.tcl\" line 2)\n"
+  },
+  {
+    "table": "rc-editor-controls/2574-reference.json",
+    "case": "2574-global-bound",
+    "release": "8.6",
+    "matches": true,
+    "exit": 1,
+    "stdout": "",
+    "stderr": "invalid command name \"callback\"\n    while executing\n\"callback Runtime $ws\"\n    invoked from within\n\"after 300 [callback Runtime $ws]\"\n    (file \"2574-global-bound.tcl\" line 9)\n"
+  },
+  {
+    "table": "rc-editor-controls/2574-reference.json",
+    "case": "2574-global-bound",
+    "release": "9.0",
+    "matches": true,
+    "exit": 1,
+    "stdout": "",
+    "stderr": "invalid command name \"callback\"\n    while executing\n\"callback Runtime $ws\"\n    invoked from within\n\"after 300 [callback Runtime $ws]\"\n    (file \"2574-global-bound.tcl\" line 9)\n"
+  },
+  {
+    "table": "rc-editor-controls/2574-reference.json",
+    "case": "2574-global-bound",
+    "release": "9.1",
+    "matches": true,
+    "exit": 1,
+    "stdout": "",
+    "stderr": "invalid command name \"callback\"\n    while executing\n\"callback Runtime $ws\"\n    invoked from within\n\"after 300 [callback Runtime $ws]\"\n    (file \"2574-global-bound.tcl\" line 9)\n"
+  },
+  {
+    "table": "rc-editor-controls/2574-reference.json",
+    "case": "2574-global-no-shim",
+    "release": "8.4",
+    "matches": true,
+    "exit": 1,
+    "stdout": "",
+    "stderr": "invalid command name \"callback\"\n    while executing\n\"callback Runtime $ws\"\n    invoked from within\n\"after 300 [callback Runtime $ws]\"\n    (file \"2574-global-no-shim.tcl\" line 2)\n"
+  },
+  {
+    "table": "rc-editor-controls/2574-reference.json",
+    "case": "2574-global-no-shim",
+    "release": "8.5",
+    "matches": true,
+    "exit": 1,
+    "stdout": "",
+    "stderr": "invalid command name \"callback\"\n    while executing\n\"callback Runtime $ws\"\n    invoked from within\n\"after 300 [callback Runtime $ws]\"\n    (file \"2574-global-no-shim.tcl\" line 2)\n"
+  },
+  {
+    "table": "rc-editor-controls/2574-reference.json",
+    "case": "2574-global-no-shim",
+    "release": "8.6",
+    "matches": true,
+    "exit": 1,
+    "stdout": "",
+    "stderr": "invalid command name \"callback\"\n    while executing\n\"callback Runtime $ws\"\n    invoked from within\n\"after 300 [callback Runtime $ws]\"\n    (file \"2574-global-no-shim.tcl\" line 2)\n"
+  },
+  {
+    "table": "rc-editor-controls/2574-reference.json",
+    "case": "2574-global-no-shim",
+    "release": "9.0",
+    "matches": true,
+    "exit": 1,
+    "stdout": "",
+    "stderr": "invalid command name \"callback\"\n    while executing\n\"callback Runtime $ws\"\n    invoked from within\n\"after 300 [callback Runtime $ws]\"\n    (file \"2574-global-no-shim.tcl\" line 2)\n"
+  },
+  {
+    "table": "rc-editor-controls/2574-reference.json",
+    "case": "2574-global-no-shim",
+    "release": "9.1",
+    "matches": true,
+    "exit": 1,
+    "stdout": "",
+    "stderr": "invalid command name \"callback\"\n    while executing\n\"callback Runtime $ws\"\n    invoked from within\n\"after 300 [callback Runtime $ws]\"\n    (file \"2574-global-no-shim.tcl\" line 2)\n"
+  },
+  {
+    "table": "rc-editor-controls/2574-reference.json",
+    "case": "2574-method-no-shim",
+    "release": "8.4",
+    "matches": true,
+    "exit": 1,
+    "stdout": "",
+    "stderr": "invalid command name \"oo::class\"\n    while executing\n\"oo::class create Example {\n    method Runtime {} {return}\n    method start {ws} {return [callback Runtime $ws]}\n}\"\n    (file \"2574-method-no-shim.tcl\" line 1)\n"
+  },
+  {
+    "table": "rc-editor-controls/2574-reference.json",
+    "case": "2574-method-no-shim",
+    "release": "8.5",
+    "matches": true,
+    "exit": 1,
+    "stdout": "",
+    "stderr": "invalid command name \"oo::class\"\n    while executing\n\"oo::class create Example {\n    method Runtime {} {return}\n    method start {ws} {return [callback Runtime $ws]}\n}\"\n    (file \"2574-method-no-shim.tcl\" line 1)\n"
+  },
+  {
+    "table": "rc-editor-controls/2574-reference.json",
+    "case": "2574-method-no-shim",
+    "release": "8.6",
+    "matches": true,
+    "exit": 1,
+    "stdout": "",
+    "stderr": "invalid command name \"callback\"\n    while executing\n\"callback Runtime $ws\"\n    (class \"::Example\" method \"start\" line 1)\n    invoked from within\n\"[Example new] start object\"\n    invoked from within\n\"puts [[Example new] start object]\"\n    (file \"2574-method-no-shim.tcl\" line 5)\n"
+  },
+  {
+    "table": "rc-editor-controls/2574-reference.json",
+    "case": "2574-method-no-shim",
+    "release": "9.0",
+    "matches": true,
+    "exit": 0,
+    "stdout": "::oo::Obj22::my Runtime object\n",
+    "stderr": ""
+  },
+  {
+    "table": "rc-editor-controls/2574-reference.json",
+    "case": "2574-method-no-shim",
+    "release": "9.1",
+    "matches": true,
+    "exit": 0,
+    "stdout": "::oo::Obj22::my Runtime object\n",
+    "stderr": ""
+  },
+  {
+    "table": "rc-editor-controls/2574-reference.json",
+    "case": "2574-method",
+    "release": "8.4",
+    "matches": true,
+    "exit": 1,
+    "stdout": "",
+    "stderr": "can't create procedure \"::oo::Helpers::callback\": unknown namespace\n    while executing\n\"proc ::oo::Helpers::callback {method args} {\n        # Compatibility implementation for Tcl 8.6.\n        list [uplevel 1 {namespace which my}] $method...\"\n    invoked from within\n\"if {[package vcompare [package present Tcl] 8.7] < 0} {\n    proc ::oo::Helpers::callback {method args} {\n        # Compatibility implementation for Tc...\"\n    (file \"2574-method.tcl\" line 1)\n"
+  },
+  {
+    "table": "rc-editor-controls/2574-reference.json",
+    "case": "2574-method",
+    "release": "8.5",
+    "matches": true,
+    "exit": 1,
+    "stdout": "",
+    "stderr": "can't create procedure \"::oo::Helpers::callback\": unknown namespace\n    while executing\n\"proc ::oo::Helpers::callback {method args} {\n        # Compatibility implementation for Tcl 8.6.\n        list [uplevel 1 {namespace which my}] $method...\"\n    invoked from within\n\"if {[package vcompare [package present Tcl] 8.7] < 0} {\n    proc ::oo::Helpers::callback {method args} {\n        # Compatibility implementation for Tc...\"\n    (file \"2574-method.tcl\" line 1)\n"
+  },
+  {
+    "table": "rc-editor-controls/2574-reference.json",
+    "case": "2574-method",
+    "release": "8.6",
+    "matches": true,
+    "exit": 0,
+    "stdout": "::oo::Obj12::my Runtime object\n",
+    "stderr": ""
+  },
+  {
+    "table": "rc-editor-controls/2574-reference.json",
+    "case": "2574-method",
+    "release": "9.0",
+    "matches": true,
+    "exit": 0,
+    "stdout": "::oo::Obj22::my Runtime object\n",
+    "stderr": ""
+  },
+  {
+    "table": "rc-editor-controls/2574-reference.json",
+    "case": "2574-method",
+    "release": "9.1",
+    "matches": true,
+    "exit": 0,
+    "stdout": "::oo::Obj22::my Runtime object\n",
+    "stderr": ""
+  },
+  {
+    "table": "rc-editor-controls/2574-reference.json",
+    "case": "exact",
+    "release": "8.4",
+    "matches": true,
+    "exit": 1,
+    "stdout": "",
+    "stderr": "can't create procedure \"::oo::Helpers::callback\": unknown namespace\n    while executing\n\"proc ::oo::Helpers::callback {method args} {\n        # Compatibility implementation for Tcl 8.6.\n        list [uplevel 1 {namespace which my}] $method...\"\n    invoked from within\n\"if {[package vcompare [package present Tcl] 8.7] < 0} {\n    proc ::oo::Helpers::callback {method args} {\n        # Compatibility implementation for Tc...\"\n    (file \"exact.tcl\" line 1)\n"
+  },
+  {
+    "table": "rc-editor-controls/2574-reference.json",
+    "case": "exact",
+    "release": "8.5",
+    "matches": true,
+    "exit": 1,
+    "stdout": "",
+    "stderr": "can't create procedure \"::oo::Helpers::callback\": unknown namespace\n    while executing\n\"proc ::oo::Helpers::callback {method args} {\n        # Compatibility implementation for Tcl 8.6.\n        list [uplevel 1 {namespace which my}] $method...\"\n    invoked from within\n\"if {[package vcompare [package present Tcl] 8.7] < 0} {\n    proc ::oo::Helpers::callback {method args} {\n        # Compatibility implementation for Tc...\"\n    (file \"exact.tcl\" line 1)\n"
+  },
+  {
+    "table": "rc-editor-controls/2574-reference.json",
+    "case": "exact",
+    "release": "8.6",
+    "matches": true,
+    "exit": 1,
+    "stdout": "",
+    "stderr": "can't read \"ws\": no such variable\n    while executing\n\"callback Runtime $ws\"\n    invoked from within\n\"after 300 [callback Runtime $ws]\"\n    (file \"exact.tcl\" line 8)\n"
+  },
+  {
+    "table": "rc-editor-controls/2574-reference.json",
+    "case": "exact",
+    "release": "9.0",
+    "matches": true,
+    "exit": 1,
+    "stdout": "",
+    "stderr": "can't read \"ws\": no such variable\n    while executing\n\"callback Runtime $ws\"\n    invoked from within\n\"after 300 [callback Runtime $ws]\"\n    (file \"exact.tcl\" line 8)\n"
+  },
+  {
+    "table": "rc-editor-controls/2574-reference.json",
+    "case": "exact",
+    "release": "9.1",
+    "matches": true,
+    "exit": 1,
+    "stdout": "",
+    "stderr": "can't read \"ws\": no such variable\n    while executing\n\"callback Runtime $ws\"\n    invoked from within\n\"after 300 [callback Runtime $ws]\"\n    (file \"exact.tcl\" line 8)\n"
+  },
+  {
+    "table": "rc-editor-controls/jim-reference.json",
+    "case": "exact",
+    "release": "0.76",
+    "matches": true,
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "table": "rc-editor-controls/jim-reference.json",
+    "case": "two-word-statics",
+    "release": "0.76",
+    "matches": true,
+    "exit": 0,
+    "stdout": "1\n2\n",
+    "stderr": ""
+  },
+  {
+    "table": "rc-editor-controls/jim-reference.json",
+    "case": "exact",
+    "release": "0.77",
+    "matches": true,
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "table": "rc-editor-controls/jim-reference.json",
+    "case": "two-word-statics",
+    "release": "0.77",
+    "matches": true,
+    "exit": 0,
+    "stdout": "1\n2\n",
+    "stderr": ""
+  },
+  {
+    "table": "rc-editor-controls/jim-reference.json",
+    "case": "exact",
+    "release": "0.78",
+    "matches": true,
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "table": "rc-editor-controls/jim-reference.json",
+    "case": "two-word-statics",
+    "release": "0.78",
+    "matches": true,
+    "exit": 0,
+    "stdout": "1\n2\n",
+    "stderr": ""
+  },
+  {
+    "table": "rc-editor-controls/jim-reference.json",
+    "case": "exact",
+    "release": "0.79",
+    "matches": true,
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "table": "rc-editor-controls/jim-reference.json",
+    "case": "two-word-statics",
+    "release": "0.79",
+    "matches": true,
+    "exit": 0,
+    "stdout": "1\n2\n",
+    "stderr": ""
+  },
+  {
+    "table": "rc-editor-controls/jim-reference.json",
+    "case": "exact",
+    "release": "0.80",
+    "matches": true,
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "table": "rc-editor-controls/jim-reference.json",
+    "case": "two-word-statics",
+    "release": "0.80",
+    "matches": true,
+    "exit": 0,
+    "stdout": "1\n2\n",
+    "stderr": ""
+  },
+  {
+    "table": "rc-editor-controls/jim-reference.json",
+    "case": "exact",
+    "release": "0.81",
+    "matches": true,
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "table": "rc-editor-controls/jim-reference.json",
+    "case": "two-word-statics",
+    "release": "0.81",
+    "matches": true,
+    "exit": 0,
+    "stdout": "1\n2\n",
+    "stderr": ""
+  },
+  {
+    "table": "rc-editor-controls/jim-reference.json",
+    "case": "exact",
+    "release": "0.82",
+    "matches": true,
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "table": "rc-editor-controls/jim-reference.json",
+    "case": "two-word-statics",
+    "release": "0.82",
+    "matches": true,
+    "exit": 0,
+    "stdout": "1\n2\n",
+    "stderr": ""
+  },
+  {
+    "table": "rc-editor-controls/jim-reference.json",
+    "case": "exact",
+    "release": "0.83",
+    "matches": true,
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "table": "rc-editor-controls/jim-reference.json",
+    "case": "two-word-statics",
+    "release": "0.83",
+    "matches": true,
+    "exit": 0,
+    "stdout": "1\n2\n",
+    "stderr": ""
+  },
+  {
+    "table": "rc-editor-controls/jim-reference.json",
+    "case": "exact",
+    "release": "0.84",
+    "matches": true,
+    "exit": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "table": "rc-editor-controls/jim-reference.json",
+    "case": "two-word-statics",
+    "release": "0.84",
+    "matches": true,
+    "exit": 0,
+    "stdout": "1\n2\n",
+    "stderr": ""
+  },
+  {
+    "table": "rc-editor-controls/jim-reference.json",
+    "case": "exact",
+    "release": "8.4",
+    "matches": true,
+    "exit": 1,
+    "stdout": "",
+    "stderr": "wrong # args: should be \"proc name args body\"\n    while executing\n\"proc {system model} {} {{model \"\"}} {\n\tif {$model ne \"\"} { return $model }\n\tif {[catch {set fp [open /etc/model r]}]} {\n\t\tset model {HD[R]}\n\t} else {\n...\"\n    (file \"exact.tcl\" line 1)\n"
+  },
+  {
+    "table": "rc-editor-controls/jim-reference.json",
+    "case": "exact",
+    "release": "8.5",
+    "matches": true,
+    "exit": 1,
+    "stdout": "",
+    "stderr": "wrong # args: should be \"proc name args body\"\n    while executing\n\"proc {system model} {} {{model \"\"}} {\n\tif {$model ne \"\"} { return $model }\n\tif {[catch {set fp [open /etc/model r]}]} {\n\t\tset model {HD[R]}\n\t} else {\n...\"\n    (file \"exact.tcl\" line 1)\n"
+  },
+  {
+    "table": "rc-editor-controls/jim-reference.json",
+    "case": "exact",
+    "release": "8.6",
+    "matches": true,
+    "exit": 1,
+    "stdout": "",
+    "stderr": "wrong # args: should be \"proc name args body\"\n    while executing\n\"proc {system model} {} {{model \"\"}} {\n\tif {$model ne \"\"} { return $model }\n\tif {[catch {set fp [open /etc/model r]}]} {\n\t\tset model {HD[R]}\n\t} else {\n...\"\n    (file \"exact.tcl\" line 1)\n"
+  },
+  {
+    "table": "rc-editor-controls/jim-reference.json",
+    "case": "exact",
+    "release": "9.0",
+    "matches": true,
+    "exit": 1,
+    "stdout": "",
+    "stderr": "wrong # args: should be \"proc name args body\"\n    while executing\n\"proc {system model} {} {{model \"\"}} {\n\tif {$model ne \"\"} { return $model }\n\tif {[catch {set fp [open /etc/model r]}]} {\n\t\tset model {HD[R]}\n\t} else {\n...\"\n    (file \"exact.tcl\" line 1)\n"
+  },
+  {
+    "table": "rc-editor-controls/jim-reference.json",
+    "case": "exact",
+    "release": "9.1",
+    "matches": true,
+    "exit": 1,
+    "stdout": "",
+    "stderr": "wrong # args: should be \"proc name args body\"\n    while executing\n\"proc {system model} {} {{model \"\"}} {\n\tif {$model ne \"\"} { return $model }\n\tif {[catch {set fp [open /etc/model r]}]} {\n\t\tset model {HD[R]}\n\t} else {\n...\"\n    (file \"exact.tcl\" line 1)\n"
+  },
+  {
+    "table": "tcltest-baseline/results.json",
+    "case": "2117-imported",
+    "release": "8.4",
+    "matches": true,
+    "exit": 0,
+    "failures": [],
+    "read_errors": []
+  },
+  {
+    "table": "tcltest-baseline/results.json",
+    "case": "2117-imported",
+    "release": "8.5",
+    "matches": true,
+    "exit": 0,
+    "failures": [],
+    "read_errors": []
+  },
+  {
+    "table": "tcltest-baseline/results.json",
+    "case": "2117-imported",
+    "release": "8.6",
+    "matches": true,
+    "exit": 0,
+    "failures": [],
+    "read_errors": []
+  },
+  {
+    "table": "tcltest-baseline/results.json",
+    "case": "2117-imported",
+    "release": "9.0",
+    "matches": true,
+    "exit": 0,
+    "failures": [],
+    "read_errors": []
+  },
+  {
+    "table": "tcltest-baseline/results.json",
+    "case": "2117-imported",
+    "release": "9.1",
+    "matches": true,
+    "exit": 0,
+    "failures": [],
+    "read_errors": []
+  },
+  {
+    "table": "tcltest-baseline/results.json",
+    "case": "2117-qualified",
+    "release": "8.4",
+    "matches": true,
+    "exit": 0,
+    "failures": [],
+    "read_errors": []
+  },
+  {
+    "table": "tcltest-baseline/results.json",
+    "case": "2117-qualified",
+    "release": "8.5",
+    "matches": true,
+    "exit": 0,
+    "failures": [],
+    "read_errors": []
+  },
+  {
+    "table": "tcltest-baseline/results.json",
+    "case": "2117-qualified",
+    "release": "8.6",
+    "matches": true,
+    "exit": 0,
+    "failures": [],
+    "read_errors": []
+  },
+  {
+    "table": "tcltest-baseline/results.json",
+    "case": "2117-qualified",
+    "release": "9.0",
+    "matches": true,
+    "exit": 0,
+    "failures": [],
+    "read_errors": []
+  },
+  {
+    "table": "tcltest-baseline/results.json",
+    "case": "2117-qualified",
+    "release": "9.1",
+    "matches": true,
+    "exit": 0,
+    "failures": [],
+    "read_errors": []
+  },
+  {
+    "table": "tcltest-baseline/results.json",
+    "case": "2117-missing",
+    "release": "8.4",
+    "matches": true,
+    "exit": 0,
+    "failures": [
+      "==== test1 activate and expire store nothing outside of a trafficsign FAILED",
+      "==== test1 FAILED"
+    ],
+    "read_errors": [
+      "---- errorInfo: can't read \"missing\": no such variable"
+    ]
+  },
+  {
+    "table": "tcltest-baseline/results.json",
+    "case": "2117-missing",
+    "release": "8.5",
+    "matches": true,
+    "exit": 0,
+    "failures": [
+      "==== test1 activate and expire store nothing outside of a trafficsign FAILED",
+      "==== test1 FAILED"
+    ],
+    "read_errors": [
+      "---- errorInfo: can't read \"missing\": no such variable"
+    ]
+  },
+  {
+    "table": "tcltest-baseline/results.json",
+    "case": "2117-missing",
+    "release": "8.6",
+    "matches": true,
+    "exit": 0,
+    "failures": [
+      "==== test1 activate and expire store nothing outside of a trafficsign FAILED",
+      "==== test1 FAILED"
+    ],
+    "read_errors": [
+      "---- errorInfo: can't read \"missing\": no such variable"
+    ]
+  },
+  {
+    "table": "tcltest-baseline/results.json",
+    "case": "2117-missing",
+    "release": "9.0",
+    "matches": true,
+    "exit": 0,
+    "failures": [
+      "==== test1 activate and expire store nothing outside of a trafficsign FAILED",
+      "==== test1 FAILED"
+    ],
+    "read_errors": [
+      "---- errorInfo: can't read \"missing\": no such variable"
+    ]
+  },
+  {
+    "table": "tcltest-baseline/results.json",
+    "case": "2117-missing",
+    "release": "9.1",
+    "matches": true,
+    "exit": 0,
+    "failures": [
+      "==== test1 activate and expire store nothing outside of a trafficsign FAILED",
+      "==== test1 FAILED"
+    ],
+    "read_errors": [
+      "---- errorInfo: can't read \"missing\": no such variable"
+    ]
+  },
+  {
+    "table": "tcltest-baseline/results.json",
+    "case": "2117-imported-early",
+    "release": "8.4",
+    "matches": true,
+    "exit": 0,
+    "failures": [
+      "==== test1 activate and expire store nothing outside of a trafficsign FAILED",
+      "==== test1 FAILED"
+    ],
+    "read_errors": [
+      "---- errorInfo: can't read \"err\": no such variable"
+    ]
+  },
+  {
+    "table": "tcltest-baseline/results.json",
+    "case": "2117-imported-early",
+    "release": "8.5",
+    "matches": true,
+    "exit": 0,
+    "failures": [
+      "==== test1 activate and expire store nothing outside of a trafficsign FAILED",
+      "==== test1 FAILED"
+    ],
+    "read_errors": [
+      "---- errorInfo: can't read \"err\": no such variable"
+    ]
+  },
+  {
+    "table": "tcltest-baseline/results.json",
+    "case": "2117-imported-early",
+    "release": "8.6",
+    "matches": true,
+    "exit": 0,
+    "failures": [
+      "==== test1 activate and expire store nothing outside of a trafficsign FAILED",
+      "==== test1 FAILED"
+    ],
+    "read_errors": [
+      "---- errorInfo: can't read \"err\": no such variable"
+    ]
+  },
+  {
+    "table": "tcltest-baseline/results.json",
+    "case": "2117-imported-early",
+    "release": "9.0",
+    "matches": true,
+    "exit": 0,
+    "failures": [
+      "==== test1 activate and expire store nothing outside of a trafficsign FAILED",
+      "==== test1 FAILED"
+    ],
+    "read_errors": [
+      "---- errorInfo: can't read \"err\": no such variable"
+    ]
+  },
+  {
+    "table": "tcltest-baseline/results.json",
+    "case": "2117-imported-early",
+    "release": "9.1",
+    "matches": true,
+    "exit": 0,
+    "failures": [
+      "==== test1 activate and expire store nothing outside of a trafficsign FAILED",
+      "==== test1 FAILED"
+    ],
+    "read_errors": [
+      "---- errorInfo: can't read \"err\": no such variable"
+    ]
+  },
+  {
+    "table": "tcltest-baseline/results.json",
+    "case": "2117-qualified-early",
+    "release": "8.4",
+    "matches": true,
+    "exit": 0,
+    "failures": [
+      "==== test1 activate and expire store nothing outside of a trafficsign FAILED",
+      "==== test1 FAILED"
+    ],
+    "read_errors": [
+      "---- errorInfo: can't read \"err\": no such variable"
+    ]
+  },
+  {
+    "table": "tcltest-baseline/results.json",
+    "case": "2117-qualified-early",
+    "release": "8.5",
+    "matches": true,
+    "exit": 0,
+    "failures": [
+      "==== test1 activate and expire store nothing outside of a trafficsign FAILED",
+      "==== test1 FAILED"
+    ],
+    "read_errors": [
+      "---- errorInfo: can't read \"err\": no such variable"
+    ]
+  },
+  {
+    "table": "tcltest-baseline/results.json",
+    "case": "2117-qualified-early",
+    "release": "8.6",
+    "matches": true,
+    "exit": 0,
+    "failures": [
+      "==== test1 activate and expire store nothing outside of a trafficsign FAILED",
+      "==== test1 FAILED"
+    ],
+    "read_errors": [
+      "---- errorInfo: can't read \"err\": no such variable"
+    ]
+  },
+  {
+    "table": "tcltest-baseline/results.json",
+    "case": "2117-qualified-early",
+    "release": "9.0",
+    "matches": true,
+    "exit": 0,
+    "failures": [
+      "==== test1 activate and expire store nothing outside of a trafficsign FAILED",
+      "==== test1 FAILED"
+    ],
+    "read_errors": [
+      "---- errorInfo: can't read \"err\": no such variable"
+    ]
+  },
+  {
+    "table": "tcltest-baseline/results.json",
+    "case": "2117-qualified-early",
+    "release": "9.1",
+    "matches": true,
+    "exit": 0,
+    "failures": [
+      "==== test1 activate and expire store nothing outside of a trafficsign FAILED",
+      "==== test1 FAILED"
+    ],
+    "read_errors": [
+      "---- errorInfo: can't read \"err\": no such variable"
+    ]
+  },
+  {
+    "table": "2555/exact.tcl",
+    "case": "2555-default-dir",
+    "release": "8.4",
+    "matches": true,
+    "exit": 0,
+    "stdout": "",
+    "stderr": "",
+    "contents": "foo bar\n"
+  },
+  {
+    "table": "2555/exact.tcl",
+    "case": "2555-arg-dir",
+    "release": "8.4",
+    "matches": true,
+    "exit": 0,
+    "stdout": "",
+    "stderr": "",
+    "contents": "foo bar\n"
+  },
+  {
+    "table": "2555/exact.tcl",
+    "case": "2555-default-dir",
+    "release": "8.5",
+    "matches": true,
+    "exit": 0,
+    "stdout": "",
+    "stderr": "",
+    "contents": "foo bar\n"
+  },
+  {
+    "table": "2555/exact.tcl",
+    "case": "2555-arg-dir",
+    "release": "8.5",
+    "matches": true,
+    "exit": 0,
+    "stdout": "",
+    "stderr": "",
+    "contents": "foo bar\n"
+  },
+  {
+    "table": "2555/exact.tcl",
+    "case": "2555-default-dir",
+    "release": "8.6",
+    "matches": true,
+    "exit": 0,
+    "stdout": "",
+    "stderr": "",
+    "contents": "foo bar\n"
+  },
+  {
+    "table": "2555/exact.tcl",
+    "case": "2555-arg-dir",
+    "release": "8.6",
+    "matches": true,
+    "exit": 0,
+    "stdout": "",
+    "stderr": "",
+    "contents": "foo bar\n"
+  },
+  {
+    "table": "2555/exact.tcl",
+    "case": "2555-default-dir",
+    "release": "9.0",
+    "matches": true,
+    "exit": 0,
+    "stdout": "",
+    "stderr": "",
+    "contents": "foo bar\n"
+  },
+  {
+    "table": "2555/exact.tcl",
+    "case": "2555-arg-dir",
+    "release": "9.0",
+    "matches": true,
+    "exit": 0,
+    "stdout": "",
+    "stderr": "",
+    "contents": "foo bar\n"
+  },
+  {
+    "table": "2555/exact.tcl",
+    "case": "2555-default-dir",
+    "release": "9.1",
+    "matches": true,
+    "exit": 0,
+    "stdout": "",
+    "stderr": "",
+    "contents": "foo bar\n"
+  },
+  {
+    "table": "2555/exact.tcl",
+    "case": "2555-arg-dir",
+    "release": "9.1",
+    "matches": true,
+    "exit": 0,
+    "stdout": "",
+    "stderr": "",
+    "contents": "foo bar\n"
+  }
+]

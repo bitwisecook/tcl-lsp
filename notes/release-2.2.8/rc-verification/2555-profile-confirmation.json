@@ -1,0 +1,83 @@
+[
+  {
+    "profile": "tcl8.4",
+    "initial_match": false,
+    "baseline_cli": [
+      [
+        8,
+        1
+      ],
+      [
+        8,
+        18
+      ]
+    ],
+    "baseline_lsp": [
+      [
+        7,
+        0
+      ],
+      [
+        7,
+        17
+      ]
+    ],
+    "rc_cli": [
+      [
+        8,
+        1
+      ],
+      [
+        8,
+        18
+      ]
+    ],
+    "rc_lsp": [
+      [
+        7,
+        0
+      ],
+      [
+        7,
+        17
+      ]
+    ],
+    "matches": true
+  },
+  {
+    "profile": "tcl8.5",
+    "initial_match": true,
+    "baseline_cli": [],
+    "baseline_lsp": [],
+    "rc_cli": [],
+    "rc_lsp": [],
+    "matches": true
+  },
+  {
+    "profile": "tcl8.6",
+    "initial_match": true,
+    "baseline_cli": [],
+    "baseline_lsp": [],
+    "rc_cli": [],
+    "rc_lsp": [],
+    "matches": true
+  },
+  {
+    "profile": "tcl9.0",
+    "initial_match": true,
+    "baseline_cli": [],
+    "baseline_lsp": [],
+    "rc_cli": [],
+    "rc_lsp": [],
+    "matches": true
+  },
+  {
+    "profile": "tcl9.1",
+    "initial_match": true,
+    "baseline_cli": [],
+    "baseline_lsp": [],
+    "rc_cli": [],
+    "rc_lsp": [],
+    "matches": true
+  }
+]

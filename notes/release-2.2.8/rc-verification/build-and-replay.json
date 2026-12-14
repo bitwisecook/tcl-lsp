@@ -1,0 +1,23 @@
+{
+  "revision": "c66259ff83c20e061ed03fa7797dcee951aebfdd",
+  "version": "tcl 2.2.8-rc.1+gc66259ff",
+  "initial_stage_exit_codes": {
+    "reference": 0,
+    "diagnostics": 1,
+    "editor": 0,
+    "pack-lifecycle": 0,
+    "completion": 0,
+    "2288": 0
+  },
+  "confirmed_stage_exit_codes": {
+    "reference": 0,
+    "diagnostics": 0,
+    "editor": 0,
+    "pack-lifecycle": 0,
+    "completion": 0,
+    "2288": 0,
+    "inventory": 0
+  },
+  "targeted_2555_rc_comparisons": 10,
+  "targeted_2555_prior_rust_comparisons": 10
+}

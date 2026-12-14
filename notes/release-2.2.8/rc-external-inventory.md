@@ -21,3 +21,5 @@ The corrected preflight on the #2438 candidate covered all 28 external reports. 
 The RC adds the default directory and explicit directory branches of #2555. All ten native Tcl runs wrote `foo bar` plus a newline and exited zero. The diagnostic replay checks all five profiles for the exact script. [File-output reference runs](rc-diagnostic-controls/2555-reference.json)
 
 Refresh the list before the RC, including any newly fixed external reports and any issues opened after this inventory. The catalogued receipts are pre-RC evidence.
+
+The clean local RC at `c66259ff8` completed the 28-report replay on 14 December 2026. [Build, comparisons and known controls](rc-verification/README.md)

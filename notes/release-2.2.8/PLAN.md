@@ -65,7 +65,7 @@ S1 `NumberRead` (C212, C228, C158), S14 `ElementKey` into `tcl-syntax::naming` (
 
 ## Before the RC
 
-Run the [external-report inventory](rc-external-inventory.md) on the fresh candidate and reconcile issues opened since 2026-12-12.
+Completed on the clean local `2.2.8-rc.1+gc66259ff` build. The 28-report replay matched 405 product checks and 368 Tcl and Jim runs. The ten #2117 early-read gaps reproduced. The final GitHub sweep found no issues opened since 2026-12-12. [RC verification](rc-verification/README.md) [Report inventory](rc-external-inventory.md)
 
 ## Blocked
 - #2324, #2453 and #2544: need a design decision.
