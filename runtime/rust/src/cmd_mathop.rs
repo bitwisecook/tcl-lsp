@@ -28,6 +28,7 @@
 //!
 //! Tower-gated like `expr`. Semantics verified against tclsh 9.0.
 
+use tcl_runtime_api::guard::NamespaceEvent;
 use tcl_syntax::naming::qualifier_segments;
 
 use crate::expr::Owned;
@@ -42,7 +43,7 @@ pub fn install(interp: &mut Interp) {
         full.extend_from_slice(op.as_bytes());
         interp.register_builtin(&full, mathop);
     }
-    let mut namespaces = interp.namespaces_mut();
+    let mut namespaces = interp.namespaces_mut(NamespaceEvent::ExportsChanged);
     let namespace = namespaces.ensure_namespace(GLOBAL, b"::tcl::mathop");
     namespaces.export(namespace, b"*");
 }

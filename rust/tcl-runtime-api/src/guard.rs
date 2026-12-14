@@ -55,33 +55,21 @@ pub const REGISTRY_INTRINSIC_IDENTITY_NAMESPACE: u32 = 1;
 /// Mutable interpreter domain whose stability can protect a fast path.
 ///
 /// `CommandEnvironment`, `Namespace` and `UnknownHandling` describe how a name
-/// reaches a command, not what a command is bound to. Each runtime moves them
-/// together on the namespace and interpreter events listed at
-/// [`GuardDomain::CommandEnvironment`], and on no command definition, rename,
-/// alias, hide or expose: a guard reads its own command's attestation at
-/// validation, so mutating that command invalidates that command's guards and
-/// no other's. The one binding that moves a domain is `::unknown`'s, which
-/// moves [`GuardDomain::UnknownHandling`] alone.
+/// reaches a command. [`GuardManager::on_namespace_event`] moves the three
+/// domains together. A guard reads its own command's attestation at validation,
+/// so a command-table mutation invalidates that command's guards. The one
+/// binding that also moves a domain is `::unknown`'s, which moves
+/// [`GuardDomain::UnknownHandling`] alone.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 #[repr(u8)]
 pub enum GuardDomain {
-    /// The command lookup environment as a whole. Both runtimes move it on
-    /// `namespace path`, `namespace export`, `namespace unknown`, `namespace
-    /// delete`, a `namespace import` or `namespace forget` that binds or
-    /// removes an imported command, and a `namespace eval` that creates a
-    /// namespace. The WASM runtime also moves it on the creation of a `TclOO`
-    /// class or object, `oo::copy`'s copy of an object's namespace, `interp
-    /// invokehidden` with `-namespace` or `-global` (whether or not the
-    /// namespace it names exists yet), and the creation and deletion of a
-    /// child interpreter. The VM also moves it on every other namespace
-    /// creation, on making an interpreter safe, on `interp marktrusted` and on
-    /// deleting a child interpreter.
+    /// The command lookup environment as a whole.
     CommandEnvironment = 0,
     /// Namespace lookup paths and structure. Moves with
-    /// [`Self::CommandEnvironment`], on the events listed there.
+    /// [`Self::CommandEnvironment`] on a [`NamespaceEvent`].
     Namespace = 1,
     /// Namespace and interpreter unknown-command handling. Moves with
-    /// [`Self::CommandEnvironment`], on the events listed there, and when the
+    /// [`Self::CommandEnvironment`] on a [`NamespaceEvent`] and when the
     /// `::unknown` command is defined, renamed or deleted: each runtime
     /// compares that command's token with the one it saw at its previous
     /// guard check or issue, and moves this domain alone when they differ.
@@ -96,6 +84,33 @@ pub enum GuardDomain {
     ObjectDispatch = 5,
     /// Safe/child-interpreter policy and visibility.
     Interpreter = 6,
+}
+
+/// An event that changes the command lookup environment of an interpreter.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum NamespaceEvent {
+    /// A namespace was created.
+    Created,
+    /// A mutator needed a namespace, which it may have created.
+    Ensured,
+    /// A namespace was scheduled for deletion or removed.
+    Deleted,
+    /// The namespace's lookup path changed.
+    PathChanged,
+    /// Namespace export patterns were set or cleared.
+    ExportsChanged,
+    /// A command binding was imported.
+    Imported,
+    /// An imported command binding was removed.
+    Forgotten,
+    /// A namespace's unknown-command handler changed.
+    UnknownHandlerChanged,
+    /// An object copied bindings or variables into its namespace.
+    ContentsCopied,
+    /// The child-interpreter tree changed.
+    InterpreterTopologyChanged,
+    /// An interpreter's command visibility policy changed.
+    InterpreterPolicyChanged,
 }
 
 impl GuardDomain {
@@ -436,6 +451,27 @@ impl GuardManager {
         }
     }
 
+    /// Invalidate the lookup domains affected by a namespace event.
+    pub fn on_namespace_event(&mut self, event: NamespaceEvent) {
+        match event {
+            NamespaceEvent::Created
+            | NamespaceEvent::Ensured
+            | NamespaceEvent::Deleted
+            | NamespaceEvent::PathChanged
+            | NamespaceEvent::ExportsChanged
+            | NamespaceEvent::Imported
+            | NamespaceEvent::Forgotten
+            | NamespaceEvent::UnknownHandlerChanged
+            | NamespaceEvent::ContentsCopied
+            | NamespaceEvent::InterpreterTopologyChanged
+            | NamespaceEvent::InterpreterPolicyChanged => {
+                self.invalidate(GuardDomain::CommandEnvironment);
+                self.invalidate(GuardDomain::Namespace);
+                self.invalidate(GuardDomain::UnknownHandling);
+            }
+        }
+    }
+
     /// Move [`GuardDomain::UnknownHandling`] when `unknown`, the generation of
     /// the `::unknown` command now (`None` when there is none), is not the one
     /// the previous observation saw. A miss with no `namespace unknown`
@@ -513,6 +549,44 @@ mod tests {
         manager.invalidate(GuardDomain::CommandEnvironment);
         assert!(!manager.check(command, Some(EXPECTED)));
         assert!(manager.check(traces, Some(EXPECTED)));
+    }
+
+    #[test]
+    fn namespace_events_only_move_the_lookup_domains() {
+        for event in [
+            NamespaceEvent::Created,
+            NamespaceEvent::Ensured,
+            NamespaceEvent::Deleted,
+            NamespaceEvent::PathChanged,
+            NamespaceEvent::ExportsChanged,
+            NamespaceEvent::Imported,
+            NamespaceEvent::Forgotten,
+            NamespaceEvent::UnknownHandlerChanged,
+            NamespaceEvent::ContentsCopied,
+            NamespaceEvent::InterpreterTopologyChanged,
+            NamespaceEvent::InterpreterPolicyChanged,
+        ] {
+            let mut manager = GuardManager::default();
+            let tokens = GuardDomain::ALL.map(|domain| {
+                manager
+                    .prepare(EXPECTED, Some(EXPECTED), GuardDomains::one(domain))
+                    .unwrap()
+            });
+            manager.on_namespace_event(event);
+            for (domain, token) in GuardDomain::ALL.into_iter().zip(tokens) {
+                let lookup_domain = matches!(
+                    domain,
+                    GuardDomain::CommandEnvironment
+                        | GuardDomain::Namespace
+                        | GuardDomain::UnknownHandling
+                );
+                assert_eq!(
+                    manager.check(token, Some(EXPECTED)),
+                    !lookup_domain,
+                    "{event:?} {domain:?}"
+                );
+            }
+        }
     }
 
     #[test]

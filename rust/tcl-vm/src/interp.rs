@@ -42,7 +42,7 @@ use tcl_registry::expr_surface::RuntimeExprSurface;
 use tcl_runtime_api::completion_options::ControlOptionPolicy;
 use tcl_runtime_api::error_stack::{ErrorStack, validate_error_stack};
 use tcl_runtime_api::guard::{
-    GuardDomain, GuardDomains, GuardError, GuardIdentity, GuardManager, GuardToken,
+    GuardDomain, GuardDomains, GuardError, GuardIdentity, GuardManager, GuardToken, NamespaceEvent,
 };
 use tcl_runtime_api::{
     ArrayElementRead, ArrayInvalidation, ArrayReadFailure, ArrayReadMiss, ArrayTarget,
@@ -5083,7 +5083,7 @@ impl Vm {
     fn mark_interp_trusted(&mut self, id: InterpId) {
         self.in_interp(id, |vm| {
             vm.bump_cmd_epoch();
-            vm.invalidate_lookup_guards();
+            vm.on_namespace_event(NamespaceEvent::InterpreterPolicyChanged);
             vm.is_safe = false;
         });
     }
@@ -5548,7 +5548,7 @@ impl Vm {
     /// `interp invokehidden` and restorable with `interp expose`.
     fn make_safe(&mut self) {
         self.bump_cmd_epoch();
-        self.invalidate_lookup_guards();
+        self.on_namespace_event(NamespaceEvent::InterpreterPolicyChanged);
         // The hide list is the registry's `Traits::SAFE_INTERP_HIDDEN` query,
         // not a name list this engine keeps: C's own set is
         // the `CmdInfo` rows lacking `CMD_IS_SAFE` plus the whole-command rows
@@ -5766,7 +5766,7 @@ impl Vm {
                     }
                     vm.children.remove(&name);
                     vm.bump_cmd_epoch();
-                    vm.invalidate_lookup_guards();
+                    vm.on_namespace_event(NamespaceEvent::InterpreterTopologyChanged);
                 });
             }
         }
@@ -6251,7 +6251,7 @@ impl Vm {
     /// names, no leading `::`).
     pub(crate) fn ns_path_set(&mut self, path: Vec<NsId>) {
         self.bump_cmd_epoch();
-        self.invalidate_lookup_guards();
+        self.on_namespace_event(NamespaceEvent::PathChanged);
         self.invalidate_compiled_command_semantics();
         let cur = self.current_ns_id();
         match self.ns_deferral.owners.get(&cur).copied() {
@@ -6303,7 +6303,7 @@ impl Vm {
     /// Set (non-empty) or reset (empty) the current namespace's
     /// `namespace unknown` handler prefix.
     pub(crate) fn ns_unknown_set(&mut self, handler: Vec<Value>) {
-        self.invalidate_lookup_guards();
+        self.on_namespace_event(NamespaceEvent::UnknownHandlerChanged);
         let cur = self.current_ns_id();
         let retained = self
             .ns_deferral
@@ -6632,20 +6632,8 @@ impl InterpState {
         self.cmd_epoch.set(self.cmd_epoch.get().saturating_add(1));
     }
 
-    /// Invalidate the guard domains that depend on the command lookup
-    /// environment: namespace creation and deletion, `namespace path`,
-    /// `export`, `import`, `forget` and `unknown`, and interpreter topology.
-    ///
-    /// Any other command-table mutation does not come here. What a guard needs
-    /// of its command is decided when it is checked, by resolving the guarded
-    /// name to a token generation and finding an attestation there
-    /// ([`Vm::attested_identities`]), so replacing, deleting, renaming, hiding,
-    /// or aliasing one command invalidates that command's guards and no other's.
-    pub(crate) fn invalidate_lookup_guards(&self) {
-        let mut guards = self.guards.borrow_mut();
-        guards.invalidate(GuardDomain::CommandEnvironment);
-        guards.invalidate(GuardDomain::Namespace);
-        guards.invalidate(GuardDomain::UnknownHandling);
+    fn on_namespace_event(&self, event: NamespaceEvent) {
+        self.guards.borrow_mut().on_namespace_event(event);
     }
 
     /// Resolve `name` from namespace `cxt` to its command's canonical key
@@ -7191,7 +7179,7 @@ impl Vm {
     /// string-hash table. `ns` is already the canonical, unrooted key. Every
     /// creation comes here, so this is where it moves the lookup guards.
     fn note_namespace_created(&mut self, parent: NsId, tail: &str) {
-        self.invalidate_lookup_guards();
+        self.on_namespace_event(NamespaceEvent::Created);
         self.ns_child_order
             .entry(parent)
             .or_default()
@@ -7314,7 +7302,7 @@ impl Vm {
     /// set in insertion order — `namespace export a; namespace export a`
     /// still reports `a`.
     pub(crate) fn add_exports(&mut self, patterns: &[String]) {
-        self.invalidate_lookup_guards();
+        self.on_namespace_event(NamespaceEvent::ExportsChanged);
         let ns = self.current_ns_id();
         let retained = self
             .ns_deferral
@@ -7347,7 +7335,7 @@ impl Vm {
     /// Drop the current namespace's export patterns — the state change
     /// `namespace export -clear` makes (`Tcl_Export`'s `resetListFirst`).
     pub(crate) fn clear_exports(&mut self) {
-        self.invalidate_lookup_guards();
+        self.on_namespace_event(NamespaceEvent::ExportsChanged);
         let ns = self.current_ns_id();
         match self.ns_deferral.owners.get(&ns).copied() {
             Some(root) => {
@@ -7559,7 +7547,7 @@ impl Vm {
                 imported.push(tail);
                 continue;
             }
-            self.invalidate_lookup_guards();
+            self.on_namespace_event(NamespaceEvent::Imported);
             // `register_command` cleared any stale provenance; now stamp this key
             // as an import so `namespace forget` can target it.
             let binding = self
@@ -8132,7 +8120,7 @@ impl Vm {
                 .collect()
         };
         if !victims.is_empty() {
-            self.invalidate_lookup_guards();
+            self.on_namespace_event(NamespaceEvent::Forgotten);
         }
         for key in victims {
             self.retire_import_binding(&CommandSidecarKey::visible(key));
@@ -8338,7 +8326,7 @@ impl Vm {
     /// parent must not bulk-mark descendants dead before their own ensemble
     /// callbacks run.
     fn delete_namespace_token(&mut self, id: NsId, deleting_root: bool) {
-        self.invalidate_lookup_guards();
+        self.on_namespace_event(NamespaceEvent::Deleted);
         let path = self.ns_path(id);
         let canonical = path.join("::");
         // `Tcl_CreateEnsemble` pushes a new config at the live list head. Pop

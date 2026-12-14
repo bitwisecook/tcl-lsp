@@ -50,6 +50,7 @@ use tcl_registry::commands::tcl::{
     resolve_tcloo_property_option, InfoOoEnsembleKind, InfoOoPropertiesOption, TclOoPropertyKind,
     TclOoPropertyOption,
 };
+use tcl_runtime_api::guard::NamespaceEvent;
 
 use crate::interp::{
     obj_bytes, CallMeta, Code, Command, Interp, MethodFrameWhat, Param, ProcFrame,
@@ -5200,8 +5201,11 @@ impl Interp {
                     f.extend_from_slice(n);
                     f
                 };
-                self.namespaces_mut()
-                    .bind(dst_ns, n, Command::Proc(std::rc::Rc::new(new_def)));
+                self.namespaces_mut(NamespaceEvent::ContentsCopied).bind(
+                    dst_ns,
+                    n,
+                    Command::Proc(std::rc::Rc::new(new_def)),
+                );
             }
         }
         // Variables (scalars and array elements; `store_*` retains the values).
@@ -5223,14 +5227,14 @@ impl Interp {
         }
         for (name, p) in scalars {
             let _ = self
-                .namespaces_mut()
+                .namespaces_mut(NamespaceEvent::ContentsCopied)
                 .var_table_mut(dst_ns)
                 .store_scalar(&name, p);
         }
         for (name, elems) in arrays {
             for (k, p) in elems {
                 let _ = self
-                    .namespaces_mut()
+                    .namespaces_mut(NamespaceEvent::ContentsCopied)
                     .var_table_mut(dst_ns)
                     .store_elem(&name, &k, p);
             }
