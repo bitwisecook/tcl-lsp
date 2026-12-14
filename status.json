@@ -1843,7 +1843,7 @@
   },
   "2933": {
     "status": "fixing",
-    "note": "The S1 candidate includes the release-dependent increment controls for C167 and C231. The exact baseline build and replay are running from current rust 9e1c5040d in this issue worktree. See [the numeric read evidence](notes/2933/README.md)."
+    "note": "Fresh rust 9e1c5040d agrees across 105 CLI/settled LSP comparisons. The baseline reproduces C212, C228, C231 and the numeric runtime differences. The candidate including C167 and C231 still needs the same replay. See [the numeric read evidence](notes/2933/README.md)."
   },
   "2934": {
     "status": "fixing",

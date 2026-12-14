@@ -47,3 +47,9 @@ A fresh `2.2.8-rc.1+gc66259ff` build also passed all five CLI/settled LSP diagno
 The [C158 error-code fixture](repros/c158-read-errors.tcl) distinguishes a fresh numeric string from the same spelling after an expression has cached its double representation. The VM regression `numeric_read_errors_keep_their_value_representation` failed on Tcl 8.5 in the fresh baseline. The candidate retains the double representation and uses the shared numeric reader for binary float fields. The math-function changes cover the negative-infinite square root, `bool` coercion, and the release-specific `min` and `double` wording. Replay the fixture under all five reference interpreters and both engines, then run `cargo test --locked -p tcl-vm-cli --test top_level_e2e numeric_read_errors_keep_their_value_representation`.
 
 The existing binary issue tracks the float packing boundary and the scalar field argument check. [#2999](https://github.com/bitwisecook/tcl-lsp/issues/2999)
+
+## Fresh issue-worktree baseline
+
+Clean `rust` `9e1c5040d` products from the #2933 worktree agreed across all 105 CLI and settled LSP comparisons. TclVM matched 77 of 105 pinned execution results. The standalone runtime matched 71 of 102 directly comparable results. The original C212 runtime differences are confined to Tcl 8.4. The C157 command-reader, C146 real-search, classic arithmetic, and increment dispatch differences reproduce against the expected references.
+
+The fresh `tcl opt` comparison matched 388 of 450 original and rewritten outcomes, comparing stdout, stderr, the result through `source`, and exit status. Fourteen differences remain when considering each selected release and the generic profile. Eight use the C228 double-control fixtures and six use the C231 increment fixtures. The C46 default and generic profiles preserved the original outcomes across all five releases. Candidate validation is pending.

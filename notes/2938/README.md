@@ -47,3 +47,7 @@ cargo test --locked --manifest-path runtime/rust/Cargo.toml --features engine
 The lint pass prompted two follow-up commits. They move source location forwarding into the generic substitution emitter and change how the test constructs the same expected bytes. The focused tests and repository gates are being rerun at `b65515399`.
 
 All ten focused VM CLI tests passed at `b65515399`. The owner contract then rejected the lexer endpoint because the checker read `pub const fn` as a constant declaration. Candidate `cc58feb12` recognises public const methods, and all twelve tests in `cargo test --locked -p xtask owner_resolution` passed. `make rust-check` and `make prep-pr` passed at this head, including all 30 Rust smoke tests. [PR #3022](https://github.com/bitwisecook/tcl-lsp/pull/3022) targets `rust`. CI, review and the merged-build replay are pending.
+
+## Review regression
+
+The [review fixture](review/direct-eval-loop.tcl) runs a runtime-fallback `foreach` inside a literal `eval` body in a procedure. All five pinned Tcl versions print the `foreach` body frame and report `("eval" body line 2)`. Fresh rust `9e1c5040d` keeps the eval line at 2 but omits the `foreach` frame on Tcl 8.6–9.1. The exact PR head `cc58feb12` omits that frame and reports eval line 3 on those three releases. The focused regression exited 101 at Tcl 8.6 and compares the whole trace on every release. [Review thread](https://github.com/bitwisecook/tcl-lsp/pull/3022#discussion_r4914381336)
