@@ -63,7 +63,8 @@ The process clients do not hold appliance credentials or rollout sessions.
 
 [bigip-rs](https://github.com/bitwisecook/bigip-rs) owns the native driver and
 management libraries. The [snapshot revision](../../rust/vendor/bigip-rs/REVISION)
-pins an upstream commit. Cargo's git fetchers currently require SHA-1, and
+pins an upstream commit and includes the driver’s [MIT licence](../../rust/vendor/bigip-rs/LICENSE).
+Cargo's git fetchers currently require SHA-1, and
 bigip-rs uses SHA-256. The workspace uses the imported tree for locked and
 offline builds. Refresh it with
 `scripts/dev/sync-bigip-rs.sh <full-commit-id>` and run the workspace checks.

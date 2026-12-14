@@ -37,7 +37,11 @@ if [[ -z "$source_checkout" ]]; then
     git clone --quiet --no-checkout https://github.com/bitwisecook/bigip-rs.git "$source_checkout"
 fi
 mkdir "$scratch/snapshot"
-git -C "$source_checkout" archive "$revision" Cargo.toml README.md LICENSE-AGPL-3.0 rust scripts docs bindings |
+paths=(Cargo.toml README.md LICENSE rust scripts docs bindings)
+if git -C "$source_checkout" cat-file -e "$revision:LICENSE-AGPL-3.0" 2>/dev/null; then
+    paths+=(LICENSE-AGPL-3.0)
+fi
+git -C "$source_checkout" archive "$revision" "${paths[@]}" |
     tar -x -C "$scratch/snapshot"
 printf '%s\n' "$revision" >"$scratch/snapshot/REVISION"
 if [[ -d "$destination" ]]; then

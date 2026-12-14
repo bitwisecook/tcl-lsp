@@ -14,9 +14,10 @@ crates to share one type identity.
 Run `cargo test --workspace --all-features --locked` for offline tests.
 The native REST transport blocks live configuration writes.
 
-The imported libraries and their modifications use AGPL-3.0-or-later.
-The original repository's MIT licence remains in [LICENSE](LICENSE).
-See [LICENSE-AGPL-3.0](LICENSE-AGPL-3.0) for the imported code.
+The libraries in this repository use the [MIT licence](LICENSE). The
+pinned Tcl dependencies are distributed under their own licences.
+See the [tcl-lsp licence](https://github.com/bitwisecook/tcl-lsp/blob/6bf8b9079231beea1c0cc0eca2de1bcfe1e994dd/LICENSE)
+for its AGPL-3.0-or-later terms.
 
 The endpoint catalog is generated from the versioned lab and vendor
 references in the Tcl repository. From that checkout, run the following
