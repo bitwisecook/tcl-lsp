@@ -27,11 +27,11 @@ The [residual issue index](notes/residual-issues.md) links structural follow-ups
 | performance test | 34 |
 | investigating | 27 |
 | deferred | 18 |
-| open | 10 |
 | reproduced | 10 |
+| open | 9 |
+| fixing | 5 |
 | performance bad | 5 |
 | blocked | 4 |
-| fixing | 4 |
 | partly fixed | 3 |
 | security deferred | 2 |
 | closed not planned | 1 |
@@ -388,7 +388,7 @@ The [residual issue index](notes/residual-issues.md) links structural follow-ups
 - [fixing] [#2933](https://github.com/bitwisecook/tcl-lsp/issues/2933) [audit S1] Unify release-specific numeric reads — S1, C34, C60, C61, C146, C157, C158, C212 and C228 have a candidate. The full issue-worktree build is pending. See [the numeric read evidence](notes/2933/README.md).
 - [fixing] [#2934](https://github.com/bitwisecook/tcl-lsp/issues/2934) [audit S2] Share release-specific character unit reading — S2 uses UnitReader for indexed and classifying projections. The candidate passed 37 standalone tests. Fresh issue-worktree replay and gates are pending. See [the character-unit evidence](notes/2934/README.md).
 - [fixing] [#2935](https://github.com/bitwisecook/tcl-lsp/issues/2935) [audit S4] Share variable miss classification across runtimes — S4 has a candidate for the standalone trace codes and both engines' variable-miss classification. The issue-worktree build and gates are pending. See [the variable-miss evidence](notes/2935/README.md).
-- [open] [#2936](https://github.com/bitwisecook/tcl-lsp/issues/2936) [audit S6/S25] Unify registry availability checks and derive registry facts — Tracks S6, S25, C121, C172, C173, C174. See the [residual issue index](notes/residual-issues.md) for linked evidence.
+- [fixing] [#2936](https://github.com/bitwisecook/tcl-lsp/issues/2936) [audit S6/S25] Unify registry availability checks and derive registry facts — S6/S25 have a candidate for release gating and derived registry facts. The Tk ceiling regression is red on the current VM. The full ensemble inventories and exact issue-worktree replay are pending. See [the registry evidence](notes/2936/README.md).
 - [open] [#2937](https://github.com/bitwisecook/tcl-lsp/issues/2937) [audit S7] Represent namespace event guards in the shared runtime API — Tracks S7. See the [residual issue index](notes/residual-issues.md) for linked evidence.
 - [fixing] [#2938](https://github.com/bitwisecook/tcl-lsp/issues/2938) [audit S8] Centralize parse fault frame end by release — Candidate 9577da085 passes all 65 CLI/settled LSP and TclVM comparisons. The suites are running. The separate standalone continuation metadata gap is C230 in #3008. See [parse-frame evidence](notes/2938/README.md).
 - [verified complete] [#2939](https://github.com/bitwisecook/tcl-lsp/issues/2939) [audit S10] Share stored NUL conversion with the C shim — PR #3021 merged at 9e1c5040d after 32 successful CI checks and clean review. The clean merged build passed 718 tests and doctests, 20 C extension controls, and five CLI/settled LSP comparisons. [Evidence](notes/2939/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/2939#issuecomment-7699625650).
