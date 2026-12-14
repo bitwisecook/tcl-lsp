@@ -540,16 +540,16 @@
   {
     "key": "C47",
     "github_issue": 2941,
-    "status": "behaviour verified",
+    "status": "verified complete",
     "title": "Dynamic array existence query emits W210 for its candidate cell",
-    "evidence": "On fresh c66259ff8 and the S14 candidate, all five CLI and settled LSP profiles retain I230 and emit no W210 for the computed Params existence check. The called control prints done under Tcl 8.4\u20139.1. See [the exact probes and candidate matrix](notes/2941/README.md)."
+    "evidence": "On fresh c66259ff8 and the S14 candidate, all five CLI and settled LSP profiles retain I230 and emit no W210 for the computed Params existence check. The called control prints done under Tcl 8.4\u20139.1. See [the exact probes and candidate matrix](notes/2941/README.md). The clean merged build be00f1758 reproduces the same diagnostic and native controls on all five profiles."
   },
   {
     "key": "C48",
     "github_issue": 2941,
-    "status": "behaviour verified",
+    "status": "verified complete",
     "title": "Computed array getter leaves a used element marked unused",
-    "evidence": "On fresh c66259ff8 and the S14 candidate, the computed array getter has no W211 in CLI or settled LSP on any of the five profiles. Tcl 8.4\u20139.1 prints 5 with or without optimisation. See [the candidate matrix](notes/2941/README.md)."
+    "evidence": "On fresh c66259ff8 and the S14 candidate, the computed array getter has no W211 in CLI or settled LSP on any of the five profiles. Tcl 8.4\u20139.1 prints 5 with or without optimisation. See [the candidate matrix](notes/2941/README.md). The clean merged build be00f1758 reproduces the same diagnostic and native controls on all five profiles."
   },
   {
     "key": "C49",
@@ -582,9 +582,9 @@
   {
     "key": "C50",
     "github_issue": 2941,
-    "status": "fixing",
+    "status": "verified complete",
     "title": "An array index containing namespace separators misclassifies its local write",
-    "evidence": "The exact probe fails on c66259ff8 because a local a(::seen) is marked writesGlobal and impure. The S14 candidate uses the array base for variable scope, preserving actual qualified and aliased globals. CLI, settled LSP and Tcl 8.4\u20139.1 agree with the controls. See [the probes and candidate matrix](notes/2941/README.md)."
+    "evidence": "The exact probe fails on c66259ff8 because a local a(::seen) is marked writesGlobal and impure. The S14 candidate uses the array base for variable scope, preserving actual qualified and aliased globals. CLI, settled LSP and Tcl 8.4\u20139.1 agree with the controls. See [the probes and candidate matrix](notes/2941/README.md). Verified on the clean merged build be00f1758. The exact local array write is classified as local in the explorer on all five profiles, and every applicable alias control passes."
   },
   {
     "key": "C51",

@@ -51,3 +51,12 @@ The [review of d3b0fbb34](https://github.com/bitwisecook/tcl-lsp/pull/3020#issue
 PR #3020 merged into rust at be00f1758 after 32 successful CI checks, two configured skips and a clean review of d3b0fbb34. The merge has both expected parents. The fresh merged-build replay is running.
 
 The first merged-build run returned matching results for all 115 CLI/LSP pairs and 575 Tcl rewrite comparisons. An additional direct explorer check reported the C50 local array write as global on every profile. That build reused workspace artifacts after the shared target was used by another issue, so its revision stamp does not establish the compiler provenance. The issue is still open. The shared target was cleaned before restarting the product build, and the direct explorer scope checks now run before the full replay.
+
+## Verified on the merge
+
+A clean build of be00f1758 reported tcl 2.2.8-rc.1+gbe00f175. The cache was cleared before this build. All 72 applicable scope and alias controls passed via the explorer on Tcl 8.4–9.1. The 115 CLI and settled LSP comparisons and 575 original/transformed Tcl comparisons matched the recorded controls byte for byte. The three focused Rust regressions passed on the merge.
+
+- CLI SHA-256 cf0f6a9d2f963b8f90a09966b05c0ce2bab7e22eccea451e6365ef4c0566dc33
+- Language server SHA-256 5db7021376bcc366e2ab87a4c29162d841c66bfb4da4c72cf27f627a4b555149
+
+#2941 closed as completed on [the verification comment](https://github.com/bitwisecook/tcl-lsp/issues/2941#issuecomment-7697555781).

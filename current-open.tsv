@@ -76,7 +76,6 @@
 2944	[audit S20/S21] Share loop facts and deferred analyser decisions
 2943	[audit S19] Use EagerInvocations for load-time call order
 2942	[audit S15] Derive upvar pairing from shared registry roles
-2941	[audit S14] Move element-key classification into tcl-syntax naming
 2940	[audit S11] Complete interpreter profile and pin inheritance
 2939	[audit S10] Share stored NUL conversion with the C shim
 2938	[audit S8] Centralize parse fault frame end by release

@@ -61,7 +61,9 @@ The [additional reference interpreters](reference-toolchains.md) cover Tcl 9.0.4
 - **C212:** deferred to the S1 numeric read for Tcl 8.4. Both fresh engines reject `09` and `0x1p3`, which Tcl 8.4 accepts. The 25 comparisons cover exact, prefix, hexadecimal range and suffix cases. Both engines match all 20 results for Tcl 8.5–9.1. [Exact witness and fresh comparisons](engine-reference/c212/README.md)
 
 ## 6. Structural follow-ups (only when a fix above needs them)
-S1 `NumberRead` (C212, C228, C158), S14 `ElementKey` into `tcl-syntax::naming` (#2822), S19 retiring #2844's `CallGraph`, S24 the `DocumentCommandSurface` fold, and S26 `BodyUnit::execution_namespace`. The full list is in `notes/pr-train/2026-12-09-merge-train.md`.
+S1 `NumberRead` (C212, C228, C158), S19 retiring #2844's `CallGraph`, S24 the `DocumentCommandSurface` fold, and S26 `BodyUnit::execution_namespace`. The full list is in `notes/pr-train/2026-12-09-merge-train.md`.
+
+S14 merged through [PR #3020](https://github.com/bitwisecook/tcl-lsp/pull/3020) and passed the clean rust replay at be00f1758. [Evidence and controls](../2941/README.md)
 
 ## Before the RC
 

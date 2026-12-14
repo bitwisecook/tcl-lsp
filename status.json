@@ -1874,8 +1874,8 @@
     "note": "Tracks S11, C175. See the [residual issue index](notes/residual-issues.md) for linked evidence."
   },
   "2941": {
-    "status": "fixing",
-    "note": "S14 and C50 merged into rust at be00f1758 through [PR #3020](https://github.com/bitwisecook/tcl-lsp/pull/3020) after both local gates, 32 CI checks and clean review. The first replay reused build artifacts, and the direct C50 explorer check disagreed. A clean rebuild and exact replay are running. See [evidence and controls](notes/2941/README.md)."
+    "status": "verified complete",
+    "note": "Verified complete from a clean build of rust be00f1758 after [PR #3020](https://github.com/bitwisecook/tcl-lsp/pull/3020). All 72 explorer controls, 115 CLI/LSP comparisons, 575 Tcl rewrite comparisons and three focused regressions passed. The issue is closed. [Evidence and controls](notes/2941/README.md)"
   },
   "2942": {
     "status": "open",
