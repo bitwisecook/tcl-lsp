@@ -918,3 +918,31 @@ puts [continue_after_inner]
         (expected, "", 0),
     );
 }
+
+#[test]
+fn variable_miss_at_a_second_index_reports_a_non_array() {
+    let script = r#"set arr(present) 1
+proc probe {} {
+    upvar #0 arr(absent) missing arr(present) existing
+    foreach name {missing existing missing(nested) existing(nested)} {
+        set status [catch {set $name} result]
+        puts [list $name $status $result]
+    }
+}
+probe
+"#;
+    assert_releases(
+        &["8.4", "8.5", "8.6", "9.0", "9.1"],
+        script,
+        false,
+        (
+            r#"missing 1 {can't read "missing": no such variable}
+existing 0 1
+missing(nested) 1 {can't read "missing(nested)": variable isn't array}
+existing(nested) 1 {can't read "existing(nested)": variable isn't array}
+"#,
+            "",
+            0,
+        ),
+    );
+}

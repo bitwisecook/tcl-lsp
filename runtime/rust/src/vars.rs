@@ -663,9 +663,10 @@ pub(crate) fn read_or_miss(
         return Err(VarMiss::NotArray);
     }
     let result = vars.read_or_miss(&place.name, key.or(place.elem.as_deref()));
-    match (result, key) {
-        (Err(miss), Some(_)) => vars.array_default(&place.name).ok_or(miss),
-        (result, _) => result,
+    match (result, key, place.elem) {
+        (Err(miss), Some(_), _) => vars.array_default(&place.name).ok_or(miss),
+        (Err(_), None, Some(_)) => Err(VarMiss::Undefined),
+        (result, _, _) => result,
     }
 }
 

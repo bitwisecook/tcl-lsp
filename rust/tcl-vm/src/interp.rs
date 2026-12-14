@@ -12549,10 +12549,13 @@ impl Vm {
         if creates && binding.is_none() && tcl_syntax::naming::is_qualified(base.as_bytes()) {
             return VarMiss::ParentNamespace;
         }
-        let cell = binding
+        let cell_id = binding
             .as_ref()
-            .and_then(|binding| self.bound_var_id(binding))
-            .and_then(|id| self.var_arena.get(id));
+            .and_then(|binding| self.bound_var_id(binding));
+        if key.is_some() && cell_id.is_some_and(|id| self.var_arena.element_parent(id).is_some()) {
+            return VarMiss::NotArray;
+        }
+        let cell = cell_id.and_then(|id| self.var_arena.get(id));
         let (shape, found) = match cell.map(crate::vars::VarCell::state) {
             Some(Local::Scalar(_)) => (VarShape::Scalar, key.map(|_| false)),
             Some(Local::Array(elements)) => {

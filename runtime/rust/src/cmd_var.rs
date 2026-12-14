@@ -82,30 +82,13 @@ pub fn install(interp: &mut Interp) {
 //   proc w {n1 n2 op} {set ::z mangled}; trace add variable z write w
 //   incr z                                    -> mangled
 
-/// `set varName ?newValue?` — overrides `builtins::set`'s write arm only; the
-/// read arm is unchanged.
+/// `set varName ?newValue?` with the result and error state after traces.
 fn set_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     match argv.len() {
         2 => {
             let name = obj_bytes(argv[1]);
             let (base, elem) = split_array_ref(&name);
-            if let Some(c) = interp.fire_read_trace(&base, elem.as_deref()) {
-                return c;
-            }
-            let val = match &elem {
-                Some(k) => interp.var_get_elem(&base, k),
-                None => interp.var_get(&base),
-            };
-            match val {
-                Some(o) => {
-                    interp.set_result(o);
-                    Code::Ok
-                }
-                None => {
-                    let msg = interp.read_miss_msg(&base, elem.as_deref());
-                    interp.set_error(&msg)
-                }
-            }
+            interp.read_variable_result(&base, elem.as_deref())
         }
         3 => {
             let name = obj_bytes(argv[1]);
@@ -113,13 +96,9 @@ fn set_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             let value = argv[2];
             match interp.store_var_result(&base, elem.as_deref(), value) {
                 Ok(()) => Code::Ok,
-                Err(crate::frame::VarError::NoSuchNamespace) => interp.variable_lookup_error(
-                    b"set",
-                    &base,
-                    elem.as_deref(),
-                    tcl_cmd_core::VarMiss::ParentNamespace,
-                ),
-                Err(e) => crate::builtins::var_error(interp, &name, e),
+                Err(e) => {
+                    crate::builtins::split_store_error(interp, &name, &base, elem.as_deref(), e)
+                }
             }
         }
         _ => interp.wrong_args(b"set varName ?newValue?"),
@@ -201,7 +180,7 @@ fn incr_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
 
     match interp.store_var_result(&base, elem.as_deref(), sum) {
         Ok(()) => Code::Ok,
-        Err(e) => crate::builtins::var_error(interp, &name, e),
+        Err(e) => crate::builtins::split_store_error(interp, &name, &base, elem.as_deref(), e),
     }
 }
 

@@ -205,6 +205,16 @@ struct Cell {
     traced: core::cell::Cell<(u64, bool)>,
 }
 
+impl Cell {
+    fn is_bound(&self) -> bool {
+        self.var.is_some()
+            || [&self.holders, &self.element_holders]
+                .into_iter()
+                .flatten()
+                .any(|rc| Rc::strong_count(rc) > 1)
+    }
+}
+
 /// A variable table: simple-name → [`Var`] cell, with the refcount discipline
 /// for the objects its scalars/arrays own. **Direct** ops only — no link
 /// following (that crosses tables and is the [`crate::vars`] coordinator's job).
@@ -339,14 +349,9 @@ impl VarTable {
     /// Whether name lookup finds a variable at `name`: one that is defined or
     /// declared, or an undefined one an alias still holds.
     pub(crate) fn holds(&self, name: &[u8]) -> bool {
-        self.slots.get(name).is_some_and(|slot| {
-            let cell = &self.cells[*slot];
-            cell.var.is_some()
-                || [&cell.holders, &cell.element_holders]
-                    .into_iter()
-                    .flatten()
-                    .any(|rc| Rc::strong_count(rc) > 1)
-        })
+        self.slots
+            .get(name)
+            .is_some_and(|slot| self.cells[*slot].is_bound())
     }
 
     /// Identity of the variable currently bound at `name`.
@@ -648,7 +653,8 @@ impl VarTable {
             }
             (Some(Var::Array(_)), None) => VarShape::Array,
             (Some(Var::Scalar(_)), Some(_)) => VarShape::Scalar,
-            _ => VarShape::Undefined,
+            _ if cell.is_bound() => VarShape::Undefined,
+            _ => VarShape::Missing,
         };
         Err(classify_miss(
             VarOp::Read,

@@ -40,7 +40,7 @@ use core::ffi::{c_int, c_void};
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
 
-use tcl_cmd_core::VarMiss;
+use tcl_cmd_core::{VarLookup, VarMiss, VarOp};
 use tcl_core_types::{OoId, RecursionLimit};
 use tcl_runtime_api::codegen_abi::NATIVE_PROC_STATUS_DECLINED;
 use tcl_runtime_api::error_stack::{validate_error_stack, ErrorStack};
@@ -4689,6 +4689,7 @@ impl Interp {
         base: &[u8],
         elem: Option<&[u8]>,
     ) -> Result<Option<*mut TclObj>, Code> {
+        const READING_VALUE: &[u8] = b"reading value of variable to increment";
         let rows = tcl_registry::default_registry()
             .get("incr")
             .and_then(|spec| spec.safe_on_uninit);
@@ -4698,22 +4699,25 @@ impl Interp {
                 return Ok(None);
             }
         } else if let Some(code) = self.fire_read_trace(base, elem) {
+            self.append_frame_noline(READING_VALUE);
             return Err(code);
         }
         match self.var_read_or_miss(base, elem) {
             Ok(value) => Ok(Some(value)),
-            Err(miss @ (VarMiss::ParentNamespace | VarMiss::NotArray)) if creates => {
-                Err(self.variable_lookup_error(b"read", base, elem, miss))
+            Err(miss)
+                if creates && !matches!(miss, VarMiss::ParentNamespace | VarMiss::NotArray) =>
+            {
+                Ok(None)
             }
-            Err(_) if creates => Ok(None),
             Err(miss) => {
-                let miss = if miss == VarMiss::ParentNamespace {
+                let miss = if !creates && miss == VarMiss::ParentNamespace {
                     VarMiss::NoSuchVariable
                 } else {
                     miss
                 };
-                let message = Self::variable_miss_message(b"read", base, elem, miss);
-                Err(self.set_error(&message))
+                let code = self.report_variable_miss(VarOp::Read, base, elem, miss);
+                self.append_frame_noline(READING_VALUE);
+                Err(code)
             }
         }
     }
@@ -11578,7 +11582,7 @@ impl Interp {
             Ok(_) | Err(VarMiss::ParentNamespace) => VarMiss::NoSuchVariable,
             Err(miss) => miss,
         };
-        Self::variable_miss_message(b"read", base, index, miss)
+        miss.message_bytes(VarOp::Read, base, index)
     }
 
     fn var_read_or_miss(&self, base: &[u8], index: Option<&[u8]>) -> Result<*mut TclObj, VarMiss> {
@@ -11591,36 +11595,36 @@ impl Interp {
         )
     }
 
-    fn variable_miss_message(
-        verb: &[u8],
-        base: &[u8],
-        index: Option<&[u8]>,
-        miss: VarMiss,
-    ) -> Vec<u8> {
-        let mut msg = b"can't ".to_vec();
-        msg.extend_from_slice(verb);
-        msg.extend_from_slice(b" \"");
-        msg.extend_from_slice(base);
-        if let Some(i) = index {
-            msg.push(b'(');
-            msg.extend_from_slice(i);
-            msg.push(b')');
+    /// Read a `set` argument after its trace and publish the result.
+    pub(crate) fn read_variable_result(&mut self, base: &[u8], index: Option<&[u8]>) -> Code {
+        if let Some(code) = self.fire_read_trace(base, index) {
+            return code;
         }
-        msg.extend_from_slice(b"\": ");
-        msg.extend_from_slice(miss.reason().as_bytes());
-        msg
+        match self.var_read_or_miss(base, index) {
+            Ok(value) => {
+                self.set_result(value);
+                Code::Ok
+            }
+            Err(miss) => {
+                let miss = if miss == VarMiss::ParentNamespace {
+                    VarMiss::NoSuchVariable
+                } else {
+                    miss
+                };
+                self.report_variable_miss(VarOp::Read, base, index, miss)
+            }
+        }
     }
 
-    pub(crate) fn variable_lookup_error(
+    pub(crate) fn report_variable_miss(
         &mut self,
-        verb: &[u8],
+        op: VarOp,
         base: &[u8],
         index: Option<&[u8]>,
         miss: VarMiss,
     ) -> Code {
-        let message = Self::variable_miss_message(verb, base, index, miss);
-        let mut code = b"TCL LOOKUP VARNAME ".to_vec();
-        crate::list::append_list_element(&mut code, base, false);
+        let (message, code) =
+            tcl_cmd_core::CmdError::variable_bytes(op, base, index, miss, VarLookup::Name);
         self.error_with_code(&message, &code)
     }
 

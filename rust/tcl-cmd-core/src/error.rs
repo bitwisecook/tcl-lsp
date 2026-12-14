@@ -163,17 +163,25 @@ impl CmdError {
         miss: VarMiss,
         lookup: VarLookup,
     ) -> Self {
-        let name = match key {
-            Some(key) => format!("{base}({key})"),
-            None => base.to_owned(),
-        };
-        let message = format!("can't {} \"{name}\": {}", op.word(), miss.reason());
-        let code = match (miss, key) {
-            (VarMiss::Constant, _) if op != VarOp::Set => {
-                tcl_syntax::list::join_list(["TCL", op.code_word(), "CONST"])
-            }
+        let (message, code) =
+            Self::variable_bytes(op, base.as_bytes(), key.map(str::as_bytes), miss, lookup);
+        Self::with_error_code(variable_error_text(message), variable_error_text(code))
+    }
+
+    /// The message and structured code for a failed variable access, preserving
+    /// a runtime's original variable-name bytes.
+    #[must_use]
+    pub fn variable_bytes(
+        op: VarOp,
+        base: &[u8],
+        key: Option<&[u8]>,
+        miss: VarMiss,
+        lookup: VarLookup,
+    ) -> (Vec<u8>, Vec<u8>) {
+        let (prefix, detail) = match (miss, key) {
+            (VarMiss::Constant, _) if op != VarOp::Set => (op.constant_code(), None),
             (VarMiss::NoSuchElement, Some(key)) if op == VarOp::Unset => {
-                tcl_syntax::list::join_list(["TCL", "LOOKUP", "ELEMENT", key])
+                (b"TCL LOOKUP ELEMENT".as_slice(), Some(key))
             }
             (
                 VarMiss::Undefined
@@ -182,14 +190,19 @@ impl CmdError {
                 | VarMiss::NoSuchElement
                 | VarMiss::Constant,
                 _,
-            ) => tcl_syntax::list::join_list(["TCL", op.code_word(), "VARNAME"]),
+            ) => (op.access_code(), None),
             (VarMiss::NoSuchVariable, None) if lookup == VarLookup::Slot => {
-                tcl_syntax::list::join_list(["TCL", op.code_word(), "VARNAME"])
+                (op.access_code(), None)
             }
-            (_, _) if lookup == VarLookup::Slot => "TCL LOOKUP VARNAME".to_owned(),
-            (_, _) => tcl_syntax::list::join_list(["TCL", "LOOKUP", "VARNAME", base]),
+            (_, _) if lookup == VarLookup::Slot => (b"TCL LOOKUP VARNAME".as_slice(), None),
+            (_, _) => (b"TCL LOOKUP VARNAME".as_slice(), Some(base)),
         };
-        Self::with_error_code(message, code)
+        let mut code = prefix.to_vec();
+        if let Some(detail) = detail {
+            code.push(b' ');
+            tcl_syntax::list::append_list_element(&mut code, detail, false);
+        }
+        (miss.message_bytes(op, base, key), code)
     }
 
     /// `could not find interpreter "<path>"`, a failed interpreter path lookup.
@@ -225,11 +238,19 @@ impl VarOp {
         }
     }
 
-    const fn code_word(self) -> &'static str {
+    const fn access_code(self) -> &'static [u8] {
         match self {
-            Self::Read => "READ",
-            Self::Set | Self::Incr => "WRITE",
-            Self::Unset => "UNSET",
+            Self::Read => b"TCL READ VARNAME",
+            Self::Set | Self::Incr => b"TCL WRITE VARNAME",
+            Self::Unset => b"TCL UNSET VARNAME",
+        }
+    }
+
+    const fn constant_code(self) -> &'static [u8] {
+        match self {
+            Self::Read => b"TCL READ CONST",
+            Self::Set | Self::Incr => b"TCL WRITE CONST",
+            Self::Unset => b"TCL UNSET CONST",
         }
     }
 }
@@ -258,6 +279,23 @@ pub enum VarMiss {
 }
 
 impl VarMiss {
+    /// Format the failed access without changing the written name's bytes.
+    #[must_use]
+    pub fn message_bytes(self, op: VarOp, base: &[u8], key: Option<&[u8]>) -> Vec<u8> {
+        let mut message = b"can't ".to_vec();
+        message.extend_from_slice(op.word().as_bytes());
+        message.extend_from_slice(b" \"");
+        message.extend_from_slice(base);
+        if let Some(key) = key {
+            message.push(b'(');
+            message.extend_from_slice(key);
+            message.push(b')');
+        }
+        message.extend_from_slice(b"\": ");
+        message.extend_from_slice(self.reason().as_bytes());
+        message
+    }
+
     /// The reason appended to a failed variable access.
     #[must_use]
     pub const fn reason(self) -> &'static str {
@@ -280,6 +318,10 @@ pub enum VarLookup {
     Name,
     /// A compiled local slot.
     Slot,
+}
+
+fn variable_error_text(bytes: Vec<u8>) -> String {
+    String::from_utf8(bytes).expect("variable errors add ASCII to valid UTF-8 names")
 }
 
 impl core::fmt::Display for CmdError {
