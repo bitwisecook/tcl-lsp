@@ -37,14 +37,15 @@ up to the binaries, and is enforced by cargo's own dependency graph.
 
 | Project | Owns | Integration |
 | --- | --- | --- |
-| [bigip-conf-rs](https://github.com/bitwisecook/bigip-conf-rs) | Configuration model, parsing, SCF/UCS/QKView I/O and SecureVault | Reused by control, F5Q, the report and tcl-lsp. |
+| [bigip-conf-rs](https://github.com/bitwisecook/bigip-conf-rs) | Configuration validation, transformation, SCF/UCS/QKView I/O and SecureVault | Re-exports the tree types for control, F5Q, the report and tcl-lsp. |
+| [bigip-conf-tree-rs](https://github.com/bitwisecook/bigip-conf-tree-rs) | Typed BIG-IP configuration, parsing, object references and configured profile stacks | Uses Tcl lexer and registry libraries at a pinned pre-split revision. |
 | [bigip-control-rs](https://github.com/bitwisecook/bigip-control-rs) | iControl REST, tmsh and SSH connections, managed appliance adapter, estate and application orchestration | Uses the configuration model and supplies the managed adapter F5Q uses for device operations. |
 | [f5q-rs](https://github.com/bitwisecook/f5q-rs) | Query engine, CLI, CLI CI and release assets | The CLI uses the configuration and control crates and Tcl analysis. The LSP uses the query engine for **Rename Partition**, Tcl MCP embeds the offline flow explanation API, and the VS Code profiler invokes the installed CLI. |
 | [bigip-report](https://github.com/bitwisecook/bigip-report) | Native, Python and browser report, report CI, release assets and Pages | Uses the configuration model, F5Q engine, and Tcl source analysis and diagrams. |
 | [tcl-lsp](https://github.com/bitwisecook/tcl-lsp) | Tcl toolchain, editor integrations and the BIG-IP language features for iRules, iApps, iCall and configuration files | Builds and releases `tcl`, `tcl-lsp-server` and `tcl-mcp`. |
 
-Run `make ensure-bigip-control-rs` to fetch the three BIG-IP library
-revisions before running Cargo. Standalone F5Q builds use pinned Tcl support
+Run `make ensure-bigip-control-rs` before running Cargo to fetch the pinned
+BIG-IP libraries, including the configuration tree. Standalone F5Q builds use pinned Tcl support
 crates. Editor builds resolve those shared Tcl types from the local workspace.
 [Dependency setup](../../../bindings/bigip/README.md#rust-dependency-source)
 

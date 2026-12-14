@@ -322,6 +322,20 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2af50177e190e07a26ab74f8b1efbfe2ef87da2116221318cb1c2e82baf7de06"
 
 [[package]]
+name = "bigip-conf-tree"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "tcl-core-types",
+ "tcl-dialect",
+ "tcl-irules",
+ "tcl-lexer",
+ "tcl-registry",
+ "thiserror 2.0.21",
+]
+
+[[package]]
 name = "bit-set"
 version = "0.5.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3882,6 +3896,7 @@ checksum = "8c447be3a2abfa84b2d91680c56600bd6b2873866de27b36ec911be705e291da"
 name = "tcl-bigip"
 version = "0.1.0"
 dependencies = [
+ "bigip-conf-tree",
  "cyclonedx-bom",
  "fluent-uri",
  "indexmap",

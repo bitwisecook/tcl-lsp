@@ -48,9 +48,9 @@ presentation. Verify cross-authority links from known identity, discovery
 and network placement. Equal names or VIP addresses alone are insufficient.
 Archived configurations can seed an offline plan, and a live apply refreshes
 affected observations first.
-[Device and traffic groups](https://github.com/bitwisecook/bigip-conf-rs/tree/HEAD/rust/tcl-bigip/src/model/gen/cm.rs) ·
-[DNS objects](https://github.com/bitwisecook/bigip-conf-rs/tree/HEAD/rust/tcl-bigip/src/model/gen/gtm.rs) ·
-[Object reference graph](https://github.com/bitwisecook/bigip-conf-rs/tree/HEAD/rust/tcl-bigip/src/graph.rs) ·
+[Device and traffic groups](https://github.com/bitwisecook/bigip-conf-tree-rs/blob/700c4157c3bf7dc7b7aa63dbc9beec34c23b006ca7340d1153519c61bba5c2b9/rust/bigip-conf-tree/src/model/gen/cm.rs) ·
+[DNS objects](https://github.com/bitwisecook/bigip-conf-tree-rs/blob/700c4157c3bf7dc7b7aa63dbc9beec34c23b006ca7340d1153519c61bba5c2b9/rust/bigip-conf-tree/src/model/gen/gtm.rs) ·
+[Object reference graph](https://github.com/bitwisecook/bigip-conf-tree-rs/blob/700c4157c3bf7dc7b7aa63dbc9beec34c23b006ca7340d1153519c61bba5c2b9/rust/bigip-conf-tree/src/graph.rs) ·
 [Report model](https://github.com/bitwisecook/bigip-report/tree/HEAD/report/rust/src/model.rs)
 
 ## Use the estate planner
@@ -399,7 +399,7 @@ reporting and checked sweep for each configuration authority.
 Reuse the existing BIG-IP graph and cleanup analysis to nominate candidates.
 Cross-authority references and lifecycle protection supplied by the estate
 are additional inputs to the checked sweep.
-[Existing cleanup analysis](https://github.com/bitwisecook/bigip-conf-rs/tree/HEAD/rust/tcl-bigip/src/cleanup.rs) ·
+[Existing cleanup analysis](https://github.com/bitwisecook/bigip-conf-rs/blob/866280e7071a3abd308df0b1950a4a7eb1e6cace067e4b573cbc51e00a49ec0a/rust/tcl-bigip/src/cleanup.rs) ·
 [Object lifecycle boundary](bigip-rest-workspace-sync.md#object-lifecycle)
 
 ## Route workers and check a plan

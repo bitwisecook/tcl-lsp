@@ -94,6 +94,7 @@ exclude = [
     "rust/.deps/f5q-rs/rust/tcl-bigip-query",
     "rust/.deps/f5q-rs/rust/f5-cli",
     "rust/.deps/bigip-conf-rs/rust/tcl-bigip",
+    "rust/.deps/bigip-conf-tree-rs/rust/bigip-conf-tree",
     "rust/.deps/bigip-conf-rs/rust/tcl-bigip-io",
     "rust/.deps/bigip-conf-rs/rust/tcl-f5mku",
     "rust/.deps/bigip-control-rs/rust/tcl-bigip-rest",
