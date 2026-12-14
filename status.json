@@ -1867,7 +1867,7 @@
   },
   "2939": {
     "status": "fixing",
-    "note": "S10 owner change in progress. See the [five-release C Tcl oracle](notes/2939/README.md)."
+    "note": "The S10 candidate passed both crate suites and the exact five-release replay. Pre-push gates, CI, review and merged-build verification are pending. See the [repro and candidate evidence](notes/2939/README.md)."
   },
   "2940": {
     "status": "open",
@@ -1875,7 +1875,7 @@
   },
   "2941": {
     "status": "fixing",
-    "note": "S14 and C50 are in [PR #3020](https://github.com/bitwisecook/tcl-lsp/pull/3020) after both local gates passed. C47 and C48 pass the fresh baseline controls. CI, review and merged-build verification are pending. See [candidate evidence](notes/2941/README.md)."
+    "note": "S14 and C50 are in [PR #3020](https://github.com/bitwisecook/tcl-lsp/pull/3020) after both local gates passed. C47 and C48 pass the fresh baseline controls. Review is clean. CI and merged-build verification are pending. See [candidate evidence](notes/2941/README.md)."
   },
   "2942": {
     "status": "open",
