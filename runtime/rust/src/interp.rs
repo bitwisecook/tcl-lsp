@@ -1707,9 +1707,9 @@ impl Interp {
         self.0
             .profile_registry
             .set((!profile.is_fallback()).then(|| crate::environment::store_for_profile(profile)));
-        self.0
-            .dialect_point
-            .set(Some(crate::environment::surface_point(profile)));
+        self.0.dialect_point.set(Some(
+            tcl_registry::model::runtime_context::execution_surface_point(profile, version),
+        ));
         self.0.runtime_version.set(version);
         self.channels
             .borrow()
@@ -1836,10 +1836,7 @@ impl Interp {
         let Some(registry) = self.0.profile_registry.get() else {
             return true; // the permissive fallback profile gates nothing
         };
-        registry.get(name).is_none()
-            || registry
-                .get_for_surface(name, self.0.dialect_point.get())
-                .is_some()
+        registry.builtin_visible_for_surface(name, self.0.dialect_point.get())
     }
 
     /// Apply the selected dialect's command-surface gate to an already-bound
@@ -3251,16 +3248,6 @@ impl Interp {
         self.current_ns.get()
     }
 
-    /// Set the current namespace context directly, with no frame push and no
-    /// restore-on-return of its own — the caller saves/restores
-    /// [`Self::current_ns`] around whatever it runs. Used by `interp
-    /// invokehidden`'s `-global`/`-namespace` evaluation-context switch,
-    /// which invokes one command rather than evaluating a script body, so it
-    /// needs no `namespace eval`-style frame.
-    pub(crate) fn set_current_ns(&self, ns: NsId) {
-        self.current_ns.set(ns);
-    }
-
     /// Enter a **compiled activation** — the eval-loop activation a generated
     /// function or ABI dispatch stands in for.
     ///
@@ -3945,49 +3932,57 @@ impl Interp {
             .namespaces
             .borrow_mut()
             .ensure_namespace(self.current_ns.get(), name);
+        self.with_namespace_frame(target, |interp| {
+            let (kind, file, line_base) = match loc {
+                Some((file, line)) => (FrameKind::Source, file, line.saturating_sub(1)),
+                None => (FrameKind::Eval, None, 0),
+            };
+            let (ns_level, ns_index) = {
+                let f = interp.frames.borrow();
+                (f.current_level(), f.current_frame_index())
+            };
+            let frame = CmdFrame {
+                kind,
+                file,
+                proc: None,
+                level: ns_level,
+                omit_level: false,
+                frame_index: ns_index,
+                line_base,
+                proc_line_base: line_base,
+                cmd: Vec::new(),
+                line: 1,
+                oo: None,
+                lambda: None,
+            };
+            let code = match list {
+                Some(list) => interp.dispatch_list_obj(list, frame),
+                None => interp.eval_framed(body, frame),
+            };
+            if let (Code::Error, Some(command)) = (code, frame_command) {
+                // `(in namespace eval "::ns" script line N)` — the body's own frame.
+                let fqn = interp.namespaces.borrow().qualified_name(target);
+                interp.append_namespace_eval_frame(command, &fqn);
+            }
+            code
+        })
+    }
+
+    /// Enter a non-procedure variable frame for an existing namespace token.
+    pub(crate) fn with_namespace_frame<R>(
+        &mut self,
+        target: NsId,
+        body: impl FnOnce(&mut Self) -> R,
+    ) -> R {
         let saved = self.current_ns.get();
         self.current_ns.set(target);
-        // A namespace frame: a new scope whose unqualified vars resolve to the
-        // namespace (so `set`/`variable`/`upvar 0` inside `namespace eval` —
-        // including when nested in a proc — target the namespace, not the
-        // enclosing proc's locals).
         self.enter_namespace_activation(target);
         self.frames.borrow_mut().push_namespace(target);
-        let (kind, file, line_base) = match loc {
-            Some((file, line)) => (FrameKind::Source, file, line.saturating_sub(1)),
-            None => (FrameKind::Eval, None, 0),
-        };
-        let (ns_level, ns_index) = {
-            let f = self.frames.borrow();
-            (f.current_level(), f.current_frame_index())
-        };
-        let frame = CmdFrame {
-            kind,
-            file,
-            proc: None,
-            level: ns_level,
-            omit_level: false,
-            frame_index: ns_index,
-            line_base,
-            proc_line_base: line_base,
-            cmd: Vec::new(),
-            line: 1,
-            oo: None,
-            lambda: None,
-        };
-        let code = match list {
-            Some(list) => self.dispatch_list_obj(list, frame),
-            None => self.eval_framed(body, frame),
-        };
-        if let (Code::Error, Some(command)) = (code, frame_command) {
-            // `(in namespace eval "::ns" script line N)` — the body's own frame.
-            let fqn = self.namespaces.borrow().qualified_name(target);
-            self.append_namespace_eval_frame(command, &fqn);
-        }
+        let result = body(self);
         let popped = self.frames.borrow_mut().pop();
         self.current_ns.set(saved);
         self.leave_namespace_activation(popped);
-        code
+        result
     }
 
     /// Evaluate a procedure or lambda body, which the release compiles as one
@@ -9331,11 +9326,11 @@ impl Interp {
         // `$child delete` is this runtime's own extra — C's child table has no
         // `delete` (it is only ever spelled `interp delete path`) — so it is
         // matched exactly, never abbreviates, and stays out of the enumeration.
-        let options = crate::cmd_alias::interp_options(self.runtime_version(), Self::CHILD_OPTIONS);
+        let options = crate::cmd_alias::interp_options(self, Self::CHILD_OPTIONS);
         let sub: &[u8] = if word == b"delete" {
             b"delete"
         } else {
-            match crate::cmd_alias::resolve_interp_option(&options, &options, &word) {
+            match crate::cmd_alias::resolve_interp_option(options, options, &word) {
                 Ok(canonical) => canonical,
                 Err(m) => return self.error(&m),
             }

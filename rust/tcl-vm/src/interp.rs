@@ -287,15 +287,13 @@ pub(crate) const CHILD_OPTIONS: &[&str] = &[
     "set",
 ];
 
-pub(crate) fn interp_options(
-    release: tcl_dialect::TclVersion,
-    options: &[&'static str],
-) -> Vec<&'static str> {
-    options
-        .iter()
-        .copied()
-        .filter(|word| *word != "set" || release == tcl_dialect::TclVersion::V9_1)
-        .collect()
+pub(crate) fn interp_options(vm: &Vm, options: &'static [&'static str]) -> &'static [&'static str] {
+    crate::environment::release_subcommands(
+        vm.command_surface_profile(),
+        vm.runtime_version(),
+        "interp",
+        options,
+    )
 }
 
 /// `interp limit`'s type word (`limitTypes[]`, `tclInterp.c`): the noun is
@@ -2030,7 +2028,12 @@ impl Vm {
             self.module_procs.clear();
         }
         self.command_surface_profile = profile;
-        self.command_surface_point = Some(crate::environment::surface_point(profile));
+        self.command_surface_point = Some(
+            tcl_registry::model::runtime_context::execution_surface_point(
+                profile,
+                profile.vm_runtime_version,
+            ),
+        );
         self.profile_registry =
             (!profile.is_fallback()).then(|| crate::environment::store_for_profile(profile));
         self.runtime_version = profile.vm_runtime_version;
@@ -2344,10 +2347,7 @@ impl InterpState {
         let Some(registry) = self.profile_registry else {
             return true;
         };
-        registry.get(name).is_none()
-            || registry
-                .get_for_surface(name, self.command_surface_point)
-                .is_some()
+        registry.builtin_visible_for_surface(name, self.command_surface_point)
     }
 
     /// The guard set a fresh interpreter starts from.
@@ -5028,22 +5028,43 @@ impl Vm {
         Some(names)
     }
 
-    /// `interp invokehidden path cmd ?arg ...?` — invoke a hidden command inside
-    /// the interpreter at `path`. The command is temporarily restored to its
-    /// visible table for the call (then the previous binding is put back), so
-    /// it runs there without permanently un-hiding it. `None` if the path names
-    /// no interpreter.
+    /// Invoke a hidden command in the interpreter at `path`, optionally with a
+    /// non-procedure frame for the selected namespace. `None` means the path
+    /// names no interpreter.
     pub(crate) fn invoke_hidden_in_child(
         &mut self,
         path: &str,
         cmd: &str,
         args: &[Value],
+        namespace: Option<&str>,
     ) -> Option<Completion<Value>> {
         if path.is_empty() {
-            return Some(self.invoke_own_hidden(cmd, args));
+            return Some(self.invoke_own_hidden_in_namespace(cmd, args, namespace));
         }
         let id = self.resolve_interp_path(path).ok()?;
-        Some(self.in_interp(id, |vm| vm.invoke_own_hidden(cmd, args)))
+        self.invoke_hidden_by_id(id, cmd, args, namespace)
+    }
+
+    fn invoke_own_hidden_in_namespace(
+        &mut self,
+        cmd: &str,
+        args: &[Value],
+        namespace: Option<&str>,
+    ) -> Completion<Value> {
+        let Some(written) = namespace else {
+            return self.invoke_own_hidden(cmd, args);
+        };
+        // TclObjInvokeNamespace enters a non-procedure frame in the namespace
+        // resolved from the global root, creating it if necessary.
+        let path = self.namespace_path_from_written(ROOT_NS, written);
+        let name = path.join("::");
+        let id = self.activate_namespace_path(path);
+        self.push_ns_eval_frame(&name, Vec::new());
+        self.push_ns_token(name, id);
+        let completion = self.invoke_own_hidden(cmd, args);
+        self.pop_ns();
+        self.pop_call_frame();
+        completion
     }
 
     /// Invoke one of this interpreter's hidden commands without making its
@@ -6002,11 +6023,11 @@ impl Vm {
         // `$child delete` is this engine's own extra — C's child table has no
         // `delete` (it is only ever spelled `interp delete path`) — so it is
         // matched exactly, never abbreviates, and stays out of the enumeration.
-        let options = interp_options(self.runtime_version(), CHILD_OPTIONS);
+        let options = interp_options(self, CHILD_OPTIONS);
         let sub = if &*word == "delete" {
             "delete"
         } else {
-            match crate::command::resolve_interp_option(&options, &options, &word) {
+            match crate::command::resolve_interp_option(options, options, &word) {
                 Ok(canonical) => canonical,
                 Err(m) => return err(m),
             }
@@ -6095,7 +6116,7 @@ impl Vm {
             // Unreachable: every name in `CHILD_OPTIONS` has an arm above.
             other => err(format!(
                 "bad option \"{other}\": must be {}",
-                tcl_cmd_core::prefix::choice_list(&options)
+                tcl_cmd_core::prefix::choice_list(options)
             )),
         }
     }
@@ -6110,15 +6131,15 @@ impl Vm {
         if self.is_safe() {
             return err("not allowed to invoke hidden commands from safe interpreter");
         }
-        let i = match crate::command::skip_hidden_options(rest) {
-            Ok(i) => i,
-            Err(m) => return err(m),
+        let invocation = match crate::command::parse_hidden_options(rest, self.runtime_version()) {
+            Ok(invocation) => invocation,
+            Err(message) => return err(message),
         };
-        match rest.get(i) {
-            Some(cmd) => self
-                .invoke_hidden_by_id(id, &cmd.to_str(), &rest[i + 1..])
+        match invocation.command_words {
+            [cmd, args @ ..] => self
+                .invoke_hidden_by_id(id, &cmd.to_str(), args, invocation.namespace.as_deref())
                 .unwrap_or_else(|| crate::command::interp_not_found(name)),
-            None => err(format!(
+            [] => err(format!(
                 "wrong # args: should be \"{name} invokehidden ?-namespace ns? \
                  ?-global? ?--? cmd ?arg ..?\""
             )),
@@ -6195,11 +6216,14 @@ impl Vm {
         id: InterpId,
         cmd: &str,
         args: &[Value],
+        namespace: Option<&str>,
     ) -> Option<Completion<Value>> {
         if !self.interp_alive(id) {
             return None;
         }
-        Some(self.in_interp(id, |vm| vm.invoke_own_hidden(cmd, args)))
+        Some(self.in_interp(id, |vm| {
+            vm.invoke_own_hidden_in_namespace(cmd, args, namespace)
+        }))
     }
 
     pub(crate) fn lookup_command(&self, name: &str) -> Option<Command> {
@@ -15048,9 +15072,11 @@ mod family_b_tests {
                 tcl_registry::model::ingress::resolve_environment("tcl8.4").analyser_profile(),
             );
         });
-        let named = vm.invoke_hidden_in_child("child", "held", &[]).unwrap();
+        let named = vm
+            .invoke_hidden_in_child("child", "held", &[], None)
+            .unwrap();
         assert_eq!(named.code, Code::Error);
-        let by_id = vm.invoke_hidden_by_id(child, "held", &[]).unwrap();
+        let by_id = vm.invoke_hidden_by_id(child, "held", &[], None).unwrap();
         assert_eq!(by_id.code, Code::Error);
         assert!(
             vm.st_of(child)
@@ -15072,7 +15098,7 @@ mod family_b_tests {
             tcl_registry::model::ingress::resolve_environment("tcl8.4").analyser_profile(),
         );
 
-        let result = vm.invoke_hidden_in_child("", "held", &[]).unwrap();
+        let result = vm.invoke_hidden_in_child("", "held", &[], None).unwrap();
         assert_eq!(result.code, Code::Error);
         assert!(vm.hidden_commands.contains_key("held"));
         assert!(!vm.commands.contains_key("held"));
@@ -15175,7 +15201,7 @@ mod family_b_tests {
     fn refreshed_hidden_proc_stays_hidden_and_preserves_visible_replacement() {
         let mut vm = Vm::new();
         prepare_stale_hidden_proc(&mut vm);
-        let hidden = vm.invoke_hidden_in_child("", "held", &[]).unwrap();
+        let hidden = vm.invoke_hidden_in_child("", "held", &[], None).unwrap();
         assert_eq!(hidden.code, Code::Ok);
         assert_eq!(hidden.result.to_str().as_ref(), "hidden");
         assert_eq!(eval_value(&mut vm, "p"), "replacement");
@@ -15191,7 +15217,9 @@ mod family_b_tests {
         let child = vm.child_id(&child_name).unwrap();
         vm.in_interp(child, prepare_stale_hidden_proc);
 
-        let named = vm.invoke_hidden_in_child("child", "held", &[]).unwrap();
+        let named = vm
+            .invoke_hidden_in_child("child", "held", &[], None)
+            .unwrap();
         assert_eq!(named.code, Code::Ok);
         assert_eq!(named.result.to_str().as_ref(), "hidden");
         assert_eq!(
@@ -15204,7 +15232,7 @@ mod family_b_tests {
                 tcl_registry::model::ingress::resolve_environment("tcl8.5").analyser_profile(),
             );
         });
-        let by_id = vm.invoke_hidden_by_id(child, "held", &[]).unwrap();
+        let by_id = vm.invoke_hidden_by_id(child, "held", &[], None).unwrap();
         assert_eq!(by_id.code, Code::Ok);
         assert_eq!(by_id.result.to_str().as_ref(), "hidden");
         assert_eq!(
@@ -15223,7 +15251,7 @@ mod family_b_tests {
     fn trace_deleted_hidden_refresh_never_resurrects_or_overwrites_replacement() {
         let mut vm = Vm::new();
         prepare_trace_deleted_hidden_proc(&mut vm);
-        let root = vm.invoke_hidden_in_child("", "held", &[]).unwrap();
+        let root = vm.invoke_hidden_in_child("", "held", &[], None).unwrap();
         assert_eq!(root.code, Code::Error);
         assert_eq!(
             root.result.to_str().as_ref(),
@@ -15237,9 +15265,10 @@ mod family_b_tests {
             let child = vm.child_id(&child_name).unwrap();
             vm.in_interp(child, prepare_trace_deleted_hidden_proc);
             let result = if by_id {
-                vm.invoke_hidden_by_id(child, "held", &[]).unwrap()
+                vm.invoke_hidden_by_id(child, "held", &[], None).unwrap()
             } else {
-                vm.invoke_hidden_in_child(&child_name, "held", &[]).unwrap()
+                vm.invoke_hidden_in_child(&child_name, "held", &[], None)
+                    .unwrap()
             };
             assert_eq!(result.code, Code::Error);
             assert_eq!(
@@ -15284,7 +15313,7 @@ mod family_b_tests {
             tcl_registry::model::ingress::resolve_environment("tcl8.6").analyser_profile(),
         );
 
-        let result = vm.invoke_hidden_in_child("", "held", &[]).unwrap();
+        let result = vm.invoke_hidden_in_child("", "held", &[], None).unwrap();
         assert_eq!(result.code, Code::Ok);
         assert_eq!(result.result.to_str().as_ref(), "hidden");
         assert!(!vm.hidden_commands.contains_key("held"));
@@ -15358,13 +15387,15 @@ mod family_b_tests {
         });
 
         assert_eq!(
-            vm.invoke_hidden_in_child("child", "held", &[])
+            vm.invoke_hidden_in_child("child", "held", &[], None)
                 .unwrap()
                 .code,
             Code::Error
         );
         assert_eq!(
-            vm.invoke_hidden_by_id(child, "held", &[]).unwrap().code,
+            vm.invoke_hidden_by_id(child, "held", &[], None)
+                .unwrap()
+                .code,
             Code::Error
         );
         let state = vm.st_of(child).unwrap();
@@ -15386,7 +15417,7 @@ mod family_b_tests {
         vm.hide_command("probe", "held").unwrap();
 
         assert!(
-            vm.invoke_hidden_in_child("", "held", &[])
+            vm.invoke_hidden_in_child("", "held", &[], None)
                 .unwrap()
                 .code
                 .is_ok()

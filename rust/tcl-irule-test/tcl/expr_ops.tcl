@@ -88,7 +88,9 @@ namespace eval ::tmm::expr_ops {
     # and `+` are not measured against a custom comparison, so their tokens
     # pass through as before (asked in evidence/bigip/questions/
     # expr-other-prefix-operators-before-word-comparison.md).
+    # BEGIN generated expr prefixes
     variable _tight_prefix_symbols {!}
+    # END generated expr prefixes
 
     # The symbol `token` stands for when it is a measured tight prefix
     # operator, or "".

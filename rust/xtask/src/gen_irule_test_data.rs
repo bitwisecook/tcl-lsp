@@ -20,13 +20,15 @@
 //!
 //! The framework is intentionally Tcl so it can run in a stock `tclsh` as
 //! well as the in-process VM, but its event and command surfaces belong to
-//! `tcl-registry`.  This module projects those owners into the two framework
+//! `tcl-registry`.  This module projects those owners into the framework
 //! assets that need them:
 //!
 //! - `rust/tcl-irule-test/tcl/_event_data.tcl` — event order, flow chains,
 //!   and multiplicity sets from [`tcl_registry::events::EventRegistry`];
 //! - `rust/tcl-irule-test/tcl/_mock_stubs.tcl` — generic fallback mock actions
 //!   for command specs without a hand-written Tcl mock.
+//! - `rust/tcl-irule-test/tcl/expr_ops.tcl` — measured prefix precedence from
+//!   the F5 core expression grammar, in a marked block.
 //!
 //! Run `cargo xtask gen-irule-test-data` to update the checked-in files, or
 //! pass `--check` to make stale generated data fail the Rust check gate.
@@ -46,6 +48,7 @@ use crate::util::{DISABLED_SENTINEL, license_banner, repo_root, write_if_changed
 const EVENT_DATA_PATH: &str = "rust/tcl-irule-test/tcl/_event_data.tcl";
 const MOCK_STUBS_PATH: &str = "rust/tcl-irule-test/tcl/_mock_stubs.tcl";
 const HAND_WRITTEN_MOCKS_PATH: &str = "rust/tcl-irule-test/tcl/command_mocks.tcl";
+const EXPR_OPS_PATH: &str = "rust/tcl-irule-test/tcl/expr_ops.tcl";
 const GENERATED_BY: &str = "cargo xtask gen-irule-test-data";
 /// The canonical id of the environment the iRules harness simulates — the
 /// one dialect name this generator resolves through the ingress seam.
@@ -258,6 +261,21 @@ fn render_mock_stubs(entries: &[MockStubEntry]) -> String {
     out
 }
 
+fn render_expr_prefixes(source: &str, prefixes: &[&str]) -> Result<String> {
+    const START: &str = "    # BEGIN generated expr prefixes\n";
+    const END: &str = "    # END generated expr prefixes\n";
+    let (before, block) = source
+        .split_once(START)
+        .context("missing expr prefixes header")?;
+    let (_, after) = block
+        .split_once(END)
+        .context("missing expr prefixes footer")?;
+    let prefixes = tcl_list(prefixes);
+    Ok(format!(
+        "{before}{START}    variable _tight_prefix_symbols {prefixes}\n{END}{after}"
+    ))
+}
+
 fn generated_files() -> Result<Vec<(&'static str, String)>> {
     let root = repo_root();
     let events = EventRegistry::build();
@@ -271,10 +289,20 @@ fn generated_files() -> Result<Vec<(&'static str, String)>> {
     let irules_context = crate::environment::context_for_dialect(IRULES_DIALECT);
     let mocks = fs::read_to_string(root.join(HAND_WRITTEN_MOCKS_PATH))
         .with_context(|| format!("reading {HAND_WRITTEN_MOCKS_PATH}"))?;
+    let expr_source = fs::read_to_string(root.join(EXPR_OPS_PATH))
+        .with_context(|| format!("reading {EXPR_OPS_PATH}"))?;
+    let expr = tcl_registry::model::resolve_environment(IRULES_DIALECT)
+        .unit_profile()
+        .f5_core_expr_grammar()
+        .context("missing F5 core expression grammar")?;
     Ok(vec![
         (
             EVENT_DATA_PATH,
             render_event_data(events.master_order(), events.flow_chains(), &events),
+        ),
+        (
+            EXPR_OPS_PATH,
+            render_expr_prefixes(&expr_source, expr.measured_word_comparison_prefixes)?,
         ),
         (
             MOCK_STUBS_PATH,
@@ -287,7 +315,7 @@ fn generated_files() -> Result<Vec<(&'static str, String)>> {
     ])
 }
 
-/// Update or verify the two registry-backed iRule-test Tcl assets.
+/// Update or verify the registry-backed iRule-test Tcl data.
 pub fn run(check: bool) -> Result<ExitCode> {
     let root = repo_root();
     let mut drift = Vec::new();

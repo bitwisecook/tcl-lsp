@@ -173,7 +173,7 @@ pub fn is_scope_alias_call(
     }
     args.first()
         .and_then(|sub| spec.resolve_subcommand(sub))
-        .is_some_and(|sub| sub.creates_scope_alias)
+        .is_some_and(tcl_registry::SubCommand::creates_scope_alias)
 }
 
 /// Indices (into `args`) of the variable names a scope-alias command binds

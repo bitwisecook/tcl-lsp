@@ -17,13 +17,16 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 //! `interp` — create and manipulate Tcl interpreters.
+use std::sync::LazyLock;
+
 use crate::prelude::*;
 use crate::world_effect::{
     EffectAccess, EffectAccessMode, EffectFootprint, InterpreterScope, NamespaceScope,
     StaticEffectAccess, StaticEffectFootprint, StaticInterpreterScope, StaticNamespaceScope,
     StaticSubjectScope, SubjectScope,
 };
-use tcl_dialect::model::SpecSurface;
+use tcl_dialect::TclVersion;
+use tcl_dialect::model::{Family, SpecSurface, SurfaceQuery};
 
 const SIDE_EFFECTS: &[SideEffect] = &[SideEffect {
     target: SideEffectTarget::InterpState,
@@ -743,14 +746,9 @@ static SUBCOMMANDS: &[SubCommand] = &[
                 OptionSpec {
                     name: "-namespace",
                     value: OptionValue::name("ns"),
-                    // 8.4's `interp invokehidden path ?-global? hiddenCmdName
-                    // ?arg ...?` only ever took `-global`; `-namespace` and
-                    // `--` (below) first appear in the 8.5 SYNOPSIS's
-                    // `?-option ...?` rewrite (confirmed by direct fetch of
-                    // both tcl8.4/TclCmd/interp.html and
-                    // tcl8.5/TclCmd/interp.html).
+                    // Tcl 8.4.20 lists `-global` and `--` on an option miss.
                     surface: Some(SpecSurface::TCL85_PLUS),
-                    detail: "Namespace in which to invoke the hidden command. Ignored if -global is also given.",
+                    detail: "Namespace in which to invoke the hidden command. The last namespace-selecting option wins.",
                     aliases: &[],
                     lifecycle: Lifecycle::UNSPECIFIED,
                     min_abbrev: None,
@@ -759,7 +757,7 @@ static SUBCOMMANDS: &[SubCommand] = &[
                 OptionSpec {
                     name: "--",
                     value: OptionValue::flag(),
-                    surface: Some(SpecSurface::TCL85_PLUS),
+                    surface: None,
                     detail: "Marks the end of switches, so hiddenCmdName may itself start with -.",
                     aliases: &[],
                     lifecycle: Lifecycle::UNSPECIFIED,
@@ -969,6 +967,22 @@ static SUBCOMMANDS: &[SubCommand] = &[
         ..SubCommand::DEFAULT
     },
 ];
+
+/// The `interp invokehidden` option names in the pinned release's table order.
+#[must_use]
+pub fn interp_invokehidden_option_names(release: TclVersion) -> &'static [&'static str] {
+    static OPTIONS: LazyLock<[Vec<&'static str>; TclVersion::ALL.len()]> = LazyLock::new(|| {
+        let spec = spec();
+        let sub = spec
+            .subcommand("invokehidden")
+            .expect("interp option owner");
+        TclVersion::ALL.map(|version| {
+            let query = SurfaceQuery::core(Family::Tcl, version.version_string());
+            sub.switch_names(Some(query), spec.surface)
+        })
+    });
+    &OPTIONS[release as usize]
+}
 
 pub fn spec() -> CommandSpec {
     CommandSpec {
