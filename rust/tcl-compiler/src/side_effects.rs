@@ -307,7 +307,7 @@ pub fn target_to_region(target: SideEffectTarget, scope: StorageScope) -> Effect
 
 // Scope / storage-type inference helpers
 
-/// Infer storage scope and namespace from a variable-name prefix.
+/// Infer storage scope and namespace from a variable name or its array base.
 ///
 /// Returns `(scope, namespace)` where `namespace` is `Some("::…")`
 /// for qualified names (populated only for [`StorageScope::Namespace`]
@@ -325,6 +325,7 @@ pub fn target_to_region(target: SideEffectTarget, scope: StorageScope) -> Effect
 /// - Everything else → [`StorageScope::ProcLocal`] with `None`.
 #[must_use]
 pub fn scope_from_varname(name: &str) -> (StorageScope, Option<String>) {
+    let name = crate::naming::split_element_ref(name).map_or(name, |(array, _)| array);
     if let Some(rest) = name.strip_prefix("static::") {
         // Only treat as iRules static if the rest doesn't itself
         // contain further qualification — but this does not distinguish
@@ -1374,6 +1375,19 @@ mod tests {
         let (s, ns) = scope_from_varname("::foo::var");
         assert_eq!(s, StorageScope::Namespace);
         assert_eq!(ns.as_deref(), Some("::foo"));
+    }
+
+    #[test]
+    fn scope_ignores_namespace_separators_in_array_keys() {
+        for (name, expected, namespace) in [
+            ("a(::seen)", StorageScope::ProcLocal, None),
+            ("::a(::seen)", StorageScope::Global, Some("::")),
+            ("::ns::a(::seen)", StorageScope::Namespace, Some("::ns")),
+        ] {
+            let (scope, actual_namespace) = scope_from_varname(name);
+            assert_eq!(scope, expected, "{name}");
+            assert_eq!(actual_namespace.as_deref(), namespace, "{name}");
+        }
     }
 
     #[test]

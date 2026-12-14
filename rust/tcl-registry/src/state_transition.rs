@@ -1515,7 +1515,7 @@ fn alias_pairs(
 pub fn local_alias_name(subject: &TransitionSubject) -> TransitionSubject {
     match subject {
         TransitionSubject::Literal(name) => {
-            TransitionSubject::Literal(name.rsplit("::").next().unwrap_or(name).to_owned())
+            TransitionSubject::Literal(local_alias_tail(name).to_owned())
         }
         TransitionSubject::Unknown {
             argument_index,
@@ -1525,6 +1525,12 @@ pub fn local_alias_name(subject: &TransitionSubject) -> TransitionSubject {
             word_kind: *word_kind,
         },
     }
+}
+
+/// The current-frame name a resolved scope alias binds.
+#[must_use]
+pub fn local_alias_tail(name: &str) -> &str {
+    name.rsplit("::").next().unwrap_or(name)
 }
 
 #[cfg(test)]

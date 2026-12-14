@@ -351,7 +351,7 @@ impl VarReferenceScanner {
                 let safe = bound || query_observes_name(operand, name, reading);
                 guarded |= safe;
                 unguarded |= !safe;
-            } else if crate::existence_query::element_key(name)
+            } else if crate::naming::element_key(name)
                 .is_some_and(|element| reads.contains(element.array()))
                 && query_observes_name(operand, name, reading)
             {
@@ -478,7 +478,7 @@ fn query_observes_name(operand: &ExprNode, name: &str, reading: ConditionReading
             || crate::ir_helpers::existence_query_key_array(&query, reading.registry).is_some_and(
                 |array| {
                     array == name
-                        || crate::existence_query::element_key(name)
+                        || crate::naming::element_key(name)
                             .is_some_and(|element| element.array() == array)
                 },
             )
@@ -994,8 +994,8 @@ fn scan_var_read_role_names(
                 // A brace-quoted word substitutes nothing: `{a($k)}` is the
                 // element whose key is the two characters `$k`.
                 if !words[idx + 1].braced
-                    && let Some(array) = crate::existence_query::element_key(&words[idx + 1].spelt)
-                        .and_then(crate::existence_query::ElementKey::computed_array)
+                    && let Some(array) = crate::naming::element_key(&words[idx + 1].spelt)
+                        .and_then(crate::naming::ElementKey::computed_array)
                 {
                     result.insert(array.to_owned());
                     continue;
