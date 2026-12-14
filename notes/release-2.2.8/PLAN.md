@@ -74,7 +74,7 @@ S10 merged through [PR #3021](https://github.com/bitwisecook/tcl-lsp/pull/3021) 
 
 S8 merged through [PR #3022](https://github.com/bitwisecook/tcl-lsp/pull/3022) and passed the clean rust replay at `e3cdf459a`. The parse endpoints, source traces, evaluation traces and 22 focused regressions passed. The separate standalone continuation position remains C230. [Evidence and controls](../2938/README.md)
 
-S4 is in [PR #3025](https://github.com/bitwisecook/tcl-lsp/pull/3025). The CI fixture now passes in the standalone build without the expression engine and produces the same Tcl results. [Variable-miss evidence](../2935/README.md)
+S4 merged through [PR #3025](https://github.com/bitwisecook/tcl-lsp/pull/3025) at `76e4e124c` after 32 passing checks and a clean review. The fresh merged replay is pending. [Variable-miss evidence](../2935/README.md)
 
 The clean S6/S25 baseline reproduced the Tcl 8.4 option gate and the Tcl 8.5 namespace selection failures. The candidate uses the selected non-procedure namespace frame and restores the caller's context. [Registry evidence](../2936/README.md)
 
