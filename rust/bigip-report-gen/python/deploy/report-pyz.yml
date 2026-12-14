@@ -63,6 +63,10 @@ jobs:
           # rather than the release it was cut from.
           fetch-depth: 0
 
+      - name: Fetch pinned bigip-rs
+        shell: bash
+        run: bash scripts/dev/sync-bigip-rs.sh
+
       # Stamp the version from a PRISTINE tree, before anything below regenerates
       # tracked files (build-wasm.sh rewrites assets/, the front-end build rewrites
       # dist/). `tcl-version` prefers TCL_LSP_VERSION over `git describe`, so it
@@ -198,6 +202,10 @@ jobs:
           # every published artefact then reported the manifest placeholder (0.1.0)
           # rather than the release it was cut from.
           fetch-depth: 0
+
+      - name: Fetch pinned bigip-rs
+        shell: bash
+        run: bash scripts/dev/sync-bigip-rs.sh
 
       # Stamp the version from a PRISTINE tree, before anything below regenerates
       # tracked files (build-wasm.sh rewrites assets/, the front-end build rewrites

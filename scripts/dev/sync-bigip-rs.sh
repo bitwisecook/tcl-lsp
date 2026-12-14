@@ -18,34 +18,43 @@
 
 set -euo pipefail
 
-root=$(git rev-parse --show-toplevel)
-destination="$root/rust/vendor/bigip-rs"
-revision=${1:-$(cat "$destination/REVISION")}
-source_checkout=${2:-}
+if (( $# != 0 )); then
+    echo "Run make ensure-bigip-rs. To update the dependency, edit rust/bigip-rs.rev first." >&2
+    exit 2
+fi
+
+root=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
+destination="$root/rust/.deps/bigip-rs"
+upstream=https://github.com/bitwisecook/bigip-rs.git
+revision=$(<"$root/rust/bigip-rs.rev")
 if [[ ! "$revision" =~ ^[0-9a-f]{64}$ ]]; then
-    echo "Expected the full SHA-256 commit ID from bigip-rs" >&2
+    echo "Expected a full bigip-rs SHA-256 commit ID in rust/bigip-rs.rev" >&2
     exit 1
 fi
-if [[ -n "$(git -C "$root" status --porcelain -- rust/vendor/bigip-rs)" ]]; then
-    echo "Commit the current bigip-rs snapshot changes before replacing it" >&2
-    exit 1
+
+if [[ -e "$destination" || -L "$destination" ]]; then
+    if [[ -L "$destination" || ! -d "$destination/.git" ]] ||
+        [[ "$(git -C "$destination" remote get-url origin)" != "$upstream" ]]; then
+        echo "Move the existing path before fetching bigip-rs: $destination" >&2
+        exit 1
+    fi
+    changes=$(git -C "$destination" status --porcelain)
+    if [[ -n "$changes" ]]; then
+        echo "Preserve your changes in $destination before switching to the pinned revision" >&2
+        exit 1
+    fi
+    if [[ "$(git -C "$destination" rev-parse HEAD)" == "$revision" ]]; then
+        exit 0
+    fi
+    if ! git -C "$destination" cat-file -e "$revision^{commit}" 2>/dev/null; then
+        git -C "$destination" fetch --quiet origin "$revision"
+    fi
+    git -C "$destination" -c advice.detachedHead=false checkout --quiet --detach "$revision"
+else
+    mkdir -p "$(dirname "$destination")"
+    scratch=$(mktemp -d "$root/rust/.deps/bigip-rs.XXXXXX")
+    trap 'rm -rf "$scratch"' EXIT
+    git clone --quiet --no-checkout "$upstream" "$scratch"
+    git -C "$scratch" -c advice.detachedHead=false checkout --quiet --detach "$revision"
+    mv "$scratch" "$destination"
 fi
-scratch=$(mktemp -d)
-trap 'rm -rf "$scratch"' EXIT
-if [[ -z "$source_checkout" ]]; then
-    source_checkout="$scratch/source"
-    git clone --quiet --no-checkout https://github.com/bitwisecook/bigip-rs.git "$source_checkout"
-fi
-mkdir "$scratch/snapshot"
-paths=(Cargo.toml README.md LICENSE rust scripts docs bindings)
-if git -C "$source_checkout" cat-file -e "$revision:LICENSE-AGPL-3.0" 2>/dev/null; then
-    paths+=(LICENSE-AGPL-3.0)
-fi
-git -C "$source_checkout" archive "$revision" "${paths[@]}" |
-    tar -x -C "$scratch/snapshot"
-printf '%s\n' "$revision" >"$scratch/snapshot/REVISION"
-if [[ -d "$destination" ]]; then
-    rm -rf "$destination"
-fi
-mkdir -p "$(dirname "$destination")"
-mv "$scratch/snapshot" "$destination"

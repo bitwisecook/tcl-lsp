@@ -125,6 +125,7 @@ Needs a current Rust stable toolchain (via rustup):
 
 ```sh
 git clone https://github.com/bitwisecook/tcl-lsp && cd tcl-lsp
+make ensure-bigip-rs
 make rust-clis          # builds target/release/tcl and target/release/f5-query
 ```
 

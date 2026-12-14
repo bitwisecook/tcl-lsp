@@ -70,7 +70,7 @@ pyo3 = { version = "0.30", features = ["extension-module", "abi3-py310"] }
 # make `f5-report --version` report `engine 0.1.0` forever.
 tcl-version = { path = "../../tcl-version" }
 tcl-bigip = { path = "../../tcl-bigip" }
-tcl-bigip-io = { path = "../../vendor/bigip-rs/rust/tcl-bigip-io" }
+tcl-bigip-io = { path = "../../.deps/bigip-rs/rust/tcl-bigip-io" }
 tcl-bigip-query = { path = "../../tcl-bigip-query" }
 # The Rust report generator — reused here only for its architecture/tier
 # detection (`build_architecture`), so the Python report exposes the same

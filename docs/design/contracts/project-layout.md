@@ -37,9 +37,9 @@ up to the binaries, and is enforced by cargo's own dependency graph.
 | `xtask` | Build / codegen / check-gate runner (`cargo xtask …`) — editor-settings and catalogue generation, DiagCode-table drift checks, docs index-link validation. |
 
 The BIG-IP transport and configuration input crates are consumed from a
-pinned bigip-rs source snapshot under `rust/vendor/bigip-rs`. The local Tcl
+pinned upstream bigip-rs checkout under `rust/.deps/bigip-rs`. The local Tcl
 parser, compiler and core types are shared through Cargo source patches.
-[Snapshot and update instructions](../../../bindings/bigip/README.md#rust-dependency-source)
+[Checkout and update instructions](../../../bindings/bigip/README.md#rust-dependency-source)
 
 The four shipped binaries are cargo bins: `tcl` (crate `tcl-cli`),
 `f5-query` (crate `f5-cli`), `tcl-lsp-server` (crate `tcl-lsp-server`),

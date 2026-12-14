@@ -725,11 +725,16 @@ run_step() {
     return 0
 }
 
+install_bigip_rs() {
+    bash "${REPO_ROOT}/scripts/dev/sync-bigip-rs.sh"
+}
+
 ALL_STEPS=(
     install_wasmtime
     install_binaryen
     install_wasi_sdk
     install_rust
+    install_bigip_rs
     install_tcl_sources
     install_tk_sources
     install_tcllib

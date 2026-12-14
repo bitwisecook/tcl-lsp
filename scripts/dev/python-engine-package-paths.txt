@@ -27,4 +27,4 @@ rust/tcl-syntax
 rust/tcl-userdirs
 rust/tcl-version
 rust/vendor/unicode-segmentation
-rust/vendor/bigip-rs
+rust/.deps/bigip-rs

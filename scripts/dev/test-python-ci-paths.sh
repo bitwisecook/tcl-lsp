@@ -34,6 +34,9 @@ expect_unrelated() {
     fi
 }
 
+expect_relevant rust/bigip-rs.rev
+expect_relevant scripts/dev/sync-bigip-rs.sh
+
 [ -r "$LOCKFILE" ] || fail "cannot read $LOCKFILE"
 
 local_packages=$(
@@ -60,8 +63,8 @@ for package in $local_packages; do
             package_root=rust/bigip-report-gen
             ;;
         tcl-bigip-io)
-            directory=rust/vendor/bigip-rs/rust/tcl-bigip-io
-            package_root=rust/vendor/bigip-rs
+            directory=rust/.deps/bigip-rs/rust/tcl-bigip-io
+            package_root=rust/.deps/bigip-rs
             ;;
         unicode-segmentation)
             directory=rust/vendor/unicode-segmentation
@@ -127,7 +130,7 @@ for required in \
     rust/bigip-report-gen/frontend/dist/report.js \
     rust/tcl-bigip-query/src/value.rs \
     rust/tcl-syntax/tests/data/namespace_op_vectors.txt \
-    Cargo.toml Makefile rust-toolchain.toml \
+    Cargo.toml Makefile rust-toolchain.toml rust/bigip-rs.rev \
     scripts/dev/python-engine-package-paths.txt; do
     grep -Fxq "$required" "$listed_file" \
         || fail "native-engine source identity omits $required"

@@ -38,6 +38,7 @@ case "$PATH_TO_CLASSIFY" in
         exit 0
         ;;
     .cargo/config.toml | Cargo.toml | rust-toolchain.toml | Makefile | \
+    rust/bigip-rs.rev | scripts/dev/sync-bigip-rs.sh | \
     .github/workflows/ci.yml | scripts/dev/python-*)
         exit 0
         ;;

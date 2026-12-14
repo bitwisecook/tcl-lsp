@@ -68,6 +68,7 @@ Clone the `rust` branch, then build only the programs you want:
 ```sh
 git clone --branch rust https://github.com/bitwisecook/tcl-lsp.git
 cd tcl-lsp
+make ensure-bigip-rs
 
 cargo build --release -p tcl-lsp-server  # language server
 cargo build --release -p tcl-cli         # tcl command

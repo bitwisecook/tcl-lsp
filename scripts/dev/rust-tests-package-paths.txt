@@ -55,5 +55,5 @@ rust/tcl-vm
 rust/tcl-vm-cli
 rust/xtask
 rust/vendor/unicode-segmentation
-rust/vendor/bigip-rs/rust/tcl-bigip-io
-rust/vendor/bigip-rs/rust/tcl-bigip-rest
+rust/.deps/bigip-rs/rust/tcl-bigip-io
+rust/.deps/bigip-rs/rust/tcl-bigip-rest

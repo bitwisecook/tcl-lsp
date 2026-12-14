@@ -1116,7 +1116,7 @@ gen-bigip-rest-reference: ## Regenerate the iControl REST endpoint reference
 	cd $(ROOT) && python3 bindings/bigip/render-icontrolrest-reference.py
 
 check-bigip-rest-reference: ## Check endpoint coverage and generated iControl REST pages
-	cd $(ROOT) && python3 bindings/bigip/render-icontrolrest-reference.py --check --driver-catalog rust/vendor/bigip-rs/rust/tcl-bigip-rest/data/v21-routes.json
+	cd $(ROOT) && python3 bindings/bigip/render-icontrolrest-reference.py --check --driver-catalog rust/.deps/bigip-rs/rust/tcl-bigip-rest/data/v21-routes.json
 
 .PHONY: gen-bigip-tmsh-reference
 
@@ -1610,10 +1610,14 @@ check-all: ## Full lint + typecheck: TypeScript (extension, report UI, spec stud
 	@$(MAKE) -j $(NPROC) _prep-pr-checks check-rust xtask-workflow-sync lint-py typecheck-py
 	@echo "==> check-all: PASSED"
 
-ensure-test-deps: ## Install optional host test deps for the host platform
+.PHONY: ensure-bigip-rs
+ensure-bigip-rs: ## Fetch the pinned upstream BIG-IP Rust dependency
+	@bash "$(ROOT)scripts/dev/sync-bigip-rs.sh"
+
+ensure-test-deps: ensure-bigip-rs ## Install optional host test deps for the host platform
 	@bash $(ROOT)scripts/dev/ensure-test-deps.sh
 
-install-test-deps: ## Install EVERYTHING the full test suite needs (system toolchain) on Debian/Ubuntu, Fedora/CentOS/RHEL, or macOS Homebrew
+install-test-deps: ensure-bigip-rs ## Install EVERYTHING the full test suite needs (system toolchain) on Debian/Ubuntu, Fedora/CentOS/RHEL, or macOS Homebrew
 	@echo "==> install-test-deps: installing system toolchain"
 	@bash $(ROOT)scripts/dev/ensure-test-deps.sh
 	@echo "==> install-test-deps: done — run 'make check-all test-ext test-rust runtime-rust-test test-emacs' next"

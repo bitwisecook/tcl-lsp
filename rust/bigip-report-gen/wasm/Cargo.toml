@@ -58,7 +58,7 @@ crate-type = ["cdylib"]
 
 [dependencies]
 bigip-report-gen-rust = { path = "../rust" }
-tcl-bigip-io = { path = "../../vendor/bigip-rs/rust/tcl-bigip-io" }
+tcl-bigip-io = { path = "../../.deps/bigip-rs/rust/tcl-bigip-io" }
 # Parse the SCF for `sys file ssl-cert` cache-paths so the matching PEM can be
 # pulled out of the UCS filestore for the certs tab.
 tcl-bigip = { path = "../../tcl-bigip" }
