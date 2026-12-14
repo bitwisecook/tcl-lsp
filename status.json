@@ -1879,7 +1879,7 @@
   },
   "2942": {
     "status": "open",
-    "note": "Tracks S15 registry alias pairs. The #1796 procedures and the computed-pair control agree on six Tcl references. The fresh product baseline is pending. See [the frame-alias evidence](notes/2942/README.md)."
+    "note": "Tracks S15 registry alias pairs. The #1796 procedures and the late-alias, constructed-list and computed-pair controls agree on eight Tcl references. The fresh product baseline is pending. See [the frame-alias evidence](notes/2942/README.md)."
   },
   "2943": {
     "status": "open",
@@ -2203,7 +2203,7 @@
   },
   "1796": {
     "status": "open",
-    "note": "Structural frame-reach work related to S15 and #2942. The representative procedure and computed-pair controls agree on six Tcl references. See [the frame-alias evidence](notes/2942/README.md)."
+    "note": "Structural frame-reach work related to S15 and #2942. The representative procedures, late aliases, constructed command lists and computed-pair controls agree on eight Tcl references. See [the frame-alias evidence](notes/2942/README.md)."
   },
   "1956": {
     "status": "open",
