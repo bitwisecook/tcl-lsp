@@ -1847,7 +1847,7 @@
   },
   "2934": {
     "status": "fixing",
-    "note": "S2 uses UnitReader for indexed and classifying projections. The candidate passed 37 standalone tests. Fresh issue-worktree replay and gates are pending. See [the character-unit evidence](notes/2934/README.md)."
+    "note": "The fresh rust baseline passes all 14 CLI/settled LSP and runtime controls. The new owner regression fails on the baseline and passes in the 830 candidate tests and doctests at aba059e13. Candidate product replay and local gates are running. See [the character-unit evidence](notes/2934/README.md)."
   },
   "2935": {
     "status": "fixing",
