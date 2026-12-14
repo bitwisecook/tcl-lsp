@@ -9,3 +9,9 @@ For [C163](../2160/group12/einfo4.tcl), running the archived procedure inside a 
 The new VM CLI test `a_body_that_fails_to_parse_keeps_its_eval_or_uplevel_frame` ran against the baseline harness and exited 101 at the missing Tcl 8.4 `uplevel` frame. The archived control also covers `eval`, a malformed command after a complete command and a procedure body. Tcl 8.4.20, 8.5.19, 8.6.18, 9.0.5 and 9.1.0 each return the expected frame suffixes.
 
 The new lexer regression `a_nested_fault_ends_the_frame_at_the_release_selected_byte` failed to compile against the baseline with E0599. The candidate exposes the fault through `ParseCut::fault`, applies the release's endpoint through `ParseFault::frame_end` and carries the fault into compiler and standalone-runtime error frames. The VM candidate also uses the existing body-frame formatter when `eval` or `uplevel` fails before starting a body activation. Product verification and gates are pending.
+
+The candidate lexer module passed all eleven parse-cut tests in a standalone Rust test binary. The 8.4 procedure control expects `(compiling body of proc "p", line 1)`, while 8.5–9.1 expect `(procedure "p" line 1)`, as recorded from the pinned interpreters.
+
+## C163 reduction
+
+In the [nested-loop control](repros/c163-nested-loop.tcl), `error example` precedes an empty inner `foreach` in the outer body. Native Tcl reports procedure line 3 on all five releases. The exploratory TclVM runner reports line 2 with the same message and command text. The [single-loop control](repros/c163-single-loop.tcl) reports line 3 in both. A procedure bytecode dump shows the single loop emitted inline and the nested example emitted as a runtime invocation marked `ReleaseCompiled`. That invocation runs the body as a separate script. Its body-relative line must be translated to the procedure's line before the procedure frame is logged. The original `einfo4.tcl` and `einfo5.tcl` remain the exact reports for product rechecks.
