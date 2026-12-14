@@ -22,3 +22,14 @@ multiple c080c3a9c080c080
 ```
 
 The shim's encoding and decoding functions also passed all four matching Rust representation controls in a standalone harness, plus a damaged-byte control preceding a stored NUL. This ran alongside all five UTF owner tests. The full C shim crate suite still needs to run.
+
+The [bundled C extension control](repros/pkga-storednul.tcl) exercises `pkga_eq` and `pkga_calc join`, including reading the stored string as a C string and decoding the joined result. The same `pkga.c` was linked against each pinned reference interpreter's headers and stubs. The 8.4 oracle build requests its native stubs version. All five native runs agree:
+
+```text
+empty 1 0 2b
+ascii 1 0 6162632b616263
+interior 1 0 6100622b610062
+multiple 1 0 00e900002b00e90000
+```
+
+`python3 .claude/skills/tcl-probe/tcl_probe.py diag --require-fresh --show-suppressed` and settled LSP diagnostics agreed on this script for every profile on the baseline. The same controls will run against `tclvm --tcl-version "$release" --static-extensions pkga-storednul.tcl` built with `tcl-vm-cli/static-extensions` on the candidate.
