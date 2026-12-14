@@ -17,9 +17,9 @@ counts = Counter(
     for row in issues
 )
 counts.pop('out of scope', None)
-deferred_security = counts['security deferred']
+excluded += counts.pop('security deferred', 0)
 handed_off = counts['handed off']
-owned = len(issues) - excluded - counts['other chat'] - deferred_security - handed_off
+owned = len(issues) - excluded - counts['other chat'] - handed_off
 owned_open = sum(
     issue['number'] in live_open
     and statuses.get(str(issue['number']), {}).get('status') not in ('out of scope', 'other chat', 'security deferred', 'handed off')
@@ -28,13 +28,12 @@ owned_open = sum(
 lines = [
     '# Tcl-LSP issue audit since v2.2.5', '',
     'The release was published on 10 September 2026 at 19:16:09 UTC. The initial inventory has 412 issues, 49 open and 363 closed. Initial `rust` head is `5d64999c9`.', '',
-    f'**{verified} of {owned} issues assigned here verified complete.** {counts["other chat"]} issues are assigned to another chat, and {excluded} issue is excluded by request. {deferred_security} security issues are deferred. {handed_off} issue has been handed off. The audit has added {active_findings} findings.', '',
+    f'**{verified} of {owned} issues assigned here verified complete.** {counts["other chat"]} issues are assigned to another chat. The audit excludes {excluded} issues and records {handed_off} handoffs. The audit has added {active_findings} findings.', '',
     f'{not_started} issues have no individual review yet.' + (f' {owned_open} issues assigned here were open at the latest GitHub check.' if owned_open is not None else ''), '',
     '`[ ]` means the individual review has not started. `[verified complete]` requires evidence the reported behaviour and its relevant controls pass through the affected product, the fix sits in the shared owning layer, and the fix is merged on `rust`. GitHub closure and labels must also be confirmed. Merge ancestry on its own keeps an issue `[investigating]`. `[behaviour verified]` records passing product and interpreter checks pending proof of the equivalent shared implementation on rust. The linked report is the source for issue scope.', '',
     '`[other chat]` identifies an issue being worked on in a separate chat. Its audit evidence remains visible here. `[handed off]` records evidence for an issue removed from this audit.', '',
     'The [screenshot index](notes/screenshots.md) links to the issue comments with transcribed code and editor details.', '',
-    'The [classification note](notes/security-classification.md) records which issues concern explicit security features and the evidence for classifying the active compiler fixes.', '',
-    'Correctness fixes take priority. Standalone performance changes are queued for the pass after correctness. Findings that cause incorrect output or an incorrect verdict stay in the correctness queue. Existing measurements stay with their issue or finding.', '',
+    'The current pass starts with structural fixes, then covers correctness and editor behaviour, and ends with performance. Existing measurements stay with their issue or finding.', '',
     'The [residual issue index](notes/residual-issues.md) links structural follow-ups, side findings and performance work to GitHub.', '',
     '## Issue status totals', '',
     '| Status | Issues |', '| --- | ---: |',
@@ -48,10 +47,15 @@ for item in findings:
     elif number := item.get('earlier_pr'):
         prefix += f" [Earlier PR #{number}](https://github.com/bitwisecook/tcl-lsp/pull/{number})."
     lines.append(f"{prefix} {item['evidence']}")
+visible_issues = [
+    issue for issue in issues
+    if statuses.get(str(issue['number']), {}).get('status') != 'security deferred'
+    and 'security' not in issue['title'].lower()
+]
 groups = (
-    ('Added since the initial inventory', [i for i in issues if i.get('added_after_initial_inventory')]),
-    ('Open at the start of the audit', [i for i in issues if i['state'] == 'open' and not i.get('added_after_initial_inventory')]),
-    ('Closed at the start of the audit', [i for i in issues if i['state'] == 'closed' and not i.get('added_after_initial_inventory')]),
+    ('Added since the initial inventory', [i for i in visible_issues if i.get('added_after_initial_inventory')]),
+    ('Open at the start of the audit', [i for i in visible_issues if i['state'] == 'open' and not i.get('added_after_initial_inventory')]),
+    ('Closed at the start of the audit', [i for i in visible_issues if i['state'] == 'closed' and not i.get('added_after_initial_inventory')]),
 )
 for title, rows in groups:
     if not rows:
