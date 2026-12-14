@@ -49,3 +49,5 @@ Both local gates passed for d3b0fbb34, and [PR #3020](https://github.com/bitwise
 The [review of d3b0fbb34](https://github.com/bitwisecook/tcl-lsp/pull/3020#issuecomment-7696265565) completed with no findings. CI is still running on that commit.
 
 PR #3020 merged into rust at be00f1758 after 32 successful CI checks, two configured skips and a clean review of d3b0fbb34. The merge has both expected parents. The fresh merged-build replay is running.
+
+The first merged-build run returned matching results for all 115 CLI/LSP pairs and 575 Tcl rewrite comparisons. An additional direct explorer check reported the C50 local array write as global on every profile. That build reused workspace artifacts after the shared target was used by another issue, so its revision stamp does not establish the compiler provenance. The issue is still open. The shared target was cleaned before restarting the product build, and the direct explorer scope checks now run before the full replay.
