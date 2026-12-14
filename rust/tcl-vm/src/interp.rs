@@ -6112,7 +6112,7 @@ impl Vm {
         if self.is_safe() {
             return err("not allowed to invoke hidden commands from safe interpreter");
         }
-        let i = match crate::command::skip_hidden_options(rest) {
+        let i = match crate::command::skip_hidden_options(rest, self.runtime_version()) {
             Ok(i) => i,
             Err(m) => return err(m),
         };

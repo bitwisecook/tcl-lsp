@@ -34,6 +34,9 @@
 //! See `list.rs` for the module-level `not_unsafe_ptr_arg_deref` rationale.
 #![allow(clippy::not_unsafe_ptr_arg_deref)]
 
+use tcl_cmd_core::prefix::OptionTable;
+use tcl_registry::commands::tcl::interp_invokehidden_option_names;
+
 use crate::interp::{drop_fresh, obj_bytes, Code, CommandVisibilityOp, Interp};
 use crate::list;
 use crate::namespace::RenameOutcome;
@@ -374,12 +377,6 @@ fn interp_target(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
 const CREATE_OPTIONS: tcl_cmd_core::prefix::OptionTable<'static, &[u8]> =
     tcl_cmd_core::prefix::OptionTable::abbreviating("option", &[b"-safe", b"--"]);
 
-/// `interp invokehidden`'s leading option words (`hiddenOptions[]`,
-/// `tclInterp.c`), resolved the same way: `-g`/`-n` abbreviate and the lone `-`
-/// is `ambiguous option "-"`. Only a word starting with `-` reaches the table.
-const HIDDEN_OPTIONS: tcl_cmd_core::prefix::OptionTable<'static, &[u8]> =
-    tcl_cmd_core::prefix::OptionTable::abbreviating("option", &[b"-global", b"-namespace", b"--"]);
-
 /// `interp create ?-safe? ?--? ?path?` — create a child interpreter, returning
 /// its name (auto-generated `interpN` when omitted). `-safe` hides the
 /// host-touching commands; it does not re-alias `source`/`load`/`file`
@@ -655,9 +652,6 @@ fn interp_hidectl(interp: &mut Interp, argv: &[*mut TclObj], op: CommandVisibili
 /// `TCL_GLOBAL_ONLY` (tclsh-pinned: `-namespace bar` from inside `::foo`
 /// still names `::bar`, not `::foo::bar`).
 ///
-/// Simplification: unlike C's `Tcl_GetIndexFromObj`, this does not accept an
-/// *abbreviated* option name (`-g` for `-global`) — only the three exact
-/// spellings.
 fn interp_invokehidden(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     const USAGE: &[u8] = b"interp invokehidden path ?-namespace ns? ?-global? ?--? cmd ?arg ..?";
     if argv.len() < 4 {
@@ -685,6 +679,8 @@ pub(crate) fn invokehidden_in(
     words: &[*mut TclObj],
     usage: &[u8],
 ) -> Code {
+    let names = interp_invokehidden_option_names(interp.runtime_version());
+    let options = OptionTable::abbreviating("option", names);
     let mut ns_name: Option<Vec<u8>> = None;
     let mut i = 0;
     while i < words.len() {
@@ -692,12 +688,12 @@ pub(crate) fn invokehidden_in(
         if opt.first() != Some(&b'-') {
             break;
         }
-        match HIDDEN_OPTIONS.index_of(&opt) {
-            Ok(0) => {
+        match options.index_of(&opt).map(|index| names[index]) {
+            Ok("-global") => {
                 ns_name = Some(b"::".to_vec());
                 i += 1;
             }
-            Ok(1) => {
+            Ok("-namespace") => {
                 i += 1;
                 if i == words.len() {
                     // C: "there must be more arguments" — stop scanning
@@ -960,6 +956,39 @@ mod tests {
             counters::live_bufs()
         );
         assert_eq!(counters::double_free_count(), 0);
+    }
+
+    #[test]
+    fn invokehidden_option_table_follows_the_selected_release() {
+        use tcl_dialect::TclVersion;
+
+        for release in TclVersion::ALL {
+            leak_free(|i| {
+                i.set_runtime_version(release);
+                assert_eq!(
+                    i.eval_str(
+                        b"interp create child; child eval {proc value {} {return ok}}; \
+                          child hide value"
+                    ),
+                    Code::Ok
+                );
+                for head in ["child invokehidden", "interp invokehidden child"] {
+                    assert_eq!(i.eval_str(format!("{head} -- value").as_bytes()), Code::Ok);
+                    assert_eq!(i.result_bytes(), b"ok");
+                    let status = i.eval_str(format!("{head} -namespace :: value").as_bytes());
+                    if release == TclVersion::V8_4 {
+                        assert_eq!(status, Code::Error);
+                        assert_eq!(
+                            i.result_bytes(),
+                            b"bad option \"-namespace\": must be -global or --"
+                        );
+                    } else {
+                        assert_eq!(status, Code::Ok);
+                        assert_eq!(i.result_bytes(), b"ok");
+                    }
+                }
+            });
+        }
     }
 
     /// The `interp` ensemble and the child-as-command dispatch

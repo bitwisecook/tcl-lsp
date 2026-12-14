@@ -963,27 +963,22 @@ fn interp_hidectl_cmd(vm: &mut Vm, hide: bool, rest: &[Value]) -> Completion<Val
     }
 }
 
-/// `interp invokehidden`'s leading option words (`hiddenOptions[]`,
-/// `tclInterp.c`), resolved with `Tcl_GetIndexFromObj(…, "option", 0)`: `-g`
-/// and `-n` abbreviate, and the lone `-` is `ambiguous option "-"`. Only a word
-/// starting with `-` reaches the table, so an empty word is the command name.
-const HIDDEN_OPTIONS: tcl_cmd_core::prefix::OptionTable<'static> =
-    tcl_cmd_core::prefix::OptionTable::abbreviating("option", &["-global", "-namespace", "--"]);
-
 /// Consume `interp invokehidden`'s leading options from `tail`, returning the
 /// index of the command word. Mirrors C's loop: a word not starting with `-`
 /// ends the scan, `-namespace` swallows the following word, and `--` ends it.
 /// `-namespace`/`-global` select the invocation namespace, which this engine
 /// does not model.
-pub(crate) fn skip_hidden_options(tail: &[Value]) -> Result<usize, String> {
+pub(crate) fn skip_hidden_options(tail: &[Value], release: TclVersion) -> Result<usize, String> {
+    let names = tcl_registry::commands::tcl::interp_invokehidden_option_names(release);
+    let options = tcl_cmd_core::prefix::OptionTable::abbreviating("option", names);
     let mut i = 0;
     while i < tail.len() {
         let word = tail[i].to_str();
         if !word.starts_with('-') {
             break;
         }
-        match HIDDEN_OPTIONS.index_of_str(&word) {
-            Ok(1) => {
+        match options.index_of_str(&word).map(|index| names[index]) {
+            Ok("-namespace") => {
                 // `-namespace ns` — the namespace word, when there is one.
                 i += 1;
                 if i == tail.len() {
@@ -991,7 +986,7 @@ pub(crate) fn skip_hidden_options(tail: &[Value]) -> Result<usize, String> {
                 }
                 i += 1;
             }
-            Ok(2) => {
+            Ok("--") => {
                 i += 1;
                 break;
             }
@@ -1016,7 +1011,7 @@ fn interp_invokehidden_cmd(vm: &mut Vm, rest: &[Value]) -> Completion<Value> {
     if vm.is_safe() {
         return err("not allowed to invoke hidden commands from safe interpreter");
     }
-    let i = match skip_hidden_options(tail) {
+    let i = match skip_hidden_options(tail, vm.runtime_version()) {
         Ok(i) => i,
         Err(m) => return err(m),
     };

@@ -148,6 +148,49 @@ fn assert_releases(releases: &[&str], script: &str, stdin: bool, expected: (&str
 }
 
 #[test]
+fn invokehidden_option_table_follows_the_selected_release() {
+    let script = r"set child [interp create]
+$child eval {proc value {} {return ok}}
+$child hide value
+foreach options {{} {-global} {-g} {--} {-namespace ::} {-n ::} {-other}} {
+    set childCall [linsert $options 0 $child invokehidden]
+    lappend childCall value
+    set interpCall [linsert $options 0 interp invokehidden $child]
+    lappend interpCall value
+    set childCode [catch $childCall childResult]
+    set interpCode [catch $interpCall interpResult]
+    puts [list $options $childCode $childResult $interpCode $interpResult]
+}
+";
+    let common = "{} 0 ok 0 ok\n-global 0 ok 0 ok\n-g 0 ok 0 ok\n-- 0 ok 0 ok\n";
+    let legacy = concat!(
+        "{-namespace ::} 1 {bad option \"-namespace\": must be -global or --} ",
+        "1 {bad option \"-namespace\": must be -global or --}\n",
+        "{-n ::} 1 {bad option \"-n\": must be -global or --} ",
+        "1 {bad option \"-n\": must be -global or --}\n",
+        "-other 1 {bad option \"-other\": must be -global or --} ",
+        "1 {bad option \"-other\": must be -global or --}\n",
+    );
+    let later = concat!(
+        "{-namespace ::} 0 ok 0 ok\n{-n ::} 0 ok 0 ok\n",
+        "-other 1 {bad option \"-other\": must be -global, -namespace, or --} ",
+        "1 {bad option \"-other\": must be -global, -namespace, or --}\n",
+    );
+    assert_releases(
+        &["8.4"],
+        script,
+        false,
+        (&format!("{common}{legacy}"), "", 0),
+    );
+    assert_releases(
+        &["8.5", "8.6", "9.0", "9.1"],
+        script,
+        false,
+        (&format!("{common}{later}"), "", 0),
+    );
+}
+
+#[test]
 fn tclvm_tcl84_accepts_an_unconstrained_ifneeded_version_mismatch() {
     let script = "package unknown {}; set marker no; set errorCode NONE; package ifneeded witness 3.0 {set ::marker yes; package provide witness 2.0}; set rc [catch {package require witness} result]; puts [list $rc $result [package provide witness] $marker $errorCode]";
     assert_releases(&["8.4"], script, false, ("0 2.0 2.0 yes NONE\n", "", 0));

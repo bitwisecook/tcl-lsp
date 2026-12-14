@@ -86,6 +86,7 @@ pub use info_::{
     resolve_info_oo_properties_option,
 };
 mod interp;
+pub use interp::interp_invokehidden_option_names;
 mod join_;
 mod lappend_;
 mod lassign;
