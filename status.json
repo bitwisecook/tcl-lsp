@@ -1843,7 +1843,7 @@
   },
   "2933": {
     "status": "fixing",
-    "note": "Fresh candidate 9f629f6d5 agrees across all 105 CLI/settled LSP and all 150 selected-release or generic rewrite comparisons. The array-increment and operand error regressions reproduce the remaining numeric differences in TclVM and the standalone runtime. Follow-up f2e36a5c8 is building for validation. See [the numeric read evidence](notes/2933/README.md)."
+    "note": "Fresh candidate 6be1c4bc8 passes all 105 CLI/settled LSP and TclVM comparisons, 150 selected-release or generic rewrites, 40 exact C158 rows and the focused regressions. The only standalone differences are the array-base write error codes in #2935. Crate suites and both gates are running. See [the numeric read evidence](notes/2933/README.md)."
   },
   "2934": {
     "status": "fixing",
@@ -1871,7 +1871,7 @@
   },
   "2940": {
     "status": "investigating",
-    "note": "The root, child and grandchild control agrees on all five native Tcl releases and the #2938 merge build. Workers already call Vm::inherit_pin. Child setup still copies derived pin fields separately and the runtime profile seam remains open. C175 stays in the performance queue. See [the profile inheritance evidence](notes/2940/README.md)."
+    "note": "The root, child and grandchild control agrees on all five native releases. A new worker can fail after a parent repin because it mixes the current pin with an older command surface. The extracted regression is red and a worktree test is staged. The runtime profile seam remains open and C175 stays in the performance queue. See [the profile inheritance evidence](notes/2940/README.md)."
   },
   "2941": {
     "status": "verified complete",
