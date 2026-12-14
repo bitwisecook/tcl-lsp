@@ -193,9 +193,8 @@ pub(crate) struct Frame {
     /// enclosing loop rather than unwinding through it. Mutually exclusive with
     /// `is_proc`.
     is_script: bool,
-    /// For a command substitution's script, the line of the enclosing body
-    /// before the one the script starts on: C compiles the script into that
-    /// body, so `errorLine` counts the body's lines.
+    /// The line before a nested script that Tcl compiles into its enclosing
+    /// body. Add it when translating the child activation's error line.
     script_line_base: u32,
     /// Ambient frame namespace replaced by a transparent boundary-replay
     /// activation.  Replay changes command resolution without adding a Tcl
@@ -397,6 +396,8 @@ struct EachLoopState {
     iterations: usize,
     body: crate::compiled::CompiledUnit,
     compiled: bool,
+    /// Line before the in-procedure script word, in its enclosing source.
+    body_line_base: u32,
     /// The next iteration to run (`0..iterations`); set to `iterations` early
     /// by a `break` to end the loop on the next tick without running more
     /// bodies.
@@ -582,7 +583,19 @@ impl Frame {
     pub(crate) fn new_each_loop(
         req: EachLoopReq,
         placeholder: crate::compiled::CompiledUnit,
+        caller: Option<&Self>,
     ) -> Self {
+        let body_line_base = caller
+            .filter(|_| req.compiled)
+            .and_then(|frame| frame.asm.instructions.get(frame.pc.saturating_sub(1)))
+            .map_or(0, |instruction| {
+                let line = if instruction.nested_script_line == 0 {
+                    instruction.error_info_text().1
+                } else {
+                    instruction.nested_script_line
+                };
+                line.saturating_sub(1)
+            });
         let mut f = Self::new(placeholder, false);
         f.body_invocation = req.invocation;
         f.each_loop = Some(Box::new(EachLoopState {
@@ -592,6 +605,7 @@ impl Frame {
             iterations: req.iterations,
             body: req.body,
             compiled: req.compiled,
+            body_line_base,
             it: 0,
             collected: Vec::new(),
         }));
@@ -1690,7 +1704,8 @@ impl Vm {
                 TickAction::Resume
             }
             Tick::PushEachLoop { req, placeholder } => {
-                self.push_frame(acts, Frame::new_each_loop(req, placeholder));
+                let frame = Frame::new_each_loop(req, placeholder, acts.last());
+                self.push_frame(acts, frame);
                 TickAction::Resume
             }
             Tick::PushTry {
@@ -3018,7 +3033,7 @@ impl Vm {
             };
             return Tick::Return(Completion::new(Code::Ok, result, options));
         }
-        let body = {
+        let (body, line_base) = {
             let st = f.each_loop.as_mut().expect("each_loop frame carries state");
             for group in &st.groups {
                 for (k, var) in group.vars.iter().enumerate() {
@@ -3033,8 +3048,9 @@ impl Vm {
                 }
             }
             st.it += 1;
-            st.body.clone()
+            (st.body.clone(), st.body_line_base)
         };
+        self.pending.script_line_base = line_base;
         Tick::PushScript {
             script: body,
             label: None,
@@ -3455,7 +3471,7 @@ impl Vm {
                 } else if verbatim {
                     f.stack.push(Value::string(raw));
                 } else {
-                    let word_line = Some(instr.substitution_line).filter(|line| *line != 0);
+                    let word_line = Some(instr.nested_script_line).filter(|line| *line != 0);
                     match crate::subst::subst_word(raw, self, instr.evaluation, word_line) {
                         Ok(v) => f.stack.push(v),
                         // A `break`/`continue`/`return` carried out of a `[…]`
@@ -5678,7 +5694,7 @@ impl Vm {
                 let script = pop(f).to_str().to_string();
                 // A command substitution's script: `errorLine` counts from the
                 // line before the one its `[` is on.
-                let line_base = instr.substitution_line.saturating_sub(1);
+                let line_base = instr.nested_script_line.saturating_sub(1);
                 match self.compile_script_cached(&script) {
                     Ok(script) => {
                         self.pending.script_line_base = line_base;
@@ -6728,7 +6744,7 @@ impl Vm {
         // its body can't cross this native re-entry either).
         if let Some(req) = self.pending.each_loop.take() {
             let placeholder = self.current_placeholder_unit();
-            return self.run_activation(Frame::new_each_loop(req, placeholder));
+            return self.run_activation(Frame::new_each_loop(req, placeholder, None));
         }
         // A `try` deferred its body: run it (and, via `Vm::unwind`'s own
         // `try_ctx` handling, every subsequent phase `advance_try`

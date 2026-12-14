@@ -1343,11 +1343,12 @@ pub struct Instruction {
     pub source_line: u32,
     /// Original command text for `errorInfo`.
     pub source_cmd_text: String,
-    /// The line, counted as [`Self::source_line`] is, that a command
-    /// substitution this instruction evaluates starts on: an `EVAL_STK`'s
-    /// `[`, or the start of a substituting `PUSH1`/`PUSH4`'s word. `0` when
-    /// unknown.
-    pub substitution_line: u32,
+    /// The source line of a nested script or substituting word, counted like
+    /// [`Self::source_line`]. A generic compiled invoke records its last
+    /// argument for loops that run that word as their body. Zero when the
+    /// site is unavailable.
+    #[serde(rename = "substitution_line")]
+    pub nested_script_line: u32,
     /// Runtime-only recipe for structured error-stack logging.
     pub error_stack_context: Option<ErrorStackContext>,
     /// The command `errorInfo` names for this instruction where C's differs
@@ -1498,7 +1499,7 @@ impl Instruction {
             no_fold: false,
             source_line: 0,
             source_cmd_text: String::new(),
-            substitution_line: 0,
+            nested_script_line: 0,
             error_stack_context: None,
             error_info_command: None,
             error_origin: ErrorOrigin::Execution,
