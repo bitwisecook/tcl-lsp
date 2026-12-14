@@ -40,4 +40,10 @@ All 300 rewrite comparisons preserve stdout, stderr, exit status, completion and
 
 ## Legacy callback control
 
-The combined crate run passed the original CLI and compiler regressions, then the registry suite rejected a negative repeat count result from the legacy fold callback. The existing test expects the callback to decline a negative count. Tcl returns the empty string, which the shared direct evaluator supplies to diagnostics and source rewrites. The candidate keeps the callback's sign check at its entry point. The registry control, revised product comparisons and both repository gates are pending.
+The combined crate run passed the original CLI and compiler regressions, then the registry suite rejected a negative repeat count result from the legacy fold callback. The existing test expects the callback to decline a negative count. Tcl returns the empty string, which the shared direct evaluator supplies to diagnostics and source rewrites. The candidate keeps the callback's sign check at its entry point. The focused registry control passed after rebuilding the affected dependencies. The five touched crate suites passed 13,371 tests, including both issue regressions, with seven existing ignores. Both repository gates and the revised product comparisons are pending.
+
+```sh
+cargo test --locked -p tcl-cmd-core -p tcl-registry -p tcl-compiler -p tcl-cli -p tcl-spectcl
+make rust-check
+make prep-pr NPROC=4
+```
