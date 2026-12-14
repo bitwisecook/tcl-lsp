@@ -1,0 +1,9002 @@
+[
+  {
+    "case": "assigned",
+    "profile": "8.4",
+    "release": "8.4",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "assigned",
+    "profile": "8.4",
+    "release": "8.5",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "assigned",
+    "profile": "8.4",
+    "release": "8.6",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "assigned",
+    "profile": "8.4",
+    "release": "9.0",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "assigned",
+    "profile": "8.4",
+    "release": "9.1",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "assigned",
+    "profile": "8.5",
+    "release": "8.4",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "assigned",
+    "profile": "8.5",
+    "release": "8.5",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "assigned",
+    "profile": "8.5",
+    "release": "8.6",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "assigned",
+    "profile": "8.5",
+    "release": "9.0",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "assigned",
+    "profile": "8.5",
+    "release": "9.1",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "assigned",
+    "profile": "8.6",
+    "release": "8.4",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "assigned",
+    "profile": "8.6",
+    "release": "8.5",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "assigned",
+    "profile": "8.6",
+    "release": "8.6",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "assigned",
+    "profile": "8.6",
+    "release": "9.0",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "assigned",
+    "profile": "8.6",
+    "release": "9.1",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "assigned",
+    "profile": "9.0",
+    "release": "8.4",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "assigned",
+    "profile": "9.0",
+    "release": "8.5",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "assigned",
+    "profile": "9.0",
+    "release": "8.6",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "assigned",
+    "profile": "9.0",
+    "release": "9.0",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "assigned",
+    "profile": "9.0",
+    "release": "9.1",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "assigned",
+    "profile": "9.1",
+    "release": "8.4",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "assigned",
+    "profile": "9.1",
+    "release": "8.5",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "assigned",
+    "profile": "9.1",
+    "release": "8.6",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "assigned",
+    "profile": "9.1",
+    "release": "9.0",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "assigned",
+    "profile": "9.1",
+    "release": "9.1",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "invalid-count-control",
+    "profile": "8.4",
+    "release": "8.4",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 1,
+        "stdout": "",
+        "stderr": "expected integer but got \"09\" (looks like invalid octal number)\n    while executing\n\"string repeat a 09\"\n    invoked from within\n\"string index [string repeat a 09] 9\"\n    invoked from within\n\"puts [string index [string repeat a 09] 9]\"\n    (file \"invalid-count-control.tcl\" line 1)\n"
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "1 {expected integer but got \"09\" (looks like invalid octal number)}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 1,
+        "stdout": "",
+        "stderr": "expected integer but got \"09\" (looks like invalid octal number)\n    while executing\n\"string repeat a 09\"\n    invoked from within\n\"string index [string repeat a 09] 9\"\n    invoked from within\n\"puts [string index [string repeat a 09] 9]\"\n    (file \"invalid-count-control.tcl\" line 1)\n"
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "1 {expected integer but got \"09\" (looks like invalid octal number)}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "invalid-count-control",
+    "profile": "8.4",
+    "release": "8.5",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 1,
+        "stdout": "",
+        "stderr": "expected integer but got \"09\"\n    while executing\n\"string repeat a 09\"\n    invoked from within\n\"string index [string repeat a 09] 9\"\n    invoked from within\n\"puts [string index [string repeat a 09] 9]\"\n    (file \"invalid-count-control.tcl\" line 1)\n"
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "1 {expected integer but got \"09\"}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 1,
+        "stdout": "",
+        "stderr": "expected integer but got \"09\"\n    while executing\n\"string repeat a 09\"\n    invoked from within\n\"string index [string repeat a 09] 9\"\n    invoked from within\n\"puts [string index [string repeat a 09] 9]\"\n    (file \"invalid-count-control.tcl\" line 1)\n"
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "1 {expected integer but got \"09\"}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "invalid-count-control",
+    "profile": "8.4",
+    "release": "8.6",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 1,
+        "stdout": "",
+        "stderr": "expected integer but got \"09\"\n    while executing\n\"string repeat a 09\"\n    invoked from within\n\"string index [string repeat a 09] 9\"\n    invoked from within\n\"puts [string index [string repeat a 09] 9]\"\n    (file \"invalid-count-control.tcl\" line 1)\n"
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "1 {expected integer but got \"09\"}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 1,
+        "stdout": "",
+        "stderr": "expected integer but got \"09\"\n    while executing\n\"string repeat a 09\"\n    invoked from within\n\"string index [string repeat a 09] 9\"\n    invoked from within\n\"puts [string index [string repeat a 09] 9]\"\n    (file \"invalid-count-control.tcl\" line 1)\n"
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "1 {expected integer but got \"09\"}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "invalid-count-control",
+    "profile": "8.4",
+    "release": "9.0",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "invalid-count-control",
+    "profile": "8.4",
+    "release": "9.1",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "invalid-count-control",
+    "profile": "8.5",
+    "release": "8.4",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 1,
+        "stdout": "",
+        "stderr": "expected integer but got \"09\" (looks like invalid octal number)\n    while executing\n\"string repeat a 09\"\n    invoked from within\n\"string index [string repeat a 09] 9\"\n    invoked from within\n\"puts [string index [string repeat a 09] 9]\"\n    (file \"invalid-count-control.tcl\" line 1)\n"
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "1 {expected integer but got \"09\" (looks like invalid octal number)}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 1,
+        "stdout": "",
+        "stderr": "expected integer but got \"09\" (looks like invalid octal number)\n    while executing\n\"string repeat a 09\"\n    invoked from within\n\"string index [string repeat a 09] 9\"\n    invoked from within\n\"puts [string index [string repeat a 09] 9]\"\n    (file \"invalid-count-control.tcl\" line 1)\n"
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "1 {expected integer but got \"09\" (looks like invalid octal number)}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "invalid-count-control",
+    "profile": "8.5",
+    "release": "8.5",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 1,
+        "stdout": "",
+        "stderr": "expected integer but got \"09\"\n    while executing\n\"string repeat a 09\"\n    invoked from within\n\"string index [string repeat a 09] 9\"\n    invoked from within\n\"puts [string index [string repeat a 09] 9]\"\n    (file \"invalid-count-control.tcl\" line 1)\n"
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "1 {expected integer but got \"09\"}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 1,
+        "stdout": "",
+        "stderr": "expected integer but got \"09\"\n    while executing\n\"string repeat a 09\"\n    invoked from within\n\"string index [string repeat a 09] 9\"\n    invoked from within\n\"puts [string index [string repeat a 09] 9]\"\n    (file \"invalid-count-control.tcl\" line 1)\n"
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "1 {expected integer but got \"09\"}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "invalid-count-control",
+    "profile": "8.5",
+    "release": "8.6",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 1,
+        "stdout": "",
+        "stderr": "expected integer but got \"09\"\n    while executing\n\"string repeat a 09\"\n    invoked from within\n\"string index [string repeat a 09] 9\"\n    invoked from within\n\"puts [string index [string repeat a 09] 9]\"\n    (file \"invalid-count-control.tcl\" line 1)\n"
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "1 {expected integer but got \"09\"}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 1,
+        "stdout": "",
+        "stderr": "expected integer but got \"09\"\n    while executing\n\"string repeat a 09\"\n    invoked from within\n\"string index [string repeat a 09] 9\"\n    invoked from within\n\"puts [string index [string repeat a 09] 9]\"\n    (file \"invalid-count-control.tcl\" line 1)\n"
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "1 {expected integer but got \"09\"}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "invalid-count-control",
+    "profile": "8.5",
+    "release": "9.0",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "invalid-count-control",
+    "profile": "8.5",
+    "release": "9.1",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "invalid-count-control",
+    "profile": "8.6",
+    "release": "8.4",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 1,
+        "stdout": "",
+        "stderr": "expected integer but got \"09\" (looks like invalid octal number)\n    while executing\n\"string repeat a 09\"\n    invoked from within\n\"string index [string repeat a 09] 9\"\n    invoked from within\n\"puts [string index [string repeat a 09] 9]\"\n    (file \"invalid-count-control.tcl\" line 1)\n"
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "1 {expected integer but got \"09\" (looks like invalid octal number)}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 1,
+        "stdout": "",
+        "stderr": "expected integer but got \"09\" (looks like invalid octal number)\n    while executing\n\"string repeat a 09\"\n    invoked from within\n\"string index [string repeat a 09] 9\"\n    invoked from within\n\"puts [string index [string repeat a 09] 9]\"\n    (file \"invalid-count-control.tcl\" line 1)\n"
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "1 {expected integer but got \"09\" (looks like invalid octal number)}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "invalid-count-control",
+    "profile": "8.6",
+    "release": "8.5",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 1,
+        "stdout": "",
+        "stderr": "expected integer but got \"09\"\n    while executing\n\"string repeat a 09\"\n    invoked from within\n\"string index [string repeat a 09] 9\"\n    invoked from within\n\"puts [string index [string repeat a 09] 9]\"\n    (file \"invalid-count-control.tcl\" line 1)\n"
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "1 {expected integer but got \"09\"}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 1,
+        "stdout": "",
+        "stderr": "expected integer but got \"09\"\n    while executing\n\"string repeat a 09\"\n    invoked from within\n\"string index [string repeat a 09] 9\"\n    invoked from within\n\"puts [string index [string repeat a 09] 9]\"\n    (file \"invalid-count-control.tcl\" line 1)\n"
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "1 {expected integer but got \"09\"}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "invalid-count-control",
+    "profile": "8.6",
+    "release": "8.6",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 1,
+        "stdout": "",
+        "stderr": "expected integer but got \"09\"\n    while executing\n\"string repeat a 09\"\n    invoked from within\n\"string index [string repeat a 09] 9\"\n    invoked from within\n\"puts [string index [string repeat a 09] 9]\"\n    (file \"invalid-count-control.tcl\" line 1)\n"
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "1 {expected integer but got \"09\"}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 1,
+        "stdout": "",
+        "stderr": "expected integer but got \"09\"\n    while executing\n\"string repeat a 09\"\n    invoked from within\n\"string index [string repeat a 09] 9\"\n    invoked from within\n\"puts [string index [string repeat a 09] 9]\"\n    (file \"invalid-count-control.tcl\" line 1)\n"
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "1 {expected integer but got \"09\"}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "invalid-count-control",
+    "profile": "8.6",
+    "release": "9.0",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "invalid-count-control",
+    "profile": "8.6",
+    "release": "9.1",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "invalid-count-control",
+    "profile": "9.0",
+    "release": "8.4",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 1,
+        "stdout": "",
+        "stderr": "expected integer but got \"09\" (looks like invalid octal number)\n    while executing\n\"string repeat a 09\"\n    invoked from within\n\"string index [string repeat a 09] 9\"\n    invoked from within\n\"puts [string index [string repeat a 09] 9]\"\n    (file \"invalid-count-control.tcl\" line 1)\n"
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "1 {expected integer but got \"09\" (looks like invalid octal number)}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 1,
+        "stdout": "",
+        "stderr": "expected integer but got \"09\" (looks like invalid octal number)\n    while executing\n\"string repeat a 09\"\n    invoked from within\n\"string index [string repeat a 09] 9\"\n    invoked from within\n\"puts [string index [string repeat a 09] 9]\"\n    (file \"invalid-count-control.tcl\" line 1)\n"
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "1 {expected integer but got \"09\" (looks like invalid octal number)}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "invalid-count-control",
+    "profile": "9.0",
+    "release": "8.5",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 1,
+        "stdout": "",
+        "stderr": "expected integer but got \"09\"\n    while executing\n\"string repeat a 09\"\n    invoked from within\n\"string index [string repeat a 09] 9\"\n    invoked from within\n\"puts [string index [string repeat a 09] 9]\"\n    (file \"invalid-count-control.tcl\" line 1)\n"
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "1 {expected integer but got \"09\"}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 1,
+        "stdout": "",
+        "stderr": "expected integer but got \"09\"\n    while executing\n\"string repeat a 09\"\n    invoked from within\n\"string index [string repeat a 09] 9\"\n    invoked from within\n\"puts [string index [string repeat a 09] 9]\"\n    (file \"invalid-count-control.tcl\" line 1)\n"
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "1 {expected integer but got \"09\"}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "invalid-count-control",
+    "profile": "9.0",
+    "release": "8.6",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 1,
+        "stdout": "",
+        "stderr": "expected integer but got \"09\"\n    while executing\n\"string repeat a 09\"\n    invoked from within\n\"string index [string repeat a 09] 9\"\n    invoked from within\n\"puts [string index [string repeat a 09] 9]\"\n    (file \"invalid-count-control.tcl\" line 1)\n"
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "1 {expected integer but got \"09\"}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 1,
+        "stdout": "",
+        "stderr": "expected integer but got \"09\"\n    while executing\n\"string repeat a 09\"\n    invoked from within\n\"string index [string repeat a 09] 9\"\n    invoked from within\n\"puts [string index [string repeat a 09] 9]\"\n    (file \"invalid-count-control.tcl\" line 1)\n"
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "1 {expected integer but got \"09\"}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "invalid-count-control",
+    "profile": "9.0",
+    "release": "9.0",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "invalid-count-control",
+    "profile": "9.0",
+    "release": "9.1",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "invalid-count-control",
+    "profile": "9.1",
+    "release": "8.4",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 1,
+        "stdout": "",
+        "stderr": "expected integer but got \"09\" (looks like invalid octal number)\n    while executing\n\"string repeat a 09\"\n    invoked from within\n\"string index [string repeat a 09] 9\"\n    invoked from within\n\"puts [string index [string repeat a 09] 9]\"\n    (file \"invalid-count-control.tcl\" line 1)\n"
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "1 {expected integer but got \"09\" (looks like invalid octal number)}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 1,
+        "stdout": "",
+        "stderr": "expected integer but got \"09\" (looks like invalid octal number)\n    while executing\n\"string repeat a 09\"\n    invoked from within\n\"string index [string repeat a 09] 9\"\n    invoked from within\n\"puts [string index [string repeat a 09] 9]\"\n    (file \"invalid-count-control.tcl\" line 1)\n"
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "1 {expected integer but got \"09\" (looks like invalid octal number)}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "invalid-count-control",
+    "profile": "9.1",
+    "release": "8.5",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 1,
+        "stdout": "",
+        "stderr": "expected integer but got \"09\"\n    while executing\n\"string repeat a 09\"\n    invoked from within\n\"string index [string repeat a 09] 9\"\n    invoked from within\n\"puts [string index [string repeat a 09] 9]\"\n    (file \"invalid-count-control.tcl\" line 1)\n"
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "1 {expected integer but got \"09\"}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 1,
+        "stdout": "",
+        "stderr": "expected integer but got \"09\"\n    while executing\n\"string repeat a 09\"\n    invoked from within\n\"string index [string repeat a 09] 9\"\n    invoked from within\n\"puts [string index [string repeat a 09] 9]\"\n    (file \"invalid-count-control.tcl\" line 1)\n"
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "1 {expected integer but got \"09\"}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "invalid-count-control",
+    "profile": "9.1",
+    "release": "8.6",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 1,
+        "stdout": "",
+        "stderr": "expected integer but got \"09\"\n    while executing\n\"string repeat a 09\"\n    invoked from within\n\"string index [string repeat a 09] 9\"\n    invoked from within\n\"puts [string index [string repeat a 09] 9]\"\n    (file \"invalid-count-control.tcl\" line 1)\n"
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "1 {expected integer but got \"09\"}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 1,
+        "stdout": "",
+        "stderr": "expected integer but got \"09\"\n    while executing\n\"string repeat a 09\"\n    invoked from within\n\"string index [string repeat a 09] 9\"\n    invoked from within\n\"puts [string index [string repeat a 09] 9]\"\n    (file \"invalid-count-control.tcl\" line 1)\n"
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "1 {expected integer but got \"09\"}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "invalid-count-control",
+    "profile": "9.1",
+    "release": "9.0",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "invalid-count-control",
+    "profile": "9.1",
+    "release": "9.1",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "literal-controls",
+    "profile": "8.4",
+    "release": "8.4",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "literal-controls",
+    "profile": "8.4",
+    "release": "8.5",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "literal-controls",
+    "profile": "8.4",
+    "release": "8.6",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "literal-controls",
+    "profile": "8.4",
+    "release": "9.0",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "literal-controls",
+    "profile": "8.4",
+    "release": "9.1",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "literal-controls",
+    "profile": "8.5",
+    "release": "8.4",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "literal-controls",
+    "profile": "8.5",
+    "release": "8.5",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "literal-controls",
+    "profile": "8.5",
+    "release": "8.6",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "literal-controls",
+    "profile": "8.5",
+    "release": "9.0",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "literal-controls",
+    "profile": "8.5",
+    "release": "9.1",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "literal-controls",
+    "profile": "8.6",
+    "release": "8.4",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "literal-controls",
+    "profile": "8.6",
+    "release": "8.5",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "literal-controls",
+    "profile": "8.6",
+    "release": "8.6",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "literal-controls",
+    "profile": "8.6",
+    "release": "9.0",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "literal-controls",
+    "profile": "8.6",
+    "release": "9.1",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "literal-controls",
+    "profile": "9.0",
+    "release": "8.4",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "literal-controls",
+    "profile": "9.0",
+    "release": "8.5",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "literal-controls",
+    "profile": "9.0",
+    "release": "8.6",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "literal-controls",
+    "profile": "9.0",
+    "release": "9.0",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "literal-controls",
+    "profile": "9.0",
+    "release": "9.1",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "literal-controls",
+    "profile": "9.1",
+    "release": "8.4",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "literal-controls",
+    "profile": "9.1",
+    "release": "8.5",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "literal-controls",
+    "profile": "9.1",
+    "release": "8.6",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "literal-controls",
+    "profile": "9.1",
+    "release": "9.0",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "literal-controls",
+    "profile": "9.1",
+    "release": "9.1",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "nested",
+    "profile": "8.4",
+    "release": "8.4",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "nested",
+    "profile": "8.4",
+    "release": "8.5",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "nested",
+    "profile": "8.4",
+    "release": "8.6",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "nested",
+    "profile": "8.4",
+    "release": "9.0",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "nested",
+    "profile": "8.4",
+    "release": "9.1",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "nested",
+    "profile": "8.5",
+    "release": "8.4",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "nested",
+    "profile": "8.5",
+    "release": "8.5",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "nested",
+    "profile": "8.5",
+    "release": "8.6",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "nested",
+    "profile": "8.5",
+    "release": "9.0",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "nested",
+    "profile": "8.5",
+    "release": "9.1",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "nested",
+    "profile": "8.6",
+    "release": "8.4",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "nested",
+    "profile": "8.6",
+    "release": "8.5",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "nested",
+    "profile": "8.6",
+    "release": "8.6",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "nested",
+    "profile": "8.6",
+    "release": "9.0",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "nested",
+    "profile": "8.6",
+    "release": "9.1",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "nested",
+    "profile": "9.0",
+    "release": "8.4",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "nested",
+    "profile": "9.0",
+    "release": "8.5",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "nested",
+    "profile": "9.0",
+    "release": "8.6",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "nested",
+    "profile": "9.0",
+    "release": "9.0",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "nested",
+    "profile": "9.0",
+    "release": "9.1",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "nested",
+    "profile": "9.1",
+    "release": "8.4",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "nested",
+    "profile": "9.1",
+    "release": "8.5",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "nested",
+    "profile": "9.1",
+    "release": "8.6",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "nested",
+    "profile": "9.1",
+    "release": "9.0",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "nested",
+    "profile": "9.1",
+    "release": "9.1",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "radix-control",
+    "profile": "8.4",
+    "release": "8.4",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "8 {}\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "8 {}\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "8 {}\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "8 {}\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "radix-control",
+    "profile": "8.4",
+    "release": "8.5",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "8 {}\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "8 {}\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "8 {}\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "8 {}\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "radix-control",
+    "profile": "8.4",
+    "release": "8.6",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "8 {}\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "8 {}\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "8 {}\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "8 {}\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "radix-control",
+    "profile": "8.4",
+    "release": "9.0",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "10 a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "10 a\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "10 a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "10 a\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "radix-control",
+    "profile": "8.4",
+    "release": "9.1",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "10 a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "10 a\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "10 a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "10 a\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "radix-control",
+    "profile": "8.5",
+    "release": "8.4",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "8 {}\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "8 {}\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "8 {}\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "8 {}\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "radix-control",
+    "profile": "8.5",
+    "release": "8.5",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "8 {}\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "8 {}\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "8 {}\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "8 {}\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "radix-control",
+    "profile": "8.5",
+    "release": "8.6",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "8 {}\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "8 {}\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "8 {}\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "8 {}\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "radix-control",
+    "profile": "8.5",
+    "release": "9.0",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "10 a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "10 a\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "10 a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "10 a\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "radix-control",
+    "profile": "8.5",
+    "release": "9.1",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "10 a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "10 a\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "10 a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "10 a\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "radix-control",
+    "profile": "8.6",
+    "release": "8.4",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "8 {}\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "8 {}\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "8 {}\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "8 {}\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "radix-control",
+    "profile": "8.6",
+    "release": "8.5",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "8 {}\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "8 {}\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "8 {}\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "8 {}\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "radix-control",
+    "profile": "8.6",
+    "release": "8.6",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "8 {}\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "8 {}\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "8 {}\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "8 {}\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "radix-control",
+    "profile": "8.6",
+    "release": "9.0",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "10 a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "10 a\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "10 a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "10 a\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "radix-control",
+    "profile": "8.6",
+    "release": "9.1",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "10 a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "10 a\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "10 a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "10 a\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "radix-control",
+    "profile": "9.0",
+    "release": "8.4",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "8 {}\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "8 {}\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "8 {}\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "8 {}\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "radix-control",
+    "profile": "9.0",
+    "release": "8.5",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "8 {}\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "8 {}\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "8 {}\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "8 {}\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "radix-control",
+    "profile": "9.0",
+    "release": "8.6",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "8 {}\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "8 {}\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "8 {}\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "8 {}\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "radix-control",
+    "profile": "9.0",
+    "release": "9.0",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "10 a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "10 a\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "10 a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "10 a\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "radix-control",
+    "profile": "9.0",
+    "release": "9.1",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "10 a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "10 a\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "10 a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "10 a\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "radix-control",
+    "profile": "9.1",
+    "release": "8.4",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "8 {}\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "8 {}\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "8 {}\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "8 {}\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "radix-control",
+    "profile": "9.1",
+    "release": "8.5",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "8 {}\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "8 {}\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "8 {}\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "8 {}\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "radix-control",
+    "profile": "9.1",
+    "release": "8.6",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "8 {}\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "8 {}\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "8 {}\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "8 {}\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "radix-control",
+    "profile": "9.1",
+    "release": "9.0",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "10 a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "10 a\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "10 a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "10 a\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "radix-control",
+    "profile": "9.1",
+    "release": "9.1",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "10 a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "10 a\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "10 a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "10 a\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-bytes",
+    "profile": "8.4",
+    "release": "8.4",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "c3a9c3a9\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "c3a9c3a9\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "c3a9c3a9\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "c3a9c3a9\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-bytes",
+    "profile": "8.4",
+    "release": "8.5",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "c3a9c3a9\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "c3a9c3a9\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "c3a9c3a9\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "c3a9c3a9\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-bytes",
+    "profile": "8.4",
+    "release": "8.6",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "c3a9c3a9\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "c3a9c3a9\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "c3a9c3a9\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "c3a9c3a9\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-bytes",
+    "profile": "8.4",
+    "release": "9.0",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "c3a9c3a9\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "c3a9c3a9\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "c3a9c3a9\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "c3a9c3a9\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-bytes",
+    "profile": "8.4",
+    "release": "9.1",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "c3a9c3a9\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "c3a9c3a9\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "c3a9c3a9\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "c3a9c3a9\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-bytes",
+    "profile": "8.5",
+    "release": "8.4",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "c3a9c3a9\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "c3a9c3a9\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "c3a9c3a9\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "c3a9c3a9\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-bytes",
+    "profile": "8.5",
+    "release": "8.5",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "c3a9c3a9\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "c3a9c3a9\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "c3a9c3a9\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "c3a9c3a9\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-bytes",
+    "profile": "8.5",
+    "release": "8.6",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "c3a9c3a9\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "c3a9c3a9\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "c3a9c3a9\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "c3a9c3a9\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-bytes",
+    "profile": "8.5",
+    "release": "9.0",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "c3a9c3a9\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "c3a9c3a9\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "c3a9c3a9\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "c3a9c3a9\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-bytes",
+    "profile": "8.5",
+    "release": "9.1",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "c3a9c3a9\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "c3a9c3a9\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "c3a9c3a9\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "c3a9c3a9\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-bytes",
+    "profile": "8.6",
+    "release": "8.4",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "c3a9c3a9\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "c3a9c3a9\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "c3a9c3a9\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "c3a9c3a9\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-bytes",
+    "profile": "8.6",
+    "release": "8.5",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "c3a9c3a9\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "c3a9c3a9\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "c3a9c3a9\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "c3a9c3a9\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-bytes",
+    "profile": "8.6",
+    "release": "8.6",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "c3a9c3a9\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "c3a9c3a9\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "c3a9c3a9\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "c3a9c3a9\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-bytes",
+    "profile": "8.6",
+    "release": "9.0",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "c3a9c3a9\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "c3a9c3a9\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "c3a9c3a9\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "c3a9c3a9\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-bytes",
+    "profile": "8.6",
+    "release": "9.1",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "c3a9c3a9\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "c3a9c3a9\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "c3a9c3a9\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "c3a9c3a9\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-bytes",
+    "profile": "9.0",
+    "release": "8.4",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "c3a9c3a9\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "c3a9c3a9\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "c3a9c3a9\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "c3a9c3a9\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-bytes",
+    "profile": "9.0",
+    "release": "8.5",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "c3a9c3a9\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "c3a9c3a9\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "c3a9c3a9\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "c3a9c3a9\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-bytes",
+    "profile": "9.0",
+    "release": "8.6",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "c3a9c3a9\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "c3a9c3a9\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "c3a9c3a9\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "c3a9c3a9\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-bytes",
+    "profile": "9.0",
+    "release": "9.0",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "c3a9c3a9\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "c3a9c3a9\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "c3a9c3a9\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "c3a9c3a9\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-bytes",
+    "profile": "9.0",
+    "release": "9.1",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "c3a9c3a9\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "c3a9c3a9\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "c3a9c3a9\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "c3a9c3a9\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-bytes",
+    "profile": "9.1",
+    "release": "8.4",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "c3a9c3a9\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "c3a9c3a9\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "c3a9c3a9\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "c3a9c3a9\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-bytes",
+    "profile": "9.1",
+    "release": "8.5",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "c3a9c3a9\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "c3a9c3a9\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "c3a9c3a9\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "c3a9c3a9\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-bytes",
+    "profile": "9.1",
+    "release": "8.6",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "c3a9c3a9\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "c3a9c3a9\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "c3a9c3a9\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "c3a9c3a9\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-bytes",
+    "profile": "9.1",
+    "release": "9.0",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "c3a9c3a9\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "c3a9c3a9\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "c3a9c3a9\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "c3a9c3a9\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-bytes",
+    "profile": "9.1",
+    "release": "9.1",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "c3a9c3a9\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "c3a9c3a9\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "c3a9c3a9\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "c3a9c3a9\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-prefix",
+    "profile": "8.4",
+    "release": "8.4",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} a\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} a\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-prefix",
+    "profile": "8.4",
+    "release": "8.5",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} a\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} a\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-prefix",
+    "profile": "8.4",
+    "release": "8.6",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} a\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} a\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-prefix",
+    "profile": "8.4",
+    "release": "9.0",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} a\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} a\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-prefix",
+    "profile": "8.4",
+    "release": "9.1",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} a\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} a\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-prefix",
+    "profile": "8.5",
+    "release": "8.4",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} a\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} a\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-prefix",
+    "profile": "8.5",
+    "release": "8.5",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} a\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} a\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-prefix",
+    "profile": "8.5",
+    "release": "8.6",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} a\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} a\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-prefix",
+    "profile": "8.5",
+    "release": "9.0",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} a\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} a\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-prefix",
+    "profile": "8.5",
+    "release": "9.1",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} a\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} a\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-prefix",
+    "profile": "8.6",
+    "release": "8.4",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} a\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} a\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-prefix",
+    "profile": "8.6",
+    "release": "8.5",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} a\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} a\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-prefix",
+    "profile": "8.6",
+    "release": "8.6",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} a\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} a\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-prefix",
+    "profile": "8.6",
+    "release": "9.0",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} a\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} a\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-prefix",
+    "profile": "8.6",
+    "release": "9.1",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} a\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} a\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-prefix",
+    "profile": "9.0",
+    "release": "8.4",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} a\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} a\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-prefix",
+    "profile": "9.0",
+    "release": "8.5",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} a\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} a\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-prefix",
+    "profile": "9.0",
+    "release": "8.6",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} a\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} a\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-prefix",
+    "profile": "9.0",
+    "release": "9.0",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} a\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} a\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-prefix",
+    "profile": "9.0",
+    "release": "9.1",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} a\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} a\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-prefix",
+    "profile": "9.1",
+    "release": "8.4",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} a\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} a\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-prefix",
+    "profile": "9.1",
+    "release": "8.5",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} a\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} a\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-prefix",
+    "profile": "9.1",
+    "release": "8.6",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} a\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} a\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-prefix",
+    "profile": "9.1",
+    "release": "9.0",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} a\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} a\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-prefix",
+    "profile": "9.1",
+    "release": "9.1",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} a\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} a\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-range",
+    "profile": "8.4",
+    "release": "8.4",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} a\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} a\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-range",
+    "profile": "8.4",
+    "release": "8.5",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} a\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} a\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-range",
+    "profile": "8.4",
+    "release": "8.6",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} a\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} a\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-range",
+    "profile": "8.4",
+    "release": "9.0",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} a\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} a\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-range",
+    "profile": "8.4",
+    "release": "9.1",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} a\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} a\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-range",
+    "profile": "8.5",
+    "release": "8.4",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} a\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} a\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-range",
+    "profile": "8.5",
+    "release": "8.5",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} a\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} a\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-range",
+    "profile": "8.5",
+    "release": "8.6",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} a\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} a\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-range",
+    "profile": "8.5",
+    "release": "9.0",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} a\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} a\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-range",
+    "profile": "8.5",
+    "release": "9.1",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} a\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} a\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-range",
+    "profile": "8.6",
+    "release": "8.4",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} a\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} a\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-range",
+    "profile": "8.6",
+    "release": "8.5",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} a\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} a\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-range",
+    "profile": "8.6",
+    "release": "8.6",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} a\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} a\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-range",
+    "profile": "8.6",
+    "release": "9.0",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} a\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} a\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-range",
+    "profile": "8.6",
+    "release": "9.1",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} a\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} a\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-range",
+    "profile": "9.0",
+    "release": "8.4",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} a\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} a\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-range",
+    "profile": "9.0",
+    "release": "8.5",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} a\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} a\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-range",
+    "profile": "9.0",
+    "release": "8.6",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} a\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} a\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-range",
+    "profile": "9.0",
+    "release": "9.0",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} a\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} a\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-range",
+    "profile": "9.0",
+    "release": "9.1",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} a\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} a\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-range",
+    "profile": "9.1",
+    "release": "8.4",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} a\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} a\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-range",
+    "profile": "9.1",
+    "release": "8.5",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} a\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} a\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-range",
+    "profile": "9.1",
+    "release": "8.6",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} a\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} a\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-range",
+    "profile": "9.1",
+    "release": "9.0",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} a\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} a\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-range",
+    "profile": "9.1",
+    "release": "9.1",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} a\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} a\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-shadow",
+    "profile": "8.4",
+    "release": "8.4",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "a\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "a\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-shadow",
+    "profile": "8.4",
+    "release": "8.5",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "a\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "a\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-shadow",
+    "profile": "8.4",
+    "release": "8.6",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "a\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "a\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-shadow",
+    "profile": "8.4",
+    "release": "9.0",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "a\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "a\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-shadow",
+    "profile": "8.4",
+    "release": "9.1",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "a\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "a\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-shadow",
+    "profile": "8.5",
+    "release": "8.4",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "a\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "a\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-shadow",
+    "profile": "8.5",
+    "release": "8.5",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "a\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "a\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-shadow",
+    "profile": "8.5",
+    "release": "8.6",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "a\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "a\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-shadow",
+    "profile": "8.5",
+    "release": "9.0",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "a\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "a\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-shadow",
+    "profile": "8.5",
+    "release": "9.1",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "a\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "a\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-shadow",
+    "profile": "8.6",
+    "release": "8.4",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "a\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "a\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-shadow",
+    "profile": "8.6",
+    "release": "8.5",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "a\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "a\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-shadow",
+    "profile": "8.6",
+    "release": "8.6",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "a\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "a\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-shadow",
+    "profile": "8.6",
+    "release": "9.0",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "a\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "a\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-shadow",
+    "profile": "8.6",
+    "release": "9.1",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "a\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "a\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-shadow",
+    "profile": "9.0",
+    "release": "8.4",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "a\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "a\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-shadow",
+    "profile": "9.0",
+    "release": "8.5",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "a\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "a\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-shadow",
+    "profile": "9.0",
+    "release": "8.6",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "a\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "a\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-shadow",
+    "profile": "9.0",
+    "release": "9.0",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "a\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "a\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-shadow",
+    "profile": "9.0",
+    "release": "9.1",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "a\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "a\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-shadow",
+    "profile": "9.1",
+    "release": "8.4",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "a\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "a\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-shadow",
+    "profile": "9.1",
+    "release": "8.5",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "a\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "a\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-shadow",
+    "profile": "9.1",
+    "release": "8.6",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "a\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "a\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-shadow",
+    "profile": "9.1",
+    "release": "9.0",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "a\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "a\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-shadow",
+    "profile": "9.1",
+    "release": "9.1",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "a\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "a\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "a\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-zero",
+    "profile": "8.4",
+    "release": "8.4",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} {}\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} {}\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} {}\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} {}\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-zero",
+    "profile": "8.4",
+    "release": "8.5",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} {}\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} {}\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} {}\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} {}\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-zero",
+    "profile": "8.4",
+    "release": "8.6",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} {}\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} {}\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} {}\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} {}\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-zero",
+    "profile": "8.4",
+    "release": "9.0",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} {}\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} {}\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} {}\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} {}\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-zero",
+    "profile": "8.4",
+    "release": "9.1",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} {}\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} {}\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} {}\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} {}\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-zero",
+    "profile": "8.5",
+    "release": "8.4",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} {}\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} {}\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} {}\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} {}\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-zero",
+    "profile": "8.5",
+    "release": "8.5",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} {}\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} {}\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} {}\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} {}\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-zero",
+    "profile": "8.5",
+    "release": "8.6",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} {}\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} {}\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} {}\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} {}\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-zero",
+    "profile": "8.5",
+    "release": "9.0",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} {}\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} {}\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} {}\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} {}\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-zero",
+    "profile": "8.5",
+    "release": "9.1",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} {}\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} {}\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} {}\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} {}\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-zero",
+    "profile": "8.6",
+    "release": "8.4",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} {}\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} {}\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} {}\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} {}\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-zero",
+    "profile": "8.6",
+    "release": "8.5",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} {}\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} {}\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} {}\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} {}\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-zero",
+    "profile": "8.6",
+    "release": "8.6",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} {}\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} {}\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} {}\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} {}\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-zero",
+    "profile": "8.6",
+    "release": "9.0",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} {}\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} {}\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} {}\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} {}\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-zero",
+    "profile": "8.6",
+    "release": "9.1",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} {}\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} {}\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} {}\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} {}\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-zero",
+    "profile": "9.0",
+    "release": "8.4",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} {}\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} {}\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} {}\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} {}\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-zero",
+    "profile": "9.0",
+    "release": "8.5",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} {}\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} {}\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} {}\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} {}\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-zero",
+    "profile": "9.0",
+    "release": "8.6",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} {}\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} {}\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} {}\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} {}\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-zero",
+    "profile": "9.0",
+    "release": "9.0",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} {}\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} {}\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} {}\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} {}\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-zero",
+    "profile": "9.0",
+    "release": "9.1",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} {}\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} {}\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} {}\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} {}\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-zero",
+    "profile": "9.1",
+    "release": "8.4",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} {}\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} {}\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} {}\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} {}\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-zero",
+    "profile": "9.1",
+    "release": "8.5",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} {}\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} {}\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} {}\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} {}\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-zero",
+    "profile": "9.1",
+    "release": "8.6",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} {}\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} {}\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} {}\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} {}\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-zero",
+    "profile": "9.1",
+    "release": "9.0",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} {}\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} {}\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} {}\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} {}\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "repeat-zero",
+    "profile": "9.1",
+    "release": "9.1",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} {}\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} {}\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "{} {}\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "{} {}\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "report",
+    "profile": "8.4",
+    "release": "8.4",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "report",
+    "profile": "8.4",
+    "release": "8.5",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "report",
+    "profile": "8.4",
+    "release": "8.6",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "report",
+    "profile": "8.4",
+    "release": "9.0",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "report",
+    "profile": "8.4",
+    "release": "9.1",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "report",
+    "profile": "8.5",
+    "release": "8.4",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "report",
+    "profile": "8.5",
+    "release": "8.5",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "report",
+    "profile": "8.5",
+    "release": "8.6",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "report",
+    "profile": "8.5",
+    "release": "9.0",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "report",
+    "profile": "8.5",
+    "release": "9.1",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "report",
+    "profile": "8.6",
+    "release": "8.4",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "report",
+    "profile": "8.6",
+    "release": "8.5",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "report",
+    "profile": "8.6",
+    "release": "8.6",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "report",
+    "profile": "8.6",
+    "release": "9.0",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "report",
+    "profile": "8.6",
+    "release": "9.1",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "report",
+    "profile": "9.0",
+    "release": "8.4",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "report",
+    "profile": "9.0",
+    "release": "8.5",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "report",
+    "profile": "9.0",
+    "release": "8.6",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "report",
+    "profile": "9.0",
+    "release": "9.0",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "report",
+    "profile": "9.0",
+    "release": "9.1",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "report",
+    "profile": "9.1",
+    "release": "8.4",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "report",
+    "profile": "9.1",
+    "release": "8.5",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "report",
+    "profile": "9.1",
+    "release": "8.6",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "report",
+    "profile": "9.1",
+    "release": "9.0",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "report",
+    "profile": "9.1",
+    "release": "9.1",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "shadow-control",
+    "profile": "8.4",
+    "release": "8.4",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "j\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "j\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "j\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "j\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "shadow-control",
+    "profile": "8.4",
+    "release": "8.5",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "j\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "j\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "j\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "j\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "shadow-control",
+    "profile": "8.4",
+    "release": "8.6",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "j\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "j\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "j\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "j\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "shadow-control",
+    "profile": "8.4",
+    "release": "9.0",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "j\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "j\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "j\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "j\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "shadow-control",
+    "profile": "8.4",
+    "release": "9.1",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "j\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "j\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "j\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "j\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "shadow-control",
+    "profile": "8.5",
+    "release": "8.4",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "j\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "j\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "j\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "j\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "shadow-control",
+    "profile": "8.5",
+    "release": "8.5",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "j\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "j\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "j\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "j\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "shadow-control",
+    "profile": "8.5",
+    "release": "8.6",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "j\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "j\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "j\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "j\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "shadow-control",
+    "profile": "8.5",
+    "release": "9.0",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "j\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "j\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "j\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "j\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "shadow-control",
+    "profile": "8.5",
+    "release": "9.1",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "j\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "j\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "j\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "j\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "shadow-control",
+    "profile": "8.6",
+    "release": "8.4",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "j\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "j\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "j\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "j\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "shadow-control",
+    "profile": "8.6",
+    "release": "8.5",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "j\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "j\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "j\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "j\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "shadow-control",
+    "profile": "8.6",
+    "release": "8.6",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "j\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "j\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "j\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "j\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "shadow-control",
+    "profile": "8.6",
+    "release": "9.0",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "j\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "j\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "j\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "j\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "shadow-control",
+    "profile": "8.6",
+    "release": "9.1",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "j\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "j\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "j\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "j\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "shadow-control",
+    "profile": "9.0",
+    "release": "8.4",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "j\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "j\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "j\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "j\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "shadow-control",
+    "profile": "9.0",
+    "release": "8.5",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "j\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "j\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "j\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "j\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "shadow-control",
+    "profile": "9.0",
+    "release": "8.6",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "j\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "j\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "j\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "j\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "shadow-control",
+    "profile": "9.0",
+    "release": "9.0",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "j\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "j\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "j\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "j\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "shadow-control",
+    "profile": "9.0",
+    "release": "9.1",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "j\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "j\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "j\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "j\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "shadow-control",
+    "profile": "9.1",
+    "release": "8.4",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "j\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "j\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "j\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "j\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "shadow-control",
+    "profile": "9.1",
+    "release": "8.5",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "j\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "j\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "j\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "j\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "shadow-control",
+    "profile": "9.1",
+    "release": "8.6",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "j\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "j\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "j\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "j\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "shadow-control",
+    "profile": "9.1",
+    "release": "9.0",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "j\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "j\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "j\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "j\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  },
+  {
+    "case": "shadow-control",
+    "profile": "9.1",
+    "release": "9.1",
+    "matches": true,
+    "original": {
+      "direct": {
+        "exit": 0,
+        "stdout": "j\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "j\n0 {}\n",
+        "stderr": ""
+      }
+    },
+    "rewrite": {
+      "direct": {
+        "exit": 0,
+        "stdout": "j\n",
+        "stderr": ""
+      },
+      "result": {
+        "exit": 0,
+        "stdout": "j\n0 {}\n",
+        "stderr": ""
+      }
+    }
+  }
+]
