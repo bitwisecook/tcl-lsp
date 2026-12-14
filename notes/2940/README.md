@@ -1,11 +1,13 @@
 # #2940 interpreter profile inheritance
 
-The [release control](repros/child-release.tcl) compares release globals, package version, numeral grammar, `namespace path`, trace subcommand availability and `lseq` across root, child, grandchild and root after deletion. Native Tcl 8.4.20, 8.5.19, 8.6.18, 9.0.5 and 9.1.0 all preserve their results in each interpreter. TclVM built during the #2938 merge verification agrees. The issue worktree is based on `e3cdf459a` and still needs its own fresh product replay.
+The [release control](repros/child-release.tcl) compares release globals, package version, numeral grammar, `namespace path`, trace subcommand availability and `lseq` across root, child, grandchild and root after deletion. Tcl 8.4.20, 8.5.19, 8.6.16, 8.6.18, 9.0.4, 9.0.5, 9.1b0 and 9.1.0 each preserve their results across the four snapshots. TclVM built during the #2938 merge verification agrees on the five matching patch levels. The issue worktree still needs its own fresh product replay.
 
 Worker and pool entry points already install `Vm::inherit_pin` through the shared worker builder. Child setup still copies the release, command surface and pin separately. The runtime profile seam is also open. `DocumentEnvironment` currently uses the Tk identity for compilation, while both runtimes separately select the Tcl 8.6 subcommand gates. Preserve the existing native controls and test the worker's inherited package floors and overlay, the Tk module identity, and host command surface overrides in the runtime suites.
 
 The worker test enables threads with Tcl 8.6, repins the parent to Tcl 9.0, and starts a worker. `thread::send` reports that the worker exited before replying. The worker installs the Tcl 9.0 pin captured when it was spawned, then applies the older command surface saved when threads were enabled. The incompatibility assertion fails. The extracted regression reproduced the failure with the same worker source in the integrated numeric build. The issue-worktree regression also covers the pool entry point and awaits its first Cargo run. [Issue update](https://github.com/bitwisecook/tcl-lsp/issues/2940#issuecomment-7704738094)
 
 The issue branch merged current `rust` into `448b5c76e` with the test-only worker changes preserved byte for byte. The runtime-profile test is staged separately for a fail-first Cargo run. The product patches still apply to this base.
+
+Run `tclsh<release> notes/2940/repros/child-release.tcl` for each reference. All eight shells answer `can't find package Thread` to `package require Thread`. The worker repin uses `Vm::set_runtime_version` through the Rust embedding test, and the Tcl reference comparisons cover the child control.
 
 C175 remains in the performance queue. Its evidence concerns the specialisation a unit can use when the child or worker has no inherited pack facts.

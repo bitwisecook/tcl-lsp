@@ -1873,7 +1873,7 @@
   },
   "2940": {
     "status": "investigating",
-    "note": "The root, child and grandchild control agrees on all five native releases. A new worker can fail after a parent repin because it mixes the current pin with an older command surface. The extracted regression is red and a worktree test is staged. The runtime profile seam remains open and C175 stays in the performance queue. See [the profile inheritance evidence](notes/2940/README.md). The issue branch merged current rust at 448b5c76e with the worker regression preserved. The worktree Cargo baseline is next.",
+    "note": "The root, child and grandchild control agrees on all eight native reference builds. A new worker can fail after a parent repin because it mixes the current pin with an older command surface. The extracted regression is red and a worktree test is staged. The runtime profile seam remains open and C175 stays in the performance queue. See [the profile inheritance evidence](notes/2940/README.md). The issue branch merged current rust at 448b5c76e with the worker regression preserved. The worktree Cargo baseline is next.",
     "owner": "2.2.8 audit, codex/audit-2940-profile-inheritance"
   },
   "2941": {
