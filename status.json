@@ -1881,8 +1881,9 @@
     "note": "Verified complete from a clean build of rust be00f1758 after [PR #3020](https://github.com/bitwisecook/tcl-lsp/pull/3020). All 72 explorer controls, 115 CLI/LSP comparisons, 575 Tcl rewrite comparisons and three focused regressions passed. The issue is closed. [Evidence and controls](notes/2941/README.md)"
   },
   "2942": {
-    "status": "open",
-    "note": "Tracks S15 registry alias pairs. The #1796 procedures and the late-alias, constructed-list and computed-pair controls agree on eight Tcl references. The fresh product baseline is pending. See [the frame-alias evidence](notes/2942/README.md)."
+    "status": "investigating",
+    "note": "The exploratory fb95256f8 replay reproduces O126 removing live stores through the embedded and computed alias pairs on all eight Tcl references. The late-alias and constructed-list controls agree. [Evidence](notes/2942/README.md).",
+    "owner": "2.2.8 audit, codex/audit-1796-frame-reach"
   },
   "2943": {
     "status": "investigating",
@@ -1899,7 +1900,7 @@
   },
   "2946": {
     "status": "open",
-    "note": "Tracks S24, C192. See the [residual issue index](notes/residual-issues.md) for linked evidence. The 32 native Tcl controls for W115 and stub script vs value roles are ready for fresh product replay. [Repros](notes/2946/README.md)."
+    "note": "Tracks S24, C192. See the [residual issue index](notes/residual-issues.md) for linked evidence. The 32 native Tcl controls for W115 and stub script vs value roles are ready for fresh product replay. [Repros](notes/2946/README.md). The exploratory fb95256f8 products reproduce the missing warning and action in all eight declared-script rows. Fresh issue-worktree verification is pending."
   },
   "2947": {
     "status": "open",
@@ -2206,8 +2207,9 @@
     "note": "Structural Tk follow-up. Audit the existing registry facts, TkUiModel and editor integrations against the current acceptance criteria and record the remaining work."
   },
   "1796": {
-    "status": "open",
-    "note": "Structural frame-reach work related to S15 and #2942. The representative procedures, late aliases, constructed command lists and computed-pair controls agree on eight Tcl references. See [the frame-alias evidence](notes/2942/README.md)."
+    "status": "investigating",
+    "note": "A fresh adjacent-worktree fb95256f8 replay reproduces O100 forwarding 1 across the three-frame wrapper, where all eight Tcl references print 2. The shared #1796/#2942 worktree is ready for the exact baseline. [Repro](notes/2942/README.md).",
+    "owner": "2.2.8 audit, codex/audit-1796-frame-reach"
   },
   "1956": {
     "status": "open",
