@@ -1851,7 +1851,7 @@
   },
   "2935": {
     "status": "fixing",
-    "note": "S4 has a candidate for standalone trace codes and both engines' variable-miss classification. The wider increment replay also exposed a missing standalone write error code when incrementing an array base. The issue-worktree build and gates are pending. See [the variable-miss evidence](notes/2935/README.md)."
+    "note": "S4 has a candidate for standalone trace codes and both engines' variable-miss classification. Broader read and write controls expose 31 standalone differences in the access stage or error code. The candidate's own product build and gates are pending. See [the variable-miss evidence](notes/2935/README.md)."
   },
   "2936": {
     "status": "fixing",
