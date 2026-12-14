@@ -4546,5 +4546,19 @@
     "title": "clay::define declares no class to the analyser, so nothing in a clay-based file navigates",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/1956",
     "added_after_initial_inventory": true
+  },
+  {
+    "number": 3026,
+    "state": "open",
+    "title": "Implement Tcl array search subcommands in both runtimes",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3026",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3027,
+    "state": "open",
+    "title": "Implement interp cancel in TclVM and the standalone runtime",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3027",
+    "added_after_initial_inventory": true
   }
 ]
