@@ -1798,7 +1798,7 @@
   },
   "2757": {
     "status": "other chat",
-    "note": ""
+    "note": "A fresh rust build at 76e4e124c reproduces the Tcl 9.1.0 bootstrap failure in both engines. The native reference reaches the script, while sourcing the pinned init.tcl in either engine fails at tcl::InitAutoPath. [Repro and existing issue update](https://github.com/bitwisecook/tcl-lsp/issues/2757#issuecomment-7714515272)."
   },
   "2758": {
     "status": "other chat",
@@ -1855,7 +1855,7 @@
   },
   "2936": {
     "status": "fixing",
-    "note": "All 50 CLI and settled LSP pairs agreed on the clean baseline at b5111f380. The two VM CLI regressions reproduced the Tcl 8.4 option gate and the ignored namespace selection. The standalone also used the caller’s locals in the explicit-namespace procedure control. The registry cache and both TclVM CLI regressions passed at a1409e001. The integrated TclVM suite reproduced the qualified-name release gate on Tcl 8.4. The shared declaration lookup at 2ed70fb85 passed all 46 TclVM and 13 standalone surface tests. At 2ed70fb85 all 76 fresh CLI and settled LSP comparisons agreed, and the qualified-builtin, invocation-option, namespace-frame and namespace refusal controls matched Tcl. The full registry suite found metadata drift that the candidate at 46d82b5d7 addresses. All 1,488 registry and 10,713 compiler tests and doctests passed at 46d82b5d7. The existing TclVM test pins the older namespace refusal wording. 261790e3d preserves that wording and retains C173 in the standalone runtime. All touched workspace and standalone suites passed. The Rust gate passed on 10a95de46. The PR gate and all 30 smoke tests also passed. The final fresh replay agreed on all 84 CLI and settled LSP pairs, and passed the targeted engine controls. [PR #3028](https://github.com/bitwisecook/tcl-lsp/pull/3028) is open at 10a95de46. The background-error residual is tracked in #3029. See [the registry evidence](notes/2936/README.md). Exact review at 10a95de46 completed with no findings. One required WASM engine budget case failed in CI and is being reproduced locally before merge."
+    "note": "All 50 CLI and settled LSP pairs agreed on the clean baseline at b5111f380. The two VM CLI regressions reproduced the Tcl 8.4 option gate and the ignored namespace selection. The standalone also used the caller’s locals in the explicit-namespace procedure control. The registry cache and both TclVM CLI regressions passed at a1409e001. The integrated TclVM suite reproduced the qualified-name release gate on Tcl 8.4. The shared declaration lookup at 2ed70fb85 passed all 46 TclVM and 13 standalone surface tests. At 2ed70fb85 all 76 fresh CLI and settled LSP comparisons agreed, and the qualified-builtin, invocation-option, namespace-frame and namespace refusal controls matched Tcl. The full registry suite found metadata drift that the candidate at 46d82b5d7 addresses. All 1,488 registry and 10,713 compiler tests and doctests passed at 46d82b5d7. The existing TclVM test pins the older namespace refusal wording. 261790e3d preserves that wording and retains C173 in the standalone runtime. All touched workspace and standalone suites passed. The Rust gate passed on 10a95de46. The PR gate and all 30 smoke tests also passed. The final fresh replay agreed on all 84 CLI and settled LSP pairs, and passed the targeted engine controls. [PR #3028](https://github.com/bitwisecook/tcl-lsp/pull/3028) is open at 10a95de46. The background-error residual is tracked in #3029. See [the registry evidence](notes/2936/README.md). Exact review at 10a95de46 completed with no findings. One required WASM engine budget case failed in CI and is being reproduced locally before merge. The pinned Wasmtime run reproduced the failure. Profiling identifies TclOO startup as the early release-table caller. The follow-up uses the existing namespace operation for internal startup and is under the unchanged WASM suite."
   },
   "2937": {
     "status": "fixing",
@@ -2143,7 +2143,7 @@
   },
   "3008": {
     "status": "investigating",
-    "note": "Tracks C95, C96, C97, C104, C105, C106, C107, C108, C122, C171 and C230. [The standalone continuation comparison](https://github.com/bitwisecook/tcl-lsp/issues/3008#issuecomment-7699335118) reproduces on all five releases."
+    "note": "Tracks C95, C96, C97, C104, C105, C106, C107, C108, C122, C171 and C230. [The standalone continuation comparison](https://github.com/bitwisecook/tcl-lsp/issues/3008#issuecomment-7699335118) reproduces on all five releases. C171 repeats in the original namespace witnesses on a fresh rust 76e4e124c build. [Current outputs](https://github.com/bitwisecook/tcl-lsp/issues/3008#issuecomment-7714516961)."
   },
   "3009": {
     "status": "investigating",
