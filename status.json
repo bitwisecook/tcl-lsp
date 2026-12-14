@@ -1855,7 +1855,7 @@
   },
   "2936": {
     "status": "fixing",
-    "note": "All 50 CLI and settled LSP pairs agreed on the clean baseline at b5111f380. The two VM CLI regressions reproduced the Tcl 8.4 option gate and the ignored namespace selection. The standalone also used the caller’s locals in the explicit-namespace procedure control. See [the registry evidence](notes/2936/README.md)."
+    "note": "All 50 CLI and settled LSP pairs agreed on the clean baseline at b5111f380. The two VM CLI regressions reproduced the Tcl 8.4 option gate and the ignored namespace selection. The standalone also used the caller’s locals in the explicit-namespace procedure control. The registry cache and both TclVM CLI regressions passed at a1409e001. The integrated candidate at 5813cf415 awaits its standalone and product replays. See [the registry evidence](notes/2936/README.md)."
   },
   "2937": {
     "status": "fixing",
