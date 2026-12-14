@@ -97,7 +97,7 @@ the `tcl` CLI. Verbs:
 | `extract` / `convert` | Read UCS/SCF archives, including passphrase-protected ones |
 
 Install it from [F5Q releases](https://github.com/bitwisecook/f5q-rs/releases)
-or use the [F5Q source build instructions](https://github.com/bitwisecook/f5q-rs/tree/codex/extract-f5q#build-from-source).
+or use the [F5Q source build instructions](https://github.com/bitwisecook/f5q-rs/blob/main/README.md#build-from-source).
 
 ### The verbs in detail
 
@@ -265,7 +265,7 @@ Verb notes:
 
 - [KCS: feature — `f5 query` plugins](docs/kcs/features/kcs-feature-f5-query-renderers.md)
   — built-in plugin catalogue and CLI flag reference.
-- [Design — `f5 query` plugin contract](https://github.com/bitwisecook/f5q-rs/blob/e420c0309ccea88e27306dd19c5f026763c28aa188151491630d5ab72f764f6e/docs/design/f5/f5-query-renderer-contract.md)
+- [Design — `f5 query` plugin contract](https://github.com/bitwisecook/f5q-rs/blob/main/docs/design/f5/f5-query-renderer-contract.md)
   — formal contracts, registration lifecycle, error mapping.
 
 In VS Code, run the command palette entry **Tcl: Generate BIG-IP
@@ -279,8 +279,8 @@ for the full options reference.
 `f5 query` is a jq-flavoured DSL over the BIG-IP object model: filter, project,
 join, and transform objects, and write the result back as tmsh. It is
 deliberately jq-shaped so jq idioms transfer; the divergences are documented in
-[docs/references/f5_query/dsl.md](https://github.com/bitwisecook/f5q-rs/blob/e420c0309ccea88e27306dd19c5f026763c28aa188151491630d5ab72f764f6e/docs/references/f5_query/dsl.md) and
-[builtins.md](https://github.com/bitwisecook/f5q-rs/blob/e420c0309ccea88e27306dd19c5f026763c28aa188151491630d5ab72f764f6e/docs/references/f5_query/builtins.md).
+[docs/references/f5_query/dsl.md](https://github.com/bitwisecook/f5q-rs/blob/main/docs/references/f5_query/dsl.md) and
+[builtins.md](https://github.com/bitwisecook/f5q-rs/blob/main/docs/references/f5_query/builtins.md).
 
 Worked how-tos, each a KCS note:
 
@@ -562,5 +562,5 @@ agent. See [AI tooling](README.md#ai-tooling) for the shared setup.
 
 - [Main README](README.md) — the language server, editors, and everything dialect-agnostic
 - [Feature index](docs/kcs/features/README.md) — every feature, one note each
-- [f5-query DSL reference](https://github.com/bitwisecook/f5q-rs/blob/e420c0309ccea88e27306dd19c5f026763c28aa188151491630d5ab72f764f6e/docs/references/f5_query/dsl.md)
-- [F5 examples](https://github.com/bitwisecook/f5q-rs/blob/e420c0309ccea88e27306dd19c5f026763c28aa188151491630d5ab72f764f6e/docs/f5-query-examples.md)
+- [f5-query DSL reference](https://github.com/bitwisecook/f5q-rs/blob/main/docs/references/f5_query/dsl.md)
+- [F5 examples](https://github.com/bitwisecook/f5q-rs/blob/main/docs/f5-query-examples.md)

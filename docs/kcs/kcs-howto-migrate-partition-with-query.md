@@ -70,4 +70,4 @@ The first sets every VS's destination route domain to `7`; the second strips the
 - [BIG-IP Query DSL](features/kcs-feature-bigip-query.md)
 - [BIG-IP rename](features/kcs-feature-rename.md)
 - [How do I bulk-readdress virtual servers into a new subnet?](kcs-howto-readdress-virtuals-with-query.md)
-- [F5 query DSL design](https://github.com/bitwisecook/f5q-rs/blob/e420c0309ccea88e27306dd19c5f026763c28aa188151491630d5ab72f764f6e/docs/references/f5_query/dsl.md)
+- [F5 query DSL design](https://github.com/bitwisecook/f5q-rs/blob/main/docs/references/f5_query/dsl.md)

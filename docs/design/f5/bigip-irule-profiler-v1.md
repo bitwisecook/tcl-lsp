@@ -53,7 +53,7 @@ can annotate unique event symbols with execution count and average cycles.
 The overlay clears on local edits or when the source or revision no longer
 matches. Managed capture creation, resets, packet latency and per-line
 costs remain gated by the evidence described below.
-[REST observations](https://github.com/bitwisecook/bigip-control-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/profile.rs) ·
+[REST observations](https://github.com/bitwisecook/bigip-control-rs/blob/main/rust/tcl-bigip-rest/src/profile.rs) ·
 [Profiler panel](../../../editors/vscode/src/bigipProfiler.ts)
 
 ![Opcode counts and a nested event sequence in the BIG-IP Profiler](images/bigip-profiler-replay.png)
@@ -332,7 +332,7 @@ Other editors can use the CLI and the shared session schema without
 implementing REST. The language server owns source, symbol and control-flow
 analysis. It receives source documents and ranges through its usual
 interfaces, with no appliance credentials or mutable capture state. Reuse
-the Compiler Explorer pattern for revealing a range. [REST transport](https://github.com/bitwisecook/bigip-control-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/transport.rs) · [Object addressing](https://github.com/bitwisecook/bigip-control-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/api.rs) · [Editor range navigation](../../../editors/vscode/src/compilerExplorer.ts)
+the Compiler Explorer pattern for revealing a range. [REST transport](https://github.com/bitwisecook/bigip-control-rs/blob/main/rust/tcl-bigip-rest/src/transport.rs) · [Object addressing](https://github.com/bitwisecook/bigip-control-rs/blob/main/rust/tcl-bigip-rest/src/api.rs) · [Editor range navigation](../../../editors/vscode/src/compilerExplorer.ts)
 
 Schema version 1 has a manifest, source snapshot, timing samples, filtered
 occurrences, matched frames and optional connection observations. The

@@ -51,7 +51,7 @@ affected observations first.
 [Device and traffic groups](https://github.com/bitwisecook/bigip-conf-tree-rs/blob/main/rust/bigip-conf-tree/src/model/gen/cm.rs) ·
 [DNS objects](https://github.com/bitwisecook/bigip-conf-tree-rs/blob/main/rust/bigip-conf-tree/src/model/gen/gtm.rs) ·
 [Object reference graph](https://github.com/bitwisecook/bigip-conf-tree-rs/blob/main/rust/bigip-conf-tree/src/graph.rs) ·
-[Report model](https://github.com/bitwisecook/bigip-report/tree/HEAD/report/rust/src/model.rs)
+[Report model](https://github.com/bitwisecook/bigip-report/blob/main/report/rust/src/model.rs)
 
 ## Use the estate planner
 
@@ -82,8 +82,8 @@ must share the same local database and use stable authority IDs. A native
 mutation backend still needs lab qualification. The checked retirement
 service re-evaluates incoming references against a fresh complete inventory
 and persists intent before submitting a deletion.
-[Estate API](https://github.com/bitwisecook/bigip-control-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/estate.rs) ·
-[Appliance API](https://github.com/bitwisecook/bigip-control-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/appliance.rs)
+[Estate API](https://github.com/bitwisecook/bigip-control-rs/blob/main/rust/tcl-bigip-rest/src/estate.rs) ·
+[Appliance API](https://github.com/bitwisecook/bigip-control-rs/blob/main/rust/tcl-bigip-rest/src/appliance.rs)
 
 
 ### Preview from read-only archives
@@ -368,7 +368,7 @@ single-host implementation detail. A caller who distributes the work
 supplies storage that meets the same checkpoint
 and claim contract, and operates encryption, key management, backups
 and retention for that storage.
-[Journal implementation](https://github.com/bitwisecook/bigip-control-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/estate/journal.rs)
+[Journal implementation](https://github.com/bitwisecook/bigip-control-rs/blob/main/rust/tcl-bigip-rest/src/estate/journal.rs)
 
 ## Retire unused objects
 

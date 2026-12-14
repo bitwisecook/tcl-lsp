@@ -29,7 +29,7 @@ is the initial driver. Qualified iControl SOAP or tmsh drivers can sit
 alongside it. Consumers share the managed contract and can restrict
 accepted drivers. The current implementation spans the REST, managed and
 estate modules of one crate.
-[Current crate](https://github.com/bitwisecook/bigip-control-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/lib.rs) ·
+[Current crate](https://github.com/bitwisecook/bigip-control-rs/blob/main/rust/tcl-bigip-rest/src/lib.rs) ·
 [Profiler workflow](bigip-irule-profiler-v1.md)
 
 | Shared operation | Consumers |
@@ -160,10 +160,10 @@ headers. The managed adapter owns acquisition policy, verifies completion
 and streams to a caller-supplied writer. The CLI or native collector owns cache and output files,
 snapshot provenance, conversion and handoff to reports or the editor.
 This keeps the report and its WASM renderer usable with local inputs.
-[Current UCS acquisition](https://github.com/bitwisecook/bigip-control-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/appliance/artefacts.rs) ·
-[Archive reader](https://github.com/bitwisecook/bigip-control-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-io/src/ucs.rs) ·
-[Packet enrichment](https://github.com/bitwisecook/bigip-conf-rs/tree/HEAD/rust/tcl-bigip/src/pcap_enrich.rs) ·
-[Flow model](https://github.com/bitwisecook/bigip-conf-rs/tree/HEAD/rust/tcl-bigip/src/flow/mod.rs)
+[Current UCS acquisition](https://github.com/bitwisecook/bigip-control-rs/blob/main/rust/tcl-bigip-rest/src/appliance/artefacts.rs) ·
+[Archive reader](https://github.com/bitwisecook/bigip-conf-rs/blob/main/rust/tcl-bigip-io/src/ucs.rs) ·
+[Packet enrichment](https://github.com/bitwisecook/bigip-conf-rs/blob/main/rust/tcl-bigip/src/pcap_enrich.rs) ·
+[Flow model](https://github.com/bitwisecook/bigip-conf-rs/blob/main/rust/tcl-bigip/src/flow/mod.rs)
 
 Named UCS retrieval uses
 `GET /mgmt/shared/file-transfer/ucs-downloads/{name}.ucs`. The adapter
@@ -225,7 +225,7 @@ Deployments invalidate cached attachment context where relevant and close
 the profiler's current stats baseline for the updated rule. A capture's
 stored source remains immutable. Associate later samples with the newly
 verified revision. Attachment editing and rule creation remain separate
-operations. [Current CLI write path](https://github.com/bitwisecook/f5q-rs/blob/e420c0309ccea88e27306dd19c5f026763c28aa188151491630d5ab72f764f6e/rust/f5-cli/src/commands/remote/object_io.rs)
+operations. [Current CLI write path](https://github.com/bitwisecook/f5q-rs/blob/main/rust/f5-cli/src/commands/remote/object_io.rs)
 
 ### Write safety
 

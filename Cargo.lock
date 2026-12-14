@@ -1285,7 +1285,7 @@ dependencies = [
 
 [[package]]
 name = "f5-cli"
-version = "0.1.0"
+version = "2.2.7"
 dependencies = [
  "indexmap",
  "regex",
@@ -3935,7 +3935,7 @@ dependencies = [
 
 [[package]]
 name = "tcl-bigip-query"
-version = "0.1.0"
+version = "2.2.7"
 dependencies = [
  "base64 0.23.1",
  "indexmap",
