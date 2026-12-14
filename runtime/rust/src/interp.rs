@@ -1706,9 +1706,9 @@ impl Interp {
         self.0
             .profile_registry
             .set((!profile.is_fallback()).then(|| crate::environment::store_for_profile(profile)));
-        self.0
-            .dialect_point
-            .set(Some(crate::environment::surface_point(profile)));
+        self.0.dialect_point.set(Some(
+            tcl_registry::model::runtime_context::execution_surface_point(profile, version),
+        ));
         self.0.runtime_version.set(version);
         self.channels
             .borrow()
@@ -9301,11 +9301,11 @@ impl Interp {
         // `$child delete` is this runtime's own extra — C's child table has no
         // `delete` (it is only ever spelled `interp delete path`) — so it is
         // matched exactly, never abbreviates, and stays out of the enumeration.
-        let options = crate::cmd_alias::interp_options(self.runtime_version(), Self::CHILD_OPTIONS);
+        let options = crate::cmd_alias::interp_options(self, Self::CHILD_OPTIONS);
         let sub: &[u8] = if word == b"delete" {
             b"delete"
         } else {
-            match crate::cmd_alias::resolve_interp_option(&options, &options, &word) {
+            match crate::cmd_alias::resolve_interp_option(options, options, &word) {
                 Ok(canonical) => canonical,
                 Err(m) => return self.error(&m),
             }

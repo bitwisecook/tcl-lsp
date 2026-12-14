@@ -4368,6 +4368,12 @@ fn descriptor_combinations<'a>(
 }
 
 impl SubCommand {
+    /// Whether the member links a local to a cell in another scope.
+    #[must_use]
+    pub fn creates_scope_alias(&self) -> bool {
+        self.creates_scope_alias || self.semantics.alias_frame().is_some()
+    }
+
     /// The subcommand's own descriptor combinations; see
     /// [`CommandSpec::descriptor_combinations`].
     pub(crate) fn descriptor_combinations(

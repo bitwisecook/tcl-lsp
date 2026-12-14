@@ -1451,7 +1451,15 @@ fn shared_specs(
     cell: &'static OnceLock<&'static [CommandSpec]>,
     build: fn() -> Vec<CommandSpec>,
 ) -> &'static [CommandSpec] {
-    cell.get_or_init(|| &*Vec::leak(build()))
+    cell.get_or_init(|| {
+        let mut specs = build();
+        for spec in &mut specs {
+            if spec.semantics.alias_frame().is_some() {
+                spec.traits |= Traits::CREATES_SCOPE_ALIAS;
+            }
+        }
+        specs.leak()
+    })
 }
 
 /// Declare a `fn() -> &'static [CommandSpec]` wrapping one group's builder in

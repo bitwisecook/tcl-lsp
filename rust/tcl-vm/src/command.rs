@@ -1111,9 +1111,9 @@ fn cmd_interp(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
     let Some((sub, rest)) = args.split_first() else {
         return err("wrong # args: should be \"interp cmd ?arg ...?\"");
     };
-    let dispatch = crate::interp::interp_options(vm.runtime_version(), INTERP_OPTIONS);
-    let choices = interp_option_choices(vm, &dispatch);
-    let sub = match resolve_interp_option(&dispatch, &choices, &sub.to_str()) {
+    let dispatch = crate::interp::interp_options(vm, INTERP_OPTIONS);
+    let choices = interp_option_choices(vm, dispatch);
+    let sub = match resolve_interp_option(dispatch, &choices, &sub.to_str()) {
         Ok(name) => name,
         Err(m) => return err(m),
     };

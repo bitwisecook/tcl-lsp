@@ -1879,6 +1879,41 @@ fn a_tk_pin_gates_subcommands_at_its_86_point() {
     }
 }
 
+#[test]
+fn a_tk_pin_exposes_only_the_tcl_commands_in_its_running_core() {
+    let mut vm = Vm::new();
+    vm.set_dialect_profile(DialectProfile::tk());
+    let visible = vm.invoke_command(
+        "info",
+        &[
+            tcl_vm::Value::string("commands"),
+            tcl_vm::Value::string("lseq"),
+        ],
+    );
+    assert_eq!(visible.code, Code::Ok);
+    assert_eq!(&*visible.result.to_str(), "");
+    let invocation = vm.invoke_command("lseq", &[]);
+    assert_eq!(invocation.code, Code::Error);
+    assert_eq!(
+        &*invocation.result.to_str(),
+        "invalid command name \"lseq\""
+    );
+    assert_eq!(vm.invoke_command("list", &[]).code, Code::Ok);
+}
+
+#[test]
+fn qualified_ensemble_members_follow_their_release() {
+    let script = r#"list [info commands ::tcl::array::for] [info commands ::tcl::string::insert]"#;
+    for version in TclVersion::ALL {
+        let expected = if version >= TclVersion::V9_0 {
+            "::tcl::array::for ::tcl::string::insert"
+        } else {
+            "{} {}"
+        };
+        assert_eq!(vm_output(script, version), expected, "{version:?}");
+    }
+}
+
 /// `set_dialect_profile` is the profile form of `pin_context`: the context a
 /// profile names, resolved through the ingress, pins the same profile, the
 /// same release and the same identity.

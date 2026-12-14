@@ -31,6 +31,7 @@ use crate::obj::TclObj;
 /// Register `array`.
 pub fn install(interp: &mut Interp) {
     interp.register_builtin(b"array", array_cmd);
+    interp.register_builtin(b"::tcl::array::for", qualified_array_for);
 }
 
 /// This build's `array` subcommands, in the order the unknown-subcommand
@@ -128,6 +129,17 @@ fn array_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         Some(index) => names[index],
         None => return unknown_subcommand(interp, &word),
     };
+    array_member(interp, argv, sub)
+}
+
+fn qualified_array_for(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
+    let &[head, variables, array, body] = argv else {
+        return interp.wrong_args(b"::tcl::array::for {key value} arrayName script");
+    };
+    array_member(interp, &[head, head, variables, array, body], b"for")
+}
+
+fn array_member(interp: &mut Interp, argv: &[*mut TclObj], sub: &[u8]) -> Code {
     let trace_target_index = array_trace_target_index(interp, argv, sub);
     let mut for_variables = None;
     let mut default_option = None;

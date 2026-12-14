@@ -74,15 +74,19 @@ fn namespace_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     // Resolve the subcommand by exact name or unambiguous prefix (the ensemble
     // contract), so e.g. `namespace exist` → `exists`.
     let raw = obj_bytes(argv[1]);
-    let Some(index) = tcl_cmd_core::ensemble::resolve_subcommand(NAMESPACE_SUBS, &raw, true) else {
-        return interp.set_error(&tcl_cmd_core::ensemble::unknown_subcommand_message(
-            NAMESPACE_SUBS,
-            &raw,
-            true,
-            b"::tcl::namespace",
+    let release = interp.runtime_version();
+    let available = crate::environment::release_subcommands(
+        interp.dialect_profile(),
+        release,
+        "namespace",
+        NAMESPACE_SUBS,
+    );
+    let Some(index) = tcl_cmd_core::ensemble::resolve_subcommand(available, &raw, true) else {
+        return interp.set_error(&tcl_cmd_core::namespace::subcommand_error(
+            available, &raw, release,
         ));
     };
-    let sub: &[u8] = NAMESPACE_SUBS[index];
+    let sub: &[u8] = available[index];
     match sub {
         b"current" => ns_current(interp, argv),
         b"delete" => ns_delete(interp, argv),

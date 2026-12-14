@@ -161,14 +161,15 @@ fn interp_option_choices(interp: &Interp, dispatch: &[&'static [u8]]) -> Vec<&'s
 }
 
 pub(crate) fn interp_options(
-    release: tcl_dialect::TclVersion,
-    options: &[&'static [u8]],
-) -> Vec<&'static [u8]> {
-    options
-        .iter()
-        .copied()
-        .filter(|word| *word != b"set" || release == tcl_dialect::TclVersion::V9_1)
-        .collect()
+    interp: &Interp,
+    options: &'static [&'static [u8]],
+) -> &'static [&'static [u8]] {
+    crate::environment::release_subcommands(
+        interp.dialect_profile(),
+        interp.runtime_version(),
+        "interp",
+        options,
+    )
 }
 
 /// Resolve an `interp`-family subcommand word through the shared owner:
@@ -205,9 +206,9 @@ fn interp_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     if argv.len() < 2 {
         return interp.wrong_args(b"interp cmd ?arg ...?");
     }
-    let dispatch = interp_options(interp.runtime_version(), INTERP_OPTIONS);
-    let choices = interp_option_choices(interp, &dispatch);
-    let sub = match resolve_interp_option(&dispatch, &choices, &obj_bytes(argv[1])) {
+    let dispatch = interp_options(interp, INTERP_OPTIONS);
+    let choices = interp_option_choices(interp, dispatch);
+    let sub = match resolve_interp_option(dispatch, &choices, &obj_bytes(argv[1])) {
         Ok(name) => name,
         Err(m) => return interp.set_error(&m),
     };

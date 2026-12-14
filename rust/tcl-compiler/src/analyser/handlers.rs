@@ -8188,7 +8188,7 @@ impl Analyser {
             .first()
             .and_then(|first| spec.resolve_subcommand(first));
 
-        if resolved_sub.is_some_and(|sub| sub.creates_scope_alias) {
+        if resolved_sub.is_some_and(tcl_registry::SubCommand::creates_scope_alias) {
             env.clear();
             return Some(());
         }

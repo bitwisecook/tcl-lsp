@@ -286,15 +286,13 @@ pub(crate) const CHILD_OPTIONS: &[&str] = &[
     "set",
 ];
 
-pub(crate) fn interp_options(
-    release: tcl_dialect::TclVersion,
-    options: &[&'static str],
-) -> Vec<&'static str> {
-    options
-        .iter()
-        .copied()
-        .filter(|word| *word != "set" || release == tcl_dialect::TclVersion::V9_1)
-        .collect()
+pub(crate) fn interp_options(vm: &Vm, options: &'static [&'static str]) -> &'static [&'static str] {
+    crate::environment::release_subcommands(
+        vm.command_surface_profile(),
+        vm.runtime_version(),
+        "interp",
+        options,
+    )
 }
 
 /// `interp limit`'s type word (`limitTypes[]`, `tclInterp.c`): the noun is
@@ -2029,7 +2027,12 @@ impl Vm {
             self.module_procs.clear();
         }
         self.command_surface_profile = profile;
-        self.command_surface_point = Some(crate::environment::surface_point(profile));
+        self.command_surface_point = Some(
+            tcl_registry::model::runtime_context::execution_surface_point(
+                profile,
+                profile.vm_runtime_version,
+            ),
+        );
         self.profile_registry =
             (!profile.is_fallback()).then(|| crate::environment::store_for_profile(profile));
         self.runtime_version = profile.vm_runtime_version;
@@ -6001,11 +6004,11 @@ impl Vm {
         // `$child delete` is this engine's own extra — C's child table has no
         // `delete` (it is only ever spelled `interp delete path`) — so it is
         // matched exactly, never abbreviates, and stays out of the enumeration.
-        let options = interp_options(self.runtime_version(), CHILD_OPTIONS);
+        let options = interp_options(self, CHILD_OPTIONS);
         let sub = if &*word == "delete" {
             "delete"
         } else {
-            match crate::command::resolve_interp_option(&options, &options, &word) {
+            match crate::command::resolve_interp_option(options, options, &word) {
                 Ok(canonical) => canonical,
                 Err(m) => return err(m),
             }

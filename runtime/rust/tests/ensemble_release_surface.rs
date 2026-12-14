@@ -411,6 +411,45 @@ fn a_tk_pin_gates_subcommands_at_its_86_point() {
     }
 }
 
+#[test]
+fn a_tk_pin_exposes_only_the_tcl_commands_in_its_running_core() {
+    let mut tk = Interp::new();
+    tk.set_dialect_profile(tcl_dialect::DialectProfile::tk());
+    assert_eq!(
+        run(&mut tk, "info commands lseq"),
+        (Code::Ok, String::new())
+    );
+    assert_eq!(
+        run(&mut tk, "lseq 1 3"),
+        (Code::Error, "invalid command name \"lseq\"".to_owned())
+    );
+    assert_eq!(run(&mut tk, "list a b"), (Code::Ok, "a b".to_owned()));
+}
+
+#[test]
+fn qualified_ensemble_members_follow_their_release() {
+    let script = "list [info commands ::tcl::array::for] [info commands ::tcl::string::insert]";
+    for version in TclVersion::ALL {
+        let mut interp = at(version);
+        let expected = if version >= TclVersion::V9_0 {
+            "::tcl::array::for ::tcl::string::insert"
+        } else {
+            "{} {}"
+        };
+        assert_eq!(
+            run(&mut interp, script),
+            (Code::Ok, expected.to_owned()),
+            "{version:?}"
+        );
+    }
+    let mut interp = at(TclVersion::V9_0);
+    let run_members = r#"array set a {key value}; ::tcl::array::for {k v} a {set seen [list $k $v]}; list $seen [::tcl::string::insert abc 1 X]"#;
+    assert_eq!(
+        run(&mut interp, run_members),
+        (Code::Ok, "{key value} aXbc".to_owned())
+    );
+}
+
 /// The subcommand list a "must be ..." refusal names, or `None` where the
 /// answer is no such refusal.
 fn refusal_table(out: &str) -> Option<Vec<String>> {

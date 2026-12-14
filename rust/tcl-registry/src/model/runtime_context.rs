@@ -34,8 +34,10 @@ use std::fmt;
 use std::sync::{Arc, Mutex, OnceLock};
 
 use rustc_hash::FxHashMap;
-use tcl_dialect::DialectProfile;
-use tcl_dialect::model::{BuildProfileId, DialectPoint};
+use tcl_dialect::model::{
+    BuildProfileId, CorePoints, DialectPoint, Family, SurfaceQuery, surface_admits,
+};
+use tcl_dialect::{DialectProfile, TclVersion};
 use tcl_runtime_api::{ArtefactIdentityManifest, PackFactStamp, RuntimeContext};
 
 use crate::intrinsic::intrinsic_table_hash;
@@ -43,7 +45,137 @@ use crate::model::assembly::{ContextRegistry, OverlayMiss};
 use crate::model::context::KeyedVersions;
 use crate::model::ingress::{
     DocumentEnvironment, environments, resolve_environment, resolve_known_environment,
+    static_context_for_profile, static_document_context_for_profile,
 };
+
+/// The profile used to gate ensemble members. A matching catalogue profile
+/// supplies the vendor's surface. A broadened command surface or an unnamed
+/// profile uses the plain release the interpreter executes.
+#[must_use]
+pub fn subcommand_gate_profile(
+    surface: &'static DialectProfile,
+    release: TclVersion,
+) -> &'static DialectProfile {
+    if surface.vm_runtime_version == release
+        && DialectProfile::find(surface.name)
+            .is_some_and(|catalogued| std::ptr::eq(catalogued, surface))
+    {
+        surface
+    } else {
+        resolve_environment(release.dialect_profile_name()).unit_profile()
+    }
+}
+
+/// The availability point of a running interpreter. A document profile can
+/// author for any Tcl release while its interpreter executes one release.
+/// Retain the other family points and package floors when narrowing Tcl.
+#[must_use]
+pub fn execution_surface_point(
+    profile: &'static DialectProfile,
+    release: TclVersion,
+) -> SurfaceQuery<'static> {
+    let authoring = static_document_context_for_profile(profile).authoring_query();
+    let core = CorePoints::from_ordered(authoring.core.iter().map(|(family, point)| {
+        if family == Family::Tcl && point.is_none() {
+            (family, Some(release.version_string()))
+        } else {
+            (family, point)
+        }
+    }));
+    SurfaceQuery { core, ..authoring }
+}
+
+struct SubcommandTable<Word: 'static> {
+    command: &'static str,
+    surface: &'static DialectProfile,
+    release: TclVersion,
+    dispatch: &'static [Word],
+    available: &'static [Word],
+}
+
+/// Release-filtered runtime dispatch tables, preserving their authored order.
+/// The bounded set of static tables is shared across interpreter instances.
+pub struct ReleaseSubcommandCache<Word: 'static>(Mutex<Vec<SubcommandTable<Word>>>);
+
+impl<Word> Default for ReleaseSubcommandCache<Word> {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl<Word> ReleaseSubcommandCache<Word> {
+    #[must_use]
+    pub const fn new() -> Self {
+        Self(Mutex::new(Vec::new()))
+    }
+}
+
+impl<Word: AsRef<[u8]> + Copy> ReleaseSubcommandCache<Word> {
+    /// Filter the supplied table through the release's command specification.
+    /// An engine entry the registry has no row for remains available.
+    #[must_use]
+    pub fn available(
+        &self,
+        surface: &'static DialectProfile,
+        release: TclVersion,
+        command: &'static str,
+        table: &'static [Word],
+    ) -> &'static [Word] {
+        let key = |entry: &&SubcommandTable<Word>| {
+            entry.command == command
+                && std::ptr::eq(entry.surface, surface)
+                && entry.release == release
+                && std::ptr::eq(entry.dispatch, table)
+        };
+        if let Some(hit) = self.0.lock().expect("subcommand cache").iter().find(key) {
+            return hit.available;
+        }
+
+        let profile = subcommand_gate_profile(surface, release);
+        let (profile, spec) = match static_context_for_profile(profile).commands().get(command) {
+            Some(spec) => (profile, Some(spec)),
+            None => {
+                let plain = resolve_environment(release.dialect_profile_name()).unit_profile();
+                (
+                    plain,
+                    static_context_for_profile(plain).commands().get(command),
+                )
+            }
+        };
+        let point = execution_surface_point(profile, release);
+        let filtered: Vec<Word> = table
+            .iter()
+            .copied()
+            .filter(|word| {
+                spec.is_none_or(|spec| {
+                    spec.subcommands
+                        .iter()
+                        .find(|sub| sub.name.as_bytes() == word.as_ref())
+                        .and_then(|sub| sub.surface.or(spec.surface))
+                        .is_none_or(|gate| surface_admits(gate, Some(&point)))
+                })
+            })
+            .collect();
+
+        let mut entries = self.0.lock().expect("subcommand cache");
+        if let Some(hit) = entries.iter().find(key) {
+            return hit.available;
+        }
+        let available = if filtered.len() == table.len() {
+            table
+        } else {
+            filtered.leak()
+        };
+        entries.push(SubcommandTable {
+            command,
+            surface,
+            release,
+            dispatch: table,
+            available,
+        });
+        available
+    }
+}
 
 /// The context `environment` resolves to at its own point, under the pack
 /// overlay `overlay_generation`: its canonical id, the release and build of
@@ -406,5 +538,42 @@ mod tests {
         context.packages = vec![("vendor".to_owned(), "2.1".to_owned())];
         let pinned = pin(&context).expect("floors are not checked against the environment");
         assert_eq!(pinned.context.packages, context.packages);
+    }
+
+    #[test]
+    fn runtime_subcommands_keep_the_release_order_for_both_word_types() {
+        use super::ReleaseSubcommandCache;
+        use tcl_dialect::TclVersion;
+
+        let text = ReleaseSubcommandCache::new();
+        let bytes = ReleaseSubcommandCache::new();
+        let options = &["exists", "children", "bgerror", "limit", "slaves", "set"];
+        let child_options = &["limit", "set"];
+        let raw: &[&[u8]] = &[
+            b"exists",
+            b"children",
+            b"bgerror",
+            b"limit",
+            b"slaves",
+            b"set",
+        ];
+        let tcl84 = DialectProfile::find("tcl8.4").unwrap();
+        let tcl86 = DialectProfile::find("tcl8.6").unwrap();
+        assert_eq!(
+            text.available(tcl84, TclVersion::V8_4, "interp", options),
+            &["exists", "slaves"]
+        );
+        assert_eq!(
+            bytes.available(tcl84, TclVersion::V8_4, "interp", raw),
+            &[b"exists".as_slice(), b"slaves".as_slice()]
+        );
+        assert_eq!(
+            text.available(tcl86, TclVersion::V8_6, "interp", options),
+            &["exists", "children", "bgerror", "limit", "slaves"]
+        );
+        assert_eq!(
+            text.available(tcl86, TclVersion::V8_6, "interp", child_options),
+            &["limit"]
+        );
     }
 }
