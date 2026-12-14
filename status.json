@@ -1863,7 +1863,7 @@
   },
   "2938": {
     "status": "fixing",
-    "note": "Candidate b4633cb23 passes all 65 CLI/settled LSP and TclVM comparisons, 14,791 workspace tests and 1,050 standalone tests. The focused tests and gates are rerunning after lint fixes. The standalone continuation metadata gap is C230 in #3008. See [parse-frame evidence](notes/2938/README.md)."
+    "note": "Candidate b4633cb23 passes all 65 CLI/settled LSP and TclVM comparisons, 14,791 workspace tests and 1,050 standalone tests. The focused tests and rust-check passed after lint and owner-check fixes. Prep-pr is running on cc58feb12. The standalone continuation metadata gap is C230 in #3008. See [parse-frame evidence](notes/2938/README.md)."
   },
   "2939": {
     "status": "verified complete",
