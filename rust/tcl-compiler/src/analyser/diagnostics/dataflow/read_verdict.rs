@@ -24,7 +24,7 @@
 //! [`Read`], against the function's [`ReadFrame`]. The verdict reads the
 //! existence rung ([`crate::compilation_unit::FunctionUnit::existence`]) for
 //! the last word, the `info exists` / `array exists` / `dict` guards, the
-//! element keys ([`crate::existence_query::element_key`]), the `unset`s
+//! element keys ([`crate::naming::element_key`]), the `unset`s
 //! after a guard, the frame's links and aliases, and the
 //! [`crate::unseen_effects::Policy::Lenient`] view of code the module cannot
 //! see. The same verdict answers W213 for a destroying read. See
