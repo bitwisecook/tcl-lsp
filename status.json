@@ -1851,11 +1851,11 @@
   },
   "2935": {
     "status": "fixing",
-    "note": "The clean baseline at e3cdf459a reproduced failed-access staging and trace-code differences across 88 fresh CLI, settled LSP and runtime comparison rows. The standalone regressions fail on Tcl 8.5 access staging and on Tcl 8.4 errorInfo. The removed-link lifetime case is C232 in #3013. [PR #3025](https://github.com/bitwisecook/tcl-lsp/pull/3025) is open at 004e3f69a. Both local gates passed. The fresh final build passed 96 CLI/settled LSP and targeted engine comparisons, plus eight full errorInfo comparisons. All 3,103 touched-crate tests and doctests passed. CI exposed an expression-engine dependency in the new trace fixture. Its portable driver at 440f16459 preserves the results on all eight reference builds, and the no-libtommath suite and gates are pending. See [the variable-miss evidence](notes/2935/README.md)."
+    "note": "The clean baseline at e3cdf459a reproduced failed-access staging and trace-code differences across 88 fresh CLI, settled LSP and runtime comparison rows. The standalone regressions fail on Tcl 8.5 access staging and on Tcl 8.4 errorInfo. The removed-link lifetime case is C232 in #3013. [PR #3025](https://github.com/bitwisecook/tcl-lsp/pull/3025) is open at 004e3f69a. Both local gates passed. The fresh final build passed 96 CLI/settled LSP and targeted engine comparisons, plus eight full errorInfo comparisons. All 3,103 touched-crate tests and doctests passed. CI exposed an expression-engine dependency in the new trace fixture. Its portable driver at 440f16459 preserves the results on all eight reference builds. The exact no-libtommath target passed 863 tests and the engine trace suite passed 49. Both gates are running again. See [the variable-miss evidence](notes/2935/README.md)."
   },
   "2936": {
     "status": "fixing",
-    "note": "S6/S25 have a candidate for release gating and derived registry facts. The Tk ceiling regression is red on the current VM. The full ensemble inventories and exact issue-worktree replay are pending. See [the registry evidence](notes/2936/README.md)."
+    "note": "All 50 CLI and settled LSP pairs agreed on the clean baseline at b5111f380. The two VM CLI regressions reproduced the Tcl 8.4 option gate and the ignored namespace selection. The standalone also used the caller’s locals in the explicit-namespace procedure control. See [the registry evidence](notes/2936/README.md)."
   },
   "2937": {
     "status": "fixing",
