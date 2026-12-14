@@ -238,9 +238,9 @@
   {
     "key": "C18",
     "earlier_pr": 2866,
-    "status": "PR open",
+    "status": "verified complete",
     "title": "O122 ignores a non-tail call when its bracket opens on the previous line",
-    "evidence": "The #2118 exact shape emits O121. Putting a newline immediately after the opening bracket of the non-tail expr substitution produces O122. The CLI rewrite still prints 13 and 5 on Tcl 8.6 and 9.0. O122 has an independent byte scanner that ignores this whitespace; the existing shared call-site walk recognises the call. 2026-12-09 group 8: fixed by PR #2866 (#2118)."
+    "evidence": "The #2118 exact shape emits O121. Putting a newline immediately after the opening bracket of the non-tail expr substitution produces O122. The CLI rewrite still prints 13 and 5 on Tcl 8.6 and 9.0. O122 has an independent byte scanner that ignores this whitespace; the existing shared call-site walk recognises the call. 2026-12-09 group 8: fixed by PR #2866 (#2118). Merged at 2b1a071c06. The clean rust fdac253532 replay recorded under #2118 selects O121 for the newline variant and preserves the original execution outcome across the five pinned releases. The O122 compiler and CLI controls passed."
   },
   {
     "key": "P19",
@@ -259,9 +259,9 @@
   {
     "key": "C19",
     "earlier_pr": 2866,
-    "status": "PR open",
+    "status": "verified complete",
     "title": "O122 changes multiline string values when indenting a new loop",
-    "evidence": "The #2118 pure tail-recursion control appends a braced multiline value. The CLI rewrite adds spaces before second inside that value, changing stdout on Tcl 8.6 and 9.0. Preserve literal payload bytes in the shared optimiser and verify the applied transformation. 2026-12-09 group 8: fixed by PR #2866 (#2118)."
+    "evidence": "The #2118 pure tail-recursion control appends a braced multiline value. The CLI rewrite adds spaces before second inside that value, changing stdout on Tcl 8.6 and 9.0. Preserve literal payload bytes in the shared optimiser and verify the applied transformation. 2026-12-09 group 8: fixed by PR #2866 (#2118). Merged at 2b1a071c06. The clean rust fdac253532 replay recorded under #2118 preserves the multiline literal bytes across all five pinned releases. The O122 compiler and CLI controls passed."
   },
   {
     "key": "C20",
@@ -506,9 +506,9 @@
   {
     "key": "C43",
     "earlier_pr": 2864,
-    "status": "PR open",
+    "status": "verified complete",
     "title": "Dynamic dispatch in a procedure can invalidate expression fusion in another",
-    "evidence": "On #2218, fresh optimiser fuses expressions despite a dynamic command that may rename expr. The real Tcl harness changes from a nested expression argument to a flattened one after optimisation. The shared binding proof must preserve the absence of rebindings before fusing. 2026-12-09 group 8: fixed by PR #2864 (#2218)."
+    "evidence": "On #2218, fresh optimiser fuses expressions despite a dynamic command that may rename expr. The real Tcl harness changes from a nested expression argument to a flattened one after optimisation. The shared binding proof must preserve the absence of rebindings before fusing. 2026-12-09 group 8: fixed by PR #2864 (#2218). Merged at 70837c9016. The clean rust fdac253532 replay recorded under #2218 keeps the nested expression in every computed-head variant. The external harness matched in all five pinned releases, and the no-computed-head control still fuses."
   },
   {
     "key": "P33",
@@ -526,9 +526,10 @@
   },
   {
     "key": "C45",
-    "status": "fixed",
+    "status": "investigating",
     "title": "Other interp subcommands reject valid descendant paths",
-    "evidence": "The #2273 sibling controls show slaves, recursionlimit and hidden reject a valid nested TclVM interpreter path on all five releases. children also fails on Tcl 8.6–9.1, where C Tcl accepts it and Tcl 8.4–8.5 correctly reject it as unavailable. Candidate will reuse the shared path resolver. Owner: group 2 agent, carried with #2273 (same resolver). Fresh d7c1f7b7 also shows marktrusted on a missing path succeeding silently where all five releases raise could not find interpreter. Fixed with #2273 in PR #2784. Fixed with #2273 in PR #2784, merged into rust as 3c09b7e0ac."
+    "evidence": "The #2273 sibling controls show slaves, recursionlimit and hidden reject a valid nested TclVM interpreter path on all five releases. children also fails on Tcl 8.6–9.1, where C Tcl accepts it and Tcl 8.4–8.5 correctly reject it as unavailable. Candidate will reuse the shared path resolver. Owner: group 2 agent, carried with #2273 (same resolver). Fresh d7c1f7b7 also shows marktrusted on a missing path succeeding silently where all five releases raise could not find interpreter. Fixed with #2273 in PR #2784. Fixed with #2273 in PR #2784, merged into rust as 3c09b7e0ac. Merged at 3c09b7e0ac. The fresh #2273 path controls passed on rust fdac253532. The exact sibling subcommands and missing-path case still need a focused replay.",
+    "earlier_pr": 2784
   },
   {
     "key": "C46",
@@ -542,14 +543,14 @@
     "github_issue": 2941,
     "status": "verified complete",
     "title": "Dynamic array existence query emits W210 for its candidate cell",
-    "evidence": "On fresh c66259ff8 and the S14 candidate, all five CLI and settled LSP profiles retain I230 and emit no W210 for the computed Params existence check. The called control prints done under Tcl 8.4\u20139.1. See [the exact probes and candidate matrix](notes/2941/README.md). The clean merged build be00f1758 reproduces the same diagnostic and native controls on all five profiles."
+    "evidence": "On fresh c66259ff8 and the S14 candidate, all five CLI and settled LSP profiles retain I230 and emit no W210 for the computed Params existence check. The called control prints done under Tcl 8.4–9.1. See [the exact probes and candidate matrix](notes/2941/README.md). The clean merged build be00f1758 reproduces the same diagnostic and native controls on all five profiles."
   },
   {
     "key": "C48",
     "github_issue": 2941,
     "status": "verified complete",
     "title": "Computed array getter leaves a used element marked unused",
-    "evidence": "On fresh c66259ff8 and the S14 candidate, the computed array getter has no W211 in CLI or settled LSP on any of the five profiles. Tcl 8.4\u20139.1 prints 5 with or without optimisation. See [the candidate matrix](notes/2941/README.md). The clean merged build be00f1758 reproduces the same diagnostic and native controls on all five profiles."
+    "evidence": "On fresh c66259ff8 and the S14 candidate, the computed array getter has no W211 in CLI or settled LSP on any of the five profiles. Tcl 8.4–9.1 prints 5 with or without optimisation. See [the candidate matrix](notes/2941/README.md). The clean merged build be00f1758 reproduces the same diagnostic and native controls on all five profiles."
   },
   {
     "key": "C49",
@@ -584,7 +585,7 @@
     "github_issue": 2941,
     "status": "verified complete",
     "title": "An array index containing namespace separators misclassifies its local write",
-    "evidence": "The exact probe fails on c66259ff8 because a local a(::seen) is marked writesGlobal and impure. The S14 candidate uses the array base for variable scope, preserving actual qualified and aliased globals. CLI, settled LSP and Tcl 8.4\u20139.1 agree with the controls. See [the probes and candidate matrix](notes/2941/README.md). Verified on the clean merged build be00f1758. The exact local array write is classified as local in the explorer on all five profiles, and every applicable alias control passes."
+    "evidence": "The exact probe fails on c66259ff8 because a local a(::seen) is marked writesGlobal and impure. The S14 candidate uses the array base for variable scope, preserving actual qualified and aliased globals. CLI, settled LSP and Tcl 8.4–9.1 agree with the controls. See [the probes and candidate matrix](notes/2941/README.md). Verified on the clean merged build be00f1758. The exact local array write is classified as local in the explorer on all five profiles, and every applicable alias control passes."
   },
   {
     "key": "C51",
@@ -638,9 +639,9 @@
   {
     "key": "C55",
     "earlier_pr": 2813,
-    "status": "PR open",
+    "status": "investigating",
     "title": "Compiled string repeat bypasses the shared value-size and count checks",
-    "evidence": "The #2127 owner review found TclVM STR_REPEAT uses str::repeat directly and reads malformed counts as zero. The shared command path uses allocator refusal and value-size policy. Follow equivalent runtime and bytecode controls under existing process limits and route both through the shared repeat owner. Owner: group 12 agent (2026-12-08). Group 12: PR #2813 open (7e6d4e5a1d). Op::STR_REPEAT runs the shared string::repeat_in, so a malformed count is refused (was read as 0) and the wrapped product abc x 6148914691236517206 is refused as 9.x max size (str::repeat panicked with capacity overflow). The release-blind cmd_string.rs pre-charge is gone; the core charges the same value-size limit through admit_value_bytes. See notes/2127/group12."
+    "evidence": "The #2127 owner review found TclVM STR_REPEAT uses str::repeat directly and reads malformed counts as zero. The shared command path uses allocator refusal and value-size policy. Follow equivalent runtime and bytecode controls under existing process limits and route both through the shared repeat owner. Owner: group 12 agent (2026-12-08). Group 12: PR #2813 open (7e6d4e5a1d). Op::STR_REPEAT runs the shared string::repeat_in, so a malformed count is refused (was read as 0) and the wrapped product abc x 6148914691236517206 is refused as 9.x max size (str::repeat panicked with capacity overflow). The release-blind cmd_string.rs pre-charge is gone; the core charges the same value-size limit through admit_value_bytes. See notes/2127/group12. The shared repeat path merged at 51f75ee909. The exact compiled count and bounded size-refusal controls still need a focused rust replay."
   },
   {
     "key": "P40",
@@ -1394,16 +1395,16 @@
   {
     "key": "C139",
     "earlier_pr": 2830,
-    "status": "PR open",
+    "status": "investigating",
     "title": "tcl-spectcl cache test fails in the full lib run on rust",
-    "evidence": "Found under #2288 (group 1). `cargo test -p tcl-spectcl --lib` on clean origin/rust d7c1f7b7 (separate worktree and target dir) fails `cache::tests::evaluated_rows_replay_templated_packs_and_respect_trust` at cache.rs:1200 (`assert!(cache_dir.entries().is_empty())`), 248 passed 1 failed on two consecutive runs; it passes alone and with only `cache::` tests, so shared cache state across tests is the likely cause. Not fixed here (outside C13). Owner: group 1 agent (claimed 2026-12-08 after #2288 merged). 2026-12-08: cause found — core_surfaces, discovery and loader::reference tests load packs without cache::REDIRECT_LOCK and write bundled-pack entries into the redirected directory; fix (shared cache::cache_guard) committed 3823b442, 5 parallel lib runs 250/250 (notes/c139/evidence.md). Gates and PR pending. PR https://github.com/bitwisecook/tcl-lsp/pull/2835 (3823b442); cargo test -p tcl-spectcl, make rust-check, make prep-pr exit 0."
+    "evidence": "Found under #2288 (group 1). `cargo test -p tcl-spectcl --lib` on clean origin/rust d7c1f7b7 (separate worktree and target dir) fails `cache::tests::evaluated_rows_replay_templated_packs_and_respect_trust` at cache.rs:1200 (`assert!(cache_dir.entries().is_empty())`), 248 passed 1 failed on two consecutive runs; it passes alone and with only `cache::` tests, so shared cache state across tests is the likely cause. Not fixed here (outside C13). Owner: group 1 agent (claimed 2026-12-08 after #2288 merged). 2026-12-08: cause found — core_surfaces, discovery and loader::reference tests load packs without cache::REDIRECT_LOCK and write bundled-pack entries into the redirected directory; fix (shared cache::cache_guard) committed 3823b442, 5 parallel lib runs 250/250 (notes/c139/evidence.md). Gates and PR pending. PR https://github.com/bitwisecook/tcl-lsp/pull/2835 (3823b442); cargo test -p tcl-spectcl, make rust-check, make prep-pr exit 0. PR #2835 closed as superseded by #2830, merged at fff765e348. C191 records the same test failure. Repeat the full parallel tcl-spectcl lib suite on rust to verify both."
   },
   {
     "key": "C140",
     "earlier_pr": 2889,
-    "status": "PR open",
+    "status": "investigating",
     "title": "W105 is not reported for an unbraced body inside a command substitution",
-    "evidence": "Found under #2288 (group 1). `tcl diag` on `set s [eval \"puts $x\"]` and `set r [eval +$x]` reports W101 only; the same words at top level draw W105. Not investigated or fixed here (outside C13). Owner: group 1 agent (claimed 2026-12-08 after #2288 merged). 2026-12-08: cause — dispatch_nested_segment never emits W105; fix emits it at the generic body positions with top-level hook parity; failing tests then green, tcl-compiler and tcl-lsp-server suites exit 0, rewrite check on 5 pinned releases (notes/c140/evidence.md). Hook-family gap split to C180. Gates and PR pending. PR https://github.com/bitwisecook/tcl-lsp/pull/2836 (15e4e4ad + value-transfers regen); make rust-check, make prep-pr exit 0 (first rust-check failed too_many_lines, fixed by passing the segment to the helper)."
+    "evidence": "Found under #2288 (group 1). `tcl diag` on `set s [eval \"puts $x\"]` and `set r [eval +$x]` reports W101 only; the same words at top level draw W105. Not investigated or fixed here (outside C13). Owner: group 1 agent (claimed 2026-12-08 after #2288 merged). 2026-12-08: cause — dispatch_nested_segment never emits W105; fix emits it at the generic body positions with top-level hook parity; failing tests then green, tcl-compiler and tcl-lsp-server suites exit 0, rewrite check on 5 pinned releases (notes/c140/evidence.md). Hook-family gap split to C180. Gates and PR pending. PR https://github.com/bitwisecook/tcl-lsp/pull/2836 (15e4e4ad + value-transfers regen); make rust-check, make prep-pr exit 0 (first rust-check failed too_many_lines, fixed by passing the segment to the helper). PR #2836 closed as superseded by the shared W105 emitter in #2889, merged at d925719013. Replay the exact nested eval cases and the C180 hook controls against fresh CLI and settled LSP."
   },
   {
     "key": "C141",
@@ -1435,9 +1436,9 @@
   {
     "key": "C147",
     "earlier_pr": 2850,
-    "status": "PR open",
+    "status": "verified complete",
     "title": "O100 caller-uniform seeding reads a quoted argument's raw spelling instead of its value",
-    "evidence": "Found by the group 8 agent while scoping #2390 (rust 79857da2 + #2390 draft; seeding code untouched). `proc p {a} {puts [string length $a]}; p \"\\{\"` prints 1 under tclsh 8.6.18/9.0.5; `tcl opt --profile full` rewrites the body to `puts 2` (O129 after the seed), printing 2. `puts [p \"a\\tb\"]` prints 3 then 6; `proc p {a} {lindex $a 0; return foo}; puts [p \"\\{\"]` becomes `lindex {\"\\{\"} 0` and stops raising. The seed takes the quoted word's spelling, escapes and quotes included, where #2386's fix decodes braced spellings. Owner: the caller-uniform seed (compilation_unit.rs encode_param_constants / lifted_argument_values). Queued with #2386 (group 8). Repros: notes/2390/group8/o100q3.tcl, o100q4.tcl, adj2.tcl. 2026-12-09: wider than recorded (nested quotes kept, {*} expansion seeded as one argument); fixed with #2386 in efb33bc1 (unit_scope::received_arguments); notes/2386/group8/c147. PR #2850 (with #2386)."
+    "evidence": "Found by the group 8 agent while scoping #2390 (rust 79857da2 + #2390 draft; seeding code untouched). `proc p {a} {puts [string length $a]}; p \"\\{\"` prints 1 under tclsh 8.6.18/9.0.5; `tcl opt --profile full` rewrites the body to `puts 2` (O129 after the seed), printing 2. `puts [p \"a\\tb\"]` prints 3 then 6; `proc p {a} {lindex $a 0; return foo}; puts [p \"\\{\"]` becomes `lindex {\"\\{\"} 0` and stops raising. The seed takes the quoted word's spelling, escapes and quotes included, where #2386's fix decodes braced spellings. Owner: the caller-uniform seed (compilation_unit.rs encode_param_constants / lifted_argument_values). Queued with #2386 (group 8). Repros: notes/2390/group8/o100q3.tcl, o100q4.tcl, adj2.tcl. 2026-12-09: wider than recorded (nested quotes kept, {*} expansion seeded as one argument); fixed with #2386 in efb33bc1 (unit_scope::received_arguments); notes/2386/group8/c147. PR #2850 (with #2386). Merged at 85ba1e2c45. The clean rust fdac253532 replay recorded under #2386 matched all 24 C147 argument spellings in five pinned releases. The replacement value-transfer regression passed."
   },
   {
     "key": "C148",
@@ -1603,9 +1604,9 @@
   {
     "key": "C170",
     "earlier_pr": 2821,
-    "status": "PR open",
+    "status": "investigating",
     "title": "serde 1.0.229 yanked: cargo-deny (a required rust check) fails on every PR",
-    "evidence": "Found by group 10 on PR #2812 (cargo-deny job 147876478506, 2026-12-08 22:55Z): error[yanked] for serde, serde_core and serde_derive 1.0.229. crates.io lists 1.0.229 yanked and 1.0.230 published 22:29Z; #2801's cargo-deny passed at 22:02Z, before the yank. All 12 tracked Cargo.lock files on rust a44291bb pin 1.0.229. Branch claude/charming-cerf-i5ca62 (89e6ac7f) moves each lock to 1.0.230 for those three crates only (36 version lines and checksums) via `cargo update --manifest-path <m> -p serde@1.0.229 --precise 1.0.230`; `cargo metadata --locked` resolves for every lock. Opening its PR was refused by this session's permission classifier (not an issue PR); the owner was asked to open it or allow it. Until rust moves the locks, cargo-deny fails on every new PR head. Superseded: bitwisecook/tcl-lsp#2821 (claude/serde-yank 33478198, opened 23:05Z by another chat) makes the same 12-lock change and passes cargo-deny; the comments on #2812 and #2824 now point at it, and the group 10 branch is not opened as a PR. Group 10 PRs merge rust once #2821 lands."
+    "evidence": "Found by group 10 on PR #2812 (cargo-deny job 147876478506, 2026-12-08 22:55Z): error[yanked] for serde, serde_core and serde_derive 1.0.229. crates.io lists 1.0.229 yanked and 1.0.230 published 22:29Z; #2801's cargo-deny passed at 22:02Z, before the yank. All 12 tracked Cargo.lock files on rust a44291bb pin 1.0.229. Branch claude/charming-cerf-i5ca62 (89e6ac7f) moves each lock to 1.0.230 for those three crates only (36 version lines and checksums) via `cargo update --manifest-path <m> -p serde@1.0.229 --precise 1.0.230`; `cargo metadata --locked` resolves for every lock. Opening its PR was refused by this session's permission classifier (not an issue PR); the owner was asked to open it or allow it. Until rust moves the locks, cargo-deny fails on every new PR head. Superseded: bitwisecook/tcl-lsp#2821 (claude/serde-yank 33478198, opened 23:05Z by another chat) makes the same 12-lock change and passes cargo-deny; the comments on #2812 and #2824 now point at it, and the group 10 branch is not opened as a PR. Group 10 PRs merge rust once #2821 lands. PR #2821 merged at c15ee09e0a. The dependency update remains on rust and the required check is green on later audit PRs."
   },
   {
     "key": "C171",
@@ -1672,9 +1673,9 @@
   {
     "key": "C180",
     "earlier_pr": 2889,
-    "status": "PR open",
+    "status": "investigating",
     "title": "W105 never fires for an unbraced body of proc, namespace eval, foreach, switch, catch, apply or oo::define",
-    "evidence": "Found under C140 (group 1). `tcl diag --code W105` on notes/c140/hooks.tcl (fresh, C140 branch): `proc p {} \"puts $x\"`, `namespace eval ns \"puts $x\"`, `foreach i $x \"puts $i\"`, `switch $x a \"puts $x\"`, `catch \"puts $x\"`, `apply [list {} \"puts $x\"]`, `oo::define C \"...; puts $x\"` draw no W105 at top level or inside `[...]`; `uplevel 1` and `interp eval {}` do. Their analyser hooks own the body walk and never call emit_w105_unbraced_body. C140 keeps nested parity with top level, so it does not change this. Whether a definition-time proc body should warn is a policy question. Not fixed. Owner: group 1 agent (claimed 2026-12-09; user decision: proc bodies should warn). PR https://github.com/bitwisecook/tcl-lsp/pull/2889 (c2bbcaef, stacked on #2836): one W105 owner for every ArgRole::Body position; brace fix only for substitution-free or BodyKind::Plain bodies. Suites, rust-check, prep-pr green; rewrite check on 5 releases (notes/c180/evidence.md)."
+    "evidence": "Found under C140 (group 1). `tcl diag --code W105` on notes/c140/hooks.tcl (fresh, C140 branch): `proc p {} \"puts $x\"`, `namespace eval ns \"puts $x\"`, `foreach i $x \"puts $i\"`, `switch $x a \"puts $x\"`, `catch \"puts $x\"`, `apply [list {} \"puts $x\"]`, `oo::define C \"...; puts $x\"` draw no W105 at top level or inside `[...]`; `uplevel 1` and `interp eval {}` do. Their analyser hooks own the body walk and never call emit_w105_unbraced_body. C140 keeps nested parity with top level, so it does not change this. Whether a definition-time proc body should warn is a policy question. Not fixed. Owner: group 1 agent (claimed 2026-12-09; user decision: proc bodies should warn). PR https://github.com/bitwisecook/tcl-lsp/pull/2889 (c2bbcaef, stacked on #2836): one W105 owner for every ArgRole::Body position; brace fix only for substitution-free or BodyKind::Plain bodies. Suites, rust-check, prep-pr green; rewrite check on 5 releases (notes/c180/evidence.md). The shared W105 emitter merged at d925719013. Replay the exact hook matrix and C140 controls against fresh CLI and settled LSP."
   },
   {
     "key": "C181",
@@ -1751,9 +1752,9 @@
   {
     "key": "C191",
     "earlier_pr": 2830,
-    "status": "reproduced",
+    "status": "investigating",
     "title": "cargo test -p tcl-spectcl --lib fails evaluated_rows_replay_templated_packs_and_respect_trust deterministically: pack-loading tests outside REDIRECT_LOCK write into the redirected cache dir",
-    "evidence": "Found by group 10 (2026-12-09) while validating #2437. On rust c15ee09e (and the #2437 branch) `cargo test -p tcl-spectcl --lib` fails cache::tests::evaluated_rows_replay_templated_packs_and_respect_trust at cache.rs:1200 (`assert!(cache_dir.entries().is_empty())`) 3/3 and 2/2 runs; the test passes alone. The redirect is process-global and only tests in cache.rs, pack.rs, hooks.rs, bundled.rs and install.rs take crate::cache::REDIRECT_LOCK; loader/export/golden tests that evaluate packs do not, so a parallel load writes a .pack entry into the test's redirected directory. CI runs tests under cargo nextest (one process per test), which hides it. Not filed yet. Group 13 note (2026-12-09): this is the race PR #2830 (#2547/#2302, head 406f2470, auto-merge on) fixes; its body records it failing in 2 of 3 runs on rust ad097fb3. Serially (`cargo test -p tcl-spectcl --lib -- --test-threads=1`) it passes: 250/0 on #2270's head 8534f9a8 (notes/2270/group13/spectcl-lib-serial.txt)."
+    "evidence": "Found by group 10 (2026-12-09) while validating #2437. On rust c15ee09e (and the #2437 branch) `cargo test -p tcl-spectcl --lib` fails cache::tests::evaluated_rows_replay_templated_packs_and_respect_trust at cache.rs:1200 (`assert!(cache_dir.entries().is_empty())`) 3/3 and 2/2 runs; the test passes alone. The redirect is process-global and only tests in cache.rs, pack.rs, hooks.rs, bundled.rs and install.rs take crate::cache::REDIRECT_LOCK; loader/export/golden tests that evaluate packs do not, so a parallel load writes a .pack entry into the test's redirected directory. CI runs tests under cargo nextest (one process per test), which hides it. Not filed yet. Group 13 note (2026-12-09): this is the race PR #2830 (#2547/#2302, head 406f2470, auto-merge on) fixes; its body records it failing in 2 of 3 runs on rust ad097fb3. Serially (`cargo test -p tcl-spectcl --lib -- --test-threads=1`) it passes: 250/0 on #2270's head 8534f9a8 (notes/2270/group13/spectcl-lib-serial.txt). The cache isolation fix merged at fff765e348. This is the C139 failure. Repeat the full parallel tcl-spectcl lib suite on rust."
   },
   {
     "key": "C192",
@@ -1782,9 +1783,9 @@
   {
     "key": "C195",
     "earlier_pr": 2883,
-    "status": "PR open",
+    "status": "investigating",
     "title": "The per-unit lattice folds a builtin the document stubs for itself: under `# tcl-lsp: stub split {args}`, `set l [split a,b,c ,]; lindex $l 9` draws W230 from a value the stubbed command never proved",
-    "evidence": "Found by group 10 (2026-12-09) answering Codex's P2 on PR #2883 (#2438). tcl diag --show-suppressed on notes/2438/w2438_stub.tcl, binary built from claude/group10-2437 (rust c15ee09e + #2437): W116 at 2:1 (stub shadows built-in) and W230 at 7:11 for `lindex $l 9` after `set l [split a,b,c ,]`. The driver's binding check (`LatticeDriver::trusted`) asks only the module's command mutations, and a stub is not one. #2883 makes SubstitutionRoutes (the proven-word reading of a whole-word substitution) refuse declared names at any depth; the CU lattice itself, and so every variable read W230/W232/O-codes take from it, still folds them. Owner: the shared lattice's trust fact (sccp BuiltinFoldInputs / ModuleCommandMutations), not group 10. 2026-12-09: the merge-train review on #2883 (10:16Z) made this a before-merge fix for #2883 (S16, stub rule in every driver). Commit 2b06f1e6 (pushed to claude/group10-2438, PR #2883): ModuleCommandMutations::with_document_declarations records stubbed builtins as shadowed in the unit's command trust and the analyser's whole-file trust; LatticeDriver's own surface field removed. Red/green: W230 at 6:17 (lattice) and 7:11 (nested) under the stub and the stubbed split folded by tcl opt, gone after; controls W230 3:17, W232 1:40 kept. tcl-compiler 10531 passed; rust-check and prep-pr pass. Replied on #2883 (comment 7551900587)."
+    "evidence": "Found by group 10 (2026-12-09) answering Codex's P2 on PR #2883 (#2438). tcl diag --show-suppressed on notes/2438/w2438_stub.tcl, binary built from claude/group10-2437 (rust c15ee09e + #2437): W116 at 2:1 (stub shadows built-in) and W230 at 7:11 for `lindex $l 9` after `set l [split a,b,c ,]`. The driver's binding check (`LatticeDriver::trusted`) asks only the module's command mutations, and a stub is not one. #2883 makes SubstitutionRoutes (the proven-word reading of a whole-word substitution) refuse declared names at any depth; the CU lattice itself, and so every variable read W230/W232/O-codes take from it, still folds them. Owner: the shared lattice's trust fact (sccp BuiltinFoldInputs / ModuleCommandMutations), not group 10. 2026-12-09: the merge-train review on #2883 (10:16Z) made this a before-merge fix for #2883 (S16, stub rule in every driver). Commit 2b06f1e6 (pushed to claude/group10-2438, PR #2883): ModuleCommandMutations::with_document_declarations records stubbed builtins as shadowed in the unit's command trust and the analyser's whole-file trust; LatticeDriver's own surface field removed. Red/green: W230 at 6:17 (lattice) and 7:11 (nested) under the stub and the stubbed split folded by tcl opt, gone after; controls W230 3:17, W232 1:40 kept. tcl-compiler 10531 passed; rust-check and prep-pr pass. Replied on #2883 (comment 7551900587). The module command trust fix merged at b275e7f7c6. Replay the exact stubbed split and the W230/W232 and optimiser controls on fresh rust."
   },
   {
     "key": "C196",
@@ -1859,9 +1860,9 @@
   {
     "key": "C206",
     "earlier_pr": 2843,
-    "status": "PR open",
+    "status": "investigating",
     "title": "Channel output of a supplementary character ignores the release's character model: Tcl 8.6 writes one fallback byte where C writes one per surrogate",
-    "evidence": "2026-12-09 group 11 (found while fixing the Codex P2 on PR #2843 / #2330). notes/2330/group11/review-supp/chan.tcl writes `a` U+1F600 `b` through a file channel with -encoding cp1252, ebcdic, ascii and iso8859-1 (9.x adds -profile tcl8) and reads it back with -translation binary. Pinned tclsh 8.6.18: 613f3f62, 816f6f82, 613f3f62, 613f3f62. run_script and tclvm from claude/group11-2330 74bfc0ae15 write 613f62 / 816f82 (channel-out/*-74bfc0ae15-8.6). Under 8.4/8.5 (C: 61f03f3f3f62, 818c5f382082, 613f3f3f3f62, 61f09f988062) the standalone runtime matches except iso8859-1, which writes 610062; iso.tcl narrows it: `format %c 0xf0` writes f0 but the four-character emoji string writes a single 00 in both runtimes. TclVM's other channel-out differences are the read-back (C183). Root cause: tcl-cmd-core channel.rs encode_points walks Unicode scalars and ChannelConfig carries no release, so it cannot address characters as the release does; encoding convertto has the per-release split since #2843 1fb7e57511 (convert_text_to with StringCharacterModel::address_codepoint). Owner: shared channel output encoding (encode_points / encode_text_output / encode_output_bytes) with both runtimes' puts. 2026-12-09 correction: the 8.4/8.5 iso8859-1 `00` is the read-back, not the writer. The written file is f09f9880 (file size 6 for `a..b`, matching C; review-supp/iso3.tcl, channel-binary-out), and tcl-cmd-core's encode_output_bytes gives f09f9880 for iso8859-1 and binary under 8.4. The standalone binary read returns those bytes as one UTF-8 character, so `binary scan` sees its low byte (C183's input side). Codex raised the 8.6 writer gap as a P2 on #2843 1fb7e57511, so it is fixed there: 7fe5b88a29 gives ChannelConfig the release's StringCharacterModel and encode_points splits each character for single-byte channel encodings (cp1252/ebcdic/ascii/iso8859-1/binary). Red/green: tcl-cmd-core a_single_byte_channel_replaces_each_character_the_release_addresses and stdout rows in the encoding_tables parity vector (both runtimes red at V8_6). After the fix, file sizes match C on all five releases in both runtimes, and the standalone runtime matches C byte for byte on 8.6 (channel-binary-out, channel-out/*-7fe5b88a29-*). Remaining differences are read-back only (C183)."
+    "evidence": "2026-12-09 group 11 (found while fixing the Codex P2 on PR #2843 / #2330). notes/2330/group11/review-supp/chan.tcl writes `a` U+1F600 `b` through a file channel with -encoding cp1252, ebcdic, ascii and iso8859-1 (9.x adds -profile tcl8) and reads it back with -translation binary. Pinned tclsh 8.6.18: 613f3f62, 816f6f82, 613f3f62, 613f3f62. run_script and tclvm from claude/group11-2330 74bfc0ae15 write 613f62 / 816f82 (channel-out/*-74bfc0ae15-8.6). Under 8.4/8.5 (C: 61f03f3f3f62, 818c5f382082, 613f3f3f3f62, 61f09f988062) the standalone runtime matches except iso8859-1, which writes 610062; iso.tcl narrows it: `format %c 0xf0` writes f0 but the four-character emoji string writes a single 00 in both runtimes. TclVM's other channel-out differences are the read-back (C183). Root cause: tcl-cmd-core channel.rs encode_points walks Unicode scalars and ChannelConfig carries no release, so it cannot address characters as the release does; encoding convertto has the per-release split since #2843 1fb7e57511 (convert_text_to with StringCharacterModel::address_codepoint). Owner: shared channel output encoding (encode_points / encode_text_output / encode_output_bytes) with both runtimes' puts. 2026-12-09 correction: the 8.4/8.5 iso8859-1 `00` is the read-back, not the writer. The written file is f09f9880 (file size 6 for `a..b`, matching C; review-supp/iso3.tcl, channel-binary-out), and tcl-cmd-core's encode_output_bytes gives f09f9880 for iso8859-1 and binary under 8.4. The standalone binary read returns those bytes as one UTF-8 character, so `binary scan` sees its low byte (C183's input side). Codex raised the 8.6 writer gap as a P2 on #2843 1fb7e57511, so it is fixed there: 7fe5b88a29 gives ChannelConfig the release's StringCharacterModel and encode_points splits each character for single-byte channel encodings (cp1252/ebcdic/ascii/iso8859-1/binary). Red/green: tcl-cmd-core a_single_byte_channel_replaces_each_character_the_release_addresses and stdout rows in the encoding_tables parity vector (both runtimes red at V8_6). After the fix, file sizes match C on all five releases in both runtimes, and the standalone runtime matches C byte for byte on 8.6 (channel-binary-out, channel-out/*-7fe5b88a29-*). Remaining differences are read-back only (C183). The shared character-model change merged at eee14c5c52. Compare the exact channel writer fixtures on fresh binaries. The read-back difference is tracked separately as C183 in #2997."
   },
   {
     "key": "C207",
@@ -1995,7 +1996,7 @@
     "status": "verified complete",
     "owner": "string repeat value rule in the command registry",
     "title": "A folded string repeat can change a leading-zero count or remove a Tcl error",
-    "evidence": "Fresh rust d3f6e2d34 tcl opt turns the Tcl 8.4\u20138.6 output 8 {} into 10 a for a count of 010. A count of 09 changes the result from exit 1 to exit 0. Six comparisons use a matching optimiser profile and Tcl release. The failure shares the repeat value rule with #2438/C215. The rebuilt candidate preserves stdout, stderr, exit, completion and result in all 300 rewrite comparisons. Repros and comparisons are in notes/release-2.2.8/2438/README.md. The combined crate run passed both original regressions before the registry assertion exposed a negative-count result from the legacy callback. The candidate now keeps the signed-count guard at the legacy entry point. The focused registry control passes after a rebuild of the affected dependencies. All five touched crate suites passed 13,371 tests with seven existing ignores, including both issue regressions. Both local gates passed, including all 30 smoke tests. Fresh CLI and settled LSP repeat all 60 diagnostic comparisons and preserve all 300 Tcl rewrite outcomes. PR #2932 merged into rust at c66259ff8 after clean review, successful Performance and 31 successful CI jobs. Verified complete on fresh 2.2.8-rc.1+gc66259ff binaries built from merged rust. All 60 CLI and settled LSP comparisons and all 300 Tcl rewrite comparisons passed. The exact W232 is at CLI 3:34 and LSP 2:33 and both original W230 positions remain. Both regressions are on rust. #2438 is closed as completed with verification comment 7684261237. See notes/release-2.2.8/2438/README.md."
+    "evidence": "Fresh rust d3f6e2d34 tcl opt turns the Tcl 8.4–8.6 output 8 {} into 10 a for a count of 010. A count of 09 changes the result from exit 1 to exit 0. Six comparisons use a matching optimiser profile and Tcl release. The failure shares the repeat value rule with #2438/C215. The rebuilt candidate preserves stdout, stderr, exit, completion and result in all 300 rewrite comparisons. Repros and comparisons are in notes/release-2.2.8/2438/README.md. The combined crate run passed both original regressions before the registry assertion exposed a negative-count result from the legacy callback. The candidate now keeps the signed-count guard at the legacy entry point. The focused registry control passes after a rebuild of the affected dependencies. All five touched crate suites passed 13,371 tests with seven existing ignores, including both issue regressions. Both local gates passed, including all 30 smoke tests. Fresh CLI and settled LSP repeat all 60 diagnostic comparisons and preserve all 300 Tcl rewrite outcomes. PR #2932 merged into rust at c66259ff8 after clean review, successful Performance and 31 successful CI jobs. Verified complete on fresh 2.2.8-rc.1+gc66259ff binaries built from merged rust. All 60 CLI and settled LSP comparisons and all 300 Tcl rewrite comparisons passed. The exact W232 is at CLI 3:34 and LSP 2:33 and both original W230 positions remain. Both regressions are on rust. #2438 is closed as completed with verification comment 7684261237. See notes/release-2.2.8/2438/README.md."
   },
   {
     "key": "C225",
