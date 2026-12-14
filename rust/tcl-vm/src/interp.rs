@@ -6116,7 +6116,7 @@ impl Vm {
             // Unreachable: every name in `CHILD_OPTIONS` has an arm above.
             other => err(format!(
                 "bad option \"{other}\": must be {}",
-                tcl_cmd_core::prefix::choice_list(&options)
+                tcl_cmd_core::prefix::choice_list(options)
             )),
         }
     }
