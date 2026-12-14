@@ -654,6 +654,7 @@ format-py: ## Format every tracked Python file (ruff)
 
 py-venv: ## Prepare the Python typecheck venv
 	@cd $(ROOT) && uv venv --quiet --allow-existing $(PY_VENV)
+	@cd $(ROOT) && uv pip install --python $(PY_VENV) --quiet pytest==$(PYTEST_VERSION)
 
 typecheck-py: py-venv ## Type-check every tracked Python file (ty + pyright)
 	@echo "==> Type-checking Python (ty)"
