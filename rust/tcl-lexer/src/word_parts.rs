@@ -91,7 +91,7 @@
 
 use std::borrow::Cow;
 
-use tcl_dialect::EscapeSyntax;
+use tcl_dialect::{EscapeSyntax, TclVersion};
 
 use crate::lexer::LexerConfig;
 use crate::ranges::{
@@ -160,8 +160,15 @@ impl ParseFault {
     }
 
     /// The same fault in a source `by` bytes longer at its start.
-    const fn shifted(self, by: usize) -> Self {
+    #[must_use]
+    pub const fn shifted(self, by: usize) -> Self {
         Self::at(self.message, self.term + by)
+    }
+
+    /// The exclusive end of the command text quoted for this fault.
+    #[must_use]
+    pub const fn frame_end(self, release: TclVersion, script_len: usize) -> usize {
+        release.parse_error_frame_end(self.term, script_len)
     }
 }
 

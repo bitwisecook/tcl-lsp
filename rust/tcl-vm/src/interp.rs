@@ -13534,6 +13534,18 @@ impl Vm {
         }
     }
 
+    /// Raise a parse failure before a transparent script activation can start.
+    pub(crate) fn raise_fatal_body_tail(
+        &mut self,
+        tail: FatalTail,
+        label: &str,
+    ) -> Completion<Value> {
+        let line = tail.line.max(1);
+        let completion = self.raise_fatal_tail(tail);
+        self.append_body_frame_line(label, line);
+        completion
+    }
+
     pub(crate) fn seed_error_info(&mut self, info: String) {
         self.error_info = Some(info);
         self.error_logged = ErrorLogged::Yes;
