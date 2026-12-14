@@ -24,7 +24,6 @@
 2742	Model Tcl 9.0.5 bundled packages and tcltest 2.6 options
 2741	Match Tcl 9.0.5 regexp and regsub iteration semantics
 2740	Update Tcl/Tk 9.0 reference toolchains and embedded standard library to 9.0.5
-2733	Subcommand completion not offered for commands nested in […] when other words precede them on the same line
 2723	Publish versioned non-root CLI images and verify reproducible release builds
 2658	W210 and W213 lose a same-frame upvar binding
 2577	False positive T100 diagnostic for numeric comparison in a for loop condition

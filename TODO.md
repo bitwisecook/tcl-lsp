@@ -4,7 +4,7 @@ The release was published on 10 September 2026 at 19:16:09 UTC. The initial inve
 
 **386 of 418 issues assigned here verified complete.** 39 issues are assigned to another chat, and 1 issue is excluded by request. 2 security issues are deferred. 0 issue has been handed off. The audit has added 291 findings.
 
-0 issues have no individual review yet. 29 issues assigned here were open at the latest GitHub check.
+0 issues have no individual review yet. 28 issues assigned here were open at the latest GitHub check.
 
 `[ ]` means the individual review has not started. `[verified complete]` requires evidence the reported behaviour and its relevant controls pass through the affected product, the fix sits in the shared owning layer, and the fix is merged on `rust`. GitHub closure and labels must also be confirmed. Merge ancestry on its own keeps an issue `[investigating]`. `[behaviour verified]` records passing product and interpreter checks pending proof of the equivalent shared implementation on rust. The linked report is the source for issue scope.
 
