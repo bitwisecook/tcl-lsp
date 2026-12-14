@@ -36,7 +36,7 @@ Fresh `9577da085` passes all 65 CLI/settled LSP pairs and all 65 TclVM compariso
 
 The standalone runtime also matches all ten original `einfo4.tcl` and `einfo5.tcl` runs through `catch {source report.tcl} result`, comparing the completion code, result and full `::errorInfo` when it errors. The full VM CLI `script_errors` suite passed ten tests, including both new regressions.
 
-The clean candidate `b4633cb23`, based on `rust` `9e1c5040d`, repeated all 65 CLI and settled LSP pairs and 65 TclVM comparisons with the same results. The touched workspace crate suites passed 14,791 tests and doctests with seven existing manual tests ignored. The standalone runtime passed 1,050 tests and doctests. Both WebAssembly coroutine checks ran. The paired parser tests use the pinned Tcl source tree and its matching built `tclsh`, including Tcl 9.0.5. The commands were run in sequence:
+The clean candidate `b4633cb23`, based on `rust` `9e1c5040d`, repeated all 65 CLI and settled LSP pairs and 65 TclVM comparisons with the same results. All diagnostic code and position snapshots match the fresh baseline. The touched workspace crate suites passed 14,791 tests and doctests with seven existing manual tests ignored. The standalone runtime passed 1,050 tests and doctests. Both WebAssembly coroutine checks ran. The paired parser tests use the pinned Tcl source tree and its matching built `tclsh`, including Tcl 9.0.5. The commands ran in sequence.
 
 ```sh
 cargo test --locked -p tcl-vm-cli --test script_errors
