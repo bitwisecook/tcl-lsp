@@ -184,6 +184,38 @@ foreach command {simple nested continued multiline preceded} {
 }
 
 #[test]
+fn a_loop_in_an_eval_script_keeps_the_eval_command_line() {
+    let dir = scratch("eval-loop-error-line");
+    let path = write(
+        &dir,
+        "eval.tcl",
+        r"proc p {} {
+    catch {eval {
+        foreach x {1} {
+            error example
+            foreach y {1} {}
+        }
+    }}
+    puts [string map [list \n { | }] $::errorInfo]
+}
+p
+",
+    );
+    let expected = concat!(
+        "example |     while executing | \"error example\" |     (\"foreach\" body line 2) |     ",
+        "invoked from within | \"foreach x {1} { |             error example | ",
+        "            foreach y {1} {} |         }\" |     (\"eval\" body line 2) |     ",
+        "invoked from within | \"eval { |         foreach x {1} { |             error example | ",
+        "            foreach y {1} {} |         } |     }\"\n",
+    );
+    for release in RELEASES {
+        let (stdout, stderr, failed) = run(&path, release);
+        assert!(!failed && stderr.is_empty(), "{release}: {stderr}");
+        assert_eq!(stdout, expected, "{release}");
+    }
+}
+
+#[test]
 fn startup_error_globals_follow_the_release() {
     let dir = scratch("startup");
     let path = write(
