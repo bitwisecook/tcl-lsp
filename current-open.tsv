@@ -1,3 +1,90 @@
+3019	[audit C93/C99] Preserve subcommand completion in nested executable and array-index positions
+3018	[audit C196] Require whole-unit call evidence for native integer parameter proofs
+3017	[audit C193/C194] Make namespace-variable rename consistent before and after workspace indexing
+3016	[audit C182] Use the Tcl release's regexp hex escape grammar
+3015	[audit C161] Make cross-version Tcl runtime oracle tests locale-independent
+3014	[audit C160/C208] Respect profile-specific builtin availability in folds and bytecode
+3013	[audit C150/C151/C169/C190] Match qualified and linked variable cell behaviour in the runtimes
+3012	[audit C148] Derive Tcltest namespace exports from the shipped package surface
+3011	[audit C144/C145] Recheck runtime numeric and list value conversions in Tcl commands
+3010	[audit C141/C149/C179] Preserve native iRules expression and cross-event call semantics
+3009	[audit C126/C127/C129/C130/C131/C133/C166] Recheck bytecode layout, command markers and replay against C Tcl
+3008	[audit C95/C96/C97/C104/C105/C106/C107/C108/C122/C171] Match runtime script and frame introspection and error metadata
+3007	[audit C77/C204] Propagate resolved command identity into nested editor dispatch
+3006	[audit C73/C100] Keep diagnostic settling and pending-write analysis observable in the editor
+3005	[audit C69/C70/C71/C72/C103] Match interpreter namespace and coroutine publication order
+3004	[audit C54/C159] Match substitution completion and expression result semantics in the runtimes
+3003	[audit C53/C153] Use release-aware collection command results in constant folding
+3002	[audit C44/C79/C80/C81/C84/C118] Match package command version, ordering and error parity
+3001	[audit C38/C41/C51/C52/C74] Preserve frame-sensitive and ordered effects in optimiser substitutions
+3000	[audit C36/C56/C57/C66/C67/C165] Match string command value representation across Tcl releases
+2999	[audit C35] Complete release-sensitive binary format behaviour
+2998	[audit C29/C30] Recheck the remaining upstream TclVM suite failures by release
+2997	[audit C28/C94/C183/C205/C207] Complete runtime encoding names, source text and channel input parity
+2996	[audit C23/C135/C136/C176] Keep bare and braced variable scanning consistent across parser consumers
+2995	[audit C17/C189] Isolate pack and editor test state from the real user profile
+2994	[audit C11/C32/C40/C137/C197/C200] Unify TclOO receiver and target facts for editor navigation
+2993	[audit C7/C201] Identify the actual TclOO configure override in property diagnostics
+2992	[audit C6/C202/C203/C209/C210] Resolve ensemble subcommands across files and load order
+2991	[audit P67] Explain diagnostic build differences after workspace test runs
+2990	[audit P64] Use retained word parts for interpolation escape checks
+2989	[audit P63] Reuse branch and join facts during bytecode return emission
+2988	[audit P62] Use dense block IDs throughout BPF cycle detection
+2987	[audit P61] Index registry wildcard imports for scoped highlighting
+2986	[audit P55/P56/P59] Measure cold and warm completion syntax capture
+2985	[audit P53] Measure and consolidate shared source-decoder scans
+2984	[audit P51] Reuse parsed compiled try handler information
+2983	[audit P50] Avoid cooking every channel-write argument for arity checks
+2982	[audit P47/P48/P54] Reuse line indexes and normalized text across document snapshots
+2981	[audit P46] Avoid collecting variable spans for command-only expression queries
+2980	[audit P45] Avoid repeated ancestor-prefix work in fresh VM namespaces
+2979	[audit P39] Reuse positioned decomposition for nested template array indices
+2978	[audit P38] Profile source compilation during SCF load
+2977	[audit P37] Drain differential backend output before waiting for child exit
+2976	[audit P35/P36] Reduce duplicate parsing and compilation in Cargo smoke selection
+2975	[audit P34/P60] Reuse registry argument roles across script timing and variable analysis
+2974	[audit P33/P49] Index package candidates and reuse parsed requirements
+2973	[audit P32/P41] Reuse regexp scan plans and shared release-unit projections
+2972	[audit P28/P40] Measure focused report latency with large workspace roots
+2971	[audit P25] Reuse compilation-unit memo keys in editor checks
+2970	[audit P19] Skip self-call scans when O122 has no tail candidate
+2969	[audit P16/P23/P24/P27] Remove repeated whole-unit work in minifier name compaction
+2968	[audit P15/P52] Reuse command syntax and registry snapshots across code actions
+2967	[audit P13] Index object-method code lens targets once per request
+2966	[audit P12/P68] Reuse analysed TclOO callback and method reference sites
+2965	[audit P9] Reuse inherited property sets across configure diagnostics
+2964	[audit P7] Avoid rebuilding export-derived ensemble tables after each proc declaration
+2963	[audit P6/P18] Reuse positioned variable and existence facts within one diagnostic statement
+2962	[audit P4/P17] Use indexed SSA definitions for diagnostic queries
+2961	[audit P1/P5/P10/P14] Measure and reduce repeated work in multi-file CLI diagnostics
+2960	[audit C10] Track loop-selected caller-frame writes through helper calls
+2959	[audit C16] Preserve ordered variable reads in both tcltest command spellings
+2958	[audit C216] Match catch and list bytecode specialisation in value and statement positions
+2957	[audit] Provide command hover for packs with no authored hover block
+2956	[audit C219] Resolve qualified TclOO helpers at their actual call site
+2955	[audit C218] Bind formal parameters in loadable SpecTcl procedure bodies
+2954	[audit C213/C220/C222] Use ordered variable reads and resolved command roles for W210
+2953	[audit C221] Preserve preceding stores when sourced code changes a command binding
+2952	[audit C217] Keep live stores before updates to runtime-selected Tcl variable names
+2951	[audit P58] Reuse a line index when advancing standalone source frames
+2950	[audit P29/P30] Reuse strict parse boundaries during command-at-a-time compilation
+2949	[audit P22] Make Tcl string first and last scale on repeated prefixes
+2948	[audit P21] Avoid materialising all character units for one string index read
+2947	[audit S26] Carry the execution namespace on BodyUnit
+2946	[audit S24] Fold document stub discovery into DocumentCommandSurface
+2945	[audit S23] Give pack files one shared identity
+2944	[audit S20/S21] Share loop facts and deferred analyser decisions
+2943	[audit S19] Use EagerInvocations for load-time call order
+2942	[audit S15] Derive upvar pairing from shared registry roles
+2941	[audit S14] Move element-key classification into tcl-syntax naming
+2940	[audit S11] Complete interpreter profile and pin inheritance
+2939	[audit S10] Share stored NUL conversion with the C shim
+2938	[audit S8] Centralize parse fault frame end by release
+2937	[audit S7] Represent namespace event guards in the shared runtime API
+2936	[audit S6/S25] Unify registry availability checks and derive registry facts
+2935	[audit S4] Share variable miss classification across runtimes
+2934	[audit S2] Share release-specific character unit reading
+2933	[audit S1] Unify release-specific numeric reads
 2915	W210 never checks scripts of a qualified `::tcltest::test`
 2914	A proc defined after `namespace import` is an unseen call, masking W210
 2913	W210 only checks the first imported tcltest `test` in a file

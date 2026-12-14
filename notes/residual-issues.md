@@ -1,0 +1,137 @@
+# Residual audit issues
+
+The audit filed 87 issues on 14 December 2026. GitHub had 142 open issues after filing. Each issue links to the evidence for its tracker entries.
+
+Use the saved evidence to establish a current baseline for older observations and benchmark leads.
+
+## Structural
+
+| Issue | Tracker entries | Work |
+| --- | --- | --- |
+| [#2933](https://github.com/bitwisecook/tcl-lsp/issues/2933) | S1, C34, C46, C60, C61, C62, C143, C146, C156, C157, C158, C167, C168, C212, C228 | Unify release-specific numeric reads |
+| [#2934](https://github.com/bitwisecook/tcl-lsp/issues/2934) | S2 | Share release-specific character unit reading |
+| [#2935](https://github.com/bitwisecook/tcl-lsp/issues/2935) | S4, C124, C125, C152 | Share variable miss classification across runtimes |
+| [#2936](https://github.com/bitwisecook/tcl-lsp/issues/2936) | S6, S25, C121, C172, C173, C174 | Unify registry availability checks and derive registry facts |
+| [#2937](https://github.com/bitwisecook/tcl-lsp/issues/2937) | S7 | Represent namespace event guards in the shared runtime API |
+| [#2938](https://github.com/bitwisecook/tcl-lsp/issues/2938) | S8, C27, C163, C164 | Centralize parse fault frame end by release |
+| [#2939](https://github.com/bitwisecook/tcl-lsp/issues/2939) | S10 | Share stored NUL conversion with the C shim |
+| [#2940](https://github.com/bitwisecook/tcl-lsp/issues/2940) | S11, C175 | Complete interpreter profile and pin inheritance |
+| [#2941](https://github.com/bitwisecook/tcl-lsp/issues/2941) | S14, C47, C48, C50 | Move element-key classification into tcl-syntax naming |
+| [#2942](https://github.com/bitwisecook/tcl-lsp/issues/2942) | S15 | Derive upvar pairing from shared registry roles |
+| [#2943](https://github.com/bitwisecook/tcl-lsp/issues/2943) | S19, C8 | Use EagerInvocations for load-time call order |
+| [#2944](https://github.com/bitwisecook/tcl-lsp/issues/2944) | S20, S21 | Share loop facts and deferred analyser decisions |
+| [#2945](https://github.com/bitwisecook/tcl-lsp/issues/2945) | S23 | Give pack files one shared identity |
+| [#2946](https://github.com/bitwisecook/tcl-lsp/issues/2946) | S24, C192 | Fold document stub discovery into DocumentCommandSurface |
+| [#2947](https://github.com/bitwisecook/tcl-lsp/issues/2947) | S26, C119, C120 | Carry the execution namespace on BodyUnit |
+
+## Correctness, parity and editor behaviour
+
+| Issue | Tracker entries | Work |
+| --- | --- | --- |
+| [#2952](https://github.com/bitwisecook/tcl-lsp/issues/2952) | C217 | Keep live stores before updates to runtime-selected Tcl variable names |
+| [#2953](https://github.com/bitwisecook/tcl-lsp/issues/2953) | C221 | Preserve preceding stores when sourced code changes a command binding |
+| [#2954](https://github.com/bitwisecook/tcl-lsp/issues/2954) | C213, C220, C222, C33, C39, C154, C155, C198 | Use ordered variable reads and resolved command roles for W210 |
+| [#2955](https://github.com/bitwisecook/tcl-lsp/issues/2955) | C218 | Bind formal parameters in loadable SpecTcl procedure bodies |
+| [#2956](https://github.com/bitwisecook/tcl-lsp/issues/2956) | C219 | Resolve qualified TclOO helpers at their actual call site |
+| [#2957](https://github.com/bitwisecook/tcl-lsp/issues/2957) | pack hover | Provide command hover for packs with no authored hover block |
+| [#2958](https://github.com/bitwisecook/tcl-lsp/issues/2958) | C216, C37, C128, C132 | Match catch and list bytecode specialisation in value and statement positions |
+| [#2959](https://github.com/bitwisecook/tcl-lsp/issues/2959) | C16, C9, C15 | Preserve ordered variable reads in both tcltest command spellings |
+| [#2960](https://github.com/bitwisecook/tcl-lsp/issues/2960) | C10 | Track loop-selected caller-frame writes through helper calls |
+| [#2992](https://github.com/bitwisecook/tcl-lsp/issues/2992) | C6, C202, C203, C209, C210 | Resolve ensemble subcommands across files and load order |
+| [#2993](https://github.com/bitwisecook/tcl-lsp/issues/2993) | C7, C201 | Identify the actual TclOO configure override in property diagnostics |
+| [#2994](https://github.com/bitwisecook/tcl-lsp/issues/2994) | C11, C32, C40, C137, C197, C200 | Unify TclOO receiver and target facts for editor navigation |
+| [#2995](https://github.com/bitwisecook/tcl-lsp/issues/2995) | C17, C189 | Isolate pack and editor test state from the real user profile |
+| [#2996](https://github.com/bitwisecook/tcl-lsp/issues/2996) | C23, C135, C136, C176 | Keep bare and braced variable scanning consistent across parser consumers |
+| [#2997](https://github.com/bitwisecook/tcl-lsp/issues/2997) | C28, C94, C183, C205, C207 | Complete runtime encoding names, source text and channel input parity |
+| [#2998](https://github.com/bitwisecook/tcl-lsp/issues/2998) | C29, C30 | Recheck the remaining upstream TclVM suite failures by release |
+| [#2999](https://github.com/bitwisecook/tcl-lsp/issues/2999) | C35 | Complete release-sensitive binary format behaviour |
+| [#3000](https://github.com/bitwisecook/tcl-lsp/issues/3000) | C36, C56, C57, C66, C67, C165 | Match string command value representation across Tcl releases |
+| [#3001](https://github.com/bitwisecook/tcl-lsp/issues/3001) | C38, C41, C51, C52, C74 | Preserve frame-sensitive and ordered effects in optimiser substitutions |
+| [#3002](https://github.com/bitwisecook/tcl-lsp/issues/3002) | C44, C79, C80, C81, C84, C118 | Match package command version, ordering and error parity |
+| [#3003](https://github.com/bitwisecook/tcl-lsp/issues/3003) | C53, C153, C162 | Use release-aware collection command results in constant folding |
+| [#3004](https://github.com/bitwisecook/tcl-lsp/issues/3004) | C54, C159 | Match substitution completion and expression result semantics in the runtimes |
+| [#3005](https://github.com/bitwisecook/tcl-lsp/issues/3005) | C69, C70, C71, C72, C103, C123 | Match interpreter namespace and coroutine publication order |
+| [#3006](https://github.com/bitwisecook/tcl-lsp/issues/3006) | C73, C100 | Keep diagnostic settling and pending-write analysis observable in the editor |
+| [#3007](https://github.com/bitwisecook/tcl-lsp/issues/3007) | C77, C204 | Propagate resolved command identity into nested editor dispatch |
+| [#3008](https://github.com/bitwisecook/tcl-lsp/issues/3008) | C95, C96, C97, C104, C105, C106, C107, C108, C122, C171 | Match runtime script and frame introspection and error metadata |
+| [#3009](https://github.com/bitwisecook/tcl-lsp/issues/3009) | C126, C127, C129, C130, C131, C133, C166, C26 | Recheck bytecode layout, command markers and replay against C Tcl |
+| [#3010](https://github.com/bitwisecook/tcl-lsp/issues/3010) | C141, C149, C179 | Preserve native iRules expression and cross-event call semantics |
+| [#3011](https://github.com/bitwisecook/tcl-lsp/issues/3011) | C144, C145 | Recheck runtime numeric and list value conversions in Tcl commands |
+| [#3012](https://github.com/bitwisecook/tcl-lsp/issues/3012) | C148 | Derive Tcltest namespace exports from the shipped package surface |
+| [#3013](https://github.com/bitwisecook/tcl-lsp/issues/3013) | C150, C151, C169, C190 | Match qualified and linked variable cell behaviour in the runtimes |
+| [#3014](https://github.com/bitwisecook/tcl-lsp/issues/3014) | C160, C208 | Respect profile-specific builtin availability in folds and bytecode |
+| [#3015](https://github.com/bitwisecook/tcl-lsp/issues/3015) | C161 | Make cross-version Tcl runtime oracle tests locale-independent |
+| [#3016](https://github.com/bitwisecook/tcl-lsp/issues/3016) | C182 | Use the Tcl release's regexp hex escape grammar |
+| [#3017](https://github.com/bitwisecook/tcl-lsp/issues/3017) | C193, C194 | Make namespace-variable rename consistent before and after workspace indexing |
+| [#3018](https://github.com/bitwisecook/tcl-lsp/issues/3018) | C196 | Require whole-unit call evidence for native integer parameter proofs |
+| [#3019](https://github.com/bitwisecook/tcl-lsp/issues/3019) | C93, C99 | Preserve subcommand completion in nested executable and array-index positions |
+
+## Performance and tooling
+
+| Issue | Tracker entries | Work |
+| --- | --- | --- |
+| [#2948](https://github.com/bitwisecook/tcl-lsp/issues/2948) | P21 | Avoid materialising all character units for one string index read |
+| [#2949](https://github.com/bitwisecook/tcl-lsp/issues/2949) | P22 | Make Tcl string first and last scale on repeated prefixes |
+| [#2950](https://github.com/bitwisecook/tcl-lsp/issues/2950) | P29, P30 | Reuse strict parse boundaries during command-at-a-time compilation |
+| [#2951](https://github.com/bitwisecook/tcl-lsp/issues/2951) | P58 | Reuse a line index when advancing standalone source frames |
+| [#2961](https://github.com/bitwisecook/tcl-lsp/issues/2961) | P1, P5, P10, P14 | Measure and reduce repeated work in multi-file CLI diagnostics |
+| [#2962](https://github.com/bitwisecook/tcl-lsp/issues/2962) | P4, P17 | Use indexed SSA definitions for diagnostic queries |
+| [#2963](https://github.com/bitwisecook/tcl-lsp/issues/2963) | P6, P18 | Reuse positioned variable and existence facts within one diagnostic statement |
+| [#2964](https://github.com/bitwisecook/tcl-lsp/issues/2964) | P7 | Avoid rebuilding export-derived ensemble tables after each proc declaration |
+| [#2965](https://github.com/bitwisecook/tcl-lsp/issues/2965) | P9 | Reuse inherited property sets across configure diagnostics |
+| [#2966](https://github.com/bitwisecook/tcl-lsp/issues/2966) | P12, P68 | Reuse analysed TclOO callback and method reference sites |
+| [#2967](https://github.com/bitwisecook/tcl-lsp/issues/2967) | P13 | Index object-method code lens targets once per request |
+| [#2968](https://github.com/bitwisecook/tcl-lsp/issues/2968) | P15, P52 | Reuse command syntax and registry snapshots across code actions |
+| [#2969](https://github.com/bitwisecook/tcl-lsp/issues/2969) | P16, P23, P24, P27 | Remove repeated whole-unit work in minifier name compaction |
+| [#2970](https://github.com/bitwisecook/tcl-lsp/issues/2970) | P19 | Skip self-call scans when O122 has no tail candidate |
+| [#2971](https://github.com/bitwisecook/tcl-lsp/issues/2971) | P25 | Reuse compilation-unit memo keys in editor checks |
+| [#2972](https://github.com/bitwisecook/tcl-lsp/issues/2972) | P28, P40 | Measure focused report latency with large workspace roots |
+| [#2973](https://github.com/bitwisecook/tcl-lsp/issues/2973) | P32, P41 | Reuse regexp scan plans and shared release-unit projections |
+| [#2974](https://github.com/bitwisecook/tcl-lsp/issues/2974) | P33, P49 | Index package candidates and reuse parsed requirements |
+| [#2975](https://github.com/bitwisecook/tcl-lsp/issues/2975) | P34, P60 | Reuse registry argument roles across script timing and variable analysis |
+| [#2976](https://github.com/bitwisecook/tcl-lsp/issues/2976) | P35, P36 | Reduce duplicate parsing and compilation in Cargo smoke selection |
+| [#2977](https://github.com/bitwisecook/tcl-lsp/issues/2977) | P37 | Drain differential backend output before waiting for child exit |
+| [#2978](https://github.com/bitwisecook/tcl-lsp/issues/2978) | P38 | Profile source compilation during SCF load |
+| [#2979](https://github.com/bitwisecook/tcl-lsp/issues/2979) | P39, C59 | Reuse positioned decomposition for nested template array indices |
+| [#2980](https://github.com/bitwisecook/tcl-lsp/issues/2980) | P45 | Avoid repeated ancestor-prefix work in fresh VM namespaces |
+| [#2981](https://github.com/bitwisecook/tcl-lsp/issues/2981) | P46 | Avoid collecting variable spans for command-only expression queries |
+| [#2982](https://github.com/bitwisecook/tcl-lsp/issues/2982) | P47, P48, P54 | Reuse line indexes and normalized text across document snapshots |
+| [#2983](https://github.com/bitwisecook/tcl-lsp/issues/2983) | P50 | Avoid cooking every channel-write argument for arity checks |
+| [#2984](https://github.com/bitwisecook/tcl-lsp/issues/2984) | P51, C89 | Reuse parsed compiled try handler information |
+| [#2985](https://github.com/bitwisecook/tcl-lsp/issues/2985) | P53 | Measure and consolidate shared source-decoder scans |
+| [#2986](https://github.com/bitwisecook/tcl-lsp/issues/2986) | P55, P56, P59 | Measure cold and warm completion syntax capture |
+| [#2987](https://github.com/bitwisecook/tcl-lsp/issues/2987) | P61 | Index registry wildcard imports for scoped highlighting |
+| [#2988](https://github.com/bitwisecook/tcl-lsp/issues/2988) | P62 | Use dense block IDs throughout BPF cycle detection |
+| [#2989](https://github.com/bitwisecook/tcl-lsp/issues/2989) | P63 | Reuse branch and join facts during bytecode return emission |
+| [#2990](https://github.com/bitwisecook/tcl-lsp/issues/2990) | P64, C109, C110, C111, C112, C113, C114 | Use retained word parts for interpolation escape checks |
+| [#2991](https://github.com/bitwisecook/tcl-lsp/issues/2991) | P67 | Explain diagnostic build differences after workspace test runs |
+
+## Existing GitHub issues
+
+| GitHub | Tracker entries |
+| --- | --- |
+| [#2177](https://github.com/bitwisecook/tcl-lsp/issues/2177) | C22, C58, C63, C64 |
+| [#2189](https://github.com/bitwisecook/tcl-lsp/issues/2189) | C82, C83, C87 |
+| [#2263](https://github.com/bitwisecook/tcl-lsp/issues/2263) | C42 |
+| [#2290](https://github.com/bitwisecook/tcl-lsp/issues/2290) | C5 |
+| [#2307](https://github.com/bitwisecook/tcl-lsp/issues/2307) | C49 |
+| [#2543](https://github.com/bitwisecook/tcl-lsp/issues/2543) | P3 |
+| [#2545](https://github.com/bitwisecook/tcl-lsp/issues/2545) | C24, C25, C181, C184, C185 |
+| [#2546](https://github.com/bitwisecook/tcl-lsp/issues/2546) | P20 |
+| [#2658](https://github.com/bitwisecook/tcl-lsp/issues/2658) | C3 |
+| [#2823](https://github.com/bitwisecook/tcl-lsp/issues/2823) | C178 |
+| [#2911](https://github.com/bitwisecook/tcl-lsp/issues/2911) | C186, C223, C225, C227, C229 |
+
+## Earlier fixes recorded in the audit
+
+| GitHub | Tracker entries |
+| --- | --- |
+| [PR #2813](https://github.com/bitwisecook/tcl-lsp/pull/2813) | C55 |
+| [PR #2821](https://github.com/bitwisecook/tcl-lsp/pull/2821) | C170 |
+| [PR #2830](https://github.com/bitwisecook/tcl-lsp/pull/2830) | C139, C191 |
+| [PR #2843](https://github.com/bitwisecook/tcl-lsp/pull/2843) | C206 |
+| [PR #2850](https://github.com/bitwisecook/tcl-lsp/pull/2850) | C147 |
+| [PR #2864](https://github.com/bitwisecook/tcl-lsp/pull/2864) | C43 |
+| [PR #2866](https://github.com/bitwisecook/tcl-lsp/pull/2866) | C18, C19 |
+| [PR #2883](https://github.com/bitwisecook/tcl-lsp/pull/2883) | C195 |
+| [PR #2889](https://github.com/bitwisecook/tcl-lsp/pull/2889) | C140, C180 |

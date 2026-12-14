@@ -35,13 +35,19 @@ lines = [
     'The [screenshot index](notes/screenshots.md) links to the issue comments with transcribed code and editor details.', '',
     'The [classification note](notes/security-classification.md) records which issues concern explicit security features and the evidence for classifying the active compiler fixes.', '',
     'Correctness fixes take priority. Standalone performance changes are queued for the pass after correctness. Findings that cause incorrect output or an incorrect verdict stay in the correctness queue. Existing measurements stay with their issue or finding.', '',
+    'The [residual issue index](notes/residual-issues.md) links structural follow-ups, side findings and performance work to GitHub.', '',
     '## Issue status totals', '',
     '| Status | Issues |', '| --- | ---: |',
     *(f'| {status} | {count} |' for status, count in sorted(counts.items(), key=lambda item: (-item[1], item[0]))),
     '', '## Findings added during the audit', '',
 ]
 for item in findings:
-    lines.append(f"- [{item['status']}] {item['key']} {item['title']}. {item['evidence']}")
+    prefix = f"- [{item['status']}] {item['key']} {item['title']}."
+    if number := item.get('github_issue'):
+        prefix += f" [Issue #{number}](https://github.com/bitwisecook/tcl-lsp/issues/{number})."
+    elif number := item.get('earlier_pr'):
+        prefix += f" [Earlier PR #{number}](https://github.com/bitwisecook/tcl-lsp/pull/{number})."
+    lines.append(f"{prefix} {item['evidence']}")
 groups = (
     ('Added since the initial inventory', [i for i in issues if i.get('added_after_initial_inventory')]),
     ('Open at the start of the audit', [i for i in issues if i['state'] == 'open' and not i.get('added_after_initial_inventory')]),

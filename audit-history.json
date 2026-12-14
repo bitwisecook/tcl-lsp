@@ -3902,5 +3902,614 @@
     "title": "W210 never checks scripts of a qualified `::tcltest::test`",
     "number": 2915,
     "added_after_initial_inventory": true
+  },
+  {
+    "number": 2933,
+    "state": "open",
+    "title": "[audit S1] Unify release-specific numeric reads",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2933",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 2934,
+    "state": "open",
+    "title": "[audit S2] Share release-specific character unit reading",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2934",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 2935,
+    "state": "open",
+    "title": "[audit S4] Share variable miss classification across runtimes",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2935",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 2936,
+    "state": "open",
+    "title": "[audit S6/S25] Unify registry availability checks and derive registry facts",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2936",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 2937,
+    "state": "open",
+    "title": "[audit S7] Represent namespace event guards in the shared runtime API",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2937",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 2938,
+    "state": "open",
+    "title": "[audit S8] Centralize parse fault frame end by release",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2938",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 2939,
+    "state": "open",
+    "title": "[audit S10] Share stored NUL conversion with the C shim",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2939",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 2940,
+    "state": "open",
+    "title": "[audit S11] Complete interpreter profile and pin inheritance",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2940",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 2941,
+    "state": "open",
+    "title": "[audit S14] Move element-key classification into tcl-syntax naming",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2941",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 2942,
+    "state": "open",
+    "title": "[audit S15] Derive upvar pairing from shared registry roles",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2942",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 2943,
+    "state": "open",
+    "title": "[audit S19] Use EagerInvocations for load-time call order",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2943",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 2944,
+    "state": "open",
+    "title": "[audit S20/S21] Share loop facts and deferred analyser decisions",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2944",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 2945,
+    "state": "open",
+    "title": "[audit S23] Give pack files one shared identity",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2945",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 2946,
+    "state": "open",
+    "title": "[audit S24] Fold document stub discovery into DocumentCommandSurface",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2946",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 2947,
+    "state": "open",
+    "title": "[audit S26] Carry the execution namespace on BodyUnit",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2947",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 2948,
+    "state": "open",
+    "title": "[audit P21] Avoid materialising all character units for one string index read",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2948",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 2949,
+    "state": "open",
+    "title": "[audit P22] Make Tcl string first and last scale on repeated prefixes",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2949",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 2950,
+    "state": "open",
+    "title": "[audit P29/P30] Reuse strict parse boundaries during command-at-a-time compilation",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2950",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 2951,
+    "state": "open",
+    "title": "[audit P58] Reuse a line index when advancing standalone source frames",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2951",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 2952,
+    "state": "open",
+    "title": "[audit C217] Keep live stores before updates to runtime-selected Tcl variable names",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2952",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 2953,
+    "state": "open",
+    "title": "[audit C221] Preserve preceding stores when sourced code changes a command binding",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2953",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 2954,
+    "state": "open",
+    "title": "[audit C213/C220/C222] Use ordered variable reads and resolved command roles for W210",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2954",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 2955,
+    "state": "open",
+    "title": "[audit C218] Bind formal parameters in loadable SpecTcl procedure bodies",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2955",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 2956,
+    "state": "open",
+    "title": "[audit C219] Resolve qualified TclOO helpers at their actual call site",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2956",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 2957,
+    "state": "open",
+    "title": "[audit] Provide command hover for packs with no authored hover block",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2957",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 2958,
+    "state": "open",
+    "title": "[audit C216] Match catch and list bytecode specialisation in value and statement positions",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2958",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 2959,
+    "state": "open",
+    "title": "[audit C16] Preserve ordered variable reads in both tcltest command spellings",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2959",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 2960,
+    "state": "open",
+    "title": "[audit C10] Track loop-selected caller-frame writes through helper calls",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2960",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 2961,
+    "state": "open",
+    "title": "[audit P1/P5/P10/P14] Measure and reduce repeated work in multi-file CLI diagnostics",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2961",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 2962,
+    "state": "open",
+    "title": "[audit P4/P17] Use indexed SSA definitions for diagnostic queries",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2962",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 2963,
+    "state": "open",
+    "title": "[audit P6/P18] Reuse positioned variable and existence facts within one diagnostic statement",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2963",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 2964,
+    "state": "open",
+    "title": "[audit P7] Avoid rebuilding export-derived ensemble tables after each proc declaration",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2964",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 2965,
+    "state": "open",
+    "title": "[audit P9] Reuse inherited property sets across configure diagnostics",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2965",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 2966,
+    "state": "open",
+    "title": "[audit P12/P68] Reuse analysed TclOO callback and method reference sites",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2966",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 2967,
+    "state": "open",
+    "title": "[audit P13] Index object-method code lens targets once per request",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2967",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 2968,
+    "state": "open",
+    "title": "[audit P15/P52] Reuse command syntax and registry snapshots across code actions",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2968",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 2969,
+    "state": "open",
+    "title": "[audit P16/P23/P24/P27] Remove repeated whole-unit work in minifier name compaction",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2969",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 2970,
+    "state": "open",
+    "title": "[audit P19] Skip self-call scans when O122 has no tail candidate",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2970",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 2971,
+    "state": "open",
+    "title": "[audit P25] Reuse compilation-unit memo keys in editor checks",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2971",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 2972,
+    "state": "open",
+    "title": "[audit P28/P40] Measure focused report latency with large workspace roots",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2972",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 2973,
+    "state": "open",
+    "title": "[audit P32/P41] Reuse regexp scan plans and shared release-unit projections",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2973",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 2974,
+    "state": "open",
+    "title": "[audit P33/P49] Index package candidates and reuse parsed requirements",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2974",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 2975,
+    "state": "open",
+    "title": "[audit P34/P60] Reuse registry argument roles across script timing and variable analysis",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2975",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 2976,
+    "state": "open",
+    "title": "[audit P35/P36] Reduce duplicate parsing and compilation in Cargo smoke selection",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2976",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 2977,
+    "state": "open",
+    "title": "[audit P37] Drain differential backend output before waiting for child exit",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2977",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 2978,
+    "state": "open",
+    "title": "[audit P38] Profile source compilation during SCF load",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2978",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 2979,
+    "state": "open",
+    "title": "[audit P39] Reuse positioned decomposition for nested template array indices",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2979",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 2980,
+    "state": "open",
+    "title": "[audit P45] Avoid repeated ancestor-prefix work in fresh VM namespaces",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2980",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 2981,
+    "state": "open",
+    "title": "[audit P46] Avoid collecting variable spans for command-only expression queries",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2981",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 2982,
+    "state": "open",
+    "title": "[audit P47/P48/P54] Reuse line indexes and normalized text across document snapshots",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2982",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 2983,
+    "state": "open",
+    "title": "[audit P50] Avoid cooking every channel-write argument for arity checks",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2983",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 2984,
+    "state": "open",
+    "title": "[audit P51] Reuse parsed compiled try handler information",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2984",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 2985,
+    "state": "open",
+    "title": "[audit P53] Measure and consolidate shared source-decoder scans",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2985",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 2986,
+    "state": "open",
+    "title": "[audit P55/P56/P59] Measure cold and warm completion syntax capture",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2986",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 2987,
+    "state": "open",
+    "title": "[audit P61] Index registry wildcard imports for scoped highlighting",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2987",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 2988,
+    "state": "open",
+    "title": "[audit P62] Use dense block IDs throughout BPF cycle detection",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2988",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 2989,
+    "state": "open",
+    "title": "[audit P63] Reuse branch and join facts during bytecode return emission",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2989",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 2990,
+    "state": "open",
+    "title": "[audit P64] Use retained word parts for interpolation escape checks",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2990",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 2991,
+    "state": "open",
+    "title": "[audit P67] Explain diagnostic build differences after workspace test runs",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2991",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 2992,
+    "state": "open",
+    "title": "[audit C6/C202/C203/C209/C210] Resolve ensemble subcommands across files and load order",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2992",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 2993,
+    "state": "open",
+    "title": "[audit C7/C201] Identify the actual TclOO configure override in property diagnostics",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2993",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 2994,
+    "state": "open",
+    "title": "[audit C11/C32/C40/C137/C197/C200] Unify TclOO receiver and target facts for editor navigation",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2994",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 2995,
+    "state": "open",
+    "title": "[audit C17/C189] Isolate pack and editor test state from the real user profile",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2995",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 2996,
+    "state": "open",
+    "title": "[audit C23/C135/C136/C176] Keep bare and braced variable scanning consistent across parser consumers",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2996",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 2997,
+    "state": "open",
+    "title": "[audit C28/C94/C183/C205/C207] Complete runtime encoding names, source text and channel input parity",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2997",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 2998,
+    "state": "open",
+    "title": "[audit C29/C30] Recheck the remaining upstream TclVM suite failures by release",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2998",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 2999,
+    "state": "open",
+    "title": "[audit C35] Complete release-sensitive binary format behaviour",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/2999",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3000,
+    "state": "open",
+    "title": "[audit C36/C56/C57/C66/C67/C165] Match string command value representation across Tcl releases",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3000",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3001,
+    "state": "open",
+    "title": "[audit C38/C41/C51/C52/C74] Preserve frame-sensitive and ordered effects in optimiser substitutions",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3001",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3002,
+    "state": "open",
+    "title": "[audit C44/C79/C80/C81/C84/C118] Match package command version, ordering and error parity",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3002",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3003,
+    "state": "open",
+    "title": "[audit C53/C153] Use release-aware collection command results in constant folding",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3003",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3004,
+    "state": "open",
+    "title": "[audit C54/C159] Match substitution completion and expression result semantics in the runtimes",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3004",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3005,
+    "state": "open",
+    "title": "[audit C69/C70/C71/C72/C103] Match interpreter namespace and coroutine publication order",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3005",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3006,
+    "state": "open",
+    "title": "[audit C73/C100] Keep diagnostic settling and pending-write analysis observable in the editor",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3006",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3007,
+    "state": "open",
+    "title": "[audit C77/C204] Propagate resolved command identity into nested editor dispatch",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3007",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3008,
+    "state": "open",
+    "title": "[audit C95/C96/C97/C104/C105/C106/C107/C108/C122/C171] Match runtime script and frame introspection and error metadata",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3008",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3009,
+    "state": "open",
+    "title": "[audit C126/C127/C129/C130/C131/C133/C166] Recheck bytecode layout, command markers and replay against C Tcl",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3009",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3010,
+    "state": "open",
+    "title": "[audit C141/C149/C179] Preserve native iRules expression and cross-event call semantics",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3010",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3011,
+    "state": "open",
+    "title": "[audit C144/C145] Recheck runtime numeric and list value conversions in Tcl commands",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3011",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3012,
+    "state": "open",
+    "title": "[audit C148] Derive Tcltest namespace exports from the shipped package surface",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3012",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3013,
+    "state": "open",
+    "title": "[audit C150/C151/C169/C190] Match qualified and linked variable cell behaviour in the runtimes",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3013",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3014,
+    "state": "open",
+    "title": "[audit C160/C208] Respect profile-specific builtin availability in folds and bytecode",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3014",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3015,
+    "state": "open",
+    "title": "[audit C161] Make cross-version Tcl runtime oracle tests locale-independent",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3015",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3016,
+    "state": "open",
+    "title": "[audit C182] Use the Tcl release's regexp hex escape grammar",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3016",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3017,
+    "state": "open",
+    "title": "[audit C193/C194] Make namespace-variable rename consistent before and after workspace indexing",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3017",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3018,
+    "state": "open",
+    "title": "[audit C196] Require whole-unit call evidence for native integer parameter proofs",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3018",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 3019,
+    "state": "open",
+    "title": "[audit C93/C99] Preserve subcommand completion in nested executable and array-index positions",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3019",
+    "added_after_initial_inventory": true
   }
 ]

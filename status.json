@@ -1840,5 +1840,353 @@
   "2915": {
     "status": "deferred",
     "note": "2026-12-12 on rust cdf9d6e100: Qualified calls still lower as unsupported-body barriers and their reads are silent. A change to argument roles alone would use unordered body bindings and still miss the early-read control. See notes/release-2.2.8/tcltest-baseline/README.md."
+  },
+  "2933": {
+    "status": "open",
+    "note": "Tracks S1, C34, C46, C60, C61, C62, C143, C146, C156, C157, C158, C167, C168, C212, C228. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+  },
+  "2934": {
+    "status": "open",
+    "note": "Tracks S2. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+  },
+  "2935": {
+    "status": "open",
+    "note": "Tracks S4, C124, C125, C152. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+  },
+  "2936": {
+    "status": "open",
+    "note": "Tracks S6, S25, C121, C172, C173, C174. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+  },
+  "2937": {
+    "status": "open",
+    "note": "Tracks S7. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+  },
+  "2938": {
+    "status": "open",
+    "note": "Tracks S8, C27, C163, C164. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+  },
+  "2939": {
+    "status": "open",
+    "note": "Tracks S10. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+  },
+  "2940": {
+    "status": "open",
+    "note": "Tracks S11, C175. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+  },
+  "2941": {
+    "status": "open",
+    "note": "Tracks S14, C47, C48, C50. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+  },
+  "2942": {
+    "status": "open",
+    "note": "Tracks S15. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+  },
+  "2943": {
+    "status": "open",
+    "note": "Tracks S19, C8. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+  },
+  "2944": {
+    "status": "open",
+    "note": "Tracks S20, S21. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+  },
+  "2945": {
+    "status": "open",
+    "note": "Tracks S23. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+  },
+  "2946": {
+    "status": "open",
+    "note": "Tracks S24, C192. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+  },
+  "2947": {
+    "status": "open",
+    "note": "Tracks S26, C119, C120. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+  },
+  "2948": {
+    "status": "performance bad",
+    "note": "Tracks P21. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+  },
+  "2949": {
+    "status": "performance test",
+    "note": "Tracks P22. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+  },
+  "2950": {
+    "status": "performance bad",
+    "note": "Tracks P29, P30. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+  },
+  "2951": {
+    "status": "performance bad",
+    "note": "Tracks P58. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+  },
+  "2952": {
+    "status": "reproduced",
+    "note": "Tracks C217. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+  },
+  "2953": {
+    "status": "reproduced",
+    "note": "Tracks C221. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+  },
+  "2954": {
+    "status": "reproduced",
+    "note": "Tracks C213, C220, C222, C33, C39, C154, C155, C198. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+  },
+  "2955": {
+    "status": "reproduced",
+    "note": "Tracks C218. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+  },
+  "2956": {
+    "status": "reproduced",
+    "note": "Tracks C219. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+  },
+  "2957": {
+    "status": "open",
+    "note": "Tracks pack hover. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+  },
+  "2958": {
+    "status": "reproduced",
+    "note": "Tracks C216, C37, C128, C132. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+  },
+  "2959": {
+    "status": "reproduced",
+    "note": "Tracks C16, C9, C15. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+  },
+  "2960": {
+    "status": "reproduced",
+    "note": "Tracks C10. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+  },
+  "2961": {
+    "status": "performance test",
+    "note": "Tracks P1, P5, P10, P14. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+  },
+  "2962": {
+    "status": "performance test",
+    "note": "Tracks P4, P17. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+  },
+  "2963": {
+    "status": "performance test",
+    "note": "Tracks P6, P18. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+  },
+  "2964": {
+    "status": "performance test",
+    "note": "Tracks P7. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+  },
+  "2965": {
+    "status": "performance test",
+    "note": "Tracks P9. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+  },
+  "2966": {
+    "status": "performance test",
+    "note": "Tracks P12, P68. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+  },
+  "2967": {
+    "status": "performance test",
+    "note": "Tracks P13. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+  },
+  "2968": {
+    "status": "performance test",
+    "note": "Tracks P15, P52. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+  },
+  "2969": {
+    "status": "performance test",
+    "note": "Tracks P16, P23, P24, P27. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+  },
+  "2970": {
+    "status": "performance test",
+    "note": "Tracks P19. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+  },
+  "2971": {
+    "status": "performance test",
+    "note": "Tracks P25. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+  },
+  "2972": {
+    "status": "performance test",
+    "note": "Tracks P28, P40. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+  },
+  "2973": {
+    "status": "performance test",
+    "note": "Tracks P32, P41. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+  },
+  "2974": {
+    "status": "performance test",
+    "note": "Tracks P33, P49. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+  },
+  "2975": {
+    "status": "performance test",
+    "note": "Tracks P34, P60. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+  },
+  "2976": {
+    "status": "performance test",
+    "note": "Tracks P35, P36. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+  },
+  "2977": {
+    "status": "performance test",
+    "note": "Tracks P37. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+  },
+  "2978": {
+    "status": "performance test",
+    "note": "Tracks P38. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+  },
+  "2979": {
+    "status": "performance test",
+    "note": "Tracks P39, C59. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+  },
+  "2980": {
+    "status": "performance test",
+    "note": "Tracks P45. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+  },
+  "2981": {
+    "status": "performance test",
+    "note": "Tracks P46. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+  },
+  "2982": {
+    "status": "performance test",
+    "note": "Tracks P47, P48, P54. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+  },
+  "2983": {
+    "status": "performance test",
+    "note": "Tracks P50. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+  },
+  "2984": {
+    "status": "performance test",
+    "note": "Tracks P51, C89. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+  },
+  "2985": {
+    "status": "performance test",
+    "note": "Tracks P53. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+  },
+  "2986": {
+    "status": "performance test",
+    "note": "Tracks P55, P56, P59. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+  },
+  "2987": {
+    "status": "performance test",
+    "note": "Tracks P61. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+  },
+  "2988": {
+    "status": "performance test",
+    "note": "Tracks P62. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+  },
+  "2989": {
+    "status": "performance test",
+    "note": "Tracks P63. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+  },
+  "2990": {
+    "status": "performance test",
+    "note": "Tracks P64, C109, C110, C111, C112, C113, C114. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+  },
+  "2991": {
+    "status": "performance test",
+    "note": "Tracks P67. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+  },
+  "2992": {
+    "status": "investigating",
+    "note": "Tracks C6, C202, C203, C209, C210. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+  },
+  "2993": {
+    "status": "investigating",
+    "note": "Tracks C7, C201. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+  },
+  "2994": {
+    "status": "investigating",
+    "note": "Tracks C11, C32, C40, C137, C197, C200. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+  },
+  "2995": {
+    "status": "investigating",
+    "note": "Tracks C17, C189. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+  },
+  "2996": {
+    "status": "investigating",
+    "note": "Tracks C23, C135, C136, C176. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+  },
+  "2997": {
+    "status": "investigating",
+    "note": "Tracks C28, C94, C183, C205, C207. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+  },
+  "2998": {
+    "status": "investigating",
+    "note": "Tracks C29, C30. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+  },
+  "2999": {
+    "status": "investigating",
+    "note": "Tracks C35. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+  },
+  "3000": {
+    "status": "investigating",
+    "note": "Tracks C36, C56, C57, C66, C67, C165. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+  },
+  "3001": {
+    "status": "investigating",
+    "note": "Tracks C38, C41, C51, C52, C74. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+  },
+  "3002": {
+    "status": "investigating",
+    "note": "Tracks C44, C79, C80, C81, C84, C118. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+  },
+  "3003": {
+    "status": "investigating",
+    "note": "Tracks C53, C153, C162. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+  },
+  "3004": {
+    "status": "investigating",
+    "note": "Tracks C54, C159. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+  },
+  "3005": {
+    "status": "investigating",
+    "note": "Tracks C69, C70, C71, C72, C103, C123. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+  },
+  "3006": {
+    "status": "investigating",
+    "note": "Tracks C73, C100. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+  },
+  "3007": {
+    "status": "investigating",
+    "note": "Tracks C77, C204. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+  },
+  "3008": {
+    "status": "investigating",
+    "note": "Tracks C95, C96, C97, C104, C105, C106, C107, C108, C122, C171. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+  },
+  "3009": {
+    "status": "investigating",
+    "note": "Tracks C126, C127, C129, C130, C131, C133, C166, C26. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+  },
+  "3010": {
+    "status": "investigating",
+    "note": "Tracks C141, C149, C179. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+  },
+  "3011": {
+    "status": "investigating",
+    "note": "Tracks C144, C145. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+  },
+  "3012": {
+    "status": "investigating",
+    "note": "Tracks C148. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+  },
+  "3013": {
+    "status": "investigating",
+    "note": "Tracks C150, C151, C169, C190. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+  },
+  "3014": {
+    "status": "investigating",
+    "note": "Tracks C160, C208. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+  },
+  "3015": {
+    "status": "investigating",
+    "note": "Tracks C161. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+  },
+  "3016": {
+    "status": "investigating",
+    "note": "Tracks C182. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+  },
+  "3017": {
+    "status": "investigating",
+    "note": "Tracks C193, C194. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+  },
+  "3018": {
+    "status": "investigating",
+    "note": "Tracks C196. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+  },
+  "3019": {
+    "status": "reproduced",
+    "note": "Tracks C93, C99. See the [residual issue index](notes/residual-issues.md) for linked evidence."
   }
 }
