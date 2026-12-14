@@ -1858,8 +1858,8 @@
     "note": "S6/S25 have a candidate for release gating and derived registry facts. The Tk ceiling regression is red on the current VM. The full ensemble inventories and exact issue-worktree replay are pending. See [the registry evidence](notes/2936/README.md)."
   },
   "2937": {
-    "status": "open",
-    "note": "Tracks S7. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+    "status": "fixing",
+    "note": "Candidate a15453ccb routes typed namespace events through the shared runtime API. The new owner regression is red on the baseline and green in the shared module. All five native releases have been replayed. Fresh product comparisons and gates are pending. See [namespace event evidence](notes/2937/README.md)."
   },
   "2938": {
     "status": "fixing",
