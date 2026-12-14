@@ -1862,8 +1862,8 @@
     "note": "Tracks S7. See the [residual issue index](notes/residual-issues.md) for linked evidence."
   },
   "2938": {
-    "status": "open",
-    "note": "Tracks S8, C27, C163, C164. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+    "status": "fixing",
+    "note": "S8 and C164 regressions confirmed before editing their shared parse-fault and VM frame paths. C27 and C163 remain queued for exact product comparisons. See [parse-frame evidence](notes/2938/README.md)."
   },
   "2939": {
     "status": "fixing",
