@@ -6,7 +6,7 @@ The RC covered all 28 external reports fixed since v2.2.5. It matched 405 produc
 
 The first #2555 replay expected the later-profile result on Tcl 8.4. The merged #2812 regressions explicitly retain both diagnostics on the 8.4 profile. A separate comparison of the prior fresh `rust` build and an RC rerun matched all ten checks across the five profiles, including CLI 8:1 and 8:18 and settled LSP 7:0 and 7:17 on 8.4. All ten native file-output controls also passed. The first-pass receipt and the confirmed receipt are both recorded. [Profile comparison](2555-profile-confirmation.json) [Merged regression](https://github.com/bitwisecook/tcl-lsp/blob/c66259ff83c20e061ed03fa7797dcee951aebfdd/rust/tcl-compiler/src/analyser/diagnostics/release_diagnostic_reports.rs#L98) [Build and replay receipts](build-and-replay.json)
 
-The final GitHub sweep on 14 December 2026 UTC found no issues opened since 12 December 2026. All 28 external reports in the inventory remain closed. [External witnesses and controls](../rc-external-inventory.md)
+The final GitHub sweep on 14 December 2026 UTC found no issues opened since 12 December 2026. All 28 external reports in the inventory remain closed and have a verification comment for this build. [Verification comments](issue-comments.json) [External witnesses and controls](../rc-external-inventory.md)
 
 Use the report inventory for fixtures and rerun each profile with the pinned Tcl or Jim interpreter. The product checks use the fresh-binary option and wait for settled LSP results.
 
