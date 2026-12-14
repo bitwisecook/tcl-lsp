@@ -51,3 +51,5 @@ make prep-pr NPROC=4
 ## Revised candidate and PR
 
 PR #2932 at `bc5e48499` preserves the signed-count guard at the legacy entry point. The revised, freshly built CLI and settled LSP match all 60 earlier diagnostic comparisons. W232 points to CLI 3:34 and LSP 2:33 on every pinned profile. All 300 original-versus-rewritten comparisons preserve stdout, stderr, Tcl completion and result, and exit status. Both local gates passed, including all 30 smoke tests. [Diagnostic comparisons](revised-diagnostics.json) [Rewrite comparisons](revised-rewrites.json) [Build hashes](revised-binaries.sha256) [Tested patch](revised-patch.patch) [PR #2932](https://github.com/bitwisecook/tcl-lsp/pull/2932) [CI](https://github.com/bitwisecook/tcl-lsp/actions/runs/49185879847)
+
+PR #2932 merged into `rust` as `c66259ff8` after clean review, successful Performance and 31 successful CI jobs. Verification is running on the clean, local `2.2.8-rc.1` build. [Merge](https://github.com/bitwisecook/tcl-lsp/commit/c66259ff83c20e061ed03fa7797dcee951aebfdd) [Performance](https://github.com/bitwisecook/tcl-lsp/actions/runs/49185879780)
