@@ -37,6 +37,7 @@
 //! frees the object — including the C convention that a freshly created
 //! object has count zero and is owned by whoever first takes a reference.
 
+use std::borrow::Cow;
 use std::cell::{Cell, RefCell};
 use std::ffi::{c_char, c_void};
 use std::ptr::NonNull;
@@ -44,6 +45,7 @@ use std::ptr::NonNull;
 use tcl_engine_api::Value;
 use tcl_syntax::list::{self, ListError};
 use tcl_syntax::number::{self, Number, ParseFlags, Radix};
+use tcl_syntax::utf::{restored_form, stored_form};
 
 /// A Tcl error a value conversion raises: the message and the `-errorcode`,
 /// worded as C Tcl words them.
@@ -144,37 +146,21 @@ pub struct Obj {
 /// Tcl's modified UTF-8 spells an interior NUL as `C0 80` so a string rep is
 /// always a valid C string. The interface's strings are ordinary Rust text.
 fn encode_text(text: &str) -> Box<[u8]> {
-    let mut bytes = Vec::with_capacity(text.len() + 1);
-    for byte in text.bytes() {
-        if byte == 0 {
-            bytes.extend_from_slice(&[0xC0, 0x80]);
-        } else {
-            bytes.push(byte);
+    let mut bytes = match stored_form(text.as_bytes()) {
+        Cow::Borrowed(stored) => {
+            let mut terminated = Vec::with_capacity(stored.len() + 1);
+            terminated.extend_from_slice(stored);
+            terminated
         }
-    }
+        Cow::Owned(stored) => stored,
+    };
     bytes.push(0);
     bytes.into_boxed_slice()
 }
 
 /// Decode string-rep bytes, restoring interior NULs from `C0 80`.
 pub(crate) fn decode_bytes(bytes: &[u8]) -> String {
-    let text = String::from_utf8_lossy(bytes);
-    if bytes.windows(2).any(|pair| pair == [0xC0, 0x80]) {
-        // Rare path: restore the interior NULs the encoding spelled out.
-        let mut out = Vec::with_capacity(bytes.len());
-        let mut index = 0;
-        while index < bytes.len() {
-            if bytes[index] == 0xC0 && bytes.get(index + 1) == Some(&0x80) {
-                out.push(0);
-                index += 2;
-            } else {
-                out.push(bytes[index]);
-                index += 1;
-            }
-        }
-        return String::from_utf8_lossy(&out).into_owned();
-    }
-    text.into_owned()
+    String::from_utf8_lossy(&restored_form(bytes)).into_owned()
 }
 
 impl Obj {
@@ -900,5 +886,20 @@ mod tests {
         let bytes = unsafe { std::slice::from_raw_parts(pointer.cast::<u8>(), length) };
         assert_eq!(bytes, b"a\xC0\x80b");
         assert_eq!(obj.text(), "a\0b");
+    }
+
+    #[test]
+    fn stored_nuls_and_empty_text_keep_the_c_terminator() {
+        for (text, terminated) in [
+            ("", &b"\0"[..]),
+            ("\0é\0\0", b"\xc0\x80\xc3\xa9\xc0\x80\xc0\x80\0"),
+        ] {
+            let obj = Obj::from_text(text);
+            let (pointer, length) = obj.c_string();
+            // SAFETY: the string rep has `length` bytes followed by its terminator.
+            let bytes = unsafe { std::slice::from_raw_parts(pointer.cast::<u8>(), length + 1) };
+            assert_eq!(bytes, terminated);
+            assert_eq!(obj.text(), text);
+        }
     }
 }
