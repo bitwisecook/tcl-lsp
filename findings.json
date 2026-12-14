@@ -1684,10 +1684,10 @@
   },
   {
     "key": "C215",
-    "status": "fixing",
+    "status": "PR open",
     "owner": "2.2.8 audit, codex/audit-2438-string-repeat",
     "title": "`string index [string repeat a 3] 9` gets no W232 on any dialect in CLI or LSP, although `tcl opt` folds the container to `{}`",
-    "evidence": "`string index [string repeat a 3] 9` gets no W232 on any dialect in CLI or LSP, although `tcl opt` folds the container to `{}`. The remaining part of #2438 (reopened 2026-12-11). The re-check covers the shared index-range diagnostic and the repeat value route. Fresh rust d3f6e2d34 reproduces the report on all five profiles. The literal, assigned literal, and nested controls retain W230/W232. The focused diagnostic regression passed after the route was added. The first candidate CLI reports W232 at 3:34 on every profile. The rebuilt CLI and settled LSP agree on all 60 diagnostic comparisons and preserve W232 at CLI 3:34 and LSP 2:33 on every profile. See notes/release-2.2.8/2438/README.md. The combined crate run passed both original regressions before the registry assertion exposed a negative-count result from the legacy callback. The candidate now keeps the signed-count guard at the legacy entry point. The focused registry control passes after a rebuild of the affected dependencies. All five touched crate suites passed 13,371 tests with seven existing ignores, including both issue regressions. Local gates and the revised product replay are running."
+    "evidence": "`string index [string repeat a 3] 9` gets no W232 on any dialect in CLI or LSP, although `tcl opt` folds the container to `{}`. The remaining part of #2438 (reopened 2026-12-11). The re-check covers the shared index-range diagnostic and the repeat value route. Fresh rust d3f6e2d34 reproduces the report on all five profiles. The literal, assigned literal, and nested controls retain W230/W232. The focused diagnostic regression passed after the route was added. The first candidate CLI reports W232 at 3:34 on every profile. The rebuilt CLI and settled LSP agree on all 60 diagnostic comparisons and preserve W232 at CLI 3:34 and LSP 2:33 on every profile. See notes/release-2.2.8/2438/README.md. The combined crate run passed both original regressions before the registry assertion exposed a negative-count result from the legacy callback. The candidate now keeps the signed-count guard at the legacy entry point. The focused registry control passes after a rebuild of the affected dependencies. All five touched crate suites passed 13,371 tests with seven existing ignores, including both issue regressions. Both local gates passed, including all 30 smoke tests. Fresh CLI and settled LSP repeat all 60 diagnostic comparisons and preserve all 300 Tcl rewrite outcomes. PR #2932 is open at bc5e48499 for CI and review."
   },
   {
     "key": "C216",
@@ -1749,10 +1749,10 @@
   },
   {
     "key": "C224",
-    "status": "fixing",
+    "status": "PR open",
     "owner": "string repeat value rule in the command registry",
     "title": "A folded string repeat can change a leading-zero count or remove a Tcl error",
-    "evidence": "Fresh rust d3f6e2d34 tcl opt turns the Tcl 8.4\u20138.6 output 8 {} into 10 a for a count of 010. A count of 09 changes the result from exit 1 to exit 0. Six comparisons use a matching optimiser profile and Tcl release. The failure shares the repeat value rule with #2438/C215. The rebuilt candidate preserves stdout, stderr, exit, completion and result in all 300 rewrite comparisons. Repros and comparisons are in notes/release-2.2.8/2438/README.md. The combined crate run passed both original regressions before the registry assertion exposed a negative-count result from the legacy callback. The candidate now keeps the signed-count guard at the legacy entry point. The focused registry control passes after a rebuild of the affected dependencies. All five touched crate suites passed 13,371 tests with seven existing ignores, including both issue regressions. Local gates and the revised product replay are running."
+    "evidence": "Fresh rust d3f6e2d34 tcl opt turns the Tcl 8.4\u20138.6 output 8 {} into 10 a for a count of 010. A count of 09 changes the result from exit 1 to exit 0. Six comparisons use a matching optimiser profile and Tcl release. The failure shares the repeat value rule with #2438/C215. The rebuilt candidate preserves stdout, stderr, exit, completion and result in all 300 rewrite comparisons. Repros and comparisons are in notes/release-2.2.8/2438/README.md. The combined crate run passed both original regressions before the registry assertion exposed a negative-count result from the legacy callback. The candidate now keeps the signed-count guard at the legacy entry point. The focused registry control passes after a rebuild of the affected dependencies. All five touched crate suites passed 13,371 tests with seven existing ignores, including both issue regressions. Both local gates passed, including all 30 smoke tests. Fresh CLI and settled LSP repeat all 60 diagnostic comparisons and preserve all 300 Tcl rewrite outcomes. PR #2932 is open at bc5e48499 for CI and review."
   },
   {
     "key": "C225",
