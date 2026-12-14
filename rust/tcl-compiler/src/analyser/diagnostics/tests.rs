@@ -2192,8 +2192,8 @@ fn a_nested_index_reads_only_what_the_substitution_sees() {
 
 /// A container written as a command substitution in the call itself is the
 /// value the lattice's route gives that call, on its own line or nested in
-/// another (#2438). A command with no declared route (`string repeat`,
-/// `lindex`) proves nothing, and neither does one a procedure of the file
+/// another (#2438). A command with no declared route (`lindex`) proves
+/// nothing, and neither does one a procedure of the file
 /// may shadow or the document declares for itself, however deep the call,
 /// nor does a variable the unit's lattice holds from such a call.
 #[test]
@@ -2213,7 +2213,7 @@ fn a_substituted_container_is_read_as_its_route_evaluates_it() {
     let stubbed = |src: &str| format!("{stub}{src}");
     let nested = "string index [format %s [split abc ,]] 9\n";
     let held = "set l [split a,b,c ,]\nlindex $l 9\n";
-    let rows: [(&str, DiagCode, &[&str]); 12] = [
+    let rows: [(&str, DiagCode, &[&str]); 14] = [
         ("lrange [list a b c] 5 end\n", DiagCode::W230, &["5 end"]),
         ("lindex [split a,b,c ,] 9\n", DiagCode::W230, &["9"]),
         ("set x [lindex [split a,b,c ,] 9]\n", DiagCode::W230, &["9"]),
@@ -2223,7 +2223,13 @@ fn a_substituted_container_is_read_as_its_route_evaluates_it() {
         (&stubbed(nested), DiagCode::W232, &[]),
         (held, DiagCode::W230, &["9"]),
         (&stubbed(held), DiagCode::W230, &[]),
-        (repro, DiagCode::W232, &[]),
+        (repro, DiagCode::W232, &["9"]),
+        ("string index [string repeat a 3] 2\n", DiagCode::W232, &[]),
+        (
+            "string index [string repeat a 0x3] 9\n",
+            DiagCode::W232,
+            &["9"],
+        ),
         ("string index [lindex {abc} 0] 9\n", DiagCode::W232, &[]),
         (
             "namespace eval shadow {\n    proc list {args} {return {a b c d e f g h i j}}\n    \
