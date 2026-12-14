@@ -1,0 +1,25 @@
+# #2941 Tcl array element keys
+
+S14 moves the array-key classifier to `tcl-syntax::naming`. A source read can use a qualified or punctuated array name while an existence proof still needs the stricter local-bareword form. The owning regression failed with an unresolved `ElementKey` import before the move.
+
+## Baseline on rust
+
+The fresh `c66259ff8` binaries agreed on 85 CLI and settled LSP comparisons for the 14 [#2822 fixtures](../2822/repros) and [three added controls](repros), and 425 original-to-optimised Tcl comparisons. The exact `incr a($k)` report prints `2` and emits neither W210 nor W211.
+
+The [C47 existence query](repros/c47-exact.tcl) retains I230 at CLI 1:17 and LSP 0:16, with no W210. Its [called control](repros/c47-called.tcl) prints `done`. The [C48 computed getter](repros/c48-computed-get.tcl) has no W211 and prints `5`. These are the baseline results on all five release profiles and pinned shells.
+
+The [C50 index control](repros/c50-namespace-index.tcl) prints `1 2 3 2 0` in each pinned Tcl. `tcl explore --show interproc --json` reports `::local` as impure with `writesGlobal: true` because it includes `::seen` from its key when checking for qualification. The plain-index control stays pure and the root-qualified array write is correctly global. CLI and settled LSP report no W210 or W211 on the fixture.
+
+```sh
+cargo build --locked -p tcl-cli -p tcl-lsp-server
+bin="$CARGO_TARGET_DIR/debug"
+probe=.claude/skills/tcl-probe/tcl_probe.py
+python3 "$probe" diag "$repro" --tcl-bin "$bin/tcl" --dialect "tcl$release" \
+  --show-suppressed --require-fresh --json
+python3 "$probe" lsp diagnostics "$repro" --server-bin "$bin/tcl-lsp-server" \
+  --language-id "tcl$release" --settle --require-fresh --json
+"$bin/tcl" explore "$repro" --show interproc --json
+"$bin/tcl" opt --profile full --dialect "tcl$release" "$repro"
+```
+
+Use `8.4`, `8.5`, `8.6`, `9.0` and `9.1` for `release`. Run each rewrite against the original on all five shells, from the same temporary filename. Capture direct stdout, stderr and exit status, and source both files under `catch` to capture completion code and result.

@@ -27,11 +27,12 @@ The [residual issue index](notes/residual-issues.md) links structural follow-ups
 | performance test | 34 |
 | investigating | 27 |
 | deferred | 18 |
-| open | 16 |
+| open | 14 |
 | reproduced | 10 |
 | performance bad | 5 |
 | blocked | 4 |
 | partly fixed | 3 |
+| fixing | 2 |
 | security deferred | 2 |
 | closed not planned | 1 |
 
@@ -388,9 +389,9 @@ The [residual issue index](notes/residual-issues.md) links structural follow-ups
 - [open] [#2936](https://github.com/bitwisecook/tcl-lsp/issues/2936) [audit S6/S25] Unify registry availability checks and derive registry facts — Tracks S6, S25, C121, C172, C173, C174. See the [residual issue index](notes/residual-issues.md) for linked evidence.
 - [open] [#2937](https://github.com/bitwisecook/tcl-lsp/issues/2937) [audit S7] Represent namespace event guards in the shared runtime API — Tracks S7. See the [residual issue index](notes/residual-issues.md) for linked evidence.
 - [open] [#2938](https://github.com/bitwisecook/tcl-lsp/issues/2938) [audit S8] Centralize parse fault frame end by release — Tracks S8, C27, C163, C164. See the [residual issue index](notes/residual-issues.md) for linked evidence.
-- [open] [#2939](https://github.com/bitwisecook/tcl-lsp/issues/2939) [audit S10] Share stored NUL conversion with the C shim — Tracks S10. See the [residual issue index](notes/residual-issues.md) for linked evidence.
+- [fixing] [#2939](https://github.com/bitwisecook/tcl-lsp/issues/2939) [audit S10] Share stored NUL conversion with the C shim — S10 owner change in progress. See the [five-release C Tcl oracle](notes/2939/README.md).
 - [open] [#2940](https://github.com/bitwisecook/tcl-lsp/issues/2940) [audit S11] Complete interpreter profile and pin inheritance — Tracks S11, C175. See the [residual issue index](notes/residual-issues.md) for linked evidence.
-- [open] [#2941](https://github.com/bitwisecook/tcl-lsp/issues/2941) [audit S14] Move element-key classification into tcl-syntax naming — Tracks S14, C47, C48, C50. See the [residual issue index](notes/residual-issues.md) for linked evidence.
+- [fixing] [#2941](https://github.com/bitwisecook/tcl-lsp/issues/2941) [audit S14] Move element-key classification into tcl-syntax naming — S14 owner move and C50 are in progress. C47 and C48 pass the fresh baseline controls. See [baseline probes and candidate work](notes/2941/README.md).
 - [open] [#2942](https://github.com/bitwisecook/tcl-lsp/issues/2942) [audit S15] Derive upvar pairing from shared registry roles — Tracks S15. See the [residual issue index](notes/residual-issues.md) for linked evidence.
 - [open] [#2943](https://github.com/bitwisecook/tcl-lsp/issues/2943) [audit S19] Use EagerInvocations for load-time call order — Tracks S19, C8. See the [residual issue index](notes/residual-issues.md) for linked evidence.
 - [open] [#2944](https://github.com/bitwisecook/tcl-lsp/issues/2944) [audit S20/S21] Share loop facts and deferred analyser decisions — Tracks S20, S21. See the [residual issue index](notes/residual-issues.md) for linked evidence.
