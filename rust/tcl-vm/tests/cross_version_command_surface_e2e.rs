@@ -1903,7 +1903,7 @@ fn a_tk_pin_exposes_only_the_tcl_commands_in_its_running_core() {
 
 #[test]
 fn qualified_ensemble_members_follow_their_release() {
-    let script = r#"list [info commands ::tcl::array::for] [info commands ::tcl::string::insert]"#;
+    let script = "list [info commands ::tcl::array::for] [info commands ::tcl::string::insert]";
     for version in TclVersion::ALL {
         let expected = if version >= TclVersion::V9_0 {
             "::tcl::array::for ::tcl::string::insert"

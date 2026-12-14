@@ -443,7 +443,7 @@ fn qualified_ensemble_members_follow_their_release() {
         );
     }
     let mut interp = at(TclVersion::V9_0);
-    let run_members = r#"array set a {key value}; ::tcl::array::for {k v} a {set seen [list $k $v]}; list $seen [::tcl::string::insert abc 1 X]"#;
+    let run_members = "array set a {key value}; ::tcl::array::for {k v} a {set seen [list $k $v]}; list $seen [::tcl::string::insert abc 1 X]";
     assert_eq!(
         run(&mut interp, run_members),
         (Code::Ok, "{key value} aXbc".to_owned())
