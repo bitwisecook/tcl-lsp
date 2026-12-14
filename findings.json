@@ -1415,9 +1415,10 @@
   },
   {
     "key": "C142",
+    "github_issue": 2936,
     "status": "reproduced",
     "title": "Standalone interp invokehidden accepts -namespace under Tcl 8.4",
-    "evidence": "Found by group 11 during #2311. Pinned Tcl 8.4.20 rejects `$child invokehidden -namespace ::ns upvar 0 v link` with `bad option \"-namespace\": must be -global or --`; 8.5.19 through 9.1.0 accept it and print scoped. The fresh standalone build at rust 79857da2 accepts the option under --tcl-version 8.4 and prints scoped. Release-gate the option in the runtime's invokehidden option parser from the existing option registry. See notes/C142."
+    "evidence": "Found by group 11 during #2311. Pinned Tcl 8.4.20 rejects `$child invokehidden -namespace ::ns upvar 0 v link` with `bad option \"-namespace\": must be -global or --`; 8.5.19 through 9.1.0 accept it and print scoped. The fresh standalone build at rust 79857da2 accepts the option under --tcl-version 8.4 and prints scoped. Both entry points also accept `--` on all five pinned releases. The existing registry availability issue now tracks both option facts, pending a fresh replay. See [the option-table control](notes/2936/repros/invokehidden-option-table.tcl)."
   },
   {
     "key": "C143",

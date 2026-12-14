@@ -45,3 +45,5 @@ cargo test --locked --manifest-path runtime/rust/Cargo.toml --features engine
 ```
 
 The lint pass prompted two follow-up commits. They move source location forwarding into the generic substitution emitter and change how the test constructs the same expected bytes. The focused tests and repository gates are being rerun at `b65515399`.
+
+All ten focused VM CLI tests passed at `b65515399`. The owner contract then rejected the lexer endpoint because the checker read `pub const fn` as a constant declaration. Candidate `cc58feb12` recognises public const methods, and all twelve tests in `cargo test --locked -p xtask owner_resolution` passed. The two repository gates are running on this head.
