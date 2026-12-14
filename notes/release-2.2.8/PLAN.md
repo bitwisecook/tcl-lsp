@@ -11,6 +11,7 @@ The v2.2.7 [tcltest baseline](tcltest-baseline/README.md) records the current ev
 ## 1. External reports (people other than the maintainer)
 - **#2117** (torbenmu): #2917 clears both original screenshots. The imported and qualified early-read controls still miss W210. Deferred with #2913 and #2915 pending ordered, source-mapped reads and bindings for registry-selected tcltest scripts. The shared owner is `crate::realm::HeadVerdict` (S16) and the tcltest registry spec. [Re-check and controls](tcltest-baseline/README.md)
 - **#2733** (00mfg): verified complete and closed after #2928 merged at `d3f6e2d34`. The four completion contexts and both original iRules screenshot positions pass on a clean build of merged `rust`. All 78 fresh CLI and settled LSP comparisons, six regression tests and 110 Tcl reference executions passed. [Reported positions and Tcl controls](2733/README.md) [Verification comment](https://github.com/bitwisecook/tcl-lsp/issues/2733#issuecomment-7669910853)
+- **#940:** recheck the older preview diagnostic about iterating a braced literal list and compare the explicit `list` control. [Original report](https://github.com/bitwisecook/tcl-lsp/issues/940)
 - **#2577** (nico-robert): waiting on the reporter for a full file and their setup. Nothing to do until they reply.
 - **#2290** (georgtree): open until 364/501 are withdrawn by a proof rather than the computed-payload fallback. Low priority.
 
@@ -72,6 +73,12 @@ S14 merged through [PR #3020](https://github.com/bitwisecook/tcl-lsp/pull/3020) 
 S10 merged through [PR #3021](https://github.com/bitwisecook/tcl-lsp/pull/3021) and passed the clean rust replay at `9e1c5040d`. [Evidence and controls](../2939/README.md)
 
 S8 merged through [PR #3022](https://github.com/bitwisecook/tcl-lsp/pull/3022) and passed the clean rust replay at `e3cdf459a`. The parse endpoints, source traces, evaluation traces and 22 focused regressions passed. The separate standalone continuation position remains C230. [Evidence and controls](../2938/README.md)
+
+The wider backlog includes these older open structural reports.
+
+- **#1796 and S15 / #2942:** recheck frame reach through aliases and wrappers, and derive alias pairs from registry roles. [Frame and computed-pair controls](../2942/README.md) [Frame-reach report](https://github.com/bitwisecook/tcl-lsp/issues/1796)
+- **#1956 and #1655:** recheck clay class-body navigation and the factory-prefix completion and binding gaps against the Tcllib corpus. [Class navigation](https://github.com/bitwisecook/tcl-lsp/issues/1956) [Factory prefix](https://github.com/bitwisecook/tcl-lsp/issues/1655)
+- **#1710:** audit the current Tk command facts, static UI model and editor integrations against the remaining reported gaps. [Tk report](https://github.com/bitwisecook/tcl-lsp/issues/1710)
 
 ## Before the RC
 

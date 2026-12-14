@@ -2,9 +2,9 @@
 
 The release was published on 10 September 2026 at 19:16:09 UTC. The initial inventory has 412 issues, 49 open and 363 closed. Initial `rust` head is `5d64999c9`.
 
-**390 of 505 issues assigned here verified complete.** 39 issues are assigned to another chat. The audit excludes 3 issues and records 0 handoffs. The audit has added 293 findings.
+**390 of 510 issues assigned here verified complete.** 39 issues are assigned to another chat. The audit excludes 3 issues and records 0 handoffs. The audit has added 293 findings.
 
-0 issues have no individual review yet. 111 issues assigned here were open at the latest GitHub check.
+0 issues have no individual review yet. 116 issues assigned here were open at the latest GitHub check.
 
 `[ ]` means the individual review has not started. `[verified complete]` requires evidence the reported behaviour and its relevant controls pass through the affected product, the fix sits in the shared owning layer, and the fix is merged on `rust`. GitHub closure and labels must also be confirmed. Merge ancestry on its own keeps an issue `[investigating]`. `[behaviour verified]` records passing product and interpreter checks pending proof of the equivalent shared implementation on rust. The linked report is the source for issue scope.
 
@@ -25,8 +25,8 @@ The [residual issue index](notes/residual-issues.md) links structural follow-ups
 | performance test | 34 |
 | investigating | 28 |
 | deferred | 18 |
+| open | 12 |
 | reproduced | 10 |
-| open | 7 |
 | fixing | 5 |
 | performance bad | 5 |
 | blocked | 4 |
@@ -332,7 +332,7 @@ The [residual issue index](notes/residual-issues.md) links structural follow-ups
 - [reproduced] C230 Standalone procedure frames lose a line when a braced continuation is collapsed. [Issue #3008](https://github.com/bitwisecook/tcl-lsp/issues/3008). Fresh standalone builds at be00f1758 and the #2938 candidate report line 2 for preceded in notes/2938/repros/c163-word-location.tcl, where all five Tcl versions report line 3. The quoted body is line 3 in both. The #2938 candidate also restores both positions in TclVM. See [the runtime frame issue comment](https://github.com/bitwisecook/tcl-lsp/issues/3008#issuecomment-7699335118).
 - [fixing] C231 O100 and O103 forward an increment result from the wrong dispatch path. [Issue #2933](https://github.com/bitwisecook/tcl-lsp/issues/2933). The fresh c66259ff RC rewrites -2147483648 to 2147483648 with O100 on Tcl 8.4 after an expression reads the variable. O103 changes a Tcl 9.0 or 9.1 immediate local increment from -9223372036854775808 to 9223372036854775808. Default and explicit increment amounts reproduce, with array, dynamic, traced and in-range controls. The registry candidate retains the script where the possible increment stores disagree. See [the exact comparisons](https://github.com/bitwisecook/tcl-lsp/issues/2933#issuecomment-7699706094).
 
-## Added since the initial inventory (134)
+## Added since the initial inventory (139)
 
 - [other chat] [#2711](https://github.com/bitwisecook/tcl-lsp/issues/2711) Diagnose invalid literal Tcl regular expressions — Enhancement: diagnose literal regexp/regsub, lsearch -regexp, both switch clause forms and iRules matches_regex with dialect-compatible compile errors and positioned CLI/editor output; dynamic patterns abstain and validation is bounded. Owner: registry pattern-role metadata, shared Tcl regex compiler and generic compiler diagnostics. Verify all consumers and dynamic/valid controls through CLI and settled LSP. Related to #2456 only by regex owner; not its latency fix or a confirmed duplicate. The source-matched CLI emits no invalid-regex finding for the requested literal sites. Pinned Tcl 8.6 and 9.0 return compile errors for the malformed patterns and accept valid and non-regex controls. Existing pattern role and bounded Tcl regex compilation are the shared owners. Editor replay remains pending. Product regressions for CLI and editor are staged. The implementation design reuses registry pattern positions and the shared budgeted Tcl ARE compiler during existing analysis.
 - [other chat] [#2712](https://github.com/bitwisecook/tcl-lsp/issues/2712) Warn when an iRule exceeds the BIG-IP storage limit — Enhancement: verify supported-TMOS boundary before adding an over 65,519-character diagnostic, with exactly-at/one-over source including comments/whitespace and separate embedded bodies mapped to original rules. Owner: dialect-backed source constraints plus shared embedded-rule extraction/ranges. Verification needs real supported BIG-IP boundary evidence and CLI/LSP embedded/standalone controls; stock Tcl is not the appliance oracle. Distinct from existing line-length and character checks; no duplicate established.
@@ -390,7 +390,7 @@ The [residual issue index](notes/residual-issues.md) links structural follow-ups
 - [verified complete] [#2939](https://github.com/bitwisecook/tcl-lsp/issues/2939) [audit S10] Share stored NUL conversion with the C shim — PR #3021 merged at 9e1c5040d after 32 successful CI checks and clean review. The clean merged build passed 718 tests and doctests, 20 C extension controls, and five CLI/settled LSP comparisons. [Evidence](notes/2939/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/2939#issuecomment-7699625650).
 - [investigating] [#2940](https://github.com/bitwisecook/tcl-lsp/issues/2940) [audit S11] Complete interpreter profile and pin inheritance — The root, child and grandchild control agrees on all five native releases. A new worker can fail after a parent repin because it mixes the current pin with an older command surface. The extracted regression is red and a worktree test is staged. The runtime profile seam remains open and C175 stays in the performance queue. See [the profile inheritance evidence](notes/2940/README.md).
 - [verified complete] [#2941](https://github.com/bitwisecook/tcl-lsp/issues/2941) [audit S14] Move element-key classification into tcl-syntax naming — Verified complete from a clean build of rust be00f1758 after [PR #3020](https://github.com/bitwisecook/tcl-lsp/pull/3020). All 72 explorer controls, 115 CLI/LSP comparisons, 575 Tcl rewrite comparisons and three focused regressions passed. The issue is closed. [Evidence and controls](notes/2941/README.md)
-- [open] [#2942](https://github.com/bitwisecook/tcl-lsp/issues/2942) [audit S15] Derive upvar pairing from shared registry roles — Tracks S15. See the [residual issue index](notes/residual-issues.md) for linked evidence.
+- [open] [#2942](https://github.com/bitwisecook/tcl-lsp/issues/2942) [audit S15] Derive upvar pairing from shared registry roles — Tracks S15 registry alias pairs. The #1796 procedures and the computed-pair control agree on six Tcl references. The fresh product baseline is pending. See [the frame-alias evidence](notes/2942/README.md).
 - [open] [#2943](https://github.com/bitwisecook/tcl-lsp/issues/2943) [audit S19] Use EagerInvocations for load-time call order — Tracks S19, C8. See the [residual issue index](notes/residual-issues.md) for linked evidence.
 - [open] [#2944](https://github.com/bitwisecook/tcl-lsp/issues/2944) [audit S20/S21] Share loop facts and deferred analyser decisions — Tracks S20, S21. See the [residual issue index](notes/residual-issues.md) for linked evidence.
 - [open] [#2945](https://github.com/bitwisecook/tcl-lsp/issues/2945) [audit S23] Give pack files one shared identity — Tracks S23. See the [residual issue index](notes/residual-issues.md) for linked evidence.
@@ -468,6 +468,11 @@ The [residual issue index](notes/residual-issues.md) links structural follow-ups
 - [investigating] [#3017](https://github.com/bitwisecook/tcl-lsp/issues/3017) [audit C193/C194] Make namespace-variable rename consistent before and after workspace indexing — Tracks C193, C194. See the [residual issue index](notes/residual-issues.md) for linked evidence.
 - [investigating] [#3018](https://github.com/bitwisecook/tcl-lsp/issues/3018) [audit C196] Require whole-unit call evidence for native integer parameter proofs — Tracks C196. See the [residual issue index](notes/residual-issues.md) for linked evidence.
 - [reproduced] [#3019](https://github.com/bitwisecook/tcl-lsp/issues/3019) [audit C93/C99] Preserve subcommand completion in nested executable and array-index positions — Tracks C93, C99. See the [residual issue index](notes/residual-issues.md) for linked evidence.
+- [open] [#940](https://github.com/bitwisecook/tcl-lsp/issues/940) preview version: Considering {} as a list — External report from the v2.1.9 preview. Recheck the exact braced foreach list and the explicit list control in CLI and settled LSP. See the [external reports queue](notes/release-2.2.8/PLAN.md#1-external-reports-people-other-than-the-maintainer).
+- [open] [#1655](https://github.com/bitwisecook/tcl-lsp/issues/1655) analyser: lift the two remaining abstention limits in clay's factory-prefix walk — Structural follow-up for clay factory-prefix analysis. Recheck selected procedure completion and an evaluated script supplied through a caller argument. Coordinate the corpus evidence with #1956.
+- [open] [#1710](https://github.com/bitwisecook/tcl-lsp/issues/1710) Tk: registry-owned UI semantics, static preview, callback taint, and corpus coverage — Structural Tk follow-up. Audit the existing registry facts, TkUiModel and editor integrations against the current acceptance criteria and record the remaining work.
+- [open] [#1796](https://github.com/bitwisecook/tcl-lsp/issues/1796) Centralize compiler frame reach and preserve exact composed eval, uplevel, and upvar distance — Structural frame-reach work related to S15 and #2942. The representative procedure and computed-pair controls agree on six Tcl references. See [the frame-alias evidence](notes/2942/README.md).
+- [open] [#1956](https://github.com/bitwisecook/tcl-lsp/issues/1956) clay::define declares no class to the analyser, so nothing in a clay-based file navigates — Structural class-definer follow-up. Recheck the reported httpd.tcl class declarations and callback navigation, with cat.tcl as the control. The factory-prefix work is tracked in #1655.
 
 ## Open at the start of the audit (49)
 

@@ -4511,5 +4511,40 @@
     "title": "[audit C93/C99] Preserve subcommand completion in nested executable and array-index positions",
     "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/3019",
     "added_after_initial_inventory": true
+  },
+  {
+    "number": 940,
+    "state": "open",
+    "title": "preview version: Considering {} as a list",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/940",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 1655,
+    "state": "open",
+    "title": "analyser: lift the two remaining abstention limits in clay's factory-prefix walk",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/1655",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 1710,
+    "state": "open",
+    "title": "Tk: registry-owned UI semantics, static preview, callback taint, and corpus coverage",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/1710",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 1796,
+    "state": "open",
+    "title": "Centralize compiler frame reach and preserve exact composed eval, uplevel, and upvar distance",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/1796",
+    "added_after_initial_inventory": true
+  },
+  {
+    "number": 1956,
+    "state": "open",
+    "title": "clay::define declares no class to the analyser, so nothing in a clay-based file navigates",
+    "html_url": "https://github.com/bitwisecook/tcl-lsp/issues/1956",
+    "added_after_initial_inventory": true
   }
 ]

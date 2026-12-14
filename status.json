@@ -1879,7 +1879,7 @@
   },
   "2942": {
     "status": "open",
-    "note": "Tracks S15. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+    "note": "Tracks S15 registry alias pairs. The #1796 procedures and the computed-pair control agree on six Tcl references. The fresh product baseline is pending. See [the frame-alias evidence](notes/2942/README.md)."
   },
   "2943": {
     "status": "open",
@@ -2188,5 +2188,25 @@
   "3019": {
     "status": "reproduced",
     "note": "Tracks C93, C99. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+  },
+  "940": {
+    "status": "open",
+    "note": "External report from the v2.1.9 preview. Recheck the exact braced foreach list and the explicit list control in CLI and settled LSP. See the [external reports queue](notes/release-2.2.8/PLAN.md#1-external-reports-people-other-than-the-maintainer)."
+  },
+  "1655": {
+    "status": "open",
+    "note": "Structural follow-up for clay factory-prefix analysis. Recheck selected procedure completion and an evaluated script supplied through a caller argument. Coordinate the corpus evidence with #1956."
+  },
+  "1710": {
+    "status": "open",
+    "note": "Structural Tk follow-up. Audit the existing registry facts, TkUiModel and editor integrations against the current acceptance criteria and record the remaining work."
+  },
+  "1796": {
+    "status": "open",
+    "note": "Structural frame-reach work related to S15 and #2942. The representative procedure and computed-pair controls agree on six Tcl references. See [the frame-alias evidence](notes/2942/README.md)."
+  },
+  "1956": {
+    "status": "open",
+    "note": "Structural class-definer follow-up. Recheck the reported httpd.tcl class declarations and callback navigation, with cat.tcl as the control. The factory-prefix work is tracked in #1655."
   }
 }
