@@ -2050,5 +2050,12 @@
     "status": "fixing",
     "title": "O100 and O103 forward an increment result from the wrong dispatch path",
     "evidence": "The fresh c66259ff RC rewrites -2147483648 to 2147483648 with O100 on Tcl 8.4 after an expression reads the variable. O103 changes a Tcl 9.0 or 9.1 immediate local increment from -9223372036854775808 to 9223372036854775808. Default and explicit increment amounts reproduce, with array, dynamic, traced and in-range controls. The registry candidate retains the script where the possible increment stores disagree. See [the exact comparisons](https://github.com/bitwisecook/tcl-lsp/issues/2933#issuecomment-7699706094)."
+  },
+  {
+    "key": "C232",
+    "github_issue": 3013,
+    "status": "reproduced",
+    "title": "TclVM still finds an undefined upvar target after its last link is gone",
+    "evidence": "The held row in notes/2935/repros/undefined-cell-reads.tcl reads a bare target after the linking procedure returns. Tcl 8.6.16, 8.6.18, 9.0.4, 9.0.5, 9.1b0 and 9.1.0 report TCL LOOKUP VARNAME unseen. TclVM freshly built at e3cdf459a reports TCL READ VARNAME. The message, linked-name and declared-variable controls agree in TclVM. Tcl 8.4.20 and 8.5.19 report NONE. See notes/2935/README.md for the baseline."
   }
 ]

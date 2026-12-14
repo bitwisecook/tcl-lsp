@@ -58,7 +58,7 @@ Use the saved evidence to establish a current baseline for older observations an
 | [#3010](https://github.com/bitwisecook/tcl-lsp/issues/3010) | C141, C149, C179 | Preserve native iRules expression and cross-event call semantics |
 | [#3011](https://github.com/bitwisecook/tcl-lsp/issues/3011) | C144, C145 | Recheck runtime numeric and list value conversions in Tcl commands |
 | [#3012](https://github.com/bitwisecook/tcl-lsp/issues/3012) | C148 | Derive Tcltest namespace exports from the shipped package surface |
-| [#3013](https://github.com/bitwisecook/tcl-lsp/issues/3013) | C150, C151, C169, C190 | Match qualified and linked variable cell behaviour in the runtimes |
+| [#3013](https://github.com/bitwisecook/tcl-lsp/issues/3013) | C150, C151, C169, C190, C232 | Match qualified and linked variable cell behaviour in the runtimes |
 | [#3014](https://github.com/bitwisecook/tcl-lsp/issues/3014) | C160, C208 | Respect profile-specific builtin availability in folds and bytecode |
 | [#3015](https://github.com/bitwisecook/tcl-lsp/issues/3015) | C161 | Make cross-version Tcl runtime oracle tests locale-independent |
 | [#3016](https://github.com/bitwisecook/tcl-lsp/issues/3016) | C182 | Use the Tcl release's regexp hex escape grammar |

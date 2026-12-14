@@ -1851,7 +1851,7 @@
   },
   "2935": {
     "status": "fixing",
-    "note": "S4 has a candidate for standalone trace codes and both engines' variable-miss classification. Broader read and write controls expose 31 standalone differences in the access stage or error code. The candidate's own product build and gates are pending. See [the variable-miss evidence](notes/2935/README.md)."
+    "note": "The clean baseline at e3cdf459a reproduced failed-access staging and trace-code differences across 88 fresh CLI, settled LSP and runtime comparison rows. The standalone regressions fail on Tcl 8.5 access staging and on Tcl 8.4 errorInfo. The removed-link lifetime case is C232 in #3013. The shared fix is in progress. See [the variable-miss evidence](notes/2935/README.md)."
   },
   "2936": {
     "status": "fixing",
@@ -2162,8 +2162,8 @@
     "note": "Tracks C148. See the [residual issue index](notes/residual-issues.md) for linked evidence."
   },
   "3013": {
-    "status": "investigating",
-    "note": "Tracks C150, C151, C169, C190. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+    "status": "reproduced",
+    "note": "Tracks C150, C151, C169, C190 and C232. Fresh TclVM at e3cdf459a reports a read failure for a bare undefined upvar target after the linking procedure returned, where Tcl reports a lookup failure. See [the lifetime control](notes/2935/repros/undefined-cell-reads.tcl)."
   },
   "3014": {
     "status": "investigating",
