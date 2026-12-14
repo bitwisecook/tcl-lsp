@@ -71,7 +71,6 @@ members = [
     "rust/bpf-tcl-ir",
     "rust/bpf-tcl-codegen",
     "rust/bpf-tcl",
-    "rust/tcl-bigip-query",
     "rust/tcl-irules",
     "rust/tcl-cache",
     "rust/tcl-lsp-core",
@@ -85,7 +84,6 @@ members = [
     "rust/tcl-pkg-model",
     "rust/tcl-sandbox",
     "rust/tcl-mcp",
-    "rust/f5-cli",
     "rust/f5-xc",
     "rust/tcl-fuzz",
     "rust/tcl-irule-test",
@@ -93,6 +91,8 @@ members = [
     "rust/xtask",
 ]
 exclude = [
+    "rust/.deps/f5q-rs/rust/tcl-bigip-query",
+    "rust/.deps/f5q-rs/rust/f5-cli",
     "rust/.deps/bigip-conf-rs/rust/tcl-bigip",
     "rust/.deps/bigip-conf-rs/rust/tcl-bigip-io",
     "rust/.deps/bigip-conf-rs/rust/tcl-f5mku",
@@ -175,8 +175,6 @@ repository = "https://github.com/bitwisecook/tcl-lsp"
 authors = ["tcl-lsp contributors"]
 
 [workspace.dependencies]
-tcl-bigip-io = { path = "rust/.deps/bigip-conf-rs/rust/tcl-bigip-io" }
-tcl-bigip-rest = { path = "rust/.deps/bigip-control-rs/rust/tcl-bigip-rest" }
 
 # Non-cryptographic FxHash maps/sets (rustc's hasher). Used in the
 # per-keystroke HOT analysis/fixpoint/per-request paths in tcl-compiler,
@@ -243,7 +241,7 @@ opt-level = 3
 opt-level = 3
 
 
-# Keep the BIG-IP libraries and the CLI on the workspace's Tcl types.
+# Keep the BIG-IP libraries on the workspace's Tcl types.
 [patch."https://github.com/bitwisecook/tcl-lsp"]
 tcl-compiler = { path = "rust/tcl-compiler" }
 tcl-core-types = { path = "rust/tcl-core-types" }
@@ -253,3 +251,5 @@ tcl-registry = { path = "rust/tcl-registry" }
 tcl-irules = { path = "rust/tcl-irules" }
 tcl-syntax = { path = "rust/tcl-syntax" }
 tcl-sslictcl = { path = "rust/tcl-sslictcl" }
+tcl-cli-support = { path = "rust/tcl-cli-support" }
+tcl-irule-test = { path = "rust/tcl-irule-test" }

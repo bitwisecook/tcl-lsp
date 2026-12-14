@@ -1280,7 +1280,7 @@ document: **[README-f5.md](README-f5.md)**.
 It covers the `f5-irules`, `f5-iapps`, `f5-bigip`, and `f5-tmsh` dialects; the
 BIG-IP configuration model and iRule extraction; the `f5` CLI (`query`,
 `cleanup`, `grep`, `explain`, `irule`, …); the jq-shaped
-[query DSL](docs/references/f5_query/dsl.md); the standalone [BIG-IP report](https://github.com/bitwisecook/bigip-report); iRules-to-XC translation; and the iRule
+[query DSL](https://github.com/bitwisecook/f5q-rs/blob/e420c0309ccea88e27306dd19c5f026763c28aa188151491630d5ab72f764f6e/docs/references/f5_query/dsl.md); the standalone [BIG-IP report](https://github.com/bitwisecook/bigip-report); iRules-to-XC translation; and the iRule
 Event Orchestrator test framework with fakeCMP multi-TMM simulation.
 
 ## Compiler explorer
@@ -1741,8 +1741,8 @@ The iRules-specific assistant (`@irule`) and the F5 skills are documented in [RE
 
 ## CLI tools
 
-All CLI tools are distributed as native binaries (`tcl`, `f5-query`) — no
-runtime required.
+Install the native `tcl` CLI from tcl-lsp releases and the `f5-query` CLI from
+[F5Q releases](https://github.com/bitwisecook/f5q-rs/releases).
 
 ### Unified Tcl tool (`tcl`)
 

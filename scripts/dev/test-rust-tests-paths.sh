@@ -42,11 +42,12 @@ expect_invalid() {
     fi
 }
 
-expect_relevant rust/.deps/bigip-control-rs/rust/tcl-bigip-rest/src/lib.rs
+expect_relevant rust/.deps/f5q-rs/rust/tcl-bigip-query/src/lib.rs
 expect_relevant rust/tcl-compiler/src/lib.rs
 expect_relevant rust/xtask/src/main.rs
 expect_relevant Cargo.lock
 expect_relevant rust/bigip-control-rs.rev
+expect_relevant rust/f5q-rs.rev
 expect_relevant scripts/dev/sync-bigip-control-rs.sh
 expect_relevant Makefile
 expect_relevant .github/dependabot.yml

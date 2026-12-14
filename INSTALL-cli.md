@@ -44,7 +44,7 @@ old install.
 ## Manual install
 
 Release assets are named `<tool>-<target-triple>`, with no version in the
-filename. The `f5` CLI ships under its binary name, `f5-query`.
+filename. For `f5-query`, use the standalone [F5Q releases](https://github.com/bitwisecook/f5q-rs/releases).
 
 | Platform | Target triple |
 |---|---|
@@ -61,16 +61,14 @@ For macOS on Apple silicon:
 ```sh
 base=https://github.com/bitwisecook/tcl-lsp/releases/latest/download
 curl -fLO "$base/tcl-aarch64-apple-darwin"
-curl -fLO "$base/f5-query-aarch64-apple-darwin"
 install -m 0755 tcl-aarch64-apple-darwin       ~/.local/bin/tcl
-install -m 0755 f5-query-aarch64-apple-darwin  ~/.local/bin/f5
 ```
 
 The MCP server is published the same way, as `tcl-mcp-<triple>`.
 
 ## No prebuilt binary for your platform?
 
-The `tcl`, `f5-query`, and `tcl-mcp` CLIs are native-only — build them from
+The `tcl` and `tcl-mcp` CLIs are native-only — build them from
 source (see [Build from source](#build-from-source)).
 
 The **language server** is not. Every release also carries
@@ -126,7 +124,7 @@ Needs a current Rust stable toolchain (via rustup):
 ```sh
 git clone https://github.com/bitwisecook/tcl-lsp && cd tcl-lsp
 make ensure-bigip-control-rs
-make rust-clis          # builds target/release/tcl and target/release/f5-query
+make rust-tcl           # builds target/release/tcl
 ```
 
 Build the other binaries the same way: `make rust-server` for

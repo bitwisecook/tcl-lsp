@@ -26,16 +26,14 @@ for response shapes.
 
 ## Set up the examples
 
-Run the following from the repository root. The process bindings find
-`f5-query` on `PATH`. Python and the browser use their in-process runtimes.
+Run the following from the Tcl LSP repository root. For the process bindings,
+install `f5-query` on `PATH` from [F5Q](https://github.com/bitwisecook/f5q-rs/releases).
+Python and the browser use their in-process runtimes.
 
 ```sh
 requests_dir=$(mktemp -d)
 build_examples=$(mktemp -d)
 python3 bindings/bigip/examples/prepare.py "$requests_dir"
-
-cargo build --locked -p f5-cli --bin f5-query
-export PATH="${CARGO_TARGET_DIR:-$PWD/target}/debug:$PATH"
 ```
 
 Use one request path for a single operation, or the glob below for the full

@@ -51,7 +51,7 @@ tcl-cli = { path = "../tcl-cli" }
 # the derivation without gaining the CLI's GitHub fetcher.
 tcl-cli-support = { path = "../tcl-cli-support" }
 f5-xc = { path = "../f5-xc" }
-f5-cli = { path = "../f5-cli" }
+f5-cli = { path = "../.deps/f5q-rs/rust/f5-cli", default-features = false }
 serde_json = { version = "1", features = ["preserve_order"] }
 regex = "1"
 rmcp = { version = "3", default-features = false, features = ["base64", "macros", "server", "transport-io", "transport-streamable-http-server"] }

@@ -225,7 +225,7 @@ Deployments invalidate cached attachment context where relevant and close
 the profiler's current stats baseline for the updated rule. A capture's
 stored source remains immutable. Associate later samples with the newly
 verified revision. Attachment editing and rule creation remain separate
-operations. [Current CLI write path](../../../rust/f5-cli/src/commands/remote/object_io.rs)
+operations. [Current CLI write path](https://github.com/bitwisecook/f5q-rs/blob/e420c0309ccea88e27306dd19c5f026763c28aa188151491630d5ab72f764f6e/rust/f5-cli/src/commands/remote/object_io.rs)
 
 ### Write safety
 

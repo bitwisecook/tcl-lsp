@@ -11,7 +11,6 @@
 # fails closed until this table assigns it.
 @partitions	5
 @exclude	tcl-irule-test
-@exclude	f5-cli
 @exclude	tcl-lsp-server
 @exclude	tcl-fuzz
 @exclude	tcl-engine-wasm
@@ -20,7 +19,6 @@
 2	bpf-tcl-ir	lib	bpf-tcl-ir	bpf_tcl_ir
 2	bpf-tcl::hardening	test	bpf-tcl	hardening
 2	bpf-tcl::loops	test	bpf-tcl	loops
-2	tcl-bigip-query	lib	tcl-bigip-query	tcl_bigip_query
 2	tcl-cache	lib	tcl-cache	tcl_cache
 2	tcl-cli::value_transfers_cli	test	tcl-cli	value_transfers_cli
 2	tcl-compiler::alias_scoping	test	tcl-compiler	alias_scoping
@@ -297,8 +295,6 @@
 5	bpf-tcl::profiles	test	bpf-tcl	profiles
 5	bpf-tcl::socket_filter	test	bpf-tcl	socket_filter
 5	bpf-tcl::xdp	test	bpf-tcl	xdp
-5	tcl-bigip-query::integration	test	tcl-bigip-query	integration
-5	tcl-bigip-query::x509_only	test	tcl-bigip-query	x509_only
 5	tcl-cli::baseline	test	tcl-cli	baseline
 5	tcl-cli::explorer_gui	test	tcl-cli	explorer_gui
 5	tcl-cli::pkg_build	test	tcl-cli	pkg_build

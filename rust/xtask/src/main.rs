@@ -40,8 +40,6 @@
 //!   and callback surface inventory.
 //! - `diag-tables` — generate the `docs/generated/` code tables from the
 //!   `DiagCode` catalogue (`--check` to verify instead of write).
-//! - `f5-query-builtins-doc` — verify `docs/references/f5_query/builtins.md`
-//!   documents exactly the builtins `tcl-bigip-query` registers.
 //! - `bigip-data-schema` — verify the hand-maintained BIG-IP object-spec data
 //!   is internally consistent.
 //! - `catalogue-callers` — hold every spelling of `DialectProfile::all()`,
@@ -96,7 +94,6 @@ mod diag_tables;
 mod dialect_drift;
 mod editor_extensions;
 mod environment;
-mod f5query_builtins_doc;
 mod fp_sweep;
 mod gen_ai;
 mod gen_bundled_environments;
@@ -178,17 +175,6 @@ enum Command {
     WasmBacking {
         /// Verify backing + report are in sync instead of rewriting; exit
         /// non-zero on a gap, a stale classification, or report drift.
-        #[arg(long)]
-        check: bool,
-    },
-
-    /// Verify `docs/references/f5_query/builtins.md` documents exactly the
-    /// builtins `tcl-bigip-query` registers — no more, no fewer.
-    #[command(name = "f5-query-builtins-doc")]
-    F5QueryBuiltinsDoc {
-        /// Accepted for symmetry with the other gates (the lint always
-        /// verifies; there is no generated form to write — see the module
-        /// doc comment for why).
         #[arg(long)]
         check: bool,
     },
@@ -518,7 +504,6 @@ fn main() -> anyhow::Result<ExitCode> {
         Command::AuditOptionDialects { check } => audit_option_dialects::run(check),
         Command::CallbackInventory { check } => callback_inventory::run(check),
         Command::WasmBacking { check } => command_backing::run(check),
-        Command::F5QueryBuiltinsDoc { check } => f5query_builtins_doc::run(check),
         Command::BigipDataSchema { check } => bigip_data_schema::run(check),
         Command::DiagTables { check } => diag_tables::run(check),
         Command::DiagEmissionCheck => Ok(diag_emission::run()),

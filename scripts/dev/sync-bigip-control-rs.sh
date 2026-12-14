@@ -65,3 +65,4 @@ fetch_pinned_dependency() (
 
 fetch_pinned_dependency bigip-conf-rs
 fetch_pinned_dependency bigip-control-rs
+fetch_pinned_dependency f5q-rs

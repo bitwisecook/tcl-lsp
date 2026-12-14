@@ -11,6 +11,7 @@ on:
     paths:
       - "rust/bigip-control-rs.rev"
       - "rust/bigip-conf-rs.rev"
+      - "rust/f5q-rs.rev"
       - "scripts/dev/sync-bigip-control-rs.sh"
       # Compiler-explorer sources: the WASM shell + the compiler/analysis core
       # it embeds, so highlighting/analysis fixes redeploy the live explorer.
@@ -69,9 +70,7 @@ jobs:
         shell: bash
         run: echo "TCL_LSP_VERSION=$(git describe --tags --always)" >> "$GITHUB_ENV"
 
-      # rust-toolchain.toml pins the channel (stable). Cache both crate trees:
-      # the workspace member the report links (bigip-report-gen/python) and the
-      # standalone WASM crate (tcl-explorer-wasm has its own lockfile).
+      # rust-toolchain.toml pins the channel (stable).
       # The runner image ships a pinned stable (currently 1.96.1) and
       # `rust-toolchain.toml`'s `channel = "stable"` resolves to *that*, not to
       # the newest release — so cargo refuses the workspace's `rust-version`.

@@ -2,9 +2,9 @@
 
 These clients share version 1 of the offline BIG-IP API. The native process
 clients run `f5-query binding`, which reads one UTF-8 JSON request from stdin
-and writes one JSON response. Build it with `cargo build -p f5-cli --bin
-f5-query`. Rust and Python invoke the same operations in-process, and the
-browser runs them in WebAssembly.
+and writes one JSON response. Install the executable from [F5Q](https://github.com/bitwisecook/f5q-rs/releases).
+Rust and Python invoke the same operations in-process, and the browser runs them
+in WebAssembly.
 
 Start with the [runnable SDK examples by layer and language](examples/README.md).
 Each manual links to its public reference, including individual objects and
@@ -65,8 +65,8 @@ The process clients do not hold appliance credentials or rollout sessions.
 API. [bigip-conf-rs](https://github.com/bitwisecook/bigip-conf-rs) owns the
 configuration model, archive readers and SecureVault code.
 
-Run `make ensure-bigip-control-rs` after cloning tcl-lsp or changing either pin
-([management](../../rust/bigip-control-rs.rev), [configuration](../../rust/bigip-conf-rs.rev)).
+Run `make ensure-bigip-control-rs` after cloning tcl-lsp or changing a pin
+([management](../../rust/bigip-control-rs.rev), [configuration](../../rust/bigip-conf-rs.rev), [query engine](../../rust/f5q-rs.rev)).
 Native Git checks out each SHA-256 repository under `rust/.deps`. Cargo uses
 those checkouts as path dependencies. Cargo source patches select this
 workspace's Tcl crates and preserve shared type identities.

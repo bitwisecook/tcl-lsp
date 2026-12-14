@@ -64,4 +64,4 @@ configuration and relationship data. The editor can use source-aware
 spans for object and reference navigation. The graph derived from an
 archive identifies what was captured. It does not certify a live appliance's
 state, synchronisation or certificate validity at a later time.
-[Query internals](../../../docs/design/f5/f5-query-engine-internals.md) · [Report renderer](../../../docs/design/f5/f5-query-renderer-contract.md)
+[Query internals](https://github.com/bitwisecook/f5q-rs/blob/e420c0309ccea88e27306dd19c5f026763c28aa188151491630d5ab72f764f6e/docs/design/f5/f5-query-engine-internals.md) · [Report renderer](https://github.com/bitwisecook/f5q-rs/blob/e420c0309ccea88e27306dd19c5f026763c28aa188151491630d5ab72f764f6e/docs/design/f5/f5-query-renderer-contract.md)

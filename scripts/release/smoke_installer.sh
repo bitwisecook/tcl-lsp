@@ -130,10 +130,10 @@ if ! sums=$(curl -fsSL "$SUMS_URL" 2>/dev/null); then
 else
     found=0
     # The installer downloads prebuilt native per-triple binaries
-    # (tcl-<triple>, f5-query-<triple>, tcl-mcp-<triple>) and renames them to
-    # bare names (tcl, f5, tcl-mcp). Rather than reconstruct the host triple,
+    # (tcl-<triple>, tcl-mcp-<triple>) and renames them to
+    # bare names (tcl, tcl-mcp). Rather than reconstruct the host triple,
     # match each installed file's hash against any entry in SHA256SUMS.
-    for f in "$PREFIX/tcl" "$PREFIX/f5" "$PREFIX/tcl-mcp"; do
+    for f in "$PREFIX/tcl" "$PREFIX/tcl-mcp"; do
         [ -e "$f" ] || continue
         found=$((found + 1))
         base=$(basename "$f")
@@ -151,8 +151,8 @@ fi
 
 # ---------------------------------------------------------------- 2./3. CLIs
 
-hdr "tcl / f5 binaries"
-for bin in tcl f5; do
+hdr "tcl binary"
+for bin in tcl; do
     if [ ! -x "$PREFIX/$bin" ]; then
         fail "$bin: missing or not executable at $PREFIX/$bin"
         continue

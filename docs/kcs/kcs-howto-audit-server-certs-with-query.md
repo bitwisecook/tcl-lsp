@@ -201,4 +201,4 @@ cert", `==` for "identical projection".
 ## Related
 
 - [`kcs-howto-find-objects-by-query.md`](kcs-howto-find-objects-by-query.md) — the base query patterns.
-- [`builtins.md`](../references/f5_query/builtins.md) — full builtins reference (`tls_handshake`, `x509_eq`, `cert_load`, …).
+- [`builtins.md`](https://github.com/bitwisecook/f5q-rs/blob/e420c0309ccea88e27306dd19c5f026763c28aa188151491630d5ab72f764f6e/docs/references/f5_query/builtins.md) — full builtins reference (`tls_handshake`, `x509_eq`, `cert_load`, …).

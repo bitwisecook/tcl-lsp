@@ -44,7 +44,7 @@ tcl-compiler = { path = "../tcl-compiler" }
 tcl-bigip = { path = "../.deps/bigip-conf-rs/rust/tcl-bigip", features = ["vex-export"] }
 # Without `probes`: those builtins pull a socket and TLS stack the server has
 # no use for and the wasm hosts cannot link. The rename rewrite is offline.
-tcl-bigip-query = { path = "../tcl-bigip-query", default-features = false }
+tcl-bigip-query = { path = "../.deps/f5q-rs/rust/tcl-bigip-query", default-features = false }
 f5-xc = { path = "../f5-xc" }
 tcl-lsp-core = { path = "../tcl-lsp-core" }
 tcl-lsp-db = { path = "../tcl-lsp-db" }

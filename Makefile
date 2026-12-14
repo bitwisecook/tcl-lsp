@@ -204,8 +204,8 @@ TS_SRCS  := $(shell find $(EXT_DIR)/src -name '*.ts' 2>/dev/null)
 # Top-level gates
 .PHONY: rust-check check-all prep-pr _prep-pr-checks _prep-pr-tests _prep-pr-smoke _prep-pr-smoke-tier
 # Tests
-.PHONY: test test-ext test-ext-partition test-ext-multi-folder test-emacs test-jetbrains test-rust rust-server rust-tcl rust-f5 rust-mcp rust-clis ensure-server-cross-deps server-cross-build server-cross-build-all mcp-cross-build-all cli-cross-build-all server-cross-test server-cross-test-build print-server-targets-all print-server-targets-jetbrains
-.PHONY: check-xtask-gates xtask-check xtask-editor-extensions xtask-kcs-index-links xtask-licence-headers xtask-diag-tables xtask-diag-emission-check xtask-gen-editor-catalogs xtask-gen-bundled-environments xtask-gen-editor-dialects xtask-gen-editor-configs xtask-gen-environment-docs xtask-gen-irule-test-data xtask-gen-zed-queries xtask-gen-editor-settings xtask-gen-vscode-package xtask-gen-jetbrains-catalog xtask-gen-ai-diagnostics xtask-owner-resolution xtask-catalogue-callers xtask-command-backing xtask-audit-option-dialects xtask-registry-oracle xtask-sslictcl-data xtask-runtime-stdlib tcltest-sweep tcltest-sweep-check xtask-f5query-builtins-doc xtask-bigip-data-schema check-bigip-rest-reference check-bigip-tmsh-reference xtask-c-api-ownership check-c-api-ownership check-c-extension-wasm
+.PHONY: test test-ext test-ext-partition test-ext-multi-folder test-emacs test-jetbrains test-rust rust-server rust-tcl rust-mcp rust-clis ensure-server-cross-deps server-cross-build server-cross-build-all mcp-cross-build-all cli-cross-build-all server-cross-test server-cross-test-build print-server-targets-all print-server-targets-jetbrains
+.PHONY: check-xtask-gates xtask-check xtask-editor-extensions xtask-kcs-index-links xtask-licence-headers xtask-diag-tables xtask-diag-emission-check xtask-gen-editor-catalogs xtask-gen-bundled-environments xtask-gen-editor-dialects xtask-gen-editor-configs xtask-gen-environment-docs xtask-gen-irule-test-data xtask-gen-zed-queries xtask-gen-editor-settings xtask-gen-vscode-package xtask-gen-jetbrains-catalog xtask-gen-ai-diagnostics xtask-owner-resolution xtask-catalogue-callers xtask-command-backing xtask-audit-option-dialects xtask-registry-oracle xtask-sslictcl-data xtask-runtime-stdlib tcltest-sweep tcltest-sweep-check xtask-bigip-data-schema check-bigip-rest-reference check-bigip-tmsh-reference xtask-c-api-ownership check-c-api-ownership check-c-extension-wasm
 .PHONY: xtask-resolution-drift xtask-retired-api-gate xtask-pack-goldens xtask-number-drift xtask-value-transfers xtask-registry-axes xtask-gen-tmlanguage-keywords xtask-option-registry-drift xtask-callback-inventory check-tcl-reference-toolchains check-spectcl-compat-paths check-pr-gate-path check-runtime-rust-paths check-rust-tests-runner check-persistent-cargo-target check-rust-tests-paths check-lsp-e2e-paths check-lsp-e2e-partitions check-lsp-wasi-lto check-vscode-test-partitions check-already-green check-monitoring-triggers check-smoke-targets check-wasm-cc-env check-session-start check-homebrew-ci check-sign-and-upload check-retired-asset-names check-release-dependency-graph xtask-dialect-drift xtask-segmentation-drift
 # Lint / format / typecheck
 .PHONY: lint format lint-ts format-ts typecheck-ts check-rust check-rust-pr _check-rust-pr rust-deny
@@ -793,7 +793,7 @@ coverage-ext: compile $(NPM_STAMP) ensure-vscode-test-deps ## Run VS Code extens
 # --- Native (cargo xtask) check gates.  These need the Rust toolchain, so CI
 # runs them in the rust-tests-shard matrix and its stable rust-tests aggregate
 # (ci.yml). `xtask-check` is the CI aggregate.
-xtask-check: check-tcl-reference-toolchains check-spectcl-compat-paths check-pr-gate-path check-runtime-rust-paths check-rust-tests-runner check-persistent-cargo-target check-rust-tests-paths check-lsp-e2e-paths check-lsp-e2e-partitions check-lsp-wasi-lto check-already-green check-monitoring-triggers check-smoke-targets check-wasm-cc-env check-session-start check-homebrew-ci check-sign-and-upload check-retired-asset-names check-release-dependency-graph check-vsix-web-assets-contract xtask-kcs-index-links xtask-licence-headers xtask-diag-tables xtask-diag-emission-check xtask-gen-editor-catalogs xtask-gen-bundled-environments xtask-gen-editor-dialects xtask-gen-irule-test-data xtask-gen-zed-queries xtask-gen-tmlanguage-keywords xtask-gen-editor-settings xtask-gen-vscode-package xtask-gen-jetbrains-catalog xtask-gen-ai-diagnostics xtask-owner-resolution xtask-catalogue-callers xtask-resolution-drift xtask-retired-api-gate xtask-pack-goldens xtask-number-drift xtask-segmentation-drift xtask-value-transfers xtask-registry-axes xtask-command-backing xtask-callback-inventory xtask-option-registry-drift xtask-sslictcl-data xtask-runtime-stdlib xtask-editor-extensions xtask-gen-editor-configs xtask-gen-environment-docs xtask-f5query-builtins-doc xtask-bigip-data-schema check-bigip-rest-reference check-bigip-tmsh-reference xtask-c-api-ownership check-c-extension-wasm xtask-dialect-drift check-xtask-gates ## Rust-side check gates (docs index coverage + generated-table/catalog drift)
+xtask-check: check-tcl-reference-toolchains check-spectcl-compat-paths check-pr-gate-path check-runtime-rust-paths check-rust-tests-runner check-persistent-cargo-target check-rust-tests-paths check-lsp-e2e-paths check-lsp-e2e-partitions check-lsp-wasi-lto check-already-green check-monitoring-triggers check-smoke-targets check-wasm-cc-env check-session-start check-homebrew-ci check-sign-and-upload check-retired-asset-names check-release-dependency-graph check-vsix-web-assets-contract xtask-kcs-index-links xtask-licence-headers xtask-diag-tables xtask-diag-emission-check xtask-gen-editor-catalogs xtask-gen-bundled-environments xtask-gen-editor-dialects xtask-gen-irule-test-data xtask-gen-zed-queries xtask-gen-tmlanguage-keywords xtask-gen-editor-settings xtask-gen-vscode-package xtask-gen-jetbrains-catalog xtask-gen-ai-diagnostics xtask-owner-resolution xtask-catalogue-callers xtask-resolution-drift xtask-retired-api-gate xtask-pack-goldens xtask-number-drift xtask-segmentation-drift xtask-value-transfers xtask-registry-axes xtask-command-backing xtask-callback-inventory xtask-option-registry-drift xtask-sslictcl-data xtask-runtime-stdlib xtask-editor-extensions xtask-gen-editor-configs xtask-gen-environment-docs xtask-bigip-data-schema check-bigip-rest-reference check-bigip-tmsh-reference xtask-c-api-ownership check-c-extension-wasm xtask-dialect-drift check-xtask-gates ## Rust-side check gates (docs index coverage + generated-table/catalog drift)
 
 check-lsp-wasi-lto: ## Verify functional WASI uses thin LTO and tags retain fat LTO
 	@bash scripts/dev/test-lsp-wasi-lto.sh
@@ -994,10 +994,6 @@ xtask-command-backing: ## Verify the WASM runtime backs every core-Tcl registry 
 xtask-callback-inventory: ## Verify executable/callback registry coverage, the authored coverage manifest, and the generated reports (issue #1706)
 	@echo "==> Checking executable/callback surface inventory + coverage manifest (cargo xtask)"
 	cd $(ROOT) && cargo xtask callback-inventory --check
-
-xtask-f5query-builtins-doc: ## Verify docs/references/f5_query/builtins.md documents exactly the registered f5-query builtins (coverage drift gate, issue #1404)
-	@echo "==> Checking f5-query builtins reference doc coverage (cargo xtask)"
-	cd $(ROOT) && cargo xtask f5-query-builtins-doc --check
 
 # The reference is generated from checked-in route metadata.
 .PHONY: gen-bigip-rest-reference
@@ -1228,16 +1224,6 @@ rust-tcl: ## Build the native Rust `tcl` CLI (PROFILE=release|debug)
 	cd $(ROOT) && cargo build -p tcl-cli $(if $(filter release,$(PROFILE)),--release,); \
 	echo "==> Built $(ROOT)target/$(PROFILE)/tcl"
 
-# Build the native Rust `f5-query` CLI binary (target/release/f5-query).
-rust-f5: ## Build the native Rust `f5-query` CLI (PROFILE=release|debug)
-	@set -eu; \
-	if ! command -v cargo >/dev/null 2>&1; then \
-		echo "ERROR: 'cargo' not found on PATH (need a current Rust stable toolchain)."; exit 1; \
-	fi; \
-	echo "==> Building native f5-query CLI ($(PROFILE))"; \
-	cd $(ROOT) && cargo build -p f5-cli $(if $(filter release,$(PROFILE)),--release,); \
-	echo "==> Built $(ROOT)target/$(PROFILE)/f5-query"
-
 # Build the native Rust MCP server binary (target/release/tcl-mcp).  The repo
 # `.mcp.json` (via scripts/tcl-mcp) launches this for Claude Code / Codex.
 rust-mcp: ## Build the native Rust `tcl-mcp` MCP server (PROFILE=release|debug)
@@ -1249,8 +1235,7 @@ rust-mcp: ## Build the native Rust `tcl-mcp` MCP server (PROFILE=release|debug)
 	cd $(ROOT) && cargo build -p tcl-mcp $(if $(filter release,$(PROFILE)),--release,); \
 	echo "==> Built $(ROOT)target/$(PROFILE)/tcl-mcp"
 
-# Build both native Rust CLIs in one go.
-rust-clis: rust-tcl rust-f5 ## Build the native Rust `tcl` + `f5-query` CLIs
+rust-clis: rust-tcl ## Build the native Rust `tcl` CLI
 
 # Cross-compile + smoke-test tcl-lsp-server for the multi-platform universal
 # VSIX.  Every workspace crate is pure Rust, so only the linker varies per
@@ -1323,16 +1308,16 @@ mcp-cross-build-all: ## Cross-compile tcl-mcp for all 7 targets (release-asset p
 	done; \
 	echo "==> Done"
 
-# Cross-compile the native `tcl` + `f5-query` CLIs for all release targets —
+# Cross-compile the native `tcl` CLI for all release targets —
 # local parity with the CI build-server-matrix job that publishes the per-triple
-# `tcl-<triple>` / `f5-query-<triple>` release assets.
-cli-cross-build-all: ## Cross-compile tcl + f5-query for all 7 targets (release-asset parity)
+# `tcl-<triple>` release assets.
+cli-cross-build-all: ## Cross-compile tcl for all 7 targets (release-asset parity)
 	@set -eu; \
 	if ! command -v cargo >/dev/null 2>&1; then echo "ERROR: cargo not found."; exit 1; fi; \
-	echo "==> Cross-compiling tcl + f5-query for all targets: $(SERVER_TARGETS_ALL)"; \
+	echo "==> Cross-compiling tcl for all targets: $(SERVER_TARGETS_ALL)"; \
 	for t in $(SERVER_TARGETS_ALL); do \
 		echo "  building $$t..."; \
-		cd $(ROOT) && cargo build -p tcl-cli -p f5-cli --release --target $$t --quiet \
+		cd $(ROOT) && cargo build -p tcl-cli --release --target $$t --quiet \
 			|| { echo "    (skipped $$t — not buildable on this host)"; continue; }; \
 	done; \
 	echo "==> Done"
@@ -1380,9 +1365,6 @@ _check-rust-pr:
 	cd $(ROOT); \
 	cargo fmt --all --check; \
 	cargo clippy --workspace --all-targets -- $(CLIPPY_LINT_FLAGS); \
-	echo "==> Checking tcl-bigip-query's offline x509 feature set (clippy + test)"; \
-	cargo clippy -p tcl-bigip-query --no-default-features --features x509 --all-targets -- $(CLIPPY_LINT_FLAGS); \
-	cargo test -p tcl-bigip-query --no-default-features --features x509 --test x509_only; \
 	if [ -f "$(RUNTIME_RUST_DIR)/Cargo.toml" ]; then \
 		echo "==> Checking runtime/rust (fmt + clippy)"; \
 		$(MAKE) --no-print-directory -C $(ROOT) runtime-rust-lint; \
@@ -2447,7 +2429,7 @@ $(ST_PACKAGE):
 # bundles all stage `specs/` beside the server binary (SPEC_PACK_SRC above)
 # and the three gates above this one prove that staging happened. The
 # `tcl-lsp-server-<triple>` / `tcl-mcp-<triple>` / `tcl-<triple>` /
-# `f5-query-<triple>` release assets (publish-native-binaries in ci.yml)
+# `tcl-<triple>` release assets (publish-native-binaries in ci.yml)
 # ship as *bare* binaries with nothing staged beside them at all — what the
 # Zed extension downloads at runtime, and what every "point an LSP client at
 # a binary" editor in INSTALL-editors.md (Neovim, Emacs, Helix, Vim, Kate,
