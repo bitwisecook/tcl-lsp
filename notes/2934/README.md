@@ -6,4 +6,6 @@ The [reported #2177 character positions](../release-2.2.8/engine-reference/2177/
 
 The same test compiled in the baseline worktree exited 101 with E0433 for the missing `UnitReader`. After the ordinary merge from `rust`, the test passed at `aba059e13` as part of all 830 `tcl-syntax` and `tcl-cmd-core` tests and doctests. The fresh candidate matches the baseline diagnostic codes and positions and the complete execution outcomes on all 14 rows. The local gates are running.
 
+`tcl opt --profile full` also preserves both fixtures for each of the five release-specific dialects and the generic profile. Run each original and rewrite under the five pinned Tcl shells and the two additional patch references. The 84 comparisons matched stdout, stderr, the result through `source` and exit status.
+
 Run either script with `tclsh8.6 FIXTURE`, `tclvm --tcl-version 8.6 FIXTURE` and `run_script --quiet --tcl-version 8.6 FIXTURE` and repeat for the other releases. Run `cargo test --locked -p tcl-syntax compiled_and_command_character_reads_agree_with_their_own_units` for the source regression.
