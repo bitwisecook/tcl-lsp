@@ -1851,7 +1851,7 @@
   },
   "2935": {
     "status": "fixing",
-    "note": "The clean baseline at e3cdf459a reproduced failed-access staging and trace-code differences across 88 fresh CLI, settled LSP and runtime comparison rows. The standalone regressions fail on Tcl 8.5 access staging and on Tcl 8.4 errorInfo. The removed-link lifetime case is C232 in #3013. The fresh candidate at 7969bb6d6 preserves 88 baseline diagnostic pairs and passes all 96 CLI/settled LSP and targeted engine comparisons against eight Tcl reference builds. All 3,103 touched-crate tests and doctests passed. The local gates are running. See [the variable-miss evidence](notes/2935/README.md)."
+    "note": "The clean baseline at e3cdf459a reproduced failed-access staging and trace-code differences across 88 fresh CLI, settled LSP and runtime comparison rows. The standalone regressions fail on Tcl 8.5 access staging and on Tcl 8.4 errorInfo. The removed-link lifetime case is C232 in #3013. The fresh candidate at 7969bb6d6 preserves 88 baseline diagnostic pairs and passes all 96 CLI/settled LSP and targeted engine comparisons against eight Tcl reference builds. All 3,103 touched-crate tests and doctests passed. After delimiter-only fixture formatting at 004e3f69a, the 70 focused tests and make rust-check passed. The prep-pr gate and final replay are pending. See [the variable-miss evidence](notes/2935/README.md)."
   },
   "2936": {
     "status": "fixing",

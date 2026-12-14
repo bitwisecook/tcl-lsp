@@ -37,3 +37,5 @@ The fresh candidate at `7969bb6d6` passed all 96 CLI and settled LSP pairs, incl
 The [complete errorInfo control](full-frames/incr-lookup-full-frames.tcl) also passed all five primary release comparisons on the fresh candidate. Both engines match the native result, code and full trace stack, and CLI and settled LSP diagnostics agree.
 
 The serial touched-crate suites passed 2,049 `tcl-cmd-core`, `tcl-vm` and `tcl-vm-cli` tests and doctests, and 1,054 `tcl-runtime` tests and doctests with `--features engine`. Both VM-on-WASM coroutine tests passed. The local pre-push gates are running.
+
+Clippy required fewer raw-string delimiters in five fixtures. At `004e3f69a`, the Tcl bodies are byte-identical, the 70 focused VM CLI and standalone trace tests pass, and `make rust-check` passes. `make prep-pr` and the final candidate replay are running.
