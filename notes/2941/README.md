@@ -45,3 +45,5 @@ These controls now also exercise an empty alias name and literal and computed ar
 The final alias candidate is `d3b0fbb34`. `cargo test --locked -p tcl-compiler -p tcl-cli` passed 11,171 tests with six pre-existing ignored tests. The final fresh CLI and settled LSP comparison covered 115 fixture/profile pairs, and all 575 original/transformed runs agreed in stdout, stderr, completion result and exit status. Both pre-push gates are in progress.
 
 Both local gates passed for d3b0fbb34, and [PR #3020](https://github.com/bitwisecook/tcl-lsp/pull/3020) is open into rust. CI and review are pending. The issue remains open until the fresh merged-build replay.
+
+The [review of d3b0fbb34](https://github.com/bitwisecook/tcl-lsp/pull/3020#issuecomment-7696265565) completed with no findings. CI is still running on that commit.

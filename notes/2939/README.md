@@ -33,3 +33,5 @@ multiple 1 0 00e900002b00e90000
 ```
 
 `python3 .claude/skills/tcl-probe/tcl_probe.py diag --require-fresh --show-suppressed` and settled LSP diagnostics agreed on this script for every profile on the baseline. The same controls will run against `tclvm --tcl-version "$release" --static-extensions pkga-storednul.tcl` built with `tcl-vm-cli/static-extensions` on the candidate.
+
+A fresh build of c66259ff8 in the issue worktree agreed with the native oracle on all 20 bundled extension controls and all five CLI/settled LSP comparisons. The candidate is 1ecb1f78. The syntax and C shim suites and the fresh candidate replay are running.
