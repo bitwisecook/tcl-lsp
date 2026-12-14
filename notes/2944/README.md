@@ -1,0 +1,7 @@
+# #2944 loop facts and deferred decisions
+
+The native baseline covers the [loop-bound and step report](../2452/w2452.tcl), the [rotated `for` report](../2384/exact.tcl) and its [nested and control-flow variants](../2384/variants.tcl), and the [list index](../2387/w2387_repro.tcl), [range](../2387/w2387_lrange.tcl) and [loop range](../2387/w2387_lrange_loop.tcl) controls from #2387. Run `tclsh8.6 notes/2384/variants.tcl` from the tracker root and repeat for each script and reference interpreter.
+
+Tcl 8.4.20, 8.5.19, 8.6.16, 8.6.18, 9.0.4, 9.0.5, 9.1b0 and 9.1.0 agree on all 48 runs. The rotated report prints `6`. Its variants print `6`, `3`, `101 51 6 5 101 101` and `6 0 6 6` on separate lines. The loop-bound script defines its procedures and produces no output. The index and loop-range cases print one and two lines of `<>`, respectively. The range case prints one blank line. Each script exits 0 with empty stderr.
+
+Fresh product verification will check the original positions and the different verdicts for a false first test, a false post-step test, a proven bound and step, and a loop-dependent index. The existing [#2452](../2452/README.md) and [#2384](../2384/README.md) receipts record the expected diagnostics.

@@ -1891,7 +1891,7 @@
   },
   "2944": {
     "status": "open",
-    "note": "Tracks S20, S21. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+    "note": "Tracks S20, S21. See the [residual issue index](notes/residual-issues.md) for linked evidence. The 48 native loop-bound, rotated-for and list-range controls agree across Tcl 8.4–9.1. [Reference outcomes](notes/2944/README.md)."
   },
   "2945": {
     "status": "open",
