@@ -1843,7 +1843,7 @@
   },
   "2933": {
     "status": "fixing",
-    "note": "Fresh candidate 6be1c4bc8 passes all 105 CLI/settled LSP and TclVM comparisons, 150 selected-release or generic rewrites, 40 exact C158 rows and the focused regressions. The only standalone differences are the array-base write error codes in #2935. Crate suites and both gates are running. See [the numeric read evidence](notes/2933/README.md)."
+    "note": "Fresh candidate products pass 105 CLI/settled LSP and TclVM comparisons, 150 selected-release or generic rewrites and 40 exact C158 rows. The existing three-model compiler test expects the same wide increment result in two contexts that Tcl 9 distinguishes. That witness awaits a decision. The standalone array-base write codes remain in #2935. See [the numeric read evidence](notes/2933/README.md)."
   },
   "2934": {
     "status": "fixing",
