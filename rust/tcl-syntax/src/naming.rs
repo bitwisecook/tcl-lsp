@@ -1249,6 +1249,80 @@ pub fn split_element_ref_bytes(name: &[u8]) -> Option<(&[u8], &[u8])> {
     Some((&name[..open], &name[open + 1..name.len() - 1]))
 }
 
+/// The key of an array element in a variable-name word as written.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ElementKey<'a> {
+    /// `base(key)` with nothing substituted in either half: the one element
+    /// the spelling names, of any array, qualified or not (`::env(HOME)`).
+    Literal {
+        /// The array, as spelled.
+        array: &'a str,
+        /// The key, as spelled.
+        key: &'a str,
+    },
+    /// `base(key)` whose key substitutes under a literal array name.
+    /// The key can select any element of that array.
+    Computed {
+        /// The array, as spelled.
+        array: &'a str,
+    },
+}
+
+impl<'a> ElementKey<'a> {
+    /// The array the element belongs to.
+    #[must_use]
+    pub const fn array(self) -> &'a str {
+        match self {
+            Self::Literal { array, .. } | Self::Computed { array } => array,
+        }
+    }
+
+    /// The array of a computed key, which the spelling reads as a whole;
+    /// `None` for a literal element, which names itself.
+    #[must_use]
+    pub const fn computed_array(self) -> Option<&'a str> {
+        match self {
+            Self::Computed { array } => Some(array),
+            Self::Literal { .. } => None,
+        }
+    }
+}
+
+/// Classify a literal element or a computed key under a bareword array.
+///
+/// A bareword array here contains only ASCII letters, digits and underscores.
+/// Consumers which can observe a wider range of arrays, including qualified
+/// names such as `ns::a($k)`, can use [`source_element_key`].
+#[must_use]
+pub fn element_key(spelt: &str) -> Option<ElementKey<'_>> {
+    source_element_key(spelt).filter(|key| match key {
+        ElementKey::Literal { .. } => true,
+        ElementKey::Computed { array } => array
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || byte == b'_'),
+    })
+}
+
+/// Classify a variable-name word before substitution.
+///
+/// The array prefix must be nonempty and free of substitutions. A key
+/// containing a variable, command or backslash substitution is computed.
+/// Use [`split_element_ref`] for already-resolved names, including the
+/// empty array name supported by Tcl.
+#[must_use]
+pub fn source_element_key(spelt: &str) -> Option<ElementKey<'_>> {
+    let (array, key) = split_element_ref(spelt)?;
+    let substitutes = |part: &str| part.contains(['$', '[', '\\']);
+    if array.is_empty() || substitutes(array) {
+        return None;
+    }
+    if substitutes(key) {
+        Some(ElementKey::Computed { array })
+    } else {
+        Some(ElementKey::Literal { array, key })
+    }
+}
+
 /// Split a Tcl variable reference into `(base, element)`.
 ///
 /// Strips `$` / `${…}` substitution sigils first, then separates the
@@ -1632,6 +1706,68 @@ pub mod conformance {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_computed_key_leaves_a_bareword_array_fixed() {
+        use super::{ElementKey, element_key};
+
+        for (text, array) in [
+            ("Params($k)", "Params"),
+            ("a_1([key $k])", "a_1"),
+            ("a(${k},$k)", "a"),
+            ("a(\\x)", "a"),
+        ] {
+            assert_eq!(
+                element_key(text),
+                Some(ElementKey::Computed { array }),
+                "{text}"
+            );
+        }
+        for text in [
+            "::env($k)",
+            "ns::a($k)",
+            "${a}($k)",
+            "a$i($k)",
+            "($k)",
+            "(k)",
+            "a($k",
+            "$a",
+            "a",
+            "a b($k)",
+        ] {
+            assert_eq!(element_key(text), None, "{text}");
+        }
+    }
+
+    #[test]
+    fn a_literal_key_names_one_element_of_any_array() {
+        use super::{ElementKey, element_key};
+
+        for (text, array, key) in [("a(j)", "a", "j"), ("::env(HOME)", "::env", "HOME")] {
+            assert_eq!(
+                element_key(text),
+                Some(ElementKey::Literal { array, key }),
+                "{text}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_qualified_computed_element_retains_its_source_array() {
+        use super::{ElementKey, element_key, source_element_key};
+
+        for array in ["::a", "ns::a", "a b"] {
+            let spelling = format!("{array}($key)");
+            assert_eq!(
+                source_element_key(&spelling),
+                Some(ElementKey::Computed { array })
+            );
+            assert_eq!(element_key(&spelling), None);
+        }
+        for spelling in ["($key)", "$array($key)", "a($key"] {
+            assert_eq!(source_element_key(spelling), None, "{spelling}");
+        }
+    }
+
     /// A word with text after its reference is not that reference: Tcl reads
     /// `$x-suffix` as the value of `x` followed by `-suffix`, so a receiver
     /// word spelt that way names no variable on its own.

@@ -47,6 +47,7 @@ entry point, or gate moves without this contract being updated.
 | boolean words | `rust/tcl-syntax/src/boolean.rs` | `parse_boolean_word`; `truthiness_with` | fixed boolean vocabulary; number axis per release | none |
 | quotes / braces / word spans | `rust/tcl-lexer/src/ranges.rs` | `close_quote_offset`; `word_closer_offset`; `word_span_at`; `braced_var_name_end` | `${...}` close rule per release (`BracedVarStyle`); tmsh brace mode per dialect | none |
 | variable names and array indices | `rust/tcl-lexer/src/ranges.rs`; `rust/tcl-dialect/src/grammar.rs` | `bare_var_name_end`; `scan_array_index_observed`; `var_ref_extent`; `whole_var_ref`; `VarRefExtent`; `VarRefFault`; `ArrayIndexSyntax`; `VarSyntax` | `LexerGrammar::var_syntax` (8.4 low-byte names, Jim high bytes and nesting index), `array_index` (9.x source mask) and `braced_var` per release | none |
+| array element keys | `rust/tcl-syntax/src/naming.rs` | `ElementKey`; `element_key`; `source_element_key`; `split_element_ref` | written names distinguish literal and substituted keys; local proofs restrict computed arrays to ASCII barewords | `xtask-owner-resolution` |
 | word substitution components | `rust/tcl-lexer/src/word_parts.rs` | `decompose`; `decompose_spanned`; `scan_var_ref`; `command_subst_close`; `quoted_word_close`; `SubstFlags`; `WordPart`; `SpannedPart`; `WordBody`; `VarRef`; `RawVarRef`; `MISSING_QUOTE`; `MISSING_CLOSE_BRACKET`; `MISSING_CLOSE_BRACE`; `MISSING_PAREN`; `EXTRA_AFTER_CLOSE_BRACE` | `LexerConfig` per emulated release (`${...}` close rule, array-index source mask, escape grammar); compiled-word vs source-word `$` spelling | none |
 | indices | `rust/tcl-cmd-core/src/index.rs` | `read_with`, `read_under`, `encode`; `drill`; `check_index_path`; `bad_index_under`; `read_c_int`; `reads_as_c_int`; `reads_as_wide` | grammar- or release-parameterised, inheriting the number axis and reading each integer in the release's range, as `read_c_int` reads a C `int` argument (`Tcl_GetIntFromObj`) with the release's refusals, `reads_as_c_int` answers whether the release's `Tcl_GetIntFromObj` accepts a word (8.4 and 8.5 also take an unsigned-long magnitude up to `UINT_MAX`), and `reads_as_wide` whether its `Tcl_GetWideIntFromObj` does (an unsigned wide before 9.0, a signed wide from 9.0); a literal word compiled (8.6's `TclIndexEncode`) or read as its command runs | none |
 | `uplevel`/`upvar` levels | `rust/tcl-cmd-core/src/frame.rs` | `frame::frame_level`; `frame::bad_level`; `frame::FrameLevel`; `frame::BadLevel` | invariant; each integer read is the engine's own (`ValueOps::as_c_int`/`as_int`) | none |
@@ -286,6 +287,12 @@ the alias whose expression words a later sibling evaluates.
   may sit at offset 0, so a zero-length array name is legal — `set (x) 5`
   writes element `x` of the array named `""`. Both runtimes' element
   splitters bind it (#1458).
+
+  For a variable-name word before substitution, `source_element_key`
+  distinguishes literal and computed keys under a nonempty literal
+  array prefix. `element_key` restricts computed keys to bareword
+  arrays for conservative local proofs. Read and write projections
+  use the wider source form when they can observe qualified arrays.
 
   Consumers: `tcl-vm` (`interp::elem_ref`, `command::looks_like_element`,
   `command::parent_namespace_of`, `exec`'s `ARRAY_MAKE_STK` guard),

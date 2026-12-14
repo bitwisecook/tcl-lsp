@@ -2668,8 +2668,7 @@ fn query_facts(name: &str, kind: crate::existence_query::ExistenceKind) -> EdgeF
     match kind {
         _ if computed => match (
             kind,
-            crate::existence_query::element_key(name)
-                .map(crate::existence_query::ElementKey::array),
+            crate::naming::element_key(name).map(crate::naming::ElementKey::array),
         ) {
             (ExistenceKind::AnyVariable, Some(base)) => {
                 EdgeFacts::when_true(vec![PlaceFact::existence(
