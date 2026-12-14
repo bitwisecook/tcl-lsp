@@ -81,6 +81,8 @@ S4 merged through [PR #3025](https://github.com/bitwisecook/tcl-lsp/pull/3025) a
 
 S6/S25 merged through [PR #3028](https://github.com/bitwisecook/tcl-lsp/pull/3028) at `fb95256f8` after 32 passing checks and clean review. The fresh `rust` build passed 84 CLI and settled LSP comparisons, 73 exact engine controls and 145 focused regressions, including the real WASM first-use fuel test. #2936 is verified complete and closed. Public array and interpreter member parity remains in #3026, #3027, #3029, #2269 and #2275. [Verification](https://github.com/bitwisecook/tcl-lsp/issues/2936#issuecomment-7716834520) [Registry evidence](../2936/README.md)
 
+S7 is in [PR #3030](https://github.com/bitwisecook/tcl-lsp/pull/3030) at `64730e33b`. The integrated crate suites, both local gates and all 45 fresh comparisons against `fb95256f8` passed. CI and review are pending. [Namespace controls](../2937/README.md)
+
 The wider backlog includes these older open structural reports.
 
 - **#1796 and S15 / #2942:** recheck frame reach through aliases and wrappers, and derive alias pairs from registry roles. [Frame and computed-pair controls](../2942/README.md) [Frame-reach report](https://github.com/bitwisecook/tcl-lsp/issues/1796)

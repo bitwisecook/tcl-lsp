@@ -1860,7 +1860,7 @@
   },
   "2937": {
     "status": "fixing",
-    "note": "The fail-first guard regression is fixed. The integrated 64730e33b candidate passed 51 runtime API, 1,777 TclVM, 1,058 standalone and 867 fallback tests. The repository gates and fresh replay against fb95256f8 are running. [Namespace evidence](notes/2937/README.md).",
+    "note": "PR #3030 at 64730e33b passed 51 runtime API, 1,777 TclVM, 1,058 standalone, 867 fallback and 30 smoke tests. Both local gates passed and all 45 fresh product and reference rows match fb95256f8. CI and review are pending. [Namespace evidence](notes/2937/README.md).",
     "owner": "2.2.8 audit, codex/audit-2937-namespace-events"
   },
   "2938": {
@@ -1886,7 +1886,7 @@
   },
   "2943": {
     "status": "investigating",
-    "note": "The current rust sources already use EagerInvocations and have retired CallGraph. All 72 native reference runs over the original load-order witnesses and controls matched. The dedicated worktree is ready for fresh product and regression verification. [Evidence](notes/2943/README.md).",
+    "note": "The current rust sources already use EagerInvocations and have retired CallGraph. All 72 native reference runs over the original load-order witnesses and controls matched. The dedicated worktree is running fresh product and regression verification at fb95256f8. [Evidence](notes/2943/README.md).",
     "owner": "2.2.8 audit, codex/audit-2943-eager-invocations"
   },
   "2944": {
