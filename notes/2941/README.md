@@ -23,3 +23,9 @@ python3 "$probe" lsp diagnostics "$repro" --server-bin "$bin/tcl-lsp-server" \
 ```
 
 Use `8.4`, `8.5`, `8.6`, `9.0` and `9.1` for `release`. Run each rewrite against the original on all five shells, from the same temporary filename. Capture direct stdout, stderr and exit status, and source both files under `catch` to capture completion code and result.
+
+## Candidate validation
+
+`explore_uses_the_array_base_to_classify_namespace_effects` fails against the baseline CLI. It expected `::local` to be pure, and the summary reported `pure: false` and `writesGlobal: true`. The candidate uses the resolved array base for qualification and for checking `global` aliases. It also uses the array base when identifying the namespace of a variable side effect. The original `::outer` and `::plain` summaries pass, and the [alias control](repros/c50-aliased-index.tcl) stays a global write and prints `4 4` under all five reference releases.
+
+The fresh candidate CLI and language server agreed on all 110 fixture/profile comparisons and matched the baseline diagnostics. Every original and rewritten program agreed in 550 comparisons across Tcl 8.4.20, 8.5.19, 8.6.18, 9.0.5 and 9.1.0. Both existing computed-key update regressions passed. [Candidate matrix](candidate-validation.tsv)
