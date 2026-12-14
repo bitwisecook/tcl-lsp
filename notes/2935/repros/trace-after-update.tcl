@@ -1,0 +1,14 @@
+proc broken args {error STOP}
+foreach verb {set incr lappend} {
+    unset -nocomplain tv ::errorCode
+    set tv 1
+    trace add variable tv read broken
+    set command [list $verb tv]
+    if {$verb eq "lappend"} {
+        lappend command value
+    }
+    set status [catch $command result]
+    set ec absent
+    if {[info exists ::errorCode]} {set ec $::errorCode}
+    puts [list $verb $status $result $ec]
+}

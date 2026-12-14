@@ -535,7 +535,7 @@
     "github_issue": 2933,
     "status": "reproduced",
     "title": "Release-less float folding changes Tcl 8.4 output",
-    "evidence": "The #2234 no-release control changes O103 output from 1e+16 to 10000000000000002.0 on Tcl 8.4. Explicit target profiles agree. This overlaps the wider #2431 release ambiguity contract. The exact source and the default and generic-dialect rewrites agree on all five references from the integrated 80c698726 build. See notes/2933/README.md."
+    "evidence": "The #2234 no-release control changed O103 output from 1e+16 to 10000000000000002.0 on Tcl 8.4. Explicit target profiles agreed. This overlaps the wider #2431 release ambiguity contract. The fresh c66259ff RC passes five CLI and settled LSP comparisons and ten default and generic-dialect rewrites comparing stdout, stderr, source result and exit status. The existing CLI regression will run in the numeric issue worktree. See notes/2933/README.md."
   },
   {
     "key": "C47",

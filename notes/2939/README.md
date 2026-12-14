@@ -39,3 +39,5 @@ A fresh build of c66259ff8 in the issue worktree agreed with the native oracle o
 The candidate passed 715 tests with none ignored, including both new regressions. Its fresh CLI, language server and static-extension VM passed all 20 bundled extension controls and five CLI/settled LSP comparisons. The CLI and LSP results matched the fresh baseline snapshots byte for byte. The pre-push gates still need to run.
 
 After merging rust `be00f1758` into the issue branch at `80c698726`, the same 715 tests and 25 fresh comparisons passed again. This run cleared the workspace crate artifacts from the shared Cargo target before rebuilding. The repository gates are running against this integrated tree.
+
+Both `make rust-check` and `make prep-pr` passed on `80c698726`. The candidate is open in [PR #3021](https://github.com/bitwisecook/tcl-lsp/pull/3021) and [the review for this head](https://github.com/bitwisecook/tcl-lsp/pull/3021#issuecomment-7698910466) completed without findings. Merge and a clean replay of the merge commit remain pending.

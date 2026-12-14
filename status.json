@@ -1850,8 +1850,8 @@
     "note": "S2 uses UnitReader for indexed and classifying projections. The candidate passed 37 standalone tests. Fresh issue-worktree replay and gates are pending. See [the character-unit evidence](notes/2934/README.md)."
   },
   "2935": {
-    "status": "open",
-    "note": "Tracks S4, C124, C125, C152. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+    "status": "fixing",
+    "note": "S4 has a candidate for the standalone trace codes and both engines' variable-miss classification. The issue-worktree build and gates are pending. See [the variable-miss evidence](notes/2935/README.md)."
   },
   "2936": {
     "status": "open",
@@ -1863,11 +1863,11 @@
   },
   "2938": {
     "status": "fixing",
-    "note": "S8, C163 and C164 have confirmed baseline regressions and candidate changes. C27 remains queued for exact product comparisons. See [parse-frame evidence](notes/2938/README.md)."
+    "note": "Fresh rust be00f1758 in the issue worktree reproduces C163, C164 and the standalone continuation control. All 65 CLI and settled LSP comparisons agree. The candidate replay is running. See [parse-frame evidence](notes/2938/README.md)."
   },
   "2939": {
-    "status": "fixing",
-    "note": "The integrated S10 candidate passed 715 tests and 25 fresh five-release comparisons. The repository gates, CI, review and merged-build verification are pending. See [the stored-NUL evidence](notes/2939/README.md)."
+    "status": "PR open",
+    "note": "PR #3021 at 80c698726 passed 715 tests, 25 fresh five-release comparisons, both repository gates and code review. CI and merged-build verification are pending. See [the stored-NUL evidence](notes/2939/README.md)."
   },
   "2940": {
     "status": "open",

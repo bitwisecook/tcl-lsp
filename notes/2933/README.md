@@ -34,6 +34,8 @@ The [compiled-file increment control](repros/classic-incr-after-expr.tcl) extend
 
 The [C46 release-less float repro](repros/c46-release-less.tcl) matched stdout in all ten release/profile comparisons on the integrated CLI at `80c698726`. The CLI kept the expression both with the default profile and with `--dialect tcl`. The full baseline comparison and the existing `a_release_less_rewrite_keeps_what_the_releases_answer_apart` test remain to be replayed from the issue worktree.
 
+A fresh `2.2.8-rc.1+gc66259ff` build also passed all five CLI/settled LSP diagnostics pairs. The ten default and generic-dialect `tcl opt` comparisons matched stdout, stderr, the `source` result and exit status of the original script under Tcl 8.4–9.1. The existing CLI test landed through [#2431](https://github.com/bitwisecook/tcl-lsp/issues/2431) and will run with the issue-worktree suite.
+
 The [C158 error-code fixture](repros/c158-read-errors.tcl) distinguishes a fresh numeric string from the same spelling after an expression has cached its double representation. The VM regression `numeric_read_errors_keep_their_value_representation` failed on Tcl 8.5 in the fresh baseline. The candidate retains the double representation and uses the shared numeric reader for binary float fields. The math-function changes cover the negative-infinite square root, `bool` coercion, and the release-specific `min` and `double` wording. Replay the fixture under all five reference interpreters and both engines, then run `cargo test --locked -p tcl-vm-cli --test top_level_e2e numeric_read_errors_keep_their_value_representation`.
 
 The existing binary issue tracks the float packing boundary and the scalar field argument check. [#2999](https://github.com/bitwisecook/tcl-lsp/issues/2999)

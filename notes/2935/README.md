@@ -1,0 +1,11 @@
+# #2935 variable misses and read traces
+
+The [C124 trace control](../2313/c124-trace-errorcode.tcl) reports `NONE` for a failed read from `set` on Tcl 8.4.20 and 8.5.19. The archived standalone runtime reports `TCL READ VARNAME` in those releases. The fresh TclVM built at `80c698726` agrees with all five native references.
+
+The [C125 read-for-update control](repros/trace-after-update.tcl) measures `::errorCode` after `incr` or `lappend` succeeds despite a failing read trace. The archived standalone runtime leaves the variable unset. The fresh TclVM agrees with all five references. The [regression](repros/trace-update-regression.tcl) also checks a trace carrying a custom error code. Tcl 8.4 publishes `NONE` for a direct read and preserves the custom code for a read-for-update. Tcl 8.5 preserves the custom code in both places. Tcl 8.6–9.1 publish `TCL READ VARNAME`. The regression fails on the standalone baseline before the candidate publishes the swallowed error's code.
+
+The [C152 exact script](../C152/incr-missing-namespace.tcl) checks `incr` on a qualified variable whose parent namespace does not exist. Tcl 8.5–9.1 report `can't read`; the baseline standalone runtime and fresh TclVM both report `can't set`. On Tcl 8.6–9.1 the standalone runtime also omits the `TCL LOOKUP VARNAME` code in the `set` and `incr` cases. The [regression](repros/namespace-read-regression.tcl) also tests scalar-as-array and existing-namespace controls.
+
+The candidate at `72059ade7` shares the typed variable-miss classification in `tcl-cmd-core::var` across both engines. It uses the standalone runtime's existing error publication for swallowed traces, preserves the Tcl 8.4 result and stages newer `incr` namespace failures on the read side. The full issue-worktree build is pending.
+
+Run each fixture with Tcl 8.4.20, 8.5.19, 8.6.18, 9.0.5 and 9.1.0. Use the same `--tcl-version` with `tclvm` and the standalone `run_script` example. Check CLI and settled LSP diagnostics with `.claude/skills/tcl-probe/tcl_probe.py diag --require-fresh --show-suppressed`. The Rust regressions are `a_read_trace_keeps_its_error_code_after_an_update` in the standalone runtime and `incr_reports_a_missing_parent_namespace_as_a_read` in the VM crate.
