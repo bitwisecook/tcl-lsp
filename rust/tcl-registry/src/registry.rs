@@ -1457,6 +1457,17 @@ fn shared_specs(
             if spec.semantics.alias_frame().is_some() {
                 spec.traits |= Traits::CREATES_SCOPE_ALIAS;
             }
+            if spec
+                .subcommands
+                .iter()
+                .any(|sub| !sub.creates_scope_alias && sub.creates_scope_alias())
+            {
+                let mut subcommands = spec.subcommands.to_vec();
+                for sub in &mut subcommands {
+                    sub.creates_scope_alias = sub.creates_scope_alias();
+                }
+                spec.subcommands = subcommands.leak();
+            }
         }
         specs.leak()
     })
@@ -2409,8 +2420,9 @@ impl CommandRegistry {
         self.lookup_for_surface(name, dialect).0
     }
 
-    /// Whether a runtime builtin is available under this surface. Names
-    /// without registry declarations retain their runtime visibility.
+    /// Whether a runtime builtin is available under this surface. Private
+    /// ensemble members read their parent's release gate. Other names without
+    /// registry declarations retain their runtime visibility.
     #[must_use]
     pub fn builtin_visible_for_surface(
         &self,
@@ -2418,7 +2430,16 @@ impl CommandRegistry {
         dialect: Option<SurfaceQuery<'_>>,
     ) -> bool {
         let (visible, declared) = self.lookup_for_surface(name, dialect);
-        !declared || visible.is_some()
+        if declared || visible.is_some() {
+            return visible.is_some();
+        }
+        let Some((ensemble, member)) = crate::commands::tcl::release_gated_runtime_member(name)
+        else {
+            return true;
+        };
+        self.get_for_surface(ensemble, dialect)
+            .and_then(|spec| spec.resolve_subcommand_for_dialect(member, dialect))
+            .is_some_and(|sub| sub.name == member)
     }
 
     /// Resolve the visible spec and distinguish a hidden declaration from an unknown name.

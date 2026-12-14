@@ -236,18 +236,6 @@ pub fn tcl_command_specs() -> Vec<CommandSpec> {
     // Standalone specs for `dict` subcommands that are also genuine,
     // separately-callable `::tcl::dict::<name>` commands.
     specs.extend(dict::qualified_specs());
-    specs.push(qualified_ensemble_member(
-        &array_::spec(),
-        "for",
-        "::tcl::array::for",
-        &["::tcl::array::for {key value} arrayName script"],
-    ));
-    specs.push(qualified_ensemble_member(
-        &string_::spec(),
-        "insert",
-        "::tcl::string::insert",
-        &["::tcl::string::insert string index insertString"],
-    ));
     // Standalone specs for the `oo::Helpers` members under their qualified
     // spelling — real, separately-callable commands whose *bare* twins are
     // method-context-only.
@@ -280,37 +268,14 @@ pub fn tcl_command_specs() -> Vec<CommandSpec> {
     specs
 }
 
-fn qualified_ensemble_member(
-    parent: &CommandSpec,
-    member: &str,
-    name: &'static str,
-    synopsis: &'static [&'static str],
-) -> CommandSpec {
-    let member = parent
-        .subcommand(member)
-        .expect("qualified ensemble member has a parent row");
-    CommandSpec {
-        name,
-        runtime_backing: crate::RuntimeBacking::shipped(name),
-        surface: member.surface.or(parent.surface),
-        hover: Some(crate::hover::HoverSnippet::brief(
-            member.detail,
-            synopsis,
-            "Tcl man page",
-        )),
-        arity: member.arity,
-        arg_roles: member.arg_roles,
-        arg_types: member.arg_types,
-        return_type: member.return_type,
-        side_effects: member.side_effects,
-        byte_array_effect: member.byte_array_effect,
-        semantics: member.semantics,
-        traits: if member.pure {
-            member.traits | crate::Traits::PURE
-        } else {
-            member.traits
-        },
-        ..CommandSpec::DEFAULT
+/// The registered private members that share their parent ensemble's release gate.
+pub(crate) const fn release_gated_runtime_member(
+    name: &str,
+) -> Option<(&'static str, &'static str)> {
+    match name.as_bytes() {
+        b"tcl::array::for" | b"::tcl::array::for" => Some(("array", "for")),
+        b"tcl::string::insert" | b"::tcl::string::insert" => Some(("string", "insert")),
+        _ => None,
     }
 }
 
