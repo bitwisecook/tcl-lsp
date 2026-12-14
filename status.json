@@ -1860,7 +1860,7 @@
   },
   "2937": {
     "status": "fixing",
-    "note": "The clean rust 76e4e124c baseline matched all 45 CLI and settled LSP pairs. The test-only guard regression failed with the typed event and hook missing. The candidate passed 51 runtime API tests and 1,775 TclVM tests, including real WASM coroutine cases. The standalone import follow-up e04476fd6 passed 1,054 normal and 863 fallback tests. Fresh product replay on the candidate is in progress. [Namespace evidence](notes/2937/README.md).",
+    "note": "The clean rust 76e4e124c baseline matched all 45 CLI and settled LSP pairs. The test-only guard regression failed with the typed event and hook missing. The candidate passed 51 runtime API tests and 1,775 TclVM tests, including real WASM coroutine cases. The standalone import follow-up e04476fd6 passed 1,054 normal and 863 fallback tests. The fresh candidate matched all 45 baseline CLI, settled LSP and runtime rows. Current rust was merged at 64730e33b for the integrated verification. [Namespace evidence](notes/2937/README.md).",
     "owner": "2.2.8 audit, codex/audit-2937-namespace-events"
   },
   "2938": {

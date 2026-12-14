@@ -16,4 +16,6 @@ For the fresh baseline, build `tcl-cli`, `tcl-lsp-server`, `tcl-vm-cli`, and the
 
 All ten guard tests also passed on `53afcb1f8` using `rustc --edition 2024 --test rust/tcl-runtime-api/src/guard.rs`. The full runtime API suite passed 51 tests. TclVM passed 1,775 tests, including both WASM coroutine tests.
 
-The standalone build caught a missing `NamespaceEvent` import in the module containing the byte-valued namespace navigation test. Commit `e04476fd6` imports the type for that existing typed call. `make runtime-rust-test` passed 1,054 tests and `make runtime-rust-test-no-tommath` passed 863. The fresh product comparison at that revision is running.
+The standalone build caught a missing `NamespaceEvent` import in the module containing the byte-valued namespace navigation test. Commit `e04476fd6` imports the type for that existing typed call. `make runtime-rust-test` passed 1,054 tests and `make runtime-rust-test-no-tommath` passed 863. The fresh product replay returned the same 45 CLI, settled LSP and engine rows as the original `76e4e124c` baseline, including its recorded Tcl 8.4 timeout.
+
+The branch merged the landed registry gates from `fb95256f8` at `64730e33b`. Rustfmt accepted all touched Rust sources. The next integrated comparison uses the fresh `fb95256f8` product baseline to capture the registry gates' separate release changes.
