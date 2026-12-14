@@ -645,6 +645,31 @@ pub(crate) fn get(
     }
 }
 
+/// Look up a split name and keep the failure from the same storage lookup.
+pub(crate) fn read_or_miss(
+    frames: &FrameStack,
+    ns: &Namespaces,
+    current_ns: NsId,
+    name: &[u8],
+    key: Option<&[u8]>,
+) -> Result<*mut TclObj, tcl_cmd_core::VarMiss> {
+    use tcl_cmd_core::VarMiss;
+
+    let Resolved::Place(place) = resolve(frames, ns, current_ns, name) else {
+        return Err(VarMiss::ParentNamespace);
+    };
+    let vars = table(frames, ns, place.home).ok_or(VarMiss::NoSuchVariable)?;
+    if place.elem.is_some() && key.is_some() {
+        return Err(VarMiss::NotArray);
+    }
+    let result = vars.read_or_miss(&place.name, key.or(place.elem.as_deref()));
+    match (result, key, place.elem) {
+        (Err(miss), Some(_), _) => vars.array_default(&place.name).ok_or(miss),
+        (Err(_), None, Some(_)) => Err(VarMiss::Undefined),
+        (result, _, _) => result,
+    }
+}
+
 // frame-addressed access (the `VarStore` `FrameId`-honouring path)
 //
 // These resolve `name` as if `level` were the active frame, following links —

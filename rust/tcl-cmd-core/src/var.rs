@@ -36,7 +36,34 @@
 
 use tcl_syntax::value::ValueOps;
 
-use crate::error::CmdError;
+use crate::error::{CmdError, VarMiss, VarOp};
+
+/// The base cell selected by variable storage before a miss is reported.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum VarShape {
+    /// The name has no binding.
+    Missing,
+    /// The name selected an attached cell without a value.
+    Undefined,
+    /// The cell holds a scalar.
+    Scalar,
+    /// The cell holds an array.
+    Array,
+}
+
+/// Classify a failed access from the already selected cell. For an element
+/// access, `element_found` says whether the element had an attached cell.
+#[must_use]
+pub const fn classify_miss(op: VarOp, shape: VarShape, element_found: Option<bool>) -> VarMiss {
+    match (shape, element_found) {
+        (VarShape::Array, Some(true)) => VarMiss::UndefinedElement,
+        (VarShape::Array, Some(false)) => VarMiss::NoSuchElement,
+        (VarShape::Scalar, Some(_)) => VarMiss::NotArray,
+        (VarShape::Array, None) if !matches!(op, VarOp::Unset) => VarMiss::IsArray,
+        (VarShape::Undefined | VarShape::Array | VarShape::Scalar, None) => VarMiss::Undefined,
+        _ => VarMiss::NoSuchVariable,
+    }
+}
 
 /// `append`'s new value: `cur` (the variable's current value, or `None` if it
 /// was unset → empty) with every `values` element's bytes appended. Grows `cur`
