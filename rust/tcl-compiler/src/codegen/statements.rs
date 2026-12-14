@@ -827,9 +827,9 @@ impl CodegenCtx<'_> {
             .and_then(WordExpr::source_span)
             .map(|span| self.source_line(span))
             && let Some(instruction) = self.instructions.get_mut(push)
-            && instruction.substitution_line != 0
+            && instruction.nested_script_line != 0
         {
-            instruction.substitution_line = line;
+            instruction.nested_script_line = line;
         }
     }
 
@@ -1227,6 +1227,13 @@ impl CodegenCtx<'_> {
             Op::INVOKE_STK4
         };
         let invoke = self.emit_comment(op, vec![Operand::Imm(arg_count)], cmd);
+        if release_compiled.is_some()
+            && let Some(site) = tokens
+                .and_then(|words| words.words().get(args.len()))
+                .and_then(WordExpr::source_span)
+        {
+            self.instructions[invoke].nested_script_line = self.source_line(site);
+        }
         self.instructions[invoke].release_compiled = release_compiled;
         self.instructions[invoke].release_binding = release_binding;
         self.emit(Op::POP, vec![]);

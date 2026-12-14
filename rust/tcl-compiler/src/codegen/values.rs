@@ -173,7 +173,7 @@ impl CodegenCtx<'_> {
         // Where a word substituted at run time starts, until a caller holding
         // its source site says exactly.
         if value.contains('[') && !self.command_span_text().is_empty() {
-            self.instructions[push].substitution_line = self
+            self.instructions[push].nested_script_line = self
                 .statement_line_of(value)
                 .unwrap_or_else(|| self.span_line());
         }
