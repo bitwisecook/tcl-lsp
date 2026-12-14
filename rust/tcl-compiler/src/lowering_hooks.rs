@@ -124,14 +124,14 @@ impl LoweringCommand<'_> {
 
     /// Whether **argument** `idx` (0-based) spells an element of a bareword
     /// array under a key that substitutes (`a($k)`, `a([f])`):
-    /// [`crate::existence_query::ElementKey::Computed`]. A brace-quoted word
+    /// [`crate::naming::ElementKey::Computed`]. A brace-quoted word
     /// substitutes nothing, so `{a($k)}` is the literal element it spells.
     #[must_use]
     pub fn arg_is_computed_element_key(&self, idx: usize) -> bool {
         !self.arg_is_braced_literal(idx)
             && self.args.get(idx).is_some_and(|arg| {
-                crate::existence_query::element_key(arg)
-                    .and_then(crate::existence_query::ElementKey::computed_array)
+                crate::naming::element_key(arg)
+                    .and_then(crate::naming::ElementKey::computed_array)
                     .is_some()
             })
     }

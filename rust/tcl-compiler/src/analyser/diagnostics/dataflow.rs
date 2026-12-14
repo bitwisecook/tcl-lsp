@@ -2877,13 +2877,13 @@ impl<'a> ArrayDefaults<'a> {
     }
 
     /// Whether `var` is a literal element
-    /// ([`crate::existence_query::ElementKey::Literal`]) of an array no
+    /// ([`crate::naming::ElementKey::Literal`]) of an array no
     /// `array default` can fill. An SSA name holding `$`, `[` or `\` (from a
     /// braced word) classifies as no literal key, so it stays exempt.
     fn literal_element(&self, var: &str) -> bool {
         matches!(
-            crate::existence_query::element_key(var),
-            Some(crate::existence_query::ElementKey::Literal { array, .. }) if self.none_for(array)
+            crate::naming::element_key(var),
+            Some(crate::naming::ElementKey::Literal { array, .. }) if self.none_for(array)
         )
     }
 }
