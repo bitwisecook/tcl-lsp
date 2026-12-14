@@ -2125,7 +2125,10 @@ Nothing on the analyser side depends on it.
   guarded-intrinsic admission is not such a gate: it resolves a form against
   the core Tcl registry at the release whose semantics the intrinsic
   implements, and a decline falls back to the generic dispatch, which is
-  gated.
+  gated. At the command level, both runtimes use
+  `CommandRegistry::builtin_visible_for_surface`. It recognises a registered
+  builtin by its declared namespaced spelling before filtering its release.
+  Runtime-provided names without a declaration retain their visibility.
 - **Artefacts carry an identity manifest.** For bytecode that is an
   in-process field on `ModuleAsm` and on the `CompiledUnit` made from it,
   beside the existing generations, because no serialised bytecode artefact

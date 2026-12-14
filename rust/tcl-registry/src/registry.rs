@@ -2406,6 +2406,27 @@ impl CommandRegistry {
         name: &str,
         dialect: Option<SurfaceQuery<'_>>,
     ) -> Option<&'static CommandSpec> {
+        self.lookup_for_surface(name, dialect).0
+    }
+
+    /// Whether a runtime builtin is available under this surface. Names
+    /// without registry declarations retain their runtime visibility.
+    #[must_use]
+    pub fn builtin_visible_for_surface(
+        &self,
+        name: &str,
+        dialect: Option<SurfaceQuery<'_>>,
+    ) -> bool {
+        let (visible, declared) = self.lookup_for_surface(name, dialect);
+        !declared || visible.is_some()
+    }
+
+    /// Resolve the visible spec and distinguish a hidden declaration from an unknown name.
+    fn lookup_for_surface(
+        &self,
+        name: &str,
+        dialect: Option<SurfaceQuery<'_>>,
+    ) -> (Option<&'static CommandSpec>, bool) {
         let dialect = dialect.map(|query| {
             query.with_availability_windows(
                 query
@@ -2414,14 +2435,29 @@ impl CommandRegistry {
             )
         });
         if let Some(specs) = self.by_name.get(name) {
-            return self.best_visible(specs, dialect);
+            return (self.best_visible(specs, dialect), true);
         }
         if let Some(rooted) = relative_qualified_rooted(name) {
-            return self.best_visible(self.by_name.get(rooted.as_str())?, dialect);
+            return self
+                .by_name
+                .get(rooted.as_str())
+                .map_or((None, false), |specs| {
+                    (self.best_visible(specs, dialect), true)
+                });
         }
-        let unrooted = name.strip_prefix("::")?;
-        let spec = self.best_visible(self.by_name.get(unrooted)?, dialect)?;
-        rooted_fallback_allowed(name, spec).then_some(spec)
+        let Some(specs) = name
+            .strip_prefix("::")
+            .and_then(|bare| self.by_name.get(bare))
+        else {
+            return (None, false);
+        };
+        let visible = self
+            .best_visible(specs, dialect)
+            .filter(|spec| rooted_fallback_allowed(name, spec));
+        let declared = specs
+            .last()
+            .is_some_and(|spec| rooted_fallback_allowed(name, spec));
+        (visible, declared)
     }
 
     /// Resolve `head` the way this registry's own availability rules

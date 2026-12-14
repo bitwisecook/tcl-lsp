@@ -2347,10 +2347,7 @@ impl InterpState {
         let Some(registry) = self.profile_registry else {
             return true;
         };
-        registry.get(name).is_none()
-            || registry
-                .get_for_surface(name, self.command_surface_point)
-                .is_some()
+        registry.builtin_visible_for_surface(name, self.command_surface_point)
     }
 
     /// The guard set a fresh interpreter starts from.

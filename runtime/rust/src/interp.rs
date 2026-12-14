@@ -1836,10 +1836,7 @@ impl Interp {
         let Some(registry) = self.0.profile_registry.get() else {
             return true; // the permissive fallback profile gates nothing
         };
-        registry.get(name).is_none()
-            || registry
-                .get_for_surface(name, self.0.dialect_point.get())
-                .is_some()
+        registry.builtin_visible_for_surface(name, self.0.dialect_point.get())
     }
 
     /// Apply the selected dialect's command-surface gate to an already-bound
@@ -3249,16 +3246,6 @@ impl Interp {
     /// The current namespace (the eval context) — for the `namespace` builtin.
     pub(crate) fn current_ns(&self) -> NsId {
         self.current_ns.get()
-    }
-
-    /// Set the current namespace context directly, with no frame push and no
-    /// restore-on-return of its own — the caller saves/restores
-    /// [`Self::current_ns`] around whatever it runs. Used by `interp
-    /// invokehidden`'s `-global`/`-namespace` evaluation-context switch,
-    /// which invokes one command rather than evaluating a script body, so it
-    /// needs no `namespace eval`-style frame.
-    pub(crate) fn set_current_ns(&self, ns: NsId) {
-        self.current_ns.set(ns);
     }
 
     /// Enter a **compiled activation** — the eval-loop activation a generated
