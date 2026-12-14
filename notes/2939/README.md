@@ -37,3 +37,5 @@ multiple 1 0 00e900002b00e90000
 A fresh build of c66259ff8 in the issue worktree agreed with the native oracle on all 20 bundled extension controls and all five CLI/settled LSP comparisons. The candidate is 1ecb1f78. The syntax and C shim suites and the fresh candidate replay are running.
 
 The candidate passed 715 tests with none ignored, including both new regressions. Its fresh CLI, language server and static-extension VM passed all 20 bundled extension controls and five CLI/settled LSP comparisons. The CLI and LSP results matched the fresh baseline snapshots byte for byte. The pre-push gates still need to run.
+
+After merging rust `be00f1758` into the issue branch at `80c698726`, the same 715 tests and 25 fresh comparisons passed again. This run cleared the workspace crate artifacts from the shared Cargo target before rebuilding. The repository gates are running against this integrated tree.

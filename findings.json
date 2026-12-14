@@ -1430,7 +1430,7 @@
     "github_issue": 2933,
     "status": "fixing",
     "title": "lsort -real and lsearch -real parse keys with Rust's float grammar",
-    "evidence": "Found by group 9 while scoping #2483. tcl-cmd-core sort::parse_real (sort.rs:81) is `str::parse::<f64>`, shared by lsort -real (lsort.rs:299, sort.rs:180) and lsearch -real (lsearch.rs:340, 489-490). Fresh tclvm (rust 79857da2) rejects keys every release reads as doubles: `lsort -real {0x10 2}` raises expected floating-point number but got \"0x10\" on 8.4-9.1 where tclsh prints `2 0x10`; `0o17` fails on 8.6+, `1_0` on 9.0+. It also accepts 8.4's out-of-range `1e400` (#2483). The contract row 'sort numeric parsing' requires NumberSyntax per release. Fix with #2483 through the shared release double read. Group 9 left this out of the #2483 fix: the engines' double read must first take bignum and NaN spellings (C157), or -real keys like 99999999999999999999 would regress."
+    "evidence": "Found by group 9 while scoping #2483. tcl-cmd-core sort::parse_real (sort.rs:81) is `str::parse::<f64>`, shared by lsort -real (lsort.rs:299, sort.rs:180) and lsearch -real (lsearch.rs:340, 489-490). Fresh tclvm (rust 79857da2) rejects keys every release reads as doubles: `lsort -real {0x10 2}` raises expected floating-point number but got \"0x10\" on 8.4-9.1 where tclsh prints `2 0x10`; `0o17` fails on 8.6+, `1_0` on 9.0+. It also accepts 8.4's out-of-range `1e400` (#2483). The contract row 'sort numeric parsing' requires NumberSyntax per release. Fix with #2483 through the shared release double read. Group 9 left this out of the #2483 fix: the engines' double read must first take bignum and NaN spellings (C157), or -real keys like 99999999999999999999 would regress. The current candidate routes both real-key consumers through the shared command reader. See notes/2933/README.md for the red regression and native controls."
   },
   {
     "key": "C147",
@@ -1512,9 +1512,9 @@
   {
     "key": "C157",
     "github_issue": 2933,
-    "status": "reproduced",
+    "status": "fixing",
     "title": "The engines' double read refuses bignum spellings and misreports NaN",
-    "evidence": "Found by group 9 while scoping #2483 (rust 79857da256, tclvm and runtime/rust alike). `format %g 99999999999999999999` and `format %g 0x10000000000000000` raise `expected floating-point number but got ...` on 8.4-9.1, where tclsh prints 1e+20 and 1.84467e+19. `format %g NaN`: tclsh 8.4.20 prints nan; 8.5.19 raises `floating point value is Not a Number` (no code); 8.6.18-9.1.0 add `TCL VALUE DOUBLE NAN`. Both engines raise `expected floating-point number but got \"NaN\"`. `lsort -real {NaN 1}` sorts in both engines where 8.5+ raise the NaN error. tclsh 8.4 reads `format %g 017` as 17 (strtod decimal) where both engines print 15. Owner: ValueOps::as_double in each engine through the shared number reader. Blocks C146: routing -real keys through the engine read would regress bignum keys until this lands."
+    "evidence": "Found by group 9 while scoping #2483 (rust 79857da256, tclvm and runtime/rust alike). `format %g 99999999999999999999` and `format %g 0x10000000000000000` raise `expected floating-point number but got ...` on 8.4-9.1, where tclsh prints 1e+20 and 1.84467e+19. `format %g NaN`: tclsh 8.4.20 prints nan; 8.5.19 raises `floating point value is Not a Number` (no code); 8.6.18-9.1.0 add `TCL VALUE DOUBLE NAN`. Both engines raise `expected floating-point number but got \"NaN\"`. `lsort -real {NaN 1}` sorts in both engines where 8.5+ raise the NaN error. tclsh 8.4 reads `format %g 017` as 17 (strtod decimal) where both engines print 15. Owner: ValueOps::as_double in each engine through the shared number reader. Blocks C146: routing -real keys through the engine read would regress bignum keys until this lands. The exact VM regression is red and the shared reader matches the native command outcomes across a 1,413-word standalone matrix. Full products and gates are pending. See notes/2933/README.md."
   },
   {
     "key": "C158",

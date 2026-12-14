@@ -4,7 +4,7 @@ v2.2.7 was released on 2026-12-12 from `cdf9d6e100`. It includes:
 - **#2917** (0a98b0b862), which checks tcltest support against real tclsh, tcltest and jimsh behaviour.
 - **#2919** fixes the win32 `unused_mut` error. The PR gate does not compile for Windows.
 
-Start with the tcltest re-check. Then work through miscompiles in `tcl opt`, lost warnings, remaining external reports and editor gaps, and engine parity. Structural follow-ups come only when a fix needs them.
+The release audit started with the tcltest re-check, then worked through miscompiles in `tcl opt`, lost warnings, remaining external reports and editor gaps, and engine parity. The current backlog goal starts with structural issues, continues through correctness and editor behaviour, and ends with performance. Search open and closed issues for each new finding before filing. [Residual issue index](../residual-issues.md)
 
 The v2.2.7 [tcltest baseline](tcltest-baseline/README.md) records the current evidence and deferral reasons for #2117 and #2912–#2915.
 
@@ -60,7 +60,8 @@ The [additional reference interpreters](reference-toolchains.md) cover Tcl 9.0.4
 - **#2269 and #2275:** deferred to the recorded group 2 alias work. #2269 has the pending exact alias-token index for the describe forms. #2275 needs that index to expose `alias` and `aliases` in the child and preserve rename and retirement behaviour. [Alias-token draft](../../patches/2269/candidate.patch) [Fresh Tcl reference results](engine-reference/2269-2275) [#2269 product re-check](https://github.com/bitwisecook/tcl-lsp/issues/2269#issuecomment-7616021142) [#2275 product re-check](https://github.com/bitwisecook/tcl-lsp/issues/2275#issuecomment-7616021451)
 - **C212:** deferred to the S1 numeric read for Tcl 8.4. Both fresh engines reject `09` and `0x1p3`, which Tcl 8.4 accepts. The 25 comparisons cover exact, prefix, hexadecimal range and suffix cases. Both engines match all 20 results for Tcl 8.5–9.1. [Exact witness and fresh comparisons](engine-reference/c212/README.md)
 
-## 6. Structural follow-ups (only when a fix above needs them)
+## 6. Structural follow-ups
+
 S1 `NumberRead` (C212, C228, C158), S19 retiring #2844's `CallGraph`, S24 the `DocumentCommandSurface` fold, and S26 `BodyUnit::execution_namespace`. The full list is in `notes/pr-train/2026-12-09-merge-train.md`.
 
 S14 merged through [PR #3020](https://github.com/bitwisecook/tcl-lsp/pull/3020) and passed the clean rust replay at be00f1758. [Evidence and controls](../2941/README.md)
