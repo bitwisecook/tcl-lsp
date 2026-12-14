@@ -1919,7 +1919,7 @@
   },
   "2952": {
     "status": "reproduced",
-    "note": "Tracks C217. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+    "note": "Fresh products reproduce the C217 O126 deletion and a related compiled return case. TclVM treats a computed target in return [incr …] as a written local name. The unoptimised statement and literal controls pass. All five CLI/settled LSP profiles agree. See [the exact fixtures and rewrite comparisons](notes/2822/follow-up/README.md)."
   },
   "2953": {
     "status": "reproduced",

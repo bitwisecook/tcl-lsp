@@ -1946,7 +1946,7 @@
     "github_issue": 2952,
     "status": "deferred",
     "title": "A read-modify-write of a runtime-selected variable name can lose the preceding store",
-    "evidence": "The #2822 candidate still deletes set a(x) 1 when [incr $n] receives a(x), or [incr ${name}($k)] computes the array base. Tcl 8.4.20 through 9.1.0 print 2 and exit 0 on both originals. The rewrites exit 1 with a missing element on 8.4.20 and print 1 on 8.5.19 through 9.1.0. See notes/2822/follow-up. Deferred because a runtime-selected base needs conservative read effects from the existing dynamic-name owner, whereas #2822 retains a known array read at that statement."
+    "evidence": "The #2822 candidate still deletes set a(x) 1 when [incr $n] receives a(x), or [incr ${name}($k)] computes the array base. Tcl 8.4.20 through 9.1.0 print 2 and exit 0 on both originals. The rewrites exit 1 with a missing element on 8.4.20 and print 1 on 8.5.19 through 9.1.0. See notes/2822/follow-up. Deferred because a runtime-selected base needs conservative read effects from the existing dynamic-name owner, whereas #2822 retains a known array read at that statement. Fresh replay confirms the O126 deletion in both original fixtures. The computed-return control also reproduces a TclVM lowering gap: the written name becomes a local slot, so the native 41 becomes a missing-variable error on Tcl 8.4 and 1 on Tcl 8.5–9.1. The literal and unoptimised statement controls pass. Both diagnostics surfaces agree on all five releases. See notes/2822/follow-up/README.md."
   },
   {
     "key": "C218",
