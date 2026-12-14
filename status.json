@@ -1854,13 +1854,13 @@
     "note": "PR #3025 merged at 76e4e124c after 32 passing checks and clean review. The clean merged build passed 96 fresh CLI and settled LSP comparisons, 192 targeted runtime comparisons, eight complete errorInfo transcripts, 21 TclVM CLI tests and 49 standalone trace tests. The numeric conversion and removed-link lifetime cases remain in #2933 and #3013. Closed as completed. [Verification](https://github.com/bitwisecook/tcl-lsp/issues/2935#issuecomment-7711246121) [Repros and evidence](notes/2935/README.md)."
   },
   "2936": {
-    "status": "fixing",
-    "note": "PR #3028 is at c40ac3501. The original head passed 14,806 touched workspace tests and doctests. Its real WASM engine CI failure reproduced locally and was traced to TclOO startup building the release table early. The follow-up passed all 36 real WASM engine tests, 1,058 standalone tests and 867 without libtommath. After clearing a stale Cargo artifact, both local gates passed with 30 smoke tests. A fresh candidate passed 84 CLI and settled LSP pairs, the 73 exact engine controls and the named release controls. The exact-head review completed with no findings. The Performance workflow and real WASM link job passed, including the unchanged first-use test. The remaining CI jobs are in progress. [Registry evidence](notes/2936/README.md).",
+    "status": "investigating",
+    "note": "PR #3028 merged at rust fb95256f8 after 31 CI successes, a passing Performance workflow and a clean exact-head review. The real WASM CI suite passed the first-use fuel regression. The local candidate passed both gates with 30 smoke tests and matched 84 CLI and settled LSP pairs and 73 exact engine controls. The clean merged replay is pending. [Registry evidence](notes/2936/README.md).",
     "owner": "2.2.8 audit, codex/audit-2936-registry-facts"
   },
   "2937": {
     "status": "fixing",
-    "note": "Candidate a15453ccb routes typed namespace events through the shared runtime API. A clean issue-worktree build of rust 76e4e124c matched all 45 CLI and settled LSP pairs. The original runtime witnesses replayed against all five pinned Tcl releases, including existing engine differences. The new guard regression failed with the event and hook missing. Candidate 53afcb1f8 integrates current rust. Candidate suites and gates are pending. See [namespace event evidence](notes/2937/README.md). All ten focused guard tests passed on the integrated branch. The integrated runtime API and both engine suites, gates and fresh replay are running.",
+    "note": "The clean rust 76e4e124c baseline matched all 45 CLI and settled LSP pairs. The test-only guard regression failed with the typed event and hook missing. The candidate passed 51 runtime API tests and 1,775 TclVM tests, including real WASM coroutine cases. The standalone import follow-up e04476fd6 passed 1,054 normal and 863 fallback tests. Fresh product replay on the candidate is in progress. [Namespace evidence](notes/2937/README.md).",
     "owner": "2.2.8 audit, codex/audit-2937-namespace-events"
   },
   "2938": {

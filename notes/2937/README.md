@@ -14,4 +14,6 @@ The standalone runner needs `--init` with a matching `TCL_LIBRARY` for [the comm
 
 For the fresh baseline, build `tcl-cli`, `tcl-lsp-server`, `tcl-vm-cli`, and the standalone `run_script` example with the `engine` feature. Replay each original script with `tcl_probe.py diag --require-fresh --show-suppressed`, settled LSP diagnostics, each pinned `tclsh`, `tclvm --tcl-version`, and `run_script --quiet --tcl-version`. Apply the new guard test alone and run `cargo test --locked -p tcl-runtime-api --lib namespace_events_only_move_the_lookup_domains`. It exited 101 on `76e4e124c` with `NamespaceEvent` and `on_namespace_event` missing. The integrated candidate is `53afcb1f8`.
 
-All ten guard tests also passed on `53afcb1f8` using `rustc --edition 2024 --test rust/tcl-runtime-api/src/guard.rs`. The runtime API and both engine Cargo suites still need to run on that branch.
+All ten guard tests also passed on `53afcb1f8` using `rustc --edition 2024 --test rust/tcl-runtime-api/src/guard.rs`. The full runtime API suite passed 51 tests. TclVM passed 1,775 tests, including both WASM coroutine tests.
+
+The standalone build caught a missing `NamespaceEvent` import in the module containing the byte-valued namespace navigation test. Commit `e04476fd6` imports the type for that existing typed call. `make runtime-rust-test` passed 1,054 tests and `make runtime-rust-test-no-tommath` passed 863. The fresh product comparison at that revision is running.
