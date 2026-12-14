@@ -240,13 +240,13 @@ pub fn tcl_command_specs() -> Vec<CommandSpec> {
         &array_::spec(),
         "for",
         "::tcl::array::for",
-        "::tcl::array::for {key value} arrayName script",
+        &["::tcl::array::for {key value} arrayName script"],
     ));
     specs.push(qualified_ensemble_member(
         &string_::spec(),
         "insert",
         "::tcl::string::insert",
-        "::tcl::string::insert string index insertString",
+        &["::tcl::string::insert string index insertString"],
     ));
     // Standalone specs for the `oo::Helpers` members under their qualified
     // spelling — real, separately-callable commands whose *bare* twins are
@@ -284,7 +284,7 @@ fn qualified_ensemble_member(
     parent: &CommandSpec,
     member: &str,
     name: &'static str,
-    synopsis: &'static str,
+    synopsis: &'static [&'static str],
 ) -> CommandSpec {
     let member = parent
         .subcommand(member)
