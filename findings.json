@@ -1554,7 +1554,7 @@
   {
     "key": "C163",
     "github_issue": 2938,
-    "status": "reproduced",
+    "status": "fixing",
     "title": "Tcl 8.4/8.5 errorInfo procedure line names the enclosing foreach, not the failing command, in a body with an inlined loop and if-continue",
     "evidence": "notes/2160/group12/einfo4.tcl: an error from `lmap` on proc line 5, inside a foreach body that also holds `if {$a == 1} continue` and an inner foreach. tclsh 8.4.20 and 8.5.19 report `(procedure \"t4\" line 5)`; the VM reports line 3 (the foreach) on both, and line 3 / line 1 in controls.tcl on 8.4 / 8.5. einfo5.tcl (only the lmap in the foreach) and 8.6 match. Unchanged by the #2160 fix (notes/2160/group12/before vs after). Owner: group 12 agent (2026-12-08)."
   },

@@ -1863,7 +1863,7 @@
   },
   "2938": {
     "status": "fixing",
-    "note": "S8 and C164 regressions confirmed before editing their shared parse-fault and VM frame paths. C27 and C163 remain queued for exact product comparisons. See [parse-frame evidence](notes/2938/README.md)."
+    "note": "S8, C163 and C164 have confirmed baseline regressions and candidate changes. C27 remains queued for exact product comparisons. See [parse-frame evidence](notes/2938/README.md)."
   },
   "2939": {
     "status": "fixing",
