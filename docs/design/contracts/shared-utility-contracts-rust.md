@@ -43,6 +43,7 @@ entry point, or gate moves without this contract being updated.
 | numbers | `rust/tcl-syntax/src/number.rs`; `rust/tcl-syntax/src/number/print_double.rs`; `rust/tcl-dialect/src/expr_number.rs`; `rust/tcl-dialect/src/grammar.rs` | `parse`; `parse_whole_with`; `scan_c_long_prefix`; `is_expr_number`; `scan_expr_number`; `scan_nan_payload`; `NumberSyntax`; `format_double`; `format_double_as`; `spell_double`; `spell_wide`; `print_wide`; `double_read_widens_held_int`; `NumberSpelling`; `refused_range_double` | `NumberSyntax` and expression-word grammar per release, with 8.4's double read refusing a spelling out of the double range; `NumberSpelling` (double spelling, `tcl_precision`, the 8.4/8.5 `INT64_MIN` string rep) per release, and the runtime release's `INT64_MIN` string rep | `xtask-number-drift` |
 | backslash escapes | `rust/tcl-lexer/src/substitution.rs`; `rust/tcl-syntax/src/backslash.rs`; `rust/tcl-dialect/src/grammar.rs` | `backslash_subst`; `backslash_subst_in`; `decode_bytes_in`; `EscapeSyntax` | `LexerGrammar::escapes` per release | none |
 | C Tcl UTF-8 character reads | `rust/tcl-syntax/src/utf.rs` | `decode`; `decode_with`; `count_chars`; `compare_chars`; `compare_chars_with`; `NUM_UTF_CHARS_VECTORS`; `UTF_NCMP_VECTORS` | Tcl 9.0 `Tcl_UtfToUniChar` (naked trail bytes `0x80..=0x9F` read as cp1252; cut-short and overlong sequences one character per byte); Tcl 8.6 reads differently and is not emulated | none |
+| C Tcl string-rep NULs | `rust/tcl-syntax/src/utf.rs` | `stored_form`; `restore_nuls`; `restored_form` | Tcl 8.4–9.1 store NUL as `C0 80` | `xtask-owner-resolution` |
 | boolean words | `rust/tcl-syntax/src/boolean.rs` | `parse_boolean_word`; `truthiness_with` | fixed boolean vocabulary; number axis per release | none |
 | quotes / braces / word spans | `rust/tcl-lexer/src/ranges.rs` | `close_quote_offset`; `word_closer_offset`; `word_span_at`; `braced_var_name_end` | `${...}` close rule per release (`BracedVarStyle`); tmsh brace mode per dialect | none |
 | variable names and array indices | `rust/tcl-lexer/src/ranges.rs`; `rust/tcl-dialect/src/grammar.rs` | `bare_var_name_end`; `scan_array_index_observed`; `var_ref_extent`; `whole_var_ref`; `VarRefExtent`; `VarRefFault`; `ArrayIndexSyntax`; `VarSyntax` | `LexerGrammar::var_syntax` (8.4 low-byte names, Jim high bytes and nesting index), `array_index` (9.x source mask) and `braced_var` per release | none |
@@ -320,6 +321,9 @@ the alias whose expression words a later sibling evaluates.
   program linked with libtcl 9.0.4 and every host is held to them; they cannot
   ride the shared `pkga` script vectors, because a script's string is
   well-formed UTF-8 and cannot carry a malformed byte (#2355).
+  The C shim and the WASM runtime also use `utf` to write and restore the
+  `C0 80` spelling used for NUL in C Tcl string reps. The owning object adds
+  the C-string terminator after encoding the value.
 - `boolean` — `Tcl_GetBoolean` word recognition (unique prefixes of
   `true`/`yes`/`on`/`false`/`no`/`off`). Its prefix rule is *not* the
   option-table matcher below — boolean words have a fixed six-word
