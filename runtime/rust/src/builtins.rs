@@ -197,6 +197,27 @@ pub(crate) fn var_error(interp: &mut Interp, name: &[u8], e: VarError) -> Code {
     interp.set_error(&msg)
 }
 
+/// Publish a failed `set`/`incr` store from the split spelling already used by
+/// the lookup. Trace and confinement errors retain their existing metadata.
+pub(crate) fn split_store_error(
+    interp: &mut Interp,
+    name: &[u8],
+    base: &[u8],
+    index: Option<&[u8]>,
+    error: VarError,
+) -> Code {
+    use tcl_cmd_core::{VarMiss, VarOp};
+
+    let miss = match error {
+        VarError::IsArray => VarMiss::IsArray,
+        VarError::IsScalar => VarMiss::NotArray,
+        VarError::NoSuchNamespace => VarMiss::ParentNamespace,
+        VarError::IsConstant => VarMiss::Constant,
+        VarError::TraceError | VarError::Confined => return var_error(interp, name, error),
+    };
+    interp.report_variable_miss(VarOp::Set, base, index, miss)
+}
+
 /// `can't incr "name": variable is a constant` when `incr` targets a `const`
 /// scalar (C checks this before the read-modify-write, so no read trace fires).
 fn incr_constant_error(
@@ -268,29 +289,7 @@ pub(crate) fn set(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         2 => {
             let name = obj_bytes(argv[1]);
             let (base, elem) = split_array_ref(&name);
-            // A read trace fires before the read (C's Tcl_ObjGetVar2); a trace
-            // error fails the read with `can't read "name": <msg>`.
-            if let Some(c) = interp.fire_read_trace(&base, elem.as_deref()) {
-                return c;
-            }
-            let val = match &elem {
-                Some(k) => interp.var_get_elem(&base, k),
-                None => interp.var_get(&base),
-            };
-            match val {
-                Some(o) => {
-                    interp.set_result(o);
-                    Code::Ok
-                }
-                None => {
-                    // The C three-way distinction (`tclVar.c`): scalar read of an
-                    // array ("variable is array"), missing element of an existing
-                    // array ("no such element in array"), or wholly missing
-                    // variable ("no such variable").
-                    let msg = interp.read_miss_msg(&base, elem.as_deref());
-                    interp.set_error(&msg)
-                }
-            }
+            interp.read_variable_result(&base, elem.as_deref())
         }
         3 => {
             let name = obj_bytes(argv[1]);
@@ -305,7 +304,7 @@ pub(crate) fn set(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
                     interp.set_result(value);
                     Code::Ok
                 }
-                Err(e) => var_error(interp, &name, e),
+                Err(e) => split_store_error(interp, &name, &base, elem.as_deref(), e),
             }
         }
         _ => interp.wrong_args(b"set varName ?newValue?"),
@@ -364,7 +363,7 @@ pub(crate) fn incr(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
     // caller (the codegen ABI was one) must not be able to reach a use-after-free.
     match interp.store_var_result(&base, elem.as_deref(), sum) {
         Ok(()) => Code::Ok,
-        Err(e) => var_error(interp, &name, e),
+        Err(e) => split_store_error(interp, &name, &base, elem.as_deref(), e),
     }
 }
 
@@ -413,7 +412,7 @@ pub(crate) fn incr(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
                                           // what C returns.
     match interp.store_var_result(&base, elem.as_deref(), obj) {
         Ok(()) => Code::Ok,
-        Err(e) => var_error(interp, &name, e),
+        Err(e) => split_store_error(interp, &name, &base, elem.as_deref(), e),
     }
 }
 

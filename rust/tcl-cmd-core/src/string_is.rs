@@ -29,9 +29,9 @@
 use crate::error::CmdError;
 use crate::index;
 use crate::prefix::OptionTable;
-use tcl_dialect::{StringCharacterModel, TclVersion};
+use tcl_dialect::TclVersion;
 use tcl_syntax::number::{self, Number, NumberSyntax, ParseFlags};
-use tcl_syntax::text::TclText;
+use tcl_syntax::text::UnitReader;
 
 /// Canonical class names, in the order Tcl lists them in error messages.
 pub const CLASSES: &[&str] = &[
@@ -143,13 +143,13 @@ pub fn is_character_class(class: &str) -> bool {
 /// integer 08` is false up to 8.6 (invalid octal) and true from 9.0 (plain
 /// decimal), and its integer widths. Its character model decides what a
 /// character class tests and what its fail index counts
-/// ([`classified_chars`]).
+/// ([`UnitReader::class_chars`]).
 #[must_use]
 pub fn class_check(class: &str, s: &str, strict: bool, release: TclVersion) -> (bool, i64) {
     if is_character_class(class) && !s.is_empty() {
         return char_class(
             class,
-            &classified_chars(s, release.string_character_model()),
+            UnitReader::new(release.string_character_model()).class_chars(s),
         );
     }
     let chars: Vec<char> = s.chars().collect();
@@ -159,42 +159,13 @@ pub fn class_check(class: &str, s: &str, strict: bool, release: TclVersion) -> (
 /// `INST_STR_CLASS`, the compiled character-class test, reads the value by
 /// the release's indexed units: Tcl 8.6 tests each UTF-16 unit, so a
 /// surrogate half is in no class, where `string is` itself reads the pair
-/// whole ([`classified_chars`]).
+/// whole ([`UnitReader::class_chars`]).
 #[must_use]
 pub fn compiled_class_member(class: &str, s: &str, release: TclVersion) -> bool {
-    let units: Vec<Option<char>> = TclText::utf8(s)
-        .index_units(release.string_character_model())
-        .into_iter()
-        .map(char::from_u32)
-        .collect();
-    char_class(class, &units).0
-}
-
-/// The characters a character class tests under `model`, one per fail
-/// index (#2177): 8.4 and 8.5 read a supplementary character as its four
-/// bytes, each a character of its own; 8.6 reads it whole but classifies it
-/// by its low sixteen bits (`U+1D11E` as the Hangul `U+D11E`, a letter), so
-/// one whose low bits are a surrogate (`None`) is in no class; 9.0 reads
-/// scalars.
-fn classified_chars(s: &str, model: StringCharacterModel) -> Vec<Option<char>> {
-    let mut out = Vec::with_capacity(s.len());
-    for c in s.chars() {
-        let point = u32::from(c);
-        match model {
-            StringCharacterModel::BmpCharsElseUtf8Bytes if point > 0xFFFF => {
-                out.extend(
-                    c.encode_utf8(&mut [0; 4])
-                        .bytes()
-                        .map(|byte| Some(char::from(byte))),
-                );
-            }
-            StringCharacterModel::Utf16CodeUnits if point > 0xFFFF => {
-                out.push(char::from_u32(point & 0xFFFF));
-            }
-            _ => out.push(Some(c)),
-        }
-    }
-    out
+    let units = UnitReader::new(release.string_character_model())
+        .indexed_str(s)
+        .map(char::from_u32);
+    char_class(class, units).0
 }
 
 /// Returns `(is_member, fail_index)`. `fail_index` is a character offset (or -1
@@ -221,13 +192,13 @@ fn class_check_chars(
         "boolean" | "true" | "false" => (check_boolean(chars, class), 0),
         "list" => scan_list(chars).0,
         "dict" => scan_dict(chars),
-        _ => char_class(class, &chars.iter().copied().map(Some).collect::<Vec<_>>()),
+        _ => char_class(class, chars.iter().copied().map(Some)),
     }
 }
 
 /// Per-character classes: returns the index of the first failing character,
 /// where a `None` is in no class.
-fn char_class(class: &str, chars: &[Option<char>]) -> (bool, i64) {
+fn char_class(class: &str, mut chars: impl Iterator<Item = Option<char>>) -> (bool, i64) {
     let pred: fn(char) -> bool = match class {
         "alnum" => |c| c.is_alphanumeric(),
         "alpha" => char::is_alphabetic,
@@ -246,7 +217,7 @@ fn char_class(class: &str, chars: &[Option<char>]) -> (bool, i64) {
         "xdigit" => |c| c.is_ascii_hexdigit(),
         _ => return (false, 0),
     };
-    match chars.iter().position(|&c| !c.is_some_and(pred)) {
+    match chars.position(|c| !c.is_some_and(pred)) {
         Some(idx) => (false, ci(idx)),
         None => (true, -1),
     }
