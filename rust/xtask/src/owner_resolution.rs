@@ -287,6 +287,7 @@ fn entry_is_declared(source: &str, entry: &str) -> bool {
         let trimmed = line.trim_start();
         [
             "pub fn ",
+            "pub const fn ",
             "pub const ",
             "pub static ",
             "pub struct ",
@@ -544,6 +545,12 @@ mod tests {
                 .iter()
                 .any(|problem| problem.contains("no public declaration"))
         );
+    }
+
+    #[test]
+    fn public_const_methods_satisfy_owner_entry_points() {
+        let source = "impl ParseFault {\n    pub const fn frame_end(self) -> usize { 0 }\n}";
+        assert!(entry_is_declared(source, "ParseFault::frame_end"));
     }
 
     #[test]

@@ -40,6 +40,7 @@ use core::ffi::{c_int, c_void};
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
 
+use tcl_cmd_core::{VarLookup, VarMiss, VarOp};
 use tcl_core_types::{OoId, RecursionLimit};
 use tcl_runtime_api::codegen_abi::NATIVE_PROC_STATUS_DECLINED;
 use tcl_runtime_api::error_stack::{validate_error_stack, ErrorStack};
@@ -4645,15 +4646,25 @@ impl Interp {
         base: &[u8],
         elem: Option<&[u8]>,
     ) -> Option<*mut TclObj> {
-        if self.traces_may_observe(base) && self.fire_var_trace(base, elem, b"read") {
-            // The read trace errored: discard it and treat the value as absent.
-            self.traces.borrow_mut().pending_err.take();
+        if self.swallow_update_read_trace(base, elem) {
             return None;
         }
         match elem {
             Some(k) => self.var_get_elem(base, k),
             None => self.var_get(base),
         }
+    }
+
+    fn swallow_update_read_trace(&mut self, base: &[u8], elem: Option<&[u8]>) -> bool {
+        if !self.traces_may_observe(base) || !self.fire_var_trace(base, elem, b"read") {
+            return false;
+        }
+        // The update treats the value as absent. Tcl keeps the trace's
+        // error globals visible after the successful write.
+        self.traces.borrow_mut().pending_err.take();
+        self.stamp_trace_error_code(b"TCL READ VARNAME", false);
+        self.publish_error();
+        true
     }
 
     /// Read a variable for `incr`. Where the selected release creates an
@@ -4666,24 +4677,37 @@ impl Interp {
         base: &[u8],
         elem: Option<&[u8]>,
     ) -> Result<Option<*mut TclObj>, Code> {
+        const READING_VALUE: &[u8] = b"reading value of variable to increment";
         let rows = tcl_registry::default_registry()
             .get("incr")
             .and_then(|spec| spec.safe_on_uninit);
-        if tcl_registry::value_transfer::creates_absent_in(rows, self.runtime_version()) {
-            return Ok(self.read_for_update(base, elem));
-        }
-        if let Some(code) = self.fire_read_trace(base, elem) {
+        let creates = tcl_registry::value_transfer::creates_absent_in(rows, self.runtime_version());
+        if creates {
+            if self.swallow_update_read_trace(base, elem) {
+                return Ok(None);
+            }
+        } else if let Some(code) = self.fire_read_trace(base, elem) {
+            self.append_frame_noline(READING_VALUE);
             return Err(code);
         }
-        let value = match elem {
-            Some(k) => self.var_get_elem(base, k),
-            None => self.var_get(base),
-        };
-        if value.is_none() {
-            let msg = self.read_miss_msg(base, elem);
-            return Err(self.set_error(&msg));
+        match self.var_read_or_miss(base, elem) {
+            Ok(value) => Ok(Some(value)),
+            Err(miss)
+                if creates && !matches!(miss, VarMiss::ParentNamespace | VarMiss::NotArray) =>
+            {
+                Ok(None)
+            }
+            Err(miss) => {
+                let miss = if !creates && miss == VarMiss::ParentNamespace {
+                    VarMiss::NoSuchVariable
+                } else {
+                    miss
+                };
+                let code = self.report_variable_miss(VarOp::Read, base, elem, miss);
+                self.append_frame_noline(READING_VALUE);
+                Err(code)
+            }
         }
-        Ok(value)
     }
 
     /// `lappend`'s name for [`read_for_update`](Self::read_for_update).
@@ -5052,10 +5076,10 @@ impl Interp {
         // only `TclPtrGetVarIdx`/`TclPtrSetVarIdx` do so — `TclCheckArrayTraces`
         // has no such tail, so an `array` trace error keeps whatever
         // `-errorcode` the callback left (tclsh: `NONE` for a bare `error`).
-        let (verb, word): (&[u8], Option<&[u8]>) = match op {
-            b"read" => (b"read", Some(b"READ")),
+        let (verb, code): (&[u8], Option<&[u8]>) = match op {
+            b"read" => (b"read", Some(b"TCL READ VARNAME")),
             b"array" => (b"trace array", None),
-            _ => (b"set", Some(b"WRITE")),
+            _ => (b"set", Some(b"TCL WRITE VARNAME")),
         };
         let mut msg = b"can't ".to_vec();
         msg.extend_from_slice(verb);
@@ -5064,15 +5088,24 @@ impl Interp {
         msg.extend_from_slice(b"\": ");
         msg.extend_from_slice(reason);
         self.set_result_bytes(&msg);
-        if let Some(word) = word {
-            let mut code = b"TCL ".to_vec();
-            code.extend_from_slice(word);
-            code.extend_from_slice(b" VARNAME");
-            let mut exc = self.exc.borrow_mut();
-            exc.code = code;
-            exc.code_explicit = false;
+        if let Some(code) = code {
+            self.stamp_trace_error_code(code, true);
         }
         Code::Error
+    }
+
+    fn stamp_trace_error_code(&self, code: &[u8], propagated: bool) {
+        let release = self.runtime_version();
+        let code = if release.sets_error_code(code) {
+            code
+        } else if propagated && release == tcl_dialect::TclVersion::V8_4 {
+            b"NONE"
+        } else {
+            return;
+        };
+        let mut exc = self.exc.borrow_mut();
+        exc.code = code.to_vec();
+        exc.code_explicit = false;
     }
 
     /// Locate one array binding, retain its opaque identity across the array
@@ -8301,19 +8334,16 @@ impl Interp {
     /// [`log_command_info`](Self::log_command_info) for a command that failed
     /// to parse with `message`: C quotes it only as far as the release's rule
     /// for the failed construct reaches
-    /// ([`tcl_dialect::TclVersion::parse_error_frame_end`]),
+    /// ([`tcl_lexer::ParseFault::frame_end`]),
     /// or the whole parsed command where that construct cannot be placed.
     fn log_parse_error_info(&mut self, src: &[u8], cmd: &parse::Command, message: &str) {
         if self.exc.borrow().already_logged {
             return;
         }
-        let end = parse::parse_error_term(src, cmd, message, self.lexer_config()).map_or(
-            cmd.end,
-            |term| {
-                self.runtime_version()
-                    .parse_error_frame_end(term, src.len())
-            },
-        );
+        let end = parse::parse_error_fault(src, cmd, message, self.lexer_config())
+            .map_or(cmd.end, |fault| {
+                fault.frame_end(self.runtime_version(), src.len())
+            });
         self.log_command_bytes(line_of(src, cmd.start), &src[cmd.start..end]);
     }
 
@@ -11536,28 +11566,54 @@ impl Interp {
     /// (`no such element in array`), and a wholly missing variable (`no such
     /// variable`). `base`/`index` are the split reference (`base(index)`).
     pub(crate) fn read_miss_msg(&self, base: &[u8], index: Option<&[u8]>) -> Vec<u8> {
-        let mut msg = b"can't read \"".to_vec();
-        msg.extend_from_slice(base);
-        if let Some(i) = index {
-            msg.push(b'(');
-            msg.extend_from_slice(i);
-            msg.push(b')');
+        let miss = match self.var_read_or_miss(base, index) {
+            Ok(_) | Err(VarMiss::ParentNamespace) => VarMiss::NoSuchVariable,
+            Err(miss) => miss,
+        };
+        miss.message_bytes(VarOp::Read, base, index)
+    }
+
+    fn var_read_or_miss(&self, base: &[u8], index: Option<&[u8]>) -> Result<*mut TclObj, VarMiss> {
+        crate::vars::read_or_miss(
+            &self.frames.borrow(),
+            &self.namespaces.borrow(),
+            self.current_ns.get(),
+            base,
+            index,
+        )
+    }
+
+    /// Read a `set` argument after its trace and publish the result.
+    pub(crate) fn read_variable_result(&mut self, base: &[u8], index: Option<&[u8]>) -> Code {
+        if let Some(code) = self.fire_read_trace(base, index) {
+            return code;
         }
-        msg.extend_from_slice(b"\": ");
-        if self.var_is_array(base) {
-            if index.is_some() {
-                msg.extend_from_slice(b"no such element in array");
-            } else {
-                msg.extend_from_slice(b"variable is array");
+        match self.var_read_or_miss(base, index) {
+            Ok(value) => {
+                self.set_result(value);
+                Code::Ok
             }
-        } else if index.is_some() && self.var_exists(base) {
-            // An existing scalar accessed with an index (`set b(123)` where `b`
-            // is a scalar): C's `tclVar.c` reports `variable isn't array`.
-            msg.extend_from_slice(b"variable isn't array");
-        } else {
-            msg.extend_from_slice(b"no such variable");
+            Err(miss) => {
+                let miss = if miss == VarMiss::ParentNamespace {
+                    VarMiss::NoSuchVariable
+                } else {
+                    miss
+                };
+                self.report_variable_miss(VarOp::Read, base, index, miss)
+            }
         }
-        msg
+    }
+
+    pub(crate) fn report_variable_miss(
+        &mut self,
+        op: VarOp,
+        base: &[u8],
+        index: Option<&[u8]>,
+        miss: VarMiss,
+    ) -> Code {
+        let (message, code) =
+            tcl_cmd_core::CmdError::variable_bytes(op, base, index, miss, VarLookup::Name);
+        self.error_with_code(&message, &code)
     }
 
     /// Set an error result and return [`Code::Error`] — for builtins.

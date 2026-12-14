@@ -34,6 +34,7 @@
 
 use tcl_dialect::TclVersion;
 use tcl_dialect::model::SurfaceQuery;
+use tcl_lexer::ParseFault;
 use tcl_runtime_api::CompileFailure;
 
 use crate::CommandRegistry;
@@ -119,9 +120,9 @@ pub struct Command<'s> {
 pub struct Script<'s> {
     /// The commands it parses.
     pub commands: Vec<Command<'s>>,
-    /// Where the first command it cannot parse starts, why, and where C's
-    /// `parsePtr->term` for it lies when the parser knows.
-    pub fatal: Option<(usize, String, Option<usize>)>,
+    /// Start and message of the first malformed command, with the exact
+    /// parse fault when the parser could identify it.
+    pub fatal: Option<(usize, String, Option<ParseFault>)>,
 }
 
 /// How a runtime takes a script apart for [`compile_failure`]: its own
@@ -167,10 +168,10 @@ impl Compile<'_> {
                 return Err(failure);
             }
         }
-        if let Some((start, message, term)) = parsed.fatal {
+        if let Some((start, message, fault)) = parsed.fatal {
             let mut failure = failure(message);
-            let end = term.map_or(src.len(), |term| {
-                TclVersion::V8_4.parse_error_frame_end(term, src.len())
+            let end = fault.map_or(src.len(), |fault| {
+                fault.frame_end(TclVersion::V8_4, src.len())
             });
             log(&mut failure, src, start, end);
             return Err(failure);

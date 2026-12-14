@@ -72,7 +72,7 @@
 
 use crate::script::{CommandSpan, WordKind, group_commands};
 use crate::word_parts::{
-    EXTRA_AFTER_CLOSE_BRACE, MISSING_CLOSE_BRACE, SpannedPart, SubstFlags, WordPart,
+    EXTRA_AFTER_CLOSE_BRACE, MISSING_CLOSE_BRACE, ParseFault, SpannedPart, SubstFlags, WordPart,
     decompose_spanned, parse_fault_at, quoted_word_close,
 };
 use crate::{Lexer, LexerConfig, SourceMap, Token, word_closer_offset_at, word_span_at};
@@ -131,6 +131,17 @@ pub struct ParseCut {
     pub term: u32,
     /// C's exact message for the construct.
     pub message: &'static str,
+}
+
+impl ParseCut {
+    /// The failed construct and its Tcl parse message.
+    #[must_use]
+    pub const fn fault(self) -> ParseFault {
+        ParseFault {
+            term: self.term as usize,
+            message: self.message,
+        }
+    }
 }
 
 /// The first parse cut in `src`, or `None` when the whole script parses.
@@ -623,6 +634,21 @@ fn offset_of(at: usize) -> u32 {
 mod tests {
     use super::{EXTRA_AFTER_CLOSE_QUOTE, ParseCut, first_parse_cut};
     use crate::LexerConfig;
+    use tcl_dialect::TclVersion;
+
+    #[test]
+    fn a_nested_fault_ends_the_frame_at_the_release_selected_byte() {
+        let source = "set y [list [list \"a]]; puts later";
+        let cut = first_parse_cut(source, LexerConfig::default()).expect("unclosed quote");
+        let fault = cut.fault();
+        for release in [TclVersion::V8_4, TclVersion::V8_5] {
+            assert_eq!(fault.frame_end(release, source.len()), source.len());
+        }
+        for release in [TclVersion::V8_6, TclVersion::V9_0, TclVersion::V9_1] {
+            let end = fault.frame_end(release, source.len());
+            assert_eq!(&source[..end], "set y [list [list \"");
+        }
+    }
 
     /// Measured on tclsh 8.4.20, 8.5.19, 8.6.16, 9.0.4 and 9.1b0 — byte
     /// identical on all five — by running each script in a fresh child
