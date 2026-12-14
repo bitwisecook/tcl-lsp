@@ -20,13 +20,13 @@ Route each configuration authority to its explicitly bound worker.
 
 <a name="impl-Router%253C%27a%253E"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/estate/router.rs#L31)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/estate/router.rs#L31)
 
 ### impl\<'a\> [Router](struct.Router.md "struct tcl_bigip_rest::estate::Router")\<'a\>
 
 <a name="method.bind"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/estate/router.rs#L36)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/estate/router.rs#L36)
 
 #### pub fn [bind](#method.bind)( &mut self, id: [String](https://doc.rust-lang.org/1.100.1/alloc/string/struct.String.html "struct alloc::string::String"), authority: [Authority](struct.Authority.md "struct tcl_bigip_rest::estate::Authority"), worker: &'a mut dyn [Backend](trait.Backend.md "trait tcl_bigip_rest::estate::Backend"), ) -\> [Result](https://doc.rust-lang.org/1.100.1/core/result/enum.Result.html "enum core::result::Result")\<[()](https://doc.rust-lang.org/1.100.1/std/primitive.unit.html), [String](https://doc.rust-lang.org/1.100.1/alloc/string/struct.String.html "struct alloc::string::String")\>
 
@@ -44,13 +44,13 @@ Rejects duplicate authority bindings.
 
 <a name="impl-Backend-for-Router%253C%27_%253E"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/estate/router.rs#L67)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/estate/router.rs#L67)
 
 ### impl [Backend](trait.Backend.md "trait tcl_bigip_rest::estate::Backend") for [Router](struct.Router.md "struct tcl_bigip_rest::estate::Router")\<'\_\>
 
 <a name="method.observe"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/estate/router.rs#L68)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/estate/router.rs#L68)
 
 #### fn [observe](trait.Backend.md#tymethod.observe)( &mut self, authority: &[Authority](struct.Authority.md "struct tcl_bigip_rest::estate::Authority"), object: &[ObjectId](../lifecycle/struct.ObjectId.md "struct tcl_bigip_rest::lifecycle::ObjectId"), ) -\> [Result](https://doc.rust-lang.org/1.100.1/core/result/enum.Result.html "enum core::result::Result")\<[Observation](../lifecycle/enum.Observation.md "enum tcl_bigip_rest::lifecycle::Observation"), [String](https://doc.rust-lang.org/1.100.1/alloc/string/struct.String.html "struct alloc::string::String")\>
 
@@ -58,7 +58,7 @@ Errors [Read more](trait.Backend.md#tymethod.observe)
 
 <a name="method.qualify"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/estate/router.rs#L72)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/estate/router.rs#L72)
 
 #### fn [qualify](trait.Backend.md#tymethod.qualify)( &mut self, authority: &[Authority](struct.Authority.md "struct tcl_bigip_rest::estate::Authority"), change: [CheckedChange](../lifecycle/struct.CheckedChange.md "struct tcl_bigip_rest::lifecycle::CheckedChange")\<'\_\>, ) -\> [Result](https://doc.rust-lang.org/1.100.1/core/result/enum.Result.html "enum core::result::Result")\<[()](https://doc.rust-lang.org/1.100.1/std/primitive.unit.html), [String](https://doc.rust-lang.org/1.100.1/alloc/string/struct.String.html "struct alloc::string::String")\>
 
@@ -66,7 +66,7 @@ Errors [Read more](trait.Backend.md#tymethod.qualify)
 
 <a name="method.write"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/estate/router.rs#L77)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/estate/router.rs#L77)
 
 #### fn [write](trait.Backend.md#tymethod.write)( &mut self, authority: &[Authority](struct.Authority.md "struct tcl_bigip_rest::estate::Authority"), change: [CheckedChange](../lifecycle/struct.CheckedChange.md "struct tcl_bigip_rest::lifecycle::CheckedChange")\<'\_\>, ) -\> [WriteResult](../lifecycle/enum.WriteResult.md "enum tcl_bigip_rest::lifecycle::WriteResult")
 
@@ -74,7 +74,7 @@ Queue the fence creation before this mutation in the same transaction. Submit on
 
 <a name="method.verify"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/estate/router.rs#L84)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/estate/router.rs#L84)
 
 #### fn [verify](trait.Backend.md#tymethod.verify)( &mut self, authority: &[Authority](struct.Authority.md "struct tcl_bigip_rest::estate::Authority"), step: &[PlanStep](struct.PlanStep.md "struct tcl_bigip_rest::estate::PlanStep"), ) -\> [Result](https://doc.rust-lang.org/1.100.1/core/result/enum.Result.html "enum core::result::Result")\<[()](https://doc.rust-lang.org/1.100.1/std/primitive.unit.html), [String](https://doc.rust-lang.org/1.100.1/alloc/string/struct.String.html "struct alloc::string::String")\>
 
@@ -82,7 +82,7 @@ Errors [Read more](trait.Backend.md#tymethod.verify)
 
 <a name="method.verify_restored"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/estate/router.rs#L89)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/estate/router.rs#L89)
 
 #### fn [verify_restored](trait.Backend.md#tymethod.verify_restored)( &mut self, authority: &[Authority](struct.Authority.md "struct tcl_bigip_rest::estate::Authority"), step: &[PlanStep](struct.PlanStep.md "struct tcl_bigip_rest::estate::PlanStep"), expected: &[Observation](../lifecycle/enum.Observation.md "enum tcl_bigip_rest::lifecycle::Observation"), ) -\> [Result](https://doc.rust-lang.org/1.100.1/core/result/enum.Result.html "enum core::result::Result")\<[()](https://doc.rust-lang.org/1.100.1/std/primitive.unit.html), [String](https://doc.rust-lang.org/1.100.1/alloc/string/struct.String.html "struct alloc::string::String")\>
 
@@ -90,7 +90,7 @@ Errors [Read more](trait.Backend.md#tymethod.verify_restored)
 
 <a name="method.drained"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/estate/router.rs#L99)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/estate/router.rs#L99)
 
 #### fn [drained](trait.Backend.md#tymethod.drained)( &mut self, authority: &[Authority](struct.Authority.md "struct tcl_bigip_rest::estate::Authority"), step: &[PlanStep](struct.PlanStep.md "struct tcl_bigip_rest::estate::PlanStep"), ) -\> [Result](https://doc.rust-lang.org/1.100.1/core/result/enum.Result.html "enum core::result::Result")\<[()](https://doc.rust-lang.org/1.100.1/std/primitive.unit.html), [String](https://doc.rust-lang.org/1.100.1/alloc/string/struct.String.html "struct alloc::string::String")\>
 
@@ -98,13 +98,13 @@ Errors [Read more](trait.Backend.md#tymethod.drained)
 
 <a name="impl-Default-for-Router%253C%27a%253E"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/estate/router.rs#L26)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/estate/router.rs#L26)
 
 ### impl\<'a\> [Default](https://doc.rust-lang.org/1.100.1/core/default/trait.Default.html "trait core::default::Default") for [Router](struct.Router.md "struct tcl_bigip_rest::estate::Router")\<'a\>
 
 <a name="method.default"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/estate/router.rs#L26)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/estate/router.rs#L26)
 
 #### fn [default](https://doc.rust-lang.org/1.100.1/core/default/trait.Default.html#tymethod.default)() -\> Self
 

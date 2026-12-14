@@ -31,13 +31,13 @@ pub enum RecordOrder {
 
 <a name="impl-Clone-for-RecordOrder"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/profile/replay.rs#L25)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/profile/replay.rs#L25)
 
 ### impl [Clone](https://doc.rust-lang.org/1.100.1/core/clone/trait.Clone.html "trait core::clone::Clone") for [RecordOrder](enum.RecordOrder.md "enum tcl_bigip_rest::profile::RecordOrder")
 
 <a name="method.clone"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/profile/replay.rs#L25)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/profile/replay.rs#L25)
 
 #### fn [clone](https://doc.rust-lang.org/1.100.1/core/clone/trait.Clone.html#tymethod.clone)(&self) -\> Self
 
@@ -53,19 +53,19 @@ Performs copy-assignment from `source`. [Read more](https://doc.rust-lang.org/1.
 
 <a name="impl-Copy-for-RecordOrder"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/profile/replay.rs#L25)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/profile/replay.rs#L25)
 
 ### impl [Copy](https://doc.rust-lang.org/1.100.1/core/marker/trait.Copy.html "trait core::marker::Copy") for [RecordOrder](enum.RecordOrder.md "enum tcl_bigip_rest::profile::RecordOrder")
 
 <a name="impl-Debug-for-RecordOrder"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/profile/replay.rs#L25)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/profile/replay.rs#L25)
 
 ### impl [Debug](https://doc.rust-lang.org/1.100.1/core/fmt/trait.Debug.html "trait core::fmt::Debug") for [RecordOrder](enum.RecordOrder.md "enum tcl_bigip_rest::profile::RecordOrder")
 
 <a name="method.fmt"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/profile/replay.rs#L25)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/profile/replay.rs#L25)
 
 #### fn [fmt](https://doc.rust-lang.org/1.100.1/core/fmt/trait.Debug.html#tymethod.fmt)(&self, f: &mut [Formatter](https://doc.rust-lang.org/1.100.1/core/fmt/struct.Formatter.html "struct core::fmt::Formatter")\<'\_\>) -\> [Result](https://doc.rust-lang.org/1.100.1/core/fmt/type.Result.html "type core::fmt::Result")
 

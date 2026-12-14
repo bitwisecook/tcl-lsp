@@ -33,7 +33,7 @@ matching handler record, or disassemble a record alone.
 
 ```sh
 f5-query profile replay \
-  --file rust/tcl-bigip-rest/tests/profile_cases/branch-trace.txt \
+  --file bindings/bigip/examples/branch-trace.txt \
   --virtual-path /Common/__tcl_lsp_probe_fu21_s1_vs_b \
   --rule /Common/__tcl_lsp_probe_fu21_s1_branch --event HTTP_REQUEST
 ```

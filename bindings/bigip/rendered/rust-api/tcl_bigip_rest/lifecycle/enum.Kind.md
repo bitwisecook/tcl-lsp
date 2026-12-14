@@ -71,13 +71,13 @@ pub enum Kind {
 
 <a name="impl-Clone-for-Kind"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/lifecycle.rs#L29)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/lifecycle.rs#L29)
 
 ### impl [Clone](https://doc.rust-lang.org/1.100.1/core/clone/trait.Clone.html "trait core::clone::Clone") for [Kind](enum.Kind.md "enum tcl_bigip_rest::lifecycle::Kind")
 
 <a name="method.clone"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/lifecycle.rs#L29)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/lifecycle.rs#L29)
 
 #### fn [clone](https://doc.rust-lang.org/1.100.1/core/clone/trait.Clone.html#tymethod.clone)(&self) -\> Self
 
@@ -93,19 +93,19 @@ Performs copy-assignment from `source`. [Read more](https://doc.rust-lang.org/1.
 
 <a name="impl-Copy-for-Kind"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/lifecycle.rs#L29)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/lifecycle.rs#L29)
 
 ### impl [Copy](https://doc.rust-lang.org/1.100.1/core/marker/trait.Copy.html "trait core::marker::Copy") for [Kind](enum.Kind.md "enum tcl_bigip_rest::lifecycle::Kind")
 
 <a name="impl-Debug-for-Kind"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/lifecycle.rs#L29)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/lifecycle.rs#L29)
 
 ### impl [Debug](https://doc.rust-lang.org/1.100.1/core/fmt/trait.Debug.html "trait core::fmt::Debug") for [Kind](enum.Kind.md "enum tcl_bigip_rest::lifecycle::Kind")
 
 <a name="method.fmt"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/lifecycle.rs#L29)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/lifecycle.rs#L29)
 
 #### fn [fmt](https://doc.rust-lang.org/1.100.1/core/fmt/trait.Debug.html#tymethod.fmt)(&self, f: &mut [Formatter](https://doc.rust-lang.org/1.100.1/core/fmt/struct.Formatter.html "struct core::fmt::Formatter")\<'\_\>) -\> [Result](https://doc.rust-lang.org/1.100.1/core/fmt/type.Result.html "type core::fmt::Result")
 
@@ -113,13 +113,13 @@ Formats the value using the given formatter. [Read more](https://doc.rust-lang.o
 
 <a name="impl-Deserialize%253C%27de%253E-for-Kind"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/lifecycle.rs#L29)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/lifecycle.rs#L29)
 
 ### impl\<'de\> [Deserialize](https://docs.rs/serde_core/1.0.230/serde_core/de/trait.Deserialize.html "trait serde_core::de::Deserialize")\<'de\> for [Kind](enum.Kind.md "enum tcl_bigip_rest::lifecycle::Kind")
 
 <a name="method.deserialize"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/lifecycle.rs#L29)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/lifecycle.rs#L29)
 
 #### fn [deserialize](https://docs.rs/serde_core/1.0.230/serde_core/de/trait.Deserialize.html#tymethod.deserialize)\<\_\_D\>(\_\_deserializer: \_\_D) -\> [Result](https://doc.rust-lang.org/1.100.1/core/result/enum.Result.html "enum core::result::Result")\<Self, \_\_D::[Error](https://docs.rs/serde_core/1.0.230/serde_core/de/trait.Deserializer.html#associatedtype.Error "type serde_core::de::Deserializer::Error")\>
 
@@ -129,19 +129,19 @@ Deserialize this value from the given Serde deserializer. [Read more](https://do
 
 <a name="impl-Eq-for-Kind"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/lifecycle.rs#L29)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/lifecycle.rs#L29)
 
 ### impl [Eq](https://doc.rust-lang.org/1.100.1/core/cmp/trait.Eq.html "trait core::cmp::Eq") for [Kind](enum.Kind.md "enum tcl_bigip_rest::lifecycle::Kind")
 
 <a name="impl-Ord-for-Kind"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/lifecycle.rs#L29)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/lifecycle.rs#L29)
 
 ### impl [Ord](https://doc.rust-lang.org/1.100.1/core/cmp/trait.Ord.html "trait core::cmp::Ord") for [Kind](enum.Kind.md "enum tcl_bigip_rest::lifecycle::Kind")
 
 <a name="method.cmp"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/lifecycle.rs#L29)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/lifecycle.rs#L29)
 
 #### fn [cmp](https://doc.rust-lang.org/1.100.1/core/cmp/trait.Ord.html#tymethod.cmp)(&self, other: &Self) -\> [Ordering](https://doc.rust-lang.org/1.100.1/core/cmp/enum.Ordering.html "enum core::cmp::Ordering")
 
@@ -191,13 +191,13 @@ Restrict a value to a certain range. [Read more](https://doc.rust-lang.org/1.100
 
 <a name="impl-PartialEq-for-Kind"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/lifecycle.rs#L29)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/lifecycle.rs#L29)
 
 ### impl [PartialEq](https://doc.rust-lang.org/1.100.1/core/cmp/trait.PartialEq.html "trait core::cmp::PartialEq") for [Kind](enum.Kind.md "enum tcl_bigip_rest::lifecycle::Kind")
 
 <a name="method.eq"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/lifecycle.rs#L29)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/lifecycle.rs#L29)
 
 #### fn [eq](https://doc.rust-lang.org/1.100.1/core/cmp/trait.PartialEq.html#tymethod.eq)(&self, other: &Self) -\> [bool](https://doc.rust-lang.org/1.100.1/std/primitive.bool.html)
 
@@ -213,13 +213,13 @@ Inequality operator `!=`. [Read more](https://doc.rust-lang.org/1.100.1/core/cmp
 
 <a name="impl-PartialOrd-for-Kind"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/lifecycle.rs#L29)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/lifecycle.rs#L29)
 
 ### impl [PartialOrd](https://doc.rust-lang.org/1.100.1/core/cmp/trait.PartialOrd.html "trait core::cmp::PartialOrd") for [Kind](enum.Kind.md "enum tcl_bigip_rest::lifecycle::Kind")
 
 <a name="method.partial_cmp"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/lifecycle.rs#L29)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/lifecycle.rs#L29)
 
 #### fn [partial_cmp](https://doc.rust-lang.org/1.100.1/core/cmp/trait.PartialOrd.html#tymethod.partial_cmp)(&self, other: &Self) -\> [Option](https://doc.rust-lang.org/1.100.1/core/option/enum.Option.html "enum core::option::Option")\<[Ordering](https://doc.rust-lang.org/1.100.1/core/cmp/enum.Ordering.html "enum core::cmp::Ordering")\>
 
@@ -259,13 +259,13 @@ Tests greater than or equal to (for `self` and `other`) and is used by the `>=` 
 
 <a name="impl-Serialize-for-Kind"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/lifecycle.rs#L29)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/lifecycle.rs#L29)
 
 ### impl [Serialize](https://docs.rs/serde_core/1.0.230/serde_core/ser/trait.Serialize.html "trait serde_core::ser::Serialize") for [Kind](enum.Kind.md "enum tcl_bigip_rest::lifecycle::Kind")
 
 <a name="method.serialize"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/lifecycle.rs#L29)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/lifecycle.rs#L29)
 
 #### fn [serialize](https://docs.rs/serde_core/1.0.230/serde_core/ser/trait.Serialize.html#tymethod.serialize)\<\_\_S\>(&self, \_\_serializer: \_\_S) -\> [Result](https://doc.rust-lang.org/1.100.1/core/result/enum.Result.html "enum core::result::Result")\<\_\_S::[Ok](https://docs.rs/serde_core/1.0.230/serde_core/ser/trait.Serializer.html#associatedtype.Ok "type serde_core::ser::Serializer::Ok"), \_\_S::[Error](https://docs.rs/serde_core/1.0.230/serde_core/ser/trait.Serializer.html#associatedtype.Error "type serde_core::ser::Serializer::Error")\>
 
@@ -275,7 +275,7 @@ Serialize this value into the given Serde serializer. [Read more](https://docs.r
 
 <a name="impl-StructuralPartialEq-for-Kind"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/lifecycle.rs#L29)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/lifecycle.rs#L29)
 
 ### impl [StructuralPartialEq](https://doc.rust-lang.org/1.100.1/core/marker/trait.StructuralPartialEq.html "trait core::marker::StructuralPartialEq") for [Kind](enum.Kind.md "enum tcl_bigip_rest::lifecycle::Kind")
 

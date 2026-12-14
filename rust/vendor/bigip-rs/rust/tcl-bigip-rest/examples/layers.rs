@@ -47,9 +47,7 @@ const TRACE: &str = include_str!("../tests/profile_cases/branch-trace.txt");
 const BYTECODE: &str = include_str!(
     "../../../scripts/dev/bigip-probes/results/bigip-21-follow-up/tmm-bytecode/opcode-probe.jsonl"
 );
-const STATS_CAPTURE: &str = include_str!(
-    "../../../scripts/dev/bigip-probes/results/bigip-21-follow-up/API-roles-20261208T130715Z.txt"
-);
+const STATS_CAPTURE: &str = include_str!("../tests/fixtures/rest-stats.jsonl");
 const CONNECTION_STATS: &str = "/mgmt/tm/sys/connection";
 const RULE_STATS: &str = "/mgmt/tm/ltm/rule/~Common~__tcl_lsp_probe_fu21_api_rule/stats";
 const VIRTUAL: &str = "/Common/checkout";

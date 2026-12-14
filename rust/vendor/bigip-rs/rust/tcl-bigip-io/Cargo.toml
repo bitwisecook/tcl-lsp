@@ -28,10 +28,10 @@ repository.workspace = true
 authors.workspace = true
 
 [dependencies]
-tcl-bigip = { path = "../tcl-bigip" }
+tcl-bigip = { git = "https://github.com/bitwisecook/tcl-lsp", rev = "6bf8b9079231beea1c0cc0eca2de1bcfe1e994dd" }
 # The shared native-stack safety-net primitive — see `openpgp.rs`'s
 # `MAX_COMPRESSED_PACKET_DEPTH`. Dependency-free leaf crate.
-tcl-core-types = { path = "../tcl-core-types" }
+tcl-core-types = { git = "https://github.com/bitwisecook/tcl-lsp", rev = "6bf8b9079231beea1c0cc0eca2de1bcfe1e994dd" }
 thiserror = "2"
 
 # UCS container: gzip-compressed tar of /config.

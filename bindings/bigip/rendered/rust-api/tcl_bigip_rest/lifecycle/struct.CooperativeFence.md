@@ -20,19 +20,19 @@ One fence creation must precede the protected mutation in the same appliance tra
 
 <a name="impl-CooperativeFence"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/lifecycle/fence.rs#L33)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/lifecycle/fence.rs#L33)
 
 ### impl [CooperativeFence](struct.CooperativeFence.md "struct tcl_bigip_rest::lifecycle::CooperativeFence")
 
 <a name="method.name"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/lifecycle/fence.rs#L35)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/lifecycle/fence.rs#L35)
 
 #### pub fn [name](#method.name)(&self) -\> &[str](https://doc.rust-lang.org/1.100.1/std/primitive.str.html)
 
 <a name="method.check_queue_order"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/lifecycle/fence.rs#L44)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/lifecycle/fence.rs#L44)
 
 #### pub fn [check_queue_order](#method.check_queue_order)( fence: [QueuedCommand](../api/struct.QueuedCommand.md "struct tcl_bigip_rest::api::QueuedCommand"), mutation: [QueuedCommand](../api/struct.QueuedCommand.md "struct tcl_bigip_rest::api::QueuedCommand"), ) -\> [Result](https://doc.rust-lang.org/1.100.1/core/result/enum.Result.html "enum core::result::Result")\<[()](https://doc.rust-lang.org/1.100.1/std/primitive.unit.html), [FenceError](enum.FenceError.md "enum tcl_bigip_rest::lifecycle::FenceError")\>
 
@@ -50,13 +50,13 @@ Returns an error if acknowledgements disagree about the transaction or order.
 
 <a name="impl-Clone-for-CooperativeFence"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/lifecycle/fence.rs#L28)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/lifecycle/fence.rs#L28)
 
 ### impl [Clone](https://doc.rust-lang.org/1.100.1/core/clone/trait.Clone.html "trait core::clone::Clone") for [CooperativeFence](struct.CooperativeFence.md "struct tcl_bigip_rest::lifecycle::CooperativeFence")
 
 <a name="method.clone"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/lifecycle/fence.rs#L28)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/lifecycle/fence.rs#L28)
 
 #### fn [clone](https://doc.rust-lang.org/1.100.1/core/clone/trait.Clone.html#tymethod.clone)(&self) -\> Self
 
@@ -72,13 +72,13 @@ Performs copy-assignment from `source`. [Read more](https://doc.rust-lang.org/1.
 
 <a name="impl-Debug-for-CooperativeFence"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/lifecycle/fence.rs#L28)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/lifecycle/fence.rs#L28)
 
 ### impl [Debug](https://doc.rust-lang.org/1.100.1/core/fmt/trait.Debug.html "trait core::fmt::Debug") for [CooperativeFence](struct.CooperativeFence.md "struct tcl_bigip_rest::lifecycle::CooperativeFence")
 
 <a name="method.fmt"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/lifecycle/fence.rs#L28)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/lifecycle/fence.rs#L28)
 
 #### fn [fmt](https://doc.rust-lang.org/1.100.1/core/fmt/trait.Debug.html#tymethod.fmt)(&self, f: &mut [Formatter](https://doc.rust-lang.org/1.100.1/core/fmt/struct.Formatter.html "struct core::fmt::Formatter")\<'\_\>) -\> [Result](https://doc.rust-lang.org/1.100.1/core/fmt/type.Result.html "type core::fmt::Result")
 
@@ -86,19 +86,19 @@ Formats the value using the given formatter. [Read more](https://doc.rust-lang.o
 
 <a name="impl-Eq-for-CooperativeFence"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/lifecycle/fence.rs#L28)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/lifecycle/fence.rs#L28)
 
 ### impl [Eq](https://doc.rust-lang.org/1.100.1/core/cmp/trait.Eq.html "trait core::cmp::Eq") for [CooperativeFence](struct.CooperativeFence.md "struct tcl_bigip_rest::lifecycle::CooperativeFence")
 
 <a name="impl-PartialEq-for-CooperativeFence"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/lifecycle/fence.rs#L28)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/lifecycle/fence.rs#L28)
 
 ### impl [PartialEq](https://doc.rust-lang.org/1.100.1/core/cmp/trait.PartialEq.html "trait core::cmp::PartialEq") for [CooperativeFence](struct.CooperativeFence.md "struct tcl_bigip_rest::lifecycle::CooperativeFence")
 
 <a name="method.eq"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/lifecycle/fence.rs#L28)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/lifecycle/fence.rs#L28)
 
 #### fn [eq](https://doc.rust-lang.org/1.100.1/core/cmp/trait.PartialEq.html#tymethod.eq)(&self, other: &Self) -\> [bool](https://doc.rust-lang.org/1.100.1/std/primitive.bool.html)
 
@@ -114,7 +114,7 @@ Inequality operator `!=`. [Read more](https://doc.rust-lang.org/1.100.1/core/cmp
 
 <a name="impl-StructuralPartialEq-for-CooperativeFence"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/lifecycle/fence.rs#L28)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/lifecycle/fence.rs#L28)
 
 ### impl [StructuralPartialEq](https://doc.rust-lang.org/1.100.1/core/marker/trait.StructuralPartialEq.html "trait core::marker::StructuralPartialEq") for [CooperativeFence](struct.CooperativeFence.md "struct tcl_bigip_rest::lifecycle::CooperativeFence")
 

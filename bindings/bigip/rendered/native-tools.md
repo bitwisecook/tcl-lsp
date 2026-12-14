@@ -9,7 +9,7 @@ as input to any binding.
 
 | Language | Native documentation tool | Entry point and member links |
 | --- | --- | --- |
-| Rust | `cargo doc --locked -p tcl-bigip-rest --no-deps` | `target/doc/tcl_bigip_rest/index.html`, with separate items and Rustdoc anchors such as `estate/struct.Plan.html#method.build`. |
+| Rust | `cargo doc --locked --manifest-path ../bigip-rs/Cargo.toml -p tcl-bigip-rest --no-deps` | `../bigip-rs/target/doc/tcl_bigip_rest/index.html`, with separate items and Rustdoc anchors such as `estate/struct.Plan.html#method.build`. |
 | Python | Sphinx autosummary and autodoc | `index.html`, with a page per public symbol such as `api/f5orchestrator.Graph.html#f5orchestrator.Graph.pool_links`. |
 | Go | `cd bindings/bigip/go && go doc -all .` | Use `go doc Client.Invoke` for a method. `go test ./...` checks the native examples. |
 | C and C++ | `cd bindings/bigip && doxygen c/Doxyfile` | `doxygen-output/html/index.html` and `cpp_binding.html`. The header and namespace pages link functions and enumerators. |
@@ -53,7 +53,7 @@ its item pages. The converter carries Rustdoc member anchors into the
 GitHub pages and rewrites internal and source links.
 
 ```sh
-cargo doc --locked -p tcl-bigip-rest --no-deps
+cargo doc --locked --manifest-path ../bigip-rs/Cargo.toml -p tcl-bigip-rest --no-deps
 python3 bindings/bigip/render-rust-reference.py target/doc
 python3 bindings/bigip/render-rust-reference.py target/doc --check
 ```

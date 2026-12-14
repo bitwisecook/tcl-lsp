@@ -16,13 +16,13 @@ pub struct TmshDriver<T> { /* private fields */ }
 
 <a name="impl-TmshDriver%253CT%253E"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/managed/tmsh.rs#L107)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/managed/tmsh.rs#L107)
 
 ### impl\<T\> [TmshDriver](struct.TmshDriver.md "struct tcl_bigip_rest::managed::TmshDriver")\<T\>
 
 <a name="method.new"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/managed/tmsh.rs#L110)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/managed/tmsh.rs#L110)
 
 #### pub fn [new](#method.new)(writer: [String](https://doc.rust-lang.org/1.100.1/alloc/string/struct.String.html "struct alloc::string::String"), transport: T) -\> Self
 
@@ -36,13 +36,13 @@ Bind the transport to the writer selected by the caller.
 
 <a name="impl-ReadDriver-for-TmshDriver%253CT%253E"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/managed/tmsh.rs#L115)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/managed/tmsh.rs#L115)
 
 ### impl\<T: [TmshTransport](trait.TmshTransport.md "trait tcl_bigip_rest::managed::TmshTransport")\> [ReadDriver](trait.ReadDriver.md "trait tcl_bigip_rest::managed::ReadDriver") for [TmshDriver](struct.TmshDriver.md "struct tcl_bigip_rest::managed::TmshDriver")\<T\>
 
 <a name="method.observe"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/managed/tmsh.rs#L116)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/managed/tmsh.rs#L116)
 
 #### fn [observe](trait.ReadDriver.md#tymethod.observe)( &self, writer: &[str](https://doc.rust-lang.org/1.100.1/std/primitive.str.html), id: &[ObjectId](../lifecycle/struct.ObjectId.md "struct tcl_bigip_rest::lifecycle::ObjectId"), projection: &[Value](https://docs.rs/serde_json/1.0.157/serde_json/value/enum.Value.html "enum serde_json::value::Value"), ) -\> [Result](https://doc.rust-lang.org/1.100.1/core/result/enum.Result.html "enum core::result::Result")\<[Observation](../lifecycle/enum.Observation.md "enum tcl_bigip_rest::lifecycle::Observation"), [ReadError](enum.ReadError.md "enum tcl_bigip_rest::managed::ReadError")\>
 

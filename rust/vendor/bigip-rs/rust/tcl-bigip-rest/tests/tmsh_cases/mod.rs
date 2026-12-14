@@ -25,9 +25,7 @@ use tcl_bigip_rest::{
 
 use super::{Script, Step, answered};
 
-const TRANSCRIPT: &str = include_str!(
-    "../../../../scripts/dev/bigip-probes/results/bigip-21-follow-up/STATE-4-field-getters-20261208T101755Z.txt"
-);
+const TRANSCRIPT: &str = include_str!("../fixtures/tmsh-virtual.txt");
 const PATH: &str = "/Common/__tcl_lsp_probe_fu21_s4f_vs";
 const COMMAND: &str = "tmsh list ltm virtual /Common/__tcl_lsp_probe_fu21_s4f_vs";
 const BASH: &str = "/mgmt/tm/util/bash";

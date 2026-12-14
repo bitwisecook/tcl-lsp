@@ -52,13 +52,13 @@ pub enum MonitorPolicy {
 
 <a name="impl-MonitorPolicy"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/managed/monitors.rs#L33)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/managed/monitors.rs#L33)
 
 ### impl [MonitorPolicy](enum.MonitorPolicy.md "enum tcl_bigip_rest::managed::MonitorPolicy")
 
 <a name="method.parse"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/managed/monitors.rs#L38)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/managed/monitors.rs#L38)
 
 #### pub fn [parse](#method.parse)(expression: &[str](https://doc.rust-lang.org/1.100.1/std/primitive.str.html)) -\> [Result](https://doc.rust-lang.org/1.100.1/core/result/enum.Result.html "enum core::result::Result")\<Self, [MonitorPolicyError](struct.MonitorPolicyError.md "struct tcl_bigip_rest::managed::MonitorPolicyError")\>
 
@@ -70,7 +70,7 @@ Rejects unrecognised expressions, unqualified names and invalid thresholds.
 
 <a name="method.tmsh_expression"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/managed/monitors.rs#L64)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/managed/monitors.rs#L64)
 
 #### pub fn [tmsh_expression](#method.tmsh_expression)(&self) -\> [Result](https://doc.rust-lang.org/1.100.1/core/result/enum.Result.html "enum core::result::Result")\<[String](https://doc.rust-lang.org/1.100.1/alloc/string/struct.String.html "struct alloc::string::String"), [MonitorPolicyError](struct.MonitorPolicyError.md "struct tcl_bigip_rest::managed::MonitorPolicyError")\>
 
@@ -82,7 +82,7 @@ Returns an error for an empty explicit policy or invalid threshold.
 
 <a name="method.projection"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/managed/monitors.rs#L87)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/managed/monitors.rs#L87)
 
 #### pub fn [projection](#method.projection)(&self) -\> [Value](https://docs.rs/serde_json/1.0.157/serde_json/value/enum.Value.html "enum serde_json::value::Value")
 
@@ -96,13 +96,13 @@ Portable object projection shared by read drivers.
 
 <a name="impl-Clone-for-MonitorPolicy"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/managed/monitors.rs#L22)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/managed/monitors.rs#L22)
 
 ### impl [Clone](https://doc.rust-lang.org/1.100.1/core/clone/trait.Clone.html "trait core::clone::Clone") for [MonitorPolicy](enum.MonitorPolicy.md "enum tcl_bigip_rest::managed::MonitorPolicy")
 
 <a name="method.clone"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/managed/monitors.rs#L22)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/managed/monitors.rs#L22)
 
 #### fn [clone](https://doc.rust-lang.org/1.100.1/core/clone/trait.Clone.html#tymethod.clone)(&self) -\> Self
 
@@ -118,13 +118,13 @@ Performs copy-assignment from `source`. [Read more](https://doc.rust-lang.org/1.
 
 <a name="impl-Debug-for-MonitorPolicy"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/managed/monitors.rs#L22)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/managed/monitors.rs#L22)
 
 ### impl [Debug](https://doc.rust-lang.org/1.100.1/core/fmt/trait.Debug.html "trait core::fmt::Debug") for [MonitorPolicy](enum.MonitorPolicy.md "enum tcl_bigip_rest::managed::MonitorPolicy")
 
 <a name="method.fmt"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/managed/monitors.rs#L22)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/managed/monitors.rs#L22)
 
 #### fn [fmt](https://doc.rust-lang.org/1.100.1/core/fmt/trait.Debug.html#tymethod.fmt)(&self, f: &mut [Formatter](https://doc.rust-lang.org/1.100.1/core/fmt/struct.Formatter.html "struct core::fmt::Formatter")\<'\_\>) -\> [Result](https://doc.rust-lang.org/1.100.1/core/fmt/type.Result.html "type core::fmt::Result")
 
@@ -132,19 +132,19 @@ Formats the value using the given formatter. [Read more](https://doc.rust-lang.o
 
 <a name="impl-Eq-for-MonitorPolicy"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/managed/monitors.rs#L22)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/managed/monitors.rs#L22)
 
 ### impl [Eq](https://doc.rust-lang.org/1.100.1/core/cmp/trait.Eq.html "trait core::cmp::Eq") for [MonitorPolicy](enum.MonitorPolicy.md "enum tcl_bigip_rest::managed::MonitorPolicy")
 
 <a name="impl-PartialEq-for-MonitorPolicy"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/managed/monitors.rs#L22)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/managed/monitors.rs#L22)
 
 ### impl [PartialEq](https://doc.rust-lang.org/1.100.1/core/cmp/trait.PartialEq.html "trait core::cmp::PartialEq") for [MonitorPolicy](enum.MonitorPolicy.md "enum tcl_bigip_rest::managed::MonitorPolicy")
 
 <a name="method.eq"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/managed/monitors.rs#L22)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/managed/monitors.rs#L22)
 
 #### fn [eq](https://doc.rust-lang.org/1.100.1/core/cmp/trait.PartialEq.html#tymethod.eq)(&self, other: &Self) -\> [bool](https://doc.rust-lang.org/1.100.1/std/primitive.bool.html)
 
@@ -160,7 +160,7 @@ Inequality operator `!=`. [Read more](https://doc.rust-lang.org/1.100.1/core/cmp
 
 <a name="impl-StructuralPartialEq-for-MonitorPolicy"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/managed/monitors.rs#L22)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/managed/monitors.rs#L22)
 
 ### impl [StructuralPartialEq](https://doc.rust-lang.org/1.100.1/core/marker/trait.StructuralPartialEq.html "trait core::marker::StructuralPartialEq") for [MonitorPolicy](enum.MonitorPolicy.md "enum tcl_bigip_rest::managed::MonitorPolicy")
 

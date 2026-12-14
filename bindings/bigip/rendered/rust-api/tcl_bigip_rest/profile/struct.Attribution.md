@@ -31,13 +31,13 @@ pub struct Attribution {
 
 <a name="impl-Serialize-for-Attribution"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/profile/attribution.rs#L109)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/profile/attribution.rs#L109)
 
 ### impl [Serialize](https://docs.rs/serde_core/1.0.230/serde_core/ser/trait.Serialize.html "trait serde_core::ser::Serialize") for [Attribution](struct.Attribution.md "struct tcl_bigip_rest::profile::Attribution")
 
 <a name="method.serialize"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/profile/attribution.rs#L109)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/profile/attribution.rs#L109)
 
 #### fn [serialize](https://docs.rs/serde_core/1.0.230/serde_core/ser/trait.Serialize.html#tymethod.serialize)\<\_\_S\>(&self, \_\_serializer: \_\_S) -\> [Result](https://doc.rust-lang.org/1.100.1/core/result/enum.Result.html "enum core::result::Result")\<\_\_S::[Ok](https://docs.rs/serde_core/1.0.230/serde_core/ser/trait.Serializer.html#associatedtype.Ok "type serde_core::ser::Serializer::Ok"), \_\_S::[Error](https://docs.rs/serde_core/1.0.230/serde_core/ser/trait.Serializer.html#associatedtype.Error "type serde_core::ser::Serializer::Error")\>
 

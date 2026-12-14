@@ -39,8 +39,8 @@ clap_complete = "4"
 anyhow = "1"
 tcl-cli-support = { path = "../tcl-cli-support" }
 tcl-bigip = { path = "../tcl-bigip" }
-tcl-bigip-io = { path = "../tcl-bigip-io" }
-tcl-bigip-rest = { path = "../tcl-bigip-rest" }
+tcl-bigip-io = { workspace = true }
+tcl-bigip-rest = { workspace = true, features = ["ssh"] }
 tcl-bigip-query = { path = "../tcl-bigip-query" }
 tcl-irules = { path = "../tcl-irules" }
 tcl-irule-test = { path = "../tcl-irule-test" }
@@ -55,15 +55,6 @@ indexmap = "2"
 # UTC fetch timestamps and credential prompts.
 jiff = { version = "1", default-features = false, features = ["std"] }
 rpassword = "7"
-# SSH fetch transport: the pure-Rust `russh` client + `russh-sftp` subsystem,
-# driven on a private current-thread Tokio runtime. Replaces shelling out to the
-# system `ssh` / `scp` / `sshpass` binaries. `>= 0.60.3` carries the fix for
-# RUSTSEC-2026-0153 (russh-cryptovec unchecked buffer growth) and
-# RUSTSEC-2026-0154 (unbounded 32-bit agent-frame allocation); the floor is kept
-# at the current release so a fresh resolve cannot land behind either.
-russh = "0.66.1"
-russh-sftp = "4"
-tokio = { version = "1", features = ["rt", "net", "io-util", "time"] }
 # `encrypt-secrets` / `decrypt-secrets`: F5 master-key (`f5mku`) AES-ECB crypto,
 # now in the shared, wasm-friendly `tcl-f5mku` crate.
 tcl-f5mku = { path = "../tcl-f5mku" }

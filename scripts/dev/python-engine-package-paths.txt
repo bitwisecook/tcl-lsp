@@ -5,7 +5,6 @@
 # closure from rust/bigip-report-gen/python/Cargo.lock and rejects drift.
 rust/bigip-report-gen
 rust/tcl-bigip
-rust/tcl-bigip-io
 rust/tcl-bigip-query
 rust/tcl-bytecode
 rust/tcl-cache
@@ -28,3 +27,4 @@ rust/tcl-syntax
 rust/tcl-userdirs
 rust/tcl-version
 rust/vendor/unicode-segmentation
+rust/vendor/bigip-rs

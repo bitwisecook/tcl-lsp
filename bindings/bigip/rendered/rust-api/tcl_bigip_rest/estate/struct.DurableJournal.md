@@ -22,13 +22,13 @@ All participating processes must share the same private directory on a local fil
 
 <a name="impl-DurableJournal%253C%27a%253E"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/estate/journal.rs#L98)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/estate/journal.rs#L98)
 
 ### impl\<'a\> [DurableJournal](struct.DurableJournal.md "struct tcl_bigip_rest::estate::DurableJournal")\<'a\>
 
 <a name="method.open"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/estate/journal.rs#L104)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/estate/journal.rs#L104)
 
 #### pub fn [open](#method.open)( directory: &[Path](https://doc.rust-lang.org/1.100.1/std/path/struct.Path.html "struct std::path::Path"), plan: &'a [Plan](struct.Plan.md "struct tcl_bigip_rest::estate::Plan"), key: &\[[u8](https://doc.rust-lang.org/1.100.1/std/primitive.u8.html); [32](https://doc.rust-lang.org/1.100.1/std/primitive.array.html)\], ) -\> [Result](https://doc.rust-lang.org/1.100.1/core/result/enum.Result.html "enum core::result::Result")\<Self, [JournalError](enum.JournalError.md "enum tcl_bigip_rest::estate::JournalError")\>
 
@@ -40,13 +40,13 @@ Returns storage, key, plan mismatch or conflicting claim errors.
 
 <a name="method.journal"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/estate/journal.rs#L143)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/estate/journal.rs#L143)
 
 #### pub fn [journal](#method.journal)(&self) -\> &[Journal](struct.Journal.md "struct tcl_bigip_rest::estate::Journal")
 
 <a name="method.apply"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/estate/journal.rs#L152)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/estate/journal.rs#L152)
 
 #### pub fn [apply](#method.apply)(&mut self, backend: &mut impl [Backend](trait.Backend.md "trait tcl_bigip_rest::estate::Backend")) -\> [Result](https://doc.rust-lang.org/1.100.1/core/result/enum.Result.html "enum core::result::Result")\<[()](https://doc.rust-lang.org/1.100.1/std/primitive.unit.html), [Error](enum.Error.md "enum tcl_bigip_rest::estate::Error")\>
 
@@ -58,7 +58,7 @@ Returns coordinator or checkpoint errors. Reopen after a storage error to recove
 
 <a name="method.rollback"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/estate/journal.rs#L161)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/estate/journal.rs#L161)
 
 #### pub fn [rollback](#method.rollback)( &mut self, backend: &mut impl [Backend](trait.Backend.md "trait tcl_bigip_rest::estate::Backend"), ) -\> [Result](https://doc.rust-lang.org/1.100.1/core/result/enum.Result.html "enum core::result::Result")\<[Vec](https://doc.rust-lang.org/1.100.1/alloc/vec/struct.Vec.html "struct alloc::vec::Vec")\<[ObjectId](../lifecycle/struct.ObjectId.md "struct tcl_bigip_rest::lifecycle::ObjectId")\>, [Error](enum.Error.md "enum tcl_bigip_rest::estate::Error")\>
 

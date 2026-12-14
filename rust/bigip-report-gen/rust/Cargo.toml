@@ -87,7 +87,7 @@ minijinja = { version = "3", default-features = false, features = ["builtins", "
 # inventory the same way the wasm generator does. Native-only — gated behind the
 # `cli` feature so the wasm/library builds (which never touch the filesystem)
 # don't pull it in.
-tcl-bigip-io = { path = "../../tcl-bigip-io", optional = true }
+tcl-bigip-io = { workspace = true, optional = true }
 
 [features]
 # The native command-line generator (`bigip-report-gen`). Off by default so the
@@ -98,7 +98,7 @@ cli = ["dep:tcl-bigip-io", "tcl-bigip/vex-export"]
 [dev-dependencies]
 # Load the shared UCS fixtures the Python f5report tests use, so the port is
 # validated against the same inputs.
-tcl-bigip-io = { path = "../../tcl-bigip-io" }
+tcl-bigip-io = { workspace = true }
 
 [target.'cfg(all(target_arch = "wasm32", target_os = "unknown"))'.dependencies]
 js-sys = "0.3"

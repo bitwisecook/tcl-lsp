@@ -29,8 +29,7 @@ use crate::cli::{ProfileConnection, TmshCarrier, TmshKind};
 
 use super::remote::{
     auth::{ResolveOptions, resolve_credentials},
-    rest,
-    ssh::TmshSsh,
+    rest, ssh,
 };
 
 pub(crate) fn run(
@@ -68,8 +67,11 @@ pub(crate) fn run(
             .collect::<Map<_, _>>(),
     );
     let observation = match via {
-        TmshCarrier::Ssh => TmshDriver::new(credentials.host.clone(), TmshSsh(&credentials))
-            .observe(&credentials.host, &id, &projection)?,
+        TmshCarrier::Ssh => TmshDriver::new(
+            credentials.host.clone(),
+            ssh::connection(&credentials),
+        )
+        .observe(&credentials.host, &id, &projection)?,
         TmshCarrier::Rest => TmshDriver::new(
             credentials.host.clone(),
             rest::api(&credentials, connection.insecure, 30.0)?,

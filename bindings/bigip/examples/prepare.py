@@ -24,7 +24,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 ESTATE = ROOT / "docs/design/f5/examples"
-TRACE = ROOT / "rust/tcl-bigip-rest/tests/profile_cases/branch-trace.txt"
+TRACE = Path(__file__).with_name("branch-trace.txt")
 BYTECODE = (
     ROOT
     / "scripts/dev/bigip-probes/results/bigip-21-follow-up/tmm-bytecode/opcode-probe.jsonl"

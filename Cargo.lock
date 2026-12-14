@@ -1526,8 +1526,6 @@ dependencies = [
  "jiff",
  "regex",
  "rpassword",
- "russh",
- "russh-sftp",
  "serde",
  "serde_json",
  "tcl-bigip",
@@ -1544,7 +1542,6 @@ dependencies = [
  "tcl-lsp-core",
  "tcl-registry",
  "tcl-version",
- "tokio",
 ]
 
 [[package]]
@@ -4729,7 +4726,6 @@ dependencies = [
  "tar",
  "tcl-bigip",
  "tcl-core-types",
- "temp-env",
  "thiserror 2.0.21",
 ]
 
@@ -4762,20 +4758,21 @@ name = "tcl-bigip-rest"
 version = "0.1.0"
 dependencies = [
  "base64 0.23.1",
- "flate2",
  "hex",
  "httpdate",
  "redb",
  "ring",
+ "russh",
+ "russh-sftp",
  "rustix",
  "serde",
  "serde_json",
  "sha2 0.11.3",
- "tar",
  "tcl-bigip",
  "tcl-bigip-io",
  "tcl-compiler",
  "thiserror 2.0.21",
+ "tokio",
  "ureq",
  "zeroize",
 ]

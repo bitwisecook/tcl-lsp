@@ -13,7 +13,7 @@ member anchors where the binding exposes them. See the
 
 | Language | Rendered manual | Documentation source | Runnable example |
 | --- | --- | --- | --- |
-| Rust | [Rust binding](rendered/rust.md) | [Rustdoc](../../rust/tcl-bigip-rest/src/bindings.rs) | [Example](examples/README.md#rust) |
+| Rust | [Rust binding](rendered/rust.md) | [Rustdoc](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/bindings.rs) | [Example](examples/README.md#rust) |
 | Python | [Python binding](rendered/python.md) | [Sphinx](../../rust/tcl-bigip-python/docs/index.rst) | [Example](examples/README.md#python) |
 | Go | [Go binding](rendered/go.md) | [Package documentation](go/doc.go) | [Example](examples/README.md#go) |
 | C | [C binding](rendered/c.md) | [Doxygen](c/manual.dox) | [Example](examples/README.md#c-c11) |
@@ -57,3 +57,15 @@ Counters use decimal strings to preserve large counts in JSON.
 These operations plan, decode and inspect supplied data. For live reads use
 the native managed API. Python also provides a typed graph and fixture rollout.
 The process clients do not hold appliance credentials or rollout sessions.
+
+
+## Rust dependency source
+
+[bigip-rs](https://github.com/bitwisecook/bigip-rs) owns the native driver and
+management libraries. The [snapshot revision](../../rust/vendor/bigip-rs/REVISION)
+pins an upstream commit. Cargo's git fetchers currently require SHA-1, and
+bigip-rs uses SHA-256. The workspace uses the imported tree for locked and
+offline builds. Refresh it with
+`scripts/dev/sync-bigip-rs.sh <full-commit-id>` and run the workspace checks.
+The Cargo patches select the workspace's Tcl model, compiler and core types
+so the driver and its consumers share their Rust type identities.

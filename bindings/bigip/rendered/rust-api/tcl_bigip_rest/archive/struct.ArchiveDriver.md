@@ -16,13 +16,13 @@ pub struct ArchiveDriver { /* private fields */ }
 
 <a name="impl-ArchiveDriver"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/archive.rs#L161)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/archive.rs#L161)
 
 ### impl [ArchiveDriver](struct.ArchiveDriver.md "struct tcl_bigip_rest::archive::ArchiveDriver")
 
 <a name="method.open"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/archive.rs#L166)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/archive.rs#L166)
 
 #### pub fn [open](#method.open)( path: &[Path](https://doc.rust-lang.org/1.100.1/std/path/struct.Path.html "struct std::path::Path"), format: [Format](enum.Format.md "enum tcl_bigip_rest::archive::Format"), passphrase: &PassphraseOptions, ) -\> [Result](https://doc.rust-lang.org/1.100.1/core/result/enum.Result.html "enum core::result::Result")\<Self, [Error](enum.Error.md "enum tcl_bigip_rest::archive::Error")\>
 
@@ -34,13 +34,13 @@ Rejects unreadable, oversized, malformed or unsupported archive inputs.
 
 <a name="method.provenance"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/archive.rs#L198)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/archive.rs#L198)
 
 #### pub fn [provenance](#method.provenance)(&self) -\> &[Provenance](struct.Provenance.md "struct tcl_bigip_rest::archive::Provenance")
 
 <a name="method.inventory"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/archive.rs#L203)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/archive.rs#L203)
 
 #### pub fn [inventory](#method.inventory)(&self) -\> impl [Iterator](https://doc.rust-lang.org/1.100.1/core/iter/traits/iterator/trait.Iterator.html "trait core::iter::traits::iterator::Iterator")\<Item = ([Kind](../lifecycle/enum.Kind.md "enum tcl_bigip_rest::lifecycle::Kind"), &[str](https://doc.rust-lang.org/1.100.1/std/primitive.str.html))\>
 
@@ -48,7 +48,7 @@ List unambiguous object paths in the supported snapshot projections.
 
 <a name="method.observe"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/archive.rs#L212)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/archive.rs#L212)
 
 #### pub fn [observe](#method.observe)(&self, id: &[ObjectId](../lifecycle/struct.ObjectId.md "struct tcl_bigip_rest::lifecycle::ObjectId"), desired: &[Value](https://docs.rs/serde_json/1.0.157/serde_json/value/enum.Value.html "enum serde_json::value::Value")) -\> [Observation](../lifecycle/enum.Observation.md "enum tcl_bigip_rest::lifecycle::Observation")
 
@@ -62,13 +62,13 @@ Read just the fields requested by a plan. Missing and unsupported fields remain 
 
 <a name="impl-ReadDriver-for-ArchiveDriver"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/managed.rs#L102)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/managed.rs#L102)
 
 ### impl [ReadDriver](../managed/trait.ReadDriver.md "trait tcl_bigip_rest::managed::ReadDriver") for [ArchiveDriver](struct.ArchiveDriver.md "struct tcl_bigip_rest::archive::ArchiveDriver")
 
 <a name="method.observe-1"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/managed.rs#L103)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/managed.rs#L103)
 
 #### fn [observe](../managed/trait.ReadDriver.md#tymethod.observe)( &self, \_: &[str](https://doc.rust-lang.org/1.100.1/std/primitive.str.html), id: &[ObjectId](../lifecycle/struct.ObjectId.md "struct tcl_bigip_rest::lifecycle::ObjectId"), projection: &[Value](https://docs.rs/serde_json/1.0.157/serde_json/value/enum.Value.html "enum serde_json::value::Value"), ) -\> [Result](https://doc.rust-lang.org/1.100.1/core/result/enum.Result.html "enum core::result::Result")\<[Observation](../lifecycle/enum.Observation.md "enum tcl_bigip_rest::lifecycle::Observation"), [ReadError](../managed/enum.ReadError.md "enum tcl_bigip_rest::managed::ReadError")\>
 
@@ -76,13 +76,13 @@ Errors [Read more](../managed/trait.ReadDriver.md#tymethod.observe)
 
 <a name="impl-ReadSource-for-ArchiveDriver"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/archive.rs#L236)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/archive.rs#L236)
 
 ### impl [ReadSource](../estate/trait.ReadSource.md "trait tcl_bigip_rest::estate::ReadSource") for [ArchiveDriver](struct.ArchiveDriver.md "struct tcl_bigip_rest::archive::ArchiveDriver")
 
 <a name="method.observe_for_preview"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/archive.rs#L237)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/archive.rs#L237)
 
 #### fn [observe_for_preview](../estate/trait.ReadSource.md#tymethod.observe_for_preview)( &self, \_: &[str](https://doc.rust-lang.org/1.100.1/std/primitive.str.html), id: &[ObjectId](../lifecycle/struct.ObjectId.md "struct tcl_bigip_rest::lifecycle::ObjectId"), desired: &[Value](https://docs.rs/serde_json/1.0.157/serde_json/value/enum.Value.html "enum serde_json::value::Value"), ) -\> [Observation](../lifecycle/enum.Observation.md "enum tcl_bigip_rest::lifecycle::Observation")
 

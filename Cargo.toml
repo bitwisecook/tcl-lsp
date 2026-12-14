@@ -72,8 +72,6 @@ members = [
     "rust/bpf-tcl-codegen",
     "rust/bpf-tcl",
     "rust/tcl-bigip",
-    "rust/tcl-bigip-io",
-    "rust/tcl-bigip-rest",
     "rust/tcl-bigip-query",
     "rust/bigip-report-gen/rust",
     "rust/tcl-f5mku",
@@ -98,6 +96,8 @@ members = [
     "rust/xtask",
 ]
 exclude = [
+    "rust/vendor/bigip-rs/rust/tcl-bigip-io",
+    "rust/vendor/bigip-rs/rust/tcl-bigip-rest",
     "editors/zed",
     "rust/vendor/unicode-segmentation",
     # PyO3 bindings for the BIG-IP query engine (built with maturin, not cargo).
@@ -181,6 +181,9 @@ repository = "https://github.com/bitwisecook/tcl-lsp"
 authors = ["tcl-lsp contributors"]
 
 [workspace.dependencies]
+tcl-bigip-io = { path = "rust/vendor/bigip-rs/rust/tcl-bigip-io" }
+tcl-bigip-rest = { path = "rust/vendor/bigip-rs/rust/tcl-bigip-rest" }
+
 # Non-cryptographic FxHash maps/sets (rustc's hasher). Used in the
 # per-keystroke HOT analysis/fixpoint/per-request paths in tcl-compiler,
 # tcl-registry, and tcl-lsp-core to avoid the default SipHash cost. See
@@ -244,3 +247,10 @@ opt-level = 3
 opt-level = 3
 [profile.dev.package.aes]
 opt-level = 3
+
+
+# Keep the BIG-IP libraries and the CLI on the workspace's Tcl types.
+[patch."https://github.com/bitwisecook/tcl-lsp"]
+tcl-bigip = { path = "rust/tcl-bigip" }
+tcl-compiler = { path = "rust/tcl-compiler" }
+tcl-core-types = { path = "rust/tcl-core-types" }

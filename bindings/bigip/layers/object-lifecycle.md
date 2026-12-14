@@ -92,7 +92,7 @@ also encounters an error.
 [Appliance outcomes](../rendered/rust-api/tcl_bigip_rest/appliance/enum.Outcome.md)
 
 The production qualification table currently keeps native writes disabled.
-The [scripted appliance tests](../../../rust/tcl-bigip-rest/tests/appliance.rs)
+The [scripted appliance tests](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/tests/appliance.rs)
 exercise conflict, role denial, compile failure, cancellation and commit
 recovery with isolated fixture capabilities. For a full rollback rehearsal,
 use the [application fixture](application.md#rehearse-a-canary).

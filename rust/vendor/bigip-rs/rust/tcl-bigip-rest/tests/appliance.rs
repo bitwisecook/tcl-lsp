@@ -959,12 +959,8 @@ fn new_lab_responses_keep_fence_rejection_role_denial_and_profiler_contention_di
     use tcl_bigip_rest::api::{Class, Error as ApiError, Evidence, ObjectRequest};
     use tcl_bigip_rest::http::Method;
 
-    const FENCE: &str = include_str!(
-        "../../../scripts/dev/bigip-probes/results/bigip-21-follow-up/FENCE-1-20261209T074515Z.txt"
-    );
-    const PROFILER: &str = include_str!(
-        "../../../scripts/dev/bigip-probes/results/bigip-21-follow-up/PROF-2-lifecycle-20261209T075251Z.txt"
-    );
+    const FENCE: &str = include_str!("fixtures/fence-responses.txt");
+    const PROFILER: &str = include_str!("fixtures/profiler-responses.txt");
     for (transcript, line, status, method, path, class) in [
         (
             FENCE,

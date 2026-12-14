@@ -40,13 +40,13 @@ The caller evaluates telemetry and approval for the current allocation.
 
 <a name="impl-Clone-for-GateDecision"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/application/rollout.rs#L26)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/application/rollout.rs#L26)
 
 ### impl [Clone](https://doc.rust-lang.org/1.100.1/core/clone/trait.Clone.html "trait core::clone::Clone") for [GateDecision](enum.GateDecision.md "enum tcl_bigip_rest::application::GateDecision")
 
 <a name="method.clone"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/application/rollout.rs#L26)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/application/rollout.rs#L26)
 
 #### fn [clone](https://doc.rust-lang.org/1.100.1/core/clone/trait.Clone.html#tymethod.clone)(&self) -\> Self
 
@@ -62,19 +62,19 @@ Performs copy-assignment from `source`. [Read more](https://doc.rust-lang.org/1.
 
 <a name="impl-Copy-for-GateDecision"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/application/rollout.rs#L26)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/application/rollout.rs#L26)
 
 ### impl [Copy](https://doc.rust-lang.org/1.100.1/core/marker/trait.Copy.html "trait core::marker::Copy") for [GateDecision](enum.GateDecision.md "enum tcl_bigip_rest::application::GateDecision")
 
 <a name="impl-Debug-for-GateDecision"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/application/rollout.rs#L26)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/application/rollout.rs#L26)
 
 ### impl [Debug](https://doc.rust-lang.org/1.100.1/core/fmt/trait.Debug.html "trait core::fmt::Debug") for [GateDecision](enum.GateDecision.md "enum tcl_bigip_rest::application::GateDecision")
 
 <a name="method.fmt"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/application/rollout.rs#L26)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/application/rollout.rs#L26)
 
 #### fn [fmt](https://doc.rust-lang.org/1.100.1/core/fmt/trait.Debug.html#tymethod.fmt)(&self, f: &mut [Formatter](https://doc.rust-lang.org/1.100.1/core/fmt/struct.Formatter.html "struct core::fmt::Formatter")\<'\_\>) -\> [Result](https://doc.rust-lang.org/1.100.1/core/fmt/type.Result.html "type core::fmt::Result")
 
@@ -82,19 +82,19 @@ Formats the value using the given formatter. [Read more](https://doc.rust-lang.o
 
 <a name="impl-Eq-for-GateDecision"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/application/rollout.rs#L26)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/application/rollout.rs#L26)
 
 ### impl [Eq](https://doc.rust-lang.org/1.100.1/core/cmp/trait.Eq.html "trait core::cmp::Eq") for [GateDecision](enum.GateDecision.md "enum tcl_bigip_rest::application::GateDecision")
 
 <a name="impl-PartialEq-for-GateDecision"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/application/rollout.rs#L26)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/application/rollout.rs#L26)
 
 ### impl [PartialEq](https://doc.rust-lang.org/1.100.1/core/cmp/trait.PartialEq.html "trait core::cmp::PartialEq") for [GateDecision](enum.GateDecision.md "enum tcl_bigip_rest::application::GateDecision")
 
 <a name="method.eq"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/application/rollout.rs#L26)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/application/rollout.rs#L26)
 
 #### fn [eq](https://doc.rust-lang.org/1.100.1/core/cmp/trait.PartialEq.html#tymethod.eq)(&self, other: &Self) -\> [bool](https://doc.rust-lang.org/1.100.1/std/primitive.bool.html)
 
@@ -110,7 +110,7 @@ Inequality operator `!=`. [Read more](https://doc.rust-lang.org/1.100.1/core/cmp
 
 <a name="impl-StructuralPartialEq-for-GateDecision"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/application/rollout.rs#L26)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/application/rollout.rs#L26)
 
 ### impl [StructuralPartialEq](https://doc.rust-lang.org/1.100.1/core/marker/trait.StructuralPartialEq.html "trait core::marker::StructuralPartialEq") for [GateDecision](enum.GateDecision.md "enum tcl_bigip_rest::application::GateDecision")
 

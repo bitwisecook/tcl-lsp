@@ -227,6 +227,8 @@ Surface `X-F5-Api-Status` values as warnings on the reading. Re-pin
 
 ## File-path anchors
 
+The Rust paths below are relative to [bigip-rs](https://github.com/bitwisecook/bigip-rs).
+
 - `rust/tcl-bigip-rest/src/transport.rs` — exchange and delivery.
 - `rust/tcl-bigip-rest/src/api.rs` — operation decoders, classes and
   transactions.

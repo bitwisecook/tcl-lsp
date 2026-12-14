@@ -1116,7 +1116,7 @@ gen-bigip-rest-reference: ## Regenerate the iControl REST endpoint reference
 	cd $(ROOT) && python3 bindings/bigip/render-icontrolrest-reference.py
 
 check-bigip-rest-reference: ## Check endpoint coverage and generated iControl REST pages
-	cd $(ROOT) && python3 bindings/bigip/render-icontrolrest-reference.py --check
+	cd $(ROOT) && python3 bindings/bigip/render-icontrolrest-reference.py --check --driver-catalog rust/vendor/bigip-rs/rust/tcl-bigip-rest/data/v21-routes.json
 
 .PHONY: gen-bigip-tmsh-reference
 

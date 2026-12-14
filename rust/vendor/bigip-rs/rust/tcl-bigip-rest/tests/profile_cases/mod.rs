@@ -26,9 +26,7 @@ use tcl_bigip_rest::{
 
 use super::{Script, Step, answered};
 
-const API_CAPTURE: &str = include_str!(
-    "../../../../scripts/dev/bigip-probes/results/bigip-21-follow-up/API-roles-20261208T130715Z.txt"
-);
+const API_CAPTURE: &str = include_str!("../fixtures/rest-stats.jsonl");
 const REPLAY_CAPTURE: &str = include_str!(
     "../../../../scripts/dev/bigip-probes/results/bigip-21-follow-up/PERF-3-vm-profile-20261208T103406Z.p1_sw.first.records.txt"
 );
@@ -140,7 +138,7 @@ fn managed_connection_table_names_each_endpoint_and_preserves_leg_counters() {
     let [row] = table.connections.as_slice() else {
         panic!("expected one managed connection");
     };
-    assert_eq!(row.client.address.to_string(), "192.168.9.80");
+    assert_eq!(row.client.address.to_string(), "192.0.2.80");
     assert_eq!(row.listener.port, Some(19_960));
     assert_eq!(row.appliance.as_ref().unwrap().port, Some(15_201));
     assert_eq!(row.origin.as_ref().unwrap().port, Some(19_990));

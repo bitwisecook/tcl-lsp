@@ -16,19 +16,19 @@ pub struct Api<T> { /* private fields */ }
 
 <a name="impl-Api%253CT%253E"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/api.rs#L76)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/api.rs#L76)
 
 ### impl\<T: [Transport](../transport/trait.Transport.md "trait tcl_bigip_rest::transport::Transport")\> [Api](struct.Api.md "struct tcl_bigip_rest::api::Api")\<T\>
 
 <a name="method.new"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/api.rs#L78)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/api.rs#L78)
 
 #### pub fn [new](#method.new)(transport: T) -\> Self
 
 <a name="method.device_identity"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/api.rs#L94)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/api.rs#L94)
 
 #### pub fn [device_identity](#method.device_identity)(&self) -\> [Result](https://doc.rust-lang.org/1.100.1/core/result/enum.Result.html "enum core::result::Result")\<[DeviceIdentity](struct.DeviceIdentity.md "struct tcl_bigip_rest::api::DeviceIdentity"), [Error](enum.Error.md "enum tcl_bigip_rest::api::Error")\>
 
@@ -40,7 +40,7 @@ Returns an error when the response cannot identify exactly one member.
 
 <a name="method.version"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/api.rs#L116)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/api.rs#L116)
 
 #### pub fn [version](#method.version)(&self) -\> [Result](https://doc.rust-lang.org/1.100.1/core/result/enum.Result.html "enum core::result::Result")\<([String](https://doc.rust-lang.org/1.100.1/alloc/string/struct.String.html "struct alloc::string::String"), [String](https://doc.rust-lang.org/1.100.1/alloc/string/struct.String.html "struct alloc::string::String")), [Error](enum.Error.md "enum tcl_bigip_rest::api::Error")\>
 
@@ -52,7 +52,7 @@ Returns transport or appliance errors if version or build is missing.
 
 <a name="method.rule_timing"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/api.rs#L133)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/api.rs#L133)
 
 #### pub fn [rule_timing](#method.rule_timing)(&self, rule: &[str](https://doc.rust-lang.org/1.100.1/std/primitive.str.html)) -\> [Result](https://doc.rust-lang.org/1.100.1/core/result/enum.Result.html "enum core::result::Result")\<[RuleTiming](../profile/struct.RuleTiming.md "struct tcl_bigip_rest::profile::RuleTiming"), [Error](enum.Error.md "enum tcl_bigip_rest::api::Error")\>
 
@@ -64,7 +64,7 @@ Returns transport, role, or stats response errors.
 
 <a name="method.connections"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/api.rs#L151)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/api.rs#L151)
 
 #### pub fn [connections](#method.connections)(&self, port: [u16](https://doc.rust-lang.org/1.100.1/std/primitive.u16.html)) -\> [Result](https://doc.rust-lang.org/1.100.1/core/result/enum.Result.html "enum core::result::Result")\<[ConnectionSnapshot](../profile/struct.ConnectionSnapshot.md "struct tcl_bigip_rest::profile::ConnectionSnapshot"), [Error](enum.Error.md "enum tcl_bigip_rest::api::Error")\>
 
@@ -76,7 +76,7 @@ Returns transport, role, or connection response errors.
 
 <a name="method.object"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/api.rs#L175)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/api.rs#L175)
 
 #### pub fn [object](#method.object)( &self, request: [ObjectRequest](struct.ObjectRequest.md "struct tcl_bigip_rest::api::ObjectRequest")\<'\_\>, ) -\> [Result](https://doc.rust-lang.org/1.100.1/core/result/enum.Result.html "enum core::result::Result")\<Response\<[Value](https://docs.rs/serde_json/1.0.157/serde_json/value/enum.Value.html "enum serde_json::value::Value")\>, [Error](enum.Error.md "enum tcl_bigip_rest::api::Error")\>
 
@@ -88,7 +88,7 @@ Returns transport or appliance errors, including unrecognised bodies.
 
 <a name="method.collection"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/api.rs#L197)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/api.rs#L197)
 
 #### pub fn [collection](#method.collection)(&self, path: &[str](https://doc.rust-lang.org/1.100.1/std/primitive.str.html), kind: &[str](https://doc.rust-lang.org/1.100.1/std/primitive.str.html)) -\> [Result](https://doc.rust-lang.org/1.100.1/core/result/enum.Result.html "enum core::result::Result")\<[Collection](struct.Collection.md "struct tcl_bigip_rest::api::Collection"), [Error](enum.Error.md "enum tcl_bigip_rest::api::Error")\>
 
@@ -100,7 +100,7 @@ Returns transport or appliance errors if any page or link is invalid.
 
 <a name="method.ltm_log"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/api.rs#L250)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/api.rs#L250)
 
 #### pub fn [ltm_log](#method.ltm_log)(&self, query: &[str](https://doc.rust-lang.org/1.100.1/std/primitive.str.html)) -\> [Result](https://doc.rust-lang.org/1.100.1/core/result/enum.Result.html "enum core::result::Result")\<[Option](https://doc.rust-lang.org/1.100.1/core/option/enum.Option.html "enum core::option::Option")\<[String](https://doc.rust-lang.org/1.100.1/alloc/string/struct.String.html "struct alloc::string::String")\>, [Error](enum.Error.md "enum tcl_bigip_rest::api::Error")\>
 
@@ -112,7 +112,7 @@ Returns transport or appliance errors.
 
 <a name="method.save_ucs"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/api.rs#L321)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/api.rs#L321)
 
 #### pub fn [save_ucs](#method.save_ucs)(&self, name: &[str](https://doc.rust-lang.org/1.100.1/std/primitive.str.html)) -\> [Result](https://doc.rust-lang.org/1.100.1/core/result/enum.Result.html "enum core::result::Result")\<[()](https://doc.rust-lang.org/1.100.1/std/primitive.unit.html), [Error](enum.Error.md "enum tcl_bigip_rest::api::Error")\>
 
@@ -124,7 +124,7 @@ Returns transport or appliance errors.
 
 <a name="method.download"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/api.rs#L349)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/api.rs#L349)
 
 #### pub fn [download](#method.download)( &self, path: &[str](https://doc.rust-lang.org/1.100.1/std/primitive.str.html), writer: &mut impl [Write](https://doc.rust-lang.org/1.100.1/core/io/write/trait.Write.html "trait core::io::write::Write"), size_limit: [u64](https://doc.rust-lang.org/1.100.1/std/primitive.u64.html), ) -\> [Result](https://doc.rust-lang.org/1.100.1/core/result/enum.Result.html "enum core::result::Result")\<[u64](https://doc.rust-lang.org/1.100.1/std/primitive.u64.html), [Error](enum.Error.md "enum tcl_bigip_rest::api::Error")\>
 
@@ -136,7 +136,7 @@ Returns REST, range-validation, size-budget or writer errors. The writer may con
 
 <a name="method.begin"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/api.rs#L412)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/api.rs#L412)
 
 #### pub fn [begin](#method.begin)(&self) -\> [Result](https://doc.rust-lang.org/1.100.1/core/result/enum.Result.html "enum core::result::Result")\<[TransactionId](struct.TransactionId.md "struct tcl_bigip_rest::api::TransactionId"), [Error](enum.Error.md "enum tcl_bigip_rest::api::Error")\>
 
@@ -148,7 +148,7 @@ Returns request or response errors.
 
 <a name="method.enqueue"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/api.rs#L428)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/api.rs#L428)
 
 #### pub fn [enqueue](#method.enqueue)( &self, transaction: [TransactionId](struct.TransactionId.md "struct tcl_bigip_rest::api::TransactionId"), method: Method, path: &[str](https://doc.rust-lang.org/1.100.1/std/primitive.str.html), payload: &[Value](https://docs.rs/serde_json/1.0.157/serde_json/value/enum.Value.html "enum serde_json::value::Value"), headers: HeaderMap, ) -\> [Result](https://doc.rust-lang.org/1.100.1/core/result/enum.Result.html "enum core::result::Result")\<[()](https://doc.rust-lang.org/1.100.1/std/primitive.unit.html), [Error](enum.Error.md "enum tcl_bigip_rest::api::Error")\>
 
@@ -160,7 +160,7 @@ Returns request or response errors.
 
 <a name="method.enqueue_with_receipt"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/api.rs#L444)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/api.rs#L444)
 
 #### pub fn [enqueue_with_receipt](#method.enqueue_with_receipt)( &self, transaction: [TransactionId](struct.TransactionId.md "struct tcl_bigip_rest::api::TransactionId"), method: Method, path: &[str](https://doc.rust-lang.org/1.100.1/std/primitive.str.html), payload: &[Value](https://docs.rs/serde_json/1.0.157/serde_json/value/enum.Value.html "enum serde_json::value::Value"), headers: HeaderMap, ) -\> [Result](https://doc.rust-lang.org/1.100.1/core/result/enum.Result.html "enum core::result::Result")\<[QueuedCommand](struct.QueuedCommand.md "struct tcl_bigip_rest::api::QueuedCommand"), [Error](enum.Error.md "enum tcl_bigip_rest::api::Error")\>
 
@@ -172,7 +172,7 @@ Returns transport or appliance errors if the queued command cannot be verified.
 
 <a name="method.commit"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/api.rs#L479)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/api.rs#L479)
 
 #### pub fn [commit](#method.commit)(&self, id: [TransactionId](struct.TransactionId.md "struct tcl_bigip_rest::api::TransactionId")) -\> [Result](https://doc.rust-lang.org/1.100.1/core/result/enum.Result.html "enum core::result::Result")\<[Transaction](struct.Transaction.md "struct tcl_bigip_rest::api::Transaction"), [Error](enum.Error.md "enum tcl_bigip_rest::api::Error")\>
 
@@ -184,7 +184,7 @@ An exchange error leaves the submitted state unknown. Read the transaction to re
 
 <a name="method.transaction_state"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/api.rs#L487)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/api.rs#L487)
 
 #### pub fn [transaction_state](#method.transaction_state)(&self, id: [TransactionId](struct.TransactionId.md "struct tcl_bigip_rest::api::TransactionId")) -\> [Result](https://doc.rust-lang.org/1.100.1/core/result/enum.Result.html "enum core::result::Result")\<[Transaction](struct.Transaction.md "struct tcl_bigip_rest::api::Transaction"), [Error](enum.Error.md "enum tcl_bigip_rest::api::Error")\>
 
@@ -196,7 +196,7 @@ Returns request or response errors.
 
 <a name="method.discard"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/api.rs#L495)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/api.rs#L495)
 
 #### pub fn [discard](#method.discard)(&self, id: [TransactionId](struct.TransactionId.md "struct tcl_bigip_rest::api::TransactionId")) -\> [Result](https://doc.rust-lang.org/1.100.1/core/result/enum.Result.html "enum core::result::Result")\<[()](https://doc.rust-lang.org/1.100.1/std/primitive.unit.html), [Error](enum.Error.md "enum tcl_bigip_rest::api::Error")\>
 
@@ -208,13 +208,13 @@ Returns request or appliance errors.
 
 <a name="impl-Api%253CClient%253E"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/api.rs#L596)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/api.rs#L596)
 
 ### impl [Api](struct.Api.md "struct tcl_bigip_rest::api::Api")\<[Client](../transport/struct.Client.md "struct tcl_bigip_rest::transport::Client")\>
 
 <a name="method.close"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/api.rs#L601)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/api.rs#L601)
 
 #### pub fn [close](#method.close)(&mut self) -\> [Result](https://doc.rust-lang.org/1.100.1/core/result/enum.Result.html "enum core::result::Result")\<[()](https://doc.rust-lang.org/1.100.1/std/primitive.unit.html), [Error](../transport/enum.Error.md "enum tcl_bigip_rest::transport::Error")\>
 
@@ -232,13 +232,13 @@ Returns an error when the revocation could not be verified.
 
 <a name="impl-ConnectionDriver-for-Api%253CT%253E"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/managed/connections.rs#L78)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/managed/connections.rs#L78)
 
 ### impl\<T: [Transport](../transport/trait.Transport.md "trait tcl_bigip_rest::transport::Transport")\> [ConnectionDriver](../managed/trait.ConnectionDriver.md "trait tcl_bigip_rest::managed::ConnectionDriver") for [Api](struct.Api.md "struct tcl_bigip_rest::api::Api")\<T\>
 
 <a name="method.connection_table"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/managed/connections.rs#L79)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/managed/connections.rs#L79)
 
 #### fn [connection_table](../managed/trait.ConnectionDriver.md#tymethod.connection_table)( &self, query: [ConnectionQuery](../managed/struct.ConnectionQuery.md "struct tcl_bigip_rest::managed::ConnectionQuery"), ) -\> [Result](https://doc.rust-lang.org/1.100.1/core/result/enum.Result.html "enum core::result::Result")\<[ConnectionTable](../managed/struct.ConnectionTable.md "struct tcl_bigip_rest::managed::ConnectionTable"), [ReadError](../managed/enum.ReadError.md "enum tcl_bigip_rest::managed::ReadError")\>
 
@@ -246,13 +246,13 @@ Errors [Read more](../managed/trait.ConnectionDriver.md#tymethod.connection_tabl
 
 <a name="impl-TmshTransport-for-Api%253CT%253E"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/managed/tmsh.rs#L74)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/managed/tmsh.rs#L74)
 
 ### impl\<T: [Transport](../transport/trait.Transport.md "trait tcl_bigip_rest::transport::Transport")\> [TmshTransport](../managed/trait.TmshTransport.md "trait tcl_bigip_rest::managed::TmshTransport") for [Api](struct.Api.md "struct tcl_bigip_rest::api::Api")\<T\>
 
 <a name="method.list"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/managed/tmsh.rs#L75)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/managed/tmsh.rs#L75)
 
 #### fn [list](../managed/trait.TmshTransport.md#tymethod.list)(&self, request: &[TmshList](../managed/struct.TmshList.md "struct tcl_bigip_rest::managed::TmshList")\<'\_\>) -\> [Result](https://doc.rust-lang.org/1.100.1/core/result/enum.Result.html "enum core::result::Result")\<[String](https://doc.rust-lang.org/1.100.1/alloc/string/struct.String.html "struct alloc::string::String"), [ReadError](../managed/enum.ReadError.md "enum tcl_bigip_rest::managed::ReadError")\>
 

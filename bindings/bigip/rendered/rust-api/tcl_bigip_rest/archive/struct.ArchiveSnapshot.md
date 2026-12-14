@@ -29,13 +29,13 @@ Configuration sources and provenance shared by archive readers.
 
 <a name="impl-ArchiveSnapshot"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/archive.rs#L80)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/archive.rs#L80)
 
 ### impl [ArchiveSnapshot](struct.ArchiveSnapshot.md "struct tcl_bigip_rest::archive::ArchiveSnapshot")
 
 <a name="method.open"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/archive.rs#L86)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/archive.rs#L86)
 
 #### pub fn [open](#method.open)( path: &[Path](https://doc.rust-lang.org/1.100.1/std/path/struct.Path.html "struct std::path::Path"), format: [Format](enum.Format.md "enum tcl_bigip_rest::archive::Format"), passphrase: &PassphraseOptions, ) -\> [Result](https://doc.rust-lang.org/1.100.1/core/result/enum.Result.html "enum core::result::Result")\<Self, [Error](enum.Error.md "enum tcl_bigip_rest::archive::Error")\>
 

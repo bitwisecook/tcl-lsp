@@ -46,13 +46,13 @@ separate top-level binary from the `tcl` binary.  It is a pure-Rust,
    `BigipConfig` to the engine (`diff`, `explain`, and the rest all build
    on `tcl-bigip`).
 
-3. **Networking** (`rust/tcl-bigip-io` + `rust/f5-cli/src/commands/remote/`)
+3. **Networking** ([bigip-rs](https://github.com/bitwisecook/bigip-rs) and `rust/f5-cli/src/commands/remote/`)
    — `tcl-bigip-io` is the pure-Rust input layer: UCS archive extraction
    (`src/ucs.rs`, gzip-tar via `flate2` + `tar`, with encrypted UCS
    handled as an OpenPGP-symmetric message in `src/openpgp.rs` /
    `src/aes_cfb.rs` using the RustCrypto `aes` stack — no shelling out to
    `gpg`) and the `read_path` / `load_paths` resolver (`src/paths.rs`).
-   The shared `tcl-bigip-rest` library owns iControl REST transport,
+   The shared `tcl-bigip-rest` library owns iControl REST, SSH/SFTP and tmsh transport,
    resource addressing, transaction protocol and checked object updates.
    The CLI's `remote/` modules provide credential resolution with XDG
    config, command payload shaping and the in-process SSH transport
@@ -226,7 +226,7 @@ rust/tcl-bigip/src/                   ← BIG-IP object model + parser
 ├── tmsh_emit.rs                      ← SCF → tmsh script
 └── convert.rs                        ← SCF → AS3 declaration
 
-rust/tcl-bigip-io/src/                ← input layer
+bigip-rs/rust/tcl-bigip-io/src/       ← input layer
 ├── ucs.rs                            ← UCS archive handling (gzip-tar)
 ├── openpgp.rs aes_cfb.rs             ← encrypted-UCS OpenPGP-symmetric
 └── paths.rs                          ← read_path / load_paths resolver

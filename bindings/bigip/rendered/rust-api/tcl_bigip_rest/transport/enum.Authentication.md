@@ -70,13 +70,13 @@ Authentication supplied by the caller’s credential store.
 
 <a name="impl-Clone-for-Authentication%253C%27a%253E"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/transport.rs#L108)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/transport.rs#L108)
 
 ### impl\<'a\> [Clone](https://doc.rust-lang.org/1.100.1/core/clone/trait.Clone.html "trait core::clone::Clone") for [Authentication](enum.Authentication.md "enum tcl_bigip_rest::transport::Authentication")\<'a\>
 
 <a name="method.clone"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/transport.rs#L108)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/transport.rs#L108)
 
 #### fn [clone](https://doc.rust-lang.org/1.100.1/core/clone/trait.Clone.html#tymethod.clone)(&self) -\> Self
 
@@ -92,7 +92,7 @@ Performs copy-assignment from `source`. [Read more](https://doc.rust-lang.org/1.
 
 <a name="impl-Copy-for-Authentication%253C%27a%253E"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/transport.rs#L108)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/transport.rs#L108)
 
 ### impl\<'a\> [Copy](https://doc.rust-lang.org/1.100.1/core/marker/trait.Copy.html "trait core::marker::Copy") for [Authentication](enum.Authentication.md "enum tcl_bigip_rest::transport::Authentication")\<'a\>
 

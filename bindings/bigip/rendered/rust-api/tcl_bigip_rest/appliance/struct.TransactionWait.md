@@ -26,13 +26,13 @@ pub struct TransactionWait {
 
 <a name="impl-Clone-for-TransactionWait"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/appliance.rs#L80)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/appliance.rs#L80)
 
 ### impl [Clone](https://doc.rust-lang.org/1.100.1/core/clone/trait.Clone.html "trait core::clone::Clone") for [TransactionWait](struct.TransactionWait.md "struct tcl_bigip_rest::appliance::TransactionWait")
 
 <a name="method.clone"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/appliance.rs#L80)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/appliance.rs#L80)
 
 #### fn [clone](https://doc.rust-lang.org/1.100.1/core/clone/trait.Clone.html#tymethod.clone)(&self) -\> Self
 
@@ -48,13 +48,13 @@ Performs copy-assignment from `source`. [Read more](https://doc.rust-lang.org/1.
 
 <a name="impl-Debug-for-TransactionWait"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/appliance.rs#L80)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/appliance.rs#L80)
 
 ### impl [Debug](https://doc.rust-lang.org/1.100.1/core/fmt/trait.Debug.html "trait core::fmt::Debug") for [TransactionWait](struct.TransactionWait.md "struct tcl_bigip_rest::appliance::TransactionWait")
 
 <a name="method.fmt"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/appliance.rs#L80)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/appliance.rs#L80)
 
 #### fn [fmt](https://doc.rust-lang.org/1.100.1/core/fmt/trait.Debug.html#tymethod.fmt)(&self, f: &mut [Formatter](https://doc.rust-lang.org/1.100.1/core/fmt/struct.Formatter.html "struct core::fmt::Formatter")\<'\_\>) -\> [Result](https://doc.rust-lang.org/1.100.1/core/fmt/type.Result.html "type core::fmt::Result")
 
@@ -62,13 +62,13 @@ Formats the value using the given formatter. [Read more](https://doc.rust-lang.o
 
 <a name="impl-Default-for-TransactionWait"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/appliance.rs#L87)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/appliance.rs#L87)
 
 ### impl [Default](https://doc.rust-lang.org/1.100.1/core/default/trait.Default.html "trait core::default::Default") for [TransactionWait](struct.TransactionWait.md "struct tcl_bigip_rest::appliance::TransactionWait")
 
 <a name="method.default"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/appliance.rs#L88)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/appliance.rs#L88)
 
 #### fn [default](https://doc.rust-lang.org/1.100.1/core/default/trait.Default.html#tymethod.default)() -\> Self
 

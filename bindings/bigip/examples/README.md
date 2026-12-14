@@ -44,7 +44,9 @@ the envelope has `error.code` and `error.message`.
 
 ## Rust
 
-The [native example](../../../rust/tcl-bigip-rest/examples/layers.rs) starts
+For the native example, check out [bigip-rs](https://github.com/bitwisecook/bigip-rs) alongside this repository.
+
+The [native example](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/examples/layers.rs) starts
 with a recorded `Transport`, constructs `Api` and `Appliance`, reads the
 same virtual through a fixture `TmshTransport` and an `ArchiveDriver`, and
 plans a `CheckedChange`. It reads connection and rule timing statistics
@@ -54,8 +56,8 @@ replay and disassembly data. With request paths it uses
 `bindings::invoke_bytes` instead.
 
 ```sh
-cargo run --locked -p tcl-bigip-rest --example layers
-cargo run --locked -p tcl-bigip-rest --example layers -- "$requests_dir"/*.json
+cargo run --locked --manifest-path ../bigip-rs/Cargo.toml -p tcl-bigip-rest --example layers
+cargo run --locked --manifest-path ../bigip-rs/Cargo.toml -p tcl-bigip-rest --example layers -- "$requests_dir"/*.json
 ```
 
 ## Python

@@ -22,10 +22,10 @@ records do not measure instruction durations.
 
 ## Example
 
-From the repository root, replay the [branch trace fixture](../../../../rust/tcl-bigip-rest/tests/profile_cases/branch-trace.txt).
+From the repository root, replay the [branch trace fixture](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/tests/profile_cases/branch-trace.txt).
 
 ```sh
-jq -n --rawfile records rust/tcl-bigip-rest/tests/profile_cases/branch-trace.txt '
+jq -n --rawfile records bindings/bigip/examples/branch-trace.txt '
   {version:1, operation:"profile_replay", input:{
     virtual_path:"/Common/__tcl_lsp_probe_fu21_s1_vs_b",
     rule:"/Common/__tcl_lsp_probe_fu21_s1_branch",

@@ -16,43 +16,43 @@ pub struct Snapshot<T> { /* private fields */ }
 
 <a name="impl-Snapshot%253CT%253E"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/appliance.rs#L130)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/appliance.rs#L130)
 
 ### impl\<T\> [Snapshot](struct.Snapshot.md "struct tcl_bigip_rest::appliance::Snapshot")\<T\>
 
 <a name="method.full_path"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/appliance.rs#L132)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/appliance.rs#L132)
 
 #### pub fn [full_path](#method.full_path)(&self) -\> &[str](https://doc.rust-lang.org/1.100.1/std/primitive.str.html)
 
 <a name="method.generation"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/appliance.rs#L137)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/appliance.rs#L137)
 
 #### pub fn [generation](#method.generation)(&self) -\> [Option](https://doc.rust-lang.org/1.100.1/core/option/enum.Option.html "enum core::option::Option")\<[u64](https://doc.rust-lang.org/1.100.1/std/primitive.u64.html)\>
 
 <a name="method.identity"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/appliance.rs#L142)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/appliance.rs#L142)
 
 #### pub fn [identity](#method.identity)(&self) -\> [Option](https://doc.rust-lang.org/1.100.1/core/option/enum.Option.html "enum core::option::Option")\<&[DeviceIdentity](../api/struct.DeviceIdentity.md "struct tcl_bigip_rest::api::DeviceIdentity")\>
 
 <a name="method.link_version"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/appliance.rs#L147)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/appliance.rs#L147)
 
 #### pub fn [link_version](#method.link_version)(&self) -\> [Option](https://doc.rust-lang.org/1.100.1/core/option/enum.Option.html "enum core::option::Option")\<&[str](https://doc.rust-lang.org/1.100.1/std/primitive.str.html)\>
 
 <a name="method.warning"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/appliance.rs#L152)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/appliance.rs#L152)
 
 #### pub fn [warning](#method.warning)(&self) -\> [Option](https://doc.rust-lang.org/1.100.1/core/option/enum.Option.html "enum core::option::Option")\<&HeaderValue\>
 
 <a name="method.value"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/appliance.rs#L157)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/appliance.rs#L157)
 
 #### pub fn [value](#method.value)(&self) -\> [&T](https://doc.rust-lang.org/1.100.1/std/primitive.reference.html)
 
@@ -64,13 +64,13 @@ pub struct Snapshot<T> { /* private fields */ }
 
 <a name="impl-Debug-for-Snapshot%253CT%253E"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/appliance.rs#L119)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/appliance.rs#L119)
 
 ### impl\<T: [Debug](https://doc.rust-lang.org/1.100.1/core/fmt/trait.Debug.html "trait core::fmt::Debug")\> [Debug](https://doc.rust-lang.org/1.100.1/core/fmt/trait.Debug.html "trait core::fmt::Debug") for [Snapshot](struct.Snapshot.md "struct tcl_bigip_rest::appliance::Snapshot")\<T\>
 
 <a name="method.fmt"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/appliance.rs#L119)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/appliance.rs#L119)
 
 #### fn [fmt](https://doc.rust-lang.org/1.100.1/core/fmt/trait.Debug.html#tymethod.fmt)(&self, f: &mut [Formatter](https://doc.rust-lang.org/1.100.1/core/fmt/struct.Formatter.html "struct core::fmt::Formatter")\<'\_\>) -\> [Result](https://doc.rust-lang.org/1.100.1/core/fmt/type.Result.html "type core::fmt::Result")
 
@@ -78,19 +78,19 @@ Formats the value using the given formatter. [Read more](https://doc.rust-lang.o
 
 <a name="impl-Eq-for-Snapshot%253CT%253E"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/appliance.rs#L119)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/appliance.rs#L119)
 
 ### impl\<T: [Eq](https://doc.rust-lang.org/1.100.1/core/cmp/trait.Eq.html "trait core::cmp::Eq")\> [Eq](https://doc.rust-lang.org/1.100.1/core/cmp/trait.Eq.html "trait core::cmp::Eq") for [Snapshot](struct.Snapshot.md "struct tcl_bigip_rest::appliance::Snapshot")\<T\>
 
 <a name="impl-PartialEq-for-Snapshot%253CT%253E"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/appliance.rs#L119)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/appliance.rs#L119)
 
 ### impl\<T: [PartialEq](https://doc.rust-lang.org/1.100.1/core/cmp/trait.PartialEq.html "trait core::cmp::PartialEq")\> [PartialEq](https://doc.rust-lang.org/1.100.1/core/cmp/trait.PartialEq.html "trait core::cmp::PartialEq") for [Snapshot](struct.Snapshot.md "struct tcl_bigip_rest::appliance::Snapshot")\<T\>
 
 <a name="method.eq"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/appliance.rs#L119)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/appliance.rs#L119)
 
 #### fn [eq](https://doc.rust-lang.org/1.100.1/core/cmp/trait.PartialEq.html#tymethod.eq)(&self, other: &Self) -\> [bool](https://doc.rust-lang.org/1.100.1/std/primitive.bool.html)
 
@@ -106,7 +106,7 @@ Inequality operator `!=`. [Read more](https://doc.rust-lang.org/1.100.1/core/cmp
 
 <a name="impl-StructuralPartialEq-for-Snapshot%253CT%253E"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/appliance.rs#L119)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/appliance.rs#L119)
 
 ### impl\<T: [PartialEq](https://doc.rust-lang.org/1.100.1/core/cmp/trait.PartialEq.html "trait core::cmp::PartialEq")\> [StructuralPartialEq](https://doc.rust-lang.org/1.100.1/core/marker/trait.StructuralPartialEq.html "trait core::marker::StructuralPartialEq") for [Snapshot](struct.Snapshot.md "struct tcl_bigip_rest::appliance::Snapshot")\<T\>
 

@@ -10,9 +10,7 @@ rust/bpf-tcl-ir
 rust/f5-cli
 rust/f5-xc
 rust/tcl-bigip
-rust/tcl-bigip-io
 rust/tcl-bigip-query
-rust/tcl-bigip-rest
 rust/tcl-bytecode
 rust/tcl-cli
 rust/tcl-cli-support
@@ -57,3 +55,5 @@ rust/tcl-vm
 rust/tcl-vm-cli
 rust/xtask
 rust/vendor/unicode-segmentation
+rust/vendor/bigip-rs/rust/tcl-bigip-io
+rust/vendor/bigip-rs/rust/tcl-bigip-rest

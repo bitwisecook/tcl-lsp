@@ -19,13 +19,13 @@ up to the binaries, and is enforced by cargo's own dependency graph.
 | `tcl-engine-api`, `tcl-engine-tclvm`, `tcl-engine-wasm`, `tcl-cshim` | The engine-neutral Tcl extension interface, the `tcl-vm` engine behind it, the runtime compiled to `wasm32` as an engine under wasmtime (with the C extensions built for it), and the C Tcl extension shim over it. |
 | `tcl-spectcl`, `tcl-spec-hooks`, `tcl-spec-studio` | SpecTcl runtime pack support (`.tclspec` loader, pack discovery, compiled-pack cache, registry insertion), the sandboxed hook host, and the spec-studio field schema / draft model / renderers behind the web UI. |
 | `tcl-regex` | Tcl regex engine port. |
-| `tcl-bigip`, `tcl-bigip-io`, `tcl-bigip-query`, `tcl-f5mku`, `bigip-report-gen` | F5 BIG-IP object model + config parser, config I/O, the `f5 query` DSL engine, the `f5mku` SecureVault envelope, and the standalone HTML estate report generator. |
+| `tcl-bigip`, `tcl-bigip-io` (from bigip-rs), `tcl-bigip-query`, `tcl-f5mku`, `bigip-report-gen` | F5 BIG-IP object model + config parser, config I/O, the `f5 query` DSL engine, the `f5mku` SecureVault envelope, and the standalone HTML estate report generator. |
 | `tcl-irules`, `f5-xc`, `tcl-diagram` | iRules metadata + analysis, the iRules → F5 Distributed Cloud translator, and the LSP-independent structural / control-flow diagram extractor. |
 | `tcl-lsp-core`, `tcl-lsp-db` | Pure LSP feature providers (folding, symbols, diagnostics projection, …) + the LSP-side doc/registry DB. |
 | `tcl-cache` | Native redb storage, integrity, executable authentication, recovery, and retention shared by the LSP, SpecTcl, and TclVM. |
 | `tcl-lsp-server` | Native LSP server binary (`tcl-lsp-server`), on `tower-lsp-server` 0.23. |
 | `tcl-cli`, `tcl-cli-support` | The unified `tcl` CLI binary + shared CLI plumbing. |
-| `tcl-bigip-rest` | Native BIG-IP integration with an iControl REST client, managed appliance workflows and estate coordination. [Design](../f5/bigip-rest-workspace-sync.md). |
+| `tcl-bigip-rest` ([bigip-rs](https://github.com/bitwisecook/bigip-rs)) | Native BIG-IP integration with an iControl REST client, managed appliance workflows and estate coordination. [Design](../f5/bigip-rest-workspace-sync.md). |
 | `f5-cli` | The `f5-query` CLI binary (F5 BIG-IP tooling). |
 | `tcl-mcp` | Native MCP server binary (`tcl-mcp`) — the tool surface Claude skills / Codex call. |
 | `tcl-explorer` | Compiler-explorer verbs behind `tcl explore` (and the embedded web GUI's `tcl explore --serve`). |
@@ -35,6 +35,11 @@ up to the binaries, and is enforced by cargo's own dependency graph.
 | `tcl-test-support` | Shared tclsh discovery and source-tree location for the conformance suites. |
 | `bpf-tcl`, `bpf-tcl-ir`, `bpf-tcl-codegen` | Experimental Tcl→BPF backend. |
 | `xtask` | Build / codegen / check-gate runner (`cargo xtask …`) — editor-settings and catalogue generation, DiagCode-table drift checks, docs index-link validation. |
+
+The BIG-IP transport and configuration input crates are consumed from a
+pinned bigip-rs source snapshot under `rust/vendor/bigip-rs`. The local Tcl
+parser, compiler and core types are shared through Cargo source patches.
+[Snapshot and update instructions](../../../bindings/bigip/README.md#rust-dependency-source)
 
 The four shipped binaries are cargo bins: `tcl` (crate `tcl-cli`),
 `f5-query` (crate `f5-cli`), `tcl-lsp-server` (crate `tcl-lsp-server`),

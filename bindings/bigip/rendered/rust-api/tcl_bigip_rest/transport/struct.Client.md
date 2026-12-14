@@ -20,13 +20,13 @@ Reusable HTTPS client bound to a single management origin.
 
 <a name="impl-Client"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/transport.rs#L149)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/transport.rs#L149)
 
 ### impl [Client](struct.Client.md "struct tcl_bigip_rest::transport::Client")
 
 <a name="method.new"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/transport.rs#L154)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/transport.rs#L154)
 
 #### pub fn [new](#method.new)( authority: &[str](https://doc.rust-lang.org/1.100.1/std/primitive.str.html), authentication: [Authentication](enum.Authentication.md "enum tcl_bigip_rest::transport::Authentication")\<'\_\>, options: &[Options](struct.Options.md "struct tcl_bigip_rest::transport::Options"), ) -\> [Result](https://doc.rust-lang.org/1.100.1/core/result/enum.Result.html "enum core::result::Result")\<Self, [Error](enum.Error.md "enum tcl_bigip_rest::transport::Error")\>
 
@@ -38,7 +38,7 @@ Returns an error for a malformed authority or authentication header.
 
 <a name="method.close"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/transport.rs#L231)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/transport.rs#L231)
 
 #### pub fn [close](#method.close)(&mut self) -\> [Result](https://doc.rust-lang.org/1.100.1/core/result/enum.Result.html "enum core::result::Result")\<[()](https://doc.rust-lang.org/1.100.1/std/primitive.unit.html), [Error](enum.Error.md "enum tcl_bigip_rest::transport::Error")\>
 
@@ -56,13 +56,13 @@ Returns an error when the revocation could not be verified.
 
 <a name="impl-Transport-for-Client"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/transport.rs#L386)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/transport.rs#L386)
 
 ### impl [Transport](trait.Transport.md "trait tcl_bigip_rest::transport::Transport") for [Client](struct.Client.md "struct tcl_bigip_rest::transport::Client")
 
 <a name="method.page_path"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/transport.rs#L387)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/transport.rs#L387)
 
 #### fn [page_path](trait.Transport.md#method.page_path)(&self, link: &[str](https://doc.rust-lang.org/1.100.1/std/primitive.str.html)) -\> [Result](https://doc.rust-lang.org/1.100.1/core/result/enum.Result.html "enum core::result::Result")\<[String](https://doc.rust-lang.org/1.100.1/alloc/string/struct.String.html "struct alloc::string::String"), [Error](enum.Error.md "enum tcl_bigip_rest::transport::Error")\>
 
@@ -70,7 +70,7 @@ Re-pin an endpoint’s paging link to the current management origin. [Read more]
 
 <a name="method.refresh_rejected_token"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/transport.rs#L391)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/transport.rs#L391)
 
 #### fn [refresh_rejected_token](trait.Transport.md#method.refresh_rejected_token)(&self) -\> [Result](https://doc.rust-lang.org/1.100.1/core/result/enum.Result.html "enum core::result::Result")\<[bool](https://doc.rust-lang.org/1.100.1/std/primitive.bool.html), [Error](enum.Error.md "enum tcl_bigip_rest::transport::Error")\>
 
@@ -78,7 +78,7 @@ Re-authenticate after an explicitly rejected session token. [Read more](trait.Tr
 
 <a name="method.send"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/transport.rs#L401)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/transport.rs#L401)
 
 #### fn [send](trait.Transport.md#tymethod.send)(&self, request: Request\<[Vec](https://doc.rust-lang.org/1.100.1/alloc/vec/struct.Vec.html "struct alloc::vec::Vec")\<[u8](https://doc.rust-lang.org/1.100.1/std/primitive.u8.html)\>\>) -\> [Result](https://doc.rust-lang.org/1.100.1/core/result/enum.Result.html "enum core::result::Result")\<Response\<[Vec](https://doc.rust-lang.org/1.100.1/alloc/vec/struct.Vec.html "struct alloc::vec::Vec")\<[u8](https://doc.rust-lang.org/1.100.1/std/primitive.u8.html)\>\>, [Error](enum.Error.md "enum tcl_bigip_rest::transport::Error")\>
 
@@ -86,7 +86,7 @@ Send one request without retrying it. [Read more](trait.Transport.md#tymethod.se
 
 <a name="method.fixture_identity"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/transport.rs#L63)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/transport.rs#L63)
 
 #### fn [fixture_identity](trait.Transport.md#method.fixture_identity)(&self) -\> [Option](https://doc.rust-lang.org/1.100.1/core/option/enum.Option.html "enum core::option::Option")\<&[str](https://doc.rust-lang.org/1.100.1/std/primitive.str.html)\>
 
@@ -94,7 +94,7 @@ An isolated response script may identify itself for lifecycle fixtures. Network 
 
 <a name="method.fixture_if_match"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/transport.rs#L68)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/transport.rs#L68)
 
 #### fn [fixture_if_match](trait.Transport.md#method.fixture_if_match)(&self) -\> [bool](https://doc.rust-lang.org/1.100.1/std/primitive.bool.html)
 

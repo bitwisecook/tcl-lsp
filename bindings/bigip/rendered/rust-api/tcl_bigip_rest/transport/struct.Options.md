@@ -27,13 +27,13 @@ pub struct Options {
 
 <a name="impl-Default-for-Options"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/transport.rs#L130)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/transport.rs#L130)
 
 ### impl [Default](https://doc.rust-lang.org/1.100.1/core/default/trait.Default.html "trait core::default::Default") for [Options](struct.Options.md "struct tcl_bigip_rest::transport::Options")
 
 <a name="method.default"></a>
 
-[Source](../../../../../../rust/tcl-bigip-rest/src/transport.rs#L131)
+[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/transport.rs#L131)
 
 #### fn [default](https://doc.rust-lang.org/1.100.1/core/default/trait.Default.html#tymethod.default)() -\> Self
 
