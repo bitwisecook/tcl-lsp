@@ -30,6 +30,10 @@
 //! pointer reads only the bytes C would, and a caller holding a slice reads
 //! none past its end: a missing byte reads as NUL, which is never a trail byte.
 
+use std::borrow::Cow;
+
+const STORED_NUL: [u8; 2] = [0xC0, 0x80];
+
 /// The characters C Tcl reads the naked trail bytes `0x80` to `0x9F` as: the
 /// ones cp1252 gives those bytes.
 const CP1252: [u16; 32] = [
@@ -128,31 +132,48 @@ pub fn compare_chars(left: &[u8], right: &[u8], chars: usize) -> i32 {
 /// is how `Tcl_UniCharToUtf` writes U+0000 in every release from 8.4, so the
 /// rep reads in full as a C string. Borrowed when there is no NUL.
 #[must_use]
-pub fn stored_form(bytes: &[u8]) -> std::borrow::Cow<'_, [u8]> {
+pub fn stored_form(bytes: &[u8]) -> Cow<'_, [u8]> {
     if !bytes.contains(&0) {
-        return std::borrow::Cow::Borrowed(bytes);
+        return Cow::Borrowed(bytes);
     }
     let mut stored = Vec::with_capacity(bytes.len() + 8);
     for &byte in bytes {
         if byte == 0 {
-            stored.extend_from_slice(&[0xC0, 0x80]);
+            stored.extend_from_slice(&STORED_NUL);
         } else {
             stored.push(byte);
         }
     }
-    std::borrow::Cow::Owned(stored)
+    Cow::Owned(stored)
+}
+
+/// [`restore_nuls`] for borrowed bytes, copying only when a stored NUL exists.
+#[must_use]
+pub fn restored_form(bytes: &[u8]) -> Cow<'_, [u8]> {
+    let Some(first) = bytes
+        .windows(STORED_NUL.len())
+        .position(|pair| pair == STORED_NUL)
+    else {
+        return Cow::Borrowed(bytes);
+    };
+    let mut restored = bytes.to_vec();
+    restore_nuls_from(&mut restored, first);
+    Cow::Owned(restored)
 }
 
 /// [`stored_form`] read back: each `C0 80` in `bytes` becomes the NUL it
 /// spells, in place. Any other byte, a lone `C0` included, is kept.
 pub fn restore_nuls(bytes: &mut Vec<u8>) {
-    if !bytes.contains(&0xC0) {
-        return;
+    if bytes.contains(&STORED_NUL[0]) {
+        restore_nuls_from(bytes, 0);
     }
-    let mut write = 0;
-    let mut read = 0;
+}
+
+fn restore_nuls_from(bytes: &mut Vec<u8>, start: usize) {
+    let mut write = start;
+    let mut read = start;
     while read < bytes.len() {
-        if bytes[read] == 0xC0 && bytes.get(read + 1) == Some(&0x80) {
+        if bytes[read] == STORED_NUL[0] && bytes.get(read + 1) == Some(&STORED_NUL[1]) {
             bytes[write] = 0;
             read += 2;
         } else {
@@ -208,7 +229,7 @@ pub const UTF_NCMP_VECTORS: &[(&[u8], &[u8], usize, i32)] = &[
 mod tests {
     use super::{
         NUM_UTF_CHARS_VECTORS, UTF_NCMP_VECTORS, compare_chars, count_chars, decode, decode_with,
-        restore_nuls, stored_form,
+        restore_nuls, restored_form, stored_form,
     };
 
     #[test]
@@ -233,6 +254,18 @@ mod tests {
         let mut read = b"\xc0\xc0\x80".to_vec();
         restore_nuls(&mut read);
         assert_eq!(read, b"\xc0\0");
+    }
+
+    #[test]
+    fn a_borrowed_string_rep_is_copied_only_when_restoring_nuls() {
+        use std::borrow::Cow;
+
+        for unchanged in [&b""[..], b"abc", b"a\xc0", b"\xc0a\x80"] {
+            assert!(matches!(restored_form(unchanged), Cow::Borrowed(bytes) if bytes == unchanged));
+        }
+        let restored = restored_form(b"\xc3\xa9\xc0\xc0\x80\xc0\x80");
+        assert_eq!(&*restored, b"\xc3\xa9\xc0\0\0");
+        assert!(matches!(restored, Cow::Owned(_)));
     }
 
     fn counted(bytes: &[u8], length: isize) -> usize {
