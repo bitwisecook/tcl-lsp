@@ -1860,7 +1860,7 @@
   },
   "2937": {
     "status": "fixing",
-    "note": "The clean rust 76e4e124c baseline matched all 45 CLI and settled LSP pairs. The test-only guard regression failed with the typed event and hook missing. The candidate passed 51 runtime API tests and 1,775 TclVM tests, including real WASM coroutine cases. The standalone import follow-up e04476fd6 passed 1,054 normal and 863 fallback tests. The fresh candidate matched all 45 baseline CLI, settled LSP and runtime rows. Current rust was merged at 64730e33b for the integrated verification. [Namespace evidence](notes/2937/README.md). The integrated suites, gates and fresh replay are running against the fb95256f8 baseline.",
+    "note": "The fail-first guard regression is fixed. The integrated 64730e33b candidate passed 51 runtime API, 1,777 TclVM, 1,058 standalone and 867 fallback tests. The repository gates and fresh replay against fb95256f8 are running. [Namespace evidence](notes/2937/README.md).",
     "owner": "2.2.8 audit, codex/audit-2937-namespace-events"
   },
   "2938": {
@@ -1873,7 +1873,7 @@
   },
   "2940": {
     "status": "investigating",
-    "note": "The root, child and grandchild control agrees on all eight native reference builds. A new worker can fail after a parent repin because it mixes the current pin with an older command surface. The extracted regression is red and a worktree test is staged. The runtime profile seam remains open and C175 stays in the performance queue. See [the profile inheritance evidence](notes/2940/README.md). The issue branch merged current rust at 448b5c76e with the worker regression preserved. The worktree Cargo baseline is next.",
+    "note": "The root, child and grandchild control agrees on all eight native reference builds. A new worker can fail after a parent repin because it mixes the current pin with an older command surface. The extracted regression is red and a worktree test is staged. The runtime profile seam remains open and C175 stays in the performance queue. See [the profile inheritance evidence](notes/2940/README.md). The issue branch merged current rust at 0f302c4aa with the worker regression preserved. The worktree Cargo baseline is next.",
     "owner": "2.2.8 audit, codex/audit-2940-profile-inheritance"
   },
   "2941": {
@@ -1899,11 +1899,11 @@
   },
   "2946": {
     "status": "open",
-    "note": "Tracks S24, C192. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+    "note": "Tracks S24, C192. See the [residual issue index](notes/residual-issues.md) for linked evidence. The 32 native Tcl controls for W115 and stub script vs value roles are ready for fresh product replay. [Repros](notes/2946/README.md)."
   },
   "2947": {
     "status": "open",
-    "note": "Tracks S26, C119, C120. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+    "note": "Tracks S26, C119, C120. See the [residual issue index](notes/residual-issues.md) for linked evidence. The synthetic-label collision and renamed controls agree on all eight Tcl reference builds. Fresh product verification is pending. [Repros](notes/2947/README.md)."
   },
   "2948": {
     "status": "performance bad",
