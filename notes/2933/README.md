@@ -7,3 +7,9 @@ The candidate shares `NumberRead` between the string classifiers, the registry f
 The fresh baseline CLI and settled language server agree on all 40 diagnostic comparisons for the eight C212 and C228 fixtures under the five selected profiles. A standalone harness compiling the candidate number, index and string-class modules passed 67 unit tests, including the Tcl 8.4 double regression.
 
 A VM runner linked from the #2941 build also reproduced C212 through the Tcl 8.4 compiled-command path. It prints `09 0` and `0x1p3 0` where the reference prints `09 1` and `0x1p3 1`. The #2941 build carries the same numeric reader as `c66259ff8`.
+
+## Remaining numeric controls
+
+The [C146 exact and sorted search cases](repros/c146-real-search.tcl) fail on the baseline at a hexadecimal pattern and return indices 1, 1, 1, 1 in all five native releases. The sort control already returns the expected order. The candidate shares the typed real-key read between sorting and searching, and reads a search pattern once. A standalone core probe using the VM's value adapter matched both pattern and key cases under each release. Full binaries and suites are pending.
+
+The exploratory file-entry runner matched all 15 C168 classifier comparisons. The C167 increment matrix matched four releases and differed in 39 Tcl 8.6 rows, all in the integer error code already tracked as C158. The wider sweep remains open. The [additional controls](repros/number-scope-controls.tcl) reproduce C34, C146, C156 and C157. They also confirm the standalone 8.4 shift, addition and minimum-value display gaps. The C143 subnormal read agreed in this exploratory comparison. Recheck each result with fresh binaries from the issue worktree before changing its completion status.

@@ -1,0 +1,5 @@
+puts [lsearch -sorted -real {2 16} 0x10]
+puts [lsearch -sorted -real {2 0x10} 16]
+puts [lsearch -exact -real {2 16} 0x10]
+puts [lsearch -exact -real {2 0x10} 16]
+puts [lsort -real {0x10 2}]
