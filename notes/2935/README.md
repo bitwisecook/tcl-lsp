@@ -38,4 +38,4 @@ The [complete errorInfo control](full-frames/incr-lookup-full-frames.tcl) also p
 
 The serial touched-crate suites passed 2,049 `tcl-cmd-core`, `tcl-vm` and `tcl-vm-cli` tests and doctests, and 1,054 `tcl-runtime` tests and doctests with `--features engine`. Both VM-on-WASM coroutine tests passed. The local pre-push gates are running.
 
-Clippy required fewer raw-string delimiters in five fixtures. At `004e3f69a`, the Tcl bodies are byte-identical, the 70 focused VM CLI and standalone trace tests pass, and `make rust-check` passes. `make prep-pr` and the final candidate replay are running.
+Clippy required fewer raw-string delimiters in five fixtures. At `004e3f69a`, the Tcl bodies are byte-identical, the 70 focused VM CLI and standalone trace tests pass, and `make rust-check` passes. `make prep-pr` passed. The final build at the same revision preserved the 96 CLI and settled LSP results and passed both engines' targeted comparisons. The complete errorInfo transcript reproduced identically across all eight Tcl reference builds. [PR #3025](https://github.com/bitwisecook/tcl-lsp/pull/3025) is open.

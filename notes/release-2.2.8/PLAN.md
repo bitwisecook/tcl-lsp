@@ -74,6 +74,8 @@ S10 merged through [PR #3021](https://github.com/bitwisecook/tcl-lsp/pull/3021) 
 
 S8 merged through [PR #3022](https://github.com/bitwisecook/tcl-lsp/pull/3022) and passed the clean rust replay at `e3cdf459a`. The parse endpoints, source traces, evaluation traces and 22 focused regressions passed. The separate standalone continuation position remains C230. [Evidence and controls](../2938/README.md)
 
+S4 is in [PR #3025](https://github.com/bitwisecook/tcl-lsp/pull/3025) after both local gates and the final CLI, LSP and engine replays. The clean S6/S25 baseline is running. [Variable-miss evidence](../2935/README.md) [Registry evidence](../2936/README.md)
+
 The wider backlog includes these older open structural reports.
 
 - **#1796 and S15 / #2942:** recheck frame reach through aliases and wrappers, and derive alias pairs from registry roles. [Frame and computed-pair controls](../2942/README.md) [Frame-reach report](https://github.com/bitwisecook/tcl-lsp/issues/1796)
