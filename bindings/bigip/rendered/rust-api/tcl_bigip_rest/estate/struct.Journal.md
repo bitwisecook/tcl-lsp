@@ -16,19 +16,19 @@ pub struct Journal { /* private fields */ }
 
 <a name="impl-Journal"></a>
 
-[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/estate/coordinator.rs#L118)
+[Source](https://github.com/bitwisecook/bigip-control-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/estate/coordinator.rs#L118)
 
 ### impl [Journal](struct.Journal.md "struct tcl_bigip_rest::estate::Journal")
 
 <a name="method.new"></a>
 
-[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/estate/coordinator.rs#L120)
+[Source](https://github.com/bitwisecook/bigip-control-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/estate/coordinator.rs#L120)
 
 #### pub fn [new](#method.new)(plan: &[Plan](struct.Plan.md "struct tcl_bigip_rest::estate::Plan")) -\> Self
 
 <a name="method.roll_forward"></a>
 
-[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/estate/coordinator.rs#L133)
+[Source](https://github.com/bitwisecook/bigip-control-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/estate/coordinator.rs#L133)
 
 #### pub fn [roll_forward](#method.roll_forward)(&self, next: &[Plan](struct.Plan.md "struct tcl_bigip_rest::estate::Plan")) -\> [Result](https://doc.rust-lang.org/1.100.1/core/result/enum.Result.html "enum core::result::Result")\<Self, [Error](enum.Error.md "enum tcl_bigip_rest::estate::Error")\>
 
@@ -40,19 +40,19 @@ An unresolved journal or a different application cannot roll forward.
 
 <a name="method.mode"></a>
 
-[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/estate/coordinator.rs#L150)
+[Source](https://github.com/bitwisecook/bigip-control-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/estate/coordinator.rs#L150)
 
 #### pub fn [mode](#method.mode)(&self) -\> [Mode](enum.Mode.md "enum tcl_bigip_rest::estate::Mode")
 
 <a name="method.states"></a>
 
-[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/estate/coordinator.rs#L155)
+[Source](https://github.com/bitwisecook/bigip-control-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/estate/coordinator.rs#L155)
 
 #### pub fn [states](#method.states)(&self) -\> &\[[StepState](enum.StepState.md "enum tcl_bigip_rest::estate::StepState")\]
 
 <a name="method.protected_objects"></a>
 
-[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/estate/coordinator.rs#L161)
+[Source](https://github.com/bitwisecook/bigip-control-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/estate/coordinator.rs#L161)
 
 #### pub fn [protected_objects](#method.protected_objects)(&self) -\> [BTreeSet](https://doc.rust-lang.org/1.100.1/alloc/collections/btree/set/struct.BTreeSet.html "struct alloc::collections::btree::set::BTreeSet")\<[ObjectId](../lifecycle/struct.ObjectId.md "struct tcl_bigip_rest::lifecycle::ObjectId")\>
 
@@ -66,13 +66,13 @@ Keep resources belonging to any active, retained, or unresolved journal.
 
 <a name="impl-Debug-for-Journal"></a>
 
-[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/estate/coordinator.rs#L109)
+[Source](https://github.com/bitwisecook/bigip-control-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/estate/coordinator.rs#L109)
 
 ### impl [Debug](https://doc.rust-lang.org/1.100.1/core/fmt/trait.Debug.html "trait core::fmt::Debug") for [Journal](struct.Journal.md "struct tcl_bigip_rest::estate::Journal")
 
 <a name="method.fmt"></a>
 
-[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/estate/coordinator.rs#L109)
+[Source](https://github.com/bitwisecook/bigip-control-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/estate/coordinator.rs#L109)
 
 #### fn [fmt](https://doc.rust-lang.org/1.100.1/core/fmt/trait.Debug.html#tymethod.fmt)(&self, f: &mut [Formatter](https://doc.rust-lang.org/1.100.1/core/fmt/struct.Formatter.html "struct core::fmt::Formatter")\<'\_\>) -\> [Result](https://doc.rust-lang.org/1.100.1/core/fmt/type.Result.html "type core::fmt::Result")
 
@@ -80,13 +80,13 @@ Formats the value using the given formatter. [Read more](https://doc.rust-lang.o
 
 <a name="impl-Deserialize%253C%27de%253E-for-Journal"></a>
 
-[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/estate/coordinator.rs#L109)
+[Source](https://github.com/bitwisecook/bigip-control-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/estate/coordinator.rs#L109)
 
 ### impl\<'de\> [Deserialize](https://docs.rs/serde_core/1.0.230/serde_core/de/trait.Deserialize.html "trait serde_core::de::Deserialize")\<'de\> for [Journal](struct.Journal.md "struct tcl_bigip_rest::estate::Journal")
 
 <a name="method.deserialize"></a>
 
-[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/estate/coordinator.rs#L109)
+[Source](https://github.com/bitwisecook/bigip-control-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/estate/coordinator.rs#L109)
 
 #### fn [deserialize](https://docs.rs/serde_core/1.0.230/serde_core/de/trait.Deserialize.html#tymethod.deserialize)\<\_\_D\>(\_\_deserializer: \_\_D) -\> [Result](https://doc.rust-lang.org/1.100.1/core/result/enum.Result.html "enum core::result::Result")\<Self, \_\_D::[Error](https://docs.rs/serde_core/1.0.230/serde_core/de/trait.Deserializer.html#associatedtype.Error "type serde_core::de::Deserializer::Error")\>
 
@@ -96,19 +96,19 @@ Deserialize this value from the given Serde deserializer. [Read more](https://do
 
 <a name="impl-Eq-for-Journal"></a>
 
-[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/estate/coordinator.rs#L109)
+[Source](https://github.com/bitwisecook/bigip-control-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/estate/coordinator.rs#L109)
 
 ### impl [Eq](https://doc.rust-lang.org/1.100.1/core/cmp/trait.Eq.html "trait core::cmp::Eq") for [Journal](struct.Journal.md "struct tcl_bigip_rest::estate::Journal")
 
 <a name="impl-PartialEq-for-Journal"></a>
 
-[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/estate/coordinator.rs#L109)
+[Source](https://github.com/bitwisecook/bigip-control-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/estate/coordinator.rs#L109)
 
 ### impl [PartialEq](https://doc.rust-lang.org/1.100.1/core/cmp/trait.PartialEq.html "trait core::cmp::PartialEq") for [Journal](struct.Journal.md "struct tcl_bigip_rest::estate::Journal")
 
 <a name="method.eq"></a>
 
-[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/estate/coordinator.rs#L109)
+[Source](https://github.com/bitwisecook/bigip-control-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/estate/coordinator.rs#L109)
 
 #### fn [eq](https://doc.rust-lang.org/1.100.1/core/cmp/trait.PartialEq.html#tymethod.eq)(&self, other: &Self) -\> [bool](https://doc.rust-lang.org/1.100.1/std/primitive.bool.html)
 
@@ -124,13 +124,13 @@ Inequality operator `!=`. [Read more](https://doc.rust-lang.org/1.100.1/core/cmp
 
 <a name="impl-Serialize-for-Journal"></a>
 
-[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/estate/coordinator.rs#L109)
+[Source](https://github.com/bitwisecook/bigip-control-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/estate/coordinator.rs#L109)
 
 ### impl [Serialize](https://docs.rs/serde_core/1.0.230/serde_core/ser/trait.Serialize.html "trait serde_core::ser::Serialize") for [Journal](struct.Journal.md "struct tcl_bigip_rest::estate::Journal")
 
 <a name="method.serialize"></a>
 
-[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/estate/coordinator.rs#L109)
+[Source](https://github.com/bitwisecook/bigip-control-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/estate/coordinator.rs#L109)
 
 #### fn [serialize](https://docs.rs/serde_core/1.0.230/serde_core/ser/trait.Serialize.html#tymethod.serialize)\<\_\_S\>(&self, \_\_serializer: \_\_S) -\> [Result](https://doc.rust-lang.org/1.100.1/core/result/enum.Result.html "enum core::result::Result")\<\_\_S::[Ok](https://docs.rs/serde_core/1.0.230/serde_core/ser/trait.Serializer.html#associatedtype.Ok "type serde_core::ser::Serializer::Ok"), \_\_S::[Error](https://docs.rs/serde_core/1.0.230/serde_core/ser/trait.Serializer.html#associatedtype.Error "type serde_core::ser::Serializer::Error")\>
 
@@ -140,7 +140,7 @@ Serialize this value into the given Serde serializer. [Read more](https://docs.r
 
 <a name="impl-StructuralPartialEq-for-Journal"></a>
 
-[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/estate/coordinator.rs#L109)
+[Source](https://github.com/bitwisecook/bigip-control-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/estate/coordinator.rs#L109)
 
 ### impl [StructuralPartialEq](https://doc.rust-lang.org/1.100.1/core/marker/trait.StructuralPartialEq.html "trait core::marker::StructuralPartialEq") for [Journal](struct.Journal.md "struct tcl_bigip_rest::estate::Journal")
 

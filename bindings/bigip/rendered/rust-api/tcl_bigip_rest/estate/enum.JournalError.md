@@ -66,13 +66,13 @@ pub enum JournalError {
 
 <a name="impl-Debug-for-JournalError"></a>
 
-[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/estate/journal.rs#L76)
+[Source](https://github.com/bitwisecook/bigip-control-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/estate/journal.rs#L76)
 
 ### impl [Debug](https://doc.rust-lang.org/1.100.1/core/fmt/trait.Debug.html "trait core::fmt::Debug") for [JournalError](enum.JournalError.md "enum tcl_bigip_rest::estate::JournalError")
 
 <a name="method.fmt"></a>
 
-[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/estate/journal.rs#L76)
+[Source](https://github.com/bitwisecook/bigip-control-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/estate/journal.rs#L76)
 
 #### fn [fmt](https://doc.rust-lang.org/1.100.1/core/fmt/trait.Debug.html#tymethod.fmt)(&self, f: &mut [Formatter](https://doc.rust-lang.org/1.100.1/core/fmt/struct.Formatter.html "struct core::fmt::Formatter")\<'\_\>) -\> [Result](https://doc.rust-lang.org/1.100.1/core/fmt/type.Result.html "type core::fmt::Result")
 
@@ -80,13 +80,13 @@ Formats the value using the given formatter. [Read more](https://doc.rust-lang.o
 
 <a name="impl-Display-for-JournalError"></a>
 
-[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/estate/journal.rs#L76)
+[Source](https://github.com/bitwisecook/bigip-control-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/estate/journal.rs#L76)
 
 ### impl [Display](https://doc.rust-lang.org/1.100.1/core/fmt/trait.Display.html "trait core::fmt::Display") for [JournalError](enum.JournalError.md "enum tcl_bigip_rest::estate::JournalError")
 
 <a name="method.fmt-1"></a>
 
-[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/estate/journal.rs#L76)
+[Source](https://github.com/bitwisecook/bigip-control-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/estate/journal.rs#L76)
 
 #### fn [fmt](https://doc.rust-lang.org/1.100.1/core/fmt/trait.Display.html#tymethod.fmt)(&self, \_\_formatter: &mut [Formatter](https://doc.rust-lang.org/1.100.1/core/fmt/struct.Formatter.html "struct core::fmt::Formatter")\<'\_\>) -\> [Result](https://doc.rust-lang.org/1.100.1/core/fmt/type.Result.html "type core::fmt::Result")
 
@@ -94,13 +94,13 @@ Formats the value using the given formatter. [Read more](https://doc.rust-lang.o
 
 <a name="impl-Error-for-JournalError"></a>
 
-[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/estate/journal.rs#L76)
+[Source](https://github.com/bitwisecook/bigip-control-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/estate/journal.rs#L76)
 
 ### impl [Error](https://doc.rust-lang.org/1.100.1/core/error/trait.Error.html "trait core::error::Error") for [JournalError](enum.JournalError.md "enum tcl_bigip_rest::estate::JournalError")
 
 <a name="method.source"></a>
 
-[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/estate/journal.rs#L76)
+[Source](https://github.com/bitwisecook/bigip-control-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/estate/journal.rs#L76)
 
 #### fn [source](https://doc.rust-lang.org/1.100.1/core/error/trait.Error.html#method.source)(&self) -\> [Option](https://doc.rust-lang.org/1.100.1/core/option/enum.Option.html "enum core::option::Option")\<&(dyn [Error](https://doc.rust-lang.org/1.100.1/core/error/trait.Error.html "trait core::error::Error") + 'static)\>
 
@@ -140,13 +140,13 @@ Provides type-based access to context intended for error reports. [Read more](ht
 
 <a name="impl-From%253CError%253E-for-JournalError"></a>
 
-[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/estate/journal.rs#L81)
+[Source](https://github.com/bitwisecook/bigip-control-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/estate/journal.rs#L81)
 
 ### impl [From](https://doc.rust-lang.org/1.100.1/core/convert/trait.From.html "trait core::convert::From")\<[Error](https://doc.rust-lang.org/1.100.1/core/io/error/struct.Error.html "struct core::io::error::Error")\> for [JournalError](enum.JournalError.md "enum tcl_bigip_rest::estate::JournalError")
 
 <a name="method.from"></a>
 
-[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/estate/journal.rs#L76)
+[Source](https://github.com/bitwisecook/bigip-control-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/estate/journal.rs#L76)
 
 #### fn [from](https://doc.rust-lang.org/1.100.1/core/convert/trait.From.html#tymethod.from)(source: [Error](https://doc.rust-lang.org/1.100.1/core/io/error/struct.Error.html "struct core::io::error::Error")) -\> Self
 

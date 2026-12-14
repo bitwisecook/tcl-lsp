@@ -13,7 +13,7 @@ publish = false
 crate-type = ["cdylib"]
 
 [dependencies]
-tcl-bigip-rest = { path = "../.deps/bigip-rs/rust/tcl-bigip-rest" }
+tcl-bigip-rest = { path = "../.deps/bigip-control-rs/rust/tcl-bigip-rest" }
 wasm-bindgen = "=0.2.130"
 
 [patch."https://github.com/bitwisecook/tcl-lsp"]

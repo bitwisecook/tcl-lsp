@@ -96,7 +96,7 @@ exclude = [
     "rust/.deps/bigip-conf-rs/rust/tcl-bigip",
     "rust/.deps/bigip-conf-rs/rust/tcl-bigip-io",
     "rust/.deps/bigip-conf-rs/rust/tcl-f5mku",
-    "rust/.deps/bigip-rs/rust/tcl-bigip-rest",
+    "rust/.deps/bigip-control-rs/rust/tcl-bigip-rest",
     "editors/zed",
     "rust/vendor/unicode-segmentation",
     # PyO3 bindings for the BIG-IP query engine (built with maturin, not cargo).
@@ -176,7 +176,7 @@ authors = ["tcl-lsp contributors"]
 
 [workspace.dependencies]
 tcl-bigip-io = { path = "rust/.deps/bigip-conf-rs/rust/tcl-bigip-io" }
-tcl-bigip-rest = { path = "rust/.deps/bigip-rs/rust/tcl-bigip-rest" }
+tcl-bigip-rest = { path = "rust/.deps/bigip-control-rs/rust/tcl-bigip-rest" }
 
 # Non-cryptographic FxHash maps/sets (rustc's hasher). Used in the
 # per-keystroke HOT analysis/fixpoint/per-request paths in tcl-compiler,

@@ -41,19 +41,19 @@ pub enum Error {
 
 <a name="impl-Error"></a>
 
-[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/api.rs#L46)
+[Source](https://github.com/bitwisecook/bigip-control-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/api.rs#L46)
 
 ### impl [Error](enum.Error.md "enum tcl_bigip_rest::api::Error")
 
 <a name="method.delivery"></a>
 
-[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/api.rs#L48)
+[Source](https://github.com/bitwisecook/bigip-control-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/api.rs#L48)
 
 #### pub fn [delivery](#method.delivery)(&self) -\> [Delivery](../transport/enum.Delivery.md "enum tcl_bigip_rest::transport::Delivery")
 
 <a name="method.class"></a>
 
-[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/api.rs#L57)
+[Source](https://github.com/bitwisecook/bigip-control-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/api.rs#L57)
 
 #### pub fn [class](#method.class)(&self) -\> [Option](https://doc.rust-lang.org/1.100.1/core/option/enum.Option.html "enum core::option::Option")\<[Class](enum.Class.md "enum tcl_bigip_rest::api::Class")\>
 
@@ -65,13 +65,13 @@ pub enum Error {
 
 <a name="impl-Debug-for-Error"></a>
 
-[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/api.rs#L34)
+[Source](https://github.com/bitwisecook/bigip-control-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/api.rs#L34)
 
 ### impl [Debug](https://doc.rust-lang.org/1.100.1/core/fmt/trait.Debug.html "trait core::fmt::Debug") for [Error](enum.Error.md "enum tcl_bigip_rest::api::Error")
 
 <a name="method.fmt"></a>
 
-[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/api.rs#L34)
+[Source](https://github.com/bitwisecook/bigip-control-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/api.rs#L34)
 
 #### fn [fmt](https://doc.rust-lang.org/1.100.1/core/fmt/trait.Debug.html#tymethod.fmt)(&self, f: &mut [Formatter](https://doc.rust-lang.org/1.100.1/core/fmt/struct.Formatter.html "struct core::fmt::Formatter")\<'\_\>) -\> [Result](https://doc.rust-lang.org/1.100.1/core/fmt/type.Result.html "type core::fmt::Result")
 
@@ -79,13 +79,13 @@ Formats the value using the given formatter. [Read more](https://doc.rust-lang.o
 
 <a name="impl-Display-for-Error"></a>
 
-[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/api.rs#L34)
+[Source](https://github.com/bitwisecook/bigip-control-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/api.rs#L34)
 
 ### impl [Display](https://doc.rust-lang.org/1.100.1/core/fmt/trait.Display.html "trait core::fmt::Display") for [Error](enum.Error.md "enum tcl_bigip_rest::api::Error")
 
 <a name="method.fmt-1"></a>
 
-[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/api.rs#L34)
+[Source](https://github.com/bitwisecook/bigip-control-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/api.rs#L34)
 
 #### fn [fmt](https://doc.rust-lang.org/1.100.1/core/fmt/trait.Display.html#tymethod.fmt)(&self, \_\_formatter: &mut [Formatter](https://doc.rust-lang.org/1.100.1/core/fmt/struct.Formatter.html "struct core::fmt::Formatter")\<'\_\>) -\> [Result](https://doc.rust-lang.org/1.100.1/core/fmt/type.Result.html "type core::fmt::Result")
 
@@ -93,13 +93,13 @@ Formats the value using the given formatter. [Read more](https://doc.rust-lang.o
 
 <a name="impl-Error-for-Error"></a>
 
-[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/api.rs#L34)
+[Source](https://github.com/bitwisecook/bigip-control-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/api.rs#L34)
 
 ### impl [Error](https://doc.rust-lang.org/1.100.1/core/error/trait.Error.html "trait core::error::Error") for [Error](enum.Error.md "enum tcl_bigip_rest::api::Error")
 
 <a name="method.source"></a>
 
-[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/api.rs#L34)
+[Source](https://github.com/bitwisecook/bigip-control-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/api.rs#L34)
 
 #### fn [source](https://doc.rust-lang.org/1.100.1/core/error/trait.Error.html#method.source)(&self) -\> [Option](https://doc.rust-lang.org/1.100.1/core/option/enum.Option.html "enum core::option::Option")\<&(dyn [Error](https://doc.rust-lang.org/1.100.1/core/error/trait.Error.html "trait core::error::Error") + 'static)\>
 
@@ -139,13 +139,13 @@ Provides type-based access to context intended for error reports. [Read more](ht
 
 <a name="impl-From%253CBox%253CApplianceError%253E%253E-for-Error"></a>
 
-[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/api.rs#L39)
+[Source](https://github.com/bitwisecook/bigip-control-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/api.rs#L39)
 
 ### impl [From](https://doc.rust-lang.org/1.100.1/core/convert/trait.From.html "trait core::convert::From")\<[Box](https://doc.rust-lang.org/1.100.1/alloc/boxed/struct.Box.html "struct alloc::boxed::Box")\<[ApplianceError](struct.ApplianceError.md "struct tcl_bigip_rest::api::ApplianceError")\>\> for [Error](enum.Error.md "enum tcl_bigip_rest::api::Error")
 
 <a name="method.from"></a>
 
-[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/api.rs#L34)
+[Source](https://github.com/bitwisecook/bigip-control-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/api.rs#L34)
 
 #### fn [from](https://doc.rust-lang.org/1.100.1/core/convert/trait.From.html#tymethod.from)(source: [Box](https://doc.rust-lang.org/1.100.1/alloc/boxed/struct.Box.html "struct alloc::boxed::Box")\<[ApplianceError](struct.ApplianceError.md "struct tcl_bigip_rest::api::ApplianceError")\>) -\> Self
 
@@ -153,13 +153,13 @@ Converts to this type from the input type.
 
 <a name="impl-From%253CError%253E-for-Error"></a>
 
-[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/api.rs#L37)
+[Source](https://github.com/bitwisecook/bigip-control-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/api.rs#L37)
 
 ### impl [From](https://doc.rust-lang.org/1.100.1/core/convert/trait.From.html "trait core::convert::From")\<[Error](../transport/enum.Error.md "enum tcl_bigip_rest::transport::Error")\> for [Error](enum.Error.md "enum tcl_bigip_rest::api::Error")
 
 <a name="method.from-1"></a>
 
-[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/api.rs#L34)
+[Source](https://github.com/bitwisecook/bigip-control-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/api.rs#L34)
 
 #### fn [from](https://doc.rust-lang.org/1.100.1/core/convert/trait.From.html#tymethod.from)(source: [Error](../transport/enum.Error.md "enum tcl_bigip_rest::transport::Error")) -\> Self
 
@@ -167,13 +167,13 @@ Converts to this type from the input type.
 
 <a name="impl-From%253CError%253E-for-Error-1"></a>
 
-[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/appliance.rs#L191)
+[Source](https://github.com/bitwisecook/bigip-control-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/appliance.rs#L191)
 
 ### impl [From](https://doc.rust-lang.org/1.100.1/core/convert/trait.From.html "trait core::convert::From")\<[Error](enum.Error.md "enum tcl_bigip_rest::api::Error")\> for [Error](../appliance/enum.Error.md "enum tcl_bigip_rest::appliance::Error")
 
 <a name="method.from-2"></a>
 
-[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/appliance.rs#L188)
+[Source](https://github.com/bitwisecook/bigip-control-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/appliance.rs#L188)
 
 #### fn [from](https://doc.rust-lang.org/1.100.1/core/convert/trait.From.html#tymethod.from)(source: [Error](enum.Error.md "enum tcl_bigip_rest::api::Error")) -\> Self
 

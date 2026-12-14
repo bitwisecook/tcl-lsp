@@ -69,7 +69,7 @@ def rewrite_links(main, page, known, aliases):
             anchor.set("href", href + (f"#{url.fragment}" if url.fragment else ""))
         elif target.startswith(SOURCE_PREFIX):
             source = target.removeprefix(SOURCE_PREFIX).removesuffix(".html")
-            base = "https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src"
+            base = "https://github.com/bitwisecook/bigip-control-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src"
             line = url.fragment.split("-", 1)[0]
             anchor.set(
                 "href", f"{base}/{source}" + (f"#L{line}" if line.isdigit() else "")

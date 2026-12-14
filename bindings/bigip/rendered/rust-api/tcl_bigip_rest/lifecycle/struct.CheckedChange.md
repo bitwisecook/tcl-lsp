@@ -31,13 +31,13 @@ A checked write carries the exact observation on which the operation depends.
 
 <a name="impl-CheckedChange%253C%27_%253E"></a>
 
-[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/lifecycle/fence.rs#L71)
+[Source](https://github.com/bitwisecook/bigip-control-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/lifecycle/fence.rs#L71)
 
 ### impl [CheckedChange](struct.CheckedChange.md "struct tcl_bigip_rest::lifecycle::CheckedChange")\<'\_\>
 
 <a name="method.cooperative_fence"></a>
 
-[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/lifecycle/fence.rs#L77)
+[Source](https://github.com/bitwisecook/bigip-control-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/lifecycle/fence.rs#L77)
 
 #### pub fn [cooperative_fence](#method.cooperative_fence)(&self) -\> [Result](https://doc.rust-lang.org/1.100.1/core/result/enum.Result.html "enum core::result::Result")\<[CooperativeFence](struct.CooperativeFence.md "struct tcl_bigip_rest::lifecycle::CooperativeFence"), [FenceError](enum.FenceError.md "enum tcl_bigip_rest::lifecycle::FenceError")\>
 
@@ -49,13 +49,13 @@ Returns an error if the baseline lacks a verified revision or epoch.
 
 <a name="impl-CheckedChange%253C%27_%253E-1"></a>
 
-[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/lifecycle.rs#L144)
+[Source](https://github.com/bitwisecook/bigip-control-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/lifecycle.rs#L144)
 
 ### impl [CheckedChange](struct.CheckedChange.md "struct tcl_bigip_rest::lifecycle::CheckedChange")\<'\_\>
 
 <a name="method.operations"></a>
 
-[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/lifecycle.rs#L149)
+[Source](https://github.com/bitwisecook/bigip-control-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/lifecycle.rs#L149)
 
 #### pub fn [operations](#method.operations)(&self) -\> [Option](https://doc.rust-lang.org/1.100.1/core/option/enum.Option.html "enum core::option::Option")\<ObjectTransition\<&[Value](https://docs.rs/serde_json/1.0.157/serde_json/value/enum.Value.html "enum serde_json::value::Value")\>\>
 
@@ -69,13 +69,13 @@ Resolve the forward operation and its inverse from the observed state. The adapt
 
 <a name="impl-Clone-for-CheckedChange%253C%27a%253E"></a>
 
-[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/lifecycle.rs#L136)
+[Source](https://github.com/bitwisecook/bigip-control-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/lifecycle.rs#L136)
 
 ### impl\<'a\> [Clone](https://doc.rust-lang.org/1.100.1/core/clone/trait.Clone.html "trait core::clone::Clone") for [CheckedChange](struct.CheckedChange.md "struct tcl_bigip_rest::lifecycle::CheckedChange")\<'a\>
 
 <a name="method.clone"></a>
 
-[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/lifecycle.rs#L136)
+[Source](https://github.com/bitwisecook/bigip-control-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/lifecycle.rs#L136)
 
 #### fn [clone](https://doc.rust-lang.org/1.100.1/core/clone/trait.Clone.html#tymethod.clone)(&self) -\> Self
 
@@ -91,19 +91,19 @@ Performs copy-assignment from `source`. [Read more](https://doc.rust-lang.org/1.
 
 <a name="impl-Copy-for-CheckedChange%253C%27a%253E"></a>
 
-[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/lifecycle.rs#L136)
+[Source](https://github.com/bitwisecook/bigip-control-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/lifecycle.rs#L136)
 
 ### impl\<'a\> [Copy](https://doc.rust-lang.org/1.100.1/core/marker/trait.Copy.html "trait core::marker::Copy") for [CheckedChange](struct.CheckedChange.md "struct tcl_bigip_rest::lifecycle::CheckedChange")\<'a\>
 
 <a name="impl-Debug-for-CheckedChange%253C%27a%253E"></a>
 
-[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/lifecycle.rs#L136)
+[Source](https://github.com/bitwisecook/bigip-control-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/lifecycle.rs#L136)
 
 ### impl\<'a\> [Debug](https://doc.rust-lang.org/1.100.1/core/fmt/trait.Debug.html "trait core::fmt::Debug") for [CheckedChange](struct.CheckedChange.md "struct tcl_bigip_rest::lifecycle::CheckedChange")\<'a\>
 
 <a name="method.fmt"></a>
 
-[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/lifecycle.rs#L136)
+[Source](https://github.com/bitwisecook/bigip-control-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/lifecycle.rs#L136)
 
 #### fn [fmt](https://doc.rust-lang.org/1.100.1/core/fmt/trait.Debug.html#tymethod.fmt)(&self, f: &mut [Formatter](https://doc.rust-lang.org/1.100.1/core/fmt/struct.Formatter.html "struct core::fmt::Formatter")\<'\_\>) -\> [Result](https://doc.rust-lang.org/1.100.1/core/fmt/type.Result.html "type core::fmt::Result")
 

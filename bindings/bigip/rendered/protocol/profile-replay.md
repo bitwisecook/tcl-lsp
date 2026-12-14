@@ -22,7 +22,7 @@ records do not measure instruction durations.
 
 ## Example
 
-From the repository root, replay the [branch trace fixture](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/tests/profile_cases/branch-trace.txt).
+From the repository root, replay the [branch trace fixture](https://github.com/bitwisecook/bigip-control-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/tests/profile_cases/branch-trace.txt).
 
 ```sh
 jq -n --rawfile records bindings/bigip/examples/branch-trace.txt '

@@ -24,7 +24,7 @@ Shared connection-table interface. Drivers own filter encoding and leg naming.
 
 <a name="tymethod.connection_table"></a>
 
-[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/managed/connections.rs#L75)
+[Source](https://github.com/bitwisecook/bigip-control-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/managed/connections.rs#L75)
 
 #### fn [connection_table](#tymethod.connection_table)( &self, query: [ConnectionQuery](struct.ConnectionQuery.md "struct tcl_bigip_rest::managed::ConnectionQuery"), ) -\> [Result](https://doc.rust-lang.org/1.100.1/core/result/enum.Result.html "enum core::result::Result")\<[ConnectionTable](struct.ConnectionTable.md "struct tcl_bigip_rest::managed::ConnectionTable"), [ReadError](enum.ReadError.md "enum tcl_bigip_rest::managed::ReadError")\>
 
@@ -48,6 +48,6 @@ This trait **is** [dyn compatible](https://doc.rust-lang.org/1.100.1/reference/i
 
 <a name="impl-ConnectionDriver-for-Api%253CT%253E"></a>
 
-[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/managed/connections.rs#L78)
+[Source](https://github.com/bitwisecook/bigip-control-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/managed/connections.rs#L78)
 
 ### impl\<T: [Transport](../transport/trait.Transport.md "trait tcl_bigip_rest::transport::Transport")\> [ConnectionDriver](trait.ConnectionDriver.md "trait tcl_bigip_rest::managed::ConnectionDriver") for [Api](../api/struct.Api.md "struct tcl_bigip_rest::api::Api")\<T\>

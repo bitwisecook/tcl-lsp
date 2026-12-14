@@ -1241,7 +1241,7 @@ ordered iRule attachment edits and their inverses. Native operation evidence is 
 Use `--archive WRITER=FORMAT:PATH` to preview against an SCF, UCS or
 recognised QKView snapshot.
 
-The Rust iControl REST driver in [bigip-rs](https://github.com/bitwisecook/bigip-rs) exposes a versioned route catalog and managed
+The Rust iControl REST driver in [bigip-control-rs](https://github.com/bitwisecook/bigip-control-rs) exposes a versioned route catalog and managed
 reads of native objects, collections and statistics.
 [BIG-IP v21 endpoint inventory](bindings/bigip/icontrolrest/modules/v21.md) ·
 [Rust read adapter](bindings/bigip/layers/rest-protocol.md#catalogued-v21-reads)
@@ -2184,7 +2184,7 @@ wasi-sdk compiler used for `wasm32-unknown-unknown` C dependencies.
 
 ```sh
 git clone https://github.com/bitwisecook/tcl-lsp && cd tcl-lsp
-make ensure-bigip-rs
+make ensure-bigip-control-rs
 make test                  # the whole suite
 make build-editor-vsix     # build the VS Code .vsix
 make package-vsix-all      # package the universal and six platform-targeted VSIXes

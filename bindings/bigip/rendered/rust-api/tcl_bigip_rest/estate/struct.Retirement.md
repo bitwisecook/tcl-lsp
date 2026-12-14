@@ -16,13 +16,13 @@ pub struct Retirement;
 
 <a name="impl-Retirement"></a>
 
-[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/estate/retirement.rs#L60)
+[Source](https://github.com/bitwisecook/bigip-control-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/estate/retirement.rs#L60)
 
 ### impl [Retirement](struct.Retirement.md "struct tcl_bigip_rest::estate::Retirement")
 
 <a name="method.preview"></a>
 
-[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/estate/retirement.rs#L64)
+[Source](https://github.com/bitwisecook/bigip-control-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/estate/retirement.rs#L64)
 
 #### pub fn [preview](#method.preview)( inventory: &[RetirementInventory](struct.RetirementInventory.md "struct tcl_bigip_rest::estate::RetirementInventory"), owner: &[str](https://doc.rust-lang.org/1.100.1/std/primitive.str.html), now: [u64](https://doc.rust-lang.org/1.100.1/std/primitive.u64.html), ) -\> [Vec](https://doc.rust-lang.org/1.100.1/alloc/vec/struct.Vec.html "struct alloc::vec::Vec")\<[RetirementCandidate](struct.RetirementCandidate.md "struct tcl_bigip_rest::estate::RetirementCandidate")\>
 
@@ -30,7 +30,7 @@ Find eligible unreferenced dependents. Refresh the inventory after each deletion
 
 <a name="method.sweep_one"></a>
 
-[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/estate/retirement.rs#L117)
+[Source](https://github.com/bitwisecook/bigip-control-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/estate/retirement.rs#L117)
 
 #### pub fn [sweep_one](#method.sweep_one)( candidate: &[RetirementCandidate](struct.RetirementCandidate.md "struct tcl_bigip_rest::estate::RetirementCandidate"), current: &[RetirementInventory](struct.RetirementInventory.md "struct tcl_bigip_rest::estate::RetirementInventory"), now: [u64](https://doc.rust-lang.org/1.100.1/std/primitive.u64.html), authority: &[Authority](struct.Authority.md "struct tcl_bigip_rest::estate::Authority"), backend: &mut impl [Backend](trait.Backend.md "trait tcl_bigip_rest::estate::Backend"), persist_intent: impl [FnOnce](https://doc.rust-lang.org/1.100.1/core/ops/function/trait.FnOnce.html "trait core::ops::function::FnOnce")(&[RetirementCandidate](struct.RetirementCandidate.md "struct tcl_bigip_rest::estate::RetirementCandidate")) -\> [Result](https://doc.rust-lang.org/1.100.1/core/result/enum.Result.html "enum core::result::Result")\<[()](https://doc.rust-lang.org/1.100.1/std/primitive.unit.html), [String](https://doc.rust-lang.org/1.100.1/alloc/string/struct.String.html "struct alloc::string::String")\>, ) -\> [Result](https://doc.rust-lang.org/1.100.1/core/result/enum.Result.html "enum core::result::Result")\<[SweepResult](enum.SweepResult.md "enum tcl_bigip_rest::estate::SweepResult"), [String](https://doc.rust-lang.org/1.100.1/alloc/string/struct.String.html "struct alloc::string::String")\>
 

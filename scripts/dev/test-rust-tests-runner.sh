@@ -272,8 +272,8 @@ END {
     # v2.2.5 re-tag for a shard that was never going to run a test.
     not_green_tag = " && !(startsWith(github.ref, '\''refs/tags/'\'') && needs.channel.outputs.already_green == '\''true'\'')"
     active = changed not_green_tag " && (needs.channel.outputs.already_green != '\''true'\'' || matrix.shard == '\''1/5'\'')"
-    bigip_fetch = step(shard_job, "name", "Fetch pinned bigip-rs")
-    need(bigip_fetch >= 0 && values[shard_job ".steps." bigip_fetch ".if"] == active, "bigip-rs fetch must be path- and warm-path-gated")
+    bigip_fetch = step(shard_job, "name", "Fetch pinned bigip-control-rs")
+    need(bigip_fetch >= 0 && values[shard_job ".steps." bigip_fetch ".if"] == active, "bigip-control-rs fetch must be path- and warm-path-gated")
     preflight = step(shard_job, "name", "Verify canonical Rust homes")
     need(preflight >= 0 && values[shard_job ".steps." preflight ".if"] == active, "canonical-home preflight must be path- and warm-path-gated")
     contains(shard_job ".steps." preflight ".run", "test ! -L \"$root\"", "canonical-home preflight must reject a symlinked root")

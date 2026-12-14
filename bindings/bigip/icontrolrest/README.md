@@ -52,11 +52,11 @@ giving them mutation capability.
 
 ## Read a route from Rust
 
-The generator also produces the [Rust route catalog](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/data/v21-routes.json).
+The generator also produces the [Rust route catalog](https://github.com/bitwisecook/bigip-control-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/data/v21-routes.json).
 Use the [catalogued read adapter](../layers/rest-protocol.md#catalogued-v21-reads)
 for template binding, per-profile evidence and managed JSON decoding.
 To update the driver catalog from revised evidence, pass
-`--driver-catalog ../bigip-rs/rust/tcl-bigip-rest/data/v21-routes.json` to
+`--driver-catalog ../bigip-control-rs/rust/tcl-bigip-rest/data/v21-routes.json` to
 `bindings/bigip/render-icontrolrest-reference.py`. The driver revision
 is pinned in the workspace Cargo manifest.
 

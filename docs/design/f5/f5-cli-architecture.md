@@ -46,7 +46,7 @@ separate top-level binary from the `tcl` binary.  It is a pure-Rust,
    `BigipConfig` to the engine (`diff`, `explain`, and the rest all build
    on `tcl-bigip`).
 
-3. **Networking** ([bigip-rs](https://github.com/bitwisecook/bigip-rs) and `rust/f5-cli/src/commands/remote/`)
+3. **Networking** ([bigip-control-rs](https://github.com/bitwisecook/bigip-control-rs) and `rust/f5-cli/src/commands/remote/`)
    — `tcl-bigip-io` is the pure-Rust input layer: UCS archive extraction
    (`src/ucs.rs`, gzip-tar via `flate2` + `tar`, with encrypted UCS
    handled as an OpenPGP-symmetric message in `src/openpgp.rs` /
@@ -226,7 +226,7 @@ rust/tcl-bigip/src/                   ← BIG-IP object model + parser
 ├── tmsh_emit.rs                      ← SCF → tmsh script
 └── convert.rs                        ← SCF → AS3 declaration
 
-bigip-rs/rust/tcl-bigip-io/src/       ← input layer
+bigip-control-rs/rust/tcl-bigip-io/src/       ← input layer
 ├── ucs.rs                            ← UCS archive handling (gzip-tar)
 ├── openpgp.rs aes_cfb.rs             ← encrypted-UCS OpenPGP-symmetric
 └── paths.rs                          ← read_path / load_paths resolver

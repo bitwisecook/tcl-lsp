@@ -19,7 +19,7 @@
 set -euo pipefail
 
 if (( $# != 0 )); then
-    echo "Run make ensure-bigip-rs. To update the dependency, edit rust/bigip-rs.rev first." >&2
+    echo "Run make ensure-bigip-control-rs. To update the dependency, edit rust/bigip-control-rs.rev first." >&2
     exit 2
 fi
 
@@ -64,4 +64,4 @@ fetch_pinned_dependency() (
 )
 
 fetch_pinned_dependency bigip-conf-rs
-fetch_pinned_dependency bigip-rs
+fetch_pinned_dependency bigip-control-rs

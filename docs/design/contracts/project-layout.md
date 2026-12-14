@@ -25,7 +25,7 @@ up to the binaries, and is enforced by cargo's own dependency graph.
 | `tcl-cache` | Native redb storage, integrity, executable authentication, recovery, and retention shared by the LSP, SpecTcl, and TclVM. |
 | `tcl-lsp-server` | Native LSP server binary (`tcl-lsp-server`), on `tower-lsp-server` 0.23. |
 | `tcl-cli`, `tcl-cli-support` | The unified `tcl` CLI binary + shared CLI plumbing. |
-| `tcl-bigip-rest` ([bigip-rs](https://github.com/bitwisecook/bigip-rs)) | Native BIG-IP integration with an iControl REST client, managed appliance workflows and estate coordination. [Design](../f5/bigip-rest-workspace-sync.md). |
+| `tcl-bigip-rest` ([bigip-control-rs](https://github.com/bitwisecook/bigip-control-rs)) | Native BIG-IP integration with an iControl REST client, managed appliance workflows and estate coordination. [Design](../f5/bigip-rest-workspace-sync.md). |
 | `f5-cli` | The `f5-query` CLI binary (F5 BIG-IP tooling). |
 | `tcl-mcp` | Native MCP server binary (`tcl-mcp`) — the tool surface Claude skills / Codex call. |
 | `tcl-explorer` | Compiler-explorer verbs behind `tcl explore` (and the embedded web GUI's `tcl explore --serve`). |
@@ -36,11 +36,11 @@ up to the binaries, and is enforced by cargo's own dependency graph.
 | `bpf-tcl`, `bpf-tcl-ir`, `bpf-tcl-codegen` | Experimental Tcl→BPF backend. |
 | `xtask` | Build / codegen / check-gate runner (`cargo xtask …`) — editor-settings and catalogue generation, DiagCode-table drift checks, docs index-link validation. |
 
-[bigip-rs](https://github.com/bitwisecook/bigip-rs) owns device adapters and
+[bigip-control-rs](https://github.com/bitwisecook/bigip-control-rs) owns device adapters and
 orchestration. [bigip-conf-rs](https://github.com/bitwisecook/bigip-conf-rs)
 owns configuration parsing, the model, offline archive I/O and SecureVault
 handling. The [BIG-IP report](https://github.com/bitwisecook/bigip-report)
-consumes the shared model and the f5-query DSL. Run `make ensure-bigip-rs`
+consumes the shared model and the f5-query DSL. Run `make ensure-bigip-control-rs`
 to fetch both library revisions before running Cargo.
 [Dependency setup](../../../bindings/bigip/README.md#rust-dependency-source)
 

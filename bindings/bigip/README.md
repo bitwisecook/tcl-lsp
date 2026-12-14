@@ -13,7 +13,7 @@ member anchors where the binding exposes them. See the
 
 | Language | Rendered manual | Documentation source | Runnable example |
 | --- | --- | --- | --- |
-| Rust | [Rust binding](rendered/rust.md) | [Rustdoc](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/bindings.rs) | [Example](examples/README.md#rust) |
+| Rust | [Rust binding](rendered/rust.md) | [Rustdoc](https://github.com/bitwisecook/bigip-control-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/bindings.rs) | [Example](examples/README.md#rust) |
 | Python | [Python binding](rendered/python.md) | [Sphinx](../../rust/tcl-bigip-python/docs/index.rst) | [Example](examples/README.md#python) |
 | Go | [Go binding](rendered/go.md) | [Package documentation](go/doc.go) | [Example](examples/README.md#go) |
 | C | [C binding](rendered/c.md) | [Doxygen](c/manual.dox) | [Example](examples/README.md#c-c11) |
@@ -61,12 +61,12 @@ The process clients do not hold appliance credentials or rollout sessions.
 
 ## Rust dependency source
 
-[bigip-rs](https://github.com/bitwisecook/bigip-rs) owns the managed appliance
+[bigip-control-rs](https://github.com/bitwisecook/bigip-control-rs) owns the managed appliance
 API. [bigip-conf-rs](https://github.com/bitwisecook/bigip-conf-rs) owns the
 configuration model, archive readers and SecureVault code.
 
-Run `make ensure-bigip-rs` after cloning tcl-lsp or changing either pin
-([management](../../rust/bigip-rs.rev), [configuration](../../rust/bigip-conf-rs.rev)).
+Run `make ensure-bigip-control-rs` after cloning tcl-lsp or changing either pin
+([management](../../rust/bigip-control-rs.rev), [configuration](../../rust/bigip-conf-rs.rev)).
 Native Git checks out each SHA-256 repository under `rust/.deps`. Cargo uses
 those checkouts as path dependencies. Cargo source patches select this
 workspace's Tcl crates and preserve shared type identities.

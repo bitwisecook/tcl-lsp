@@ -58,10 +58,10 @@ jobs:
           fetch-depth: 1
           fetch-tags: true
 
-      - name: Fetch pinned bigip-rs
+      - name: Fetch pinned bigip-control-rs
         if: matrix.language == 'rust'
         shell: bash
-        run: bash scripts/dev/sync-bigip-rs.sh
+        run: bash scripts/dev/sync-bigip-control-rs.sh
 
       - name: Initialize CodeQL
         uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5

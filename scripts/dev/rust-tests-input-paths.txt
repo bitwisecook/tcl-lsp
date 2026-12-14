@@ -18,9 +18,9 @@ Cargo.toml
 Cargo.lock
 Makefile
 rust-toolchain.toml
-rust/bigip-rs.rev
+rust/bigip-control-rs.rev
 rust/bigip-conf-rs.rev
-scripts/dev/sync-bigip-rs.sh
+scripts/dev/sync-bigip-control-rs.sh
 .claude/hooks/session-start.sh
 .claude/skills/fetch-tcl-source/fetch_tcl_source.sh
 scripts/dev/ensure-test-deps.sh

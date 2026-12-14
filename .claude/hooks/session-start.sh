@@ -726,7 +726,7 @@ run_step() {
 }
 
 install_bigip_rs() {
-    bash "${REPO_ROOT}/scripts/dev/sync-bigip-rs.sh"
+    bash "${REPO_ROOT}/scripts/dev/sync-bigip-control-rs.sh"
 }
 
 ALL_STEPS=(

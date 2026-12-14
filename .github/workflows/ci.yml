@@ -301,7 +301,7 @@ jobs:
                   ext_changed=true ;;
               esac
               case "$f" in
-                rust/f5-xc/* | rust/bigip-conf-rs.rev | scripts/dev/sync-bigip-rs.sh | rust/tcl-bytecode/* | rust/tcl-cache/* | rust/tcl-cmd-core/* | rust/tcl-compiler/* | rust/tcl-core-types/* | rust/tcl-diagram/* | rust/tcl-dialect/* | rust/tcl-engine-api/* | rust/tcl-engine-tclvm/* | rust/tcl-explorer/* | rust/tcl-host-native/* | rust/tcl-irules/* | rust/tcl-lexer/* | rust/tcl-lsp-core/* | rust/tcl-lsp-db/* | rust/tcl-lsp-server/* | rust/tcl-lsp-server-wasm/* | rust/tcl-lsp-server-wasi/* | rust/tcl-platform/* | rust/tcl-regex/* | rust/tcl-registry/* | rust/tcl-runtime-api/* | rust/tcl-spec-hooks/* | rust/tcl-spectcl/* | rust/tcl-sslictcl/* | rust/tcl-syntax/* | rust/tcl-userdirs/* | rust/tcl-version/* | rust/tcl-vm/* | rust/vendor/unicode-segmentation/* | .cargo/config.toml | scripts/verify-wasm-externref.mjs | Cargo.toml | Cargo.lock | rust-toolchain.toml | Makefile | .github/workflows/ci.yml)
+                rust/f5-xc/* | rust/bigip-conf-rs.rev | scripts/dev/sync-bigip-control-rs.sh | rust/tcl-bytecode/* | rust/tcl-cache/* | rust/tcl-cmd-core/* | rust/tcl-compiler/* | rust/tcl-core-types/* | rust/tcl-diagram/* | rust/tcl-dialect/* | rust/tcl-engine-api/* | rust/tcl-engine-tclvm/* | rust/tcl-explorer/* | rust/tcl-host-native/* | rust/tcl-irules/* | rust/tcl-lexer/* | rust/tcl-lsp-core/* | rust/tcl-lsp-db/* | rust/tcl-lsp-server/* | rust/tcl-lsp-server-wasm/* | rust/tcl-lsp-server-wasi/* | rust/tcl-platform/* | rust/tcl-regex/* | rust/tcl-registry/* | rust/tcl-runtime-api/* | rust/tcl-spec-hooks/* | rust/tcl-spectcl/* | rust/tcl-sslictcl/* | rust/tcl-syntax/* | rust/tcl-userdirs/* | rust/tcl-version/* | rust/tcl-vm/* | rust/vendor/unicode-segmentation/* | .cargo/config.toml | scripts/verify-wasm-externref.mjs | Cargo.toml | Cargo.lock | rust-toolchain.toml | Makefile | .github/workflows/ci.yml)
                   lsp_wasm_changed=true ;;
               esac
               case "$f" in
@@ -432,9 +432,9 @@ jobs:
           fetch-depth: 1
           fetch-tags: ${{ !startsWith(github.ref, 'refs/tags/') }}
 
-      - name: Fetch pinned bigip-rs
+      - name: Fetch pinned bigip-control-rs
         shell: bash
-        run: bash scripts/dev/sync-bigip-rs.sh
+        run: bash scripts/dev/sync-bigip-control-rs.sh
 
       # rust-toolchain.toml pins the channel (stable); the action installs it
       # plus fmt/clippy and wires up Swatinem cache.
@@ -489,9 +489,9 @@ jobs:
         with:
           fetch-depth: 1
 
-      - name: Fetch pinned bigip-rs
+      - name: Fetch pinned bigip-control-rs
         shell: bash
-        run: bash scripts/dev/sync-bigip-rs.sh
+        run: bash scripts/dev/sync-bigip-control-rs.sh
 
       # The hosted image can retain the unused, untrusted aws/tap. The Rust
       # setup action installs bash through Homebrew, which inspects configured
@@ -548,10 +548,10 @@ jobs:
         with:
           fetch-depth: 1
 
-      - name: Fetch pinned bigip-rs
+      - name: Fetch pinned bigip-control-rs
         if: env.RUN_EXT == 'true'
         shell: bash
-        run: bash scripts/dev/sync-bigip-rs.sh
+        run: bash scripts/dev/sync-bigip-control-rs.sh
 
       - name: Set up Rust
         if: env.RUN_EXT == 'true'
@@ -642,10 +642,10 @@ jobs:
           fetch-depth: 1
           fetch-tags: ${{ !startsWith(github.ref, 'refs/tags/') }}
 
-      - name: Fetch pinned bigip-rs
+      - name: Fetch pinned bigip-control-rs
         if: env.RUN_EXT == 'true'
         shell: bash
-        run: bash scripts/dev/sync-bigip-rs.sh
+        run: bash scripts/dev/sync-bigip-control-rs.sh
 
       # `make test-ext` still needs `cargo` for `xtask-gen-zed-queries` /
       # `zed-query-check` (generated Zed asset drift), even though the
@@ -826,10 +826,10 @@ jobs:
           fetch-depth: 1
           fetch-tags: ${{ !startsWith(github.ref, 'refs/tags/') }}
 
-      - name: Fetch pinned bigip-rs
+      - name: Fetch pinned bigip-control-rs
         if: env.RUN_EXT == 'true'
         shell: bash
-        run: bash scripts/dev/sync-bigip-rs.sh
+        run: bash scripts/dev/sync-bigip-control-rs.sh
 
       # `make test-ext` still needs `cargo` for `xtask-gen-zed-queries` /
       # `zed-query-check` (generated Zed asset drift), even though the
@@ -1055,10 +1055,10 @@ jobs:
           fetch-depth: 1
           fetch-tags: ${{ !startsWith(github.ref, 'refs/tags/') }}
 
-      - name: Fetch pinned bigip-rs
+      - name: Fetch pinned bigip-control-rs
         if: env.RUN_EXT_WEB == 'true'
         shell: bash
-        run: bash scripts/dev/sync-bigip-rs.sh
+        run: bash scripts/dev/sync-bigip-control-rs.sh
 
       # The browser server is built here rather than fetched from the
       # `lsp-server-wasm` job: that job step-skips on its own narrower path
@@ -1329,10 +1329,10 @@ jobs:
         with:
           fetch-depth: 1
 
-      - name: Fetch pinned bigip-rs
+      - name: Fetch pinned bigip-control-rs
         if: needs.channel.outputs.rust_tests_changed == 'true' && !(startsWith(github.ref, 'refs/tags/') && needs.channel.outputs.already_green == 'true') && (needs.channel.outputs.already_green != 'true' || matrix.shard == '1/5')
         shell: bash
-        run: bash scripts/dev/sync-bigip-rs.sh
+        run: bash scripts/dev/sync-bigip-control-rs.sh
 
       - name: Verify canonical Rust homes
         if: needs.channel.outputs.rust_tests_changed == 'true' && !(startsWith(github.ref, 'refs/tags/') && needs.channel.outputs.already_green == 'true') && (needs.channel.outputs.already_green != 'true' || matrix.shard == '1/5')
@@ -1564,10 +1564,10 @@ jobs:
         with:
           fetch-depth: 1
 
-      - name: Fetch pinned bigip-rs
+      - name: Fetch pinned bigip-control-rs
         if: needs.channel.outputs.rust_tests_changed == 'true' && needs.channel.outputs.docs_only != 'true' && needs.channel.outputs.already_green != 'true'
         shell: bash
-        run: bash scripts/dev/sync-bigip-rs.sh
+        run: bash scripts/dev/sync-bigip-control-rs.sh
 
       - name: Set up Rust
         if: needs.channel.outputs.rust_tests_changed == 'true' && needs.channel.outputs.docs_only != 'true' && needs.channel.outputs.already_green != 'true'
@@ -1660,10 +1660,10 @@ jobs:
         with:
           fetch-depth: 1
 
-      - name: Fetch pinned bigip-rs
+      - name: Fetch pinned bigip-control-rs
         if: needs.channel.outputs.spectcl_compat_changed == 'true' && needs.channel.outputs.already_green != 'true'
         shell: bash
-        run: bash scripts/dev/sync-bigip-rs.sh
+        run: bash scripts/dev/sync-bigip-control-rs.sh
 
       - name: Resolve the exact Tcl 9.0 cache identity
         if: needs.channel.outputs.spectcl_compat_changed == 'true' && needs.channel.outputs.already_green != 'true'
@@ -1753,10 +1753,10 @@ jobs:
         with:
           fetch-depth: 1
 
-      - name: Fetch pinned bigip-rs
+      - name: Fetch pinned bigip-control-rs
         if: needs.channel.outputs.docs_only != 'true' && !(startsWith(github.ref, 'refs/tags/') && needs.channel.outputs.already_green == 'true')
         shell: bash
-        run: bash scripts/dev/sync-bigip-rs.sh
+        run: bash scripts/dev/sync-bigip-control-rs.sh
 
       - name: Set up Rust
         uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.1
@@ -1829,10 +1829,10 @@ jobs:
         with:
           fetch-depth: 1
 
-      - name: Fetch pinned bigip-rs
+      - name: Fetch pinned bigip-control-rs
         if: needs.channel.outputs.runtime_rust_changed == 'true' && needs.channel.outputs.already_green != 'true'
         shell: bash
-        run: bash scripts/dev/sync-bigip-rs.sh
+        run: bash scripts/dev/sync-bigip-control-rs.sh
 
       - name: Set up Rust
         if: needs.channel.outputs.runtime_rust_changed == 'true' && needs.channel.outputs.already_green != 'true'
@@ -1905,9 +1905,9 @@ jobs:
         with:
           fetch-depth: 1
 
-      - name: Fetch pinned bigip-rs
+      - name: Fetch pinned bigip-control-rs
         shell: bash
-        run: bash scripts/dev/sync-bigip-rs.sh
+        run: bash scripts/dev/sync-bigip-control-rs.sh
 
       - name: Set up Rust
         uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.1
@@ -2027,10 +2027,10 @@ jobs:
         with:
           fetch-depth: 1
 
-      - name: Fetch pinned bigip-rs
+      - name: Fetch pinned bigip-control-rs
         if: env.RUN_LSP_WASM == 'true'
         shell: bash
-        run: bash scripts/dev/sync-bigip-rs.sh
+        run: bash scripts/dev/sync-bigip-control-rs.sh
 
       - name: Set up Rust
         if: env.RUN_LSP_WASM == 'true'
@@ -2107,10 +2107,10 @@ jobs:
         with:
           fetch-depth: 1
 
-      - name: Fetch pinned bigip-rs
+      - name: Fetch pinned bigip-control-rs
         if: env.RUN_LSP_WASI == 'true' || env.RELEASE_WASI == 'true'
         shell: bash
-        run: bash scripts/dev/sync-bigip-rs.sh
+        run: bash scripts/dev/sync-bigip-control-rs.sh
 
       - name: Set up Rust
         if: env.RUN_LSP_WASI == 'true' || env.RELEASE_WASI == 'true'
@@ -2268,10 +2268,10 @@ jobs:
         with:
           fetch-depth: 1
 
-      - name: Fetch pinned bigip-rs
+      - name: Fetch pinned bigip-control-rs
         if: needs.channel.result == 'success' && needs.channel.outputs.docs_only != 'true' && needs.channel.outputs.lsp_e2e_changed == 'true' && !(startsWith(github.ref, 'refs/tags/') && needs.channel.outputs.already_green == 'true')
         shell: bash
-        run: bash scripts/dev/sync-bigip-rs.sh
+        run: bash scripts/dev/sync-bigip-control-rs.sh
 
       - name: Set up Rust
         if: needs.channel.result == 'success' && needs.channel.outputs.docs_only != 'true' && needs.channel.outputs.lsp_e2e_changed == 'true' && !(startsWith(github.ref, 'refs/tags/') && needs.channel.outputs.already_green == 'true')
@@ -2437,10 +2437,10 @@ jobs:
         with:
           fetch-depth: 1
 
-      - name: Fetch pinned bigip-rs
+      - name: Fetch pinned bigip-control-rs
         if: needs.channel.result == 'success' && needs.channel.outputs.docs_only != 'true' && needs.channel.outputs.lsp_e2e_changed == 'true' && needs.channel.outputs.already_green != 'true'
         shell: bash
-        run: bash scripts/dev/sync-bigip-rs.sh
+        run: bash scripts/dev/sync-bigip-control-rs.sh
 
       - name: Set up Rust
         uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.1
@@ -2604,9 +2604,9 @@ jobs:
         with:
           fetch-depth: 1
 
-      - name: Fetch pinned bigip-rs
+      - name: Fetch pinned bigip-control-rs
         shell: bash
-        run: bash scripts/dev/sync-bigip-rs.sh
+        run: bash scripts/dev/sync-bigip-control-rs.sh
 
       - name: Install cargo-deny
         uses: taiki-e/install-action@ba5e746c23a7afe3397118297613968c6e2d46e6 # v2.90.16
@@ -2900,9 +2900,9 @@ jobs:
           fetch-depth: 1
           fetch-tags: ${{ !startsWith(github.ref, 'refs/tags/') }}
 
-      - name: Fetch pinned bigip-rs
+      - name: Fetch pinned bigip-control-rs
         shell: bash
-        run: bash scripts/dev/sync-bigip-rs.sh
+        run: bash scripts/dev/sync-bigip-control-rs.sh
 
       # Both Darwin legs share the hosted image's Homebrew state. Remove only
       # the unused aws/tap before Rust setup invokes `brew install bash`; never
@@ -3225,9 +3225,9 @@ jobs:
           fetch-depth: 1
           fetch-tags: ${{ !startsWith(github.ref, 'refs/tags/') }}
 
-      - name: Fetch pinned bigip-rs
+      - name: Fetch pinned bigip-control-rs
         shell: bash
-        run: bash scripts/dev/sync-bigip-rs.sh
+        run: bash scripts/dev/sync-bigip-control-rs.sh
 
       # `make package-vsix-all` / `make claude-skills` shell out to `cargo xtask`, so
       # this job needs a toolchain. The runner image ships a pinned stable
@@ -3388,9 +3388,9 @@ jobs:
           fetch-depth: 1
           fetch-tags: ${{ !startsWith(github.ref, 'refs/tags/') }}
 
-      - name: Fetch pinned bigip-rs
+      - name: Fetch pinned bigip-control-rs
         shell: bash
-        run: bash scripts/dev/sync-bigip-rs.sh
+        run: bash scripts/dev/sync-bigip-control-rs.sh
 
       # `make package-vsix` / `make claude-skills` shell out to `cargo xtask`, so
       # this job needs a toolchain. The runner image ships a pinned stable
@@ -3434,9 +3434,9 @@ jobs:
           fetch-depth: 1
           fetch-tags: ${{ !startsWith(github.ref, 'refs/tags/') }}
 
-      - name: Fetch pinned bigip-rs
+      - name: Fetch pinned bigip-control-rs
         shell: bash
-        run: bash scripts/dev/sync-bigip-rs.sh
+        run: bash scripts/dev/sync-bigip-control-rs.sh
 
       - name: Download native server binaries
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2

@@ -9,9 +9,9 @@ on:
     branches: [rust]
     tags: ["v*"]
     paths:
-      - "rust/bigip-rs.rev"
+      - "rust/bigip-control-rs.rev"
       - "rust/bigip-conf-rs.rev"
-      - "scripts/dev/sync-bigip-rs.sh"
+      - "scripts/dev/sync-bigip-control-rs.sh"
       # Compiler-explorer sources: the WASM shell + the compiler/analysis core
       # it embeds, so highlighting/analysis fixes redeploy the live explorer.
       - "rust/tcl-explorer-wasm/**"
@@ -56,9 +56,9 @@ jobs:
           # rather than the release it was cut from.
           fetch-depth: 0
 
-      - name: Fetch pinned bigip-rs
+      - name: Fetch pinned bigip-control-rs
         shell: bash
-        run: bash scripts/dev/sync-bigip-rs.sh
+        run: bash scripts/dev/sync-bigip-control-rs.sh
 
       # Stamp the version from a PRISTINE tree, before anything below regenerates
       # tracked files (build-wasm.sh rewrites assets/, the front-end build rewrites

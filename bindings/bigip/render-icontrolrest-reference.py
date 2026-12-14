@@ -454,7 +454,7 @@ def main():
     parser.add_argument(
         "--driver-catalog",
         type=Path,
-        help="Generate or verify the catalog in a bigip-rs checkout",
+        help="Generate or verify the catalog in a bigip-control-rs checkout",
     )
     args = parser.parse_args()
     reference = MANUAL / "modules"

@@ -20,13 +20,13 @@ In-process rollout control with one checked estate transaction per stage.
 
 <a name="impl-Rollout"></a>
 
-[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/application/rollout.rs#L48)
+[Source](https://github.com/bitwisecook/bigip-control-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/application/rollout.rs#L48)
 
 ### impl [Rollout](struct.Rollout.md "struct tcl_bigip_rest::application::Rollout")
 
 <a name="method.new"></a>
 
-[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/application/rollout.rs#L53)
+[Source](https://github.com/bitwisecook/bigip-control-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/application/rollout.rs#L53)
 
 #### pub fn [new](#method.new)(release: [Release](struct.Release.md "struct tcl_bigip_rest::application::Release")) -\> [Result](https://doc.rust-lang.org/1.100.1/core/result/enum.Result.html "enum core::result::Result")\<Self, [Error](enum.Error.md "enum tcl_bigip_rest::application::Error")\>
 
@@ -38,7 +38,7 @@ Returns an error if the release topology or stages are invalid.
 
 <a name="method.resume"></a>
 
-[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/application/rollout.rs#L70)
+[Source](https://github.com/bitwisecook/bigip-control-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/application/rollout.rs#L70)
 
 #### pub fn [resume](#method.resume)(self, journal: [Journal](../estate/struct.Journal.md "struct tcl_bigip_rest::estate::Journal")) -\> [Result](https://doc.rust-lang.org/1.100.1/core/result/enum.Result.html "enum core::result::Result")\<Self, [Error](../estate/enum.Error.md "enum tcl_bigip_rest::estate::Error")\>
 
@@ -50,31 +50,31 @@ Rejects a checkpoint whose plan differs from every stage of this release.
 
 <a name="method.journal"></a>
 
-[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/application/rollout.rs#L81)
+[Source](https://github.com/bitwisecook/bigip-control-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/application/rollout.rs#L81)
 
 #### pub fn [journal](#method.journal)(&self) -\> &[Journal](../estate/struct.Journal.md "struct tcl_bigip_rest::estate::Journal")
 
 <a name="method.stages"></a>
 
-[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/application/rollout.rs#L86)
+[Source](https://github.com/bitwisecook/bigip-control-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/application/rollout.rs#L86)
 
 #### pub fn [stages](#method.stages)(&self) -\> &\[[Stage](struct.Stage.md "struct tcl_bigip_rest::application::Stage")\]
 
 <a name="method.current_stage"></a>
 
-[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/application/rollout.rs#L91)
+[Source](https://github.com/bitwisecook/bigip-control-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/application/rollout.rs#L91)
 
 #### pub fn [current_stage](#method.current_stage)(&self) -\> &[Stage](struct.Stage.md "struct tcl_bigip_rest::application::Stage")
 
 <a name="method.mode"></a>
 
-[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/application/rollout.rs#L96)
+[Source](https://github.com/bitwisecook/bigip-control-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/application/rollout.rs#L96)
 
 #### pub fn [mode](#method.mode)(&self) -\> [Mode](../estate/enum.Mode.md "enum tcl_bigip_rest::estate::Mode")
 
 <a name="method.advance"></a>
 
-[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/application/rollout.rs#L106)
+[Source](https://github.com/bitwisecook/bigip-control-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/application/rollout.rs#L106)
 
 #### pub fn [advance](#method.advance)( &mut self, backend: &mut impl [Backend](../estate/trait.Backend.md "trait tcl_bigip_rest::estate::Backend"), store: &mut impl [JournalStore](../estate/trait.JournalStore.md "trait tcl_bigip_rest::estate::JournalStore"), decision: [GateDecision](enum.GateDecision.md "enum tcl_bigip_rest::application::GateDecision"), ) -\> [Result](https://doc.rust-lang.org/1.100.1/core/result/enum.Result.html "enum core::result::Result")\<[Progress](enum.Progress.md "enum tcl_bigip_rest::application::Progress"), [Error](../estate/enum.Error.md "enum tcl_bigip_rest::estate::Error")\>
 
@@ -86,7 +86,7 @@ Returns the estate error, including pending objects after a failed write.
 
 <a name="method.rollback"></a>
 
-[Source](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/application/rollout.rs#L140)
+[Source](https://github.com/bitwisecook/bigip-control-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/application/rollout.rs#L140)
 
 #### pub fn [rollback](#method.rollback)( &mut self, backend: &mut impl [Backend](../estate/trait.Backend.md "trait tcl_bigip_rest::estate::Backend"), store: &mut impl [JournalStore](../estate/trait.JournalStore.md "trait tcl_bigip_rest::estate::JournalStore"), ) -\> [Result](https://doc.rust-lang.org/1.100.1/core/result/enum.Result.html "enum core::result::Result")\<[Vec](https://doc.rust-lang.org/1.100.1/alloc/vec/struct.Vec.html "struct alloc::vec::Vec")\<[ObjectId](../lifecycle/struct.ObjectId.md "struct tcl_bigip_rest::lifecycle::ObjectId")\>, [Error](../estate/enum.Error.md "enum tcl_bigip_rest::estate::Error")\>
 
