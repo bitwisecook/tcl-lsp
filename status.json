@@ -1866,8 +1866,8 @@
     "note": "Candidate 9577da085 passes all 65 CLI/settled LSP and TclVM comparisons. The suites are running. The separate standalone continuation metadata gap is C230 in #3008. See [parse-frame evidence](notes/2938/README.md)."
   },
   "2939": {
-    "status": "merged pending verification",
-    "note": "PR #3021 merged at 9e1c5040d after 32 successful CI checks and clean review. The clean merged worktree build and five-release replay are running. See [the stored-NUL evidence](notes/2939/README.md)."
+    "status": "verified complete",
+    "note": "PR #3021 merged at 9e1c5040d after 32 successful CI checks and clean review. The clean merged build passed 718 tests and doctests, 20 C extension controls, and five CLI/settled LSP comparisons. [Evidence](notes/2939/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/2939#issuecomment-7699625650)."
   },
   "2940": {
     "status": "open",

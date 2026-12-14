@@ -43,3 +43,5 @@ After merging rust `be00f1758` into the issue branch at `80c698726`, the same 71
 Both `make rust-check` and `make prep-pr` passed on `80c698726`. The candidate is open in [PR #3021](https://github.com/bitwisecook/tcl-lsp/pull/3021) and [the review for this head](https://github.com/bitwisecook/tcl-lsp/pull/3021#issuecomment-7698910466) completed without findings. Merge and a clean replay of the merge commit remain pending.
 
 [PR #3021](https://github.com/bitwisecook/tcl-lsp/pull/3021) merged at `9e1c5040d` after 32 successful CI checks. The merged-build replay is running from a detached copy of that commit after cleaning the shared workspace crate artifacts.
+
+The clean Rust replay at `9e1c5040d` passed 718 tests and doctests from `cargo test --locked -p tcl-syntax -p tcl-cshim`, including both new regressions. The fresh CLI, language server and static-extension VM pass the four C extension controls and CLI/settled LSP comparisons on each of Tcl 8.4.20, 8.5.19, 8.6.18, 9.0.5 and 9.1.0. GitHub records #2939 as completed. [Verification comment](https://github.com/bitwisecook/tcl-lsp/issues/2939#issuecomment-7699625650)

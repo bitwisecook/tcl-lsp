@@ -2,9 +2,9 @@
 
 The release was published on 10 September 2026 at 19:16:09 UTC. The initial inventory has 412 issues, 49 open and 363 closed. Initial `rust` head is `5d64999c9`.
 
-**388 of 505 issues assigned here verified complete.** 39 issues are assigned to another chat, and 1 issue is excluded by request. 2 security issues are deferred. 0 issue has been handed off. The audit has added 292 findings.
+**389 of 505 issues assigned here verified complete.** 39 issues are assigned to another chat, and 1 issue is excluded by request. 2 security issues are deferred. 0 issue has been handed off. The audit has added 292 findings.
 
-0 issues have no individual review yet. 113 issues assigned here were open at the latest GitHub check.
+0 issues have no individual review yet. 112 issues assigned here were open at the latest GitHub check.
 
 `[ ]` means the individual review has not started. `[verified complete]` requires evidence the reported behaviour and its relevant controls pass through the affected product, the fix sits in the shared owning layer, and the fix is merged on `rust`. GitHub closure and labels must also be confirmed. Merge ancestry on its own keeps an issue `[investigating]`. `[behaviour verified]` records passing product and interpreter checks pending proof of the equivalent shared implementation on rust. The linked report is the source for issue scope.
 
@@ -22,7 +22,7 @@ The [residual issue index](notes/residual-issues.md) links structural follow-ups
 
 | Status | Issues |
 | --- | ---: |
-| verified complete | 388 |
+| verified complete | 389 |
 | other chat | 39 |
 | performance test | 34 |
 | investigating | 27 |
@@ -35,7 +35,6 @@ The [residual issue index](notes/residual-issues.md) links structural follow-ups
 | partly fixed | 3 |
 | security deferred | 2 |
 | closed not planned | 1 |
-| merged pending verification | 1 |
 
 ## Findings added during the audit
 
@@ -391,7 +390,7 @@ The [residual issue index](notes/residual-issues.md) links structural follow-ups
 - [open] [#2936](https://github.com/bitwisecook/tcl-lsp/issues/2936) [audit S6/S25] Unify registry availability checks and derive registry facts — Tracks S6, S25, C121, C172, C173, C174. See the [residual issue index](notes/residual-issues.md) for linked evidence.
 - [open] [#2937](https://github.com/bitwisecook/tcl-lsp/issues/2937) [audit S7] Represent namespace event guards in the shared runtime API — Tracks S7. See the [residual issue index](notes/residual-issues.md) for linked evidence.
 - [fixing] [#2938](https://github.com/bitwisecook/tcl-lsp/issues/2938) [audit S8] Centralize parse fault frame end by release — Candidate 9577da085 passes all 65 CLI/settled LSP and TclVM comparisons. The suites are running. The separate standalone continuation metadata gap is C230 in #3008. See [parse-frame evidence](notes/2938/README.md).
-- [merged pending verification] [#2939](https://github.com/bitwisecook/tcl-lsp/issues/2939) [audit S10] Share stored NUL conversion with the C shim — PR #3021 merged at 9e1c5040d after 32 successful CI checks and clean review. The clean merged worktree build and five-release replay are running. See [the stored-NUL evidence](notes/2939/README.md).
+- [verified complete] [#2939](https://github.com/bitwisecook/tcl-lsp/issues/2939) [audit S10] Share stored NUL conversion with the C shim — PR #3021 merged at 9e1c5040d after 32 successful CI checks and clean review. The clean merged build passed 718 tests and doctests, 20 C extension controls, and five CLI/settled LSP comparisons. [Evidence](notes/2939/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/2939#issuecomment-7699625650).
 - [open] [#2940](https://github.com/bitwisecook/tcl-lsp/issues/2940) [audit S11] Complete interpreter profile and pin inheritance — Tracks S11, C175. See the [residual issue index](notes/residual-issues.md) for linked evidence.
 - [verified complete] [#2941](https://github.com/bitwisecook/tcl-lsp/issues/2941) [audit S14] Move element-key classification into tcl-syntax naming — Verified complete from a clean build of rust be00f1758 after [PR #3020](https://github.com/bitwisecook/tcl-lsp/pull/3020). All 72 explorer controls, 115 CLI/LSP comparisons, 575 Tcl rewrite comparisons and three focused regressions passed. The issue is closed. [Evidence and controls](notes/2941/README.md)
 - [open] [#2942](https://github.com/bitwisecook/tcl-lsp/issues/2942) [audit S15] Derive upvar pairing from shared registry roles — Tracks S15. See the [residual issue index](notes/residual-issues.md) for linked evidence.

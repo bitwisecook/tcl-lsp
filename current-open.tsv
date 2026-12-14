@@ -77,7 +77,6 @@
 2943	[audit S19] Use EagerInvocations for load-time call order
 2942	[audit S15] Derive upvar pairing from shared registry roles
 2940	[audit S11] Complete interpreter profile and pin inheritance
-2939	[audit S10] Share stored NUL conversion with the C shim
 2938	[audit S8] Centralize parse fault frame end by release
 2937	[audit S7] Represent namespace event guards in the shared runtime API
 2936	[audit S6/S25] Unify registry availability checks and derive registry facts
