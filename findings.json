@@ -1904,10 +1904,10 @@
   {
     "key": "C212",
     "github_issue": 2933,
-    "status": "deferred",
-    "owner": "2.2.8 audit, codex/audit-c212-double-class",
+    "status": "fixing",
+    "owner": "S1 audit, codex/audit-2933-number-read",
     "title": "On Tcl 8.4, `string is double 09` and `string is double 0x1p3` return 1 in tclsh 8.4.20 but 0 in tclvm",
-    "evidence": "On Tcl 8.4, `string is double 09` and `string is double 0x1p3` return 1 in tclsh 8.4.20 but 0 in tclvm. Found in the #2333 group 12 vectors on rust fdac253532 (87 of 90 match; the other two are C158). Owner: tcl-cmd-core numeric reads per release (S1), unassigned. The audit confirmed no active PR for C212 and opened a worktree at rust d3f6e2d34. The exact Tcl witness and 25 native reference executions cover leading-zero decimal, hexadecimal, range, NaN payload and Unicode whitespace controls on 8.4–9.1. Fresh TclVM and standalone runtime each match 20 of 25 runs on rust d3f6e2d34. All five Tcl 8.4 fixtures diverge, while every later release matches. The fresh CLI and settled LSP emitted codes agree in all 25 comparisons. Deferred until S1 can supply both the legacy wide-integer and C floating-point reads with their range and fail-index semantics. See notes/release-2.2.8/engine-reference/c212/README.md."
+    "evidence": "On Tcl 8.4, `string is double 09` and `string is double 0x1p3` return 1 in tclsh 8.4.20 but 0 in tclvm. Found in the #2333 group 12 vectors on rust fdac253532 (87 of 90 match; the other two are C158). Owner: tcl-cmd-core numeric reads per release (S1), unassigned. The audit confirmed no active PR for C212 and opened a worktree at rust d3f6e2d34. The exact Tcl witness and 25 native reference executions cover leading-zero decimal, hexadecimal, range, NaN payload and Unicode whitespace controls on 8.4–9.1. Fresh TclVM and standalone runtime each match 20 of 25 runs on rust d3f6e2d34. All five Tcl 8.4 fixtures diverge, while every later release matches. The fresh CLI and settled LSP emitted codes agree in all 25 comparisons. Deferred until S1 can supply both the legacy wide-integer and C floating-point reads with their range and fail-index semantics. See notes/release-2.2.8/engine-reference/c212/README.md. The exact numeric core test is red at 09. The standalone candidate reader matches all five references. [S1 progress](notes/2933/README.md)"
   },
   {
     "key": "C213",
@@ -2022,10 +2022,10 @@
   {
     "key": "C228",
     "github_issue": 2933,
-    "status": "deferred",
-    "owner": "shared string is double classification with C212",
+    "status": "fixing",
+    "owner": "S1 audit, codex/audit-2933-number-read",
     "title": "O129 folds string is double 09 to true on Tcl 8.5 and 8.6",
-    "evidence": "Fresh tcl opt on rust d3f6e2d34 folds the reported literal and its signed and padded forms to true. Tcl 8.5 and 8.6 return false. Twenty of 75 runtime comparisons changed a value, including on the same profile and release. Stable, hexadecimal and fail-index controls preserve their results. Deferred until the fold and the runtime share the release's classification and can retain inputs whose release is unresolved. See notes/release-2.2.8/c228/README.md."
+    "evidence": "Fresh tcl opt on rust d3f6e2d34 folds the reported literal and its signed and padded forms to true. Tcl 8.5 and 8.6 return false. Twenty of 75 runtime comparisons changed a value, including on the same profile and release. Stable, hexadecimal and fail-index controls preserve their results. Deferred until the fold and the runtime share the release's classification and can retain inputs whose release is unresolved. See notes/release-2.2.8/c228/README.md. The exact CLI regression stays red on c66259ff8. The fold now uses the shared reader in the working tree. [S1 progress](notes/2933/README.md)"
   },
   {
     "key": "C229",

@@ -11,3 +11,7 @@ Defer with C212 to the shared numeric read. `tcl-registry::commands::tcl::string
 "$reference_tclsh" "$fixture"
 "$reference_tclsh" "$rewritten"
 ```
+
+## Recheck on c66259ff8
+
+The fresh CLI at `c66259ff8` produces the same 20 mismatches out of 75 original and rewritten executions, using the five optimiser profiles and Tcl 8.4.20, 8.5.19, 8.6.18, 9.0.5 and 9.1.0. The `literal-double.tcl` witness still changes the first result from `0` to `1` on each of the Tcl 8.5 and 8.6 profiles. This confirms the optimiser symptom for the [shared numeric-read issue #2933](https://github.com/bitwisecook/tcl-lsp/issues/2933).

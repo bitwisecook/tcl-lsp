@@ -1,0 +1,5 @@
+# #2933 shared numeric reads
+
+The two first regressions failed against the existing code. `tcl_8_4_double_classification_uses_the_c_reader` gets `(false, 1)` for `09`, where Tcl 8.4.20 gets `(true, -1)`. `string_is_double_folds_under_the_selected_release` fails on Tcl 8.5 because optimisation changes `0\n0\n` to `1\n0\n`. The existing [C212 engine fixtures](../release-2.2.8/engine-reference/c212/README.md) and the [C228 rewrite recheck](../release-2.2.8/c228/README.md) record the surrounding controls.
+
+The candidate shares `NumberRead` between the string classifiers, the registry fold and the index reader. Tcl 8.4's double classifier uses its complete unsigned-integer read followed by the C floating-point prefix rules. The other profiles use their existing `TclParseNumber` grammar. The standalone numeric reader matched 877 spellings and fail indices on each of the five pinned shells. The controls cover octal ambiguity, hexadecimal overflow and subnormals, NaN payloads, partial reads and leading and trailing space. Both shipped engines, the optimizer and the full crate suites still need to be rechecked from this issue worktree.

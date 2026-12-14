@@ -1842,8 +1842,8 @@
     "note": "2026-12-12 on rust cdf9d6e100: Qualified calls still lower as unsupported-body barriers and their reads are silent. A change to argument roles alone would use unordered body bindings and still miss the early-read control. See notes/release-2.2.8/tcltest-baseline/README.md."
   },
   "2933": {
-    "status": "open",
-    "note": "Tracks S1, C34, C46, C60, C61, C62, C143, C146, C156, C157, C158, C167, C168, C212, C228. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+    "status": "fixing",
+    "note": "S1 numeric ownership and the C212/C228 classification regressions are in progress. See [the red tests and standalone reference comparison](notes/2933/README.md)."
   },
   "2934": {
     "status": "open",
