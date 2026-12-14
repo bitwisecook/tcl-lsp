@@ -191,6 +191,32 @@ foreach options {{} {-global} {-g} {--} {-namespace ::} {-n ::} {-other}} {
 }
 
 #[test]
+fn invokehidden_uses_the_last_namespace_option_and_restores_the_context() {
+    let script = r"set child [interp create]
+$child eval {namespace eval ::ns {set v scoped}; set v root}
+$child hide set
+foreach options {{} {-global} {-namespace ::ns} {-namespace ns -global} {-global -namespace ns}} {
+    set childCall [linsert $options 0 $child invokehidden]
+    lappend childCall set v
+    set interpCall [linsert $options 0 interp invokehidden $child]
+    lappend interpCall set v
+    puts [list $options [eval $childCall] [eval $interpCall]]
+}
+puts [$child invokehidden set v]
+";
+    assert_releases(
+        &["8.5", "8.6", "9.0", "9.1"],
+        script,
+        false,
+        (
+            "{} root root\n-global root root\n{-namespace ::ns} scoped scoped\n{-namespace ns -global} root root\n{-global -namespace ns} scoped scoped\nroot\n",
+            "",
+            0,
+        ),
+    );
+}
+
+#[test]
 fn tclvm_tcl84_accepts_an_unconstrained_ifneeded_version_mismatch() {
     let script = "package unknown {}; set marker no; set errorCode NONE; package ifneeded witness 3.0 {set ::marker yes; package provide witness 2.0}; set rc [catch {package require witness} result]; puts [list $rc $result [package provide witness] $marker $errorCode]";
     assert_releases(&["8.4"], script, false, ("0 2.0 2.0 yes NONE\n", "", 0));

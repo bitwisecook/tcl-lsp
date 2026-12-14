@@ -515,3 +515,30 @@ fn vendor_pins_admit_no_subcommand_their_release_lacks() {
         Some(vec!["variable".into(), "vdelete".into(), "vinfo".into()])
     );
 }
+
+#[test]
+fn invokehidden_enters_a_namespace_frame() {
+    let script = r"namespace eval ::dst {set v selected}
+namespace eval ::caller {
+    namespace eval dst {set v nested}
+    proc probe {} {
+        set v local
+        list [interp invokehidden {} -namespace dst append v] $v [namespace current]
+    }
+}
+interp hide {} append
+::caller::probe
+";
+    for release in [
+        TclVersion::V8_5,
+        TclVersion::V8_6,
+        TclVersion::V9_0,
+        TclVersion::V9_1,
+    ] {
+        assert_eq!(
+            run(&mut at(release), script),
+            (Code::Ok, "selected local ::caller".to_owned()),
+            "{release:?}"
+        );
+    }
+}

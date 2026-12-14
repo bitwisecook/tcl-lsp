@@ -725,18 +725,21 @@ pub(crate) fn invokehidden_in(
     }
     // Run in the addressed interp (the current one for an empty path), in the
     // requested namespace context if any, copying its result back up the path.
-    let code = match interp.with_child_path(path, |c| {
-        let saved_ns = c.current_ns();
-        if let Some(name) = &ns_name {
-            let target = c.ensure_global_namespace(name);
-            c.set_current_ns(target);
-        }
-        let result = (c.invoke_hidden(&cmd, &hidden_argv), c.result_bytes());
-        c.set_current_ns(saved_ns);
-        result
+    let code = match interp.with_child_path(path, |child| {
+        let code = if let Some(name) = &ns_name {
+            let target = child.ensure_global_namespace(name);
+            child.with_namespace_frame(target, |child| child.invoke_hidden(&cmd, &hidden_argv))
+        } else {
+            child.invoke_hidden(&cmd, &hidden_argv)
+        };
+        let error = (code == Code::Error).then(|| child.error_snapshot());
+        (code, child.result_bytes(), error)
     }) {
-        Some((code, res)) => {
-            interp.set_result_bytes(&res);
+        Some((code, result, error)) => {
+            if let Some(snapshot) = error {
+                interp.error_restore(snapshot);
+            }
+            interp.set_result_bytes(&result);
             code
         }
         None => not_found_path(interp, path),
