@@ -1250,9 +1250,9 @@
   {
     "key": "C121",
     "github_issue": 2936,
-    "status": "reproduced",
+    "status": "partly fixed",
     "title": "TclVM interp subcommand table is not release-gated",
-    "evidence": "Owner: group 2 agent. Fresh tclvm at rust d7c1f7b7 dispatches interp children under 8.4/8.5 and bgerror, debug and limit under 8.4, where pinned C 8.4.20/8.5.19 raise bad option. The bad-option enumeration also omits aliases, cancel and target and lists children before 8.6. Owner: crate::interp::interp_options, which gates only set. Repro notes/2273/c121-interp-option-gating.tcl. Found while verifying #2273; not part of that fix."
+    "evidence": "Owner: group 2 agent. Fresh tclvm at rust d7c1f7b7 dispatches interp children under 8.4/8.5 and bgerror, debug and limit under 8.4, where pinned C 8.4.20/8.5.19 raise bad option. The bad-option enumeration also omits aliases, cancel and target and lists children before 8.6. Owner: crate::interp::interp_options, which gates only set. Repro notes/2273/c121-interp-option-gating.tcl. Found while verifying #2273; not part of that fix. The fresh merged rust fb95256f8 build uses the shared registry release gate and follows the reference on the selected option outcomes. The full error lists still differ while missing public members are tracked in #2269, #2275, #3027 and #3029. [Verification](https://github.com/bitwisecook/tcl-lsp/issues/2936#issuecomment-7716834520)."
   },
   {
     "key": "C122",
@@ -1416,9 +1416,9 @@
   {
     "key": "C142",
     "github_issue": 2936,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "Standalone interp invokehidden accepts -namespace under Tcl 8.4",
-    "evidence": "Found by group 11 during #2311. Pinned Tcl 8.4.20 rejects `$child invokehidden -namespace ::ns upvar 0 v link` with `bad option \"-namespace\": must be -global or --`; 8.5.19 through 9.1.0 accept it and print scoped. The fresh standalone build at rust 79857da2 accepts the option under --tcl-version 8.4 and prints scoped. Both entry points also accept `--` on all five pinned releases. The existing registry availability issue now tracks both option facts, pending a fresh replay. See [the option-table control](notes/2936/repros/invokehidden-option-table.tcl)."
+    "evidence": "Found by group 11 during #2311. Pinned Tcl 8.4.20 rejects `$child invokehidden -namespace ::ns upvar 0 v link` with `bad option \"-namespace\": must be -global or --`; 8.5.19 through 9.1.0 accept it and print scoped. The fresh standalone build at rust 79857da2 accepts the option under --tcl-version 8.4 and prints scoped. Both entry points also accept `--` on all five pinned releases. The existing registry availability issue now tracks both option facts, pending a fresh replay. See [the option-table control](notes/2936/repros/invokehidden-option-table.tcl). The fresh merged rust fb95256f8 build matched the release-specific option table through both entry points and used the final namespace selection with caller restoration. On Tcl 8.4 the standalone runner reports the correct first-line option refusal and status in its abbreviated error display. [Verification](https://github.com/bitwisecook/tcl-lsp/issues/2936#issuecomment-7716834520)."
   },
   {
     "key": "C143",
@@ -1619,23 +1619,23 @@
   {
     "key": "C172",
     "github_issue": 2936,
-    "status": "reproduced",
+    "status": "partly fixed",
     "title": "tclvm runs a compiled `array for` at --tcl-version 8.6 and registers ::tcl::array::for and ::tcl::string::insert on every release",
-    "evidence": "Found by group 12 while drafting #2315. notes/2315/group12/witness/array_for.tcl, array_for2.tcl, nscmds.tcl (tclvm-after b33b97d6 --tcl-version 8.6 vs tclsh 8.6.18): tclsh refuses `array for` (literal, eval, in a proc, prefix `f`) with `unknown or ambiguous subcommand \"for\"`; tclvm runs the literal, eval and proc forms (`body a=1`) and refuses only the dynamic and prefix forms. rust/tcl-compiler/src/codegen/emitter/bytecoded.rs ~595 emits `invokeStk ::tcl::array::for` with no profile check, and VM cmd_array.rs ~45 registers ::tcl::array::for on every release (`info commands ::tcl::array::*` lists it on 8.6; ::tcl::string::insert likewise). The 8.6 subcommand lists also differ (tclvm lacks anymore/donesearch/nextelement/startsearch/statistics in the error message and namespace). Owner: unassigned (2026-12-08)."
+    "evidence": "Found by group 12 while drafting #2315. notes/2315/group12/witness/array_for.tcl, array_for2.tcl, nscmds.tcl (tclvm-after b33b97d6 --tcl-version 8.6 vs tclsh 8.6.18): tclsh refuses `array for` (literal, eval, in a proc, prefix `f`) with `unknown or ambiguous subcommand \"for\"`; tclvm runs the literal, eval and proc forms (`body a=1`) and refuses only the dynamic and prefix forms. rust/tcl-compiler/src/codegen/emitter/bytecoded.rs ~595 emits `invokeStk ::tcl::array::for` with no profile check, and VM cmd_array.rs ~45 registers ::tcl::array::for on every release (`info commands ::tcl::array::*` lists it on 8.6; ::tcl::string::insert likewise). The 8.6 subcommand lists also differ (tclvm lacks anymore/donesearch/nextelement/startsearch/statistics in the error message and namespace). Owner: unassigned (2026-12-08). The fresh merged rust fb95256f8 build gates compiled array for and both qualified Tcl 9 commands. Tcl 9 loop results match. The public member inventory still differs for search and statistics in #3026. The wider private member inventory is documented in #988. [Verification](https://github.com/bitwisecook/tcl-lsp/issues/2936#issuecomment-7716834520)."
   },
   {
     "key": "C173",
     "github_issue": 2936,
-    "status": "investigating",
+    "status": "verified complete",
     "title": "runtime/rust `namespace` subcommands are not release-gated",
-    "evidence": "Found by group 12 while drafting #2315, by code reading only: runtime/rust/src/cmd_namespace.rs ~48 (`NAMESPACE_SUBS`) dispatches every subcommand on every release, so `namespace path` and `namespace upvar` resolve under an 8.4 pin where tclsh 8.4.20 refuses them (notes/2315/group12/witness/ns84.tcl is the tclsh side; the runtime side is unrun). Owner: unassigned (2026-12-08)."
+    "evidence": "Found by group 12 while drafting #2315, by code reading only: runtime/rust/src/cmd_namespace.rs ~48 (`NAMESPACE_SUBS`) dispatches every subcommand on every release, so `namespace path` and `namespace upvar` resolve under an 8.4 pin where tclsh 8.4.20 refuses them (notes/2315/group12/witness/ns84.tcl is the tclsh side; the runtime side is unrun). Owner: unassigned (2026-12-08). The fresh merged rust fb95256f8 build refuses the Tcl 8.4 namespace subcommands in the standalone runtime and passes the newer-release controls. The three TclVM wording controls retain their existing tested messages. [Verification](https://github.com/bitwisecook/tcl-lsp/issues/2936#issuecomment-7716834520)."
   },
   {
     "key": "C174",
     "github_issue": 2936,
-    "status": "investigating",
+    "status": "verified complete",
     "title": "A tk pin's command-level gate reads the ladder-wide surface, so 9.x-only commands stay visible on its 8.6 core",
-    "evidence": "Found by group 12 while drafting #2315, by code reading only: the command-level availability gate (VM `command_surface_point`, runtime `dialect_point`) reads tk's ladder-wide surface rather than the 8.6 point its release runs, so commands such as `lseq` stay visible on a tk pin; #2315's fix covers the subcommand gates only. Unwitnessed: tk is reachable only through an embedding pin (`set_dialect_profile` / `pin_context`). Owner: unassigned (2026-12-08)."
+    "evidence": "Found by group 12 while drafting #2315, by code reading only: the command-level availability gate (VM `command_surface_point`, runtime `dialect_point`) reads tk's ladder-wide surface rather than the 8.6 point its release runs, so commands such as `lseq` stay visible on a tk pin; #2315's fix covers the subcommand gates only. Unwitnessed: tk is reachable only through an embedding pin (`set_dialect_profile` / `pin_context`). Owner: unassigned (2026-12-08). The fresh merged rust fb95256f8 build passed both runtime embedding controls. A Tk pin exposes the Tcl commands of its Tcl 8.6 core and hides Tcl 9-only commands. [Verification](https://github.com/bitwisecook/tcl-lsp/issues/2936#issuecomment-7716834520)."
   },
   {
     "key": "C175",

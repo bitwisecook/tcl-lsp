@@ -1854,13 +1854,13 @@
     "note": "PR #3025 merged at 76e4e124c after 32 passing checks and clean review. The clean merged build passed 96 fresh CLI and settled LSP comparisons, 192 targeted runtime comparisons, eight complete errorInfo transcripts, 21 TclVM CLI tests and 49 standalone trace tests. The numeric conversion and removed-link lifetime cases remain in #2933 and #3013. Closed as completed. [Verification](https://github.com/bitwisecook/tcl-lsp/issues/2935#issuecomment-7711246121) [Repros and evidence](notes/2935/README.md)."
   },
   "2936": {
-    "status": "investigating",
-    "note": "PR #3028 merged at rust fb95256f8 after 31 CI successes, a passing Performance workflow and a clean exact-head review. The real WASM CI suite passed the first-use fuel regression. The local candidate passed both gates with 30 smoke tests and matched 84 CLI and settled LSP pairs and 73 exact engine controls. The clean merged replay is pending. [Registry evidence](notes/2936/README.md).",
+    "status": "verified complete",
+    "note": "PR #3028 merged at fb95256f8 after 32 passing checks and a clean review. The fresh rust build repeated all 84 CLI and settled LSP pairs, 73 exact engine controls and 145 focused regressions. GitHub is closed as completed. Public array and interpreter member parity remains in #3026, #3027, #3029, #2269 and #2275. [Evidence](notes/2936/README.md) and [verification](https://github.com/bitwisecook/tcl-lsp/issues/2936#issuecomment-7716834520).",
     "owner": "2.2.8 audit, codex/audit-2936-registry-facts"
   },
   "2937": {
     "status": "fixing",
-    "note": "The clean rust 76e4e124c baseline matched all 45 CLI and settled LSP pairs. The test-only guard regression failed with the typed event and hook missing. The candidate passed 51 runtime API tests and 1,775 TclVM tests, including real WASM coroutine cases. The standalone import follow-up e04476fd6 passed 1,054 normal and 863 fallback tests. The fresh candidate matched all 45 baseline CLI, settled LSP and runtime rows. Current rust was merged at 64730e33b for the integrated verification. [Namespace evidence](notes/2937/README.md).",
+    "note": "The clean rust 76e4e124c baseline matched all 45 CLI and settled LSP pairs. The test-only guard regression failed with the typed event and hook missing. The candidate passed 51 runtime API tests and 1,775 TclVM tests, including real WASM coroutine cases. The standalone import follow-up e04476fd6 passed 1,054 normal and 863 fallback tests. The fresh candidate matched all 45 baseline CLI, settled LSP and runtime rows. Current rust was merged at 64730e33b for the integrated verification. [Namespace evidence](notes/2937/README.md). The integrated suites, gates and fresh replay are running against the fb95256f8 baseline.",
     "owner": "2.2.8 audit, codex/audit-2937-namespace-events"
   },
   "2938": {

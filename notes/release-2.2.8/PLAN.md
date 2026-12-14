@@ -79,7 +79,7 @@ S8 merged through [PR #3022](https://github.com/bitwisecook/tcl-lsp/pull/3022) a
 
 S4 merged through [PR #3025](https://github.com/bitwisecook/tcl-lsp/pull/3025) at `76e4e124c` after 32 passing checks and a clean review. The fresh merged replay passed 96 diagnostic pairs, 192 targeted runtime comparisons, eight complete errorInfo controls and 70 regression tests. #2935 is verified complete and closed. [Verification](https://github.com/bitwisecook/tcl-lsp/issues/2935#issuecomment-7711246121) [Repros and results](../2935/README.md)
 
-S6/S25 merged through [PR #3028](https://github.com/bitwisecook/tcl-lsp/pull/3028) at `fb95256f8` after 32 passing checks and clean review. The candidate used the selected non-procedure namespace frame and passed 84 CLI and settled LSP comparisons. The fresh merged replay is pending. The remaining array-search, cancellation and background-handler behavior is tracked in #3026, #3027 and #3029. [Registry evidence](../2936/README.md)
+S6/S25 merged through [PR #3028](https://github.com/bitwisecook/tcl-lsp/pull/3028) at `fb95256f8` after 32 passing checks and clean review. The fresh `rust` build passed 84 CLI and settled LSP comparisons, 73 exact engine controls and 145 focused regressions, including the real WASM first-use fuel test. #2936 is verified complete and closed. Public array and interpreter member parity remains in #3026, #3027, #3029, #2269 and #2275. [Verification](https://github.com/bitwisecook/tcl-lsp/issues/2936#issuecomment-7716834520) [Registry evidence](../2936/README.md)
 
 The wider backlog includes these older open structural reports.
 
