@@ -133,16 +133,16 @@ impl<Word: AsRef<[u8]> + Copy> ReleaseSubcommandCache<Word> {
         }
 
         let profile = subcommand_gate_profile(surface, release);
-        let (profile, spec) = match static_context_for_profile(profile).commands().get(command) {
-            Some(spec) => (profile, Some(spec)),
-            None => {
+        let (profile, spec) =
+            if let Some(spec) = static_context_for_profile(profile).commands().get(command) {
+                (profile, Some(spec))
+            } else {
                 let plain = resolve_environment(release.dialect_profile_name()).unit_profile();
                 (
                     plain,
                     static_context_for_profile(plain).commands().get(command),
                 )
-            }
-        };
+            };
         let point = execution_surface_point(profile, release);
         let filtered: Vec<Word> = table
             .iter()
