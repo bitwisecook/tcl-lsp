@@ -104,6 +104,7 @@ impl<Word> Default for ReleaseSubcommandCache<Word> {
 }
 
 impl<Word> ReleaseSubcommandCache<Word> {
+    /// Create an empty cache for one engine's dispatch tables.
     #[must_use]
     pub const fn new() -> Self {
         Self(Mutex::new(Vec::new()))
