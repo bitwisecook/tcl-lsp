@@ -404,9 +404,10 @@ fn cmd_eval(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
                 ok(Value::empty())
             }
             // Nothing in the body parses, so raising is all this `eval` does.
-            None => prepared
-                .fatal_tail
-                .map_or_else(|| ok(Value::empty()), |tail| vm.raise_fatal_tail(tail)),
+            None => prepared.fatal_tail.map_or_else(
+                || ok(Value::empty()),
+                |tail| vm.raise_fatal_body_tail(tail, "eval"),
+            ),
         },
         Err(e) => err(e.message),
     }
@@ -2705,9 +2706,10 @@ fn cmd_uplevel(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
                 });
                 ok(Value::empty())
             }
-            None => prepared
-                .fatal_tail
-                .map_or_else(|| ok(Value::empty()), |tail| vm.raise_fatal_tail(tail)),
+            None => prepared.fatal_tail.map_or_else(
+                || ok(Value::empty()),
+                |tail| vm.raise_fatal_body_tail(tail, "uplevel"),
+            ),
         },
         Err(e) => err(e.message),
     }

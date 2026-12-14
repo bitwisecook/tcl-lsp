@@ -8313,19 +8313,16 @@ impl Interp {
     /// [`log_command_info`](Self::log_command_info) for a command that failed
     /// to parse with `message`: C quotes it only as far as the release's rule
     /// for the failed construct reaches
-    /// ([`tcl_dialect::TclVersion::parse_error_frame_end`]),
+    /// ([`tcl_lexer::ParseFault::frame_end`]),
     /// or the whole parsed command where that construct cannot be placed.
     fn log_parse_error_info(&mut self, src: &[u8], cmd: &parse::Command, message: &str) {
         if self.exc.borrow().already_logged {
             return;
         }
-        let end = parse::parse_error_term(src, cmd, message, self.lexer_config()).map_or(
-            cmd.end,
-            |term| {
-                self.runtime_version()
-                    .parse_error_frame_end(term, src.len())
-            },
-        );
+        let end = parse::parse_error_fault(src, cmd, message, self.lexer_config())
+            .map_or(cmd.end, |fault| {
+                fault.frame_end(self.runtime_version(), src.len())
+            });
         self.log_command_bytes(line_of(src, cmd.start), &src[cmd.start..end]);
     }
 

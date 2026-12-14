@@ -73,9 +73,7 @@ impl Segmenter for Segments {
                     words: words(source, command),
                 })
                 .collect(),
-            fatal: parsed
-                .fatal_tail
-                .map(|(start, message, term)| (start, message, term.map(|term| term as usize))),
+            fatal: parsed.fatal_tail,
         }
     }
 }

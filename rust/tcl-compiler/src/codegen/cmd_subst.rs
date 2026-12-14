@@ -1003,8 +1003,17 @@ impl CodegenCtx<'_> {
 
     /// Emit a generic command substitution as `push cmd; <args>; invokeStk`.
     pub fn emit_generic_cmd_subst(&mut self, cmd: &str, args: &[(String, bool)]) {
+        self.emit_generic_cmd_subst_at(cmd, args, None);
+    }
+
+    fn emit_generic_cmd_subst_at(
+        &mut self,
+        cmd: &str,
+        args: &[(String, bool)],
+        last_word_site: Option<Span>,
+    ) {
         let entered_binding = self.entered_command_surrogate(cmd, args);
-        self.emit_generic_cmd_subst_with_binding(cmd, args, entered_binding);
+        self.emit_generic_cmd_subst_with_binding(cmd, args, entered_binding, last_word_site);
     }
 
     /// Emit the generic-invoke body with an entered binding already selected
@@ -1020,6 +1029,7 @@ impl CodegenCtx<'_> {
         cmd: &str,
         args: &[(String, bool)],
         entered_binding: Option<tcl_runtime_api::CommandBindingIdentity>,
+        last_word_site: Option<Span>,
     ) {
         let body_start = self.instructions.len();
         let words: Vec<(&str, bool)> = args
@@ -1042,6 +1052,11 @@ impl CodegenCtx<'_> {
             Op::INVOKE_STK4
         };
         let invoke = self.emit(op, vec![Operand::Imm(arg_count)]);
+        if release_compiled.is_some()
+            && let Some(site) = last_word_site
+        {
+            self.instructions[invoke].nested_script_line = self.source_line(site);
+        }
         self.instructions[invoke].release_compiled = release_compiled;
         self.instructions[invoke].release_binding = release_binding;
         // Resolve the literal head when it is pushed, before any argument word
@@ -1825,7 +1840,7 @@ impl CodegenCtx<'_> {
         };
         self.push_lit(&format!("{{{inner}}}"));
         let eval = self.emit(Op::EVAL_STK, vec![]);
-        self.instructions[eval].substitution_line = site.map_or_else(
+        self.instructions[eval].nested_script_line = site.map_or_else(
             || self.statement_line_of(text).unwrap_or(0),
             |site| self.source_line(site),
         );
@@ -1940,7 +1955,7 @@ impl CodegenCtx<'_> {
             }
             _ => {
                 self.used_inline_cmd_subst = false;
-                self.emit_generic_cmd_subst(cmd, args);
+                self.emit_generic_cmd_subst_at(cmd, args, sites.last().copied().flatten());
             }
         }
     }
@@ -2460,6 +2475,7 @@ impl CodegenCtx<'_> {
             entered_command,
             &all_args,
             Some(entered_binding.clone()),
+            None,
         );
     }
 
