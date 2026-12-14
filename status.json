@@ -1843,11 +1843,11 @@
   },
   "2933": {
     "status": "fixing",
-    "note": "S1 numeric ownership, C212/C228 classification, C146 real search and C157 command double reads are in progress. See [the red tests and standalone reference comparisons](notes/2933/README.md)."
+    "note": "S1, C34, C60, C61, C146, C157, C158, C212 and C228 have a candidate. The full issue-worktree build is pending. See [the numeric read evidence](notes/2933/README.md)."
   },
   "2934": {
-    "status": "open",
-    "note": "Tracks S2. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+    "status": "fixing",
+    "note": "S2 uses UnitReader for indexed and classifying projections. The candidate passed 37 standalone tests. Fresh issue-worktree replay and gates are pending. See [the character-unit evidence](notes/2934/README.md)."
   },
   "2935": {
     "status": "open",
@@ -2107,7 +2107,7 @@
   },
   "2999": {
     "status": "investigating",
-    "note": "Tracks C35. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+    "note": "C35, C156 and the scalar-versus-counted float field repro are collected in [the binary controls](notes/2999/README.md)."
   },
   "3000": {
     "status": "investigating",

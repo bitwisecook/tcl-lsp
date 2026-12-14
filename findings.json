@@ -443,9 +443,9 @@
   {
     "key": "C34",
     "github_issue": 2933,
-    "status": "reproduced",
+    "status": "fixing",
     "title": "Tcl 8.4 negative dynamic format precision produces different output",
-    "evidence": "Tcl 8.5–9.1 #2212 cases match. Pinned Tcl 8.4 can emit %.0-1ld or %.0-1lx with negative * precision, while TclVM emits empty. Compare shared format release rules and C error/float/string controls."
+    "evidence": "Tcl 8.5–9.1 #2212 cases match. Pinned Tcl 8.4 can emit %.0-1ld or %.0-1lx with negative * precision, while TclVM emits empty. Compare shared format release rules and C error/float/string controls. The VM regression failed on the fresh integrated baseline. The shared format candidate passes the five-release standalone matrix. See notes/2933/README.md."
   },
   {
     "key": "C35",
@@ -535,7 +535,7 @@
     "github_issue": 2933,
     "status": "reproduced",
     "title": "Release-less float folding changes Tcl 8.4 output",
-    "evidence": "The #2234 no-release control changes O103 output from 1e+16 to 10000000000000002.0 on Tcl 8.4. Explicit target profiles agree. This overlaps the wider #2431 release ambiguity contract."
+    "evidence": "The #2234 no-release control changes O103 output from 1e+16 to 10000000000000002.0 on Tcl 8.4. Explicit target profiles agree. This overlaps the wider #2431 release ambiguity contract. The exact source and the default and generic-dialect rewrites agree on all five references from the integrated 80c698726 build. See notes/2933/README.md."
   },
   {
     "key": "C47",
@@ -689,14 +689,14 @@
     "github_issue": 2933,
     "status": "fixing",
     "title": "Tcl 8.4 standalone shifts use the modern integer tower",
-    "evidence": "Pinned Tcl 8.4 reports 0 for expr {1 << 64}; the fresh standalone reports 18446744073709551616. Further shift controls agree for small counts and in Tcl 8.6 and 9.0. Reuse NumberSyntax classic wrapping policy and the shared numeric operation owner. Full receipts are in runtime-proof-review. The staged shared wide-shift helper reuses existing VM semantics and leaves modern numeric operations intact. It covers both directions, including negative legacy counts. Validation is pending. Other classic arithmetic and the result spelling are tracked separately."
+    "evidence": "Pinned Tcl 8.4 reports 0 for expr {1 << 64}; the fresh standalone reports 18446744073709551616. Further shift controls agree for small counts and in Tcl 8.6 and 9.0. Reuse NumberSyntax classic wrapping policy and the shared numeric operation owner. Full receipts are in runtime-proof-review. The staged shared wide-shift helper reuses existing VM semantics and leaves modern numeric operations intact. It covers both directions, including negative legacy counts. Validation is pending. Other classic arithmetic and the result spelling are tracked separately. The active candidate shares the VM’s classic wide operations with the standalone engine. The exact exercise includes large and negative shift counts. See notes/2933/README.md."
   },
   {
     "key": "C61",
     "github_issue": 2933,
-    "status": "reproduced",
+    "status": "fixing",
     "title": "Tcl 8.4 standalone arithmetic promotes classic wrapping integer results",
-    "evidence": "Pinned Tcl 8.4 and frozen products disagree on wrapping add, subtract, multiply, unary negation and incr at the wide limits. The existing VM classic numeric paths match the measured controls. Use the same release policy and shared arithmetic semantics in the standalone adapter. See runtime-proof-review/c60. Group 9's #2485 PR wraps unary negation of INT64_MIN under 8.4 in runtime/rust `bignum::neg` (the issue's literal `-9223372036854775808` row); add, subtract, multiply, mathop and incr still promote (witness: `expr {-9223372036854775807 - 2}` is -9223372036854775809 where tclsh 8.4.20 prints 9223372036854775807)."
+    "evidence": "Pinned Tcl 8.4 and frozen products disagree on wrapping add, subtract, multiply, unary negation and incr at the wide limits. The existing VM classic numeric paths match the measured controls. Use the same release policy and shared arithmetic semantics in the standalone adapter. See runtime-proof-review/c60. Group 9's #2485 PR wraps unary negation of INT64_MIN under 8.4 in runtime/rust `bignum::neg` (the issue's literal `-9223372036854775808` row); add, subtract, multiply, mathop and incr still promote (witness: `expr {-9223372036854775807 - 2}` is -9223372036854775809 where tclsh 8.4.20 prints 9223372036854775807). The standalone candidate routes checked wide operations through the same classic owner as the VM. The Tcl 8.4 regression is red on the baseline and the Tcl 8.5–9.1 controls already agree. See notes/2933/README.md."
   },
   {
     "key": "C62",
@@ -1504,10 +1504,10 @@
   },
   {
     "key": "C156",
-    "github_issue": 2933,
+    "github_issue": 2999,
     "status": "reproduced",
     "title": "binary format f writes Inf where tclsh 8.4-8.6 clamp to FLT_MAX",
-    "evidence": "Found by group 9 while sweeping #2483. `binary scan [binary format f $v] H* h` for 1e300, -1e300, 3.5e38: tclsh 8.4.20 (1e300 alone), 8.5.19 and 8.6.18 write ffff7f7f / ffff7fff (+/-FLT_MAX); 9.0.5 and 9.1.0 write 0000807f / 000080ff (+/-Inf). tclvm and runtime/rust (rust 79857da256) write Inf on every release. Release fact for the shared binary owner (tcl-cmd-core binary.rs float_bytes). Witness: notes/2483/sweep.tcl."
+    "evidence": "Found by group 9 while sweeping #2483. `binary scan [binary format f $v] H* h` for 1e300, -1e300, 3.5e38: tclsh 8.4.20 (1e300 alone), 8.5.19 and 8.6.18 write ffff7f7f / ffff7fff (+/-FLT_MAX); 9.0.5 and 9.1.0 write 0000807f / 000080ff (+/-Inf). tclvm and runtime/rust (rust 79857da256) write Inf on every release. Release fact for the shared binary owner (tcl-cmd-core binary.rs float_bytes). Witness: notes/2483/sweep.tcl. #2999 carries the exact f32 overflow midpoint and the five-release packing controls. See notes/2999/README.md."
   },
   {
     "key": "C157",
@@ -1519,9 +1519,9 @@
   {
     "key": "C158",
     "github_issue": 2933,
-    "status": "reproduced",
+    "status": "fixing",
     "title": "Numeric read errors carry the wrong -errorcode or message",
-    "evidence": "Found by group 9 sweeping #2483 (notes/2483/sweep.tcl, tclvm rust 79857da256 against tclsh 9.0.5): `format %d 0.5`, `format %x 1e300` and `lsort -integer {0.5 1}` give `TCL VALUE NUMBER` where tclsh gives `TCL VALUE INTEGER`; `binary format d abc` and `expr {bool(abc)}` leave errorCode NONE where tclsh sets `TCL VALUE NUMBER`; `expr {isqrt(-1e400)}` raises `integer value too large to represent` where tclsh raises `square root of negative argument` (ARITH DOMAIN). runtime/rust: `expr {double(abc)}` says `expected number but got \"abc\"` where tclsh says `expected floating-point number`; at 8.5 `max(abc,1)`/`min(abc,1)` likewise, with a code tclsh 8.5 does not set."
+    "evidence": "Found by group 9 sweeping #2483 (notes/2483/sweep.tcl, tclvm rust 79857da256 against tclsh 9.0.5): `format %d 0.5`, `format %x 1e300` and `lsort -integer {0.5 1}` give `TCL VALUE NUMBER` where tclsh gives `TCL VALUE INTEGER`; `binary format d abc` and `expr {bool(abc)}` leave errorCode NONE where tclsh sets `TCL VALUE NUMBER`; `expr {isqrt(-1e400)}` raises `integer value too large to represent` where tclsh raises `square root of negative argument` (ARITH DOMAIN). runtime/rust: `expr {double(abc)}` says `expected number but got \"abc\"` where tclsh says `expected floating-point number`; at 8.5 `max(abc,1)`/`min(abc,1)` likewise, with a code tclsh 8.5 does not set. The VM regression failed at the held-value error codes on the fresh integrated baseline. The candidate preserves the numeric representation and shares the binary and math read refusals. See notes/2933/README.md."
   },
   {
     "key": "C159",
@@ -1584,7 +1584,7 @@
     "github_issue": 2933,
     "status": "fixing",
     "title": "Compiled incr reads its increment as a 64-bit integer before the variable",
-    "evidence": "Found by group 12 during #2333 (tclvm rust ad097fb368 + #2127). notes/2333/group12/incrm.tcl: the VM's INCR_* opcodes convert the popped increment with as_int before reading the variable, while cmd_incr reads the variable first. On 8.5-9.1 `incr v 99999999999999999999` at top level or in a proc raises `integer value too large to represent` where tclsh 8.5.19-9.1.0 promote to a bignum (100000000000000000004 for v 5); `set v x; incr v abc` (and v 1.5 with abc/2.5) refuses the increment where TclIncrObj refuses the stored value first; on 8.4 the command path reads the variable first where C reads the increment first. No path adds `(reading increment)` or 8.4's `(reading value of variable to increment)` to errorInfo, which C adds on every release. Fix: one Vm::incr_by owner in C's per-release order, with #2333. Owner: group 12 agent (2026-12-08)."
+    "evidence": "Found by group 12 during #2333 (tclvm rust ad097fb368 + #2127). notes/2333/group12/incrm.tcl: the VM's INCR_* opcodes convert the popped increment with as_int before reading the variable, while cmd_incr reads the variable first. On 8.5-9.1 `incr v 99999999999999999999` at top level or in a proc raises `integer value too large to represent` where tclsh 8.5.19-9.1.0 promote to a bignum (100000000000000000004 for v 5); `set v x; incr v abc` (and v 1.5 with abc/2.5) refuses the increment where TclIncrObj refuses the stored value first; on 8.4 the command path reads the variable first where C reads the increment first. No path adds `(reading increment)` or 8.4's `(reading value of variable to increment)` to errorInfo, which C adds on every release. Fix: one Vm::incr_by owner in C's per-release order, with #2333. Owner: group 12 agent (2026-12-08). Under Tcl 8.4, the exact file-mode control also shows that a preceding arithmetic read changes an increment result from -8 to 0. The fresh VM uses -8 in both cases. See notes/2933/repros/classic-incr-after-expr.tcl and the update on #2933."
   },
   {
     "key": "C168",

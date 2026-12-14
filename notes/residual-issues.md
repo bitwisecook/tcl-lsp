@@ -8,7 +8,7 @@ Use the saved evidence to establish a current baseline for older observations an
 
 | Issue | Tracker entries | Work |
 | --- | --- | --- |
-| [#2933](https://github.com/bitwisecook/tcl-lsp/issues/2933) | S1, C34, C46, C60, C61, C62, C143, C146, C156, C157, C158, C167, C168, C212, C228 | Unify release-specific numeric reads |
+| [#2933](https://github.com/bitwisecook/tcl-lsp/issues/2933) | S1, C34, C46, C60, C61, C62, C143, C146, C157, C158, C167, C168, C212, C228 | Unify release-specific numeric reads |
 | [#2934](https://github.com/bitwisecook/tcl-lsp/issues/2934) | S2 | Share release-specific character unit reading |
 | [#2935](https://github.com/bitwisecook/tcl-lsp/issues/2935) | S4, C124, C125, C152 | Share variable miss classification across runtimes |
 | [#2936](https://github.com/bitwisecook/tcl-lsp/issues/2936) | S6, S25, C121, C172, C173, C174 | Unify registry availability checks and derive registry facts |
@@ -44,7 +44,7 @@ Use the saved evidence to establish a current baseline for older observations an
 | [#2996](https://github.com/bitwisecook/tcl-lsp/issues/2996) | C23, C135, C136, C176 | Keep bare and braced variable scanning consistent across parser consumers |
 | [#2997](https://github.com/bitwisecook/tcl-lsp/issues/2997) | C28, C94, C183, C205, C207 | Complete runtime encoding names, source text and channel input parity |
 | [#2998](https://github.com/bitwisecook/tcl-lsp/issues/2998) | C29, C30 | Recheck the remaining upstream TclVM suite failures by release |
-| [#2999](https://github.com/bitwisecook/tcl-lsp/issues/2999) | C35 | Complete release-sensitive binary format behaviour |
+| [#2999](https://github.com/bitwisecook/tcl-lsp/issues/2999) | C35, C156 | Complete release-sensitive binary format behaviour, including scalar fields and float packing |
 | [#3000](https://github.com/bitwisecook/tcl-lsp/issues/3000) | C36, C56, C57, C66, C67, C165 | Match string command value representation across Tcl releases |
 | [#3001](https://github.com/bitwisecook/tcl-lsp/issues/3001) | C38, C41, C51, C52, C74 | Preserve frame-sensitive and ordered effects in optimiser substitutions |
 | [#3002](https://github.com/bitwisecook/tcl-lsp/issues/3002) | C44, C79, C80, C81, C84, C118 | Match package command version, ordering and error parity |
