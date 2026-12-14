@@ -8,7 +8,7 @@ Use the saved evidence to establish a current baseline for older observations an
 
 | Issue | Tracker entries | Work |
 | --- | --- | --- |
-| [#2933](https://github.com/bitwisecook/tcl-lsp/issues/2933) | S1, C34, C46, C60, C61, C62, C143, C146, C157, C158, C167, C168, C212, C228 | Unify release-specific numeric reads |
+| [#2933](https://github.com/bitwisecook/tcl-lsp/issues/2933) | S1, C34, C46, C60, C61, C62, C143, C146, C157, C158, C167, C168, C212, C228, C231 | Unify release-specific numeric reads |
 | [#2934](https://github.com/bitwisecook/tcl-lsp/issues/2934) | S2 | Share release-specific character unit reading |
 | [#2935](https://github.com/bitwisecook/tcl-lsp/issues/2935) | S4, C124, C125, C152 | Share variable miss classification across runtimes |
 | [#2936](https://github.com/bitwisecook/tcl-lsp/issues/2936) | S6, S25, C121, C172, C173, C174 | Unify registry availability checks and derive registry facts |
