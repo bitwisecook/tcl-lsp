@@ -1,6 +1,6 @@
 # BIG-IP operations across language bindings
 
-See the [runnable SDK examples by layer and language](../../../bindings/bigip/examples/README.md)
+See the [runnable SDK examples by layer and language](https://github.com/bitwisecook/bigip-control-rs/blob/main/wrapper/examples/README.md)
 for APIs available today.
 
 The examples below show the proposed public APIs. The names and signatures are
@@ -12,7 +12,7 @@ remain disabled. Actual QKView generation and live rollout require their
 own device, operation and credential qualification.
 The working Python binding covers SCF, UCS and supported QKView graph reads,
 plus fixture-backed blue/green and canary rollouts.
-[Buildable Python examples](../../../rust/tcl-bigip-python/README.md) ·
+[Buildable Python examples](https://github.com/bitwisecook/bigip-control-rs/blob/main/wrapper/python/README.md) ·
 [Current Rust and wider proposed Python APIs](bigip-rust-python-examples.md) ·
 [Execution contract](bigip-orchestration-execution.md)
 

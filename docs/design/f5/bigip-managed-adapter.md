@@ -219,4 +219,4 @@ adapter takes a response contract and returns a device-stamped result
 through the existing REST classification and pagination rules. Endpoint
 discovery supplies no RBAC grant, lifecycle ownership or restorable
 before-image. Estate still uses qualified object projections.
-[Driver API and example](../../../bindings/bigip/layers/rest-protocol.md#catalogued-v21-reads)
+[Driver API and example](https://github.com/bitwisecook/bigip-control-rs/blob/main/wrapper/layers/rest-protocol.md#catalogued-v21-reads)

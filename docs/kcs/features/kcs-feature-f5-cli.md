@@ -137,7 +137,7 @@ to inspect virtual destinations and linked pools. IP hosts are Python
 QKView on disk. Use `pool.monitor_policy` to inspect the configured monitor
 paths and quorum. `FixtureRollout` rehearses blue/green and staged canary
 promotions in memory. A failed stage returns to the preceding allocation.
-[Python usage](../../../rust/tcl-bigip-python/README.md)
+[Python usage](https://github.com/bitwisecook/bigip-control-rs/blob/main/wrapper/python/README.md)
 
 ### Observe iRule performance
 

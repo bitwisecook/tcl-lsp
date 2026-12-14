@@ -194,8 +194,8 @@ still need qualification for managed equality. Generated object projections also
 fields such as virtual destinations. Migrate the property descriptors,
 generated readers and writers together. Preserve compatible SCF and query
 behaviour as each managed projection is adopted.
-[Value types](https://github.com/bitwisecook/bigip-conf-tree-rs/blob/700c4157c3bf7dc7b7aa63dbc9beec34c23b006ca7340d1153519c61bba5c2b9/rust/bigip-conf-tree/src/value/mod.rs) ·
-[Generated LTM model](https://github.com/bitwisecook/bigip-conf-tree-rs/blob/700c4157c3bf7dc7b7aa63dbc9beec34c23b006ca7340d1153519c61bba5c2b9/rust/bigip-conf-tree/src/model/gen/ltm.rs)
+[Value types](https://github.com/bitwisecook/bigip-conf-tree-rs/blob/main/rust/bigip-conf-tree/src/value/mod.rs) ·
+[Generated LTM model](https://github.com/bitwisecook/bigip-conf-tree-rs/blob/main/rust/bigip-conf-tree/src/model/gen/ltm.rs)
 
 Start with the objects a rollout uses: pool members, virtual destinations,
 FQDNs, references and traffic weights. Follow with typed iRule source and
@@ -299,7 +299,7 @@ the configured default even when unresolved. The current Rust graph
 deduplicates equivalent edges and carries no source span for an
 individual reference. Complete indirect coverage and occurrence-level
 source ranges are future work.
-[Python package](../../../rust/tcl-bigip-python/README.md)
+[Python package](https://github.com/bitwisecook/bigip-control-rs/blob/main/wrapper/python/README.md)
 
 ### Binding conformance
 

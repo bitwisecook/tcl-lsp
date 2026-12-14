@@ -1244,18 +1244,18 @@ recognised QKView snapshot.
 The Rust iControl REST driver in [bigip-control-rs](https://github.com/bitwisecook/bigip-control-rs) exposes a versioned route catalog and managed
 reads of native objects, collections and statistics.
 [BIG-IP v21 endpoint inventory](bindings/bigip/icontrolrest/modules/v21.md) ·
-[Rust read adapter](bindings/bigip/layers/rest-protocol.md#catalogued-v21-reads)
+[Rust read adapter](https://github.com/bitwisecook/bigip-control-rs/blob/main/wrapper/layers/rest-protocol.md#catalogued-v21-reads)
 
 The offline BIG-IP API has clients for Rust, Python, Go, C, C++, Tcl,
 Ruby, Java, JavaScript, TypeScript and browser WebAssembly.
 [Language bindings and manuals](bindings/bigip/README.md) ·
-[Management stack by layer](bindings/bigip/layers/README.md)
+[Management stack by layer](https://github.com/bitwisecook/bigip-control-rs/blob/main/wrapper/layers/README.md)
 
 The `f5orchestrator` Python package exposes typed graphs from SCF, UCS
 and recognised QKView snapshots. Rehearse blue/green and staged canary
 rollouts with fixture-backed promotion and rollback. Pool views expose typed monitor
 policies, including quorum thresholds.
-[Python package](rust/tcl-bigip-python/README.md)
+[Python package](https://github.com/bitwisecook/bigip-control-rs/blob/main/wrapper/python/README.md)
 
 Rust callers can bind workers by estate authority, check forward and inverse
 operations before applying, and drive application stages with explicit gate

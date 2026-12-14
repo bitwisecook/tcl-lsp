@@ -1,9 +1,0 @@
-ltm pool /Common/backend {
-    monitor min 1 of { /Common/tcp /Common/https }
-    members { /Common/192.0.2.20:8443 { } }
-}
-ltm virtual /Common/checkout {
-    destination /Common/[2001:db8::10%7]:443
-    pool /Common/backend
-    rules { /Common/example }
-}

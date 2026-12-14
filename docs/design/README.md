@@ -271,7 +271,7 @@ feeds, and the `f5` CLI.
   correlation, and editor profiling across backends.
 - [bigip-application-rollouts.md](f5/bigip-application-rollouts.md)
   — application releases, traffic allocation policy, promotion and recovery.
-- [BIG-IP management stack manual](../../bindings/bigip/layers/README.md)
+- [BIG-IP management stack manual](https://github.com/bitwisecook/bigip-control-rs/blob/main/wrapper/layers/README.md)
   — layer-by-layer API usage, qualification and recovery.
 - [iControl REST endpoint reference](../../bindings/bigip/icontrolrest/README.md)
   — documented URI templates, captured routes, methods, and typed adapter coverage.
