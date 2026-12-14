@@ -6,4 +6,6 @@ Worker and pool entry points already install `Vm::inherit_pin` through the share
 
 The worker test enables threads with Tcl 8.6, repins the parent to Tcl 9.0, and starts a worker. `thread::send` reports that the worker exited before replying. The worker installs the Tcl 9.0 pin captured when it was spawned, then applies the older command surface saved when threads were enabled. The incompatibility assertion fails. The extracted regression reproduced the failure with the same worker source in the integrated numeric build. The issue-worktree regression also covers the pool entry point and awaits its first Cargo run. [Issue update](https://github.com/bitwisecook/tcl-lsp/issues/2940#issuecomment-7704738094)
 
+The issue branch merged current `rust` into `448b5c76e` with the test-only worker changes preserved byte for byte. The runtime-profile test is staged separately for a fail-first Cargo run. The product patches still apply to this base.
+
 C175 remains in the performance queue. Its evidence concerns the specialisation a unit can use when the child or worker has no inherited pack facts.
