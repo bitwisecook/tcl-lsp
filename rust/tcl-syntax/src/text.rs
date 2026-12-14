@@ -23,6 +23,49 @@ use std::rc::Rc;
 
 use tcl_dialect::StringCharacterModel;
 
+/// Read the character units addressed or classified by a Tcl release.
+#[derive(Clone, Copy, Debug)]
+pub struct UnitReader {
+    model: StringCharacterModel,
+}
+
+impl UnitReader {
+    /// Select the release's character model.
+    #[must_use]
+    pub const fn new(model: StringCharacterModel) -> Self {
+        Self { model }
+    }
+
+    /// Units that string indexing, compiled character tests and object glob
+    /// matching address in a scalar string.
+    pub fn indexed_str(self, text: &str) -> impl Iterator<Item = u32> + '_ {
+        self.indexed_points(text.chars().map(u32::from))
+    }
+
+    /// Characters classified by the command form of `string is`. Tcl 8.6
+    /// classifies a supplementary character by its low sixteen bits. A
+    /// resulting isolated surrogate is outside every character class.
+    pub fn class_chars(self, text: &str) -> impl Iterator<Item = Option<char>> + '_ {
+        let points = text.chars().map(move |character| {
+            let point = u32::from(character);
+            if self.model == StringCharacterModel::Utf16CodeUnits {
+                point & 0xffff
+            } else {
+                point
+            }
+        });
+        self.indexed_points(points).map(char::from_u32)
+    }
+
+    fn indexed_points(self, points: impl Iterator<Item = u32>) -> impl Iterator<Item = u32> {
+        points.flat_map(move |point| {
+            let mut units = [0; 4];
+            let len = self.model.address_codepoint(point, &mut units);
+            units.into_iter().take(len)
+        })
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct TclText(Text);
 
@@ -147,23 +190,13 @@ impl TclText {
     /// Indexable units. Tcl 8.6 indexes the two halves of a supplementary
     /// character separately. Operations such as split use code points instead.
     pub fn indexed_units(&self, model: StringCharacterModel) -> impl Iterator<Item = u32> + '_ {
-        self.codepoints().flat_map(move |point| {
-            let mut buffer = [0; 4];
-            let count = model.address_codepoint(point, &mut buffer);
-            buffer.into_iter().take(count)
-        })
+        UnitReader::new(model).indexed_points(self.codepoints())
     }
 
     /// Collect the indexable units for a caller that needs random access.
     #[must_use]
     pub fn index_units(&self, model: StringCharacterModel) -> Vec<u32> {
-        let mut units = Vec::new();
-        for point in self.codepoints() {
-            let mut buffer = [0; 4];
-            let count = model.address_codepoint(point, &mut buffer);
-            units.extend_from_slice(&buffer[..count]);
-        }
-        units
+        self.indexed_units(model).collect()
     }
 
     /// Tcl's internal byte width of a code point. NUL uses the modified
@@ -258,6 +291,36 @@ mod tests {
         assert_eq!(
             text.index_units(StringCharacterModel::Utf16CodeUnits),
             [0xe9, 0xd83d, 0xde00, 0x5a]
+        );
+    }
+
+    #[test]
+    fn compiled_and_command_character_reads_agree_with_their_own_units() {
+        let text = "a\u{1d11e}\u{1d800}";
+        let utf16 = super::UnitReader::new(StringCharacterModel::Utf16CodeUnits);
+        assert_eq!(
+            utf16.indexed_str(text).collect::<Vec<_>>(),
+            [0x61, 0xd834, 0xdd1e, 0xd836, 0xdc00]
+        );
+        assert_eq!(
+            utf16.class_chars(text).collect::<Vec<_>>(),
+            [Some('a'), char::from_u32(0xd11e), None]
+        );
+        let legacy = super::UnitReader::new(StringCharacterModel::BmpCharsElseUtf8Bytes);
+        assert_eq!(
+            legacy.indexed_str(text).collect::<Vec<_>>(),
+            [0x61, 0xf0, 0x9d, 0x84, 0x9e, 0xf0, 0x9d, 0xa0, 0x80]
+        );
+        assert_eq!(
+            legacy.class_chars(text).collect::<Vec<_>>(),
+            text.bytes()
+                .map(|byte| Some(char::from(byte)))
+                .collect::<Vec<_>>()
+        );
+        let scalar = super::UnitReader::new(StringCharacterModel::UnicodeScalars);
+        assert_eq!(
+            scalar.class_chars(text).collect::<Vec<_>>(),
+            text.chars().map(Some).collect::<Vec<_>>()
         );
     }
 }
