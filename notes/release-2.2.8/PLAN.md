@@ -79,7 +79,7 @@ S8 merged through [PR #3022](https://github.com/bitwisecook/tcl-lsp/pull/3022) a
 
 S4 merged through [PR #3025](https://github.com/bitwisecook/tcl-lsp/pull/3025) at `76e4e124c` after 32 passing checks and a clean review. The fresh merged replay passed 96 diagnostic pairs, 192 targeted runtime comparisons, eight complete errorInfo controls and 70 regression tests. #2935 is verified complete and closed. [Verification](https://github.com/bitwisecook/tcl-lsp/issues/2935#issuecomment-7711246121) [Repros and results](../2935/README.md)
 
-S6/S25 is in [PR #3028](https://github.com/bitwisecook/tcl-lsp/pull/3028) after both local gates and 84 fresh CLI and settled LSP comparisons. The candidate uses the selected non-procedure namespace frame and restores the caller's context. The remaining array-search, cancellation and background-handler behavior is tracked in #3026, #3027 and #3029. [Registry evidence](../2936/README.md)
+S6/S25 is in [PR #3028](https://github.com/bitwisecook/tcl-lsp/pull/3028). The candidate uses the selected non-procedure namespace frame and restores the caller's context. The follow-up at `c40ac3501` restores first-use WASM evaluation behavior and passed both local gates and 84 fresh CLI and settled LSP comparisons. CI and review are running again. The remaining array-search, cancellation and background-handler behavior is tracked in #3026, #3027 and #3029. [Registry evidence](../2936/README.md)
 
 The wider backlog includes these older open structural reports.
 
