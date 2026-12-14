@@ -1843,7 +1843,7 @@
   },
   "2933": {
     "status": "fixing",
-    "note": "Fresh rust 9e1c5040d agrees across 105 CLI/settled LSP comparisons. The baseline reproduces C212, C228, C231 and the numeric runtime differences. Integrated candidate 9f629f6d5 is building for the same replay. See [the numeric read evidence](notes/2933/README.md)."
+    "note": "Fresh candidate 9f629f6d5 agrees across all 105 CLI/settled LSP and all 150 selected-release or generic rewrite comparisons. Remaining numeric differences are array-element increment arithmetic and operand error reporting. The two TclVM regressions reproduce these failures. See [the numeric read evidence](notes/2933/README.md)."
   },
   "2934": {
     "status": "fixing",
@@ -1851,7 +1851,7 @@
   },
   "2935": {
     "status": "fixing",
-    "note": "S4 has a candidate for the standalone trace codes and both engines' variable-miss classification. The issue-worktree build and gates are pending. See [the variable-miss evidence](notes/2935/README.md)."
+    "note": "S4 has a candidate for standalone trace codes and both engines' variable-miss classification. The wider increment replay also exposed a missing standalone write error code when incrementing an array base. The issue-worktree build and gates are pending. See [the variable-miss evidence](notes/2935/README.md)."
   },
   "2936": {
     "status": "fixing",
@@ -1863,7 +1863,7 @@
   },
   "2938": {
     "status": "PR open",
-    "note": "PR #3022 at 14e424dbc fixes the reproduced eval loop frame regression. Both local gates passed, with 10,764 compiler and TclVM CLI tests and 30 smoke tests. Fresh CLI/LSP and TclVM passed 70 original and review comparisons. CI and re-review are pending. The standalone continuation metadata gap is C230 in #3008. See [parse-frame evidence](notes/2938/README.md)."
+    "note": "PR #3022 at 14e424dbc has clean re-review and a resolved review thread. Both local gates passed, with 10,764 compiler and TclVM CLI tests and 30 smoke tests. Fresh CLI/LSP and TclVM passed 70 original and review comparisons. CI is pending. The standalone continuation metadata gap is C230 in #3008. See [parse-frame evidence](notes/2938/README.md)."
   },
   "2939": {
     "status": "verified complete",
