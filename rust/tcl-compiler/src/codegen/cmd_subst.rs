@@ -1003,8 +1003,17 @@ impl CodegenCtx<'_> {
 
     /// Emit a generic command substitution as `push cmd; <args>; invokeStk`.
     pub fn emit_generic_cmd_subst(&mut self, cmd: &str, args: &[(String, bool)]) {
+        self.emit_generic_cmd_subst_at(cmd, args, None);
+    }
+
+    fn emit_generic_cmd_subst_at(
+        &mut self,
+        cmd: &str,
+        args: &[(String, bool)],
+        last_word_site: Option<Span>,
+    ) {
         let entered_binding = self.entered_command_surrogate(cmd, args);
-        self.emit_generic_cmd_subst_with_binding(cmd, args, entered_binding, None);
+        self.emit_generic_cmd_subst_with_binding(cmd, args, entered_binding, last_word_site);
     }
 
     /// Emit the generic-invoke body with an entered binding already selected
@@ -1946,14 +1955,7 @@ impl CodegenCtx<'_> {
             }
             _ => {
                 self.used_inline_cmd_subst = false;
-                let entered_binding = self.entered_command_surrogate(cmd, args);
-                let last_word_site = sites.last().copied().flatten();
-                self.emit_generic_cmd_subst_with_binding(
-                    cmd,
-                    args,
-                    entered_binding,
-                    last_word_site,
-                );
+                self.emit_generic_cmd_subst_at(cmd, args, sites.last().copied().flatten());
             }
         }
     }
