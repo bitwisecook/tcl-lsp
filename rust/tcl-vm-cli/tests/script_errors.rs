@@ -21,6 +21,7 @@
 //! exit status 1. The expectations are tclsh 8.4.20 through 9.1.0's, the
 //! script's path written `PATH`.
 
+use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -116,7 +117,7 @@ fn a_runtime_loop_keeps_the_procedure_relative_error_line() {
     let path = write(
         &dir,
         "loop.tcl",
-        r#"proc simple {} {
+        r"proc simple {} {
     foreach outer {1} {
         error example
     }
@@ -154,27 +155,27 @@ foreach command {simple nested continued multiline preceded} {
     catch $command
     puts [string map [list \n { | }] $::errorInfo]
 }
-"#,
+",
     );
-    let expected: String = [
+    let mut expected = String::new();
+    for (proc, line) in [
         ("simple", 3),
         ("nested", 3),
         ("continued", 5),
         ("multiline", 5),
         ("preceded", 3),
-    ]
-    .into_iter()
-    .map(|(proc, line)| {
-        format!(
+    ] {
+        writeln!(
+            expected,
             concat!(
                 "example |     while executing | \"error example\" |     ",
                 "(procedure \"{}\" line {}) |     invoked from within | \"{}\" |     ",
-                "invoked from within | \"catch $command\"\n"
+                "invoked from within | \"catch $command\""
             ),
             proc, line, proc
         )
-    })
-    .collect();
+        .expect("writes to a String");
+    }
     for release in RELEASES {
         let (stdout, stderr, failed) = run(&path, release);
         assert!(!failed && stderr.is_empty(), "{release}: {stderr}");
