@@ -598,13 +598,13 @@ z
 
 #[test]
 fn incr_reports_a_missing_parent_namespace_as_a_read() {
-    let script = r#"namespace eval ::x {}
+    let script = r"namespace eval ::x {}
 puts I:[catch {namespace eval ::x {incr rel::cnt}} m]:$m:$::errorCode
 puts J:[catch {incr nosuchns::cnt} m]:$m:$::errorCode
 puts L:[catch {set nosuchns::cnt 1} m]:$m:$::errorCode
 namespace eval ::present {}
 puts K:[catch {incr ::present::cnt} m]:$m
-"#;
+";
     assert_releases(
         &["8.4"],
         script,
@@ -921,7 +921,7 @@ puts [continue_after_inner]
 
 #[test]
 fn variable_miss_at_a_second_index_reports_a_non_array() {
-    let script = r#"set arr(present) 1
+    let script = r"set arr(present) 1
 proc probe {} {
     upvar #0 arr(absent) missing arr(present) existing
     foreach name {missing existing missing(nested) existing(nested)} {
@@ -930,7 +930,7 @@ proc probe {} {
     }
 }
 probe
-"#;
+";
     assert_releases(
         &["8.4", "8.5", "8.6", "9.0", "9.1"],
         script,
