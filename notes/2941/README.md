@@ -43,3 +43,5 @@ The declaration-only procedures using quoted `global` text and escaped `variable
 These controls now also exercise an empty alias name and literal and computed argument expansion. The pinned Tcl shells print `ok 9 9` for the empty-name control, and Tcl 8.5–9.1 print `ok 10 10 ok` for the expansion controls. The baseline summary reports no write for an empty-name or literal-expansion declaration. The candidate keeps the distinction between an empty local name and an unresolved target, and retains the existing source-argument convention for expansion.
 
 The final alias candidate is `d3b0fbb34`. `cargo test --locked -p tcl-compiler -p tcl-cli` passed 11,171 tests with six pre-existing ignored tests. The final fresh CLI and settled LSP comparison covered 115 fixture/profile pairs, and all 575 original/transformed runs agreed in stdout, stderr, completion result and exit status. Both pre-push gates are in progress.
+
+Both local gates passed for d3b0fbb34, and [PR #3020](https://github.com/bitwisecook/tcl-lsp/pull/3020) is open into rust. CI and review are pending. The issue remains open until the fresh merged-build replay.

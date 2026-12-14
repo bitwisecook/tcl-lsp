@@ -1875,7 +1875,7 @@
   },
   "2941": {
     "status": "fixing",
-    "note": "S14 owner move and C50 are in progress. C47 and C48 pass the fresh baseline controls. See [baseline probes and candidate work](notes/2941/README.md)."
+    "note": "S14 and C50 are in [PR #3020](https://github.com/bitwisecook/tcl-lsp/pull/3020) after both local gates passed. C47 and C48 pass the fresh baseline controls. CI, review and merged-build verification are pending. See [candidate evidence](notes/2941/README.md)."
   },
   "2942": {
     "status": "open",
