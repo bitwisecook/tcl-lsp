@@ -57,23 +57,21 @@ fn transcript_at(sheet: &str, version: Option<tcl_dialect::TclVersion>) -> Strin
 fn a_read_trace_keeps_its_error_code_after_an_update() {
     use tcl_dialect::TclVersion::{V8_4, V8_5, V8_6, V9_0, V9_1};
 
-    let sheet = r#"proc broken args {error STOP}
+    let sheet = r"proc broken args {error STOP}
 set rows {}
-foreach verb {set incr lappend} {
+foreach {verb command} {set {set tv} incr {incr tv} lappend {lappend tv value}} {
     unset -nocomplain tv ::errorCode
     set tv 1
     trace add variable tv read broken
-    set command [list $verb tv]
-    if {$verb eq "lappend"} {
-        lappend command value
-    }
     set status [catch $command result]
     set ec absent
-    if {[info exists ::errorCode]} {set ec $::errorCode}
+    switch [info exists ::errorCode] {
+        1 {set ec $::errorCode}
+    }
     lappend rows [list $verb $status $result $ec]
 }
 join $rows \n
-"#;
+";
     for (release, expected) in [
         (
             V8_4,
