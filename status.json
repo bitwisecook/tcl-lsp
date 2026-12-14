@@ -1843,7 +1843,7 @@
   },
   "2933": {
     "status": "fixing",
-    "note": "Fresh rust 9e1c5040d agrees across 105 CLI/settled LSP comparisons. The baseline reproduces C212, C228, C231 and the numeric runtime differences. The candidate including C167 and C231 still needs the same replay. See [the numeric read evidence](notes/2933/README.md)."
+    "note": "Fresh rust 9e1c5040d agrees across 105 CLI/settled LSP comparisons. The baseline reproduces C212, C228, C231 and the numeric runtime differences. Integrated candidate 9f629f6d5 is building for the same replay. See [the numeric read evidence](notes/2933/README.md)."
   },
   "2934": {
     "status": "fixing",
@@ -1863,7 +1863,7 @@
   },
   "2938": {
     "status": "PR open",
-    "note": "PR #3022 passed the initial local gates. Review found an eval loop frame regression reproduced on cc58feb12. The local follow-up 14e424dbc passes all eleven error-frame tests and matches the five pinned Tcl releases plus 8.6.14. Fresh products, suites and gates are running before re-review. The standalone continuation metadata gap is C230 in #3008. See [parse-frame evidence](notes/2938/README.md)."
+    "note": "PR #3022 at 14e424dbc fixes the reproduced eval loop frame regression. Both local gates passed, with 10,764 compiler and TclVM CLI tests and 30 smoke tests. Fresh CLI/LSP and TclVM passed 70 original and review comparisons. CI and re-review are pending. The standalone continuation metadata gap is C230 in #3008. See [parse-frame evidence](notes/2938/README.md)."
   },
   "2939": {
     "status": "verified complete",
