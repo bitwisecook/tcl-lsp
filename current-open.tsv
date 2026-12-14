@@ -77,7 +77,6 @@
 2946	[audit S24] Fold document stub discovery into DocumentCommandSurface
 2945	[audit S23] Give pack files one shared identity
 2944	[audit S20/S21] Share loop facts and deferred analyser decisions
-2943	[audit S19] Use EagerInvocations for load-time call order
 2942	[audit S15] Derive upvar pairing from shared registry roles
 2940	[audit S11] Complete interpreter profile and pin inheritance
 2937	[audit S7] Represent namespace event guards in the shared runtime API

@@ -1886,8 +1886,8 @@
     "owner": "2.2.8 audit, codex/audit-1796-frame-reach"
   },
   "2943": {
-    "status": "investigating",
-    "note": "The current rust sources already use EagerInvocations and have retired CallGraph. All 72 native reference runs over the original load-order witnesses and controls matched. The dedicated worktree is running fresh product and regression verification at fb95256f8. [Evidence](notes/2943/README.md).",
+    "status": "verified complete",
+    "note": "The shared EagerInvocations owner from ca43e8791 and retirement of CallGraph are on rust. A clean fb95256f8 build passed all 72 CLI and settled LSP pairs, 72 exact TclVM transcripts, and all five existing #2289 regressions. GitHub is closed as completed. [Evidence](notes/2943/README.md) and [verification](https://github.com/bitwisecook/tcl-lsp/issues/2943#issuecomment-7718083378).",
     "owner": "2.2.8 audit, codex/audit-2943-eager-invocations"
   },
   "2944": {

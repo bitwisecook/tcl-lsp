@@ -67,7 +67,7 @@ The [additional reference interpreters](reference-toolchains.md) cover Tcl 9.0.4
 
 ## 6. Structural follow-ups
 
-S1 `NumberRead` (C212, C228, C158), S19 retiring #2844's `CallGraph`, S24 the `DocumentCommandSurface` fold, and S26 `BodyUnit::execution_namespace`. The full list is in `notes/pr-train/2026-12-09-merge-train.md`.
+S1 `NumberRead` (C212, C228, C158), S24 the `DocumentCommandSurface` fold, and S26 `BodyUnit::execution_namespace`. The full list is in `notes/pr-train/2026-12-09-merge-train.md`.
 
 S2 merged through [PR #3024](https://github.com/bitwisecook/tcl-lsp/pull/3024) at `b5111f380` after green CI and clean review. The fresh merged build passed 830 crate tests and doctests, all 14 product comparisons and all 84 rewrite comparisons. [Issue verification](https://github.com/bitwisecook/tcl-lsp/issues/2934#issuecomment-7707797259) [Evidence and controls](../2934/README.md)
 
@@ -82,6 +82,8 @@ S4 merged through [PR #3025](https://github.com/bitwisecook/tcl-lsp/pull/3025) a
 S6/S25 merged through [PR #3028](https://github.com/bitwisecook/tcl-lsp/pull/3028) at `fb95256f8` after 32 passing checks and clean review. The fresh `rust` build passed 84 CLI and settled LSP comparisons, 73 exact engine controls and 145 focused regressions, including the real WASM first-use fuel test. #2936 is verified complete and closed. Public array and interpreter member parity remains in #3026, #3027, #3029, #2269 and #2275. [Verification](https://github.com/bitwisecook/tcl-lsp/issues/2936#issuecomment-7716834520) [Registry evidence](../2936/README.md)
 
 S7 is in [PR #3030](https://github.com/bitwisecook/tcl-lsp/pull/3030) at `64730e33b`. The integrated crate suites, both local gates and all 45 fresh comparisons against `fb95256f8` passed. CI and review are pending. [Namespace controls](../2937/README.md)
+
+S19 / #2943 was already on `rust` through `ca43e8791`. Fresh `fb95256f8` products passed all 72 diagnostic pairs and TclVM transcripts across Tcl 8.4–9.1, and all five existing #2289 regressions passed. #2943 is verified complete and closed. [Load-order evidence](../2943/README.md) [Verification](https://github.com/bitwisecook/tcl-lsp/issues/2943#issuecomment-7718083378)
 
 The wider backlog includes these older open structural reports.
 

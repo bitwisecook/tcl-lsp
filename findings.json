@@ -109,9 +109,9 @@
   {
     "key": "C8",
     "github_issue": 2943,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "Missing interpreter warning is silenced by an uncalled creator",
-    "evidence": "The #2289 analyser records every name seen in any procedure’s literal creation. In a standalone witness New is never invoked; both real Tcl versions raise could not find interpreter, but fresh CLI emits no W140 even with suppressed rows shown. Track call effects at the statement that can execute them. Owner: group 12 agent (2026-12-08)."
+    "evidence": "The #2289 analyser records every name seen in any procedure’s literal creation. In a standalone witness New is never invoked; both real Tcl versions raise could not find interpreter, but fresh CLI emits no W140 even with suppressed rows shown. Track call effects at the statement that can execute them. Owner: group 12 agent (2026-12-08). Commit ca43e8791 moved the decision to EagerInvocations. A fresh fb95256f8 build reports W140 for the exact uncalled creator at CLI 5:13 and settled LSP 4:12. All 72 diagnostic pairs and TclVM transcripts match the eight Tcl reference builds, and all five existing regressions pass. See notes/2943/README.md and the verification on #2943."
   },
   {
     "key": "C9",
