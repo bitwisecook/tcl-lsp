@@ -33,22 +33,22 @@ analyser can tell whether the expression underflows or overshoots
 and reports it.
 
 The string can be written in the command, as a literal or as a command
-the analyser evaluates, such as `[format %s abc]`. It can also be
-held in a variable whose value the analyser knows there, such as one set
-from a literal. The command can stand on its own line or sit inside
+the analyser evaluates, such as `[format %s abc]` or `[string repeat a 3]`.
+It can also be held in a variable whose value the analyser knows there,
+such as one set from a literal. The command can stand on its own line or sit inside
 another command, as in `puts [string index $s 9]`. An index held in a
 variable whose value the analyser knows counts as a literal. Each access
 is reported once.
 
-A string returned by a command the analyser does not evaluate is not
-checked. `string repeat` is one, so `string index [string repeat a 3] 9`
-is not flagged. Nor is a string from a command the file defines itself.
+The check needs the string's value. A repeat count such as `010`, which
+Tcl releases read differently, prevents the analyser from determining it.
 
 ## Example that triggers it
 
 ```tcl
 set first [string index "abc" -1]      ;# negative literal -> ""
 set last  [string index "abc" end-5]   ;# only 3 chars -> ""
+set ninth [string index [string repeat a 3] 9]
 set mid   [string range "abc" end-99 -50]
 set tail  [string range "abc" 3 end]   ;# starts past the end -> ""
 set same  [string replace "abc" -1 -1 X]

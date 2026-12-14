@@ -155,29 +155,22 @@ pub(crate) fn fold_cat(args: &[&str]) -> Option<String> {
     Some(args.concat())
 }
 
-/// Cap on a single constant-fold's materialised output (1 MiB). `s` may
-/// already be large from a nested fold, so bounding only the repeat count
-/// leaves an allocation bomb; bound the product and bail above the cap.
-const MAX_FOLD_OUTPUT_BYTES: usize = 1 << 20;
-
-/// `string repeat string count` — repeat (bounded by a 10000 count cap and a
-/// 1 MiB output cap).  No char transformation → sound for any input.
-/// A negative count fails the `usize` parse → bails.
+/// `string repeat string count` through the shared direct route.
 pub(crate) fn fold_repeat(args: &[&str]) -> Option<String> {
-    let [s, count] = args else {
+    let [_, count] = args else {
         return None;
     };
-    let n: usize = count.trim().parse().ok()?;
-    if n > 10_000 {
+    // The legacy fold callback leaves negative counts for the runtime.
+    if count.trim_start().starts_with('-') {
         return None;
     }
-    if s.len()
-        .checked_mul(n)
-        .is_none_or(|bytes| bytes > MAX_FOLD_OUTPUT_BYTES)
-    {
-        return None;
-    }
-    Some(s.repeat(n))
+    crate::value_transfer::evaluate_literal(
+        &crate::value_transfer::builtins::STRING_REPEAT,
+        "string",
+        Some("repeat"),
+        args,
+        None,
+    )
 }
 
 /// The Tcl default trim set (`string trim` with no explicit `chars`):
@@ -1567,9 +1560,7 @@ static SUBCOMMANDS: &[SubCommand] = &[
                 transparent_from: &[],
             },
         )],
-        semantics: SemanticsDeclaration::Declared(
-            &crate::value_transfer::builtins::ROUTE_UNAUTHORED,
-        ),
+        semantics: SemanticsDeclaration::Declared(&crate::value_transfer::builtins::STRING_REPEAT),
         ..SubCommand::DEFAULT
     },
     SubCommand {

@@ -4556,6 +4556,28 @@ fn run_on_source_without_panic(verb_args: &[&str], dialect: Option<&str>, source
     String::from_utf8(output.stdout).expect("utf-8 output")
 }
 
+/// Tcl 8 reads a leading-zero repeat count as octal and Tcl 9 reads it
+/// as decimal. Source rewrites preserve the count where the releases disagree.
+#[test]
+fn repeat_with_a_release_dependent_count_is_left_to_run_2438() {
+    for dialect in FOLD_DIALECTS.into_iter().filter(|d| *d != Some("jim")) {
+        for source in [
+            "puts [list [string length [string repeat a 010]] [string index [string repeat a 010] 8]]",
+            "puts [string index [string repeat a 09] 9]",
+        ] {
+            let optimised =
+                run_on_source_without_panic(&["opt", "--profile", "full"], dialect, source);
+            assert!(optimised.contains(source), "{dialect:?}: {optimised}");
+        }
+        let optimised = run_on_source_without_panic(
+            &["opt", "--profile", "full"],
+            dialect,
+            "puts [string repeat a 3]",
+        );
+        assert!(optimised.contains("puts aaa\n"), "{dialect:?}: {optimised}");
+    }
+}
+
 /// #2401: `abs` of the most negative wide is `2^63`, past what the folder's
 /// math-call shape can carry. `tcl opt` and `tcl diag` aborted on it in every
 /// dialect. The call is left to run — tclsh 8.5 to 9.1 print

@@ -357,6 +357,8 @@ pub enum NativeEvalId {
     /// `string range string first last`: the shared string core, with the
     /// index numerals pre-resolved under the target's grammar.
     StringRange,
+    /// `string repeat string count`: the bounded shared repeat operation.
+    StringRepeat,
     /// `list ?arg …?`: the arguments as one canonical list.
     ListOfArgs,
     /// `format template ?arg …?`: the rendered template.
@@ -515,6 +517,7 @@ impl NativeEvalId {
         Self::DictAppend,
         Self::DictListAppend,
         Self::StringRange,
+        Self::StringRepeat,
         Self::ListOfArgs,
         Self::FormatTemplate,
         Self::ListLength,
@@ -595,6 +598,7 @@ impl NativeEvalId {
             Self::DictAppend => "dict-append",
             Self::DictListAppend => "dict-lappend",
             Self::StringRange => "string-range",
+            Self::StringRepeat => "string-repeat",
             Self::ListOfArgs => "list-of-args",
             Self::FormatTemplate => "format-template",
             Self::ListLength => "list-length",
@@ -676,6 +680,7 @@ impl NativeEvalId {
             | Self::DictAppend
             | Self::DictListAppend
             | Self::StringRange
+            | Self::StringRepeat
             | Self::ListOfArgs
             | Self::ListLength
             | Self::StringLength

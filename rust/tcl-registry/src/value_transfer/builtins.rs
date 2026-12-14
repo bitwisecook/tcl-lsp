@@ -38,9 +38,9 @@ use super::answers::{
     Binder, BinderName, BindingKind, BodyPlan, CompletionOutcome, CompletionPath,
     CompletionProtocol, DependencyEvidence, EvalAnswer, ExactValue, ExactValueOrUnavailable,
     ExistenceOutcome, ExistenceTransfer, ExitRule, InvocationOutcome, IterableKind, IterationPlan,
-    PlanAnswer, RouteIdentity, TransferAnswer, TypeFacts,
+    PlanAnswer, RepresentationEvidence, RouteIdentity, TransferAnswer, TypeFacts,
 };
-use super::const_ops::{ConstOps, ConstValue, Needs, TargetSemantics};
+use super::const_ops::{ConstOps, ConstValue, Needs, Representation, TargetSemantics};
 use super::context::Budget;
 use super::decline::{Axis, DeclineReason, NoRouteReason};
 use super::inputs::{AnalysisInputs, FactDomain, InvocationLayout, OperandId, TargetId, WordPart};
@@ -369,6 +369,92 @@ impl CommandSemantics for StringRangeSemantics {
 
     fn evaluate(&self, input: &dyn AnalysisInputs, budget: &mut Budget) -> EvalAnswer {
         Self::evaluate_range(input, budget)
+    }
+}
+
+/// The bounded `string repeat` value used by diagnostics and source rewrites.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct StringRepeatSemantics;
+
+/// `string repeat string count`.
+pub static STRING_REPEAT: StringRepeatSemantics = StringRepeatSemantics;
+
+impl StringRepeatSemantics {
+    const NEEDS: Needs = Needs::NUMERAL_GRAMMAR.union(Needs::SOURCE_ENCODING);
+    const REVISION: u64 = 1;
+
+    fn repeat(
+        ops: &mut ConstOps<'_>,
+        subject: &ConstValue,
+        count: &ConstValue,
+    ) -> Result<ConstValue, DeclineReason> {
+        // Tcl 9 can repeat a byte array as bytes, while earlier releases
+        // build a string from its text representation.
+        if subject.repr == Representation::ByteArray {
+            return Err(DeclineReason::Unsupported);
+        }
+        let text = ops.admissible_text(subject)?;
+        let spelling = ops.text_of(count)?;
+        // Source rewrites also run on Tcl releases with a different numeral
+        // grammar. The count and result must fit Tcl 8.x's C int bounds.
+        let count = tcl_syntax::number::Numbers::Unknown
+            .parse_wide(&spelling)
+            .filter(|count| (i64::from(i32::MIN)..=10_000).contains(count))
+            .ok_or(DeclineReason::Unsupported)?;
+        let copies = usize::try_from(count.max(0)).map_err(|_| DeclineReason::Unsupported)?;
+        let bytes = text
+            .len()
+            .checked_mul(copies)
+            .filter(|&bytes| bytes <= 1 << 20)
+            .ok_or(DeclineReason::Unsupported)?;
+        ops.charge(u64::try_from(copies).unwrap_or(u64::MAX))?;
+        ops.charge_bytes(u64::try_from(bytes).unwrap_or(u64::MAX))?;
+        tcl_cmd_core::string::repeat_count(ops, subject, count).map_err(|error| ops.decline(&error))
+    }
+}
+
+impl CommandSemantics for StringRepeatSemantics {
+    fn identity(&self) -> &'static str {
+        NativeEvalId::StringRepeat.as_str()
+    }
+
+    fn route(&self) -> EvalRoute {
+        EvalRoute::Direct {
+            id: NativeEvalId::StringRepeat,
+        }
+    }
+
+    fn evaluate(&self, input: &dyn AnalysisInputs, budget: &mut Budget) -> EvalAnswer {
+        let view = input.invocation();
+        let args = match exact_operands(input, view.argument_offset..view.operands.len()) {
+            Ok(args) => args,
+            Err(answer) => return answer,
+        };
+        let [subject, count] = args.as_slice() else {
+            return EvalAnswer::Declined(DeclineReason::Unsupported);
+        };
+        let id = NativeEvalId::StringRepeat;
+        match run_core(input, budget, (id, Self::REVISION), Self::NEEDS, |ops| {
+            Self::repeat(ops, subject, count)
+        }) {
+            Ok((value, target)) => {
+                let result_type = match value.representation {
+                    RepresentationEvidence::Constructed(repr) => repr,
+                    RepresentationEvidence::Unknown => TclType::String,
+                };
+                pure_outcome(
+                    id,
+                    Self::REVISION,
+                    value,
+                    result_type,
+                    DependencyEvidence {
+                        release: target.release,
+                        ..DependencyEvidence::default()
+                    },
+                )
+            }
+            Err(answer) => answer,
+        }
     }
 }
 
