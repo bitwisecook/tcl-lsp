@@ -20,3 +20,5 @@ ascii 616263
 interior 61c08062
 multiple c080c3a9c080c080
 ```
+
+The shim's encoding and decoding functions also passed all four matching Rust representation controls in a standalone harness, plus a damaged-byte control preceding a stored NUL. This ran alongside all five UTF owner tests. The full C shim crate suite still needs to run.
