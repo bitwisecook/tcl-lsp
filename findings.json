@@ -368,9 +368,9 @@
   {
     "key": "C27",
     "github_issue": 2938,
-    "status": "reproduced",
+    "status": "verified complete",
     "title": "Deferred parse-error frames lose nested offsets and Tcl 8.5 formatting",
-    "evidence": "The #2172 parser and VM fix retains the term for simple cases, but nested [list \"oops] loses the innermost malformed-command frame on Tcl 8.6 through 9.1. Tcl 8.5.19 quotes the whole malformed command even without nesting. Both are visible in exact byte comparisons through tclvm. Tcl 8.4 also differs in the closing quote of a cold parse error when the command ends exactly at the opening delimiter; its separate while-compiling path otherwise matches these controls."
+    "evidence": "The #2172 parser and VM fix retains the term for simple cases, but nested [list \"oops] loses the innermost malformed-command frame on Tcl 8.6 through 9.1. Tcl 8.5.19 quotes the whole malformed command even without nesting. Both are visible in exact byte comparisons through tclvm. Tcl 8.4 also differs in the closing quote of a cold parse error when the command ends exactly at the opening delimiter; its separate while-compiling path otherwise matches these controls. Verified complete on the fresh rust merge e3cdf459a through PR #3022. The original and control frames passed under the five pinned Tcl releases. See notes/2938/README.md and the [verification comment](https://github.com/bitwisecook/tcl-lsp/issues/2938#issuecomment-7704562948)."
   },
   {
     "key": "P29",
@@ -1556,16 +1556,16 @@
   {
     "key": "C163",
     "github_issue": 2938,
-    "status": "fixing",
+    "status": "verified complete",
     "title": "Tcl 8.4/8.5 errorInfo procedure line names the enclosing foreach, not the failing command, in a body with an inlined loop and if-continue",
-    "evidence": "notes/2160/group12/einfo4.tcl: an error from `lmap` on proc line 5, inside a foreach body that also holds `if {$a == 1} continue` and an inner foreach. tclsh 8.4.20 and 8.5.19 report `(procedure \"t4\" line 5)`; the VM reports line 3 (the foreach) on both, and line 3 / line 1 in controls.tcl on 8.4 / 8.5. einfo5.tcl (only the lmap in the foreach) and 8.6 match. Unchanged by the #2160 fix (notes/2160/group12/before vs after). Owner: group 12 agent (2026-12-08)."
+    "evidence": "notes/2160/group12/einfo4.tcl: an error from `lmap` on proc line 5, inside a foreach body that also holds `if {$a == 1} continue` and an inner foreach. tclsh 8.4.20 and 8.5.19 report `(procedure \"t4\" line 5)`; the VM reports line 3 (the foreach) on both, and line 3 / line 1 in controls.tcl on 8.4 / 8.5. einfo5.tcl (only the lmap in the foreach) and 8.6 match. Unchanged by the #2160 fix (notes/2160/group12/before vs after). Owner: group 12 agent (2026-12-08). Verified complete on the fresh rust merge e3cdf459a through PR #3022. The original and control frames passed under the five pinned Tcl releases. See notes/2938/README.md and the [verification comment](https://github.com/bitwisecook/tcl-lsp/issues/2938#issuecomment-7704562948)."
   },
   {
     "key": "C164",
     "github_issue": 2938,
-    "status": "fixing",
+    "status": "verified complete",
     "title": "TclVM drops the uplevel/eval body frames when the script's first command fails to parse",
-    "evidence": "Found by group 11 on #2172 (for groups 2/12, tcl-vm). notes/2172/group11/vm-empty-prefix.tcl: `catch {uplevel #0 {set y \"a\"b}}` and `catch {eval {set y \"a\"b}}` leave -errorinfo at `extra characters after close-quote | while executing | \"set y \"a\"b\"`; C 8.6.18, 9.0.5 and 9.1.0 add `(\"uplevel\" body line 1) | invoked from within | \"uplevel #0 $script\"` (and the eval equivalents). With any command before the malformed one (`set p 1; set y \"a\"b`) and for a proc body, the VM matches C. tclvm built from rust ad097fb3 and from the #2172 candidate print the same (out-vm-empty-prefix/vm-base-9.0 = vm-fix1-9.0); the standalone runtime matches C. The #2172 tclsh_parity vector prefixes every row with `set p 1; ` for this reason. Owner: groups 2/12 (tcl-vm); filed by group 11 agent (2026-12-08)."
+    "evidence": "Found by group 11 on #2172 (for groups 2/12, tcl-vm). notes/2172/group11/vm-empty-prefix.tcl: `catch {uplevel #0 {set y \"a\"b}}` and `catch {eval {set y \"a\"b}}` leave -errorinfo at `extra characters after close-quote | while executing | \"set y \"a\"b\"`; C 8.6.18, 9.0.5 and 9.1.0 add `(\"uplevel\" body line 1) | invoked from within | \"uplevel #0 $script\"` (and the eval equivalents). With any command before the malformed one (`set p 1; set y \"a\"b`) and for a proc body, the VM matches C. tclvm built from rust ad097fb3 and from the #2172 candidate print the same (out-vm-empty-prefix/vm-base-9.0 = vm-fix1-9.0); the standalone runtime matches C. The #2172 tclsh_parity vector prefixes every row with `set p 1; ` for this reason. Owner: groups 2/12 (tcl-vm); filed by group 11 agent (2026-12-08). Verified complete on the fresh rust merge e3cdf459a through PR #3022. The original and control frames passed under the five pinned Tcl releases. See notes/2938/README.md and the [verification comment](https://github.com/bitwisecook/tcl-lsp/issues/2938#issuecomment-7704562948)."
   },
   {
     "key": "C165",

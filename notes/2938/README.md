@@ -57,3 +57,9 @@ Candidate `14e424dbc` uses the existing fold boundaries to recognise that the `e
 The fresh follow-up binaries passed all 65 original and five review CLI and settled LSP comparisons. TclVM matched the corresponding 70 execution results and the additional Tcl 8.6.14 reference. The standalone runtime matched all five review results and 56 of 61 comparable original results. The five continued-body results retain the exact C230 difference. The compiler and TclVM CLI suites passed 10,764 tests and doctests. Both local gates passed, including all 30 smoke tests. Commit `14e424dbc` is on [PR #3022](https://github.com/bitwisecook/tcl-lsp/pull/3022). [Re-review request](https://github.com/bitwisecook/tcl-lsp/pull/3022#issuecomment-7703798533)
 
 Re-review of `14e424dbc` is clean and the verified review thread is resolved. [Review receipt](https://github.com/bitwisecook/tcl-lsp/pull/3022#issuecomment-7703932811)
+
+## Merged verification
+
+[PR #3022](https://github.com/bitwisecook/tcl-lsp/pull/3022) merged at `e3cdf459a` with 32 successful CI checks. A clean worktree build of the merge passed all 65 original and five review comparisons with fresh CLI and settled LSP diagnostics. TclVM matched all 70 native outcomes and the complete Tcl 8.6.14 review trace. The standalone runtime matched 56 of 61 comparable original outcomes, all five review outcomes, and the ten sourced captures of `einfo4.tcl` and `einfo5.tcl`. The five continued-body procedure positions are tracked as C230 in [#3008](https://github.com/bitwisecook/tcl-lsp/issues/3008).
+
+`cargo test --locked -p tcl-lexer parse_cut` and `cargo test --locked -p tcl-vm-cli --test script_errors` passed 11 tests each on the merged build. The complete rerun used `tcl_probe.py diag --require-fresh --show-suppressed`, settled language server diagnostics, and Tcl 8.4.20, 8.5.19, 8.6.18, 9.0.5 and 9.1.0. [Issue verification and closure](https://github.com/bitwisecook/tcl-lsp/issues/2938#issuecomment-7704562948)

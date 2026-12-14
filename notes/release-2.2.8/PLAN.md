@@ -69,6 +69,8 @@ S14 merged through [PR #3020](https://github.com/bitwisecook/tcl-lsp/pull/3020) 
 
 S10 merged through [PR #3021](https://github.com/bitwisecook/tcl-lsp/pull/3021) and passed the clean rust replay at `9e1c5040d`. [Evidence and controls](../2939/README.md)
 
+S8 merged through [PR #3022](https://github.com/bitwisecook/tcl-lsp/pull/3022) and passed the clean rust replay at `e3cdf459a`. The parse endpoints, source traces, evaluation traces and 22 focused regressions passed. The separate standalone continuation position remains C230. [Evidence and controls](../2938/README.md)
+
 ## Before the RC
 
 Completed on the clean local `2.2.8-rc.1+gc66259ff` build. The 28-report replay matched 405 product checks and 368 Tcl and Jim runs. The ten #2117 early-read gaps reproduced. The final GitHub sweep found no issues opened since 2026-12-12. [RC verification](rc-verification/README.md) [Report inventory](rc-external-inventory.md)
