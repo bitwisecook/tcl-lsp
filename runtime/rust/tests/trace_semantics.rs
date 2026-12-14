@@ -53,6 +53,45 @@ fn transcript_at(sheet: &str, version: Option<tcl_dialect::TclVersion>) -> Strin
     result
 }
 
+#[test]
+fn a_read_trace_keeps_its_error_code_after_an_update() {
+    use tcl_dialect::TclVersion::{V8_4, V8_5, V8_6, V9_0, V9_1};
+
+    let sheet = r"proc broken args {error STOP}
+set rows {}
+foreach {verb command} {set {set tv} incr {incr tv} lappend {lappend tv value}} {
+    unset -nocomplain tv ::errorCode
+    set tv 1
+    trace add variable tv read broken
+    set status [catch $command result]
+    set ec absent
+    switch [info exists ::errorCode] {
+        1 {set ec $::errorCode}
+    }
+    lappend rows [list $verb $status $result $ec]
+}
+join $rows \n
+";
+    for (release, expected) in [
+        (
+            V8_4,
+            "set 1 {can't read \"tv\": STOP} NONE\nincr 1 {can't read \"tv\": STOP} NONE\nlappend 0 value NONE",
+        ),
+        (
+            V8_5,
+            "set 1 {can't read \"tv\": STOP} NONE\nincr 0 1 NONE\nlappend 0 value NONE",
+        ),
+        (V8_6, MODERN_READ_TRACE_CODES),
+        (V9_0, MODERN_READ_TRACE_CODES),
+        (V9_1, MODERN_READ_TRACE_CODES),
+    ] {
+        assert_eq!(transcript_at(sheet, Some(release)), expected, "{release:?}");
+    }
+}
+
+const MODERN_READ_TRACE_CODES: &str = "set 1 {can't read \"tv\": STOP} {TCL READ VARNAME}\n\
+     incr 0 1 {TCL READ VARNAME}\nlappend 0 value {TCL READ VARNAME}";
+
 /// The recording callback every sheet installs: one line per firing, holding
 /// the *exact* argument list the callback received.
 const RECORDER: &str = "set ::log {}\nproc R {n1 n2 op} { lappend ::log [list $n1 $n2 $op] }\n";
@@ -1379,5 +1418,84 @@ fn leave_traces_preserve_result_and_return_options() {
         got,
         "{1 fooerr {FOO BAR} 1 {FOO BAR}} {1 fooerr {FOO BAR} 1 {FOO BAR}} \
          {1 fooerr {FOO BAR} 1 {FOO BAR}} {5 fooval outer} {fooval 0 fooval 0}"
+    );
+}
+
+#[test]
+fn variable_miss_errors_report_the_failed_stage() {
+    use tcl_dialect::TclVersion::{V8_4, V8_5, V8_6, V9_0, V9_1};
+
+    let sheet = r"set {scalar name} 1
+set arr(k) 2
+set rows {}
+foreach script {{set arr} {set arr 3} {set {scalar name(k)}} {set {scalar name(k)} 3} {incr {scalar name(k)}}} {
+    set status [catch $script message]
+    lappend rows [list $status $message $::errorCode]
+}
+lappend rows [list [set {scalar name}] [set arr(k)]]
+join $rows \n
+";
+    let classic = r#"1 {can't read "arr": variable is array} NONE
+1 {can't set "arr": variable is array} NONE
+1 {can't read "scalar name(k)": variable isn't array} NONE
+1 {can't set "scalar name(k)": variable isn't array} NONE
+1 {can't read "scalar name(k)": variable isn't array} NONE
+1 2"#;
+    let current = r#"1 {can't read "arr": variable is array} {TCL READ VARNAME}
+1 {can't set "arr": variable is array} {TCL WRITE VARNAME}
+1 {can't read "scalar name(k)": variable isn't array} {TCL LOOKUP VARNAME {scalar name}}
+1 {can't set "scalar name(k)": variable isn't array} {TCL LOOKUP VARNAME {scalar name}}
+1 {can't read "scalar name(k)": variable isn't array} {TCL LOOKUP VARNAME {scalar name}}
+1 2"#;
+    for (release, expected) in [
+        (V8_4, classic),
+        (V8_5, classic),
+        (V8_6, current),
+        (V9_0, current),
+        (V9_1, current),
+    ] {
+        assert_eq!(transcript_at(sheet, Some(release)), expected, "{release:?}");
+    }
+}
+
+#[test]
+fn variable_miss_during_increment_logs_the_read_frame() {
+    use tcl_dialect::TclVersion;
+
+    let sheet = r"set scalar 1
+set rows {}
+foreach input {scalar(index) nowhere::v} {
+    set status [catch {incr $input} message]
+    set detail [lindex [split $::errorInfo \n] 1]
+    lappend rows [list $status [string trim $detail]]
+}
+join $rows \n
+";
+    let expected = "1 {(reading value of variable to increment)}\n1 {(reading value of variable to increment)}";
+    for release in TclVersion::ALL {
+        assert_eq!(transcript_at(sheet, Some(release)), expected, "{release:?}");
+    }
+}
+
+#[test]
+fn variable_miss_in_child_set_publishes_its_error_code() {
+    let sheet = r"interp create child
+interp eval child {set arr(k) 1; set scalar 1}
+set rows {}
+foreach script {{interp set child arr} {interp set child arr 2} {child set scalar(k)} {child set arr(k)}} {
+    set ::errorCode NONE
+    set status [catch $script result]
+    lappend rows [list $status $result $::errorCode]
+}
+interp delete child
+join $rows \n
+";
+    let expected = r#"1 {can't read "arr": variable is array} {TCL READ VARNAME}
+1 {can't set "arr": variable is array} {TCL WRITE VARNAME}
+1 {can't read "scalar(k)": variable isn't array} {TCL LOOKUP VARNAME scalar}
+0 1 NONE"#;
+    assert_eq!(
+        transcript_at(sheet, Some(tcl_dialect::TclVersion::V9_1)),
+        expected
     );
 }
