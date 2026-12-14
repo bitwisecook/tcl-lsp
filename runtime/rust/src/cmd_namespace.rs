@@ -1072,6 +1072,7 @@ fn qualify_in_ns(ns: &[u8], target: &[u8]) -> Vec<u8> {
 
 #[cfg(test)]
 mod tests {
+    use super::NamespaceEvent;
     use crate::counters;
     use crate::interp::{Code, Interp};
 
