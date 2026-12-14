@@ -36,14 +36,19 @@ crate-type = ["cdylib"]
 [dependencies]
 pyo3 = { version = "0.30", features = ["extension-module", "abi3-py310"] }
 serde_json = "1"
-tcl-bigip = { path = "../tcl-bigip" }
-tcl-bigip-io = { path = "../.deps/bigip-rs/rust/tcl-bigip-io" }
+tcl-bigip = { path = "../.deps/bigip-conf-rs/rust/tcl-bigip" }
+tcl-bigip-io = { path = "../.deps/bigip-conf-rs/rust/tcl-bigip-io" }
 tcl-bigip-rest = { path = "../.deps/bigip-rs/rust/tcl-bigip-rest" }
 
 [lints.clippy]
 pedantic = { level = "warn", priority = -1 }
 
 [patch."https://github.com/bitwisecook/tcl-lsp"]
-tcl-bigip = { path = "../tcl-bigip" }
 tcl-core-types = { path = "../tcl-core-types" }
 tcl-compiler = { path = "../tcl-compiler" }
+tcl-dialect = { path = "../tcl-dialect" }
+tcl-lexer = { path = "../tcl-lexer" }
+tcl-registry = { path = "../tcl-registry" }
+tcl-irules = { path = "../tcl-irules" }
+tcl-syntax = { path = "../tcl-syntax" }
+tcl-sslictcl = { path = "../tcl-sslictcl" }

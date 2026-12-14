@@ -15,8 +15,8 @@ A language server for Tcl with multi-editor support.
 > LSP, MCP, and the browser. Live demos:
 > [compiler explorer](https://bitwisecook.github.io/tcl-lsp/compiler-explorer/) ·
 > [command registry spec studio](https://bitwisecook.github.io/tcl-lsp/spec-studio/) ·
-> [BIG-IP report generator](https://bitwisecook.github.io/tcl-lsp/bigip-report-generator/) ·
-> [example report](https://bitwisecook.github.io/tcl-lsp/bigip-report-demo/).
+> [BIG-IP report generator](https://bitwisecook.github.io/bigip-report/bigip-report-generator/) ·
+> [example report](https://bitwisecook.github.io/bigip-report/bigip-report-demo/).
 
 <p align="center">
   <img src="docs/screenshots/tcl-lsp-demo.gif" alt="tcl-lsp in action" width="820">
@@ -1280,8 +1280,7 @@ document: **[README-f5.md](README-f5.md)**.
 It covers the `f5-irules`, `f5-iapps`, `f5-bigip`, and `f5-tmsh` dialects; the
 BIG-IP configuration model and iRule extraction; the `f5` CLI (`query`,
 `cleanup`, `grep`, `explain`, `irule`, …); the jq-shaped
-[query DSL](docs/references/f5_query/dsl.md) and its Python bindings (`f5report`);
-the standalone HTML report generator; iRules-to-XC translation; and the iRule
+[query DSL](docs/references/f5_query/dsl.md); the standalone [BIG-IP report](https://github.com/bitwisecook/bigip-report); iRules-to-XC translation; and the iRule
 Event Orchestrator test framework with fakeCMP multi-TMM simulation.
 
 ## Compiler explorer

@@ -3,13 +3,12 @@
 # the five packages excluded from its nextest invocation, so this manifest is
 # the union of the nextest and doctest closures.
 runtime/rust
-rust/bigip-report-gen/rust
 rust/bpf-tcl
 rust/bpf-tcl-codegen
 rust/bpf-tcl-ir
 rust/f5-cli
 rust/f5-xc
-rust/tcl-bigip
+rust/.deps/bigip-conf-rs/rust/tcl-bigip
 rust/tcl-bigip-query
 rust/tcl-bytecode
 rust/tcl-cli
@@ -26,7 +25,7 @@ rust/tcl-engine-api
 rust/tcl-engine-tclvm
 rust/tcl-engine-wasm
 rust/tcl-explorer
-rust/tcl-f5mku
+rust/.deps/bigip-conf-rs/rust/tcl-f5mku
 rust/tcl-fuzz
 rust/tcl-host-native
 rust/tcl-irule-test
@@ -55,5 +54,5 @@ rust/tcl-vm
 rust/tcl-vm-cli
 rust/xtask
 rust/vendor/unicode-segmentation
-rust/.deps/bigip-rs/rust/tcl-bigip-io
+rust/.deps/bigip-conf-rs/rust/tcl-bigip-io
 rust/.deps/bigip-rs/rust/tcl-bigip-rest

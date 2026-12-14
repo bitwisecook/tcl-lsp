@@ -194,8 +194,8 @@ still need qualification for managed equality. Generated object projections also
 fields such as virtual destinations. Migrate the property descriptors,
 generated readers and writers together. Preserve compatible SCF and query
 behaviour as each managed projection is adopted.
-[Value types](../../../rust/tcl-bigip/src/value/mod.rs) ·
-[Generated LTM model](../../../rust/tcl-bigip/src/model/gen/ltm.rs)
+[Value types](https://github.com/bitwisecook/bigip-conf-rs/tree/HEAD/rust/tcl-bigip/src/value/mod.rs) ·
+[Generated LTM model](https://github.com/bitwisecook/bigip-conf-rs/tree/HEAD/rust/tcl-bigip/src/model/gen/ltm.rs)
 
 Start with the objects a rollout uses: pool members, virtual destinations,
 FQDNs, references and traffic weights. Follow with typed iRule source and

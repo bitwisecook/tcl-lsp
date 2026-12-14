@@ -34,7 +34,7 @@ use serde_json::Value;
 use super::auth::Credentials;
 use super::rest;
 
-pub use tcl_bigip_rest::objects::object_kind_names;
+pub use tcl_bigip_rest::objects::{object_kind_names, object_to_scf_stanza};
 
 /// The PUT/POST endpoint a `--dry-run` would target, plus the human verb label.
 pub struct DryRunPlan {
@@ -71,8 +71,9 @@ pub fn pull_object(
     insecure: bool,
     timeout: f64,
 ) -> Result<Value, String> {
-    let api = rest::api(credentials, insecure, timeout).map_err(|error| error.to_string())?;
-    tcl_bigip_rest::objects::pull_object(&api, kind, full_path)
+    let appliance =
+        rest::appliance(credentials, insecure, timeout).map_err(|error| error.to_string())?;
+    appliance.pull_object(kind, full_path)
 }
 
 pub fn push_object(
@@ -83,98 +84,9 @@ pub fn push_object(
     insecure: bool,
     timeout: f64,
 ) -> Result<Value, String> {
-    let api = rest::api(credentials, insecure, timeout).map_err(|error| error.to_string())?;
-    tcl_bigip_rest::objects::push_object(&api, kind, payload, create)
-}
-
-/// A JSON string field, treating empty strings as absent.
-fn nonempty_str(v: Option<&Value>) -> Option<&str> {
-    v.and_then(Value::as_str).filter(|x| !x.is_empty())
-}
-
-/// Render an iControl REST object as an SCF stanza (best-effort) for virtuals,
-/// pools, nodes, and rules.
-#[must_use]
-pub fn object_to_scf_stanza(kind: &str, obj: &Value) -> String {
-    let s = nonempty_str;
-    let name = s(obj.get("fullPath"))
-        .or_else(|| obj.get("name").and_then(Value::as_str))
-        .unwrap_or("");
-    match kind {
-        "virtual" => {
-            let mut lines = vec![format!("ltm virtual {name} {{")];
-            if let Some(d) = s(obj.get("destination")) {
-                lines.push(format!("    destination {d}"));
-            }
-            if let Some(p) = s(obj.get("pool")) {
-                lines.push(format!("    pool {p}"));
-            }
-            if let Some(rules) = obj.get("rules").and_then(Value::as_array)
-                && !rules.is_empty()
-            {
-                lines.push("    rules {".to_owned());
-                for r in rules {
-                    if let Some(r) = r.as_str() {
-                        lines.push(format!("        {r}"));
-                    }
-                }
-                lines.push("    }".to_owned());
-            }
-            lines.push("}".to_owned());
-            lines.join("\n") + "\n"
-        }
-        "pool" => {
-            let mut lines = vec![format!("ltm pool {name} {{")];
-            let members = obj
-                .get("membersReference")
-                .and_then(|m| m.get("items"))
-                .and_then(Value::as_array)
-                .or_else(|| obj.get("members").and_then(Value::as_array));
-            if let Some(members) = members
-                && !members.is_empty()
-            {
-                lines.push("    members {".to_owned());
-                for m in members {
-                    let mname = s(m.get("fullPath"))
-                        .or_else(|| m.get("name").and_then(Value::as_str))
-                        .unwrap_or("");
-                    lines.push(format!("        {mname} {{"));
-                    if let Some(a) = s(m.get("address")) {
-                        lines.push(format!("            address {a}"));
-                    }
-                    lines.push("        }".to_owned());
-                }
-                lines.push("    }".to_owned());
-            }
-            if let Some(m) = s(obj.get("monitor")) {
-                lines.push(format!("    monitor {m}"));
-            }
-            if let Some(lb) = s(obj.get("loadBalancingMode")) {
-                lines.push(format!("    load-balancing-mode {lb}"));
-            }
-            lines.push("}".to_owned());
-            lines.join("\n") + "\n"
-        }
-        "node" => {
-            let mut lines = vec![format!("ltm node {name} {{")];
-            if let Some(a) = s(obj.get("address")) {
-                lines.push(format!("    address {a}"));
-            }
-            lines.push("}".to_owned());
-            lines.join("\n") + "\n"
-        }
-        "rule" => {
-            let body = obj
-                .get("apiAnonymous")
-                .and_then(Value::as_str)
-                .unwrap_or("");
-            format!("ltm rule {name} {{\n{body}\n}}\n")
-        }
-        _ => {
-            let json = serde_json::to_string(obj).unwrap_or_default();
-            format!("# {kind} {name}\n# {json}\n")
-        }
-    }
+    let appliance =
+        rest::appliance(credentials, insecure, timeout).map_err(|error| error.to_string())?;
+    appliance.push_object(kind, payload, create)
 }
 
 /// Parse a JSON payload, reproducing the

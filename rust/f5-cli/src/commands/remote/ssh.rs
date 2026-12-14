@@ -16,7 +16,7 @@
 //
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-use tcl_bigip_rest::ssh::{self, SshConnection};
+use tcl_bigip_rest::{managed::collect_ssh_configuration, ssh::SshConnection};
 
 use super::auth::{Credentials, xdg_config_dir};
 
@@ -36,5 +36,5 @@ pub fn fetch(
     timeout: f64,
     name: &str,
 ) -> Result<(String, Option<Vec<u8>>), String> {
-    ssh::fetch(&connection(credentials), fmt, timeout, name)
+    collect_ssh_configuration(&connection(credentials), fmt, timeout, name)
 }

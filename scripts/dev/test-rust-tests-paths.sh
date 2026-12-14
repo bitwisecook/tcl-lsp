@@ -71,7 +71,6 @@ expect_relevant scripts/dev/test-rust-tests-runner.sh
 expect_relevant scripts/dev/test-persistent-cargo-target.sh
 expect_relevant scripts/dev/verify-nextest-binary-shards.py
 expect_relevant scripts/dev/verify-nextest-partitions.py
-expect_relevant rust/bigip-report-gen/templates/report.html.j2
 expect_relevant rust/tcl-vm-wasm/Cargo.toml
 expect_relevant rust/tcl-vm-wasm/Cargo.lock
 expect_relevant rust/tcl-vm-wasm/src/lib.rs
@@ -81,10 +80,7 @@ expect_relevant tests/external/backend_constraints.tcl
 expect_relevant docs/design/contracts/shared-utility-contracts-rust.md
 expect_relevant docs/design/compiler/semantic-aot-optimisation.md
 expect_relevant docs/design/compiler/wasm-codegen.md
-expect_relevant rust/bigip-report-gen/python/deploy/github-pages.yml
-expect_relevant rust/bigip-report-gen/python/deploy/report-pyz.yml
 expect_relevant .github/workflows/github-pages.yml
-expect_relevant .github/workflows/report-pyz.yml
 expect_unrelated README.md
 expect_unrelated docs/design/compiler/wasm-native-lowering-plan.md
 expect_relevant rust/tcl-lsp-server/src/lib.rs

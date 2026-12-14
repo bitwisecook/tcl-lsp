@@ -234,7 +234,6 @@ jobs:
               for path in \
                 scripts/dev/changed-paths.sh \
                 scripts/dev/python-ci-path.sh \
-                scripts/dev/python-engine-package-paths.txt \
                 scripts/dev/rust-tests-path.sh \
                 scripts/dev/rust-tests-package-paths.txt \
                 scripts/dev/rust-tests-input-paths.txt \
@@ -251,9 +250,17 @@ jobs:
               chmod +x "$trusted/changed-paths.sh" "$trusted/python-ci-path.sh" "$trusted/rust-tests-path.sh" "$trusted/lsp-e2e-path.sh"
               changed_paths="$trusted/changed-paths.sh"
               python_ci_path="$trusted/python-ci-path.sh"
+              # Older base revisions still classify the report's native engine.
+              python_engine_paths=scripts/dev/python-engine-package-paths.txt
+              if git cat-file -e "$BASE_SHA:$python_engine_paths" 2>/dev/null; then
+                if git show "$BASE_SHA:$python_engine_paths" >"$trusted/python-engine-package-paths.txt"; then
+                  export TCL_LSP_PYTHON_ENGINE_PACKAGE_MANIFEST="$trusted/python-engine-package-paths.txt"
+                else
+                  ok=false
+                fi
+              fi
               rust_tests_path="$trusted/rust-tests-path.sh"
               lsp_e2e_path="$trusted/lsp-e2e-path.sh"
-              export TCL_LSP_PYTHON_ENGINE_PACKAGE_MANIFEST="$trusted/python-engine-package-paths.txt"
               export TCL_LSP_RUST_TESTS_PACKAGE_MANIFEST="$trusted/rust-tests-package-paths.txt"
               export TCL_LSP_RUST_TESTS_INPUT_MANIFEST="$trusted/rust-tests-input-paths.txt"
               export TCL_LSP_E2E_PACKAGE_MANIFEST="$trusted/lsp-e2e-package-paths.txt"
@@ -294,15 +301,15 @@ jobs:
                   ext_changed=true ;;
               esac
               case "$f" in
-                rust/f5-xc/* | rust/tcl-bigip/* | rust/tcl-bytecode/* | rust/tcl-cache/* | rust/tcl-cmd-core/* | rust/tcl-compiler/* | rust/tcl-core-types/* | rust/tcl-diagram/* | rust/tcl-dialect/* | rust/tcl-engine-api/* | rust/tcl-engine-tclvm/* | rust/tcl-explorer/* | rust/tcl-host-native/* | rust/tcl-irules/* | rust/tcl-lexer/* | rust/tcl-lsp-core/* | rust/tcl-lsp-db/* | rust/tcl-lsp-server/* | rust/tcl-lsp-server-wasm/* | rust/tcl-lsp-server-wasi/* | rust/tcl-platform/* | rust/tcl-regex/* | rust/tcl-registry/* | rust/tcl-runtime-api/* | rust/tcl-spec-hooks/* | rust/tcl-spectcl/* | rust/tcl-sslictcl/* | rust/tcl-syntax/* | rust/tcl-userdirs/* | rust/tcl-version/* | rust/tcl-vm/* | rust/vendor/unicode-segmentation/* | .cargo/config.toml | scripts/verify-wasm-externref.mjs | Cargo.toml | Cargo.lock | rust-toolchain.toml | Makefile | .github/workflows/ci.yml)
+                rust/f5-xc/* | rust/bigip-conf-rs.rev | scripts/dev/sync-bigip-rs.sh | rust/tcl-bytecode/* | rust/tcl-cache/* | rust/tcl-cmd-core/* | rust/tcl-compiler/* | rust/tcl-core-types/* | rust/tcl-diagram/* | rust/tcl-dialect/* | rust/tcl-engine-api/* | rust/tcl-engine-tclvm/* | rust/tcl-explorer/* | rust/tcl-host-native/* | rust/tcl-irules/* | rust/tcl-lexer/* | rust/tcl-lsp-core/* | rust/tcl-lsp-db/* | rust/tcl-lsp-server/* | rust/tcl-lsp-server-wasm/* | rust/tcl-lsp-server-wasi/* | rust/tcl-platform/* | rust/tcl-regex/* | rust/tcl-registry/* | rust/tcl-runtime-api/* | rust/tcl-spec-hooks/* | rust/tcl-spectcl/* | rust/tcl-sslictcl/* | rust/tcl-syntax/* | rust/tcl-userdirs/* | rust/tcl-version/* | rust/tcl-vm/* | rust/vendor/unicode-segmentation/* | .cargo/config.toml | scripts/verify-wasm-externref.mjs | Cargo.toml | Cargo.lock | rust-toolchain.toml | Makefile | .github/workflows/ci.yml)
                   lsp_wasm_changed=true ;;
               esac
               case "$f" in
-                rust/tcl-explorer-wasm/* | rust/tcl-vm-wasm/* | rust/tcl-spec-studio-wasm/* | rust/tcl-lsp-server-wasm/* | rust/bigip-query-wasm/* | rust/bigip-report-gen/wasm/* | rust/vendor/unicode-segmentation/* | scripts/dev/ensure-test-deps.sh | scripts/dev/wasm-cc-env.sh | scripts/dev/test-wasm-cc-env.sh | scripts/dev/prepare-homebrew-ci.sh | scripts/dev/test-prepare-homebrew-ci.sh | Cargo.toml | Cargo.lock | rust-toolchain.toml | Makefile | .github/workflows/ci.yml)
+                rust/tcl-explorer-wasm/* | rust/tcl-vm-wasm/* | rust/tcl-spec-studio-wasm/* | rust/tcl-lsp-server-wasm/* | rust/vendor/unicode-segmentation/* | scripts/dev/ensure-test-deps.sh | scripts/dev/wasm-cc-env.sh | scripts/dev/test-wasm-cc-env.sh | scripts/dev/prepare-homebrew-ci.sh | scripts/dev/test-prepare-homebrew-ci.sh | Cargo.toml | Cargo.lock | rust-toolchain.toml | Makefile | .github/workflows/ci.yml)
                   wasm_cc_changed=true ;;
               esac
               case "$f" in
-                rust/bigip-report-gen/frontend/* | rust/tcl-spec-studio/web/* | Makefile | .github/workflows/ci.yml)
+                rust/tcl-spec-studio/web/* | Makefile | .github/workflows/ci.yml)
                   web_frontends_changed=true ;;
               esac
               case "$f" in
@@ -2612,13 +2619,7 @@ jobs:
   # Python gate: ruff (format + lint) and two type checkers (ty, pyright) over
   # every tracked .py file.  Runs concurrently with the cargo jobs.
   #
-  # `make typecheck-py` builds a venv that installs the f5report package, which
-  # maturin-compiles the native `_engine` extension — so the checkers resolve
-  # every import for real rather than suppressing `unresolved-import`.  That is
-  # why this job needs a Rust toolchain.  The Sublime host APIs (`sublime`,
-  # `sublime_plugin`, `LSP.plugin`) exist only inside the editor process and are
-  # declared by hand-written stubs under typings/.
-  #
+  # Sublime host APIs are declared in the stubs under typings/.
   # Tool versions are pinned in the Makefile so a new ruff/ty/pyright release
   # cannot change a gate's verdict between a local run and CI.
   python:
@@ -2627,7 +2628,7 @@ jobs:
     env:
       # Only 30 .py files exist in the repo (the product is the Rust
       # workspace); a pure-Rust PR shouldn't pay for ruff + two type checkers
-      # + a maturin build.  Tags run in full unless their SHA is already
+      # locally. Tags run in full unless their SHA is already
       # green.  Steps skip, the job still reports success — see the channel
       # job header.
       RUN_PY: ${{ (needs.channel.outputs.python_changed == 'true' || startsWith(github.ref, 'refs/tags/')) && needs.channel.outputs.already_green != 'true' }}
@@ -2636,41 +2637,8 @@ jobs:
         with:
           fetch-depth: 1
 
-      - name: Fetch pinned bigip-rs
-        if: env.RUN_PY == 'true'
-        shell: bash
-        run: bash scripts/dev/sync-bigip-rs.sh
-
       # `make lint-py` / `typecheck-py` derive their file list from
       # `git ls-files '*.py'`, so the checkout must be a real git repo (it is).
-
-      # Needed by maturin to build the native `_engine` extension module.
-      - name: Set up Rust
-        if: env.RUN_PY == 'true'
-        uses: actions-rust-lang/setup-rust-toolchain@a188e68d0fd2bd36ad51dccb2b07ba6e75105f30 # v2.0.1
-        with:
-          toolchain: stable
-          cache-key: python-engine
-
-      # The venv build maturin-compiles the native `_engine` in release mode
-      # (~4 min); `make py-venv` skips the reinstall when its content stamp
-      # matches, so restoring the venv turns ty + pyright into a ~10 s step.
-      # The system python version is part of the key: a restored venv built
-      # against a different interpreter would fail confusingly, not loudly.
-      - name: Compute venv cache key
-        if: env.RUN_PY == 'true'
-        id: pykey
-        run: |
-          echo "pyver=$(python3 -V | tr ' ' '-')" >> "$GITHUB_OUTPUT"
-          engine=$(make --no-print-directory python-engine-source-hash)
-          echo "engine=$engine" >> "$GITHUB_OUTPUT"
-
-      - name: Cache typecheck venv
-        if: env.RUN_PY == 'true'
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: .venv-typecheck
-          key: ${{ runner.os }}-venv-typecheck-${{ steps.pykey.outputs.pyver }}-${{ steps.pykey.outputs.engine }}
 
       # Pinned installer rather than a floating action, so the uv that resolves
       # the pinned tool versions is itself pinned.  The installer is fetched to
@@ -2698,17 +2666,9 @@ jobs:
           echo "uv $actual"
           [ "$actual" = "0.13.13" ] || { echo "::error::expected uv 0.13.13, got $actual"; exit 1; }
 
-      - name: ruff (format --check + check)
+      - name: Lint and type-check Python
         if: env.RUN_PY == 'true'
-        run: make lint-py
-
-      - name: ty + pyright
-        if: env.RUN_PY == 'true'
-        run: make typecheck-py
-
-      - name: Native engine binding tests
-        if: env.RUN_PY == 'true'
-        run: make test-py-engine
+        run: make lint-py typecheck-py
 
   # The two npm roots that are NOT `editors/vscode`.  Nothing else on a pull
   # request installs them: every `npm ci` in this workflow is in
@@ -2730,18 +2690,13 @@ jobs:
         with:
           fetch-depth: 1
 
-      - name: Fetch pinned bigip-rs
-        if: env.RUN_WEB_FRONTENDS == 'true'
-        shell: bash
-        run: bash scripts/dev/sync-bigip-rs.sh
-
       - name: Set up Node
         if: env.RUN_WEB_FRONTENDS == 'true'
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "26"
 
-      # Both front-end package.json files pin the npm CLI through
+      # The package.json pins the npm CLI through
       # `packageManager`, and this job's entire value is how npm resolves a
       # peer range — so it has to be the pinned npm and not whatever
       # setup-node bundled. Same shim + assertion as `test-ext`.
@@ -2753,7 +2708,7 @@ jobs:
           # `corepack enable` alone only shims pnpm/yarn; npm must be named
           # explicitly or the shim isn't created and the bundled npm wins.
           bash scripts/dev/install-corepack.sh "$(dirname "$(command -v node)")"
-          cd rust/bigip-report-gen/frontend
+          cd rust/tcl-spec-studio/web
           active="$(npm --version)"
           echo "Active npm: $active (pinned via packageManager)"
           case "$active" in
@@ -2769,7 +2724,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.npm
-          key: ${{ runner.os }}-npm-frontends-${{ hashFiles('rust/bigip-report-gen/frontend/package-lock.json', 'rust/tcl-spec-studio/web/package-lock.json') }}
+          key: ${{ runner.os }}-npm-frontends-${{ hashFiles('rust/tcl-spec-studio/web/package-lock.json') }}
           restore-keys: |
             ${{ runner.os }}-npm-frontends-
 
@@ -2783,29 +2738,14 @@ jobs:
       # Then record the stamps, exactly as the `test-ext` job does, so the Make
       # targets below consume this install instead of immediately running a
       # second one.
-      - name: Install both front-end dependency trees
+      - name: Install spec studio dependencies
         if: env.RUN_WEB_FRONTENDS == 'true'
         run: |
           mkdir -p build/stamps
-          (cd rust/bigip-report-gen/frontend && npm ci)
-          touch build/stamps/report-npm-install
+          (cd rust/tcl-spec-studio/web && npm ci)
           (cd rust/tcl-spec-studio/web && npm ci)
           touch build/stamps/spec-studio-npm-install
 
-      # `check-report-assets` and not just typecheck+lint: `frontend/dist/*.js`
-      # is committed and `include_str!`d into the report binary by
-      # rust/bigip-report-gen/rust/src/render.rs, so a PR that edits the
-      # TypeScript without rebuilding the bundles would otherwise stay green
-      # and ship the old front-end in a native release.
-      - name: Shared report front-end (typecheck + lint + asset drift)
-        if: env.RUN_WEB_FRONTENDS == 'true'
-        run: make typecheck-report-ts lint-report-ts check-report-assets
-
-      # `spec-studio-assets` builds the production bundle. `spec-studio-test`
-      # alone does not: `build.mjs --tests` bundles the unit tests and then
-      # `process.exit(0)`s, so the controller, native-editor, Monaco, grammar
-      # and asset paths never execute and a break there would surface only in
-      # the post-merge Pages build.
       - name: Spec studio front-end (typecheck + lint + build + unit tests)
         if: env.RUN_WEB_FRONTENDS == 'true'
         run: make typecheck-spec-studio-ts lint-spec-studio-ts spec-studio-assets spec-studio-test

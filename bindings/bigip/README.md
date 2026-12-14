@@ -61,17 +61,12 @@ The process clients do not hold appliance credentials or rollout sessions.
 
 ## Rust dependency source
 
-[bigip-rs](https://github.com/bitwisecook/bigip-rs) owns the native driver and
-management libraries under the MIT licence. The
-[workspace pin](../../rust/bigip-rs.rev) records the upstream commit.
+[bigip-rs](https://github.com/bitwisecook/bigip-rs) owns the managed appliance
+API. [bigip-conf-rs](https://github.com/bitwisecook/bigip-conf-rs) owns the
+configuration model, archive readers and SecureVault code.
 
-Run `make ensure-bigip-rs` after cloning tcl-lsp and whenever the pin changes.
-Cargo's Git fetchers currently use SHA-1, and bigip-rs uses SHA-256. The
-bootstrap uses native Git to check out the pinned commit under
-`rust/.deps/bigip-rs`. Cargo uses that ignored checkout as a path dependency
-and can build offline once its other dependencies are cached. CI runs the same
-bootstrap before building. To update, edit the pin, run the bootstrap, then
-run the workspace checks.
-
-The Cargo patches select the workspace's Tcl model, compiler and core types
-so the driver and its consumers share their Rust type identities.
+Run `make ensure-bigip-rs` after cloning tcl-lsp or changing either pin
+([management](../../rust/bigip-rs.rev), [configuration](../../rust/bigip-conf-rs.rev)).
+Native Git checks out each SHA-256 repository under `rust/.deps`. Cargo uses
+those checkouts as path dependencies. Cargo source patches select this
+workspace's Tcl crates and preserve shared type identities.

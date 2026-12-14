@@ -139,7 +139,7 @@ Internal layering:
 ## Reference graph
 
 Every verb that walks references uses one builder in
-[`rust/tcl-bigip/src/graph.rs`](../../../rust/tcl-bigip/src/graph.rs).
+[`rust/tcl-bigip/src/graph.rs`](https://github.com/bitwisecook/bigip-conf-rs/tree/HEAD/rust/tcl-bigip/src/graph.rs).
 It returns nodes-by-URI plus edges covering both
 configuration-property references (a virtual's `pool`, a pool member's
 `monitor`, etc.) and iRule body references (`pool`,
@@ -190,7 +190,7 @@ persistence → pools → iRules → virtuals) and renders each object as a
 single `tmsh create` (or `--modify`) command.  Properties not modelled
 by `BigipConfig` are recovered from the original SCF stanza text via the
 canonical block emitter in
-[`rust/tcl-bigip/src/canonical.rs`](../../../rust/tcl-bigip/src/canonical.rs),
+[`rust/tcl-bigip/src/canonical.rs`](https://github.com/bitwisecook/bigip-conf-rs/tree/HEAD/rust/tcl-bigip/src/canonical.rs),
 so iRule bodies, monitor send/recv strings, and similar arbitrary
 content survive the round-trip verbatim.
 

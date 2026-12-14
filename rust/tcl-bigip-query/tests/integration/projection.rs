@@ -33,7 +33,8 @@ use tcl_bigip_query::output::render;
 use tcl_bigip_query::parser::parse_query;
 
 /// The same fixture the generator reads.
-const FIXTURE: &str = include_str!("../../../tcl-bigip/tests/fixtures/bigip.conf");
+const FIXTURE: &str =
+    include_str!("../../../.deps/bigip-conf-rs/rust/tcl-bigip/tests/fixtures/bigip.conf");
 
 fn run(query: &str, mode: &str) -> Result<String, String> {
     let config = parse_bigip_conf(FIXTURE, "Common");

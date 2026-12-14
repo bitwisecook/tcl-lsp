@@ -74,7 +74,7 @@ pub(crate) fn run(
         .observe(&credentials.host, &id, &projection)?,
         TmshCarrier::Rest => TmshDriver::new(
             credentials.host.clone(),
-            rest::api(&credentials, connection.insecure, 30.0)?,
+            rest::appliance(&credentials, connection.insecure, 30.0)?,
         )
         .observe(&credentials.host, &id, &projection)?,
     };

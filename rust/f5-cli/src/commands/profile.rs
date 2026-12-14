@@ -29,10 +29,8 @@ use anyhow::{Context, bail};
 use serde::Serialize;
 use serde_json::json;
 use tcl_bigip_rest::{
-    api::Api,
-    appliance::Appliance,
+    managed::NativeAppliance,
     profile::{RecordOrder, ReplayScope, TimingSample, attribute, disassemble, replay},
-    transport::Client,
 };
 
 use super::remote::{
@@ -55,7 +53,7 @@ pub(crate) fn run(command: &ProfileCommand) -> anyhow::Result<u8> {
             client_server_port,
             connection,
         } => {
-            let connections = api(connection)?.connections(*client_server_port)?;
+            let connections = appliance(connection)?.connections(*client_server_port)?;
             emit("connections", &connections)?;
         }
         ProfileCommand::Disassemble { bytecode } => {
@@ -86,8 +84,9 @@ pub(crate) fn run(command: &ProfileCommand) -> anyhow::Result<u8> {
                     .as_deref()
                     .context("missing log start timestamp")?
                     .parse()?;
-                let query = format!("?options=range,{since}");
-                let log = api(connection)?.ltm_log(&query)?.unwrap_or_default();
+                let log = appliance(connection)?
+                    .ltm_log_since(&since.to_string())?
+                    .unwrap_or_default();
                 (log, RecordOrder::NewestFirst)
             };
             let scope = ReplayScope {
@@ -120,14 +119,14 @@ fn timing(
     samples: u32,
     source: Option<&Path>,
 ) -> anyhow::Result<()> {
-    let api = api(connection)?;
+    let appliance = appliance(connection)?;
     if samples == 1 && source.is_none() {
         return emit(
             "timing",
-            &json!({"timing": api.rule_timing(rule)?, "execution_deltas": []}),
+            &json!({"timing": appliance.rule_timing(rule)?, "execution_deltas": []}),
         );
     }
-    let appliance = Appliance::connect(api)?;
+    let appliance = appliance.identify()?;
     let source = source.map(read_profile_file).transpose()?;
     let mut previous: Option<(Instant, TimingSample)> = None;
     for index in 0..samples {
@@ -147,7 +146,7 @@ fn timing(
                     .generation
                     .is_some_and(|generation| deployed.generation() == Some(generation.0))
                     && deployed.value() == local
-                    && appliance.api().device_identity()? == current.device
+                    && appliance.current_identity()? == current.device
             }
             None => false,
         };
@@ -176,7 +175,7 @@ fn read_profile_file(path: &Path) -> anyhow::Result<String> {
     Ok(content)
 }
 
-fn api(connection: &ProfileConnection) -> anyhow::Result<Api<Client>> {
+fn appliance(connection: &ProfileConnection) -> anyhow::Result<NativeAppliance> {
     let creds = resolve_credentials(&ResolveOptions {
         host: connection.host.as_deref(),
         user: connection.user.as_deref(),
@@ -186,7 +185,7 @@ fn api(connection: &ProfileConnection) -> anyhow::Result<Api<Client>> {
         interactive: !connection.no_prompt,
     })
     .map_err(anyhow::Error::msg)?;
-    Ok(rest::api(&creds, connection.insecure, 30.0)?)
+    Ok(rest::appliance(&creds, connection.insecure, 30.0)?)
 }
 
 fn emit(kind: &str, data: &impl Serialize) -> anyhow::Result<()> {

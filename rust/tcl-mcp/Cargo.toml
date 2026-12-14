@@ -43,7 +43,7 @@ tcl-spec-studio = { path = "../tcl-spec-studio" }
 tcl-lexer = { path = "../tcl-lexer" }
 tcl-regex = { path = "../tcl-regex" }
 tcl-syntax = { path = "../tcl-syntax" }
-tcl-bigip = { path = "../tcl-bigip" }
+tcl-bigip = { path = "../.deps/bigip-conf-rs/rust/tcl-bigip" }
 tcl-irules = { path = "../tcl-irules" }
 tcl-cli = { path = "../tcl-cli" }
 # `spec_import` runs the same local-snapshot pipeline `tcl spec import` does.

@@ -162,8 +162,8 @@ snapshot provenance, conversion and handoff to reports or the editor.
 This keeps the report and its WASM renderer usable with local inputs.
 [Current UCS acquisition](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-rest/src/appliance/artefacts.rs) ·
 [Archive reader](https://github.com/bitwisecook/bigip-rs/blob/0b72a0fba2e8f235a79b8c4108d461d87179833dcd137d9c8e6440d92ddb4c6f/rust/tcl-bigip-io/src/ucs.rs) ·
-[Packet enrichment](../../../rust/tcl-bigip/src/pcap_enrich.rs) ·
-[Flow model](../../../rust/tcl-bigip/src/flow/mod.rs)
+[Packet enrichment](https://github.com/bitwisecook/bigip-conf-rs/tree/HEAD/rust/tcl-bigip/src/pcap_enrich.rs) ·
+[Flow model](https://github.com/bitwisecook/bigip-conf-rs/tree/HEAD/rust/tcl-bigip/src/flow/mod.rs)
 
 Named UCS retrieval uses
 `GET /mgmt/shared/file-transfer/ucs-downloads/{name}.ucs`. The adapter

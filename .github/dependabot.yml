@@ -36,14 +36,6 @@ updates:
         patterns:
           - "*"
 
-  - package-ecosystem: pip
-    directory: /rust/bigip-report-gen/python
-    schedule:
-      interval: weekly
-    groups:
-      python:
-        patterns:
-          - "*"
 
   - package-ecosystem: npm
     directory: /editors/vscode
@@ -90,19 +82,6 @@ updates:
         exclude-patterns:
           - "npm"
 
-  - package-ecosystem: npm
-    directory: /rust/bigip-report-gen/frontend
-    schedule:
-      interval: weekly
-    groups:
-      npm-cli:
-        patterns:
-          - "npm"
-      npm:
-        patterns:
-          - "*"
-        exclude-patterns:
-          - "npm"
 
   # Every cargo root in the tree, not just the workspace at `/`.  The root
   # `[workspace] exclude` list (Cargo.toml) holds each target that cannot
@@ -119,8 +98,6 @@ updates:
       - /runtime/rust
       - /editors/zed
       - /rust/bigip-query-wasm
-      - /rust/bigip-report-gen/python
-      - /rust/bigip-report-gen/wasm
       - /rust/tcl-explorer-wasm
       - /rust/tcl-lsp-server-wasi
       - /rust/tcl-lsp-server-wasm

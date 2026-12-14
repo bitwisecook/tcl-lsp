@@ -38,7 +38,7 @@ clap = { version = "4", features = ["derive", "wrap_help"] }
 clap_complete = "4"
 anyhow = "1"
 tcl-cli-support = { path = "../tcl-cli-support" }
-tcl-bigip = { path = "../tcl-bigip" }
+tcl-bigip = { path = "../.deps/bigip-conf-rs/rust/tcl-bigip" }
 tcl-bigip-io = { workspace = true }
 tcl-bigip-rest = { workspace = true, features = ["ssh"] }
 tcl-bigip-query = { path = "../tcl-bigip-query" }
@@ -57,7 +57,7 @@ jiff = { version = "1", default-features = false, features = ["std"] }
 rpassword = "7"
 # `encrypt-secrets` / `decrypt-secrets`: F5 master-key (`f5mku`) AES-ECB crypto,
 # now in the shared, wasm-friendly `tcl-f5mku` crate.
-tcl-f5mku = { path = "../tcl-f5mku" }
+tcl-f5mku = { path = "../.deps/bigip-conf-rs/rust/tcl-f5mku" }
 
 [lints]
 workspace = true

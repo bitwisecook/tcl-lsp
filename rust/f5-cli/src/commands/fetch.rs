@@ -35,8 +35,8 @@ use jiff::Timestamp;
 use super::remote::auth::{Credentials, ResolveOptions, resolve_credentials, xdg_cache_dir};
 use super::remote::{rest, ssh};
 use tcl_bigip_rest::api::Error as RestError;
-use tcl_bigip_rest::appliance::{Appliance, UcsCollectionError, UcsName};
-use tcl_bigip_rest::transport;
+use tcl_bigip_rest::appliance::{UcsCollectionError, UcsName};
+use tcl_bigip_rest::managed::{NativeAppliance, allows_ssh_fallback};
 
 /// Parameters for [`run_fetch`].
 pub struct FetchArgs<'a> {
@@ -128,16 +128,10 @@ fn fetch_scf(creds: &Credentials, args: &FetchArgs) -> Result<FetchResult, Strin
         "ssh" => via_ssh(creds, args),
         _ => match via_rest(creds, args) {
             Ok(r) => Ok(r),
-            Err(error) if can_fall_back(&error) => via_ssh(creds, args),
+            Err(error) if allows_ssh_fallback(&error) => via_ssh(creds, args),
             Err(other) => Err(other.to_string()),
         },
     }
-}
-
-fn can_fall_back(error: &RestError) -> bool {
-    matches!(error, RestError::Transport(source)
-        if source.delivery() == transport::Delivery::NotSent
-            && matches!(source, transport::Error::Connect(_)))
 }
 
 /// Build the remote artefact name for a fetch started at `fetched_at`.
@@ -173,15 +167,12 @@ fn via_ssh(creds: &Credentials, args: &FetchArgs) -> Result<FetchResult, String>
 }
 
 /// Check REST connectivity before the UCS collection workflow.
-fn rest_appliance(
-    creds: &Credentials,
-    args: &FetchArgs,
-) -> Result<Appliance<transport::Client>, RestError> {
-    let api = rest::api(creds, args.insecure, args.timeout)?;
+fn rest_appliance(creds: &Credentials, args: &FetchArgs) -> Result<NativeAppliance, RestError> {
+    let appliance = rest::appliance(creds, args.insecure, args.timeout)?;
     if args.transport == "auto" {
-        api.version()?;
+        appliance.version()?;
     }
-    Ok(Appliance::new(api))
+    Ok(appliance)
 }
 
 /// Collect a UCS and reconstruct the SCF locally. Live REST mutation
@@ -194,7 +185,7 @@ fn via_rest(creds: &Credentials, args: &FetchArgs) -> Result<FetchResult, RestEr
     let _receipt = appliance
         .collect_ucs(&name, &mut ucs_data, 256 * 1024 * 1024)
         .map_err(|error| match error {
-            UcsCollectionError::Save { source, .. } if can_fall_back(&source) => source,
+            UcsCollectionError::Save { source, .. } if allows_ssh_fallback(&source) => source,
             other => RestError::Response(other.to_string()),
         })?;
     let scf_text = tcl_bigip_io::ucs_to_scf(&ucs_data, false)

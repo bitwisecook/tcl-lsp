@@ -19,7 +19,7 @@ up to the binaries, and is enforced by cargo's own dependency graph.
 | `tcl-engine-api`, `tcl-engine-tclvm`, `tcl-engine-wasm`, `tcl-cshim` | The engine-neutral Tcl extension interface, the `tcl-vm` engine behind it, the runtime compiled to `wasm32` as an engine under wasmtime (with the C extensions built for it), and the C Tcl extension shim over it. |
 | `tcl-spectcl`, `tcl-spec-hooks`, `tcl-spec-studio` | SpecTcl runtime pack support (`.tclspec` loader, pack discovery, compiled-pack cache, registry insertion), the sandboxed hook host, and the spec-studio field schema / draft model / renderers behind the web UI. |
 | `tcl-regex` | Tcl regex engine port. |
-| `tcl-bigip`, `tcl-bigip-io` (from bigip-rs), `tcl-bigip-query`, `tcl-f5mku`, `bigip-report-gen` | F5 BIG-IP object model + config parser, config I/O, the `f5 query` DSL engine, the `f5mku` SecureVault envelope, and the standalone HTML estate report generator. |
+| `tcl-bigip-query` | The f5-query DSL engine. Configuration types, parsing and offline I/O come from [bigip-conf-rs](https://github.com/bitwisecook/bigip-conf-rs). |
 | `tcl-irules`, `f5-xc`, `tcl-diagram` | iRules metadata + analysis, the iRules → F5 Distributed Cloud translator, and the LSP-independent structural / control-flow diagram extractor. |
 | `tcl-lsp-core`, `tcl-lsp-db` | Pure LSP feature providers (folding, symbols, diagnostics projection, …) + the LSP-side doc/registry DB. |
 | `tcl-cache` | Native redb storage, integrity, executable authentication, recovery, and retention shared by the LSP, SpecTcl, and TclVM. |
@@ -36,10 +36,13 @@ up to the binaries, and is enforced by cargo's own dependency graph.
 | `bpf-tcl`, `bpf-tcl-ir`, `bpf-tcl-codegen` | Experimental Tcl→BPF backend. |
 | `xtask` | Build / codegen / check-gate runner (`cargo xtask …`) — editor-settings and catalogue generation, DiagCode-table drift checks, docs index-link validation. |
 
-The BIG-IP transport and configuration input crates are consumed from a
-pinned upstream bigip-rs checkout under `rust/.deps/bigip-rs`. The local Tcl
-parser, compiler and core types are shared through Cargo source patches.
-[Checkout and update instructions](../../../bindings/bigip/README.md#rust-dependency-source)
+[bigip-rs](https://github.com/bitwisecook/bigip-rs) owns device adapters and
+orchestration. [bigip-conf-rs](https://github.com/bitwisecook/bigip-conf-rs)
+owns configuration parsing, the model, offline archive I/O and SecureVault
+handling. The [BIG-IP report](https://github.com/bitwisecook/bigip-report)
+consumes the shared model and the f5-query DSL. Run `make ensure-bigip-rs`
+to fetch both library revisions before running Cargo.
+[Dependency setup](../../../bindings/bigip/README.md#rust-dependency-source)
 
 The four shipped binaries are cargo bins: `tcl` (crate `tcl-cli`),
 `f5-query` (crate `f5-cli`), `tcl-lsp-server` (crate `tcl-lsp-server`),
@@ -51,7 +54,7 @@ Outside the Cargo workspace:
 |------|------|
 | `editors/` | Editor integrations — VS Code (TypeScript), Zed (Rust cdylib), JetBrains (Kotlin), plus Neovim / Emacs / Helix / Sublime configs. |
 | `runtime/rust/` | Rust-compiled WASM runtime (crate `tcl-runtime`) the compiler's WASM codegen targets. |
-| `rust/*-wasm`, `rust/tcl-lsp-server-wasi`, `rust/zed-query-check`, `rust/bigip-report-gen/{python,wasm}` | Crates named in `[workspace] exclude` — the wasm32 cdylib facades (`tcl-explorer-wasm`, `tcl-spec-studio-wasm`, `tcl-lsp-server-wasm`, `tcl-vm-wasm`, `bigip-query-wasm`), the WASI LSP transport, the tree-sitter grammar gate, and the PyO3 / WASM report builds.  Their generated glue needs `unsafe`, which the workspace `unsafe_code = "forbid"` lint bans; each has its own `make` target. |
+| `rust/*-wasm`, `rust/tcl-lsp-server-wasi`, `rust/zed-query-check` | Crates named in `[workspace] exclude` — the wasm32 cdylib facades (`tcl-explorer-wasm`, `tcl-spec-studio-wasm`, `tcl-lsp-server-wasm`, `tcl-vm-wasm`, `bigip-query-wasm`), the WASI LSP transport, the tree-sitter grammar gate.  Their generated glue needs `unsafe`, which the workspace `unsafe_code = "forbid"` lint bans; each has its own `make` target. |
 | `samples/` | Sample Tcl, iRules, and BIG-IP configs. |
 | `docs/` | Design docs, KCS notes, references, perf reports. |
 | `scripts/` | Build, release, capture, and dev automation (shell). |

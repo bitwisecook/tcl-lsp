@@ -81,7 +81,7 @@ const FIXTURES: &[(&str, &str)] = &[
     ),
     (
         "device-01.bigip.conf",
-        include_str!("../../../../rust/bigip-report-gen/python/tests/data/device-01.bigip.conf"),
+        include_str!("../../../../rust/tcl-bigip-query/tests/fixtures/report-device-01.conf"),
     ),
     (
         "tier2-c05-ltm-ha.conf",
@@ -89,7 +89,9 @@ const FIXTURES: &[(&str, &str)] = &[
     ),
     (
         "graph_pilot.conf",
-        include_str!("../../../../rust/tcl-bigip/tests/fixtures/graph_pilot.conf"),
+        include_str!(
+            "../../../../rust/.deps/bigip-conf-rs/rust/tcl-bigip/tests/fixtures/graph_pilot.conf"
+        ),
     ),
 ];
 
