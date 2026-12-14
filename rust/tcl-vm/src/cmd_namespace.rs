@@ -169,10 +169,11 @@ fn cmd_namespace(vm: &mut Vm, args: &[Value]) -> Completion<Value> {
         // two entries — belongs to `tcl_cmd_core::ensemble`, not to a local
         // join beside it.
         return err(
-            String::from_utf8_lossy(&tcl_cmd_core::namespace::subcommand_error(
+            String::from_utf8_lossy(&tcl_cmd_core::ensemble::unknown_subcommand_message(
                 &available,
                 sub_word.as_bytes(),
-                vm.runtime_version(),
+                true,
+                b"::tcl::namespace",
             ))
             .into_owned(),
         );
