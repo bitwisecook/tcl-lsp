@@ -113,6 +113,12 @@ fn set_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
             let value = argv[2];
             match interp.store_var_result(&base, elem.as_deref(), value) {
                 Ok(()) => Code::Ok,
+                Err(crate::frame::VarError::NoSuchNamespace) => interp.variable_lookup_error(
+                    b"set",
+                    &base,
+                    elem.as_deref(),
+                    tcl_cmd_core::VarMiss::ParentNamespace,
+                ),
                 Err(e) => crate::builtins::var_error(interp, &name, e),
             }
         }

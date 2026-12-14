@@ -596,6 +596,59 @@ z
     );
 }
 
+#[test]
+fn incr_reports_a_missing_parent_namespace_as_a_read() {
+    let script = r#"namespace eval ::x {}
+puts I:[catch {namespace eval ::x {incr rel::cnt}} m]:$m:$::errorCode
+puts J:[catch {incr nosuchns::cnt} m]:$m:$::errorCode
+puts L:[catch {set nosuchns::cnt 1} m]:$m:$::errorCode
+namespace eval ::present {}
+puts K:[catch {incr ::present::cnt} m]:$m
+"#;
+    assert_releases(
+        &["8.4"],
+        script,
+        false,
+        (
+            r#"I:1:can't read "rel::cnt": no such variable:NONE
+J:1:can't read "nosuchns::cnt": no such variable:NONE
+L:1:can't set "nosuchns::cnt": parent namespace doesn't exist:NONE
+K:1:can't read "::present::cnt": no such variable
+"#,
+            "",
+            0,
+        ),
+    );
+    assert_releases(
+        &["8.5"],
+        script,
+        false,
+        (
+            r#"I:1:can't read "rel::cnt": parent namespace doesn't exist:NONE
+J:1:can't read "nosuchns::cnt": parent namespace doesn't exist:NONE
+L:1:can't set "nosuchns::cnt": parent namespace doesn't exist:NONE
+K:0:1
+"#,
+            "",
+            0,
+        ),
+    );
+    assert_releases(
+        &["8.6", "9.0", "9.1"],
+        script,
+        false,
+        (
+            r#"I:1:can't read "rel::cnt": parent namespace doesn't exist:TCL LOOKUP VARNAME rel::cnt
+J:1:can't read "nosuchns::cnt": parent namespace doesn't exist:TCL LOOKUP VARNAME nosuchns::cnt
+L:1:can't set "nosuchns::cnt": parent namespace doesn't exist:TCL LOOKUP VARNAME nosuchns::cnt
+K:0:1
+"#,
+            "",
+            0,
+        ),
+    );
+}
+
 /// #2483: 8.4's `Tcl_GetDoubleFromObj` refuses a spelling `strtod` reads
 /// only with `ERANGE`, so `format`, `lsort -real`, `lsearch -real` and
 /// `binary format` raise the range error, arithmetic and math functions

@@ -53,6 +53,47 @@ fn transcript_at(sheet: &str, version: Option<tcl_dialect::TclVersion>) -> Strin
     result
 }
 
+#[test]
+fn a_read_trace_keeps_its_error_code_after_an_update() {
+    use tcl_dialect::TclVersion::{V8_4, V8_5, V8_6, V9_0, V9_1};
+
+    let sheet = r#"proc broken args {error STOP}
+set rows {}
+foreach verb {set incr lappend} {
+    unset -nocomplain tv ::errorCode
+    set tv 1
+    trace add variable tv read broken
+    set command [list $verb tv]
+    if {$verb eq "lappend"} {
+        lappend command value
+    }
+    set status [catch $command result]
+    set ec absent
+    if {[info exists ::errorCode]} {set ec $::errorCode}
+    lappend rows [list $verb $status $result $ec]
+}
+join $rows \n
+"#;
+    for (release, expected) in [
+        (
+            V8_4,
+            "set 1 {can't read \"tv\": STOP} NONE\nincr 1 {can't read \"tv\": STOP} NONE\nlappend 0 value NONE",
+        ),
+        (
+            V8_5,
+            "set 1 {can't read \"tv\": STOP} NONE\nincr 0 1 NONE\nlappend 0 value NONE",
+        ),
+        (V8_6, MODERN_READ_TRACE_CODES),
+        (V9_0, MODERN_READ_TRACE_CODES),
+        (V9_1, MODERN_READ_TRACE_CODES),
+    ] {
+        assert_eq!(transcript_at(sheet, Some(release)), expected, "{release:?}");
+    }
+}
+
+const MODERN_READ_TRACE_CODES: &str = "set 1 {can't read \"tv\": STOP} {TCL READ VARNAME}\n\
+     incr 0 1 {TCL READ VARNAME}\nlappend 0 value {TCL READ VARNAME}";
+
 /// The recording callback every sheet installs: one line per firing, holding
 /// the *exact* argument list the callback received.
 const RECORDER: &str = "set ::log {}\nproc R {n1 n2 op} { lappend ::log [list $n1 $n2 $op] }\n";

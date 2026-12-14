@@ -35,6 +35,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use tcl_dialect::{PackagePrefer, model::SurfaceQuery};
 
 use tcl_bytecode::{FunctionAsm, ModuleAsm, ProcedureProvenance};
+use tcl_cmd_core::var::{VarShape, classify_miss};
 use tcl_cmd_core::{CmdError, VarLookup, VarMiss, VarOp};
 use tcl_core_types::RecursionLimit;
 use tcl_platform::Host;
@@ -12534,58 +12535,50 @@ impl Vm {
     /// read from the current state. An unset trace may delete or retype the
     /// parent array, so an unset classifies its miss before teardown starts.
     pub(crate) fn variable_miss(&self, op: VarOp, base: &str, key: Option<&str>) -> VarMiss {
-        if let Some(key) = key {
-            if self.var_is_array(base) {
-                if self.element_found(base, key) {
-                    VarMiss::UndefinedElement
-                } else {
-                    VarMiss::NoSuchElement
-                }
-            } else if self.has_var(base) {
-                VarMiss::NotArray
-            } else {
-                VarMiss::NoSuchVariable
-            }
-        } else if op != VarOp::Unset && self.var_is_array(base) {
-            VarMiss::IsArray
-        } else if self.var_found(base) {
-            VarMiss::Undefined
-        } else {
-            VarMiss::NoSuchVariable
-        }
+        self.classify_variable_miss(op, base, key, false)
     }
 
-    /// Whether array `base` holds a cell for `key`, defined or not (a traced
-    /// element C's lookup finds).
-    fn element_found(&self, base: &str, key: &str) -> bool {
-        let Some(array) = self
-            .resolve_var_from(base, self.current_level())
-            .and_then(|resolved| resolved.base_id)
-        else {
-            return false;
+    fn classify_variable_miss(
+        &self,
+        op: VarOp,
+        base: &str,
+        key: Option<&str>,
+        creates: bool,
+    ) -> VarMiss {
+        let binding = self.var_binding_from(base, self.current_level());
+        if creates && binding.is_none() && tcl_syntax::naming::is_qualified(base.as_bytes()) {
+            return VarMiss::ParentNamespace;
+        }
+        let cell = binding
+            .as_ref()
+            .and_then(|binding| self.bound_var_id(binding))
+            .and_then(|id| self.var_arena.get(id));
+        let (shape, found) = match cell.map(crate::vars::VarCell::state) {
+            Some(Local::Scalar(_)) => (VarShape::Scalar, key.map(|_| false)),
+            Some(Local::Array(elements)) => {
+                (VarShape::Array, key.map(|key| elements.contains_key(key)))
+            }
+            _ => {
+                let undefined = cell.is_some()
+                    || self
+                        .frames
+                        .last()
+                        .and_then(|frame| frame.compiled_body.as_ref())
+                        .is_some_and(|body| body.lvt.is_source_local(base));
+                let shape = if undefined {
+                    VarShape::Undefined
+                } else {
+                    VarShape::Missing
+                };
+                (shape, key.map(|_| false))
+            }
         };
-        matches!(
-            self.var_arena.get(array).map(crate::vars::VarCell::state),
-            Some(Local::Array(elements)) if elements.contains_key(key)
-        )
+        classify_miss(op, shape, found)
     }
 
     /// Whether `base` is a scalar, which an element access fails to look up.
     pub(crate) fn scalar_used_as_array(&self, base: &str) -> bool {
         self.has_var(base) && !self.var_is_array(base)
-    }
-
-    /// Whether a lookup of `name` finds a variable, defined or not: a cell
-    /// bound in the current frame or namespace, or a compiled local of the
-    /// procedure the frame activates, whose slot C's lookup always finds.
-    fn var_found(&self, name: &str) -> bool {
-        self.resolve_var_from(name, self.current_level())
-            .is_some_and(|resolved| resolved.base_id.is_some())
-            || self
-                .frames
-                .last()
-                .and_then(|frame| frame.compiled_body.as_ref())
-                .is_some_and(|body| body.lvt.is_source_local(name))
     }
 
     /// The error of a failed access of `base` (`key` for an element) by
@@ -12835,16 +12828,27 @@ impl Vm {
     pub(crate) fn read_for_incr(&mut self, name: &str) -> Result<Option<Value>, Completion<Value>> {
         match self.read_var_traced(name) {
             Ok(Some(value)) => Ok(Some(value)),
-            Ok(None) if elem_ref(name).is_some_and(|(base, _)| self.scalar_used_as_array(base)) => {
-                Err(self.read_miss(name))
-            }
-            missing if self.incr_creates_absent() => {
-                if let Err(failure) = missing {
-                    self.publish_swallowed_trace_error(&failure);
+            Ok(None) => {
+                let creates = self.incr_creates_absent();
+                let (base, key) =
+                    elem_ref(name).map_or((name, None), |(base, key)| (base, Some(key)));
+                let miss = self.classify_variable_miss(VarOp::Read, base, key, creates);
+                if creates && !matches!(miss, VarMiss::NotArray | VarMiss::ParentNamespace) {
+                    Ok(None)
+                } else {
+                    Err(self.cmd_error(CmdError::variable(
+                        VarOp::Read,
+                        base,
+                        key,
+                        miss,
+                        VarLookup::Name,
+                    )))
                 }
+            }
+            Err(failure) if self.incr_creates_absent() => {
+                self.publish_swallowed_trace_error(&failure);
                 Ok(None)
             }
-            Ok(None) => Err(self.read_miss(name)),
             Err(completion) => Err(completion),
         }
     }

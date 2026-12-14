@@ -258,7 +258,9 @@ pub enum VarMiss {
 }
 
 impl VarMiss {
-    const fn reason(self) -> &'static str {
+    /// The reason appended to a failed variable access.
+    #[must_use]
+    pub const fn reason(self) -> &'static str {
         match self {
             Self::NoSuchVariable | Self::Undefined => "no such variable",
             Self::NoSuchElement | Self::UndefinedElement => "no such element in array",

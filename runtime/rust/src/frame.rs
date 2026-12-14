@@ -628,6 +628,35 @@ impl VarTable {
         }
     }
 
+    pub(crate) fn read_or_miss(
+        &self,
+        name: &[u8],
+        key: Option<&[u8]>,
+    ) -> Result<*mut TclObj, tcl_cmd_core::VarMiss> {
+        use tcl_cmd_core::var::{classify_miss, VarShape};
+        use tcl_cmd_core::{VarMiss, VarOp};
+
+        let slot = *self.slots.get(name).ok_or(VarMiss::NoSuchVariable)?;
+        let cell = &self.cells[slot];
+        let shape = match (&cell.var, key) {
+            (Some(Var::Scalar(value)), None) => return Ok(*value),
+            (Some(Var::Array(values)), Some(key)) => {
+                if let Some(&value) = values.get(key) {
+                    return Ok(value);
+                }
+                VarShape::Array
+            }
+            (Some(Var::Array(_)), None) => VarShape::Array,
+            (Some(Var::Scalar(_)), Some(_)) => VarShape::Scalar,
+            _ => VarShape::Undefined,
+        };
+        Err(classify_miss(
+            VarOp::Read,
+            shape,
+            key.map(|key| cell.element_ids.contains_key(key)),
+        ))
+    }
+
     /// Remove the whole variable `name` (scalar or array); returns whether it
     /// existed. Releases every object it owned.
     pub(crate) fn remove(&mut self, name: &[u8]) -> bool {
