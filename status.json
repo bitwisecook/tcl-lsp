@@ -1863,7 +1863,7 @@
   },
   "2938": {
     "status": "fixing",
-    "note": "Fresh rust be00f1758 in the issue worktree reproduces C163, C164 and the standalone continuation control. All 65 CLI and settled LSP comparisons agree. The candidate replay is running. See [parse-frame evidence](notes/2938/README.md)."
+    "note": "Candidate 9577da085 passes all 65 CLI/settled LSP and TclVM comparisons. The suites are running. The separate standalone continuation metadata gap is C230 in #3008. See [parse-frame evidence](notes/2938/README.md)."
   },
   "2939": {
     "status": "PR open",
@@ -2143,7 +2143,7 @@
   },
   "3008": {
     "status": "investigating",
-    "note": "Tracks C95, C96, C97, C104, C105, C106, C107, C108, C122, C171. See the [residual issue index](notes/residual-issues.md) for linked evidence."
+    "note": "Tracks C95, C96, C97, C104, C105, C106, C107, C108, C122, C171 and C230. [The standalone continuation comparison](https://github.com/bitwisecook/tcl-lsp/issues/3008#issuecomment-7699335118) reproduces on all five releases."
   },
   "3009": {
     "status": "investigating",

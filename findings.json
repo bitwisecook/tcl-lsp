@@ -2034,5 +2034,12 @@
     "owner": "ordered interpreter deletion in the analyser",
     "title": "W140 after a nested interpreter deletion stops at its first missing target",
     "evidence": "The exact Tcl 8.4–9.1 script catches the first missing path, leaves child available and prints 1. Fresh rust d3f6e2d34 stays clear on all five profiles. PR c46b28643 emits W140 at CLI 1:88 and settled LSP 0:87. The duplicate and untaken-create controls reproduce the false warning. The valid first-target, two-target and taken-create controls retain W140. Deferred pending proof that each prior target succeeded. See notes/release-2.2.8/2911/target-order/README.md."
+  },
+  {
+    "key": "C230",
+    "github_issue": 3008,
+    "status": "reproduced",
+    "title": "Standalone procedure frames lose a line when a braced continuation is collapsed",
+    "evidence": "Fresh standalone builds at be00f1758 and the #2938 candidate report line 2 for preceded in notes/2938/repros/c163-word-location.tcl, where all five Tcl versions report line 3. The quoted body is line 3 in both. The #2938 candidate also restores both positions in TclVM. See [the runtime frame issue comment](https://github.com/bitwisecook/tcl-lsp/issues/3008#issuecomment-7699335118)."
   }
 ]
