@@ -65,6 +65,8 @@ The [additional reference interpreters](reference-toolchains.md) cover Tcl 9.0.4
 
 S1 `NumberRead` (C212, C228, C158), S19 retiring #2844's `CallGraph`, S24 the `DocumentCommandSurface` fold, and S26 `BodyUnit::execution_namespace`. The full list is in `notes/pr-train/2026-12-09-merge-train.md`.
 
+S2 is in [PR #3024](https://github.com/bitwisecook/tcl-lsp/pull/3024) after both local gates and the 14 product and 84 rewrite comparisons. [Evidence and controls](../2934/README.md)
+
 S14 merged through [PR #3020](https://github.com/bitwisecook/tcl-lsp/pull/3020) and passed the clean rust replay at be00f1758. [Evidence and controls](../2941/README.md)
 
 S10 merged through [PR #3021](https://github.com/bitwisecook/tcl-lsp/pull/3021) and passed the clean rust replay at `9e1c5040d`. [Evidence and controls](../2939/README.md)

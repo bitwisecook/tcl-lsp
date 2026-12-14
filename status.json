@@ -1847,7 +1847,7 @@
   },
   "2934": {
     "status": "fixing",
-    "note": "The new owner regression fails on the baseline and passes in all 830 candidate tests and doctests at aba059e13. The fresh candidate preserves all 14 CLI/settled LSP and runtime transcripts from the rust baseline and native Tcl controls. Local gates are running. See [the character-unit evidence](notes/2934/README.md)."
+    "note": "[PR #3024](https://github.com/bitwisecook/tcl-lsp/pull/3024) is open at aba059e13. Both local gates, 830 crate tests and doctests, 14 fresh product comparisons and 84 original-versus-rewrite checks passed. CI and review are running. See [the character-unit evidence](notes/2934/README.md)."
   },
   "2935": {
     "status": "fixing",

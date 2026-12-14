@@ -4,7 +4,7 @@ The character-unit regression failed to compile on the baseline with E0433 becau
 
 The [reported #2177 character positions](../release-2.2.8/engine-reference/2177/reported-character-indices.tcl) and the [projection controls](repros/character-unit-views.tcl) matched all 14 fresh CLI, settled LSP, TclVM and standalone comparisons from `rust` `e3cdf459a` in the issue worktree. The native rows cover Tcl 8.4.20, 8.5.19, 8.6.18, 9.0.5, 9.0.4, 9.1.0 and 9.1b0.
 
-The same test compiled in the baseline worktree exited 101 with E0433 for the missing `UnitReader`. After the ordinary merge from `rust`, the test passed at `aba059e13` as part of all 830 `tcl-syntax` and `tcl-cmd-core` tests and doctests. The fresh candidate matches the baseline diagnostic codes and positions and the complete execution outcomes on all 14 rows. The local gates are running.
+The same test compiled in the baseline worktree exited 101 with E0433 for the missing `UnitReader`. After the ordinary merge from `rust`, the test passed at `aba059e13` as part of all 830 `tcl-syntax` and `tcl-cmd-core` tests and doctests. The fresh candidate matches the baseline diagnostic codes and positions and the complete execution outcomes on all 14 rows. Both `make rust-check` and `make prep-pr` passed. [PR #3024](https://github.com/bitwisecook/tcl-lsp/pull/3024) is open at the same revision.
 
 `tcl opt --profile full` also preserves both fixtures for each of the five release-specific dialects and the generic profile. Run each original and rewrite under the five pinned Tcl shells and the two additional patch references. The 84 comparisons matched stdout, stderr, the result through `source` and exit status.
 
