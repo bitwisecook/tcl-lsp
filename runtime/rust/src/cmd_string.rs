@@ -117,11 +117,14 @@ pub(crate) fn append(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
 
 /// Every release's `string` subcommands ([`tcl_cmd_core::string::SUBCOMMANDS`])
 /// as the bytes this runtime's words are.
-fn string_subcommands() -> Vec<&'static [u8]> {
-    tcl_cmd_core::string::SUBCOMMANDS
-        .iter()
-        .map(|sub| sub.as_bytes())
-        .collect()
+fn string_subcommands() -> &'static [&'static [u8]] {
+    static NAMES: std::sync::LazyLock<Vec<&[u8]>> = std::sync::LazyLock::new(|| {
+        tcl_cmd_core::string::SUBCOMMANDS
+            .iter()
+            .map(|sub| sub.as_bytes())
+            .collect()
+    });
+    &NAMES
 }
 
 fn string_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
@@ -139,7 +142,7 @@ fn string_cmd(interp: &mut Interp, argv: &[*mut TclObj]) -> Code {
         interp.dialect_profile(),
         release,
         "string",
-        &string_subcommands(),
+        string_subcommands(),
     );
     let canonical: &[u8] = match tcl_cmd_core::string::select_subcommand(subs, &sub, release) {
         Ok(index) => subs[index],

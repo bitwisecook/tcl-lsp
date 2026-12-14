@@ -57,10 +57,7 @@
 //! [`TclVersion`]: tcl_dialect::TclVersion
 //! [`TclVersion::dialect_name`]: tcl_dialect::TclVersion::dialect_name
 
-use std::sync::{Mutex, OnceLock};
-
 use tcl_dialect::model::SurfaceQuery;
-use tcl_dialect::model::surface_admits;
 use tcl_dialect::{DialectProfile, TclVersion};
 use tcl_registry::CommandRegistry;
 use tcl_registry::model::{PinError, PinnedContext};
@@ -115,120 +112,15 @@ pub(crate) fn surface_point(profile: &'static DialectProfile) -> SurfaceQuery<'s
     tcl_registry::model::static_document_context_for_profile(profile).authoring_query()
 }
 
-/// The profile every subcommand availability gate answers under: the profile
-/// the VM exposes commands under — the pinned dialect profile, unless a host
-/// broadened the surface — when it is a catalogue profile, which states the
-/// surface its environment runs, and otherwise the plain profile of the release
-/// the VM emulates. The permissive fallback states no surface, and `tk`'s spans
-/// the whole release ladder while its core runs 8.6.
-///
-/// Reading the release name alone answered for a vendor pin with the plain
-/// release's table: an iRules VM, which emulates 8.4, took `trace add` from
-/// `tcl8.4` though the TMM's Tcl has only the three legacy forms. Reading the
-/// surface alone answered for a `tk` pin with Tcl 9's `array for`.
-///
-/// A host broadening (`Vm::set_command_surface_profile`) chooses which
-/// commands resolve, not which subcommands the emulated release's ensembles
-/// have: a surface whose runtime release is not the VM's (`tcl9.0` over an
-/// 8.4 pin) gates under the plain emulated release, as runtime/rust, which
-/// has no broadening, always does.
-pub(crate) fn gate_profile(
-    surface: &'static DialectProfile,
-    release: TclVersion,
-) -> &'static DialectProfile {
-    if surface.vm_runtime_version == release
-        && DialectProfile::find(surface.name)
-            .is_some_and(|catalogued| std::ptr::eq(catalogued, surface))
-    {
-        surface
-    } else {
-        profile_for_dialect(release.dialect_profile_name())
-    }
-}
-
-/// One memoised answer: `(command, surface, release, the gate's slice of the
-/// engine's table)`.
-type SubcommandCacheEntry = (
-    &'static str,
-    &'static DialectProfile,
-    TclVersion,
-    &'static [&'static str],
-);
-
-/// The subset of an engine ensemble `table` the emulated release actually
-/// has, in the table's own order, as [`gate_profile`] answers for `surface`
-/// and `release`.
-///
-/// A `TclMakeEnsemble` table is a *release* fact: `dict getwithdefault`,
-/// `array for`, `file tempdir` and `info cmdtype` arrive in Tcl 9, and a
-/// handler that resolves against one release's table under every pin gets
-/// two things wrong at once — it dispatches a subcommand the pinned release
-/// never had, and, worse, a 9-only name silently changes an 8.x prefix
-/// verdict for a name that has nothing to do with it (`dict g` is `get` on
-/// 8.6 and ambiguous on 9.0). The names and their gates belong to the
-/// registry, so this filters the engine's table through the selected
-/// release's surface rather than duplicating the release facts here.
-///
-/// Only *removal* happens: a name the registry does not model (an engine
-/// extra) is kept, so a table stays the engine's own list of what it
-/// dispatches and its enumeration order.
-///
-/// This sits on the dispatch path of the hottest ensembles (`dict`, `string`,
-/// `info`), and resolving the environment by name costs tens of microseconds
-/// — 6x the whole cost of a `dict get` — so the answer is memoised per
-/// `(command, surface, release)`. That triple is a closed, tiny set, and each
-/// engine has exactly one table per command name, so the leak is bounded by it.
-fn release_subcommand_cache() -> &'static Mutex<Vec<SubcommandCacheEntry>> {
-    static CACHE: OnceLock<Mutex<Vec<SubcommandCacheEntry>>> = OnceLock::new();
-    CACHE.get_or_init(|| Mutex::new(Vec::new()))
-}
+pub(crate) use tcl_registry::model::runtime_context::subcommand_gate_profile as gate_profile;
 
 pub(crate) fn release_subcommands(
     surface: &'static DialectProfile,
     release: TclVersion,
     command: &'static str,
-    table: &[&'static str],
+    table: &'static [&'static str],
 ) -> &'static [&'static str] {
-    let cache = release_subcommand_cache();
-    let key = |&&(cmd, profile, at, _): &&SubcommandCacheEntry| {
-        cmd == command && std::ptr::eq(profile, surface) && at == release
-    };
-    if let Some(&(.., hit)) = cache.lock().expect("subcommand cache").iter().find(key) {
-        return hit;
-    }
-    // A vendor store that does not describe the command states no gate for
-    // it, so the plain release the engine emulates bounds its table instead
-    // of the whole engine table answering (an iRules pin's `info`, `binary`
-    // or `package` must not gain Tcl 9's subcommands).
-    let gated = gate_profile(surface, release);
-    let (profile, spec) = if let Some(spec) = store_for_profile(gated).get(command) {
-        (gated, Some(spec))
-    } else {
-        let plain = profile_for_dialect(release.dialect_profile_name());
-        (plain, store_for_profile(plain).get(command))
-    };
-    let point = surface_point(profile);
-    let filtered: Vec<&'static str> = match spec {
-        Some(spec) => table
-            .iter()
-            .copied()
-            .filter(|name| {
-                spec.subcommands
-                    .iter()
-                    .find(|sub| sub.name == *name)
-                    .is_none_or(|sub| {
-                        sub.surface
-                            .or(spec.surface)
-                            .is_none_or(|gate| surface_admits(gate, Some(&point)))
-                    })
-            })
-            .collect(),
-        None => table.to_vec(),
-    };
-    let leaked: &'static [&'static str] = Vec::leak(filtered);
-    cache
-        .lock()
-        .expect("subcommand cache")
-        .push((command, surface, release, leaked));
-    leaked
+    use tcl_registry::model::runtime_context::ReleaseSubcommandCache;
+    static CACHE: ReleaseSubcommandCache<&str> = ReleaseSubcommandCache::new();
+    CACHE.available(surface, release, command, table)
 }

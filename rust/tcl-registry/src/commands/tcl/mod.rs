@@ -86,6 +86,7 @@ pub use info_::{
     resolve_info_oo_properties_option,
 };
 mod interp;
+pub use interp::interp_invokehidden_option_names;
 mod join_;
 mod lappend_;
 mod lassign;
@@ -265,6 +266,17 @@ pub fn tcl_command_specs() -> Vec<CommandSpec> {
         tcl_findlibrary::spec(),
     ]);
     specs
+}
+
+/// The registered private members that share their parent ensemble's release gate.
+pub(crate) const fn release_gated_runtime_member(
+    name: &str,
+) -> Option<(&'static str, &'static str)> {
+    match name.as_bytes() {
+        b"tcl::array::for" | b"::tcl::array::for" => Some(("array", "for")),
+        b"tcl::string::insert" | b"::tcl::string::insert" => Some(("string", "insert")),
+        _ => None,
+    }
 }
 
 /// `tcl` dialect specs for commands `a` through `l` (~half of the
