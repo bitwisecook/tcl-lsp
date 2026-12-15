@@ -1882,7 +1882,7 @@
   },
   "2942": {
     "status": "fixing",
-    "note": "[PR #3031](https://github.com/bitwisecook/tcl-lsp/pull/3031) is open. The fresh reviewed head reproduced O100 on all 48 mixed workspace alias rewrites. All 25 CLI/LSP pairs and 144 literal, native and disjoint rewrite controls agree. The test failed first at Tcl 8.4.20. Candidate a45d61f71 is running the focused regression, fresh products, affected suites and both gates. [Evidence](notes/2942/README.md).",
+    "note": "[PR #3031](https://github.com/bitwisecook/tcl-lsp/pull/3031) is open. Fresh a45d61f71 passed the fail-first regression, all 168 CLI/LSP diagnostic comparisons and all 1104 Tcl rewrite comparisons. The compiler and CLI suites and release gates are running. [Evidence](notes/2942/README.md).",
     "owner": "2.2.8 audit, codex/audit-1796-frame-reach"
   },
   "2943": {
@@ -2210,7 +2210,7 @@
   },
   "1796": {
     "status": "fixing",
-    "note": "[PR #3031](https://github.com/bitwisecook/tcl-lsp/pull/3031) is open. The fresh reviewed head reproduced O100 on all 48 mixed workspace alias rewrites. All 25 CLI/LSP pairs and 144 literal, native and disjoint rewrite controls agree. The test failed first at Tcl 8.4.20. Candidate a45d61f71 is running the focused regression, fresh products, affected suites and both gates. [Evidence](notes/2942/README.md).",
+    "note": "[PR #3031](https://github.com/bitwisecook/tcl-lsp/pull/3031) is open. Fresh a45d61f71 passed the fail-first regression, all 168 CLI/LSP diagnostic comparisons and all 1104 Tcl rewrite comparisons. The compiler and CLI suites and release gates are running. [Evidence](notes/2942/README.md).",
     "owner": "2.2.8 audit, codex/audit-1796-frame-reach"
   },
   "1956": {
