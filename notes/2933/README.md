@@ -77,3 +77,5 @@ Run `cargo test --locked -p tcl-compiler --test value_transfer_witnesses the_thr
 ## Independent numeric-read branch
 
 The `codex/audit-2933-number-read` branch retains the increment-dispatch candidate at `4e5c766bc`. In the same issue worktree, `codex/audit-2933-shared-reads` starts at `rust` `91bc60a18` with the six compiler, CLI and engine regressions from `f72d7d4a1` staged on their own. This branch can verify the shared numeric readers and classic arithmetic while leaving the existing three-model witness intact. The separate increment-dispatch proof remains with the original candidate. Fresh baseline and fail-first runs are queued after the current structural build.
+
+The shared-reads branch advanced to `rust` `599108928` with the same regression diff. Its replay covers 112 diagnostic pairs and 432 interpreter rewrites, including 144 selected-release and generic rows. The test sequence runs the six numeric regressions individually and then runs `cargo test --locked -p tcl-compiler --test value_transfer_witnesses the_three_incr_models_agree` unchanged as a control.

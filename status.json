@@ -1843,7 +1843,7 @@
   },
   "2933": {
     "status": "fixing",
-    "note": "The existing three-model compiler test expects the same wide increment result in two contexts that Tcl 9 distinguishes. The dispatch candidate is retained at 4e5c766bc. A separate branch for numeric reads and classic arithmetic is staged on rust 91bc60a18 with six regressions and the existing compiler witness intact. Its fresh baseline is queued. [Numeric read evidence](notes/2933/README.md).",
+    "note": "The existing three-model compiler test expects the same wide increment result in two contexts that Tcl 9 distinguishes. The dispatch candidate is retained at 4e5c766bc. A separate branch for numeric reads and classic arithmetic is staged on rust 599108928 with six regressions and the existing compiler witness intact. Its fresh baseline is queued. [Numeric read evidence](notes/2933/README.md).",
     "owner": "2.2.8 audit, codex/audit-2933-shared-reads"
   },
   "2934": {
@@ -1908,7 +1908,7 @@
   },
   "2947": {
     "status": "investigating",
-    "note": "Tracks S26, C119 and C120. Fresh exploratory products reproduced the label-dependent O126 result, with exact Tcl execution across all rewrite controls. The dedicated worktree at 91bc60a18 has the CLI collision and non-global call resolution regressions staged. Its fresh baseline is queued. [Repros](notes/2947/README.md).",
+    "note": "Tracks S26, C119 and C120. Fresh exploratory products reproduced the label-dependent O126 result, with exact Tcl execution across all rewrite controls. The dedicated worktree at 599108928 has the CLI collision and non-global call resolution regressions staged. Its fresh baseline is queued. [Repros](notes/2947/README.md).",
     "owner": "2.2.8 audit, codex/audit-2947-body-identity"
   },
   "2948": {
