@@ -154,3 +154,7 @@ The same fresh products report TK1003 for six documented options at widget creat
 | [radiobutton](repros/classic-radiobutton-options.tcl) | `-offrelief` | 8.4.20 through 9.1.0 | CLI 2:16, LSP 1:15 |
 
 Use the same fresh-build probe with profiles `tcl8.4`, `tcl8.5`, `tcl8.6`, `tcl9.0` and `tcl9.1`. For each option check `generic/tkFrame.c`, `generic/tkPanedWindow.c` or `generic/tkButton.c` and its widget manual in the pinned Tk source. Hover and completion at one character after each option start are missing on the profiles that support the option. This is part of #1710’s release inventory. [Issue update](https://github.com/bitwisecook/tcl-lsp/issues/1710#issuecomment-7753084150)
+
+Both receiver regressions failed on the reviewed code. The early `alpha` call had empty hover, and the local `list` alias received the global table hover. The qualified table and alias-to-table controls passed before the shadow assertion. Commit `a11d16e7e` records the fail-first tests.
+
+Candidate `49ad99f01` publishes the path writes collected by the existing analysis walk. Factory and receiver lookup share their execution-order rules. Receiver lookup checks the actual command slot for procedures, classes and indirection, and follows an alias that reaches a known table. The fresh CLI, LSP and pinned-reference replay and both local gates are queued behind the Clay suites.
