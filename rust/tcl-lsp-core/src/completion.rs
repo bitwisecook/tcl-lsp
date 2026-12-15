@@ -444,14 +444,13 @@ fn context_aware_completions(
     }
     if word_idx == 1
         && let Some((recv, is_dollar)) = dispatch_receiver_of(&cmd, profile)
-        && let Some(class_q) = crate::definition::receiver_instance_class_at(
+        && let Some((class_q, bucket)) = crate::definition::receiver_class_and_bucket_at(
             analysis,
             &recv,
             is_dollar,
             crate::definition::byte_offset_at(&line_index, source, line, character),
         )
     {
-        let bucket = crate::definition::receiver_method_bucket(analysis, &recv, is_dollar);
         // Per-object member state layers over the class chain in real
         // dispatch order: per-object members offered first,
         // an unexport masks, a later export revives.
@@ -2639,14 +2638,13 @@ fn fuzzy_command_fallback(
     if let Some((cmd, word_idx)) = command_context_on_line(source, line, character)
         && word_idx == 1
         && let Some((recv, is_dollar)) = dispatch_receiver_of(&cmd, dialect)
-        && let Some(class_q) = crate::definition::receiver_instance_class_at(
+        && let Some((class_q, bucket)) = crate::definition::receiver_class_and_bucket_at(
             analysis,
             &recv,
             is_dollar,
             crate::definition::byte_offset_at(line_index, source, line, character),
         )
     {
-        let bucket = crate::definition::receiver_method_bucket(analysis, &recv, is_dollar);
         let object_state =
             crate::definition::object_member_state_at(analysis, source, &recv, line, character);
         if let Some(methods) =

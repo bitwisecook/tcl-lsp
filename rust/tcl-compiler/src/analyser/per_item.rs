@@ -798,6 +798,7 @@ impl Analyser {
             self.per_item_fallback = Some(fallback);
             return Err(Box::new(self.fresh_full_analyse(source, dialect)));
         }
+        self.finalise_subcommand_instance_creations();
         // `instance_classes` / `created_instance_commands` are complete now
         // — resolve the bareword named-object dispatch
         // candidates the shell/body passes deferred above.
@@ -1197,6 +1198,8 @@ impl Analyser {
             self.deferred_instance_replays
                 .push((off, db.is_method, cmd, args, creation_ns));
         }
+        self.subcommand_instance_creations
+            .extend(frag.subcommand_instance_creations);
     }
 
     /// Merge a grafted body's `all_variables` into the shell's, keyed by the
@@ -1349,6 +1352,7 @@ pub struct BodyFragment {
     /// rebased) for the global source-ordered replay
     /// (`Analyser::replay_deferred_instances`).
     instances: Vec<(String, Vec<String>, String, u32)>,
+    subcommand_instance_creations: Vec<super::state::SubcommandInstanceCreation>,
     /// Captured bareword named-object dispatch candidates; the
     /// graft queues them (spans rebased) for finalisation right after the
     /// instance-creation replay above, once `instance_classes` is complete.
@@ -1568,6 +1572,7 @@ pub fn analyse_proc_body_isolated<S: std::hash::BuildHasher>(
         disabled_commands: a.pending_disabled_commands,
         private_ns_calls: a.pending_w143,
         instances: a.pending_instances.unwrap_or_default(),
+        subcommand_instance_creations: a.subcommand_instance_creations,
         bareword_dispatch_sites: a.pending_bareword_dispatch_sites.unwrap_or_default(),
         walk_aliases: a.command_aliases,
         walk_renames: a.renamed_commands,
@@ -2144,6 +2149,10 @@ fn rebase_pending_names(frag: &mut BodyFragment, fix: &impl Fn(&mut String)) {
     for (_, _, creation_ns, _) in &mut frag.instances {
         fix(creation_ns);
     }
+    for creation in &mut frag.subcommand_instance_creations {
+        fix(&mut creation.namespace);
+        fix(&mut creation.binding.qualified_name);
+    }
     for site in &mut frag.const_dispatches {
         fix(&mut site.ns);
     }
@@ -2221,6 +2230,9 @@ fn rebase_fragment_pending(frag: &mut BodyFragment, d: u32) {
     }
     for (_, _, _, off) in &mut frag.instances {
         *off += d;
+    }
+    for creation in &mut frag.subcommand_instance_creations {
+        creation.binding.creation_offset += d;
     }
     for (_, tok, span) in &mut frag.global_defs {
         tok.span = shift(tok.span, d);

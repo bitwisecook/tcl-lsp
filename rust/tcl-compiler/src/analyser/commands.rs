@@ -5676,21 +5676,17 @@ impl Analyser {
                     Some(self.analysis_context().context().authoring_query()),
                 )
                 && let Some(name) = arguments.get(at).filter(|name| is_plain_created_name(name))
-                && let Some(resolved) = registry.get(
-                    self.head_identities
-                        .head_words(cmd_name, site_offset)
-                        .resolved,
-                )
-                && std::ptr::eq(resolved, spec)
-                && !self.has_live_user_proc_at(cmd_name, creation_ns, site_offset)
             {
-                let qualified = crate::naming::qualify(creation_ns, name);
-                let class = class.class_name.to_owned();
-                self.bind_registry_instance_class(qualified.clone(), class.clone());
-                self.result
-                    .created_instance_commands
-                    .insert(qualified.clone());
-                self.record_qualified_instance_command(qualified, class, site_offset);
+                self.subcommand_instance_creations
+                    .push(super::state::SubcommandInstanceCreation {
+                        factory: cmd_name.to_owned(),
+                        namespace: creation_ns.to_owned(),
+                        binding: super::types::InstanceCommandBinding {
+                            qualified_name: crate::naming::qualify(creation_ns, name),
+                            class_q: class.class_name.to_owned(),
+                            creation_offset: site_offset,
+                        },
+                    });
                 return true;
             }
         }
@@ -5704,6 +5700,33 @@ impl Analyser {
             return true;
         }
         false
+    }
+
+    /// Settle subcommand factories after walking the file. A call in a proc
+    /// can observe a factory shadow declared later at load time.
+    pub(super) fn finalise_subcommand_instance_creations(&mut self) {
+        for creation in std::mem::take(&mut self.subcommand_instance_creations) {
+            let binding = creation.binding;
+            let factory = creation.factory.as_str();
+            let at = binding.creation_offset;
+            let head = self.head_identities.head_words(factory, at);
+            let registry_factory = self.registry.as_deref().is_some_and(|registry| {
+                registry
+                    .get(factory)
+                    .zip(registry.get(head.resolved))
+                    .is_some_and(|(expected, actual)| std::ptr::eq(expected, actual))
+            });
+            if registry_factory && !self.has_live_user_proc_at(factory, &creation.namespace, at) {
+                self.bind_registry_instance_class(
+                    binding.qualified_name.clone(),
+                    binding.class_q.clone(),
+                );
+                self.result
+                    .created_instance_commands
+                    .insert(binding.qualified_name.clone());
+                self.record_qualified_instance_command(binding.qualified_name, binding.class_q, at);
+            }
+        }
     }
 
     /// The variable a call binds to the construction its value word runs,

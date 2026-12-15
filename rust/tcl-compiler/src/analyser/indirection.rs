@@ -202,6 +202,97 @@ pub fn surely_in_effect_within(
     }
 }
 
+/// A command lookup may reach an instance, reach another command, or find
+/// no recorded binding. Only the last case permits a class-command fallback.
+#[derive(Debug)]
+pub enum InstanceCommandLookup<'a> {
+    /// The command slot holds an instance of this class.
+    Instance(&'a String),
+    /// A procedure occupies the command slot.
+    OtherCommand,
+    /// The document has no instance or procedure for the written name.
+    Unrecorded,
+}
+
+/// Resolve the class of a named instance in the call site's command namespace.
+/// Qualified creation facts take precedence over unscoped registry bindings.
+#[must_use]
+pub fn instance_command_at<'a>(
+    result: &'a AnalysisResult,
+    written: &str,
+    offset: u32,
+) -> InstanceCommandLookup<'a> {
+    use InstanceCommandLookup::{Instance, OtherCommand, Unrecorded};
+
+    let legacy = result
+        .instance_classes
+        .get(written)
+        .filter(|_| result.created_instance_commands.contains(written));
+    if result.instance_command_bindings.is_empty() {
+        return legacy.map_or(Unrecorded, Instance);
+    }
+
+    let namespace = super::scope::command_namespace_with_overrides(
+        &result.global_scope,
+        offset,
+        &result.namespace_overrides,
+    );
+    let namespace_path = result
+        .namespace_paths
+        .get(&namespace)
+        .map_or(&[][..], Vec::as_slice);
+    let call_body = result.innermost_definition_body_span(offset);
+    for name in
+        tcl_syntax::naming::command_resolution_candidates(&namespace, namespace_path, written)
+    {
+        let declaration = result
+            .proc_def_in_effect_at(&name, offset)
+            .map(|def| def.name_span.start())
+            .filter(|&at| in_effect_within(at, offset, call_body));
+        let creation = result
+            .instance_command_bindings
+            .iter()
+            .filter(|binding| binding.qualified_name == name)
+            .filter(|binding| in_effect_within(binding.creation_offset, offset, call_body))
+            .max_by_key(|binding| {
+                let at = binding.creation_offset;
+                (
+                    call_body.is_some_and(|span| span.start() <= at && at < span.end()),
+                    at,
+                )
+            });
+
+        if let Some(at) = declaration {
+            return creation
+                .filter(|binding| {
+                    let created = binding.creation_offset;
+                    let creation_body = result.innermost_definition_body_span(created);
+                    surely_in_effect_within(
+                        at,
+                        result.innermost_definition_body_span(at),
+                        created,
+                        creation_body,
+                    ) && surely_in_effect_within(created, creation_body, offset, call_body)
+                })
+                .map_or(OtherCommand, |binding| Instance(&binding.class_q));
+        }
+        if let Some(binding) = creation {
+            return Instance(&binding.class_q);
+        }
+    }
+
+    legacy
+        .filter(|class| {
+            let tail = tcl_syntax::naming::written_command_tail(written.as_bytes());
+            !result.instance_command_bindings.iter().any(|binding| {
+                binding.class_q == class.as_str()
+                    && tcl_syntax::naming::written_command_tail(binding.qualified_name.as_bytes())
+                        == tail
+            })
+        })
+        .map_or(Unrecorded, Instance)
+}
+
 /// The binding a command name's slot holds, as of `as_of` — the later of its
 /// `rename` and `interp alias` records among those already in effect.
 ///

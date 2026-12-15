@@ -35,6 +35,15 @@ use super::types::AnalysisResult;
 /// [`Analyser::record_instance_creation`] by the post-graft replay.
 pub(super) type PendingInstanceCreation = (String, Vec<String>, String, u32);
 
+/// A registry subcommand can name an instance only if the factory head
+/// still resolves to that registry command at the creation site.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) struct SubcommandInstanceCreation {
+    pub factory: String,
+    pub namespace: String,
+    pub binding: super::types::InstanceCommandBinding,
+}
+
 /// One `$cmd`-head dispatch site, pending settlement against the
 /// compiler's flow-sensitive value model once the CFG/SSA
 /// `CompilationUnit` is built: the value and its writable provenance come
@@ -1369,6 +1378,7 @@ pub struct Analyser {
     /// DFS had at that walk point.  `None` on the whole-file path
     /// (instances resolve inline).
     pub(super) pending_instances: Option<Vec<PendingInstanceCreation>>,
+    pub(super) subcommand_instance_creations: Vec<SubcommandInstanceCreation>,
     /// Post-graft instance-creation replay queue for
     /// [`Self::replay_deferred_instances`]: `(site offset, from a method
     /// body, command, args, creation namespace)` — the shell's captures
@@ -1914,6 +1924,7 @@ impl Analyser {
             pending_w143: Vec::new(),
             pending_var_literal_checks: Vec::new(),
             pending_instances: None,
+            subcommand_instance_creations: Vec::new(),
             deferred_instance_replays: Vec::new(),
             pending_bareword_dispatch_sites: None,
             probe_skip_enclosing_fallback: false,
@@ -2482,6 +2493,7 @@ impl Analyser {
         if file_env_pushed {
             self.body_scope_stack.pop();
         }
+        self.finalise_subcommand_instance_creations();
 
         // Run the diagnostic-emission orchestrator and the post-pass
         // filters:
@@ -2927,6 +2939,7 @@ impl Analyser {
         }
 
         // Same structural + diagnostic-emission tail as ``analyse``.
+        self.finalise_subcommand_instance_creations();
         self.record_literal_parameter_definitions();
         self.run_diagnostic_emitters(source, false);
 
@@ -3003,6 +3016,7 @@ impl Analyser {
         if file_env_pushed {
             self.body_scope_stack.pop();
         }
+        self.finalise_subcommand_instance_creations();
 
         if finalise {
             self.record_literal_parameter_definitions();
@@ -3739,6 +3753,7 @@ impl Analyser {
         self.recovery_known_commands.clear();
         self.minted_synthetic_names.clear();
         self.pending_instances = None;
+        self.subcommand_instance_creations.clear();
         self.deferred_instance_replays.clear();
         // Normally drained by the replay, but a walk that never runs the
         // post-walk tail (`analyse_commands` with `finalise: false`) leaves
