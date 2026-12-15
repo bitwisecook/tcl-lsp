@@ -160,19 +160,14 @@ pub(crate) fn for_each_alias_name(
     registry: &CommandRegistry,
     mut observe: impl FnMut(&str, EscapeFlag),
 ) {
-    for fact in transitions.facts() {
-        let StateTransition::VariableCellAlias(alias) = &fact.transition else {
-            continue;
-        };
+    for alias in transitions.variable_aliases() {
         if let Some(local) = alias.local.literal() {
             observe(local, alias_flag(&alias.target, registry));
         }
-        if let VariableAliasTarget::CallerSelectedFrame {
-            frame: CallerFrameSelection::Explicit(level),
-            variable,
-        } = &alias.target
-            && let Some(level) = level.literal()
-            && FrameLevel::parse_in(level, registry).is_some_and(FrameLevel::is_current_frame)
+        if let VariableAliasTarget::CallerSelectedFrame { frame, variable } = &alias.target
+            && frame
+                .frame_level(registry)
+                .is_some_and(FrameLevel::is_current_frame)
             && let Some(target) = variable.literal()
         {
             observe(target, EscapeFlag::SAME_FRAME_TARGET);
