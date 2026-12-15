@@ -2209,8 +2209,8 @@
     "owner": "2.2.8 audit, codex/audit-1655-clay-prefix"
   },
   "1710": {
-    "status": "investigating",
-    "note": "The exploratory Tk preview returns the versioned model on the editor fixture. CLI and settled LSP agree on the geometry conflict and orphan, and the pack/place control has no conflict. Fresh cf778f6b9 products reproduce missing hover and completion for Tk 9.1 attribute-table methods, with a working toggle-switch control. Fresh 4aea90ba6 CLI and settled LSP reproduce the missing attribute-table hover and completion, with passing geometry and toggle-switch controls. The two fail-first tests are running. The wider release inventory and integration checks remain queued. [Controls](notes/1710/README.md).",
+    "status": "fixing",
+    "note": "The exploratory Tk preview returns the versioned model on the editor fixture. CLI and settled LSP agree on the geometry conflict and orphan, and the pack/place control has no conflict. Fresh cf778f6b9 products reproduce missing hover and completion for Tk 9.1 attribute-table methods, with a working toggle-switch control. Fresh 4aea90ba6 CLI and settled LSP reproduce the missing attribute-table hover and completion, with passing geometry and toggle-switch controls. Both fail-first tests reproduced the reported gaps and are committed at ab8c0c309. The namespace control is running. The wider release inventory and integration checks remain queued. [Controls](notes/1710/README.md).",
     "owner": "2.2.8 audit, codex/audit-1710-tk-instance"
   },
   "1796": {
