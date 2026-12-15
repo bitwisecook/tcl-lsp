@@ -1176,3 +1176,15 @@ puts [paired]
         rewrite_behaves_alike(program, series, &tclsh);
     }
 }
+
+#[test]
+fn frame_alias_rewrites_preserve_a_caller_write_from_an_embedded_upvar() {
+    let program = r"proc p {} {set _ [upvar 1 x local]; set local 2}
+proc c {} {set x 1; p; return $x}
+puts [c]
+";
+    for (series, tclsh) in tclshs_from("8.4") {
+        assert_eq!(run_tclsh(&tclsh, program), Some((true, "2\n".to_owned())));
+        rewrite_behaves_alike(program, series, &tclsh);
+    }
+}
