@@ -1023,7 +1023,7 @@ fn record_embedded_alias(
 }
 
 /// The frame selected by a lowered `uplevel` statement.
-fn ir_frame_level(absolute: bool, shift: i32) -> FrameLevel {
+pub(super) fn ir_frame_level(absolute: bool, shift: i32) -> FrameLevel {
     let Ok(shift) = u32::try_from(shift) else {
         return FrameLevel::Dynamic;
     };
@@ -1036,7 +1036,7 @@ fn ir_frame_level(absolute: bool, shift: i32) -> FrameLevel {
 
 /// Select a level from an already selected frame. A relative step from a
 /// known absolute frame can fail before the selected body runs.
-fn compose_frame(current: FrameLevel, selection: FrameLevel) -> Option<FrameLevel> {
+pub(super) fn compose_frame(current: FrameLevel, selection: FrameLevel) -> Option<FrameLevel> {
     match (current, selection) {
         (_, FrameLevel::Absolute(_)) => Some(selection),
         (_, FrameLevel::Relative(0)) => Some(current),
@@ -1052,7 +1052,7 @@ fn compose_frame(current: FrameLevel, selection: FrameLevel) -> Option<FrameLeve
     }
 }
 
-fn selected_frame_context(
+pub(super) fn selected_frame_context(
     current: FrameLevel,
     selection: ResolvedFrameBodySelection,
 ) -> Option<FrameLevel> {
@@ -1174,7 +1174,7 @@ fn record_seen_code_caller_body(
 }
 
 /// Lower a readable frame body under the registry's own grammar.
-fn lower_frame_body(source: &str, registry: &CommandRegistry) -> crate::ir::Module {
+pub(super) fn lower_frame_body(source: &str, registry: &CommandRegistry) -> crate::ir::Module {
     let config = registry
         .profile()
         .map_or_else(tcl_lexer::LexerConfig::default, |profile| {
