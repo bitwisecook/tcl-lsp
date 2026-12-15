@@ -6,7 +6,7 @@ Worker and pool entry points already install `Vm::inherit_pin` through the share
 
 The worker test enables threads with Tcl 8.6, repins the parent to Tcl 9.0, and starts a worker. `thread::send` reports that the worker exited before replying. The worker installs the Tcl 9.0 pin captured when it was spawned, then applies the older command surface saved when threads were enabled. The incompatibility assertion fails. The extracted regression reproduced the failure with the same worker source in the integrated numeric build. The issue-worktree regression also covers the pool entry point and awaits its first Cargo run. [Issue update](https://github.com/bitwisecook/tcl-lsp/issues/2940#issuecomment-7704738094)
 
-The issue branch merged current `rust` into `448b5c76e` with the test-only worker changes preserved byte for byte. The runtime-profile test is staged separately for a fail-first Cargo run. The branch then merged the shared release gates at `0f302c4aa`. The merge again preserved the worker regression byte for byte.
+The issue branch merged current `rust` into `448b5c76e` with the test-only worker changes preserved byte for byte. The runtime-profile test is staged separately for a fail-first Cargo run. The branch then merged the shared release gates at `0f302c4aa` and the namespace guard changes at `87481382e`. Both merges preserved the worker regression byte for byte.
 
 Run `tclsh<release> notes/2940/repros/child-release.tcl` for each reference. All eight shells answer `can't find package Thread` to `package require Thread`. The worker repin uses `Vm::set_runtime_version` through the Rust embedding test, and the Tcl reference comparisons cover the child control.
 
