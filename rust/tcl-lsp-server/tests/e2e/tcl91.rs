@@ -994,3 +994,39 @@ namespace eval app {
     );
     assert!(!labels(&lsp.completion(&uri, 7, 17)).contains("pathnames"));
 }
+
+#[test]
+fn tk_attribute_table_factory_respects_other_commands_on_the_namespace_path() {
+    let mut lsp = Lsp::tcl();
+    for (setup, creates_table) in [
+        ("interp alias {} ::shim::tk {} ::tk", true),
+        ("interp alias {} ::shim::tk {} list", false),
+        (
+            "proc replacement args {return swallowed}; rename replacement ::shim::tk",
+            false,
+        ),
+        (
+            "oo::class create ::shim::tk {self method attribtable args {return swallowed}}",
+            false,
+        ),
+    ] {
+        let uri = unique_uri("tcl");
+        let source = format!(
+            "# tcl-dialect: tcl9.1\npackage require Tk 9.1\nnamespace eval shim {{}}\n{setup}\n\
+             namespace eval app {{\n    namespace path ::shim\n    tk attribtable attrs\n\
+                 catch {{\n        attrs pathnames\n    }}\n}}\n"
+        );
+        lsp.open_ready(&uri, &source);
+        let hover = hover_text(&lsp.hover(&uri, 8, 15));
+        assert_eq!(
+            hover.contains("tableName pathnames"),
+            creates_table,
+            "expected the namespace path to select the installed command after {setup}, got {hover:?}"
+        );
+        assert_eq!(
+            labels(&lsp.completion(&uri, 8, 14)).contains("pathnames"),
+            creates_table,
+            "completion after {setup}"
+        );
+    }
+}
