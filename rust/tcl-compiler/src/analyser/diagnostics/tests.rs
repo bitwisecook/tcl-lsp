@@ -10326,6 +10326,45 @@ fn w307_suppressed_for_method_return_captured_handle() {
     );
 }
 
+const NAMESPACE_BODY_OBJECT_RECEIVER: &str = "namespace eval ::ScopeProbe {
+    oo::class create ::ScopeProbe::Sample {
+        method read {} {return sample}
+    }
+    set object [::ScopeProbe::Sample new]
+    puts [$object read]
+}
+";
+
+#[test]
+fn namespace_body_object_receiver_accepts_known_method() {
+    assert_eq!(
+        w30x_codes(NAMESPACE_BODY_OBJECT_RECEIVER),
+        Vec::<String>::new(),
+        "a receiver constructed in the same namespace body has a known class"
+    );
+}
+
+#[test]
+fn namespace_body_object_receiver_checks_method_in_its_own_scope() {
+    let source = NAMESPACE_BODY_OBJECT_RECEIVER.replace("$object read", "$object missing");
+    assert_eq!(
+        w30x_codes(&source),
+        ["W308"],
+        "a missing method on a receiver constructed in a namespace body draws W308"
+    );
+
+    let source = source + "namespace eval ::Other {set object puts; $object sample}\n";
+    let call = u32::try_from(source.rfind("$object").expect("the other namespace's call"))
+        .expect("the fixture offset fits in u32");
+    let result = crate::analyser::Analyser::new().analyse(&source, "tcl8.6");
+    assert!(
+        result
+            .object_handle_facts
+            .classes_in_scope(call, "object")
+            .is_none()
+    );
+}
+
 #[test]
 fn w308_fires_for_bogus_method_on_method_return_captured_handle() {
     // The positive half of the same edge: once `b` is provably a ::B, an
