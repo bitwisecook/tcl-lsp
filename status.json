@@ -1903,12 +1903,12 @@
   },
   "2946": {
     "status": "fixing",
-    "note": "Tracks S24 and C192. Dedicated fresh 91bc60a18 products reproduced all 16 missing declared-script warning, suppression and action outcomes and both sidecar variable-role highlighting gaps. The red commit c7713e384 records the three expected failures and the passing value-role control. All 228 focused tests passed. Fresh 96ef3b1a and integrated 1ca86085e products pass all 32 comment comparisons, 16 exact Tcl rewrites, eight settled token comparisons and 64 native token controls. All 17,757 tests and doctests passed across six touched crates. The candidate 5757feaf9 extracts the existing event-name override after a Clippy length failure and is running the fresh replay, suites and gates again. [Repros](notes/2946/README.md) [Issue update](https://github.com/bitwisecook/tcl-lsp/issues/2946#issuecomment-7727612455).",
+    "note": "Tracks S24 and C192. Dedicated fresh 91bc60a18 products reproduced all 16 missing declared-script warning, suppression and action outcomes and both sidecar variable-role highlighting gaps. The red commit c7713e384 records the three expected failures and the passing value-role control. All 228 focused tests passed. Fresh 96ef3b1a and integrated 1ca86085e products pass all 32 comment comparisons, 16 exact Tcl rewrites, eight settled token comparisons and 64 native token controls. All 17,757 tests and doctests passed across six touched crates. The candidate 5757feaf9 extracts the existing event-name override after a Clippy length failure and passes the fresh replay. The suites are running again with a writable temporary directory before both gates. [Repros](notes/2946/README.md) [Issue update](https://github.com/bitwisecook/tcl-lsp/issues/2946#issuecomment-7727612455).",
     "owner": "2.2.8 audit, codex/audit-2946-stub-roles"
   },
   "2947": {
     "status": "investigating",
-    "note": "Tracks S26, C119 and C120. Fresh exploratory products reproduced the label-dependent O126 result, with exact Tcl execution across all rewrite controls. The dedicated worktree at 599108928 has the CLI collision, non-global call resolution and nested-method namespace regressions staged. Its fresh baseline is queued. [Repros](notes/2947/README.md).",
+    "note": "Tracks S26, C119 and C120. Fresh exploratory products reproduced the label-dependent O126 result, with exact Tcl execution across all rewrite controls. The dedicated worktree at 599108928 has the CLI collision, non-global eager and call-site resolution, and nested-method namespace regressions staged. Its fresh baseline is queued. [Repros](notes/2947/README.md).",
     "owner": "2.2.8 audit, codex/audit-2947-body-identity"
   },
   "2948": {
