@@ -27,7 +27,7 @@ mod program_four;
 #[path = "common/rewrite.rs"]
 mod rewrite;
 
-use common::{RELEASES, diagnostics_at, run_tcl, run_tclsh, tcl, tclshs_from};
+use common::{RELEASES, diagnostics_at, run_tcl, run_tclsh, run_tclsh_file, tcl, tclshs_from};
 use program_four::{PROGRAM_FOUR_ARMS, PROGRAM_FOUR_BUILD, scratch_workspace};
 use rewrite::{opt_under, rewrite_behaves_alike, statements_of};
 use std::path::Path;
@@ -1208,4 +1208,58 @@ puts [c]
         assert_eq!(run_tclsh(&tclsh, program), Some((true, "2\n".to_owned())));
         rewrite_behaves_alike(program, series, &tclsh);
     }
+}
+
+#[test]
+fn frame_alias_rewrites_preserve_a_computed_pair_from_a_workspace_pack() {
+    let pack = r"speclib probe 2.1 {
+    command probe::alias {
+        arity 2..
+        traits {CREATES_SCOPE_ALIAS}
+        state_transitions {
+            argument_shape Positional
+            resolver from-frame-effect
+        }
+        frame_effect -level-word ArityParity -layout AliasPairs
+    }
+}
+";
+    let workspace = scratch_workspace("frame-alias", Some(pack));
+    let bootstrap = "namespace eval ::probe {}\ninterp alias {} ::probe::alias {} ::upvar\n";
+    for (alias_call, expected) in [
+        ("probe::alias 1 known a $name b", "2\n"),
+        ("probe::alias 1 known a x b", "2\n"),
+        ("upvar 1 known a $name b", "2\n"),
+        ("probe::alias 1 known a spare b", "1\n"),
+    ] {
+        let program = format!(
+            "proc p {{name}} {{{alias_call}; set b 2}}\n\
+             proc c {{}} {{set x 1; set known 0; p x; return $x}}\n\
+             puts [c]\n"
+        );
+        for (series, tclsh) in tclshs_from("8.4") {
+            let optimised = run_tcl_in(
+                &workspace,
+                &[
+                    "opt",
+                    "--source",
+                    &program,
+                    "--profile",
+                    "full",
+                    "--dialect",
+                    &format!("tcl{series}"),
+                ],
+            );
+            let original = run_tclsh_file(Path::new(&tclsh), &format!("{bootstrap}{program}"))
+                .expect("original Tcl outcome");
+            assert!(original.success(), "{original:?}");
+            assert_eq!(original.stdout, expected.as_bytes());
+            assert_eq!(
+                run_tclsh_file(Path::new(&tclsh), &format!("{bootstrap}{optimised}")),
+                Some(original),
+                "tclsh{series}: {alias_call}\n{optimised}"
+            );
+        }
+    }
+    std::fs::remove_dir_all(workspace).expect("remove the scratch workspace");
 }
