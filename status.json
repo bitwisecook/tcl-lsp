@@ -2209,7 +2209,7 @@
   },
   "1710": {
     "status": "investigating",
-    "note": "The exploratory Tk preview returns the versioned model on the editor fixture. CLI and settled LSP agree on the geometry conflict and orphan, and the pack/place control has no conflict. The wider release inventory and integration checks remain queued. [Controls](notes/1710/README.md)."
+    "note": "The exploratory Tk preview returns the versioned model on the editor fixture. CLI and settled LSP agree on the geometry conflict and orphan, and the pack/place control has no conflict. Fresh cf778f6b9 products reproduce missing hover and completion for Tk 9.1 attribute-table methods, with a working toggle-switch control. The wider release inventory and integration checks remain queued. [Controls](notes/1710/README.md)."
   },
   "1796": {
     "status": "verified complete",
