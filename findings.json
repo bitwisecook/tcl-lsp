@@ -1238,7 +1238,7 @@
     "github_issue": 2947,
     "status": "investigating",
     "title": "Method and body-unit labels can share a key with a procedure",
-    "evidence": "Found while fixing #2417. Source inspection only, with no product witness yet. TclOO method qnames and synthetic body-unit labels such as `::apply#0` live in maps keyed by qualified name beside procedures. `optimiser/elimination.rs` `Defined::of` reads `body_units.get(&fu.name)` for any function unit. Write a project whose procedure name equals a method qname or body-unit label, compare it against a renamed control through the CLI, and extend `FunctionUnitIdentity::Other` into typed method and body-unit roles where a lookup can mix them. See [the design record](notes/2417/final/design.md)."
+    "evidence": "Found while fixing #2417. Synthetic body-unit labels such as `::apply#0` can match procedure names. `optimiser/elimination.rs` `Defined::of` reads `body_units.get(&fu.name)` for any function unit. The fresh exploratory 3fcb00263 products retain a dead assignment in `::apply#0` and remove it in a renamed procedure on the generic and Tcl 8.5–9.1 profiles. All 16 diagnostic pairs and 96 original/rewrite transcripts agree. The repro and renamed control are in notes/2947/README.md. Use typed method and body-unit roles where a lookup can mix them. See [the design record](notes/2417/final/design.md)."
   },
   {
     "key": "C120",
