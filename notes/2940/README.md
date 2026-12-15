@@ -19,3 +19,5 @@ Fresh CLI, settled LSP, TclVM and standalone builds at `87481382e` completed the
 `cargo test --locked -p tcl-vm --test cmd_thread_e2e new_workers_inherit_the_current_command_surface_after_a_repin -- --nocapture` exited 101 on the issue worktree. The spawned worker hit `worker command surface must remain compatible with its dialect`, and the caller received `thread "2" exited before replying`.
 
 The separate test-only `cargo test --locked -p tcl-registry --lib runtime_profiles_follow_the_environment_core` exited 101 with E0599. It covers the Tk, plain Tcl and iRules profile projections through the missing `DocumentEnvironment::runtime_profile` entry point.
+
+The worker regression is committed as `eb6ab4549`. The candidate captures the current command surface with its pin when a child, thread or pool worker starts. Both runtimes use the environment's runtime profile at their shared ensemble gate. The worker, profile and context controls are running in the dedicated worktree.

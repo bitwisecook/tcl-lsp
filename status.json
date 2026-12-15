@@ -1872,8 +1872,8 @@
     "note": "PR #3021 merged at 9e1c5040d after 32 successful CI checks and clean review. The clean merged build passed 718 tests and doctests, 20 C extension controls, and five CLI/settled LSP comparisons. [Evidence](notes/2939/README.md) and [issue verification](https://github.com/bitwisecook/tcl-lsp/issues/2939#issuecomment-7699625650)."
   },
   "2940": {
-    "status": "investigating",
-    "note": "Fresh 87481382e products pass all eight CLI/LSP diagnostic comparisons and five patch-level-matched TclVM and standalone child controls. The worker embedding test fails after a parent repin because the new worker receives incompatible dialect and command surface state. C175 stays in the performance queue. [Evidence](notes/2940/README.md).",
+    "status": "fixing",
+    "note": "Fresh 87481382e products pass all eight CLI/LSP diagnostic comparisons and five patch-level-matched TclVM and standalone child controls. The worker embedding test fails after a parent repin because the new worker receives incompatible dialect and command surface state. C175 stays in the performance queue. [Evidence](notes/2940/README.md). Candidate worktree checks are running for the worker-repin regression, the document runtime profile and the inherited context controls.",
     "owner": "2.2.8 audit, codex/audit-2940-profile-inheritance"
   },
   "2941": {
@@ -1882,7 +1882,7 @@
   },
   "2942": {
     "status": "fixing",
-    "note": "[PR #3031](https://github.com/bitwisecook/tcl-lsp/pull/3031) is open. Fresh a45d61f71 passed the fail-first regression, all 168 CLI/LSP diagnostic comparisons and all 1104 Tcl rewrite comparisons. The compiler and CLI suites and rust-check passed. The prep-pr smoke suite is running. [Evidence](notes/2942/README.md).",
+    "note": "[PR #3031](https://github.com/bitwisecook/tcl-lsp/pull/3031) is at a45d61f71. The focused regression, all 168 CLI/LSP comparisons, 1104 Tcl rewrites, affected crate suites and both pre-push gates passed. The review finding is addressed and re-review was requested on the new CI head. [Evidence](notes/2942/README.md).",
     "owner": "2.2.8 audit, codex/audit-1796-frame-reach"
   },
   "2943": {
@@ -2210,7 +2210,7 @@
   },
   "1796": {
     "status": "fixing",
-    "note": "[PR #3031](https://github.com/bitwisecook/tcl-lsp/pull/3031) is open. Fresh a45d61f71 passed the fail-first regression, all 168 CLI/LSP diagnostic comparisons and all 1104 Tcl rewrite comparisons. The compiler and CLI suites and rust-check passed. The prep-pr smoke suite is running. [Evidence](notes/2942/README.md).",
+    "note": "[PR #3031](https://github.com/bitwisecook/tcl-lsp/pull/3031) is at a45d61f71. The focused regression, all 168 CLI/LSP comparisons, 1104 Tcl rewrites, affected crate suites and both pre-push gates passed. The review finding is addressed and re-review was requested on the new CI head. [Evidence](notes/2942/README.md).",
     "owner": "2.2.8 audit, codex/audit-1796-frame-reach"
   },
   "1956": {
