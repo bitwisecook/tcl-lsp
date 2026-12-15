@@ -27,3 +27,5 @@ The focused regression passed on `3fcb00263`. Fresh `tcl-cli`, `tcl-lsp-server` 
 `cargo test --locked -p tcl-compiler` passed 10,715 tests, with six existing ignored cases. `make rust-check` passed. `make prep-pr NPROC=4` reached the Rust smoke tier after formatting, code generation, lint and type checks passed.
 
 The Rust smoke tier passed all 30 tests and `make prep-pr NPROC=4` left the worktree clean. The exact tested head `3fcb00263b657ac003003feed6fc4cb24be8b211` is open into `rust` at `d74864b26`. CI and review are pending. [PR #3033](https://github.com/bitwisecook/tcl-lsp/pull/3033)
+
+Review completed on `3fcb00263b657ac003003feed6fc4cb24be8b211` with no findings or review threads. CI is still running. [Review result](https://github.com/bitwisecook/tcl-lsp/pull/3033#issuecomment-7726244544)

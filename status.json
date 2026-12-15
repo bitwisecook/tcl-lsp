@@ -1892,7 +1892,7 @@
   },
   "2944": {
     "status": "fixing",
-    "note": "The fail-first test at 559c21caf reproduced the missing loop view. The regression passed at 3fcb00263, and fresh products preserved all 136 diagnostic pairs and TclVM transcripts. The W304 LSP edit preserved all eight Tcl reference executions. All 10,715 compiler tests, both local gates and 30 smoke tests passed. [PR #3033](https://github.com/bitwisecook/tcl-lsp/pull/3033) is open into rust at 3fcb00263. CI and review are pending. [Evidence](notes/2944/README.md).",
+    "note": "The fail-first test at 559c21caf reproduced the missing loop view. The regression passed at 3fcb00263, and fresh products preserved all 136 diagnostic pairs and TclVM transcripts. The W304 LSP edit preserved all eight Tcl reference executions. All 10,715 compiler tests, both local gates and 30 smoke tests passed. [PR #3033](https://github.com/bitwisecook/tcl-lsp/pull/3033) is open into rust at 3fcb00263. Review is clean on that head and CI is running. [Review](https://github.com/bitwisecook/tcl-lsp/pull/3033#issuecomment-7726244544) [Evidence](notes/2944/README.md).",
     "owner": "2.2.8 audit, codex/audit-2944-loop-facts"
   },
   "2945": {
