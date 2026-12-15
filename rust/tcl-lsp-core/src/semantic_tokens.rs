@@ -7650,6 +7650,37 @@ mod tests {
     }
 
     #[test]
+    fn the_document_surface_highlights_a_sidecar_variable_role() {
+        use tcl_compiler::analyser::utils::declared_surface_over;
+        use tcl_compiler::compilation_unit::UnitBuildOptions;
+
+        let source = "mywrite arr(key) 1\n";
+        let (sidecar, _) = tcl_compiler::analyser::utils::scan_source_for_stubs(concat!(
+            "# tcl-lsp: stubs-begin\n",
+            "# tcl-lsp: stub mywrite {name:var value}\n",
+            "# tcl-lsp: stubs-end\n",
+        ));
+        let declared = declared_surface_over(source, &sidecar);
+        let registry = reg();
+        let unit = CompilationUnit::build_with_options(
+            source,
+            UnitBuildOptions {
+                registry: &registry,
+                defer_top_level: false,
+                config: tcl_lexer::LexerConfig::for_file_grammar(tcl().grammar),
+                dialect: Some(tcl()),
+                external_call_sites: None,
+                declared_commands: Some(&declared),
+            },
+        );
+        let tokens = decode_semantic(&full_with_cu(source, tcl(), &registry, Some(&unit)));
+        assert!(
+            tokens.contains(&(0, 8, 8, TokenKind::Variable as u32, MOD_DECLARATION)),
+            "the document surface's sidecar variable role must highlight arr(key): {tokens:?}"
+        );
+    }
+
+    #[test]
     fn user_proc_var_name_arg_highlights_array_element() {
         // A user proc whose parameter the analyser infers to alias a caller
         // variable (`upvar $varName` + write) makes a literal array element at
