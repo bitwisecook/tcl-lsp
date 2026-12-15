@@ -757,3 +757,29 @@ attrs pathnames
         "the global procedure does not dispatch attribute table methods: {ordinary:?}"
     );
 }
+
+#[test]
+fn tk_attribute_table_factory_respects_a_shadowing_command() {
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("tcl");
+    lsp.open_ready(
+        &uri,
+        r"# tcl-dialect: tcl9.1
+package require Tk 9.1
+proc tk {args} { return swallowed }
+tk attribtable attrs
+attrs pathnames
+attrs pathn
+",
+    );
+    let hover = hover_text(&lsp.hover(&uri, 4, 9));
+    assert!(
+        !hover.contains("pathnames"),
+        "the shadowed factory must not provide method hover, got {hover:?}"
+    );
+    let methods = labels(&lsp.completion(&uri, 5, 11));
+    assert!(
+        !methods.contains("pathnames"),
+        "the shadowed factory must not offer its methods, got {methods:?}"
+    );
+}
