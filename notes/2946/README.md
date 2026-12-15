@@ -35,3 +35,5 @@ The six touched crate suites on `1ca86085e` finished with 17,757 passes, zero fa
 Fresh `5757feaf9` products pass the same 32 comment, eight token and four whitespace comparisons. All 48 original-versus-edited Tcl runs and all 64 token fixture executions agree. The suite retry uses a writable `TMPDIR` under `/tmp` after the existing CLI baseline test encountered a read-only temporary path before it could write its input.
 
 With the alternate temporary path, the existing CLI baseline test passes. The executor places a synthetic Git marker at that path's ancestor, which changes the implicit project root in the two report tests for outside-workspace sources. The same two tests passed at `1ca86085e` with the original test environment. The full `5757feaf9` suite and gates are now running in that environment.
+
+The repeated six-crate suite at `5757feaf9` completed with 17,757 passes, zero failures and 17 existing ignored tests and doctests. The CLI baseline test and both report tests pass in the original test environment. The top-level format and Clippy stage of `make rust-check` has passed on this head. Its remaining checks and `make prep-pr` follow.
