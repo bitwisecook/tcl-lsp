@@ -103,3 +103,5 @@ The complete seven-crate Rust invocation passed 15,347 tests and doctests with z
 The first `make rust-check` stopped on four Clippy diagnostics in `rust/tcl-vm-cli/tests/top_level_e2e.rs`. At `0d4d9b37e` the three unnecessary raw-string hash pairs are removed and the expected transcript is built in one formatting operation. A source comparison verifies that the Tcl scripts, expected bytes and assertion calls are identical. The complete `tcl-vm-cli` crate suite runs again before both gates.
 
 The full `tcl-vm-cli` suite passed all 59 tests on `0d4d9b37e`. `make rust-check` cleared Clippy in the workspace and standalone runtime, then found that the sort numeric parsing row listed the crate-local `real_key` adapter among the public entry points. The documentation correction `c0eac4523` lists the public readers and describes the shared adapter in the row. The direct `xtask owner-resolution` check passed all 58 owner rows. Both gates are running again.
+
+`make rust-check` passed on `c0eac4523`, including all 58 owner rows and the registry, generated-file and dialect checks. `make prep-pr` is running on that head.
