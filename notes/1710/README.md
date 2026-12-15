@@ -70,3 +70,5 @@ After the snapshot refresh, `cargo test --locked -p tcl-spec-studio -p tcl-spect
 The first `make rust-check` on `630148af3` found that `subcommand_rest` had 103 lines against Clippy's limit of 100. Commit `4e6912dcd` moves the identical factory-field insertion to `subcommand_identity`, which already drafts the other subcommand argument positions. A source comparison confirms that the rest of the file is byte-identical. The full Studio suite and both gates are running on the new head.
 
 The Studio suite passed again on `4e6912dcd`. `make rust-check` passed on that head, including fmt, Clippy, command and callback coverage, and the generated reference checks. `make prep-pr` is running.
+
+`make prep-pr` passed on `4e6912dcdb4a32cf1080a53cb534217474196e62` with all 30 smoke checks and a clean worktree after code generation. [PR #3038](https://github.com/bitwisecook/tcl-lsp/pull/3038) is open against `rust` `f95c03d89` for review and CI. The change covers attribute-table method navigation, and the wider Tk release inventory, integration checks and analysis measurements remain with #1710.
