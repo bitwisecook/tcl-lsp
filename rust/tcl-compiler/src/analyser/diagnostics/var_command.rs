@@ -1689,6 +1689,11 @@ impl Analyser {
                 });
         }
 
+        // A named receiver already supplies a literal command word.
+        if site.receiver == crate::analyser::state::DispatchReceiver::InstanceCommand {
+            return None;
+        }
+
         (!self.w307_site_suppressed(site, w307_ctx)).then(|| {
             crate::analyser::types::Diagnostic::new(
                 DiagCode::W307,

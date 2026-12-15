@@ -2261,6 +2261,53 @@ pub(super) struct NamespacePathWrite {
     pub(super) at: u32,
     pub(super) entries: Option<Vec<String>>,
     pub(super) conditional: bool,
+    pub(super) definition_body: Option<Span>,
+}
+
+/// Positioned namespace paths for command resolution within a document.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct NamespacePathHistory(pub(super) HashMap<String, Vec<NamespacePathWrite>>);
+
+impl NamespacePathHistory {
+    /// Paths that may be in effect at a call. An entry of `None` means a
+    /// computed path. The initial empty path is possible until a definite
+    /// replacement has run.
+    pub(super) fn possible_paths(
+        &self,
+        namespace: &str,
+        at: u32,
+        body: Option<Span>,
+    ) -> impl Iterator<Item = Option<&[String]>> {
+        let writes = self.0.get(namespace).map_or(&[][..], Vec::as_slice);
+        let last_local = writes
+            .iter()
+            .rfind(|write| write.definition_body == body && write.at < at && !write.conditional);
+        // A definition can run after any later load-time replacement. An
+        // unconditional write before the definition is already in effect on
+        // entry, and hides the earlier load-time paths.
+        let last_before_definition = body.and_then(|span| {
+            writes.iter().rfind(|write| {
+                write.definition_body.is_none() && write.at < span.start() && !write.conditional
+            })
+        });
+        let initial =
+            (last_local.is_none() && last_before_definition.is_none()).then_some(Some(&[][..]));
+        initial.into_iter().chain(
+            writes
+                .iter()
+                .filter(move |write| {
+                    if write.definition_body == body {
+                        write.at < at && last_local.is_none_or(|last| last.at <= write.at)
+                    } else if write.definition_body.is_none() {
+                        last_local.is_none()
+                            && last_before_definition.is_none_or(|last| last.at <= write.at)
+                    } else {
+                        body.is_some() || write.at < at
+                    }
+                })
+                .map(|write| write.entries.as_deref()),
+        )
+    }
 }
 
 /// Complete analysis result for a single document.
@@ -2489,6 +2536,8 @@ pub struct AnalysisResult {
     /// namespace.  Consumed by command resolution so a bare call reaches a proc
     /// on the namespace path before falling through to global.
     pub namespace_paths: HashMap<String, Vec<String>>,
+    /// Namespace path writes used to resolve positioned factory and receiver calls.
+    pub namespace_path_history: NamespacePathHistory,
     /// Spans of `namespace path` list words the analyser **could not** read
     /// statically — `namespace path $paths`, `namespace path "$ns ::a"` — in
     /// source order.

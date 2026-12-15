@@ -3856,7 +3856,8 @@ impl Analyser {
                 self.result.namespace_path_computed.push(tok.span);
                 if supported {
                     let ns = self.command_resolution_namespace(scope_path);
-                    self.record_namespace_path_write(ns, tok.span.start(), None);
+                    // The old path still applies while the word substitutes.
+                    self.record_namespace_path_write(ns, tok.span.end(), None);
                 }
             }
             return;
@@ -3880,7 +3881,7 @@ impl Analyser {
         let entries: Vec<String> = elements.iter().map(ToString::to_string).collect();
         self.record_namespace_path_element_refs(&args[1], arg_tokens.get(1), braced, &ns);
         if let Some(tok) = arg_tokens.get(1) {
-            self.record_namespace_path_write(ns.clone(), tok.span.start(), Some(entries.clone()));
+            self.record_namespace_path_write(ns.clone(), tok.span.end(), Some(entries.clone()));
         }
         self.namespace_paths.insert(ns, entries);
     }
@@ -3898,6 +3899,7 @@ impl Analyser {
                 at,
                 entries,
                 conditional: self.control_flow_body_depth > 0,
+                definition_body: None,
             });
     }
 

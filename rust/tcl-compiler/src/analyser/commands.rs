@@ -5714,7 +5714,14 @@ impl Analyser {
     /// Settle subcommand factories after walking the file. A call in a proc
     /// can observe a factory shadow declared later at load time.
     pub(super) fn finalise_subcommand_instance_creations(&mut self) {
-        let paths = std::mem::take(&mut self.namespace_path_writes);
+        let mut paths = std::mem::take(&mut self.namespace_path_writes);
+        for writes in paths.values_mut() {
+            writes.sort_by_key(|write| write.at);
+            for write in writes {
+                write.definition_body = self.result.innermost_definition_body_span(write.at);
+            }
+        }
+        self.result.namespace_path_history = super::types::NamespacePathHistory(paths);
         for creation in std::mem::take(&mut self.subcommand_instance_creations) {
             let binding = creation.binding;
             let factory = creation.factory.as_str();
@@ -5729,9 +5736,7 @@ impl Analyser {
             if registry_factory
                 && !self.has_live_user_proc_at(factory, &creation.namespace, at)
                 && (factory.starts_with("::")
-                    || paths.get(&creation.namespace).is_none_or(|writes| {
-                        self.factory_path_is_unshadowed(factory, &creation.namespace, at, writes)
-                    }))
+                    || self.factory_path_is_unshadowed(factory, &creation.namespace, at))
             {
                 self.bind_registry_instance_class(
                     binding.qualified_name.clone(),
@@ -5745,41 +5750,13 @@ impl Analyser {
         }
     }
 
-    fn factory_path_is_unshadowed(
-        &self,
-        factory: &str,
-        namespace: &str,
-        at: u32,
-        writes: &[super::types::NamespacePathWrite],
-    ) -> bool {
+    fn factory_path_is_unshadowed(&self, factory: &str, namespace: &str, at: u32) -> bool {
         let body = self.result.innermost_definition_body_span(at);
-        let writes_with_body: Vec<_> = writes
-            .iter()
-            .map(|write| (write, self.result.innermost_definition_body_span(write.at)))
-            .collect();
-        // A straight-line path replacement in the same script hides earlier
-        // writes there. A proc can run between two load-time replacements,
-        // and another proc changing the path may run between any two calls.
-        let last_local = writes_with_body
-            .iter()
-            .filter(|(write, writer_body)| {
-                *writer_body == body && write.at < at && !write.conditional
-            })
-            .map(|(write, _)| write.at)
-            .max();
-        writes_with_body
-            .into_iter()
-            .filter(|(write, writer_body)| {
-                if *writer_body == body {
-                    write.at < at && last_local.is_none_or(|last| last <= write.at)
-                } else if writer_body.is_none() {
-                    last_local.is_none()
-                } else {
-                    body.is_some() || write.at < at
-                }
-            })
-            .all(|(write, _)| {
-                write.entries.as_ref().is_some_and(|entries| {
+        self.result
+            .namespace_path_history
+            .possible_paths(namespace, at, body)
+            .all(|path| {
+                path.is_some_and(|entries| {
                     entries.is_empty()
                         || crate::naming::command_resolution_candidates(namespace, entries, factory)
                             .iter()

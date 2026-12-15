@@ -1620,6 +1620,7 @@ fn receiver_binding_at<'a>(
         indirection::InstanceCommandLookup::Instance(class) => {
             Some((class, MethodBucket::Instance))
         }
+        indirection::InstanceCommandLookup::Class(class) => Some((class, MethodBucket::Class)),
         indirection::InstanceCommandLookup::OtherCommand => None,
         indirection::InstanceCommandLookup::Unrecorded => {
             direct_class_receiver(analysis, receiver).map(|class| (class, MethodBucket::Class))
