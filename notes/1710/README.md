@@ -33,3 +33,5 @@ The dedicated worktree fast-forwarded to `rust` `7a085a92c`. The two regression 
 The dedicated Tk worktree fast-forwarded to `rust` `4aea90ba6`. The two regression changes have the same patch identity and remain queued.
 
 The dedicated fresh `4aea90ba6` baseline is building while the numeric-reader PR is in CI. It runs the CLI and settled LSP geometry and method fixtures before the two fail-first tests.
+
+Fresh `4aea90ba6` CLI and LSP builds pass the three preview controls. The method-replay harness now passes zero-based coordinates to `tcl_probe` using its `line0` and `col0` keys. `attrs pathnames` still has no hover, and completion after `attrs pathn` is empty. The complete method position falls back to 2,306 general labels. The toggle-switch control hovers and offers `state`. CLI and settled LSP agree on every method and diagnostic fixture. The valid attribute calls have no findings, and `tk attribtable` without its name has E002 at CLI 2:1 and LSP 1:0. The two e2e regressions are running.

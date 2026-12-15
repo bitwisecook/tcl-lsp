@@ -1843,7 +1843,7 @@
   },
   "2933": {
     "status": "in review",
-    "note": "[PR #3037](https://github.com/bitwisecook/tcl-lsp/pull/3037) is open against rust `4aea90ba6` at `c0eac4523e227fcd70ef6834bb642b70eba9aa15`. Both local gates and all 30 smoke tests passed. The numeric reader and classic arithmetic are in review. The separate increment dispatch cases remain tracked with C167 and C231. Fresh products passed 144 CLI, settled LSP and TclVM rows and 336 corresponding-release, generic and original-control rewrites. The full suites passed 15,347 Rust and 1,059 runtime tests and doctests. [Evidence](notes/2933/README.md).",
+    "note": "[PR #3037](https://github.com/bitwisecook/tcl-lsp/pull/3037) is open against rust `4aea90ba6` at `c0eac4523e227fcd70ef6834bb642b70eba9aa15`. Both local gates and all 30 smoke tests passed. The exact-head review found no issues and there are no inline threads. CI is running. [Review](https://github.com/bitwisecook/tcl-lsp/pull/3037#issuecomment-7739713207). The separate increment dispatch cases remain tracked with C167 and C231. Fresh products passed 144 CLI, settled LSP and TclVM rows and 336 corresponding-release, generic and original-control rewrites. The full suites passed 15,347 Rust and 1,059 runtime tests and doctests. [Evidence](notes/2933/README.md).",
     "owner": "2.2.8 audit, codex/audit-2933-shared-reads"
   },
   "2934": {
@@ -2210,7 +2210,7 @@
   },
   "1710": {
     "status": "investigating",
-    "note": "The exploratory Tk preview returns the versioned model on the editor fixture. CLI and settled LSP agree on the geometry conflict and orphan, and the pack/place control has no conflict. Fresh cf778f6b9 products reproduce missing hover and completion for Tk 9.1 attribute-table methods, with a working toggle-switch control. The dedicated worktree at 4aea90ba6 is building the fresh Tk 9.1 baseline and will run the two hover and completion regressions. The wider release inventory and integration checks remain queued. [Controls](notes/1710/README.md).",
+    "note": "The exploratory Tk preview returns the versioned model on the editor fixture. CLI and settled LSP agree on the geometry conflict and orphan, and the pack/place control has no conflict. Fresh cf778f6b9 products reproduce missing hover and completion for Tk 9.1 attribute-table methods, with a working toggle-switch control. Fresh 4aea90ba6 CLI and settled LSP reproduce the missing attribute-table hover and completion, with passing geometry and toggle-switch controls. The two fail-first tests are running. The wider release inventory and integration checks remain queued. [Controls](notes/1710/README.md).",
     "owner": "2.2.8 audit, codex/audit-1710-tk-instance"
   },
   "1796": {

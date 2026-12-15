@@ -107,3 +107,5 @@ The full `tcl-vm-cli` suite passed all 59 tests on `0d4d9b37e`. `make rust-check
 `make rust-check` passed on `c0eac4523`, including all 58 owner rows and the registry, generated-file and dialect checks. `make prep-pr` is running on that head.
 
 [PR #3037](https://github.com/bitwisecook/tcl-lsp/pull/3037) is open against rust `4aea90ba6` at `c0eac4523e227fcd70ef6834bb642b70eba9aa15`. Both local gates and all 30 smoke tests passed. The numeric reader and classic arithmetic are in review. The separate increment dispatch cases remain tracked with C167 and C231.
+
+The review of `c0eac4523e227fcd70ef6834bb642b70eba9aa15` completed with zero findings and no inline review threads. CI is running. [Review](https://github.com/bitwisecook/tcl-lsp/pull/3037#issuecomment-7739713207)
