@@ -109,3 +109,5 @@ The full `tcl-vm-cli` suite passed all 59 tests on `0d4d9b37e`. `make rust-check
 [PR #3037](https://github.com/bitwisecook/tcl-lsp/pull/3037) is open against rust `4aea90ba6` at `c0eac4523e227fcd70ef6834bb642b70eba9aa15`. Both local gates and all 30 smoke tests passed. The numeric reader and classic arithmetic are in review. The separate increment dispatch cases remain tracked with C167 and C231.
 
 The review of `c0eac4523e227fcd70ef6834bb642b70eba9aa15` completed with zero findings and no inline review threads. CI is running. [Review](https://github.com/bitwisecook/tcl-lsp/pull/3037#issuecomment-7739713207)
+
+[PR #3037](https://github.com/bitwisecook/tcl-lsp/pull/3037) merged at `rust` `f95c03d899c0422caf9a1f0f64c6c67dec507401` after 32 passing CI checks, 16 expected skips and a clean review. Fresh merged verification is queued behind the Tk namespace test. [Review](https://github.com/bitwisecook/tcl-lsp/pull/3037#issuecomment-7739713207)

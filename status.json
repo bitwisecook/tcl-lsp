@@ -1842,8 +1842,8 @@
     "note": "2026-12-12 on rust cdf9d6e100: Qualified calls still lower as unsupported-body barriers and their reads are silent. A change to argument roles alone would use unordered body bindings and still miss the early-read control. See notes/release-2.2.8/tcltest-baseline/README.md."
   },
   "2933": {
-    "status": "in review",
-    "note": "[PR #3037](https://github.com/bitwisecook/tcl-lsp/pull/3037) is open against rust `4aea90ba6` at `c0eac4523e227fcd70ef6834bb642b70eba9aa15`. Both local gates and all 30 smoke tests passed. The exact-head review found no issues and there are no inline threads. CI is running. [Review](https://github.com/bitwisecook/tcl-lsp/pull/3037#issuecomment-7739713207). The separate increment dispatch cases remain tracked with C167 and C231. Fresh products passed 144 CLI, settled LSP and TclVM rows and 336 corresponding-release, generic and original-control rewrites. The full suites passed 15,347 Rust and 1,059 runtime tests and doctests. [Evidence](notes/2933/README.md).",
+    "status": "verifying",
+    "note": "[PR #3037](https://github.com/bitwisecook/tcl-lsp/pull/3037) merged at `rust` `f95c03d899c0422caf9a1f0f64c6c67dec507401` after 32 passing CI checks, 16 expected skips and a clean review. Fresh merged verification is queued behind the Tk namespace test. The branch had 144 matching CLI, settled LSP and TclVM rows, 336 corresponding-release, generic and original-control rewrites, 15,347 Rust and 1,059 runtime tests and doctests, and both gates. C167 and C231 continue to track increment dispatch. [Review](https://github.com/bitwisecook/tcl-lsp/pull/3037#issuecomment-7739713207) [Evidence](notes/2933/README.md).",
     "owner": "2.2.8 audit, codex/audit-2933-shared-reads"
   },
   "2934": {
