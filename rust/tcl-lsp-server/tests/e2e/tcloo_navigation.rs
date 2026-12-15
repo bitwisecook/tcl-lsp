@@ -671,6 +671,40 @@ fn tp_namespace_wrapped_my_callback_agrees_across_navigation_providers() {
     );
 }
 
+#[test]
+fn clay_define_resolves_wrapped_my_callbacks_to_the_method() {
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("tcl");
+    lsp.open_ready(
+        &uri,
+        "# tcl-dialect: tcl8.6\n\
+         package require clay\n\
+         namespace eval ::httpd {}\n\
+         ::clay::define ::httpd::server {\n\
+             method connect {chan ip port} { return {} }\n\
+             method listen {ip port} {\n\
+                 socket -server [namespace code [list my connect]] -myaddr $ip $port\n\
+                 socket -server [namespace code [list my connect]] $port\n\
+             }\n\
+         }\n",
+    );
+
+    for line in [6, 7] {
+        let definition = lsp.definition(&uri, line, 40);
+        assert_eq!(
+            location_lines(&definition, &uri),
+            std::collections::BTreeSet::from([4]),
+            "expected the Clay method definition at callback line {line}: {definition:?}"
+        );
+    }
+    let references = lsp.references(&uri, 4, 7, true);
+    assert_eq!(
+        location_lines(&references, &uri),
+        std::collections::BTreeSet::from([4, 6, 7]),
+        "expected both Clay method references: {references:?}"
+    );
+}
+
 /// The receiver class is local but its inherited private provider is
 /// in a sibling file.  The typed `my` callback must seed the workspace MRO,
 /// so definition, references, lens, rename and hierarchy agree on `Base::read`.

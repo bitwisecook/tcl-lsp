@@ -207,6 +207,32 @@ fn class_symbol_emitted() {
 }
 
 #[test]
+fn clay_define_emits_a_class_and_its_methods() {
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("tcl");
+    lsp.open_ready(
+        &uri,
+        "# tcl-dialect: tcl8.6\n\
+         package require clay\n\
+         namespace eval ::httpd {}\n\
+         clay::define ::httpd::mime {\n\
+             method content {} { return text/plain }\n\
+         }\n",
+    );
+    let symbols = top(&mut lsp, &uri);
+    let class = symbols
+        .iter()
+        .find(|symbol| kind(symbol) == CLASS && name(symbol) == "mime")
+        .expect("expected the Clay class symbol");
+    assert!(
+        children(class)
+            .iter()
+            .any(|symbol| kind(symbol) == METHOD && name(symbol) == "content"),
+        "expected the Clay class method: {class:?}"
+    );
+}
+
+#[test]
 fn methods_nested_under_class() {
     let mut lsp = Lsp::tcl();
     let uri = unique_uri("tcl");
