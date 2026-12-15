@@ -121,6 +121,19 @@ and a procedure's local too, which the callee reaches through `upvar 1`; a use
 before the call keeps its value, and a definition made afterwards is decided
 again.
 
+#### Procedure frame effects
+
+The caller and global frame summaries share a procedure's recovered command
+substitutions. Each scope alias uses the resolved registry transition to locate
+its source and local operands. An alias established in a substitution is visible
+to later stores and to callers of the enclosing procedure. A computed alias
+whose cell cannot be named keeps stores observable.
+
+Frame summaries compose a relative selection with the frame already selected by
+the enclosing script. An ordinary procedure call moves a relative effect one
+frame closer. A recursive call group with an effect beyond its caller widens to
+an unknown frame.
+
 #### The method-dispatch barrier and its evidence rules
 
 A *proc* callee is modelled per call site: the CFG builder widens the caller's

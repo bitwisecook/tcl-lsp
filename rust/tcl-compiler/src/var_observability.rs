@@ -152,6 +152,29 @@ fn alias_flag(
     }
 }
 
+/// Project the names a registry-declared link makes observable in this
+/// frame. The source of a current-frame link is another spelling of the
+/// same cell and is visible through the link as well.
+pub(crate) fn for_each_alias_name(
+    transitions: &tcl_registry::StateTransitions,
+    registry: &CommandRegistry,
+    mut observe: impl FnMut(&str, EscapeFlag),
+) {
+    for alias in transitions.variable_aliases() {
+        if let Some(local) = alias.local.literal() {
+            observe(local, alias_flag(&alias.target, registry));
+        }
+        if let VariableAliasTarget::CallerSelectedFrame { frame, variable } = &alias.target
+            && frame
+                .frame_level(registry)
+                .is_some_and(FrameLevel::is_current_frame)
+            && let Some(target) = variable.literal()
+        {
+            observe(target, EscapeFlag::SAME_FRAME_TARGET);
+        }
+    }
+}
+
 /// Apply `stmt`'s alias / trace declarations to `state` in place.
 ///
 /// `pub(crate)`: reused by [`crate::cfg_builder::global_write_info`] for its
@@ -215,24 +238,9 @@ fn stmt_gen_direct(stmt: &Statement, state: &mut State, registry: &CommandRegist
     if let Some(facts) = invocation_facts(stmt, registry)
         && let Some(transitions) = facts.state_transitions.declared()
     {
-        for fact in transitions.facts() {
-            let StateTransition::VariableCellAlias(alias) = &fact.transition else {
-                continue;
-            };
-            if let Some(local) = alias.local.literal() {
-                mark_name(state, local, alias_flag(&alias.target, registry));
-            }
-            if let VariableAliasTarget::CallerSelectedFrame {
-                frame: CallerFrameSelection::Explicit(level),
-                variable,
-            } = &alias.target
-                && let Some(level) = level.literal()
-                && FrameLevel::parse_in(level, registry).is_some_and(FrameLevel::is_current_frame)
-                && let Some(target) = variable.literal()
-            {
-                mark_name(state, target, EscapeFlag::SAME_FRAME_TARGET);
-            }
-        }
+        for_each_alias_name(transitions, registry, |name, flag| {
+            mark_name(state, name, flag);
+        });
     }
 
     // Variable-trace targets, registry-driven: any subcommand carrying

@@ -85,8 +85,10 @@ pub(crate) struct ObservedNames<'a> {
     scope_aliases: HashSet<String>,
     /// Names a callee may read through an alias, a same-frame alias target,
     /// and what a flattened `catch` stores last
-    /// ([`crate::cfg::Function::alias_observed_vars`]).
+    /// ([`crate::cfg::Function::alias_observations`]).
     alias_observed: &'a BTreeSet<String>,
+    /// Names a computed alias operand may select.
+    opaque_alias_vars: Option<&'a [String]>,
     /// Array bases some element of which the function stores.
     element_bases: HashSet<&'a str>,
 }
@@ -101,7 +103,12 @@ impl<'a> ObservedNames<'a> {
             )
             .escaping_var_names(),
             scope_aliases: super::elimination::scan_scope_aliases(&fu.cfg, registry),
-            alias_observed: &fu.cfg.alias_observed_vars,
+            alias_observed: &fu.cfg.alias_observations.names,
+            opaque_alias_vars: fu
+                .cfg
+                .alias_observations
+                .has_opaque_scope_alias
+                .then(|| fu.ssa.var_names()),
             element_bases: fu
                 .def_use
                 .chains
@@ -115,6 +122,9 @@ impl<'a> ObservedNames<'a> {
     /// trace may reach `name`.
     #[must_use]
     pub(crate) fn reaches(&self, name: &str) -> bool {
+        if self.opaque_alias_vars.is_some() {
+            return true;
+        }
         let base = crate::naming::normalise_var_name(name);
         [name, base].into_iter().any(|name| {
             self.escaping.contains(name)
@@ -152,6 +162,9 @@ impl<'a> ObservedNames<'a> {
         let mut names = self.escaping.clone();
         names.extend(self.scope_aliases.iter().cloned());
         names.extend(self.alias_observed.iter().cloned());
+        if let Some(variables) = self.opaque_alias_vars {
+            names.extend(variables.iter().cloned());
+        }
         names
     }
 }

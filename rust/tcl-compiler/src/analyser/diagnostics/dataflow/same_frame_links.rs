@@ -48,7 +48,7 @@ impl ReadFacts {
         };
         if unit.tier != AnalysisTier::Deep
             || unit.dynamic_names.destroys
-            || unit.cfg.alias_observed_vars.is_empty()
+            || unit.cfg.alias_observations.names.is_empty()
         {
             return Self::default();
         }

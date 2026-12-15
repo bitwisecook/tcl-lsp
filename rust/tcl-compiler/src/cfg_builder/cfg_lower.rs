@@ -2243,7 +2243,8 @@ impl CfgBuilder<'_> {
         if result_var.is_some()
             && let Some(last) = body.statements.last()
         {
-            self.alias_observed_vars
+            self.alias_observations
+                .names
                 .extend(crate::ssa::defs_of_with_registry(last, Some(self.registry)));
         }
         let mut defs = Vec::new();

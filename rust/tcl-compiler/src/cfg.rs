@@ -333,6 +333,18 @@ pub const TOP_LEVEL_NAME: &str = "::top";
 /// in C Tcl, where it compiles with `procPtr == NULL`.
 pub const TOP_LEVEL_KEY: &str = "";
 
+/// Variable observations that do not appear as reads in the CFG.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct AliasObservations {
+    /// Names reachable through an alias, a callee's frame access, or the
+    /// last store that provides the result of a flattened `catch`.
+    /// Dead-store passes preserve these names. A synthetic read at a call
+    /// would raise a false W210 for a parameter the callee only writes.
+    pub names: std::collections::BTreeSet<String>,
+    /// A computed alias operand can expose an unnameable cell of this frame.
+    pub has_opaque_scope_alias: bool,
+}
+
 /// A complete control-flow graph for a single procedure or top-level script.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Function {
@@ -448,19 +460,8 @@ pub struct Function {
     /// effect here where the catalogue holds no command of that name. Empty
     /// for a CFG built without a module's command table.
     pub declared_frame_effects: std::sync::Arc<crate::ir::DeclaredFrameEffects>,
-    /// Caller-frame names some callee of this function may **touch through
-    /// an `upvar` alias or an `uplevel` write** (`get` running `upvar 1
-    /// callervar m` makes `callervar` here observable in both directions).
-    /// The call-site widening records such names as *defs* only; this set
-    /// carries the "may also be read" half, so the dead-store / unused
-    /// passes (O109 / O126) must not delete a store to any name in it —
-    /// recording a read on the call statement instead would fabricate
-    /// read-before-set uses (a false W210) for the pure out-param shape.
-    /// Populated by the CFG builder's `record_alias_observed`, and for the
-    /// names the last command of a flattened `catch` script stores, whose
-    /// value is the result the `catch` stores; otherwise empty for a CFG built
-    /// without an upvar context.
-    pub alias_observed_vars: std::collections::BTreeSet<String>,
+    /// Variable stores that aliasing or a flattened `catch` can observe.
+    pub alias_observations: AliasObservations,
     /// Block-name interner: names indexed by [`BlockId`]`.0`, in creation order.
     block_names: Vec<String>,
     /// Reverse interner index: block name → its [`BlockId`].
@@ -502,7 +503,7 @@ impl Function {
                 crate::dynamic_names::DynamicNameBarrier::default(),
             caller_frame_unspelled_writes: false,
             declared_frame_effects: std::sync::Arc::default(),
-            alias_observed_vars: std::collections::BTreeSet::new(),
+            alias_observations: AliasObservations::default(),
             block_names: Vec::new(),
             name_to_id: FxHashMap::default(),
         };
