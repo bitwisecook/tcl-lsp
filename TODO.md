@@ -2,9 +2,9 @@
 
 The release was published on 10 September 2026 at 19:16:09 UTC. The initial inventory has 412 issues, 49 open and 363 closed. Initial `rust` head is `5d64999c9`.
 
-**401 of 513 issues assigned here verified complete.** 39 issues are assigned to another chat. The audit excludes 3 issues and records 0 handoffs. The audit has added 298 findings.
+**401 of 514 issues assigned here verified complete.** 39 issues are assigned to another chat. The audit excludes 3 issues and records 0 handoffs. The audit has added 298 findings.
 
-0 issues have no individual review yet. 108 issues assigned here were open at the latest GitHub check.
+0 issues have no individual review yet. 109 issues assigned here were open at the latest GitHub check.
 
 `[ ]` means the individual review has not started. `[verified complete]` requires evidence the reported behaviour and its relevant controls pass through the affected product, the fix sits in the shared owning layer, and the fix is merged on `rust`. GitHub closure and labels must also be confirmed. Merge ancestry on its own keeps an issue `[investigating]`. `[behaviour verified]` records passing product and interpreter checks pending proof of the equivalent shared implementation on rust. The linked report is the source for issue scope.
 
@@ -25,7 +25,7 @@ The [residual issue index](notes/residual-issues.md) links structural follow-ups
 | performance test | 34 |
 | investigating | 28 |
 | deferred | 18 |
-| reproduced | 14 |
+| reproduced | 15 |
 | partly fixed | 5 |
 | performance bad | 5 |
 | blocked | 4 |
@@ -337,7 +337,7 @@ The [residual issue index](notes/residual-issues.md) links structural follow-ups
 - [reproduced] C235 Match Tcl background-error delivery for default and custom handlers. [Issue #3029](https://github.com/bitwisecook/tcl-lsp/issues/3029). In a fresh build at 10a95de46, the standalone runtime drops the default callback and returns an empty handler query. The TclVM default callback works, and its custom callback is absent from the second update after the custom prefix has been set. All eight Tcl 8.4–9.1 reference builds preserve the release-specific option and callback controls. [Repro](notes/2936/controls/default-bgerror-control.tcl)
 - [reproduced] C236 Both runtimes omit the public array statistics subcommand. [Issue #3026](https://github.com/bitwisecook/tcl-lsp/issues/3026). A fresh merged rust build at fb95256f8 refuses array statistics for a populated array. TclVM 8.6–9.1 reports an invalid private command. TclVM 8.4 and 8.5 and the standalone runtime report an unknown subcommand. All eight Tcl 8.4–9.1 references report 2 entries in table, 4 buckets. Both runtimes retain the array existence, size and sorted names control, and all eight CLI and settled LSP pairs agree. This contributes to C172’s incomplete option lists. [Repro](notes/2936/controls/array-statistics.tcl) [Existing array issue](https://github.com/bitwisecook/tcl-lsp/issues/3026#issuecomment-7716522430).
 
-## Added since the initial inventory (142)
+## Added since the initial inventory (143)
 
 - [other chat] [#2711](https://github.com/bitwisecook/tcl-lsp/issues/2711) Diagnose invalid literal Tcl regular expressions — Enhancement: diagnose literal regexp/regsub, lsearch -regexp, both switch clause forms and iRules matches_regex with dialect-compatible compile errors and positioned CLI/editor output; dynamic patterns abstain and validation is bounded. Owner: registry pattern-role metadata, shared Tcl regex compiler and generic compiler diagnostics. Verify all consumers and dynamic/valid controls through CLI and settled LSP. Related to #2456 only by regex owner; not its latency fix or a confirmed duplicate. The source-matched CLI emits no invalid-regex finding for the requested literal sites. Pinned Tcl 8.6 and 9.0 return compile errors for the malformed patterns and accept valid and non-regex controls. Existing pattern role and bounded Tcl regex compilation are the shared owners. Editor replay remains pending. Product regressions for CLI and editor are staged. The implementation design reuses registry pattern positions and the shared budgeted Tcl ARE compiler during existing analysis.
 - [other chat] [#2712](https://github.com/bitwisecook/tcl-lsp/issues/2712) Warn when an iRule exceeds the BIG-IP storage limit — Enhancement: verify supported-TMOS boundary before adding an over 65,519-character diagnostic, with exactly-at/one-over source including comments/whitespace and separate embedded bodies mapped to original rules. Owner: dialect-backed source constraints plus shared embedded-rule extraction/ranges. Verification needs real supported BIG-IP boundary evidence and CLI/LSP embedded/standalone controls; stock Tcl is not the appliance oracle. Distinct from existing line-length and character checks; no duplicate established.
@@ -481,6 +481,7 @@ The [residual issue index](notes/residual-issues.md) links structural follow-ups
 - [reproduced] [#3026](https://github.com/bitwisecook/tcl-lsp/issues/3026) Implement Tcl array search subcommands in both runtimes — Both runtimes refuse array startsearch on a populated array in a fresh build of 2ed70fb85. All eight Tcl reference builds enumerate both elements, finish the search and reject the retired handle. Queued for engine parity. [Repro](notes/2936/controls/array-search-members.tcl) C236 covers the missing array statistics member on fresh rust fb95256f8. All eight reference runs and successful array controls are in the [existing issue update](https://github.com/bitwisecook/tcl-lsp/issues/3026#issuecomment-7716522430).
 - [reproduced] [#3027](https://github.com/bitwisecook/tcl-lsp/issues/3027) Implement interp cancel in TclVM and the standalone runtime — Both runtimes refuse interp cancel in the 8.6–9.1 rows on a fresh build of 2ed70fb85. Tcl 8.6–9.1 cancel the next evaluation in the child, while Tcl 8.4 and 8.5 refuse the option. Queued for engine parity. [Repro](notes/2936/controls/interp-cancel-control.tcl)
 - [reproduced] [#3029](https://github.com/bitwisecook/tcl-lsp/issues/3029) Match Tcl background-error delivery for default and custom handlers — In a fresh build at 10a95de46, the standalone runtime drops the default callback and returns an empty handler query. The TclVM default callback works, and its custom callback is absent from the second update after the custom prefix has been set. All eight Tcl 8.4–9.1 reference builds preserve the release-specific option and callback controls. Queued for engine parity. [Repro](notes/2936/controls/default-bgerror-control.tcl)
+- [reproduced] [#3039](https://github.com/bitwisecook/tcl-lsp/issues/3039) Use the actual Tcllib package providers for channel classes and filetype — The fresh Tcl 8.6, 9.0 and 9.1 CLI reports four W120 warnings after the actual Tcllib packages are already required. Settled LSP is clear. With the requires removed, both products suggest three namespace prefixes that Tcllib does not provide. All six supported Tcl 8.6–9.1 references pass the loaded case and fail the missing-package control. [Repros and commands](notes/3039/README.md).
 
 ## Open at the start of the audit (49)
 

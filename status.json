@@ -2234,5 +2234,9 @@
   "3029": {
     "status": "reproduced",
     "note": "In a fresh build at 10a95de46, the standalone runtime drops the default callback and returns an empty handler query. The TclVM default callback works, and its custom callback is absent from the second update after the custom prefix has been set. All eight Tcl 8.4–9.1 reference builds preserve the release-specific option and callback controls. Queued for engine parity. [Repro](notes/2936/controls/default-bgerror-control.tcl)"
+  },
+  "3039": {
+    "status": "reproduced",
+    "note": "The fresh Tcl 8.6, 9.0 and 9.1 CLI reports four W120 warnings after the actual Tcllib packages are already required. Settled LSP is clear. With the requires removed, both products suggest three namespace prefixes that Tcllib does not provide. All six supported Tcl 8.6–9.1 references pass the loaded case and fail the missing-package control. [Repros and commands](notes/3039/README.md)."
   }
 }
