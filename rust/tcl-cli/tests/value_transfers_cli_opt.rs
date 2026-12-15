@@ -31,6 +31,14 @@ use common::{
 use rewrite::{opt_under, rewrite_behaves_alike, statements_of};
 use std::path::Path;
 
+#[test]
+fn string_is_double_folds_under_the_selected_release() {
+    let source = "puts [string is double 09]\nputs [string is double 0x1p3]\n";
+    for (series, tclsh) in tclshs_from("8.4") {
+        rewrite_behaves_alike(source, series, &tclsh);
+    }
+}
+
 /// `tcl opt --profile full --dialect tcl8.6` forwards program
 /// (3)'s constant return into its call site (O100 / O103).
 #[test]

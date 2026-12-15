@@ -45,6 +45,40 @@ fn run(version: TclVersion) -> String {
     String::from_utf8_lossy(&interp.result_bytes()).into_owned()
 }
 
+#[cfg(have_tommath)]
+#[test]
+fn classic_wide_operations_wrap_under_tcl_8_4() {
+    let script = br#"set n 9223372036854775807
+list [expr {1 << 62}] [expr {1 << 63}] [expr {1 << 64}] [expr {1 << 65}] \
+    [expr {-2 >> 63}] [expr {-2 >> 64}] [expr {2 >> 64}] \
+    [catch {expr {1 << -1}} left] $left [catch {expr {-2 >> -64}} right] $right \
+    [expr {9223372036854775807 + 1}] [expr {-9223372036854775807 - 2}] [expr {0x4000000000000000 * 2}] \
+    [expr {(-9223372036854775807 - 1) / -1}] [incr n] [expr {$n < 0}]
+"#;
+    let classic = b"4611686018427387904 -8 0 0 -1 -1 0 0 -8 0 -2 \
+        -8 9223372036854775807 -8 -8 -8 1";
+    let modern = b"4611686018427387904 9223372036854775808 18446744073709551616 \
+        36893488147419103232 -1 -1 0 1 {negative shift argument} 1 {negative shift argument} \
+        9223372036854775808 -9223372036854775809 9223372036854775808 9223372036854775808 \
+        9223372036854775808 0";
+    for (release, expected) in [
+        (TclVersion::V8_4, classic.as_slice()),
+        (TclVersion::V8_5, modern.as_slice()),
+        (TclVersion::V8_6, modern.as_slice()),
+        (TclVersion::V9_0, modern.as_slice()),
+        (TclVersion::V9_1, modern.as_slice()),
+    ] {
+        let mut interp = Interp::new();
+        interp.set_runtime_version(release);
+        assert_eq!(interp.eval_str(script), Code::Ok, "{release:?}");
+        assert_eq!(
+            String::from_utf8_lossy(&interp.result_bytes()),
+            String::from_utf8_lossy(expected),
+            "{release:?}"
+        );
+    }
+}
+
 /// Its script needs `expr`, so the numeric tower.
 #[cfg(have_tommath)]
 #[test]
