@@ -735,7 +735,7 @@ fn a_real_search_reads_tcl_spelling_in_patterns_and_keys() {
 
 #[test]
 fn double_command_arguments_follow_the_selected_release() {
-    let script = r#"proc row {name script} {
+    let script = r"proc row {name script} {
     set ::errorCode NONE
     set code [catch $script value]
     puts [list $name $code $value $::errorCode]
@@ -751,7 +751,7 @@ row signed {format %+g -NaN}
 row lsort {lsort -real {NaN 1}}
 row lsearch {lsearch -exact -real {NaN 1} 1}
 row invalid {format %g number}
-"#;
+";
     let wide = "decimal 0 1e+20 NONE\nhexadecimal 0 1.84467e+19 NONE\nnegative 0 -1e+20 NONE\n";
     let hexadecimal_float = r#"hexadecimal-float 1 {expected floating-point number but got "0x1p3"} {TCL VALUE NUMBER}
 "#;
@@ -797,12 +797,12 @@ invalid 1 {expected floating-point number but got "number"} NONE
 
 #[test]
 fn negative_dynamic_precision_uses_the_release_format() {
-    let script = r#"foreach spec {%.*d %.*x %.*i %.*hd %.*ld %-+08.*ld %#+08.*x %.*f %.*g %.*s %03.*s %.*c} {
+    let script = r"foreach spec {%.*d %.*x %.*i %.*hd %.*ld %-+08.*ld %#+08.*x %.*f %.*g %.*s %03.*s %.*c} {
     puts [list $spec [format $spec -2 0]]
 }
 puts [list control [format %.*d 0 0] [format %.*x 1 0] [format %.*s 1 text]]
 puts [list refused [catch {format %.*d -1 word} value] $value]
-"#;
+";
     let legacy = "%.*d %.0-2ld\n%.*x %.0-2lx\n%.*i %.0-2ld\n%.*hd %.0-2hd\n%.*ld %.0-2ld\n\
         %-+08.*ld %+-8.0-2ld\n%#+08.*x %#+08.0-2lx\n%.*f %.0-2f\n%.*g %.0-2g\n\
         %.*s {  }\n%03.*s 00000\n%.*c \0\ncontrol {} 0 t\n";
@@ -826,7 +826,7 @@ puts [list refused [catch {format %.*d -1 word} value] $value]
 
 #[test]
 fn numeric_read_errors_keep_their_value_representation() {
-    let script = r#"proc row {name script} {
+    let script = r"proc row {name script} {
     set ::errorCode NONE
     set code [catch {uplevel 1 $script} value]
     puts [list $name $code $value $::errorCode]
@@ -845,7 +845,7 @@ row neg-inf-root {expr {isqrt(-Inf)}}
 row pos-inf-root {expr {isqrt(Inf)}}
 row min {expr {min($bad,1)}}
 row double {expr {double($bad)}}
-"#;
+";
     let value_number = "{TCL VALUE NUMBER}";
     let value_integer = "{TCL VALUE INTEGER}";
     let integer_rows = |plain_code, held_code| {
@@ -890,15 +890,15 @@ double 1 {argument to math function didn't have numeric value} NONE
             value_number,
         ),
     ] {
-        let mut expected = integer_rows(value_number, held);
-        expected.push_str(&format!(
-            "binary 1 {{expected floating-point number but got \"abc\"}} {value_number}\n\
+        let integers = integer_rows(value_number, held);
+        let expected = format!(
+            "{integers}binary 1 {{expected floating-point number but got \"abc\"}} {value_number}\n\
              bool 1 {{expected boolean value but got \"abc\"}} {value_number}\n\
              neg-inf-root 1 {{square root of negative argument}} {sqrt_code}\n\
              pos-inf-root 1 {{integer value too large to represent}} {{ARITH IOVERFLOW {{integer value too large to represent}}}}\n\
              min 1 {{expected {min_type} but got \"abc\"}} {min_code}\n\
              double 1 {{expected floating-point number but got \"abc\"}} {value_number}\n"
-        ));
+        );
         assert_releases(releases, script, false, (&expected, "", 0));
     }
 }
