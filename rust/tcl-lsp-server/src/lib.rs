@@ -45754,12 +45754,12 @@ proc p {} {
             "the document is in the `tk` environment"
         );
         let packs = tcl_spectcl::pack::load_in_memory(vec![(
-            tcl_spectcl::PackFile {
-                tier: tcl_spectcl::Tier::Workspace,
-                path: PathBuf::from("/workspace/.tcl-lsp/wishpack.tclspec"),
-                origin: tcl_spectcl::discovery::Origin::DotDir,
-                dependency_tier: None,
-            },
+            tcl_spectcl::PackFile::new(
+                tcl_spectcl::Tier::Workspace,
+                PathBuf::from("/workspace/.tcl-lsp/wishpack.tclspec"),
+                tcl_spectcl::discovery::Origin::DotDir,
+                None,
+            ),
             PACK.to_owned(),
         )]);
         assert!(packs.notices.is_empty(), "{:#?}", packs.notices);
@@ -55076,12 +55076,12 @@ proc p {} {
     async fn range_tokens_read_the_unit_under_the_workspace_pack_overlay() {
         let backend = test_backend();
         let packs = tcl_spectcl::pack::load_in_memory(vec![(
-            tcl_spectcl::PackFile {
-                tier: tcl_spectcl::Tier::Workspace,
-                path: std::path::PathBuf::from("/workspace/.tcl-lsp/mylib.tclspec"),
-                origin: tcl_spectcl::discovery::Origin::DotDir,
-                dependency_tier: None,
-            },
+            tcl_spectcl::PackFile::new(
+                tcl_spectcl::Tier::Workspace,
+                std::path::PathBuf::from("/workspace/.tcl-lsp/mylib.tclspec"),
+                tcl_spectcl::discovery::Origin::DotDir,
+                None,
+            ),
             "speclib mylib 1.0 {\n    command mylib::peek {\n        arity 1\n        \
              arg 0 -role VarRead\n    }\n}\n"
                 .to_owned(),

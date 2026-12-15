@@ -689,12 +689,7 @@ speclib hooked 1 {
         std::fs::create_dir_all(&dir).expect("temp dir");
         let path: PathBuf = dir.join("pack.tclspec");
         std::fs::write(&path, source).expect("write pack");
-        crate::pack::load(&[PackFile {
-            tier: Tier::Workspace,
-            path,
-            origin: Origin::DotDir,
-            dependency_tier: None,
-        }])
+        crate::pack::load(&[PackFile::new(Tier::Workspace, path, Origin::DotDir, None)])
     }
 
     /// A reload that changes nothing must not spend a slot: 64 per family is

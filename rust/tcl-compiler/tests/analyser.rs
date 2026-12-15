@@ -9758,12 +9758,12 @@ mod pack_declared_transitions {
     /// for a document under `.tcl-lsp/`.
     fn analyser_with_pack(source: &str) -> Analyser {
         let packs = tcl_spectcl::pack::load_in_memory(vec![(
-            tcl_spectcl::PackFile {
-                tier: tcl_spectcl::Tier::Workspace,
-                path: std::path::PathBuf::from("/workspace/.tcl-lsp/scoped.tclspec"),
-                origin: tcl_spectcl::discovery::Origin::DotDir,
-                dependency_tier: None,
-            },
+            tcl_spectcl::PackFile::new(
+                tcl_spectcl::Tier::Workspace,
+                std::path::PathBuf::from("/workspace/.tcl-lsp/scoped.tclspec"),
+                tcl_spectcl::discovery::Origin::DotDir,
+                None,
+            ),
             source.to_owned(),
         )]);
         let _registry = tcl_spectcl::install::registry_for_dialect_with_packs(D, &packs);
@@ -9864,12 +9864,12 @@ mod pack_declared_transitions {
     #[test]
     fn a_pack_declared_special_variable_is_readable_at_startup() {
         let packs = tcl_spectcl::pack::load_in_memory(vec![(
-            tcl_spectcl::PackFile {
-                tier: tcl_spectcl::Tier::Workspace,
-                path: std::path::PathBuf::from("/workspace/.tcl-lsp/hosted.tclspec"),
-                origin: tcl_spectcl::discovery::Origin::DotDir,
-                dependency_tier: None,
-            },
+            tcl_spectcl::PackFile::new(
+                tcl_spectcl::Tier::Workspace,
+                std::path::PathBuf::from("/workspace/.tcl-lsp/hosted.tclspec"),
+                tcl_spectcl::discovery::Origin::DotDir,
+                None,
+            ),
             HOST_PACK.to_owned(),
         )]);
         assert!(

@@ -226,12 +226,12 @@ fn test_target(args: &SpecTestArgs) -> anyhow::Result<Option<TestTarget>> {
     }
     // The file is named on the command line by its author, so it loads as the
     // workspace's own pack: nothing narrows it.
-    let set = tcl_spectcl::pack::load(&[tcl_spectcl::PackFile {
-        tier: tcl_spectcl::Tier::Workspace,
-        path: args.pack.clone(),
-        origin: tcl_spectcl::discovery::Origin::Setting,
-        dependency_tier: None,
-    }]);
+    let set = tcl_spectcl::pack::load(&[tcl_spectcl::PackFile::new(
+        tcl_spectcl::Tier::Workspace,
+        args.pack.clone(),
+        tcl_spectcl::discovery::Origin::Setting,
+        None,
+    )]);
     if let Some((path, error)) = set.load_errors.first() {
         bail!("cannot load {}: {error}", path.display());
     }
@@ -647,12 +647,12 @@ fn verify_snapshots(path: &Path, original: &str, upgraded: &str) -> anyhow::Resu
 /// A one-file [`PackSet`] built from text that may never reach disk.
 fn in_memory_pack(path: &Path, source: &str) -> tcl_spectcl::PackSet {
     tcl_spectcl::pack::load_in_memory(vec![(
-        tcl_spectcl::PackFile {
-            tier: tcl_spectcl::Tier::Workspace,
-            path: path.to_path_buf(),
-            origin: tcl_spectcl::discovery::Origin::DotDir,
-            dependency_tier: None,
-        },
+        tcl_spectcl::PackFile::new(
+            tcl_spectcl::Tier::Workspace,
+            path.to_path_buf(),
+            tcl_spectcl::discovery::Origin::DotDir,
+            None,
+        ),
         source.to_owned(),
     )])
 }
