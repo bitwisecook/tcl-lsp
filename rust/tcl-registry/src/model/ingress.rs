@@ -302,6 +302,23 @@ impl DocumentEnvironment {
         }
     }
 
+    /// The command surface used by this environment's runtime. Catalogue
+    /// environments retain their command facts. Package-only and projected
+    /// profiles use their Tcl core release, with the permissive runtime's
+    /// release for an environment without a Tcl core.
+    #[must_use]
+    pub fn runtime_profile(&self) -> &'static DialectProfile {
+        if let Some(profile) = DialectProfile::find(self.id()) {
+            return profile;
+        }
+        let version = self
+            .point()
+            .and_then(DialectPoint::tcl_version)
+            .unwrap_or(DialectProfile::plain_tcl().vm_runtime_version);
+        DialectProfile::find(version.dialect_profile_name())
+            .expect("every Tcl runtime release has a catalogue profile")
+    }
+
     /// Whether `name` is one of this environment's **contributed
     /// identities** — its canonical id, its editor language id or a language
     /// id it lists as selecting it — as opposed to an alias it also answers
@@ -569,6 +586,29 @@ pub fn irules_context() -> Arc<ContextRegistry> {
 mod tests {
 
     use super::*;
+
+    #[test]
+    fn runtime_profiles_follow_the_environment_core() {
+        let tk = resolve_environment("tk");
+        let tcl86 = resolve_environment("tcl8.6").unit_profile();
+        let tcl90 = resolve_environment("tcl9.0").unit_profile();
+        let irules = resolve_environment("f5-irules");
+
+        assert!(std::ptr::eq(tk.unit_profile(), DialectProfile::tk()));
+        assert!(std::ptr::eq(tk.runtime_profile(), tcl86));
+        assert!(std::ptr::eq(
+            resolve_environment("tcl").runtime_profile(),
+            tcl90
+        ));
+        assert!(std::ptr::eq(
+            resolve_environment("jim").runtime_profile(),
+            tcl90
+        ));
+        assert!(std::ptr::eq(
+            irules.runtime_profile(),
+            irules.unit_profile()
+        ));
+    }
 
     /// A language id names an environment by its canonical id, its contributed
     /// editor identity, or a selecting spelling — and never by a plain alias.
