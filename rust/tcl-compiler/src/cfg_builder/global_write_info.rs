@@ -1992,7 +1992,7 @@ mod tests {
 
     #[test]
     fn relative_step_from_an_absolute_frame_can_reach_global() {
-        let module = lower("proc deep {} {uplevel #3 {uplevel 3 {::set count 2}}}");
+        let module = module("proc deep {} {uplevel #3 {uplevel 3 {::set count 2}}}");
         let summaries = detect_global_write_procs(&module);
         let info = &summaries["::deep"];
         assert!(info.names.contains("count"), "{info:?}");
