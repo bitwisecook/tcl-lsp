@@ -96,6 +96,8 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use super::global_write_info::BodySubstitutions;
+
 use tcl_registry::frame_effect::{FrameArgLayout, FrameEffectSpec, FrameLevel};
 use tcl_registry::{
     ArgRole, CommandRegistry, InvocationArgument, InvocationArguments, InvocationWord,
@@ -593,7 +595,8 @@ pub fn collect_upvar_targets_with_registry(
     params: &[String],
     registry: &CommandRegistry,
 ) -> UpvarInfo {
-    collect_upvar_targets_inner(body, params, registry, None, "::")
+    let mut substitutions = BodySubstitutions::new(registry);
+    collect_upvar_targets_inner(body, params, registry, None, "::", &mut substitutions)
 }
 
 /// Whole-module counterpart which can prove the live binding of a
@@ -604,8 +607,16 @@ pub(super) fn collect_upvar_targets_with_bindings(
     registry: &CommandRegistry,
     bindings: &ModuleCommandBindings,
     namespace: &str,
+    substitutions: &mut BodySubstitutions<'_>,
 ) -> UpvarInfo {
-    collect_upvar_targets_inner(body, params, registry, Some(bindings), namespace)
+    collect_upvar_targets_inner(
+        body,
+        params,
+        registry,
+        Some(bindings),
+        namespace,
+        substitutions,
+    )
 }
 
 fn collect_upvar_targets_inner(
@@ -614,6 +625,7 @@ fn collect_upvar_targets_inner(
     registry: &CommandRegistry,
     bindings: Option<&ModuleCommandBindings>,
     namespace: &str,
+    substitutions: &mut BodySubstitutions<'_>,
 ) -> UpvarInfo {
     let mut info = UpvarInfo::default();
     walk_script(
@@ -623,6 +635,7 @@ fn collect_upvar_targets_inner(
         bindings,
         namespace,
         &mut info,
+        substitutions,
     );
     info
 }
@@ -634,9 +647,18 @@ fn walk_script(
     bindings: Option<&ModuleCommandBindings>,
     namespace: &str,
     info: &mut UpvarInfo,
+    substitutions: &mut BodySubstitutions<'_>,
 ) {
     for stmt in stmts {
-        walk_stmt(stmt, params, registry, bindings, namespace, info);
+        walk_stmt(
+            stmt,
+            params,
+            registry,
+            bindings,
+            namespace,
+            info,
+            substitutions,
+        );
     }
 }
 
@@ -648,7 +670,16 @@ fn walk_stmt(
     bindings: Option<&ModuleCommandBindings>,
     namespace: &str,
     info: &mut UpvarInfo,
+    substitutions: &mut BodySubstitutions<'_>,
 ) {
+    record_embedded_aliases(
+        substitutions.get(stmt),
+        params,
+        registry,
+        bindings,
+        namespace,
+        info,
+    );
     match stmt {
         Statement::Call { command, args, .. } | Statement::Barrier { command, args, .. } => {
             if let Some(bindings) = bindings {
@@ -760,6 +791,7 @@ fn walk_stmt(
                     bindings,
                     namespace,
                     info,
+                    substitutions,
                 );
             }
             // `uplevel #0` selects the global frame, which is owned by the
@@ -778,10 +810,19 @@ fn walk_stmt(
                     bindings,
                     namespace,
                     info,
+                    substitutions,
                 );
             }
             if let Some(e) = else_body {
-                walk_script(&e.statements, params, registry, bindings, namespace, info);
+                walk_script(
+                    &e.statements,
+                    params,
+                    registry,
+                    bindings,
+                    namespace,
+                    info,
+                    substitutions,
+                );
             }
         }
         Statement::For {
@@ -794,6 +835,7 @@ fn walk_stmt(
                 bindings,
                 namespace,
                 info,
+                substitutions,
             );
             walk_script(
                 &next.statements,
@@ -802,6 +844,7 @@ fn walk_stmt(
                 bindings,
                 namespace,
                 info,
+                substitutions,
             );
             walk_script(
                 &body.statements,
@@ -810,6 +853,7 @@ fn walk_stmt(
                 bindings,
                 namespace,
                 info,
+                substitutions,
             );
         }
         Statement::While { body, .. }
@@ -822,6 +866,7 @@ fn walk_stmt(
                 bindings,
                 namespace,
                 info,
+                substitutions,
             );
         }
         Statement::Block {
@@ -835,17 +880,34 @@ fn walk_stmt(
             bindings,
             body_namespace,
             info,
+            substitutions,
         ),
         Statement::Switch {
             arms, default_body, ..
         } => {
             for arm in arms {
                 if let Some(b) = &arm.body {
-                    walk_script(&b.statements, params, registry, bindings, namespace, info);
+                    walk_script(
+                        &b.statements,
+                        params,
+                        registry,
+                        bindings,
+                        namespace,
+                        info,
+                        substitutions,
+                    );
                 }
             }
             if let Some(b) = default_body {
-                walk_script(&b.statements, params, registry, bindings, namespace, info);
+                walk_script(
+                    &b.statements,
+                    params,
+                    registry,
+                    bindings,
+                    namespace,
+                    info,
+                    substitutions,
+                );
             }
         }
         Statement::Try {
@@ -861,6 +923,7 @@ fn walk_stmt(
                 bindings,
                 namespace,
                 info,
+                substitutions,
             );
             for h in handlers {
                 walk_script(
@@ -870,13 +933,92 @@ fn walk_stmt(
                     bindings,
                     namespace,
                     info,
+                    substitutions,
                 );
             }
             if let Some(f) = finally_body {
-                walk_script(&f.statements, params, registry, bindings, namespace, info);
+                walk_script(
+                    &f.statements,
+                    params,
+                    registry,
+                    bindings,
+                    namespace,
+                    info,
+                    substitutions,
+                );
             }
         }
         _ => {}
+    }
+}
+
+/// A substitution runs in the surrounding frame. Recover its alias
+/// effects from the same structured words the outer-scope walk reads.
+fn record_embedded_aliases(
+    substitutions: &crate::ir_helpers::EvaluatedCommandSubstitutions,
+    params: &[String],
+    registry: &CommandRegistry,
+    bindings: Option<&ModuleCommandBindings>,
+    namespace: &str,
+    info: &mut UpvarInfo,
+) {
+    for words in substitutions.all_commands() {
+        let Some((head, args)) = words.split_first() else {
+            continue;
+        };
+        let Some(command) = head.literal() else {
+            continue;
+        };
+        if let Some(bindings) = bindings {
+            bindings.for_each_resolved_command_words(words, namespace, |target, invocation| {
+                if target.registry_backed
+                    && registry
+                        .frame_effect(&target.command)
+                        .is_some_and(|spec| spec.layout == FrameArgLayout::AliasPairs)
+                {
+                    let written: Vec<_> = target
+                        .prepended
+                        .iter()
+                        .map(String::as_str)
+                        .chain(args.iter().map(|word| word.raw.as_str()))
+                        .collect();
+                    record_embedded_alias(invocation, &written, params, registry, info);
+                }
+            });
+        } else if registry
+            .frame_effect(command)
+            .is_some_and(|spec| spec.layout == FrameArgLayout::AliasPairs)
+        {
+            let arguments: Vec<_> = args
+                .iter()
+                .map(crate::ir_helpers::CommandWord::invocation_word)
+                .collect();
+            let invocation =
+                tcl_registry::InvocationWords::structured(head.invocation_word(), &arguments);
+            let written: Vec<_> = args.iter().map(|word| word.raw.as_str()).collect();
+            record_embedded_alias(invocation, &written, params, registry, info);
+        }
+    }
+}
+
+fn record_embedded_alias(
+    words: tcl_registry::InvocationWords<'_>,
+    written: &[&str],
+    params: &[String],
+    registry: &CommandRegistry,
+    info: &mut UpvarInfo,
+) {
+    if let Some(resolved) = registry
+        .resolve_structured_invocation(words, registry.own_surface_query())
+        .resolved()
+    {
+        record_upvar_call(
+            Some(&resolved.state_transitions()),
+            written,
+            params,
+            info,
+            registry,
+        );
     }
 }
 
@@ -1066,6 +1208,7 @@ fn record_readable_frame_body(
         FrameLevel::Relative(0 | 1) => {
             let module = lower_frame_body(source, registry);
             if selected.is_current_frame() {
+                let mut substitutions = BodySubstitutions::new(registry);
                 walk_script(
                     &module.top_level.statements,
                     params,
@@ -1073,6 +1216,7 @@ fn record_readable_frame_body(
                     Some(bindings),
                     namespace,
                     info,
+                    &mut substitutions,
                 );
             } else {
                 record_upframe_body_at_depth(
@@ -1114,7 +1258,7 @@ pub(super) fn widen_beyond_caller(info: &mut UpvarInfo, level: FrameLevel) {
 /// the retained argv spelling can identify a bare procedure parameter.
 fn record_upvar_call(
     transitions: Option<&tcl_registry::StateTransitions>,
-    args: &[String],
+    args: &[impl AsRef<str>],
     params: &[String],
     info: &mut UpvarInfo,
     registry: &CommandRegistry,
@@ -1141,7 +1285,7 @@ fn record_upvar_call(
             FrameLevel::Relative(1) => {
                 let source = variable.literal();
                 let local = alias.local.literal().filter(|name| is_literal_name(name));
-                let written = args.get(alias.words.target).map_or("", String::as_str);
+                let written = args.get(alias.words.target).map_or("", AsRef::as_ref);
                 record_caller_alias(source, written, local, params, info, registry);
             }
             _ => widen_beyond_caller(info, level),
@@ -1856,6 +2000,7 @@ mod tests {
             &registry,
             &bindings,
             &procedure.execution_namespace,
+            &mut BodySubstitutions::new(&registry),
         )
     }
 

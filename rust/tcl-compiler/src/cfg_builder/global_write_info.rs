@@ -61,20 +61,20 @@ use crate::var_observability::{State, stmt_gen};
 
 // One cache per immutable body. Statement addresses distinguish statements
 // that share a span. Namespace and alias resolution remain in each pass.
-struct BodySubstitutions<'a> {
+pub(super) struct BodySubstitutions<'a> {
     registry: &'a tcl_registry::CommandRegistry,
     entries: FxHashMap<*const Statement, EvaluatedCommandSubstitutions>,
 }
 
 impl<'a> BodySubstitutions<'a> {
-    fn new(registry: &'a tcl_registry::CommandRegistry) -> Self {
+    pub(super) fn new(registry: &'a tcl_registry::CommandRegistry) -> Self {
         Self {
             registry,
             entries: FxHashMap::default(),
         }
     }
 
-    fn get(&mut self, stmt: &Statement) -> &EvaluatedCommandSubstitutions {
+    pub(super) fn get(&mut self, stmt: &Statement) -> &EvaluatedCommandSubstitutions {
         self.entries
             .entry(std::ptr::from_ref(stmt))
             .or_insert_with(|| evaluated_command_substitutions(stmt, self.registry))
@@ -164,6 +164,17 @@ pub(crate) fn detect_global_write_procs_with_bindings(
     registry: &tcl_registry::CommandRegistry,
     aliases: &ModuleCommandBindings,
 ) -> HashMap<String, GlobalWriteInfo> {
+    detect_global_write_procs_observing_bodies(module, registry, aliases, |_, _, _| {})
+}
+
+/// Share each original procedure's recovered substitutions with the
+/// sibling caller-frame walk before dropping the per-body cache.
+pub(super) fn detect_global_write_procs_observing_bodies<'m>(
+    module: &'m Module,
+    registry: &tcl_registry::CommandRegistry,
+    aliases: &ModuleCommandBindings,
+    mut observe_body: impl FnMut(&'m String, &'m crate::ir::Procedure, &mut BodySubstitutions<'_>),
+) -> HashMap<String, GlobalWriteInfo> {
     let mut own: HashMap<String, GlobalWriteInfo> = HashMap::new();
     let mut direct_calls: HashMap<String, BTreeSet<String>> = HashMap::new();
     // Iterate procedures in a deterministic (qualified-name) order, for the same
@@ -179,8 +190,14 @@ pub(crate) fn detect_global_write_procs_with_bindings(
     let mut entries: Vec<(&String, &crate::ir::Procedure)> = module.procedures.iter().collect();
     entries.sort_by(|a, b| a.0.cmp(b.0));
     for (qname, proc) in &entries {
-        let (mut info, calls, calls_opaque) =
-            body_global_writes_and_calls(&proc.body, registry, aliases, &proc.execution_namespace);
+        let mut substitutions = BodySubstitutions::new(registry);
+        let (mut info, calls, calls_opaque) = body_global_writes_and_calls(
+            &proc.body,
+            &mut substitutions,
+            aliases,
+            &proc.execution_namespace,
+        );
+        observe_body(qname, proc, &mut substitutions);
         info.opaque_global_frame |= calls_opaque;
         for key in registered_keys(qname) {
             own.entry(key.clone()).or_default().union_from(&info);
@@ -294,8 +311,9 @@ pub(crate) fn own_frame_global_writes(
     namespace: &str,
     procedures: &HashMap<String, GlobalWriteInfo>,
 ) -> GlobalWriteInfo {
+    let mut substitutions = BodySubstitutions::new(registry);
     let (mut info, calls, calls_opaque) =
-        body_global_writes_and_calls(body, registry, aliases, namespace);
+        body_global_writes_and_calls(body, &mut substitutions, aliases, namespace);
     info.opaque_global_frame |= calls_opaque;
     for callee in calls {
         match procedures.get(&callee) {
@@ -318,13 +336,12 @@ fn registered_keys(qname: &str) -> Vec<String> {
 
 fn body_global_writes_and_calls(
     body: &Script,
-    registry: &tcl_registry::CommandRegistry,
+    substitutions: &mut BodySubstitutions<'_>,
     aliases: &ModuleCommandBindings,
     namespace: &str,
 ) -> (GlobalWriteInfo, BTreeSet<String>, bool) {
-    let mut substitutions = BodySubstitutions::new(registry);
-    let info = own_body_global_writes(body, &mut substitutions, aliases, namespace);
-    let (calls, opaque) = direct_call_targets(body, &mut substitutions, aliases, namespace);
+    let info = own_body_global_writes(body, substitutions, aliases, namespace);
+    let (calls, opaque) = direct_call_targets(body, substitutions, aliases, namespace);
     (info, calls, opaque)
 }
 

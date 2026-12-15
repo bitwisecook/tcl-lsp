@@ -946,7 +946,7 @@ impl<'a> CfgBuilder<'a> {
         let embedded_effects = self.upvar_effects_from_commands(embedded.all_commands());
         self.record_caller_frame_barrier(&direct_effects, &embedded_effects, embedded.opaque);
         self.record_alias_observed(&stmt, &embedded, &direct_effects, &embedded_effects);
-        self.upvar_invalidated(stmt, &embedded)
+        self.upvar_invalidated(stmt, &embedded, &direct_effects, &embedded_effects)
     }
 
     /// The commands `stmt`'s `[…]` substitutions run, each head resolved
@@ -1383,10 +1383,13 @@ impl<'a> CfgBuilder<'a> {
         &self,
         stmt: Statement,
         embedded: &crate::ir_helpers::EvaluatedCommandSubstitutions,
+        direct_effects: &ResolvedUpvarEffects,
+        embedded_effects: &ResolvedUpvarEffects,
     ) -> Vec<Statement> {
         let call_unseen = self.call_is_unseen(&stmt);
         let span = stmt.span();
-        let (mut out, substitution_unseen) = self.upvar_effect_statements(stmt, embedded);
+        let (mut out, substitution_unseen) =
+            self.upvar_effect_statements(stmt, embedded, direct_effects, embedded_effects);
         // An embedded command runs while the host's words are still being
         // evaluated, so its marker goes ahead of the host's own reads; the
         // call's own head runs after its words are, so its marker follows:
@@ -1409,10 +1412,12 @@ impl<'a> CfgBuilder<'a> {
         &self,
         mut stmt: Statement,
         embedded: &crate::ir_helpers::EvaluatedCommandSubstitutions,
+        direct_effects: &ResolvedUpvarEffects,
+        embedded_effects: &ResolvedUpvarEffects,
     ) -> (Vec<Statement>, bool) {
         // 1. Direct-call extras: command is a known upvar proc / a proc
         //    that writes outer-scope names.
-        let direct_extras = self.direct_call_extras(&stmt);
+        let direct_extras = self.direct_call_extras(&stmt, direct_effects);
 
         // 2. A callee whose caller-frame effect cannot be fully enumerated per
         //    name widens the call site with an opaque barrier after the call
@@ -1421,7 +1426,7 @@ impl<'a> CfgBuilder<'a> {
         //    summary may contain both precise caller-side defs and an opaque
         //    remainder, and dropping the known defs loses useful facts such
         //    as `uplevel 1 [list set $parameter value]`.
-        let direct_opaque_barrier = self.opaque_call_barrier(&stmt);
+        let direct_opaque_barrier = self.opaque_call_barrier(&stmt, direct_effects);
 
         // 3. Embedded-substitution extras: walk text for
         //    `[upvar_proc arg]` / `[global_write_proc arg]` substitutions.
@@ -1431,7 +1436,7 @@ impl<'a> CfgBuilder<'a> {
             computed_key_reads,
             opaque_global: embedded_opaque_global,
             unseen: substitution_unseen,
-        } = self.embedded_subst_extras(&stmt, embedded);
+        } = self.embedded_subst_extras(&stmt, embedded, embedded_effects);
 
         if direct_extras.is_empty()
             && embedded_extras.is_empty()
@@ -1532,7 +1537,11 @@ impl<'a> CfgBuilder<'a> {
     /// write ANY caller variable, and a callee that runs an unreadable
     /// script at the global frame (`uplevel #0 $body`) can write or read ANY
     /// global/namespace name.
-    fn opaque_call_barrier(&self, stmt: &Statement) -> Option<Statement> {
+    fn opaque_call_barrier(
+        &self,
+        stmt: &Statement,
+        direct_upvar: &ResolvedUpvarEffects,
+    ) -> Option<Statement> {
         let Statement::Call {
             command,
             canonical_command,
@@ -1552,7 +1561,6 @@ impl<'a> CfgBuilder<'a> {
                 })
         });
         let target = canonical_command.as_deref().unwrap_or(command.as_str());
-        let direct_upvar = self.direct_upvar_effects(stmt);
         let unresolvable_upvar = direct_upvar.has_unresolvable_target;
         let opaque_global = self
             .global_write_procs
@@ -1588,11 +1596,11 @@ impl<'a> CfgBuilder<'a> {
     /// [`crate::cfg::Function::alias_observed_vars`] by
     /// [`Self::record_alias_observed`] (a read here would fabricate
     /// read-before-set uses — a false W210 — for the pure out-param shape).
-    fn direct_call_extras(&self, stmt: &Statement) -> Vec<String> {
+    fn direct_call_extras(&self, stmt: &Statement, effects: &ResolvedUpvarEffects) -> Vec<String> {
         if !matches!(stmt, Statement::Call { .. }) {
             return Vec::new();
         }
-        let mut extras = self.direct_upvar_effects(stmt).defs;
+        let mut extras = effects.defs.clone();
         for name in self.variable_write_projection(stmt).literal_names {
             if !extras.contains(&name) {
                 extras.push(name);
@@ -1642,16 +1650,10 @@ impl<'a> CfgBuilder<'a> {
         &self,
         stmt: &Statement,
         embedded: &crate::ir_helpers::EvaluatedCommandSubstitutions,
+        upvar: &ResolvedUpvarEffects,
     ) -> EmbeddedSubstExtras {
-        let mut embedded_extras: Vec<String> = Vec::new();
-        let mut embedded_opaque_global = embedded.opaque;
-        let upvar = self.upvar_effects_from_commands(embedded.all_commands());
-        embedded_opaque_global |= upvar.opaque_arguments;
-        for d in upvar.defs {
-            if !embedded_extras.contains(&d) {
-                embedded_extras.push(d);
-            }
-        }
+        let mut embedded_extras = upvar.defs.clone();
+        let mut embedded_opaque_global = embedded.opaque || upvar.opaque_arguments;
         let global = self.global_effects_from_commands(&embedded.commands);
         embedded_opaque_global |= global.opaque_global_frame;
         for d in global.names {
@@ -2706,7 +2708,7 @@ impl<'a> CfgBuilder<'a> {
             computed_key_reads,
             opaque_global: opaque,
             unseen,
-        } = self.embedded_subst_extras(stmt, &embedded);
+        } = self.embedded_subst_extras(stmt, &embedded, &embedded_effects);
 
         if unseen {
             self.block_mut(current)
@@ -3407,7 +3409,6 @@ fn detect_upvar_procs_with_bindings(
     registry: &CommandRegistry,
     command_bindings: &ModuleCommandBindings,
 ) -> HashMap<String, UpvarInfo> {
-    let mut result: HashMap<String, UpvarInfo> = HashMap::new();
     // Deterministic (qualified-name) iteration order, for the same reason
     // [`prepare_cfg_context`] does it for `proc_params`: the *short* key below is
     // written by every procedure sharing that short name, so last-write-wins must
@@ -3420,21 +3421,41 @@ fn detect_upvar_procs_with_bindings(
     let rules = tcl_syntax::word_rules::WordValueRules::of_dialect_name(module.dialect.as_deref());
     let mut own: Vec<(&String, &crate::ir::Procedure, UpvarInfo)> = Vec::new();
     for (qname, proc) in entries {
-        let mut info = upvar_info::collect_upvar_targets_with_bindings(
-            &proc.body,
-            &proc.params,
-            registry,
-            command_bindings,
-            &proc.execution_namespace,
-        );
-        info.param_defaults = upvar_info::name_param_defaults(&info, &proc.params_raw, rules);
+        let substitutions = &mut global_write_info::BodySubstitutions::new(registry);
+        let info = collect_procedure_upvars(proc, registry, command_bindings, rules, substitutions);
         own.push((qname, proc, info));
     }
+    compose_procedure_upvars(module, &own)
+}
 
+fn collect_procedure_upvars(
+    procedure: &crate::ir::Procedure,
+    registry: &CommandRegistry,
+    bindings: &ModuleCommandBindings,
+    rules: tcl_syntax::word_rules::WordValueRules,
+    substitutions: &mut global_write_info::BodySubstitutions<'_>,
+) -> UpvarInfo {
+    let mut info = upvar_info::collect_upvar_targets_with_bindings(
+        &procedure.body,
+        &procedure.params,
+        registry,
+        bindings,
+        &procedure.execution_namespace,
+        substitutions,
+    );
+    info.param_defaults = upvar_info::name_param_defaults(&info, &procedure.params_raw, rules);
+    info
+}
+
+fn compose_procedure_upvars(
+    module: &Module,
+    own: &[(&String, &crate::ir::Procedure, UpvarInfo)],
+) -> HashMap<String, UpvarInfo> {
+    let mut result: HashMap<String, UpvarInfo> = HashMap::new();
     // Keep the current lexical ordering for short lookup keys shared by
     // more than one procedure.
     let mut by_name = HashMap::new();
-    for (qname, proc, info) in &own {
+    for (qname, proc, info) in own {
         for key in qualified_lookup_keys(qname) {
             by_name.insert(key, (qname.as_str(), info, proc.params.as_slice()));
         }
@@ -3444,7 +3465,7 @@ fn detect_upvar_procs_with_bindings(
         .any(|(_, _, info)| !info.beyond_caller.is_empty());
     let mut calls = HashMap::new();
     let mut composed = HashMap::new();
-    for (qname, _, own_info) in &own {
+    for (qname, _, own_info) in own {
         let mut info = own_info.clone();
         for (callee, constructed) in &own_info.uplevel_forwarded_calls {
             if let Some((_, callee_info, callee_params)) = by_name.get(callee.as_str()) {
@@ -3475,7 +3496,7 @@ fn detect_upvar_procs_with_bindings(
         compose_plain_frame_calls(&calls, &mut composed);
     }
 
-    for (qname, _, _) in &own {
+    for (qname, _, _) in own {
         let info = composed.remove(qname.as_str()).expect("composed procedure");
         if info.is_empty() {
             continue;
@@ -3607,12 +3628,24 @@ pub(crate) fn prepare_cfg_context_bundle(
     registry: &CommandRegistry,
 ) -> PreparedCfgContext {
     let command_bindings = ModuleCommandBindings::analyse(module, registry);
-    let upvar_procs = detect_upvar_procs_with_bindings(module, registry, &command_bindings);
-    let global_write_procs = global_write_info::detect_global_write_procs_with_bindings(
+    let rules = tcl_syntax::word_rules::WordValueRules::of_dialect_name(module.dialect.as_deref());
+    let mut own_upvars = Vec::new();
+    let global_write_procs = global_write_info::detect_global_write_procs_observing_bodies(
         module,
         registry,
         &command_bindings,
+        |name, procedure, substitutions| {
+            let info = collect_procedure_upvars(
+                procedure,
+                registry,
+                &command_bindings,
+                rules,
+                substitutions,
+            );
+            own_upvars.push((name, procedure, info));
+        },
     );
+    let upvar_procs = compose_procedure_upvars(module, &own_upvars);
     let mut proc_params: HashMap<String, Vec<String>> = HashMap::new();
     // Iterate procedures in a deterministic (qualified-name) order: a *short*
     // name shared by two procedures (`::a::x` and `::b::x`) is inserted by both,
@@ -4955,7 +4988,11 @@ impl CfgBuilder<'_> {
             // characterised here — clear every constant binding to stay sound.
             _ => return None,
         };
-        for s in self.upvar_invalidated(stmt.clone(), &self.substitutions_of(stmt)) {
+        let embedded = self.substitutions_of(stmt);
+        let direct_effects = self.direct_upvar_effects(stmt);
+        let embedded_effects = self.upvar_effects_from_commands(embedded.all_commands());
+        for s in self.upvar_invalidated(stmt.clone(), &embedded, &direct_effects, &embedded_effects)
+        {
             // A widening barrier means the callee can write ANY caller
             // variable (an `upvar` with a dynamic caller-side name) — no
             // per-name set exists, so report "can't tell" and let the
