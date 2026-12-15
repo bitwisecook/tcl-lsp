@@ -39,3 +39,5 @@ On `eb058a623`, `cargo test --locked -p tcl-compiler --lib namespace_body_object
 Inspection of the same compiler artifacts confirms that the plain TclOO receiver has a class in its existing namespace body lattice. The Tool variant acquires its class from the analyser's definer walk. Candidate `a685344c5` carries both forms of evidence into the shared scope-keyed receiver facts and is ready for the fresh replay.
 
 Commit `bca3d1f7f` keeps the temporary constructor bindings in the analyser and its snapshots, preserving the public `AnalysisResult` construction API. The fresh build and corpus replay are queued behind the Tk gates.
+
+Fresh `bca3d1f7f` products pass all nine Tcllib corpus rows across Tcl 8.6, 9.0 and 9.1. The Tool fixture resolves the method and both references with no W307. The inherited Clay control retains only the plain TclOO typo. The separate plain TclOO namespace and global controls are clear, and the namespace-local typo draws W308 at CLI 6:19 and settled LSP 5:18 on all three profiles. All nine diagnostic comparisons match. The focused regressions and generation checks are running.
