@@ -29,3 +29,5 @@ The registry models a named factory through `CommandSpec::creates_instance_at` a
 The dedicated `codex/audit-1710-tk-instance` worktree starts from `rust` `599108928`. The two regressions in `rust/tcl-lsp-server/tests/e2e/tcl91.rs` check the hover at `attrs pathnames`, completion after `attrs pathn`, all seven method labels, and the existing toggle-switch hover and completion. The queued fresh baseline builds the CLI and LSP server, replays the geometry and attribute-table controls, then runs `cargo test --locked -p tcl-lsp-server --test e2e tk_attribute_table_ -- --nocapture`. The pinned Tk 9.1.0 test and manual also enumerate the method set and exact argument shapes. [Upstream tests](https://github.com/tcltk/tk/blob/core-9-1-0/tests/attribtable.test) [Upstream manual](https://github.com/tcltk/tk/blob/core-9-1-0/doc/attribtable.n)
 
 The dedicated worktree fast-forwarded to `rust` `7a085a92c`. The two regression changes are unchanged and remain queued for their fresh baseline.
+
+The dedicated Tk worktree fast-forwarded to `rust` `4aea90ba6`. The two regression changes have the same patch identity and remain queued.
