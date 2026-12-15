@@ -35,3 +35,5 @@ The complete `cargo test --locked -p tcl-compiler -p tcl-cli` run passed 11,184 
 Fresh integrated `1b58da135` products repeated all 56 CLI, settled LSP and TclVM comparisons and 192 exact Tcl rewrites against the eight pinned releases. The collision and renamed control both lose the same dead assignment. The touched-crate suites are running again on this head.
 
 The integrated `1b58da135` head passed the complete `tcl-compiler` and `tcl-cli` suites again with 11,184 passes, zero failures and six existing ignored tests and doctests. The command-role ledger refresh and value-transfer drift check run before the two required local gates.
+
+The generated registry ledger and value-transfer checks passed on the integrated tree. Clippy requested simpler raw-string delimiters in the CLI regression. Commit `aaf0415d0` preserves the exact Tcl fixture bytes and assertions, and the focused CLI regression passes on that head. `make rust-check` passed, and `make prep-pr` is running.
