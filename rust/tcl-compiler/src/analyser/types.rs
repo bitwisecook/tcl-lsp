@@ -2255,6 +2255,14 @@ pub struct EventSubstitutionCommand {
     pub control_body_owners: Option<Arc<[Span]>>,
 }
 
+/// A path replacement recorded during the walk for position-sensitive lookup.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) struct NamespacePathWrite {
+    pub(super) at: u32,
+    pub(super) entries: Option<Vec<String>>,
+    pub(super) conditional: bool,
+}
+
 /// Complete analysis result for a single document.
 ///
 /// Holds the full field set the analyser can produce. Fields that
@@ -2481,6 +2489,7 @@ pub struct AnalysisResult {
     /// namespace.  Consumed by command resolution so a bare call reaches a proc
     /// on the namespace path before falling through to global.
     pub namespace_paths: HashMap<String, Vec<String>>,
+    pub(super) namespace_path_writes: HashMap<String, Vec<NamespacePathWrite>>,
     /// Spans of `namespace path` list words the analyser **could not** read
     /// statically — `namespace path $paths`, `namespace path "$ns ::a"` — in
     /// source order.

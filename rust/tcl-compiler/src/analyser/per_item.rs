@@ -986,9 +986,10 @@ impl Analyser {
     /// keep each function within the line budget.
     fn merge_fragment_result(
         &mut self,
-        r: AnalysisResult,
+        mut r: AnalysisResult,
         shell_var_keys: &std::collections::HashSet<String>,
     ) {
+        self.merge_namespace_path_writes(std::mem::take(&mut r.namespace_path_writes));
         self.result.all_procs.extend(r.all_procs);
         // Per qualified name, not a flat `extend`: a body that redefines a
         // proc it defines itself carries its own displaced definitions, and a
@@ -1115,6 +1116,19 @@ impl Analyser {
                 .entry(line)
                 .or_default()
                 .extend(codes);
+        }
+    }
+
+    fn merge_namespace_path_writes(
+        &mut self,
+        writes: std::collections::HashMap<String, Vec<super::types::NamespacePathWrite>>,
+    ) {
+        for (namespace, writes) in writes {
+            self.result
+                .namespace_path_writes
+                .entry(namespace)
+                .or_default()
+                .extend(writes);
         }
     }
 
@@ -1876,6 +1890,9 @@ fn rebase_fragment(frag: &mut BodyFragment, d: u32, line_delta: i32) {
 /// Shift the sites that pull code in: `package`, `source`, `load`, and
 /// `namespace import`/`export`.
 fn rebase_load_sites(r: &mut AnalysisResult, d: u32) {
+    for write in r.namespace_path_writes.values_mut().flatten() {
+        write.at += d;
+    }
     for x in &mut r.package_requires {
         x.range = shift(x.range, d);
     }
@@ -2023,6 +2040,16 @@ fn rebase_scope_names(s: &mut super::types::Scope, fix: &impl Fn(&mut String)) {
 /// [`rebase_fragment_synthetic_names`] over the fragment's `AnalysisResult`
 /// fields the graft merges into the shell.
 fn rebase_result_names(r: &mut AnalysisResult, fix: &impl Fn(&mut String)) {
+    fix_string_keys(&mut r.namespace_path_writes, fix);
+    for entry in r
+        .namespace_path_writes
+        .values_mut()
+        .flatten()
+        .filter_map(|write| write.entries.as_mut())
+        .flatten()
+    {
+        fix(entry);
+    }
     fix_string_keys(&mut r.all_procs, fix);
     for p in r.all_procs.values_mut() {
         fix_proc_names(p, fix);

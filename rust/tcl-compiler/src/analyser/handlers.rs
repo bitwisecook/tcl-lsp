@@ -3843,6 +3843,10 @@ impl Analyser {
         let braced = arg_tokens
             .get(1)
             .is_some_and(|tok| tok.kind == TokenType::Str);
+        let supported = surface_admits(
+            SpecSurface::TCL85_PLUS,
+            Some(&self.analysis_context().context().authoring_query()),
+        );
         if tcl_syntax::naming::word_is_dynamic(&args[1], braced) {
             // Record the abstention rather than merely staying silent: a
             // consumer that has to be exhaustive about namespace occurrences
@@ -3850,6 +3854,10 @@ impl Analyser {
             // from one that declares no path at all.
             if let Some(tok) = arg_tokens.get(1) {
                 self.result.namespace_path_computed.push(tok.span);
+                if supported {
+                    let ns = self.command_resolution_namespace(scope_path);
+                    self.record_namespace_path_write(ns, tok.span.start(), None);
+                }
             }
             return;
         }
@@ -3860,10 +3868,7 @@ impl Analyser {
         // falsely settle a call onto a path entry the runtime never consults —
         // so skip it, matching the `namespace path` subcommand's own dialect
         // gate (which already flags the command W002 there).
-        if !surface_admits(
-            SpecSurface::TCL85_PLUS,
-            Some(&self.analysis_context().context().authoring_query()),
-        ) {
+        if !supported {
             return;
         }
         let ns = self.command_resolution_namespace(scope_path);
@@ -3874,7 +3879,27 @@ impl Analyser {
         };
         let entries: Vec<String> = elements.iter().map(ToString::to_string).collect();
         self.record_namespace_path_element_refs(&args[1], arg_tokens.get(1), braced, &ns);
+        if let Some(tok) = arg_tokens.get(1) {
+            self.record_namespace_path_write(ns.clone(), tok.span.start(), Some(entries.clone()));
+        }
         self.namespace_paths.insert(ns, entries);
+    }
+
+    fn record_namespace_path_write(
+        &mut self,
+        namespace: String,
+        at: u32,
+        entries: Option<Vec<String>>,
+    ) {
+        self.result
+            .namespace_path_writes
+            .entry(namespace)
+            .or_default()
+            .push(super::types::NamespacePathWrite {
+                at,
+                entries,
+                conditional: self.control_flow_body_depth > 0,
+            });
     }
 
     /// Record one [`NamespaceRef`](super::types::NamespaceRef) per element of
