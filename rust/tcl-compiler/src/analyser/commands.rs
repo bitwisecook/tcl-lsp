@@ -2224,12 +2224,16 @@ impl Analyser {
     }
 
     fn candidates_include_live_proc(&self, candidates: &[String], at: u32) -> bool {
-        candidates.iter().any(|name| {
-            self.result.proc_declarations(name).any(|def| {
-                let defined_at = def.name_span.start();
-                super::indirection::in_effect(&self.result, defined_at, at)
-                    && self.fact_live_for_call(name, defined_at, at)
-            })
+        candidates
+            .iter()
+            .any(|name| self.live_proc_binding(name, at))
+    }
+
+    fn live_proc_binding(&self, name: &str, at: u32) -> bool {
+        self.result.proc_declarations(name).any(|def| {
+            let defined_at = def.name_span.start();
+            super::indirection::in_effect(&self.result, defined_at, at)
+                && self.fact_live_for_call(name, defined_at, at)
         })
     }
 
@@ -5777,14 +5781,42 @@ impl Analyser {
             .all(|(write, _)| {
                 write.entries.as_ref().is_some_and(|entries| {
                     entries.is_empty()
-                        || !self.candidates_include_live_proc(
-                            &crate::naming::command_resolution_candidates(
-                                namespace, entries, factory,
-                            ),
-                            at,
-                        )
+                        || crate::naming::command_resolution_candidates(namespace, entries, factory)
+                            .iter()
+                            .find_map(|name| self.factory_candidate_matches(name, factory, at))
+                            .unwrap_or(true)
                 })
             })
+    }
+
+    /// Classify an occupied path candidate against the original factory spec.
+    fn factory_candidate_matches(&self, name: &str, factory: &str, at: u32) -> Option<bool> {
+        use crate::realm::HeadVerdict;
+
+        let verdict = self.head_identities.verdict_at(name, at);
+        if matches!(&verdict, HeadVerdict::Builtin(target) if target == name)
+            || matches!(verdict, HeadVerdict::Unknown)
+        {
+            let class_live = self.result.all_classes.get(name).is_some_and(|class| {
+                let defined_at = class.name_span.start();
+                super::indirection::in_effect(&self.result, defined_at, at)
+                    && self.fact_live_for_call(name, defined_at, at)
+            });
+            if class_live || self.live_proc_binding(name, at) {
+                return Some(false);
+            }
+        }
+        match verdict {
+            HeadVerdict::Builtin(target) => {
+                let registry = self.registry.as_deref()?;
+                registry
+                    .get(&target)
+                    .zip(registry.get(factory))
+                    .map(|(actual, expected)| std::ptr::eq(actual, expected))
+            }
+            HeadVerdict::Unknown => None,
+            _ => Some(false),
+        }
     }
 
     /// The variable a call binds to the construction its value word runs,
