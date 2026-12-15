@@ -2408,25 +2408,17 @@ impl Analyser {
         self.irules_event_bodies = None;
         self.irules_debug_flags = None;
         self.record_file_suppressions(source);
-        // Pre-scan for next-line ``# noqa`` suppressions.  Handles
-        // orphaned noqa at the tail of a brace body and noqa
-        // before a comment line that itself generates a
-        // diagnostic.  Merges into ``suppressed_lines`` alongside
-        // the command-attached ``apply_preceding_noqa`` pass that
-        // runs per segmented command in the dispatch loop below.
-        merge_noqa_line_suppressions(
-            &mut self.result.suppressed_lines,
-            super::utils::parse_noqa_line_suppressions_for_dialect(source, self.profile),
-        );
         // Inline ``# tcl-lsp: stub …`` block scan.  After
         // capturing the parsed records, build the per-document
         // overlay so analyser / compiler queries see the
         // user-declared stubs as first-class commands (without
         // mutating the global registry).
-        let sidecar = sidecar.unwrap_or_else(|| {
-            super::utils::scan_sidecar_stubs(self.file_path.as_deref(), dialect)
-        });
-        self.ingest_stubs(super::utils::scan_document_stubs(source, sidecar));
+        let stubs = sidecar.map_or_else(
+            || super::utils::document_stub_declarations(source, self.file_path.as_deref(), dialect),
+            |sidecar| super::utils::scan_document_stubs(source, sidecar),
+        );
+        self.ingest_stubs(stubs);
+        self.record_noqa_line_suppressions(source);
 
         // Segment with re-segmentation recovery so an unclosed delimiter
         // mid-file doesn't drop later top-level declarations.
@@ -2901,12 +2893,7 @@ impl Analyser {
         self.unresolved_commands_emitted = false;
 
         self.record_file_suppressions(source);
-        // Next-line ``# noqa`` pre-scan — see ``analyse`` for
-        // rationale.
-        merge_noqa_line_suppressions(
-            &mut self.result.suppressed_lines,
-            super::utils::parse_noqa_line_suppressions_for_dialect(source, self.profile),
-        );
+        self.record_noqa_line_suppressions(source);
 
         // Build + stash the dialect-aware registry so
         // ``process_command`` 's body-iteration loop has access
@@ -2982,12 +2969,6 @@ impl Analyser {
         self.unresolved_commands_emitted = false;
 
         self.record_file_suppressions(source);
-        // Next-line ``# noqa`` pre-scan — see ``analyse`` for
-        // rationale.
-        merge_noqa_line_suppressions(
-            &mut self.result.suppressed_lines,
-            super::utils::parse_noqa_line_suppressions_for_dialect(source, self.profile),
-        );
 
         // Same registry + line-index prelude as
         // ``analyse_chunked`` — see that doc-comment.  Without
@@ -3010,10 +2991,12 @@ impl Analyser {
         // Stub-directive pre-scan + overlay, matching ``analyse`` so command
         // resolution (W123 / W307 / param-trait inference) sees the same stub
         // surface and ``analyse_commands`` stays byte-identical to ``analyse``.
-        self.ingest_stubs(super::utils::scan_document_stubs(
+        self.ingest_stubs(super::utils::document_stub_declarations(
             source,
-            super::utils::scan_sidecar_stubs(self.file_path.as_deref(), dialect),
+            self.file_path.as_deref(),
+            dialect,
         ));
+        self.record_noqa_line_suppressions(source);
 
         let file_env_pushed = self.seed_file_scope_env(source);
         self.analyse_commands_inner(commands);
@@ -3462,6 +3445,23 @@ impl Analyser {
         self.stubs_outside_block = stubs.outside_block;
     }
 
+    /// Record next-line `# noqa` markers before comments and at script tails.
+    /// The command walk additionally attaches markers to a following command.
+    pub(super) fn record_noqa_line_suppressions(&mut self, source: &str) {
+        let suppressions = super::utils::parse_document_noqa_line_suppressions(
+            source,
+            self.profile,
+            self.declared_commands.as_ref(),
+        );
+        for (line, codes) in suppressions {
+            self.result
+                .suppressed_lines
+                .entry(line)
+                .or_default()
+                .extend(codes);
+        }
+    }
+
     pub(super) fn run_diagnostic_emitters(&mut self, source: &str, reuse_bindings: bool) {
         // Declared package availability first: every emitter below that asks
         // "is this package available here?" — W120, H301, the W123 widening,
@@ -3794,20 +3794,6 @@ fn sort_scope_refs(scope: &mut super::types::Scope) {
     }
     for child in &mut scope.children {
         sort_scope_refs(child);
-    }
-}
-
-/// Merge a set of ``# noqa``-derived line suppressions into the
-/// analyser's ``suppressed_lines`` map.
-///
-/// Called after each ``parse_noqa_line_suppressions`` by all three
-/// entry points so the merge logic stays in one place.
-pub(super) fn merge_noqa_line_suppressions(
-    suppressed_lines: &mut std::collections::HashMap<i32, std::collections::HashSet<String>>,
-    line_codes: std::collections::HashMap<i32, std::collections::HashSet<String>>,
-) {
-    for (line, codes) in line_codes {
-        suppressed_lines.entry(line).or_default().extend(codes);
     }
 }
 

@@ -516,14 +516,11 @@ impl Analyser {
         // whole-file walk sees a declared Tk and the per-item one does not.
         self.directive_provides = super::utils::parse_provides_directives(source);
         self.record_file_suppressions(source);
-        super::state::merge_noqa_line_suppressions(
-            &mut self.result.suppressed_lines,
-            super::utils::parse_noqa_line_suppressions_for_dialect(source, self.profile),
-        );
         self.ingest_stubs(super::utils::scan_document_stubs(
             source,
             (Vec::new(), Vec::new()),
         ));
+        self.record_noqa_line_suppressions(source);
 
         // The per-item walk deliberately reads the **un-overlaid**
         // generation's store here, as it always has

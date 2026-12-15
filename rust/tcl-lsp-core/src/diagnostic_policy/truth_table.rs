@@ -726,6 +726,7 @@ pub fn core_report(row: &Row) -> (String, Report) {
         dialect,
         pass: SourcePass::Tcl {
             line_length: DEFAULT_LINE_LENGTH,
+            stub_commands: &standalone.analysis.stub_commands,
         },
     };
     let mut report = document_report(&doc, produced, &policy);

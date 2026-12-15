@@ -92,7 +92,10 @@ fn report_of(
         analysis_text: source,
         decode: None,
         dialect: tcl_lsp_core::profile_for_dialect(&analysis.dialect),
-        pass: SourcePass::Tcl { line_length: 120 },
+        pass: SourcePass::Tcl {
+            line_length: 120,
+            stub_commands: &analysis.stub_commands,
+        },
     };
     document_report(&doc, produced, &Policy::unrestricted())
 }

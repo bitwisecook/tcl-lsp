@@ -84,9 +84,12 @@
 //! taxonomy) applies inside embedded rule bodies exactly as it does in a
 //! standalone `.irul`.
 
+use std::borrow::Cow;
+
 use rustc_hash::{FxHashMap, FxHashSet};
 use tcl_cmd_core::regex::RegexFlags;
-use tcl_compiler::analyser::types::{ProcArgTrait, ProcDef};
+use tcl_compiler::analyser::types::{ProcArgTrait, ProcDef, build_declared_surface};
+use tcl_compiler::analyser::utils::document_declared_surface;
 use tcl_compiler::analyser::{AnalysisResult, ClassHierarchy};
 use tcl_compiler::compilation_unit::CompilationUnit;
 use tcl_compiler::regex_source::PatternSource;
@@ -102,6 +105,7 @@ use tcl_dialect::model::SpecSurface;
 use tcl_dialect::model::SurfaceQuery;
 use tcl_regex::cmd_core::AreEngine;
 use tcl_registry::definer::{DefinerFamily, DefinitionBodyGrammar, MemberKind};
+use tcl_registry::model::DocumentCommandSurface;
 use tcl_registry::{CommandRegistry, InvocationArguments, InvocationWord, InvocationWords};
 
 /// Encoded semantic-tokens response.  The `data` array is
@@ -448,8 +452,7 @@ fn is_operator_command(name: &str, registry: &CommandRegistry) -> bool {
 
 /// Extra "this argument names a written variable" positions for commands the
 /// static [`CommandRegistry`] does not model — user procs whose parameters the
-/// analyser inferred to alias a caller variable (`upvar $param`), and
-/// `# tcl-lsp: stub … :var` / `:var_read` declarations.  Keyed by command /
+/// analyser inferred to alias a caller variable (`upvar $param`). Keyed by command /
 /// proc name; each value is the 0-based argument indices (head excluded) that
 /// name a variable — split by direction, since a *written* target highlights as
 /// a `Variable` declaration and a *read* reference as a plain `Variable`.  Lets
@@ -458,8 +461,7 @@ fn is_operator_command(name: &str, registry: &CommandRegistry) -> bool {
 ///
 /// Built from an [`AnalysisResult`] (single file) or merged across a project's
 /// files.  Empty (and cost-free) on the pure-segmentation path, where only the
-/// static registry roles apply.  Stub roles are source-derived and unioned in
-/// at token-collection time, so they apply on every path without threading.
+/// document command surface applies.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct VarNameArgRoles {
     write: FxHashMap<String, Vec<u32>>,
@@ -691,44 +693,6 @@ fn proc_name_keys(proc: &ProcDef) -> Vec<String> {
         keys.push(proc.qualified_name.clone());
     }
     keys
-}
-
-/// Add `# tcl-lsp: stub` by-reference argument positions from the document
-/// `source` to the `out_*` maps: `:var` (written) → `out_write`, `:var_read`
-/// (read) → `out_read`, and `:command_prefix` (a command) → `out_command`.
-/// Source-derived, so it applies on every token path (local and workspace)
-/// without threading.  Cheap-gated: the line scan runs only when the source
-/// mentions `stub`.
-fn add_stub_var_roles(
-    source: &str,
-    out_write: &mut FxHashMap<String, Vec<u32>>,
-    out_read: &mut FxHashMap<String, Vec<u32>>,
-    out_command: &mut FxHashMap<String, Vec<u32>>,
-) {
-    if !source.contains("stub") {
-        return;
-    }
-    let (stub_cmds, _exprs) = tcl_compiler::analyser::utils::scan_source_for_stubs(source);
-    let declared = tcl_compiler::analyser::types::build_declared_surface(&stub_cmds);
-    for (name, command) in declared.iter() {
-        for (role, out) in [
-            (tcl_registry::ArgRole::VarWrite, &mut *out_write),
-            (tcl_registry::ArgRole::VarRead, &mut *out_read),
-            (tcl_registry::ArgRole::CommandPrefix, &mut *out_command),
-        ] {
-            // The highlight index is a name-keyed table of *declaration*
-            // positions, applied at a call site by position, so it asks for
-            // the layout with every optional slot present.
-            let indices: Vec<u32> = command
-                .arg_indices_for_role(role, command.arguments.len())
-                .into_iter()
-                .filter_map(|index| u32::try_from(index).ok())
-                .collect();
-            if !indices.is_empty() {
-                out.entry(name.to_owned()).or_insert(indices);
-            }
-        }
-    }
 }
 
 /// Compute semantic tokens for the entire document.
@@ -1579,7 +1543,7 @@ fn push_regsub_subtokens(
 fn special_arg_kinds(
     source: &str,
     seg: &tcl_compiler::segmenter::SegmentedCommand,
-    registry: &CommandRegistry,
+    commands: DocumentCommandSurface<'_>,
     head: &str,
     oo_grammar: Option<&'static DefinitionBodyGrammar>,
     scoped_env: Option<&'static tcl_registry::scoped::ScopedCommandEnv>,
@@ -1596,6 +1560,7 @@ fn special_arg_kinds(
     at_top_level: bool,
     deferred_role: bool,
 ) -> FxHashMap<u32, ArgOverride> {
+    let registry = commands.commands();
     let mut overrides = FxHashMap::default();
     let closed = tcl_registry::events::closed_braced_argument_words(
         source,
@@ -1700,7 +1665,7 @@ fn special_arg_kinds(
     insert_definer_class_name_override(seg, registry, &mut overrides);
     insert_lambda_literal_overrides(seg, registry, head, deferred_role, &mut overrides);
     insert_case_list_override(seg, registry, head, dialect, &mut overrides);
-    insert_role_overrides(seg, registry, head, arg_texts, &mut overrides);
+    insert_role_overrides(seg, commands, head, arg_texts, &mut overrides);
     insert_oo_body_overrides(seg, oo_grammar, arg_texts, dialect, &mut overrides);
     insert_scoped_subcommand_overrides(seg, scoped_env, head, &mut overrides);
     insert_multiname_var_overrides(seg, registry, head, arg_texts, oo_grammar, &mut overrides);
@@ -1709,13 +1674,21 @@ fn special_arg_kinds(
     insert_param_list_overrides(seg, registry, head, arg_texts, &mut overrides);
     insert_var_role_overrides(
         seg,
-        registry,
+        commands,
         head,
+        arg_texts,
         extra_var_write,
         extra_var_read,
         &mut overrides,
     );
-    insert_command_role_overrides(seg, registry, head, extra_command, &mut overrides);
+    insert_command_role_overrides(
+        seg,
+        commands,
+        head,
+        arg_texts,
+        extra_command,
+        &mut overrides,
+    );
 
     overrides
 }
@@ -3468,13 +3441,13 @@ fn insert_lambda_literal_overrides(
 /// it is left to the default classifier and its inner `$var` sub-tokens survive.
 fn insert_var_role_overrides(
     seg: &tcl_compiler::segmenter::SegmentedCommand,
-    registry: &CommandRegistry,
+    commands: DocumentCommandSurface<'_>,
     head: &str,
+    arg_texts: &[&str],
     extra_var_write: &FxHashMap<String, Vec<u32>>,
     extra_var_read: &FxHashMap<String, Vec<u32>>,
     overrides: &mut FxHashMap<u32, ArgOverride>,
 ) {
-    let arg_texts: Vec<&str> = seg.texts[1..].iter().map(String::as_str).collect();
     // `i` is 0-based after the command name → word at index `i + 1`.  A word is
     // retagged only when it is a single unquoted `Esc` token — the geometry that
     // makes it safe to paint whole (scalars, literal array elements, namespaced
@@ -3525,7 +3498,7 @@ fn insert_var_role_overrides(
     };
     // Writes first: a declaration wins over a read reference at the same
     // position (`dict with`'s arg 0 carries both roles).
-    for i in registry.arg_indices_for_role(head, &arg_texts, tcl_registry::ArgRole::VarWrite) {
+    for i in commands.arg_indices_for_role(head, arg_texts, tcl_registry::ArgRole::VarWrite) {
         retag(i, ArgOverride::VarDecl);
     }
     if let Some(indices) = extra_var_write.get(head) {
@@ -3533,7 +3506,7 @@ fn insert_var_role_overrides(
             retag(i as usize, ArgOverride::VarDecl);
         }
     }
-    for i in registry.arg_indices_for_role(head, &arg_texts, tcl_registry::ArgRole::VarRead) {
+    for i in commands.arg_indices_for_role(head, arg_texts, tcl_registry::ArgRole::VarRead) {
         retag(i, ArgOverride::VarRef);
     }
     if let Some(indices) = extra_var_read.get(head) {
@@ -3543,7 +3516,7 @@ fn insert_var_role_overrides(
     }
     // An `upvar` / `namespace upvar` `otherVar` names the cell the link
     // targets: a reference, never a local declaration.
-    for i in registry.arg_indices_for_role(head, &arg_texts, tcl_registry::ArgRole::VarCell) {
+    for i in commands.arg_indices_for_role(head, arg_texts, tcl_registry::ArgRole::VarCell) {
         retag(i, ArgOverride::VarRef);
     }
 }
@@ -3556,12 +3529,12 @@ fn insert_var_role_overrides(
 /// the variable retag, so `dispatch mycmd …` paints `mycmd` as a command.
 fn insert_command_role_overrides(
     seg: &tcl_compiler::segmenter::SegmentedCommand,
-    registry: &CommandRegistry,
+    commands: DocumentCommandSurface<'_>,
     head: &str,
+    arg_texts: &[&str],
     extra_command: &FxHashMap<String, Vec<u32>>,
     overrides: &mut FxHashMap<u32, ArgOverride>,
 ) {
-    let arg_texts: Vec<&str> = seg.texts[1..].iter().map(String::as_str).collect();
     let mut retag = |i: usize| {
         if let Some(tok) = seg.argv.get(i + 1)
             && seg.single_token_word.get(i + 1) == Some(&true)
@@ -3573,12 +3546,12 @@ fn insert_command_role_overrides(
                 .or_insert(ArgOverride::CommandRef);
         }
     };
-    for i in registry.arg_indices_for_role(head, &arg_texts, tcl_registry::ArgRole::CommandPrefix) {
+    for i in commands.arg_indices_for_role(head, arg_texts, tcl_registry::ArgRole::CommandPrefix) {
         retag(i);
     }
     // A bare command name held as data (`info body PROC`, `namespace origin
     // NAME`) is a command reference too, so paint it as a `Function`.
-    for i in registry.arg_indices_for_role(head, &arg_texts, tcl_registry::ArgRole::CommandName) {
+    for i in commands.arg_indices_for_role(head, arg_texts, tcl_registry::ArgRole::CommandName) {
         retag(i);
     }
     if let Some(indices) = extra_command.get(head) {
@@ -3678,7 +3651,7 @@ fn insert_case_list_override(
 /// last with `or_insert` so the more specific regex/format overrides win.
 fn insert_role_overrides(
     seg: &tcl_compiler::segmenter::SegmentedCommand,
-    registry: &CommandRegistry,
+    commands: DocumentCommandSurface<'_>,
     head: &str,
     arg_texts: &[&str],
     overrides: &mut FxHashMap<u32, ArgOverride>,
@@ -3691,7 +3664,7 @@ fn insert_role_overrides(
         (tcl_registry::ArgRole::Body, ArgOverride::BodyScript),
         (tcl_registry::ArgRole::Expr, ArgOverride::ExprScript),
     ] {
-        for i in registry.arg_indices_for_role(head, arg_texts, role) {
+        for i in commands.arg_indices_for_role(head, arg_texts, role) {
             if let Some(tok) = seg.argv.get(i + 1)
                 && matches!(tok.kind, TokenType::Str)
             {
@@ -3706,7 +3679,7 @@ fn insert_role_overrides(
     // registry's `Keyword` role marks them; highlight as keywords.  Unlike
     // body/expr these are bare (`Esc`) or quoted (`Str`) literal words, so
     // no `Str`-only guard.
-    for i in registry.arg_indices_for_role(head, arg_texts, tcl_registry::ArgRole::Keyword) {
+    for i in commands.arg_indices_for_role(head, arg_texts, tcl_registry::ArgRole::Keyword) {
         if let Some(tok) = seg.argv.get(i + 1)
             && matches!(tok.kind, TokenType::Esc | TokenType::Str)
         {
@@ -4246,7 +4219,7 @@ struct ScriptCtx<'a> {
     /// bare leading zero is octal, and whether `_` digit separators are
     /// allowed — see [`is_number_literal`].
     numbers: NumberSyntax,
-    registry: &'a CommandRegistry,
+    commands: DocumentCommandSurface<'a>,
     line_index: &'a LineIndex,
     /// The enclosing definition-body grammar, or `None` outside any
     /// definition body.  When `Some`, this script is a class/type definition
@@ -4303,25 +4276,11 @@ struct ScriptCtx<'a> {
     /// in a method body resolve against the enclosing class's MRO — the single
     /// most common `TclOO` dispatch form.  `None` outside any class body.
     enclosing_class: Option<&'a str>,
-    /// Extra variable-name (`ArgRole::VarWrite`) argument positions the static
-    /// registry doesn't model, keyed by command / proc name: source-derived
-    /// `# tcl-lsp: stub … :var` roles unioned with the analyser's inferred
-    /// user-proc parameter roles.  The `VarWrite` retag reads this alongside
-    /// the registry so a `myproc arr(key) …` call highlights its array-element
-    /// target.  Empty on the pure-segmentation path.
+    /// Inferred user-procedure variable writes, keyed by procedure name.
     extra_var_write: &'a FxHashMap<String, Vec<u32>>,
-    /// Extra variable-name (`ArgRole::VarRead`) argument positions the static
-    /// registry doesn't model — the read-side counterpart of `extra_var_write`
-    /// (stub `:var_read` roles and inferred user-proc `VarRead` params).  These
-    /// retag as a plain `Variable` (no `declaration` modifier), since a read
-    /// references an existing variable.  Empty on the pure-segmentation path.
+    /// Inferred user-procedure variable reads, keyed by procedure name.
     extra_var_read: &'a FxHashMap<String, Vec<u32>>,
-    /// Extra command-name (`ArgRole::CommandPrefix` / inferred
-    /// `ProcArgTrait::Command`) argument positions, keyed by command / proc
-    /// name: stub `:command_prefix` roles unioned with the analyser's inferred
-    /// user-proc `Command` params.  These retag as a `Function` so a literal
-    /// command name passed to a dispatcher highlights as a command.  Empty on
-    /// the pure-segmentation path.
+    /// Inferred user-procedure command arguments, keyed by procedure name.
     extra_command: &'a FxHashMap<String, Vec<u32>>,
     /// Source offsets admitted by the shared iRules declaration-boundary
     /// owner. Empty outside the iRules overlay.
@@ -4861,10 +4820,11 @@ fn realm_head_binding_of<'a>(
     let binding = ctx
         .head_identities
         .resolve(head_text, head_tok.span.start());
-    if ctx.registry.get(binding.spec_name()).is_none()
-        && ctx.registry.get_exact(head_text).is_some_and(|spec| {
+    let registry = ctx.commands.commands();
+    if registry.get(binding.spec_name()).is_none()
+        && registry.get_exact(head_text).is_some_and(|spec| {
             spec.traits.contains(tcl_registry::Traits::LANGUAGE_KEYWORD)
-                && ctx.registry.pack_origin(spec).is_some()
+                && registry.pack_origin(spec).is_some()
         })
     {
         // A workspace implementation can supply a pack keyword's runtime binding.
@@ -4905,7 +4865,7 @@ fn emit_static_command_head(
             oo_grammar: ctx.oo_grammar,
             scoped_env: ctx.scoped_env,
         },
-        ctx.registry,
+        ctx.commands.commands(),
         entries,
     );
 }
@@ -4939,7 +4899,7 @@ fn collect_script(
         return;
     }
     let full_source = ctx.full_source;
-    let registry = ctx.registry;
+    let registry = ctx.commands.commands();
     for seg in segment_commands_with_offset_and_config(
         text,
         base_offset,
@@ -4969,7 +4929,7 @@ fn collect_script(
         let mut overrides = special_arg_kinds(
             full_source,
             &seg,
-            registry,
+            ctx.commands,
             resolved_head,
             ctx.oo_grammar,
             ctx.scoped_env,
@@ -5051,7 +5011,7 @@ fn collect_script(
         };
 
         let deferred_role_starts =
-            deferred_role_arg_starts(&seg, registry, resolved_head, &arg_texts);
+            deferred_role_arg_starts(&seg, ctx.commands, resolved_head, &arg_texts);
 
         for tok in &seg.all_tokens {
             // Skip every token that falls inside a *static* head word — not
@@ -5119,7 +5079,7 @@ fn merge_list_quoted_command_overrides(
     let overlay = special_arg_kinds(
         ctx.full_source,
         &built,
-        registry,
+        ctx.commands,
         built_head,
         // A built command runs as ordinary code, never as a definition-body
         // member — `[list method foo {} {}]` is not an `oo::define` member
@@ -5160,7 +5120,7 @@ fn merge_list_quoted_command_overrides(
 /// $dir]`), never for inert data (`set x [list apply {…} value]`).
 fn deferred_role_arg_starts(
     seg: &tcl_compiler::segmenter::SegmentedCommand,
-    registry: &CommandRegistry,
+    commands: DocumentCommandSurface<'_>,
     head: &str,
     arg_texts: &[&str],
 ) -> FxHashSet<u32> {
@@ -5170,7 +5130,7 @@ fn deferred_role_arg_starts(
         tcl_registry::ArgRole::CommandPrefix,
     ]
     .into_iter()
-    .flat_map(|role| registry.arg_indices_for_role(head, arg_texts, role))
+    .flat_map(|role| commands.arg_indices_for_role(head, arg_texts, role))
     .filter_map(|i| seg.argv.get(i + 1))
     .map(|t| t.span.start())
     .collect()
@@ -5986,21 +5946,27 @@ fn collect_entries(
     let line_index = LineIndex::new(source);
     let profile = dialect;
 
-    // Extra variable-name argument positions the static registry doesn't model,
-    // split by direction (written → `Variable` declaration, read → plain
-    // `Variable`): source-derived `# tcl-lsp: stub … :var` / `:var_read` roles
-    // (every path) unioned with the analyser's inferred user-proc roles
-    // (`proc_roles`, when the caller supplied an analysis / project index).
-    // Empty (and lookup-free) when neither source contributes.
+    // The full and range providers reuse the compilation unit's declarations.
+    // The coarse provider only has text, so its existing stub scan remains
+    // gated on the inline marker.
+    let declared = cu
+        .map(|cu| &cu.declared_commands)
+        .filter(|surface| !surface.is_empty())
+        .map(Cow::Borrowed)
+        .or_else(|| {
+            analysis
+                .filter(|analysis| !analysis.stub_commands.is_empty())
+                .map(|analysis| Cow::Owned(build_declared_surface(&analysis.stub_commands)))
+        })
+        .or_else(|| {
+            source
+                .contains("stub")
+                .then(|| Cow::Owned(document_declared_surface(source, None, dialect.name)))
+        });
+
     let mut extra_var_write: FxHashMap<String, Vec<u32>> = FxHashMap::default();
     let mut extra_var_read: FxHashMap<String, Vec<u32>> = FxHashMap::default();
     let mut extra_command: FxHashMap<String, Vec<u32>> = FxHashMap::default();
-    add_stub_var_roles(
-        source,
-        &mut extra_var_write,
-        &mut extra_var_read,
-        &mut extra_command,
-    );
     if let Some(roles) = proc_roles {
         roles.extend_into(
             &mut extra_var_write,
@@ -6091,7 +6057,7 @@ fn collect_entries(
         full_source: source,
         dialect,
         numbers: profile.grammar.numbers,
-        registry,
+        commands: DocumentCommandSurface::new(registry, declared.as_deref()),
         line_index: &line_index,
         // The root of a document is itself a definition body when the dialect
         // says so: a `.sslictcl` document's legal top-level words are exactly
@@ -7655,12 +7621,15 @@ mod tests {
         use tcl_compiler::compilation_unit::UnitBuildOptions;
 
         let source = "mywrite arr(key) 1\n";
-        let (sidecar, _) = tcl_compiler::analyser::utils::scan_source_for_stubs(concat!(
-            "# tcl-lsp: stubs-begin\n",
-            "# tcl-lsp: stub mywrite {name:var value}\n",
-            "# tcl-lsp: stubs-end\n",
-        ));
-        let declared = declared_surface_over(source, &sidecar);
+        let sidecar = tcl_compiler::analyser::utils::scan_document_stubs(
+            concat!(
+                "# tcl-lsp: stubs-begin\n",
+                "# tcl-lsp: stub mywrite {name:var value}\n",
+                "# tcl-lsp: stubs-end\n",
+            ),
+            (Vec::new(), Vec::new()),
+        );
+        let declared = declared_surface_over(source, &sidecar.commands);
         let registry = reg();
         let unit = CompilationUnit::build_with_options(
             source,
