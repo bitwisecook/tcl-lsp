@@ -14,4 +14,4 @@ The [nested rotated-loop control](repros/nested-rotated.tcl) prints `6` with emp
 
 The [deferred-decision control](repros/deferred-decisions.tcl) prints `42 1 1 1` under all eight Tcl references and under TclVM on the five release profiles. Exploratory `3a5eef699` products agree across both surfaces on Tcl 8.6 and 9.0. W140 appears only on the missing interpreter at CLI `5:17` and settled LSP `4:16`. W304 appears only on the pattern without `--` at CLI `8:12` and settled LSP `7:11`. The dedicated replay now includes both the nested loop and these deferred cases.
 
-The fresh baseline is running in the dedicated worktree at `e1dd49daf`. The eight fixtures cover 64 CLI, settled LSP, TclVM and reference comparisons. The fail-first test follows on the same worktree.
+The fresh baseline at `e1dd49daf` passed all 64 CLI and settled LSP pairs and TclVM transcripts across the eight fixtures and eight Tcl releases. It reproduced the recorded W240 and W241 positions and the W140 and W304 positions of the deferred control. The fail-first `nested_loop_facts_keep_the_entry_test_and_the_start_value_together` test is compiling in the dedicated worktree.

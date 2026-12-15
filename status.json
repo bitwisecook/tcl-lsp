@@ -1873,7 +1873,7 @@
   },
   "2940": {
     "status": "fixing",
-    "note": "[PR #3032](https://github.com/bitwisecook/tcl-lsp/pull/3032) is open at 3a5eef699. The fresh interpreter replay, 1489 registry and 1778 VM tests, both WASM coroutine controls, make rust-check and make prep-pr passed. CI and review are running. C175 stays in the performance queue. [Evidence](notes/2940/README.md).",
+    "note": "[PR #3032](https://github.com/bitwisecook/tcl-lsp/pull/3032) is open at 3a5eef699. The fresh interpreter replay, 1489 registry and 1778 VM tests, both WASM coroutine controls, make rust-check and make prep-pr passed. Review is clean on the exact head and CI is running. C175 stays in the performance queue. [Evidence](notes/2940/README.md).",
     "owner": "2.2.8 audit, codex/audit-2940-profile-inheritance"
   },
   "2941": {
@@ -1892,7 +1892,7 @@
   },
   "2944": {
     "status": "investigating",
-    "note": "Six loop and bounds fixtures pass all 48 exploratory CLI/LSP and TclVM checks. The dedicated branch has advanced to rust e1dd49daf. The dedicated baseline and fail-first regression are running. [Evidence](notes/2944/README.md).",
+    "note": "The dedicated rust build at e1dd49daf passed 64 CLI/LSP diagnostic pairs and TclVM transcripts covering nested loops and deferred diagnostic positions. The fail-first loop-view test is running. [Evidence](notes/2944/README.md).",
     "owner": "2.2.8 audit, codex/audit-2944-loop-facts"
   },
   "2945": {
