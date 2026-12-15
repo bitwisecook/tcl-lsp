@@ -810,3 +810,56 @@ fn tk_attribute_table_factory_respects_qualified_procedure_declarations() {
         "the qualified procedures must shadow the factory, got {hovers:?}"
     );
 }
+
+#[test]
+fn tk_attribute_table_methods_are_visible_before_procedure_replaces_table() {
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("tcl");
+    lsp.open_ready(
+        &uri,
+        r"# tcl-dialect: tcl9.1
+package require Tk 9.1
+tk attribtable attrs
+attrs pathnames
+proc attrs {args} {return user}
+attrs pathnames
+",
+    );
+
+    let before = hover_text(&lsp.hover(&uri, 3, 10));
+    assert!(
+        before.contains("pathnames"),
+        "expected the table method before the proc replacement, got {before:?}"
+    );
+    assert!(labels(&lsp.completion(&uri, 3, 9)).contains("pathnames"));
+
+    let after = hover_text(&lsp.hover(&uri, 5, 10));
+    assert!(!after.contains("pathnames"));
+    assert!(!labels(&lsp.completion(&uri, 5, 9)).contains("pathnames"));
+}
+
+#[test]
+fn tk_attribute_table_qualified_methods_are_hidden_after_procedure_replaces_table() {
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("tcl");
+    lsp.open_ready(
+        &uri,
+        r"# tcl-dialect: tcl9.1
+package require Tk 9.1
+tk attribtable attrs
+::attrs pathnames
+proc attrs {args} {return user}
+::attrs pathnames
+",
+    );
+
+    assert!(hover_text(&lsp.hover(&uri, 3, 12)).contains("pathnames"));
+    assert!(labels(&lsp.completion(&uri, 3, 11)).contains("pathnames"));
+
+    let after = hover_text(&lsp.hover(&uri, 5, 12));
+    assert!(
+        !after.contains("pathnames"),
+        "expected the qualified call to reach the proc, got {after:?}"
+    );
+    assert!(!labels(&lsp.completion(&uri, 5, 11)).contains("pathnames"));
+}
