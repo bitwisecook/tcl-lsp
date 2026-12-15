@@ -1760,9 +1760,9 @@
   {
     "key": "C192",
     "github_issue": 2946,
-    "status": "reproduced",
+    "status": "fixing",
     "title": "# noqa, W115 and the comment code actions do not reach a script body a document's stub declares",
-    "evidence": "Found by group 13 (2026-12-09) answering the Codex P1 on PR #2880 (#2365). script_comment_facts walks only bodies the catalogue registry declares (CommentLineWalker read registry.arg_indices_for_role), so the body of `stub wrapper {script:body}` was data to it. #2880 adds document_script_comment_facts over DocumentCommandSurface and uses it for W153. parse_noqa_line_suppressions_for_dialect still walks the registry alone, and runs before ingest_stubs in analyse_document and the per-item walk, so a `# noqa: CODE` inside such a body is not read. tcl-lsp-core code_actions.rs:1073 and source_style.rs:288 likewise. AGENTS.md: a role a consumer reads from the registry it also reads from a stub. Fix: read noqa after the stub scan and pass the document surface to every script_comment_facts consumer. Not in #2880's scope.",
+    "evidence": "Found by group 13 (2026-12-09) while reviewing PR #2880 (#2365). #2880 uses document_script_comment_facts over DocumentCommandSurface for W153. The next-line suppression pre-scan and W115 still read the catalogue alone. The dedicated baseline at 91bc60a18 reproduces the missing finding, suppression and action across all eight interpreter rows. The fail-first tests report both comment failures at c7713e384. Fresh 96ef3b1a products pass all 32 comment comparisons and all 16 original-versus-edited Tcl executions, including the existing catalogue, value-role and applicability controls. [Repros and commands](notes/2946/README.md).",
     "owner": "group 13 agent"
   },
   {

@@ -1903,7 +1903,7 @@
   },
   "2946": {
     "status": "fixing",
-    "note": "Tracks S24 and C192. Dedicated fresh 91bc60a18 products reproduced all 16 missing declared-script warning, suppression and action outcomes and passed all 16 controls. They also reproduced the two missing sidecar variable-role token cases and passed the six nearby controls. Eight catalogue-body edits and 64 token-fixture executions matched the pinned Tcl references. The red commit c7713e384 records the three expected failures and the passing value-role control. The shared document-surface candidate is running its focused suites. [Repros](notes/2946/README.md) [Issue update](https://github.com/bitwisecook/tcl-lsp/issues/2946#issuecomment-7727612455).",
+    "note": "Tracks S24 and C192. Dedicated fresh 91bc60a18 products reproduced all 16 missing declared-script warning, suppression and action outcomes and both sidecar variable-role highlighting gaps. The red commit c7713e384 records the three expected failures and the passing value-role control. All 228 focused tests passed. Fresh 96ef3b1a products passed 32 comment comparisons, 16 exact Tcl rewrites, eight settled token comparisons and 64 native token controls. Full validation awaits the pack-identity merge. [Repros](notes/2946/README.md) [Issue update](https://github.com/bitwisecook/tcl-lsp/issues/2946#issuecomment-7727612455).",
     "owner": "2.2.8 audit, codex/audit-2946-stub-roles"
   },
   "2947": {
