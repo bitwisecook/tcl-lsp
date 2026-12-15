@@ -1614,8 +1614,11 @@ pub(crate) fn receiver_class_from_bindings_at<'a>(
             .get(&namespace)
             .map_or(&[][..], Vec::as_slice);
         for name in tcl_syntax::naming::command_resolution_candidates(&namespace, path, receiver) {
-            if analysis.all_procs.contains_key(&name) {
-                break;
+            if analysis
+                .proc_declarations(&name)
+                .any(|def| indirection::in_effect(analysis, def.name_span.start(), offset))
+            {
+                return None;
             }
             if analysis.created_instance_commands.contains(&name)
                 && let Some(class) = analysis.instance_classes.get(&name)
