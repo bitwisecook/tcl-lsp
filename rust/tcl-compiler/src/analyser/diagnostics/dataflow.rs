@@ -1862,7 +1862,7 @@ file; this call falls through to the 'unknown' handler."
     /// queued, as one the unit does not hold does, for another unit or for
     /// [`Self::flush_loop_terminations`].
     pub(super) fn resolve_loop_terminations(&mut self, fu: &crate::compilation_unit::FunctionUnit) {
-        for mut candidate in std::mem::take(&mut self.loop_candidates) {
+        for mut candidate in std::mem::take(&mut self.deferred_diagnostics.loop_candidates) {
             let facts = LoopFacts::at(fu, candidate.condition_span);
             if let Some(header) = facts.header() {
                 self.result
@@ -1871,7 +1871,7 @@ file; this call falls through to the 'unknown' handler."
                 continue;
             }
             facts.settle(&mut candidate, &self.loop_unseen_writes);
-            self.loop_candidates.push(candidate);
+            self.deferred_diagnostics.loop_candidates.push(candidate);
         }
     }
 
@@ -1879,7 +1879,7 @@ file; this call falls through to the 'unknown' handler."
     /// literal, a constant-true one whose body never leaves the loop, a
     /// `for` counter that never terminates, or a counter nothing modifies.
     pub(in crate::analyser) fn flush_loop_terminations(&mut self) {
-        for candidate in std::mem::take(&mut self.loop_candidates) {
+        for candidate in std::mem::take(&mut self.deferred_diagnostics.loop_candidates) {
             self.result.diagnostics.extend(candidate.resolve(None));
         }
     }
