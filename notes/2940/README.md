@@ -13,3 +13,9 @@ Run `tclsh<release> notes/2940/repros/child-release.tcl` for each reference. All
 C175 remains in the performance queue. Its evidence concerns the specialisation a unit can use when the child or worker has no inherited pack facts.
 
 With the frame-reach PR in review, the dedicated worktree at `87481382e` started its fresh product baseline and fail-first checks. The shared Cargo workspace artifacts were cleared before switching worktrees.
+
+Fresh CLI, settled LSP, TclVM and standalone builds at `87481382e` completed the child-release replay. All eight CLI/LSP diagnostic pairs agree. Both engines match the five references with their pinned patch levels. The extra Tcl 8.6.16, 9.0.4 and 9.1b0 comparisons report a different `package provide Tcl` value because the engine flags select the series' pinned build.
+
+`cargo test --locked -p tcl-vm --test cmd_thread_e2e new_workers_inherit_the_current_command_surface_after_a_repin -- --nocapture` exited 101 on the issue worktree. The spawned worker hit `worker command surface must remain compatible with its dialect`, and the caller received `thread "2" exited before replying`.
+
+The separate test-only `cargo test --locked -p tcl-registry --lib runtime_profiles_follow_the_environment_core` exited 101 with E0599. It covers the Tk, plain Tcl and iRules profile projections through the missing `DocumentEnvironment::runtime_profile` entry point.

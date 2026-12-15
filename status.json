@@ -1873,7 +1873,7 @@
   },
   "2940": {
     "status": "investigating",
-    "note": "The root, child and grandchild control agrees on all eight native reference builds. A new worker can fail after a parent repin because it mixes the current pin with an older command surface. The extracted regression is red and a worktree test is staged. The runtime profile seam remains open and C175 stays in the performance queue. See [the profile inheritance evidence](notes/2940/README.md). The issue branch merged current rust at 87481382e with the worker regression preserved. The fresh CLI, LSP, TclVM and standalone baseline and fail-first checks are running in the dedicated worktree.",
+    "note": "Fresh 87481382e products pass all eight CLI/LSP diagnostic comparisons and five patch-level-matched TclVM and standalone child controls. The worker embedding test fails after a parent repin because the new worker receives incompatible dialect and command surface state. C175 stays in the performance queue. [Evidence](notes/2940/README.md).",
     "owner": "2.2.8 audit, codex/audit-2940-profile-inheritance"
   },
   "2941": {
@@ -1882,7 +1882,7 @@
   },
   "2942": {
     "status": "fixing",
-    "note": "[PR #3031](https://github.com/bitwisecook/tcl-lsp/pull/3031) is open at b5500b1a4. The fresh products passed 128 CLI/LSP and TclVM comparisons and 768 Tcl rewrite comparisons. All affected crate suites, make rust-check and make prep-pr passed. CI and review are running. [Evidence](notes/2942/README.md).",
+    "note": "[PR #3031](https://github.com/bitwisecook/tcl-lsp/pull/3031) is open at b5500b1a4. The original 128 CLI/LSP and TclVM comparisons, 768 rewrites, affected crate suites and both gates pass. Review identified a mixed literal and computed alias in a workspace pack. Eight Tcl references agree on the repro. The fail-first check is queued. [Evidence](notes/2942/README.md).",
     "owner": "2.2.8 audit, codex/audit-1796-frame-reach"
   },
   "2943": {
@@ -2209,7 +2209,7 @@
   },
   "1796": {
     "status": "fixing",
-    "note": "[PR #3031](https://github.com/bitwisecook/tcl-lsp/pull/3031) is open at b5500b1a4. The fresh products passed 128 CLI/LSP and TclVM comparisons and 768 Tcl rewrite comparisons. All affected crate suites, make rust-check and make prep-pr passed. CI and review are running. [Evidence](notes/2942/README.md).",
+    "note": "[PR #3031](https://github.com/bitwisecook/tcl-lsp/pull/3031) is open at b5500b1a4. The original 128 CLI/LSP and TclVM comparisons, 768 rewrites, affected crate suites and both gates pass. Review identified a mixed literal and computed alias in a workspace pack. Eight Tcl references agree on the repro. The fail-first check is queued. [Evidence](notes/2942/README.md).",
     "owner": "2.2.8 audit, codex/audit-1796-frame-reach"
   },
   "1956": {

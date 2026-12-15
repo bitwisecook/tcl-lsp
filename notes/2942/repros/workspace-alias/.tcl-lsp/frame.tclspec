@@ -1,0 +1,11 @@
+speclib probe 2.1 {
+    command probe::alias {
+        arity 2..
+        traits {CREATES_SCOPE_ALIAS}
+        state_transitions {
+            argument_shape Positional
+            resolver from-frame-effect
+        }
+        frame_effect -level-word ArityParity -layout AliasPairs
+    }
+}
