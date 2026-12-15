@@ -1843,7 +1843,8 @@
   },
   "2933": {
     "status": "fixing",
-    "note": "Fresh candidate products pass 105 CLI/settled LSP and TclVM comparisons, 150 selected-release or generic rewrites and 40 exact C158 rows. The existing three-model compiler test expects the same wide increment result in two contexts that Tcl 9 distinguishes. That witness awaits a decision. The standalone array-base write codes remain in #2935. See [the numeric read evidence](notes/2933/README.md)."
+    "note": "The existing three-model compiler test expects the same wide increment result in two contexts that Tcl 9 distinguishes. The dispatch candidate is retained at 4e5c766bc. A separate branch for numeric reads and classic arithmetic is staged on rust 91bc60a18 with six regressions and the existing compiler witness intact. Its fresh baseline is queued. [Numeric read evidence](notes/2933/README.md).",
+    "owner": "2.2.8 audit, codex/audit-2933-shared-reads"
   },
   "2934": {
     "status": "verified complete",
