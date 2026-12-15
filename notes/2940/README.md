@@ -20,4 +20,6 @@ Fresh CLI, settled LSP, TclVM and standalone builds at `87481382e` completed the
 
 The separate test-only `cargo test --locked -p tcl-registry --lib runtime_profiles_follow_the_environment_core` exited 101 with E0599. It covers the Tk, plain Tcl and iRules profile projections through the missing `DocumentEnvironment::runtime_profile` entry point.
 
-The worker regression is committed as `eb6ab4549`. The candidate captures the current command surface with its pin when a child, thread or pool worker starts. Both runtimes use the environment's runtime profile at their shared ensemble gate. The worker, profile and context controls are running in the dedicated worktree.
+The worker regression is committed as `eb6ab4549`. The candidate captures the current command surface with its pin when a child, thread or pool worker starts. Both runtimes use the environment's runtime profile at their shared ensemble gate.
+
+The worker-repin regression passed with the candidate. Both the thread and the pool worker report Tcl 9.0, evaluate `0755` as `755` and return `1 2 3` from `lseq 1 3`. The runtime profile and context checks follow on the same sources.
