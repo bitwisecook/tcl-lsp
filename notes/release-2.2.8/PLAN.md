@@ -87,7 +87,7 @@ S19 / #2943 was already on `rust` through `ca43e8791`. Fresh `fb95256f8` product
 
 The wider backlog includes these older open structural reports.
 
-- **#1796 and S15 / #2942:** the fresh worktree confirms the O100 wrapper rewrite and the O126 embedded and computed alias-store rewrites across Tcl 8.4–9.1. The existing dispatch controls pass. All three fail-first CLI regressions failed for the reported output changes. The shared candidate is building. [Frame and computed-pair controls](../2942/README.md) [Frame-reach report](https://github.com/bitwisecook/tcl-lsp/issues/1796)
+- **#1796 and S15 / #2942:** the fresh worktree confirms the O100 wrapper rewrite and the O126 embedded and computed alias-store rewrites across Tcl 8.4–9.1. The existing dispatch controls pass. The shared candidate passes all four focused CLI regressions, including the embedded caller-alias follow-up. The fresh product checks and full gates are running. [Frame and computed-pair controls](../2942/README.md) [Frame-reach report](https://github.com/bitwisecook/tcl-lsp/issues/1796)
 - **#1956 and #1655:** recheck clay class-body navigation and the factory-prefix completion and binding gaps against the Tcllib corpus. [Class navigation](https://github.com/bitwisecook/tcl-lsp/issues/1956) [Factory prefix](https://github.com/bitwisecook/tcl-lsp/issues/1655)
 - **#1710:** audit the current Tk command facts, static UI model and editor integrations against the remaining reported gaps. [Tk report](https://github.com/bitwisecook/tcl-lsp/issues/1710)
 
