@@ -101,6 +101,7 @@ use super::global_write_info::BodySubstitutions;
 use tcl_registry::frame_effect::{FrameArgLayout, FrameEffectSpec, FrameLevel};
 use tcl_registry::{
     ArgRole, CommandRegistry, InvocationArgument, InvocationArguments, InvocationWord,
+    StateTransition, StateTransitionDomain, TransitionSubject,
 };
 
 use crate::command_binding::{
@@ -1268,18 +1269,38 @@ fn record_upvar_call(
         widen_beyond_caller(info, FrameLevel::Dynamic);
         return;
     };
-    let mut pairs = transitions.variable_aliases().peekable();
-    if pairs.peek().is_none()
-        && transitions.widens(tcl_registry::StateTransitionDomain::VariableCells)
-    {
-        widen_beyond_caller(info, FrameLevel::Dynamic);
-    }
-    for alias in pairs {
+    // A native alias can retain the computed operand in its pair. Some
+    // resolvers instead report only a widening for that operand.
+    let mut dynamic_alias_coverage = BTreeMap::new();
+    for fact in transitions.facts() {
+        let alias = match &fact.transition {
+            StateTransition::VariableCellAlias(alias) => alias,
+            StateTransition::Widen(widening)
+                if widening
+                    .domains
+                    .contains(&StateTransitionDomain::VariableCells) =>
+            {
+                if let TransitionSubject::Unknown { argument_index, .. } = &widening.subject {
+                    dynamic_alias_coverage
+                        .entry(*argument_index)
+                        .or_insert(false);
+                } else {
+                    widen_beyond_caller(info, FrameLevel::Dynamic);
+                }
+                continue;
+            }
+            _ => continue,
+        };
         let tcl_registry::VariableAliasTarget::CallerSelectedFrame { frame, variable } =
             &alias.target
         else {
             continue;
         };
+        for subject in [&alias.local, variable] {
+            if let TransitionSubject::Unknown { argument_index, .. } = subject {
+                dynamic_alias_coverage.insert(*argument_index, true);
+            }
+        }
         let level = frame.frame_level(registry).unwrap_or(FrameLevel::Dynamic);
         match level {
             FrameLevel::Relative(0) | FrameLevel::Absolute(0) => {}
@@ -1291,6 +1312,9 @@ fn record_upvar_call(
             }
             _ => widen_beyond_caller(info, level),
         }
+    }
+    if dynamic_alias_coverage.values().any(|covered| !covered) {
+        widen_beyond_caller(info, FrameLevel::Dynamic);
     }
 }
 
