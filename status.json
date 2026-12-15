@@ -1873,7 +1873,7 @@
   },
   "2940": {
     "status": "fixing",
-    "note": "Candidate dbca03c80 passes the worker-repin regression, the runtime-profile regression and four VM context controls. Fresh products agree on all eight CLI/LSP diagnostic pairs and five patch-level-matched TclVM and standalone transcripts. The three neighbouring Tcl references differ only in the package version selected by the engine series flag. All 1489 registry and 1778 VM tests passed. Fresh validation and both gates are queued on integrated head 3a5eef699. C175 stays in the performance queue. [Evidence](notes/2940/README.md).",
+    "note": "Integrated head 3a5eef699 passed the fresh interpreter replay, 1489 registry tests and 1778 VM tests. Both WASM coroutine controls passed. The release gates are running. C175 stays in the performance queue. [Evidence](notes/2940/README.md).",
     "owner": "2.2.8 audit, codex/audit-2940-profile-inheritance"
   },
   "2941": {
@@ -1897,7 +1897,7 @@
   },
   "2945": {
     "status": "reproduced",
-    "note": "Tracks S23. Two workspace roots linked to the same installed spec publish a duplicate declaration notice. The exploratory replay matches 20 CLI/LSP arity controls and 32 Tcl runs. The dedicated worktree has the regression ready for a red run. [Repro and controls](notes/2945/README.md).",
+    "note": "Tracks S23. Two workspace roots linked to the same installed spec publish a duplicate declaration notice. The exploratory 3a5eef699 replay confirms all five duplicate notices, 20 CLI/LSP arity pairs and 32 Tcl controls. The worktree advanced to e1dd49daf with its fail-first regression unchanged. [Repro and controls](notes/2945/README.md).",
     "owner": "2.2.8 audit, codex/audit-2945-pack-identity"
   },
   "2946": {
