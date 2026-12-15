@@ -5730,8 +5730,9 @@ impl Analyser {
         // `IS_OO_METACLASS` alone is insufficient because `oo::object` creates
         // object commands, while `definition_body` alone also marks commands
         // that extend an existing class rather than create one.
-        if spec.traits.contains(tcl_registry::Traits::IS_OO_METACLASS)
-            && spec.definition_body.is_some()
+        if spec.definition_body.is_some()
+            && (spec.traits.contains(tcl_registry::Traits::IS_OO_METACLASS)
+                || spec.analyser_hook == Some(tcl_registry::hooks::AnalyserHookId::OoDefine))
         {
             return;
         }

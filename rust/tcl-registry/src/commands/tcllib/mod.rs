@@ -22,6 +22,7 @@
 
 mod base64__decode;
 mod base64__encode;
+mod clay__define;
 mod cmdline__getargv0;
 mod cmdline__getfiles;
 mod cmdline__getknownopt;
@@ -283,7 +284,7 @@ use tcl_dialect::model::SpecSurface;
 #[must_use]
 pub fn tcllib_command_specs() -> Vec<CommandSpec> {
     let mut specs = Vec::new();
-    specs.extend(base64_cmdline_control_csv_dns_specs());
+    specs.extend(base64_clay_cmdline_control_csv_dns_specs());
     specs.extend(fileutil_html_ip_json_specs());
     specs.extend(logger_math_specs());
     specs.extend(md5_mime_snit_struct_specs());
@@ -315,11 +316,12 @@ pub fn tcllib_command_specs() -> Vec<CommandSpec> {
     specs
 }
 
-/// `base64::*`, `cmdline::*`, `control::*`, `csv::*`, and `dns::*`.
-fn base64_cmdline_control_csv_dns_specs() -> Vec<CommandSpec> {
+/// `base64::*`, `clay::*`, `cmdline::*`, `control::*`, `csv::*`, and `dns::*`.
+fn base64_clay_cmdline_control_csv_dns_specs() -> Vec<CommandSpec> {
     vec![
         base64__decode::spec(),
         base64__encode::spec(),
+        clay__define::spec(),
         cmdline__getargv0::spec(),
         cmdline__getfiles::spec(),
         cmdline__getknownopt::spec(),

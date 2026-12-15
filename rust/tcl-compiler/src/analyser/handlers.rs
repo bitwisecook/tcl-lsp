@@ -9640,9 +9640,8 @@ impl Analyser {
     /// consistent record.
     ///
     /// Dispatched via
-    /// [`tcl_registry::hooks::AnalyserHookId::OoDefine`]; `cmd_name` is
-    /// the invocation's own head (always the stamped `oo::define`
-    /// spelling), used only to look its definition grammar back up.
+    /// [`tcl_registry::hooks::AnalyserHookId::OoDefine`]; the invocation's
+    /// spec supplies its grammar and whether it can create the target.
     pub fn handle_oo_define_command(
         &mut self,
         cmd_name: &str,
@@ -9655,13 +9654,21 @@ impl Analyser {
             return false;
         }
         let qualified = self.oo_define_qualified_target(args, arg_tokens, arg_single, scope_path);
+        // A definer that also binds its target can create it with an optional
+        // body. Inline member calls require a class that already exists.
+        let creates_class = args.len() <= 2
+            && self
+                .registry
+                .as_deref()
+                .and_then(|registry| registry.get(cmd_name))
+                .is_some_and(|spec| spec.defines_command_at == Some(0));
 
         // Distinguish body-form from inline-form by inspecting
         // ``args[1]``.  Body-form: ``oo::define Class { ... }``
         // — args[1] is a single body argument.  Inline-form:
         // ``oo::define Class method foo {} {}`` — args[1] is a
         // known define subcommand.
-        if args.len() < 2 {
+        if args.len() < 2 && (!creates_class || self.result.all_classes.contains_key(&qualified)) {
             return true;
         }
 
@@ -9710,9 +9717,9 @@ impl Analyser {
                 qualified_name: qualified.clone(),
                 name_span,
                 body_span: this_call_span,
-                // An `oo::define` on a class not created in this file — a
-                // cross-file extension stub, not the class's definition.
-                via_define: true,
+                // An extension can contribute members to a class that was
+                // created in another file.
+                via_define: !creates_class,
                 ..Default::default()
             });
 

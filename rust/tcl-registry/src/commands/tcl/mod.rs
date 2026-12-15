@@ -126,6 +126,7 @@ mod oo_classvariable;
 mod oo_configurable;
 mod oo_copy;
 mod oo_define;
+pub(crate) use oo_define::oo_definer_arg_roles;
 pub use oo_define::{
     TclOoPropertyKind, TclOoPropertyOption, resolve_tcloo_property_kind,
     resolve_tcloo_property_option,
