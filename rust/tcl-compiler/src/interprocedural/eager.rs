@@ -636,3 +636,76 @@ const fn is_literal(word: &WordExpr) -> bool {
         WordExpr::Literal { .. } | WordExpr::BracedLiteral { .. }
     )
 }
+
+#[cfg(test)]
+mod tests {
+    use super::EagerInvocations;
+    use crate::ir::ExecutionNamespace;
+    use crate::lowering::lower_script_module_for_bytecode;
+    use tcl_lexer::LexerConfig;
+    use tcl_registry::model::ingress::static_context_for;
+
+    #[test]
+    fn eager_invocations_resolve_heads_in_the_runtime_script_namespace() {
+        let source = "proc ::run {} {return global}\nproc run {} {return worker}\nrun\n::run\n";
+        let context = static_context_for("tcl9.0");
+        let module = lower_script_module_for_bytecode(
+            source,
+            "worker",
+            context.commands(),
+            LexerConfig::for_profile(context.commands().profile()),
+            context.commands().profile(),
+            false,
+        );
+        assert_eq!(module.top_level_namespace, "::worker");
+        let position = |command| {
+            u32::try_from(source.find(command).expect("test call") + 1).expect("test call offset")
+        };
+        let eager = EagerInvocations::of(&module, context.commands());
+        assert_eq!(eager.named("::worker::run"), Some(position("\nrun\n")));
+        assert_eq!(eager.named("::run"), Some(position("\n::run\n")));
+    }
+
+    #[test]
+    fn eager_invocations_keep_nested_scripts_distinct_from_the_method_namespace() {
+        let source = r"namespace eval ::worker {}
+proc ::run {} {return global}
+proc ::worker::run {} {return worker}
+oo::class create Example {
+    method invoke {} {
+        run
+        ::run
+        ::namespace eval ::worker {run}
+    }
+}
+";
+        let context = static_context_for("tcl9.0");
+        let module = lower_script_module_for_bytecode(
+            source,
+            "",
+            context.commands(),
+            LexerConfig::for_profile(context.commands().profile()),
+            context.commands().profile(),
+            false,
+        );
+        let method = module.methods.values().next().expect("retained method");
+        assert_eq!(
+            method.execution_namespace,
+            ExecutionNamespace::RuntimeSelected
+        );
+        let position = |prefix: &str| {
+            u32::try_from(source.find(prefix).expect("test call") + prefix.len())
+                .expect("test call offset")
+        };
+        let eager = EagerInvocations::of(&module, context.commands());
+        assert_eq!(
+            eager.runs("::worker::run").collect::<Vec<_>>(),
+            [position("        ::namespace eval ::worker {")],
+        );
+        assert_eq!(
+            eager.runs("::run").collect::<Vec<_>>(),
+            [position("        run\n        ")],
+            "relative method heads must not resolve in the global namespace",
+        );
+    }
+}

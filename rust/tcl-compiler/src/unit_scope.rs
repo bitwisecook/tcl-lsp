@@ -2900,6 +2900,38 @@ mod tests {
         )
     }
 
+    #[test]
+    fn top_level_call_sites_resolve_in_the_runtime_script_namespace() {
+        let source = "proc ::run {arg} {return $arg}\nproc run {arg} {return $arg}\nrun worker\n::run global\n";
+        let context = tcl_registry::model::ingress::static_context_for("tcl9.0");
+        let registry = context.commands();
+        let profile = registry.profile().expect("Tcl 9.0 profile");
+        let ir = crate::lowering::lower_script_module_for_bytecode(
+            source,
+            "worker",
+            registry,
+            tcl_lexer::LexerConfig::for_profile(Some(profile)),
+            Some(profile),
+            false,
+        );
+        assert_eq!(ir.top_level_namespace, "::worker");
+        let cfg = crate::cfg_builder::build_cfg(&ir, false);
+        let sites = collect_call_site_constants(
+            &cfg,
+            &[],
+            &ir.procedures,
+            &ir.namespace_imports,
+            registry,
+            None,
+            profile,
+        );
+        assert_eq!(
+            uniform(&sites, "::worker::run", 0).as_deref(),
+            Some("worker")
+        );
+        assert_eq!(uniform(&sites, "::run", 0).as_deref(), Some("global"));
+    }
+
     fn evidence(src: &str) -> CallSiteEvidence {
         evidence_for_dialect(
             src,

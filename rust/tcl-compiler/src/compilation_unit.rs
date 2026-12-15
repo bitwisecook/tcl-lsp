@@ -3473,6 +3473,27 @@ mod tests {
     }
 
     #[test]
+    fn a_method_and_a_lambda_with_the_same_label_keep_their_own_cfgs() {
+        let source = r"oo::class create ::oo {
+    method apply#0 {} {set methodLocal method; return $methodLocal}
+}
+apply {{} {set lambdaLocal lambda; return $lambdaLocal} ::oo}
+";
+        let context = tcl_registry::model::ingress::static_context_for("tcl9.0");
+        let registry = context.commands();
+        let profile = registry.profile().expect("Tcl 9.0 profile");
+        let cu = CompilationUnit::build_for_profile(source, registry, false, profile);
+        let label = "::oo::apply#0";
+        let method = cu.methods.get(label).expect("matching method");
+        let lambda = cu.body_units.get(label).expect("matching lambda");
+        assert!(method.ssa.var_symbol("methodLocal").is_some());
+        assert!(
+            lambda.ssa.var_symbol("lambdaLocal").is_some(),
+            "the lambda must retain its own local even when a method has its label",
+        );
+    }
+
+    #[test]
     fn deep_semantic_analysis_materialises_every_retained_body_sidecar() {
         let deep = CompilationUnit::build_for_profile(
             "proc p {} { puts hello }\nnamespace eval ::n { puts body }\n",
