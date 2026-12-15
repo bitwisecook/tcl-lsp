@@ -461,6 +461,8 @@ pub struct Function {
     /// value is the result the `catch` stores; otherwise empty for a CFG built
     /// without an upvar context.
     pub alias_observed_vars: std::collections::BTreeSet<String>,
+    /// A computed alias operand can expose an unnameable cell of this frame.
+    pub has_opaque_scope_alias: bool,
     /// Block-name interner: names indexed by [`BlockId`]`.0`, in creation order.
     block_names: Vec<String>,
     /// Reverse interner index: block name → its [`BlockId`].
@@ -503,6 +505,7 @@ impl Function {
             caller_frame_unspelled_writes: false,
             declared_frame_effects: std::sync::Arc::default(),
             alias_observed_vars: std::collections::BTreeSet::new(),
+            has_opaque_scope_alias: false,
             block_names: Vec::new(),
             name_to_id: FxHashMap::default(),
         };

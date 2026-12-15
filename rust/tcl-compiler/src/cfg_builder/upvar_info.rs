@@ -206,12 +206,13 @@ pub struct UpvarInfo {
     /// site that sets it past the caller also sets
     /// [`Self::caller_frame_opaque_writes`], which `is_empty` already covers.
     pub frame_reach: FrameReach,
+    /// Frame selections that may be carried through an ordinary call.
+    pub beyond_caller: BTreeSet<FrameLevel>,
     /// Binding-resolved terminal user procedures this proc invokes as
     /// **ordinary** calls (not through `uplevel`), deduplicated.
     ///
-    /// Only [`super::detect_upvar_procs`]'s one-hop composition reads it, to
-    /// find the callees whose [`FrameReach::PastTheCaller`] effects land in
-    /// this proc's caller. Like [`Self::unnameable_local_aliases`] it is
+    /// [`super::detect_upvar_procs`] uses these edges to carry selections
+    /// that land beyond the callee's caller. Like [`Self::unnameable_local_aliases`] it is
     /// structural bookkeeping, not a caller-side effect, so it stays out of
     /// [`Self::is_empty`].
     pub plain_calls: BTreeSet<String>,
@@ -270,10 +271,9 @@ fn push_caller_side_def(effects: &mut CallerSideEffects, name: &str) {
 /// ordinary call, because the callee's caller *is* the wrapper
 /// (`detect_upvar_procs_does_not_propagate_through_a_plain_call_wrapper`
 /// pins the tclsh transcript). A level that lands **past** the direct caller
-/// travels one hop further along an ordinary call, and
-/// [`super::detect_upvar_procs`] composes that hop; without it a three-frame
-/// chain reads as a plain call chain and the outermost frame draws a false
-/// `W210` on a variable that really is assigned.
+/// is carried in [`UpvarInfo::beyond_caller`]. Each ordinary call reduces
+/// a relative distance by one, so the caller receives the effect when it
+/// reaches that frame.
 ///
 /// On tclsh 9.0.4 and 8.6.16, identically: with
 /// `proc setUp2 {var} {uplevel 2 [list set $var 99]}`,
@@ -686,7 +686,7 @@ fn walk_stmt(
                         | FrameArgLayout::ScriptInSelectedFrame => {
                             record_resolved_frame_body(
                                 &invocation,
-                                FrameContext::Own,
+                                FrameLevel::Relative(0),
                                 params,
                                 registry,
                                 bindings,
@@ -719,9 +719,8 @@ fn walk_stmt(
         // body readable and inlined it here. Its writes land in the frame
         // `frame_shift`/`absolute` select, so only the caller-frame form
         // contributes directly; `#0` / `0` miss the caller entirely, and a
-        // deeper level lands past it (recorded so the one-hop composition in
-        // `detect_upvar_procs` can carry it out to the frame it really
-        // reaches).
+        // deeper level carries its selected frame into the procedure
+        // composition pass.
         Statement::UpFrame {
             frame_shift,
             absolute,
@@ -755,7 +754,7 @@ fn walk_stmt(
             // `uplevel #0` selects the global frame, which is owned by the
             // global-write summary rather than this caller-frame projection.
             (true, 0) => {}
-            _ => widen_beyond_caller(info),
+            _ => widen_beyond_caller(info, ir_frame_level(*absolute, *frame_shift)),
         },
         Statement::If {
             clauses, else_body, ..
@@ -870,32 +869,43 @@ fn walk_stmt(
     }
 }
 
-/// Variable-frame position of an evaluated body relative to the procedure
-/// whose [`UpvarInfo`] is being built.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum FrameContext {
-    Own,
-    DirectCaller,
-    Global,
-    PastTheCaller,
+/// The frame selected by a lowered `uplevel` statement.
+fn ir_frame_level(absolute: bool, shift: i32) -> FrameLevel {
+    let Ok(shift) = u32::try_from(shift) else {
+        return FrameLevel::Dynamic;
+    };
+    if absolute {
+        FrameLevel::Absolute(shift)
+    } else {
+        FrameLevel::Relative(shift)
+    }
+}
+
+/// Select a level from an already selected frame. A relative step from a
+/// known absolute frame can fail before the selected body runs.
+fn compose_frame(current: FrameLevel, selection: FrameLevel) -> Option<FrameLevel> {
+    match (current, selection) {
+        (_, FrameLevel::Absolute(_)) => Some(selection),
+        (_, FrameLevel::Relative(0)) => Some(current),
+        (FrameLevel::Relative(current), FrameLevel::Relative(step)) => Some(
+            current
+                .checked_add(step)
+                .map_or(FrameLevel::Dynamic, FrameLevel::Relative),
+        ),
+        (FrameLevel::Absolute(current), FrameLevel::Relative(step)) => {
+            current.checked_sub(step).map(FrameLevel::Absolute)
+        }
+        _ => Some(FrameLevel::Dynamic),
+    }
 }
 
 fn selected_frame_context(
-    current: FrameContext,
+    current: FrameLevel,
     selection: ResolvedFrameBodySelection,
-) -> FrameContext {
+) -> Option<FrameLevel> {
     match selection {
-        ResolvedFrameBodySelection::Current
-        | ResolvedFrameBodySelection::Selected(FrameLevel::Relative(0)) => current,
-        ResolvedFrameBodySelection::Selected(FrameLevel::Absolute(0)) => FrameContext::Global,
-        ResolvedFrameBodySelection::Selected(FrameLevel::Relative(1))
-            if current == FrameContext::Own =>
-        {
-            FrameContext::DirectCaller
-        }
-        ResolvedFrameBodySelection::Selected(
-            FrameLevel::Relative(_) | FrameLevel::Absolute(_) | FrameLevel::Dynamic,
-        ) => FrameContext::PastTheCaller,
+        ResolvedFrameBodySelection::Current => Some(current),
+        ResolvedFrameBodySelection::Selected(level) => compose_frame(current, level),
     }
 }
 
@@ -906,7 +916,7 @@ fn selected_frame_context(
 #[allow(clippy::too_many_arguments)]
 fn record_resolved_frame_body(
     invocation: &ResolvedBindingInvocation,
-    current: FrameContext,
+    current: FrameLevel,
     params: &[String],
     registry: &CommandRegistry,
     bindings: &ModuleCommandBindings,
@@ -918,17 +928,18 @@ fn record_resolved_frame_body(
     let body = invocation.resolved_frame_body(registry, bindings, execution_namespace);
     match body {
         ResolvedFrameBody::Readable { source, selection } => {
-            let selected = selected_frame_context(current, selection);
-            record_readable_frame_body(
-                &source, selected, params, registry, bindings, namespace, info, depth,
-            );
+            if let Some(selected) = selected_frame_context(current, selection) {
+                record_readable_frame_body(
+                    &source, selected, params, registry, bindings, namespace, info, depth,
+                );
+            }
         }
         ResolvedFrameBody::Opaque { selection } => {
             match selected_frame_context(current, selection) {
                 // An arbitrary script evaluated directly in the caller can
                 // read, write, or unset any caller cell — unless it is opaque
                 // only because the module holds code it cannot see.
-                FrameContext::DirectCaller => {
+                Some(FrameLevel::Relative(1)) => {
                     if !record_seen_code_caller_body(
                         invocation,
                         registry,
@@ -942,16 +953,13 @@ fn record_resolved_frame_body(
                     }
                     info.caller_frame_opaque_reads = true;
                 }
-                // The selected frame is further out.  Keep the established
-                // summary convention: expose an opaque one-hop barrier and
-                // retain the structural reach for interprocedural closure.
-                FrameContext::PastTheCaller => {
-                    widen_beyond_caller(info);
-                    info.caller_frame_opaque_reads = true;
-                }
                 // Current-frame opacity is owned by dynamic_names; #0 is
                 // owned by global_write_info.
-                FrameContext::Own | FrameContext::Global => {}
+                Some(FrameLevel::Relative(0) | FrameLevel::Absolute(0)) | None => {}
+                Some(level) => {
+                    widen_beyond_caller(info, level);
+                    info.caller_frame_opaque_reads = true;
+                }
             }
         }
         ResolvedFrameBody::NotApplicable | ResolvedFrameBody::KnownError => {}
@@ -1025,7 +1033,7 @@ fn lower_frame_body(source: &str, registry: &CommandRegistry) -> crate::ir::Modu
 #[allow(clippy::too_many_arguments)]
 fn record_readable_frame_body(
     source: &str,
-    selected: FrameContext,
+    selected: FrameLevel,
     params: &[String],
     registry: &CommandRegistry,
     bindings: &ModuleCommandBindings,
@@ -1039,14 +1047,14 @@ fn record_readable_frame_body(
         return;
     }
     match selected {
-        FrameContext::Global => {}
-        FrameContext::PastTheCaller => {
-            widen_beyond_caller(info);
+        FrameLevel::Absolute(0) => {}
+        level @ (FrameLevel::Relative(2..) | FrameLevel::Absolute(1..) | FrameLevel::Dynamic) => {
+            widen_beyond_caller(info, level);
             info.caller_frame_opaque_reads = true;
         }
-        FrameContext::Own | FrameContext::DirectCaller => {
+        FrameLevel::Relative(0 | 1) => {
             let module = lower_frame_body(source, registry);
-            if selected == FrameContext::Own {
+            if selected.is_current_frame() {
                 walk_script(
                     &module.top_level.statements,
                     params,
@@ -1105,12 +1113,13 @@ fn record_plain_call(command: &str, info: &mut UpvarInfo) {
 /// `upvar 2` / `uplevel 2` / `uplevel #3`, or a level word nothing static can
 /// place.
 ///
-/// Two facts, not one. The caller-frame widening is what today's call-site
-/// resolution consumes (a write it cannot enumerate must not be trusted as
-/// absent), and the beyond-caller flag is what lets
-/// [`super::detect_upvar_procs`] carry the effect one hop further out along
-/// an ordinary call — the frame it actually reaches.
-fn widen_beyond_caller(info: &mut UpvarInfo) {
+/// The call-site barrier preserves the opaque write. The selected level
+/// carries its remaining distance through ordinary call edges.
+pub(super) fn widen_beyond_caller(info: &mut UpvarInfo, level: FrameLevel) {
+    debug_assert!(
+        !level.is_current_frame() && !level.is_caller_frame() && !level.is_global_frame()
+    );
+    info.beyond_caller.insert(level);
     info.caller_frame_opaque_writes = true;
     info.frame_reach = FrameReach::PastTheCaller;
 }
@@ -1134,7 +1143,7 @@ fn record_upvar_call(
         // dropping it would leave that write invisible where it lands, so
         // widen. See the module doc's frame table.
         if !level.is_global_frame() && !level.is_current_frame() {
-            widen_beyond_caller(info);
+            widen_beyond_caller(info, level);
         }
         return;
     }
@@ -1232,7 +1241,7 @@ fn record_uplevel_call(
         // neither touches the caller; any other level does, somewhere this
         // summary cannot name.
         if !level.is_global_frame() && !level.is_current_frame() {
-            widen_beyond_caller(info);
+            widen_beyond_caller(info, level);
             info.caller_frame_opaque_reads = true;
         }
         return;
@@ -1506,7 +1515,7 @@ fn compose_selected_frame_alias_writes(
 enum SelectedAliasTarget {
     SameExact(String),
     SameOpaque,
-    Past,
+    Past(FrameLevel),
     Unplaced,
     Other,
 }
@@ -1519,7 +1528,7 @@ fn selected_alias_target(
         return SelectedAliasTarget::Other;
     };
     let tcl_registry::CallerFrameSelection::Explicit(level) = frame else {
-        return SelectedAliasTarget::Past;
+        return SelectedAliasTarget::Past(FrameLevel::Relative(2));
     };
     let Some(level) = level.literal() else {
         return SelectedAliasTarget::Unplaced;
@@ -1539,8 +1548,11 @@ fn selected_alias_target(
                 })
         }
         FrameLevel::Absolute(0) => SelectedAliasTarget::Other,
-        FrameLevel::Relative(_) => SelectedAliasTarget::Past,
-        FrameLevel::Absolute(_) | FrameLevel::Dynamic => SelectedAliasTarget::Unplaced,
+        FrameLevel::Relative(_) => SelectedAliasTarget::Past(
+            compose_frame(FrameLevel::DEFAULT, level).expect("relative frames compose"),
+        ),
+        FrameLevel::Absolute(_) => SelectedAliasTarget::Past(level),
+        FrameLevel::Dynamic => SelectedAliasTarget::Unplaced,
     }
 }
 
@@ -1572,11 +1584,8 @@ fn compose_selected_alias_facts(
                 }
             }
             SelectedAliasTarget::SameOpaque => info.caller_frame_opaque_writes = true,
-            SelectedAliasTarget::Past => widen_beyond_caller(info),
-            SelectedAliasTarget::Unplaced => {
-                info.caller_frame_opaque_writes = true;
-                widen_beyond_caller(info);
-            }
+            SelectedAliasTarget::Past(level) => widen_beyond_caller(info, level),
+            SelectedAliasTarget::Unplaced => widen_beyond_caller(info, FrameLevel::Dynamic),
             SelectedAliasTarget::Other => {}
         }
     }
@@ -1617,7 +1626,7 @@ fn record_nested_upframe_effects(
                 for invocation in bindings.resolve_statement(stmt, registry, command_namespace) {
                     record_resolved_frame_body(
                         &invocation,
-                        FrameContext::DirectCaller,
+                        FrameLevel::DEFAULT,
                         &[],
                         registry,
                         bindings,
@@ -1653,7 +1662,17 @@ fn record_nested_upframe_effects(
                 // `#0` is global; global_write_info owns it, including its
                 // nested level-zero bodies.
             }
-            Statement::UpFrame { .. } => widen_beyond_caller(info),
+            Statement::UpFrame {
+                absolute,
+                frame_shift,
+                ..
+            } => {
+                if let Some(level) =
+                    compose_frame(FrameLevel::DEFAULT, ir_frame_level(*absolute, *frame_shift))
+                {
+                    widen_beyond_caller(info, level);
+                }
+            }
             _ => {
                 for body in crate::ir_helpers::nested_bodies(stmt) {
                     record_nested_upframe_effects(
