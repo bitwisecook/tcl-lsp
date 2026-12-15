@@ -672,3 +672,53 @@ fn a_tcl90_buffer_describes_the_core_link_not_the_tcllib_one() {
         "a tcl9.0 buffer must not describe core `link` as tcllib: {detail:?}",
     );
 }
+
+const TK_ATTRIBUTE_TABLE: &str = "# tcl-dialect: tcl9.1\n\
+    package require Tk 9.1\n\
+    tk attribtable attrs\n\
+    attrs pathnames\n\
+    attrs pathn\n\
+    ttk::toggleswitch .choose\n\
+    .choose state\n\
+    .choose sta\n";
+
+#[test]
+fn tk_attribute_table_method_has_hover() {
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("tcl");
+    lsp.open_ready(&uri, TK_ATTRIBUTE_TABLE);
+    assert!(hover_text(&lsp.hover(&uri, 6, 11)).contains("state"));
+    let hover = hover_text(&lsp.hover(&uri, 3, 13));
+    assert!(
+        hover.contains("pathnames"),
+        "expected the attribute table method hover, got {hover:?}"
+    );
+}
+
+#[test]
+fn tk_attribute_table_methods_are_offered_in_completion() {
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("tcl");
+    lsp.open_ready(&uri, TK_ATTRIBUTE_TABLE);
+    assert!(labels(&lsp.completion(&uri, 7, 11)).contains("state"));
+    let partial = labels(&lsp.completion(&uri, 4, 11));
+    assert!(
+        partial.contains("pathnames"),
+        "expected the attribute table method completion, got {partial:?}"
+    );
+    let methods = labels(&lsp.completion(&uri, 3, 6));
+    for method in [
+        "set",
+        "get",
+        "unset",
+        "clear",
+        "exists",
+        "names",
+        "pathnames",
+    ] {
+        assert!(
+            methods.contains(method),
+            "missing {method} from {methods:?}"
+        );
+    }
+}
