@@ -1145,6 +1145,27 @@ puts [outer]
 }
 
 #[test]
+fn frame_alias_rewrites_preserve_a_write_through_an_embedded_wrapper() {
+    for (inner, middle, outer) in [
+        ("set result [deep]", "w2", "w1"),
+        ("deep", "set result [w2]", "w1"),
+        ("deep", "w2", "set result [w1]"),
+    ] {
+        let program = format!(
+            "proc deep {{}} {{uplevel 3 {{::set x 2}}}}\n\
+             proc w2 {{}} {{{inner}}}\n\
+             proc w1 {{}} {{{middle}}}\n\
+             proc outer {{}} {{set x 1; {outer}; return $x}}\n\
+             puts [outer]\n"
+        );
+        for (series, tclsh) in tclshs_from("8.4") {
+            assert_eq!(run_tclsh(&tclsh, &program), Some((true, "2\n".to_owned())));
+            rewrite_behaves_alike(&program, series, &tclsh);
+        }
+    }
+}
+
+#[test]
 fn frame_alias_rewrites_preserve_a_store_through_an_embedded_upvar() {
     let program = r"proc p {} {set _ [upvar #0 g local]; set local 1}
 set g 0
