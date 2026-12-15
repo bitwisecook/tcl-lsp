@@ -226,9 +226,16 @@ fn collect_var_decl_spans(
         {
             continue;
         }
-        // The words after the member keyword are the declared names
-        // (`variable a b c`).
-        for (text, tok) in statement.args().iter().zip(statement.arg_tokens()) {
+        let member = statement.member;
+        let args = statement.args();
+        for (index, (text, tok)) in args.iter().zip(statement.arg_tokens()).enumerate() {
+            if !member.all_args_var
+                && !member
+                    .indices_for_call_in(args, None, ArgRole::VarWrite)
+                    .any(|name| name == index)
+            {
+                continue;
+            }
             let base = crate::naming::normalise_var_name(text);
             if known_set.contains(base) {
                 out.entry(base.to_string()).or_insert(tok.span);
@@ -3861,7 +3868,15 @@ pub(super) fn apply_oo_subcommand_in(
         // other slot. A class-object variable (`self variable`) is no instance
         // variable of the class.
         MemberLanding::State(_) if side == MemberSide::Instance => {
-            apply_slot_member(Some(member), words, &mut class_def.variables);
+            if member.slot.is_some() || member.all_args_var {
+                apply_slot_member(Some(member), words, &mut class_def.variables);
+            } else {
+                class_def.variables.extend(
+                    member
+                        .indices_for_call_in(words, dialect.surface, ArgRole::VarWrite)
+                        .filter_map(|index| words.get(index).cloned()),
+                );
+            }
         }
         MemberLanding::Relation(slot) => {
             apply_relation_member(member, slot, words, class_def, side);

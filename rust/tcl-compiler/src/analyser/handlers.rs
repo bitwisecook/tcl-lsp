@@ -9885,6 +9885,7 @@ impl Analyser {
         let Some(grammar) = self.definition_grammar(cmd_name) else {
             return;
         };
+        class_def.member_set_incomplete |= grammar.dynamic_method_dispatch;
         let Some(&token) = arg_tokens.get(1) else {
             return;
         };

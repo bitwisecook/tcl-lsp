@@ -224,6 +224,7 @@ mod textutil__uncap;
 mod textutil__undent;
 mod textutil__untabify;
 mod textutil__untabify2;
+mod tool__define;
 mod uri__canonicalize;
 mod uri__geturl;
 mod uri__isrelative;
@@ -288,7 +289,7 @@ pub fn tcllib_command_specs() -> Vec<CommandSpec> {
     specs.extend(fileutil_html_ip_json_specs());
     specs.extend(logger_math_specs());
     specs.extend(md5_mime_snit_struct_specs());
-    specs.extend(textutil_uri_yaml_specs());
+    specs.extend(textutil_tool_uri_yaml_specs());
     specs.extend(crypto_encoding_specs());
     // Every tcllib command is gated on its providing package.
     // Derive `required_package` from the command's namespace so
@@ -521,8 +522,8 @@ fn md5_mime_snit_struct_specs() -> Vec<CommandSpec> {
     ]
 }
 
-/// `textutil::*`, `uri::*`, `uuid`, and `yaml::*`.
-fn textutil_uri_yaml_specs() -> Vec<CommandSpec> {
+/// `textutil::*`, `tool::*`, `uri::*`, `uuid`, and `yaml::*`.
+fn textutil_tool_uri_yaml_specs() -> Vec<CommandSpec> {
     vec![
         textutil__adjust::spec(),
         textutil__blank::spec(),
@@ -547,6 +548,7 @@ fn textutil_uri_yaml_specs() -> Vec<CommandSpec> {
         textutil__undent::spec(),
         textutil__untabify::spec(),
         textutil__untabify2::spec(),
+        tool__define::spec(),
         uri__canonicalize::spec(),
         uri__geturl::spec(),
         uri__isrelative::spec(),

@@ -1270,6 +1270,12 @@ pub const TCLLIB_MODULES: &[TcllibModule] = &[
         evidence: "ntp/pkgIndex.tcl",
     },
     TcllibModule {
+        package: "tool",
+        trains: &["0.8"],
+        core_floor: Some("8.6"),
+        evidence: "tool/pkgIndex.tcl",
+    },
+    TcllibModule {
         package: "uevent",
         trains: &["0.3.2"],
         core_floor: Some("8.5"),

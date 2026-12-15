@@ -42,7 +42,7 @@ pub fn spec() -> CommandSpec {
         )),
         tcllib_package: Some("clay"),
         required_package: Some("clay"),
-        definition_body: Some(&crate::definer::TCLOO_GRAMMAR),
+        definition_body: Some(&crate::definer::TCLOO_DIALECT_GRAMMAR),
         analyser_hook: Some(crate::hooks::AnalyserHookId::OoDefine),
         defines_command_at: Some(0),
         ..CommandSpec::DEFAULT

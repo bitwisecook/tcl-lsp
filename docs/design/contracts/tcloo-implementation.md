@@ -127,10 +127,13 @@ Three conditions bound it, and each abstains rather than guessing:
   in the frame, or a qualified or array name and the variable is omitted, so
   reassignment, branch joins and parameters abstain without a target.
 
-Tcllib's `clay::define` uses the TclOO member grammar. Its registry descriptor
-lets the analyser record a new class with an optional definition body and apply
-later definitions to the existing class. The callback-prefix resolver then uses
-the class and method facts in Clay sources such as Tcllib's `httpd.tcl`.
+Tcllib's `clay::define` and `tool::define` extend the TclOO member grammar.
+Their registry descriptors let the analyser record a new class with an
+optional definition body and apply later definitions to an existing class.
+The callback-prefix resolver uses those class and method facts in sources
+such as Tcllib's `httpd.tcl`. The dialect grammars account for methods
+installed by the packages at runtime. Tool also provides its own property
+and variable declarations.
 
 ### LSP analysis layer (`rust/tcl-compiler/src/analyser/`)
 
