@@ -116,3 +116,5 @@ The [Tcl-only path control](repros/native-path-order.tcl) separates name resolut
 Fresh `d774f32c9` CLI and settled LSP products match all ten namespace and factory cases, covering 16 editor positions. The earlier preview and method records also match. The touched suites are running before the two local gates.
 
 Run `python3 audit-widget-manuals.py --cli /path/to/tcl --source-root /path/to/tcl-and-tk-sources` with the fresh CLI. Across the 22 command and release pairs present in the pinned Tk 8.4.20, 8.5.19, 8.6.18, 9.0.4 and 9.1.0 manuals, the compiled registry contains all 251 sampled method-name and 129 option-name entries. The audit covers `tk`, `ttk::button`, `ttk::entry`, `ttk::notebook`, `ttk::treeview` and `ttk::toggleswitch`. Notebook tab options and Treeview item options appear in their respective subcommands. [Catalogue check](audit-widget-manuals.py)
+
+The full compiler, LSP core and language-server suites passed 17,034 tests and doctests on `d774f32c9`, including all 12 Tk attribute-table regressions, with 12 existing ignores. `make rust-check` is running before `make prep-pr`.
