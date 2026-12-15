@@ -52,7 +52,8 @@ use tcl_dialect::{
     StringCharacterModel, TclVersion,
 };
 use tcl_syntax::number::{
-    Number, ParseFlags, format_double, parse_whole_with, spell_double, spell_wide,
+    Number, ParseFlags, format_double, parse_whole_with, reads::NumberRead, spell_double,
+    spell_wide,
 };
 use tcl_syntax::value::{DictPairs, ValueError, ValueOps, canonical_dict_slots};
 
@@ -785,6 +786,8 @@ impl<'ctx> ConstOps<'ctx> {
             ValueError::NotInteger(_)
             | ValueError::DoubleNotInteger(_)
             | ValueError::NotDouble(_)
+            | ValueError::InvalidOctalDouble(_)
+            | ValueError::DoubleNaN(_)
             | ValueError::NotBoolean(_)
             | ValueError::FloatRange(..) => self.decline_raising(Raised::unproven()),
             // The fixed-width tower's overflow is a value the target
@@ -999,18 +1002,26 @@ impl ValueOps for ConstOps<'_> {
         }
     }
 
-    /// An integer reads as the double nearest it: its decimal spelling
-    /// parsed as a double is correctly rounded, the value a precision-losing
-    /// cast gives.
     fn as_double(&mut self, v: &ConstValue) -> Result<f64, ValueError> {
+        self.require(Needs::NUMERAL_GRAMMAR);
         let text = self.as_str(v);
-        match self.parse_number(&text, false) {
-            Some(Number::Double(f)) => Ok(f),
-            Some(Number::Int(i)) => i
-                .to_string()
-                .parse::<f64>()
-                .map_err(|_| ValueError::NotDouble(text.to_string())),
-            _ => Err(ValueError::NotDouble(text.to_string())),
+        if let Some(syntax) = self.target.numerals {
+            let reader = self
+                .target
+                .release
+                .map_or_else(|| NumberRead::new(syntax), NumberRead::for_release);
+            return reader.command_double(&text);
+        }
+        let read = |syntax| {
+            NumberRead::new(syntax)
+                .command_double(&text)
+                .map(f64::to_bits)
+        };
+        if let Some(answer) = NumberSyntax::unanimous(read) {
+            answer.map(f64::from_bits)
+        } else {
+            self.poison(DeclineReason::ReleaseAmbiguous(Axis::NumeralGrammar));
+            Err(ValueError::NotDouble(text.to_string()))
         }
     }
 

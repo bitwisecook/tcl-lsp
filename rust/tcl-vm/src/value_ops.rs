@@ -209,6 +209,9 @@ impl ValueOps for Vm {
         // C reads a held integer rep (`TclGetLongFromObj`) before the string.
         // `parse_whole_with` owns Tcl's ASCII numeric-whitespace rule. Rust's
         // `str::trim` would also accept Unicode whitespace that Tcl rejects.
+        if v.double_rep().is_some() {
+            return Err(ValueError::DoubleNotInteger(v.to_str().to_string()));
+        }
         let parsed = match v.held_int() {
             Some(value) => Some(Number::Int(value)),
             None => number::parse_whole_with(&v.to_str(), number::ParseFlags::for_syntax(syntax)),
@@ -224,12 +227,8 @@ impl ValueOps for Vm {
                     .ok_or_else(|| ValueError::NotInteger(v.to_str().to_string()))?;
                 if negative { -value } else { value }
             }
-            // A refusal is the wide read's, so a held double is `TCL VALUE INTEGER`.
             Some(Number::Double(_) | Number::Nan { .. }) | None => {
-                return Err(match self.as_int(v) {
-                    Err(error) => error,
-                    Ok(_) => ValueError::NotInteger(v.to_str().to_string()),
-                });
+                return Err(ValueError::NotInteger(v.to_str().to_string()));
             }
         };
         Ok(IntegerMagnitude {
@@ -245,13 +244,7 @@ impl ValueOps for Vm {
     }
 
     fn as_double(&mut self, v: &Value) -> Result<f64, ValueError> {
-        v.as_double().map_err(|_| {
-            let text = v.to_str();
-            number::refused_range_double(&text, number::runtime_syntax()).map_or_else(
-                || ValueError::NotDouble(text.to_string()),
-                ValueError::float_range,
-            )
-        })
+        v.command_double()
     }
 
     fn as_bool(&mut self, v: &Value) -> Result<bool, ValueError> {

@@ -20,10 +20,8 @@
 //! modes shared by both runtimes' list sort and search.
 //!
 //! The `-command` mode invokes a Tcl proc (Family-B) and stays in each adapter;
-//! the modes here are pure `&[u8] -> Ordering`. `lsort` uses the lenient
-//! [`key_compare`] (a non-numeric value under `-integer`/`-real` sorts as 0);
-//! `lsearch` reuses the same primitives but reports its own coercion errors, so
-//! it calls [`parse_wide`]/[`parse_real`]/[`dictionary_compare`] directly.
+//! the pure comparison modes use [`key_compare`]. Sorting and searching
+//! share the typed real-key read.
 //!
 //! `dictionary_compare` in particular reproduces the fiddly logic of C's
 //! `DictionaryCompare` (`tclCmdIL.c`) — exactly the kind of subtle logic worth
@@ -84,14 +82,31 @@ pub fn parse_real(b: &[u8]) -> Option<f64> {
     core::str::from_utf8(b).ok()?.trim().parse::<f64>().ok()
 }
 
-/// The range refusal `ops`'s double read (`Tcl_GetDoubleFromObj`) makes of a
-/// `-real` key or pattern: 8.4's `floating-point value too large to
-/// represent` for the spelling `1e-320`, though not for the double a
-/// computation holds. `None` for any other read.
-pub fn real_range_error<O: ValueOps>(ops: &mut O, value: &O::Value) -> Option<ValueError> {
+/// The Tcl result of a failed real key read. Keep the raw spelling when
+/// reporting an invalid key from a byte-valued list.
+pub(crate) struct RealKeyError {
+    pub(crate) message: Vec<u8>,
+    pub(crate) code: Option<&'static [u8]>,
+}
+
+/// Read a real key or pattern through the engine's typed value owner.
+pub(crate) fn real_key<O: ValueOps>(ops: &mut O, value: &O::Value) -> Result<f64, RealKeyError> {
     match ops.as_double(value) {
-        Err(error @ ValueError::FloatRange(..)) => Some(error),
-        _ => None,
+        Ok(number) => Ok(number),
+        Err(ValueError::NotDouble(_)) => {
+            let spelling = ops.as_bytes(value);
+            let mut message = b"expected floating-point number but got \"".to_vec();
+            message.extend_from_slice(&spelling);
+            message.push(b'"');
+            Err(RealKeyError {
+                message,
+                code: Some(b"TCL VALUE NUMBER"),
+            })
+        }
+        Err(error) => Err(RealKeyError {
+            message: error.message().into_bytes(),
+            code: error.error_code().map(str::as_bytes),
+        }),
     }
 }
 

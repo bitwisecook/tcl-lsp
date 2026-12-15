@@ -30,7 +30,8 @@ use crate::error::CmdError;
 use crate::index;
 use crate::prefix::OptionTable;
 use tcl_dialect::TclVersion;
-use tcl_syntax::number::{self, Number, NumberSyntax, ParseFlags};
+use tcl_syntax::number::reads::{DoubleClass, NumberRead};
+use tcl_syntax::number::{self, NumberSyntax};
 use tcl_syntax::text::UnitReader;
 
 /// Canonical class names, in the order Tcl lists them in error messages.
@@ -146,6 +147,9 @@ pub fn is_character_class(class: &str) -> bool {
 /// ([`UnitReader::class_chars`]).
 #[must_use]
 pub fn class_check(class: &str, s: &str, strict: bool, release: TclVersion) -> (bool, i64) {
+    if class == "double" && !s.is_empty() {
+        return scan_double(s, release.number_syntax());
+    }
     if is_character_class(class) && !s.is_empty() {
         return char_class(
             class,
@@ -188,7 +192,6 @@ fn class_check_chars(
         "wideinteger" => scan_integer(chars, Width::Wide, release),
         "integer" => scan_integer(chars, integer_class_width(release), release),
         "entier" => scan_integer(chars, Width::Unbounded, release),
-        "double" => scan_double(chars, release.number_syntax()),
         "boolean" | "true" | "false" => (check_boolean(chars, class), 0),
         "list" => scan_list(chars).0,
         "dict" => scan_dict(chars),
@@ -317,25 +320,17 @@ fn scan_integer(chars: &[char], width: Width, release: TclVersion) -> (bool, i64
             (false, c_int_failindex_8_4(&s))
         };
     }
-    let flags = ParseFlags {
-        integer_only: true,
-        ..ParseFlags::for_syntax(release.number_syntax())
-    };
-    let Some(parsed) = number::parse(&s, flags) else {
+    let reader = NumberRead::for_release(release);
+    let Some(parsed) = reader.integer_prefix(&s) else {
         return (false, 0);
     };
-    // `Inf`/`NaN` are doubles, never integers, and C reports index 0 — no
-    // integer began here at all, rather than one that stopped early.
-    if matches!(parsed.number, Number::Double(_) | Number::Nan { .. }) {
-        return (false, 0);
-    }
     let end = skip_trailing_ws(&s, parsed.end);
     if end != s.len() {
         return (false, char_index_of(&s, end));
     }
     let fits = match width {
-        Width::CInt => index::reads_as_c_int(&s, release),
-        Width::Wide => index::reads_as_wide(&s, release),
+        Width::CInt => reader.c_int(&parsed.number).on_this_host().is_some(),
+        Width::Wide => reader.fits_wide(&parsed.number),
         Width::Unbounded => true,
     };
     (fits, -1)
@@ -355,30 +350,12 @@ fn c_int_failindex_8_4(s: &str) -> i64 {
     }
 }
 
-/// Scan a Tcl double (which also accepts every integer spelling), returning
-/// `(valid, fail_index)` under `numbers`.
-///
-/// C reads a radix integer as a perfectly good double, so `string is double
-/// 0x1f` and `0o17` are true on every release. Going through the shared numeral
-/// parser also picks up the release-dependent spellings (`08`, `1_0`).
-///
-/// A decimal spelling outside the double range (`1e400`, `1e-400`, a subnormal)
-/// is a double from 8.5 but not under 8.4 or Jim, whose `strtod` reports
-/// `ERANGE` ([`number::Parsed::is_range_error`]). 8.4 checks it before the trailing
-/// text, so it reports `-failindex` -1 even for `1e400x` (tclsh 8.4.20).
-fn scan_double(chars: &[char], numbers: NumberSyntax) -> (bool, i64) {
-    let s: String = chars.iter().collect();
-    let Some(parsed) = number::parse(&s, ParseFlags::for_syntax(numbers)) else {
-        return (false, 0);
-    };
-    if parsed.is_range_error(numbers) {
-        return (false, -1);
-    }
-    let end = skip_trailing_ws(&s, parsed.end);
-    if end == s.len() {
-        (true, -1)
-    } else {
-        (false, char_index_of(&s, end))
+/// Adapt the number reader's byte offset to Tcl's character fail index.
+fn scan_double(text: &str, numbers: NumberSyntax) -> (bool, i64) {
+    match NumberRead::new(numbers).double_class(text) {
+        DoubleClass::Member => (true, -1),
+        DoubleClass::InvalidAt(end) => (false, char_index_of(text, end)),
+        DoubleClass::RangeError => (false, -1),
     }
 }
 
@@ -476,7 +453,7 @@ mod tests {
 
     /// `string is double` on a non-empty `s` under `numbers`, Jim's included.
     fn double(s: &str, numbers: NumberSyntax) -> (bool, i64) {
-        scan_double(&s.chars().collect::<Vec<_>>(), numbers)
+        scan_double(s, numbers)
     }
 
     /// U+1D11E under each model, as tclsh 8.4.20, 8.6.18 and 9.0.5 class it
@@ -560,6 +537,33 @@ mod tests {
                 class_check(class, v, false, TclVersion::V9_0).0,
                 on_90,
                 "string is {class} {v} on 9.0"
+            );
+        }
+    }
+
+    #[test]
+    fn tcl_8_4_double_classification_uses_the_c_reader() {
+        for (input, expected) in [
+            ("09", (true, -1)),
+            ("09junk", (false, 2)),
+            ("0x1p3", (true, -1)),
+            ("0x1p3junk", (false, 5)),
+            ("0x1p-1074", (true, -1)),
+            ("0x1p-1075", (false, -1)),
+            ("0x1.fffffffffffff7p-1023", (false, -1)),
+            ("0x1.fffffffffffff8p-1023", (true, -1)),
+            ("0x1.fffffffffffff7p1023", (true, -1)),
+            ("0x1.fffffffffffff8p1023", (false, -1)),
+            ("NaN(foo)", (true, -1)),
+            ("1\u{00a0}", (true, -1)),
+            ("\u{00a0}1", (false, 0)),
+            ("18446744073709551616", (false, -1)),
+            ("18446744073709551616 ", (true, -1)),
+        ] {
+            assert_eq!(
+                class_check("double", input, false, TclVersion::V8_4),
+                expected,
+                "{input:?}"
             );
         }
     }
