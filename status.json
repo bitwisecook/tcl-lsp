@@ -1873,7 +1873,7 @@
   },
   "2940": {
     "status": "investigating",
-    "note": "The root, child and grandchild control agrees on all eight native reference builds. A new worker can fail after a parent repin because it mixes the current pin with an older command surface. The extracted regression is red and a worktree test is staged. The runtime profile seam remains open and C175 stays in the performance queue. See [the profile inheritance evidence](notes/2940/README.md). The issue branch merged current rust at 87481382e with the worker regression preserved. The worktree Cargo baseline is next.",
+    "note": "The root, child and grandchild control agrees on all eight native reference builds. A new worker can fail after a parent repin because it mixes the current pin with an older command surface. The extracted regression is red and a worktree test is staged. The runtime profile seam remains open and C175 stays in the performance queue. See [the profile inheritance evidence](notes/2940/README.md). The issue branch merged current rust at 87481382e with the worker regression preserved. The fresh CLI, LSP, TclVM and standalone baseline and fail-first checks are running in the dedicated worktree.",
     "owner": "2.2.8 audit, codex/audit-2940-profile-inheritance"
   },
   "2941": {
@@ -1882,7 +1882,7 @@
   },
   "2942": {
     "status": "fixing",
-    "note": "The registry-pair migration passed 172 existing upvar tests, and all four focused CLI regressions passed. Fresh candidate 5c922a178 passed 40 CLI and settled LSP comparisons and 240 rewrite comparisons across eight Tcl references. The registry, compiler and CLI suites passed 1,488, 10,714 and 462 tests. Candidate 5ead78423 passed workspace Clippy and all 10,714 compiler tests with Tcllib available. The fresh CLI then reproduced a remaining O100 change in 96 embedded-wrapper comparisons. Fresh candidate b5500b1a4 passes 128 CLI/LSP and TclVM comparisons, 768 rewrite comparisons, all 10,714 compiler tests with Tcllib available and all 463 CLI tests. Both release gates are running. [Evidence](notes/2942/README.md).",
+    "note": "[PR #3031](https://github.com/bitwisecook/tcl-lsp/pull/3031) is open at b5500b1a4. The fresh products passed 128 CLI/LSP and TclVM comparisons and 768 Tcl rewrite comparisons. All affected crate suites, make rust-check and make prep-pr passed. CI and review are running. [Evidence](notes/2942/README.md).",
     "owner": "2.2.8 audit, codex/audit-1796-frame-reach"
   },
   "2943": {
@@ -2209,7 +2209,7 @@
   },
   "1796": {
     "status": "fixing",
-    "note": "All four focused CLI regressions passed, including the stale caller return through embedded upvar 1. Fresh candidate 5c922a178 passed 40 CLI and settled LSP comparisons and 240 rewrite comparisons across eight Tcl references. The registry, compiler and CLI suites passed 1,488, 10,714 and 462 tests. Candidate 5ead78423 passed workspace Clippy and all 10,714 compiler tests with Tcllib available. The fresh CLI then reproduced a remaining O100 change in 96 embedded-wrapper comparisons. Fresh candidate b5500b1a4 passes 128 CLI/LSP and TclVM comparisons, 768 rewrite comparisons, all 10,714 compiler tests with Tcllib available and all 463 CLI tests. Both release gates are running. [Evidence](notes/2942/README.md).",
+    "note": "[PR #3031](https://github.com/bitwisecook/tcl-lsp/pull/3031) is open at b5500b1a4. The fresh products passed 128 CLI/LSP and TclVM comparisons and 768 Tcl rewrite comparisons. All affected crate suites, make rust-check and make prep-pr passed. CI and review are running. [Evidence](notes/2942/README.md).",
     "owner": "2.2.8 audit, codex/audit-1796-frame-reach"
   },
   "1956": {

@@ -11,3 +11,5 @@ The issue branch merged current `rust` into `448b5c76e` with the test-only worke
 Run `tclsh<release> notes/2940/repros/child-release.tcl` for each reference. All eight shells answer `can't find package Thread` to `package require Thread`. The worker repin uses `Vm::set_runtime_version` through the Rust embedding test, and the Tcl reference comparisons cover the child control.
 
 C175 remains in the performance queue. Its evidence concerns the specialisation a unit can use when the child or worker has no inherited pack facts.
+
+With the frame-reach PR in review, the dedicated worktree at `87481382e` started its fresh product baseline and fail-first checks. The shared Cargo workspace artifacts were cleared before switching worktrees.
