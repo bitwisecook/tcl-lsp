@@ -88,7 +88,8 @@ pub(crate) fn string_is_arg_roles(args: &[&str]) -> Vec<(u8, ArgRole)> {
         .into_iter()
         .collect()
 }
-use tcl_syntax::number::{self, Number, NumberSyntax, Numbers};
+use tcl_syntax::number::reads::{DoubleClass, NumberRead};
+use tcl_syntax::number::{Number, NumberSyntax, Numbers};
 
 const FORMS: &[FormSpec] = &[FormSpec {
     synopsis: "string option arg ?arg ...?",
@@ -836,30 +837,9 @@ fn is_dict_class(s: &str) -> Option<String> {
     )
 }
 
-/// `string is double` over the **dialect-invariant** subset.  `s` is the
-/// non-empty value under test (the empty string is handled by [`fold_is`]).
-///
-/// `string is double` is remarkably consistent across Tcl 8.4 → 9.0, and on
-/// the decimal / scientific / `Inf` / `NaN` forms Rust's `f64::from_str`
-/// (after trimming) agrees with it **exactly** — verified over a broad matrix
-/// against `tclsh8.4`/`8.5`/`8.6`/`9.0` during development, e.g. `5.e3`, `.5`,
-/// `1.`, `+.5`, `1E-10`, `inf`, `nan` → `1`; `1e`, `e5`, `.`, `1.2.3` → `0`.
-/// The few forms where they part ways are version-divergent anyway, so they
-/// **bail**:
-///
-/// * a `_` digit separator — accepted only by Tcl 9 (`1_000` → `0` on 8.x,
-///   `1` on 9.0), rejected by Rust;
-/// * a `0x` / `0o` / `0b` prefix — `0x…` is a valid double in every version
-///   but Rust's parser rejects it, `0o…` / `0b…` raise in 8.4, and a
-///   hex-float (`0x1.8p3`) flips 8.4 (`1`) ↔ 8.5+ (`0`);
-/// * a `(` — the `nan(payload)` form, which Tcl accepts but Rust rejects;
-/// * a non-ASCII value (so the `.trim()` whitespace set matches Tcl's).
-///
-/// A decimal spelling outside the double range (`1e400`, `1e-400`, a
-/// subnormal) is a release question the number owner answers
-/// ([`NumberSyntax::string_is_double_rejects_range_error`]): `0` on 8.4, `1`
-/// from 8.5, and a bail when `version` names no core release (Jim refuses it
-/// too, but has no `TclVersion`).
+/// Fold the ASCII decimal and special-float subset with the command's number
+/// reader. Without a release, all numeric grammars must agree. [`fold_is`]
+/// handles the empty operand and decides which arguments may be folded.
 fn string_is_double(s: &str, version: Option<TclVersion>) -> Option<String> {
     if !s.is_ascii() {
         return None;
@@ -873,18 +853,10 @@ fn string_is_double(s: &str, version: Option<TclVersion>) -> Option<String> {
     if b.len() >= 2 && b[0] == b'0' && matches!(b[1], b'x' | b'X' | b'o' | b'O' | b'b' | b'B') {
         return None;
     }
-    // For every remaining ASCII form, Rust's `f64` parser and Tcl's
-    // `string is double` agree across 8.4 → 9.0 — except a spelling outside
-    // the double range, which 8.4 and Jim refuse and 8.5 onward accept.
-    if t.parse::<f64>().is_err() {
-        return Some("0".to_owned());
-    }
-    if !number::is_out_of_range_double(t, NumberSyntax::Tcl90) {
-        return Some("1".to_owned());
-    }
     let numbers = version.map_or(Numbers::Unknown, |v| Numbers::Target(v.number_syntax()));
-    let rejected = numbers.resolve(NumberSyntax::string_is_double_rejects_range_error)?;
-    Some(if rejected { "0" } else { "1" }.to_owned())
+    let member =
+        numbers.resolve(|syntax| NumberRead::new(syntax).double_class(s) == DoubleClass::Member)?;
+    Some(if member { "1" } else { "0" }.to_owned())
 }
 
 /// Apply an ASCII char predicate to every char of `s`, bailing (`None`)

@@ -251,6 +251,17 @@ impl MathFuncError {
             _ => "",
         }
     }
+
+    /// The code set by the selected release. Tcl 8.5 reports a negative
+    /// square-root argument using only the result message.
+    #[must_use]
+    pub fn error_code_for_release(self, release: tcl_dialect::TclVersion) -> &'static str {
+        if self == Self::NegativeSqrt && release == tcl_dialect::TclVersion::V8_5 {
+            "NONE"
+        } else {
+            self.error_code()
+        }
+    }
 }
 
 /// Whether `name` is one of the classification predicates that *inspect* a
@@ -346,7 +357,11 @@ pub fn try_dispatch_with_backend_int_width<B: super::super::number_tower::BigInt
                     return Err(MathFuncError::NotANumber);
                 }
                 if f.is_infinite() && converts_to_integer(name) {
-                    return Err(MathFuncError::IntegerOverflow);
+                    return Err(if name == "isqrt" && f.is_sign_negative() {
+                        MathFuncError::NegativeSqrt
+                    } else {
+                        MathFuncError::IntegerOverflow
+                    });
                 }
             }
         }
@@ -572,15 +587,18 @@ pub fn non_numeric_argument_error(
             "NONE",
         );
     }
-    let expected = if expects_floating_operand_error(name) {
+    let classic_min_max = matches!(name, "min" | "max") && release < tcl_dialect::TclVersion::V9_0;
+    let expected = if classic_min_max || expects_floating_operand_error(name) {
         "floating-point number"
     } else {
         "number"
     };
-    (
-        format!("expected {expected} but got \"{value}\""),
-        "TCL VALUE NUMBER",
-    )
+    let code = if classic_min_max {
+        "NONE"
+    } else {
+        "TCL VALUE NUMBER"
+    };
+    (format!("expected {expected} but got \"{value}\""), code)
 }
 
 /// Whether a failed operand parse uses Tcl's floating-point error wording.
@@ -590,7 +608,8 @@ pub fn non_numeric_argument_error(
 pub fn expects_floating_operand_error(name: &str) -> bool {
     matches!(
         name,
-        "sqrt"
+        "double"
+            | "sqrt"
             | "floor"
             | "ceil"
             | "pow"

@@ -37,8 +37,9 @@
 use core::ffi::{c_char, c_int};
 
 use crate::obj::{self, TclObj, TclObjType};
-use tcl_syntax::expr::NumericCompare;
-use tcl_syntax::number::Radix;
+use tcl_syntax::expr::{BinOp, NumericCompare};
+use tcl_syntax::number::{runtime_syntax, Radix};
+use tcl_syntax::number_tower::{classic_int_arith, ClassicIntError};
 
 /// libtommath's `mp_int` (pristine, `MP_64BIT`): `{ int used, alloc; mp_sign
 /// sign; mp_digit *dp; }` — see `tommath.h:257`. `mp_sign` and `mp_err` are
@@ -375,6 +376,16 @@ enum IntOp {
     Mul,
 }
 
+impl IntOp {
+    fn operator(self) -> BinOp {
+        match self {
+            Self::Add => BinOp::Add,
+            Self::Sub => BinOp::Sub,
+            Self::Mul => BinOp::Mul,
+        }
+    }
+}
+
 /// Apply an integer op to two bignums (promoting the wide fast path's overflow).
 fn int_big(op: IntOp, a: *const MpInt, b: *const MpInt) -> Option<NumVal> {
     let mut out = Mp::zero()?;
@@ -440,6 +451,9 @@ fn arith(op: IntOp, a: *mut TclObj, b: *mut TclObj) -> Result<*mut TclObj, Arith
         // Float promotion: mixed or both float → double result.
         (NumVal::Float(p), q) => NumVal::Float(double_result(float_op(op, p, as_f64(q)))?),
         (p, NumVal::Float(q)) => NumVal::Float(double_result(float_op(op, as_f64(p), q))?),
+        (NumVal::Wide(p), NumVal::Wide(q)) if runtime_syntax().wraps_wide_integers() => {
+            return classic_wide(op.operator(), p, q);
+        }
         // Wide fast path: checked op, overflow → bignum.
         (NumVal::Wide(p), NumVal::Wide(q)) => match wide_op(op, p, q) {
             Some(w) => NumVal::Wide(w),
@@ -457,6 +471,15 @@ fn arith(op: IntOp, a: *mut TclObj, b: *mut TclObj) -> Result<*mut TclObj, Arith
         }
     };
     Ok(to_obj(v))
+}
+
+fn classic_wide(op: BinOp, x: i64, y: i64) -> Result<*mut TclObj, ArithError> {
+    classic_int_arith(op, x, y)
+        .map(obj::new_wide_int_obj)
+        .map_err(|error| match error {
+            ClassicIntError::DivideByZero => ArithError::DivideByZero,
+            ClassicIntError::UnsupportedOperator => ArithError::NonInteger,
+        })
 }
 
 #[inline]
@@ -572,6 +595,16 @@ fn divmod(a: *mut TclObj, b: *mut TclObj, want_quotient: bool) -> Result<*mut Tc
         }
         let (p, q) = (as_f64(x), as_f64(y));
         return Ok(obj::new_double_obj(double_result(p / q)?));
+    }
+    if let (NumVal::Wide(p), NumVal::Wide(q)) = (&x, &y) {
+        if runtime_syntax().wraps_wide_integers() {
+            let op = if want_quotient {
+                BinOp::Div
+            } else {
+                BinOp::Mod
+            };
+            return classic_wide(op, *p, *q);
+        }
     }
     // The integer tier is the shared tower's (`int_div` / `int_mod` over the
     // libtommath adapter): the floor quotient, the divisor-signed remainder,
@@ -988,8 +1021,14 @@ fn shift_count(b: *mut TclObj) -> Result<i64, ArithError> {
 /// any count (`0 << 10**20` is `0`), and the shift itself is the tower
 /// adapter's `mp_mul_2d`; `store` demotes a small result back to a wide.
 pub fn shl(a: *mut TclObj, b: *mut TclObj) -> Result<*mut TclObj, ArithError> {
-    let base = int_tower(read_int(a)?);
+    let base = read_int(a)?;
     let count = shift_count(b)?;
+    if let IntVal::Wide(value) = base {
+        if runtime_syntax().wraps_wide_integers() {
+            return classic_wide(BinOp::LShift, value, count);
+        }
+    }
+    let base = int_tower(base);
     if count < 0 {
         return Err(ArithError::NegativeShift);
     }
@@ -1012,9 +1051,15 @@ pub fn shl(a: *mut TclObj, b: *mut TclObj) -> Result<*mut TclObj, ArithError> {
 /// width collapse (`2 >> 10**20` is `0`, `-2 >> 10**20` is `-1`) and the
 /// negative-count refusal.
 pub fn shr(a: *mut TclObj, b: *mut TclObj) -> Result<*mut TclObj, ArithError> {
-    let value = int_tower(read_int(a)?);
+    let value = read_int(a)?;
     let count = shift_count(b)?;
-    let r = tcl_syntax::number_tower::int_shr(&value, count).ok_or(ArithError::NegativeShift)?;
+    if let IntVal::Wide(base) = value {
+        if runtime_syntax().wraps_wide_integers() {
+            return classic_wide(BinOp::RShift, base, count);
+        }
+    }
+    let r = tcl_syntax::number_tower::int_shr(&int_tower(value), count)
+        .ok_or(ArithError::NegativeShift)?;
     Ok(tower_obj(r))
 }
 

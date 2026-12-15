@@ -97,6 +97,10 @@ pub enum ValueError {
     DoubleNotInteger(String),
     /// The value is not a float (`expected floating-point number but got "…"`).
     NotDouble(String),
+    /// A double read stopped at an invalid digit in a leading-zero octal word.
+    InvalidOctalDouble(String),
+    /// A double read rejects NaN. Tcl 8.5 sets only the message.
+    DoubleNaN(bool),
     /// The value is not a boolean (`expected boolean value but got "…"`).
     NotBoolean(String),
     /// The value is not a well-formed list; carries the verbatim parser message
@@ -138,6 +142,11 @@ impl ValueError {
                 "expected floating-point number but got {}",
                 crate::list::describe_bad_value(s)
             ),
+            ValueError::InvalidOctalDouble(s) => format!(
+                "expected floating-point number but got {} (looks like invalid octal number)",
+                crate::list::describe_bad_value(s)
+            ),
+            ValueError::DoubleNaN(_) => crate::expr::errors::NAN_MESSAGE.to_string(),
             ValueError::NotBoolean(s) => {
                 format!(
                     "expected boolean value but got {}",
@@ -158,9 +167,11 @@ impl ValueError {
     #[must_use]
     pub fn error_code(&self) -> Option<&'static str> {
         match self {
-            ValueError::NotInteger(_) | ValueError::NotDouble(_) | ValueError::NotBoolean(_) => {
-                Some("TCL VALUE NUMBER")
-            }
+            ValueError::NotInteger(_)
+            | ValueError::NotDouble(_)
+            | ValueError::InvalidOctalDouble(_)
+            | ValueError::NotBoolean(_) => Some("TCL VALUE NUMBER"),
+            ValueError::DoubleNaN(coded) => coded.then_some(crate::expr::errors::NAN_CODE),
             ValueError::DoubleNotInteger(_) => Some("TCL VALUE INTEGER"),
             ValueError::IntegerOverflow => Some(crate::expr::errors::IOVERFLOW_CODE),
             ValueError::FloatRange(_, code) => Some(*code),

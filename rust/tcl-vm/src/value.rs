@@ -34,9 +34,9 @@ use tcl_cmd_core::namespace::TclStringHashOrder;
 use tcl_core_types::RecursionLimit;
 use tcl_runtime_api::CommandEvaluation;
 use tcl_syntax::list;
-use tcl_syntax::number::{self, DoubleReadBack, Number};
+use tcl_syntax::number::{self, DoubleReadBack, Number, reads::NumberRead};
 use tcl_syntax::text::TclText;
-use tcl_syntax::value::canonical_dict_slots;
+use tcl_syntax::value::{ValueError, canonical_dict_slots};
 
 use crate::error::TclError;
 
@@ -433,15 +433,8 @@ impl Value {
 
     /// The value as a double (`Tcl_GetDoubleFromObj`).
     pub fn as_double(&self) -> Result<f64, TclError> {
-        match &*self.0.intrep.borrow() {
-            IntRep::Int(n) if number::double_read_widens_held_int() => return Ok(*n as f64),
-            IntRep::Double(f) => return Ok(*f),
-            IntRep::Bool(b) => return Ok(f64::from(i32::from(*b))),
-            IntRep::Int(_)
-            | IntRep::Str
-            | IntRep::List(_)
-            | IntRep::ParsedList(_)
-            | IntRep::Dict(_) => {}
+        if let Some(value) = self.held_double_for_read() {
+            return Ok(value);
         }
         let s = self.to_str();
         if let Some(value) = number::refused_range_double(&s, number::runtime_syntax()) {
@@ -450,12 +443,33 @@ impl Value {
         }
         match number::parse_whole(&s) {
             Some(Number::Int(n)) => Ok(n as f64),
-            Some(Number::Double(f)) => Ok(f),
+            Some(Number::Double(f)) => {
+                *self.0.intrep.borrow_mut() = IntRep::Double(f);
+                self.0.string_typed.set(false);
+                Ok(f)
+            }
             _ => Err(TclError::new(format!(
                 "expected floating-point number but got {}",
                 list::describe_bad_value(&s)
             ))),
         }
+    }
+
+    pub(crate) fn command_double(&self) -> Result<f64, ValueError> {
+        let reader = NumberRead::for_runtime();
+        if let Some(value) = self.held_double_for_read() {
+            reader.held_double(value)
+        } else {
+            reader.command_double(&self.to_str())
+        }
+    }
+
+    fn held_double_for_read(&self) -> Option<f64> {
+        self.held_number_double()
+            .or_else(|| match &*self.0.intrep.borrow() {
+                IntRep::Bool(b) => Some(f64::from(i32::from(*b))),
+                _ => None,
+            })
     }
 
     /// The value as a boolean (`Tcl_GetBooleanFromObj`).

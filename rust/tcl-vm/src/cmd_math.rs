@@ -90,12 +90,15 @@ fn domain_err() -> Completion<Value> {
 /// has an arbitrary-precision rung and its release is resolved — so it falls
 /// back to the generic domain error, as do the two refusals the caller words
 /// itself.
-fn math_func_err(e: tcl_syntax::expr::mathfunc::MathFuncError) -> Completion<Value> {
+fn math_func_err(
+    e: tcl_syntax::expr::mathfunc::MathFuncError,
+    release: tcl_dialect::TclVersion,
+) -> Completion<Value> {
     let message = e.message();
     if message.is_empty() {
         return domain_err();
     }
-    err_with_code(message, e.error_code())
+    err_with_code(message, e.error_code_for_release(release))
 }
 
 /// A [`num_or_nan`] failure as a completion, with C's `-errorcode`. A
@@ -193,7 +196,7 @@ fn shared_math(name: &str, args: &[Value], release: tcl_dialect::TclVersion) -> 
         Ok(NumValue::Float(f)) => {
             crate::expr::double_result(f).map_or_else(completion_from_tcl_error, ok)
         }
-        Err(e) => math_func_err(e),
+        Err(e) => math_func_err(e, release),
     }
 }
 
@@ -341,7 +344,7 @@ fn classic_mathfunc(vm: &mut Vm, name: &str, args: &[Value]) -> Completion<Value
                 Ok(NumValue::Float(f)) => ok(Value::double(f)),
                 Ok(NumValue::Int(i)) => ok(Value::int(i)),
                 Ok(NumValue::Big(b)) => ok(crate::expr::big_value(&b)),
-                Err(e) => math_func_err(e),
+                Err(e) => math_func_err(e, vm.runtime_version()),
             }
         }
     }
@@ -516,7 +519,10 @@ fn m_bool(args: &[Value]) -> Completion<Value> {
     };
     match x.as_bool() {
         Ok(b) => ok(Value::bool(b)),
-        Err(e) => err(e.message),
+        Err(e) => err_with_code(
+            e.message,
+            e.error_code.as_deref().unwrap_or(VALUE_NUMBER_CODE),
+        ),
     }
 }
 

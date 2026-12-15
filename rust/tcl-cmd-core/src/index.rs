@@ -31,7 +31,8 @@ use tcl_syntax::list::quoted_head;
 use tcl_syntax::value::{ValueError, ValueOps};
 
 use crate::error::CmdError;
-use tcl_syntax::number::{Number, NumberSyntax, ParseFlags, Radix};
+use tcl_syntax::number::reads::{CIntRead, NumberRead, integer_magnitude, wrap_c_int as wrap_32};
+use tcl_syntax::number::{Number, NumberSyntax, ParseFlags};
 
 /// One index word as a release reads it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -176,17 +177,18 @@ pub fn read_c_int<O: ValueOps>(
         return Ok(ops.as_c_int(value)?);
     }
     let text = ops.as_str(value);
-    let Some(number) = whole_number(&text, release.number_syntax()) else {
+    let reader = NumberRead::for_release(release);
+    let Some(number) = reader.whole_integer(&text) else {
         return Err(no_c_int(ops, value, &text, release));
     };
-    let reading = int_32(&number, range);
-    if let Some(int) = c_int(reading) {
+    let reading = reader.c_int(&number);
+    if let Some(int) = reading.on_this_host() {
         return Ok(int);
     }
     let past_long = range == Range::Tcl86
-        || matches!(reading, IndexReading::HostLong(_))
+        || matches!(reading, CIntRead::WideHost(_))
         || matches!(&number, Number::Big { radix, digits, .. }
-            if magnitude(*radix, digits).is_none_or(|m| m > u128::from(u64::MAX)));
+            if integer_magnitude(*radix, digits).is_none_or(|m| m > u128::from(u64::MAX)));
     Err(if past_long {
         CmdError::with_error_code(IOVERFLOW_MESSAGE, IOVERFLOW_CODE)
     } else if release == TclVersion::V8_4 {
@@ -202,9 +204,10 @@ pub fn read_c_int<O: ValueOps>(
 /// window, bring within ±`UINT_MAX`.
 #[must_use]
 pub fn reads_as_c_int(text: &str, release: TclVersion) -> bool {
-    whole_number(text, release.number_syntax())
-        .and_then(|number| c_int(int_32(&number, Range::of_release(release))))
-        .is_some()
+    let reader = NumberRead::for_release(release);
+    reader
+        .whole_integer(text)
+        .is_some_and(|number| reader.c_int(&number).on_this_host().is_some())
 }
 
 /// Whether `Tcl_GetWideIntFromObj` reads the word `text` under `release`: a
@@ -214,18 +217,10 @@ pub fn reads_as_c_int(text: &str, release: TclVersion) -> bool {
 /// 9.1.0: `-18446744073709551615` is 1 on the first two and 0 on the rest.
 #[must_use]
 pub fn reads_as_wide(text: &str, release: TclVersion) -> bool {
-    match whole_number(text, release.number_syntax()) {
-        Some(Number::Int(_)) => true,
-        Some(Number::Big { radix, digits, .. }) if release < TclVersion::V9_0 => {
-            magnitude(radix, &digits).is_some_and(|m| m <= u128::from(u64::MAX))
-        }
-        _ => false,
-    }
-}
-
-/// The C `int` an integer `reading` gives on this host.
-fn c_int(reading: IndexReading) -> Option<i32> {
-    reading.on_this_host().and_then(|i| i32::try_from(i).ok())
+    let reader = NumberRead::for_release(release);
+    reader
+        .whole_integer(text)
+        .is_some_and(|number| reader.fits_wide(&number))
 }
 
 /// [`read_c_int`]'s refusal of a word that is no integer.
@@ -811,15 +806,10 @@ fn end_32(len: usize) -> i64 {
     wrap_32(i64::try_from(len).unwrap_or(i64::MAX) - 1)
 }
 
-/// `value` cast to C's 32-bit `int`: its low 32 bits, sign-extended.
-const fn wrap_32(value: i64) -> i64 {
-    (value << 32) >> 32
-}
-
 /// 8.4: `Tcl_GetInt` on the word; then `e`, `en`, `end`, or `end-` and a
 /// `Tcl_GetInt` integer, wherever `end` is the `int` before the first element.
 fn read_84(spec: &str, len: usize, numbers: NumberSyntax, range: Range) -> IndexReading {
-    if let Some(number) = whole_number(spec, numbers) {
+    if let Some(number) = NumberRead::new(numbers).whole_integer(spec) {
         return int_32(&number, range);
     }
     if !spec.starts_with('e') {
@@ -835,7 +825,7 @@ fn read_84(spec: &str, len: usize, numbers: NumberSyntax, range: Range) -> Index
     }
     let Some(number) = spec
         .strip_prefix("end-")
-        .and_then(|operand| whole_number(operand, numbers))
+        .and_then(|operand| NumberRead::new(numbers).whole_integer(operand))
     else {
         return IndexReading::Bad;
     };
@@ -844,7 +834,7 @@ fn read_84(spec: &str, len: usize, numbers: NumberSyntax, range: Range) -> Index
 
 /// 8.5 and 8.6: `Tcl_GetInt` on the word; then `end` with an offset, or a sum.
 fn read_85(spec: &str, len: usize, numbers: NumberSyntax, range: Range) -> IndexReading {
-    if let Some(number) = whole_number(spec, numbers) {
+    if let Some(number) = NumberRead::new(numbers).whole_integer(spec) {
         return int_32(&number, range);
     }
     if spec.starts_with('e') {
@@ -865,7 +855,7 @@ fn read_85(spec: &str, len: usize, numbers: NumberSyntax, range: Range) -> Index
 /// 9.0 on: `GetWideForIndex` on the word, then `GetEndOffsetFromObj`.
 fn read_90(spec: &str, len: usize, numbers: NumberSyntax) -> IndexReading {
     let end = i64::try_from(len).unwrap_or(i64::MAX) - 1;
-    if let Some(number) = whole_number(spec, numbers) {
+    if let Some(number) = NumberRead::new(numbers).whole_integer(spec) {
         return match number {
             Number::Int(value) => IndexReading::At(value),
             Number::Big { negative, .. } => {
@@ -947,7 +937,7 @@ fn wide_128(number: &Number) -> Option<i128> {
             negative,
             radix,
             digits,
-        } => magnitude(*radix, digits)
+        } => integer_magnitude(*radix, digits)
             .and_then(|m| i128::try_from(m).ok())
             .map(|m| if *negative { -m } else { m }),
         _ => None,
@@ -957,49 +947,20 @@ fn wide_128(number: &Number) -> Option<i128> {
 /// An integer as `Tcl_GetInt` reads it before 9.0: see
 /// [`read`].
 fn int_32(number: &Number, range: Range) -> IndexReading {
-    const UINT_MAX: u64 = 0xffff_ffff;
-    match number {
-        Number::Int(value) if value.unsigned_abs() <= UINT_MAX => IndexReading::At(wrap_32(*value)),
-        Number::Big {
-            negative,
-            radix,
-            digits,
-        } => {
-            let Some(unsigned) = magnitude(*radix, digits).and_then(|m| u64::try_from(m).ok())
-            else {
-                return IndexReading::Bad;
-            };
-            let long = if *negative {
-                unsigned.cast_signed().wrapping_neg()
-            } else {
-                unsigned.cast_signed()
-            };
-            if long.unsigned_abs() > UINT_MAX {
-                return IndexReading::Bad;
-            }
-            match range {
-                Range::Tcl84 | Range::Tcl85 => IndexReading::HostLong(wrap_32(long)),
-                Range::Tcl85Or86 => IndexReading::Unsure,
-                Range::Tcl86 | Range::Wide | Range::Jim => IndexReading::Bad,
-            }
-        }
-        _ => IndexReading::Bad,
-    }
-}
-
-/// A bignum's magnitude, `None` past `u128`.
-fn magnitude(radix: Radix, digits: &str) -> Option<u128> {
-    let base = match radix {
-        Radix::Bin => 2,
-        Radix::Oct => 8,
-        Radix::Dec => 10,
-        Radix::Hex => 16,
+    let reader = match range {
+        Range::Tcl84 => NumberRead::for_release(TclVersion::V8_4),
+        Range::Tcl85 => NumberRead::for_release(TclVersion::V8_5),
+        Range::Tcl86 => NumberRead::for_release(TclVersion::V8_6),
+        Range::Tcl85Or86 => NumberRead::new(NumberSyntax::Tcl85),
+        Range::Wide => NumberRead::new(NumberSyntax::Tcl90),
+        Range::Jim => NumberRead::new(NumberSyntax::Jim),
     };
-    digits.chars().try_fold(0_u128, |value, digit| {
-        value
-            .checked_mul(u128::from(base))?
-            .checked_add(u128::from(digit.to_digit(base)?))
-    })
+    match reader.c_int(number) {
+        CIntRead::Value(value) => IndexReading::At(value),
+        CIntRead::WideHost(value) => IndexReading::HostLong(value),
+        CIntRead::Ambiguous => IndexReading::Unsure,
+        CIntRead::Refused => IndexReading::Bad,
+    }
 }
 
 /// Tcl's whitespace (`TclIsSpaceProc`).
@@ -1014,7 +975,8 @@ fn sum_head(spec: &str, numbers: NumberSyntax) -> Option<(Number, &str)> {
     let body = spec.trim_start_matches(is_space);
     let flags = ParseFlags {
         no_whitespace: true,
-        ..index_int_flags(numbers)
+        integer_only: true,
+        ..ParseFlags::for_syntax(numbers)
     };
     let parsed = tcl_syntax::number::parse(body, flags)?;
     Some((parsed.number, &body[parsed.end..]))
@@ -1032,7 +994,7 @@ fn signed_operand(rest: &str, numbers: NumberSyntax) -> Option<(bool, Number)> {
     if operand.is_empty() || operand.starts_with(is_space) {
         return None;
     }
-    Some((negative, whole_number(operand, numbers)?))
+    Some((negative, NumberRead::new(numbers).whole_integer(operand)?))
 }
 
 /// [`signed_operand`] read through `Tcl_GetInt` before 9.0, as the value it
@@ -1068,48 +1030,12 @@ fn jim(spec: &str, end: i64, numbers: NumberSyntax) -> Option<i64> {
     }))
 }
 
-/// [`ParseFlags`](tcl_syntax::number::ParseFlags) for an index integer: reject a
-/// fractional part / exponent, but otherwise the full Tcl integer syntax of the
-/// release in play — so a hex index like `0x2` resolves the way real Tcl's
-/// `Tcl_GetIntForIndex` does.
-///
-/// An index word is read by `Tcl_GetIntForIndex`, so it inherits every version
-/// difference in the numeral grammar. Pinned on tclsh 8.6.16 / 9.0.4 against a
-/// 12-element list `a`…`l`:
-///
-/// | spec | 8.6 | 9.0 |
-/// |---|---|---|
-/// | `lindex $l 010` | `i` (index 8, octal) | `k` (index 10, decimal) |
-/// | `lindex $l end-010` | `d` (end−8) | `b` (end−10) |
-/// | `lindex $l 1_0` | `bad index` | `k` |
-/// | `lindex $l 0d1` | `bad index` | `b` |
-///
-/// The ordinary runtime path takes the grammar the interpreter was built for —
-/// the ambient installed once by `set_runtime_version`, exactly as C settles it
-/// at build time; a compile-time caller that must name a different release
-/// passes it explicitly through [`read_with`] or [`read_under`].
-fn index_int_flags(numbers: NumberSyntax) -> ParseFlags {
-    ParseFlags {
-        integer_only: true,
-        ..ParseFlags::for_syntax(numbers)
-    }
-}
-
-/// A whole integer word, whitespace allowed either side (`Tcl_GetInt`): a wide
-/// or a bignum.
-fn whole_number(s: &str, numbers: NumberSyntax) -> Option<Number> {
-    let parsed = tcl_syntax::number::parse(s, index_int_flags(numbers))?;
-    (s[parsed.end..].trim_matches(is_space).is_empty()
-        && matches!(parsed.number, Number::Int(_) | Number::Big { .. }))
-    .then_some(parsed.number)
-}
-
 /// Parse a leading Tcl integer, returning its value and the unconsumed tail via
 /// the canonical [`tcl_syntax::number`] parser (so every radix the runtime
 /// accepts resolves identically). `None` if `s` does not start with an integer,
 /// or the value is a non-integer / bignum (`Int` only).
 fn parse_int_prefix(s: &str, numbers: NumberSyntax) -> Option<(i64, &str)> {
-    let parsed = tcl_syntax::number::parse(s, index_int_flags(numbers))?;
+    let parsed = NumberRead::new(numbers).integer_prefix(s)?;
     match parsed.number {
         Number::Int(v) => Some((v, &s[parsed.end..])),
         _ => None,

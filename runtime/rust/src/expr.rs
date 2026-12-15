@@ -418,7 +418,10 @@ pub fn dispatch_shared(name: &str, args: &[Owned]) -> Result<Owned, ExprError> {
             m.push(b'"');
             Err(ExprError::from_bytes(m))
         }
-        Err(e) => Err(math_func_err(e)),
+        Err(e) => Err(math_func_err(
+            e,
+            tcl_syntax::expr::errors::ambient_release(),
+        )),
     }
 }
 
@@ -426,7 +429,7 @@ pub fn dispatch_shared(name: &str, args: &[Owned]) -> Result<Owned, ExprError> {
 /// message and `-errorcode`. `Abstain` cannot occur here — the
 /// runtime's backend has an arbitrary-precision rung and its release is
 /// resolved — so it falls back to the generic domain error.
-pub(crate) fn math_func_err(e: MathFuncError) -> ExprError {
+pub(crate) fn math_func_err(e: MathFuncError, release: tcl_dialect::TclVersion) -> ExprError {
     let message = e.message();
     if message.is_empty() {
         return ExprError::with_code(
@@ -434,7 +437,10 @@ pub(crate) fn math_func_err(e: MathFuncError) -> ExprError {
             tcl_syntax::expr::errors::DOMAIN_CODE.as_bytes(),
         );
     }
-    ExprError::with_code(message.as_bytes(), e.error_code().as_bytes())
+    ExprError::with_code(
+        message.as_bytes(),
+        e.error_code_for_release(release).as_bytes(),
+    )
 }
 
 /// The tower [`ExprOps`] over an [`ExprCtx`].
