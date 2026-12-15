@@ -1897,8 +1897,8 @@
     "owner": "2.2.8 audit, codex/audit-2944-loop-facts"
   },
   "2945": {
-    "status": "fixing",
-    "note": "Fresh d74864b26 products reproduced the duplicate pack notice and unnecessary reload. The fail-first test at 21688a3da found two copies of the same spec. All 28 discovery tests passed at 132d5395d. Fresh CLI/LSP removed all five duplicate notices and kept the set key stable when an unused alias was removed. A real spec edit still reloads the commands. Fresh cf778f6b9 products repeated all 20 arity pairs, both reload controls and 32 Tcl executions. All 16,207 tests and doctests, both local gates and 30 smoke tests passed. [PR #3034](https://github.com/bitwisecook/tcl-lsp/pull/3034) merged to rust 599108928 after 32 passing checks and clean review. Fresh verification on that merge is running. [Repro and controls](notes/2945/README.md).",
+    "status": "verified complete",
+    "note": "[PR #3034](https://github.com/bitwisecook/tcl-lsp/pull/3034) merged at rust 599108928 after 32 passing CI checks and clean review. The fresh merged build passed 20 CLI and settled LSP comparisons, 32 pinned Tcl executions, both watched-file controls and all 28 discovery regressions. The five duplicate notices are gone, unused alias removal leaves the set stable, and an actual edit reloads the spec. GitHub is closed as completed. [Verification](https://github.com/bitwisecook/tcl-lsp/issues/2945#issuecomment-7729368109) [Evidence](notes/2945/README.md).",
     "owner": "2.2.8 audit, codex/audit-2945-pack-identity"
   },
   "2946": {

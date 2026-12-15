@@ -2,9 +2,9 @@
 
 The release was published on 10 September 2026 at 19:16:09 UTC. The initial inventory has 412 issues, 49 open and 363 closed. Initial `rust` head is `5d64999c9`.
 
-**398 of 513 issues assigned here verified complete.** 39 issues are assigned to another chat. The audit excludes 3 issues and records 0 handoffs. The audit has added 298 findings.
+**399 of 513 issues assigned here verified complete.** 39 issues are assigned to another chat. The audit excludes 3 issues and records 0 handoffs. The audit has added 298 findings.
 
-0 issues have no individual review yet. 111 issues assigned here were open at the latest GitHub check.
+0 issues have no individual review yet. 110 issues assigned here were open at the latest GitHub check.
 
 `[ ]` means the individual review has not started. `[verified complete]` requires evidence the reported behaviour and its relevant controls pass through the affected product, the fix sits in the shared owning layer, and the fix is merged on `rust`. GitHub closure and labels must also be confirmed. Merge ancestry on its own keeps an issue `[investigating]`. `[behaviour verified]` records passing product and interpreter checks pending proof of the equivalent shared implementation on rust. The linked report is the source for issue scope.
 
@@ -20,7 +20,7 @@ The [residual issue index](notes/residual-issues.md) links structural follow-ups
 
 | Status | Issues |
 | --- | ---: |
-| verified complete | 398 |
+| verified complete | 399 |
 | other chat | 39 |
 | performance test | 34 |
 | investigating | 28 |
@@ -29,7 +29,7 @@ The [residual issue index](notes/residual-issues.md) links structural follow-ups
 | performance bad | 5 |
 | blocked | 4 |
 | partly fixed | 4 |
-| fixing | 3 |
+| fixing | 2 |
 | open | 2 |
 | closed not planned | 1 |
 
@@ -398,7 +398,7 @@ The [residual issue index](notes/residual-issues.md) links structural follow-ups
 - [verified complete] [#2942](https://github.com/bitwisecook/tcl-lsp/issues/2942) [audit S15] Derive upvar pairing from shared registry roles — [PR #3031](https://github.com/bitwisecook/tcl-lsp/pull/3031) merged at e1dd49daf after green CI and clean re-review. Fresh rust passed all 168 CLI/LSP pairs, 128 TclVM transcripts, 1104 rewrites, six CLI and 52 compiler regressions. Closed as completed. [Verification](https://github.com/bitwisecook/tcl-lsp/issues/2942#issuecomment-7723653167) [Evidence](notes/2942/README.md).
 - [verified complete] [#2943](https://github.com/bitwisecook/tcl-lsp/issues/2943) [audit S19] Use EagerInvocations for load-time call order — The shared EagerInvocations owner from ca43e8791 and retirement of CallGraph are on rust. A clean fb95256f8 build passed all 72 CLI and settled LSP pairs, 72 exact TclVM transcripts, and all five existing #2289 regressions. GitHub is closed as completed. [Evidence](notes/2943/README.md) and [verification](https://github.com/bitwisecook/tcl-lsp/issues/2943#issuecomment-7718083378).
 - [verified complete] [#2944](https://github.com/bitwisecook/tcl-lsp/issues/2944) [audit S20/S21] Share loop facts and deferred analyser decisions — [PR #3033](https://github.com/bitwisecook/tcl-lsp/pull/3033) merged at rust 91bc60a18 after 32 passing CI checks and a clean review. The fresh merged build passed all 136 CLI/LSP and TclVM/Tcl comparisons, eight W304 editor-edit controls and 35 focused regressions. GitHub is closed as completed. [Verification](https://github.com/bitwisecook/tcl-lsp/issues/2944#issuecomment-7726893288) [Evidence](notes/2944/README.md).
-- [fixing] [#2945](https://github.com/bitwisecook/tcl-lsp/issues/2945) [audit S23] Give pack files one shared identity — Fresh d74864b26 products reproduced the duplicate pack notice and unnecessary reload. The fail-first test at 21688a3da found two copies of the same spec. All 28 discovery tests passed at 132d5395d. Fresh CLI/LSP removed all five duplicate notices and kept the set key stable when an unused alias was removed. A real spec edit still reloads the commands. Fresh cf778f6b9 products repeated all 20 arity pairs, both reload controls and 32 Tcl executions. All 16,207 tests and doctests, both local gates and 30 smoke tests passed. [PR #3034](https://github.com/bitwisecook/tcl-lsp/pull/3034) merged to rust 599108928 after 32 passing checks and clean review. Fresh verification on that merge is running. [Repro and controls](notes/2945/README.md).
+- [verified complete] [#2945](https://github.com/bitwisecook/tcl-lsp/issues/2945) [audit S23] Give pack files one shared identity — [PR #3034](https://github.com/bitwisecook/tcl-lsp/pull/3034) merged at rust 599108928 after 32 passing CI checks and clean review. The fresh merged build passed 20 CLI and settled LSP comparisons, 32 pinned Tcl executions, both watched-file controls and all 28 discovery regressions. The five duplicate notices are gone, unused alias removal leaves the set stable, and an actual edit reloads the spec. GitHub is closed as completed. [Verification](https://github.com/bitwisecook/tcl-lsp/issues/2945#issuecomment-7729368109) [Evidence](notes/2945/README.md).
 - [fixing] [#2946](https://github.com/bitwisecook/tcl-lsp/issues/2946) [audit S24] Fold document stub discovery into DocumentCommandSurface — Tracks S24 and C192. Dedicated fresh 91bc60a18 products reproduced all 16 missing declared-script warning, suppression and action outcomes and both sidecar variable-role highlighting gaps. The red commit c7713e384 records the three expected failures and the passing value-role control. All 228 focused tests passed. Fresh 96ef3b1a products passed 32 comment comparisons, 16 exact Tcl rewrites, eight settled token comparisons and 64 native token controls. The branch merged current rust into 1ca86085e and its integrated validation is queued. [Repros](notes/2946/README.md) [Issue update](https://github.com/bitwisecook/tcl-lsp/issues/2946#issuecomment-7727612455).
 - [investigating] [#2947](https://github.com/bitwisecook/tcl-lsp/issues/2947) [audit S26] Carry the execution namespace on BodyUnit — Tracks S26, C119 and C120. Fresh exploratory products reproduced the label-dependent O126 result, with exact Tcl execution across all rewrite controls. The dedicated worktree at 91bc60a18 has the CLI collision and non-global call resolution regressions staged. Its fresh baseline is queued. [Repros](notes/2947/README.md).
 - [performance bad] [#2948](https://github.com/bitwisecook/tcl-lsp/issues/2948) [audit P21] Avoid materialising all character units for one string index read — Tracks P21. See the [residual issue index](notes/residual-issues.md) for linked evidence.
