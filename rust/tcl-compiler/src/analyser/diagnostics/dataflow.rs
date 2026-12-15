@@ -51,52 +51,87 @@ mod same_frame_links;
 pub(super) use read_verdict::ReadFrame;
 use read_verdict::{Read, Verdict};
 
-/// The solver's decision at the loop header whose condition word spans
-/// `span` in `fu`, from its `Applied` branch fact: `None` where the unit did
-/// not decide it (the header is not reached, or its condition varies). The
-/// branch of a rotated `for` that bears the span is the test after the step,
-/// its entry test being proven true, so a false decision there is one pass.
-fn header_fact(
-    fu: &crate::compilation_unit::FunctionUnit,
-    span: tcl_lexer::Span,
-) -> Option<HeaderFact> {
-    let branch = fu.sccp.constant_branches.iter().find(|branch| {
-        branch.kind == crate::sccp::BranchFactKind::Applied
-            && branch.span.map(|found| fu.abs_span(found)) == Some(span)
-    })?;
-    if !branch.value {
-        let true_at_entry = branch
-            .span
-            .and_then(|found| fu.cfg.condition_owners.get(&found))
-            .is_some_and(|owner| owner.true_at_entry);
-        return Some(if true_at_entry {
-            HeaderFact::Once
-        } else {
-            HeaderFact::Never
-        });
-    }
-    Some(HeaderFact::Always {
-        exits: loop_exit_is_executable(fu, &branch.taken_target, &branch.not_taken_target),
-    })
+/// The CFG and dataflow facts for one loop condition.
+struct LoopFacts<'unit> {
+    unit: &'unit crate::compilation_unit::FunctionUnit,
+    condition_span: tcl_lexer::Span,
+    node: std::cell::OnceCell<Option<(crate::cfg::BlockId, &'unit crate::cfg::LoopNode)>>,
 }
 
-/// The loop `fu` holds whose condition word spans `span`, with the block it
-/// leaves to.
-fn held_loop(
-    fu: &crate::compilation_unit::FunctionUnit,
-    span: tcl_lexer::Span,
-) -> Option<(crate::cfg::BlockId, &crate::cfg::LoopNode)> {
-    use crate::ir::Statement;
-    fu.cfg
-        .loop_nodes
-        .iter()
-        .find(|(_, node)| match &node.statement {
-            Statement::For { condition_span, .. } | Statement::While { condition_span, .. } => {
-                fu.abs_span(*condition_span) == span
-            }
-            _ => false,
+impl<'unit> LoopFacts<'unit> {
+    fn at(
+        unit: &'unit crate::compilation_unit::FunctionUnit,
+        condition_span: tcl_lexer::Span,
+    ) -> Self {
+        Self {
+            unit,
+            condition_span,
+            node: std::cell::OnceCell::new(),
+        }
+    }
+
+    /// The solver's applied decision at this header. For a rotated
+    /// `for`, a false post-step test proves one pass.
+    fn header(&self) -> Option<HeaderFact> {
+        let branch = self.unit.sccp.constant_branches.iter().find(|branch| {
+            branch.kind == crate::sccp::BranchFactKind::Applied
+                && branch.span.map(|span| self.unit.abs_span(span)) == Some(self.condition_span)
+        })?;
+        if !branch.value {
+            let true_at_entry = branch
+                .span
+                .and_then(|span| self.unit.cfg.condition_owners.get(&span))
+                .is_some_and(|owner| owner.true_at_entry);
+            return Some(if true_at_entry {
+                HeaderFact::Once
+            } else {
+                HeaderFact::Never
+            });
+        }
+        Some(HeaderFact::Always {
+            exits: loop_exit_is_executable(
+                self.unit,
+                &branch.taken_target,
+                &branch.not_taken_target,
+            ),
         })
-        .map(|(&end, node)| (end, node))
+    }
+
+    /// The loop and its exit block. Only look up the loop node when
+    /// a decision needs its body or start state.
+    fn held(&self) -> Option<(crate::cfg::BlockId, &'unit crate::cfg::LoopNode)> {
+        use crate::ir::Statement;
+        *self.node.get_or_init(|| {
+            self.unit.cfg.loop_nodes.iter().find_map(|(&end, node)| {
+                let condition_span = match &node.statement {
+                    Statement::For { condition_span, .. }
+                    | Statement::While { condition_span, .. } => *condition_span,
+                    _ => return None,
+                };
+                (self.unit.abs_span(condition_span) == self.condition_span).then_some((end, node))
+            })
+        })
+    }
+
+    fn start_integer(&self, var: &str) -> Option<i64> {
+        let (_, node) = self.held()?;
+        loop_start_integer(self.unit, node, var)
+    }
+
+    fn settle(
+        &self,
+        candidate: &mut crate::analyser::bounds_checks::LoopTerminationCandidate,
+        module: &crate::analyser::bounds_checks::ModuleUnseenWrites,
+    ) {
+        let Some((end, node)) = self.held() else {
+            return;
+        };
+        let blocks = loop_blocks(self.unit, node.start, end);
+        candidate.settle(
+            |var| loop_writes(self.unit, &blocks, var, module),
+            |var| self.start_integer(var),
+        );
+    }
 }
 
 /// The blocks a loop's passes may run: every block reachable from the block
@@ -1827,22 +1862,16 @@ file; this call falls through to the 'unknown' handler."
     /// queued, as one the unit does not hold does, for another unit or for
     /// [`Self::flush_loop_terminations`].
     pub(super) fn resolve_loop_terminations(&mut self, fu: &crate::compilation_unit::FunctionUnit) {
-        for mut candidate in std::mem::take(&mut self.loop_candidates) {
-            if let Some(header) = header_fact(fu, candidate.condition_span) {
+        for mut candidate in std::mem::take(&mut self.deferred_diagnostics.loop_candidates) {
+            let facts = LoopFacts::at(fu, candidate.condition_span);
+            if let Some(header) = facts.header() {
                 self.result
                     .diagnostics
                     .extend(candidate.resolve(Some(header)));
                 continue;
             }
-            if let Some((end, node)) = held_loop(fu, candidate.condition_span) {
-                let blocks = loop_blocks(fu, node.start, end);
-                let module = &self.loop_unseen_writes;
-                candidate.settle(
-                    |var| loop_writes(fu, &blocks, var, module),
-                    |var| loop_start_integer(fu, node, var),
-                );
-            }
-            self.loop_candidates.push(candidate);
+            facts.settle(&mut candidate, &self.loop_unseen_writes);
+            self.deferred_diagnostics.loop_candidates.push(candidate);
         }
     }
 
@@ -1850,7 +1879,7 @@ file; this call falls through to the 'unknown' handler."
     /// literal, a constant-true one whose body never leaves the loop, a
     /// `for` counter that never terminates, or a counter nothing modifies.
     pub(in crate::analyser) fn flush_loop_terminations(&mut self) {
-        for candidate in std::mem::take(&mut self.loop_candidates) {
+        for candidate in std::mem::take(&mut self.deferred_diagnostics.loop_candidates) {
             self.result.diagnostics.extend(candidate.resolve(None));
         }
     }
@@ -3335,5 +3364,47 @@ mod word_reference_tests {
         assert!(word_references_param("puts $x:y", "x", config));
         assert!(!word_references_param("puts $x::y", "x", config));
         assert!(word_references_param("puts $x(i)", "x", config));
+    }
+}
+
+#[cfg(test)]
+mod loop_view_tests {
+    use super::{HeaderFact, LoopFacts};
+    use crate::compilation_unit::CompilationUnit;
+    use crate::ir::Statement;
+    use tcl_registry::CommandRegistry;
+
+    #[test]
+    fn nested_loop_facts_keep_the_entry_test_and_the_start_value_together() {
+        let source = r"for {set outer 0} {$outer < 3} {incr outer} {
+    for {set inner 3} {$inner < 3} {incr inner} {error unexpected}
+    set outer 5
+}
+puts $outer
+";
+        let registry = CommandRegistry::build_default();
+        let unit = CompilationUnit::build_for(source, &registry, false);
+        let Statement::For {
+            condition_span: outer_span,
+            body,
+            ..
+        } = &unit.ir_module.top_level.statements[0]
+        else {
+            panic!("expected the outer for loop");
+        };
+        let Statement::For {
+            condition_span: inner_span,
+            ..
+        } = &body.statements[0]
+        else {
+            panic!("expected the inner for loop");
+        };
+        let outer = LoopFacts::at(&unit.top_level, *outer_span);
+        let inner = LoopFacts::at(&unit.top_level, *inner_span);
+
+        assert!(matches!(outer.header(), Some(HeaderFact::Once)));
+        assert!(matches!(inner.header(), Some(HeaderFact::Never)));
+        assert_eq!(outer.start_integer("outer"), Some(0));
+        assert_eq!(inner.start_integer("inner"), Some(3));
     }
 }

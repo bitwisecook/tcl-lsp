@@ -3351,12 +3351,14 @@ impl Analyser {
                 .any(|state| state.path == key && (in_body || state.load_time))
             && let Some(tok) = arg_tokens.get(1)
         {
-            self.pending_w140.push(super::state::PendingInterpEval {
-                key: key.clone(),
-                path: args[1].clone(),
-                span: tok.span,
-                in_body,
-            });
+            self.deferred_diagnostics
+                .pending_w140
+                .push(super::state::PendingInterpEval {
+                    key: key.clone(),
+                    path: args[1].clone(),
+                    span: tok.span,
+                    in_body,
+                });
         }
         // Multiple script words concatenate at run time (`Tcl_ConcatObj`),
         // so commands can span word boundaries — no per-word walk is sound.
