@@ -215,14 +215,10 @@ command is renamed back.  Nothing about a rename touches another command's
 guard, and neither `move_bound_command` nor `delete_bound_command` moves a
 guard domain's epoch; the exception is `::unknown`, whose token the next
 guard check compares with the one it saw last, moving `UnknownHandling` when
-a rename or deletion changed it.  `invalidate_command_environment` is for the
-events that change the lookup environment itself: `namespace path`,
-`namespace export`, `namespace unknown`, `namespace delete`, a `namespace
-import` or `namespace forget` that binds or removes an imported command, a
-`namespace eval` that creates a namespace, the creation of a `TclOO` class or
-object, `oo::copy`'s copy of an object's namespace, `interp invokehidden` with
-`-namespace` or `-global` (whether or not the namespace it names exists yet),
-and the creation and deletion of a child interpreter.  A compiled
+a rename or deletion changed it. Both runtimes report lookup environment
+changes through `GuardManager::on_namespace_event`. The
+[registry consumer contract](../compiler/registry-consumer-contracts.md#codegen-and-the-registry-today)
+lists the relevant events. A compiled
 artefact's binding identities are a third mechanism again: they are
 re-resolved at admission rather than cached, so a rename changes what they
 resolve to and not whether they are checked
