@@ -81,13 +81,13 @@ S4 merged through [PR #3025](https://github.com/bitwisecook/tcl-lsp/pull/3025) a
 
 S6/S25 merged through [PR #3028](https://github.com/bitwisecook/tcl-lsp/pull/3028) at `fb95256f8` after 32 passing checks and clean review. The fresh `rust` build passed 84 CLI and settled LSP comparisons, 73 exact engine controls and 145 focused regressions, including the real WASM first-use fuel test. #2936 is verified complete and closed. Public array and interpreter member parity remains in #3026, #3027, #3029, #2269 and #2275. [Verification](https://github.com/bitwisecook/tcl-lsp/issues/2936#issuecomment-7716834520) [Registry evidence](../2936/README.md)
 
-S7 merged through [PR #3030](https://github.com/bitwisecook/tcl-lsp/pull/3030) at `06e0bc15a` after 32 passing checks and clean review. The integrated crate suites, both local gates and all 45 pre-merge comparisons against `fb95256f8` passed. Fresh merged verification is pending. [Namespace controls](../2937/README.md)
+S7 merged through [PR #3030](https://github.com/bitwisecook/tcl-lsp/pull/3030) at `06e0bc15a` after 32 passing checks and clean review. Both local gates passed. The fresh merged build repeated all 45 CLI, settled LSP, Tcl and engine comparisons and passed 14 focused guard checks. #2937 is verified complete and closed. [Namespace controls](../2937/README.md) [Verification](https://github.com/bitwisecook/tcl-lsp/issues/2937#issuecomment-7718490884)
 
 S19 / #2943 was already on `rust` through `ca43e8791`. Fresh `fb95256f8` products passed all 72 diagnostic pairs and TclVM transcripts across Tcl 8.4–9.1, and all five existing #2289 regressions passed. #2943 is verified complete and closed. [Load-order evidence](../2943/README.md) [Verification](https://github.com/bitwisecook/tcl-lsp/issues/2943#issuecomment-7718083378)
 
 The wider backlog includes these older open structural reports.
 
-- **#1796 and S15 / #2942:** the fresh worktree confirms the O100 wrapper rewrite and the O126 embedded and computed alias-store rewrites across Tcl 8.4–9.1. The existing dispatch controls pass. The fail-first CLI regressions are running. [Frame and computed-pair controls](../2942/README.md) [Frame-reach report](https://github.com/bitwisecook/tcl-lsp/issues/1796)
+- **#1796 and S15 / #2942:** the fresh worktree confirms the O100 wrapper rewrite and the O126 embedded and computed alias-store rewrites across Tcl 8.4–9.1. The existing dispatch controls pass. All three fail-first CLI regressions failed for the reported output changes. The shared candidate is building. [Frame and computed-pair controls](../2942/README.md) [Frame-reach report](https://github.com/bitwisecook/tcl-lsp/issues/1796)
 - **#1956 and #1655:** recheck clay class-body navigation and the factory-prefix completion and binding gaps against the Tcllib corpus. [Class navigation](https://github.com/bitwisecook/tcl-lsp/issues/1956) [Factory prefix](https://github.com/bitwisecook/tcl-lsp/issues/1655)
 - **#1710:** audit the current Tk command facts, static UI model and editor integrations against the remaining reported gaps. [Tk report](https://github.com/bitwisecook/tcl-lsp/issues/1710)
 

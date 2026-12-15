@@ -79,7 +79,6 @@
 2944	[audit S20/S21] Share loop facts and deferred analyser decisions
 2942	[audit S15] Derive upvar pairing from shared registry roles
 2940	[audit S11] Complete interpreter profile and pin inheritance
-2937	[audit S7] Represent namespace event guards in the shared runtime API
 2933	[audit S1] Unify release-specific numeric reads
 2915	W210 never checks scripts of a qualified `::tcltest::test`
 2914	A proc defined after `namespace import` is an unseen call, masking W210

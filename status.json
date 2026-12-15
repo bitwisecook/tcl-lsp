@@ -1859,8 +1859,8 @@
     "owner": "2.2.8 audit, codex/audit-2936-registry-facts"
   },
   "2937": {
-    "status": "merged",
-    "note": "PR #3030 merged at 06e0bc15a after 32 passing checks and clean review. The candidate passed both local gates and repeated all 45 baseline rows. Final fresh verification on merged rust is pending. [Evidence](notes/2937/README.md).",
+    "status": "verified complete",
+    "note": "PR #3030 merged at 06e0bc15a after 32 passing checks and clean review. The fresh merged build repeated all 45 CLI, settled LSP, Tcl and engine comparisons and passed 14 focused guard tests. GitHub is closed as completed. [Evidence](notes/2937/README.md) and [verification](https://github.com/bitwisecook/tcl-lsp/issues/2937#issuecomment-7718490884).",
     "owner": "2.2.8 audit, codex/audit-2937-namespace-events"
   },
   "2938": {
@@ -1881,8 +1881,8 @@
     "note": "Verified complete from a clean build of rust be00f1758 after [PR #3020](https://github.com/bitwisecook/tcl-lsp/pull/3020). All 72 explorer controls, 115 CLI/LSP comparisons, 575 Tcl rewrite comparisons and three focused regressions passed. The issue is closed. [Evidence and controls](notes/2941/README.md)"
   },
   "2942": {
-    "status": "reproduced",
-    "note": "The clean fb95256f8 worktree reproduces O126 removing live stores through the embedded and computed alias pairs on all eight Tcl references. All 48 dispatch control rewrite comparisons agree. The CLI regressions are running. [Evidence](notes/2942/README.md).",
+    "status": "fixing",
+    "note": "Fresh fb95256f8 products confirm O126 removing live stores through embedded and computed alias pairs. The exact CLI regressions failed as expected. The candidate reads resolved variable-cell alias transitions. [Evidence](notes/2942/README.md).",
     "owner": "2.2.8 audit, codex/audit-1796-frame-reach"
   },
   "2943": {
@@ -2207,8 +2207,8 @@
     "note": "Structural Tk follow-up. Audit the existing registry facts, TkUiModel and editor integrations against the current acceptance criteria and record the remaining work."
   },
   "1796": {
-    "status": "reproduced",
-    "note": "The clean fb95256f8 worktree reproduces O100 forwarding 1 across the three-frame wrapper, where all eight Tcl references print 2. The TclVM originals and fresh CLI and settled LSP checks agree. The CLI regression is running. [Repro](notes/2942/README.md).",
+    "status": "fixing",
+    "note": "Fresh fb95256f8 products confirm the O100 three-frame rewrite. All three CLI regressions failed for their expected outputs. The typed frame-distance candidate is building on the integrated branch. [Repro](notes/2942/README.md).",
     "owner": "2.2.8 audit, codex/audit-1796-frame-reach"
   },
   "1956": {
