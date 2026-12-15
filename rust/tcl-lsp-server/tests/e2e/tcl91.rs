@@ -783,3 +783,30 @@ attrs pathn
         "the shadowed factory must not offer its methods, got {methods:?}"
     );
 }
+
+#[test]
+fn tk_attribute_table_factory_respects_qualified_procedure_declarations() {
+    let mut lsp = Lsp::tcl();
+    let mut hovers = Vec::new();
+    for (declaration, head) in [("::tk", "::tk"), ("::app::tk", "tk")] {
+        let uri = unique_uri("tcl");
+        lsp.open_ready(
+            &uri,
+            &format!(
+                "# tcl-dialect: tcl9.1\n\
+                 package require Tk 9.1\n\
+                 namespace eval ::app {{}}\n\
+                 proc {declaration} {{args}} {{ return swallowed }}\n\
+                 namespace eval ::app {{\n\
+                     {head} attribtable attrs\n\
+                     attrs pathnames\n\
+                 }}\n"
+            ),
+        );
+        hovers.push((declaration, hover_text(&lsp.hover(&uri, 6, 9))));
+    }
+    assert!(
+        hovers.iter().all(|(_, hover)| !hover.contains("pathnames")),
+        "the qualified procedures must shadow the factory, got {hovers:?}"
+    );
+}
