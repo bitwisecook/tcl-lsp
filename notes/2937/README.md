@@ -23,3 +23,5 @@ The branch merged the registry gates from `fb95256f8` at `64730e33b`. Rustfmt ac
 At `64730e33b`, the integrated runtime API suite passed 51 tests and TclVM passed 1,777, including both WASM coroutine tests. The standalone suites passed 1,058 with libtommath and 867 without. The local repository gates and fresh control replay continue.
 
 Both local gates passed at `64730e33b`. The `prep-pr` smoke tier passed 30 tests. The encoding-table check also passed against the pinned Tcl source trees. An exact comparison of all 45 fresh CLI, settled LSP, reference Tcl and engine rows matched the `fb95256f8` baseline. [PR #3030](https://github.com/bitwisecook/tcl-lsp/pull/3030) targets `rust` at this head. CI and review are pending.
+
+PR #3030 passed 32 checks and the review of `64730e33b` completed with no findings or inline threads. It merged ordinarily at `06e0bc15a`. The dedicated worktree is on that merge. Final fresh verification is pending. [CI](https://github.com/bitwisecook/tcl-lsp/actions/runs/49422716148) [Review](https://github.com/bitwisecook/tcl-lsp/pull/3030#issuecomment-7717826631)
