@@ -335,7 +335,7 @@ impl CallSiteEvidence {
 /// its recursion into nested `ArgRole::Body` arguments — grouped into one
 /// struct (rather than passed as separate parameters) purely to keep the
 /// recursive function's own argument count down to the things that actually
-/// change per call (`caller_qname` stays fixed across one top-level
+/// change per call (the execution namespace stays fixed across one top-level
 /// statement's recursion, `command`/`args`/`depth` do not).
 struct CallSiteScanCtx<'a, S> {
     /// The qualified names a call may resolve to.  For the in-unit scan this
@@ -382,12 +382,10 @@ impl<'a, S> CallSiteScanCtx<'a, S> {
 
 /// One body the scan walks as a *caller*.
 ///
-/// `resolve_as` and `scope` differ for a `TclOO` method: its bare command
-/// words resolve against the global namespace (tclsh-confirmed), while its
-/// local variables live in the method's own frame.
+/// Command resolution uses the execution namespace. Variables use the
+/// separate scope carrying the body's local facts.
 struct CallerFrame<'a> {
-    /// Qualified-name context bare command words resolve against.
-    resolve_as: &'a str,
+    namespace: &'a str,
     scope: CallerScope<'a>,
     /// The procedure's declared parameters, in order.
     params: &'a [String],
@@ -397,14 +395,21 @@ struct CallerFrame<'a> {
 enum CallerScope<'a> {
     Script,
     Procedure(&'a str),
-    Extra(&'a str),
+    Extra(ExtraCallerKind, &'a str),
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+enum ExtraCallerKind {
+    Method,
+    BodyUnit,
+    UpFrame,
 }
 
 impl<'a> CallerScope<'a> {
     fn procedure(self) -> Option<&'a str> {
         match self {
             Self::Procedure(qname) => Some(qname),
-            Self::Script | Self::Extra(_) => None,
+            Self::Script | Self::Extra(..) => None,
         }
     }
 
@@ -695,7 +700,7 @@ fn word_is_whole_substitution(word: &str, config: tcl_lexer::LexerConfig) -> boo
 }
 
 /// Resolve `command` to a qualified proc name via a `namespace import`
-/// directive active in `caller_qname`'s own namespace, when
+/// directive active in the caller's execution namespace, when
 /// [`crate::interprocedural::resolve_internal_call`] found no direct match.
 ///
 /// `namespace import ::lib::helper` binds the bare name `helper` in the
@@ -714,21 +719,12 @@ fn word_is_whole_substitution(word: &str, config: tcl_lexer::LexerConfig) -> boo
 /// [`crate::ir::Module::namespace_imports`]'s own doc).
 fn resolve_via_namespace_import<S: std::hash::BuildHasher>(
     command: &str,
-    caller_qname: &str,
+    namespace: &str,
     namespace_imports: &[(String, String)],
     known: &HashSet<String, S>,
 ) -> Option<String> {
-    if namespace_imports.is_empty() {
-        return None;
-    }
-    let ns_parts = crate::interprocedural::namespace_parts_from_proc(caller_qname);
-    let caller_ns = if ns_parts.is_empty() {
-        "::".to_owned()
-    } else {
-        format!("::{}", ns_parts.join("::"))
-    };
     for (import_ns, pattern) in namespace_imports {
-        if *import_ns != caller_ns {
+        if import_ns != namespace {
             continue;
         }
         if let Some(ns_prefix) = pattern.strip_suffix("::*") {
@@ -971,7 +967,7 @@ fn record_invocation(
         }
     };
     for name in &values {
-        let Some(target) = resolve_target(ctx, caller.resolve_as, name) else {
+        let Some(target) = resolve_target(ctx, caller.namespace, name) else {
             record_unresolved_word_dispatch(out, ctx, name, args);
             continue;
         };
@@ -1077,16 +1073,17 @@ fn record_unresolved_word_dispatch(
 }
 
 /// The user procedure a (literal) command word names when invoked from
-/// `caller_qname`'s namespace, or `None` when it names no procedure this
+/// the execution namespace, or `None` when it names no procedure this
 /// scan knows.
 fn resolve_target(
     ctx: &CallSiteScanCtx<'_, impl std::hash::BuildHasher>,
-    caller_qname: &str,
+    namespace: &str,
     command: &str,
 ) -> Option<String> {
-    crate::interprocedural::resolve_internal_call(command, caller_qname, ctx.known).or_else(|| {
-        resolve_via_namespace_import(command, caller_qname, ctx.namespace_imports, ctx.known)
+    crate::interprocedural::resolve_internal_call_in_namespace(command, namespace, |qname| {
+        ctx.known.contains(qname)
     })
+    .or_else(|| resolve_via_namespace_import(command, namespace, ctx.namespace_imports, ctx.known))
 }
 
 /// Record the callers a statement creates *without* naming their arguments:
@@ -1115,7 +1112,6 @@ fn record_indirect_callers(
     command: &str,
     (args, received): (&[String], Option<&[Option<String>]>),
 ) {
-    let caller_qname = caller.resolve_as;
     let arg_strs: Vec<&str> = args.iter().map(String::as_str).collect();
     // A command the registry marks `INVOKES_USER_PROC` (the iRules `call
     // PROC ?args?` form) invokes the procedure its *first* argument names,
@@ -1166,9 +1162,11 @@ fn record_indirect_callers(
             if word.is_empty() || word.contains(['$', '[']) {
                 continue;
             }
-            if let Some(target) =
-                crate::interprocedural::resolve_internal_call(word, caller_qname, ctx.known)
-            {
+            if let Some(target) = crate::interprocedural::resolve_internal_call_in_namespace(
+                word,
+                caller.namespace,
+                |qname| ctx.known.contains(qname),
+            ) {
                 out.record_opaque_caller(&target);
             }
         }
@@ -1204,8 +1202,8 @@ const UPFRAME_SCOPE_PREFIX: &str = "@upframe@";
 
 /// One `uplevel ?level? { … }` body the call-site scan visits as a caller.
 struct UpFrameCaller<'a> {
-    /// Qualified-name context the body's bare command words resolve against.
-    resolve_as: String,
+    /// The namespace available to the scan for this frame.
+    namespace: String,
     /// Synthetic, occurrence-unique variable-scope identity for its CFG.
     scope: String,
     /// The lowered body.
@@ -1237,18 +1235,20 @@ struct UpFrameCaller<'a> {
 ///   approximation.
 fn upframe_scan_bodies(ir_module: &IrModule) -> Vec<UpFrameCaller<'_>> {
     let mut out = Vec::new();
-    collect_upframes("::top", &ir_module.top_level, &mut out);
-    for (qname, proc) in &ir_module.procedures {
-        collect_upframes(qname, &proc.body, &mut out);
+    collect_upframes(
+        ir_module.top_level_command_namespace(),
+        &ir_module.top_level,
+        &mut out,
+    );
+    for proc in ir_module.procedures.values() {
+        collect_upframes(&proc.execution_namespace, &proc.body, &mut out);
     }
-    // A `TclOO` method body resolves bare words against the global namespace
-    // (see `build_extra_call_site_scan_contexts`), so an `uplevel` inside one
-    // inherits `"::top"` for the relative case too.
     for method in ir_module.methods.values() {
-        collect_upframes("::top", &method.body, &mut out);
+        let namespace = method.execution_namespace.for_head("").unwrap_or("::");
+        collect_upframes(namespace, &method.body, &mut out);
     }
-    for (qname, unit) in &ir_module.body_units {
-        collect_upframes(qname, &unit.body, &mut out);
+    for unit in ir_module.body_units.values() {
+        collect_upframes(&unit.execution_namespace, &unit.body, &mut out);
     }
     out
 }
@@ -1269,8 +1269,8 @@ fn collect_upframes<'a>(
         } = stmt
         {
             out.push(UpFrameCaller {
-                resolve_as: if *absolute && *frame_shift == 0 {
-                    "::top".to_owned()
+                namespace: if *absolute && *frame_shift == 0 {
+                    "::".to_owned()
                 } else {
                     enclosing.to_owned()
                 },
@@ -1283,12 +1283,8 @@ fn collect_upframes<'a>(
 
 /// One extra executable body walked as a call-site source.
 pub(crate) struct ExtraCallSiteScanContext {
-    /// Method/body-unit identity when this CFG is also consumed by the full
-    /// per-unit lattice build. Upframe-only scan contexts leave this absent.
-    analysis_unit: Option<String>,
-    /// Qualified-name-shaped context used by `resolve_internal_call` for the
-    /// exact fallback calls retained in this CFG.
-    resolve_as: String,
+    /// The kind of body, paired with the CFG's display name to index its facts.
+    kind: ExtraCallerKind,
     /// Variable-scope identity carried by the CFG itself.
     cfg: CfgFunction,
     /// The namespace Tcl selects when this body actually executes.  `TclOO`
@@ -1300,16 +1296,16 @@ pub(crate) struct ExtraCallSiteScanContext {
 }
 
 impl ExtraCallSiteScanContext {
-    pub(crate) fn analysis_cfg(&self, qname: &str) -> Option<&CfgFunction> {
-        (self.analysis_unit.as_deref() == Some(qname)).then_some(&self.cfg)
+    pub(crate) fn body_unit_cfg(&self, qname: &str) -> Option<&CfgFunction> {
+        (self.kind == ExtraCallerKind::BodyUnit && self.cfg.name == qname).then_some(&self.cfg)
     }
 
     /// The method CFG for `qname` and whether its relative command heads
     /// still depend on the receiver-selected namespace (that is, the #2607
     /// proof did not admit it).
     pub(crate) fn method_cfg(&self, qname: &str) -> Option<(&CfgFunction, bool)> {
-        self.analysis_cfg(qname)
-            .map(|cfg| (cfg, self.requires_runtime_command_namespace))
+        (self.kind == ExtraCallerKind::Method && self.cfg.name == qname)
+            .then_some((&self.cfg, self.requires_runtime_command_namespace))
     }
 }
 
@@ -1348,11 +1344,11 @@ pub(crate) fn build_extra_call_site_scan_contexts(
     let Some(cfg_context) = cfg_context else {
         return Vec::new();
     };
-    let build = |qname: &str, body: &crate::ir::Script| {
+    let build = |qname: &str, body: &crate::ir::Script, namespace: &str| {
         crate::cfg_builder::build_cfg_function_with_prepared_context(
             qname,
             body,
-            true,
+            namespace,
             registry,
             ir_module.plain_command_dispatch,
             cfg_context,
@@ -1382,15 +1378,6 @@ pub(crate) fn build_extra_call_site_scan_contexts(
             } else {
                 execution_namespace.clone()
             };
-            let resolve_as = match &execution_namespace {
-                // A qname ending in the method leaf gives
-                // `resolve_internal_call` exactly this defining namespace.
-                crate::ir::ExecutionNamespace::Exact(_) => mqname.clone(),
-                // Only absolute calls are trustworthy in a runtime-selected
-                // method.  They ignore this fallback; relative calls cause the
-                // whole reachable callee set to be poisoned below.
-                crate::ir::ExecutionNamespace::RuntimeSelected => "::top".to_owned(),
-            };
             let cfg = crate::cfg_builder::build_cfg_method_function_with_prepared_context(
                 mqname,
                 &method.body,
@@ -1403,8 +1390,7 @@ pub(crate) fn build_extra_call_site_scan_contexts(
                 config,
             );
             ExtraCallSiteScanContext {
-                analysis_unit: Some(mqname.clone()),
-                resolve_as,
+                kind: ExtraCallerKind::Method,
                 cfg,
                 execution_namespace,
                 requires_runtime_command_namespace,
@@ -1415,33 +1401,19 @@ pub(crate) fn build_extra_call_site_scan_contexts(
                 .body_units
                 .iter()
                 .map(|(qname, unit)| ExtraCallSiteScanContext {
-                    analysis_unit: Some(qname.clone()),
-                    resolve_as: qname.clone(),
-                    cfg: build(qname, &unit.body),
+                    kind: ExtraCallerKind::BodyUnit,
+                    cfg: build(qname, &unit.body, &unit.execution_namespace),
                     execution_namespace: crate::ir::ExecutionNamespace::exact(
-                        tcl_syntax::naming::key_holder_and_tail(qname).0,
+                        unit.execution_namespace.as_str(),
                     ),
                     requires_runtime_command_namespace: false,
                 }),
         )
-        .chain(upframes.into_iter().map(|up| {
-            // Same shape as the method case: the caller context bare command
-            // words resolve against is chosen by the frame the body runs in
-            // (see [`upframe_scan_bodies`]), while the CFG keeps a distinct
-            // identity of its own. Here that identity must be *synthetic* —
-            // the CFG's name is this scan's variable-scope key, and reusing
-            // the resolution context would overwrite that scope's real
-            // variable facts in `collect_module_scope_var_facts`.
-            let execution_namespace = crate::ir::ExecutionNamespace::exact(
-                tcl_syntax::naming::key_holder_and_tail(&up.resolve_as).0,
-            );
-            ExtraCallSiteScanContext {
-                analysis_unit: None,
-                resolve_as: up.resolve_as,
-                cfg: build(&up.scope, up.body),
-                execution_namespace,
-                requires_runtime_command_namespace: false,
-            }
+        .chain(upframes.into_iter().map(|up| ExtraCallSiteScanContext {
+            kind: ExtraCallerKind::UpFrame,
+            cfg: build(&up.scope, up.body, &up.namespace),
+            execution_namespace: crate::ir::ExecutionNamespace::exact(up.namespace),
+            requires_runtime_command_namespace: false,
         }))
         .collect()
 }
@@ -1452,13 +1424,9 @@ pub(crate) fn build_extra_call_site_scan_contexts(
 /// arguments (`catch { … }`, a literal `uplevel { … }`, `apply {{…} {…}}`, a
 /// non-exact `switch` arm, …) via [`record_call_site_evidence`].
 ///
-/// Each call site is resolved to its callee via
-/// [`crate::interprocedural::resolve_internal_call`] — Tcl's real,
-/// existence-checked, namespace-relative resolution order, evaluated in the
-/// *calling* function's own namespace, not the global one. This is the same
-/// resolver the analyser and optimiser use for identical same-file call
-/// resolution; a bespoke or partial resolver here could disagree with them
-/// on which callee a bare name reaches.
+/// [`crate::interprocedural::resolve_internal_call_in_namespace`] uses
+/// the caller's execution namespace and the same existence-checked command
+/// lookup as the optimiser and analyser.
 ///
 /// The namespace context matters because a call site this scan fails to
 /// resolve doesn't just go uncounted — it *vanishes* from
@@ -1476,15 +1444,15 @@ pub(crate) fn build_extra_call_site_scan_contexts(
 pub(crate) fn collect_call_site_constants(
     cfg_module: &CfgModule,
     extra_callers: &[ExtraCallSiteScanContext],
-    procedures: &HashMap<String, crate::ir::Procedure>,
-    namespace_imports: &[(String, String)],
+    ir_module: &IrModule,
     registry: &CommandRegistry,
     declared: Option<&tcl_registry::model::DeclaredSurface>,
     dialect: &'static tcl_dialect::DialectProfile,
 ) -> CallSiteEvidence {
+    let procedures = &ir_module.procedures;
     let known: HashSet<String> = procedures.keys().cloned().collect();
     let surface = tcl_registry::model::DocumentCommandSurface::new(registry, declared);
-    let var_facts = collect_module_scope_var_facts(cfg_module, extra_callers, &surface);
+    let var_facts = collect_module_scope_var_facts(cfg_module, ir_module, extra_callers, &surface);
     // Within one unit the reach is simply its own procedures, so an
     // unenumerable dispatch withdraws every seed the unit would have taken —
     // identical to the module-wide rule it replaces, but expressed per callee
@@ -1497,7 +1465,7 @@ pub(crate) fn collect_call_site_constants(
             registry,
             declared,
             dialect,
-            namespace_imports,
+            namespace_imports: &ir_module.namespace_imports,
             var_facts: &var_facts,
             previous,
             procedures,
@@ -1506,7 +1474,11 @@ pub(crate) fn collect_call_site_constants(
         };
         let mut out = CallSiteEvidence::default();
         record_runtime_selected_extra_callers(&mut out, &ctx, extra_callers);
-        scan_cfg_callers(&mut out, &ctx, cfg_callers(cfg_module, extra_callers));
+        scan_cfg_callers(
+            &mut out,
+            &ctx,
+            cfg_callers(cfg_module, ir_module, extra_callers),
+        );
         out
     };
     run_to_fixpoint(&reach, round)
@@ -1575,37 +1547,49 @@ fn unenumerable_reach(
     reach
 }
 
-/// Supply the global namespace to script command resolution through its
-/// qualified-name context. Variable facts use the script's own scope.
+/// Enumerate the caller's variable scope, command namespace and CFG.
 fn cfg_callers<'a>(
     cfg_module: &'a CfgModule,
+    ir_module: &'a IrModule,
     extra_callers: &'a [ExtraCallSiteScanContext],
 ) -> impl Iterator<Item = (CallerScope<'a>, &'a str, &'a CfgFunction)> {
-    std::iter::once((CallerScope::Script, "::top", &cfg_module.top_level))
-        .chain(
-            cfg_module
-                .procedures
-                .iter()
-                .map(|(qname, cfg)| (CallerScope::Procedure(qname), qname.as_str(), cfg)),
+    std::iter::once((
+        CallerScope::Script,
+        ir_module.top_level_command_namespace(),
+        &cfg_module.top_level,
+    ))
+    .chain(
+        ir_module
+            .procedures
+            .iter()
+            .filter_map(|(qname, procedure)| {
+                let cfg = cfg_module.procedures.get(qname)?;
+                Some((
+                    CallerScope::Procedure(qname),
+                    procedure.execution_namespace.as_str(),
+                    cfg,
+                ))
+            }),
+    )
+    .chain(extra_callers.iter().map(|caller| {
+        (
+            CallerScope::Extra(caller.kind, &caller.cfg.name),
+            caller.execution_namespace.for_head("").unwrap_or("::"),
+            &caller.cfg,
         )
-        .chain(extra_callers.iter().map(|caller| {
-            (
-                CallerScope::Extra(&caller.cfg.name),
-                caller.resolve_as.as_str(),
-                &caller.cfg,
-            )
-        }))
+    }))
 }
 
 /// Collect per-scope variable literal facts for every body the scan walks as
 /// a caller — the input a dispatch word's value set is read from.
 fn collect_module_scope_var_facts<'a>(
     cfg_module: &'a CfgModule,
+    ir_module: &'a IrModule,
     extra_callers: &'a [ExtraCallSiteScanContext],
     surface: &tcl_registry::model::DocumentCommandSurface<'_>,
 ) -> ModuleVarFacts<'a> {
     let mut out = ModuleVarFacts::default();
-    for (scope, _, cfg) in cfg_callers(cfg_module, extra_callers) {
+    for (scope, _, cfg) in cfg_callers(cfg_module, ir_module, extra_callers) {
         let facts = collect_scope_var_facts(cfg, surface);
         out.cross_frame_write |= facts.cross_frame_write;
         out.scopes.insert(scope, facts);
@@ -1660,12 +1644,12 @@ fn scan_cfg_callers<'a>(
     if let Some(handler) = ctx.unresolved_handler {
         out.record_opaque_caller(handler);
     }
-    for (scope, resolve_as, func) in funcs {
+    for (scope, namespace, func) in funcs {
         let declared = scope
             .procedure()
             .and_then(|qname| ctx.procedures.get(qname));
         let caller = CallerFrame {
-            resolve_as,
+            namespace,
             scope,
             params: declared.map_or(&[][..], |p| p.params.as_slice()),
         };
@@ -1984,6 +1968,7 @@ pub fn scan_source_call_sites<S: std::hash::BuildHasher>(
     // file boundary.
     let var_facts = collect_module_scope_var_facts(
         &cfg_module,
+        &ir_module,
         &extra,
         &tcl_registry::model::DocumentCommandSurface::new(registry, declared),
     );
@@ -2023,7 +2008,11 @@ pub fn scan_source_call_sites<S: std::hash::BuildHasher>(
         };
         let mut round = CallSiteEvidence::default();
         record_runtime_selected_extra_callers(&mut round, &ctx, &extra);
-        scan_cfg_callers(&mut round, &ctx, cfg_callers(&cfg_module, &extra));
+        scan_cfg_callers(
+            &mut round,
+            &ctx,
+            cfg_callers(&cfg_module, &ir_module, &extra),
+        );
         round
     });
     // A `namespace import` in the scanned file binds one of `known`'s
@@ -2889,15 +2878,7 @@ mod tests {
         let reg = tcl_registry::model::ingress::static_context_for_profile(dialect).commands();
         let ir = crate::lowering::lower_to_ir(src, reg);
         let cfg_module = crate::cfg_builder::build_cfg(&ir, false);
-        collect_call_site_constants(
-            &cfg_module,
-            &[],
-            &ir.procedures,
-            &ir.namespace_imports,
-            reg,
-            None,
-            dialect,
-        )
+        collect_call_site_constants(&cfg_module, &[], &ir, reg, None, dialect)
     }
 
     #[test]
@@ -2916,15 +2897,7 @@ mod tests {
         );
         assert_eq!(ir.top_level_namespace, "::worker");
         let cfg = crate::cfg_builder::build_cfg(&ir, false);
-        let sites = collect_call_site_constants(
-            &cfg,
-            &[],
-            &ir.procedures,
-            &ir.namespace_imports,
-            registry,
-            None,
-            profile,
-        );
+        let sites = collect_call_site_constants(&cfg, &[], &ir, registry, None, profile);
         assert_eq!(
             uniform(&sites, "::worker::run", 0).as_deref(),
             Some("worker")

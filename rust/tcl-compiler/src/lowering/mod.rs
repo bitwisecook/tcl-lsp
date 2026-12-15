@@ -92,6 +92,7 @@ fn join_namespace(parent: &str, child: &str) -> String {
 
 /// The namespace a procedure body lowers in — everything up to the
 /// last `::` of its qualified name, or `::` for a global proc.
+#[cfg(test)]
 fn proc_namespace(qname: &str) -> String {
     let (holder, _) = tcl_syntax::naming::key_holder_and_tail(qname);
     if holder.is_empty() {
@@ -3134,6 +3135,44 @@ impl<'r> Lowerer<'r> {
         })
     }
 
+    /// Register a lowered script body with its execution namespace.
+    ///
+    /// The generated label identifies the body in the analysis maps. The
+    /// supplied namespace is the one used to lower the body and resolve its
+    /// commands. A lambda binds its parameters in a closed frame.
+    fn register_body_unit(
+        &mut self,
+        label: &str,
+        execution_namespace: &str,
+        params: Vec<String>,
+        span: tcl_lexer::Span,
+        body: Script,
+        is_lambda: bool,
+    ) {
+        let n = self.body_unit_count;
+        self.body_unit_count += 1;
+        let qualified = join_namespace(execution_namespace, &format!("{label}#{n}"));
+        if is_lambda {
+            self.module.lambda_body_units.insert(qualified.clone());
+        }
+        self.module.body_units.insert(
+            qualified.clone(),
+            Procedure {
+                name: label.to_owned(),
+                execution_namespace: execution_namespace.to_owned(),
+                qualified_name: qualified,
+                params,
+                span,
+                body,
+                params_raw: String::new(),
+                body_source: None,
+                body_offset: 0,
+                namespace_scoped: false,
+                base_priority: 500,
+            },
+        );
+    }
+
     /// `apply {{params} body ?ns?} ?arg ...?` — an anonymous lambda.
     ///
     /// The body runs in a *separate* frame (its own locals, bound parameters),
@@ -3152,67 +3191,6 @@ impl<'r> Lowerer<'r> {
     /// if present, else the global namespace `::` — not the caller's namespace,
     /// so a nested `proc` registers under the same qualified name Tcl's runtime
     /// `apply` would give it (per the `apply` manual).
-    /// Register an already-lowered fresh-frame body (an `apply` lambda or a
-    /// `namespace eval` block) as a synthetic *body unit* in
-    /// [`Module::body_units`], so the static-analysis pipeline reaches inside
-    /// it. `label` names the construct (`apply` / `namespace-eval`), `params`
-    /// are the frame's bound names (empty for `namespace eval`), and `span`
-    /// covers the body text (used by the complexity guard). Purely additive —
-    /// the caller still emits the runtime `Statement::Barrier` that executes
-    /// the body, so bytecode is unchanged.
-    /// `label` is either a bare marker (`"apply"`, reducing to the global
-    /// namespace once `#N`-suffixed — matching `apply`'s own default
-    /// resolution namespace for the common 2-element-lambda form) or an
-    /// already-namespace-qualified prefix (`"::ns::namespace-eval"`, from
-    /// [`Self::lower_namespace_eval`]) — so the resulting `qualified` name's
-    /// *enclosing* namespace (everything before the last `::`, the same
-    /// convention every proc/method qname uses) is the namespace this body
-    /// actually executes in, not always the global namespace. This is what
-    /// lets [`crate::compilation_unit::build_extra_call_site_scan_contexts`]
-    /// resolve a bare call inside the body against the *correct* namespace
-    /// via [`crate::interprocedural::resolve_internal_call`], rather than
-    /// silently defaulting every body unit to global.
-    ///
-    /// `is_lambda` marks the frame as a closed one whose parameter list binds
-    /// locals (`apply`), recording it in [`Module::lambda_body_units`]; a
-    /// `namespace eval` body is not.
-    fn register_body_unit(
-        &mut self,
-        label: &str,
-        params: Vec<String>,
-        span: tcl_lexer::Span,
-        body: Script,
-        is_lambda: bool,
-    ) {
-        let n = self.body_unit_count;
-        self.body_unit_count += 1;
-        let prefix = label.strip_prefix("::").unwrap_or(label);
-        let qualified = format!("::{prefix}#{n}");
-        // `name` stays the short leaf marker (`"apply"` / `"namespace-eval"`)
-        // even when `label` carries a namespace prefix — matching every
-        // other `Procedure::name`'s "short name" contract.
-        let short_name = prefix.rsplit("::").next().unwrap_or(prefix).to_string();
-        if is_lambda {
-            self.module.lambda_body_units.insert(qualified.clone());
-        }
-        self.module.body_units.insert(
-            qualified.clone(),
-            Procedure {
-                name: short_name,
-                execution_namespace: proc_namespace(&qualified),
-                qualified_name: qualified,
-                params,
-                span,
-                body,
-                params_raw: String::new(),
-                body_source: None,
-                body_offset: 0,
-                namespace_scoped: false,
-                base_priority: 500,
-            },
-        );
-    }
-
     fn lower_apply(&mut self, seg: &SegmentedCommand) -> Statement {
         use tcl_lexer::TokenType;
         let args = seg.args();
@@ -3293,16 +3271,7 @@ impl<'r> Lowerer<'r> {
                 body_offset,
                 body_offset + u32::try_from(body_text.len()).unwrap_or(u32::MAX),
             );
-            // Prefix the body unit's qualified name with the namespace the
-            // lambda actually runs in, exactly as `lower_namespace_eval` does
-            // — a bare command word inside the body resolves against
-            // `body_ns`, never the caller's own namespace, and
-            // `interprocedural::resolve_internal_call` reads that off the
-            // qname. `join_namespace` normalises the global case back to the
-            // plain `apply` marker. tclsh8.6/9.0-confirmed: inside
-            // `::foo::runIt`, `apply {{x} { helper $x } ::foo} b` calls
-            // `::foo::helper`, not `::helper`.
-            self.register_body_unit(&join_namespace(&body_ns, "apply"), params, span, body, true);
+            self.register_body_unit("apply", &body_ns, params, span, body, true);
         }
 
         Statement::Barrier {
@@ -3431,22 +3400,7 @@ impl<'r> Lowerer<'r> {
             body_offset,
             body_offset + u32::try_from(body_text.len()).unwrap_or(u32::MAX),
         );
-        // Prefix the body unit's own qualified name with `child_ns` (not just
-        // the bare "namespace-eval" marker): a bare command inside this body
-        // resolves against `child_ns`, never the caller's own namespace, so
-        // the body unit's qname must encode that for
-        // `interprocedural::resolve_internal_call` to get it right (see
-        // `register_body_unit`'s doc). tclsh8.6-confirmed:
-        // `namespace eval ::foo { helper }` calls `::foo::helper` even when
-        // nested inside an unrelated proc, never a same-named proc in the
-        // caller's own namespace.
-        self.register_body_unit(
-            &join_namespace(&child_ns, "namespace-eval"),
-            vec![],
-            span,
-            body,
-            false,
-        );
+        self.register_body_unit("namespace-eval", &child_ns, vec![], span, body, false);
     }
 
     /// Registry-resolved reads hidden inside the value word of a generic

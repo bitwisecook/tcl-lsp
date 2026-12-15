@@ -1350,16 +1350,10 @@ pub struct CompilationUnit {
     /// Synthetic *body units* — the bodies of `apply` lambdas and
     /// `namespace eval` blocks, lowered to [`FunctionUnit`]s so the
     /// static-analysis pipeline reaches inside them (see
-    /// [`crate::ir::Module::body_units`]). Keyed by a synthetic qualified name
-    /// (`::apply#N`, or `::NS::namespace-eval#N` — `NS` *prefixes* the marker
-    /// so the qname's enclosing namespace, the same "everything before the
-    /// last `::`" convention every proc/method qname uses, is the namespace
-    /// the block actually targets). Kept **separate** from both
-    /// [`Self::procedures`] and [`Self::methods`] so no existing consumer —
-    /// codegen, the optimiser/minifier, the per-proc or OO diagnostic passes —
-    /// changes behaviour; only analyses that explicitly opt in (via
-    /// [`Self::body_function_units`]) read them. Empty for the overwhelmingly
-    /// common source with no `apply`/`namespace eval` body.
+    /// [`crate::ir::Module::body_units`]). The synthetic qualified name
+    /// identifies the body within this map. The IR carries its execution
+    /// namespace for command resolution. Analyses can visit these units
+    /// through [`Self::body_function_units`].
     pub body_units: HashMap<String, FunctionUnit>,
     /// Interprocedural summary (optional — populated when the
     /// interprocedural pass has been run).
@@ -1544,8 +1538,7 @@ fn resolve_unit_scope(
     let mut call_sites = collect_call_site_constants(
         cfg_module,
         &extra_callers,
-        &ir_module.procedures,
-        &ir_module.namespace_imports,
+        ir_module,
         registry,
         options.declared_commands,
         options
@@ -2351,7 +2344,7 @@ impl CompilationUnit {
             .map(|(qname, proc)| {
                 let cfg = extra_callers
                     .iter()
-                    .find_map(|caller| caller.analysis_cfg(qname))
+                    .find_map(|caller| caller.body_unit_cfg(qname))
                     .expect("call-site scan prepares every body-unit CFG")
                     .clone();
                 // Same body-byte complexity guard as procs/methods: a huge

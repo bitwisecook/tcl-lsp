@@ -62,7 +62,7 @@ use tcl_registry::CommandRegistry;
 use tcl_registry::value_transfer::{BindingKind, Existence};
 
 use crate::cfg::{Function as CfgFunction, Terminator};
-use crate::compilation_unit::{CompilationUnit, FunctionUnit};
+use crate::compilation_unit::{CompilationUnit, FunctionUnit, FunctionUnitIdentity};
 use crate::def_use::DefKind;
 use crate::depth_guard::{MAX_BRACKET_TEXT_DEPTH, MAX_EXPR_NODE_DEPTH};
 use crate::expr_ast::ExprNode;
@@ -372,33 +372,19 @@ enum Defined<'a> {
 }
 
 impl<'a> Defined<'a> {
-    /// What `fu` can take as defined, read from the module and the summaries.
-    fn of(ctx: &'a PassContext<'_>, fu: &FunctionUnit, runtime_namespace: bool) -> Self {
-        if runtime_namespace {
-            return Self::Nothing;
+    /// Which definitions the module and summaries prove for this unit.
+    fn of(ctx: &'a PassContext<'_>, fu: &FunctionUnit, identity: FunctionUnitIdentity<'_>) -> Self {
+        match identity {
+            FunctionUnitIdentity::TopLevel if fu.cfg.top_level => Self::Before,
+            FunctionUnitIdentity::Procedure(qname) => ctx
+                .interproc
+                .procedures
+                .get(qname)
+                .map_or(Self::Nothing, |summary| {
+                    Self::Callees(&summary.defined_callees)
+                }),
+            FunctionUnitIdentity::TopLevel | FunctionUnitIdentity::Other => Self::Nothing,
         }
-        if fu.cfg.top_level {
-            return Self::Before;
-        }
-        if let Some(module) = ctx.ir_module
-            && let Some(unit) = module.body_units.get(&fu.name)
-        {
-            let run_by_a_procedure = module.procedures.values().any(|procedure| {
-                procedure.span.start() <= unit.span.start()
-                    && unit.span.end() <= procedure.span.end()
-            });
-            return if run_by_a_procedure {
-                Self::Nothing
-            } else {
-                Self::Before
-            };
-        }
-        ctx.interproc
-            .procedures
-            .get(&fu.name)
-            .map_or(Self::Nothing, |summary| {
-                Self::Callees(&summary.defined_callees)
-            })
     }
 
     /// Whether `summary`'s procedure is surely defined where a call at
@@ -447,6 +433,7 @@ impl<'a> RaiseProof<'a> {
     fn new(
         ctx: &'a PassContext<'_>,
         fu: &'a FunctionUnit,
+        identity: FunctionUnitIdentity<'_>,
         execution_namespace: Option<&crate::ir::ExecutionNamespace>,
     ) -> Self {
         // Alias recognition is registry-driven; a registry-less context (unit
@@ -475,7 +462,7 @@ impl<'a> RaiseProof<'a> {
                     .is_some_and(|m| !m.traced_commands.is_empty() || m.has_dynamic_trace),
                 config: tcl_lexer::LexerConfig::for_profile(ctx.dialect),
                 runtime_namespace: execution_namespace.is_some(),
-                defined: Defined::of(ctx, fu, execution_namespace.is_some()),
+                defined: Defined::of(ctx, fu, identity),
             },
         }
     }
@@ -795,7 +782,6 @@ fn pure_call_targets(ctx: &PassContext<'_>) -> (HashSet<String>, HashSet<String>
 /// Run the elimination pass — emits O107, O108, O109, O126
 /// across every function in `cu`.
 pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
-    let is_top_level = |fu: &FunctionUnit| fu.cfg.top_level;
     // O109/O126 closure: the user-proc / TclOO-method purity sets
     // that gate RHS-side-effect-safe deletion (owned so the `&mut ctx`
     // calls below don't alias `ctx.interproc`).
@@ -818,12 +804,19 @@ pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
         let baseline = emit_dead_stores_and_unused(
             ctx,
             &cu.top_level,
-            is_top_level(&cu.top_level),
+            FunctionUnitIdentity::TopLevel,
             purity,
             None,
             &proc_index,
         );
-        emit_adce(ctx, &cu.top_level, &baseline, purity, None);
+        emit_adce(
+            ctx,
+            &cu.top_level,
+            FunctionUnitIdentity::TopLevel,
+            &baseline,
+            purity,
+            None,
+        );
     }
 
     // `manager::build_pass_context` populates this shared safety fact once,
@@ -848,8 +841,9 @@ pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
             enclosing_class: None,
             config: tcl_lexer::LexerConfig::for_profile(ctx.dialect),
         };
-        let baseline = emit_dead_stores_and_unused(ctx, fu, false, purity, None, &proc_index);
-        emit_adce(ctx, fu, &baseline, purity, None);
+        let identity = FunctionUnitIdentity::Procedure(qname);
+        let baseline = emit_dead_stores_and_unused(ctx, fu, identity, purity, None, &proc_index);
+        emit_adce(ctx, fu, identity, &baseline, purity, None);
     }
     ctx.cross_event_vars = saved_proc_cross;
 
@@ -878,9 +872,16 @@ pub fn run(ctx: &mut PassContext<'_>, cu: &CompilationUnit) {
             enclosing_class,
             config: tcl_lexer::LexerConfig::for_profile(ctx.dialect),
         };
-        let baseline =
-            emit_dead_stores_and_unused(ctx, fu, false, purity, execution_namespace, &proc_index);
-        emit_adce(ctx, fu, &baseline, purity, execution_namespace);
+        let identity = FunctionUnitIdentity::Other;
+        let baseline = emit_dead_stores_and_unused(
+            ctx,
+            fu,
+            identity,
+            purity,
+            execution_namespace,
+            &proc_index,
+        );
+        emit_adce(ctx, fu, identity, &baseline, purity, execution_namespace);
     }
     ctx.cross_event_vars = saved_cross;
 }
@@ -1045,7 +1046,7 @@ struct DseEntry {
 fn emit_dead_stores_and_unused(
     ctx: &mut PassContext<'_>,
     fu: &FunctionUnit,
-    is_top_level: bool,
+    identity: FunctionUnitIdentity<'_>,
     purity: PurityCtx<'_>,
     execution_namespace: Option<&crate::ir::ExecutionNamespace>,
     proc_index: &crate::interprocedural::ProcIndex,
@@ -1069,7 +1070,7 @@ fn emit_dead_stores_and_unused(
     }
     let module_traced = ctx.ir_module.map(|m| &m.traced_variables);
     let unreachable = unreachable_blocks(&fu.cfg, &fu.sccp);
-    let raise_proof = RaiseProof::new(ctx, fu, execution_namespace);
+    let raise_proof = RaiseProof::new(ctx, fu, identity, execution_namespace);
     // Caller-locals this function passes by name to an
     // upvar callee — not dead/unused even when the name-level SSA sees
     // no read (the callee reads/writes it through the alias).
@@ -1178,7 +1179,7 @@ fn emit_dead_stores_and_unused(
         if call_by_name.contains(var) || call_by_name.contains(var_base) {
             continue;
         }
-        let Some((code, msg)) = dead_chain_code(fu, chain, is_top_level, &textually_referenced)
+        let Some((code, msg)) = dead_chain_code(fu, chain, fu.cfg.top_level, &textually_referenced)
         else {
             continue;
         };
@@ -1354,13 +1355,14 @@ fn emit_dse_entries(
 fn emit_adce(
     ctx: &mut PassContext<'_>,
     fu: &FunctionUnit,
+    identity: FunctionUnitIdentity<'_>,
     baseline: &HashSet<(String, u32)>,
     purity: PurityCtx<'_>,
     execution_namespace: Option<&crate::ir::ExecutionNamespace>,
 ) {
     let (consumer_stmt_keys, keep_forever) = build_adce_consumers(fu);
     let stmt_to_defs = build_stmt_to_defs(fu);
-    let raise_proof = RaiseProof::new(ctx, fu, execution_namespace);
+    let raise_proof = RaiseProof::new(ctx, fu, identity, execution_namespace);
     let removed = run_adce_fixpoint(
         fu,
         baseline,

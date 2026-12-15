@@ -551,16 +551,28 @@ pub(crate) fn resolve_internal_call_with<F>(
 where
     F: FnMut(&str) -> bool,
 {
-    if command.is_empty() {
-        return None;
-    }
     let ns_parts = namespace_parts_from_proc(caller_qname);
     let ns = if ns_parts.is_empty() {
         "::".to_owned()
     } else {
         format!("::{}", ns_parts.join("::"))
     };
-    crate::naming::resolve_command_with::<&str, _>(&ns, &[], command, exists)
+    resolve_internal_call_in_namespace(command, &ns, exists)
+}
+
+/// Resolve a call when the execution namespace is already known.
+pub(crate) fn resolve_internal_call_in_namespace<F>(
+    command: &str,
+    namespace: &str,
+    exists: F,
+) -> Option<String>
+where
+    F: FnMut(&str) -> bool,
+{
+    if command.is_empty() {
+        return None;
+    }
+    crate::naming::resolve_command_with::<&str, _>(namespace, &[], command, exists)
 }
 
 /// Resolve a command name to a qualified procedure name if it refers to one
