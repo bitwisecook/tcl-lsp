@@ -22,4 +22,6 @@ The separate test-only `cargo test --locked -p tcl-registry --lib runtime_profil
 
 The worker regression is committed as `eb6ab4549`. The candidate captures the current command surface with its pin when a child, thread or pool worker starts. Both runtimes use the environment's runtime profile at their shared ensemble gate.
 
-The worker-repin regression passed with the candidate. Both the thread and the pool worker report Tcl 9.0, evaluate `0755` as `755` and return `1 2 3` from `lseq 1 3`. The runtime profile and context checks follow on the same sources.
+The worker-repin regression passed with the candidate. Both the thread and the pool worker report Tcl 9.0, evaluate `0755` as `755` and return `1 2 3` from `lseq 1 3`. The runtime profile test and all four VM context controls passed. The context controls include the existing child, thread and pool tests for the parent's package floors and overlay.
+
+Fresh `dbca03c80` products passed all eight CLI and settled LSP diagnostic pairs. TclVM and the standalone native runtime matched all five patch-level peers on the child-release fixture. Tcl 8.6.16, 9.0.4 and 9.1b0 matched every field except `package provide Tcl`, where the engine's series flag selects 8.6.18, 9.0.5 and 9.1.0 respectively. The registry suite is running.
