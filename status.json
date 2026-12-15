@@ -1898,16 +1898,18 @@
   },
   "2945": {
     "status": "fixing",
-    "note": "Fresh d74864b26 products reproduced the duplicate pack notice and unnecessary reload. The fail-first test at 21688a3da found two copies of the same spec. All 28 discovery tests passed at 132d5395d. Fresh CLI/LSP removed all five duplicate notices and kept the set key stable when an unused alias was removed. A real spec edit still reloads the commands. The candidate merged current rust into cf778f6b9 for full validation. [Repro and controls](notes/2945/README.md).",
+    "note": "Fresh d74864b26 products reproduced the duplicate pack notice and unnecessary reload. The fail-first test at 21688a3da found two copies of the same spec. All 28 discovery tests passed at 132d5395d. Fresh CLI/LSP removed all five duplicate notices and kept the set key stable when an unused alias was removed. A real spec edit still reloads the commands. Fresh cf778f6b9 products repeated all 20 arity pairs, both reload controls and 32 Tcl executions on current rust. The seven touched crate suites are running. [Repro and controls](notes/2945/README.md).",
     "owner": "2.2.8 audit, codex/audit-2945-pack-identity"
   },
   "2946": {
-    "status": "open",
-    "note": "Tracks S24, C192. See the [residual issue index](notes/residual-issues.md) for linked evidence. The 32 native Tcl controls for W115 and stub script vs value roles are ready for fresh product replay. [Repros](notes/2946/README.md). The b5500b1a4 exploratory replay confirms the missing declared-script warning and action, and all eight catalogue-backed comment conversions preserve Tcl execution. Fresh issue-worktree verification is pending."
+    "status": "investigating",
+    "note": "Tracks S24 and C192. The exploratory CLI/LSP replay reproduced the missing declared-script warning and comment action. The dedicated worktree at 91bc60a18 has three fail-first script, suppression and value controls staged. Its fresh product baseline is queued. [Repros](notes/2946/README.md).",
+    "owner": "2.2.8 audit, codex/audit-2946-stub-roles"
   },
   "2947": {
-    "status": "open",
-    "note": "Tracks S26, C119, C120. See the [residual issue index](notes/residual-issues.md) for linked evidence. The synthetic-label collision and renamed controls agree on all eight Tcl reference builds. Fresh product verification is pending. [Repros](notes/2947/README.md)."
+    "status": "investigating",
+    "note": "Tracks S26, C119 and C120. Fresh exploratory products reproduced the label-dependent O126 result, with exact Tcl execution across all rewrite controls. The dedicated worktree at 91bc60a18 has the CLI collision and non-global call resolution regressions staged. Its fresh baseline is queued. [Repros](notes/2947/README.md).",
+    "owner": "2.2.8 audit, codex/audit-2947-body-identity"
   },
   "2948": {
     "status": "performance bad",
