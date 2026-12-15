@@ -23,12 +23,12 @@ The [residual issue index](notes/residual-issues.md) links structural follow-ups
 | verified complete | 395 |
 | other chat | 39 |
 | performance test | 34 |
-| investigating | 28 |
+| investigating | 29 |
 | deferred | 18 |
 | reproduced | 17 |
-| open | 5 |
 | performance bad | 5 |
 | blocked | 4 |
+| open | 4 |
 | fixing | 3 |
 | partly fixed | 3 |
 | closed not planned | 1 |
@@ -397,7 +397,7 @@ The [residual issue index](notes/residual-issues.md) links structural follow-ups
 - [verified complete] [#2941](https://github.com/bitwisecook/tcl-lsp/issues/2941) [audit S14] Move element-key classification into tcl-syntax naming — Verified complete from a clean build of rust be00f1758 after [PR #3020](https://github.com/bitwisecook/tcl-lsp/pull/3020). All 72 explorer controls, 115 CLI/LSP comparisons, 575 Tcl rewrite comparisons and three focused regressions passed. The issue is closed. [Evidence and controls](notes/2941/README.md)
 - [fixing] [#2942](https://github.com/bitwisecook/tcl-lsp/issues/2942) [audit S15] Derive upvar pairing from shared registry roles — [PR #3031](https://github.com/bitwisecook/tcl-lsp/pull/3031) is open. The fresh reviewed head reproduced O100 on all 48 mixed workspace alias rewrites. All 25 CLI/LSP pairs and 144 literal, native and disjoint rewrite controls agree. The test failed first at Tcl 8.4.20. Candidate a45d61f71 is running the focused regression, fresh products, affected suites and both gates. [Evidence](notes/2942/README.md).
 - [verified complete] [#2943](https://github.com/bitwisecook/tcl-lsp/issues/2943) [audit S19] Use EagerInvocations for load-time call order — The shared EagerInvocations owner from ca43e8791 and retirement of CallGraph are on rust. A clean fb95256f8 build passed all 72 CLI and settled LSP pairs, 72 exact TclVM transcripts, and all five existing #2289 regressions. GitHub is closed as completed. [Evidence](notes/2943/README.md) and [verification](https://github.com/bitwisecook/tcl-lsp/issues/2943#issuecomment-7718083378).
-- [open] [#2944](https://github.com/bitwisecook/tcl-lsp/issues/2944) [audit S20/S21] Share loop facts and deferred analyser decisions — Tracks S20, S21. See the [residual issue index](notes/residual-issues.md) for linked evidence. The 48 native loop-bound, rotated-for and list-range controls agree across Tcl 8.4–9.1. An exploratory fresh build also matched all 48 CLI/LSP and TclVM controls. [Reference outcomes](notes/2944/README.md).
+- [investigating] [#2944](https://github.com/bitwisecook/tcl-lsp/issues/2944) [audit S20/S21] Share loop facts and deferred analyser decisions — Six loop and bounds fixtures pass all 48 exploratory CLI/LSP and TclVM checks. The dedicated branch starts at rust 06e0bc15a. Fresh issue-worktree verification is queued. [Evidence](notes/2944/README.md).
 - [reproduced] [#2945](https://github.com/bitwisecook/tcl-lsp/issues/2945) [audit S23] Give pack files one shared identity — Tracks S23. Two workspace roots linked to the same installed spec publish a duplicate declaration notice. The exploratory replay matches 20 CLI/LSP arity controls and 32 Tcl runs. The dedicated worktree has the regression ready for a red run. [Repro and controls](notes/2945/README.md).
 - [open] [#2946](https://github.com/bitwisecook/tcl-lsp/issues/2946) [audit S24] Fold document stub discovery into DocumentCommandSurface — Tracks S24, C192. See the [residual issue index](notes/residual-issues.md) for linked evidence. The 32 native Tcl controls for W115 and stub script vs value roles are ready for fresh product replay. [Repros](notes/2946/README.md). The b5500b1a4 exploratory replay confirms the missing declared-script warning and action, and all eight catalogue-backed comment conversions preserve Tcl execution. Fresh issue-worktree verification is pending.
 - [open] [#2947](https://github.com/bitwisecook/tcl-lsp/issues/2947) [audit S26] Carry the execution namespace on BodyUnit — Tracks S26, C119, C120. See the [residual issue index](notes/residual-issues.md) for linked evidence. The synthetic-label collision and renamed controls agree on all eight Tcl reference builds. Fresh product verification is pending. [Repros](notes/2947/README.md).

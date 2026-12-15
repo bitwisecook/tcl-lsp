@@ -7,3 +7,5 @@ Tcl 8.4.20, 8.5.19, 8.6.16, 8.6.18, 9.0.4, 9.0.5, 9.1b0 and 9.1.0 agree on all 4
 Fresh product verification will check the original positions and the different verdicts for a false first test, a false post-step test, a proven bound and step, and a loop-dependent index. The existing [#2452](../2452/README.md) and [#2384](../2384/README.md) receipts record the expected diagnostics.
 
 An exploratory replay on the freshly built frame-alias candidate `5c922a178` matched CLI and settled LSP positions and TclVM and Tcl transcripts in all 48 rows. `w2452.tcl` reports W241 at CLI 1:28, 2:38, 3:38 and 4:47. `exact.tcl` is clear, and `variants.tcl` reports W240 only at 3:15. The three index and range fixtures retain the W230 positions in the #2387 green receipt. Dedicated issue-worktree verification follows.
+
+The dedicated `codex/audit-2944-loop-facts` branch starts at `rust` `06e0bc15a`. Its baseline is queued for the shared Cargo directory. The migration needs to preserve the condition span after loop rotation, along with the separate points at which W140, W304 and loop candidates are decided during the post-walk passes.

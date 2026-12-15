@@ -1891,8 +1891,9 @@
     "owner": "2.2.8 audit, codex/audit-2943-eager-invocations"
   },
   "2944": {
-    "status": "open",
-    "note": "Tracks S20, S21. See the [residual issue index](notes/residual-issues.md) for linked evidence. The 48 native loop-bound, rotated-for and list-range controls agree across Tcl 8.4–9.1. An exploratory fresh build also matched all 48 CLI/LSP and TclVM controls. [Reference outcomes](notes/2944/README.md)."
+    "status": "investigating",
+    "note": "Six loop and bounds fixtures pass all 48 exploratory CLI/LSP and TclVM checks. The dedicated branch starts at rust 06e0bc15a. Fresh issue-worktree verification is queued. [Evidence](notes/2944/README.md).",
+    "owner": "2.2.8 audit, codex/audit-2944-loop-facts"
   },
   "2945": {
     "status": "reproduced",
