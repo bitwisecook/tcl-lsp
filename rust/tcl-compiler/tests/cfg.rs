@@ -719,12 +719,12 @@ fn attempt_pack(grammar: &str) -> tcl_spectcl::PackSet {
          }}\n"
     );
     tcl_spectcl::pack::load_in_memory(vec![(
-        tcl_spectcl::PackFile {
-            tier: tcl_spectcl::Tier::Workspace,
-            path: std::path::PathBuf::from("/workspace/.tcl-lsp/guarded.tclspec"),
-            origin: tcl_spectcl::discovery::Origin::DotDir,
-            dependency_tier: None,
-        },
+        tcl_spectcl::PackFile::new(
+            tcl_spectcl::Tier::Workspace,
+            std::path::PathBuf::from("/workspace/.tcl-lsp/guarded.tclspec"),
+            tcl_spectcl::discovery::Origin::DotDir,
+            None,
+        ),
         source,
     )])
 }

@@ -22,12 +22,7 @@ const OVERRIDE_EXEC: &str = "speclib probe 2.0 {\n  \
 fn packs_from(dir: &std::path::Path, source: &str) -> tcl_spectcl::pack::PackSet {
     let path = dir.join("probe.tclspec");
     std::fs::write(&path, source).expect("write pack");
-    load(&[PackFile {
-        tier: Tier::Workspace,
-        path,
-        origin: Origin::DotDir,
-        dependency_tier: None,
-    }])
+    load(&[PackFile::new(Tier::Workspace, path, Origin::DotDir, None)])
 }
 
 fn tmpdir(name: &str) -> std::path::PathBuf {

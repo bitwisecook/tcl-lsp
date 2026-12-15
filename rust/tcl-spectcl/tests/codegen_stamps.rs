@@ -298,12 +298,12 @@ const USE: &str = "set l {1 2 3}\nvendor::unpack $l a b\nlist $a $b\n";
 #[test]
 fn a_workspace_stamp_is_refused_and_specialises_nothing() {
     let set = tcl_spectcl::pack::load_in_memory(vec![(
-        tcl_spectcl::PackFile {
-            tier: tcl_spectcl::Tier::Workspace,
-            path: scratch("workspace").join("vendor.tclspec"),
-            origin: tcl_spectcl::discovery::Origin::DotDir,
-            dependency_tier: None,
-        },
+        tcl_spectcl::PackFile::new(
+            tcl_spectcl::Tier::Workspace,
+            scratch("workspace").join("vendor.tclspec"),
+            tcl_spectcl::discovery::Origin::DotDir,
+            None,
+        ),
         unpack_pack("lassign"),
     )]);
     let registry = tcl_spectcl::install::registry_for_dialect_with_packs("tcl9.0", &set);
@@ -884,12 +884,12 @@ fn package_on_disk_saying(
 }
 
 fn load_package_pack(dir: &std::path::Path, tier: Option<DependencyTier>) -> PackSet {
-    tcl_spectcl::pack::load(&[tcl_spectcl::PackFile {
-        tier: tcl_spectcl::Tier::Workspace,
-        path: dir.join("specs/vendor.tclspec"),
-        origin: tcl_spectcl::discovery::Origin::DotDir,
-        dependency_tier: tier,
-    }])
+    tcl_spectcl::pack::load(&[tcl_spectcl::PackFile::new(
+        tcl_spectcl::Tier::Workspace,
+        dir.join("specs/vendor.tclspec"),
+        tcl_spectcl::discovery::Origin::DotDir,
+        tier,
+    )])
 }
 
 fn warnings(set: &PackSet) -> Vec<String> {
@@ -1013,12 +1013,12 @@ fn a_package_source_that_cannot_be_read_is_said_and_not_inlined() {
 
     // A load with no store reads nothing and says nothing.
     let in_memory = tcl_spectcl::pack::load_in_memory(vec![(
-        tcl_spectcl::PackFile {
-            tier: tcl_spectcl::Tier::Workspace,
-            path: dir.join("specs/vendor.tclspec"),
-            origin: tcl_spectcl::discovery::Origin::DotDir,
-            dependency_tier: None,
-        },
+        tcl_spectcl::PackFile::new(
+            tcl_spectcl::Tier::Workspace,
+            dir.join("specs/vendor.tclspec"),
+            tcl_spectcl::discovery::Origin::DotDir,
+            None,
+        ),
         reference_pack("tcl-body {-package-source lib/double.tcl}"),
     )]);
     assert!(warnings(&in_memory).is_empty(), "{:#?}", in_memory.notices);
@@ -1092,12 +1092,12 @@ fn a_package_source_body_is_a_declared_implementation_too() {
 fn a_direct_dependencys_reference_body_is_dropped_at_load() {
     let compiled = |tier: Option<DependencyTier>, name: &str| {
         let set = tcl_spectcl::pack::load_in_memory(vec![(
-            tcl_spectcl::PackFile {
-                tier: tcl_spectcl::Tier::Workspace,
-                path: scratch(name).join("vendor.tclspec"),
-                origin: tcl_spectcl::discovery::Origin::DotDir,
-                dependency_tier: tier,
-            },
+            tcl_spectcl::PackFile::new(
+                tcl_spectcl::Tier::Workspace,
+                scratch(name).join("vendor.tclspec"),
+                tcl_spectcl::discovery::Origin::DotDir,
+                tier,
+            ),
             reference_pack(DOUBLE_IN_THE_PACK),
         )]);
         let registry = tcl_spectcl::install::registry_for_dialect_with_packs("tcl9.0", &set);

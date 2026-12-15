@@ -41,12 +41,12 @@ const D: &str = "tcl8.6";
 
 /// A pack file at `tier`, as discovery would report one.
 fn file(tier: Tier, name: &str) -> PackFile {
-    PackFile {
+    PackFile::new(
         tier,
-        path: PathBuf::from(format!("/workspace/.tcl-lsp/{name}.tclspec")),
-        origin: Origin::DotDir,
-        dependency_tier: None,
-    }
+        PathBuf::from(format!("/workspace/.tcl-lsp/{name}.tclspec")),
+        Origin::DotDir,
+        None,
+    )
 }
 
 /// Load `source` as one pack at `tier`, under the editor's `trust`.

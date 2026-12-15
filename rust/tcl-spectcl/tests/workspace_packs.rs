@@ -326,12 +326,7 @@ fn load_one(
         Tier::Workspace => tcl_spectcl::discovery::Origin::DotDir,
     };
     pack::load_under(
-        &[tcl_spectcl::PackFile {
-            tier,
-            path,
-            origin,
-            dependency_tier: None,
-        }],
+        &[tcl_spectcl::PackFile::new(tier, path, origin, None)],
         trust,
     )
 }

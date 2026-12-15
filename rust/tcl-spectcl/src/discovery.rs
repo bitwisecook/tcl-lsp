@@ -49,6 +49,7 @@
 //! platform. That matters beyond tidiness: the merge order of a multi-file
 //! pack *is* this order, and so is the compiled-cache key.
 
+use std::cmp::Ordering;
 use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 
@@ -140,8 +141,13 @@ impl Origin {
     }
 }
 
-/// One discovered `.tclspec` file.
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+/// The resolved source path of a pack, shared by all of its discovery aliases.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct PackIdentity(PathBuf);
+
+/// One `.tclspec` file and its placement in the pack set. Equality and ordering
+/// compare placements so an installed link sorts like the equivalent copy.
+#[derive(Debug, Clone, Eq)]
 pub struct PackFile {
     /// Tier first so a sort orders by precedence, then by path so a
     /// multi-file pack merges in sorted path order.
@@ -160,9 +166,85 @@ pub struct PackFile {
     /// that does not read). `None` for every other file — a pack no package
     /// ships, and a file in a workspace with no project lockfile — and a pack
     /// with no tier is not narrowed by
-    /// [`tcl_registry::model::CodegenCapability`]. Last, so a sort orders by
-    /// precedence and path first.
+    /// [`tcl_registry::model::CodegenCapability`]. A sort orders by precedence
+    /// and path first.
     pub dependency_tier: Option<DependencyTier>,
+    identity: PackIdentity,
+}
+
+impl PackFile {
+    /// A pack supplied with its source path already selected, including
+    /// sources supplied directly from memory.
+    #[must_use]
+    pub fn new(
+        tier: Tier,
+        path: PathBuf,
+        origin: Origin,
+        dependency_tier: Option<DependencyTier>,
+    ) -> Self {
+        let identity = PackIdentity(path.clone());
+        Self {
+            tier,
+            path,
+            origin,
+            dependency_tier,
+            identity,
+        }
+    }
+
+    /// The source path identity used for discovery and pack reloads.
+    #[must_use]
+    pub const fn identity(&self) -> &PackIdentity {
+        &self.identity
+    }
+
+    fn discovered(
+        store: &dyn SourceStore,
+        path: &Path,
+        tier: Tier,
+        origin: Origin,
+        linked: bool,
+    ) -> Self {
+        let resolved = store
+            .canonicalize(path)
+            .unwrap_or_else(|_| path.to_path_buf());
+        // A package's installed link keeps the pack in the workspace that
+        // assigns its dependency tier and names it in diagnostics.
+        let path = if linked {
+            tcl_lsp_core::vfs::lexically_normalise(path)
+        } else {
+            resolved.clone()
+        };
+        Self {
+            tier,
+            path,
+            origin,
+            dependency_tier: None,
+            identity: PackIdentity(resolved),
+        }
+    }
+
+    fn placement(&self) -> (Tier, &Path, Origin, Option<DependencyTier>) {
+        (self.tier, &self.path, self.origin, self.dependency_tier)
+    }
+}
+
+impl PartialEq for PackFile {
+    fn eq(&self, other: &Self) -> bool {
+        self.placement() == other.placement()
+    }
+}
+
+impl Ord for PackFile {
+    fn cmp(&self, other: &Self) -> Ordering {
+        self.placement().cmp(&other.placement())
+    }
+}
+
+impl PartialOrd for PackFile {
+    fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
+        Some(self.cmp(other))
+    }
 }
 
 /// The directory a workspace folder keeps its own packs in.
@@ -324,10 +406,8 @@ pub fn is_pack_file(path: &Path) -> bool {
 /// Discover every pack file, ordered by tier then path.
 ///
 /// The same file reached by two rules (named in `tclLsp.specPacks` *and*
-/// sitting in `.tcl-lsp/`) is returned once, at its best tier and first
-/// origin — the [`BTreeSet`] keyed on [`PackFile`]'s `(tier, path, origin)`
-/// ordering does the deduplication and the sort in one step, and the final
-/// pass keeps the first entry per path.
+/// sitting in `.tcl-lsp/`) is returned once. The ordered discoveries keep
+/// the first placement for each [`PackIdentity`].
 #[must_use]
 pub fn discover(options: &DiscoveryOptions) -> Vec<PackFile> {
     discover_in(&NativeStore, options)
@@ -427,24 +507,23 @@ pub fn discover_in(store: &dyn SourceStore, options: &DiscoveryOptions) -> Vec<P
         );
     }
 
-    // A pack below an installed package's link keeps the link's spelling
-    // ([`pack_path`]). Any other rule that reaches the same file, such as a
-    // `tclLsp.specPacks` entry naming it, canonicalises into the package
-    // store. Give it the link's spelling too, as a copied install would, so
-    // the pass below sees one file.
-    let linked: HashMap<PathBuf, PathBuf> = found
-        .iter()
-        .filter(|file| file.origin == Origin::BesideManifest)
-        .filter_map(|file| {
-            let identity = normalise(&file.path);
-            (identity != file.path).then(|| (identity, file.path.clone()))
-        })
-        .collect();
+    // A configured path can also reach an installed pack. Keep the first
+    // installation spelling for that source, as a copied install would.
+    let mut linked = HashMap::new();
+    for file in &found {
+        if file.origin == Origin::BesideManifest && file.path != file.identity.0 {
+            linked
+                .entry(file.identity.clone())
+                .or_insert_with(|| file.path.clone());
+        }
+    }
     if !linked.is_empty() {
         found = found
             .into_iter()
             .map(|mut file| {
-                if let Some(spelling) = linked.get(&file.path) {
+                if file.path == file.identity.0
+                    && let Some(spelling) = linked.get(file.identity())
+                {
                     file.path.clone_from(spelling);
                 }
                 file
@@ -452,12 +531,12 @@ pub fn discover_in(store: &dyn SourceStore, options: &DiscoveryOptions) -> Vec<P
             .collect();
     }
 
-    // One entry per path: the set is already ordered by (tier, path, origin),
-    // so the first sighting of a path is its best tier.
-    let mut seen: BTreeSet<PathBuf> = BTreeSet::new();
+    // The set is ordered by (tier, path, origin). Aliases across workspace
+    // roots use the best tier and first placement for the shared source.
+    let mut seen = BTreeSet::new();
     let mut files: Vec<PackFile> = found
         .into_iter()
-        .filter(|file| seen.insert(file.path.clone()))
+        .filter(|file| seen.insert(file.identity.clone()))
         .collect();
     assign_dependency_tiers(store, &options.workspace_roots, &mut files);
     files
@@ -474,12 +553,7 @@ fn collect_path(
     if store.is_dir(path) {
         collect_dir(store, path, tier, origin, out);
     } else if store.is_file(path) && is_pack_file(path) {
-        out.insert(PackFile {
-            tier,
-            path: normalise(path),
-            origin,
-            dependency_tier: None,
-        });
+        out.insert(PackFile::discovered(store, path, tier, origin, false));
     }
 }
 
@@ -501,7 +575,7 @@ fn collect_dir(
 /// [`collect_dir`], not descending into a directory `skip` names.
 ///
 /// `linked` says `dir` was reached through an installed package's link, so its
-/// packs keep that spelling ([`pack_path`]).
+/// packs keep that spelling.
 fn collect_dir_except(
     store: &dyn SourceStore,
     dir: &Path,
@@ -522,12 +596,13 @@ fn collect_dir_except(
                     stack.push(entry.path);
                 }
             } else if entry.is_file && is_pack_file(&entry.path) {
-                out.insert(PackFile {
+                out.insert(PackFile::discovered(
+                    store,
+                    &entry.path,
                     tier,
-                    path: pack_path(&entry.path, linked),
                     origin,
-                    dependency_tier: None,
-                });
+                    linked,
+                ));
             }
         }
     }
@@ -556,12 +631,13 @@ fn collect_beside_manifests(store: &dyn SourceStore, root: &Path, out: &mut BTre
         match declared.get(dir.path.as_path()) {
             Some(directive) => {
                 for path in crate::package_specs::pack_paths(&dir.path, directive) {
-                    out.insert(PackFile {
-                        tier: Tier::Workspace,
-                        path: pack_path(&path, dir.linked),
-                        origin: Origin::BesideManifest,
-                        dependency_tier: None,
-                    });
+                    out.insert(PackFile::discovered(
+                        store,
+                        &path,
+                        Tier::Workspace,
+                        Origin::BesideManifest,
+                        dir.linked,
+                    ));
                 }
             }
             None => collect_dir_except(
@@ -574,20 +650,6 @@ fn collect_beside_manifests(store: &dyn SourceStore, root: &Path, out: &mut BTre
                 out,
             ),
         }
-    }
-}
-
-/// A pack file's reported path.
-///
-/// Canonical, except below an installed package's link: canonicalising there
-/// would name the shared package store, outside every workspace folder, and
-/// the pack would lose its project and its tier. The link's own spelling is
-/// already canonical up to the `lib` directory ([`manifest_dirs`]).
-fn pack_path(path: &Path, linked: bool) -> PathBuf {
-    if linked {
-        tcl_lsp_core::vfs::lexically_normalise(path)
-    } else {
-        normalise(path)
     }
 }
 
@@ -726,17 +788,8 @@ fn is_skipped_dir(path: &Path) -> bool {
     }
 }
 
-/// Canonicalise when the filesystem allows it, so the same file reached by two
-/// different spellings (a `tclLsp.specPacks` relative path and a `.tcl-lsp/`
-/// scan) deduplicates. Falls back to the path as given — an unreadable path is
-/// still worth reporting, and a notice naming a symlink the user wrote is
-/// friendlier than one naming its target.
-///
-/// Deliberately **not** routed through the [`SourceStore`]: resolving `..`,
-/// symlinks, and a relative path against the process's working directory is a
-/// capability a byte map genuinely does not have, and the fallback is already
-/// the right answer for a store-supplied path — its spelling is the only one
-/// it has.
+/// Resolve the host spelling of a project or installation directory when
+/// possible. Keep its supplied spelling when the directory is unavailable.
 fn normalise(path: &Path) -> PathBuf {
     std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf())
 }

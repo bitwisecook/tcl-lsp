@@ -89,7 +89,7 @@ pub mod upgrade;
 
 pub use backing::BackingSyntax;
 pub use cache::{evaluate_pack_cached, evaluate_pack_including, snapshot_memoised};
-pub use discovery::{DiscoveryOptions, PackFile, Tier, discover};
+pub use discovery::{DiscoveryOptions, PackFile, PackIdentity, Tier, discover};
 pub use export::{ExportLoss, Registration, export_pack, export_pack_reporting};
 pub use install::registry_with_packs;
 pub use loader::{

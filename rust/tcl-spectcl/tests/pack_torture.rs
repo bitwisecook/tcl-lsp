@@ -66,12 +66,7 @@ fn scratch(name: &str) -> PathBuf {
 
 /// A `PackFile` naming `path` in the workspace tier, as discovery would.
 fn workspace_file(path: &Path) -> PackFile {
-    PackFile {
-        path: path.to_path_buf(),
-        tier: Tier::Workspace,
-        origin: Origin::DotDir,
-        dependency_tier: None,
-    }
+    PackFile::new(Tier::Workspace, path.to_path_buf(), Origin::DotDir, None)
 }
 
 /// Load the given files as one pack set, with both non-workspace tiers pinned

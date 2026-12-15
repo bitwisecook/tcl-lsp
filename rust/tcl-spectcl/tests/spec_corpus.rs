@@ -644,12 +644,7 @@ fn render(reports: &[PackReport], tmp: TmpCorpus) -> String {
 // The harness proper
 
 fn load_one(pack: &ShippedPackFile) -> (PackSet, Duration) {
-    let file = PackFile {
-        tier: pack.tier,
-        path: pack.path.clone(),
-        origin: pack.origin,
-        dependency_tier: None,
-    };
+    let file = PackFile::new(pack.tier, pack.path.clone(), pack.origin, None);
     let started = Instant::now();
     let set = tcl_spectcl::pack::load(std::slice::from_ref(&file));
     (set, started.elapsed())
@@ -1673,12 +1668,12 @@ struct Containment {
 /// optimiser.
 fn drive_hostile_pack() -> Containment {
     let fixture = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/hostile.tclspec");
-    let set = tcl_spectcl::pack::load(&[PackFile {
-        tier: Tier::Workspace,
-        path: fixture,
-        origin: Origin::DotDir,
-        dependency_tier: None,
-    }]);
+    let set = tcl_spectcl::pack::load(&[PackFile::new(
+        Tier::Workspace,
+        fixture,
+        Origin::DotDir,
+        None,
+    )]);
     assert!(
         set.notices.is_empty(),
         "the hostile pack must be hostile at *run* time, not malformed: {:?}",

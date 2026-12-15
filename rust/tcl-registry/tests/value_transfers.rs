@@ -4325,12 +4325,12 @@ fn route_stamps_match_the_pinned_set() {
 #[test]
 fn shipped_builtins_stay_on_the_direct_route() {
     let packs = tcl_spectcl::pack::load_in_memory(vec![(
-        tcl_spectcl::PackFile {
-            tier: tcl_spectcl::Tier::Workspace,
-            path: std::path::PathBuf::from("/workspace/.tcl-lsp/tenant.tclspec"),
-            origin: tcl_spectcl::discovery::Origin::DotDir,
-            dependency_tier: None,
-        },
+        tcl_spectcl::PackFile::new(
+            tcl_spectcl::Tier::Workspace,
+            std::path::PathBuf::from("/workspace/.tcl-lsp/tenant.tclspec"),
+            tcl_spectcl::discovery::Origin::DotDir,
+            None,
+        ),
         include_str!("../../tcl-compiler/tests/fixtures/value_transfers/tenant.tclspec").to_owned(),
     )]);
     assert!(packs.notices.is_empty(), "{:#?}", packs.notices);
@@ -7160,12 +7160,12 @@ fn asserting_pack(command_rows: &str, body: &str, flag: &str) -> tcl_spectcl::pa
          {command_rows}\n        runtime_backing tcl-body {{-pack-text {{{body}}}{flag}}}\n    }}\n}}\n"
     );
     tcl_spectcl::pack::load_in_memory(vec![(
-        tcl_spectcl::discovery::PackFile {
-            tier: tcl_spectcl::discovery::Tier::Workspace,
-            path: std::path::PathBuf::from("vendor.tclspec"),
-            origin: tcl_spectcl::discovery::Origin::Setting,
-            dependency_tier: None,
-        },
+        tcl_spectcl::discovery::PackFile::new(
+            tcl_spectcl::discovery::Tier::Workspace,
+            std::path::PathBuf::from("vendor.tclspec"),
+            tcl_spectcl::discovery::Origin::Setting,
+            None,
+        ),
         source,
     )])
 }
@@ -7247,12 +7247,12 @@ fn a_reference_body_is_a_declared_implementation_when_the_sandbox_can_express_it
     let source = "speclib vendor 2.0 {\n    command vendor::double {\n        arity 1..2\n        \
                   runtime_backing tcl-body {-pack-text {proc vendor::double {x} {expr {$x * 2}}} -evaluate}\n    }\n}\n";
     let wide = tcl_spectcl::pack::load_in_memory(vec![(
-        tcl_spectcl::discovery::PackFile {
-            tier: tcl_spectcl::discovery::Tier::Workspace,
-            path: std::path::PathBuf::from("vendor.tclspec"),
-            origin: tcl_spectcl::discovery::Origin::Setting,
-            dependency_tier: None,
-        },
+        tcl_spectcl::discovery::PackFile::new(
+            tcl_spectcl::discovery::Tier::Workspace,
+            std::path::PathBuf::from("vendor.tclspec"),
+            tcl_spectcl::discovery::Origin::Setting,
+            None,
+        ),
         source.to_owned(),
     )]);
     assert!(wide.packs[0].commands[0].hooks.is_empty());
@@ -8235,12 +8235,12 @@ fn extension_pack(artefact: &[u8]) -> tcl_spectcl::PackSet {
          }\n",
     )
     .expect("the pack");
-    let packs = tcl_spectcl::pack::load(&[tcl_spectcl::PackFile {
-        tier: tcl_spectcl::Tier::Workspace,
-        path: pack,
-        origin: tcl_spectcl::discovery::Origin::DotDir,
-        dependency_tier: None,
-    }]);
+    let packs = tcl_spectcl::pack::load(&[tcl_spectcl::PackFile::new(
+        tcl_spectcl::Tier::Workspace,
+        pack,
+        tcl_spectcl::discovery::Origin::DotDir,
+        None,
+    )]);
     std::fs::remove_dir_all(&dir).ok();
     packs
 }

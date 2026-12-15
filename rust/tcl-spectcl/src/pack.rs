@@ -35,6 +35,7 @@
 //!   would produce a pack that exists on no one's disk.
 
 use std::collections::BTreeMap;
+use std::hash::Hash;
 use std::path::{Path, PathBuf};
 
 use tcl_dialect::model::{Provenance, WorkspaceTrust};
@@ -1015,11 +1016,10 @@ fn merge_group(
 
 /// The content key for a whole pack set.
 ///
-/// Covers, in order, every file's tier, trust state, dependency tier, path and
-/// byte content, plus the vocabulary version and loader build — so moving a
-/// pack between tiers, its package moving in the lockfile's graph, the editor
-/// granting or withdrawing trust in the workspace, or upgrading the server, is
-/// as much a change as editing it.
+/// Covers every file's tier, trust state, dependency tier, source identity,
+/// reported path and byte content, plus the vocabulary version and loader
+/// build. Changes to pack placement, dependency tier, workspace trust, or
+/// server version therefore invalidate the key just as file edits do.
 fn set_key(sources: &[(PackFile, String)], trust: WorkspaceTrust) -> u64 {
     if sources.is_empty() {
         return 0;
@@ -1032,8 +1032,8 @@ fn set_key(sources: &[(PackFile, String)], trust: WorkspaceTrust) -> u64 {
         // A package moving in the lockfile's graph changes what its packs may
         // declare, so it changes the set as much as an edit does.
         hasher.update(&[file.dependency_tier.map_or(0, |tier| tier as u8 + 1)]);
-        hasher.update(file.path.to_string_lossy().as_bytes());
-        hasher.update(&[0]);
+        file.identity().hash(&mut hasher);
+        file.path.as_os_str().hash(&mut hasher);
         hasher.update(source.as_bytes());
         hasher.update(&[0]);
     }
@@ -1131,12 +1131,7 @@ mod tests {
     }
 
     fn workspace_file(path: PathBuf) -> PackFile {
-        PackFile {
-            tier: Tier::Workspace,
-            path,
-            origin: Origin::DotDir,
-            dependency_tier: None,
-        }
+        PackFile::new(Tier::Workspace, path, Origin::DotDir, None)
     }
 
     #[test]
@@ -1264,19 +1259,9 @@ mod tests {
             "speclib mylib 1 {\n  command mylib::user { arity 1 }\n}\n",
         );
         let set = load(&[
-            PackFile {
-                tier: Tier::StudioOverride,
-                path: studio,
-                origin: Origin::StudioOverride,
-                dependency_tier: None,
-            },
+            PackFile::new(Tier::StudioOverride, studio, Origin::StudioOverride, None),
             workspace_file(ws.clone()),
-            PackFile {
-                tier: Tier::User,
-                path: user.clone(),
-                origin: Origin::UserDir,
-                dependency_tier: None,
-            },
+            PackFile::new(Tier::User, user.clone(), Origin::UserDir, None),
         ]);
         assert_eq!(set.packs.len(), 1);
         let names: Vec<&str> = set.packs[0].commands.iter().map(|c| c.spec.name).collect();
