@@ -705,6 +705,70 @@ fn clay_define_resolves_wrapped_my_callbacks_to_the_method() {
     );
 }
 
+#[test]
+fn package_definer_clay_accepts_an_inherited_method() {
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("tcl");
+    let diagnostics = lsp.open_ready(
+        &uri,
+        r"# tcl-dialect: tcl8.6
+package require clay
+clay::define ClayReceiver {
+    method lookup {} {my clay get status}
+}
+oo::class create PlainReceiver {
+    method lookup {} {my missing}
+}
+",
+    );
+    let unknown_methods: Vec<_> = diagnostics
+        .iter()
+        .filter(|diagnostic| diagnostic["code"] == "W308")
+        .map(|diagnostic| diagnostic["range"]["start"]["line"].as_u64())
+        .collect();
+    assert_eq!(
+        unknown_methods,
+        vec![Some(6)],
+        "expected only the plain TclOO missing-method warning: {diagnostics:?}"
+    );
+}
+
+#[test]
+fn package_definer_tool_resolves_the_method_and_instance_dispatch() {
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("tcl");
+    let diagnostics = lsp.open_ready(
+        &uri,
+        r"# tcl-dialect: tcl8.6
+package require tool
+namespace eval ::ToolProbe {
+    ::tool::define ::ToolProbe::Original {
+        method read {} {return sample}
+        method dispatch {} {return [my read]}
+    }
+    set object [::ToolProbe::Original new]
+    puts [list [info object isa class ::ToolProbe::Original] [$object dispatch]]
+}
+",
+    );
+    let definition = lsp.definition(&uri, 5, 41);
+    assert_eq!(
+        location_lines(&definition, &uri),
+        std::collections::BTreeSet::from([4]),
+        "expected the Tool method definition: {definition:?}"
+    );
+    let references = lsp.references(&uri, 5, 41, true);
+    assert_eq!(
+        location_lines(&references, &uri),
+        std::collections::BTreeSet::from([4, 5]),
+        "expected the Tool method reference: {references:?}"
+    );
+    assert!(
+        diagnostics.iter().all(|diagnostic| diagnostic["code"] != "W307"),
+        "expected the Tool instance dispatch to resolve: {diagnostics:?}"
+    );
+}
+
 /// The receiver class is local but its inherited private provider is
 /// in a sibling file.  The typed `my` callback must seed the workspace MRO,
 /// so definition, references, lens, rename and hierarchy agree on `Base::read`.
