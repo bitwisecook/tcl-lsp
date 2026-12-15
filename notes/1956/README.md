@@ -15,3 +15,7 @@ The dedicated `codex/audit-1956-clay-definer` worktree starts from `rust` `4aea9
 The Clay navigation worktree fast-forwarded to `rust` `f95c03d89` with both editor tests unchanged. A third regression uses the pinned Tcllib `httpd.tcl` directly. It checks `::httpd::mime`, `::httpd::reply`, and `::httpd::server` in the class map and the reference locations of the declaration and both `socket -server` prefixes. Run it with `TCLLIB_2_0_DIR=/path/to/tcllib-2.0 cargo test --locked -p tcl-lsp-core --lib clay_define_connect_resolves_both_httpd_callback_references -- --nocapture`. The baseline waits for the shared build directory.
 
 The fresh baseline at `f95c03d89` started while the Tk PR entered review. It builds the CLI and language server, replays both full Tcllib files and the pinned Tcl references, then runs both editor regressions and the `httpd.tcl` reference regression.
+
+Fresh `f95c03d89` products reproduce all three missing `connect` navigation sites in `httpd.tcl` on the Tcl 8.6 and 9.0 profiles. The three `Post` sites in `cat.tcl` each resolve to the declaration and all three references. The CLI and settled LSP output differ only by one W120 per file, which the server refines through its package resolver. The two editor regressions each fail at the expected class-symbol or callback-definition assertion.
+
+The `httpd.tcl` core regression also failed at the missing `::httpd::mime` class. Commit `787190a1588d3aee11e11f180fc607e6a1b3bd33` records all three fail-first tests.
