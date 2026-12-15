@@ -48,21 +48,21 @@ use crate::model::ingress::{
     static_context_for_profile, static_document_context_for_profile,
 };
 
-/// The profile used to gate ensemble members. A matching catalogue profile
-/// supplies the vendor's surface. A broadened command surface or an unnamed
-/// profile uses the plain release the interpreter executes.
+/// The profile used to gate ensemble members. A matching environment
+/// supplies its runtime profile. A broadened command surface uses the
+/// release the interpreter executes.
 #[must_use]
 pub fn subcommand_gate_profile(
     surface: &'static DialectProfile,
     release: TclVersion,
 ) -> &'static DialectProfile {
     if surface.vm_runtime_version == release
-        && DialectProfile::find(surface.name)
-            .is_some_and(|catalogued| std::ptr::eq(catalogued, surface))
+        && let Some(environment) = resolve_known_environment(surface.name)
+        && std::ptr::eq(environment.unit_profile(), surface)
     {
-        surface
+        environment.runtime_profile()
     } else {
-        resolve_environment(release.dialect_profile_name()).unit_profile()
+        resolve_environment(release.dialect_profile_name()).runtime_profile()
     }
 }
 
@@ -137,7 +137,7 @@ impl<Word: AsRef<[u8]> + Copy> ReleaseSubcommandCache<Word> {
             if let Some(spec) = static_context_for_profile(profile).commands().get(command) {
                 (profile, Some(spec))
             } else {
-                let plain = resolve_environment(release.dialect_profile_name()).unit_profile();
+                let plain = resolve_environment(release.dialect_profile_name()).runtime_profile();
                 (
                     plain,
                     static_context_for_profile(plain).commands().get(command),
