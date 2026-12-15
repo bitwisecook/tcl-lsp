@@ -40,6 +40,7 @@ use tcl_cmd_core::{CmdError, VarLookup, VarMiss, VarOp};
 use tcl_core_types::RecursionLimit;
 use tcl_platform::Host;
 use tcl_registry::expr_surface::RuntimeExprSurface;
+use tcl_registry::model::PinnedContext;
 use tcl_runtime_api::completion_options::ControlOptionPolicy;
 use tcl_runtime_api::error_stack::{ErrorStack, validate_error_stack};
 use tcl_runtime_api::guard::{
@@ -1052,6 +1053,33 @@ impl ErrorLogged {
     }
 }
 
+/// The resolved builtin availability surface. Keep its profile, query and
+/// registry together so an interpreter can inherit the already resolved gate.
+#[derive(Clone, Copy)]
+struct CommandSurface {
+    profile: &'static tcl_dialect::DialectProfile,
+    point: SurfaceQuery<'static>,
+    registry: Option<&'static tcl_registry::CommandRegistry>,
+}
+
+impl CommandSurface {
+    fn new(profile: &'static tcl_dialect::DialectProfile, point: SurfaceQuery<'static>) -> Self {
+        Self {
+            profile,
+            point,
+            registry: (!profile.is_fallback())
+                .then(|| crate::environment::store_for_profile(profile)),
+        }
+    }
+}
+
+/// The runtime context and effective command surface captured at the same time.
+#[derive(Clone)]
+pub(crate) struct InheritedPin {
+    pin: PinnedContext,
+    command_surface: CommandSurface,
+}
+
 pub struct InterpState {
     /// The Tcl release whose number/expr grammar this VM emulates —
     /// threaded from `DialectProfile::vm_runtime_version` (dialect-profile
@@ -1059,27 +1087,9 @@ pub struct InterpState {
     /// and variable-resolution semantics; the VM never infers them from a
     /// dialect name.
     runtime_version: tcl_dialect::TclVersion,
-    /// The profile used solely for builtin command-surface availability.
-    /// Normally identical to the pinned dialect profile, but an embedding host
-    /// may expose a broader Tcl host surface while retaining a vendor grammar
-    /// and bytecode identity (for example, the iRules simulation harness).
-    command_surface_profile: &'static tcl_dialect::DialectProfile,
-    /// The availability registry for [`Self::command_surface_profile`] —
-    /// its environment's registry generation, resolved once at pin time
-    /// through the ingress seam ([`crate::environment::store_for_profile`];
-    /// the generation cache guards itself with a lock, and this is
-    /// consulted on every command resolution). `None` for the permissive
-    /// fallback profile, which gates nothing.
-    profile_registry: Option<&'static tcl_registry::CommandRegistry>,
-    /// The availability point [`Self::command_surface_profile`]'s environment
-    /// answers the builtin-surface gate under — its **document authoring
-    /// mask** ([`crate::environment::surface_point`]), resolved at pin time
-    /// for the same reason [`Self::profile_registry`] is: the generation
-    /// lookup takes a lock and this is read on every command resolution, where
-    /// the retired `profile.surface_query()` was a field read. Equal to that
-    /// mask for every profile an ingress can produce, pinned by the seam's own
-    /// sweep.
-    command_surface_point: Option<SurfaceQuery<'static>>,
+    /// An embedding host may expose a broader command surface while retaining
+    /// the pinned vendor grammar and bytecode identity.
+    command_surface: CommandSurface,
     /// Monotonic invalidation generation for bytecode that depends on the
     /// selected profile's grammar or command surface. It is deliberately
     /// independent of `cmd_epoch`: command resolution can be recomputed from
@@ -1334,7 +1344,7 @@ pub struct InterpState {
     /// `invalid command name`. Defaults to the permissive fallback profile,
     /// which hides nothing; `set_runtime_version` pins the matching plain-Tcl
     /// profile and `set_dialect_profile` pins a vendor one.
-    pin: tcl_registry::model::PinnedContext,
+    pin: PinnedContext,
     /// The seams a debugger or embedder watches execution through.
     debug: DebugSeams,
     /// The outermost command a directly evaluated script is running
@@ -1951,7 +1961,7 @@ impl Vm {
     /// availability point becomes the builtin command-surface filter
     /// ([`Self::builtin_command_visible_for_surface`]).
     pub fn set_dialect_profile(&mut self, profile: &'static tcl_dialect::DialectProfile) {
-        self.install_pin(tcl_registry::model::PinnedContext::for_profile(profile));
+        self.install_pin(PinnedContext::for_profile(profile));
     }
 
     /// Pin the world this VM runs in: the environment, the release point within
@@ -1993,17 +2003,32 @@ impl Vm {
         self.pin.identity()
     }
 
-    /// The pin this VM stands on, for an interpreter built to share its world.
-    pub(crate) fn pinned_context(&self) -> tcl_registry::model::PinnedContext {
-        self.pin.clone()
+    /// Capture the runtime context and effective command surface for a new interpreter.
+    pub(crate) fn inherited_pin(&self) -> InheritedPin {
+        InheritedPin {
+            pin: self.pin.clone(),
+            command_surface: self.command_surface,
+        }
     }
 
-    /// Stand on `pin`, a pin another interpreter of this build already holds.
-    pub(crate) fn inherit_pin(&mut self, pin: tcl_registry::model::PinnedContext) {
-        self.install_pin(pin);
+    fn install_pin(&mut self, pin: PinnedContext) {
+        let profile = pin.profile;
+        let point = tcl_registry::model::runtime_context::execution_surface_point(
+            profile,
+            profile.vm_runtime_version,
+        );
+        self.inherit_pin(InheritedPin {
+            pin,
+            command_surface: CommandSurface::new(profile, point),
+        });
     }
 
-    fn install_pin(&mut self, mut pin: tcl_registry::model::PinnedContext) {
+    /// Install a resolved pin, including the already validated command surface.
+    pub(crate) fn inherit_pin(&mut self, inherited: InheritedPin) {
+        let InheritedPin {
+            mut pin,
+            command_surface,
+        } = inherited;
         let profile = pin.profile;
         let profile_changed = !std::ptr::eq(self.pin.profile, profile);
         pin.restate(&self.pack_facts);
@@ -2027,15 +2052,7 @@ impl Vm {
             self.script_caches.clear();
             self.module_procs.clear();
         }
-        self.command_surface_profile = profile;
-        self.command_surface_point = Some(
-            tcl_registry::model::runtime_context::execution_surface_point(
-                profile,
-                profile.vm_runtime_version,
-            ),
-        );
-        self.profile_registry =
-            (!profile.is_fallback()).then(|| crate::environment::store_for_profile(profile));
+        self.command_surface = command_surface;
         self.runtime_version = profile.vm_runtime_version;
         // Standard channels are VM-wide handles shared by the interpreter
         // tree. Only a real profile change on the root establishes new
@@ -2100,10 +2117,8 @@ impl Vm {
         self.profile_generation = self.profile_generation.wrapping_add(1);
         self.script_caches.clear();
         self.module_procs.clear();
-        self.command_surface_profile = profile;
-        self.command_surface_point = Some(crate::environment::surface_point(profile));
-        self.profile_registry =
-            (!profile.is_fallback()).then(|| crate::environment::store_for_profile(profile));
+        self.command_surface =
+            CommandSurface::new(profile, crate::environment::surface_point(profile));
         true
     }
 
@@ -2146,7 +2161,7 @@ impl Vm {
     /// The profile currently governing builtin command availability.
     #[must_use]
     pub fn command_surface_profile(&self) -> &'static tcl_dialect::DialectProfile {
-        self.command_surface_profile
+        self.command_surface.profile
     }
 
     /// The Tcl release this VM emulates (see
@@ -2344,10 +2359,11 @@ impl InterpState {
     }
 
     fn profile_admits_registry_builtin(&self, name: &str) -> bool {
-        let Some(registry) = self.profile_registry else {
+        let surface = &self.command_surface;
+        let Some(registry) = surface.registry else {
             return true;
         };
-        registry.builtin_visible_for_surface(name, self.command_surface_point)
+        registry.builtin_visible_for_surface(name, Some(surface.point))
     }
 
     /// The guard set a fresh interpreter starts from.
@@ -2363,29 +2379,16 @@ impl InterpState {
         guards
     }
 
-    /// The fail-closed guards, permissive dialect profile, and matching
-    /// command-surface point for an interpreter that has not pinned a dialect.
-    fn fresh_semantic_environment() -> (
-        GuardManager,
-        &'static tcl_dialect::DialectProfile,
-        SurfaceQuery<'static>,
-    ) {
-        let guards = Self::fail_closed_guards();
-        let profile = crate::environment::profile_for_dialect("");
-        let surface_point = crate::environment::surface_point(profile);
-        (guards, profile, surface_point)
-    }
-
     /// A fresh interpreter state writing `puts` output to `out` — no commands
-    /// registered yet ([`Vm::with_shared_output`] / [`Vm::fork_child`] follow
-    /// up with `register_builtins`).
+    /// registered yet. [`Vm::with_shared_output`] and [`Vm::create_child`]
+    /// register the builtins after placing this state in the interpreter arena.
     fn fresh(out: Rc<RefCell<Box<dyn Write>>>) -> Self {
-        let (guards, unpinned, command_surface_point) = Self::fresh_semantic_environment();
+        let unpinned = crate::environment::profile_for_dialect("");
+        let command_surface =
+            CommandSurface::new(unpinned, crate::environment::surface_point(unpinned));
         Self {
-            runtime_version: tcl_dialect::TclVersion::V9_0,
-            command_surface_profile: unpinned,
-            command_surface_point: Some(command_surface_point),
-            profile_registry: None,
+            runtime_version: unpinned.vm_runtime_version,
+            command_surface,
             profile_generation: 0,
             compiler_generation: 0,
             frames: vec![CallFrame::new(0, ROOT_NS, None, Vec::new())],
@@ -2433,7 +2436,7 @@ impl InterpState {
             pending_exec_leave: None,
             cmd_resolve_cache: std::cell::RefCell::new((0, HashMap::new())),
             cmd_epoch: std::cell::Cell::new(0),
-            guards: std::cell::RefCell::new(guards),
+            guards: std::cell::RefCell::new(Self::fail_closed_guards()),
             guarded_commands: GuardedCommands::default(),
             active_traces: Vec::new(),
             ns_script_frames: Vec::new(),
@@ -2441,7 +2444,7 @@ impl InterpState {
             compiler: None,
             initialised_library: None,
             pack_facts: Vec::new(),
-            pin: tcl_registry::model::PinnedContext::for_profile(unpinned),
+            pin: PinnedContext::for_profile(unpinned),
             debug: DebugSeams::default(),
             script_command: None,
             pending_exit: None,
@@ -4386,31 +4389,6 @@ impl Vm {
         })
     }
 
-    /// A fresh child interpreter's *bare* state (no builtins yet): its own
-    /// command table, namespaces, variables, and channels, but the parent's
-    /// output sink, compile service, host, and runtime version (`interp
-    /// create` inherits these). Populated by [`Self::create_child`] once it is
-    /// in the arena and can be entered.
-    fn fork_child_state(&self) -> Box<InterpState> {
-        let mut child = InterpState::fresh(Rc::clone(&self.out));
-        child.compiler.clone_from(&self.compiler);
-        child.host = Rc::clone(&self.host);
-        child.runtime_version = self.runtime_version;
-        child.command_surface_profile = self.command_surface_profile;
-        // The pin's three derived facts travel together: the surface
-        // profile, the mask its environment gates under, and the
-        // generation's store. A child that inherited two of the three would
-        // gate the parent's registry under the unpinned permissive mask.
-        child.command_surface_point = self.command_surface_point;
-        child.profile_registry = self.profile_registry;
-        // The pin's context and the registry generation it holds come with
-        // the profile: a child that kept the unpinned context would state an
-        // identity no module compiled for its profile agrees with.
-        child.pin = self.pin.clone();
-        child.pin.restate(&child.pack_facts);
-        Box::new(child)
-    }
-
     /// `interp create ?-safe? ?name?` — make a child interpreter in the arena,
     /// registering it as a command in the current interp. Returns the (possibly
     /// auto-generated) name.
@@ -4430,12 +4408,16 @@ impl Vm {
             n
         });
         let parent = self.cur;
-        let child = self.fork_child_state();
-        let id = self.new_interp_slot(child, parent);
+        let pin = self.inherited_pin();
+        let mut child = InterpState::fresh(Rc::clone(&self.out));
+        child.compiler.clone_from(&self.compiler);
+        child.host = Rc::clone(&self.host);
+        let id = self.new_interp_slot(Box::new(child), parent);
         // Populate the child by making it current and running the ordinary
         // interpreter bootstrap (register builtins, seed globals, optionally
         // make it safe) — the same paths the root interp uses.
         self.in_interp(id, |vm| {
+            vm.inherit_pin(pin);
             register_builtins(vm);
             vm.bootstrap_globals();
             vm.enable_command_semantics_tracking();

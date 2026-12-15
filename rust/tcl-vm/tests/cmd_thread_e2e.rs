@@ -33,7 +33,7 @@ use tcl_compiler::codegen::codegen_module;
 use tcl_compiler::compile_service::BytecodeCompileService;
 use tcl_compiler::lowering::lower_to_ir;
 use tcl_compiler::lowering::lower_to_ir_for_bytecode_with_dialect;
-use tcl_dialect::DialectProfile;
+use tcl_dialect::{DialectProfile, TclVersion};
 use tcl_registry::CommandRegistry;
 use tcl_vm::{CompileService, Vm};
 
@@ -86,6 +86,36 @@ fn result(src: &str) -> String {
     let (ok, res, _) = run(src);
     assert!(ok, "script errored: {res}");
     res
+}
+
+#[test]
+fn new_workers_inherit_the_current_command_surface_after_a_repin() {
+    let mut vm = Vm::with_output(Box::new(std::io::sink()));
+    vm.set_runtime_version(TclVersion::V8_6);
+    vm.set_compiler(compiler());
+    vm.enable_threads(
+        Arc::new(compiler),
+        Arc::new(Mutex::new(Box::new(std::io::sink()))),
+    );
+    vm.set_runtime_version(TclVersion::V9_0);
+
+    let completion = vm
+        .eval_source(
+            "set worker [thread::create]
+             set threaded [thread::send $worker {list [info tclversion] [expr {0755}] [lseq 1 3]}]
+             thread::release $worker
+             set pool [tpool::create -maxworkers 1]
+             set job [tpool::post $pool {list [info tclversion] [expr {0755}] [lseq 1 3]}]
+             set pooled [tpool::get $pool $job]
+             tpool::release $pool
+             list $threaded $pooled",
+        )
+        .expect("worker control compiles");
+    assert!(completion.code.is_ok(), "{}", completion.result.to_str());
+    assert_eq!(
+        &*completion.result.to_str(),
+        "{9.0 755 {1 2 3}} {9.0 755 {1 2 3}}"
+    );
 }
 
 fn assert_workers_inherit_a_separate_host_command_surface() {
