@@ -1047,7 +1047,11 @@ impl Analyser {
             .created_instance_commands
             .extend(r.created_instance_commands);
         for binding in r.instance_command_bindings {
-            self.record_qualified_instance_command(binding.qualified_name, binding.class_q);
+            self.record_qualified_instance_command(
+                binding.qualified_name,
+                binding.class_q,
+                binding.creation_offset,
+            );
         }
         self.result
             .ambiguous_instance_names
@@ -1819,6 +1823,9 @@ fn rebase_fragment(frag: &mut BodyFragment, d: u32, line_delta: i32) {
         .chain(r.rename_offsets.values_mut());
     for off in indirection_offsets.chain(r.object_copies.values_mut().map(|(_, at)| at)) {
         *off += d;
+    }
+    for binding in &mut r.instance_command_bindings {
+        binding.creation_offset += d;
     }
     for records in r.object_methods.values_mut() {
         for om in records {

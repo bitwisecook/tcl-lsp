@@ -5690,7 +5690,7 @@ impl Analyser {
                 self.result
                     .created_instance_commands
                     .insert(qualified.clone());
-                self.record_qualified_instance_command(qualified, class);
+                self.record_qualified_instance_command(qualified, class, site_offset);
                 return true;
             }
         }
@@ -6152,7 +6152,11 @@ impl Analyser {
         self.result.created_instance_commands.insert(name.clone());
         // …plus the namespace-qualified binding the dispatch scanner needs to
         // tell `::a::rex` from `::b::rex`.
-        self.record_qualified_instance_command(crate::naming::qualify(creation_ns, name), class_q);
+        self.record_qualified_instance_command(
+            crate::naming::qualify(creation_ns, name),
+            class_q,
+            site_offset,
+        );
         true
     }
 
@@ -6160,10 +6164,12 @@ impl Analyser {
         &mut self,
         qualified_name: String,
         class_q: String,
+        creation_offset: u32,
     ) {
         let binding = super::types::InstanceCommandBinding {
             qualified_name,
             class_q,
+            creation_offset,
         };
         if !self.result.instance_command_bindings.contains(&binding) {
             self.result.instance_command_bindings.push(binding);

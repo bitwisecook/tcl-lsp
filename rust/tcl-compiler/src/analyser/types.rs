@@ -2599,14 +2599,11 @@ pub struct AnalysisResult {
     /// two, and a rename of one class's method would rewrite the other's call
     /// site.
     ///
-    /// Each record carries the qualified command name the creation site's own
-    /// namespace produces and the qualified name of the creating class, so the
-    /// dispatch scanner can resolve a written head against the call site's
-    /// lexical namespace instead of comparing text.  A `Vec`, not a map: two
-    /// creations of the same bare name in different namespaces are both real,
-    /// and two creations of the same *qualified* name by different classes are
-    /// a genuine ambiguity the rename safety gate refuses on rather than
-    /// silently resolving last-write-wins.
+    /// Each record carries the qualified command name, the creating class and
+    /// the creation offset. The offset orders a creation against a procedure
+    /// declaration at the same command name. The vector also preserves distinct
+    /// creations by different classes at the same qualified name, which the
+    /// rename safety gate treats as ambiguous.
     pub instance_command_bindings: Vec<InstanceCommandBinding>,
     /// Names dropped from [`Self::instance_classes`] because a *registry*
     /// object-factory binding (Tk widget path, tcllib naming factory) saw
@@ -3228,7 +3225,7 @@ pub struct DynamicVariableNameSite {
     pub writes: bool,
 }
 
-/// One `CLASS create NAME` object-command binding, namespace-qualified.
+/// One named object-command creation, namespace-qualified.
 ///
 /// See [`AnalysisResult::instance_command_bindings`] for why the bare-name
 /// set it accompanies is not enough.
@@ -3240,6 +3237,8 @@ pub struct InstanceCommandBinding {
     pub qualified_name: String,
     /// The `::`-rooted qualified name of the class whose `create` bound it.
     pub class_q: String,
+    /// Byte offset of the command that created the instance.
+    pub creation_offset: u32,
 }
 
 /// Which `auto_path` mutation wrote an [`AutoPathEntry`].

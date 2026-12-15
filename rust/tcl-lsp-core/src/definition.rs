@@ -1614,16 +1614,42 @@ pub(crate) fn receiver_class_from_bindings_at<'a>(
             .get(&namespace)
             .map_or(&[][..], Vec::as_slice);
         for name in tcl_syntax::naming::command_resolution_candidates(&namespace, path, receiver) {
-            if analysis
-                .proc_declarations(&name)
-                .any(|def| indirection::in_effect(analysis, def.name_span.start(), offset))
+            let class = analysis
+                .instance_classes
+                .get(&name)
+                .filter(|_| analysis.created_instance_commands.contains(&name));
+            if let Some(def) = analysis
+                .proc_def_in_effect_at(&name, offset)
+                .filter(|def| indirection::in_effect(analysis, def.name_span.start(), offset))
             {
-                return None;
+                // A named creation can replace the command that the proc
+                // declaration installed in this slot.
+                return class.filter(|class| {
+                    let declaration = def.name_span.start();
+                    let declaration_body = analysis.innermost_definition_body_span(declaration);
+                    let call_body = analysis.innermost_definition_body_span(offset);
+                    analysis.instance_command_bindings.iter().any(|binding| {
+                        if binding.qualified_name != name || binding.class_q != class.as_str() {
+                            return false;
+                        }
+                        let creation = binding.creation_offset;
+                        let creation_body = analysis.innermost_definition_body_span(creation);
+                        indirection::surely_in_effect_within(
+                            declaration,
+                            declaration_body,
+                            creation,
+                            creation_body,
+                        ) && indirection::surely_in_effect_within(
+                            creation,
+                            creation_body,
+                            offset,
+                            call_body,
+                        )
+                    })
+                });
             }
-            if analysis.created_instance_commands.contains(&name)
-                && let Some(class) = analysis.instance_classes.get(&name)
-            {
-                return Some(class);
+            if class.is_some() {
+                return class;
             }
         }
     }
