@@ -722,3 +722,38 @@ fn tk_attribute_table_methods_are_offered_in_completion() {
         );
     }
 }
+
+#[test]
+fn tk_attribute_table_method_binding_follows_the_namespace() {
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("tcl");
+    lsp.open_ready(
+        &uri,
+        r"# tcl-dialect: tcl9.1
+package require Tk 9.1
+proc attrs {args} { return outside }
+namespace eval ::app {
+    tk attribtable attrs
+    attrs pathnames
+}
+attrs pathnames
+::app::attrs pathnames
+",
+    );
+
+    let local = hover_text(&lsp.hover(&uri, 5, 12));
+    assert!(
+        local.contains("pathnames"),
+        "expected the namespace-local attribute table hover, got {local:?}"
+    );
+    let qualified = hover_text(&lsp.hover(&uri, 8, 15));
+    assert!(
+        qualified.contains("pathnames"),
+        "expected the qualified attribute table hover, got {qualified:?}"
+    );
+    let ordinary = hover_text(&lsp.hover(&uri, 7, 9));
+    assert!(
+        !ordinary.contains("pathnames"),
+        "the global procedure does not dispatch attribute table methods: {ordinary:?}"
+    );
+}
