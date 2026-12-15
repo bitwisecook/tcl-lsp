@@ -35,7 +35,7 @@ use tcl_registry::hooks::LoweringHookId;
 use tcl_registry::model::ingress::static_context_for;
 use tcl_registry::{CommandRegistry, EffectiveRegistrySemantics, Traits};
 
-use crate::cfg::{Block, BlockId, CfgModule, Function, LoopNode, Terminator};
+use crate::cfg::{AliasObservations, Block, BlockId, CfgModule, Function, LoopNode, Terminator};
 use crate::command_binding::ModuleCommandBindings;
 use crate::expr_ast::ExprNode;
 use crate::ir::{CommandBindingSite, CommandTokens, Module, Script, Statement};
@@ -242,8 +242,7 @@ struct MutableBlock {
 #[derive(Default)]
 struct ResolvedUpvarEffects {
     defs: Vec<String>,
-    alias_observed: BTreeSet<String>,
-    has_opaque_scope_alias: bool,
+    alias_observations: AliasObservations,
     opaque_arguments: bool,
     /// [`Self::opaque_arguments`] from every cause but an embedded command
     /// whose head is computed (`[$o m]`), which the #2607 proof
@@ -503,9 +502,8 @@ pub(crate) struct CfgBuilder<'a> {
     caller_frame_unspelled_writes: bool,
     /// Caller-frame names a callee may touch through an `upvar` alias or
     /// `uplevel` write — see [`CfgBuilder::record_alias_observed`].  Drained
-    /// into [`crate::cfg::Function::alias_observed_vars`].
-    alias_observed_vars: std::collections::BTreeSet<String>,
-    has_opaque_scope_alias: bool,
+    /// into [`crate::cfg::Function::alias_observations`].
+    alias_observations: AliasObservations,
     /// Current `lower_script` recursion depth, bounded by [`MAX_LOWER_DEPTH`]
     /// so deeply-nested bodies cannot overflow the stack.
     depth: u32,
@@ -646,8 +644,7 @@ impl<'a> CfgBuilder<'a> {
             caller_frame_barrier_except_computed_heads:
                 crate::dynamic_names::DynamicNameBarrier::default(),
             caller_frame_unspelled_writes: false,
-            alias_observed_vars: std::collections::BTreeSet::new(),
-            has_opaque_scope_alias: false,
+            alias_observations: AliasObservations::default(),
             depth: 0,
             // dialect-drift-ok: the builder's own default; the pipeline
             // replaces it via `with_lexer_config` from the unit's config.
@@ -902,17 +899,20 @@ impl<'a> CfgBuilder<'a> {
         crate::var_observability::for_each_alias_name(&transitions, self.registry, |name, _| {
             let name = normalise_var_name(name);
             if !name.is_empty() {
-                combined.alias_observed.insert(name.to_owned());
+                combined.alias_observations.names.insert(name.to_owned());
             }
         });
-        combined.has_opaque_scope_alias |= words.arguments().exact_argv_len().is_none()
-            || transitions.widens(tcl_registry::StateTransitionDomain::VariableCells);
+        combined.alias_observations.has_opaque_scope_alias |=
+            words.arguments().exact_argv_len().is_none()
+                || transitions.widens(tcl_registry::StateTransitionDomain::VariableCells);
     }
 
     fn record_local_alias_observers(&mut self, effects: &ResolvedUpvarEffects) {
-        self.alias_observed_vars
-            .extend(effects.alias_observed.iter().cloned());
-        self.has_opaque_scope_alias |= effects.has_opaque_scope_alias;
+        self.alias_observations
+            .names
+            .extend(effects.alias_observations.names.iter().cloned());
+        self.alias_observations.has_opaque_scope_alias |=
+            effects.alias_observations.has_opaque_scope_alias;
     }
 
     /// Augment a statement's effective `defs` with caller-side
@@ -969,7 +969,7 @@ impl<'a> CfgBuilder<'a> {
     /// unused-assignment passes never delete a store such a callee can
     /// observe (`set callervar 5; get` where `get` runs `upvar 1 callervar
     /// m; return $m`).  The names land on
-    /// [`crate::cfg::Function::alias_observed_vars`]; recording them as
+    /// [`crate::cfg::Function::alias_observations`]; recording them as
     /// *reads* on the call statement instead would fabricate
     /// read-before-set uses (a false W210) for the pure out-param shape.
     fn record_alias_observed(
@@ -991,11 +991,13 @@ impl<'a> CfgBuilder<'a> {
                 .chain(embedded_effects.names)
                 .chain(embedded_effects.observed)
                 .collect();
-            self.alias_observed_vars.extend(observed);
+            self.alias_observations.names.extend(observed);
         }
-        self.alias_observed_vars
+        self.alias_observations
+            .names
             .extend(direct_effects.defs.iter().cloned());
-        self.alias_observed_vars
+        self.alias_observations
+            .names
             .extend(embedded_effects.defs.iter().cloned());
     }
 
@@ -1593,7 +1595,7 @@ impl<'a> CfgBuilder<'a> {
     /// names a known upvar proc / global-writing proc defines at this call.
     /// Extras are merged as DEFS only; the "the callee may also *read* the
     /// aliased cell" half is recorded on
-    /// [`crate::cfg::Function::alias_observed_vars`] by
+    /// [`crate::cfg::Function::alias_observations`] by
     /// [`Self::record_alias_observed`] (a read here would fabricate
     /// read-before-set uses — a false W210 — for the pure out-param shape).
     fn direct_call_extras(&self, stmt: &Statement, effects: &ResolvedUpvarEffects) -> Vec<String> {
@@ -1885,14 +1887,16 @@ impl<'a> CfgBuilder<'a> {
         // A callee in the condition can read the cell it aliases before it
         // writes it, as one in a statement's words can
         // ([`Self::record_alias_observed`]), without a read before set.
-        self.alias_observed_vars.extend(upvar.defs.iter().cloned());
+        self.alias_observations
+            .names
+            .extend(upvar.defs.iter().cloned());
         for name in upvar.defs {
             if !defs.contains(&name) {
                 defs.push(name);
             }
         }
         let global = self.global_effects_from_commands(&embedded.commands);
-        self.alias_observed_vars.extend(global.observed);
+        self.alias_observations.names.extend(global.observed);
         let mut opaque_global = global.opaque_global_frame || embedded.opaque || opaque_upvar;
         let writes = crate::ir_helpers::variable_write_effects_from_commands(
             embedded.all_commands(),
@@ -2347,13 +2351,13 @@ impl<'a> CfgBuilder<'a> {
             self.caller_frame_barrier_except_computed_heads;
         func.caller_frame_unspelled_writes = self.caller_frame_unspelled_writes;
         func.declared_frame_effects = self.command_bindings.declared_frame_effects();
-        self.alias_observed_vars
+        self.alias_observations
+            .names
             .extend(crate::var_observability::same_frame_alias_targets(
                 &func,
                 self.registry,
             ));
-        func.alias_observed_vars = std::mem::take(&mut self.alias_observed_vars);
-        func.has_opaque_scope_alias = self.has_opaque_scope_alias;
+        func.alias_observations = std::mem::take(&mut self.alias_observations);
         if let Some(timeline) = self.source_binding_timeline.take() {
             func.procedure_calls = std::sync::Arc::new(timeline.into_procedure_calls());
         }

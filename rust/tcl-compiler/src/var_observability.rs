@@ -239,7 +239,7 @@ fn stmt_gen_direct(stmt: &Statement, state: &mut State, registry: &CommandRegist
         && let Some(transitions) = facts.state_transitions.declared()
     {
         for_each_alias_name(transitions, registry, |name, flag| {
-            mark_name(state, name, flag)
+            mark_name(state, name, flag);
         });
     }
 

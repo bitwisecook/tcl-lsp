@@ -85,7 +85,7 @@ pub(crate) struct ObservedNames<'a> {
     scope_aliases: HashSet<String>,
     /// Names a callee may read through an alias, a same-frame alias target,
     /// and what a flattened `catch` stores last
-    /// ([`crate::cfg::Function::alias_observed_vars`]).
+    /// ([`crate::cfg::Function::alias_observations`]).
     alias_observed: &'a BTreeSet<String>,
     /// Names a computed alias operand may select.
     opaque_alias_vars: Option<&'a [String]>,
@@ -103,8 +103,12 @@ impl<'a> ObservedNames<'a> {
             )
             .escaping_var_names(),
             scope_aliases: super::elimination::scan_scope_aliases(&fu.cfg, registry),
-            alias_observed: &fu.cfg.alias_observed_vars,
-            opaque_alias_vars: fu.cfg.has_opaque_scope_alias.then(|| fu.ssa.var_names()),
+            alias_observed: &fu.cfg.alias_observations.names,
+            opaque_alias_vars: fu
+                .cfg
+                .alias_observations
+                .has_opaque_scope_alias
+                .then(|| fu.ssa.var_names()),
             element_bases: fu
                 .def_use
                 .chains
