@@ -1896,7 +1896,8 @@
   },
   "2945": {
     "status": "reproduced",
-    "note": "Tracks S23. Two workspace roots linked to the same installed spec publish a duplicate declaration notice. One-root link and distinct-package controls pass in exploratory LSP runs. Dedicated worktree verification is pending. [Repro and controls](notes/2945/README.md)."
+    "note": "Tracks S23. Two workspace roots linked to the same installed spec publish a duplicate declaration notice. The exploratory replay matches 20 CLI/LSP arity controls and 32 Tcl runs. The dedicated worktree has the regression ready for a red run. [Repro and controls](notes/2945/README.md).",
+    "owner": "2.2.8 audit, codex/audit-2945-pack-identity"
   },
   "2946": {
     "status": "open",
