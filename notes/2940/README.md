@@ -29,3 +29,5 @@ Fresh `dbca03c80` products passed all eight CLI and settled LSP diagnostic pairs
 The branch merged the frame-reach changes from `rust` into `3a5eef699` without conflicts. The fresh interpreter replay passed on the integrated revision. All 1,489 registry and 1,778 VM tests passed there as well, including both WASM coroutine controls. `make rust-check` and `make prep-pr NPROC=4` passed and left a clean worktree. PR #3032 is open into `rust` on the tested commit. [PR #3032](https://github.com/bitwisecook/tcl-lsp/pull/3032)
 
 Review finished on `3a5eef699a6e87a48596abe229ad577e21a08a95` with no findings or review threads. CI is running on the same head. [Review result](https://github.com/bitwisecook/tcl-lsp/pull/3032#issuecomment-7724546398)
+
+PR #3032 merged to `rust` at `d74864b2628465e49beac34156530da2afa98439` after 32 passing CI checks and a clean review of `3a5eef699`. The merged worktree is detached at the exact commit. The fresh interpreter replay and worker regression checks are running.

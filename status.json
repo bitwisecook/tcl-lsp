@@ -1873,7 +1873,7 @@
   },
   "2940": {
     "status": "fixing",
-    "note": "[PR #3032](https://github.com/bitwisecook/tcl-lsp/pull/3032) is open at 3a5eef699. The fresh interpreter replay, 1489 registry and 1778 VM tests, both WASM coroutine controls, make rust-check and make prep-pr passed. Review is clean on the exact head and CI is running. C175 stays in the performance queue. [Evidence](notes/2940/README.md).",
+    "note": "[PR #3032](https://github.com/bitwisecook/tcl-lsp/pull/3032) merged to rust at d74864b26 after 32 passing checks and a clean review at 3a5eef699. The fresh merged interpreter replay and regressions are running. C175 stays in the performance queue. [Evidence](notes/2940/README.md).",
     "owner": "2.2.8 audit, codex/audit-2940-profile-inheritance"
   },
   "2941": {
@@ -1892,7 +1892,7 @@
   },
   "2944": {
     "status": "fixing",
-    "note": "Fresh rust e1dd49daf passed all 64 baseline comparisons. The fail-first test at 559c21caf failed because the shared loop view was absent. The d9d0b7d9c candidate adds the loop view and shares deferred sites with isolated body fragments. Focused verification is running. [Evidence](notes/2944/README.md).",
+    "note": "Fresh rust e1dd49daf passed all 64 baseline comparisons. The fail-first test at 559c21caf failed because the shared loop view was absent. The 3fcb00263 candidate adds the loop view and shares deferred sites with isolated body fragments. The regression now reads condition spans from the lowered loops. The rerun follows the merged #2940 product replay. [Evidence](notes/2944/README.md).",
     "owner": "2.2.8 audit, codex/audit-2944-loop-facts"
   },
   "2945": {
