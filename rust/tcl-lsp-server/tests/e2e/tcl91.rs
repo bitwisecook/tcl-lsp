@@ -863,3 +863,38 @@ proc attrs {args} {return user}
     );
     assert!(!labels(&lsp.completion(&uri, 5, 11)).contains("pathnames"));
 }
+
+#[test]
+fn tk_attribute_table_factory_replaces_existing_procedure() {
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("tcl");
+    lsp.open_ready(
+        &uri,
+        r"# tcl-dialect: tcl9.1
+package require Tk 9.1
+proc attrs {args} {return user}
+attrs pathnames
+::attrs pathnames
+tk attribtable attrs
+attrs pathnames
+::attrs pathnames
+",
+    );
+
+    for (line, column) in [(3, 10), (4, 12)] {
+        assert!(!hover_text(&lsp.hover(&uri, line, column)).contains("pathnames"));
+        assert!(!labels(&lsp.completion(&uri, line, column - 1)).contains("pathnames"));
+    }
+
+    let hovers: Vec<_> = [(6, 10), (7, 12)]
+        .into_iter()
+        .map(|(line, column)| hover_text(&lsp.hover(&uri, line, column)))
+        .collect();
+    assert!(
+        hovers.iter().all(|hover| hover.contains("pathnames")),
+        "expected table methods after the factory replaced the proc, got {hovers:?}"
+    );
+    for (line, column) in [(6, 9), (7, 11)] {
+        assert!(labels(&lsp.completion(&uri, line, column)).contains("pathnames"));
+    }
+}
