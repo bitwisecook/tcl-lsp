@@ -37,9 +37,9 @@
 
 use std::rc::Rc;
 
+use tcl_syntax::number::reads::NumberRead;
 #[cfg(have_tommath)]
 use tcl_syntax::number::Radix;
-use tcl_syntax::number::{self, reads::NumberRead, Number};
 #[cfg(have_tommath)]
 use tcl_syntax::value::IntegerMagnitude;
 use tcl_syntax::value::{ValueError, ValueOps};
