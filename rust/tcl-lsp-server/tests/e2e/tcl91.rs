@@ -958,3 +958,39 @@ make
     );
     assert!(!labels(&lsp.completion(&uri, 4, 11)).contains("pathnames"));
 }
+
+#[test]
+fn tk_attribute_table_factory_respects_positioned_namespace_paths() {
+    let mut lsp = Lsp::tcl();
+    let uri = unique_uri("tcl");
+    lsp.open_ready(
+        &uri,
+        r"# tcl-dialect: tcl9.1
+package require Tk 9.1
+namespace eval shim {proc tk {args} {return swallowed}}
+namespace eval app {
+    namespace path ::shim
+    tk attribtable phantom
+    catch {
+        phantom pathnames
+    }
+    ::tk attribtable explicit
+    explicit pathnames
+    namespace path {}
+    tk attribtable attrs
+    attrs pathnames
+}
+",
+    );
+
+    for (line, column) in [(10, 14), (13, 11)] {
+        assert!(hover_text(&lsp.hover(&uri, line, column)).contains("pathnames"));
+        assert!(labels(&lsp.completion(&uri, line, column)).contains("pathnames"));
+    }
+    let hover = hover_text(&lsp.hover(&uri, 7, 18));
+    assert!(
+        !hover.contains("pathnames"),
+        "expected the namespace path to shadow the factory at this call, got {hover:?}"
+    );
+    assert!(!labels(&lsp.completion(&uri, 7, 17)).contains("pathnames"));
+}
