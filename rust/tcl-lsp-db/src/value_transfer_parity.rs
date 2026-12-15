@@ -376,12 +376,12 @@ fn tenant_pack_with_body(body: Option<&str>) -> tcl_spectcl::PackSet {
          }}\n"
     );
     let packs = tcl_spectcl::pack::load_in_memory(vec![(
-        tcl_spectcl::PackFile {
-            tier: tcl_spectcl::Tier::Workspace,
-            path: std::path::PathBuf::from("/workspace/.tcl-lsp/tenant.tclspec"),
-            origin: tcl_spectcl::discovery::Origin::DotDir,
-            dependency_tier: None,
-        },
+        tcl_spectcl::PackFile::new(
+            tcl_spectcl::Tier::Workspace,
+            std::path::PathBuf::from("/workspace/.tcl-lsp/tenant.tclspec"),
+            tcl_spectcl::discovery::Origin::DotDir,
+            None,
+        ),
         source,
     )]);
     assert!(packs.notices.is_empty(), "{:#?}", packs.notices);

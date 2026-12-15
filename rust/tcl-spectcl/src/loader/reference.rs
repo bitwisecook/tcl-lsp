@@ -201,12 +201,12 @@ mod tests {
              runtime_backing tcl-body {{-pack-text {{{body}}}{flag}}}\n    }}\n}}\n"
         );
         crate::pack::load_in_memory(vec![(
-            PackFile {
-                tier: Tier::Workspace,
-                path: PathBuf::from("vendor.tclspec"),
-                origin: Origin::Setting,
-                dependency_tier: None,
-            },
+            PackFile::new(
+                Tier::Workspace,
+                PathBuf::from("vendor.tclspec"),
+                Origin::Setting,
+                None,
+            ),
             source,
         )])
     }

@@ -592,6 +592,11 @@ message. See [W139](../../kcs/codes/kcs-diagnostic-w139-retired-at-resolved-vers
   with the link's name, the path a copied install has, so they keep their
   project and their tier. A `tclLsp.specPacks` entry naming one of those
   files reaches the same file, and it is reported once, under that path.
+  Across workspace folders, `PackIdentity` records the resolved source
+  path and discovery keeps the first placement at the best tier. The pack
+  set key includes that identity and the reported path. Removing an unused
+  alias leaves the key stable. Moving the selected path or editing the pack
+  changes the key and reloads its declarations.
 - **A package names its packs with a `spec` directive.** A manifest that says
   `spec { packs {rules.tclspec vendor/more.tclspec} tier direct }` names the
   `.tclspec` files it ships, as paths relative to the manifest and inside the

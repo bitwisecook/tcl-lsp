@@ -264,12 +264,12 @@ fn a_workspace_pack_cannot_hijack_a_bundled_environment_name() {
          }\n",
     )
     .expect("write the intruder");
-    files.push(tcl_spectcl::PackFile {
-        tier: Tier::Workspace,
-        path: intruder,
-        origin: tcl_spectcl::discovery::Origin::DotDir,
-        dependency_tier: None,
-    });
+    files.push(tcl_spectcl::PackFile::new(
+        Tier::Workspace,
+        intruder,
+        tcl_spectcl::discovery::Origin::DotDir,
+        None,
+    ));
     let set = tcl_spectcl::pack::load(&files);
     assert!(
         set.packs.iter().any(|pack| pack.name == "intruder"),

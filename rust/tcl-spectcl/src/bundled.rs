@@ -154,12 +154,12 @@ fn embedded_sources() -> Vec<(PackFile, String)> {
     EMBEDDED_PACKS
         .iter()
         .map(|(name, text)| {
-            let file = PackFile {
-                tier: Tier::Bundled,
-                path: PathBuf::from(format!("<embedded>/{name}")),
-                origin: Origin::Bundled,
-                dependency_tier: None,
-            };
+            let file = PackFile::new(
+                Tier::Bundled,
+                PathBuf::from(format!("<embedded>/{name}")),
+                Origin::Bundled,
+                None,
+            );
             (file, (*text).to_owned())
         })
         .collect()
@@ -599,12 +599,12 @@ mod tests {
         let workspace = scratch.0.join("pack.tclspec");
         std::fs::write(&workspace, "speclib demo 1 {}\n").expect("write pack");
 
-        let files = vec![PackFile {
-            tier: Tier::Workspace,
-            path: workspace.clone(),
-            origin: Origin::Setting,
-            dependency_tier: None,
-        }];
+        let files = vec![PackFile::new(
+            Tier::Workspace,
+            workspace.clone(),
+            Origin::Setting,
+            None,
+        )];
         let set = load_discovered(&files);
 
         assert!(
@@ -672,12 +672,7 @@ mod tests {
         let bundled = scratch.0.join("eda_demo.tclspec");
         std::fs::write(&bundled, "speclib demo 1 {}\n").expect("write pack");
 
-        let set = load_discovered(&[PackFile {
-            tier: Tier::Bundled,
-            path: bundled,
-            origin: Origin::Bundled,
-            dependency_tier: None,
-        }]);
+        let set = load_discovered(&[PackFile::new(Tier::Bundled, bundled, Origin::Bundled, None)]);
 
         assert!(
             set.packs

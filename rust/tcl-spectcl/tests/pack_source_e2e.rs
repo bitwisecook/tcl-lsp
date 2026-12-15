@@ -104,12 +104,7 @@ fn pack_set_from(name: &str, source: &str) -> PackSet {
     std::fs::create_dir_all(&dir).expect("temp dir");
     let path: PathBuf = dir.join("mylib.tclspec");
     std::fs::write(&path, source).expect("write pack");
-    tcl_spectcl::pack::load(&[PackFile {
-        tier: Tier::Workspace,
-        path,
-        origin: Origin::DotDir,
-        dependency_tier: None,
-    }])
+    tcl_spectcl::pack::load(&[PackFile::new(Tier::Workspace, path, Origin::DotDir, None)])
 }
 
 fn pack_set(name: &str) -> PackSet {

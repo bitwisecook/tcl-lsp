@@ -1871,12 +1871,12 @@ fn pack_workspace(name: &str, source: &str) -> tcl_spectcl::PackSet {
 /// [`pack_workspace`] for a pack whose load notices the caller accepts.
 fn pack_workspace_noting(name: &str, source: &str) -> tcl_spectcl::PackSet {
     let packs = tcl_spectcl::pack::load_in_memory(vec![(
-        tcl_spectcl::PackFile {
-            tier: tcl_spectcl::Tier::Workspace,
-            path: std::path::PathBuf::from(format!("/workspace/.tcl-lsp/{name}.tclspec")),
-            origin: tcl_spectcl::discovery::Origin::DotDir,
-            dependency_tier: None,
-        },
+        tcl_spectcl::PackFile::new(
+            tcl_spectcl::Tier::Workspace,
+            std::path::PathBuf::from(format!("/workspace/.tcl-lsp/{name}.tclspec")),
+            tcl_spectcl::discovery::Origin::DotDir,
+            None,
+        ),
         source.to_owned(),
     )]);
     tcl_spectcl::hooks::publish(&packs);

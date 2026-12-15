@@ -86,12 +86,7 @@ fn example_packs() -> Vec<PathBuf> {
 /// The pack `source` loads to, rendered so two loads can be compared.
 fn loaded(path: &Path, source: &str) -> Vec<String> {
     let set = tcl_spectcl::pack::load_in_memory(vec![(
-        PackFile {
-            tier: Tier::Workspace,
-            path: path.to_path_buf(),
-            origin: Origin::DotDir,
-            dependency_tier: None,
-        },
+        PackFile::new(Tier::Workspace, path.to_path_buf(), Origin::DotDir, None),
         source.to_owned(),
     )]);
     assert!(!set.packs.is_empty(), "{} loaded no pack", path.display());

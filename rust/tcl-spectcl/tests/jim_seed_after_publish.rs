@@ -46,12 +46,12 @@ fn jim_admits(head: &str) -> bool {
 /// pair, and a seed after it must not put the compiled-in one back.
 #[test]
 fn seeding_after_a_publication_keeps_the_published_rosters() {
-    let pack = PackFile {
-        tier: Tier::Bundled,
-        path: PathBuf::from("restated.tclspec"),
-        origin: Origin::Bundled,
-        dependency_tier: None,
-    };
+    let pack = PackFile::new(
+        Tier::Bundled,
+        PathBuf::from("restated.tclspec"),
+        Origin::Bundled,
+        None,
+    );
     let source =
         format!("speclib restated 2.0 {{\n include from tcl into jim {{set {NOT_IN_JIM}}}\n}}");
     let set = tcl_spectcl::pack::load_in_memory(vec![(pack, source)]);
